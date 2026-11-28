@@ -109,7 +109,18 @@ jobs:
         with:
           subject-path: dist/signed/*.xpi
 
+      # A build started by hand (workflow_dispatch) is a trial: it has no tag to make a release
+      # of, so it keeps the store zips on the run instead (it failed here, "Too many retries",
+      # asking for a release of the branch, 2026-11-28).
+      - name: Keep the trial build's zips
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: extension-zips
+          path: dist/*.zip
+
       - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
