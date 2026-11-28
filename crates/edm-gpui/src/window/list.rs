@@ -253,6 +253,7 @@ impl Downloads {
         self.taskbar_follow(window, cx);
         self.tick(cx);
         self.watch_asks(cx);
+        self.bring_main_for_sheets(cx);
         let answered = self.answer_requests(window, cx);
         if needs_drawing(
             changed,

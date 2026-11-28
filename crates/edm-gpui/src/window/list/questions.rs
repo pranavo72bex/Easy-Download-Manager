@@ -545,6 +545,7 @@ impl Downloads {
     /// manager hands the keys to whichever window it likes as a dialog
     /// closes (openbox: a Download complete window left open), or to none.
     pub(super) fn show_sheets(&mut self, cx: &mut Context<Self>) {
+        self.bring_main_for_sheets(cx);
         let main = self.questions.main;
         let in_front = |cx: &Context<Self>| {
             !cfg!(any(target_os = "macos", windows)) || cx.active_window() == Some(main)
@@ -557,6 +558,33 @@ impl Downloads {
             let opened = crate::dialogs::question::ask(asked, reword, live, answer, cx);
             self.questions.sheet_open = opened.is_some();
             self.questions.question_window = opened;
+        }
+    }
+
+    /// A question waiting for the main window (macOS and Windows) while one of the windows
+    /// EDM opened by itself, a progress window or "Download complete", has the keys: the main
+    /// window is brought in front, and its coming in front shows the question. Asked for once
+    /// as the question came (`sheet`), the keys could still go to "Download complete" as
+    /// Download details closed, and "The same file is already here" waited unseen until the
+    /// main window was clicked (contract row B73, the QA run of 2026-11-28). Not over a
+    /// dialog a person opened (Options, Add URL), nor with another program in front.
+    pub(super) fn bring_main_for_sheets(&mut self, cx: &mut Context<Self>) {
+        if !cfg!(any(target_os = "macos", windows))
+            || self.questions.sheet_open
+            || self.questions.sheets.is_empty()
+        {
+            return;
+        }
+        let main = self.questions.main;
+        let Some(active) = cx.active_window() else {
+            return;
+        };
+        let own = self.windows.complete_window == Some(active)
+            || self.windows.progress_windows.values().any(|w| *w == active);
+        if active != main && own {
+            cx.defer(move |cx| {
+                let _ = main.update(cx, |_, window, _| window.activate_window());
+            });
         }
     }
 }

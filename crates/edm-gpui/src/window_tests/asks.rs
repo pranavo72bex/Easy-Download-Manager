@@ -133,3 +133,54 @@ fn the_same_file_from_another_address_is_asked_about_before_it_is_fetched() {
         "again"
     );
 }
+
+/// A question is shown while "Download complete", a window EDM opened by itself, has the
+/// keys: the main window is brought in front for it. Asked for once as the question came, the
+/// keys could still go to "Download complete" after (as Download details closed), and "The
+/// same file is already here" waited unseen until the main window was clicked (contract row
+/// B73, the QA run of 2026-11-28).
+#[test]
+fn a_question_is_shown_with_download_complete_in_front() {
+    let world = world();
+    let mut h = world.harness();
+    h.add_url(&world.url("file.zip"), "Start now");
+    h.until("the first copy to finish", finished);
+    let first = h.rows()[0].id;
+    let list = h.update(|view, cx| {
+        view.windows.complete.insert(first);
+        cx.entity().downgrade()
+    });
+    let complete = h.cx.update(|cx| crate::dialogs::complete::open(list, cx));
+    h.view(|view| view.windows.complete_window = complete);
+    h.until("Download complete", |h| h.dialog_open("Download complete"));
+    let complete = complete.expect("Download complete");
+    let in_front = |h: &mut Harness, window| h.cx.update(|cx| cx.active_window()) == Some(window);
+    h.cx.update(|cx| {
+        complete
+            .update(cx, |_, window, _| window.activate_window())
+            .unwrap()
+    });
+    h.until("Download complete in front", |h| in_front(h, complete));
+    // The question comes, and the keys go to "Download complete" after its own call for the
+    // main window.
+    h.update(|view, cx| {
+        let asked = crate::dialogs::question::Asked {
+            title: "A question".into(),
+            lines: vec!["Asked while Download complete is in front.".into()],
+            named: None,
+            detail: None,
+            toggle: None,
+            ticked: false,
+            buttons: vec!["OK".into()],
+            default: 0,
+            escape: 0,
+            destroys: None,
+        };
+        view.sheet(asked, None, None, Box::new(|_, _, _| {}), cx);
+        cx.defer(move |cx| {
+            let _ = complete.update(cx, |_, window, _| window.activate_window());
+        });
+    });
+    h.until_shown("Asked while Download complete is in front.");
+    h.click("OK");
+}

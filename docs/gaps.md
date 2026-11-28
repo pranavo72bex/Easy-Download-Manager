@@ -91,8 +91,13 @@ The latest run (after the store-for-secrets fix, f9ba1b19): 76 of 77, B36's door
 alone (1340 ms under a load of 8 to 10; 227 ms alone). Then for 0.10.4 (dfd97f5a): 76 of 77,
 B73 alone: the second address of a finished file failed at once ("a file of the same name and
 size is already in the list") instead of asking; it held in the three runs before, on the same
-code. Open: find what makes that question not asked (a race between the first row's finish and
-the second's check, or the answer remembered from B39's question?). The QA script's own checks were behind the window's
+code. Found: the question was asked but waited unseen for the main window. On macOS and
+Windows a question opens only with the main window in front; it asks for it once as the question
+comes, and the keys could still go to "Download complete" (opened by the first copy's finish) as
+Download details closed. A waiting question now brings the main window in front where one of the
+windows EDM opened by itself (a progress window, Download complete) has the keys, never over a
+dialog a person opened or another program (`bring_main_for_sheets`; window test
+`a_question_is_shown_with_download_complete_in_front`, failing without it). The QA script's own checks were behind the window's
 typographic apostrophes (B38, B68, B72, B77) and B74 now holds; fixed.
 
 **Left, in order:** push main and watch CI (the first run with `crates/edm-*`; the Linux
