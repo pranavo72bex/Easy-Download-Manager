@@ -51,3 +51,4 @@ points wide) Android. A change to it is a change on every system.
 ## Lessons
 
 - 2026-11-25: Changing native window sizes in edm-gpui::widgets::native requires updating the pinned expectations in widgets::native::tests::window_sizes_are_as_they_were.
+- 2026-11-28: Two strings in crates/edm-gpui/src/options/pages/advanced.rs (lines 63, 69) lack help docs entries and Arabic translations, causing xtask help and i18n tests to fail.
