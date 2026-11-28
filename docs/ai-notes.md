@@ -21,3 +21,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-11-26: The fuzz workspace (fuzz/Cargo.toml) must include the root's [patch.crates-io] section to use vendored librqbit-* crates; otherwise fuzz targets pull unpatched crates.io versions that overflow on large bencode integers.
 - 2026-11-27: In edm-gpui, modules with children use foo.rs beside foo/ directory, never foo/mod.rs (see window/mod.rs and titlebar/mod.rs)
 - 2026-11-28: Root Cargo.toml requires [profile.ci] section for cargo xtask test --profile ci used in CI workflows; missing profile causes 'unknown profile: ci' error
+- 2026-11-28: Workspace root Cargo.toml missing tokio-test in workspace.dependencies; crates inheriting it (e.g., edm-torrent) fail to parse.
