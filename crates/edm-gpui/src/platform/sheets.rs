@@ -210,6 +210,18 @@ extern "C" fn moved(_timer: CFRef, _info: *mut c_void) {
     }
 }
 
+/// Whether EDM is the application in front (`NSApp.isActive`): a question waits for the main
+/// window only while another program is (`Downloads::bring_main_for_sheets`).
+pub fn app_active() -> bool {
+    // SAFETY: `+[NSApplication sharedApplication]` and its `isActive`, read on the main
+    // thread, where AppKit is asked everything.
+    unsafe {
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let active: bool = msg_send![app, isActive];
+        active
+    }
+}
+
 /// The application's main window (`NSApp.mainWindow`): the window in front.
 fn main_window() -> Option<Retained<NSWindow>> {
     // SAFETY: `+[NSApplication sharedApplication]` and its `mainWindow`, read

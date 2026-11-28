@@ -562,12 +562,13 @@ impl Downloads {
     }
 
     /// A question waiting for the main window (macOS and Windows) while one of the windows
-    /// EDM opened by itself, a progress window or "Download complete", has the keys: the main
-    /// window is brought in front, and its coming in front shows the question. Asked for once
-    /// as the question came (`sheet`), the keys could still go to "Download complete" as
-    /// Download details closed, and "The same file is already here" waited unseen until the
-    /// main window was clicked (contract row B73, the QA run of 2026-11-28). Not over a
-    /// dialog a person opened (Options, Add URL), nor with another program in front.
+    /// EDM opened by itself, a progress window or "Download complete", has the keys, or while
+    /// EDM is in front with no window holding them (macOS, as a question's sheet closes): the
+    /// main window is brought in front, and its coming in front shows the question. Asked for
+    /// once as the question came (`sheet`), the keys could still go elsewhere after, and "The
+    /// same file is already here" waited unseen until the main window was clicked (contract
+    /// row B73, the QA runs of 2026-11-28). Not over a dialog a person opened (Options, Add
+    /// URL), nor with another program in front.
     pub(super) fn bring_main_for_sheets(&mut self, cx: &mut Context<Self>) {
         if !cfg!(any(target_os = "macos", windows))
             || self.questions.sheet_open
@@ -576,15 +577,34 @@ impl Downloads {
             return;
         }
         let main = self.questions.main;
-        let Some(active) = cx.active_window() else {
-            return;
+        let bring = match cx.active_window() {
+            Some(active) => {
+                active != main
+                    && (self.windows.complete_window == Some(active)
+                        || self.windows.progress_windows.values().any(|w| *w == active))
+            }
+            // On macOS a question's sheet closing can leave EDM in front with none of its
+            // windows holding the keys, and nothing then shows the next question.
+            None => edm_app_in_front(),
         };
-        let own = self.windows.complete_window == Some(active)
-            || self.windows.progress_windows.values().any(|w| *w == active);
-        if active != main && own {
+        if bring {
             cx.defer(move |cx| {
                 let _ = main.update(cx, |_, window, _| window.activate_window());
             });
         }
+    }
+}
+
+/// Whether EDM is the application in front though none of its windows has the keys: macOS
+/// alone says so (on Windows no window of EDM's in front means another program is). Not asked
+/// in the window's tests, whose platform is GPUI's own, not AppKit.
+fn edm_app_in_front() -> bool {
+    #[cfg(all(target_os = "macos", not(test)))]
+    {
+        crate::platform::sheets::app_active()
+    }
+    #[cfg(not(all(target_os = "macos", not(test))))]
+    {
+        false
     }
 }

@@ -391,8 +391,9 @@ pub fn checkbox(
         })
         .flex()
         .items_center()
-        // A finger's least on a phone (gaps row E26).
-        .min_h(px(on_a_phone(space::TOUCH, 0.0)))
+        // A finger's least on a phone (gaps row E26). On a computer no least of 0: a page
+        // taller than its window squeezed the rows to nothing, one over the other.
+        .when(crate::platform::ON_A_PHONE, |d| d.min_h(px(space::TOUCH)))
         .gap(px(space::S))
         .child(tick_box(ticked, theme))
         // On a phone long words wrap under themselves rather than running off the screen.
@@ -520,7 +521,9 @@ pub fn radio(
         })
         .flex()
         .items_center()
-        .min_h(px(on_a_phone(space::TOUCH, 0.0)))
+        // A finger's least on a phone; on a computer no least of 0, which let a page taller
+        // than its window squeeze its radios one over the other (Options › Folders).
+        .when(crate::platform::ON_A_PHONE, |d| d.min_h(px(space::TOUCH)))
         .gap(px(space::S))
         .child(
             div()

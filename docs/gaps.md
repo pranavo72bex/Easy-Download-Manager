@@ -97,7 +97,19 @@ comes, and the keys could still go to "Download complete" (opened by the first c
 Download details closed. A waiting question now brings the main window in front where one of the
 windows EDM opened by itself (a progress window, Download complete) has the keys, never over a
 dialog a person opened or another program (`bring_main_for_sheets`; window test
-`a_question_is_shown_with_download_complete_in_front`, failing without it). The QA script's own checks were behind the window's
+`a_question_is_shown_with_download_complete_in_front`, failing without it). Also as a question's sheet closes and leaves EDM in front with no key window (macOS). The
+QA run of 2026-11-28 evening (after 6b50bda5): 76 of 77, B73 alone, and a replay of B71 then B73
+showed why: EDM was not the application in front (`NSApp.isActive` false), so the question waited
+for the person as designed. `human-qa.py`'s B73 now brings EDM in front before it looks, as a
+person does. Same evening, the maintainer: Options › Folders' "Once it is unpacked" radios stood
+one over the other: a radio and a check box had a least height of 0 on a computer, and a page
+taller than its window squeezed them; fixed in `native.rs` (pictured, window tests and goldens
+pass).
+
+**Next session starts with (2026-11-29):** `cargo test --workspace` (with
+`CARGO_PROFILE_DEV_DEBUG=false CARGO_PROFILE_TEST_DEBUG=false`: a full debug build filled the
+disk twice), the whole `human-qa.py` in sight, push main and watch CI; then the tags in the
+order below. `df -h` first: about 20 GiB is needed. The QA script's own checks were behind the window's
 typographic apostrophes (B38, B68, B72, B77) and B74 now holds; fixed.
 
 **Left, in order:** push main and watch CI (the first run with `crates/edm-*`; the Linux

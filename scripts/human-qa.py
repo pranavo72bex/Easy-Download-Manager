@@ -1936,6 +1936,9 @@ def same_file_again(edm, files):
         return sorted(p.name for p in (edm.home / "downloads").rglob("same*.bin"))
 
     edm.add(f"{files}/same.bin?mirror=2")
+    # A question waits for EDM to be in front, as a person comes back to it: the walk before
+    # (B71's Trash) can leave another program in front (2026-11-28).
+    edm.call("ui.window", to="shown")
     said = answer(edm, title, "Show it")
     pause(1.5)
     check("B73", "a second address of a finished file asks first, with Show it, Download again and "
@@ -1947,6 +1950,7 @@ def same_file_again(edm, files):
           f"first {first and first['state']}; words {said}; row {edm.row('mirror=2')}; files {copies()}")
 
     edm.add(f"{files}/same.bin?mirror=3")
+    edm.call("ui.window", to="shown")
     end = time.time() + 40
     while time.time() < end and title not in edm.dialogs():
         time.sleep(0.25)
