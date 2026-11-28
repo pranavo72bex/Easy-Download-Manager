@@ -28,3 +28,4 @@
 - 2026-11-26: 17 new headless tests in edm-desktop-base cover port.rs: answer_requests, downloads.add/speed_limit via answer_inside, run() commands, and run_on_queue — all driven through the public command.run API
 - 2026-11-27: Golden tests in edm-gpui store baselines at docs/behaviour-baseline/layout/linux/; after intentional layout changes, regenerate with EDM_GOLDEN=write (outputs to target/goldens-new/linux/) and copy over the old baselines.
 - 2026-11-28: Test in more_dialogs.rs:221 only connects to 127.0.0.1 but asserts against GitHub releases URL pattern — likely a misconfigured test double or missing mock setup
+- 2026-11-28: Test code using Default::default() must initialize all fields in the struct literal (e.g., Settings { schedule: Schedule { ... }, ..Default::default() }) rather than reassigning fields afterward, or clippy's field_r
