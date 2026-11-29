@@ -106,11 +106,11 @@ one over the other: a radio and a check box had a least height of 0 on a compute
 taller than its window squeezed them; fixed in `native.rs` (pictured, window tests and goldens
 pass).
 
-**Next session starts with (2026-11-29):** `cargo test --workspace` (with
-`CARGO_PROFILE_DEV_DEBUG=false CARGO_PROFILE_TEST_DEBUG=false`: a full debug build filled the
-disk twice), the whole `human-qa.py` in sight, push main and watch CI; then the tags in the
-order below. `df -h` first: about 20 GiB is needed. The QA script's own checks were behind the window's
-typographic apostrophes (B38, B68, B72, B77) and B74 now holds; fixed.
+**2026-11-29:** `cargo test --workspace` (debug info off) passed: 3361 tests, 0 failed. The whole
+`human-qa.py` in sight: 77 of 77 (the run before it, started under a load of 11 just after the
+tests, 76 of 77: B36's doorbell timing alone, as on 2026-11-28; B73 held in both). The bots'
+health check: AI triage was disabled by hand on 2026-11-28 (22:42 +0545); left off for the
+maintainer to say.
 
 **Left, in order:** push main and watch CI (the first run with `crates/edm-*`; the Linux
 layouts were written on the Mac, CI says if they differ; Windows' and Linux's B25 pictures from
