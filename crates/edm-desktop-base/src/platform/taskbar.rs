@@ -132,9 +132,22 @@ pub fn is_main_title(title: &str) -> bool {
 /// [`MAIN_TITLE_END`], "37% · 4.1 MB/s — EDM", in the numbers the list says them in. No
 /// percentage while a size is unknown, as a progress window's title has none (B46), and no
 /// speed before one is measured. `mode` is [`mode_of`] the rows, `per_second` [`rate_of`] them.
+/// On Linux and Windows the title is [`MAIN_TITLE`] alone (gaps row E53, the maintainer,
+/// 2026-11-29: "top bar is showing speed of download in linux which is not needed"): a
+/// desktop's title bar shows it at the window's top, and the status bar and the list already
+/// say how fast; the taskbar's and the launcher's own progress stay.
 pub fn window_title(mode: Mode, per_second: f64) -> String {
-    titled(mode, per_second, crate::format::rate)
+    if TITLE_SAYS_PROGRESS {
+        titled(mode, per_second, crate::format::rate)
+    } else {
+        MAIN_TITLE.to_string()
+    }
 }
+
+/// Whether the main window's title says how the downloads go: on macOS only, where no title
+/// bar shows it (EDM draws its own top bar) and the Window menu and Mission Control name the
+/// window by it.
+pub const TITLE_SAYS_PROGRESS: bool = cfg!(target_os = "macos");
 
 /// [`window_title`], its speed said by `rate`.
 fn titled(mode: Mode, per_second: f64, rate: impl Fn(f64) -> String) -> String {

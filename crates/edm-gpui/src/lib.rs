@@ -343,10 +343,10 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
                 // A login launch goes into the tray, with no window yet.
                 show: !hidden,
                 // The top bar is the title bar on macOS (beside the system's
-                // traffic lights) and on Windows (ending with the window's
-                // buttons); on Linux the desktop draws its own title bar and
-                // the top bar is the row under it, as a code editor's is
-                // there with the system's title bar (`titlebar.rs`).
+                // traffic lights), on Windows (ending with the window's
+                // buttons) and on Linux where the desktop lets EDM draw the
+                // frame (its buttons as the desktop orders them), as a code
+                // editor's is (`titlebar.rs`, gaps row E52).
                 titlebar: Some(TitlebarOptions {
                     // "EDM"; while downloads run, how far and how fast before
                     // it (`Downloads::taskbar_follow`, gaps row U16). Named
@@ -358,12 +358,17 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
                         px(window::titlebar::traffic_lights_at().1),
                     )),
                 }),
-                window_decorations: (!window::titlebar::DRAWN_BY_DM)
-                    .then_some(gpui::WindowDecorations::Server),
+                // On Linux EDM draws the frame, so its top bar is the title bar, one bar
+                // as on macOS and Windows (gaps row E52); the desktop may keep its own.
+                window_decorations: window::titlebar::main_decorations(),
                 // Under Mica the frame is drawn clear and the backdrop is
                 // its colour (`window::theme::frame`); the list stays solid.
                 window_background: if mica {
                     gpui::WindowBackgroundAppearance::MicaBackdrop
+                } else if cfg!(target_os = "linux") {
+                    // The shadow's room round EDM's frame shows the desktop under it; the
+                    // window itself is drawn opaque (`decorations::framed`).
+                    gpui::WindowBackgroundAppearance::Transparent
                 } else {
                     gpui::WindowBackgroundAppearance::Opaque
                 },

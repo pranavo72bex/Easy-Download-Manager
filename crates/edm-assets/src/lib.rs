@@ -107,6 +107,12 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     "check",
     "chevron-right",
     "chevron-left",
+    // The window's own minimize, maximize (restore while maximized) and close, drawn in EDM's
+    // top bar where it is the window's title bar on Linux (gaps row E52).
+    "window-minimize",
+    "window-maximize",
+    "window-restore",
+    "window-close",
 );
 
 /// The picture at `path` (`icons/<name>.svg`), if EDM has it.

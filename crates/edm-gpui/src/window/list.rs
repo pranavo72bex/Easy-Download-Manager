@@ -712,30 +712,34 @@ impl Render for Downloads {
         };
         self.place_menu_give_keys(window, cx);
         let keys = self.menus.place_menu_keys.clone();
-        root.when_some(self.menus.place_menu.clone(), |root, (place, at)| {
-            root.child(crate::window::placemenu::menu(
-                &place, at, keys, theme, &screen, cx,
-            ))
-        })
-        // Held by Options, the window takes no click: one brings Options
-        // forward (B42).
-        .when(holding, |root| {
-            root.child(
-                div()
-                    .id("held")
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full()
-                    .occlude()
-                    .on_mouse_down(
-                        gpui::MouseButton::Left,
-                        cx.listener(|this, _, _, cx| {
-                            this.bring_holder(cx);
-                        }),
-                    ),
-            )
-        })
+        // On Linux, where EDM draws the window's frame, its edges, shadow and resize handles
+        // round the window (gaps row E52); elsewhere the window as it is.
+        let window_root = root
+            .when_some(self.menus.place_menu.clone(), |root, (place, at)| {
+                root.child(crate::window::placemenu::menu(
+                    &place, at, keys, theme, &screen, cx,
+                ))
+            })
+            // Held by Options, the window takes no click: one brings Options
+            // forward (B42).
+            .when(holding, |root| {
+                root.child(
+                    div()
+                        .id("held")
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .occlude()
+                        .on_mouse_down(
+                            gpui::MouseButton::Left,
+                            cx.listener(|this, _, _, cx| {
+                                this.bring_holder(cx);
+                            }),
+                        ),
+                )
+            });
+        crate::window::decorations::framed(window_root, theme, window)
     }
 }
 

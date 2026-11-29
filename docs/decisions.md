@@ -3,6 +3,28 @@
 Decisions that shape EDM and are not obvious from the code, newest first. Each says what was decided and why, so a later change
 can see what it is undoing.
 
+## 2026-11-29: On Linux EDM draws the main window's frame; the title says no speed there
+
+- One bar on Linux, as a code editor's (gaps row E52, the maintainer: "keep all icon along with
+  search icon but keep the alignedment correctly"): the main window asks for client-side
+  decorations (`titlebar::main_decorations`), so EDM's top bar is the title bar and ends with
+  minimize, maximize and close on the search's line, in the order and on the side the desktop
+  sets (GPUI's `button_layout`, read from GNOME's `button-layout`). No extra bar: the desktop's
+  title bar is gone, not drawn again by EDM.
+- Every desktop is asked; the desktop decides. Where it keeps its own frame (an X11 desktop with
+  no compositor, KDE if it prefers server-side), `Window::window_decorations` says `Server` and
+  EDM draws no buttons, frame or shadow: the top bar is the row under the desktop's title bar, as
+  before. So KDE is not singled out in code: what KWin answers is what EDM does.
+- Where EDM draws the frame (`window::decorations`), it draws what the desktop's would: a 1-point
+  edge, a 10-point shadow (the room in which the pointer resizes), rounded top corners, none of
+  them on a side tiled against the screen. The window is created transparent on Linux so the
+  shadow's room shows the desktop; everything EDM draws is opaque.
+- A press on the bar's empty space starts the move only once the pointer moves: started at the
+  press, the compositor takes the pointer and a double-click (maximize) is never seen.
+- The dialogs keep the desktop's title bars: they have no top bar of their own to merge into.
+- The main window's title is "EDM" alone on Linux and Windows (E53); macOS keeps "37% · 4.1 MB/s
+  — EDM", which no title bar shows there and the Window menu reads.
+
 ## 2026-11-22: The phone's process ends with `_exit`; clippy on Android allows one lint
 
 - edm-android ends its process with `libc::_exit` (`engine::end_process`), never

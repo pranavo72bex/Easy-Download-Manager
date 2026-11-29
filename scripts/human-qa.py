@@ -2595,12 +2595,25 @@ def told_and_titled(origin):
         edm.call("downloads.add", urls=[f"{origin}/files/told.bin"])
         edm.wait("told.bin", ("running",), 20)
         shown = ""
+        if sys.platform != "darwin":
+            # Linux and Windows (gaps row E53, the maintainer, 2026-11-29): "EDM" alone, no
+            # percentage and no speed, while a download runs.
+            time.sleep(2)
+            shown = main_title()
+            check("U16", "while a download runs the title is EDM alone, no speed (E53)",
+                  shown == "EDM", repr(shown))
+            check("B79", "on Linux and Windows the main window is titled EDM alone while a download runs",
+                  shown == "EDM", repr(shown))
+            edm.call("command.run", id="downloads.stop_all")
+            return
         for _ in range(40):
             shown = main_title()
             if TITLED.fullmatch(shown):
                 break
             time.sleep(0.25)
         check("U16", "while a download runs it says how far and how fast: 37% · 4.1 MB/s — EDM",
+              bool(TITLED.fullmatch(shown)), repr(shown))
+        check("B79", "on macOS the main window's title keeps how far and how fast while a download runs",
               bool(TITLED.fullmatch(shown)), repr(shown))
         # As the system has it: Windows' own list of the process's windows, AppKit's on macOS.
         if sys.platform == "win32":

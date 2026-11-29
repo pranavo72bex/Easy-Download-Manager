@@ -8,6 +8,7 @@
 pub(crate) mod a11y;
 pub(crate) mod actions;
 pub(crate) mod bars;
+pub(crate) mod decorations;
 pub(crate) mod frame;
 pub(crate) mod list;
 pub(crate) mod menus;

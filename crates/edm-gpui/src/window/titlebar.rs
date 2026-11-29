@@ -13,9 +13,11 @@
 //! (`menus::window_menus`); and, centred in the room left, the search box
 //! that narrows the list as one types (its name, address or note), how
 //! many rows it leaves and a way to clear
-//! it. On Windows the bar ends with the window's own buttons. The bar's
-//! empty space moves the window; a double-click on it does what the
-//! system's settings say (zoom or minimize).
+//! it. On Windows the bar ends with the window's own buttons; on Linux too, where EDM draws
+//! the window's frame (gaps row E52: one bar, as a code editor's on Linux, the buttons on the
+//! search's line, on the side and in the order the desktop sets). The bar's empty space moves
+//! the window; a double-click on it does what the system's settings say (zoom or minimize; on
+//! Linux, maximize or restore), and on Linux a right-click opens the desktop's window menu.
 
 use edm_desktop_base::i18n::{t, tn};
 use gpui::{
@@ -32,13 +34,23 @@ use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
+mod buttons;
 mod search;
+use buttons::window_buttons;
 use search::{search_box, search_focused, search_width, shut_look};
 
-/// Whether the top bar is the window's title bar (macOS, Windows), or a
-/// row under the desktop's own (Linux, where a program drawing its title
-/// bar would draw its own frame and edges too).
+/// Whether the top bar is always the window's title bar (macOS, Windows). On Linux it is
+/// where the desktop lets EDM draw the window's frame (`decorations::drawn_here`), and a
+/// row under the desktop's own title bar where it keeps its own (KDE when it prefers, an
+/// X11 desktop with no compositor).
 pub const DRAWN_BY_DM: bool = cfg!(any(target_os = "macos", windows));
+
+/// The decorations the main window asks for: on Linux, its frame drawn by EDM (client-side),
+/// so its top bar is the title bar; the desktop may still keep its own. macOS and Windows draw
+/// their own buttons in a transparent title bar, and ask for nothing.
+pub fn main_decorations() -> Option<gpui::WindowDecorations> {
+    cfg!(target_os = "linux").then_some(gpui::WindowDecorations::Client)
+}
 
 /// The top bar's height at Medium: the traffic lights centred in it.
 pub const HEIGHT: f32 = 38.0;
@@ -106,6 +118,7 @@ pub fn titlebar(
     let focused = search_focused(view, window, cx);
     let open = focused || !view.list.filter.read(cx).value().trim().is_empty();
     let width = search_width(open, window, cx);
+    let (leading, trailing) = window_buttons(theme, window, cx);
     div()
         .id("titlebar")
         .role(Role::Group)
@@ -115,8 +128,12 @@ pub fn titlebar(
         .flex()
         .items_center()
         .bg(crate::window::theme::frame(theme.sidebar))
+        .when(crate::window::decorations::rounded_top(window), |bar| {
+            bar.rounded_t(px(crate::window::decorations::CORNER))
+        })
         .border_b_1()
         .border_color(theme.separator)
+        .children(leading)
         .child(drag_space().w(gpui::px(CONTROLS_AT)).flex_none())
         .child(
             // Between the system's own buttons, the bar's: the side panel's switch, the title or
@@ -183,7 +200,7 @@ pub fn titlebar(
                 )
                 .child(drag_space().w(px(space::M)).flex_none()),
         )
-        .children(window_buttons(theme, window.is_maximized()))
+        .children(trailing)
 }
 
 /// A button of a phone's top bar: a finger's target ([`space::TOUCH`]), its picture
@@ -232,6 +249,7 @@ pub fn narrow_titlebar(
     let menu = t("Menu");
     let filter = t("Filter");
     let close = t("Close");
+    let (leading, trailing) = window_buttons(theme, window, cx);
     let bar = div()
         .id("titlebar")
         .role(Role::Group)
@@ -242,8 +260,12 @@ pub fn narrow_titlebar(
         .items_center()
         .gap(px(space::XS))
         .bg(crate::window::theme::frame(theme.sidebar))
+        .when(crate::window::decorations::rounded_top(window), |bar| {
+            bar.rounded_t(px(crate::window::decorations::CORNER))
+        })
         .border_b_1()
         .border_color(theme.separator)
+        .children(leading)
         .child(drag_space().w(gpui::px(CONTROLS_AT)).flex_none());
     let bar = if view.layout.narrow.choosing {
         choosing_bar(bar, view, theme, screen, cx)
@@ -324,7 +346,7 @@ pub fn narrow_titlebar(
                 .child(screen.mark(menu, icon("icons/more-vertical.svg", theme.text))),
         )
     };
-    bar.children(window_buttons(theme, window.is_maximized()))
+    bar.children(trailing)
 }
 
 /// The top bar while several cards are being chosen (gaps row N23): how many, and what can be
@@ -398,9 +420,11 @@ fn choosing_bar(
 
 /// Empty space in the bar: where it is the window's title bar, it moves the
 /// window and a double-click does the system's setting (zoom or minimize).
-/// Not on Linux, under the desktop's own title bar.
+/// On Linux, where EDM draws the frame, a drag moves the window, a double-click maximizes or
+/// restores it and a right-click opens the desktop's window menu, as a title bar's there;
+/// under the desktop's own title bar it does nothing.
 fn drag_space() -> gpui::Div {
-    div().h_full().when(DRAWN_BY_DM, |space| {
+    let space = div().h_full().when(DRAWN_BY_DM, |space| {
         space
             .window_control_area(WindowControlArea::Drag)
             .on_mouse_down(MouseButton::Left, |event, window, _| {
@@ -408,7 +432,42 @@ fn drag_space() -> gpui::Div {
                     window.titlebar_double_click();
                 }
             })
-    })
+    });
+    if !cfg!(target_os = "linux") {
+        return space;
+    }
+    space
+        .on_mouse_down(MouseButton::Left, |event, window, _| {
+            if !crate::window::decorations::drawn_here(window) {
+                return;
+            }
+            if event.click_count == 2 {
+                MOVE_ARMED.set(false);
+                window.zoom_window();
+            } else {
+                // The move starts once the pointer moves: started at the press, the desktop
+                // takes the pointer and the second click of a double-click is lost.
+                MOVE_ARMED.set(true);
+            }
+        })
+        .on_mouse_move(|event, window, _| {
+            if MOVE_ARMED.get() && event.pressed_button == Some(MouseButton::Left) {
+                MOVE_ARMED.set(false);
+                window.start_window_move();
+            }
+        })
+        .on_mouse_up(MouseButton::Left, |_, _, _| MOVE_ARMED.set(false))
+        .on_mouse_down(MouseButton::Right, |event, window, _| {
+            if crate::window::decorations::drawn_here(window) {
+                window.show_window_menu(event.position);
+            }
+        })
+}
+
+thread_local! {
+    /// A press on the bar's empty space that a move of the pointer turns into the window's
+    /// move (Linux, EDM's frame).
+    static MOVE_ARMED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// A menu's title in the bar: a click opens its menu under it, as the
@@ -487,7 +546,10 @@ impl Downloads {
             return;
         }
         NativeMenu::from(menu).show(
-            point(x.max(px(0.0)), gpui::px(height()) - px(4.0)),
+            point(
+                x.max(px(0.0)),
+                crate::window::decorations::top_inset(window) + gpui::px(height()) - px(4.0),
+            ),
             window,
             cx,
         );
@@ -507,73 +569,6 @@ impl Downloads {
 const BAR_BUTTON: f32 = 28.0;
 const BAR_BUTTON_HEIGHT: f32 = 26.0;
 const BAR_CORNER: f32 = native::RADIUS + 1.0;
-
-/// Each of the window's own buttons' width, on Windows: the system's, in
-/// points on screen whatever the text size.
-const WINDOW_BUTTON: f32 = 46.0;
-
-/// The font Windows draws its own title bars' buttons in: Segoe Fluent
-/// Icons on Windows 11, Segoe MDL2 Assets on Windows 10 (the same glyphs at
-/// the same places).
-fn caption_font() -> &'static str {
-    static FONT: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
-    FONT.get_or_init(|| {
-        let fonts = std::env::var_os("WINDIR")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"))
-            .join("Fonts");
-        if fonts.join("SegoeIcons.ttf").is_file() {
-            "Segoe Fluent Icons"
-        } else {
-            "Segoe MDL2 Assets"
-        }
-    })
-}
-
-/// Minimize, maximize (restore, while maximized) and close at the bar's
-/// right on Windows, as its own programs' title bars have them, in the
-/// system's own glyphs: the system takes their clicks (`WindowControlArea`),
-/// so Snap layouts open over maximize.
-fn window_buttons(theme: Theme, maximized: bool) -> Vec<gpui::AnyElement> {
-    if !cfg!(target_os = "windows") {
-        return Vec::new();
-    }
-    [
-        ("window-min", "\u{E921}", WindowControlArea::Min),
-        (
-            "window-max",
-            if maximized { "\u{E923}" } else { "\u{E922}" },
-            WindowControlArea::Max,
-        ),
-        ("window-close", "\u{E8BB}", WindowControlArea::Close),
-    ]
-    .into_iter()
-    .map(|(id, glyph, area)| {
-        let close = area == WindowControlArea::Close;
-        div()
-            .id(id)
-            .w(gpui::px(WINDOW_BUTTON))
-            .h(gpui::px(height()))
-            .flex()
-            .items_center()
-            .justify_center()
-            .font_family(caption_font())
-            .text_size(gpui::px(10.0))
-            // Close turns Windows' red under the pointer, the others grey.
-            .hover(move |b| {
-                if close {
-                    b.bg(gpui::rgb(crate::window::theme::CLOSE_HOVERED))
-                        .text_color(gpui::white())
-                } else {
-                    b.bg(theme.control)
-                }
-            })
-            .window_control_area(area)
-            .child(glyph)
-            .into_any_element()
-    })
-    .collect()
-}
 
 /// The button that shows or hides the categories at the window's left, as
 /// the system's sidebar button: its symbol, a highlight under the pointer.

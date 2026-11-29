@@ -162,12 +162,28 @@ fn the_title_says_how_far_and_how_fast() {
     for idle in [Mode::Nothing, Mode::Paused, Mode::Failed] {
         assert_eq!(titled(idle, 4100.0, said), MAIN_TITLE, "{idle:?}");
     }
-    // In the numbers the list says them in.
+    // In the numbers the list says them in, where the title says them (macOS).
     let title = window_title(Mode::Running { done: 1, total: 4 }, 3.0 * 1024.0 * 1024.0);
-    assert!(
-        title.starts_with("25% · ") && title.ends_with("/s — EDM"),
-        "{title}"
-    );
+    if TITLE_SAYS_PROGRESS {
+        assert!(
+            title.starts_with("25% · ") && title.ends_with("/s — EDM"),
+            "{title}"
+        );
+    }
+}
+
+/// On Linux and Windows the main window's title is "EDM" while a download runs: no
+/// percentage, no speed (gaps row E53); macOS alone keeps them.
+#[test]
+fn main_title_carries_no_speed() {
+    let running = window_title(Mode::Running { done: 1, total: 4 }, 3.0 * 1024.0 * 1024.0);
+    let unknown = window_title(Mode::Unknown, 4100.0);
+    assert_eq!(TITLE_SAYS_PROGRESS, cfg!(target_os = "macos"));
+    if !TITLE_SAYS_PROGRESS {
+        assert_eq!(running, MAIN_TITLE);
+        assert_eq!(unknown, MAIN_TITLE);
+    }
+    assert!(is_main_title(&running) && is_main_title(&unknown));
 }
 
 /// Scripts and the control port know the main window by its title: "EDM", or one ending " — EDM",
