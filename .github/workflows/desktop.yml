@@ -640,10 +640,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      # Each artefact into a folder of its own, then the files gathered: merged in one
+      # download, the Arch job's two packages (the checkout's and the tag archive's,
+      # both edm-<version>-1-x86_64.pkg.tar.zst) were written to one path at once and
+      # desktop-v0.10.4's draft carried a truncated one. The checkout's is the build
+      # check's, not the release's; any other name met twice stops the draft.
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
-          path: installers
-          merge-multiple: true
+          path: artifacts
+      - name: Gather the installers
+        run: |
+          set -e
+          rm -rf artifacts/edm-arch-package-from-checkout
+          mkdir installers
+          dupes=$(find artifacts -type f -printf '%f\n' | sort | uniq -d)
+          if [ -n "$dupes" ]; then echo "::error::more than one artefact holds $dupes"; exit 1; fi
+          find artifacts -type f -exec mv -t installers {} +
+          # Every compressed package whole before anything is drafted.
+          for f in installers/*.zst; do zstd -tq "$f"; done
+          for f in installers/*.zip; do unzip -tq "$f"; done
+          for f in installers/*.deb; do dpkg-deb --info "$f" >/dev/null && dpkg-deb --fsys-tarfile "$f" >/dev/null; done
+          ls -la installers
 
       # What a running EDM reads to say a newer version is out, and where the
       # installer for its machine is: EDM downloads it as any other download
