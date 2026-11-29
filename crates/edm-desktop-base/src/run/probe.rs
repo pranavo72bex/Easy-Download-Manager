@@ -146,6 +146,9 @@ pub enum WindowTo {
     Minimized,
     /// Shown and in front.
     Shown,
+    /// As the window's close button does, Options › General's "When I close the window" carried
+    /// out: kept running in the background (the default), asked, or quit.
+    Closed,
 }
 
 impl WindowTo {
@@ -155,6 +158,7 @@ impl WindowTo {
             WindowTo::Tray => "tray",
             WindowTo::Minimized => "minimized",
             WindowTo::Shown => "shown",
+            WindowTo::Closed => "closed",
         }
     }
 }
@@ -479,7 +483,8 @@ pub fn input(
                 Some("tray") => WindowTo::Tray,
                 Some("minimized") => WindowTo::Minimized,
                 Some("shown") => WindowTo::Shown,
-                _ => return Err("give `to`: tray, minimized or shown".into()),
+                Some("closed") => WindowTo::Closed,
+                _ => return Err("give `to`: tray, minimized, shown or closed".into()),
             };
             probe.window_to(to)?;
             Ok(serde_json::json!({ "to": to.word() }))
