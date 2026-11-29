@@ -115,10 +115,22 @@ fn the_main_windows_title_says_how_far_the_downloads_are() {
         serde_json::json!({ "urls": [world.url("ranges-stall.bin")] }),
     )
     .unwrap();
-    h.until("the title to say how far", |h| {
-        let now = title(h);
-        now.ends_with(" — EDM") && now.contains("% ")
-    });
+    if edm_desktop_base::taskbar::TITLE_SAYS_PROGRESS {
+        h.until("the title to say how far", |h| {
+            let now = title(h);
+            now.ends_with(" — EDM") && now.contains("% ")
+        });
+    } else {
+        // Linux and Windows: "EDM" alone while it runs, no percentage or speed (gaps row E53).
+        h.until("the download under way", |h| {
+            h.rows().iter().any(|r| r.state == edm_core::State::Running)
+        });
+        // A few wakes for the title to follow, as it would to say the figures.
+        for _ in 0..5 {
+            h.step();
+        }
+        assert_eq!(title(&mut h), "EDM");
+    }
     h.act(|view, cx| {
         view.select_all(cx);
         view.run(Command::StopDownload, cx);

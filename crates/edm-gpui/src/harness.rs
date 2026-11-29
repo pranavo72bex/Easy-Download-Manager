@@ -421,7 +421,7 @@ impl Harness {
     /// One wake of the window, run until it parks. As the system does when a dialog closes,
     /// the main window is given the keys again where no window has them: the test platform
     /// hands them to none, and a question waits for the main window in front.
-    fn step(&mut self) {
+    pub(crate) fn step(&mut self) {
         let main = self.window;
         let seen = std::mem::take(&mut self.seen);
         self.seen = self.cx.update(|cx| {
