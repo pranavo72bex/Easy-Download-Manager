@@ -147,11 +147,31 @@ tests, 76 of 77: B36's doorbell timing alone, as on 2026-11-28; B73 held in both
 health check: AI triage was disabled by hand on 2026-11-28 (22:42 +0545); left off for the
 maintainer to say.
 
-**Left, in order:** push main and watch CI (the first run with `crates/edm-*`; the Linux
-layouts were written on the Mac, CI says if they differ; Windows' and Linux's B25 pictures from
-CI's artifacts or `human-qa.py --save-baseline` there). Then the tags, extension first:
-`v3.6.0` (the extension finds an app under either host name, `LEGACY_NATIVE_HOST`), then
-`desktop-v0.10.4` and `android-v0.10.4`. The maintainer's: rename the Firefox Add-ons page's
+Main pushed (88ebf770, every check green; Android's first try lost Maven Central for a
+minute). Tagged, and three drafts made: `v3.6.0`, `desktop-v0.10.4` (db42ee9d) and
+`android-v0.10.4` (39ecee3a); the app's code is 88ebf770's, the later commits are the release
+workflows' alone. The rename had broken four release steps, each fixed and its tag moved
+before any draft was published: Android's versionCode check read crates/edm-android at
+android-v0.10.3 (crates/dm-android then); Gradle was passed `-Pdm.*` (now `edm.*`), so one
+processor's APK came out; the .dmg was named EDM_ (the product's name) and the cask step
+stopped; and the draft merged both Arch artefacts (one file name) at once, which truncated the
+package, 0.10.3's too. The draft now downloads each artefact apart, drops the checkout's
+package, refuses a name met twice and tests every .zst, .zip and .deb. 0.10.3's Arch package
+on its release replaced from its run's own `dm-arch-package` artefact (whole, installs, its
+smoke passes), with SHA256SUMS and latest.json; its attestation still names the truncated one.
+One Windows window test (`escape_closes_the_menu_or_the_dialog_in_front_and_nothing_behind_it`,
+"no field by Note took the keyboard") failed once in the tag's run and held on a rerun: its
+first failure, on the watch list's rule.
+
+Each draft's files downloaded and tried on this Mac: every SHA256SUMS line and latest.json
+digest; both .dmg (their machine, codesign, the Safari extension, `scripts/smoke.py`; the
+Intel one under Rosetta); the .deb (Ubuntu 22.04), the AppImage, the .rpm (Fedora 41) for arm64
+and the Arch package (x86_64, emulated) in Docker, installed, smoke-tested, removed; the
+release's Chrome zip with the release app in Edge, 105 of 105; the four APKs (each its
+processor, EDM's certificate, minSdk 29) and the arm64 one on the emulator. A bare container
+without fonts stops the window ("failed to resolve font"); every desktop has one.
+
+**Left:** the maintainer publishes the three drafts. Then the maintainer's: rename the Firefox Add-ons page's
 address, submit the AUR package as `edm-appimage`, then point README's links at them; Android
 installs EDM beside dm (another package), which the release notes say.
 
