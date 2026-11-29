@@ -2353,9 +2353,13 @@ def main():
 
         popup = open_tab(base, f"chrome-extension://{ext_id}/popup.html")
         loaded(popup, "/popup.html", "#catching")
+        # The switch is in the page before the popup's script is: clicked before the script has
+        # loaded, the click is never stored and catching stays on (gaps row Q3, a slow release
+        # build on Linux). The status line is the script's own, its switch handled by then.
+        wait_for(lambda: (popup.evaluate(status_of) or "").startswith("Connected"), 20)
         catching = lambda: worker.evaluate("chrome.storage.local.get('dm.catching').then(r => String(r['dm.catching']))")
         popup.evaluate("document.getElementById('catching').click(), 1", gesture=True)
-        wait_for(lambda: catching() == "false", 5)
+        check("switching 'Catch downloads' off is kept", wait_for(lambda: catching() == "false", 10), catching())
         # off.bin is in EDM's list already, from "Download all links"; what
         # counts is that this click adds no row of its own.
         off_rows = lambda: len([r for r in queue_rows(engine_home) if r.get("url", "").endswith("/files/off.bin")])
