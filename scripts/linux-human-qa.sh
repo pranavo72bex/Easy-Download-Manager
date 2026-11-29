@@ -9,6 +9,9 @@
 #
 #   EDM_RELEASE=desktop-v0.9.0 sh scripts/linux-human-qa.sh   # a release as people get it
 #   EDM_DEB=edm_0.9.0_arm64.deb sh scripts/linux-human-qa.sh   # a .deb at hand
+#   EDM_RELEASE=desktop-v0.10.4 EDM_PACKAGE=appimage sh scripts/linux-human-qa.sh
+#                                                            # the release's AppImage instead
+#   EDM_APPIMAGE=edm_0.10.4_aarch64.AppImage sh scripts/linux-human-qa.sh   # one at hand
 #   sh scripts/linux-human-qa.sh                             # a build of the checkout
 #   EDM_LINUX_PROFILE=release sh scripts/linux-human-qa.sh    # its release build, as packaged
 #     (Docker needs more than 8 GB for its link; CARGO_PROFILE_RELEASE_LTO=false is less)
@@ -25,7 +28,9 @@
 # `sh scripts/package.sh`). With neither, EDM is built in the Debian image
 # linux-check.sh uses, into its edm-linux-target volume.
 #
-# The .deb is installed by apt, so its dependencies are what a person gets.
+# The .deb is installed by apt, so its dependencies are what a person gets. An AppImage
+# (EDM_PACKAGE=appimage with EDM_RELEASE, or EDM_APPIMAGE) is made executable and run as
+# the one file it is, nothing installed beside it, as a person runs one.
 # Chromium stands in for Edge, which is published for x86_64 alone
 # (linux/human-distro.sh runs Edge under emulation). Nobody watches the X
 # display: the screen is pictured every ten seconds, and the pictures and
@@ -47,11 +52,16 @@ arch=$(docker version --format '{{.Server.Arch}}')
 # shellcheck source=scripts/linux/window.sh
 . scripts/linux/window.sh
 
+package="${EDM_PACKAGE:-deb}"
+case "$package" in deb|appimage) ;; *) echo "EDM_PACKAGE is deb or appimage"; exit 1 ;; esac
+# An AppImage is named for the machine (x86_64, aarch64), a .deb for Debian (amd64, arm64).
+case "$arch" in amd64) machine=x86_64 ;; arm64) machine=aarch64 ;; *) machine="$arch" ;; esac
 if [ -n "$EDM_RELEASE" ]; then
-  echo "== $EDM_RELEASE's .deb ($arch) and Chrome extension, from GitHub"
+  echo "== $EDM_RELEASE's $package ($arch) and Chrome extension, from GitHub"
   got="$stage/download"
   mkdir -p "$got"
-  gh release download "$EDM_RELEASE" -D "$got" -p "edm_*_${arch}.deb" -p 'edm-chrome-*.zip' -p latest.json
+  if [ "$package" = appimage ]; then wanted="edm_*_${machine}.AppImage"; else wanted="edm_*_${arch}.deb"; fi
+  gh release download "$EDM_RELEASE" -D "$got" -p "$wanted" -p 'edm-chrome-*.zip' -p latest.json
   python3 -I - "$got" <<'EOF'
 import hashlib, json, pathlib, sys
 got = pathlib.Path(sys.argv[1])
@@ -63,11 +73,17 @@ for f in sorted(got.iterdir()):
         sys.exit(f"{f.name} is not the file latest.json names")
     print(f"  {f.name}: as latest.json names it")
 EOF
-  EDM_DEB=$(ls "$got"/edm_*_"$arch".deb)
+  if [ "$package" = appimage ]; then
+    EDM_APPIMAGE=$(ls "$got"/edm_*_"$machine".AppImage)
+  else
+    EDM_DEB=$(ls "$got"/edm_*_"$arch".deb)
+  fi
   EDM_EXTENSION_ZIP=$(ls "$got"/edm-chrome-*.zip)
 fi
 
-if [ -n "$EDM_DEB" ]; then
+if [ -n "$EDM_APPIMAGE" ]; then
+  cp "$EDM_APPIMAGE" "$stage/in/EDM.AppImage"
+elif [ -n "$EDM_DEB" ]; then
   cp "$EDM_DEB" "$stage/in/EDM.deb"
 else
   echo "== EDM, built in the Debian image"
