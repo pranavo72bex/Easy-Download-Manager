@@ -49,6 +49,22 @@ come from people's reports, as issues, not from this file.
 **To add one:** write it as a step is written (small, one place, its files, its test, its
 "Done when"), mark it `· bot` or `· person`, and a bot can take it the same day.
 
+## Highest priority: one top bar on Linux and Windows (rows E52, E53, the maintainer, 2026-11-29)
+
+The maintainer, 2026-11-29, from the 0.10.4 AppImage on Linux (COSMIC): "why top bar of windows
+in linux and windows is not in same line. like minimize close icon is not in same line as search
+icon just like in vscode? ... it is good in mac as mac use global menu so the menu go up and
+minimize and cross button icon is aligned same in search icon. top bar is showing speed of
+download in linux which is not needed." These rows come before every other row in this file.
+Both change the window (contract row B25, and the title's words), approved in those words; the
+commit that closes each edits its contract row and `docs/behaviour-baseline/gpui/` for that
+system.
+
+| #   | Gap | Status | How it closes |
+|-----|-----|--------|---------------|
+| E52 | On Linux (and, as the maintainer reports, on Windows) the window has two bars: the system's title bar ("EDM", minimize, maximize, close) and under it EDM's own (the side panel's switch, Tasks File Downloads View Help, the search). The window's buttons are not on the search's line, as a code editor's are and as macOS's are (the menus go to the global menu bar, the traffic lights stand in EDM's bar) | OPEN · M · person | Do: one bar, as on macOS: EDM's top bar is the window's title bar, holding the menus' titles and the search, and ends with minimize, maximize and close on the search's line (on the leading side where the desktop puts them there); its empty space moves the window, a double-click maximizes, and on Linux EDM draws the frame's edges and resize handles and a shadow where the desktop asks a program to (client-side decorations: GNOME, COSMIC; KDE and others that offer to draw it may keep server-side, decided and written in `docs/decisions.md`). On Windows, find first why the buttons are off the line though `DRAWN_BY_DM` is true there (the maintainer's report; no Windows picture yet). Where: `crates/edm-gpui/src/window/titlebar.rs` (`DRAWN_BY_DM`, `titlebar`), `crates/edm-gpui/src/lib.rs` (the main window's `TitlebarOptions` and `window_decorations`), `crates/edm-gpui/src/platform/syswindow/x11.rs`. Test: a window test that the main window on Linux asks for client-side decorations and draws the window's buttons in its top bar, on the search's line (`linux_top_bar_holds_the_window_buttons`); `human-qa.py`'s B25 pictures on Linux and Windows. Done when: the test passes, `human-qa.py` passes B25 with new Linux and Windows pictures looked at by the maintainer, and `cargo xtask test --profile ci` passes |
+| E53 | While downloads run, the window's title says how far they are and how fast ("37% · 5.2 MB/s"), and on Linux the system's title bar shows it at the top of the window; the maintainer does not want the speed there (the status bar and the list already show it) | OPEN · S · person · after E52 | Do: the main window's title is "EDM" alone on Linux (and on Windows wherever a title bar shows it), with no percentage or speed; the taskbar's or dock's own progress is kept where the system shows one. If E52 closes with no system title bar on Linux, check whether the title still shows anywhere a person sees it (the window switcher, the taskbar) and say there whether it keeps the figures. Where: `crates/edm-desktop-base/src/platform/taskbar.rs` (`window_title`), `crates/edm-gpui/src/window/list.rs` (where it is set). Test: a unit test in `taskbar.rs` that the main window's title while a download runs is "EDM" (`main_title_carries_no_speed`). Done when: the test passes, the contract's row says so, and `cargo xtask test --profile ci` passes |
+
 ## Every session first: are the bots working? (the maintainer, 2026-11-24)
 
 The free-model bots keep EDM unattended (`docs/testing.md`, "The bots"; the section "Taken
