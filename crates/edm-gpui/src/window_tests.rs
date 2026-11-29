@@ -9,6 +9,7 @@ mod around;
 mod asks;
 mod bars;
 mod choices;
+mod closing;
 mod commands;
 mod control;
 mod dialogs;
