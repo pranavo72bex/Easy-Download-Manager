@@ -6,7 +6,7 @@
 
 # For scripts/linux-titlebar-check.sh, as an ordinary user: EDM's window in
 # sway (Wayland), then on X11 with a compositor and without, each pictured.
-# Mesa's software Vulkan (lavapipe): its surfaces have alpha, which the shadow's room needs.
+# Mesa's software Vulkan (lavapipe), as a desktop with no GPU draws.
 export LIBGL_ALWAYS_SOFTWARE=1
 XDG_RUNTIME_DIR="/tmp/xdg-$(id -u)"
 export XDG_RUNTIME_DIR
@@ -26,8 +26,8 @@ run_edm() {
   kill -9 "$pid" 2>/dev/null || true
 }
 
-# Wayland: sway, headless, every window floating (a tiled one has no shadow or
-# rounded corners, as a tiled window on GNOME has none).
+# Wayland: sway, headless, every window floating (a tiled one has no edge,
+# as a tiled window on GNOME has none).
 (
   export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
   cat > "$XDG_RUNTIME_DIR/sway.conf" <<'EOF'

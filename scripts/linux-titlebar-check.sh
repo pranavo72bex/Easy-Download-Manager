@@ -11,7 +11,7 @@
 # Builds edm-gpui and pictures the whole screen in three desktops, to
 # /shots in the edm-titlebar-shots volume (copied to target/linux-titlebar/):
 #   wayland.png      sway (Wayland), the window floating: EDM draws the frame,
-#                    its buttons on the search's line, a shadow round it;
+#                    its buttons on the search's line, no border round it;
 #   x11-composited.png  Xvfb, openbox and picom: the same on X11;
 #   x11-plain.png    Xvfb and openbox, no compositor: the desktop's own title
 #                    bar stays and EDM's bar is the row under it.

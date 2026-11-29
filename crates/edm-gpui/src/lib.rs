@@ -365,10 +365,6 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
                 // its colour (`window::theme::frame`); the list stays solid.
                 window_background: if mica {
                     gpui::WindowBackgroundAppearance::MicaBackdrop
-                } else if cfg!(target_os = "linux") {
-                    // The shadow's room round EDM's frame shows the desktop under it; the
-                    // window itself is drawn opaque (`decorations::framed`).
-                    gpui::WindowBackgroundAppearance::Transparent
                 } else {
                     gpui::WindowBackgroundAppearance::Opaque
                 },

@@ -128,9 +128,6 @@ pub fn titlebar(
         .flex()
         .items_center()
         .bg(crate::window::theme::frame(theme.sidebar))
-        .when(crate::window::decorations::rounded_top(window), |bar| {
-            bar.rounded_t(px(crate::window::decorations::CORNER))
-        })
         .border_b_1()
         .border_color(theme.separator)
         .children(leading)
@@ -260,9 +257,6 @@ pub fn narrow_titlebar(
         .items_center()
         .gap(px(space::XS))
         .bg(crate::window::theme::frame(theme.sidebar))
-        .when(crate::window::decorations::rounded_top(window), |bar| {
-            bar.rounded_t(px(crate::window::decorations::CORNER))
-        })
         .border_b_1()
         .border_color(theme.separator)
         .children(leading)
@@ -546,10 +540,7 @@ impl Downloads {
             return;
         }
         NativeMenu::from(menu).show(
-            point(
-                x.max(px(0.0)),
-                crate::window::decorations::top_inset(window) + gpui::px(height()) - px(4.0),
-            ),
+            point(x.max(px(0.0)), gpui::px(height()) - px(4.0)),
             window,
             cx,
         );

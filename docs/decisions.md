@@ -15,10 +15,12 @@ can see what it is undoing.
   no compositor, KDE if it prefers server-side), `Window::window_decorations` says `Server` and
   EDM draws no buttons, frame or shadow: the top bar is the row under the desktop's title bar, as
   before. So KDE is not singled out in code: what KWin answers is what EDM does.
-- Where EDM draws the frame (`window::decorations`), it draws what the desktop's would: a 1-point
-  edge, a 10-point shadow (the room in which the pointer resizes), rounded top corners, none of
-  them on a side tiled against the screen. The window is created transparent on Linux so the
-  shadow's room shows the desktop; everything EDM draws is opaque.
+- Where EDM draws the frame (`window::decorations`), it draws a 1-point edge and resize handles
+  just inside the window's edges (5 points deep, 14 at a corner), none on a side tiled against
+  the screen. No shadow and no rounded corners: both need a see-through surface round the
+  window, and where the graphics stack gives none (the Linux container's software rendering)
+  that 10-point room was drawn white (the maintainer, 2026-11-29: "fix the white border around
+  the window"). Drawn to its edges, the window looks the same on every desktop and renderer.
 - A press on the bar's empty space starts the move only once the pointer moves: started at the
   press, the compositor takes the pointer and a double-click (maximize) is never seen.
 - The dialogs keep the desktop's title bars: they have no top bar of their own to merge into.
