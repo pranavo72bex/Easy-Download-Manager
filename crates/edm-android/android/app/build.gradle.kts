@@ -17,7 +17,7 @@
 //                  it itself with cargo-ndk, .github/workflows/android.yml)
 //   edm.ndkVersion  the NDK under the SDK's ndk/ folder (default below)
 //
-// From a terminal: `gradle assembleDebug -Pdm.abis=arm64-v8a,x86_64`.
+// From a terminal: `gradle assembleDebug -Pedm.abis=arm64-v8a,x86_64`.
 
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -260,7 +260,7 @@ abstract class CargoNdkTask : DefaultTask() {
             if (newest != null) {
                 logger.warn(
                     "EDM: NDK $wanted is not installed; building the Rust with ${newest.name}. " +
-                        "Install $wanted, or pass -Pdm.ndkVersion=${newest.name}.",
+                        "Install $wanted, or pass -Pedm.ndkVersion=${newest.name}.",
                 )
                 return newest
             }
@@ -409,7 +409,7 @@ tasks.register("cargoNdk") {
 }
 
 // Each build type's preBuild (every build of that type starts from it) waits for its library;
-// with -Pdm.skipCargo=true the cargoNdk tasks are skipped.
+// with -Pedm.skipCargo=true the cargoNdk tasks are skipped.
 tasks.configureEach {
     when (name) {
         "preDebugBuild" -> dependsOn(dmCargoTasks.getValue("debug"))

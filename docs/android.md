@@ -8,7 +8,7 @@ hand first. First run on a Mac (Apple M1) on 2026-11-20: the APK builds, install
 and EDM picks a renderer; the window is not drawn on the Mac's emulator (below, "The emulator on
 an Apple-silicon Mac"). On a phone (Samsung SM-M156B, Android 16, Mali-G57 over Vulkan,
 2026-11-21) the window draws and the checklist's downloads, notifications, Back and a magnet
-work; from a terminal: `./gradlew installDebug -Pdm.abis=arm64-v8a` with `JAVA_HOME` a JDK 17 and
+work; from a terminal: `./gradlew installDebug -Pedm.abis=arm64-v8a` with `JAVA_HOME` a JDK 17 and
 `ANDROID_HOME` the SDK.
 
 ### Install once
@@ -340,7 +340,7 @@ changed; cargo decides what to rebuild.
 
 ```sh
 cd crates/edm-android/android
-gradle assembleDebug -Pdm.abis=arm64-v8a,x86_64   # app/build/outputs/apk/debug/app-debug.apk
+gradle assembleDebug -Pedm.abis=arm64-v8a,x86_64   # app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -350,7 +350,7 @@ Or the library by hand, as CI builds it:
 cargo ndk --platform 29 -t arm64-v8a -t x86_64 \
     -o crates/edm-android/android/app/src/main/jniLibs build -p edm-android --lib --release
 cd crates/edm-android/android
-gradle assembleDebug -Pdm.skipCargo=true
+gradle assembleDebug -Pedm.skipCargo=true
 ```
 
 `app/src/main/jniLibs/`, Gradle's `build/` and `.gradle/`, Android Studio's `.idea/` and
@@ -365,9 +365,9 @@ out unsigned (`app-release-unsigned.apk`).
 
 | Job | When | Its steps |
 |-----|------|-----------|
-| `android` | each push to main, each pull request touching `crates/` | cargo-ndk check for arm64-v8a and x86_64; clippy for arm64-v8a with `-D warnings` (`missing_const_for_thread_local` allowed: on Android it flags every `const { }` thread-local); edm-android's host tests; the x86_64 library with cargo-ndk; Android 35's platform and build tools from the runner's SDK; Gradle 8.14.3, checked against its SHA-256; `gradle assembleDebug -Pdm.skipCargo=true` (the library built above; the runner's NDK as `edm.ndkVersion`); the APK kept as the artifact `edm-android-x86_64-apk` |
+| `android` | each push to main, each pull request touching `crates/` | cargo-ndk check for arm64-v8a and x86_64; clippy for arm64-v8a with `-D warnings` (`missing_const_for_thread_local` allowed: on Android it flags every `const { }` thread-local); edm-android's host tests; the x86_64 library with cargo-ndk; Android 35's platform and build tools from the runner's SDK; Gradle 8.14.3, checked against its SHA-256; `gradle assembleDebug -Pedm.skipCargo=true` (the library built above; the runner's NDK as `edm.ndkVersion`); the APK kept as the artifact `edm-android-x86_64-apk` |
 | `emulator` | after `android`, for API 29 and API 35 | KVM opened to the runner's user; the emulator, platform-tools and Google's x86_64 system image through `sdkmanager`; an AVD at a phone's size (1080 x 2340, 420 dpi), booted without a window, the GPU in software (SwiftShader); `scripts/android-emulator-check.sh`; what it saw kept as `edm-android-emulator-api<N>` |
-| `release` | a tag `android-v<version>`, after both above pass | the three Rust targets; the tag checked against edm-android's `Cargo.toml` and Gradle's `versionName`; the library for arm64-v8a, armeabi-v7a and x86_64 (paths remapped); platform and build tools; Gradle; EDM's key from the secrets, else a notice; `gradle assembleRelease -Pdm.skipCargo=true`; `apksigner verify --print-certs`, its certificate's SHA-256 required to be the README's (gaps H22) and written into the release's notes; the merged release manifest held to `manifest-kept.txt` (`cargo xtask android-manifest`, gaps H17); `edm-<version>.apk` (or `edm-<version>-unsigned.apk`) and its `.sha256` attached to a draft release, never marked latest |
+| `release` | a tag `android-v<version>`, after both above pass | the three Rust targets; the tag checked against edm-android's `Cargo.toml` and Gradle's `versionName`; the library for arm64-v8a, armeabi-v7a and x86_64 (paths remapped); platform and build tools; Gradle; EDM's key from the secrets, else a notice; `gradle assembleRelease -Pedm.skipCargo=true`; `apksigner verify --print-certs`, its certificate's SHA-256 required to be the README's (gaps H22) and written into the release's notes; the merged release manifest held to `manifest-kept.txt` (`cargo xtask android-manifest`, gaps H17); `edm-<version>.apk` (or `edm-<version>-unsigned.apk`) and its `.sha256` attached to a draft release, never marked latest |
 
 No action of anyone else's boots the emulator: the runner's own SDK tools do it from the command
 line, and `sdkmanager` checks each package it fetches.
