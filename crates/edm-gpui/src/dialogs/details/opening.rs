@@ -223,7 +223,7 @@ fn open_now(
     // before the window is made; the dialog hears the answer once it is.
     let remux = settings.downloads.remux_ts;
     let told = opening::ask_server(&backend, &first, urls.len(), remux, &handed);
-    let height = if urls.len() == 1 { 360.0 } else { 300.0 };
+    let height = if urls.len() == 1 { 450.0 } else { 300.0 };
     let bounds = Bounds::centered(None, size(px(600.0), px(height)), cx);
     let opened = crate::window::screen::open_window(
         cx,

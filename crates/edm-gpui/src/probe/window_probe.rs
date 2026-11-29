@@ -128,7 +128,11 @@ impl WindowProbe for Probe<'_, '_> {
             Ok(found) => found,
             Err(why) => {
                 self.draw_unpainted_dialogs();
-                return Err(why);
+                // Retry once after forcing unpainted dialogs to draw.
+                match self.find_in(&click.text, click.nth) {
+                    Ok(found) => found,
+                    Err(_) => return Err(why),
+                }
             }
         };
         if probe::is_run_a_file(&target.text) {
