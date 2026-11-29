@@ -417,15 +417,16 @@ jobs:
 
       # cargo-packager names the .deb, the AppImage and the Windows installer
       # after the binary (edm-gpui_…) and only the .dmg after the
-      # product; one name for all of them, the one the README and the update
-      # check use. Only this job's crate's, so another's left in the folder
-      # is never renamed over it.
+      # product (EDM_…, since the product is "EDM"); one name for all of them,
+      # the one the README, the update check and the Homebrew cask use. Only
+      # this job's crate's, so another's left in the folder is never renamed
+      # over it.
       - name: Name the installers EDM
         shell: bash
         # The packager's outDir, the same for a named target (the Intel Mac's).
         working-directory: target/release/bundle
         run: |
-          for f in ${{ matrix.crate }}_*; do
+          for f in ${{ matrix.crate }}_* EDM_*.dmg; do
             [ -e "$f" ] || continue
             mv -v "$f" "edm_${f#*_}"
           done
