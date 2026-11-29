@@ -5,11 +5,10 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
-- On Linux the window has one bar at the top, as on macOS and Windows: the menus, the search and minimize, maximize and close share one line, in the order the desktop sets, and the desktop's separate title bar is gone. Dragging the bar's empty space moves the window, a double-click maximizes it and a right-click opens the desktop's window menu. A desktop that keeps its own title bar (X11 with no compositor) keeps it.
-- On Linux and Windows the window's title is "EDM" while downloads run, without the percentage and speed; the status bar and the list still show them.
-
 ## App 0.10.4, extension 3.6.0, Android app 0.10.4
 
+- On Linux the window has one bar at the top, as on macOS and Windows: the menus, the search and minimize, maximize and close share one line, in the order the desktop sets, and the desktop's separate title bar is gone. Dragging the bar's empty space moves the window, a double-click maximizes it and a right-click opens the desktop's window menu. A desktop that keeps its own title bar (X11 with no compositor) keeps it.
+- On Linux and Windows the window's title is "EDM" while downloads run, without the percentage and speed; the status bar and the list still show them.
 - dm is now called EDM, everywhere: the window, the browser extension, the Android app and the installers. Settings and the list of downloads move over on the first start. Android installs EDM as a new app beside dm, and the browser extension finds the app under either name, so update the extension first.
 - EDM has a new icon, the same on the desktop, in the browser and on Android: a white arrow over a file in three parts, the last still coming in, on the window's blue. The browser extension is now listed as "EDM — Easy Download Manager".
 - A download's speed no longer drops to nothing when a busy computer pauses for a moment just after the first bytes arrive.

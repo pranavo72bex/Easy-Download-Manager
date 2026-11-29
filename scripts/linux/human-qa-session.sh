@@ -17,7 +17,9 @@ binary="${EDM_LINUX_BINARY:-edm-gpui}"
 if [ -f /in/EDM.deb ]; then
   apt-get update -qq >/dev/null
   apt-get install -y -qq /in/EDM.deb >/dev/null 2>&1
-  dpkg -s EDM | grep -E '^(Version|Architecture)'
+  # The package's own name: the .deb is still `dm`, so it upgrades an earlier dm in place
+  # (crates/edm-gpui/Cargo.toml, packager.deb).
+  dpkg -s "$(dpkg-deb -f /in/EDM.deb Package)" | grep -E '^(Package|Version|Architecture)'
   binary=edm-desktop
   [ -x /usr/bin/edm-gpui ] && binary=edm-gpui
   echo "its window: $binary"
