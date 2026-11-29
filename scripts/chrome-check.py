@@ -438,6 +438,20 @@ REQUEST_PAGES = {
         '   x.onload = () => { note("xhr " + type); done(); }; x.send(); }); }'
         ' window.__finished = true;'
         '})();</script>', None),
+    # Q8: a page that looks at an answer's `body` and then reads the answer another way (YouTube
+    # does) must still be able to: the page hook once locked the stream, and YouTube said offline.
+    "/kept.html": (
+        '<!doctype html><title>kept</title><script>'
+        'window.__kept = [];'
+        '(async () => {'
+        ' const way = async (name, read) => {'
+        '  try { await read(await fetch("/api/play?x=" + (window.__kept.length + 3))); window.__kept.push(name); }'
+        '  catch (e) { window.__kept.push(name + " failed: " + e.message); } };'
+        ' await way("body, then json", async (r) => { if (!r.body) throw new Error("no body"); await r.json(); });'
+        ' await way("body, then clone().text", async (r) => { void r.body; await r.clone().text(); });'
+        ' await way("body twice is one stream", async (r) => { if (r.body !== r.body) throw new Error("two streams"); });'
+        ' window.__keptDone = true;'
+        '})();</script>', None),
     "/early.html": (
         '<!doctype html><title>early</title>'
         # In the head, before the body exists: this runs at document_start, when only the page
@@ -1066,6 +1080,15 @@ def request_checks(base, origin, engine_dl, engine_home, worker):
     seen = wait_for(lambda: tab.evaluate("window.__bodies.length") >= 8 and tab.evaluate("window.__bodies.length"), 10)
     check("a page reading an answer by text, json, arrayBuffer, blob, body or XHR json/arraybuffer/blob is "
           "heard each time (row 117)", bool(seen), f"{tab.evaluate('window.__bodies.length')} of 8; ways {tab.evaluate('window.__ways')}")
+
+    # Q8: the page's own reading of an answer it has looked at the `body` of still works.
+    tab = open_tab(base, f"{origin}/kept.html")
+    loaded(tab, "/kept.html")
+    wait_for(lambda: tab.evaluate("window.__keptDone === true"), 20)
+    kept = tab.evaluate("window.__kept") or []
+    check("a page that looks at an answer's body and then reads it by json() or clone() still can "
+          "(gaps row Q8: YouTube said offline)",
+          kept == ["body, then json", "body, then clone().text", "body twice is one stream"], str(kept))
 
     # 69: an answer the page fetched before the rules arrived is still read.
     tab = panel_page(base, origin, "/early.html")
