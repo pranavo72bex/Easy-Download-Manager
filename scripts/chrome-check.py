@@ -1677,12 +1677,24 @@ def queue_rows(home):
 
 
 def main():
-    if not (EXT / "pkg" / "edm_catcher_bg.wasm").exists():
-        sys.exit("no built extension at dist/chrome — run: sh scripts/package.sh")
+    # EDM_EXTENSION_ZIP names a store zip (dist/edm-chrome-<version>.zip, or one downloaded from a
+    # release): its contents are the extension loaded, as a person unzips and loads it, so a
+    # release's own zip can be checked (the 3.6.0 zip made YouTube say it was offline,
+    # 2026-11-29). Otherwise dist/chrome, the folder that zip is made from.
+    source = EXT
+    zipped = os.environ.get("EDM_EXTENSION_ZIP")
+    if zipped:
+        import zipfile
+        source = pathlib.Path(tempfile.mkdtemp(prefix="edm-extension-zip-")) / "extension"
+        with zipfile.ZipFile(zipped) as z:
+            z.extractall(source)
+        print(f"extension: unzipped from {zipped}", flush=True)
+    if not (source / "pkg" / "edm_catcher_bg.wasm").exists():
+        sys.exit(f"no built extension at {source} — run: sh scripts/package.sh")
     if not BINARY.exists():
         sys.exit(f"no EDM binary at {BINARY} — run: cargo build -p edm-gpui")
     chrome = find_chrome()
-    manifest = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
     der = base64.b64decode(manifest["key"])
     expected_id = "".join(chr(ord("a") + int(c, 16)) for c in hashlib.sha256(der).hexdigest()[:32])
 
@@ -1697,7 +1709,7 @@ def main():
     for d in (profile / "Default", browser_dl, engine_home, engine_dl):
         d.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(ext, ignore_errors=True)
-    shutil.copytree(EXT, ext)
+    shutil.copytree(source, ext)
     (profile / "Default" / "Preferences").write_text(json.dumps({
         "download": {"default_directory": str(browser_dl), "prompt_for_download": False,
                      "directory_upgrade": True},

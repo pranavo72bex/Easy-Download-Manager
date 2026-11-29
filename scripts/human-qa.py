@@ -1757,7 +1757,8 @@ BROWSER_ROWS = {
     "B35": ["YouTube: its click is taken by the app", "YouTube: the video lands in EDM's folder, fetched by EDM itself",
             "YouTube: the downloaded video is whole (media_check)"],
     "B59": ["YouTube: its list has a Part line that takes a start and an end"],
-    "B80": ["YouTube: the player never says it is offline while EDM's extension is on"],
+    "B80": ["YouTube: the video is opened as a person opens it (youtube.com, a search, a click)",
+            "YouTube: the player never says it is offline while EDM's extension is on"],
 }
 
 
