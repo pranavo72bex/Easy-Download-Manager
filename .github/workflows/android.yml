@@ -248,7 +248,9 @@ jobs:
           now=$(code < crates/edm-android/android/app/build.gradle.kts)
           last=$(git tag --list 'android-v*' --sort=-version:refname | grep -vx "$GITHUB_REF_NAME" | head -1)
           if [ -z "$last" ]; then echo "no earlier release"; exit 0; fi
-          before=$(git show "${last}:crates/edm-android/android/app/build.gradle.kts" | code)
+          # Releases before the rename to EDM (0.10.3 and older) kept it under crates/dm-android.
+          before=$( { git show "${last}:crates/edm-android/android/app/build.gradle.kts" 2>/dev/null \
+            || git show "${last}:crates/dm-android/android/app/build.gradle.kts"; } | code)
           echo "versionCode $now; $last had $before"
           if [ -z "$now" ] || [ -z "$before" ] || [ "$now" -le "$before" ]; then
             echo "::error::versionCode $now is not above $last's ($before): raise it in app/build.gradle.kts"
