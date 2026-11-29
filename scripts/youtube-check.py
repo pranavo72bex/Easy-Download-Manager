@@ -156,6 +156,16 @@ def press_play(tab):
     return plays()
 
 
+# Kept in the page: the first "offline" its player shows (`.ytp-error` and YouTube's own error box).
+OFFLINE_WATCH = (
+    "(() => { window.__edmOffline = ''; setInterval(() => {"
+    " const box = document.querySelector('.ytp-error, yt-player-error-message-renderer');"
+    " const text = ((box && box.innerText) || '').replace(/\\s+/g, ' ').trim();"
+    " if (!window.__edmOffline && /offline|check your connection/i.test(text)) window.__edmOffline = text.slice(0, 200);"
+    " }, 500); return 1; })()")
+OFFLINE_WATCH_SECONDS = 40
+
+
 def youtube(base, origin, engine_dl, engine_home, worker):
     tab = cc.open_tab(base, URL)
     tab.call("Runtime.enable")
@@ -171,6 +181,23 @@ def youtube(base, origin, engine_dl, engine_home, worker):
         return
     cc.check("YouTube: the page script loads",
              cc.wait_for(lambda: tab.evaluate("!!document.querySelector('edm-panel')"), 20))
+    # Contract row B80: the page hook once locked the stream of an answer the page went on to read, and
+    # YouTube's player said "You're offline. Check your connection." (most often once a video ended
+    # and it fetched what comes next). Watched from here to the end of the check.
+    tab.evaluate(OFFLINE_WATCH)
+    began = time.time()
+    try:
+        steps(tab, engine_dl, engine_home)
+    finally:
+        # Past the 19 s video's end and what the player fetches after it, where the offline came.
+        time.sleep(max(0.0, OFFLINE_WATCH_SECONDS - (time.time() - began)))
+        offline = tab.evaluate("window.__edmOffline || ''")
+        cc.check("YouTube: the player never says it is offline while EDM's extension is on",
+                 not offline, offline or f"watched {round(time.time() - began)} s")
+
+
+def steps(tab, engine_dl, engine_home):
+    """The panel on the playing video, from the player to the file in EDM's folder."""
 
     # The player resizes while the page settles; hover once it has.
     def settled():
