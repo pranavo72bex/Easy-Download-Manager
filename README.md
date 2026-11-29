@@ -392,9 +392,12 @@ EDM is on Microsoft Edge Add-ons, Microsoft's own store.
 <details>
 <summary><strong>Chrome, Brave, Vivaldi and Opera</strong></summary>
 
-1. Unzip `edm-chrome-….zip`. Move the folder it makes somewhere it can stay,
-   such as your Documents folder. **Do not delete this folder later** — the
-   browser loads the extension from it.
+1. Make a new, empty folder somewhere it can stay, such as
+   `Documents/edm-extension`, and unzip `edm-chrome-….zip` into it, so that
+   `manifest.json` is directly inside that folder. The zip has no folder of its
+   own: unzipped in Downloads, its files land loose there. On Linux:
+   `mkdir -p ~/edm-extension && unzip -o edm-chrome-*.zip -d ~/edm-extension`.
+   **Do not delete this folder later** — the browser loads the extension from it.
 2. Open the extensions page by typing this in the address bar:
    - Chrome: `chrome://extensions`
    - Edge: `edge://extensions`
@@ -402,7 +405,8 @@ EDM is on Microsoft Edge Add-ons, Microsoft's own store.
    - Vivaldi: `vivaldi://extensions`
    - Opera: `opera://extensions`
 3. Turn on **Developer mode** (top right; in Edge it is on the left).
-4. Click **Load unpacked** and choose the folder from step 1.
+4. Click **Load unpacked** and choose the folder from step 1 (the one holding
+   `manifest.json`; the browser says "Manifest file is missing" for any other).
 5. Close the browser completely and open it again.
 
 </details>
