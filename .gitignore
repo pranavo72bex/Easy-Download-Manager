@@ -60,3 +60,6 @@ vendor/librqbit-sha1-wrapper/Cargo.lock
 fuzz/corpus/
 fuzz/artifacts/
 fuzz/coverage/
+
+# graphify knowledge graph, built locally by /graphify
+graphify-out/
