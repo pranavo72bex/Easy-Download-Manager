@@ -1167,10 +1167,17 @@ impl WaylandConnection {
                         if let Some(client) = client.0.upgrade() {
                             let mut client = client.borrow_mut();
 
-                            client.common.borrow_mut().appearance = appearance;
+                            // dm(theme): the desktop's look, shown unless the app chose one.
+                            let shown = {
+                                let mut common = client.common.borrow_mut();
+                                common.system_appearance = appearance;
+                                common.appearance =
+                                    common.chosen_appearance.unwrap_or(appearance);
+                                common.appearance
+                            };
 
                             for window in client.windows.values_mut() {
-                                window.set_appearance(appearance);
+                                window.set_appearance(shown);
                             }
                         }
                     }
@@ -1506,6 +1513,23 @@ impl WaylandConnection {
 
     pub(crate) fn window_stack(&self) -> Option<Vec<AnyWindowHandle>> {
         None
+    }
+
+    // dm(theme): the look the app chose, for every window open now: told at the event loop's
+    // next turn, outside the update that chose it, which a window's redraw would re-enter (as
+    // the Windows backend posts a message of its own).
+    pub(crate) fn set_appearance(&self, appearance: gpui::WindowAppearance) {
+        let state = Rc::downgrade(&self.0);
+        let loop_handle = self.0.borrow().loop_handle.clone();
+        loop_handle.insert_idle(move |_| {
+            let Some(state) = state.upgrade() else {
+                return;
+            };
+            let windows: Vec<_> = state.borrow().windows.values().cloned().collect();
+            for mut window in windows {
+                window.set_appearance(appearance);
+            }
+        });
     }
 
     pub(crate) fn compositor_name(&self) -> &'static str {

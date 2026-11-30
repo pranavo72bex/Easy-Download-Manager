@@ -26,7 +26,9 @@ The eye must have somewhere to start. Every window is checked against these, at 
    with one exception: the side panel's place pictures, all in the accent's text shade as a
    source list's are (the maintainer: "monocolor", 2026-11-12; kept at the review of
    2026-11-24, gaps row E17), and Options' page pictures, drawn as those are (the
-   maintainer, 2026-11-26). A button's picture is in its words' colour. A source list's
+   maintainer, 2026-11-26). A button's picture is in its words' colour, and the list's file
+   pictures beside each name are in the secondary text's (`muted`; the maintainer's /unslop,
+   2026-11-29). A source list's
    chosen entry (the side panel's place, Options' page) is a soft fill of the accent
    (`Theme::chosen_soft`) with its bar at the leading edge (`sidebar::chosen_bar`), its
    words all in the text's colour: never the filled accent, which is the default button's. A dialog with pages or queues (Options, the Scheduler) lists them as the main window's side

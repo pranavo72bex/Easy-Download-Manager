@@ -118,3 +118,52 @@ fn the_plain_scripts_keep_to_the_rules_named_here() {
     assert!(DOCUMENT.contains(&format!("const MAX_STEPS = {MAX_STEPS};")));
     assert!(DOCUMENT.contains(&format!("Date.now() - marked < {MAGNET_PASS_MS}")));
 }
+
+#[test]
+fn the_page_hook_never_locks_the_answer_the_page_reads() {
+    // YouTube said "You're offline" while the extension was on: the `body` getter split the
+    // answer's own stream with tee(), which locks it, so the page's later json(), text() or
+    // clone() of that answer threw (scripts/chrome-check.py's /kept.html shows it in a browser).
+    // The getter reads a copy the browser's clone() makes, and gives the page the answer's own
+    // stream, once per answer.
+    let getter = between(
+        DOCUMENT,
+        "Object.defineProperty(proto, 'body', {",
+        "\n      });",
+    );
+    assert!(
+        !DOCUMENT.contains(".tee("),
+        "document.js splits a stream with tee()"
+    );
+    assert!(
+        getter.contains("clone.call(this)"),
+        "the copy is not the browser's clone()"
+    );
+    assert!(
+        getter.contains("readStream(this, bodyOf.get.call(copy))"),
+        "the copy is not what is read"
+    );
+    assert!(
+        getter.contains("return bodyOf.get.call(this);"),
+        "the page is not given the answer's own stream"
+    );
+    assert!(
+        getter.contains("copied.has(this)") && getter.contains("copied.add(this)"),
+        "copied more than once"
+    );
+    for refused in ["stream.locked", "this.bodyUsed", "!this.ok"] {
+        assert!(
+            getter.contains(refused),
+            "an answer that is {refused} is copied"
+        );
+    }
+    // The clone() used is the browser's own, taken before anything could replace it.
+    assert!(DOCUMENT.contains("const clone = proto.clone;"));
+    // The reading methods skip an answer already copied, so it is not passed on twice.
+    let wrap = between(
+        DOCUMENT,
+        "proto[name] = function (...args) {",
+        "return pending;\n      };",
+    );
+    assert!(wrap.contains("if (copied.has(response)) return pending;"));
+}

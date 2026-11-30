@@ -1342,11 +1342,11 @@ fn a_close_or_double_click_this_edm_does_not_know_takes_the_default() {
         ..Settings::default()
     }
     .clamped();
-    assert_eq!(odd.general.on_close, "ask");
+    assert_eq!(odd.general.on_close, "tray");
     assert_eq!(odd.general.double_click, "properties");
     let known = Settings {
         general: GeneralSettings {
-            on_close: "tray".into(),
+            on_close: "exit".into(),
             double_click: "folder".into(),
             ..Default::default()
         },
@@ -1358,8 +1358,17 @@ fn a_close_or_double_click_this_edm_does_not_know_takes_the_default() {
             known.general.on_close.as_str(),
             known.general.double_click.as_str()
         ),
-        ("tray", "folder")
+        ("exit", "folder")
     );
+}
+
+#[test]
+fn closing_the_window_keeps_edm_running_by_default() {
+    // The maintainer, 2026-11-29: "keep default behavior to tray option". A new install, and a
+    // settings file that names no choice, keep EDM running when the window is closed.
+    assert_eq!(Settings::default().general.on_close, "tray");
+    let unnamed: Settings = serde_json::from_str("{}").unwrap();
+    assert_eq!(unnamed.clamped().general.on_close, "tray");
 }
 
 #[test]

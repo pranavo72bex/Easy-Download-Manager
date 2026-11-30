@@ -92,6 +92,11 @@ pub(crate) struct LinuxCommon {
     pub(crate) foreground_executor: ForegroundExecutor,
     pub(crate) text_system: Arc<dyn PlatformTextSystem>,
     pub(crate) appearance: WindowAppearance,
+    // dm(theme): the desktop's own look (the portal's colour scheme), and the one the app chose
+    // (`Platform::set_window_appearance`), which wins over it while it is set. Upstream left
+    // the choice unset on Linux, so Options' Light and Dark did nothing there.
+    pub(crate) system_appearance: WindowAppearance,
+    pub(crate) chosen_appearance: Option<WindowAppearance>,
     pub(crate) auto_hide_scrollbars: bool,
     pub(crate) button_layout: WindowButtonLayout,
     pub(crate) callbacks: PlatformHandlers,
@@ -142,6 +147,8 @@ impl LinuxCommon {
             foreground_executor: ForegroundExecutor::new(dispatcher),
             text_system,
             appearance: WindowAppearance::Light,
+            system_appearance: WindowAppearance::Light,
+            chosen_appearance: None,
             auto_hide_scrollbars: false,
             button_layout: WindowButtonLayout::linux_default(),
             callbacks,
@@ -1147,6 +1154,17 @@ impl Platform for LinuxPlatform {
 
     fn window_appearance(&self) -> WindowAppearance {
         self.with_common(|common| common.appearance)
+    }
+
+    // dm(theme): the look the app chose, or none for the desktop's: every window takes it now,
+    // and a window opened later takes it from `common.appearance`.
+    fn set_window_appearance(&self, appearance: Option<WindowAppearance>) {
+        let shown = self.with_common(|common| {
+            common.chosen_appearance = appearance;
+            common.appearance = appearance.unwrap_or(common.system_appearance);
+            common.appearance
+        });
+        self.connection.borrow().set_appearance(shown);
     }
 
     fn button_layout(&self) -> Option<WindowButtonLayout> {

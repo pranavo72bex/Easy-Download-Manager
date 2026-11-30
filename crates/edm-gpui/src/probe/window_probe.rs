@@ -354,6 +354,11 @@ impl WindowProbe for Probe<'_, '_> {
                 self.view.hide_window(self.window);
                 Ok(())
             }
+            // The close button, pressed: what Options says it does (`close_asked`).
+            probe::WindowTo::Closed => {
+                self.view.close_asked(self.window, self.cx);
+                Ok(())
+            }
         }
     }
 

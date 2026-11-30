@@ -1757,6 +1757,8 @@ BROWSER_ROWS = {
     "B35": ["YouTube: its click is taken by the app", "YouTube: the video lands in EDM's folder, fetched by EDM itself",
             "YouTube: the downloaded video is whole (media_check)"],
     "B59": ["YouTube: its list has a Part line that takes a start and an end"],
+    "B80": ["YouTube: the video is opened as a person opens it (youtube.com, a search, a click)",
+            "YouTube: the player never says it is offline while EDM's extension is on"],
 }
 
 
@@ -2576,6 +2578,38 @@ def archive_password(origin):
 TITLED = re.compile(r"\d{1,3}% · .+/s — EDM")
 
 
+def closing_keeps_running():
+    """B81, on a home of its own with no choice saved: the close button keeps EDM running in the
+    background and asks nothing; opening EDM again brings the window back."""
+    home = WORK / "closing"
+    (home / "downloads").mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        closed = edm.call("ui.window", to="closed")
+        pause(2)
+        alive = edm.proc.poll() is None
+        check("B81", "the close button, on a new install, keeps EDM running",
+              bool(closed.get("ok")) and alive, f"{closed}; running: {alive}")
+        if not alive:
+            return
+        dialogs = [d.get("title", "") for d in edm.dialogs()]
+        check("B81", "and asks nothing", not dialogs, str(dialogs))
+        refused = edm.call("ui.click", text="Add URL")
+        check("B81", "the window is put away", "hidden" in str(refused.get("error", "")), str(refused)[:160])
+        edm.call("ui.window", to="shown")
+        pause(1)
+        back = edm.call("ui.texts")
+        check("B81", "opening EDM again brings the window back", bool(back.get("ok")), str(back)[:160])
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def told_and_titled(origin):
     """Gaps rows U16 and U23, on a home of their own. U16: while a download runs the main
     window's title says how far and how fast ("37% · 4.1 MB/s — EDM"), as the port and the
@@ -2764,6 +2798,7 @@ def main():
     metered_waits(origin)
     archive_password(origin)
     told_and_titled(origin)
+    closing_keeps_running()
     browser()
 
     print("\nThe contract, row by row", flush=True)

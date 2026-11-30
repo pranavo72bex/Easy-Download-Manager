@@ -316,8 +316,12 @@ fn the_windows_are_said_where_they_are_and_moved_and_put_away() {
         json!({ "to": "tray" })
     );
     assert_eq!(
+        input_ok(&mut stand, "ui.window", json!({ "to": "closed" })),
+        json!({ "to": "closed" })
+    );
+    assert_eq!(
         input_err(&mut stand, "ui.window", json!({ "to": "away" })),
-        "give `to`: tray, minimized or shown"
+        "give `to`: tray, minimized, shown or closed"
     );
     assert_eq!(
         input_ok(

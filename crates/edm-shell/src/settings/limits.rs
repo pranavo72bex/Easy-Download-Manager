@@ -54,7 +54,7 @@ impl Settings {
         // A day at most: a stream meant to run longer is stopped by hand.
         self.downloads.record_minutes = self.downloads.record_minutes.min(24 * 60);
         if !["ask", "tray", "exit"].contains(&self.general.on_close.as_str()) {
-            self.general.on_close = "ask".into();
+            self.general.on_close = "tray".into();
         }
         if !["properties", "open", "folder"].contains(&self.general.double_click.as_str()) {
             self.general.double_click = "properties".into();
