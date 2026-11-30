@@ -24,8 +24,7 @@ pub fn fitted(content: impl IntoElement) -> gpui::AnyElement {
             .child(content)
             .into_any_element();
     }
-    measured(content, |height, window, _| grow_to(height, None, window))
-        .into_any_element()
+    measured(content, |height, window, _| grow_to(height, None, window)).into_any_element()
 }
 
 /// `content` at its own height, and `told` that height once it is laid out.
@@ -33,21 +32,16 @@ fn measured(
     content: impl IntoElement,
     told: impl FnOnce(gpui::Pixels, &mut gpui::Window, &mut gpui::App) + 'static,
 ) -> gpui::Div {
-    div()
-        .relative()
-        .w_full()
-        .flex_none()
-        .child(content)
-        .child(
-            canvas(
-                move |bounds, window, cx| told(bounds.size.height, window, cx),
-                |_, _, _, _| {},
-            )
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full(),
+    div().relative().w_full().flex_none().child(content).child(
+        canvas(
+            move |bounds, window, cx| told(bounds.size.height, window, cx),
+            |_, _, _, _| {},
         )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full(),
+    )
 }
 
 /// The window made `want` tall on the next frame, or `room` where that is less.
@@ -62,7 +56,11 @@ fn grow_to(want: gpui::Pixels, room: Option<gpui::Pixels>, window: &mut gpui::Wi
 
 /// What the system's frame around a window and a desktop's panel take of the screen's height,
 /// where the screen's usable area is not known: Linux gives the whole screen as usable.
-const FRAME: f32 = if cfg!(target_os = "linux") { 96.0 } else { 48.0 };
+const FRAME: f32 = if cfg!(target_os = "linux") {
+    96.0
+} else {
+    48.0
+};
 
 /// What is left under a dialog grown to the screen's bottom, for a panel there.
 const BELOW: f32 = 8.0;
@@ -146,21 +144,19 @@ fn beside_foot(
                     body_tall.set(height)
                 })),
         )
-        .child(
-            measured(
-                div()
-                    .w_full()
-                    .px(px(native::MARGIN))
-                    .pt(px(native::ROW_GAP))
-                    .pb(px(native::MARGIN))
-                    .text_size(px(native::TEXT))
-                    .text_color(theme.text)
-                    .child(foot),
-                move |height, window, cx| {
-                    let room = room(window, cx);
-                    grow_to(tall.get() + height, Some(room), window)
-                },
-            ),
-        )
+        .child(measured(
+            div()
+                .w_full()
+                .px(px(native::MARGIN))
+                .pt(px(native::ROW_GAP))
+                .pb(px(native::MARGIN))
+                .text_size(px(native::TEXT))
+                .text_color(theme.text)
+                .child(foot),
+            move |height, window, cx| {
+                let room = room(window, cx);
+                grow_to(tall.get() + height, Some(room), window)
+            },
+        ))
         .into_any_element()
 }

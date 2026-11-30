@@ -146,7 +146,7 @@ fn a_dialogs_open_runs_nothing_a_moment_after_a_script_pressed_a_key() {
     h.until("File properties", |h| h.dialog_open("File properties"));
     h.key("f13", &[]);
     h.person_click("Open", 1);
-    h.until("the refusal said", |h| h.shows(refused));
+    h.until_in_sight(refused);
     assert!(h.fake.opened.lock().unwrap().is_empty());
 
     // Once the script's moment has passed, a person's click runs it.

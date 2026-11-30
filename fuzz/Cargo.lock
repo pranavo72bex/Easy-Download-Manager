@@ -761,7 +761,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "edm-core"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -810,11 +810,11 @@ dependencies = [
 
 [[package]]
 name = "edm-js"
-version = "0.10.5"
+version = "0.10.6"
 
 [[package]]
 name = "edm-media"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "aes",
  "cbc",
@@ -828,7 +828,7 @@ dependencies = [
 
 [[package]]
 name = "edm-net"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "base64 0.22.1",
  "brotli-decompressor",
@@ -855,7 +855,7 @@ dependencies = [
 
 [[package]]
 name = "edm-torrent"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "bytes",
  "librqbit",

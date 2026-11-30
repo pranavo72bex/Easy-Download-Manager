@@ -31,7 +31,20 @@ EDM: nothing here is built into or shipped with the app.
   through `edm-design`. For EDM its order of passes (spacing, color, icons, copy, type,
   layout, details, motion) and its list of tells (`references/signs.md`) are what apply;
   its hero visuals and landing-page advice do not fit a download manager's window.
-- Not taken from that repository, though each was read and is clean: `explain-interface`
+- `ponytail/`, `ponytail-review/`, `ponytail-audit/`, `ponytail-debt/`: from
+  github.com/dietrichgebert/ponytail at commit ebd8654c (2026-11-30), MIT licence in
+  `LICENSE-ponytail`. Their `SKILL.md` files only. The plugin's hooks, status band, slash
+  command files and benchmarks were left out, and so were `ponytail-help` (it describes
+  that plugin's band, config file and auto-activation, none of which is installed here)
+  and `ponytail-gain` (it prints the plugin's benchmark figures). How they read for EDM:
+  - `ponytail`: the smallest complete change. Runs only when called; it is not on for every
+    session. `CLAUDE.md`'s rules and the behaviour contract come first. Its
+    `shortcut: <limit>, <when to upgrade>` comments go through the privacy check like any
+    other comment.
+  - `ponytail-review`, `ponytail-audit`: reports only, they change no code. Where a session
+    is told to report findings with the review tool, that format wins over theirs.
+  - `ponytail-debt`: lists `shortcut:` comments.
+- Not taken from jakubkrehel/skills, though each was read and is clean: `explain-interface`
   (it fetches web pages and their stylesheets with `curl`), `build-design` (Figma),
   `state-machine` and `variant` (they render a component on a throwaway web page; EDM's window
   is not one).

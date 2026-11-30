@@ -330,22 +330,35 @@ impl PlaylistWindow {
                                         let entry = entries.get(i)?;
                                         let ticked = this.picked.get(i).copied().unwrap_or(false);
                                         Some(
-                                            div().w_full().h(px(ROW)).flex().items_center().child(
-                                                native::checkbox(
-                                                    ("video", i),
-                                                    file_info::playlist_entry_words(i, entry)
-                                                        .into(),
-                                                    ticked,
-                                                    theme,
-                                                    &screen,
-                                                )
-                                                .on_click(cx.listener(move |this, _, _, cx| {
-                                                    if let Some(p) = this.picked.get_mut(i) {
-                                                        *p = !*p;
-                                                        cx.notify();
-                                                    }
-                                                })),
-                                            ),
+                                            // One line, cut with "…": the list's rows are all
+                                            // ROW tall, and a long title wrapped onto a second
+                                            // line drew over the next video's (a phone, 0.10.6's
+                                            // QA). Its whole title stays the tick's name.
+                                            div()
+                                                .w_full()
+                                                .h(px(ROW))
+                                                .min_w_0()
+                                                .overflow_hidden()
+                                                .whitespace_nowrap()
+                                                .text_ellipsis()
+                                                .flex()
+                                                .items_center()
+                                                .child(
+                                                    native::checkbox(
+                                                        ("video", i),
+                                                        file_info::playlist_entry_words(i, entry)
+                                                            .into(),
+                                                        ticked,
+                                                        theme,
+                                                        &screen,
+                                                    )
+                                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                                        if let Some(p) = this.picked.get_mut(i) {
+                                                            *p = !*p;
+                                                            cx.notify();
+                                                        }
+                                                    })),
+                                                ),
                                         )
                                     })
                                     .collect::<Vec<_>>()
@@ -372,8 +385,10 @@ impl PlaylistWindow {
         let queue_at = self.queues.iter().position(|q| *q == self.queue);
         let queue_words = SharedString::from(edm_desktop_base::i18n::name(&self.queue));
         let follow = self.follow;
+        // Wrapped where the window is narrower than the line (a phone's, #138).
         div()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(px(native::LABEL_GAP))
             .child(
@@ -391,6 +406,7 @@ impl PlaylistWindow {
             )
             .child(
                 div()
+                    .flex_none()
                     .w(px(crate::widgets::native::NUMBER_FIELD))
                     .child(native::field_if(
                         &self.every,

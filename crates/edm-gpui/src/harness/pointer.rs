@@ -325,28 +325,46 @@ impl Harness {
     /// words, until `words` are in sight.
     pub(crate) fn scroll_to(&mut self, words: &str) {
         for _ in 0..60 {
-            if self.shows(words) {
-                return;
-            }
-            let texts = self.call("ui.texts", Value::Null).unwrap();
-            let in_dialog: Vec<String> = texts["texts"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|t| t["window"] == "dialog")
-                .filter_map(|t| t["text"].as_str().map(str::to_string))
-                .collect();
-            // One from the middle: the page's, not its buttons' at the foot.
-            let Some(over) = in_dialog.get(in_dialog.len() / 2).cloned() else {
+            if self.shows(words) || !self.scroll_dialog() {
                 break;
-            };
-            self.scroll(&over, 3.0);
+            }
         }
         assert!(
             self.shows(words),
             "{words} never came in sight: {:?}",
             self.texts()
         );
+    }
+
+    /// [`Harness::until_shown`] for words a dialog may have to be scrolled to: where the screen
+    /// is short (a CI runner's), Download details and File properties stop at its edge and their
+    /// body scrolls, so words that come late are looked for further down as a person would.
+    pub(crate) fn until_in_sight(&mut self, words: &str) {
+        self.until(words, |h| {
+            if h.shows(words) {
+                return true;
+            }
+            h.scroll_dialog();
+            false
+        });
+    }
+
+    /// The wheel turned three lines down over a word from the middle of the dialog in front
+    /// (the page's, not its buttons' at the foot); false where no dialog shows words.
+    fn scroll_dialog(&mut self) -> bool {
+        let texts = self.call("ui.texts", Value::Null).unwrap();
+        let in_dialog: Vec<String> = texts["texts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|t| t["window"] == "dialog")
+            .filter_map(|t| t["text"].as_str().map(str::to_string))
+            .collect();
+        let Some(over) = in_dialog.get(in_dialog.len() / 2).cloned() else {
+            return false;
+        };
+        self.scroll(&over, 3.0);
+        true
     }
 
     /// The wheel turned `lines` down (up where negative) over `at` in `window`.

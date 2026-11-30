@@ -244,6 +244,13 @@ fn small(words: String, colour: gpui::Rgba, screen: &Screen) -> gpui::Div {
         .child(screen.label(SharedString::from(words)))
 }
 
+/// `line` with " · " and a card's size after its state, the size cut first where the line is
+/// short, so the state's percentage is not cut to "Stopped · 9…" (issue #136).
+fn with_size(line: gpui::Div, size: String, theme: Theme, screen: &Screen) -> gpui::Div {
+    line.child(small("·".into(), theme.muted, screen))
+        .child(small(size, theme.muted, screen).flex_shrink(1000.0))
+}
+
 /// A round button on a card, a finger's size, whose tap is its own and not the card's.
 fn round(
     id: (&'static str, usize),
@@ -377,8 +384,7 @@ fn card(
                                 .children(crate::window::table::state_mark(&row.state, card_theme))
                                 .child(small(left_words, state_colour(row, chosen, theme), screen))
                                 .when_some(size_after, |line, size| {
-                                    line.child(small("·".into(), card_theme.muted, screen))
-                                        .child(small(size, card_theme.muted, screen))
+                                    with_size(line, size, card_theme, screen)
                                 }),
                         )
                         // Cut with "…" where the card is narrow, not run under its buttons.
