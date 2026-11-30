@@ -52,21 +52,21 @@
 "Advanced" 220 16 800 47.5
 "Network, Sites with their own connection limit, Proxy" 220 49.5 800 69
 "Network" 220 85 800 107.5
-"Speed limit (KB/s, 0 for none)" 220 116 698 138.5
-"0" 710 111.5 800 143.5
+"Speed limit (KB/s, 0 for none)" 220 116 622 138.5
+"0" 634 111.5 724 143.5
 "Keeps EDM from using all of your connection." 220 145.5 700 165
-"Attempts per connection (0 to keep trying)" 220 181.5 698 204
-"15" 710 177 800 209
+"Attempts per connection (0 to keep trying)" 220 181.5 622 204
+"15" 634 177 724 209
 "How many times EDM tries again after a connection fails." 220 211 700 230.5
-"Wait between attempts (seconds, 0 for automatic)" 220 247 698 269.5
-"0" 710 242.5 800 274.5
-"How long EDM waits before it tries again." 220 276.5 700 296
-"Time out a silent connection after (seconds)" 220 312.5 698 335
-"30" 710 308 800 340
-"How long a connection may say nothing before EDM gives up on it." 220 342 700 361.5
-"Only through" 220 378 659 400.5
-"Any network" 681 378 774 400.5
-"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. rtsp:// streams do not start while one is chosen (on Windows, torrents too), and the second network is not used." 220 407.5 700 435
+"Wait between attempts (seconds, 0 for automatic)" 220 242.5 622 287.5
+"0" 634 249 724 281
+"How long EDM waits before it tries again." 220 289.5 700 309
+"Time out a silent connection after (seconds)" 220 325.5 622 348
+"30" 634 321 724 353
+"How long a connection may say nothing before EDM gives up on it." 220 355 700 374.5
+"Only through" 220 391 659 413.5
+"Any network" 681 391 774 413.5
+"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. rtsp:// streams do not start while one is chosen (on Windows, torrents too), and the second network is not used." 220 420.5 700 435
 "?" 35.5 468.5 44.5 491
 "Restore defaults" 79 468.5 214 491
 "OK" 599.5 468.5 616.5 491
