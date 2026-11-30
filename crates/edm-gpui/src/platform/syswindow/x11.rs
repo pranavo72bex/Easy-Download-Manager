@@ -128,7 +128,10 @@ pub fn picture(window: &Window, path: &std::path::Path) -> Result<(), Error> {
 /// tiling ones, `edm_desktop_base::tray::minimize_is_ignored`), where a
 /// window put away into the tray would stay on the screen looking dead.
 pub fn nowhere_to_hide(window: &Window) -> bool {
-    x_window(window).is_none()
+    // GPUI's test platform has no X window: the window's tests are not on a tiling desktop,
+    // whichever desktop runs them.
+    !cfg!(test)
+        && x_window(window).is_none()
         && edm_desktop_base::tray::minimize_is_ignored(
             &std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
         )

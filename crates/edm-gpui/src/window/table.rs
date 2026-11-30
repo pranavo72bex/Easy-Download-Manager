@@ -422,13 +422,17 @@ fn row_cells(
         .enumerate()
         .map(|(place, &column)| match column {
             Column::Name => {
-                let (picture, colour) = kind_picture(kind, theme);
-                // On a chosen row the picture takes the row's words' colour: its own read 1.02
-                // to 1 on macOS's selection (gaps row U22).
+                let (picture, _) = kind_picture(kind, theme);
+                // In the secondary text's colour, each kind told by its shape: the accent marks
+                // what is chosen and what goes in (`docs/ui-design.md` rule 2), and a column of
+                // accent pictures beside every name outshone the one row running (the
+                // maintainer's /unslop, 2026-11-29: "make overall better"). On a chosen row the
+                // row's words' colour: the secondary read 1.02 to 1 on macOS's selection (gaps
+                // row U22).
                 let colour = if theme.is_chosen() {
                     theme.text
                 } else {
-                    colour
+                    theme.muted
                 };
                 let name = shown_name(row, names);
                 let named = cell(column, widths)

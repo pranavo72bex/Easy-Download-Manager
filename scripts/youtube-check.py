@@ -18,7 +18,11 @@ step with a real watch page ("Me at the zoo", 19 seconds):
 
     python3 scripts/youtube-check.py [watch-url] [screenshot.png] [--json result.json]
 
-It hovers the playing player, checks the panel is there and in its corner,
+It reaches the video as a person does: youtube.com's home page, a search typed
+into its box (EDM_YOUTUBE_SEARCH, "me at the zoo"), Enter, and a click on the
+result; from there it watches the whole page for "You're offline" (contract
+row B80). EDM_EXTENSION_ZIP loads a store zip, a release's own, in place of
+dist/chrome. It hovers the playing player, checks the panel is there and in its corner,
 rests the pointer for five seconds (YouTube restarts playback and fades its
 controls beneath it, which once hid the panel), clicks it, checks the list
 of qualities the app found, picks the first, and waits for the
@@ -26,9 +30,11 @@ video to land in EDM's folder.
 """
 import base64
 import importlib.util
+import os
 import pathlib
 import sys
 import time
+import urllib.parse
 
 # UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
 for _stream in (sys.stdout, sys.stderr):
@@ -156,9 +162,87 @@ def press_play(tab):
     return plays()
 
 
+# Kept in the page: the first "offline" it shows, wherever it shows it. YouTube said "You're
+# offline. Check your connection." in the watch page's own message area
+# (`ytd-background-promo-renderer`, Edge on macOS, 2026-11-29), not in the player's error box,
+# which is all this once read: the check passed while a person saw YouTube offline.
+OFFLINE_WATCH = (
+    "(() => { if (window.__edmOfflineWatch) return 1; window.__edmOfflineWatch = 1; window.__edmOffline = '';"
+    " setInterval(() => { if (window.__edmOffline || !document.body) return;"
+    " const box = document.querySelector('.ytp-error, yt-player-error-message-renderer');"
+    " const inPlayer = ((box && box.innerText) || '').replace(/\\s+/g, ' ').trim();"
+    " const page = (document.body.innerText || '').replace(/\\s+/g, ' ');"
+    " const m = page.match(/You.re offline[^.]*\\.?(?: Check your connection\\.?)?|Check your connection[^.]*\\.?/i);"
+    " if (/offline|check your connection/i.test(inPlayer)) window.__edmOffline = inPlayer.slice(0, 200);"
+    " else if (m) window.__edmOffline = m[0].slice(0, 200);"
+    " }, 500); return 1; })()")
+OFFLINE_WATCH_SECONDS = 40
+
+
+# Contract row B80: the way a person reaches a video, not its address typed in. YouTube's home
+# page, a search typed into its box, Enter, and a click on the result: YouTube then moves to
+# the watch page inside the page it has (its own navigation, answers read with fetch), where
+# the extension's old page hook made it say it was offline at once, every time; the watch
+# page opened by its address, a page loaded whole, showed it in 3 runs of 8 (2026-11-29).
+# EDM_YOUTUBE_SEARCH names what is typed; the result clicked is the one for this video.
+HOME = "https://www.youtube.com/"
+SEARCH = os.environ.get("EDM_YOUTUBE_SEARCH", "me at the zoo")
+VIDEO_ID = urllib.parse.parse_qs(urllib.parse.urlparse(URL).query).get("v", [""])[0]
+SEARCH_BOX = """(() => { const f = document.querySelector('input[name="search_query"]');
+  if (!f) return null; const r = f.getBoundingClientRect();
+  return r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()"""
+RESULT_AT = """((id) => { const a = [...document.querySelectorAll('a[href*="/watch?v=' + id + '"]')]
+  .find(a => { const r = a.getBoundingClientRect();
+    return r.width > 100 && r.height > 40 && r.top > 60 && r.bottom < innerHeight; });
+  if (!a) return null; const r = a.getBoundingClientRect();
+  return [r.left + r.width / 2, r.top + r.height / 2]; })"""
+
+
+def enter(tab):
+    """Enter, pressed and let go, as on a keyboard."""
+    tab.call("Input.dispatchKeyEvent", type="keyDown", key="Enter", code="Enter", text="\r",
+             windowsVirtualKeyCode=13, nativeVirtualKeyCode=13)
+    tab.call("Input.dispatchKeyEvent", type="keyUp", key="Enter", code="Enter",
+             windowsVirtualKeyCode=13, nativeVirtualKeyCode=13)
+
+
+def as_a_person(tab):
+    """From youtube.com's home page to the video, by a search and a click. None where it got
+    there; otherwise what stopped it (a consent page, no search box, no such result)."""
+    try:
+        cc.loaded(tab, "/", seconds=40)
+    except RuntimeError as e:
+        return f"youtube.com did not load: {str(e)[:200]}"
+    tab.evaluate(OFFLINE_WATCH)
+    if not cc.wait_for(lambda: tab.evaluate(SEARCH_BOX), 30):
+        said = (tab.evaluate("(document.body && document.body.innerText) || ''") or "")[:160]
+        return f"no search box on youtube.com; it said: {' '.join(said.split())}"
+    cc.click_at(tab, *tab.evaluate(SEARCH_BOX))
+    time.sleep(0.5)
+    tab.call("Input.insertText", text=SEARCH)
+    time.sleep(0.5)
+    enter(tab)
+    if not cc.wait_for(lambda: tab.evaluate(f"{RESULT_AT}({VIDEO_ID!r})"), 30):
+        return f"no result for {VIDEO_ID} on a search for {SEARCH!r}"
+    time.sleep(1)  # the list settles before the pointer goes to it, as an eye does
+    at = tab.evaluate(f"{RESULT_AT}({VIDEO_ID!r})")
+    if not at:
+        return f"the result for {VIDEO_ID} moved away before it was clicked"
+    cc.click_at(tab, *at)
+    if not cc.wait_for(lambda: f"v={VIDEO_ID}" in (tab.evaluate("location.href") or ""), 20):
+        return f"the click did not open the video; the page is {tab.evaluate('location.href')}"
+    return None
+
+
 def youtube(base, origin, engine_dl, engine_home, worker):
-    tab = cc.open_tab(base, URL)
+    tab = cc.open_tab(base, HOME)
     tab.call("Runtime.enable")
+    stopped = as_a_person(tab)
+    cc.check("YouTube: the video is opened as a person opens it (youtube.com, a search, a click)",
+             stopped is None, stopped or f"searched {SEARCH!r}, clicked {VIDEO_ID}")
+    if stopped:
+        # The rows after this still checked, on the watch page opened by its address.
+        tab.call("Page.navigate", url=URL)
     # A page YouTube would not serve (Google's "unusual traffic" page, a
     # consent page, no network) fails the YouTube checks, said as such, and
     # the browser checks after this step still run: it ended the whole script
@@ -171,6 +255,24 @@ def youtube(base, origin, engine_dl, engine_home, worker):
         return
     cc.check("YouTube: the page script loads",
              cc.wait_for(lambda: tab.evaluate("!!document.querySelector('edm-panel')"), 20))
+    # Contract row B80: the page hook once locked the stream of an answer the page went on to read, and
+    # YouTube's player said "You're offline. Check your connection." (most often once a video ended
+    # and it fetched what comes next). Watched from youtube.com's home page (`as_a_person`), or from
+    # here where the page was opened by its address, to the end of the check.
+    tab.evaluate(OFFLINE_WATCH)
+    began = time.time()
+    try:
+        steps(tab, engine_dl, engine_home)
+    finally:
+        # Past the 19 s video's end and what the player fetches after it, where the offline came.
+        time.sleep(max(0.0, OFFLINE_WATCH_SECONDS - (time.time() - began)))
+        offline = tab.evaluate("window.__edmOffline || ''")
+        cc.check("YouTube: the player never says it is offline while EDM's extension is on",
+                 not offline, offline or f"watched {round(time.time() - began)} s")
+
+
+def steps(tab, engine_dl, engine_home):
+    """The panel on the playing video, from the player to the file in EDM's folder."""
 
     # The player resizes while the page settles; hover once it has.
     def settled():

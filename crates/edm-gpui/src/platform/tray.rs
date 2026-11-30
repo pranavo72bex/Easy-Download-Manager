@@ -345,7 +345,7 @@ impl Downloads {
 
     /// What the tray asked, carried out.
     #[cfg(not(target_os = "android"))]
-    fn tray_asked(&mut self, asked: Asked, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn tray_asked(&mut self, asked: Asked, window: &mut Window, cx: &mut Context<Self>) {
         match asked {
             Asked::Show => self.show_window(window, cx),
             Asked::Quit => {
@@ -372,26 +372,25 @@ impl Downloads {
         }
     }
 
-    /// The close button: kept in the tray, ended, or asked once which, as
-    /// Options › General says ("When I close the window"). True where the
-    /// window may close, as it does where there is no tray to keep EDM in.
+    /// The close button: EDM kept running in the background (the default), ended, or asked
+    /// once which, as Options › General says ("When I close the window"). Always false: the
+    /// window is put away or EDM quits, never closed on its own.
     pub(crate) fn close_asked(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.system.tray.is_none()
-            || crate::platform::syswindow::nowhere_to_hide(window)
-            || !edm_desktop_base::tray::host_showing()
-        {
-            // Nowhere to keep EDM, nowhere to put its window (a tiling
-            // Wayland desktop, which ignores minimize), or nothing showing
-            // the tray it would be kept in (a Linux desktop with no panel for
-            // it): closing ends it, asked first while downloads run, as Exit
-            // is.
+        if crate::platform::syswindow::nowhere_to_hide(window) {
+            // Nowhere to put the window (a tiling Wayland desktop, which ignores minimize):
+            // closing ends EDM, asked first while downloads run, as Exit is. Kept running
+            // there, the close button would look dead.
             self.ask_quit(cx);
             return false;
         }
         match self.backend.settings().general.on_close.as_str() {
             "exit" => self.ask_quit(cx),
-            "tray" => self.hide_window(window),
-            _ => self.ask_close(cx),
+            "ask" => self.ask_close(cx),
+            // Kept running in the background even where no tray shows (no tray, or a Linux
+            // panel that shows none: the maintainer, 2026-11-29, "even if the app tray option
+            // doesnot see user can keep it running in backgroud"). Opening EDM again brings
+            // the window back (`take_show_asked`), and the browser still hands it links.
+            _ => self.hide_window(window),
         }
         false
     }

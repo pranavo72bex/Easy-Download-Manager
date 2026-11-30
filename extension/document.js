@@ -305,6 +305,9 @@
   };
   // The Response reading methods are wrapped to pass the result on after the page's own promise has
   // resolved with it; what the page gets is what it would have got.
+  // The answers whose body getter already made a copy to read: their own reading is not passed on
+  // a second time.
+  const copied = new WeakSet();
   try {
     const proto = Response.prototype;
     const wrap = (name, toText) => {
@@ -314,6 +317,7 @@
         const pending = original.apply(this, args);
         try {
           const response = this;
+          if (copied.has(response)) return pending;
           pending.then(async (result) => {
             try { passOn(response, await toText(result)); } catch { /* not read */ }
           }, () => {});
@@ -333,26 +337,29 @@
       form.forEach((value) => { if (typeof value === 'string') parts.push(value); });
       return parts.join('\n');
     });
-    // A page that takes `body` gets one half of a tee(); the other half is read. Only an answer
-    // that may be text is split, so a media chunk a player streams is never held up by it.
+    // A page that takes `body` is given the answer's own stream; a copy made by the browser's
+    // clone() is read. Not a tee() of the stream the page is given: that locks the answer's own
+    // stream, so the page's later json(), text() or clone() of it fails ("body stream is
+    // locked"), which YouTube takes for being offline. Only an answer that may be text is copied,
+    // so a media chunk a player streams is never held up by it.
     const bodyOf = Object.getOwnPropertyDescriptor(proto, 'body');
-    if (bodyOf?.get) {
-      const given = new WeakMap();
+    const clone = proto.clone;
+    if (bodyOf?.get && typeof clone === 'function') {
       Object.defineProperty(proto, 'body', {
         ...bodyOf,
         get() {
           const stream = bodyOf.get.call(this);
-          if (!stream) return stream;
-          if (given.has(this)) return given.get(this);
+          if (!stream || copied.has(this)) return stream;
           try {
             const type = (this.headers.get('content-type') || '').toLowerCase();
             const size = Number(this.headers.get('content-length'));
             const maybeText = TEXTUAL.test(type) || !type || type.includes('octet-stream');
-            if (!this.ok || !maybeText || size > MEDIA_ANSWER || stream.locked) return stream;
-            const [forPage, forDm] = stream.tee();
-            given.set(this, forPage);
-            readStream(this, forDm);
-            return forPage;
+            if (!this.ok || !maybeText || size > MEDIA_ANSWER || stream.locked || this.bodyUsed) return stream;
+            copied.add(this);
+            const copy = clone.call(this);
+            readStream(this, bodyOf.get.call(copy));
+            // clone() gave this answer a fresh stream of its own: that one is the page's.
+            return bodyOf.get.call(this);
           } catch { return stream; }
         },
       });

@@ -583,35 +583,6 @@ fn the_default_double_click_opens_a_finished_file_and_shows_progress_for_one_sti
     );
 }
 
-/// The close button asks once whether EDM keeps running in the tray, and what is chosen is
-/// kept: Keep running goes to the tray, Exit quits, and neither is asked again. The window's
-/// tests make no tray, so the close button would end EDM at once (`close_asked`): the question
-/// is asked as the close button asks it where there is one.
-#[test]
-fn the_close_question_is_asked_once_and_the_answer_is_kept() {
-    let world = world();
-    let mut h = world.harness();
-    assert_eq!(h.view(|v| v.backend.settings().general.on_close), "ask");
-    let question = "Keep running in the tray?";
-    h.act(|view, cx| view.ask_close(cx));
-    h.until_shown(question);
-    h.click("Keep running");
-    h.until("the window sent to the tray", |h| {
-        h.view(|v| v.system.hidden)
-    });
-    assert!(!h.shows(question));
-    assert_eq!(h.view(|v| v.backend.settings().general.on_close), "tray");
-
-    // The other answer, from a fresh question.
-    h.act(|view, cx| view.show_main(cx));
-    h.settings_to(|s| s.general.on_close = "ask".into());
-    h.act(|view, cx| view.ask_close(cx));
-    h.until_shown(question);
-    h.click("Exit");
-    h.until("Exit to quit", |_| crate::dialogs::question::is_quitting());
-    assert_eq!(h.view(|v| v.backend.settings().general.on_close), "exit");
-}
-
 /// The welcome is three steps: the browser, where downloads go, and Done. The folder shown is
 /// the one in force, and a change is kept on Done. A folder a script typed is kept only from a
 /// person's Done: settings that say where files go are a person's to change (gaps row 199).

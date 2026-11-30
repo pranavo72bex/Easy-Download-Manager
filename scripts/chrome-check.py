@@ -438,6 +438,20 @@ REQUEST_PAGES = {
         '   x.onload = () => { note("xhr " + type); done(); }; x.send(); }); }'
         ' window.__finished = true;'
         '})();</script>', None),
+    # B80: a page that looks at an answer's `body` and then reads the answer another way (YouTube
+    # does) must still be able to: the page hook once locked the stream, and YouTube said offline.
+    "/kept.html": (
+        '<!doctype html><title>kept</title><script>'
+        'window.__kept = [];'
+        '(async () => {'
+        ' const way = async (name, read) => {'
+        '  try { await read(await fetch("/api/play?x=" + (window.__kept.length + 3))); window.__kept.push(name); }'
+        '  catch (e) { window.__kept.push(name + " failed: " + e.message); } };'
+        ' await way("body, then json", async (r) => { if (!r.body) throw new Error("no body"); await r.json(); });'
+        ' await way("body, then clone().text", async (r) => { void r.body; await r.clone().text(); });'
+        ' await way("body twice is one stream", async (r) => { if (r.body !== r.body) throw new Error("two streams"); });'
+        ' window.__keptDone = true;'
+        '})();</script>', None),
     "/early.html": (
         '<!doctype html><title>early</title>'
         # In the head, before the body exists: this runs at document_start, when only the page
@@ -1067,6 +1081,15 @@ def request_checks(base, origin, engine_dl, engine_home, worker):
     check("a page reading an answer by text, json, arrayBuffer, blob, body or XHR json/arraybuffer/blob is "
           "heard each time (row 117)", bool(seen), f"{tab.evaluate('window.__bodies.length')} of 8; ways {tab.evaluate('window.__ways')}")
 
+    # B80: the page's own reading of an answer it has looked at the `body` of still works.
+    tab = open_tab(base, f"{origin}/kept.html")
+    loaded(tab, "/kept.html")
+    wait_for(lambda: tab.evaluate("window.__keptDone === true"), 20)
+    kept = tab.evaluate("window.__kept") or []
+    check("a page that looks at an answer's body and then reads it by json() or clone() still can "
+          "(B80: YouTube said offline)",
+          kept == ["body, then json", "body, then clone().text", "body twice is one stream"], str(kept))
+
     # 69: an answer the page fetched before the rules arrived is still read.
     tab = panel_page(base, origin, "/early.html")
     tab_id = worker.evaluate(f"chrome.tabs.query({{url: '{origin}/early.html*'}}).then(t => t[t.length - 1].id)")
@@ -1654,12 +1677,24 @@ def queue_rows(home):
 
 
 def main():
-    if not (EXT / "pkg" / "edm_catcher_bg.wasm").exists():
-        sys.exit("no built extension at dist/chrome — run: sh scripts/package.sh")
+    # EDM_EXTENSION_ZIP names a store zip (dist/edm-chrome-<version>.zip, or one downloaded from a
+    # release): its contents are the extension loaded, as a person unzips and loads it, so a
+    # release's own zip can be checked (the 3.6.0 zip made YouTube say it was offline,
+    # 2026-11-29). Otherwise dist/chrome, the folder that zip is made from.
+    source = EXT
+    zipped = os.environ.get("EDM_EXTENSION_ZIP")
+    if zipped:
+        import zipfile
+        source = pathlib.Path(tempfile.mkdtemp(prefix="edm-extension-zip-")) / "extension"
+        with zipfile.ZipFile(zipped) as z:
+            z.extractall(source)
+        print(f"extension: unzipped from {zipped}", flush=True)
+    if not (source / "pkg" / "edm_catcher_bg.wasm").exists():
+        sys.exit(f"no built extension at {source} — run: sh scripts/package.sh")
     if not BINARY.exists():
         sys.exit(f"no EDM binary at {BINARY} — run: cargo build -p edm-gpui")
     chrome = find_chrome()
-    manifest = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
     der = base64.b64decode(manifest["key"])
     expected_id = "".join(chr(ord("a") + int(c, 16)) for c in hashlib.sha256(der).hexdigest()[:32])
 
@@ -1674,7 +1709,7 @@ def main():
     for d in (profile / "Default", browser_dl, engine_home, engine_dl):
         d.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(ext, ignore_errors=True)
-    shutil.copytree(EXT, ext)
+    shutil.copytree(source, ext)
     (profile / "Default" / "Preferences").write_text(json.dumps({
         "download": {"default_directory": str(browser_dl), "prompt_for_download": False,
                      "directory_upgrade": True},

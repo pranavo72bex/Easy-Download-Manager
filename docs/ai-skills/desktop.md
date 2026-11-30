@@ -52,3 +52,4 @@ points wide) Android. A change to it is a change on every system.
 
 - 2026-11-25: Changing native window sizes in edm-gpui::widgets::native requires updating the pinned expectations in widgets::native::tests::window_sizes_are_as_they_were.
 - 2026-11-28: Two strings in crates/edm-gpui/src/options/pages/advanced.rs (lines 63, 69) lack help docs entries and Arabic translations, causing xtask help and i18n tests to fail.
+- 2026-11-29: Download details dialog opens at 360pt; clash warning content exceeds this on first frame, hiding footer buttons from control port marking (especially on Windows fonts). Initial height increased to 450pt for single-URL d

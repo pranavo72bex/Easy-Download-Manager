@@ -66,8 +66,8 @@
 "100%" 452 240.5 486 263
 "Starting and updating" 220 312 800 334.5
 "Start EDM when I sign in" 220 343 760 365.5
-"When I close the window" 220 383 688 405.5
-"Ask me" 710 383 761 405.5
+"When I close the window" 220 383 550 405.5
+"Keep running in the tray" 572 383 774 405.5
 "When an address is already in the list" 220 423 688 435
 "Ask me" 710 423 761 435
 "?" 35.5 468.5 44.5 491

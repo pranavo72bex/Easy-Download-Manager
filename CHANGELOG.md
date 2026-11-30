@@ -5,6 +5,11 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- On Linux, Options › General › Theme works: Light and Dark were ignored and the window always followed the desktop's own look. A look you choose now stays when the desktop switches between light and dark.
+- The pictures beside each file's name in the list are grey instead of the accent's blue, so the download that is running and the one that failed stand out.
+- Closing EDM's window keeps EDM running in the background by default, without asking: your downloads go on and your browser can still send it links. Open EDM again (or use its tray icon) to bring the window back. This now works on Linux desktops that show no tray icon too, where closing used to quit EDM. To quit on close instead, choose Exit EDM in Options › General › When I close the window.
+- With EDM's browser extension on, YouTube no longer says "You're offline. Check your connection." (most often when a video ended): the extension read pages' answers in a way that kept the page from reading them itself. Other sites that read their answers that way work again too.
+
 ## App 0.10.4, extension 3.6.0, Android app 0.10.4
 
 - On Linux the window has one bar at the top, as on macOS and Windows: the menus, the search and minimize, maximize and close share one line, in the order the desktop sets, and the desktop's separate title bar is gone. Dragging the bar's empty space moves the window, a double-click maximizes it and a right-click opens the desktop's window menu. A desktop that keeps its own title bar (X11 with no compositor) keeps it.

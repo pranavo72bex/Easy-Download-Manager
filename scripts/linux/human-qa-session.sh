@@ -14,7 +14,17 @@
 # into /shots, beside human-qa.py's own words, since nobody watches it.
 set -e
 binary="${EDM_LINUX_BINARY:-edm-gpui}"
-if [ -f /in/EDM.deb ]; then
+program=""
+if [ -f /in/EDM.AppImage ]; then
+  # As a person runs one: the one file, made executable and started as it is, nothing
+  # installed. A container has no FUSE to mount it, so its own runtime unpacks it and runs
+  # what is inside (APPIMAGE_EXTRACT_AND_RUN): the same program and libraries.
+  install -m 755 /in/EDM.AppImage /opt/EDM.AppImage
+  export APPIMAGE_EXTRACT_AND_RUN=1
+  program=/opt/EDM.AppImage
+  binary=edm-gpui
+  echo "an AppImage: $(/opt/EDM.AppImage --version 2>&1 | head -1)"
+elif [ -f /in/EDM.deb ]; then
   apt-get update -qq >/dev/null
   apt-get install -y -qq /in/EDM.deb >/dev/null 2>&1
   # The package's own name: the .deb is still `dm`, so it upgrades an earlier dm in place
@@ -44,7 +54,7 @@ openbox >/dev/null 2>&1 &
 status=0
 # The keyring's words are for the inner shell to read, so they are quoted from this one.
 # shellcheck disable=SC2016
-EDM_BINARY="/usr/bin/$binary" EDM_QA_EDGE=/usr/bin/chromium \
+EDM_BINARY="${program:-/usr/bin/$binary}" EDM_QA_EDGE=/usr/bin/chromium \
   dbus-run-session -- sh -c 'eval "$(printf "\n" | gnome-keyring-daemon --unlock --components=secrets 2>/dev/null)"
     python3 -u scripts/human-qa.py "$@"; s=$?
     # xclip stays on to serve what a check put on the clipboard, holding

@@ -73,8 +73,9 @@ pub struct GeneralSettings {
     /// What a double-click on a row does: "properties", "open" (a finished
     /// file; Properties for one not finished) or "folder" (its folder).
     pub double_click: String,
-    /// What the window's close button does: "ask" (the first time, and the
-    /// answer is kept here), "tray" (EDM goes on running in the tray) or
+    /// What the window's close button does: "tray" (EDM goes on running in the
+    /// background, in the tray where one shows; the default since 2026-11-29, at the
+    /// maintainer's word), "ask" (the first time, and the answer is kept here) or
     /// "exit".
     pub on_close: String,
     /// A finished file takes the date its server says it last changed,
@@ -111,7 +112,7 @@ impl Default for GeneralSettings {
             ask_caught_downloads: true,
             theme: "system".into(),
             double_click: "open".into(),
-            on_close: "ask".into(),
+            on_close: "tray".into(),
             server_dates: false,
             sound_on_failure: false,
             mica: false,

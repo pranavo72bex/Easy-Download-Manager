@@ -546,6 +546,32 @@ impl Harness {
             .unwrap();
     }
 
+    /// The main window's close button, pressed: what the system's close asks of EDM
+    /// (`on_window_should_close`, `close_asked`). True where the window would close itself.
+    pub(crate) fn close_window(&mut self) -> bool {
+        let view = self.view.clone();
+        let closes = self
+            .window
+            .update(&mut self.cx, |_, window, cx| {
+                view.update(cx, |view, cx| view.close_asked(window, cx))
+            })
+            .expect("the main window is open");
+        self.step();
+        closes
+    }
+
+    /// A choice in the tray's menu (Show EDM, Exit EDM, a command), or a click on its icon, as
+    /// the tray hands it to the window (`tray_asked`). The window's tests make no system tray.
+    pub(crate) fn tray(&mut self, asked: crate::platform::tray::Asked) {
+        let view = self.view.clone();
+        self.window
+            .update(&mut self.cx, |_, window, cx| {
+                view.update(cx, |view, cx| view.tray_asked(asked, window, cx))
+            })
+            .expect("the main window is open");
+        self.step();
+    }
+
     /// What the status line says now.
     pub(crate) fn said(&mut self) -> String {
         self.view(|view| view.status.said.as_ref().map(|(s, _)| s.clone()))

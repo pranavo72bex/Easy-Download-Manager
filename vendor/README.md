@@ -47,7 +47,7 @@ offered to the crate's makers.
 | `x11-drag-out` | Files dragged out of the window on X11 (`start_external_drag`), XDND spoken as the drag's source | gpui-pre-linux | `src/linux/x11/drag_out.rs` (new), `x11.rs`, `x11/client.rs`, `x11/window.rs`, 5 | macOS and Wayland: upstream has it; Windows: `win-drag-out` | not yet |
 | `wl-copy` | A drag out on Wayland offers a copy only; upstream offered a move too | gpui-pre-linux | `src/linux/wayland/client.rs`, 1 | macOS: upstream offers other programs a copy only; X11 and Windows: dm's own drags (`x11-drag-out`, `win-drag-out`) offer copy or link | not yet |
 | `mica` | Mica behind the whole window, the frame spread over it (`DwmExtendFrameIntoClientArea`) | gpui-pre-windows | `src/window.rs`, 3 | Mica is Windows 11's backdrop; dm asks for it on Windows only | not yet |
-| `theme` | The app's own Light or Dark (`set_window_appearance`, empty upstream on Windows), and each window told by `WM_DM_APPEARANCE_CHOSEN` | gpui-pre-windows | `src/events.rs` 3, `src/platform.rs` 1, `src/util.rs` 3 | macOS: upstream has it. Linux needs it too and has not got it: upstream's Linux platform leaves it empty as well, so Options › General › Theme does nothing there | not yet |
+| `theme` | The app's own Light or Dark (`set_window_appearance`, empty upstream on Windows and Linux): on Windows each window told by `WM_DM_APPEARANCE_CHOSEN`; on Linux kept beside the desktop's look (`chosen_appearance`, `system_appearance`) and each window told at the event loop's next turn | gpui-pre-windows, gpui-pre-linux | Windows: `src/events.rs` 3, `src/platform.rs` 1, `src/util.rs` 3; Linux: `src/linux/platform.rs` 3, `src/linux/display_connection.rs` 1, `src/linux/wayland/client.rs` 2, `src/linux/x11/client.rs` 2 | macOS: upstream has it | not yet |
 | `win-drag-out` | Files dragged out of the window on Windows, made by the shell (`SHDoDragDrop`) from a posted message | gpui-pre-windows | `src/drag_out.rs` (new), `events.rs` 2, `gpui_windows.rs` 1, `window.rs` 1 | macOS and Wayland: upstream has it; X11: `x11-drag-out` | not yet |
 | `dwrite-rtl` | Right-to-left text laid out right to left (gaps row U35): a run DirectWrite marks right to left (odd bidi level) placed leftward from its origin, its glyphs in visual order, and a line whose first strong letter is right to left read right to left; upstream placed every glyph from the left in the order DirectWrite handed it, so each Arabic or Hebrew word was drawn backwards. A line with no right-to-left run is placed as before | gpui-pre-windows | `src/direct_write.rs`, 11 | macOS (CoreText) and Linux and Android (cosmic-text through gpui-pre-wgpu) take each glyph's place from the system's own layout, right to left already | not yet |
 | `mse` | Encrypted peer connections (Message Stream Encryption) | librqbit | `Cargo.toml` 1, `src/mse.rs` (new), `lib.rs`, `peer_connection.rs` 4, `session.rs` 1, `torrent_state/mod.rs` 1 | One crate on every system | not yet |
@@ -281,8 +281,13 @@ message of dm's own (`WM_DM_APPEARANCE_CHOSEN`, as Windows will not post
 `WM_SETTINGCHANGE` with its string) and takes the new look, and its title bar's
 dark mode, from its own message loop (`events.rs` `follow_appearance`, which
 Windows' own `ImmersiveColorSet` change goes through too). Upstream's Linux
-platform leaves `set_window_appearance` empty as well, and the Linux copy does
-not carry this change: there the choice is still ignored.
+platform leaves `set_window_appearance` empty as well, so on Linux too the choice
+was ignored until 2026-11-29 (found by the maintainer's /unslop on Linux): the Linux
+copy keeps the desktop's look (`system_appearance`, from the portal's colour scheme)
+and the app's choice (`chosen_appearance`) apart in `LinuxCommon`, shows the choice
+while one is set, and tells every Wayland and X11 window at the event loop's next
+turn (`insert_idle`), outside the update that chose it, as the Windows copy's own
+message does; a window opened later takes it from `common.appearance`.
 
 Files dragged out of the window (`dm(win-drag-out)`: `src/drag_out.rs`, and changes in
 `gpui_windows.rs`, `window.rs`, `events.rs`): upstream offers GPUI's
