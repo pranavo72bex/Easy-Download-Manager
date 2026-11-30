@@ -1719,6 +1719,7 @@ def walk(edm, origin):
     unpack_when_done(edm, files)
     same_file_again(edm, files)
     follow_feed(edm, files)
+    video_in_playlist(edm)
     only_through(edm, files)
 
     print("\nHow the window looks", flush=True)
@@ -2069,6 +2070,73 @@ def follow_feed(edm, files):
     pause(1.0)
     check("B75", "Stop following forgets it, its rows kept", follows() == [] and bool(edm.row("/ep2.mp3")),
           f"follows {follows()}")
+
+
+def video_in_playlist(edm):
+    """B82 (gaps row Y7): a YouTube video's address with its playlist beside it, typed in Add
+    URL as a person pastes it from the address bar, asks "This video is in a playlist": This
+    video goes on to Download details with the address; The whole playlist opens the Playlist
+    dialog; Cancel adds nothing; a mix's video is not asked about."""
+    video = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLedm-qa-stand-in"  # a stand-in: the dialog opening is what is checked
+    title = "This video is in a playlist"
+
+    def typed(address):
+        edm.open_add_url()
+        edm.call("ui.type", text=address)
+        pause(0.4)
+        edm.click("Next")
+
+    def opened(name, within=20):
+        end = time.time() + within
+        while time.time() < end:
+            if name in edm.dialogs():
+                pause(0.6)
+                return True
+            time.sleep(0.25)
+        return False
+
+    def closed(name, within=10):
+        end = time.time() + within
+        while time.time() < end and name in edm.dialogs():
+            time.sleep(0.25)
+        return name not in edm.dialogs()
+
+    rows = len(edm.rows())
+    typed(video)
+    said = answer(edm, title, "Cancel")
+    check("B82", "a video watched in a playlist asks This video, The whole playlist or Cancel; "
+          "Cancel adds nothing",
+          said is not None and "Download this video alone, or every video in its playlist?" in said
+          and all(w in said for w in ("This video", "The whole playlist", "Cancel"))
+          and closed(title) and len(edm.rows()) == rows,
+          f"words {said}; rows {len(edm.rows())} of {rows}")
+
+    typed(video)
+    answer(edm, title, "This video")
+    details = opened("Download details")
+    words = edm.dialog_texts() if details else []
+    check("B82", "This video goes on to Download details with the address typed",
+          details and "Playlist" not in edm.dialogs() and any("jNQXAC9IVRw" in w for w in words),
+          f"{edm.dialogs()} {words[:12]}")
+    edm.click("Cancel")
+    closed("Download details")
+
+    typed(video)
+    answer(edm, title, "The whole playlist")
+    listed = opened("Playlist")
+    check("B82", "The whole playlist opens the Playlist dialog for the playlist",
+          listed and "Download details" not in edm.dialogs(), f"{edm.dialogs()}")
+    if listed:
+        edm.click("Cancel")
+        closed("Playlist")
+
+    typed("https://www.youtube.com/watch?v=jNQXAC9IVRw&list=RDjNQXAC9IVRw")
+    details = opened("Download details")
+    check("B82", "a mix's video is not asked about: it goes on to Download details",
+          details and title not in edm.dialogs(), f"{edm.dialogs()}")
+    if details:
+        edm.click("Cancel")
+        closed("Download details")
 
 
 def only_through(edm, files):

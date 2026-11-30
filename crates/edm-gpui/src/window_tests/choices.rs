@@ -146,3 +146,35 @@ fn options_has_the_duplicate_row_and_the_identity_switch() {
     // it is `edm-shell/tests/start_in_force.rs` and `edm-core/tests/identify_as.rs`.
     assert!(h.view(|view| view.backend.settings()).identify_as_dm);
 }
+
+/// A YouTube video copied from a playlist asks which was meant (B82): This video goes on to
+/// Download details with the address typed, as a video alone does; Cancel adds nothing. (The
+/// whole playlist opens the Playlist window, which reads YouTube: `human-qa.py` presses it.)
+#[test]
+fn a_video_in_a_playlist_asks_this_video_or_the_whole_playlist() {
+    let world = world();
+    let mut h = world.harness();
+    let video = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLabc-_123";
+    let ask = |h: &mut crate::harness::Harness| {
+        h.click("Add URL");
+        h.until_shown("Address");
+        h.type_text(video);
+        h.click("Next");
+        h.until_shown("This video is in a playlist");
+    };
+    ask(&mut h);
+    assert!(h.shows("Download this video alone, or every video in its playlist?"));
+    assert!(h.shows("The whole playlist"));
+    h.click("Cancel");
+    h.until("the question to close", |h| {
+        !h.shows("This video is in a playlist")
+    });
+    assert!(!h.dialog_open("Download details") && !h.dialog_open("Playlist"));
+    assert!(h.rows().is_empty());
+
+    ask(&mut h);
+    h.click("This video");
+    h.until("Download details", |h| h.dialog_open("Download details"));
+    assert!(!h.dialog_open("Playlist"));
+    assert!(h.shows(video) || h.shows(&edm_desktop_base::format::shown_url(video)));
+}

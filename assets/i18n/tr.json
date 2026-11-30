@@ -1127,5 +1127,9 @@
  "Earlier": "Daha eski",
  "No queue": "Kuyruk yok",
  "Choose a queue to start": "Başlatılacak kuyruğu seçin",
- "Choose a queue to stop": "Durdurulacak kuyruğu seçin"
+ "Choose a queue to stop": "Durdurulacak kuyruğu seçin",
+ "This video is in a playlist": "Bu video bir oynatma listesinde",
+ "Download this video alone, or every video in its playlist?": "Yalnızca bu video mu, yoksa oynatma listesindeki her video mu indirilsin?",
+ "This video": "Bu video",
+ "The whole playlist": "Tüm oynatma listesi"
 }

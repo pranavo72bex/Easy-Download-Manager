@@ -50,7 +50,8 @@ fn an_address_goes_to_download_details_and_is_remembered_without_its_secret() {
 }
 
 /// gaps row Y7: a channel's address and a YouTube Music playlist open the Playlist dialog,
-/// as a playlist's does; a video with a list beside it is still that video.
+/// as a playlist's does; a video with a list beside it asks which was meant (B82), and a video
+/// in a mix is that video.
 #[test]
 fn a_channel_and_a_music_playlist_open_the_playlist_dialog() {
     let settings = Settings::default();
@@ -68,7 +69,15 @@ fn a_channel_and_a_music_playlist_open_the_playlist_dialog() {
     let video = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PL1";
     assert_eq!(
         decide(video, false, "", "", &settings, &[]).next,
-        Next::Details(vec![video.into()])
+        Next::VideoInList {
+            video: video.into(),
+            list: "https://www.youtube.com/playlist?list=PL1".into(),
+        }
+    );
+    let mix = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=RDjNQXAC9IVRw";
+    assert_eq!(
+        decide(mix, false, "", "", &settings, &[]).next,
+        Next::Details(vec![mix.into()])
     );
 }
 

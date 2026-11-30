@@ -1127,5 +1127,9 @@
  "Earlier": "Anteriores",
  "No queue": "Sin cola",
  "Choose a queue to start": "Elige una cola para iniciar",
- "Choose a queue to stop": "Elige una cola para detener"
+ "Choose a queue to stop": "Elige una cola para detener",
+ "This video is in a playlist": "Este vídeo está en una lista de reproducción",
+ "Download this video alone, or every video in its playlist?": "¿Descargar solo este vídeo o todos los vídeos de su lista?",
+ "This video": "Este vídeo",
+ "The whole playlist": "Toda la lista"
 }

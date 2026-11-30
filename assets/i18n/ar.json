@@ -1127,5 +1127,9 @@
  "Earlier": "أقدم",
  "No queue": "بلا قائمة انتظار",
  "Choose a queue to start": "اختر قائمة انتظار لبدئها",
- "Choose a queue to stop": "اختر قائمة انتظار لإيقافها"
+ "Choose a queue to stop": "اختر قائمة انتظار لإيقافها",
+ "This video is in a playlist": "هذا الفيديو ضمن قائمة تشغيل",
+ "Download this video alone, or every video in its playlist?": "هل تريد تنزيل هذا الفيديو وحده، أم كل فيديو في قائمة تشغيله؟",
+ "This video": "هذا الفيديو",
+ "The whole playlist": "قائمة التشغيل كلها"
 }

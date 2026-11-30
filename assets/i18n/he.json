@@ -1127,5 +1127,9 @@
  "Earlier": "מוקדם יותר",
  "No queue": "ללא תור",
  "Choose a queue to start": "בחירת תור להפעלה",
- "Choose a queue to stop": "בחירת תור לעצירה"
+ "Choose a queue to stop": "בחירת תור לעצירה",
+ "This video is in a playlist": "הסרטון הזה נמצא ברשימת השמעה",
+ "Download this video alone, or every video in its playlist?": "להוריד רק את הסרטון הזה, או כל סרטון ברשימת ההשמעה שלו?",
+ "This video": "הסרטון הזה",
+ "The whole playlist": "כל רשימת ההשמעה"
 }

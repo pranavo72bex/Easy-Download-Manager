@@ -68,7 +68,8 @@ use pages::{forget_pages, keep_page, kept_page};
 #[cfg(test)]
 use playlist::{channel_id_in, gather, playlist_title};
 pub use playlist::{
-    channel_of, is_list, playlist_id, read_playlist, Channel, Playlist, PlaylistEntry,
+    channel_of, is_list, list_beside_video, playlist_id, read_playlist, Channel, Playlist,
+    PlaylistEntry,
 };
 use premiere::{premiere_reading, scheduled_start};
 pub(crate) use reading::watch_page_of;

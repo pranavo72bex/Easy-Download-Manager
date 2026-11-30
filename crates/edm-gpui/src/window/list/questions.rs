@@ -147,8 +147,48 @@ impl Downloads {
             // A playlist is its videos, each a download: listed to be
             // ticked.
             Next::Playlist(address) => crate::dialogs::playlist::open(me, address, None, cx),
+            Next::VideoInList { video, list } => self.ask_video_in_list(video, list, cx),
         }
         cx.notify();
+    }
+
+    /// "This video is in a playlist" (B82): this video alone (Download details, as any
+    /// video), the whole playlist (the Playlist dialog), or neither. The first is Return's, as
+    /// a video's address always went on to Download details.
+    pub(crate) fn ask_video_in_list(
+        &mut self,
+        video: String,
+        list: String,
+        cx: &mut Context<Self>,
+    ) {
+        use edm_desktop_base::i18n::t;
+        let asked = crate::dialogs::question::Asked {
+            title: t("This video is in a playlist").into(),
+            lines: vec![
+                edm_desktop_base::format::shown_url(&video).into(),
+                t("Download this video alone, or every video in its playlist?").into(),
+            ],
+            named: None,
+            detail: None,
+            toggle: None,
+            ticked: false,
+            buttons: vec![
+                t("This video").into(),
+                t("The whole playlist").into(),
+                t("Cancel").into(),
+            ],
+            default: 0,
+            escape: 2,
+            destroys: None,
+        };
+        let me = cx.entity().downgrade();
+        let answer: crate::dialogs::question::Answer =
+            Box::new(move |button, _, cx| match button {
+                0 => crate::dialogs::details::open(me, vec![video], cx),
+                1 => crate::dialogs::playlist::open(me, list, None, cx),
+                _ => {}
+            });
+        self.sheet(asked, None, None, answer, cx);
     }
 
     /// "Already in the list": show it (or go on with it), download it

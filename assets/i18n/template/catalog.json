@@ -1127,5 +1127,9 @@
  "Earlier": "",
  "No queue": "",
  "Choose a queue to start": "",
- "Choose a queue to stop": ""
+ "Choose a queue to stop": "",
+ "This video is in a playlist": "",
+ "Download this video alone, or every video in its playlist?": "",
+ "This video": "",
+ "The whole playlist": ""
 }

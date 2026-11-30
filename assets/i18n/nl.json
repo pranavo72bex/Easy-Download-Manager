@@ -1127,5 +1127,9 @@
  "Earlier": "Eerder",
  "No queue": "Geen wachtrij",
  "Choose a queue to start": "Kies een wachtrij om te starten",
- "Choose a queue to stop": "Kies een wachtrij om te stoppen"
+ "Choose a queue to stop": "Kies een wachtrij om te stoppen",
+ "This video is in a playlist": "Deze video staat in een afspeellijst",
+ "Download this video alone, or every video in its playlist?": "Alleen deze video downloaden, of elke video uit de afspeellijst?",
+ "This video": "Deze video",
+ "The whole playlist": "De hele afspeellijst"
 }

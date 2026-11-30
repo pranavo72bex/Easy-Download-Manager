@@ -1127,5 +1127,9 @@
  "Earlier": "Plus ancien",
  "No queue": "Sans file",
  "Choose a queue to start": "Choisir une file à démarrer",
- "Choose a queue to stop": "Choisir une file à arrêter"
+ "Choose a queue to stop": "Choisir une file à arrêter",
+ "This video is in a playlist": "Cette vidéo est dans une playlist",
+ "Download this video alone, or every video in its playlist?": "Télécharger cette vidéo seule, ou toutes les vidéos de sa playlist ?",
+ "This video": "Cette vidéo",
+ "The whole playlist": "Toute la playlist"
 }

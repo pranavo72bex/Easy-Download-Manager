@@ -7,6 +7,13 @@ was given holds several videos. A feed's address (RSS or Atom: a podcast,
 a channel's uploads, an address ending in `.rss` or named `feed`) opens it
 too, listing the feed's items: each episode's file, or each item's link.
 
+A video's address copied while a playlist plays (a YouTube address with
+`list=` beside the video) first asks "This video is in a playlist":
+**This video** goes on to Download details with that video alone, **The
+whole playlist** opens Playlist for its playlist, and **Cancel** adds
+nothing. A mix (a list YouTube makes for you), Watch later and Liked videos
+are not asked about: the video alone goes on.
+
 While EDM reads the list it says "Reading the playlist…". If it cannot, it
 says "The playlist could not be read:" and why.
 
