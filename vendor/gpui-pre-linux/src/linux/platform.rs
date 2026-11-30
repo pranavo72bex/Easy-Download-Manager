@@ -1159,12 +1159,11 @@ impl Platform for LinuxPlatform {
     // dm(theme): the look the app chose, or none for the desktop's: every window takes it now,
     // and a window opened later takes it from `common.appearance`.
     fn set_window_appearance(&self, appearance: Option<WindowAppearance>) {
-        let shown = self.with_common(|common| {
+        self.with_common(|common| {
             common.chosen_appearance = appearance;
             common.appearance = appearance.unwrap_or(common.system_appearance);
-            common.appearance
         });
-        self.connection.borrow().set_appearance(shown);
+        self.connection.borrow().set_appearance();
     }
 
     fn button_layout(&self) -> Option<WindowButtonLayout> {

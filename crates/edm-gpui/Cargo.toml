@@ -215,6 +215,8 @@ windows-sys = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+# Tests never read or write the person's own home (edm-shell's `test-home`).
+edm-shell = { workspace = true, features = ["test-home"] }
 # The logins and secrets tests use (gaps row X10).
 edm-test-support.workspace = true
 # A home of its own for each run of the real binary (tests/quit.rs).

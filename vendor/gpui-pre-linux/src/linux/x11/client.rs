@@ -1926,14 +1926,18 @@ impl X11Client {
 
     // dm(theme): the look the app chose, for every window open now: told at the event loop's
     // next turn, outside the update that chose it, which a window's redraw would re-enter (as
-    // the Windows backend posts a message of its own).
-    pub(crate) fn set_appearance(&self, appearance: gpui::WindowAppearance) {
+    // the Windows backend posts a message of its own). The look is read when that turn comes,
+    // not when it was asked for: the desktop's own word can arrive in between (the portal
+    // answering after the app said "the desktop's"), and the window kept the older one, light
+    // on a dark desktop while every dialog opened later was dark.
+    pub(crate) fn set_appearance(&self) {
         let state = Rc::downgrade(&self.0);
         let loop_handle = self.0.borrow().loop_handle.clone();
         loop_handle.insert_idle(move |_| {
             let Some(state) = state.upgrade() else {
                 return;
             };
+            let appearance = state.borrow().common.borrow().appearance;
             let windows: Vec<_> = state
                 .borrow()
                 .windows

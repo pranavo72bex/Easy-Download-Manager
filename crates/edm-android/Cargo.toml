@@ -1,6 +1,6 @@
 [package]
 name = "edm-android"
-version = "0.10.4"
+version = "0.10.5"
 authors = ["pranavo72bex"]
 license = "GPL-3.0-or-later"
 edition = "2021"
@@ -40,6 +40,8 @@ libc.workspace = true
 # The host's tests of the sealed secrets' files and of where a finished file goes (`sealed.rs`,
 # `storage.rs`) work in folders of their own.
 [dev-dependencies]
+# Tests never read or write the person's own home (edm-shell's `test-home`).
+edm-shell = { workspace = true, features = ["test-home"] }
 tempfile.workspace = true
 
 [lints]

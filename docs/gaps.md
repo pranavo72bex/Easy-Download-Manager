@@ -82,6 +82,33 @@ asked for every failure here. Q2 to Q4 are EDM's or the release's; Q5 to Q7 are 
 | Q6  | B42, B55 and B67 failed for want of the desktop's tools in this run: a dialog moved half outside EDM's window stood elsewhere (asked for 821, 106; it stood at 606, 130: COSMIC under XWayland placing it), and Copy details and Links on the clipboard read nothing (no `xclip`, `xsel` or `wl-copy` installed) | OPEN · S · person | Do: `human-qa.py` says at its start which clipboard tool it uses and stops with the package to install where there is none; for B42 on Wayland and XWayland, check whether the compositor refuses a program's move (Wayland gives no program a place on screen) and say so as the row's detail, the contract's row amended at the maintainer's word if a dialog cannot be placed there. Where: `scripts/human-qa.py`. Test: the run on a desktop with a clipboard tool passes B55 and B67. Done when: B42, B55 and B67 pass or are explained by the system, on a Linux desktop |
 | Q7  | B76 cannot pass against a release build: the metered and battery stand-in (`EDM_STATE_FILE`) is read by a debug build only (`metered.rs`, `stand_in`), so the AppImage downloaded at once ("status 'Complete'") | OPEN · S · person | Do: `human-qa.py` with a release binary checks B76 another way (a metered connection set in NetworkManager, where it can), or says "needs a debug build" as the row's detail and leaves it to the run of the checkout; the release's QA notes say so. Where: `scripts/human-qa.py` (`metered_waits`). Test: a release-build run reports B76 with that reason, not as a fault of EDM. Done when: a release-build run on Linux reports B76 truthfully |
 
+## Next: what the 0.10.5 human QA on Linux found (rows Q9 to Q12, the maintainer, 2026-11-30)
+
+The draft `desktop-v0.10.5` AppImage and `edm-chrome-3.6.1.zip`, on a person's laptop (CachyOS,
+COSMIC, a 1366 × 768 screen), no container: `human-qa.py` in sight on XWayland (74 of 81 rows; B25,
+B42 and B76 as Q5 to Q7 say), then by hand, Chromium with a fresh profile and real pointer and keys.
+YouTube with the extension on loaded, searched, played and went from video to video with no
+"offline"; the panel listed every quality; a video and a 100 MB file came down whole, the file
+through Stop, EDM quit and started again, and Resume (checked against the server's bytes); B82's
+question and the Playlist dialog as their rows say. Fixed the same day: a video's Download details
+taller than the screen (its buttons past the bottom edge), the main window light on a dark desktop,
+and window tests writing the person's own settings (the download folder left as a test's
+`/tmp/.tmp…/out`). The 3.6.1 zip attached to the extension's release and the one attached to the
+app's release hash differently but hold the same files (only the zip's own dates differ).
+
+Left for the Mac (the maintainer, 2026-11-30: "we will do on mac os"): the workspace's tests
+with these fixes were stopped part-way (958 passed, 0 failed); run `cargo test --workspace` whole,
+and on macOS check that Download details and File properties still open at their own height
+(`widgets/fit.rs`, `beside_foot`: the buttons moved out of the body, its spacing kept) and that a
+dialog taller than the screen keeps its buttons in sight. `human-qa.py` in sight before the merge.
+
+| #   | Gap | Status | How it closes |
+|-----|-----|--------|---------------|
+| Q9  | Download details shows "Part: Only a part of the video" for every download the browser hands over, a `.bin` file's too (`dialogs/details/sections.rs`, `part_rows`: `youtube \|\| self.handed.handed \|\| self.part`, since 41d1d78e); contract row B02 says Part is for a YouTube video | OPEN · S · person | Needs the maintainer's word (B02's dialog changes for caught files). Do: show Part for a handed video stream EDM fetches itself (`handed.quality` set), not for every hand-off. Test: a window test, a caught `.bin` shows no Part line, a panel video does. Done when: approved, built, and B02 holds |
+| Q10 | Dialogs other than Download details and File properties still grow without limit (`widgets/fit.rs`, `fitted`): on a 768-point screen a tall one (the grabber's, Options' longer pages) can put its buttons past the bottom edge, as Download details did | OPEN · S | Do: the grabber and any dialog with buttons at its foot use `fitted_with_foot`, whose body scrolls above buttons that stay in sight. Test: a window test on a small test display finds every dialog's default button on screen. Done when: no dialog's buttons leave a 768-point screen |
+| Q11 | `human-qa.py`'s YouTube rows failed on Linux while the same steps by hand passed: its search found no result for jNQXAC9IVRw (the result was the first on the page), its click on the panel opened the caret's menu (Hide for now, Never on youtube.com) instead of the qualities, so B35 and B59 failed; and "EDM's first request comes soon after the click" took a median 813 ms on a loaded machine | OPEN · S | Do: `youtube-check.py` finds the result by its link (`/watch?v=`) and clicks the panel's title, not its caret; the doorbell check says the machine's load. Test: the run on this laptop passes B35, B59 and B80's first line. Done when: `human-qa.py` on a person's Linux desktop passes those rows |
+| Q12 | `human-qa.py` cannot drive dialogs on COSMIC with synthetic X input: XWayland's own stacking puts the main window over a dialog the compositor shows in front, so a click meant for a dialog's button lands on the main window | OPEN · S · person | Do: the run presses a dialog's buttons through the control port (`ui.click`), as it does the main window's, and says where it had to. Done when: a run on COSMIC presses each dialog's buttons |
+
 ## Every session first: are the bots working? (the maintainer, 2026-11-24)
 
 The free-model bots keep EDM unattended (`docs/testing.md`, "The bots"; the section "Taken
@@ -179,7 +206,7 @@ installs EDM beside dm (another package), which the release notes say.
 It cannot go out as 0.10.4 or 3.6.0: `desktop-v0.10.4` is published (81 downloads; an
 installed 0.10.4 is offered only a higher number) and carries the 3.6.0 zip whose digest its
 signed `latest.json` and `SHA256SUMS` fix; Mozilla signed 3.6.0's Firefox build and signs a
-number once. So app 0.10.5 and extension 3.6.1 (Android stays 0.10.4: no change for it). 0.10.5 also carries B82 (a video watched in a playlist asks This video or The whole playlist), at the maintainer's "include this in this release": `desktop-v0.10.5` moved to it before its draft was published; `v3.6.1` stays (the extension did not change). The
+number once. So app 0.10.5 and extension 3.6.1 (Android stays 0.10.4: no change for it). 0.10.5 also carries B82 (a video watched in a playlist asks This video or The whole playlist), at the maintainer's "include this in this release": `desktop-v0.10.5` moved to it before its draft was published; `v3.6.1` stays (the extension did not change). Android 0.10.5 (versionCode 5) carries it too, at the maintainer's "make sure to include play list download in android as well": the emulator found a playlist shared from the YouTube app said "Web page instead of the file" (a phone's share skipped Add URL's routing); fixed for a phone's share alone (contract B82's phone line, `drops.rs` `shared_list`, `window_tests/dialogs/clipboard.rs` `a_shared_playlist_opens_the_playlist_dialog_or_asks`, and on the emulator), so the desktop's draft stands. The draft's own EDM.app and 3.6.1 zip on macOS: 80 of 81 rows; B76 cannot be faked in a release build (`EDM_STATE_FILE` is read by debug builds alone; it held on the debug build of the same code). The
 wire did not change: `extension-3.6.1.json` is 3.6.0's with its version. `v3.6.0`'s draft is
 never published (delete it once 3.6.1's is drafted). **Left:** the tags' drafts made and their
 files tried as 0.10.4's were; `python3 scripts/human-qa.py` in sight against them; the

@@ -14,6 +14,10 @@ whole playlist** opens Playlist for its playlist, and **Cancel** adds
 nothing. A mix (a list YouTube makes for you), Watch later and Liked videos
 are not asked about: the video alone goes on.
 
+On a phone, sharing to EDM does the same: a playlist or a channel shared
+from the YouTube app opens Playlist, and a video watched in a playlist asks
+"This video is in a playlist".
+
 While EDM reads the list it says "Reading the playlist…". If it cannot, it
 says "The playlist could not be read:" and why.
 
