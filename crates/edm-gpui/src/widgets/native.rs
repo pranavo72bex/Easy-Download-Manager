@@ -181,8 +181,7 @@ pub const CAPTION_TEXT: f32 = 12.0;
 pub const SUBTITLE_TEXT: f32 = 16.0;
 /// and a window's one title (About's name).
 pub const TITLE_TEXT: f32 = 20.0;
-/// A number's box: one width for every count, size and limit in the dialogs and Options (gaps
-/// row E31); they were 48 to 110 points, one at each call.
+/// A number's box: one width for every count, size and limit (gaps row E31; was 48 to 110).
 pub const NUMBER_FIELD: f32 = 90.0;
 /// A time's box (minutes and seconds, "4:45"): narrower, so a part's From and to stay on one
 /// line in Windows' wider type, where at a number's width they wrapped.
@@ -792,6 +791,7 @@ pub use keys::{faced, icon, return_is_default, ringed};
 pub use measure::{figures, label_width, measure_with, small_width, text_width};
 pub use note::{cut, heading, hint, measured, note, says, HINT_PULL};
 pub use switch::{switch, switch_inline, SWITCH_INLINE_BEFORE};
+pub mod numberfield;
 mod phone;
 pub use path::path_field;
 pub use phone::{phone_bar, phone_framed, row_short, row_wide};

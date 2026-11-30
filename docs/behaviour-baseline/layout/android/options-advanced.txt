@@ -23,18 +23,18 @@
 "Advanced" 220 68 860 102
 "Network, Sites with their own connection limit, Proxy" 220 104 860 125
 "Network" 220 147 860 168
-"Speed limit (KB/s, 0 for none)" 220 189.5 758 214
-"0" 770 178 860 226
+"Speed limit (KB/s, 0 for none)" 220 189.5 650 214
+"0" 662 178 752 226
 "Keeps EDM from using all of your connection." 220 228 700 249
-"Attempts per connection (0 to keep trying)" 220 278.5 758 303
-"15" 770 267 860 315
+"Attempts per connection (0 to keep trying)" 220 278.5 650 303
+"15" 662 267 752 315
 "How many times EDM tries again after a connection fails." 220 317 700 338
-"Wait between attempts (seconds, 0 for automatic)" 220 367.5 758 392
-"0" 770 356 860 404
-"How long EDM waits before it tries again." 220 406 700 427
-"Time out a silent connection after (seconds)" 220 456.5 758 481
-"30" 770 445 860 493
-"How long a connection may say nothing before EDM gives up on it." 220 495 700 525
+"Wait between attempts (seconds, 0 for automatic)" 220 356 650 405
+"0" 662 356.5 752 404.5
+"How long EDM waits before it tries again." 220 407 700 428
+"Time out a silent connection after (seconds)" 220 457.5 650 482
+"30" 662 446 752 494
+"How long a connection may say nothing before EDM gives up on it." 220 496 700 525
 "?" 477.5 547.5 486.5 572
 "Restore defaults" 533 547.5 677 572
 "Cancel" 719 547.5 773 572

@@ -51,16 +51,16 @@
 "Sign-ins" 40 206.5 108 229
 "Downloads" 220 16 860 47.5
 "Connections per file, Queues with their own limit, Queues that start at a set time" 220 49.5 860 69
-"Connections per file" 220 92.5 758 115
-"1" 770 87 860 121
+"Connections per file" 220 92.5 678 115
+"1" 690 87 780 121
 "The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it." 220 123 700 162
 "Presets:" 220 176 278 195.5
 "Slow (2)" 294 176 352 195.5
 "Normal (8)" 378 176 450 195.5
 "Fast (16)" 476 176 541 195.5
 "Maximum (32)" 567 176 654 195.5
-"Files at once" 220 211.5 758 234
-"3" 770 206 860 240
+"Files at once" 220 211.5 678 234
+"3" 690 206 780 240
 "How many files download at the same time." 220 242 700 261.5
 "Video quality" 220 281 694 303.5
 "Best available" 716 281 834 303.5

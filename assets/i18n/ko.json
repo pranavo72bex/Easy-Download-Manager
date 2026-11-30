@@ -1131,5 +1131,7 @@
  "This video is in a playlist": "이 동영상은 재생목록에 있습니다",
  "Download this video alone, or every video in its playlist?": "이 동영상만 다운로드할까요, 아니면 재생목록의 모든 동영상을 다운로드할까요?",
  "This video": "이 동영상",
- "The whole playlist": "재생목록 전체"
+ "The whole playlist": "재생목록 전체",
+ "Decrease": "감소",
+ "Increase": "증가"
 }
