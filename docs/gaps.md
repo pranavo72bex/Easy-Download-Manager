@@ -179,7 +179,7 @@ installs EDM beside dm (another package), which the release notes say.
 It cannot go out as 0.10.4 or 3.6.0: `desktop-v0.10.4` is published (81 downloads; an
 installed 0.10.4 is offered only a higher number) and carries the 3.6.0 zip whose digest its
 signed `latest.json` and `SHA256SUMS` fix; Mozilla signed 3.6.0's Firefox build and signs a
-number once. So app 0.10.5 and extension 3.6.1 (Android stays 0.10.4: no change for it). The
+number once. So app 0.10.5 and extension 3.6.1 (Android stays 0.10.4: no change for it). 0.10.5 also carries B82 (a video watched in a playlist asks This video or The whole playlist), at the maintainer's "include this in this release": `desktop-v0.10.5` moved to it before its draft was published; `v3.6.1` stays (the extension did not change). The
 wire did not change: `extension-3.6.1.json` is 3.6.0's with its version. `v3.6.0`'s draft is
 never published (delete it once 3.6.1's is drafted). **Left:** the tags' drafts made and their
 files tried as 0.10.4's were; `python3 scripts/human-qa.py` in sight against them; the
