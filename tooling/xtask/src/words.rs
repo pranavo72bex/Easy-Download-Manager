@@ -7,7 +7,8 @@
 //!
 //! Counts the English strings over 60 and over 120 characters, and the translations over 1.4
 //! times the length of their English (for an English of 12 characters or more, where a few
-//! letters' difference is not a ratio). The counts are kept in `docs/words-baseline.json`; the
+//! letters' difference is not a ratio), and the short labels in Title Case ("Stop All"; words in
+//! capitals such as "EDM" do not count). The counts are kept in `docs/words-baseline.json`; the
 //! command fails when a count is above it, so a new long string or a translation that runs long
 //! is caught and the old ones are cut over time. `--write` keeps the present counts as the
 //! baseline, once they have fallen.
@@ -32,10 +33,25 @@ pub struct Counts {
     pub long: usize,
     pub very_long: usize,
     pub translations_over_ratio: usize,
+    pub title_case: usize,
 }
 
 fn chars(s: &str) -> usize {
     s.chars().count()
+}
+
+/// Whether `s` is a short label in Title Case: two or more words that are not all capitals
+/// ("EDM", "URL") and every one of them starts with a capital.
+fn is_title_case(s: &str) -> bool {
+    if chars(s) > 40 || s.contains(['.', '?', '!', ':', '{', '}']) {
+        return false;
+    }
+    let words: Vec<&str> = s
+        .split_whitespace()
+        .filter(|w| w.chars().next().is_some_and(char::is_alphabetic))
+        .filter(|w| w.chars().any(char::is_lowercase))
+        .collect();
+    words.len() >= 2 && words.iter().all(|w| w.starts_with(char::is_uppercase))
 }
 
 /// The counts for the English `english` and the catalogs `catalogs` (English to translation).
@@ -53,6 +69,7 @@ pub fn count(english: &[String], catalogs: &[Vec<(String, String)>]) -> Counts {
         long: over(LONG),
         very_long: over(VERY_LONG),
         translations_over_ratio,
+        title_case: english.iter().filter(|s| is_title_case(s)).count(),
     }
 }
 
@@ -66,6 +83,7 @@ pub fn rises(now: &Counts, kept: &Counts) -> Vec<String> {
     };
     check("strings over 60 characters", now.long, kept.long);
     check("strings over 120 characters", now.very_long, kept.very_long);
+    check("labels in Title Case", now.title_case, kept.title_case);
     check(
         "translations over 1.4 times their English",
         now.translations_over_ratio,
@@ -101,6 +119,7 @@ fn read_baseline(path: &Path) -> Result<Counts, String> {
         long: field("long")?,
         very_long: field("very_long")?,
         translations_over_ratio: field("translations_over_ratio")?,
+        title_case: field("title_case")?,
     })
 }
 
@@ -128,14 +147,14 @@ pub fn run(root: &Path, args: &[String]) -> Result<String, String> {
     }
     let now = count(&english, &catalogs);
     let said = format!(
-        "{} strings over {LONG} characters, {} over {VERY_LONG}; {} translations over {RATIO} times their English",
-        now.long, now.very_long, now.translations_over_ratio
+        "{} strings over {LONG} characters, {} over {VERY_LONG}; {} translations over {RATIO} times their English; {} labels in Title Case",
+        now.long, now.very_long, now.translations_over_ratio, now.title_case
     );
     let path = root.join(BASELINE);
     if write {
         let json = format!(
-            "{{\n  \"long\": {},\n  \"very_long\": {},\n  \"translations_over_ratio\": {}\n}}\n",
-            now.long, now.very_long, now.translations_over_ratio
+            "{{\n  \"long\": {},\n  \"very_long\": {},\n  \"translations_over_ratio\": {},\n  \"title_case\": {}\n}}\n",
+            now.long, now.very_long, now.translations_over_ratio, now.title_case
         );
         std::fs::write(&path, json).map_err(|e| format!("{BASELINE}: {e}"))?;
         return Ok(format!("{said}; kept in {BASELINE}"));
@@ -169,9 +188,21 @@ mod tests {
             Counts {
                 long: 2,
                 very_long: 1,
-                translations_over_ratio: 1
+                translations_over_ratio: 1,
+                title_case: 0
             }
         );
+    }
+
+    #[test]
+    fn title_case_is_found_in_short_labels_and_not_in_names_or_sentences() {
+        assert!(is_title_case("Hide Others"));
+        assert!(is_title_case("Dial Up / VPN"));
+        assert!(!is_title_case("Hide others"));
+        assert!(!is_title_case("Add URL"));
+        assert!(!is_title_case("About EDM"));
+        assert!(!is_title_case("Stop"));
+        assert!(!is_title_case("Is This Done? Yes"));
     }
 
     #[test]
@@ -180,16 +211,19 @@ mod tests {
             long: 5,
             very_long: 2,
             translations_over_ratio: 3,
+            title_case: 1,
         };
         let fewer = Counts {
             long: 4,
             very_long: 2,
             translations_over_ratio: 3,
+            title_case: 1,
         };
         let more = Counts {
             long: 5,
             very_long: 3,
             translations_over_ratio: 3,
+            title_case: 1,
         };
         assert!(rises(&fewer, &kept).is_empty());
         assert_eq!(rises(&more, &kept).len(), 1);
