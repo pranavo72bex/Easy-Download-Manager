@@ -1,6 +1,6 @@
 [package]
 name = "edm-desktop-base"
-version = "0.10.4"
+version = "0.10.5"
 authors = ["pranavo72bex"]
 license = "GPL-3.0-or-later"
 edition = "2021"
