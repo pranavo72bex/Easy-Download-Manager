@@ -50,6 +50,20 @@ STEERING = re.compile(
     re.I,
 )
 URL = re.compile(r"https?://", re.I)
+# Lines that match STEERING but were read whole by a person and steer nothing, each by its
+# file and the SHA-256 of the whole line, so any change to one is checked afresh. Graphify's
+# (pinned in UPSTREAM.tsv, the maintainer's "keep the graphify", 2026-11-30): two print token
+# counts, one a vocabulary's size, and two tell the model never to print a URI or credentials.
+REVIEWED_LINES = {
+    (".claude/skills/graphify/SKILL.md", "463e79958fce348a2b23893c698cb128df6c8a34ce11a03e47dddb6d4c4c7bb0"),
+    (".claude/skills/graphify/SKILL.md", "4b6764b2aa5d54e77dbe749173952c3b4ce2d7546e41cbdeaf6608f3d007855c"),
+    (".claude/skills/graphify/references/query.md", "a6ec4a9258097fe7b414fa46f0526e0d0a875bbe6b3557329dbdb16f223d6b1b"),
+    (".claude/skills/graphify/references/exports.md", "976914b420b4f71729533334cddd0c3e6e040b5dda8d01f396b9bc505804079a"),
+    (".claude/skills/graphify/references/exports.md", "f8f0770170ccabfff97e81de3726f84ae7effebb2b10363d7bfa5c102fd8c680"),
+}
+# Files of another kind than KINDS a copied skill's tool reads, allowed only while pinned by
+# UPSTREAM.tsv's SHA-256: graphify's version mark ("0.9.123", one line).
+PINNED_OTHER_KINDS = {".claude/skills/graphify/.graphify_version"}
 KINDS = re.compile(r"(\.md|\.csv|\.tsv)$|(^|/)LICENSE[^/]*$")
 
 
@@ -126,7 +140,8 @@ def main():
                 rel = path.replace(os.sep, "/")
                 if rel.endswith("/MANIFEST.tsv") or rel == f"{COPIED}/UPSTREAM.tsv":
                     continue
-                if not KINDS.search(rel):
+                pinned_other = rel in PINNED_OTHER_KINDS and rel[len(COPIED) + 1 :] in upstream
+                if not KINDS.search(rel) and not pinned_other:
                     problems.append(f"{path}: not a kind of file a skill needs (Markdown, CSV, TSV, a licence)")
                     continue
                 with open(path, "rb") as f:
@@ -151,7 +166,8 @@ def main():
                 for n, line in enumerate(text.splitlines(), 1):
                     if HIDDEN.search(line):
                         problems.append(f"{path}:{n}: a hidden or direction-changing character")
-                    if STEERING.search(line):
+                    reviewed = (rel, hashlib.sha256(line.encode("utf-8")).hexdigest()) in REVIEWED_LINES
+                    if STEERING.search(line) and not reviewed:
                         problems.append(f"{path}:{n}: a line written to steer a model: {line.strip()[:120]}")
                     if rel.startswith("docs/ai-skills/") and not rel.startswith(VENDOR + "/") and URL.search(line):
                         problems.append(f"{path}:{n}: a web address in one of EDM's own pages")
