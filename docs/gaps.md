@@ -820,7 +820,7 @@ Each passed on its re-run; a second failure makes it a row.
   (Windows CI; line 145's failure now prints each row's state at the deadline: read it before
   changing the 2 s).
 - `limits.rs` `connections_a_server_turns_away_step_aside_at_once` (macOS CI, 1.73 s of 1.5): a second failure on 2026-11-30, row T1 below.
-- `speed.rs` `the_shown_speed_keeps_to_the_limit_from_the_first_second` (macOS CI twice on 2026-11-30, run 46368451934 at 2.6 s showing 394 KB/s and run 46368554881 at 1.8 s showing 449 KB/s under 500: one sample dips under the limit's floor; the samples around it hold the limit).
+- `speed.rs` `the_shown_speed_keeps_to_the_limit_from_the_first_second`: a third failure on macOS CI (2026-11-30, 417 KB/s under 500), fixed the same day: a speed shown under the limit passes only where what truly came in over the second before was as low (the runner's own slowness); above the limit it is held as before.
 - `run/headless/tests.rs` `run_verb_commands_on_chosen_rows` (Linux CI, run 46369918084, 2026-11-30: after `file.download_now` the row was neither Running nor Queued at line 792).
 - `held_by.rs` `a_running_download_is_put_down_on_a_low_battery_and_goes_on_after` (macOS CI, run 46368554881, 2026-11-30: Paused where Completed was waited for).
   (Its neighbour, the mirror's whole time, was row 221: its limit allows for the runner's load
