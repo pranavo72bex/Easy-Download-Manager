@@ -180,9 +180,10 @@ pub fn clash(
 /// What Save as shows while it is empty: the name the file will get.
 /// `titled`: a video picked from a player page, named from its title (the
 /// page's own name, "player2.html", was shown, and the file came as
-/// something else).
+/// something else). A YouTube video is named from its title too, its address alone or with a
+/// playlist's `list=` beside it (issue 137).
 pub fn name_hint(url: &str, titled: bool, remux: bool) -> String {
-    if titled {
+    if titled || edm_core::youtube::video_id(url).is_some() {
         t("The video’s own title").to_string()
     } else if edm_core::is_torrent(url) {
         t("The torrent’s own name").to_string()
@@ -503,6 +504,18 @@ mod clash_tests {
 
     /// A folder typed with `~`, as Download details shows one (gaps row U17), is the home
     /// folder's, for the name it takes and the room it has, as it is for the download itself.
+    #[test]
+    fn a_youtube_video_in_a_playlist_is_hinted_by_its_title() {
+        let titled = t("The video’s own title");
+        for url in [
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI",
+        ] {
+            assert_eq!(name_hint(url, false, false), titled, "{url}");
+        }
+        assert_eq!(name_hint("https://e.com/a.zip", false, false), "a.zip");
+    }
+
     #[test]
     fn a_folder_typed_with_a_tilde_is_in_the_home_folder() {
         let home = edm_shell::settings::full_path("~").unwrap();
