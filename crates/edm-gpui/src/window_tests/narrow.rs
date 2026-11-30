@@ -633,3 +633,31 @@ fn a_fingers_press_shows_as_it_lands_on_the_innermost_thing() {
     h.finger_up(window, at);
     assert_eq!(h.pressed(window), None);
 }
+
+/// A stopped card's line too narrow for all of it cuts its size, not its state's percentage
+/// (issue #136, the line read "Stopped · 9…").
+#[test]
+fn a_stopped_cards_percentage_is_not_cut() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = phone(&world);
+    h.add_url(&world.url("half.mp4"), "Start now");
+    h.until("the first bytes to arrive", |h| {
+        h.rows().iter().any(|r| r.progress.downloaded >= 128 * 1024)
+    });
+    h.select("half.mp4");
+    h.run(edm_shell::app::commands::Command::StopDownload);
+    h.until("it stopped", |h| h.rows()[0].state == State::Paused);
+    let status = edm_desktop_base::rows::status_of(&h.row("half.mp4"));
+    assert!(status.ends_with('%'), "{status}");
+    h.until_shown(&status);
+    let whole = h.bounds_of(&status).size.width;
+    // A phone 360 points wide.
+    h.resize(crate::window::narrow::LEAST_WIDTH, PHONE.1);
+    h.until_shown(&status);
+    let drawn = h.bounds_of(&status).size.width;
+    assert!(
+        drawn >= whole - gpui::px(0.5),
+        "{status:?} cut: {drawn:?} of {whole:?}"
+    );
+}
