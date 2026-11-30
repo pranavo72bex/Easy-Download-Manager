@@ -2857,7 +2857,7 @@ fn a_newer_app_is_still_one_to_hand_to() {
 }
 
 /// What the app drives (gaps row A22), read the way this extension reads it, from the replies
-/// frozen for it in edm-protocol's `tests/wire/extension-3.6.0.json` and from a newer app's: the
+/// frozen for it in edm-protocol's `tests/wire/extension-3.6.1.json` and from a newer app's: the
 /// menu it serves, its catch verdict, its own words and the panel's list.
 #[test]
 fn the_app_drives_the_menu_the_catch_its_words_and_the_panel_list() {
@@ -2867,7 +2867,7 @@ fn the_app_drives_the_menu_the_catch_its_words_and_the_panel_list() {
     };
     use edm_protocol::{feature, menu_does, Reply};
     let file: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../edm-protocol/tests/wire/extension-3.6.0.json"
+        "../../../edm-protocol/tests/wire/extension-3.6.1.json"
     ))
     .unwrap();
     let replies = file["replies"].as_array().unwrap();
@@ -2964,7 +2964,7 @@ fn the_app_drives_the_menu_the_catch_its_words_and_the_panel_list() {
 #[test]
 fn the_frames_this_release_sends_are_the_frozen_ones() {
     let file: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../edm-protocol/tests/wire/extension-3.6.0.json"
+        "../../../edm-protocol/tests/wire/extension-3.6.1.json"
     ))
     .unwrap();
     assert_eq!(

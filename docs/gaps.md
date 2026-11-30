@@ -173,6 +173,20 @@ without fonts stops the window ("failed to resolve font"); every desktop has one
 address, submit the AUR package as `edm-appimage`, then point README's links at them; Android
 installs EDM beside dm (another package), which the release notes say.
 
+## 0.10.5 and extension 3.6.1 (the maintainer, 2026-11-30: "go ahead with 3.6.1 and 0.10.5")
+
+#133 merged (the YouTube offline fix, B80; closing keeps EDM running; Light and Dark on Linux).
+It cannot go out as 0.10.4 or 3.6.0: `desktop-v0.10.4` is published (81 downloads; an
+installed 0.10.4 is offered only a higher number) and carries the 3.6.0 zip whose digest its
+signed `latest.json` and `SHA256SUMS` fix; Mozilla signed 3.6.0's Firefox build and signs a
+number once. So app 0.10.5 and extension 3.6.1 (Android stays 0.10.4: no change for it). The
+wire did not change: `extension-3.6.1.json` is 3.6.0's with its version. `v3.6.0`'s draft is
+never published (delete it once 3.6.1's is drafted). **Left:** the tags' drafts made and their
+files tried as 0.10.4's were; `python3 scripts/human-qa.py` in sight against them; the
+maintainer publishes. Then: a playlist's link added in the app downloads the whole playlist
+(nothing new on the floating button). The Scheduler golden fails in Linux Docker on main too
+(the container, not the code).
+
 ## Next session (written 2026-11-28)
 
 **Done** (committed on main, not pushed): `ai-health.py`'s FAIL was GitHub skipping the worker's
