@@ -33,7 +33,12 @@ pub(super) async fn fetch_tracks(
         work.push(fetch_track(client, track, n, first, options, downloaded));
         first += track.pieces.len();
     }
-    futures_util::future::try_join_all(work).await
+    // `join_all`, not `try_join_all`: one track failing must not cancel another that is
+    // about to finish and be renamed into place, or its bytes are fetched again on resume
+    // (seen on Windows CI, where the failing track's error can arrive before a nearly-done
+    // track's rename).
+    let results = futures_util::future::join_all(work).await;
+    results.into_iter().collect()
 }
 
 /// `track` as ranged pieces of [`ONE_FILE_PIECE`] where it is one whole file a server serves
