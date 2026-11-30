@@ -3,23 +3,26 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
-## Unreleased
+## App 0.10.6, Android app 0.10.6
 
-- On a phone, the Playlist window's "Check again every … hours, adding what is new to …" line wraps onto a second line instead of running off the screen, so the hours box shows its number and the queue can be seen and chosen. (Android's next release; the desktop's Playlist window wraps it too where it is that narrow.)
-- On a phone, Download details' Save as says a YouTube video is named after its own title (Android's next release; the desktop has it in 0.10.5).
-- On a phone, a stopped download's line shows its whole percentage ("Stopped · 93%"). Before, it was cut to "Stopped · 9…"; now its size is shortened first where the line is short of room.
+The app's 0.10.5 was never published, so its desktop changes are listed here.
 
-## App 0.10.5, extension 3.6.1, Android app 0.10.5
-
-- On the desktop, in Download details, Save as says a YouTube video is named after its own title, as the file is, where it showed the web address in grey (most visibly for a video watched in a playlist, its address carrying `list=`).
+- In Download details, Save as says a YouTube video is named after its own title, as the file is, where it showed the web address in grey (most visibly for a video watched in a playlist, its address carrying `list=`).
 - A video's Download details no longer runs past the bottom of a small screen: on a 768-pixel laptop its Start now, Add for later and Cancel were out of sight. The dialog now stops at the screen's edge with its buttons in view, and the lines above them scroll. File properties does the same.
 - On Linux, with the theme following the computer, EDM's main window is dark on a dark desktop. It stayed light while the dialogs were dark.
-- A YouTube video's address copied while a playlist plays (with `list=` beside the video) now asks, in Add URL, whether to download this video alone or the whole playlist. The whole playlist opens the Playlist window with every video ticked. Before, only the one video was downloaded.
-- On a phone, sharing a YouTube playlist or channel to EDM (the YouTube app's Share) opens the Playlist window with its videos to tick, and sharing a video watched in a playlist asks whether to download it alone or the whole playlist. Before, EDM said "Web page instead of the file" and offered to save the page.
 - On Linux, Options › General › Theme works: Light and Dark were ignored and the window always followed the desktop's own look. A look you choose now stays when the desktop switches between light and dark.
-- The pictures beside each file's name in the list are grey instead of the accent's blue, so the download that is running and the one that failed stand out.
 - Closing EDM's window keeps EDM running in the background by default, without asking: your downloads go on and your browser can still send it links. Open EDM again (or use its tray icon) to bring the window back. This now works on Linux desktops that show no tray icon too, where closing used to quit EDM. To quit on close instead, choose Exit EDM in Options › General › When I close the window.
+- A YouTube video's address copied while a playlist plays (with `list=` beside the video) now asks, in Add URL, whether to download this video alone or the whole playlist. The whole playlist opens the Playlist window with every video ticked. Before, only the one video was downloaded.
+- The pictures beside each file's name in the list are grey instead of the accent's blue, so the download that is running and the one that failed stand out.
+- On a phone, a stopped download's line shows its whole percentage ("Stopped · 93%"). Before, it was cut to "Stopped · 9…"; now its size is shortened first where the line is short of room.
+- On a phone, the Playlist window's "Check again every … hours, adding what is new to …" line wraps onto a second line instead of running off the screen, so the hours box shows its number and the queue can be seen and chosen.
+
+## Extension 3.6.1, Android app 0.10.5
+
 - With EDM's browser extension on, YouTube no longer says "You're offline. Check your connection." (most often when a video ended): the extension read pages' answers in a way that kept the page from reading them itself. Other sites that read their answers that way work again too.
+- On a phone, sharing a YouTube playlist or channel to EDM (the YouTube app's Share) opens the Playlist window with its videos to tick, and sharing a video watched in a playlist asks whether to download it alone or the whole playlist. Before, EDM said "Web page instead of the file" and offered to save the page.
+- On a phone, a YouTube video's address copied while a playlist plays (with `list=` beside the video) now asks, in Add URL, whether to download this video alone or the whole playlist. The whole playlist opens the Playlist window with every video ticked. Before, only the one video was downloaded.
+- The pictures beside each file's name in the list are grey instead of the accent's blue, so the download that is running and the one that failed stand out.
 
 ## App 0.10.4, extension 3.6.0, Android app 0.10.4
 
