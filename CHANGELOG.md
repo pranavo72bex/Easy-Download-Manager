@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- A download added from Add URL is scrolled into view as it is chosen, on the phone and on the desktop. Before, with more downloads than fit on the screen, it was added out of sight at the foot of the list and only the count of downloads changed.
+
 ## App 0.10.5, extension 3.6.1, Android app 0.10.5
 
 - A YouTube video's address copied while a playlist plays (with `list=` beside the video) now asks, in Add URL, whether to download this video alone or the whole playlist. The whole playlist opens the Playlist window with every video ticked. Before, only the one video was downloaded.
