@@ -331,14 +331,20 @@ pub fn ask(
         + if asked.detail.is_some() { 20.0 } else { 0.0 }
         + if asked.toggle.is_some() { 26.0 } else { 0.0 };
     // Wide enough for its buttons side by side, at this system's measures
-    // (each at least `BUTTON_MIN` and its words' room, `BUTTON_GAP` apart,
-    // inside the margins).
+    // (each at least its own words' room or `BUTTON_MIN`, `BUTTON_GAP` apart, inside the
+    // margins): a button whose words are a server's long file name (name_sent, B39) no longer
+    // overflowed a window sized only for `BUTTON_MIN`.
     let n = asked.buttons.len() as f32;
-    let width = 440f32.max(
-        2.0 * native::MARGIN
-            + n * (native::BUTTON_MIN + 40.0)
-            + (n - 1.0).max(0.0) * native::BUTTON_GAP,
-    );
+    let buttons_width: f32 = asked
+        .buttons
+        .iter()
+        .map(|b| (native::text_width(b) + 40.0).max(native::BUTTON_MIN))
+        .sum();
+    let width = 440f32
+        .max(2.0 * native::MARGIN + buttons_width + (n - 1.0).max(0.0) * native::BUTTON_GAP)
+        // A name a server sent can run long; past this the dialog wraps its words instead of
+        // growing without end (`fit::fitted`'s height cap has no match in width).
+        .min(720.0);
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
     let title = asked.title.clone();
     crate::window::screen::open_window(
