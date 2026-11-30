@@ -74,8 +74,11 @@ Android 15's.
 
 ### The emulator on an Apple-silicon Mac
 
-GPUI's renderer needs storage buffers (OpenGL ES 3.1 or Vulkan). What the emulator offers on an
-M1 (2026-11-20, emulator 36, images API 35 and 37), none of which draws EDM's window:
+2026-11-30: the `dmci` image (API 35, arm64) with `-gpu host` draws EDM's window, and the app
+can be used there as on a phone (0.10.5's draft was). What was found on 2026-11-20 (emulator 36,
+images API 35 and 37), none of which drew it then:
+
+GPUI's renderer needs storage buffers (OpenGL ES 3.1 or Vulkan).
 
 - `-gpu host`, API 35: Vulkan through MoltenVK, which fails to compile GPUI's quad shader
   (`prepare_gradient_color`, the emulator's log), and the device is lost.
