@@ -7,6 +7,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 - On a phone, the Playlist window's "Check again every … hours, adding what is new to …" line wraps onto a second line instead of running off the screen, so the hours box shows its number and the queue can be seen and chosen. (Android's next release; the desktop's Playlist window wraps it too where it is that narrow.)
 - On a phone, Download details' Save as says a YouTube video is named after its own title (Android's next release; the desktop has it in 0.10.5).
+- On a phone, a stopped download's line shows its whole percentage ("Stopped · 93%"). Before, it was cut to "Stopped · 9…"; now its size is shortened first where the line is short of room.
 
 ## App 0.10.5, extension 3.6.1, Android app 0.10.5
 
