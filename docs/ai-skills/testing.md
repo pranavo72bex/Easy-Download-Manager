@@ -30,3 +30,4 @@
 - 2026-11-28: Test in more_dialogs.rs:221 only connects to 127.0.0.1 but asserts against GitHub releases URL pattern — likely a misconfigured test double or missing mock setup
 - 2026-11-28: Test code using Default::default() must initialize all fields in the struct literal (e.g., Settings { schedule: Schedule { ... }, ..Default::default() }) rather than reassigning fields afterward, or clippy's field_r
 - 2026-11-29: In GPUI tests using TestAppContext, WindowHandle implements Copy - don't call .clone() on it (lines 558, 580 in popup.rs trigger clippy::clone_on_copy error).
+- 2026-11-30: where_it_opens requires &mut gpui::App, not TestAppContext; gpui::Pixels fields are private (use .to_f32() or similar)
