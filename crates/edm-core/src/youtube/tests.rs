@@ -215,6 +215,36 @@ fn a_playlist_address_is_told_from_a_watch_address_with_a_list() {
     assert_eq!(playlist_id("https://example.com/playlist?list=PL1"), None);
 }
 
+/// gaps row Y7: a video watched in a playlist names the playlist's own address; a mix, Watch
+/// later, Liked videos, a playlist's own address and a video alone name none.
+#[test]
+fn a_video_watched_in_a_playlist_names_the_playlist() {
+    let list = Some("https://www.youtube.com/playlist?list=PLabc-_123".to_string());
+    for url in [
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLabc-_123",
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLabc-_123&index=4&t=10s",
+        "https://m.youtube.com/watch?list=PLabc-_123&v=jNQXAC9IVRw",
+        "https://music.youtube.com/watch?v=jNQXAC9IVRw&list=PLabc-_123",
+        "https://youtu.be/jNQXAC9IVRw?list=PLabc-_123",
+        "https://www.youtube.com/shorts/jNQXAC9IVRw?list=PLabc-_123",
+    ] {
+        assert_eq!(list_beside_video(url), list, "{url}");
+    }
+    for url in [
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=RDjNQXAC9IVRw",
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=WL",
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=LL",
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=",
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=a/b",
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+        "https://www.youtube.com/watch?list=PLabc-_123",
+        "https://www.youtube.com/playlist?list=PLabc-_123",
+        "https://example.com/watch?v=jNQXAC9IVRw&list=PLabc-_123",
+    ] {
+        assert_eq!(list_beside_video(url), None, "{url}");
+    }
+}
+
 #[test]
 fn a_channels_address_and_its_tabs_are_told_from_other_pages() {
     let id = "UCBR8-60-B28hp2BmDPdntcQ";

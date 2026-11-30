@@ -46,6 +46,23 @@ pub fn playlist_id(url: &str) -> Option<String> {
         })
 }
 
+/// The playlist's own address where `url` is a video watched in a playlist (a watch, short or
+/// `youtu.be` address with `list=` beside its video), for Add URL to offer the whole list
+/// (gaps row Y7). `None` for a playlist's own address, a video alone, and the lists EDM cannot
+/// read as a playlist: a mix (`RD…`, made for the one who watches), Watch later (`WL`) and
+/// Liked videos (`LL`), which need the person's sign-in.
+pub fn list_beside_video(url: &str) -> Option<String> {
+    super::video_id(url)?;
+    let parsed = url::Url::parse(url.trim()).ok()?;
+    let list = parsed
+        .query_pairs()
+        .find(|(k, _)| k == "list")
+        .map(|(_, v)| v.into_owned())?;
+    let readable = !list.starts_with("RD") && list != "WL" && list != "LL";
+    let address = format!("https://www.youtube.com/playlist?list={list}");
+    (readable && playlist_id(&address).is_some()).then_some(address)
+}
+
 /// A channel in a channel's address: its id where the address names it (`/channel/UC…`), else
 /// the path of its page (`/@name`, `/c/name`, `/user/name`), with any tab after it (`/videos`,
 /// `/shorts`, `/streams`, `/featured`). Each is read as the channel's uploads (gaps row Y7).

@@ -343,5 +343,9 @@
  "Check the address, or try again later. If a firewall or security program asks about EDM, allow it, then tap Retry",
  "Check that the computer’s date and time are right, then tap Retry",
  "Check that you’re online, then tap Retry",
- "Maximize"
+ "Maximize",
+ "This video is in a playlist",
+ "Download this video alone, or every video in its playlist?",
+ "This video",
+ "The whole playlist"
 ]

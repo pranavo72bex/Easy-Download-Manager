@@ -44,6 +44,14 @@ pub enum Next {
     },
     /// A YouTube playlist, or a feed: its videos or items listed to be ticked.
     Playlist(String),
+    /// A YouTube video watched in a playlist: asked whether this video or the whole playlist
+    /// (gaps row Y7, contract B82).
+    VideoInList {
+        /// The address typed, the video's.
+        video: String,
+        /// The playlist's own address.
+        list: String,
+    },
 }
 
 /// What OK decided, and the Recent list to remember where it changes.
@@ -175,6 +183,12 @@ pub fn decide(
         // ticked. A feed (RSS, Atom, a podcast) is its items, listed the same way, and can be
         // followed from there (gaps row W10).
         Next::Playlist(address)
+    } else if let Some(list) = edm_core::youtube::list_beside_video(&address) {
+        // A video copied from a playlist names both: which was meant is asked.
+        Next::VideoInList {
+            video: address,
+            list,
+        }
     } else {
         Next::Details(vec![address])
     };

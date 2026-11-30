@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- A YouTube video's address copied while a playlist plays (with `list=` beside the video) now asks, in Add URL, whether to download this video alone or the whole playlist. The whole playlist opens the Playlist window with every video ticked. Before, only the one video was downloaded.
+
 ## App 0.10.5, extension 3.6.1
 
 - On Linux, Options › General › Theme works: Light and Dark were ignored and the window always followed the desktop's own look. A look you choose now stays when the desktop switches between light and dark.

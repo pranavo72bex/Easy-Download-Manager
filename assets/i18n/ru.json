@@ -1127,5 +1127,9 @@
  "Earlier": "Ранее",
  "No queue": "Без очереди",
  "Choose a queue to start": "Выбрать очередь для запуска",
- "Choose a queue to stop": "Выбрать очередь для остановки"
+ "Choose a queue to stop": "Выбрать очередь для остановки",
+ "This video is in a playlist": "Это видео входит в плейлист",
+ "Download this video alone, or every video in its playlist?": "Скачать только это видео или все видео из его плейлиста?",
+ "This video": "Это видео",
+ "The whole playlist": "Весь плейлист"
 }

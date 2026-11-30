@@ -1127,5 +1127,9 @@
  "Earlier": "それ以前",
  "No queue": "キューなし",
  "Choose a queue to start": "開始するキューを選択",
- "Choose a queue to stop": "停止するキューを選択"
+ "Choose a queue to stop": "停止するキューを選択",
+ "This video is in a playlist": "この動画は再生リストにあります",
+ "Download this video alone, or every video in its playlist?": "この動画だけをダウンロードしますか？それとも再生リストのすべての動画をダウンロードしますか？",
+ "This video": "この動画",
+ "The whole playlist": "再生リスト全体"
 }

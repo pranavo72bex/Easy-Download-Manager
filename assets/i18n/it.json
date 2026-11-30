@@ -1127,5 +1127,9 @@
  "Earlier": "Precedenti",
  "No queue": "Nessuna coda",
  "Choose a queue to start": "Scegli una coda da avviare",
- "Choose a queue to stop": "Scegli una coda da fermare"
+ "Choose a queue to stop": "Scegli una coda da fermare",
+ "This video is in a playlist": "Questo video è in una playlist",
+ "Download this video alone, or every video in its playlist?": "Scaricare solo questo video o tutti i video della sua playlist?",
+ "This video": "Questo video",
+ "The whole playlist": "Tutta la playlist"
 }

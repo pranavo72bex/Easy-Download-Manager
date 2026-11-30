@@ -1127,5 +1127,9 @@
  "Earlier": "Lebih lama",
  "No queue": "Tanpa antrean",
  "Choose a queue to start": "Pilih antrean untuk dimulai",
- "Choose a queue to stop": "Pilih antrean untuk dihentikan"
+ "Choose a queue to stop": "Pilih antrean untuk dihentikan",
+ "This video is in a playlist": "Video ini ada di daftar putar",
+ "Download this video alone, or every video in its playlist?": "Unduh video ini saja, atau setiap video di daftar putarnya?",
+ "This video": "Video ini",
+ "The whole playlist": "Seluruh daftar putar"
 }
