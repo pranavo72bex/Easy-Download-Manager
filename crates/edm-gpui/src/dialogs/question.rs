@@ -325,6 +325,7 @@ pub fn ask(
     answer: Answer,
     cx: &mut App,
 ) -> Option<gpui::AnyWindowHandle> {
+    crate::widgets::native::measure_with(cx);
     let height = 150.0
         + 20.0 * asked.lines.len() as f32
         + if asked.named.is_some() { 20.0 } else { 0.0 }
