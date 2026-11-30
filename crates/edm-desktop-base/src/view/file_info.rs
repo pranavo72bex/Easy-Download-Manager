@@ -502,8 +502,8 @@ mod clash_tests {
         assert_eq!(clash(&more, Some(7)), Some(Clash::Listed));
     }
 
-    /// A folder typed with `~`, as Download details shows one (gaps row U17), is the home
-    /// folder's, for the name it takes and the room it has, as it is for the download itself.
+    /// A YouTube video, its address alone or with a playlist's `list=`, is hinted by its title,
+    /// as the file is named (issue 137).
     #[test]
     fn a_youtube_video_in_a_playlist_is_hinted_by_its_title() {
         let titled = t("The video’s own title");
@@ -516,6 +516,8 @@ mod clash_tests {
         assert_eq!(name_hint("https://e.com/a.zip", false, false), "a.zip");
     }
 
+    /// A folder typed with `~`, as Download details shows one (gaps row U17), is the home
+    /// folder's, for the name it takes and the room it has, as it is for the download itself.
     #[test]
     fn a_folder_typed_with_a_tilde_is_in_the_home_folder() {
         let home = edm_shell::settings::full_path("~").unwrap();

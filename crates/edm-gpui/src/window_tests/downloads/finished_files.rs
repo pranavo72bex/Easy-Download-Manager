@@ -232,7 +232,7 @@ fn properties_show_the_files_sha256_and_check_a_given_digest() {
     // A matching digest, given in any case.
     h.click_beside("Check against");
     h.type_text(&expected.to_uppercase());
-    h.until_shown("It matches.");
+    h.until_in_sight("It matches.");
     assert!(!h.shows("It does not match."));
 }
 
