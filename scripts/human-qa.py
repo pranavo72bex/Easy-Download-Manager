@@ -22,7 +22,9 @@ computer (no Edge, no network) is a failure, not a skip.
 
 Needs a debug build (`cargo build -p edm-gpui`), the
 extension (`sh scripts/package.sh`) and Microsoft Edge. EDM_BINARY and
-EDM_QA_EDGE name others. The download folder and EDM's home are made under
+EDM_QA_EDGE name others. Against a release build B76 is not checked, said as
+such: its metered connection and battery are faked through a file only a debug
+build reads, so it is checked on the debug build of the same commit. The download folder and EDM's home are made under
 /tmp/edm-human-qa and removed at the end. Standard library only.
 
 It sets UTF-8 for itself (its output, the files it reads and writes, and
@@ -79,6 +81,8 @@ def pause(seconds):
 # ---------------------------------------------------------------- results
 
 RESULTS = {}
+# Rows this binary cannot be put through, and why: listed as not checked, so the run still fails.
+UNCHECKABLE = {}
 
 
 def check(row, what, ok, detail=""):
@@ -2542,6 +2546,14 @@ def metered_waits(origin):
         return False
 
     try:
+        # A release build does not read EDM_STATE_FILE (`metered.rs`, `stand_in`) and counts no
+        # frame costs (`costs::so_far`, `ui.frames`' "drawing"): the same build test, asked of the app.
+        if (edm.call("ui.frames").get("result") or {}).get("drawing") is None:
+            UNCHECKABLE["B76"] = ("a release build does not read EDM_STATE_FILE, so the metered connection "
+                                  "and the battery cannot be faked: run this on the debug build of the same "
+                                  "commit (cargo build -p edm-gpui)")
+            print(f"  NOT CHECKABLE  B76  {UNCHECKABLE['B76']}", flush=True)
+            return
         edm.call("downloads.add", urls=[f"{origin}/files/metered.bin"])
         metered = said_within("Waiting: the connection is metered", 15)
         r = edm.row("metered.bin") or {}
@@ -2876,6 +2888,8 @@ def main():
         if not got:
             failed.append(row)
             print(f"  NOT CHECKED  {row}", flush=True)
+            if row in UNCHECKABLE:   # its own line: human-qa-report.py reads the one above as it is
+                print(f"               {UNCHECKABLE[row]}", flush=True)
         elif not all(ok for ok, _, _ in got):
             failed.append(row)
             print(f"  FAIL         {row}  " + "; ".join(w for ok, w, _ in got if not ok), flush=True)
