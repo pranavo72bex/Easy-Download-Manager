@@ -78,7 +78,29 @@ impl Downloads {
             self.offer_links(links, "Links shared with EDM", cx);
             return;
         }
+        if shares_are_offered() && self.shared_list(&links, cx) {
+            return;
+        }
         self.add_dropped(links, cx);
+    }
+
+    /// A phone's one shared link that is a list, taken as Add URL takes it (B82): a
+    /// YouTube playlist, a channel or a feed opens the Playlist dialog, and a video watched in
+    /// a playlist asks This video or The whole playlist. The YouTube app's Share hands a
+    /// playlist's address, which was fetched as a web page. Whether it was taken.
+    fn shared_list(&mut self, links: &[String], cx: &mut Context<Self>) -> bool {
+        let [link] = links else {
+            return false;
+        };
+        if edm_core::youtube::is_list(link) || edm_core::feed::looks_like_feed(link) {
+            crate::dialogs::playlist::open(cx.entity().downgrade(), link.clone(), None, cx);
+        } else if let Some(list) = edm_core::youtube::list_beside_video(link) {
+            self.ask_video_in_list(link.clone(), list, cx);
+        } else {
+            return false;
+        }
+        cx.notify();
+        true
     }
 
     fn add_dropped(&mut self, links: Vec<String>, cx: &mut Context<Self>) {

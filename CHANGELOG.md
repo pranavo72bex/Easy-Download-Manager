@@ -6,6 +6,7 @@ the browser extension (`v*` tags) are versioned separately.
 ## App 0.10.5, extension 3.6.1, Android app 0.10.5
 
 - A YouTube video's address copied while a playlist plays (with `list=` beside the video) now asks, in Add URL, whether to download this video alone or the whole playlist. The whole playlist opens the Playlist window with every video ticked. Before, only the one video was downloaded.
+- On a phone, sharing a YouTube playlist or channel to EDM (the YouTube app's Share) opens the Playlist window with its videos to tick, and sharing a video watched in a playlist asks whether to download it alone or the whole playlist. Before, EDM said "Web page instead of the file" and offered to save the page.
 - On Linux, Options › General › Theme works: Light and Dark were ignored and the window always followed the desktop's own look. A look you choose now stays when the desktop switches between light and dark.
 - The pictures beside each file's name in the list are grey instead of the accent's blue, so the download that is running and the one that failed stand out.
 - Closing EDM's window keeps EDM running in the background by default, without asking: your downloads go on and your browser can still send it links. Open EDM again (or use its tray icon) to bring the window back. This now works on Linux desktops that show no tray icon too, where closing used to quit EDM. To quit on close instead, choose Exit EDM in Options › General › When I close the window.

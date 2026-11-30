@@ -296,3 +296,22 @@ fn several_shared_links_are_offered_one_is_added() {
     h.until("the one shared link added", |h| h.rows().len() == 1);
     crate::platform::drops::SHARES_OFFERED.with(|s| s.set(false));
 }
+
+/// A phone's share of a YouTube playlist opens the Playlist dialog, and of a video watched in a
+/// playlist asks This video or The whole playlist, as Add URL does (B82); nothing is fetched as
+/// a web page.
+#[test]
+fn a_shared_playlist_opens_the_playlist_dialog_or_asks() {
+    let world = world();
+    let mut h = world.harness();
+    crate::platform::drops::SHARES_OFFERED.with(|s| s.set(true));
+    let video = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLabc-_123&si=x1";
+    edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(video.into()));
+    h.act(|view, cx| view.take_dropped_links(cx));
+    h.until_shown("This video is in a playlist");
+    assert!(h.rows().is_empty(), "added before it was asked");
+    h.click("This video");
+    h.until("Download details", |h| h.dialog_open("Download details"));
+    assert!(h.rows().is_empty());
+    crate::platform::drops::SHARES_OFFERED.with(|s| s.set(false));
+}
