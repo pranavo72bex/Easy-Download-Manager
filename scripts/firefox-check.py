@@ -484,6 +484,7 @@ def downloads_panel(rdp, evaluate, resolve, origin, engine_dl, browser_dl):
 
 def main():
     global FIREFOX
+    common.stop_on_signals()
     if not FIREFOX:
         FIREFOX = fetch_firefox()
     if not FIREFOX:
@@ -527,6 +528,10 @@ def main():
         registration = mozilla_hosts() / "com.edm.engine.json"
         if registration.exists():
             kept = registration.read_bytes()
+            # An earlier run stopped before it could put things back left its own, not the
+            # person's: put back, it would name a host in a temporary folder that is gone.
+            if common.check_leftover(kept):
+                kept = None
         registration.write_text(json.dumps({
             "name": "com.edm.engine", "description": "EDM (firefox-check)", "path": str(shim),
             "type": "stdio", "allowed_extensions": ["easy-download-manager@pranavo72bex.github.io"],
@@ -739,6 +744,7 @@ def main():
                 registration.write_bytes(kept)
             else:
                 registration.unlink(missing_ok=True)
+                common.put_back_installed([registration.parent])
         if host is not None:
             subprocess.run(["pkill", "-f", str(host)], check=False)
         # The profile, the copied extension and EDM's folders were the
