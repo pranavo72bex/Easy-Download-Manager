@@ -181,11 +181,8 @@ pub const CAPTION_TEXT: f32 = 12.0;
 pub const SUBTITLE_TEXT: f32 = 16.0;
 /// and a window's one title (About's name).
 pub const TITLE_TEXT: f32 = 20.0;
-/// A number's box: one width for every count, size and limit in the dialogs and Options (gaps
-/// row E31); they were 48 to 110 points, one at each call.
+/// A number's box: one width for every count, size and limit (gaps row E31; was 48 to 110).
 pub const NUMBER_FIELD: f32 = 90.0;
-/// The room a number field's minus and plus steppers add beside it (gaps row V20).
-pub const NUMBER_STEPPERS: f32 = 2.0 * (CONTROL + space::S);
 /// A time's box (minutes and seconds, "4:45"): narrower, so a part's From and to stay on one
 /// line in Windows' wider type, where at a number's width they wrapped.
 pub const TIME_FIELD: f32 = 64.0;
@@ -274,88 +271,6 @@ pub fn button(
         .active(move |s| s.bg(theme.answering(face, crate::window::theme::PRESSED)))
         .map(|b| crate::widgets::press::first(b, RADIUS, theme))
         .child(screen.label(words))
-}
-
-/// One of a number field's steppers (`number_field`): square, `CONTROL` wide as it is tall, so
-/// it is a finger's size on a phone as every other control is (gaps row V20).
-fn step_button(
-    id: impl Into<gpui::ElementId>,
-    glyph: &'static str,
-    label: SharedString,
-    theme: Theme,
-) -> Stateful<Div> {
-    div()
-        .id(id)
-        .role(Role::Button)
-        .aria_label(label)
-        .off_where_greyed()
-        .tab_index(0)
-        .focus_visible(move |s| s.border_2().border_color(theme.ring(false)))
-        .h(px(CONTROL))
-        .w(px(CONTROL))
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .rounded(px(RADIUS))
-        .text_size(px(TEXT))
-        .bg(theme.control)
-        .border_1()
-        .border_color(theme.control_border)
-        .hover(move |s| s.bg(theme.answering(theme.control, crate::window::theme::HOVERED)))
-        .active(move |s| s.bg(theme.answering(theme.control, crate::window::theme::PRESSED)))
-        .map(|b| crate::widgets::press::first(b, RADIUS, theme))
-        .child(glyph)
-}
-
-/// [`number_field`] taking no typing, and no stepper presses, while `on` is false.
-pub fn number_field_if(
-    input: &Entity<InputState>,
-    name: &'static str,
-    on: bool,
-    theme: Theme,
-) -> Div {
-    let step = {
-        let input = input.clone();
-        move |delta: i64, window: &mut gpui::Window, cx: &mut gpui::App| {
-            input.update(cx, |state, cx| {
-                let now: i64 = state.value().trim().parse().unwrap_or(0);
-                state.set_value((now + delta).max(0).to_string(), window, cx);
-            });
-        }
-    };
-    let (minus, plus) = (step.clone(), step);
-    // The field stays first, at the same place its words leave it (the test harness clicks
-    // just under them to focus it, `dialog_fill.rs`): the steppers follow it, not around it.
-    div()
-        .flex()
-        .items_center()
-        .gap(px(space::S))
-        .child(
-            field_if(input, name, on, theme)
-                .w(px(NUMBER_FIELD))
-                .flex_none(),
-        )
-        .child(enabled(
-            on,
-            step_button(
-                ("number-minus", input.entity_id()),
-                "−",
-                edm_desktop_base::i18n::t("Decrease").into(),
-                theme,
-            )
-            .on_click(move |_, window, cx| minus(-1, window, cx)),
-        ))
-        .child(enabled(
-            on,
-            step_button(
-                ("number-plus", input.entity_id()),
-                "+",
-                edm_desktop_base::i18n::t("Increase").into(),
-                theme,
-            )
-            .on_click(move |_, window, cx| plus(1, window, cx)),
-        ))
 }
 
 /// A one-line text field, as tall as the other controls, its text 6 points
@@ -876,6 +791,7 @@ pub use keys::{faced, icon, return_is_default, ringed};
 pub use measure::{figures, label_width, measure_with, small_width, text_width};
 pub use note::{cut, heading, hint, measured, note, says, HINT_PULL};
 pub use switch::{switch, switch_inline, SWITCH_INLINE_BEFORE};
+pub mod numberfield;
 mod phone;
 pub use path::path_field;
 pub use phone::{phone_bar, phone_framed, row_short, row_wide};

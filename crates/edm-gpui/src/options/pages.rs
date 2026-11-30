@@ -248,7 +248,7 @@ fn input(
     // keeps `width`: the row around both is wider by their room.
     let is_number = !masked && width == NUMBER;
     let row_width = if is_number {
-        width + native::NUMBER_STEPPERS
+        width + native::numberfield::NUMBER_STEPPERS
     } else {
         width
     };
@@ -268,7 +268,7 @@ fn input(
         .child(if masked {
             native::secret_field_if(&field, name, on, theme)
         } else if is_number {
-            native::number_field_if(&field, name, on, theme)
+            native::numberfield::number_field_if(&field, name, on, theme)
         } else {
             native::field_if(&field, name, on, theme)
         })
