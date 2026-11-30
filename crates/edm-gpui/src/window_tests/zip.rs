@@ -77,8 +77,11 @@ fn a_finished_zips_files_are_listed_in_its_properties() {
     });
     h.double_click("pack.zip");
     h.until("File properties", |h| h.dialog_open("File properties"));
-    h.until_shown("setup.exe");
+    h.until_shown("docs/");
     assert!(h.shows("Contents"), "{:?}", h.texts());
+    // The list may run under the window's foot, where the screen has no room for it whole:
+    // read by scrolling, its buttons staying in sight.
+    h.scroll_to("setup.exe");
 }
 
 /// One file taken out of the archive alone, before the archive is fetched (gaps EDM-E1 part

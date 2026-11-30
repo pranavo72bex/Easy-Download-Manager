@@ -2,7 +2,7 @@ use std::{path::PathBuf, rc::Rc};
 
 use gpui::{
     AnyWindowHandle, ClipboardItem, CursorStyle, GraphicalEnvironment, PlatformDisplay,
-    PlatformKeyboardLayout, PlatformWindow, WindowAppearance, WindowParams, WindowingModes,
+    PlatformKeyboardLayout, PlatformWindow, WindowParams, WindowingModes,
 };
 
 #[cfg(feature = "wayland")]
@@ -154,9 +154,9 @@ impl DisplayConnection {
         dispatch!(self, connection => connection.window_stack(), headless => None)
     }
 
-    // dm(theme): `appearance` for every window open now.
-    pub(crate) fn set_appearance(&self, appearance: WindowAppearance) {
-        dispatch!(self, connection => connection.set_appearance(appearance), headless => ())
+    // dm(theme): the look in force, for every window open now.
+    pub(crate) fn set_appearance(&self) {
+        dispatch!(self, connection => connection.set_appearance(), headless => ())
     }
 
     pub(crate) fn set_cursor_style(&self, style: CursorStyle) {
