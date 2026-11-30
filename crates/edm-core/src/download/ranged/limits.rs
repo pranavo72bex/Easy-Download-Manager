@@ -567,8 +567,9 @@ mod tests {
     /// request back: the next goes as soon as one of them ends. One with fewer out than that
     /// (a limit on how often it takes one) holds the next back half a second, longer each time
     /// a request that waited is refused too, never past `PACE_MOST`; a wait the server names is
-    /// kept to, within reason.
-    #[tokio::test]
+    /// kept to, within reason. On a clock that stands still: a loaded runner stalled 70 ms
+    /// between a refusal and the reading of its wait (Windows CI, 2026-11-30).
+    #[tokio::test(start_paused = true)]
     async fn only_a_limit_on_how_often_holds_the_next_request_back() {
         let limits = Limits::default();
         let now = tokio::time::Instant::now();

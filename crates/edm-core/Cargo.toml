@@ -89,7 +89,9 @@ librqbit.workspace = true
 # Random and hostile input for the readers of outside data (tests/fuzz.rs),
 # on stable Rust inside cargo test.
 proptest.workspace = true
-tokio = { workspace = true, features = ["full"] }
+# test-util: a clock that stands still in a test, so a wait it measures is not eaten by a
+# loaded runner (limits.rs, Windows CI 2026-11-30).
+tokio = { workspace = true, features = ["full", "test-util"] }
 axum.workspace = true
 # A server that speaks HTTP/2 alone (tests/http2_only.rs), as axum::serve speaks both.
 hyper.workspace = true
