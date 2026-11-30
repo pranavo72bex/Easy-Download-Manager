@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- In Download details, Save as says a YouTube video is named after its own title, as the file is, where it showed the web address in grey (most visibly for a video watched in a playlist, its address carrying `list=`).
+
 ## App 0.10.5, extension 3.6.1, Android app 0.10.5
 
 - A video's Download details no longer runs past the bottom of a small screen: on a 768-pixel laptop its Start now, Add for later and Cancel were out of sight. The dialog now stops at the screen's edge with its buttons in view, and the lines above them scroll. File properties does the same.
