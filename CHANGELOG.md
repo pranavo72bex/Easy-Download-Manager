@@ -5,10 +5,12 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
-- In Download details, Save as says a YouTube video is named after its own title, as the file is, where it showed the web address in grey (most visibly for a video watched in a playlist, its address carrying `list=`).
+- On a phone, the Playlist window's "Check again every … hours, adding what is new to …" line wraps onto a second line instead of running off the screen, so the hours box shows its number and the queue can be seen and chosen. (Android's next release; the desktop's Playlist window wraps it too where it is that narrow.)
+- On a phone, Download details' Save as says a YouTube video is named after its own title (Android's next release; the desktop has it in 0.10.5).
 
 ## App 0.10.5, extension 3.6.1, Android app 0.10.5
 
+- On the desktop, in Download details, Save as says a YouTube video is named after its own title, as the file is, where it showed the web address in grey (most visibly for a video watched in a playlist, its address carrying `list=`).
 - A video's Download details no longer runs past the bottom of a small screen: on a 768-pixel laptop its Start now, Add for later and Cancel were out of sight. The dialog now stops at the screen's edge with its buttons in view, and the lines above them scroll. File properties does the same.
 - On Linux, with the theme following the computer, EDM's main window is dark on a dark desktop. It stayed light while the dialogs were dark.
 - A YouTube video's address copied while a playlist plays (with `list=` beside the video) now asks, in Add URL, whether to download this video alone or the whole playlist. The whole playlist opens the Playlist window with every video ticked. Before, only the one video was downloaded.

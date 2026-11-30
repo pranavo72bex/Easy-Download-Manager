@@ -175,3 +175,30 @@ fn a_playlist_ticked_to_be_checked_again_is_followed_and_listed() {
         h.view(|v| v.backend.settings().follows.is_empty())
     });
 }
+
+/// At a phone's width the "Check again every [24] hours, adding what is new to [queue]" line
+/// wraps: no word of it, nor the queue's button, runs past the window's right edge (#138).
+#[test]
+fn at_a_phones_width_check_again_every_wraps_inside_the_window() {
+    let world = world();
+    let mut h = world.harness();
+    open(&mut h, world.url("talks"), Some(three_videos(&world)));
+    h.until_shown("Check again every");
+    let dialog = h.cx.update(|cx| {
+        crate::window::screen::Screens::all(cx)
+            .into_iter()
+            .find(|(_, _, dialog)| *dialog)
+            .unwrap()
+            .0
+    });
+    h.cx.update(|cx| {
+        dialog
+            .update(cx, |_, window, _| {
+                window.resize(gpui::size(gpui::px(412.0), gpui::px(915.0)))
+            })
+            .unwrap()
+    });
+    h.step();
+    let past = h.words_past_the_edges();
+    assert!(past.is_empty(), "{past:#?}");
+}
