@@ -1131,5 +1131,7 @@
  "This video is in a playlist": "Bu video bir oynatma listesinde",
  "Download this video alone, or every video in its playlist?": "Yalnızca bu video mu, yoksa oynatma listesindeki her video mu indirilsin?",
  "This video": "Bu video",
- "The whole playlist": "Tüm oynatma listesi"
+ "The whole playlist": "Tüm oynatma listesi",
+ "Decrease": "Azalt",
+ "Increase": "Artır"
 }

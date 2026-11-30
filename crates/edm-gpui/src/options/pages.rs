@@ -244,8 +244,16 @@ fn input(
     let field = o.field(key, value, masked, window, cx);
     let not_a_number = o.not_numbers.contains(key);
     let screen = o.screen.clone();
+    // A number field's minus and plus steppers (gaps row V20) stand beside its box, which
+    // keeps `width`: the row around both is wider by their room.
+    let is_number = !masked && width == NUMBER;
+    let row_width = if is_number {
+        width + native::NUMBER_STEPPERS
+    } else {
+        width
+    };
     div()
-        .w(px(width))
+        .w(px(row_width))
         .flex_none()
         // A phone's: as wide as the room it has, never past the screen's edge with what
         // stands beside it (a folder's Browse…).
@@ -259,6 +267,8 @@ fn input(
         })
         .child(if masked {
             native::secret_field_if(&field, name, on, theme)
+        } else if is_number {
+            native::number_field_if(&field, name, on, theme)
         } else {
             native::field_if(&field, name, on, theme)
         })

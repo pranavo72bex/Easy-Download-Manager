@@ -1131,5 +1131,7 @@
  "This video is in a playlist": "Cette vidéo est dans une playlist",
  "Download this video alone, or every video in its playlist?": "Télécharger cette vidéo seule, ou toutes les vidéos de sa playlist ?",
  "This video": "Cette vidéo",
- "The whole playlist": "Toute la playlist"
+ "The whole playlist": "Toute la playlist",
+ "Decrease": "Diminuer",
+ "Increase": "Augmenter"
 }

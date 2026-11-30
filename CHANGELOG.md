@@ -7,6 +7,8 @@ the browser extension (`v*` tags) are versioned separately.
 
 The app's 0.10.5 was never published, so its desktop changes are listed here.
 
+- In Options, a number field (Connections per file, Speed limit, Attempts per connection, and the rest) now has minus and plus buttons beside it, each a finger's size, instead of only a box to type into.
+
 - In Download details, Save as says a YouTube video is named after its own title, as the file is, where it showed the web address in grey (most visibly for a video watched in a playlist, its address carrying `list=`).
 - A video's Download details no longer runs past the bottom of a small screen: on a 768-pixel laptop its Start now, Add for later and Cancel were out of sight. The dialog now stops at the screen's edge with its buttons in view, and the lines above them scroll. File properties does the same.
 - On Linux, with the theme following the computer, EDM's main window is dark on a dark desktop. It stayed light while the dialogs were dark.
