@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- On a phone, the Playlist window's "Check again every … hours, adding what is new to …" line wraps onto a second line instead of running off the screen, so the hours box shows its number and the queue can be seen and chosen.
+
 ## App 0.10.5, extension 3.6.1, Android app 0.10.5
 
 - A YouTube video's address copied while a playlist plays (with `list=` beside the video) now asks, in Add URL, whether to download this video alone or the whole playlist. The whole playlist opens the Playlist window with every video ticked. Before, only the one video was downloaded.

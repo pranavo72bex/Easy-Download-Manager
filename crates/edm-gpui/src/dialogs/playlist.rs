@@ -372,8 +372,10 @@ impl PlaylistWindow {
         let queue_at = self.queues.iter().position(|q| *q == self.queue);
         let queue_words = SharedString::from(edm_desktop_base::i18n::name(&self.queue));
         let follow = self.follow;
+        // Wrapped where the window is narrower than the line (a phone's, #138).
         div()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(px(native::LABEL_GAP))
             .child(
@@ -391,6 +393,7 @@ impl PlaylistWindow {
             )
             .child(
                 div()
+                    .flex_none()
                     .w(px(crate::widgets::native::NUMBER_FIELD))
                     .child(native::field_if(
                         &self.every,
