@@ -74,6 +74,57 @@ ENDPOINT = "https://googlechromelabs.github.io/chrome-for-testing/last-known-goo
 results = []
 
 
+def installed_edm():
+    """The EDM a person installed on this computer, or None: the program whose own registration
+    a check's borrowed host manifest stands in for while it runs."""
+    for candidate in (pathlib.Path("/Applications/EDM.app/Contents/MacOS/edm-gpui"),
+                      pathlib.Path.home() / "Applications/EDM.app/Contents/MacOS/edm-gpui"):
+        if sys.platform == "darwin" and candidate.is_file():
+            return candidate
+    if sys.platform.startswith("linux"):
+        found = shutil.which("edm-desktop")
+        return pathlib.Path(found) if found else None
+    return None
+
+
+def check_leftover(data):
+    """Whether a host manifest's bytes are a browser check's own, left by a run stopped before
+    it could put things back (this check's, firefox-check's, or one from before the rename)."""
+    return any(mark in data for mark in (b"EDM (chrome-check)", b"EDM (firefox-check)",
+                                         b"dm (chrome-check)", b"dm (firefox-check)"))
+
+
+def put_back_installed(folders):
+    """The person's browsers handed back to the EDM they installed. A check's run stopped before
+    it could put things back (killed, or its session ended) left its own manifest naming a host
+    in a temporary folder since gone, and the next run, finding no manifest of the person's to
+    put back, removed it: the browser then said "Specified native messaging host not found",
+    and the extension asked the person to install an EDM that was installed, until they opened
+    EDM, which registers itself again (2026-11-30). So: the check's leftovers are removed from
+    each of `folders`, and the installed EDM registers itself again, as opening it does."""
+    for folder in folders:
+        for name in ("com.edm.engine.json", "com.dm.engine.json"):
+            path = folder / name
+            try:
+                if check_leftover(path.read_bytes()):
+                    path.unlink()
+            except OSError:
+                pass
+    edm = installed_edm()
+    if edm is not None:
+        subprocess.run([str(edm), "--register"], capture_output=True, timeout=60, check=False)
+
+
+def stop_on_signals():
+    """A run told to stop (SIGTERM, a closed terminal) leaves through its `finally`, which puts
+    the person's host manifests back, rather than dying with the check's own in place."""
+    def leave(signum, _frame):
+        raise SystemExit(128 + signum)
+    for name in ("SIGTERM", "SIGHUP"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), leave)
+
+
 # The extension's worker, once it is found: a failed check says what the
 # extension last said (gaps row 141), so a failure that does not come again
 # leaves its reason behind.
@@ -1677,6 +1728,7 @@ def queue_rows(home):
 
 
 def main():
+    stop_on_signals()
     # EDM_EXTENSION_ZIP names a store zip (dist/edm-chrome-<version>.zip, or one downloaded from a
     # release): its contents are the extension loaded, as a person unzips and loads it, so a
     # release's own zip can be checked (the 3.6.0 zip made YouTube say it was offline,
@@ -1858,7 +1910,7 @@ def main():
         # left is not the person's own: kept as "what was there", it would be
         # put back for good, and their browser would hand every download to a
         # host in a temporary folder that is gone.
-        if was is not None and b"EDM (chrome-check)" in was:
+        if was is not None and check_leftover(was):
             was = None
         borrowed.append((path, was))
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -2519,6 +2571,10 @@ def main():
                 path.write_bytes(was)
             else:
                 path.unlink(missing_ok=True)
+        # Where nothing of the person's was there to put back, the EDM they installed is
+        # registered again: a browser left with no host asks them to install it.
+        if any(was is None for _, was in borrowed):
+            put_back_installed({path.parent for path, _ in borrowed})
         # The app the host started outlives the browser by design.
         if sys.platform == "win32":
             ours = str(host).replace("'", "''")

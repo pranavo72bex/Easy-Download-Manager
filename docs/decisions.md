@@ -9412,3 +9412,20 @@ blue gradient tile and thin-stroked arrow over a progress bar read as a stock ic
 now flat in the window's own accent, the arrow solid, and the bar three parts. Three strands
 joining into one arrow (many connections, one file) were drawn and dropped: they read as a
 trident.
+
+## The browser checks put back the installed EDM's registration, 2026-11-30
+
+At the maintainer's report ("if the application is not running … it is asking for installing
+the EDM even though it is installed"): with EDM closed, Edge said "Specified native messaging
+host not found" and the extension asked for EDM to be installed, until EDM was opened and
+registered itself again. EDM's own registration was not the cause: `scripts/chrome-check.py`
+and `scripts/firefox-check.py` borrow the person's real `com.edm.engine.json` while they run
+(Edge, Brave and Firefox read only that folder), and a run stopped before it put it back left
+one naming a host in a temporary folder since gone; the next run, finding no manifest of the
+person's, removed it. A browser reports a manifest whose program is missing as "not found".
+Now a check stopped by SIGTERM or SIGHUP leaves through its `finally`; a leftover (its own,
+firefox-check's, or a `com.dm.engine.json` from before the rename) is never kept as the
+person's; and where there was nothing of the person's to put back, the installed EDM runs
+`--register`, as opening it does. Proved in Edge with EDM closed: a leftover manifest gave
+"EDM isn't connected to this browser yet" with the install steps; after the put-back, "Connected
+to EDM 0.10.6". A SIGKILLed run still leaves its manifest until the next run ends.
