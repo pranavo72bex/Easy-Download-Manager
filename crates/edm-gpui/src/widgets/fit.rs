@@ -24,28 +24,63 @@ pub fn fitted(content: impl IntoElement) -> gpui::AnyElement {
             .child(content)
             .into_any_element();
     }
-    div()
-        .relative()
-        .w_full()
-        .child(content)
-        .child(
-            canvas(
-                |bounds, window, _| {
-                    let want = bounds.size.height;
-                    let have = window.viewport_size();
-                    if (want - have.height).abs() > px(1.0) {
-                        let width = have.width;
-                        window.on_next_frame(move |window, _| window.resize(size(width, want)));
-                    }
-                },
-                |_, _, _, _| {},
-            )
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full(),
+    measured(content, |height, window, _| grow_to(height, None, window)).into_any_element()
+}
+
+/// `content` at its own height, and `told` that height once it is laid out.
+fn measured(
+    content: impl IntoElement,
+    told: impl FnOnce(gpui::Pixels, &mut gpui::Window, &mut gpui::App) + 'static,
+) -> gpui::Div {
+    div().relative().w_full().flex_none().child(content).child(
+        canvas(
+            move |bounds, window, cx| told(bounds.size.height, window, cx),
+            |_, _, _, _| {},
         )
-        .into_any_element()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full(),
+    )
+}
+
+/// The window made `want` tall on the next frame, or `room` where that is less.
+fn grow_to(want: gpui::Pixels, room: Option<gpui::Pixels>, window: &mut gpui::Window) {
+    let want = room.map_or(want, |room| want.min(room));
+    let have = window.viewport_size();
+    if (want - have.height).abs() > px(1.0) {
+        let width = have.width;
+        window.on_next_frame(move |window, _| window.resize(size(width, want)));
+    }
+}
+
+/// What the system's frame around a window and a desktop's panel take of the screen's height,
+/// where the screen's usable area is not known: Linux gives the whole screen as usable.
+const FRAME: f32 = if cfg!(target_os = "linux") {
+    96.0
+} else {
+    48.0
+};
+
+/// What is left under a dialog grown to the screen's bottom, for a panel there.
+const BELOW: f32 = 8.0;
+
+/// The fewest points a dialog is cut down to, however little the screen has.
+const LEAST: f32 = 240.0;
+
+/// How tall a dialog's content may grow: the screen's usable height, less its frame, and no
+/// further than the screen's bottom from where the window stands (where the system says).
+fn room(window: &gpui::Window, cx: &gpui::App) -> gpui::Pixels {
+    let Some(display) = window.display(cx) else {
+        return px(f32::MAX);
+    };
+    let screen = display.visible_bounds();
+    let mut room = screen.size.height - px(FRAME);
+    let top = window.bounds().origin.y;
+    if top > screen.origin.y {
+        room = room.min(screen.origin.y + screen.size.height - top - px(BELOW));
+    }
+    room.max(px(LEAST))
 }
 
 /// `body` and, under it, `foot` (a dialog's buttons), [`fitted`]. On a phone the foot stays at the
@@ -58,7 +93,7 @@ pub fn fitted_with_foot(
     theme: crate::window::theme::Theme,
 ) -> gpui::AnyElement {
     if !crate::platform::ON_A_PHONE {
-        return fitted(body.child(foot));
+        return beside_foot(body, foot, theme);
     }
     div()
         .flex_1()
@@ -77,5 +112,51 @@ pub fn fitted_with_foot(
                 .border_color(theme.separator)
                 .child(foot),
         )
+        .into_any_element()
+}
+
+/// The desktop's [`fitted_with_foot`]: the window as tall as `body` and `foot` together, as
+/// when `foot` was `body`'s last row, and where the screen has no room for that, `body`
+/// scrolls above `foot`, which stays in sight (a video's Download details on a 768-point
+/// laptop screen showed no Start now, 2026-11-30). `body` is [`native::body`]'s: its bottom
+/// margin goes to `foot`, with its rows' gap above it, so a dialog that fits looks as before.
+fn beside_foot(
+    body: gpui::Div,
+    foot: impl IntoElement,
+    theme: crate::window::theme::Theme,
+) -> gpui::AnyElement {
+    use crate::widgets::native;
+    use std::{cell::Cell, rc::Rc};
+    let tall = Rc::new(Cell::new(px(0.0)));
+    let body_tall = tall.clone();
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .child(
+            div()
+                .id("fitted")
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .overflow_y_scroll()
+                .child(measured(body.pb(px(0.0)), move |height, _, _| {
+                    body_tall.set(height)
+                })),
+        )
+        .child(measured(
+            div()
+                .w_full()
+                .px(px(native::MARGIN))
+                .pt(px(native::ROW_GAP))
+                .pb(px(native::MARGIN))
+                .text_size(px(native::TEXT))
+                .text_color(theme.text)
+                .child(foot),
+            move |height, window, cx| {
+                let room = room(window, cx);
+                grow_to(tall.get() + height, Some(room), window)
+            },
+        ))
         .into_any_element()
 }

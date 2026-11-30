@@ -22,3 +22,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-11-27: In edm-gpui, modules with children use foo.rs beside foo/ directory, never foo/mod.rs (see window/mod.rs and titlebar/mod.rs)
 - 2026-11-28: Root Cargo.toml requires [profile.ci] section for cargo xtask test --profile ci used in CI workflows; missing profile causes 'unknown profile: ci' error
 - 2026-11-28: Workspace root Cargo.toml missing tokio-test in workspace.dependencies; crates inheriting it (e.g., edm-torrent) fail to parse.
+- 2026-11-30 (pranavo72bex): A test that races the first paint should wait for the paint, not enlarge the window; visible window changes are not allowed by the behaviour contract for bot-made fixes.

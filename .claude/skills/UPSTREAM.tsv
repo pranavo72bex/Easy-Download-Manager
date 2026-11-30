@@ -63,3 +63,20 @@ unslop/references/rtl.md	d33ad69324e2b7c27107185f3fc99e50ba0f7f81b7c67c4e4f53e59
 unslop/references/signs.md	ed051b2ed17758145ff5563a3b20fbc9203380f882130b1f25bf6c2e22b69120	heydamir/unslop:skills/unslop/references/signs.md	620163eedb3529d9cd23a3994ed8d287d06f760d	CC-BY-4.0
 unslop/references/tokens.md	b8beace96055e8097ff5a788b874e290393de56eff946bc1c650cc445e8965c2	heydamir/unslop:skills/unslop/references/tokens.md	620163eedb3529d9cd23a3994ed8d287d06f760d	CC-BY-4.0
 unslop/references/visuals.md	7247da579d2d95ace1e051b867c757bd1e05aa02f3ab8dea0ead4cd4bf14d7d7	heydamir/unslop:skills/unslop/references/visuals.md	620163eedb3529d9cd23a3994ed8d287d06f760d	CC-BY-4.0
+LICENSE-ponytail	fb1bc6909ac3ef82d5c22106e32ef682b0cff66788fa915fb9b53b15c9d2f3ab	dietrichgebert/ponytail:LICENSE	ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10	MIT
+ponytail/SKILL.md	9badd22a32e19cb884e46dfa8d3aae82bb81dfa5484105b8b4f0262df823a509	dietrichgebert/ponytail:skills/ponytail/SKILL.md	ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10	MIT
+ponytail-review/SKILL.md	33fe4ebe22a460924e5d4a261e223df22e409cc94ab76182bee9fb91a3ef022e	dietrichgebert/ponytail:skills/ponytail-review/SKILL.md	ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10	MIT
+ponytail-audit/SKILL.md	2b3223a02c386d1263e1b08343cb8eb3a53e444cdafb1d79e26c8ec2a8fcad28	dietrichgebert/ponytail:skills/ponytail-audit/SKILL.md	ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10	MIT
+ponytail-debt/SKILL.md	b5ec2762f6ba8c4af9ea7173aa6c9f91b88655a25e43f9de0264f6ce8722b25f	dietrichgebert/ponytail:skills/ponytail-debt/SKILL.md	ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10	MIT
+LICENSE-graphify	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30	Graphify-Labs/graphify:LICENSE	graphifyy 0.9.123 (PyPI)	Apache-2.0
+LICENSE-graphify-NOTICE	3448ea175bba09f6fed8a743000139fb4c7112de83f164355b5540b158576621	Graphify-Labs/graphify:NOTICE	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/.graphify_version	7132b95e43361cb6971e3d766c8cc7a4b154dba201370869b7cf929b0db69785	Graphify-Labs/graphify:(written by graphify install)	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/SKILL.md	bbddbc077b4374a2d6b5181e0d9d0e7cac576df46dff328d7934a1c2f077bc4d	Graphify-Labs/graphify:graphify/skill.md	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/references/add-watch.md	1e77351815547334c7e030f018dba513b303d397bf73d11fac47df03ace3b3f4	Graphify-Labs/graphify:graphify/skills/claude/references/add-watch.md	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/references/exports.md	13ecd58be3826dc0172222579cf66ae64c5c1b780c468d40f4f7ca3e2b0f35b4	Graphify-Labs/graphify:graphify/skills/claude/references/exports.md	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/references/extraction-spec.md	c21c9fbffec8a65f3fc8ad93c34ec698633846c3ba3a0e3543c71b1a32a6cad5	Graphify-Labs/graphify:graphify/skills/claude/references/extraction-spec.md	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/references/github-and-merge.md	e5ebd90c7686f50363ff7a535556bc2f596d4c47ec1e6c8b95e11e36a0dfea2b	Graphify-Labs/graphify:graphify/skills/claude/references/github-and-merge.md	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/references/hooks.md	c3141e7124be8d1f0e96ff3895220a1b6318a644c4c6a60120e4aa6b1cd92d4a	Graphify-Labs/graphify:graphify/skills/claude/references/hooks.md	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/references/query.md	314e98daa21478e697643ec5b7cef5a35d04c4eb410037b37e22ac457610a147	Graphify-Labs/graphify:graphify/skills/claude/references/query.md	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/references/transcribe.md	676a1e39aa6d43cdfcc416ec56616e36f7bad74066a82bd33a9485515b9a865c	Graphify-Labs/graphify:graphify/skills/claude/references/transcribe.md	graphifyy 0.9.123 (PyPI)	Apache-2.0
+graphify/references/update.md	66a13120e96344c0c5c39c54d899b94244c1f50dad6b093af3d633f0a44a3654	Graphify-Labs/graphify:graphify/skills/claude/references/update.md	graphifyy 0.9.123 (PyPI)	Apache-2.0

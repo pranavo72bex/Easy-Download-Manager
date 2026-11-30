@@ -1131,5 +1131,7 @@
  "This video is in a playlist": "此视频在播放列表中",
  "Download this video alone, or every video in its playlist?": "只下载此视频，还是下载其播放列表中的所有视频？",
  "This video": "此视频",
- "The whole playlist": "整个播放列表"
+ "The whole playlist": "整个播放列表",
+ "Decrease": "减少",
+ "Increase": "增加"
 }

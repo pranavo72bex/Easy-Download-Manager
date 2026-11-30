@@ -66,8 +66,10 @@ pub fn home() -> PathBuf {
     }
     // This crate's own tests save settings through the backend: written into
     // the real home, they replaced the person's download folder with a test's
-    // temporary one. They get a home of their own, one a run.
-    if cfg!(test) {
+    // temporary one. They get a home of their own, one a run; so do the tests of
+    // the crates over this one (`test-home`), whose window tests had read the home
+    // before their harness set `EDM_HOME` and done the same (2026-11-30).
+    if cfg!(any(test, feature = "test-home")) {
         return std::env::temp_dir().join(format!("edm-shell-tests-{}", std::process::id()));
     }
     let home = edm_core::folders::local_data()

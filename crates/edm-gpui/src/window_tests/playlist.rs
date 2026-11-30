@@ -175,3 +175,67 @@ fn a_playlist_ticked_to_be_checked_again_is_followed_and_listed() {
         h.view(|v| v.backend.settings().follows.is_empty())
     });
 }
+
+/// At a phone's width the "Check again every [24] hours, adding what is new to [queue]" line
+/// wraps: no word of it, nor the queue's button, runs past the window's right edge (#138).
+#[test]
+fn at_a_phones_width_check_again_every_wraps_inside_the_window() {
+    let world = world();
+    let mut h = world.harness();
+    open(&mut h, world.url("talks"), Some(three_videos(&world)));
+    h.until_shown("Check again every");
+    let dialog = h.cx.update(|cx| {
+        crate::window::screen::Screens::all(cx)
+            .into_iter()
+            .find(|(_, _, dialog)| *dialog)
+            .unwrap()
+            .0
+    });
+    h.cx.update(|cx| {
+        dialog
+            .update(cx, |_, window, _| {
+                window.resize(gpui::size(gpui::px(412.0), gpui::px(915.0)))
+            })
+            .unwrap()
+    });
+    h.step();
+    let past = h.words_past_the_edges();
+    assert!(past.is_empty(), "{past:#?}");
+}
+
+/// A video whose title is longer than a narrow window's row keeps to its one row, cut with "…":
+/// the list's rows are all one height, and a title wrapped onto a second line drew over the next
+/// video's (a phone, 0.10.6's QA). The phone's own way of laying a check box out (its words wrap)
+/// is built for Android alone, so this holds the desktop's; the phone's was seen on the emulator.
+#[test]
+fn a_long_title_keeps_to_its_row_in_a_narrow_window() {
+    let world = world();
+    let mut h = world.harness();
+    let mut list = three_videos(&world);
+    list.entries[0].title =
+        "A talk whose title runs on and on, past any phone's width, as music videos' do".into();
+    let words = edm_desktop_base::file_info::playlist_entry_words(0, &list.entries[0]);
+    open(&mut h, world.url("talks"), Some(list));
+    h.until_shown(&words);
+    let dialog = h.cx.update(|cx| {
+        crate::window::screen::Screens::all(cx)
+            .into_iter()
+            .find(|(_, _, dialog)| *dialog)
+            .unwrap()
+            .0
+    });
+    h.cx.update(|cx| {
+        dialog
+            .update(cx, |_, window, _| {
+                window.resize(gpui::size(gpui::px(412.0), gpui::px(915.0)))
+            })
+            .unwrap()
+    });
+    h.step();
+    let title = h.bounds_of(&words);
+    let next = h.bounds_of("2. Second");
+    assert!(
+        title.origin.y + title.size.height <= next.origin.y + gpui::px(0.5),
+        "the first title {title:?} runs into the second {next:?}"
+    );
+}

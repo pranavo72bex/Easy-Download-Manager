@@ -357,9 +357,24 @@ async fn the_shown_speed_keeps_to_the_limit_from_the_first_second() {
         .filter(|(at, _, downloaded)| *at > Duration::from_secs(1) && *downloaded < FILE as u64)
         .collect();
     assert!(late.len() > 5, "too few samples: {seen:?}");
-    for (at, speed, _) in &late {
+    // What truly came in over the second before `at`: on a loaded runner the transfer itself
+    // can fall under the limit for a moment (macOS CI, 2026-11-30: 394, 417 and 449 KB/s), and
+    // a speed shown that low is then the truth, not a fault of the limit or of the display.
+    let received_over_last_second = |at: Duration, downloaded: u64| {
+        let earlier = seen
+            .iter()
+            .rev()
+            .find(|(then, _, _)| *then + Duration::from_secs(1) <= at)?;
+        let span = (at - earlier.0).as_secs_f64();
+        Some((downloaded - earlier.2) as f64 / span)
+    };
+    for (at, speed, downloaded) in &late {
+        let near_limit = (speed - limit).abs() <= limit * 0.1;
+        let honest_dip = *speed < limit
+            && received_over_last_second(*at, *downloaded)
+                .is_some_and(|real| real < limit * 0.9 && (speed - real).abs() <= limit * 0.1);
         assert!(
-            (speed - limit).abs() <= limit * 0.1,
+            near_limit || honest_dip,
             "at {at:?} the speed shown was {:.0} KB/s under a {} KB/s limit: {seen:?}",
             speed / 1024.0,
             LIMIT / 1024

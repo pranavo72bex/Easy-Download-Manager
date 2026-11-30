@@ -1131,5 +1131,7 @@
  "This video is in a playlist": "هذا الفيديو ضمن قائمة تشغيل",
  "Download this video alone, or every video in its playlist?": "هل تريد تنزيل هذا الفيديو وحده، أم كل فيديو في قائمة تشغيله؟",
  "This video": "هذا الفيديو",
- "The whole playlist": "قائمة التشغيل كلها"
+ "The whole playlist": "قائمة التشغيل كلها",
+ "Decrease": "تقليل",
+ "Increase": "زيادة"
 }

@@ -1,12 +1,19 @@
 [package]
 name = "edm-shell"
-version = "0.10.5"
+version = "0.10.6"
 license = "GPL-3.0-or-later"
 edition = "2021"
 # Never published: its paths to the other crates are this repository's
 # (deny.toml).
 publish = false
 description = "What every EDM window shares: the settings, the browser host, the one-instance lock, startup and the inbox"
+
+[features]
+# The crates over this one turn this on for their own tests alone (a dev-dependency): settings
+# and the list then never fall back to the person's own home where a test reads it before
+# `EDM_HOME` is set, as this crate's own tests already do. A window test did, and left a
+# test's temporary folder as the person's download folder (2026-11-30).
+test-home = []
 
 # No window toolkit here. The window (edm-gpui) and the headless mode both sit
 # on this, so what a download manager does at startup, on a browser hand-off

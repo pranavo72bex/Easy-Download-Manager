@@ -1,6 +1,6 @@
 [package]
 name = "edm-desktop-base"
-version = "0.10.5"
+version = "0.10.6"
 authors = ["pranavo72bex"]
 license = "GPL-3.0-or-later"
 edition = "2021"
@@ -124,6 +124,8 @@ windows-sys = { workspace = true, features = [
 zbus.workspace = true
 
 [dev-dependencies]
+# Tests never read or write the person's own home (edm-shell's `test-home`).
+edm-shell = { workspace = true, features = ["test-home"] }
 tempfile.workspace = true
 proptest.workspace = true
 

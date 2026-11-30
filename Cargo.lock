@@ -1980,15 +1980,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dirs"
-version = "7.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d57d423b3c82e89b9a24ca3091fee61f456a26edbd28d26c65906f4bc1dcd8f"
-dependencies = [
- "dirs-sys 0.5.0",
-]
-
-[[package]]
 name = "dirs-sys"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2109,7 +2100,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "edm-android"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "android-activity",
  "base64 0.22.1",
@@ -2126,7 +2117,7 @@ dependencies = [
 
 [[package]]
 name = "edm-assets"
-version = "0.10.5"
+version = "0.10.6"
 
 [[package]]
 name = "edm-catcher"
@@ -2147,7 +2138,7 @@ dependencies = [
 
 [[package]]
 name = "edm-core"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "aes 0.9.4",
  "axum",
@@ -2157,7 +2148,7 @@ dependencies = [
  "chacha20poly1305",
  "crc32fast",
  "criterion",
- "dirs 7.0.0",
+ "dirs 6.0.0",
  "edm-media",
  "edm-net",
  "edm-test-support",
@@ -2195,7 +2186,7 @@ dependencies = [
 
 [[package]]
 name = "edm-desktop-base"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "async-channel",
  "auto-launch",
@@ -2223,7 +2214,7 @@ dependencies = [
 
 [[package]]
 name = "edm-gpui"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "arboard",
  "async-channel",
@@ -2261,11 +2252,11 @@ dependencies = [
 
 [[package]]
 name = "edm-js"
-version = "0.10.5"
+version = "0.10.6"
 
 [[package]]
 name = "edm-media"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "aes 0.9.4",
  "cbc 0.2.1",
@@ -2283,7 +2274,7 @@ dependencies = [
 
 [[package]]
 name = "edm-net"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2314,7 +2305,7 @@ dependencies = [
 
 [[package]]
 name = "edm-protocol"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "edm-test-support",
  "proptest",
@@ -2325,7 +2316,7 @@ dependencies = [
 
 [[package]]
 name = "edm-safari"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "libc",
  "objc2 0.6.5",
@@ -2333,7 +2324,7 @@ dependencies = [
 
 [[package]]
 name = "edm-shell"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2357,14 +2348,14 @@ dependencies = [
 
 [[package]]
 name = "edm-test-support"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "edm-torrent"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "bytes",
  "librqbit",
