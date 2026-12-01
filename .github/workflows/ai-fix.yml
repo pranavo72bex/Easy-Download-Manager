@@ -277,7 +277,7 @@ jobs:
               fi
               ai_setup
               if ai_try .bot/prompt.md; then ai_patch .bot/result.patch; fi
-              exit 0' "$GITHUB_WORKSPACE"
+              exit 0' "$GITHUB_WORKSPACE" || echo "::warning::the models' run ended with $? (killed: the disk watch or memory); the steps after still run"
           sudo pkill -9 -u dmbot || true
           sleep 2
           sudo pkill -9 -u dmbot || true
