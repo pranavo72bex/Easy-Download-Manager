@@ -43,6 +43,19 @@ pub fn crawl_watched_later(
     });
 }
 
+/// Checks `links` in the background ([`crate::lists::check_links`], four at a time) with the
+/// application's client, and gives `done` each one's health in order.
+pub fn check_later(
+    backend: &crate::app::backend::Backend,
+    links: Vec<String>,
+    done: impl FnOnce(Vec<crate::lists::Health>) + Send + 'static,
+) {
+    let client = backend.client();
+    backend.runtime.spawn(async move {
+        done(crate::lists::check_links(&client, &links, 4).await);
+    });
+}
+
 /// A search's files, sorted.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Finds {
