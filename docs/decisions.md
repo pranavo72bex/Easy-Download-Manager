@@ -8838,6 +8838,7 @@ not actions and stay with N24 and N31. Nothing was added to the phone: the audit
 - **The lock screen** (H21): Android's own way, a public version and private visibility, so the
   person's "hide sensitive content" is followed. Overriding a person who chose to see everything
   is left for the maintainer's word.
+  The maintainer, 2026-12-01: leave it as is; a phone set to show everything shows the names.
 - **The APK's key** (H22): its certificate's SHA-256 in the README; the release job compares each
   signed APK's with it and fails on a different key, so a key change cannot ship unnoticed.
 - **A program in disguise** (H2): `edm_core::disguise` reads a finished file's first 64 bytes,
