@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The native methods of EDM's four Java classes (`java/com/edm/android`, gaps rows N5, N6,
+//! The native methods of EDM's five Java classes (`java/com/edm/android`, gaps rows N5, N6,
 //! N12), each class small and doing nothing but hand its event here. They are found by their
 //! exported names, `Java_com_edm_android_<Class>_<method>`, as gpui-android's own are
 //! (`Java_dev_gpui_mobile_GpuiInputActivity_nativeIme`): each class loads `libedm_android.so`
@@ -17,7 +17,7 @@
 //! catches a panic, and a failure is logged in EDM's words.
 
 use jni::errors::LogErrorAndDefault;
-use jni::objects::{JClass, JObject, JString};
+use jni::objects::{JClass, JObject, JObjectArray, JString};
 use jni::refs::Global;
 use jni::{Env, EnvUnowned};
 
@@ -154,4 +154,54 @@ pub extern "system" fn Java_com_edm_android_EdmBootReceiver_booted<'caller>(
     if adopted {
         said(receivers::booted());
     }
+}
+
+/// `EdmFileProvider.fileFor`: the path of the file a share address names, or null where EDM
+/// offered none (`provided::file_for`).
+#[no_mangle]
+pub extern "system" fn Java_com_edm_android_EdmFileProvider_fileFor<'caller>(
+    mut env: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    uri: JString<'caller>,
+) -> JString<'caller> {
+    env.with_env(|env| -> jni::errors::Result<JString<'caller>> {
+        match text(env, &uri)?.and_then(|uri| crate::provided::file_for(&uri)) {
+            Some(path) => env.new_string(path.to_string_lossy()),
+            None => Ok(JString::null()),
+        }
+    })
+    .resolve::<LogErrorAndDefault>()
+}
+
+/// `EdmFileProvider.answer`: one row's values for `columns`, or null where EDM offered no such
+/// file (`provided::row`).
+#[no_mangle]
+pub extern "system" fn Java_com_edm_android_EdmFileProvider_answer<'caller>(
+    mut env: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    uri: JString<'caller>,
+    columns: JObjectArray<'caller, JString<'caller>>,
+) -> JObjectArray<'caller, JString<'caller>> {
+    env.with_env(
+        |env| -> jni::errors::Result<JObjectArray<'caller, JString<'caller>>> {
+            let mut asked = Vec::new();
+            for i in 0..columns.len(env)? {
+                let column = columns.get_element(env, i)?;
+                asked.push(text(env, &column)?.unwrap_or_default());
+            }
+            let Some(row) = text(env, &uri)?.and_then(|uri| crate::provided::row(&uri, &asked))
+            else {
+                return Ok(JObjectArray::<JString>::null());
+            };
+            let answer = JObjectArray::<JString>::new(env, row.len(), JString::null())?;
+            for (i, value) in row.iter().enumerate() {
+                if let Some(value) = value {
+                    let value = env.new_string(value)?;
+                    answer.set_element(env, i, &value)?;
+                }
+            }
+            Ok(answer)
+        },
+    )
+    .resolve::<LogErrorAndDefault>()
 }
