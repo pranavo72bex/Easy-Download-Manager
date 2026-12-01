@@ -46,9 +46,37 @@ pub(super) const FLOATING: f32 = 56.0;
 /// How long a press is held on a card before it is the card's menu, as a phone's long press.
 const LONG_PRESS: std::time::Duration = std::time::Duration::from_millis(500);
 
+/// The width, in logical points, from which the window is expanded (a desktop's): between
+/// [`NARROW_BELOW`] and this it is medium (a tablet, a phone on its side, a small desktop
+/// window; gaps row V8).
+pub const EXPANDED_FROM: f32 = 840.0;
+
+/// What a window's width alone says of its layout: the one answer to "how wide is this", asked
+/// of nothing but the width (gaps row V8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WidthClass {
+    /// Under [`NARROW_BELOW`]: a phone's layout.
+    Compact,
+    /// From [`NARROW_BELOW`] to [`EXPANDED_FROM`].
+    Medium,
+    /// [`EXPANDED_FROM`] and over.
+    Expanded,
+}
+
+/// The class of a window `width` points wide.
+pub fn width_class_at(width: f32) -> WidthClass {
+    if width < NARROW_BELOW {
+        WidthClass::Compact
+    } else if width < EXPANDED_FROM {
+        WidthClass::Medium
+    } else {
+        WidthClass::Expanded
+    }
+}
+
 /// Whether a window `width` points wide is laid out as a phone's.
 pub fn narrow_at(width: f32) -> bool {
-    width < NARROW_BELOW
+    width_class_at(width) == WidthClass::Compact
 }
 
 /// Whether `window` is laid out as a phone's: its width in points of EDM's design, at the text
@@ -476,5 +504,16 @@ mod tests {
         assert!(narrow_at(412.0));
         assert!(narrow_at(LEAST_WIDTH));
         const { assert!(LEAST_WIDTH < NARROW_BELOW && NARROW_BELOW < 640.0) };
+    }
+
+    /// Three classes by width alone, their edges in the wider class.
+    #[test]
+    fn the_width_alone_gives_three_classes() {
+        assert_eq!(width_class_at(LEAST_WIDTH), WidthClass::Compact);
+        assert_eq!(width_class_at(NARROW_BELOW - 0.5), WidthClass::Compact);
+        assert_eq!(width_class_at(NARROW_BELOW), WidthClass::Medium);
+        assert_eq!(width_class_at(EXPANDED_FROM - 0.5), WidthClass::Medium);
+        assert_eq!(width_class_at(EXPANDED_FROM), WidthClass::Expanded);
+        assert_eq!(width_class_at(1920.0), WidthClass::Expanded);
     }
 }
