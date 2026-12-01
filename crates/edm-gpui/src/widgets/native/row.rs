@@ -22,7 +22,18 @@ pub fn row(
 ) -> Div {
     let long =
         screen.width() > 0.0 && label.is_some_and(|label| text_width(label) > 0.4 * screen.width());
-    row_beside(label, label_width, screen, control, long)
+    let squeezed = label.is_some() && squeezed(screen.width(), label_width);
+    row_beside(label, label_width, screen, control, long || squeezed)
+}
+
+/// The least a field is drawn beside its label: two numbers' boxes. Under it the field goes
+/// under its label, as on a phone, whatever the system (gaps row V11).
+const FIELD_LEAST: f32 = 2.0 * super::NUMBER_FIELD;
+
+/// Whether a window `width` points wide (0 where not said) leaves a field beside a labels'
+/// column `label_width` wide less than [`FIELD_LEAST`].
+fn squeezed(width: f32, label_width: f32) -> bool {
+    width > 0.0 && width - 2.0 * super::MARGIN - label_width - LABEL_GAP < FIELD_LEAST
 }
 
 /// [`row`] for a small control (a number's box, a choice; `phone::row_short`): its label above
@@ -159,4 +170,19 @@ pub fn hint_under(
     )
     .mt(px(-super::note::HINT_PULL))
     .mb(px(super::note::AFTER_HINT))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_field_goes_under_its_label_only_where_squeezed() {
+        // Add URL at its size, labels of 80 points: beside.
+        assert!(!squeezed(520.0, 80.0));
+        // The same dialog made narrow: under.
+        assert!(squeezed(300.0, 80.0));
+        // Width not yet known: as before, beside.
+        assert!(!squeezed(0.0, 80.0));
+    }
 }
