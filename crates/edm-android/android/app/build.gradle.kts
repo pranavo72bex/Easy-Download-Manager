@@ -152,7 +152,8 @@ android {
     // The Java classes live beside the crate (crates/edm-android/java), all of it
     // compiled: gpui-mobile's GpuiInputActivity and GpuiPathPicker (dev/gpui/mobile), which
     // gpui-android calls by name, and EDM's own (com/edm/android: EdmActivity, EdmService,
-    // EdmActionReceiver, EdmBootReceiver), each handing its events to Rust (gaps rows N5, N6, N12).
+    // EdmActionReceiver, EdmBootReceiver, EdmFileProvider), each handing its events to Rust (gaps rows
+    // N5, N6, N12, N23c).
     // The library: src/main/jniLibs when it is built outside Gradle (CI, edm.skipCargo), and
     // the build type's own folder that cargoNdkDebug / cargoNdkRelease fill, which wins over
     // main. A folder per build type, so a build of both (`gradle assemble`) never packs one

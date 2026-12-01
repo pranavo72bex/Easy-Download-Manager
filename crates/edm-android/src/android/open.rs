@@ -120,17 +120,14 @@ pub(crate) fn choose<'local>(
 }
 
 /// The system's share sheet for the file at `path`: `ACTION_SEND` with the file as its stream
-/// (by its media index address where it has one, so the app picked may read it), in the
-/// system's chooser.
+/// (by EdmFileProvider's address, so the sheet and the app picked see its own name, gaps row
+/// N23c), in the system's chooser.
 pub(crate) fn share<'local>(
     env: &mut Env<'local>,
-    context: &JObject<'_>,
+    _context: &JObject<'_>,
     path: &str,
 ) -> jni::errors::Result<JObject<'local>> {
-    let uri = match indexed(env, context, path)? {
-        Some(uri) => uri,
-        None => file_uri(env, path)?,
-    };
+    let uri = provided_uri(env, path)?;
     let kind = mime_type(env, path)?;
     let kind = env.new_string(kind)?;
     let send = jvm::intent(env, "android.intent.action.SEND")?;
@@ -147,6 +144,7 @@ pub(crate) fn share<'local>(
         jni_sig!("(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;"),
         &[JValue::Object(&stream), JValue::Object(&uri)],
     )?;
+    clip(env, &send, std::slice::from_ref(&uri))?;
     jvm::add_flags(env, &send, GRANT_READ)?;
     let chooser = env
         .call_static_method(
@@ -161,26 +159,25 @@ pub(crate) fn share<'local>(
 }
 
 /// The share sheet for the files at `paths` together (`ACTION_SEND_MULTIPLE`, gaps row N23):
-/// each by its media index address (else `file://`), the type theirs where all have one, else
+/// each by EdmFileProvider's address, the type theirs where all have one, else
 /// any; read permission given to the app picked.
 pub(crate) fn share_many<'local>(
     env: &mut Env<'local>,
-    context: &JObject<'_>,
+    _context: &JObject<'_>,
     paths: &[String],
 ) -> jni::errors::Result<JObject<'local>> {
     let list = env.new_object(jni_str!("java/util/ArrayList"), jni_sig!("()V"), &[])?;
     let mut kinds = Vec::new();
+    let mut uris = Vec::new();
     for path in paths {
-        let uri = match indexed(env, context, path)? {
-            Some(uri) => uri,
-            None => file_uri(env, path)?,
-        };
+        let uri = provided_uri(env, path)?;
         env.call_method(
             &list,
             jni_str!("add"),
             jni_sig!("(Ljava/lang/Object;)Z"),
             &[JValue::Object(&uri)],
         )?;
+        uris.push(uri);
         kinds.push(mime_type(env, path)?);
     }
     let kind = match kinds.first() {
@@ -202,6 +199,7 @@ pub(crate) fn share_many<'local>(
         jni_sig!("(Ljava/lang/String;Ljava/util/ArrayList;)Landroid/content/Intent;"),
         &[JValue::Object(&stream), JValue::Object(&list)],
     )?;
+    clip(env, &send, &uris)?;
     jvm::add_flags(env, &send, GRANT_READ)?;
     let chooser = env
         .call_static_method(
@@ -290,6 +288,55 @@ fn indexed<'local>(
         )?
         .l()?;
     Ok(Some(uri))
+}
+
+/// `uris` as `send`'s clip data, so the read grant reaches the share sheet itself and it shows
+/// each file's name and preview from EdmFileProvider (gaps row N23d).
+fn clip(env: &mut Env<'_>, send: &JObject<'_>, uris: &[JObject<'_>]) -> jni::errors::Result<()> {
+    let Some((first, rest)) = uris.split_first() else {
+        return Ok(());
+    };
+    let label = env.new_string("")?;
+    let clip = env
+        .call_static_method(
+            jni_str!("android/content/ClipData"),
+            jni_str!("newRawUri"),
+            jni_sig!("(Ljava/lang/CharSequence;Landroid/net/Uri;)Landroid/content/ClipData;"),
+            &[JValue::Object(&label), JValue::Object(first)],
+        )?
+        .l()?;
+    for uri in rest {
+        let item = env.new_object(
+            jni_str!("android/content/ClipData$Item"),
+            jni_sig!("(Landroid/net/Uri;)V"),
+            &[JValue::Object(uri)],
+        )?;
+        env.call_method(
+            &clip,
+            jni_str!("addItem"),
+            jni_sig!("(Landroid/content/ClipData$Item;)V"),
+            &[JValue::Object(&item)],
+        )?;
+    }
+    env.call_method(
+        send,
+        jni_str!("setClipData"),
+        jni_sig!("(Landroid/content/ClipData;)V"),
+        &[JValue::Object(&clip)],
+    )?;
+    Ok(())
+}
+
+/// `Uri.parse` of the address EdmFileProvider serves `path` under (`provided::offer`).
+fn provided_uri<'local>(env: &mut Env<'local>, path: &str) -> jni::errors::Result<JObject<'local>> {
+    let address = env.new_string(crate::provided::offer(std::path::Path::new(path)))?;
+    env.call_static_method(
+        jni_str!("android/net/Uri"),
+        jni_str!("parse"),
+        jni_sig!("(Ljava/lang/String;)Landroid/net/Uri;"),
+        &[JValue::Object(&address)],
+    )?
+    .l()
 }
 
 /// `Uri.fromFile(new File(path))`.

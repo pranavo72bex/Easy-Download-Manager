@@ -120,6 +120,14 @@
             android:name="com.edm.android.EdmActionReceiver"
             android:exported="false" />
 
+        <!-- A file EDM shares, under its own name (gaps row N23c): not exported, so only the
+             app the share grants one address reaches it, for that file alone. -->
+        <provider
+            android:name="com.edm.android.EdmFileProvider"
+            android:authorities="com.edm.android.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- The phone's start (gaps row N12): only the system sends BOOT_COMPLETED, and a
              sender must hold RECEIVE_BOOT_COMPLETED. -->
         <receiver
