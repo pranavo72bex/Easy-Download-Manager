@@ -301,6 +301,50 @@ fn a_file_starts_while_download_details_asks_and_lands_where_chosen() {
     });
 }
 
+/// A download begun while Download details asked is, on Start now, chosen and brought into
+/// view like one added, not left out of sight at the foot of a long list (issue #139).
+#[test]
+fn a_file_begun_while_asked_is_chosen_and_shown_on_start() {
+    let world = world();
+    let mut settings = world.settings();
+    settings.start_while_asking = true;
+    let mut h = world.harness_with(settings);
+    h.resize(720.0, 460.0);
+    let urls: Vec<String> = (1..=40)
+        .map(|n| world.url(&format!("part{n:02}.bin")))
+        .collect();
+    h.call(
+        "downloads.add",
+        serde_json::json!({ "urls": urls, "later": true, "again": true }),
+    )
+    .unwrap();
+    h.until("the rows", |h| h.rows().len() == 40);
+    // In the queue's order: a row added goes at the foot.
+    h.update(|view, cx| {
+        view.list.sort = None;
+        cx.notify();
+    });
+    h.until("the first rows laid out", |h| {
+        h.view(|view| view.list.visible.start == 0 && !view.list.visible.is_empty())
+    });
+    details(&mut h, vec![world.url("file.zip")]);
+    h.until("the file to start before Start now", |h| {
+        h.rows().len() == 41
+    });
+    named(&mut h, "file.zip");
+    h.click("Start now");
+    h.until("the begun row chosen and on screen", |h| {
+        h.view(|view| {
+            let chosen: Vec<_> = view.list.selected.iter().copied().collect();
+            let [id] = chosen.as_slice() else {
+                return false;
+            };
+            view.position_of(*id)
+                .is_some_and(|at| at >= 40 && view.list.visible.contains(&at))
+        })
+    });
+}
+
 /// Download details' "Keep no record" goes with the download (contract row B69, gaps row W17):
 /// unticked for an address typed in, ticked it adds the row keeping no record; a download the
 /// browser handed over from a private window opens with it ticked.
