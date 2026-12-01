@@ -474,6 +474,39 @@ pub struct Metainfo {
     pub trackers: Vec<String>,
     /// Its info dictionary, as it is in the file.
     pub info: Vec<u8>,
+    /// Its info-hash, 40 lowercase hexadecimal characters.
+    pub info_hash: String,
+    /// Its name, as the info dictionary gives it (empty where it gives none).
+    pub name: String,
+}
+
+impl Metainfo {
+    /// Its magnet link (gaps row C6a): `magnet:?xt=urn:btih:<hash>&dn=<name>&tr=…`, the name
+    /// and each tracker percent-encoded; no `dn` where it has no name.
+    pub fn magnet(&self) -> String {
+        let mut link = format!("magnet:?xt=urn:btih:{}", self.info_hash);
+        if !self.name.is_empty() {
+            link.push_str("&dn=");
+            link.push_str(&encoded(&self.name));
+        }
+        for tracker in &self.trackers {
+            link.push_str("&tr=");
+            link.push_str(&encoded(tracker));
+        }
+        link
+    }
+}
+
+/// Percent-encoded but for RFC 3986's unreserved characters.
+fn encoded(text: &str) -> String {
+    text.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
 }
 
 /// The [`Metainfo`] of the `.torrent` file `bytes`; an error where it is not one.
@@ -485,8 +518,19 @@ pub fn metainfo(bytes: &[u8]) -> Result<Metainfo, Error> {
             .map(|t| String::from_utf8_lossy(t.as_ref()).into_owned())
             .collect(),
         info: parsed.info.raw_bytes.as_ref().to_vec(),
+        info_hash: parsed.info_hash.as_string(),
+        name: parsed
+            .info
+            .data
+            .name
+            .as_ref()
+            .map(|n| String::from_utf8_lossy(n.as_ref()).into_owned())
+            .unwrap_or_default(),
     })
 }
+
+#[cfg(test)]
+mod magnet_tests;
 
 #[cfg(test)]
 mod tests {
