@@ -425,7 +425,7 @@ impl Render for Options {
         let searching = !wanted.trim().is_empty();
         // One layout for the phone and the computer, by the window's width (gaps row C21):
         // narrow, the list of pages and a page are screens of their own; wide, side by side.
-        let narrow = crate::window::narrow::narrow_at(f32::from(window.viewport_size().width));
+        let narrow = crate::widgets::layout::is_narrow(window);
         let list_only = narrow && self.pages_shown && !searching;
         self.list_only = list_only;
         let page = if searching {
@@ -611,7 +611,7 @@ impl crate::widgets::native::CloseButton for Options {
     /// Back, Escape, the title bar's arrow or the window's close: at a narrow width over a page,
     /// back to the list of pages, as a phone's settings step back (gaps row C21); else Cancel.
     fn close_button(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let narrow = crate::window::narrow::narrow_at(f32::from(window.viewport_size().width));
+        let narrow = crate::widgets::layout::is_narrow(window);
         let searching = !self.search.read(cx).value().trim().is_empty();
         if narrow && !self.pages_shown && !searching {
             self.pages_shown = true;

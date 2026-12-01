@@ -9430,3 +9430,16 @@ person's; and where there was nothing of the person's to put back, the installed
 `--register`, as opening it does. Proved in Edge with EDM closed: a leftover manifest gave
 "EDM isn't connected to this browser yet" with the install steps; after the put-back, "Connected
 to EDM 0.10.6". A SIGKILLed run still leaves its manifest until the next run ends.
+
+## 2026-12-01: A fifth Java class, EdmFileProvider, serves a shared file under its own name (gaps rows N23a–N23c)
+
+The maintainer said yes (2026-12-01) to one small Java class: `com.edm.android.EdmFileProvider`, a
+`ContentProvider` not exported, with `grantUriPermissions`. It only hands `query` and `openFile`
+to Rust (`src/provided.rs`), which gives a file only if EDM offered it this run, by its number in
+the list (`content://com.edm.android.files/<n>/<name>`), so no app can name a path of EDM's.
+Columns it does not know are answered null, not empty: the share sheet read an empty
+`icon_uri` as an address and dropped its preview (tried, seen on the emulator). The share's
+`ClipData` carries the addresses too, or the sheet itself is refused the provider and names
+the file by the address alone. The list lives as long as EDM's process (a `shortcut:` in
+`provided.rs`). Sharing used the media index's addresses before, which the sheet named by
+their number ("1000000097").

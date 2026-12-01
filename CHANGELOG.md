@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- On the phone, sharing a downloaded file shows the file's own name in the share sheet, not a number like "1000000097".
 - A download added from Add URL is scrolled into view as it is chosen, on the phone and on the desktop. Before, with more downloads than fit on the screen, it was added out of sight at the foot of the list and only the count of downloads changed.
 
 ## App 0.10.6, Android app 0.10.6
