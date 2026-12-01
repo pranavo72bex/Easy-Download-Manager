@@ -277,7 +277,7 @@ impl Downloads {
             cx.listener(|this, _: &crate::window::menus::Dismiss, window, cx| {
                 // The phone's layout: its sheet or drawer closes first (gaps row N16: a
                 // phone's Back is Escape given to the window on top).
-                if crate::window::narrow::is_narrow(window) && this.narrow_back() {
+                if crate::widgets::layout::is_narrow(window) && this.narrow_back() {
                     cx.notify();
                     return;
                 }

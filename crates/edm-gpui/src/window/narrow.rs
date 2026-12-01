@@ -74,18 +74,6 @@ pub fn width_class_at(width: f32) -> WidthClass {
     }
 }
 
-/// Whether a window `width` points wide is laid out as a phone's.
-pub fn narrow_at(width: f32) -> bool {
-    width_class_at(width) == WidthClass::Compact
-}
-
-/// Whether `window` is laid out as a phone's: its width in points of EDM's design, at the text
-/// size in force. At 200% a window 600 points wide holds what 300 would at 100%, so it takes
-/// the phone's layout rather than a list squeezed beside the side panel (gaps row V15).
-pub fn is_narrow(window: &Window) -> bool {
-    narrow_at(f32::from(window.viewport_size().width) / crate::window::zoom::factor())
-}
-
 /// What the phone's layout keeps between frames.
 #[derive(Default)]
 pub(crate) struct Narrow {
@@ -499,10 +487,10 @@ mod tests {
     /// Every width a desktop window could have had is laid out as before; a phone's is not.
     #[test]
     fn the_desktops_widths_stay_the_desktops() {
-        assert!(!narrow_at(640.0));
-        assert!(!narrow_at(NARROW_BELOW));
-        assert!(narrow_at(412.0));
-        assert!(narrow_at(LEAST_WIDTH));
+        assert!(WidthClass::Compact != width_class_at(640.0));
+        assert!(WidthClass::Compact != width_class_at(NARROW_BELOW));
+        assert!(WidthClass::Compact == width_class_at(412.0));
+        assert!(WidthClass::Compact == width_class_at(LEAST_WIDTH));
         const { assert!(LEAST_WIDTH < NARROW_BELOW && NARROW_BELOW < 640.0) };
     }
 
