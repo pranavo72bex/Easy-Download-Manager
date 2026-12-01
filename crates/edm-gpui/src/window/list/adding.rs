@@ -34,6 +34,13 @@ impl Downloads {
             });
         }
         self.read();
+        // And brought into view, where it may have gone past the screen's foot (issue #139).
+        let first = added.rows.first().map(|(id, _, _)| *id);
+        if let Some(at) = first.and_then(|id| self.position_of(id)) {
+            self.list
+                .scroll
+                .scroll_to_item(self.line_of(at), gpui::ScrollStrategy::Nearest);
+        }
         // Its progress window opens as it starts, where that is asked for
         // (B63), for one download at a time.
         if let [(id, _, false)] = added.rows.as_slice() {

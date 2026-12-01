@@ -634,6 +634,43 @@ fn a_fingers_press_shows_as_it_lands_on_the_innermost_thing() {
     assert_eq!(h.pressed(window), None);
 }
 
+/// A download started from Add URL with more cards than fit is scrolled into view as it is
+/// chosen, not left out of sight at the foot of the list (issue #139).
+#[test]
+fn a_download_added_from_add_url_is_scrolled_into_view() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = phone(&world);
+    let names: Vec<String> = (1..=40).map(|n| format!("part{n:02}.bin")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    add_later(&mut h, &world, &names);
+    // In the queue's order, whatever sort another test kept: a row added goes at the foot.
+    h.update(|view, cx| {
+        view.list.sort = None;
+        view.choose(Place::All);
+        cx.notify();
+    });
+    h.until("the first cards laid out", |h| {
+        h.view(|view| view.list.visible.start == 0 && !view.list.visible.is_empty())
+    });
+    // What Download details' Start now does with the address Add URL was given.
+    let url = world.url("file.zip");
+    h.update(|view, cx| view.add(vec![url], edm_core::AddOptions::default(), cx))
+        .unwrap();
+    h.until("the new card chosen and on screen", |h| {
+        h.view(|view| {
+            let chosen: Vec<_> = view.list.selected.iter().copied().collect();
+            let [id] = chosen.as_slice() else {
+                return false;
+            };
+            view.rows.len() == 41
+                && view
+                    .position_of(*id)
+                    .is_some_and(|at| at >= 40 && view.list.visible.contains(&at))
+        })
+    });
+}
+
 /// A stopped card's line too narrow for all of it cuts its size, not its state's percentage
 /// (issue #136, the line read "Stopped · 9…").
 #[test]

@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- A download added from Add URL is scrolled into view as it is chosen, on the phone and on the desktop. Before, with more downloads than fit on the screen, it was added out of sight at the foot of the list and only the count of downloads changed.
+
 ## App 0.10.6, Android app 0.10.6
 
 The app's 0.10.5 was never published, so its desktop changes are listed here.
