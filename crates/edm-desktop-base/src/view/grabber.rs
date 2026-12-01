@@ -9,6 +9,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use edm_shell::lists::Health;
 use edm_shell::Settings;
 
 use crate::i18n::t;
@@ -21,11 +22,26 @@ pub enum Grab {
     Idle,
     /// Pages are being read.
     Looking,
-    /// The links found, each with whether it is ticked; how many pages were
-    /// read; and whether the run's time ran out.
-    Found(Vec<(String, bool)>, usize, bool),
+    /// The links found, each with whether it is ticked and, once checked, whether it is live
+    /// (gaps row C4b); how many pages were read; and whether the run's time ran out.
+    Found(Vec<(String, bool, Option<Health>)>, usize, bool),
     /// The search failed, with the reason.
     Failed(String),
+}
+
+impl Grab {
+    /// Each found link's health from a check, in the order found ([`edm_shell::lists::check_links`]);
+    /// a dead one is unticked, a live one keeps its tick. Nothing where nothing was found.
+    pub fn checked(&mut self, results: Vec<Health>) {
+        if let Grab::Found(links, _, _) = self {
+            for (link, health) in links.iter_mut().zip(results) {
+                if health == Health::Offline {
+                    link.1 = false;
+                }
+                link.2 = Some(health);
+            }
+        }
+    }
 }
 
 /// The Site files dialog: a page to search for files, and how far to follow its links.
@@ -231,5 +247,31 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(SiteFiles::from_search(&search).search(), search);
+    }
+
+    #[test]
+    fn a_dead_link_is_unticked_and_a_live_one_keeps_its_tick() {
+        let found = |u: &str| (u.to_string(), true, None);
+        let mut grab = Grab::Found(
+            vec![found("a.zip"), found("b.zip"), found("c.zip")],
+            1,
+            false,
+        );
+        let live = Health::Online {
+            name: "a.zip".into(),
+            size: Some(3),
+        };
+        grab.checked(vec![live.clone(), Health::Offline, Health::Busy]);
+        let Grab::Found(links, _, _) = grab else {
+            panic!("still found")
+        };
+        assert_eq!(
+            links,
+            vec![
+                ("a.zip".to_string(), true, Some(live)),
+                ("b.zip".to_string(), false, Some(Health::Offline)),
+                ("c.zip".to_string(), true, Some(Health::Busy)),
+            ]
+        );
     }
 }

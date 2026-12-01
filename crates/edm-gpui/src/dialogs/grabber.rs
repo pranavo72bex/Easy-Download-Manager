@@ -127,7 +127,7 @@ impl Grabber {
                             .into_iter()
                             .map(|l| {
                                 let new = !listed.contains(&edm_shell::lists::bare(&l));
-                                (l, new)
+                                (l, new, None)
                             })
                             .collect(),
                         found.pages,

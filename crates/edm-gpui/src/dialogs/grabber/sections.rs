@@ -73,7 +73,7 @@ impl Grabber {
     /// The files found, each with its tick, under Check all and Uncheck all.
     fn found(
         &self,
-        links: &[(String, bool)],
+        links: &[(String, bool, Option<edm_shell::lists::Health>)],
         pages: &usize,
         stopped: &bool,
         theme: Theme,
@@ -83,7 +83,7 @@ impl Grabber {
         let count = links.len();
         let rows: Vec<(String, bool)> = links
             .iter()
-            .map(|(link, on)| {
+            .map(|(link, on, _)| {
                 let shown = format::shown_url(link);
                 let words = if self.listed.contains(&edm_shell::lists::bare(link)) {
                     tf("{} (already in the list)", &[&shown])
