@@ -111,6 +111,12 @@ def main():
     last_ok = next((x for x in w if x["conclusion"] == "success"), None)
     if not w:
         fail("the worker (AI worker) has never run", "gh workflow run ai-worker.yml, then read its log")
+    elif w[0]["conclusion"] == "success" and NOW - when(w[0]["createdAt"]) > timedelta(hours=5):
+        # The last run worked: GitHub skipped the schedule (it drops cron runs when busy), so start one.
+        started = subprocess.run(["gh", "workflow", "run", "ai-worker.yml"], capture_output=True).returncode == 0
+        warn(f"the worker's schedule was skipped (last run {ago(w[0]['createdAt'])}, it worked); "
+             + ("started a run now" if started else "starting one failed"),
+             "gh run list --workflow=ai-worker.yml -L 1 shows the new run")
     elif not last_ok or NOW - when(last_ok["createdAt"]) > timedelta(hours=5):
         fail(f"the worker has not succeeded in 5 hours (last success {ago(last_ok['createdAt']) if last_ok else 'never'})",
              f"read the last run's log ({w[0]['url']}), fix scripts/ai-worker.sh, then gh workflow run ai-worker.yml")
