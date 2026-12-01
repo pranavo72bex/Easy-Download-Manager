@@ -217,3 +217,38 @@ fn ticked_keep_the_sites_folders_saves_each_file_in_folders_that_mirror_its_addr
         assert!(file.is_file(), "{} is not on disk", row.path);
     }
 }
+
+/// A page on this computer linking `file.zip`, which the test server has, and `gone.zip`,
+/// which nothing serves. The page's address.
+fn page_with_a_dead_link(world: &World) -> String {
+    use axum::response::Html;
+    use axum::routing::get;
+    let base = world.url("");
+    world.runtime.block_on(async {
+        let page =
+            format!(r#"<a href="{base}file.zip">live</a> <a href="{base}gone.zip">dead</a>"#);
+        let app = axum::Router::new().route("/", get(move || async move { Html(page) }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        format!("http://{addr}/")
+    })
+}
+
+/// Check links (gaps row C4c): each link found says Online with its name, or Offline.
+#[test]
+fn check_links_says_which_found_links_are_dead_and_unticks_them() {
+    let world = world();
+    let start = page_with_a_dead_link(&world);
+    let mut h = world.harness();
+    open_grabber(&mut h);
+    h.fill("Start page", &start);
+    h.fill("File types", "zip");
+    h.click("Find files");
+    h.until_shown("Files found: 2 · pages read: 1");
+    h.click("Check links");
+    h.until("each link said", |h| {
+        h.shows_part("Online: file.zip") && h.shows_part("gone.zip · Offline")
+    });
+    h.close_dialogs();
+}

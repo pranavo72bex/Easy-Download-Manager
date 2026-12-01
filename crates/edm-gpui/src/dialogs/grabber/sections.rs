@@ -83,8 +83,12 @@ impl Grabber {
         let count = links.len();
         let rows: Vec<(String, bool)> = links
             .iter()
-            .map(|(link, on, _)| {
+            .map(|(link, on, health)| {
                 let shown = format::shown_url(link);
+                let shown = match health {
+                    Some(h) => format!("{shown} · {}", health_words(h)),
+                    None => shown,
+                };
                 let words = if self.listed.contains(&edm_shell::lists::bare(link)) {
                     tf("{} (already in the list)", &[&shown])
                 } else {
@@ -123,6 +127,10 @@ impl Grabber {
                                 }
                                 cx.notify();
                             })),
+                    )
+                    .child(
+                        native::button("check-links", t("Check links").into(), false, theme, screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.check(window, cx))),
                     )
                     .child(
                         native::button("uncheck-all", t("Uncheck all").into(), false, theme, screen)
@@ -372,5 +380,23 @@ fn phone_switch(
         native::switch(id, words, on, theme, screen)
     } else {
         native::switch_inline(id, words, on, theme, screen)
+    }
+}
+
+/// A checked link's state in words: Online with the file's name and size, Offline, Needs
+/// sign-in or Busy (gaps row C4c).
+fn health_words(health: &edm_shell::lists::Health) -> String {
+    use edm_shell::lists::Health;
+    match health {
+        Health::Online { name, size } => {
+            let detail = match size {
+                Some(n) => format!("{name}, {}", format::bytes(*n)),
+                None => name.clone(),
+            };
+            tf("Online: {}", &[&detail])
+        }
+        Health::Offline => t("Offline").to_string(),
+        Health::NeedsSignIn => t("Needs sign-in").to_string(),
+        Health::Busy => t("Busy").to_string(),
     }
 }

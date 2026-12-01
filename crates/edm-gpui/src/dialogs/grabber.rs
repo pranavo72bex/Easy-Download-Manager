@@ -159,6 +159,31 @@ impl Grabber {
         cx.notify();
     }
 
+    /// Check links (gaps row C4c): each link found asked as a download would ask; each one's
+    /// health shown, and the dead ones unticked.
+    fn check(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(view) = self.view.upgrade() else {
+            return;
+        };
+        let backend = view.read(cx).backend.clone();
+        let links: Vec<String> = match &*edm_core::lock(&self.d.state) {
+            Grab::Found(links, _, _) => links.iter().map(|l| l.0.clone()).collect(),
+            _ => return,
+        };
+        let state = self.d.state.clone();
+        let (tell, told) = async_channel::bounded::<()>(1);
+        edm_shell::app::search::check_later(&backend, links, move |results| {
+            edm_core::lock(&state).checked(results);
+            let _ = tell.try_send(());
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            if told.recv().await.is_ok() {
+                let _ = this.update(cx, |_, cx| cx.notify());
+            }
+        })
+        .detach();
+    }
+
     /// Stop: the crawl ends after the page it is reading, keeping what it found.
     fn stop(&mut self, cx: &mut Context<Self>) {
         self.watch
