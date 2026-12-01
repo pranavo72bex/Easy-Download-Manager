@@ -34,12 +34,8 @@ impl Downloads {
             });
         }
         self.read();
-        // And brought into view, where it may have gone past the screen's foot (issue #139).
-        let first = added.rows.first().map(|(id, _, _)| *id);
-        if let Some(at) = first.and_then(|id| self.position_of(id)) {
-            self.list
-                .scroll
-                .scroll_to_item(self.line_of(at), gpui::ScrollStrategy::Nearest);
+        if let Some((id, _, _)) = added.rows.first() {
+            self.scroll_to_row(*id);
         }
         // Its progress window opens as it starts, where that is asked for
         // (B63), for one download at a time.
@@ -360,5 +356,16 @@ impl Downloads {
     /// shared link was one more to close; a tap on the card opens it.
     pub(crate) fn progress_opens_itself(&self) -> bool {
         self.backend.settings().general.show_progress && !crate::platform::ON_A_PHONE
+    }
+}
+
+impl Downloads {
+    /// `id`'s row brought into view, where it may have gone past the screen's foot (issue #139).
+    pub(crate) fn scroll_to_row(&mut self, id: edm_core::Id) {
+        if let Some(at) = self.position_of(id) {
+            self.list
+                .scroll
+                .scroll_to_item(self.line_of(at), gpui::ScrollStrategy::Nearest);
+        }
     }
 }

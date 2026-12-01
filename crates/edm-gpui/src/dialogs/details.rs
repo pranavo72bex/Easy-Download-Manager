@@ -451,7 +451,7 @@ impl Details {
                 self.done = true;
                 let urls = self.urls.clone();
                 let handed = self.handed.handed;
-                let early = self.early.is_some();
+                let early = self.early;
                 let _ = self.view.update(cx, |view, cx| {
                     // Taken from the browser: the same click a moment later
                     // is not taken twice.
@@ -466,8 +466,12 @@ impl Details {
                     }
                     // A row begun while it asked is placed now: the list
                     // read again (an added one was read as it was added).
-                    if early {
+                    // Chosen and brought into view, as an added one is (issue #139).
+                    if let Some(id) = early {
+                        view.list.selected.clear();
+                        view.list.selected.insert(id);
                         view.read();
+                        view.scroll_to_row(id);
                     }
                     cx.notify();
                 });
