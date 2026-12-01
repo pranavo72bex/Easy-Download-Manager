@@ -347,5 +347,10 @@
  "This video is in a playlist",
  "Download this video alone, or every video in its playlist?",
  "This video",
- "The whole playlist"
+ "The whole playlist",
+ "Check links",
+ "Online: {}",
+ "Offline",
+ "Needs sign-in",
+ "Busy"
 ]

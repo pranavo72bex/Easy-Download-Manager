@@ -1112,5 +1112,10 @@
  "This video",
  "The whole playlist",
  "Decrease",
- "Increase"
+ "Increase",
+ "Check links",
+ "Online: {}",
+ "Offline",
+ "Needs sign-in",
+ "Busy"
 ]

@@ -1133,5 +1133,10 @@
  "This video": "هذا الفيديو",
  "The whole playlist": "قائمة التشغيل كلها",
  "Decrease": "تقليل",
- "Increase": "زيادة"
+ "Increase": "زيادة",
+ "Check links": "فحص الروابط",
+ "Online: {}": "متصل: {}",
+ "Offline": "غير متصل",
+ "Needs sign-in": "يتطلب تسجيل الدخول",
+ "Busy": "مشغول"
 }

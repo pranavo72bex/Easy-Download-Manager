@@ -1133,5 +1133,10 @@
  "This video": "この動画",
  "The whole playlist": "再生リスト全体",
  "Decrease": "減らす",
- "Increase": "増やす"
+ "Increase": "増やす",
+ "Check links": "リンクを確認",
+ "Online: {}": "オンライン: {}",
+ "Offline": "オフライン",
+ "Needs sign-in": "サインインが必要",
+ "Busy": "混雑中"
 }

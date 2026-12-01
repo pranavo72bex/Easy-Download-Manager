@@ -1133,5 +1133,10 @@
  "This video": "הסרטון הזה",
  "The whole playlist": "כל רשימת ההשמעה",
  "Decrease": "הפחתה",
- "Increase": "הגדלה"
+ "Increase": "הגדלה",
+ "Check links": "בדיקת קישורים",
+ "Online: {}": "מקוון: {}",
+ "Offline": "לא מקוון",
+ "Needs sign-in": "נדרשת התחברות",
+ "Busy": "עסוק"
 }

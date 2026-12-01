@@ -1133,5 +1133,10 @@
  "This video": "이 동영상",
  "The whole playlist": "재생목록 전체",
  "Decrease": "감소",
- "Increase": "증가"
+ "Increase": "증가",
+ "Check links": "링크 확인",
+ "Online: {}": "온라인: {}",
+ "Offline": "오프라인",
+ "Needs sign-in": "로그인 필요",
+ "Busy": "사용 중"
 }

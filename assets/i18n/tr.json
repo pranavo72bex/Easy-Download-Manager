@@ -1133,5 +1133,10 @@
  "This video": "Bu video",
  "The whole playlist": "Tüm oynatma listesi",
  "Decrease": "Azalt",
- "Increase": "Artır"
+ "Increase": "Artır",
+ "Check links": "Bağlantıları denetle",
+ "Online: {}": "Çevrimiçi: {}",
+ "Offline": "Çevrimdışı",
+ "Needs sign-in": "Oturum gerekli",
+ "Busy": "Meşgul"
 }

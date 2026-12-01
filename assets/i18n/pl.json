@@ -1133,5 +1133,10 @@
  "This video": "Ten film",
  "The whole playlist": "Cała playlista",
  "Decrease": "Zmniejsz",
- "Increase": "Zwiększ"
+ "Increase": "Zwiększ",
+ "Check links": "Sprawdź linki",
+ "Online: {}": "Online: {}",
+ "Offline": "Offline",
+ "Needs sign-in": "Wymaga logowania",
+ "Busy": "Zajęty"
 }

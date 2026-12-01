@@ -1133,5 +1133,10 @@
  "This video": "此视频",
  "The whole playlist": "整个播放列表",
  "Decrease": "减少",
- "Increase": "增加"
+ "Increase": "增加",
+ "Check links": "检查链接",
+ "Online: {}": "在线：{}",
+ "Offline": "离线",
+ "Needs sign-in": "需要登录",
+ "Busy": "繁忙"
 }

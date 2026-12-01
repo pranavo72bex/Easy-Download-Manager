@@ -1133,5 +1133,10 @@
  "This video": "Deze video",
  "The whole playlist": "De hele afspeellijst",
  "Decrease": "Verlagen",
- "Increase": "Verhogen"
+ "Increase": "Verhogen",
+ "Check links": "Links controleren",
+ "Online: {}": "Online: {}",
+ "Offline": "Offline",
+ "Needs sign-in": "Inloggen vereist",
+ "Busy": "Bezet"
 }

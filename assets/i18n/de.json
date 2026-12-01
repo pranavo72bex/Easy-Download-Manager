@@ -1133,5 +1133,10 @@
  "This video": "Dieses Video",
  "The whole playlist": "Die ganze Playlist",
  "Decrease": "Verringern",
- "Increase": "Erhöhen"
+ "Increase": "Erhöhen",
+ "Check links": "Links prüfen",
+ "Online: {}": "Online: {}",
+ "Offline": "Offline",
+ "Needs sign-in": "Anmeldung nötig",
+ "Busy": "Ausgelastet"
 }
