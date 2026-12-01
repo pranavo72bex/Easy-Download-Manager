@@ -56,6 +56,7 @@ mod tasks;
 mod update_key;
 mod vendor;
 mod vendor_marks;
+mod words;
 
 use std::path::{Path, PathBuf};
 
@@ -67,6 +68,7 @@ fn main() {
         "android-manifest" => android_manifest::run(&root(), std::env::args().nth(2).as_deref()),
         "help-check" => help::run(&root()),
         "i18n" => i18n::run(&root(), &std::env::args().skip(2).collect::<Vec<_>>()),
+        "words" => words::run(&root(), &std::env::args().skip(2).collect::<Vec<_>>()),
         "package" => package::run(&root(), &std::env::args().skip(2).collect::<Vec<_>>()),
         "build" => tasks::build(&root(), &std::env::args().skip(2).collect::<Vec<_>>()),
         "test" => tasks::test(&root(), &std::env::args().skip(2).collect::<Vec<_>>()),
