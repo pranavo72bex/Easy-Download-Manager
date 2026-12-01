@@ -53,13 +53,59 @@ fn numeric(column: Column) -> bool {
     matches!(column, Column::Size | Column::TimeLeft | Column::Rate)
 }
 
-/// The columns shown, in the person's order.
-pub fn columns(view: &Downloads) -> Vec<Column> {
+/// The columns a person chose, in their order.
+fn chosen(view: &Downloads) -> Vec<Column> {
     let settings = &view.known.drawn;
     Column::ordered(&settings.column_order)
         .into_iter()
         .filter(|c| !settings.columns_hidden.iter().any(|h| h == c.key()))
         .collect()
+}
+
+/// A column's place when the list is short of room, the first kept longest (gaps row V10).
+fn priority(column: Column) -> u8 {
+    match column {
+        Column::Name => 0,
+        Column::Status => 1,
+        Column::Size => 2,
+        Column::Rate => 3,
+        Column::TimeLeft => 4,
+        Column::LastTry => 5,
+        Column::Queue => 6,
+        Column::Description => 7,
+        Column::Referrer => 8,
+        Column::Folder => 9,
+    }
+}
+
+/// The columns shown: the chosen ones, less the lowest in `priority` until the rest fit the
+/// list's width as last laid out, so the list never scrolls sideways (gaps row V10).
+pub fn columns(view: &Downloads) -> Vec<Column> {
+    let mut shown = chosen(view);
+    let room = f32::from(view.list.sideways.bounds().size.width) / crate::window::zoom::factor();
+    if room <= 0.0 {
+        return shown;
+    }
+    let widths = view.widths();
+    let needed = |columns: &[Column]| {
+        columns
+            .iter()
+            .map(|&column| width_of(column, &widths).unwrap_or(NAME_AT_LEAST))
+            .sum::<f32>()
+            + 8.0
+    };
+    while needed(&shown) > room {
+        let Some(last) = shown
+            .iter()
+            .copied()
+            .max_by_key(|&c| priority(c))
+            .filter(|&c| c != Column::Name)
+        else {
+            break;
+        };
+        shown.retain(|&c| c != last);
+    }
+    shown
 }
 
 /// The widths a person gave columns, by key (`Settings::column_widths`).
@@ -259,7 +305,7 @@ impl Downloads {
         let given = widths.clone();
         let own = |headings: bool| {
             let mut widths = given.clone();
-            for column in columns(self) {
+            for column in chosen(self) {
                 if column == Column::Status || widths.contains_key(column.key()) {
                     continue;
                 }
@@ -274,7 +320,7 @@ impl Downloads {
         // whole leaves the file name less than its least, the columns as wide as their figures.
         let room =
             f32::from(self.list.sideways.bounds().size.width) / crate::window::zoom::factor();
-        let needed: f32 = columns(self)
+        let needed: f32 = chosen(self)
             .into_iter()
             .map(|column| width_of(column, &whole).unwrap_or(NAME_AT_LEAST))
             .sum::<f32>()

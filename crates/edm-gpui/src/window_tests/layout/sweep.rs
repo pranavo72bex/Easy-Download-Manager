@@ -165,10 +165,11 @@ fn the_main_window_keeps_its_words_in_german_and_hebrew() {
     assert!(found.is_empty(), "{found:#?}");
 }
 
-/// Where the window is mirrored, a person's sideways move of the list is kept as frames go by
-/// (gaps rows U35, V15); a move a resize left is not taken for one (the Hebrew sweep above).
+/// Where the window is mirrored, the list's columns fit it, so a sideways wheel moves nothing
+/// and holds no column out of sight (gaps rows U35, V15; since V10 the lowest columns are left
+/// out rather than scrolled to).
 #[test]
-fn a_mirrored_lists_sideways_move_is_kept() {
+fn a_mirrored_list_has_nothing_to_scroll_sideways() {
     use edm_desktop_base::i18n::t;
     // The language is the process's.
     let _file = settings_file();
@@ -184,13 +185,12 @@ fn a_mirrored_lists_sideways_move_is_kept() {
     let at_first = h.bounds_of(heading).left();
     h.wheel_sideways(heading, -60.0);
     let moved = h.bounds_of(heading).left();
-    assert_ne!(moved, at_first, "the wheel did not move the list");
-    // Frames go by: the move is kept.
-    for _ in 0..3 {
-        h.update(|_, cx| cx.notify());
-        let _ = h.words_cut();
-    }
-    assert_eq!(h.bounds_of(heading).left(), moved, "the move was not kept");
+    assert_eq!(moved, at_first, "the list scrolled sideways");
+    let (left, right) = (h.bounds_of(heading).left(), h.bounds_of(heading).right());
+    assert!(
+        f32::from(left) >= 0.0 && f32::from(right) <= 840.0,
+        "Size at {left:?}..{right:?}, out of the window"
+    );
     edm_desktop_base::i18n::set("en");
 }
 
