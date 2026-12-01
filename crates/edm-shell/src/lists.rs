@@ -445,8 +445,11 @@ pub struct CrawlWatch {
     pub stop: std::sync::atomic::AtomicBool,
 }
 
+mod check;
 mod crawl;
 pub mod offline;
+
+pub use check::{check_links, Health};
 
 #[cfg(test)]
 use crawl::{bare_of_login, walk_folders};
