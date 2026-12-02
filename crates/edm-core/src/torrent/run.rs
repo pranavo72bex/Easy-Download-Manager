@@ -20,7 +20,7 @@ pub(super) async fn source_of(
     let add = if is_magnet(url) {
         // In the spelling the engine looks for: it matches `magnet:` exactly.
         let rest = url.trim().get(7..).unwrap_or_default();
-        let magnet = format!("magnet:{rest}");
+        let magnet = magnet_with_trackers(&format!("magnet:{rest}"), &options.torrent.trackers);
         Source::Magnet(if proxied {
             tcp_trackers_of_magnet(&magnet)?
         } else {
@@ -34,6 +34,7 @@ pub(super) async fn source_of(
                 path.display()
             ))
         })?;
+        let bytes = with_trackers(&bytes, &options.torrent.trackers)?;
         Source::File(
             if proxied {
                 tcp_trackers_of(&bytes)?
@@ -56,6 +57,7 @@ pub(super) async fn source_of(
             ),
         )
         .await?;
+        let bytes = with_trackers(&bytes, &options.torrent.trackers)?;
         Source::File(
             if proxied {
                 tcp_trackers_of(&bytes)?

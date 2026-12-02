@@ -1143,5 +1143,8 @@
  "Busy": "Occupé",
  "Copy magnet link": "Copier le lien magnet",
  "Copied {} magnet link.||Copied {} magnet links.": "{} lien magnet copié.||{} liens magnet copiés.",
- "Announce again": "Annoncer à nouveau"
+ "Announce again": "Annoncer à nouveau",
+ "Add trackers…": "Ajouter des trackers…",
+ "Add trackers": "Ajouter des trackers",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adresses des trackers, séparées par des espaces ou des virgules. Elles servent dès le prochain démarrage du torrent :"
 }

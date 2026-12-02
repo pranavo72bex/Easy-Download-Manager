@@ -75,6 +75,10 @@ pub struct ProbeWithBody {
     /// than the whole file and the file goes on past it; `None` where the body
     /// runs to the file's end (or the server would not say where it stops).
     pub brings: Option<u64>,
+    /// The address the server answered from, where the connection tells it (gaps row C11d).
+    pub server: Option<std::net::IpAddr>,
+    /// Milliseconds from sending the request to its answer's headers (gaps row C11d).
+    pub round_trip_ms: u32,
 }
 
 /// How much of the file the first request asks for where the download will be
@@ -145,7 +149,10 @@ async fn probe_get_now(
         posted,
         wanted,
     };
+    let asked = std::time::Instant::now();
     let mut res = asking.answered().await?;
+    let round_trip_ms = u32::try_from(asked.elapsed().as_millis()).unwrap_or(u32::MAX);
+    let server = res.remote_addr().map(|a| a.ip());
 
     let status = res.status();
     let empty = status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE
@@ -179,7 +186,10 @@ async fn probe_get_now(
             }
         }
     }
-    Ok(described(res, url, empty, posted, brings))
+    let mut described = described(res, url, empty, posted, brings);
+    described.server = server;
+    described.round_trip_ms = round_trip_ms;
+    Ok(described)
 }
 
 /// How `probe_get` asks about an address: by which client, with what referrer and sign-in, and
@@ -408,6 +418,8 @@ fn described(
         },
         response: res,
         brings,
+        server: None,
+        round_trip_ms: 0,
     }
 }
 

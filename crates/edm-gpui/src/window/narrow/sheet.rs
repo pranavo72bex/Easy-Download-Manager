@@ -506,6 +506,7 @@ fn picture_of(action: &dyn gpui::Action) -> Option<&'static str> {
         C::UpdateLink => "icons/link.svg",
         C::CopyLink | C::CopyMagnet | C::CopyDetails => "icons/copy.svg",
         C::Redownload | C::AnnounceAgain => "icons/resume.svg",
+        C::AddTrackers => "icons/link.svg",
         C::MoveToQueue | C::RemoveFromQueue => "icons/place-queue.svg",
         C::MoveRename => "icons/rename.svg",
         C::MoveUp => "icons/move-up.svg",

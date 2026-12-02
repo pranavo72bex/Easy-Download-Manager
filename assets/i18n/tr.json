@@ -1143,5 +1143,8 @@
  "Busy": "Meşgul",
  "Copy magnet link": "Magnet bağlantısını kopyala",
  "Copied {} magnet link.||Copied {} magnet links.": "{} magnet bağlantısı kopyalandı.",
- "Announce again": "Yeniden duyur"
+ "Announce again": "Yeniden duyur",
+ "Add trackers…": "İzleyici ekle…",
+ "Add trackers": "İzleyici ekle",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "İzleyici adresleri, boşluk veya virgülle ayrılmış. Torrent’in bir sonraki başlatılışından itibaren kullanılır:"
 }

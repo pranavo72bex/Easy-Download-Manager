@@ -612,6 +612,14 @@ pub enum Update {
     Note(String),
     /// A torrent's magnet link, once its source is known (gaps row C6b).
     Magnet(String),
+    /// The address the server answered from and how long its answer took to begin, in
+    /// milliseconds (gaps row C11d).
+    Server {
+        /// The server's address.
+        address: std::net::IpAddr,
+        /// Milliseconds from the request to the answer's headers.
+        round_trip_ms: u32,
+    },
     /// A range failed and is about to be tried again: attempt `attempt`
     /// (the first try is 1) of `of`, 0 being "keep trying". Over once bytes
     /// arrive again.

@@ -110,6 +110,10 @@ const PAGES: &[(&str, &str)] = &[
         "update-link",
         include_str!("../../../../docs/guide/update-link.md"),
     ),
+    (
+        "add-trackers",
+        include_str!("../../../../docs/guide/add-trackers.md"),
+    ),
 ];
 
 /// `text` with the characters HTML reads as its own escaped.

@@ -147,6 +147,11 @@ impl Backend {
         self.block_on(self.queue.announce_again(id))
     }
 
+    /// Add trackers: see `Queue::add_trackers`.
+    pub fn add_trackers(&self, id: Id, typed: &str) -> Result<usize, String> {
+        self.block_on(self.queue.add_trackers(id, typed))
+    }
+
     /// A torrent's magnet link, as the engine keeps it on its row.
     pub fn set_magnet(&self, id: Id, magnet: &str) {
         self.block_on(self.queue.set_magnet(id, magnet));

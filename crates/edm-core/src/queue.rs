@@ -283,6 +283,17 @@ pub struct Entry {
     /// (`download::Update::Magnet`, gaps row C6b), for Copy magnet link.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub magnet: Option<String>,
+    /// The address the server answered from, and the shortest milliseconds its answers took to
+    /// begin (`download::Update::Server`, gaps row C11d). Held in memory only.
+    #[serde(skip)]
+    pub server: Option<std::net::IpAddr>,
+    /// Milliseconds the shortest of its answers took to begin; 0 where none was seen.
+    #[serde(skip)]
+    pub round_trip_ms: u32,
+    /// Trackers a person added to a torrent beside its own (gaps row C6e), announced to
+    /// whenever it is added to the engine.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trackers: Vec<String>,
     /// The form this download is the answer to, sent again to fetch it. Held
     /// in memory only: a form can hold what a person typed.
     #[serde(skip)]

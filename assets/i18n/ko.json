@@ -1143,5 +1143,8 @@
  "Busy": "사용 중",
  "Copy magnet link": "마그넷 링크 복사",
  "Copied {} magnet link.||Copied {} magnet links.": "마그넷 링크 {}개를 복사했습니다.",
- "Announce again": "다시 알리기"
+ "Announce again": "다시 알리기",
+ "Add trackers…": "트래커 추가…",
+ "Add trackers": "트래커 추가",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "트래커 주소를 공백이나 쉼표로 구분해 입력하세요. 토렌트를 다음에 시작할 때부터 사용됩니다:"
 }

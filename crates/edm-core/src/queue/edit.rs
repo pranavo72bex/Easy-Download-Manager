@@ -274,6 +274,48 @@ impl DownloadList {
         true
     }
 
+    /// Add trackers (gaps row C6e): the addresses in `typed`, split at spaces, commas and
+    /// lines, kept beside the torrent's own and announced to from its next start. How many
+    /// were new, or the reason none are taken.
+    pub async fn add_trackers(&self, id: Id, typed: &str) -> Result<usize, String> {
+        let wanted: Vec<String> = typed
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .filter(|a| !a.is_empty())
+            .map(str::to_string)
+            .collect();
+        if wanted.is_empty() {
+            return Err("Type a tracker’s address.".into());
+        }
+        if let Some(bad) = wanted.iter().find(|a| {
+            !["http://", "https://", "udp://"]
+                .iter()
+                .any(|scheme| a.to_ascii_lowercase().starts_with(scheme))
+        }) {
+            return Err(format!(
+                "{bad} is not a tracker’s address (http, https or udp)."
+            ));
+        }
+        let mut added = 0;
+        let found = self
+            .edit(id, |slot| {
+                if !crate::torrent::is_torrent(&slot.entry.url) {
+                    return false;
+                }
+                for address in &wanted {
+                    if !slot.entry.trackers.contains(address) {
+                        slot.entry_mut().trackers.push(address.clone());
+                        added += 1;
+                    }
+                }
+                added > 0
+            })
+            .await;
+        match (found, added) {
+            (true, n) => Ok(n),
+            _ => Err("Those trackers are already on this torrent.".into()),
+        }
+    }
+
     /// A torrent's magnet link (`Entry::magnet`), as `download::Update::Magnet` keeps it (gaps
     /// row C6b). False if there is no such row, or it has that already.
     pub async fn set_magnet(&self, id: Id, magnet: &str) -> bool {

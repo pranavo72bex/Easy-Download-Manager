@@ -54,12 +54,45 @@ pub(super) fn tcp_trackers_of(metainfo: &[u8]) -> Result<Vec<u8>, Error> {
         .map_err(|e| Error::Internal(format!("this file is not a torrent: {e}")))?;
     let trackers: Vec<String> = parsed
         .trackers
-        .into_iter()
+        .iter()
         .filter(|t| tcp_tracker(t))
+        .cloned()
         .collect();
-    let Some(first) = trackers.first() else {
+    if trackers.is_empty() {
         return Err(no_tracker_behind_proxy());
-    };
+    }
+    Ok(rebuilt(&trackers, &parsed.info))
+}
+
+/// A `.torrent` with `extra` trackers beside its own (gaps row C6e), its info dictionary kept.
+pub(super) fn with_trackers(metainfo: &[u8], extra: &[String]) -> Result<Vec<u8>, Error> {
+    let parsed = edm_torrent::metainfo(metainfo)
+        .map_err(|e| Error::Internal(format!("this file is not a torrent: {e}")))?;
+    let mut trackers = parsed.trackers;
+    for t in extra {
+        if !trackers.contains(t) {
+            trackers.push(t.clone());
+        }
+    }
+    if trackers.is_empty() {
+        return Ok(metainfo.to_vec());
+    }
+    Ok(rebuilt(&trackers, &parsed.info))
+}
+
+/// A magnet with `extra` trackers beside its own (gaps row C6e).
+pub(super) fn magnet_with_trackers(magnet: &str, extra: &[String]) -> String {
+    let mut out = magnet.to_string();
+    for t in extra {
+        let encoded = percent_encoding::utf8_percent_encode(t, percent_encoding::NON_ALPHANUMERIC);
+        out.push_str(&format!("&tr={encoded}"));
+    }
+    out
+}
+
+/// A torrent's bytes from its trackers (the first is `announce`) and its info dictionary.
+fn rebuilt(trackers: &[String], info: &[u8]) -> Vec<u8> {
+    let first = &trackers[0];
     let string = |out: &mut Vec<u8>, s: &[u8]| {
         out.extend_from_slice(s.len().to_string().as_bytes());
         out.push(b':');
@@ -71,12 +104,12 @@ pub(super) fn tcp_trackers_of(metainfo: &[u8]) -> Result<Vec<u8>, Error> {
     string(&mut out, first.as_bytes());
     string(&mut out, b"announce-list");
     out.extend_from_slice(b"ll");
-    for t in &trackers {
+    for t in trackers {
         string(&mut out, t.as_bytes());
     }
     out.extend_from_slice(b"ee");
     string(&mut out, b"info");
-    out.extend_from_slice(&parsed.info);
+    out.extend_from_slice(info);
     out.push(b'e');
-    Ok(out)
+    out
 }

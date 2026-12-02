@@ -1143,5 +1143,8 @@
  "Busy": "עסוק",
  "Copy magnet link": "העתקת קישור מגנט",
  "Copied {} magnet link.||Copied {} magnet links.": "הועתק קישור מגנט {}.||הועתקו {} קישורי מגנט.||הועתקו {} קישורי מגנט.",
- "Announce again": "הכרזה מחדש"
+ "Announce again": "הכרזה מחדש",
+ "Add trackers…": "הוספת עוקבים…",
+ "Add trackers": "הוספת עוקבים",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "כתובות העוקבים, מופרדות ברווחים או בפסיקים. הן בשימוש מההפעלה הבאה של הטורנט:"
 }

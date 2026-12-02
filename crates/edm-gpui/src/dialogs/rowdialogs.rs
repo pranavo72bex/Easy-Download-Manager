@@ -26,7 +26,7 @@ use crate::window::zoom::px;
 /// Opens a dialog's window over the middle of the screen, `width` wide and
 /// as tall as it turns out (`fit`), after the update that asked, so the
 /// main window's view can be read.
-fn open_window<V: Render + crate::widgets::native::CloseButton>(
+pub(super) fn open_window<V: Render + crate::widgets::native::CloseButton>(
     title: &'static str,
     width: f32,
     cx: &mut App,
@@ -79,7 +79,7 @@ impl Render for Gone {
 
 /// Return in `input` is `ok`, and what was said of the last answer goes
 /// once it is changed.
-fn on_enter<V: 'static>(
+pub(super) fn on_enter<V: 'static>(
     input: &Entity<InputState>,
     window: &mut Window,
     cx: &mut Context<V>,

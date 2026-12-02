@@ -352,3 +352,38 @@ fn an_announce_asked_for_a_torrent_is_made_once() {
     assert!(take_ask(mine), "the asked torrent did not take it");
     assert!(!take_ask(mine), "the ask was made twice");
 }
+
+#[test]
+fn trackers_added_to_a_row_stand_beside_its_own() {
+    // A magnet: each added address is a `tr=` after what it has.
+    let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
+    let with = super::magnet_with_trackers(magnet, &["udp://t.example:69".to_string()]);
+    assert!(with.starts_with(magnet) && with.ends_with("&tr=udp%3A%2F%2Ft%2Eexample%3A69"));
+
+    // A .torrent: its own tracker kept, the added one after it, a repeat not twice, and the
+    // info dictionary byte for byte, so it is the same torrent.
+    let info = b"d6:lengthi3e4:name1:x12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaae";
+    let mut file = b"d8:announce25:http://t.example/announce4:info".to_vec();
+    file.extend_from_slice(info);
+    file.push(b'e');
+    let before = librqbit::torrent_from_bytes(&file).unwrap().info_hash;
+    let extra = [
+        "udp://u.example:69".to_string(),
+        "http://t.example/announce".to_string(),
+    ];
+    let made = super::with_trackers(&file, &extra).unwrap();
+    let parsed = librqbit::torrent_from_bytes(&made).unwrap();
+    assert_eq!(parsed.info_hash, before, "another torrent");
+    let trackers: Vec<String> = parsed
+        .iter_announce()
+        .map(|t| String::from_utf8_lossy(t.as_ref()).into_owned())
+        .collect();
+    assert_eq!(
+        trackers,
+        ["http://t.example/announce", "udp://u.example:69"]
+    );
+    // Nothing new added: the same trackers still.
+    let same = super::with_trackers(&file, &[]).unwrap();
+    let again = librqbit::torrent_from_bytes(&same).unwrap();
+    assert_eq!(again.iter_announce().count(), 1);
+}

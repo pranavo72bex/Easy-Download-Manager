@@ -25,6 +25,9 @@ pub use edm_net::auth;
 
 mod category;
 
+// The country of an address, from a table of IP ranges read offline (gaps row C11c).
+pub mod geo;
+
 // The clock and calendar (gaps row 215): the time now, this computer's offset, the dates
 // servers and people write; edm-net's, so every crate above it reads them the same.
 pub use edm_net::clock;

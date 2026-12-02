@@ -1143,5 +1143,8 @@
  "Busy": "Sibuk",
  "Copy magnet link": "Salin tautan magnet",
  "Copied {} magnet link.||Copied {} magnet links.": "{} tautan magnet disalin.",
- "Announce again": "Umumkan lagi"
+ "Announce again": "Umumkan lagi",
+ "Add trackers…": "Tambah tracker…",
+ "Add trackers": "Tambah tracker",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Alamat tracker, dipisahkan spasi atau koma. Dipakai sejak torrent dimulai berikutnya:"
 }

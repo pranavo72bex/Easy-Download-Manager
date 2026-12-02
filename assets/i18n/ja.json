@@ -1143,5 +1143,8 @@
  "Busy": "混雑中",
  "Copy magnet link": "マグネットリンクをコピー",
  "Copied {} magnet link.||Copied {} magnet links.": "マグネットリンクを{}件コピーしました。",
- "Announce again": "再アナウンス"
+ "Announce again": "再アナウンス",
+ "Add trackers…": "トラッカーを追加…",
+ "Add trackers": "トラッカーを追加",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "トラッカーのアドレス（スペースまたはカンマ区切り）。トレントの次回の開始から使われます:"
 }

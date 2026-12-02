@@ -46,7 +46,7 @@ use placing::copy_across;
 use placing::folder_name;
 use placing::place;
 use run::*;
-use trackers::{tcp_trackers_of, tcp_trackers_of_magnet};
+use trackers::{magnet_with_trackers, tcp_trackers_of, tcp_trackers_of_magnet, with_trackers};
 
 /// A torrent's swarm as its engine last saw it: shown beside the bytes, as
 /// a torrent has peers where a file has connections.
@@ -111,6 +111,8 @@ pub struct TorrentOptions {
     /// Where the DHT nodes a session knew are kept for the next one ([`crate::paths::DHT_NODES`]
     /// in EDM's home); `None` keeps none.
     pub dht_nodes: Option<PathBuf>,
+    /// Trackers added beside the torrent's own (gaps row C6e), `Entry::trackers`.
+    pub trackers: Vec<String>,
 }
 
 impl TorrentOptions {

@@ -33,6 +33,7 @@ impl Settings {
                 // Per download: the queue fills these in from the row.
                 only: None,
                 tiers: Vec::new(),
+                trackers: Vec::new(),
                 blocklist: self.peer_blocklist(),
                 share: self.torrent_share.then(|| edm_core::Share {
                     ratio: self.torrent_share_ratio.clamp(0.1, 100.0),
@@ -110,6 +111,33 @@ impl Settings {
             .iter()
             .filter_map(|s| Some((s.queue.clone(), edm_core::minutes_of(&s.at)?)))
             .collect()
+    }
+
+    /// Minutes until the soonest moment a sleeping computer should be woken (gaps row C8a): the
+    /// shared schedule's opening and the queue start times where its `wake` is on, and each
+    /// queue's own enabled schedule opening where that one's `wake` is on. `always` wakes for
+    /// every schedule (a phone). `None` where nothing will start.
+    pub fn minutes_to_next_wake(
+        &self,
+        always: bool,
+        today: (i32, u8, u8),
+        weekday: u8,
+        minute: u32,
+    ) -> Option<u32> {
+        let starts: Vec<u32> = self
+            .queue_start_list()
+            .into_iter()
+            .map(|(_, at)| at)
+            .collect();
+        let shared = (self.schedule.wake || always).then(|| {
+            edm_core::minutes_until_next_start(&self.schedule, &starts, today, weekday, minute)
+        });
+        let own = self
+            .queue_schedules
+            .values()
+            .filter(|s| s.enabled && (s.wake || always))
+            .map(|s| edm_core::minutes_until_next_start(s, &[], today, weekday, minute));
+        shared.into_iter().chain(own).flatten().min()
     }
 
     /// The per-queue limits as the engine takes them.

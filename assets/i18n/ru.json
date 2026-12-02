@@ -1143,5 +1143,8 @@
  "Busy": "Занят",
  "Copy magnet link": "Копировать magnet-ссылку",
  "Copied {} magnet link.||Copied {} magnet links.": "Скопирована {} magnet-ссылка.||Скопировано {} magnet-ссылки.||Скопировано {} magnet-ссылок.",
- "Announce again": "Объявить снова"
+ "Announce again": "Объявить снова",
+ "Add trackers…": "Добавить трекеры…",
+ "Add trackers": "Добавить трекеры",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Адреса трекеров через пробел или запятую. Они используются со следующего запуска торрента:"
 }

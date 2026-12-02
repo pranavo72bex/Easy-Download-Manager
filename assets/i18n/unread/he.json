@@ -1121,5 +1121,8 @@
  "Busy",
  "Copy magnet link",
  "Copied {} magnet link.||Copied {} magnet links.",
- "Announce again"
+ "Announce again",
+ "Add trackers…",
+ "Add trackers",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:"
 ]

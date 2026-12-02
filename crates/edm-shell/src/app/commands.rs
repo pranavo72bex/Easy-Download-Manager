@@ -80,6 +80,8 @@ pub enum Command {
     CopyMagnet,
     /// Asks the selected running torrents to announce themselves again (gaps row C6d).
     AnnounceAgain,
+    /// Asks for tracker addresses to add to the selected torrent (gaps row C6e).
+    AddTrackers,
     /// Copies the selected download's details, for a support request.
     CopyDetails,
     /// Moves the selected downloads into a queue.
@@ -206,6 +208,7 @@ impl Command {
         Command::CopyLink,
         Command::CopyMagnet,
         Command::AnnounceAgain,
+        Command::AddTrackers,
         Command::CopyDetails,
         Command::MoveToQueue,
         Command::RemoveFromQueue,
@@ -279,6 +282,7 @@ impl Command {
             Command::CopyLink => "file.copy_link",
             Command::CopyMagnet => "file.copy_magnet",
             Command::AnnounceAgain => "file.announce_again",
+            Command::AddTrackers => "file.add_trackers",
             Command::CopyDetails => "file.copy_details",
             Command::MoveToQueue => "file.move_to_queue",
             Command::RemoveFromQueue => "file.remove_from_queue",
@@ -391,6 +395,7 @@ impl Command {
             Command::CopyLink => "Copy link",
             Command::CopyMagnet => "Copy magnet link",
             Command::AnnounceAgain => "Announce again",
+            Command::AddTrackers => "Add trackers…",
             Command::CopyDetails => "Copy details",
             Command::MoveToQueue => "Move to queue",
             Command::RemoveFromQueue => "Take out of queue",
@@ -541,6 +546,10 @@ pub fn applies(
         // Only torrents whose magnet is known (`Entry::magnet`).
         Command::CopyMagnet => !chosen.is_empty() && chosen.iter().all(|r| r.magnet.is_some()),
         // A running torrent, which has peers and trackers to tell.
+        // One torrent, a magnet or a .torrent, that has not finished.
+        Command::AddTrackers => {
+            one && edm_core::is_torrent(&chosen[0].url) && chosen[0].state != State::Completed
+        }
         Command::AnnounceAgain => {
             any(&|r| r.state == State::Running && edm_core::is_torrent(&r.url))
         }

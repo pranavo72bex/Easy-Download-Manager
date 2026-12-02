@@ -650,7 +650,8 @@ async fn progress_is_reported_while_the_file_arrives() {
                 | edm_core::Update::Swarm(_)
                 | edm_core::Update::Note(_)
                 | edm_core::Update::Files(_)
-                | edm_core::Update::Magnet(_) => {}
+                | edm_core::Update::Magnet(_)
+                | edm_core::Update::Server { .. } => {}
             }
         }
         (seen, names)
@@ -2233,4 +2234,35 @@ async fn a_first_part_with_no_total_is_asked_for_again_as_the_whole_file() {
         ["bytes=0-8388607", "bytes=0-"],
         "{asked:?}"
     );
+}
+
+#[tokio::test]
+async fn a_downloads_row_names_its_servers_address_and_round_trip() {
+    let (addr, _) = serve(Mode::Honest, bytes(MB)).await;
+    let dir = tempdir();
+    let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+    let collector = tokio::spawn(async move {
+        let mut server = None;
+        while let Some(update) = rx.recv().await {
+            if let edm_core::Update::Server {
+                address,
+                round_trip_ms,
+            } = update
+            {
+                server = Some((address, round_trip_ms));
+            }
+        }
+        server
+    });
+    edm_core::download_reporting(
+        &client(),
+        &format!("http://{addr}/f.bin"),
+        &options(dir.path()),
+        Some(tx),
+    )
+    .await
+    .expect("the download failed");
+    let (address, round_trip_ms) = collector.await.unwrap().expect("no server was named");
+    assert_eq!(address, addr.ip());
+    assert!(round_trip_ms < 5_000, "{round_trip_ms} ms");
 }

@@ -244,7 +244,15 @@ async fn probe_file(
                 probe,
                 response,
                 brings,
+                server,
+                round_trip_ms,
             } = other?;
+            if let (Some(tx), Some(address)) = (report, server) {
+                let _ = tx.try_send(Update::Server {
+                    address,
+                    round_trip_ms,
+                });
+            }
             (probe, Some(ranged::First { response, brings }))
         }
     };

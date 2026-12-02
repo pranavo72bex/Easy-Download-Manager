@@ -364,7 +364,8 @@ pub(super) fn merge_progress(
                 | Update::Validator(_)
                 | Update::Swarm(_)
                 | Update::Files(_)
-                | Update::Magnet(_) => {}
+                | Update::Magnet(_)
+                | Update::Server { .. } => {}
             }
         }
     });

@@ -79,6 +79,24 @@ fn playlist() -> impl Strategy<Value = String> {
 
 proptest! {
     #[test]
+    fn any_bytes_as_a_geo_table_never_panic(
+        bytes in proptest::collection::vec(any::<u8>(), 0..400),
+        ip in any::<u128>(),
+        wide in any::<bool>(),
+    ) {
+        // Behind the real header too, so the search itself is reached.
+        let mut table = b"EGEO".to_vec();
+        table.extend_from_slice(&bytes);
+        let ip = if wide {
+            std::net::IpAddr::V6(std::net::Ipv6Addr::from(ip))
+        } else {
+            std::net::IpAddr::V4(std::net::Ipv4Addr::from(ip as u32))
+        };
+        let _ = edm_core::geo::country_of(&bytes, ip);
+        let _ = edm_core::geo::country_of(&table, ip);
+    }
+
+    #[test]
     fn a_cookies_file_of_anything_is_read_or_skipped(text in texty(), url in texty()) {
         let cookies = edm_core::cookies::parse(&text);
         for cookie in &cookies {

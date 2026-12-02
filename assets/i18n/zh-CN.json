@@ -1143,5 +1143,8 @@
  "Busy": "繁忙",
  "Copy magnet link": "复制磁力链接",
  "Copied {} magnet link.||Copied {} magnet links.": "已复制 {} 个磁力链接。",
- "Announce again": "重新通告"
+ "Announce again": "重新通告",
+ "Add trackers…": "添加 Tracker…",
+ "Add trackers": "添加 Tracker",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Tracker 地址，用空格或逗号分隔。从该种子下次开始时起使用："
 }

@@ -27,6 +27,48 @@ fn a_queue_with_a_schedule_of_its_own_uses_it_and_the_rest_use_the_shared_one() 
 }
 
 #[test]
+fn a_queues_own_schedule_wakes_the_computer_when_its_window_opens() {
+    let mut settings = Settings::default();
+    // Nothing wakes it while no schedule asks to.
+    assert_eq!(
+        settings.minutes_to_next_wake(false, (2026, 12, 2), 3, 0),
+        None
+    );
+    let night = |wake| Schedule {
+        enabled: true,
+        from: "23:00".into(),
+        to: "05:00".into(),
+        wake,
+        ..Schedule::default()
+    };
+    // A queue's own schedule with wake off is not woken for; with it on, at 23:00.
+    settings
+        .queue_schedules
+        .insert("Night".into(), night(false));
+    assert_eq!(
+        settings.minutes_to_next_wake(false, (2026, 12, 2), 3, 0),
+        None
+    );
+    settings.queue_schedules.insert("Night".into(), night(true));
+    assert_eq!(
+        settings.minutes_to_next_wake(false, (2026, 12, 2), 3, 0),
+        Some(23 * 60)
+    );
+    // The soonest of it and the shared schedule's opening.
+    settings.schedule = Schedule {
+        enabled: true,
+        from: "08:00".into(),
+        to: "09:00".into(),
+        wake: true,
+        ..Schedule::default()
+    };
+    assert_eq!(
+        settings.minutes_to_next_wake(false, (2026, 12, 2), 3, 0),
+        Some(8 * 60)
+    );
+}
+
+#[test]
 fn a_marker_beside_the_program_or_its_app_makes_it_portable() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();

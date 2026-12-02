@@ -240,16 +240,13 @@ pub fn start(
         let settings = backend.settings_handle();
         crate::wake::watch(move || {
             let now = edm_core::lock(&settings).clone();
-            if !now.schedule.wake && !crate::platform::wake::ALWAYS_WATCHED {
-                return None;
-            }
-            let starts: Vec<u32> = now
-                .queue_start_list()
-                .into_iter()
-                .map(|(_, at)| at)
-                .collect();
             let (today, weekday, minute) = edm_core::date_now();
-            edm_core::minutes_until_next_start(&now.schedule, &starts, today, weekday, minute)
+            now.minutes_to_next_wake(
+                crate::platform::wake::ALWAYS_WATCHED,
+                today,
+                weekday,
+                minute,
+            )
         });
     }
     backend.handed = handed_over;

@@ -444,6 +444,7 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
         slot.entry_mut().said.clear();
     }
     options.torrent.only = crate::torrent::only_files(&slot.entry.torrent_files);
+    options.torrent.trackers = slot.entry.trackers.clone();
     // Files of different priorities: the first tier asked for alone.
     let tiers = crate::torrent::tiers(&slot.entry.torrent_files);
     if tiers.len() > 1 {
@@ -553,6 +554,19 @@ async fn watch_run(
             crate::download::Update::Magnet(magnet) => {
                 if slot.entry.magnet.as_deref() != Some(magnet.as_str()) {
                     slot.entry_mut().magnet = Some(magnet);
+                }
+            }
+            crate::download::Update::Server {
+                address,
+                round_trip_ms,
+            } => {
+                // The shortest answer seen is kept: a slow one says little of the distance.
+                let known = slot.entry.server;
+                if known != Some(address) {
+                    slot.entry_mut().server = Some(address);
+                    slot.entry_mut().round_trip_ms = round_trip_ms;
+                } else if round_trip_ms < slot.entry.round_trip_ms {
+                    slot.entry_mut().round_trip_ms = round_trip_ms;
                 }
             }
             crate::download::Update::Files(files) => {

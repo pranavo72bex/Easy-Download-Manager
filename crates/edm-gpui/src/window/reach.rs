@@ -37,6 +37,7 @@ pub(crate) const FILE: &[&[Command]] = &[
         C::CopyLink,
         C::CopyMagnet,
         C::AnnounceAgain,
+        C::AddTrackers,
         C::CopyDetails,
         C::MoveRename,
     ],
@@ -118,6 +119,7 @@ pub(crate) const ROW: &[&[Command]] = &[
         C::CopyLink,
         C::CopyMagnet,
         C::AnnounceAgain,
+        C::AddTrackers,
         C::CopyDetails,
         C::Remove,
         C::DeleteFile,
@@ -286,6 +288,7 @@ const fn command_on_phone(command: Command) -> Phone {
         | C::CopyLink
         | C::CopyMagnet
         | C::AnnounceAgain
+        | C::AddTrackers
         | C::CopyDetails
         | C::MoveToQueue
         | C::RemoveFromQueue

@@ -77,6 +77,14 @@ impl Downloads {
                 crate::dialogs::rowdialogs::update_link(cx.entity().downgrade(), chosen[0].id, cx);
                 true
             }
+            Command::AddTrackers => {
+                crate::dialogs::addtrackers::add_trackers(
+                    cx.entity().downgrade(),
+                    chosen[0].id,
+                    cx,
+                );
+                true
+            }
             Command::MoveToQueue => {
                 let ids = chosen.iter().map(|r| r.id).collect();
                 crate::dialogs::rowdialogs::move_to_queue(cx.entity().downgrade(), ids, cx);

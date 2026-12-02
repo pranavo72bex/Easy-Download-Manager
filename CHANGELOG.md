@@ -8,6 +8,8 @@ the browser extension (`v*` tags) are versioned separately.
 - Download details no longer shows the "Part: Only a part of the video" line for every file the browser hands over (a `.bin` file too). It shows for a video picked in the browser's panel, and for a YouTube video.
 - Download details says "Not encrypted: anyone on the way can read or change this download" under an `http://` address to a site on the internet (not for this computer's own or a private network's addresses). All 14 languages have the line, machine translated and not yet read by a native speaker.
 - A download checked against a checksum file beside it says so, and where both came over plain `http://` from the internet, adds that the file was fetched without encryption and could have been changed on the way. File properties shows the "Not encrypted" line too.
+- A queue's own schedule wakes a sleeping computer for its window, where that schedule's wake switch is on.
+- A torrent's menu has Add trackers…, which keeps more tracker addresses on it, used from its next start.
 - A running torrent's menu has Announce again, which tells its trackers and the network of peers about it afresh, once.
 - A torrent's row keeps its magnet link (the one it was added from, or the one its .torrent makes), and its menu has Copy magnet link, which puts it on the clipboard.
 - The Grabber has a Check links button beside Check all and Uncheck all: it asks each found link of its server, says Online (with its size), Offline, Needs sign-in or Busy on the row, and unticks the dead ones.

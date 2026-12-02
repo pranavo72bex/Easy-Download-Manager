@@ -1143,5 +1143,8 @@
  "Busy": "Zajęty",
  "Copy magnet link": "Kopiuj link magnet",
  "Copied {} magnet link.||Copied {} magnet links.": "Skopiowano {} link magnet.||Skopiowano {} linki magnet.||Skopiowano {} linków magnet.",
- "Announce again": "Ogłoś ponownie"
+ "Announce again": "Ogłoś ponownie",
+ "Add trackers…": "Dodaj trackery…",
+ "Add trackers": "Dodaj trackery",
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adresy trackerów, rozdzielone spacjami lub przecinkami. Będą używane od następnego uruchomienia torrenta:"
 }
