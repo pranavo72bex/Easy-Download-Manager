@@ -1135,5 +1135,10 @@
  "Decrease": "Diminuer",
  "Increase": "Augmenter",
  "Not encrypted: anyone on the way can read or change this download": "Non chiffré : n’importe qui sur le trajet peut lire ou modifier ce téléchargement",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "vérifié avec le fichier de somme de contrôle voisin, récupéré sans chiffrement : il a pu être modifié en chemin"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "vérifié avec le fichier de somme de contrôle voisin, récupéré sans chiffrement : il a pu être modifié en chemin",
+ "Check links": "Vérifier les liens",
+ "Online": "En ligne",
+ "Offline": "Hors ligne",
+ "Needs sign-in": "Connexion requise",
+ "Busy": "Occupé"
 }

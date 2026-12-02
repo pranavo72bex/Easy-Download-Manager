@@ -1135,5 +1135,10 @@
  "Decrease": "Verringern",
  "Increase": "Erhöhen",
  "Not encrypted: anyone on the way can read or change this download": "Nicht verschlüsselt: Unterwegs kann jeder diesen Download lesen oder verändern",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "mit der daneben liegenden Prüfsummendatei geprüft, die unverschlüsselt geladen wurde und unterwegs verändert worden sein könnte"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "mit der daneben liegenden Prüfsummendatei geprüft, die unverschlüsselt geladen wurde und unterwegs verändert worden sein könnte",
+ "Check links": "Links prüfen",
+ "Online": "Erreichbar",
+ "Offline": "Nicht erreichbar",
+ "Needs sign-in": "Anmeldung nötig",
+ "Busy": "Ausgelastet"
 }

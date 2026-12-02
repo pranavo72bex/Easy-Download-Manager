@@ -1135,5 +1135,10 @@
  "Decrease": "Kurangi",
  "Increase": "Tambah",
  "Not encrypted: anyone on the way can read or change this download": "Tidak dienkripsi: siapa pun di jalur ini dapat membaca atau mengubah unduhan ini",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "diperiksa dengan berkas checksum di sebelahnya, diambil tanpa enkripsi, sehingga mungkin diubah di jalan"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "diperiksa dengan berkas checksum di sebelahnya, diambil tanpa enkripsi, sehingga mungkin diubah di jalan",
+ "Check links": "Periksa tautan",
+ "Online": "Tersedia",
+ "Offline": "Tidak tersedia",
+ "Needs sign-in": "Perlu masuk",
+ "Busy": "Sibuk"
 }

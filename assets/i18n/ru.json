@@ -1135,5 +1135,10 @@
  "Decrease": "Уменьшить",
  "Increase": "Увеличить",
  "Not encrypted: anyone on the way can read or change this download": "Не зашифровано: любой на пути может прочитать или изменить эту загрузку",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "проверено по файлу контрольной суммы рядом, полученному без шифрования, поэтому он мог быть изменён по пути"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "проверено по файлу контрольной суммы рядом, полученному без шифрования, поэтому он мог быть изменён по пути",
+ "Check links": "Проверить ссылки",
+ "Online": "Доступна",
+ "Offline": "Недоступна",
+ "Needs sign-in": "Нужен вход",
+ "Busy": "Занят"
 }

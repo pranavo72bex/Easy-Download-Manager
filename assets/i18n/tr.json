@@ -1135,5 +1135,10 @@
  "Decrease": "Azalt",
  "Increase": "Artır",
  "Not encrypted: anyone on the way can read or change this download": "Şifrelenmemiş: yoldaki herkes bu indirmeyi okuyabilir veya değiştirebilir",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "yanındaki sağlama toplamı dosyasıyla denetlendi, şifrelenmeden alındı, bu yüzden yolda değiştirilmiş olabilir"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "yanındaki sağlama toplamı dosyasıyla denetlendi, şifrelenmeden alındı, bu yüzden yolda değiştirilmiş olabilir",
+ "Check links": "Bağlantıları denetle",
+ "Online": "Erişilebilir",
+ "Offline": "Erişilemiyor",
+ "Needs sign-in": "Oturum açmak gerekli",
+ "Busy": "Meşgul"
 }

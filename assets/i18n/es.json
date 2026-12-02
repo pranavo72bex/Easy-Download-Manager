@@ -1135,5 +1135,10 @@
  "Decrease": "Disminuir",
  "Increase": "Aumentar",
  "Not encrypted: anyone on the way can read or change this download": "Sin cifrar: cualquiera en el camino puede leer o cambiar esta descarga",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "comprobado con el archivo de suma de verificación de al lado, obtenido sin cifrar, así que pudo cambiar por el camino"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "comprobado con el archivo de suma de verificación de al lado, obtenido sin cifrar, así que pudo cambiar por el camino",
+ "Check links": "Comprobar enlaces",
+ "Online": "Disponible",
+ "Offline": "No disponible",
+ "Needs sign-in": "Requiere iniciar sesión",
+ "Busy": "Ocupado"
 }

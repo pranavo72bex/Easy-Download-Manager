@@ -83,12 +83,16 @@ impl Grabber {
         let count = links.len();
         let rows: Vec<(String, bool)> = links
             .iter()
-            .map(|(link, on, _)| {
+            .map(|(link, on, health)| {
                 let shown = format::shown_url(link);
                 let words = if self.listed.contains(&edm_shell::lists::bare(link)) {
                     tf("{} (already in the list)", &[&shown])
                 } else {
                     shown
+                };
+                let words = match health {
+                    None => words,
+                    Some(h) => format!("{words} — {}", health_said(h)),
                 };
                 (words, *on)
             })
@@ -134,6 +138,10 @@ impl Grabber {
                                 }
                                 cx.notify();
                             })),
+                    )
+                    .child(
+                        native::button("check-links", t("Check links").into(), false, theme, screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.check(window, cx))),
                     ),
             )
             .child(
@@ -372,5 +380,17 @@ fn phone_switch(
         native::switch(id, words, on, theme, screen)
     } else {
         native::switch_inline(id, words, on, theme, screen)
+    }
+}
+
+/// What a link's server said of it, in a few words, as a found row ends with.
+fn health_said(health: &edm_shell::lists::Health) -> String {
+    use edm_shell::lists::Health;
+    match health {
+        Health::Online { size: Some(n), .. } => format!("{} · {}", t("Online"), format::bytes(*n)),
+        Health::Online { size: None, .. } => t("Online").to_string(),
+        Health::Offline => t("Offline").to_string(),
+        Health::NeedsSignIn => t("Needs sign-in").to_string(),
+        Health::Busy => t("Busy").to_string(),
     }
 }

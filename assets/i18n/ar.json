@@ -1135,5 +1135,10 @@
  "Decrease": "تقليل",
  "Increase": "زيادة",
  "Not encrypted: anyone on the way can read or change this download": "غير مشفّر: يمكن لأي شخص في الطريق قراءة هذا التنزيل أو تغييره",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "تم التحقق من ملف المجموع الاختباري المجاور، وجُلب دون تشفير، فربما تغيّر في الطريق"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "تم التحقق من ملف المجموع الاختباري المجاور، وجُلب دون تشفير، فربما تغيّر في الطريق",
+ "Check links": "فحص الروابط",
+ "Online": "متصل",
+ "Offline": "غير متاح",
+ "Needs sign-in": "يتطلب تسجيل الدخول",
+ "Busy": "مشغول"
 }

@@ -1135,5 +1135,10 @@
  "Decrease": "Verlagen",
  "Increase": "Verhogen",
  "Not encrypted: anyone on the way can read or change this download": "Niet versleuteld: iedereen onderweg kan deze download lezen of wijzigen",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "gecontroleerd met het controlesombestand ernaast, onversleuteld opgehaald, dus het kan onderweg zijn gewijzigd"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "gecontroleerd met het controlesombestand ernaast, onversleuteld opgehaald, dus het kan onderweg zijn gewijzigd",
+ "Check links": "Links controleren",
+ "Online": "Bereikbaar",
+ "Offline": "Niet bereikbaar",
+ "Needs sign-in": "Aanmelden nodig",
+ "Busy": "Druk"
 }

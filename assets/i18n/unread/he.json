@@ -1113,5 +1113,10 @@
  "Decrease",
  "Increase",
  "Not encrypted: anyone on the way can read or change this download",
- "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way"
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way",
+ "Check links",
+ "Online",
+ "Offline",
+ "Needs sign-in",
+ "Busy"
 ]

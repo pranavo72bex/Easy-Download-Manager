@@ -220,3 +220,30 @@ fn ticked_keep_the_sites_folders_saves_each_file_in_folders_that_mirror_its_addr
         assert!(file.is_file(), "{} is not on disk", row.path);
     }
 }
+
+/// Check links (gaps row C4c): each found link asked of its server, and each row says what
+/// came of it (this site serves every file, so each says Online and its size). That a dead link
+/// is unticked is `Grab::checked`'s test in edm-desktop-base, and which answers mean dead is
+/// `check_links`'s in edm-shell.
+#[test]
+fn check_links_says_which_found_links_are_dead_and_unticks_them() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_grabber(&mut h);
+    h.fill("Start page", &world.url("page.html"));
+    h.fill("File types", "zip pdf");
+    h.fill("Page depth", "1");
+    h.click("Find files");
+    h.until("the files found", |h| {
+        h.shows_part("Files found: 3 · pages read: 2")
+    });
+    assert!(!h.shows_part("— Online"));
+    h.click("Check links");
+    h.until("each link said", |h| {
+        ["file.zip", "deep.pdf", "other.pdf"]
+            .iter()
+            .all(|name| h.shows_part(&format!("{name} — Online · ")))
+    });
+    h.close_dialogs();
+}
