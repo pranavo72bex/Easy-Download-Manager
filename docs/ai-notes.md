@@ -24,3 +24,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-11-28: Workspace root Cargo.toml missing tokio-test in workspace.dependencies; crates inheriting it (e.g., edm-torrent) fail to parse.
 - 2026-11-30 (pranavo72bex): A test that races the first paint should wait for the paint, not enlarge the window; visible window changes are not allowed by the behaviour contract for bot-made fixes.
 - 2026-12-01: cargo xtask layers enforces an 800-line limit per file; crates/edm-gpui/src/window_tests/commands.rs exceeded it at 805 lines and had to be split into four modules
+- 2026-12-02 (pranavo72bex): The maintainer has this row coded locally with its test; it lands once the full test run and contract QA pass. Do not start it again.
