@@ -1134,5 +1134,6 @@
  "The whole playlist": "Tutta la playlist",
  "Decrease": "Diminuisci",
  "Increase": "Aumenta",
- "Not encrypted: anyone on the way can read or change this download": "Non cifrato: chiunque lungo il percorso può leggere o modificare questo download"
+ "Not encrypted: anyone on the way can read or change this download": "Non cifrato: chiunque lungo il percorso può leggere o modificare questo download",
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "verificato con il file di checksum accanto, scaricato senza cifratura, quindi potrebbe essere stato modificato lungo il percorso"
 }

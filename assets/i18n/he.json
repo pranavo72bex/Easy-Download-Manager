@@ -1134,5 +1134,6 @@
  "The whole playlist": "כל רשימת ההשמעה",
  "Decrease": "הפחתה",
  "Increase": "הגדלה",
- "Not encrypted: anyone on the way can read or change this download": "לא מוצפן: כל מי שנמצא בדרך יכול לקרוא או לשנות את ההורדה הזו"
+ "Not encrypted: anyone on the way can read or change this download": "לא מוצפן: כל מי שנמצא בדרך יכול לקרוא או לשנות את ההורדה הזו",
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "נבדק מול קובץ סכום הביקורת שלידו, שנשלף ללא הצפנה, ולכן ייתכן שהשתנה בדרך"
 }

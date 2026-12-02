@@ -570,7 +570,7 @@ async fn fetch_found(
     // Said on the row only once the file has passed: a mismatch fails it as a typed one does.
     if from_beside {
         if let Some(to) = &again {
-            let _ = to.send(Update::Note(CHECKED_BESIDE.into())).await;
+            let _ = to.send(Update::Note(checked_beside_note(url).into())).await;
         }
     }
     files::set_server_date(options, &info, &path);

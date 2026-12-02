@@ -1134,5 +1134,6 @@
  "The whole playlist": "재생목록 전체",
  "Decrease": "감소",
  "Increase": "증가",
- "Not encrypted: anyone on the way can read or change this download": "암호화되지 않음: 중간 경로의 누구나 이 다운로드를 읽거나 바꿀 수 있습니다"
+ "Not encrypted: anyone on the way can read or change this download": "암호화되지 않음: 중간 경로의 누구나 이 다운로드를 읽거나 바꿀 수 있습니다",
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "옆에 있는 체크섬 파일로 확인했지만 암호화 없이 받았으므로 중간에 바뀌었을 수 있습니다"
 }

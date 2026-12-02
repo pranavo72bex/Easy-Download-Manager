@@ -1134,5 +1134,6 @@
  "The whole playlist": "再生リスト全体",
  "Decrease": "減らす",
  "Increase": "増やす",
- "Not encrypted: anyone on the way can read or change this download": "暗号化されていません: 経路上の誰でもこのダウンロードを読んだり変更したりできます"
+ "Not encrypted: anyone on the way can read or change this download": "暗号化されていません: 経路上の誰でもこのダウンロードを読んだり変更したりできます",
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "隣にあるチェックサムファイルで確認しましたが、暗号化なしで取得したため、途中で改ざんされた可能性があります"
 }

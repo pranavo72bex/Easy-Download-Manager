@@ -18,6 +18,51 @@ pub const LIVE_PIECES_GONE: &str =
 /// The note of a file checked against a checksum file found beside it (gaps row F5).
 pub const CHECKED_BESIDE: &str = "checked against the checksum file published beside it";
 
+/// [`CHECKED_BESIDE`] where the file and its checksum file came over plain `http://`: whoever is
+/// on the way could have changed both (gaps row H6).
+pub const CHECKED_BESIDE_PLAIN: &str =
+    "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way";
+
+/// An `http://` address to a host on the internet: not this computer's own, a private
+/// network's or a one-word name, where nobody is on the way (gaps row H6).
+pub fn is_plain_internet(url: &str) -> bool {
+    let url = url.trim();
+    let Some(rest) = url
+        .get(..7)
+        .filter(|p| p.eq_ignore_ascii_case("http://"))
+        .map(|_| &url[7..])
+    else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = authority.rsplit('@').next().unwrap_or("");
+    let host = match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => host.split(':').next().unwrap_or(""),
+    };
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let near = match host.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(ip)) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
+        Ok(std::net::IpAddr::V6(ip)) => ip.is_loopback(),
+        Err(_) => {
+            !host.contains('.')
+                || ["localhost", "local", "lan", "internal", "home.arpa"]
+                    .iter()
+                    .any(|tld| host == *tld || host.ends_with(&format!(".{tld}")))
+        }
+    };
+    !host.is_empty() && !near
+}
+
+/// The note of a file checked against a checksum file beside it, fetched from `url`.
+pub fn checked_beside_note(url: &str) -> &'static str {
+    if is_plain_internet(url) {
+        CHECKED_BESIDE_PLAIN
+    } else {
+        CHECKED_BESIDE
+    }
+}
+
 /// Parts of a stream in another format (an advert) left out, `{}` how many (gaps row Y18).
 pub const PARTS_LEFT_OUT: &str =
     "{} parts of the stream in another format, such as an advert, were left out";
@@ -70,12 +115,13 @@ pub const UNPACK_NOTES: [&str; 5] = [
 ];
 
 /// Every note a download may put on its row, so the window has each in every language; a note
-/// with a number says it as `{}`. From the fifth come [`UNPACK_NOTES`], then
+/// with a number says it as `{}`. From the sixth come [`UNPACK_NOTES`], then
 /// [`PREMIERE_NOTES`].
-pub const NOTES: [&str; 13] = [
+pub const NOTES: [&str; 14] = [
     PROTECTED_ABOVE,
     LIVE_PIECES_GONE,
     CHECKED_BESIDE,
+    CHECKED_BESIDE_PLAIN,
     PARTS_LEFT_OUT,
     UNPACKED,
     UNPACKED_AND_TRASHED,
@@ -92,14 +138,43 @@ pub const NOTES: [&str; 13] = [
 mod tests {
     use super::*;
 
-    /// The unpack notes are five from the fifth, the premiere's the last four, and no two
+    /// The unpack notes are five from the sixth, the premiere's the last four, and no two
     /// notes say the same.
     #[test]
     fn the_notes_are_named_once_each_in_order() {
-        assert_eq!(NOTES[4..9], UNPACK_NOTES[..]);
-        assert_eq!(NOTES[9..], PREMIERE_NOTES[..]);
+        assert_eq!(NOTES[5..10], UNPACK_NOTES[..]);
+        assert_eq!(NOTES[10..], PREMIERE_NOTES[..]);
         for (i, note) in NOTES.iter().enumerate() {
             assert!(!NOTES[i + 1..].contains(note), "{note}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod plain_tests {
+    use super::is_plain_internet;
+
+    #[test]
+    fn only_http_to_the_internet_is_plain() {
+        for far in [
+            "http://example.com/a.zip",
+            "HTTP://User@Example.com:8080/a",
+            "http://8.8.8.8/x",
+        ] {
+            assert!(is_plain_internet(far), "{far}");
+        }
+        for near in [
+            "https://example.com/a.zip",
+            "http://127.0.0.1:9/a",
+            "http://localhost/a",
+            "http://192.168.1.5/a",
+            "http://nas/a",
+            "http://printer.local/a",
+            "http://[::1]/a",
+            "ftp://example.com/a",
+            "",
+        ] {
+            assert!(!is_plain_internet(near), "{near}");
         }
     }
 }

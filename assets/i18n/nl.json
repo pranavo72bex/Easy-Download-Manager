@@ -1134,5 +1134,6 @@
  "The whole playlist": "De hele afspeellijst",
  "Decrease": "Verlagen",
  "Increase": "Verhogen",
- "Not encrypted: anyone on the way can read or change this download": "Niet versleuteld: iedereen onderweg kan deze download lezen of wijzigen"
+ "Not encrypted: anyone on the way can read or change this download": "Niet versleuteld: iedereen onderweg kan deze download lezen of wijzigen",
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "gecontroleerd met het controlesombestand ernaast, onversleuteld opgehaald, dus het kan onderweg zijn gewijzigd"
 }

@@ -437,6 +437,7 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
      * (gaps row W14), nor a premiere's wait it was stopped in
      * (gaps row Y5). */
     if slot.entry.said == crate::download::CHECKED_BESIDE
+        || slot.entry.said == crate::download::CHECKED_BESIDE_PLAIN
         || crate::download::UNPACK_NOTES.contains(&slot.entry.said.as_str())
         || crate::videopage::waits_for_premiere(&slot.entry.said)
     {

@@ -1134,5 +1134,6 @@
  "The whole playlist": "整个播放列表",
  "Decrease": "减少",
  "Increase": "增加",
- "Not encrypted: anyone on the way can read or change this download": "未加密：途中的任何人都可以读取或更改此下载"
+ "Not encrypted: anyone on the way can read or change this download": "未加密：途中的任何人都可以读取或更改此下载",
+ "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way": "已用旁边的校验和文件核对，但该文件未加密获取，途中可能被篡改"
 }
