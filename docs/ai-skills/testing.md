@@ -35,3 +35,4 @@
 - 2026-12-02: Four GPUI window tests in edm-gpui fail due to outdated UI text assertions (e.g., tests expect "Save search" button but UI shows "Save this search as").
 - 2026-12-02: Flaky timeout test in edm-core fixed by replacing fixed 1.5s with dynamic allowance: 0.7-0.95× theoretical single-connection time (4MiB at ~2.18MB/s) scaled by max load factor.
 - 2026-12-02: Column headers in the download list append sort indicators (▲/▼) to their text (e.g., "File name ▲", "Size ▲"). The test harness's find_in must handle this — exact match fails, and the previous substring fallback was c
+- 2026-12-02: In crates/edm-core/tests/limits.rs, timeout-based tests use dynamic allowances calculated from theoretical per-connection rates (chunk size 64 KiB, interval 30ms ≈ 2.18 MB/s) rather than fixed seconds, scaling with load_
