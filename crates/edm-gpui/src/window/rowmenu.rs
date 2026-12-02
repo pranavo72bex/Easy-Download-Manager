@@ -297,7 +297,7 @@ mod tests {
     fn every_group_stands_where_all_applies() {
         let all = kept("Resume", |_| true);
         assert_eq!(all.len(), 4);
-        assert_eq!(all.iter().map(Vec::len).sum::<usize>(), 20);
+        assert_eq!(all.iter().map(Vec::len).sum::<usize>(), 21);
         assert_eq!(all[0][0].command, Command::OpenFile);
         assert_eq!(all[3][0].command, Command::Properties);
         assert!(all.iter().flatten().all(|i| i.enabled));
@@ -317,6 +317,7 @@ mod tests {
                     C::StopDownload,
                     C::UpdateLink,
                     C::CopyLink,
+                    C::CopyMagnet,
                     C::CopyDetails,
                     C::Remove,
                     C::DeleteFile,
@@ -329,7 +330,7 @@ mod tests {
             .filter(|i| !i.enabled)
             .map(|i| i.command)
             .collect();
-        assert_eq!(greyed.len(), 6);
+        assert_eq!(greyed.len(), 7);
         assert!(!greyed.contains(&C::CopyLink));
         // Resume in the words it has for the rows chosen.
         assert_eq!(some[0][0].words, t("Retry"));

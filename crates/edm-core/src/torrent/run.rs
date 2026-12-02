@@ -68,6 +68,19 @@ pub(super) async fn source_of(
     Ok(add)
 }
 
+/// Tells the row the magnet link of what the torrent is added from, for Copy magnet link (gaps
+/// row C6b): a magnet as it came, a `.torrent`'s own.
+pub(super) async fn tell_magnet(report: Option<&Sender<Update>>, add: &Source) {
+    let Some(report) = report else { return };
+    let magnet = match add {
+        Source::Magnet(magnet) => Some(magnet.clone()),
+        Source::File(bytes) => edm_torrent::metainfo(bytes).ok().map(|m| m.magnet()),
+    };
+    if let Some(magnet) = magnet {
+        let _ = report.send(Update::Magnet(magnet)).await;
+    }
+}
+
 /// Its files, once known: refused where one would land outside its folder, or where a
 /// digest is asked of several; told to the row for a person to choose from.
 pub(super) async fn check_files(
