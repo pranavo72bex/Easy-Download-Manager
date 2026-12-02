@@ -38,3 +38,4 @@ application's rules around them. Read `AGENTS.md` ("Rules for a change", "Glossa
 - 2026-11-26: The HLS segment streaming fix introduced a clippy redundant closure error: use stream.map_err(std::io::Error::other) not stream.map_err(|e| std::io::Error::other(e)).
 - 2026-11-27: engine: failing tests show that download tasks must be spawned after the network client is ready, otherwise they deadlock.
 - 2026-12-01: New RAR v3 VM tests in tests.rs have clippy errors: unused mut variable at line 447, unused variable at line 447, and four useless vec! allocations (lines 560, 580, 600, 620) where slices &[0u8; 100] suffice.
+- 2026-12-02: Test a_queues_own_schedule_wakes_the_computer_when_its_window_opens in edm-shell/settings/tests.rs verifies per-queue wake scheduling via Settings::minutes_to_next_wake() combining shared and queue schedules.
