@@ -1133,5 +1133,6 @@
  "This video": "この動画",
  "The whole playlist": "再生リスト全体",
  "Decrease": "減らす",
- "Increase": "増やす"
+ "Increase": "増やす",
+ "Not encrypted: anyone on the way can read or change this download": "暗号化されていません: 経路上の誰でもこのダウンロードを読んだり変更したりできます"
 }

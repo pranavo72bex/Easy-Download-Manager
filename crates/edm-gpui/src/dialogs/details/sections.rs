@@ -416,6 +416,11 @@ impl Details {
                 crate::dialogs::addurl::lookalike_said(first)
                     .map(|said| native::note(said, theme.warning, screen)),
             )
+            // Over plain http:// to a host on the internet (gaps row H6).
+            .children(
+                crate::dialogs::addurl::unencrypted_said(first)
+                    .map(|said| native::note(said, theme.warning, screen)),
+            )
             // Where a handed-over download came from, as the host
             // saw it.
             .when_some(

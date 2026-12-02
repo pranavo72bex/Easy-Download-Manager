@@ -346,5 +346,6 @@
  "This video is in a playlist",
  "Download this video alone, or every video in its playlist?",
  "This video",
- "The whole playlist"
+ "The whole playlist",
+ "Not encrypted: anyone on the way can read or change this download"
 ]

@@ -277,6 +277,39 @@ pub(crate) fn lookalike_said(url: &str) -> Option<String> {
     })
 }
 
+/// Says an `http://` address to a host on the internet is not encrypted (gaps row H6): not for
+/// this computer's own, a private network's or a one-word name, where nobody is on the way.
+pub(crate) fn unencrypted_said(url: &str) -> Option<String> {
+    let rest = url
+        .trim()
+        .get(..7)
+        .filter(|p| p.eq_ignore_ascii_case("http://"))?;
+    let rest = &url.trim()[rest.len()..];
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = authority.rsplit('@').next().unwrap_or("");
+    let host = match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => host.split(':').next().unwrap_or(""),
+    };
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let near = match host.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(ip)) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
+        Ok(std::net::IpAddr::V6(ip)) => ip.is_loopback(),
+        Err(_) => {
+            !host.contains('.')
+                || ["localhost", "local", "lan", "internal", "home.arpa"]
+                    .iter()
+                    .any(|tld| host == *tld || host.ends_with(&format!(".{tld}")))
+        }
+    };
+    (!host.is_empty() && !near).then(|| {
+        edm_desktop_base::i18n::t(
+            "Not encrypted: anyone on the way can read or change this download",
+        )
+        .to_string()
+    })
+}
+
 /// Opens Add URL over the middle of the screen, a link on the clipboard
 /// put in its address.
 pub fn open(view: WeakEntity<Downloads>, cx: &mut App) {
@@ -365,5 +398,34 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
 impl crate::widgets::native::CloseButton for AddUrl {
     fn close_button(&mut self, window: &mut Window, _: &mut Context<Self>) {
         self.cancel(window);
+    }
+}
+
+#[cfg(test)]
+mod unencrypted_tests {
+    use super::unencrypted_said;
+
+    #[test]
+    fn only_http_to_the_internet_is_called_not_encrypted() {
+        for far in [
+            "http://example.com/a.zip",
+            "HTTP://User@Example.com:8080/a",
+            "http://8.8.8.8/x",
+        ] {
+            assert!(unencrypted_said(far).is_some(), "{far}");
+        }
+        for near in [
+            "https://example.com/a.zip",
+            "http://127.0.0.1:9/a",
+            "http://localhost/a",
+            "http://192.168.1.5/a",
+            "http://nas/a",
+            "http://printer.local/a",
+            "http://[::1]/a",
+            "ftp://example.com/a",
+            "",
+        ] {
+            assert!(unencrypted_said(near).is_none(), "{near}");
+        }
     }
 }
