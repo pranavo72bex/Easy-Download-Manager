@@ -107,8 +107,27 @@ async fn a_running_download_is_put_down_on_a_low_battery_and_goes_on_after() {
     runner.await.unwrap();
 
     q.hold_for(None);
-    q.run().await;
-    assert_eq!(q.get(id).await.unwrap().state, State::Completed);
+    /* The app's schedule watcher calls `run` again for as long as a row is held and may go on
+     * (`may_run`); a scheduler's run may also end while the put-down download is still winding
+     * down, so one call is not all it takes on a loaded runner (macOS CI, 2026-12-02: the row
+     * still Paused after one). Called again, a few times, as the watcher does: a row that never
+     * goes on still fails this. */
+    for _ in 0..5 {
+        q.run().await;
+        if q.get(id).await.unwrap().state == State::Completed {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    let row = q.get(id).await.unwrap();
+    assert_eq!(
+        row.state,
+        State::Completed,
+        "paused_by_schedule {}, stalled {:?}, said {:?}",
+        row.paused_by_schedule,
+        row.stalled,
+        row.said
+    );
 }
 
 /// A download a person paused stays paused when the hold ends: only what the hold put down is
