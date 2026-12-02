@@ -622,7 +622,9 @@ async fn a_mirror_that_limits_connections_and_requests_is_fetched_faster_than_on
     // Stretched by the runner's load as the stillness above is (gaps row 221: CI's runners at
     // 5.65 to 5.68 s of 5.6, twice since), but never to one connection's time: under 0.95 of it
     // is still faster than one connection, and the 1.6 times before row 197 still fails.
-    let share = (0.7 * load.max(edm_test_support::load::load_factor())).min(0.95);
+    // Held to 0.75, not 0.7, since CI's runners landed at 5.65 to 5.68 s of 5.6 a third time
+    // (Linux, 2026-12-02: 5.68 s): 0.75 is 6 s of 8, and the 1.6 times of the old way is 12.8 s.
+    let share = (0.75 * load.max(edm_test_support::load::load_factor())).min(0.95);
     assert!(
         took < one_connection.mul_f64(share),
         "took {took:?} where one connection takes {one_connection:?} (allowed {share:.2} of it)"

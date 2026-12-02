@@ -798,7 +798,7 @@ Gathered from the sessions of 2026-11-18 to 2026-11-20; each row's Status has th
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| T1  | `limits.rs` `connections_a_server_turns_away_step_aside_at_once` fails on a loaded CI runner: 1.73 s on macOS, then 1.52 s on Windows (run 46368451934, 2026-11-30) against its 1.5 s | OPEN · S | Do: read what the test times (refusals waited out versus the runner's slowness); allow for the runner's load as row 221 did for its neighbour (a share of one connection's measured time, not a fixed 1.5 s), never so far that waiting the refusals out would pass. Where: `crates/edm-core/tests/limits.rs`. Test: 20 runs under load pass, and a build that waits the refusals out still fails it. Done when: no failure in a week of CI |
+| T1  | `limits.rs` `connections_a_server_turns_away_step_aside_at_once` fails on a loaded CI runner: 1.73 s on macOS, then 1.52 s on Windows (run 46368451934, 2026-11-30) against its 1.5 s | OPEN · S | Also 2026-12-02: `a_mirror_that_limits_connections_and_requests_is_fetched_faster_than_one_connection` took 5.68 s of 5.6 on Linux (a third time); its share held to 0.75 now. Do: read what the test times (refusals waited out versus the runner's slowness); allow for the runner's load as row 221 did for its neighbour (a share of one connection's measured time, not a fixed 1.5 s), never so far that waiting the refusals out would pass. Where: `crates/edm-core/tests/limits.rs`. Test: 20 runs under load pass, and a build that waits the refusals out still fails it. Done when: no failure in a week of CI |
 
 ## Watch: tests seen failing once
 
