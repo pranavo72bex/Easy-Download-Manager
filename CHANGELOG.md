@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Download details no longer shows the "Part: Only a part of the video" line for every file the browser hands over (a `.bin` file too). It shows for a video picked in the browser's panel, and for a YouTube video.
 - On the phone, sharing a downloaded file shows the file's own name in the share sheet, not a number like "1000000097".
 - A download added from Add URL is scrolled into view as it is chosen, on the phone and on the desktop. Before, with more downloads than fit on the screen, it was added out of sight at the foot of the list and only the count of downloads changed.
 
