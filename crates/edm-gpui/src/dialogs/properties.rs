@@ -430,7 +430,7 @@ impl Render for Properties {
                 said(&row.referrer, theme, &screen),
             ));
         let body = self
-            .fields(&look, editable, body)
+            .fields(&look, editable, body, &row.url)
             .when(has_file, |d| d.child(self.delete_after_line(&look, &row)))
             .children(torrent)
             .children(digest)

@@ -301,7 +301,7 @@ impl Properties {
     }
 
     /// The fields OK keeps, under the lines that say what the download is.
-    pub(super) fn fields(&self, look: &Look, editable: bool, d: gpui::Div) -> gpui::Div {
+    pub(super) fn fields(&self, look: &Look, editable: bool, d: gpui::Div, url: &str) -> gpui::Div {
         let (theme, screen, width) = (look.theme, &look.screen, look.width);
         // A line between what the download is and what may be changed, as the Grabber divides
         // its search from its saving: the facts ran straight into the fields.
@@ -319,6 +319,11 @@ impl Properties {
             editable,
             theme,
         ))
+        // Over plain http:// to a host on the internet (gaps row H6).
+        .children(
+            crate::dialogs::addurl::unencrypted_said(url)
+                .map(|said| native::note(said, theme.warning, screen)),
+        )
         .child(field_line(
             "User name",
             width,
