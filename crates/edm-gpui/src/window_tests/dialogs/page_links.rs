@@ -135,8 +135,11 @@ fn a_site_search_reads_pages_deep_and_a_saved_one_runs_on_its_own() {
     });
 
     // Saved to run every hour: not at once, its first run is an hour from saving.
+    h.scroll_to("Save this search as");
     h.type_into("Save this search as", "Nightly");
+    h.scroll_to("Run every (hours)");
     h.type_into("Run every (hours)", "1");
+    h.scroll_to("Save search");
     h.click("Save search");
     h.until("the search saved", |h| {
         !h.view(|v| v.backend.settings().site_searches.is_empty())

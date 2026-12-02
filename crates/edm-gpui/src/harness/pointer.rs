@@ -322,10 +322,16 @@ impl Harness {
     }
 
     /// Scrolls the dialog in front down, a few lines at a time with the pointer over its
-    /// words, until `words` are in sight.
+    /// words, until `words` are in sight; back up where they are above (a short screen scrolls a
+    /// form both ways).
     pub(crate) fn scroll_to(&mut self, words: &str) {
         for _ in 0..60 {
-            if self.shows(words) || !self.scroll_dialog() {
+            if self.shows(words) || !self.scroll_dialog_by(3.0) {
+                break;
+            }
+        }
+        for _ in 0..120 {
+            if self.shows(words) || !self.scroll_dialog_by(-3.0) {
                 break;
             }
         }
@@ -352,6 +358,11 @@ impl Harness {
     /// The wheel turned three lines down over a word from the middle of the dialog in front
     /// (the page's, not its buttons' at the foot); false where no dialog shows words.
     fn scroll_dialog(&mut self) -> bool {
+        self.scroll_dialog_by(3.0)
+    }
+
+    /// [`Harness::scroll_dialog`] by `lines` (up where negative).
+    fn scroll_dialog_by(&mut self, lines: f32) -> bool {
         let texts = self.call("ui.texts", Value::Null).unwrap();
         let in_dialog: Vec<String> = texts["texts"]
             .as_array()
@@ -363,7 +374,7 @@ impl Harness {
         let Some(over) = in_dialog.get(in_dialog.len() / 2).cloned() else {
             return false;
         };
-        self.scroll(&over, 3.0);
+        self.scroll(&over, lines);
         true
     }
 
