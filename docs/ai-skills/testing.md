@@ -34,3 +34,4 @@
 - 2026-12-02: Tests added to window/titlebar/buttons.rs fail to compile: caption_font and linux_sides functions don't exist in that module, and world test harness module is missing. Functions likely live in parent titlebar.rs
 - 2026-12-02: Four GPUI window tests in edm-gpui fail due to outdated UI text assertions (e.g., tests expect "Save search" button but UI shows "Save this search as").
 - 2026-12-02: Flaky timeout test in edm-core fixed by replacing fixed 1.5s with dynamic allowance: 0.7-0.95× theoretical single-connection time (4MiB at ~2.18MB/s) scaled by max load factor.
+- 2026-12-02: Column headers in the download list append sort indicators (▲/▼) to their text (e.g., "File name ▲", "Size ▲"). The test harness's find_in must handle this — exact match fails, and the previous substring fallback was c
