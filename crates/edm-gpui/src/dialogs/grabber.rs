@@ -387,8 +387,9 @@ impl Render for Grabber {
                     .my(px(space::XS))
                     .bg(theme.separator),
             );
-        let body = self
-            .saving(theme, &screen, &saved, width, body, cx)
+        let body = self.saving(theme, &screen, &saved, width, body, cx);
+        // The buttons stay in sight above a scrolling body on a short screen (gaps row Q10).
+        let foot = div()
             .child(
                 div()
                     .h(px(space::LINE))
@@ -417,7 +418,7 @@ impl Render for Grabber {
             .size_full()
             .bg(theme.window);
         let root = native::phone_framed(root, t("Grabber"), theme)
-            .child(crate::widgets::fit::fitted(body));
+            .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
         crate::window::safe::kept_clear(root, window)
     }
 }

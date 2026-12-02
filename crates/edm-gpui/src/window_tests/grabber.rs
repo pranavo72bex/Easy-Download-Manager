@@ -63,6 +63,7 @@ fn a_grabber_search_is_saved_only_whole_and_once_under_its_name() {
     let again = saved(&mut h);
     assert_eq!(again.len(), 1, "saved twice under one name");
     assert_eq!(again[0].last_run, ran);
+    h.scroll_to("Delete search");
     h.click("Delete search");
     h.until("the search deleted", |h| saved(h).is_empty());
     // Not for good: it says so, and Undo keeps it again.
@@ -165,6 +166,7 @@ fn the_grabber_follows_links_to_other_sites_only_when_ticked_and_a_saved_search_
     let search = saved(&mut h).remove(0);
     assert!(search.other_sites, "{search:?}");
     assert!(!search.keep_layout, "{search:?}");
+    h.scroll_to("Delete search");
     h.click("Delete search");
     h.until("the search deleted", |h| saved(h).is_empty());
     h.close_dialogs();
@@ -193,6 +195,7 @@ fn ticked_keep_the_sites_folders_saves_each_file_in_folders_that_mirror_its_addr
         saved(h).first().is_some_and(|s| s.keep_layout)
     });
     assert_eq!(saved(&mut h).len(), 1, "saved twice under one name");
+    h.scroll_to("Delete search");
     h.click("Delete search");
     h.until("the search deleted", |h| saved(h).is_empty());
 

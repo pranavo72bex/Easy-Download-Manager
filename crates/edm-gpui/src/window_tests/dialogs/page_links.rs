@@ -148,7 +148,7 @@ fn a_site_search_reads_pages_deep_and_a_saved_one_runs_on_its_own() {
         ("Nightly", 1, 1)
     );
     assert_eq!(saved[0].types, ["zip", "pdf"]);
-    h.until_shown("Saved searches");
+    h.until_in_sight("Saved searches");
     assert!(h.rows().is_empty(), "it ran as it was saved");
     // An hour on.
     h.settings_to(|s| s.site_searches[0].last_run -= 3600);
@@ -181,6 +181,8 @@ fn a_site_search_reads_pages_deep_and_a_saved_one_runs_on_its_own() {
         h.rows().is_empty(),
         "found again after the list was cleared"
     );
+
+    h.scroll_to("Delete search");
 
     h.click("Delete search");
     h.until("the search deleted", |h| {
