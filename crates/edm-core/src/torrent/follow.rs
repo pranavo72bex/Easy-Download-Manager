@@ -10,7 +10,9 @@
 //! (`DownloadList::hold_for`: a metered connection, a low battery) holds the sharing too, which
 //! sends as much as it fetches.
 
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use edm_torrent::{Session, Torrent};
 
@@ -28,16 +30,39 @@ pub(super) fn sharing_held() -> bool {
     SHARING_HELD.load(Ordering::SeqCst)
 }
 
+/// The parts folders of torrents a person asked to announce again (Announce again, gaps row C6d):
+/// each torrent takes its own at its next look and announces once.
+static ASKED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// Asks the torrent staged in `folder` to announce itself again at its next look.
+pub(crate) fn ask_announce(folder: &Path) {
+    let mut asked = crate::lock(&ASKED);
+    if !asked.iter().any(|f| f == folder) {
+        asked.push(folder.to_path_buf());
+    }
+}
+
+/// Whether `folder`'s torrent was asked to announce, the asking cleared.
+pub(super) fn take_ask(folder: &Path) -> bool {
+    let mut asked = crate::lock(&ASKED);
+    let before = asked.len();
+    asked.retain(|f| f != folder);
+    asked.len() != before
+}
+
 /// One torrent's watch on the computer's network (`only_through::moves`).
 pub(super) struct Follow {
     seen: u64,
+    /// The folder its parts are staged in: what Announce again names it by.
+    folder: PathBuf,
 }
 
 impl Follow {
     /// Watching from the network as it is now.
-    pub(super) fn new() -> Follow {
+    pub(super) fn new(folder: PathBuf) -> Follow {
         Follow {
             seen: crate::only_through::moves(),
+            folder,
         }
     }
 
@@ -52,7 +77,8 @@ impl Follow {
     /// taken as seen either way. A failure is let go: the torrent goes on as it was.
     pub(super) async fn follow(&mut self, session: &Session, torrent: &Torrent) {
         let now = crate::only_through::moves();
-        if now != self.seen {
+        let asked = take_ask(&self.folder);
+        if now != self.seen || asked {
             self.seen = now;
             let _ = session.reannounce(torrent).await;
         }

@@ -179,7 +179,7 @@ pub(super) async fn transfer(
     let mut last_sent: Option<u64> = None;
     // The network it started on: where the computer moves to another, it announces itself
     // again there (gaps row N8).
-    let mut follow = Follow::new();
+    let mut follow = Follow::new(options.parts_dir.clone());
 
     loop {
         // A pause or cancel is honoured here, between samples, the same place

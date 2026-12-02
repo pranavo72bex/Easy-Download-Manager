@@ -1142,5 +1142,6 @@
  "Needs sign-in": "דורש התחברות",
  "Busy": "עסוק",
  "Copy magnet link": "העתקת קישור מגנט",
- "Copied {} magnet link.||Copied {} magnet links.": "הועתק קישור מגנט {}.||הועתקו {} קישורי מגנט.||הועתקו {} קישורי מגנט."
+ "Copied {} magnet link.||Copied {} magnet links.": "הועתק קישור מגנט {}.||הועתקו {} קישורי מגנט.||הועתקו {} קישורי מגנט.",
+ "Announce again": "הכרזה מחדש"
 }

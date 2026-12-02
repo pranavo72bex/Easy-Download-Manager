@@ -1142,5 +1142,6 @@
  "Needs sign-in": "Нужен вход",
  "Busy": "Занят",
  "Copy magnet link": "Копировать magnet-ссылку",
- "Copied {} magnet link.||Copied {} magnet links.": "Скопирована {} magnet-ссылка.||Скопировано {} magnet-ссылки.||Скопировано {} magnet-ссылок."
+ "Copied {} magnet link.||Copied {} magnet links.": "Скопирована {} magnet-ссылка.||Скопировано {} magnet-ссылки.||Скопировано {} magnet-ссылок.",
+ "Announce again": "Объявить снова"
 }

@@ -38,7 +38,7 @@ mod placing;
 mod run;
 mod trackers;
 use blocklist::blocklist_file;
-pub(crate) use follow::hold_sharing;
+pub(crate) use follow::{ask_announce, hold_sharing};
 use follow::{sharing_held, Follow};
 #[cfg(all(test, unix))]
 use placing::copy_across;
@@ -591,7 +591,7 @@ async fn share_until(
     let listening = session.listen_addr();
     let mut deadline = Instant::now() + Duration::from_secs(share.minutes.saturating_mul(60));
     let goal = (size as f64 * share.ratio).ceil() as u64;
-    let mut follow = Follow::new();
+    let mut follow = Follow::new(PathBuf::new());
     // Since when its sharing is held with the downloads (`hold_sharing`), while it is.
     let mut held_since: Option<Instant> = None;
     loop {

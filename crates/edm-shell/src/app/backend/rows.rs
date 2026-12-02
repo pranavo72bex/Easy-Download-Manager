@@ -142,6 +142,11 @@ impl Backend {
         self.block_on(self.queue.set_said(id, said));
     }
 
+    /// Announce again: a running torrent announces itself afresh.
+    pub fn announce_again(&self, id: Id) -> bool {
+        self.block_on(self.queue.announce_again(id))
+    }
+
     /// A torrent's magnet link, as the engine keeps it on its row.
     pub fn set_magnet(&self, id: Id, magnet: &str) {
         self.block_on(self.queue.set_magnet(id, magnet));

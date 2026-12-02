@@ -78,6 +78,8 @@ pub enum Command {
     CopyLink,
     /// Copies the selected torrents' magnet links (gaps row C6c).
     CopyMagnet,
+    /// Asks the selected running torrents to announce themselves again (gaps row C6d).
+    AnnounceAgain,
     /// Copies the selected download's details, for a support request.
     CopyDetails,
     /// Moves the selected downloads into a queue.
@@ -203,6 +205,7 @@ impl Command {
         Command::UpdateLink,
         Command::CopyLink,
         Command::CopyMagnet,
+        Command::AnnounceAgain,
         Command::CopyDetails,
         Command::MoveToQueue,
         Command::RemoveFromQueue,
@@ -275,6 +278,7 @@ impl Command {
             Command::UpdateLink => "file.update_link",
             Command::CopyLink => "file.copy_link",
             Command::CopyMagnet => "file.copy_magnet",
+            Command::AnnounceAgain => "file.announce_again",
             Command::CopyDetails => "file.copy_details",
             Command::MoveToQueue => "file.move_to_queue",
             Command::RemoveFromQueue => "file.remove_from_queue",
@@ -386,6 +390,7 @@ impl Command {
             Command::UpdateLink => "Update download link",
             Command::CopyLink => "Copy link",
             Command::CopyMagnet => "Copy magnet link",
+            Command::AnnounceAgain => "Announce again",
             Command::CopyDetails => "Copy details",
             Command::MoveToQueue => "Move to queue",
             Command::RemoveFromQueue => "Take out of queue",
@@ -535,6 +540,10 @@ pub fn applies(
         Command::MoveToQueue | Command::Properties | Command::CopyLink => !chosen.is_empty(),
         // Only torrents whose magnet is known (`Entry::magnet`).
         Command::CopyMagnet => !chosen.is_empty() && chosen.iter().all(|r| r.magnet.is_some()),
+        // A running torrent, which has peers and trackers to tell.
+        Command::AnnounceAgain => {
+            any(&|r| r.state == State::Running && edm_core::is_torrent(&r.url))
+        }
         // Only where there is something to fetch again: a row that has
         // fetched nothing yet would only start. A failure with nothing
         // fetched is Retry's.

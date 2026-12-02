@@ -1142,5 +1142,6 @@
  "Needs sign-in": "Oturum açmak gerekli",
  "Busy": "Meşgul",
  "Copy magnet link": "Magnet bağlantısını kopyala",
- "Copied {} magnet link.||Copied {} magnet links.": "{} magnet bağlantısı kopyalandı."
+ "Copied {} magnet link.||Copied {} magnet links.": "{} magnet bağlantısı kopyalandı.",
+ "Announce again": "Yeniden duyur"
 }

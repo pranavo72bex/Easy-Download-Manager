@@ -1142,5 +1142,6 @@
  "Needs sign-in": "Requiere iniciar sesión",
  "Busy": "Ocupado",
  "Copy magnet link": "Copiar enlace magnet",
- "Copied {} magnet link.||Copied {} magnet links.": "Se copió {} enlace magnet.||Se copiaron {} enlaces magnet."
+ "Copied {} magnet link.||Copied {} magnet links.": "Se copió {} enlace magnet.||Se copiaron {} enlaces magnet.",
+ "Announce again": "Anunciar de nuevo"
 }

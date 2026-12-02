@@ -47,6 +47,7 @@ pub fn is_verb(command: Command) -> bool {
         Command::DownloadNow
             | Command::StopDownload
             | Command::Redownload
+            | Command::AnnounceAgain
             | Command::RemoveFromQueue
             | Command::MoveUp
             | Command::MoveDown
@@ -88,6 +89,12 @@ pub fn verb(command: Command, backend: &Backend, chosen: &[Entry], queue: &str) 
         Command::Redownload => {
             for row in chosen {
                 backend.redownload(row.id);
+            }
+            Ran::Done
+        }
+        Command::AnnounceAgain => {
+            for row in chosen {
+                backend.announce_again(row.id);
             }
             Ran::Done
         }

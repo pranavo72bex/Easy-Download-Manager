@@ -258,6 +258,22 @@ impl DownloadList {
         .await
     }
 
+    /// Announce again (gaps row C6d): a running torrent is asked to announce itself to its
+    /// trackers and the DHT at its next look. False for a row that is not a running torrent.
+    pub async fn announce_again(&self, id: Id) -> bool {
+        let Some(row) = self.get(id).await else {
+            return false;
+        };
+        if row.state != State::Running
+            || !crate::torrent::is_torrent(&row.url)
+            || row.parts_dir.is_empty()
+        {
+            return false;
+        }
+        crate::torrent::ask_announce(std::path::Path::new(&row.parts_dir));
+        true
+    }
+
     /// A torrent's magnet link (`Entry::magnet`), as `download::Update::Magnet` keeps it (gaps
     /// row C6b). False if there is no such row, or it has that already.
     pub async fn set_magnet(&self, id: Id, magnet: &str) -> bool {

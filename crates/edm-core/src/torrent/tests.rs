@@ -335,3 +335,20 @@ fn ordinary_files_are_not() {
     assert!(!is_torrent("https://example.com/torrent/list"));
     assert!(!is_torrent("https://example.com/a.torrent.html"));
 }
+
+/// Announce again (gaps row C6d): a torrent asked to announce takes the ask once at its next
+/// look, and a torrent not asked takes none.
+#[test]
+fn an_announce_asked_for_a_torrent_is_made_once() {
+    use super::follow::{ask_announce, take_ask};
+    let (mine, other) = (
+        std::path::Path::new("/parts/announce-test-1"),
+        std::path::Path::new("/parts/announce-test-2"),
+    );
+    assert!(!take_ask(mine));
+    ask_announce(mine);
+    ask_announce(mine);
+    assert!(!take_ask(other), "another torrent took the ask");
+    assert!(take_ask(mine), "the asked torrent did not take it");
+    assert!(!take_ask(mine), "the ask was made twice");
+}

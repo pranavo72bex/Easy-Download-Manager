@@ -265,6 +265,7 @@ pub fn carried_out(command: Command) -> bool {
             | C::DeleteCompleted
             | C::CopyLink
             | C::CopyMagnet
+            | C::AnnounceAgain
             | C::Remove
             | C::DeleteFile
             | C::CopyDetails

@@ -1142,5 +1142,6 @@
  "Needs sign-in": "需要登录",
  "Busy": "繁忙",
  "Copy magnet link": "复制磁力链接",
- "Copied {} magnet link.||Copied {} magnet links.": "已复制 {} 个磁力链接。"
+ "Copied {} magnet link.||Copied {} magnet links.": "已复制 {} 个磁力链接。",
+ "Announce again": "重新通告"
 }

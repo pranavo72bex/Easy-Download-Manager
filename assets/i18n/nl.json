@@ -1142,5 +1142,6 @@
  "Needs sign-in": "Aanmelden nodig",
  "Busy": "Druk",
  "Copy magnet link": "Magneetlink kopiëren",
- "Copied {} magnet link.||Copied {} magnet links.": "{} magneetlink gekopieerd.||{} magneetlinks gekopieerd."
+ "Copied {} magnet link.||Copied {} magnet links.": "{} magneetlink gekopieerd.||{} magneetlinks gekopieerd.",
+ "Announce again": "Opnieuw aankondigen"
 }

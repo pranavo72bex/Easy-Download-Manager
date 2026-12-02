@@ -1142,5 +1142,6 @@
  "Needs sign-in": "Connexion requise",
  "Busy": "Occupé",
  "Copy magnet link": "Copier le lien magnet",
- "Copied {} magnet link.||Copied {} magnet links.": "{} lien magnet copié.||{} liens magnet copiés."
+ "Copied {} magnet link.||Copied {} magnet links.": "{} lien magnet copié.||{} liens magnet copiés.",
+ "Announce again": "Annoncer à nouveau"
 }
