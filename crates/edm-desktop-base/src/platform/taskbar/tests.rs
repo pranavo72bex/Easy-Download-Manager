@@ -55,6 +55,7 @@ fn row(state: State, downloaded: u64, total: Option<u64>, finished_at: Option<u6
         title_hint: None,
         torrent_files: Default::default(),
         said: String::new(),
+        magnet: None,
         post: None,
         posted: false,
         fail_kind: None,

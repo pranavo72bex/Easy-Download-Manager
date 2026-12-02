@@ -1140,5 +1140,7 @@
  "Online": "可用",
  "Offline": "不可用",
  "Needs sign-in": "需要登录",
- "Busy": "繁忙"
+ "Busy": "繁忙",
+ "Copy magnet link": "复制磁力链接",
+ "Copied {} magnet link.||Copied {} magnet links.": "已复制 {} 个磁力链接。||已复制 {} 个磁力链接。"
 }

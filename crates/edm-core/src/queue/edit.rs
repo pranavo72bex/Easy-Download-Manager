@@ -258,6 +258,19 @@ impl DownloadList {
         .await
     }
 
+    /// A torrent's magnet link (`Entry::magnet`), as `download::Update::Magnet` keeps it (gaps
+    /// row C6b). False if there is no such row, or it has that already.
+    pub async fn set_magnet(&self, id: Id, magnet: &str) -> bool {
+        self.edit(id, |slot| {
+            if slot.entry.magnet.as_deref() == Some(magnet) {
+                return false;
+            }
+            slot.entry_mut().magnet = Some(magnet.to_string());
+            true
+        })
+        .await
+    }
+
     /// Puts a row in a named queue, or takes it out with an empty name.
     pub async fn set_queue(&self, id: Id, queue: &str) -> bool {
         let queue = queue.trim().to_string();

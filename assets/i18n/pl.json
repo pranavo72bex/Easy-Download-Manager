@@ -1140,5 +1140,7 @@
  "Online": "Dostępny",
  "Offline": "Niedostępny",
  "Needs sign-in": "Wymaga logowania",
- "Busy": "Zajęty"
+ "Busy": "Zajęty",
+ "Copy magnet link": "Kopiuj link magnet",
+ "Copied {} magnet link.||Copied {} magnet links.": "Skopiowano {} link magnet.||Skopiowano {} linki magnet."
 }

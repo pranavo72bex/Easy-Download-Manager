@@ -1140,5 +1140,7 @@
  "Online": "Доступна",
  "Offline": "Недоступна",
  "Needs sign-in": "Нужен вход",
- "Busy": "Занят"
+ "Busy": "Занят",
+ "Copy magnet link": "Копировать magnet-ссылку",
+ "Copied {} magnet link.||Copied {} magnet links.": "Скопирована {} magnet-ссылка.||Скопировано {} magnet-ссылок."
 }

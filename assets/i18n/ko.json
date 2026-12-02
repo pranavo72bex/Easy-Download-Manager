@@ -1140,5 +1140,7 @@
  "Online": "사용 가능",
  "Offline": "사용할 수 없음",
  "Needs sign-in": "로그인 필요",
- "Busy": "사용 중"
+ "Busy": "사용 중",
+ "Copy magnet link": "마그넷 링크 복사",
+ "Copied {} magnet link.||Copied {} magnet links.": "마그넷 링크 {}개를 복사했습니다.||마그넷 링크 {}개를 복사했습니다."
 }

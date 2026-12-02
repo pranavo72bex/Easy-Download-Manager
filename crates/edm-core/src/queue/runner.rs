@@ -550,6 +550,11 @@ async fn watch_run(
                     slot.entry_mut().said = said;
                 }
             }
+            crate::download::Update::Magnet(magnet) => {
+                if slot.entry.magnet.as_deref() != Some(magnet.as_str()) {
+                    slot.entry_mut().magnet = Some(magnet);
+                }
+            }
             crate::download::Update::Files(files) => {
                 let merged = crate::torrent::merged_files(&slot.entry.torrent_files, files);
                 if merged != *slot.entry.torrent_files {

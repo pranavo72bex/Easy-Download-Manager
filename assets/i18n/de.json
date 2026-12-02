@@ -1140,5 +1140,7 @@
  "Online": "Erreichbar",
  "Offline": "Nicht erreichbar",
  "Needs sign-in": "Anmeldung nötig",
- "Busy": "Ausgelastet"
+ "Busy": "Ausgelastet",
+ "Copy magnet link": "Magnetlink kopieren",
+ "Copied {} magnet link.||Copied {} magnet links.": "{} Magnetlink kopiert.||{} Magnetlinks kopiert."
 }

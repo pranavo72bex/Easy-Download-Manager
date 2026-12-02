@@ -1140,5 +1140,7 @@
  "Online": "متصل",
  "Offline": "غير متاح",
  "Needs sign-in": "يتطلب تسجيل الدخول",
- "Busy": "مشغول"
+ "Busy": "مشغول",
+ "Copy magnet link": "نسخ رابط المغناطيس",
+ "Copied {} magnet link.||Copied {} magnet links.": "تم نسخ {} رابط مغناطيس.||تم نسخ {} روابط مغناطيس."
 }

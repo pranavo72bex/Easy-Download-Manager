@@ -649,7 +649,8 @@ async fn progress_is_reported_while_the_file_arrives() {
                 | edm_core::Update::Retrying { .. }
                 | edm_core::Update::Swarm(_)
                 | edm_core::Update::Note(_)
-                | edm_core::Update::Files(_) => {}
+                | edm_core::Update::Files(_)
+                | edm_core::Update::Magnet(_) => {}
             }
         }
         (seen, names)

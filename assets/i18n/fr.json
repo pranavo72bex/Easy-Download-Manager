@@ -1140,5 +1140,7 @@
  "Online": "En ligne",
  "Offline": "Hors ligne",
  "Needs sign-in": "Connexion requise",
- "Busy": "Occupé"
+ "Busy": "Occupé",
+ "Copy magnet link": "Copier le lien magnet",
+ "Copied {} magnet link.||Copied {} magnet links.": "{} lien magnet copié.||{} liens magnet copiés."
 }

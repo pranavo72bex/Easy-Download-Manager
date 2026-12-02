@@ -38,6 +38,7 @@ fn words(command: Command, resume: &'static str) -> &'static str {
         C::StopDownload => t("Stop download"),
         C::UpdateLink => t("Update download link"),
         C::CopyLink => t("Copy link"),
+        C::CopyMagnet => t("Copy magnet link"),
         C::CopyDetails => t("Copy details"),
         C::Remove => t("Delete"),
         C::MoveToQueue => t("Move to queue"),

@@ -417,6 +417,16 @@ pub async fn download_torrent(
     let _guard = CancelOnDrop(token.clone());
 
     let add = source_of(client, url, options, proxied).await?;
+    // Kept on the row for Copy magnet link (gaps row C6b): a magnet as it came, a `.torrent`'s own.
+    if let Some(report) = &report {
+        let magnet = match &add {
+            Source::Magnet(magnet) => Some(magnet.clone()),
+            Source::File(bytes) => edm_torrent::metainfo(bytes).ok().map(|m| m.magnet()),
+        };
+        if let Some(magnet) = magnet {
+            let _ = report.send(Update::Magnet(magnet)).await;
+        }
+    }
 
     // What it was added from, to add it again over the finished files when it is
     // kept shared (gaps row 147).

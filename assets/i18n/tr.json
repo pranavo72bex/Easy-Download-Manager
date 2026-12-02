@@ -1140,5 +1140,7 @@
  "Online": "Erişilebilir",
  "Offline": "Erişilemiyor",
  "Needs sign-in": "Oturum açmak gerekli",
- "Busy": "Meşgul"
+ "Busy": "Meşgul",
+ "Copy magnet link": "Magnet bağlantısını kopyala",
+ "Copied {} magnet link.||Copied {} magnet links.": "{} magnet bağlantısı kopyalandı.||{} magnet bağlantısı kopyalandı."
 }

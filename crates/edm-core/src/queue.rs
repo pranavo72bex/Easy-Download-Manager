@@ -279,6 +279,10 @@ pub struct Entry {
     /// English; kept with the row once it finishes.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub said: String,
+    /// A torrent's magnet link: the one it was added from, or the one its `.torrent` makes
+    /// (`download::Update::Magnet`, gaps row C6b), for Copy magnet link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub magnet: Option<String>,
     /// The form this download is the answer to, sent again to fetch it. Held
     /// in memory only: a form can hold what a person typed.
     #[serde(skip)]

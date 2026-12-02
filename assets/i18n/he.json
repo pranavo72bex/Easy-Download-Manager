@@ -1140,5 +1140,7 @@
  "Online": "זמין",
  "Offline": "לא זמין",
  "Needs sign-in": "דורש התחברות",
- "Busy": "עסוק"
+ "Busy": "עסוק",
+ "Copy magnet link": "העתקת קישור מגנט",
+ "Copied {} magnet link.||Copied {} magnet links.": "הועתק {} קישור מגנט.||הועתקו {} קישורי מגנט."
 }

@@ -1140,5 +1140,7 @@
  "Online": "Bereikbaar",
  "Offline": "Niet bereikbaar",
  "Needs sign-in": "Aanmelden nodig",
- "Busy": "Druk"
+ "Busy": "Druk",
+ "Copy magnet link": "Magneetlink kopiëren",
+ "Copied {} magnet link.||Copied {} magnet links.": "{} magneetlink gekopieerd.||{} magneetlinks gekopieerd."
 }

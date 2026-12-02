@@ -610,6 +610,8 @@ pub enum Update {
     /// over as protected, a live stream's pieces gone before they were fetched, parts of a stream
     /// in another format left out (gaps rows Y19, Y23, Y18).
     Note(String),
+    /// A torrent's magnet link, once its source is known (gaps row C6b).
+    Magnet(String),
     /// A range failed and is about to be tried again: attempt `attempt`
     /// (the first try is 1) of `of`, 0 being "keep trying". Over once bytes
     /// arrive again.

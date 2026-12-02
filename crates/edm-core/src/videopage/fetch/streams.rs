@@ -363,7 +363,8 @@ pub(super) fn merge_progress(
                 Update::Named { .. }
                 | Update::Validator(_)
                 | Update::Swarm(_)
-                | Update::Files(_) => {}
+                | Update::Files(_)
+                | Update::Magnet(_) => {}
             }
         }
     });

@@ -76,6 +76,8 @@ pub enum Command {
     UpdateLink,
     /// Copies the selected download's address.
     CopyLink,
+    /// Copies the selected torrents' magnet links (gaps row C6c).
+    CopyMagnet,
     /// Copies the selected download's details, for a support request.
     CopyDetails,
     /// Moves the selected downloads into a queue.
@@ -200,6 +202,7 @@ impl Command {
         Command::Redownload,
         Command::UpdateLink,
         Command::CopyLink,
+        Command::CopyMagnet,
         Command::CopyDetails,
         Command::MoveToQueue,
         Command::RemoveFromQueue,
@@ -271,6 +274,7 @@ impl Command {
             Command::Redownload => "file.redownload",
             Command::UpdateLink => "file.update_link",
             Command::CopyLink => "file.copy_link",
+            Command::CopyMagnet => "file.copy_magnet",
             Command::CopyDetails => "file.copy_details",
             Command::MoveToQueue => "file.move_to_queue",
             Command::RemoveFromQueue => "file.remove_from_queue",
@@ -381,6 +385,7 @@ impl Command {
             Command::Redownload => "Redownload",
             Command::UpdateLink => "Update download link",
             Command::CopyLink => "Copy link",
+            Command::CopyMagnet => "Copy magnet link",
             Command::CopyDetails => "Copy details",
             Command::MoveToQueue => "Move to queue",
             Command::RemoveFromQueue => "Take out of queue",
@@ -528,6 +533,8 @@ pub fn applies(
             any(&|r| r.state == State::Completed) && chosen.iter().all(|r| settled(r))
         }
         Command::MoveToQueue | Command::Properties | Command::CopyLink => !chosen.is_empty(),
+        // Only torrents whose magnet is known (`Entry::magnet`).
+        Command::CopyMagnet => !chosen.is_empty() && chosen.iter().all(|r| r.magnet.is_some()),
         // Only where there is something to fetch again: a row that has
         // fetched nothing yet would only start. A failure with nothing
         // fetched is Retry's.

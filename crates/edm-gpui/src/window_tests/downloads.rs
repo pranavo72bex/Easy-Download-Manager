@@ -720,3 +720,50 @@ fn the_small_things_of_round_eight() {
     let retry = delete_at(&mut h);
     assert_eq!(resume, retry, "Delete moved when Resume became Retry");
 }
+
+/// Copy magnet link (gaps row C6c): offered for a torrent whose magnet the row keeps, not for a
+/// plain download, and it puts the magnet on the clipboard.
+#[test]
+fn copy_magnet_link_copies_a_torrent_rows_magnet() {
+    let world = world();
+    let mut h = world.harness();
+    let later = || edm_core::AddOptions {
+        later: true,
+        ..Default::default()
+    };
+    h.view(|view| {
+        view.backend
+            .add_with(&world.url("plain.bin"), later())
+            .unwrap();
+        view.backend
+            .add_with(
+                "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=kept",
+                later(),
+            )
+            .unwrap();
+    });
+    h.until("both rows", |h| h.rows().len() == 2);
+    let torrent = h
+        .rows()
+        .into_iter()
+        .find(|r| r.url.starts_with("magnet:"))
+        .unwrap();
+    h.select("plain.bin");
+    assert!(
+        !h.enabled(Command::CopyMagnet),
+        "a plain download has no magnet"
+    );
+    let kept = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=kept&tr=http%3A%2F%2Ft.example%2Fa";
+    h.view(|view| view.backend.set_magnet(torrent.id, kept));
+    h.until("the magnet kept", |h| {
+        h.rows().iter().any(|r| r.magnet.is_some())
+    });
+    h.call("ui.select", serde_json::json!({ "ids": [torrent.id] }))
+        .unwrap();
+    assert!(h.enabled(Command::CopyMagnet));
+    h.run(Command::CopyMagnet);
+    assert_eq!(
+        h.fake.clipboard.lock().unwrap().clone().unwrap_or_default(),
+        kept
+    );
+}

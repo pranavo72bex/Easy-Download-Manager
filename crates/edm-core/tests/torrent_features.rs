@@ -974,3 +974,37 @@ async fn a_seeder_that_takes_only_encrypted_connections_is_reached() {
     assert_eq!(std::fs::read(&done.path).unwrap(), data);
     println!("VERIFY encrypted peer: 3 MB whole from a seeder taking only MSE");
 }
+
+/// A torrent added from the web (its `.torrent` fetched) keeps the magnet link its file makes on
+/// its row, and one added as a magnet keeps that (gaps row C6b), for Copy magnet link.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_torrent_from_the_web_keeps_its_magnet_link_on_its_row() {
+    let _shared = TIMING.read().await;
+    let s = swarm("kept.bin", &[("kept.bin", bytes(64 * 1024, 12))]).await;
+    let dir = tempdir();
+    let q = DownloadList::new(client(), options(dir.path()), 2);
+    let id = q.add(&s.torrent_url).await.expect("the queue refused it");
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let kept = loop {
+        q.run().await;
+        let row = q.get(id).await.unwrap();
+        if let Some(magnet) = row.magnet.clone() {
+            break magnet;
+        }
+        assert!(Instant::now() < deadline, "no magnet kept: {:?}", row.state);
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    };
+    assert!(kept.starts_with("magnet:?xt=urn:btih:"), "{kept}");
+    assert!(kept.contains("dn=kept.bin"), "{kept}");
+
+    let by_magnet = q.add(&s.magnet).await.expect("the queue refused a magnet");
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        q.run().await;
+        if q.get(by_magnet).await.unwrap().magnet.is_some() {
+            break;
+        }
+        assert!(Instant::now() < deadline, "a magnet row kept no magnet");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}

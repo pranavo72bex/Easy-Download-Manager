@@ -1119,5 +1119,7 @@
  "Online",
  "Offline",
  "Needs sign-in",
- "Busy"
+ "Busy",
+ "Copy magnet link",
+ "Copied {} magnet link.||Copied {} magnet links."
 ]

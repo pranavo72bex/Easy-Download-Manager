@@ -1140,5 +1140,7 @@
  "Online": "Tersedia",
  "Offline": "Tidak tersedia",
  "Needs sign-in": "Perlu masuk",
- "Busy": "Sibuk"
+ "Busy": "Sibuk",
+ "Copy magnet link": "Salin tautan magnet",
+ "Copied {} magnet link.||Copied {} magnet links.": "{} tautan magnet disalin.||{} tautan magnet disalin."
 }

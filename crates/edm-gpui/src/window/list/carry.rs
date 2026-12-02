@@ -34,6 +34,19 @@ impl Downloads {
                 cx.notify();
                 true
             }
+            // Each torrent's magnet link on a line of its own (gaps row C6c).
+            Command::CopyMagnet => {
+                let magnets: Vec<&str> =
+                    chosen.iter().filter_map(|r| r.magnet.as_deref()).collect();
+                crate::platform::services::copy(&*self.backend.platform, &magnets.join("\n"), cx);
+                self.say(edm_desktop_base::i18n::tn(
+                    "Copied {} magnet link.||Copied {} magnet links.",
+                    magnets.len() as u64,
+                    &[&magnets.len()],
+                ));
+                cx.notify();
+                true
+            }
             Command::Remove | Command::DeleteFile => {
                 self.remove(chosen, command == Command::DeleteFile, cx);
                 cx.notify();

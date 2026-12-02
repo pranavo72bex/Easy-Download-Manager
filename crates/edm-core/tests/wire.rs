@@ -57,6 +57,7 @@ fn entry(state: State) -> Entry {
         title_hint: None,
         torrent_files: Default::default(),
         said: String::new(),
+        magnet: None,
         post: None,
         posted: false,
         fail_kind: None,
