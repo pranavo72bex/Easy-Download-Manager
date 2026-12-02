@@ -28,9 +28,8 @@
 "Chrome and others" 344 127.5 477 148.5
 "Not now" 251 159.5 306 180.5
 "File name" 212 193.5 272 211.5
-"Size" 437 193.5 464 211.5
-"Status" 480 193.5 520 211.5
-"Time left" 588 193.5 600 211.5
+"Size" 447.5 193.5 474.5 211.5
+"Status" 490.5 193.5 530.5 211.5
 "Nothing queued" 332.5 299 467.5 325
 "Add URL, paste a link, or send one from your browser." 220 329 580 371
 "Add URL" 372.5 384.5 427.5 405.5

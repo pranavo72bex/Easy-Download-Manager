@@ -28,17 +28,16 @@
 "Unfinished" 48 352.5 138 377
 "3" 275 354.5 283 375.5
 "File name" 312 91 383 112
-"Size" 542 91 574 112
-"Status" 590 91 637 112
-"Time left" 698 91 762 112
-"Transfer rate" 778 91 878 112
-"Last try date" 894 91 915 112
+"Size" 558.5 91 590.5 112
+"Status" 606.5 91 653.5 112
+"Time left" 723 91 787 112
+"Transfer rate" 803 91 903 112
 "report.pdf" 336 117.5 426 142
-"Waiting for Start queue" 606 117.5 682 142
+"Waiting for Start queue" 622.5 117.5 707 142
 "holiday.mp4" 336 145.5 435 170
-"Waiting for Start queue" 606 145.5 682 170
+"Waiting for Start queue" 622.5 145.5 707 170
 "archive.zip" 336 173.5 435 198
-"Waiting for Start queue" 606 173.5 682 198
+"Waiting for Start queue" 622.5 173.5 707 198
 "3 downloads" 16 390 102 411
 "· Nothing downloading" 106 390 270 411
 "· 3 waiting for Start queue" 274 390 485 411

@@ -753,8 +753,9 @@ fn the_queue_arrows_start_and_stop_the_queue_chosen() {
     });
 }
 
-/// At the window's smallest usual size (960 by 660), with every column turned on, the columns
-/// run past its right edge, and the list scrolls sideways to reach the last of them, Folder.
+/// At the window's smallest usual size (960 by 660), with every column turned on, the lowest
+/// in priority are left out until the rest fit: every heading drawn is in the window, so
+/// nothing is reached by scrolling sideways (gaps row V10).
 #[test]
 fn every_column_is_reached_at_the_default_window_size() {
     let world = world();
@@ -771,27 +772,22 @@ fn every_column_is_reached_at_the_default_window_size() {
     .unwrap();
     h.add_url(&world.url("file.zip"), "Add for later");
     h.until("the row", |h| !h.rows().is_empty());
-    let folder = |h: &mut Harness| {
+    let heading = |h: &mut Harness, name: &str| {
         let texts = h.call("ui.texts", serde_json::Value::Null).unwrap();
         texts["texts"].as_array().unwrap().iter().find_map(|t| {
-            (t["text"] == "Folder" && t["window"] == "main").then(|| {
+            (t["text"] == name && t["window"] == "main").then(|| {
                 let r = t["rect"].as_array().unwrap();
                 (r[0].as_f64().unwrap(), r[2].as_f64().unwrap())
             })
         })
     };
     let width = 960.0;
-    let first = folder(&mut h);
-    assert!(
-        first.is_none_or(|(_, right)| right > width - 1.0),
-        "the premise: Folder starts past the edge, at {first:?}"
-    );
-    // A wheel's sideways turn over the headings, as far as the list goes.
-    let over = serde_json::json!({ "text": "File name", "sideways": 40.0 });
-    if let Err(why) = h.call("ui.scroll", over) {
-        panic!("the list did not scroll: {why}");
+    h.until("the columns to fit", |h| heading(h, "Folder").is_none());
+    for name in ["File name", "Status", "Size"] {
+        let (left, right) = heading(&mut h, name).unwrap_or_else(|| panic!("{name} is kept"));
+        assert!(
+            left >= 0.0 && right <= width,
+            "{name} at {left}..{right}, past the edge"
+        );
     }
-    h.until("Folder in the window", |h| {
-        folder(h).is_some_and(|(left, right)| left >= 0.0 && right <= width)
-    });
 }

@@ -29,11 +29,10 @@
 "Chrome and others" 251 138.5 394 161
 "Not now" 754 138.5 813 161
 "File name" 212 176.5 277 196
-"Size" 440 176.5 469 196
-"Status" 485 176.5 529 196
-"Time left" 593 176.5 653 196
-"Transfer rate" 669 176.5 763 196
-"Last try date" 779 176.5 840 196
+"Size" 483.5 176.5 512.5 196
+"Status" 528.5 176.5 572.5 196
+"Time left" 658 176.5 718 196
+"Transfer rate" 734 176.5 828 196
 "Nothing queued" 452.5 283 587.5 309
 "Add URL, paste a link, or send one from your browser." 297 313 743 335.5
 "Add URL" 490.5 352 549.5 374.5

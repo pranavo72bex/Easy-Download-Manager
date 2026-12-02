@@ -34,15 +34,14 @@
 "Chrome and others" 693 277 979 322.5
 "Not now" 1109 277 1227 322.5
 "File name" 424 353 554 392
-"Size" 880 353 938 392
-"Status" 970 353 1057 392
-"Time left" 1186 353 1280 392
+"Size" 948 353 1006 392
+"Status" 1038 353 1125 392
 "report.pdf" 472 406 641 451.5
-"Waiting for Start queue" 1002 406 1154 451.5
+"Waiting for Start queue" 1070 406 1256 451.5
 "holiday.mp4" 472 462 657 507.5
-"Waiting for Start queue" 1002 462 1154 507.5
+"Waiting for Start queue" 1070 462 1256 507.5
 "archive.zip" 472 518 657 563.5
-"Waiting for Start queue" 1002 518 1154 563.5
+"Waiting for Start queue" 1070 518 1256 563.5
 "3 downloads" 32 677 191 716
 "· Nothing downloading" 199 677 502 716
 "· 3 waiting for Start queue" 510 677 899 716
