@@ -830,10 +830,17 @@ def walk(edm, origin):
         if "Download details" in edm.dialogs():
             break
         time.sleep(0.25)
-    pause(1.0)
+    wanted = ["Category", "Save to folder", "Save as", "Size", "Start now", "Add for later", "Cancel"]
+    # The first launch of a new build fills the window late (its probe, its fields): waited for
+    # until every word is there, not a fixed second.
+    for _ in range(80):
+        shown = edm.texts()
+        if all(w in shown for w in wanted) and "big.bin" in shown:
+            break
+        time.sleep(0.25)
+    pause(0.5)
     edm.picture("download-details", dialog=True)
     shown = edm.texts()
-    wanted = ["Category", "Save to folder", "Save as", "Size", "Start now", "Add for later", "Cancel"]
     check("B02", "OK opens Download details with its fields and buttons",
           all(w in shown for w in wanted) and "big.bin" in shown, f"missing: {[w for w in wanted if w not in shown]}")
     edm.click("Start now")
