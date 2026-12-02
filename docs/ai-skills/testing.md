@@ -32,3 +32,4 @@
 - 2026-11-29: In GPUI tests using TestAppContext, WindowHandle implements Copy - don't call .clone() on it (lines 558, 580 in popup.rs trigger clippy::clone_on_copy error).
 - 2026-11-30: where_it_opens requires &mut gpui::App, not TestAppContext; gpui::Pixels fields are private (use .to_f32() or similar)
 - 2026-12-02: Tests added to window/titlebar/buttons.rs fail to compile: caption_font and linux_sides functions don't exist in that module, and world test harness module is missing. Functions likely live in parent titlebar.rs
+- 2026-12-02: Four GPUI window tests in edm-gpui fail due to outdated UI text assertions (e.g., tests expect "Save search" button but UI shows "Save this search as").
