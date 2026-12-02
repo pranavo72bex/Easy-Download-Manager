@@ -569,9 +569,9 @@ PLACEMENT_PAGES = {
 }
 PANEL_PAGES.update(PLACEMENT_PAGES)
 # An article that embeds a YouTube player by iframe, from YouTube's no-cookie host or its own
-# (gaps row Y12): "Me at the zoo", as youtube-check.py plays. The one case here that goes to the
+# (gaps row Y12): "Caminandes 3: Llamigos" (Blender, CC-BY), as youtube-check.py plays. The one case here that goes to the
 # network, so it is run only with EDM_CHROME_YOUTUBE=1 (`embed_checks`).
-EMBED_VIDEO = "jNQXAC9IVRw"
+EMBED_VIDEO = "SkVqJ1SGeL0"
 # Whether the frame holds EDM's panel, out of the f-string that reports it: a backslash inside
 # an f-string's braces is Python 3.12's alone, and Debian 12's 3.11 refused the whole file.
 HAS_PANEL = '!!document.querySelector("edm-panel")'
@@ -1325,7 +1325,7 @@ def embedded(base, origin, host, path, offered, listed_name):
             click_at(tab, box["x"] + box["w"] / 2, box["y"] + box["h"] / 2)
             rect = wait_for(playing, 15)
         rect = rect or frame.evaluate(EMBED_RECT)
-        # "Me at the zoo" is 19 s long and autoplays from the page's load, so by now it may have
+        # "Caminandes 3: Llamigos" is 150 s long and autoplays from the page's load, so by now it may have
         # ended under YouTube's end screen, which covers the player (no panel, row 125): it is
         # started again from its beginning, as a person would replay it, before the hover.
         frame.evaluate("(() => { const v = document.querySelector('video');"

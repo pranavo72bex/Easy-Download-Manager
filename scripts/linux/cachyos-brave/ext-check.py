@@ -89,7 +89,7 @@ srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 # the page is on a youtube.com address over https, as the person's was
 page = "https://www.youtube.com:8443/page.html"
-REAL = "https://www.youtube.com/watch?v=pTq51r85KkM"
+REAL = "https://www.youtube.com/watch?v=TLkA0RELQ1g"
 
 def variant(name):
     # "fixed" is the repository's extension as it is; "old" the one in /ext-old

@@ -45,4 +45,4 @@ jobs:
         env:
           EDM_JS_ONLY: "1"
           EDM_FETCH_FIRST: "1"
-        run: cargo run --release -p edm-core --example youtube_read --locked -- "https://www.youtube.com/watch?v=jNQXAC9IVRw" "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        run: cargo run --release -p edm-core --example youtube_read --locked -- "https://www.youtube.com/watch?v=SkVqJ1SGeL0" "https://www.youtube.com/watch?v=R6MlUcmOul8"

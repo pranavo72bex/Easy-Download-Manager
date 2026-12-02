@@ -42,7 +42,7 @@ BINARY = pathlib.Path(os.environ.get("EDM_BINARY") or ROOT / "target/debug/edm-g
 # (site, url, what should happen, how the result is checked)
 CASES = [
     # An MP4.
-    ("YouTube", "https://www.youtube.com/watch?v=jNQXAC9IVRw", "file", "mp4"),
+    ("YouTube", "https://www.youtube.com/watch?v=SkVqJ1SGeL0", "file", "mp4"),
     ("Internet Archive (redirect, 27 MB)", "https://archive.org/download/Popeye_forPresident/Popeye_forPresident_512kb.mp4", "file", "same-as-curl"),
     ("GitHub release (redirect to CDN)", "https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-apple-darwin.tar.gz", "file", "same-as-curl"),
     ("GNU FTP (anonymous, 10 MB in REST ranges)", "ftp://ftp.gnu.org/gnu/bash/bash-5.2.tar.gz", "file", "same-as-curl"),

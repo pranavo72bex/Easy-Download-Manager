@@ -9443,3 +9443,15 @@ Columns it does not know are answered null, not empty: the share sheet read an e
 the file by the address alone. The list lives as long as EDM's process (a `shortcut:` in
 `provided.rs`). Sharing used the media index's addresses before, which the sheet named by
 their number ("1000000097").
+
+## Scripts download only copyright-safe YouTube videos (the maintainer, 2026-12-02)
+
+Every script that fetches or plays a real YouTube video (`human-qa.py`, `youtube-check.py`,
+`video-sites-check.py`, `out-of-box-check.py`, `real-sites.py`, `chrome-check.py`, the Linux
+scripts and `youtube-check.yml`) uses Blender's open movies, from the channel Blender or Blender
+Studio (CC-BY): `SkVqJ1SGeL0` Caminandes 3: Llamigos (2.5 min, the short one),
+`aqz-KE-bpKQ` Big Buck Bunny (4K 60 fps), `eRsGyueVLvQ` Sintel, `R6MlUcmOul8` Tears of Steel,
+`TLkA0RELQ1g` Elephants Dream, `Y-rmzh0PI3c` Cosmos Laundromat, `WhWc3b3KhnY` Spring. Their
+channel and title were read from YouTube's oEmbed on that day. A song, a music video or someone's
+upload is not used. Left: `youtube.com/shorts/0HAETg7L15o` in `youtube-check.yml` (a Short is
+needed, and no CC one is known), and the mocked tests in `crates/*/tests`, which fetch nothing.

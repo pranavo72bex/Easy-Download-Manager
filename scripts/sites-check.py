@@ -108,7 +108,7 @@ SITES = {
     # SITES_INSTALL_URL), then ends.
     "reference-a-extension": {"url": "about:blank", "signin_url": os.environ.get("SITES_INSTALL_URL", "about:blank"),
                               "signed_in": "false"},
-    "youtube": {"url": "https://www.youtube.com/watch?v=ccQ3v1RyOtM"},
+    "youtube": {"url": "https://www.youtube.com/watch?v=SkVqJ1SGeL0"},
     "facebook-watch": {"url": "https://www.facebook.com/watch/", "signin_url": "https://www.facebook.com/"},
     "tiktok": {"url": "https://www.tiktok.com/@nasa/video/7675478347278863629"},
     # A GIF-style clip: the post's media is a short silent MP4.

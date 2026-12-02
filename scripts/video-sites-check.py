@@ -930,7 +930,7 @@ def digest(path, algorithm):
     return h.hexdigest()
 
 
-YT_SHORT = "https://www.youtube.com/watch?v=jNQXAC9IVRw"     # "Me at the zoo", 19 s
+YT_SHORT = "https://www.youtube.com/watch?v=SkVqJ1SGeL0"     # "Caminandes 3: Llamigos", Blender's open movie (CC-BY), 2.5 min
 YT_HEIGHTS = os.environ.get("EDM_YT_QUALITY_URL", "https://www.youtube.com/watch?v=aqz-KE-bpKQ")  # Big Buck Bunny, CC-BY
 YT_MISSING = "https://www.youtube.com/watch?v=Zz0Zz0Zz0Zz"
 VIMEO_PRIVATE = "https://vimeo.com/76979871"

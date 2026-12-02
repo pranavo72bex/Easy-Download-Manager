@@ -14,12 +14,12 @@ EDM_CHROME_HEADLESS=1, a pointer resting over the browser can fail its
 pointer checks (the panel hid, or a drag ended at the pointer): the browser
 likely sends a mouse move at the real pointer after the page changes. It
 runs chrome-check.py's setup and its local checks, but replaces the panel
-step with a real watch page ("Me at the zoo", 19 seconds):
+step with a real watch page ("Caminandes 3: Llamigos", Blender's own open movie, CC-BY, 2 minutes 30):
 
     python3 scripts/youtube-check.py [watch-url] [screenshot.png] [--json result.json]
 
 It reaches the video as a person does: youtube.com's home page, a search typed
-into its box (EDM_YOUTUBE_SEARCH, "me at the zoo"), Enter, and a click on the
+into its box (EDM_YOUTUBE_SEARCH, "Caminandes 3 Llamigos Blender"), Enter, and a click on the
 result; from there it watches the whole page for "You're offline" (contract
 row B80). EDM_EXTENSION_ZIP loads a store zip, a release's own, in place of
 dist/chrome. It hovers the playing player, checks the panel is there and in its corner,
@@ -65,7 +65,7 @@ def arguments(argv):
 
 
 ARGS, JSON_OUT = arguments(sys.argv[1:])
-URL = ARGS[0] if ARGS else "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+URL = ARGS[0] if ARGS else "https://www.youtube.com/watch?v=SkVqJ1SGeL0"
 SHOT = pathlib.Path(ARGS[1]) if len(ARGS) > 1 else None
 RECT = """(() => { const v = [...document.querySelectorAll('video')]
     .sort((a, b) => b.clientWidth - a.clientWidth)[0];
@@ -176,7 +176,7 @@ OFFLINE_WATCH = (
     " if (/offline|check your connection/i.test(inPlayer)) window.__edmOffline = inPlayer.slice(0, 200);"
     " else if (m) window.__edmOffline = m[0].slice(0, 200);"
     " }, 500); return 1; })()")
-OFFLINE_WATCH_SECONDS = 40
+OFFLINE_WATCH_SECONDS = 170
 
 
 # Contract row B80: the way a person reaches a video, not its address typed in. YouTube's home
@@ -186,7 +186,7 @@ OFFLINE_WATCH_SECONDS = 40
 # page opened by its address, a page loaded whole, showed it in 3 runs of 8 (2026-11-29).
 # EDM_YOUTUBE_SEARCH names what is typed; the result clicked is the one for this video.
 HOME = "https://www.youtube.com/"
-SEARCH = os.environ.get("EDM_YOUTUBE_SEARCH", "me at the zoo")
+SEARCH = os.environ.get("EDM_YOUTUBE_SEARCH", "Caminandes 3 Llamigos Blender")
 VIDEO_ID = urllib.parse.parse_qs(urllib.parse.urlparse(URL).query).get("v", [""])[0]
 SEARCH_BOX = """(() => { const f = document.querySelector('input[name="search_query"]');
   if (!f) return null; const r = f.getBoundingClientRect();
@@ -264,7 +264,7 @@ def youtube(base, origin, engine_dl, engine_home, worker):
     try:
         steps(tab, engine_dl, engine_home)
     finally:
-        # Past the 19 s video's end and what the player fetches after it, where the offline came.
+        # Past the 150 s video's end and what the player fetches after it, where the offline came.
         time.sleep(max(0.0, OFFLINE_WATCH_SECONDS - (time.time() - began)))
         offline = tab.evaluate("window.__edmOffline || ''")
         cc.check("YouTube: the player never says it is offline while EDM's extension is on",

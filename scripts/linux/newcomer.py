@@ -34,7 +34,7 @@ HERE = pathlib.Path(__file__).parent
 exec(compile((HERE / "gui.py").read_text(encoding="utf-8").replace("\nmain()\n", "\n"), str(HERE / "gui.py"), "exec"))
 
 SHOTS = pathlib.Path("/shots")
-VIDEO = os.environ.get("EDM_VIDEO", "https://www.youtube.com/watch?v=jNQXAC9IVRw")
+VIDEO = os.environ.get("EDM_VIDEO", "https://www.youtube.com/watch?v=SkVqJ1SGeL0")
 
 
 def shot(name):

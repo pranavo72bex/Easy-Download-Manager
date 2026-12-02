@@ -30,7 +30,7 @@ if LOCAL:
     # the local page, at a youtube.com address over https, as ext-check.py serves it
     exec(src[src.index("os.makedirs(\"/srv\""):src.index("def variant")])
 
-VIDEOS = ["pTq51r85KkM", "dQw4w9WgXcQ", "jNQXAC9IVRw", "9bZkp7q19f0", "kJQP7kiw5Fk", "M7lc1UVf-VE"]
+VIDEOS = ["TLkA0RELQ1g", "R6MlUcmOul8", "SkVqJ1SGeL0", "eRsGyueVLvQ", "Y-rmzh0PI3c", "WhWc3b3KhnY"]
 name = os.environ["VARIANT"]; rounds = int(os.environ.get("ROUNDS", 40)); random.seed(int(os.environ.get("SEED", 1)))
 # "fixed" is the repository's extension as it is; "old" the one in /ext-old
 ext = pathlib.Path(f"/root/ext-{name}"); shutil.rmtree(ext, ignore_errors=True)

@@ -79,7 +79,7 @@ WORDS = {
 # sites-check.py's own words for a page that showed the check no video at all, or a sign-in
 # dialog over its player, and YouTube's for an address it will not serve (its player's
 # "Sign in to confirm you're not a bot", LOGIN_REQUIRED; or UNPLAYABLE, "Video unavailable", which
-# a runner's address was told of "Me at the zoo" on 2026-11-23, issue #56): nothing of EDM was tried.
+# a runner's address was told of "Caminandes 3: Llamigos" on 2026-11-23, issue #56): nothing of EDM was tried.
 BLOCKED_RESULTS = ("no public video post found", "no video player appeared", "not signed in within",
                    "a login wall covers the player")
 BOT_CHECK = re.compile(r"not a bot|unusual traffic|prove your humanity|just a moment|verify you are human|captcha"

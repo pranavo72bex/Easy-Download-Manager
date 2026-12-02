@@ -62,7 +62,7 @@ EDGE = os.environ.get("EDM_QA_EDGE") or {
     "linux": "/usr/bin/microsoft-edge",
     "win32": r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
 }.get(sys.platform, "")
-VIDEO = os.environ.get("EDM_QA_VIDEO", "https://www.youtube.com/watch?v=jNQXAC9IVRw")
+VIDEO = os.environ.get("EDM_QA_VIDEO", "https://www.youtube.com/watch?v=SkVqJ1SGeL0")
 PACE = float(os.environ.get("EDM_QA_PACE", "1.0"))   # how long each step stays on screen
 SAVE_BASELINE = "--save-baseline" in sys.argv
 MiB = 1024 * 1024
@@ -2081,7 +2081,7 @@ def video_in_playlist(edm):
     URL as a person pastes it from the address bar, asks "This video is in a playlist": This
     video goes on to Download details with the address; The whole playlist opens the Playlist
     dialog; Cancel adds nothing; a mix's video is not asked about."""
-    video = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLedm-qa-stand-in"  # a stand-in: the dialog opening is what is checked
+    video = "https://www.youtube.com/watch?v=SkVqJ1SGeL0&list=PLedm-qa-stand-in"  # a stand-in: the dialog opening is what is checked
     title = "This video is in a playlist"
 
     def typed(address):
@@ -2120,7 +2120,7 @@ def video_in_playlist(edm):
     details = opened("Download details")
     words = edm.dialog_texts() if details else []
     check("B82", "This video goes on to Download details with the address typed",
-          details and "Playlist" not in edm.dialogs() and any("jNQXAC9IVRw" in w for w in words),
+          details and "Playlist" not in edm.dialogs() and any("SkVqJ1SGeL0" in w for w in words),
           f"{edm.dialogs()} {words[:12]}")
     edm.click("Cancel")
     closed("Download details")
@@ -2134,7 +2134,7 @@ def video_in_playlist(edm):
         edm.click("Cancel")
         closed("Playlist")
 
-    typed("https://www.youtube.com/watch?v=jNQXAC9IVRw&list=RDjNQXAC9IVRw")
+    typed("https://www.youtube.com/watch?v=SkVqJ1SGeL0&list=RDSkVqJ1SGeL0")
     details = opened("Download details")
     check("B82", "a mix's video is not asked about: it goes on to Download details",
           details and title not in edm.dialogs(), f"{edm.dialogs()}")

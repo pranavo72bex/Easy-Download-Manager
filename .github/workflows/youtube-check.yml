@@ -40,9 +40,9 @@ jobs:
         # a Short (YouTube's own channel's).
         run: |
           $videos = @(
-            'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            'https://www.youtube.com/watch?v=LXb3EKWsInQ',
+            'https://www.youtube.com/watch?v=SkVqJ1SGeL0',
+            'https://www.youtube.com/watch?v=R6MlUcmOul8',
+            'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
             'https://www.youtube.com/shorts/0HAETg7L15o'
           )
           & target\release\examples\youtube_read.exe @videos | Tee-Object -FilePath "$env:RUNNER_TEMP\youtube.txt"
