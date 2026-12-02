@@ -122,6 +122,8 @@ fn a_part_asked_for_in_the_browsers_panel_fills_download_details() {
     h.until("Download details", |h| h.dialog_open("Download details"));
     named(&mut h, "file.zip");
     assert!(!h.shows("Vertical 9:16"), "the part is on: {:?}", h.texts());
+    // A caught file with no quality picked is not a video: no Part line (gaps row Q9).
+    assert!(!h.shows("Only a part of the video"), "{:?}", h.texts());
 }
 
 /// With Download details off for the panel's videos, a part typed on the "Part" line still

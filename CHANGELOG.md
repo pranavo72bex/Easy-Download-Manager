@@ -3,7 +3,7 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
-## Unreleased
+## App 0.10.7, Android app 0.10.7
 
 - Download details no longer shows the "Part: Only a part of the video" line for every file the browser hands over (a `.bin` file too). It shows for a video picked in the browser's panel, and for a YouTube video.
 - On the phone, sharing a downloaded file shows the file's own name in the share sheet, not a number like "1000000097".
