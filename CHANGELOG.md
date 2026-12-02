@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- Fixed a flaky test (`connections_a_server_turns_away_step_aside_at_once`) that failed on loaded CI runners by using a share of the theoretical one-connection time instead of a fixed timeout, matching the approach used for similar server-limit tests.
+
 ## App 0.10.7, Android app 0.10.7
 
 - Download details no longer shows the "Part: Only a part of the video" line for every file the browser hands over (a `.bin` file too). It shows for a video picked in the browser's panel, and for a YouTube video.

@@ -328,6 +328,9 @@ async fn two_at_a_time(State(b): State<Arc<Busy>>, headers: HeaderMap) -> Respon
     built.body(Body::from_stream(paced)).unwrap()
 }
 
+/// How fast [`two_at_a_time`] sends on each connection, in bytes a second.
+const TWO_AT_A_TIME_RATE: f64 = 64.0 * 1024.0 / 0.03;
+
 /// A server that takes only two connections at once, with no limit of its
 /// own set for it: the connections it turns away step aside at once and
 /// the two it serves fetch the file. Waiting each refusal out with
@@ -372,12 +375,14 @@ async fn connections_a_server_turns_away_step_aside_at_once() {
      * away ending for good, and a wait after each refusal for the next
      * request though the server took one the moment another ended, 1.5 to
      * 4.3 (gaps row 197). */
-    // Allowing for a loaded machine, which stretched it on its own (gaps row N33).
-    let allowed =
-        edm_test_support::load::allowing_for_load_since(Duration::from_millis(1500), load);
+    // Allow for the runner's load as a share of one connection's theoretical
+    // time, like the mirror test does (gaps row 221).
+    let one_connection = Duration::from_secs_f64(busy.data.len() as f64 / TWO_AT_A_TIME_RATE);
+    let share = (0.7 * load.max(edm_test_support::load::load_factor())).min(0.95);
+    let allowed = one_connection.mul_f64(share);
     assert!(
         took < allowed,
-        "took {took:?} (allowed {allowed:?}): the refusals were waited out"
+        "took {took:?} (allowed {allowed:?}, one_connection {one_connection:?}, share {share:.2}): the refusals were waited out"
     );
 
     // The same server again: two connections from the start, none turned away.
