@@ -36,3 +36,4 @@
 - 2026-12-02: Flaky timeout test in edm-core fixed by replacing fixed 1.5s with dynamic allowance: 0.7-0.95× theoretical single-connection time (4MiB at ~2.18MB/s) scaled by max load factor.
 - 2026-12-02: Column headers in the download list append sort indicators (▲/▼) to their text (e.g., "File name ▲", "Size ▲"). The test harness's find_in must handle this — exact match fails, and the previous substring fallback was c
 - 2026-12-02: In crates/edm-core/tests/limits.rs, timeout-based tests use dynamic allowances calculated from theoretical per-connection rates (chunk size 64 KiB, interval 30ms ≈ 2.18 MB/s) rather than fixed seconds, scaling with load_
+- 2026-12-03: Test files in edm-gpui compile with -D warnings; unused mut/variables cause hard errors. Prefix unused params with _ and remove unnecessary mut.
