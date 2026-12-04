@@ -23,6 +23,8 @@
 
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(any(target_os = "android", test))]
+mod keyboard;
 pub mod phone;
 #[cfg(any(target_os = "android", test))]
 mod provided;

@@ -3,6 +3,52 @@
 Decisions that shape EDM and are not obvious from the code, newest first. Each says what was decided and why, so a later change
 can see what it is undoing.
 
+## 2026-12-05: Batch 6 (interface wording, field kinds, pop-up sheet, button bar, gallery): what was decided
+
+Taken at the maintainer's standing word to code what waits on "the maintainer's word" and to leave
+devices and a person for a later check; contract rows untouched.
+
+- **U20, one word per thing.** The list is in `docs/ui-design.md` ("Words"): Download again, Full
+  speed, sign-in, User name, Note, Speed, Remove (off the list) against Delete (the file), Exit and
+  Options on Windows and Linux. A test (`a_thing_has_one_name_in_the_words_of_the_window`) fails
+  on a new string with a second name (redownload, unlimited, login, username, comment, remarks);
+  the four that already had one are its baseline, as `docs/words-baseline.json` holds the
+  length counts. The existing words (File › Redownload, the Description column) are contract rows'
+  and stay: renaming them is a contract change nobody asked for.
+- **V5, the short form is the full form's first unit.** `format::span_in(time, Form::Short)` keeps
+  the first space-separated piece of the language's own "3m 4s" ("3m"), so it needs no string
+  and no translation of its own; a language with no space between units keeps the full form,
+  which is still right. "Yesterday" is the catalogs' existing word. A card on the phone
+  says its time left short; the list and the progress window keep the full form.
+- **V17, one table of sizes.** `native::Metrics::of(pointer, width)` holds the sizes; `native`'s
+  constants (`CONTROL`, `TEXT`, `MARGIN`, `ROW_GAP`, `RADIUS`…) are read from its row for the
+  build (`Metrics::built()`), with identical values, so no window changed. The width class does
+  not change a number yet: a tablet's margin is a row to add, not a new switch. `ON_A_PHONE`
+  stays where the system itself differs (files, notifications, the keyboard) and where a layout
+  has not moved to the table (80 sites at 2026-12-05).
+- **V19, a field's kind asks for the phone's keyboard through a hook, not a vendored change.**
+  edm-gpui's `Kind` (text, address, number, password, search) is drawn into every field
+  (`field_kind`, a canvas that knows when the field has the keys); `edm_gpui::set_keyboard_requester`
+  is set by edm-android, which calls gpui-android's `show_keyboard_with_type` (URL for an
+  address, the number pad for a number). The letters' keyboard is what GPUI already shows as a
+  field takes the keys, so it is asked for only to take another back. Not compiled for Android
+  here (no target): the code is a dozen lines and waits for the device check. The Next and Done
+  keys (`IME_ACTION_*`) are left: they need a change to the Java activity's `EditorInfo`.
+- **V22, a finger opens a sheet on a computer too.** `popup::opens_as_sheet` is true where a
+  finger points (`Metrics::pointer_of`: the phone's build, or GPUI's `last_input_was_touch`),
+  not by the build alone; a mouse still opens the system's menu. More than ten choices
+  (`popup::SEARCH_FROM`) put a search box over the lines, focused as the sheet opens.
+- **V24, one button bar by room.** `native::buttons_in(compact, …)`: a row at the end where wide;
+  compact, the other actions in a line of their own and the answers full-width one above the
+  other, the main one lowest. `buttons` keeps a phone's wrapped row and the computer's row: a
+  phone's stacked bar moved all 20 phone goldens and made the Properties scene's wait (a word
+  low in its page) unreachable in the golden's 420-point window, so dialogs opt in once a person
+  has read those pictures again.
+- **V16 and V2 are not done**: the empty list's words ("Nothing queued") and the long strings are
+  words that contract rows B25 and the dialogs' pictures fix, so changing them is a contract
+  change. They wait for a row to be added at the end of the contract for the phone alone.
+- **V6 is not done by this batch**: `tooling/xtask` is a guardrail the bots do not edit.
+
 ## 2026-11-29: On Linux EDM draws the main window's frame; the title says no speed there
 
 - One bar on Linux, as a code editor's (gaps row E52, the maintainer: "keep all icon along with

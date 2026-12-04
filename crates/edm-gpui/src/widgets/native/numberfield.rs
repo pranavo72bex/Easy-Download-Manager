@@ -8,7 +8,7 @@
 use gpui::{div, prelude::*, Div, Entity, Role, SharedString, Stateful};
 use gpui_component::input::InputState;
 
-use super::{enabled, field_if, CONTROL, NUMBER_FIELD, RADIUS, TEXT};
+use super::{enabled, field_kind, CONTROL, NUMBER_FIELD, RADIUS, TEXT};
 use crate::widgets::space;
 use crate::window::a11y::Told as _;
 use crate::window::theme::Theme;
@@ -73,7 +73,7 @@ pub fn number_field_if(
         .items_center()
         .gap(px(space::S))
         .child(
-            field_if(input, name, on, theme)
+            field_kind(input, name, on, super::kind::Kind::Number, theme)
                 .w(px(NUMBER_FIELD))
                 .flex_none(),
         )

@@ -59,6 +59,48 @@ struct Picking {
     /// What had the keys as it opened (the pop-up button): given them back as it closes (gaps
     /// row E46).
     opener: Option<gpui::FocusHandle>,
+    /// The search box of a list with more than [`SEARCH_FROM`] choices, and what it holds
+    /// (gaps row V22); the subscription that follows its typing lives as long as the sheet.
+    search: Option<Search>,
+}
+
+/// A sheet's search box and what has been typed in it.
+#[derive(Clone)]
+struct Search {
+    input: gpui::Entity<gpui_component::input::InputState>,
+    typed: String,
+    _watch: std::rc::Rc<gpui::Subscription>,
+}
+
+/// A list of more choices than this has a search box above them in its sheet: a thumb finds a
+/// word faster than it scrolls a long list (gaps row V22).
+pub const SEARCH_FROM: usize = 10;
+
+/// Whether `choices` choices are searchable.
+#[must_use]
+pub const fn searchable(choices: usize) -> bool {
+    choices > SEARCH_FROM
+}
+
+/// Whether a pop-up's choices open as a sheet from the foot of the window rather than a menu at
+/// the pointer: where a finger points, which is where the build is a phone's or the last input
+/// was a touch (gaps row V22).
+#[must_use]
+pub fn opens_as_sheet(pointer: crate::widgets::native::Pointer) -> bool {
+    pointer == crate::widgets::native::Pointer::Finger
+}
+
+/// The choices (their places in `choices`) whose words hold `typed`, case aside, in their order;
+/// all of them where nothing is typed.
+#[must_use]
+pub fn matching(choices: &[SharedString], typed: &str) -> Vec<usize> {
+    let typed = typed.trim().to_lowercase();
+    choices
+        .iter()
+        .enumerate()
+        .filter(|(_, words)| typed.is_empty() || words.to_lowercase().contains(&typed))
+        .map(|(at, _)| at)
+        .collect()
 }
 
 thread_local! {
@@ -130,15 +172,11 @@ pub fn button_of(
     use crate::widgets::native::{CONTROL, RADIUS, TEXT};
     // On a phone its choices are a bottom sheet over the window, as a phone's pickers are,
     // drawn by the pop-up itself while open (EDM's every sheet: `bottomsheet`).
-    let picking = crate::platform::ON_A_PHONE
-        .then(|| {
-            PICKING.with(|p| {
-                p.borrow()
-                    .clone()
-                    .filter(|open| open.field == field && open.item == item)
-            })
-        })
-        .flatten();
+    let picking = PICKING.with(|p| {
+        p.borrow()
+            .clone()
+            .filter(|open| open.field == field && open.item == item)
+    });
     let expanded = picking.is_some();
     let picker = picking.map(|open| phone_choices(open, theme, screen));
     div()
@@ -198,10 +236,40 @@ pub fn button_of(
                 });
                 return;
             }
-            if crate::platform::ON_A_PHONE {
+            if opens_as_sheet(crate::widgets::native::Metrics::pointer_of(window)) {
                 let keys: Vec<gpui::FocusHandle> =
                     choices.iter().map(|_| cx.focus_handle()).collect();
                 let opener = window.focused(cx);
+                let search = searchable(choices.len()).then(|| {
+                    let input = cx.new(|cx| gpui_component::input::InputState::new(window, cx));
+                    let handle = window.window_handle();
+                    let watch = cx.subscribe(&input, move |input, event, cx| {
+                        if !matches!(event, gpui_component::input::InputEvent::Change) {
+                            return;
+                        }
+                        let typed = input.read(cx).value().to_string();
+                        PICKING.with(|p| {
+                            if let Some(Picking {
+                                search: Some(search),
+                                ..
+                            }) = p.borrow_mut().as_mut()
+                            {
+                                search.typed = typed;
+                            }
+                        });
+                        let _ = handle.update(cx, |_, window, _| window.refresh());
+                    });
+                    Search {
+                        input,
+                        typed: String::new(),
+                        _watch: std::rc::Rc::new(watch),
+                    }
+                });
+                // The search box has the keys where there is one; else the chosen line.
+                let first = search
+                    .as_ref()
+                    .map(|s| gpui::Focusable::focus_handle(s.input.read(cx), cx))
+                    .or_else(|| keys.get(chosen.unwrap_or(0)).or(keys.first()).cloned());
                 PICKING.with(|p| {
                     *p.borrow_mut() = Some(Picking {
                         field,
@@ -211,10 +279,11 @@ pub fn button_of(
                         drag: Default::default(),
                         keys: keys.clone(),
                         opener,
+                        search,
                     })
                 });
-                if let Some(first) = keys.get(chosen.unwrap_or(0)).or(keys.first()) {
-                    window.focus(first, cx);
+                if let Some(first) = first {
+                    window.focus(&first, cx);
                 }
                 window.refresh();
                 return;
@@ -279,7 +348,16 @@ fn close_picking() -> bool {
 
 /// The keys moved `by` lines in a pop-up's open sheet, round from the last to the first.
 fn step_picking(by: isize, window: &mut gpui::Window, cx: &mut gpui::App) {
-    let keys = PICKING.with(|p| p.borrow().as_ref().map(|open| open.keys.clone()));
+    // The lines a search leaves in sight: the keys go among those alone.
+    let keys = PICKING.with(|p| {
+        p.borrow().as_ref().map(|open| {
+            let typed = open.search.as_ref().map_or("", |s| s.typed.as_str());
+            matching(&open.choices, typed)
+                .into_iter()
+                .filter_map(|at| open.keys.get(at).cloned())
+                .collect::<Vec<_>>()
+        })
+    });
     let Some(keys) = keys.filter(|k| !k.is_empty()) else {
         return;
     };
@@ -333,11 +411,25 @@ fn phone_choices(open: Picking, theme: Theme, screen: &Screen) -> impl IntoEleme
     use crate::widgets::bottomsheet;
     let hooks = phone_hooks();
     let title = sheet_title(open.field);
-    let items: Vec<gpui::AnyElement> = open
-        .choices
-        .iter()
-        .enumerate()
-        .map(|(index, words)| {
+    let typed = open.search.as_ref().map_or("", |s| s.typed.as_str());
+    let shown = matching(&open.choices, typed);
+    let search_box = open.search.as_ref().map(|search| {
+        div()
+            .px(px(space::XL))
+            .py(px(space::XS))
+            .child(crate::widgets::native::field_kind(
+                &search.input,
+                "Find",
+                true,
+                crate::widgets::native::kind::Kind::Search,
+                theme,
+            ))
+            .into_any_element()
+    });
+    let items: Vec<gpui::AnyElement> = search_box
+        .into_iter()
+        .chain(shown.into_iter().map(|index| {
+            let words = &open.choices[index];
             let field = open.field;
             let item = open.item;
             let ticked = open.chosen == Some(index);
@@ -383,7 +475,7 @@ fn phone_choices(open: Picking, theme: Theme, screen: &Screen) -> impl IntoEleme
                         .child(screen.label(words.clone())),
                 )
                 .into_any_element()
-        })
+        }))
         .collect();
     let screen = screen.clone();
     let drag = open.drag;
@@ -505,6 +597,7 @@ mod tests {
                 drag: Default::default(),
                 keys: Vec::new(),
                 opener: None,
+                search: None,
             })
         });
         assert!(close_picking(), "the sheet was open");

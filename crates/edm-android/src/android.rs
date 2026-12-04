@@ -89,6 +89,8 @@ fn android_main(app: AndroidApp) {
     }
     let platform = gpui_jni::init_platform(&app);
     watch(Arc::clone(platform), home.join("torrents"));
+    // A field that holds a number or an address shows that keyboard (gaps row V19).
+    edm_gpui::set_keyboard_requester(show_keyboard);
     edm_gpui::run_app(&[], || {
         gpui::Application::with_platform(SharedPlatform::new(Arc::clone(platform)).into_rc())
     });
@@ -154,5 +156,26 @@ fn watch(platform: Arc<AndroidPlatform>, torrents: PathBuf) {
         });
     if let Err(e) = watched {
         edm_core::note!(warn, "EDM could not watch for shared links: {e}");
+    }
+}
+
+/// Shows the keyboard a field that has just taken the keys asks for (gaps row V19).
+fn show_keyboard(wanted: edm_gpui::Keyboard) {
+    use crate::keyboard::{to_ask, Ask, Wanted};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    /// Whether a keyboard other than the letters' is up.
+    static SPECIAL: AtomicBool = AtomicBool::new(false);
+    let wanted = match wanted {
+        edm_gpui::Keyboard::Letters => Wanted::Letters,
+        edm_gpui::Keyboard::Address => Wanted::Address,
+        edm_gpui::Keyboard::Digits => Wanted::Digits,
+    };
+    if let Some(ask) = to_ask(wanted, SPECIAL.load(Ordering::Relaxed)) {
+        SPECIAL.store(wanted != Wanted::Letters, Ordering::Relaxed);
+        gpui_android::show_keyboard_with_type(match ask {
+            Ask::Default => gpui_android::KeyboardType::Default,
+            Ask::Url => gpui_android::KeyboardType::URL,
+            Ask::NumberPad => gpui_android::KeyboardType::NumberPad,
+        });
     }
 }

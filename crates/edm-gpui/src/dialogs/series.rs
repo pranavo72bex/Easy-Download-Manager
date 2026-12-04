@@ -163,7 +163,7 @@ impl Render for Series {
                         Some(labels[0]),
                         width,
                         &screen,
-                        native::field(&self.template, "Address with *", theme),
+                        native::field_kind(&self.template, "Address with *", true, native::kind::Kind::Address, theme),
                     ))
                     .child(native::row(
                         Some(labels[1]),

@@ -162,16 +162,16 @@ impl WindowSize {
 
 /// The system font's size for controls and labels (macOS's
 /// `NSFont.systemFontSize`, WinUI's body text, GNOME's).
-pub const TEXT: f32 = on_a_phone(15.0, pick(13.0, 14.0, 14.0));
+pub const TEXT: f32 = Metrics::built().text;
 /// The small system font's size: what is said under a control, a dialog's
 /// informative text (macOS's `smallSystemFontSize`, WinUI's caption).
-pub const SMALL_TEXT: f32 = on_a_phone(13.0, pick(11.0, 12.0, 12.0));
+pub const SMALL_TEXT: f32 = Metrics::built().small_text;
 /// A figure that leads its window (the progress window's), and a phone's dialog's and sheet's
 /// title: 1.4 times the body's (rule 4 asks 1.3 at least), the one size above the ranks (gaps
 /// row E34); made by sums at each call, they were three.
 pub const FIGURE_TEXT: f32 = TEXT * 1.4;
 /// A check box's tick.
-pub const TICK_TEXT: f32 = on_a_phone(15.0, MARK_TEXT);
+pub const TICK_TEXT: f32 = Metrics::built().tick_text;
 /// The type ramp beyond the body and small sizes (gaps row V13), named once so a size changed
 /// here moves every place that uses it: a letter or mark inside a small round badge,
 pub const MARK_TEXT: f32 = 10.0;
@@ -187,13 +187,13 @@ pub const NUMBER_FIELD: f32 = 90.0;
 /// line in Windows' wider type, where at a number's width they wrapped.
 pub const TIME_FIELD: f32 = 64.0;
 /// A regular control's height: a text field, a push button, a pop-up.
-pub const CONTROL: f32 = on_a_phone(space::TOUCH, pick(24.0, 32.0, 34.0));
+pub const CONTROL: f32 = Metrics::built().control;
 // A phone's control a finger's least (gaps row E26), held where the phone's build is made.
 const _: () = assert!(!crate::platform::ON_A_PHONE || CONTROL >= space::TOUCH);
 /// From the window's edges to what it holds.
-pub const MARGIN: f32 = on_a_phone(16.0, pick(20.0, 24.0, 18.0));
+pub const MARGIN: f32 = Metrics::built().margin;
 /// Between one row of a form and the next.
-pub const ROW_GAP: f32 = on_a_phone(14.0, pick(8.0, 8.0, 10.0));
+pub const ROW_GAP: f32 = Metrics::built().row_gap;
 /// Between a label and its control.
 pub const LABEL_GAP: f32 = 8.0;
 /// Between two buttons in a row.
@@ -201,9 +201,9 @@ pub const BUTTON_GAP: f32 = pick(12.0, 8.0, 12.0);
 /// Above the row of buttons.
 pub const FOOTER_GAP: f32 = pick(20.0, 24.0, 18.0);
 /// A push button's narrowest, so OK is not a sliver beside Cancel.
-pub const BUTTON_MIN: f32 = on_a_phone(64.0, pick(80.0, 120.0, 80.0));
+pub const BUTTON_MIN: f32 = Metrics::built().button_min;
 /// A control's corners.
-pub const RADIUS: f32 = on_a_phone(10.0, pick(5.0, 4.0, 6.0));
+pub const RADIUS: f32 = Metrics::built().radius;
 
 /// A picture's size, in points: a mark beside small words (a heading's arrow, a status mark).
 pub const ICON_SMALL: f32 = 12.0;
@@ -213,7 +213,7 @@ pub const ICON: f32 = 16.0;
 pub const ICON_TOOL: f32 = 18.0;
 /// A phone's picture (a card's button, a sheet's and the drawer's rows, Options' list): Material's
 /// 24, where 20 read as 15 dp beside 16 sp words (unslop review); 20 on a computer's drop target.
-pub const ICON_LARGE: f32 = on_a_phone(24.0, 20.0);
+pub const ICON_LARGE: f32 = Metrics::built().icon_large;
 
 /// A dialog's body: the margins, the system's text, its rows apart.
 pub fn body(theme: Theme) -> Div {
@@ -282,7 +282,19 @@ pub fn field(input: &Entity<InputState>, name: &'static str, theme: Theme) -> Di
 /// A field that takes no typing while `on` is false, greyed as the
 /// system greys one.
 pub fn field_if(input: &Entity<InputState>, name: &'static str, on: bool, theme: Theme) -> Div {
-    field_drawn(input, name, on, true, theme, false)
+    field_kind(input, name, on, kind::Kind::Text, theme)
+}
+
+/// [`field_if`] for a field that holds `kind` (gaps row V19): a phone shows that kind's
+/// keyboard while it has the keys.
+pub fn field_kind(
+    input: &Entity<InputState>,
+    name: &'static str,
+    on: bool,
+    kind: kind::Kind,
+    theme: Theme,
+) -> Div {
+    field_drawn(input, name, on, true, theme, false).child(kind::keyboard_canvas(input, kind))
 }
 
 /// A password's field (its state `masked`), with an eye at its end that shows what was typed
@@ -300,6 +312,7 @@ pub fn secret_field_if(
     theme: Theme,
 ) -> Div {
     field_drawn(input, name, on, true, theme, true)
+        .child(kind::keyboard_canvas(input, kind::Kind::Password))
 }
 
 /// `field_if`, with the field itself not drawn where `drawn` is false: it still takes the
@@ -431,15 +444,12 @@ pub fn tick_box(ticked: bool, theme: Theme) -> Div {
 /// A row of buttons as the system lays one out: `leading` at the start (an
 /// action beside the question's answer, such as Add for later), and
 /// `trailing` at the end, given in macOS's order, the default last
-/// (rightmost), which Windows reverses.
-pub fn buttons(leading: Vec<gpui::AnyElement>, mut trailing: Vec<gpui::AnyElement>) -> Div {
-    // Given as macOS and GNOME order them, the default rightmost; Windows
-    // puts the default first and Cancel last.
-    if cfg!(windows) {
-        trailing.reverse();
-    }
-    // A phone's: the buttons wrap onto another line at the end, as a phone's dialogs stack
-    // theirs, where the screen has no room for them side by side; one row ran off its edge.
+/// (rightmost), which Windows reverses. Where the room is short the bar is
+/// [`buttons_in`]'s compact one: full-width buttons stacked, the main one lowest.
+pub fn buttons(leading: Vec<gpui::AnyElement>, trailing: Vec<gpui::AnyElement>) -> Div {
+    // A phone's dialogs still wrap their buttons onto another line at the end, as they did: the
+    // stacked bar of `buttons_in` moves every phone picture (the goldens), which a person
+    // retakes before a dialog opts in (gaps row V24).
     if crate::platform::ON_A_PHONE {
         return div()
             .mt(px(FOOTER_GAP - ROW_GAP))
@@ -450,6 +460,47 @@ pub fn buttons(leading: Vec<gpui::AnyElement>, mut trailing: Vec<gpui::AnyElemen
             .justify_end()
             .gap(px(BUTTON_GAP))
             .children(leading)
+            .children(trailing);
+    }
+    buttons_in(false, leading, trailing)
+}
+
+/// [`buttons`] for a bar that is `compact` or not: the one button bar of every dialog (gaps row
+/// V24). Wide, a row at the trailing end; compact, full-width buttons one above the other, the
+/// answer that goes on lowest, under the thumb, the others above it in their order. A
+/// destructive action is drawn by [`destructive`] in the error colour in either.
+pub fn buttons_in(
+    compact: bool,
+    leading: Vec<gpui::AnyElement>,
+    mut trailing: Vec<gpui::AnyElement>,
+) -> Div {
+    // Given as macOS and GNOME order them, the default rightmost; Windows
+    // puts the default first and Cancel last.
+    if cfg!(windows) && !compact {
+        trailing.reverse();
+    }
+    // Stacked where the screen has no room for them side by side (a row ran off its edge, and a
+    // wrapped one left a button alone at an end): each as wide as the bar, a finger's height.
+    if compact {
+        // The other actions (a help button, Open) stay their own size in a line of their own
+        // above the answers, which fill the bar's width.
+        return div()
+            .mt(px(FOOTER_GAP - ROW_GAP))
+            .flex()
+            .flex_col()
+            .items_stretch()
+            .gap(px(BUTTON_GAP))
+            .when(!leading.is_empty(), |bar| {
+                bar.child(
+                    div()
+                        .flex()
+                        .map(crate::window::mirror::row)
+                        .flex_wrap()
+                        .items_center()
+                        .gap(px(BUTTON_GAP))
+                        .children(leading),
+                )
+            })
             .children(trailing);
     }
     // Where the window is too narrow for them in one row (Options at 400 points in Arabic, its
@@ -776,6 +827,11 @@ pub fn time_picked(time: &mut String, hour: bool, to: usize) {
 
 mod destroy;
 mod help;
+pub mod kind;
+pub mod metrics;
+pub use metrics::{Metrics, Pointer, Width};
+mod parts;
+pub use parts::{labelled_field, Parts};
 mod keys;
 mod measure;
 pub use help::help_button;
