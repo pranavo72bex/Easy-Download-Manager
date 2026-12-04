@@ -32,3 +32,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-04: The scripts/gaps-check.py validator splits table rows on | not inside backticks; literal pipes in cell text break the 4-column expectation. Wrap pipes in backticks or replace with semicolons in docs/gaps.md.
 - 2026-12-04 (pranavo72bex): This needs a person with a device; a bot cannot close it.
 - 2026-12-04 (pranavo72bex): A bot must not write the decryption (docs/gaps.md; CLAUDE.md security rule).
+- 2026-12-04 (pranavo72bex): U23a and U23b edit workflows, which bots may never do; U23c is a macOS run and a dependency change (maintainer's). Nothing here is for a bot.
