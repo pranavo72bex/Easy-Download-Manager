@@ -9480,3 +9480,5 @@ left.
   nothing a person sees changes.
 * A4 (the renames `edm-gpui` to `edm-desktop`, `edm-shell` to `edm-app`) is not done by a bot:
   every workflow, script and package file names the crates, and a bot does not edit those.
+
+Tried and dropped (2026-12-05, row A18): `quick-xml = "0.41"` in place of 0.42 to remove one double. edm-core's DASH, feed and Metalink readers do not compile on 0.41 (19 errors: the attribute and event reading methods differ); it would be a port, not a version line. The doubles baseline is unchanged.
