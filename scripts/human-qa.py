@@ -2495,7 +2495,7 @@ def what_edm_connected_to(origin):
 
 
 def activity_from_scripts(origin):
-    """B85 (gaps row H28): View › Activity from scripts… lists what scripts asked of EDM through
+    """B90 (gaps row H28): View › Activity from scripts… lists what scripts asked of EDM through
     its control port, by name; nothing of it is written in EDM's folder."""
     home = WORK / "activity"
     home.mkdir(parents=True)
@@ -2514,14 +2514,14 @@ def activity_from_scripts(origin):
             time.sleep(0.1)
         pause(0.8)
         words = edm.dialog_texts()
-        check("B85", "View › Activity from scripts… opens a window that lists the request this script made, by name",
+        check("B90", "View › Activity from scripts… opens a window that lists the request this script made, by name",
               "Activity from scripts" in edm.dialogs() and "queue.list" in words, f"windows {edm.dialogs()}; words {words[:20]}")
-        check("B85", "and says it is kept in memory only, and who asked",
+        check("B90", "and says it is kept in memory only, and who asked",
               any(w.startswith("Kept in memory only") for w in words) and "Script" in words, f"{words[:20]}")
         edm.call("ui.key", key="Escape")
         pause(0.6)
         kept = sorted(str(p.relative_to(home)) for p in home.rglob("*"))
-        check("B85", "and nothing of it is written in EDM's folder",
+        check("B90", "and nothing of it is written in EDM's folder",
               not any("activity" in k.lower() for k in kept), f"{kept}")
     finally:
         try:

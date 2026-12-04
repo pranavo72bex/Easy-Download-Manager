@@ -9486,7 +9486,7 @@ write the tests. Decided here, each step the smallest that is real:
 * H25: the reason a host was asked is carried by a task-local (`contacted::because`), so no
   request function gains a parameter; the code that is not a download names itself (the update
   check first). Torrent peers and trackers are not web requests and stay out.
-* H28: View › Activity from scripts… is B85, built as B83's window is (a note, a list, Close). Its
+* H28: View › Activity from scripts… is B90, built as B83's window is (a note, a list, Close). Its
   golden scene is the empty list: a request's time is the clock's, which a scene keeps out. The
   newest is last, as the control port gives it; the words "Script" and "Assistant" are in every
   catalog.
