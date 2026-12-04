@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7
 
+- The video panel no longer lists a page's ad list as an "HLS stream" when the site asks for it at an address ending `.m3u8` but answers XML, JSON or HTML (Dailymotion's, row 222): the video's own stream is the only line.
 - Resume all (or a resume) straight after Pause all, as a script or an assistant sends them over the control port, no longer leaves a row paused: the run that was stopped used to end a moment later and write "paused" over the row it had already put back in line, and nothing started it again. It happened in about one try in eight.
 - Cancelling a download in the moment after it was stopped, while its run was still ending, no longer leaves the row Paused (or Completed, with the file the person cancelled): the run's late word is not written over a row that says Cancelled, and the file it made goes.
 - View › What EDM connected to… opens a window listing the web servers EDM asked since it opened and how many times each, from memory only (row H25; torrents are not in it).

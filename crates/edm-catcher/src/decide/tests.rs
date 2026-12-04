@@ -359,6 +359,45 @@ fn seen(url: &str, kind: &str, headers: &[(&str, &str)]) -> Seen {
 }
 
 #[test]
+fn an_ad_list_at_a_playlist_address_is_no_stream_and_the_playlist_beside_it_is() {
+    // Gaps row 222: Dailymotion's player asks `.../manifest/video/xbz3swu.m3u8` for its ad list
+    // (answered as XML) and a second address for the video's own playlist.
+    let ads = "https://dmxleo.dailymotion.com/cdn/manifest/video/xbz3swu.m3u8?ciid=1_VMAP_0_0";
+    for mime in ["application/xml", "text/xml", "application/vast+xml", "text/html", "application/json"] {
+        assert_eq!(
+            stream_seen(&seen(ads, "xmlhttprequest", &[("Content-Type", mime)])),
+            None,
+            "{mime}"
+        );
+    }
+    let video = stream_seen(&seen(
+        "https://cdndirector.dailymotion.com/cdn/manifest/video/xbz3swu.m3u8?sec=1",
+        "xmlhttprequest",
+        &[("Content-Type", "application/vnd.apple.mpegurl")],
+    ))
+    .unwrap();
+    assert_eq!(video.kind, StreamKind::Hls);
+    // A playlist a server calls plain text or binary is still one.
+    for mime in ["text/plain", "application/octet-stream"] {
+        assert_eq!(
+            stream_seen(&seen(ads, "xmlhttprequest", &[("Content-Type", mime)])).map(|s| s.kind),
+            Some(StreamKind::Hls),
+            "{mime}"
+        );
+    }
+    // A DASH manifest served as plain XML keeps its line.
+    assert_eq!(
+        stream_seen(&seen(
+            "https://e.com/v/manifest.mpd",
+            "xmlhttprequest",
+            &[("Content-Type", "application/xml")]
+        ))
+        .map(|s| s.kind),
+        Some(StreamKind::Dash)
+    );
+}
+
+#[test]
 fn a_pages_manifests_and_whole_media_files_are_streams() {
     let hls = stream_seen(&seen(
         "https://cdn.e.com/live/master.m3u8?token=1",
