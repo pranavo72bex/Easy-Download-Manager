@@ -6,6 +6,7 @@ the browser extension (`v*` tags) are versioned separately.
 ## App 0.10.7, Android app 0.10.7
 
 - Resume all (or a resume) straight after Pause all, as a script or an assistant sends them over the control port, no longer leaves a row paused: the run that was stopped used to end a moment later and write "paused" over the row it had already put back in line, and nothing started it again. It happened in about one try in eight.
+- Cancelling a download in the moment after it was stopped, while its run was still ending, no longer leaves the row Paused (or Completed, with the file the person cancelled): the run's late word is not written over a row that says Cancelled, and the file it made goes.
 - View › What EDM connected to… opens a window listing the web servers EDM asked since it opened and how many times each, from memory only (row H25; torrents are not in it).
 - `connections.recent` on the control port lists the web hosts EDM asked this run and how often, from memory alone (row H25; torrents are not in it, and there is no View page for it yet).
 - A second token, `control.read.token`, lets a script or assistant read the list and the recent activity but change nothing; the full token is unchanged (row H27, first step: no per-client list in Options yet).

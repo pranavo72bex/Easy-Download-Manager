@@ -54,26 +54,11 @@ impl DownloadList {
          * before — must not turn the row back into Failed or Completed,
          * and a file it did produce is not one anybody asked to keep. */
         if slot.entry.state == State::Cancelled {
-            // The cancel removed the parts while this run still held
-            // some open — a helper's — and on Windows an
-            // open file cannot be deleted. Now the run has let go,
-            // whatever is left goes.
             let leftover = PathBuf::from(&slot.entry.parts_dir);
             // Let go of before the disk is asked anything: every read of
             // the list waits for this lock (gaps row 184).
             drop(slots);
-            if let Ok(finished) = outcome {
-                if let Err(e) = tokio::fs::remove_file(&finished.path).await {
-                    self.note(format!(
-                        "a cancelled download finished first and its file could not be \
-                         removed from {}: {e}",
-                        finished.path.display()
-                    ));
-                }
-            }
-            if !leftover.as_os_str().is_empty() {
-                let _ = tokio::fs::remove_dir_all(&leftover).await;
-            }
+            self.discard_cancelled(outcome, &leftover).await;
             return false;
         }
 
@@ -310,6 +295,28 @@ impl DownloadList {
         Ok(finished)
     }
 
+    /// What a run that ended on a row cancelled meanwhile leaves behind: the file it finished,
+    /// which nobody asked to keep, and the parts the cancel could not remove while the run still
+    /// held some open (on Windows an open file cannot be deleted); now the run has let go.
+    async fn discard_cancelled(
+        &self,
+        outcome: Result<crate::download::Finished, Error>,
+        leftover: &std::path::Path,
+    ) {
+        if let Ok(finished) = outcome {
+            if let Err(e) = tokio::fs::remove_file(&finished.path).await {
+                self.note(format!(
+                    "a cancelled download finished first and its file could not be \
+                     removed from {}: {e}",
+                    finished.path.display()
+                ));
+            }
+        }
+        if !leftover.as_os_str().is_empty() {
+            let _ = tokio::fs::remove_dir_all(leftover).await;
+        }
+    }
+
     /// The row's state, as the run ended: Completed with its file, Paused (asked for, or out
     /// of room), Cancelled, or Failed with why. Whether the row was there to write: not one
     /// deleted, nor one put back in line since the run was stopped.
@@ -329,6 +336,14 @@ impl DownloadList {
         // placed and the disk asked, both with the queue's lock let go: a resume that landed
         // there is not undone by this run's late "Paused".
         if !slot.control.is(ran_with) && outcome.is_err() {
+            return false;
+        }
+        // Cancelled in the same while: the row says so and its parts are gone, and what this
+        // run made of it, a file placed or a word that it paused, is not to undo that.
+        if slot.entry.state == State::Cancelled {
+            let leftover = PathBuf::from(&slot.entry.parts_dir);
+            drop(slots);
+            self.discard_cancelled(outcome, &leftover).await;
             return false;
         }
 
