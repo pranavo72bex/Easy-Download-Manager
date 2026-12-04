@@ -94,6 +94,7 @@ pub(crate) use edm_net::limit;
 
 // EDM's one way to log, `note!(warn, "…")` (gaps row A19): edm-net's, used as `edm_core::note!`.
 pub use edm_net::note;
+pub use edm_net::wipe;
 
 pub mod live;
 

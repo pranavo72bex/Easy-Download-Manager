@@ -242,6 +242,7 @@ pub fn listen_reading(
                 reads.clone(),
             );
             std::thread::spawn(move || {
+                let mut token = token;
                 let connection = Connection {
                     id,
                     open: &open,
@@ -254,6 +255,8 @@ pub fn listen_reading(
                     reads: reads.as_ref(),
                 };
                 let _ = serve(stream, &token, window, connection);
+                // This connection's own copy of the token, written over as it ends (gaps row H15).
+                edm_core::wipe::string(&mut token);
             });
         }
     });
@@ -344,7 +347,10 @@ fn serve(
             )?;
             return Ok(());
         }
-        let Ok(message) = serde_json::from_str::<Value>(&line) else {
+        let parsed = serde_json::from_str::<Value>(&line);
+        // The line may hold the token: written over once read, the request kept in `message`.
+        edm_core::wipe::string(&mut line);
+        let Ok(message) = parsed else {
             write_reply(&mut out, &Value::Null, Err("that is not JSON".into()))?;
             if authenticated {
                 continue;
