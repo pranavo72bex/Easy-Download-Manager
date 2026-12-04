@@ -89,6 +89,18 @@ impl Swarm {
     }
 }
 
+/// What a torrent session tells the world, from Options › BitTorrent (gaps row H26). The
+/// default is what EDM always did: a client name and version, and the router asked to open
+/// the listening port.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TorrentPrivacy {
+    /// Peers and trackers are told as little as possible of the client: a plain peer id and
+    /// name, no version.
+    pub hide_identity: bool,
+    /// The router is not asked to forward the listening port (UPnP).
+    pub no_upnp: bool,
+}
+
 /// What only a torrent's download reads, beside the file download's options.
 #[derive(Debug, Clone, Default)]
 pub struct TorrentOptions {
@@ -108,6 +120,8 @@ pub struct TorrentOptions {
     /// discovery, which announce this computer to the public network. Set by
     /// the tests, which run their swarms on loopback.
     pub no_public_discovery: bool,
+    /// What the session tells peers, trackers and the router.
+    pub privacy: TorrentPrivacy,
     /// Where the DHT nodes a session knew are kept for the next one ([`crate::paths::DHT_NODES`]
     /// in EDM's home); `None` keeps none.
     pub dht_nodes: Option<PathBuf>,
@@ -400,7 +414,8 @@ pub async fn download_torrent(
         // row N34). Not behind a proxy, which would show the real address.
         listen: !proxied,
         // The router asked to forward that port (UPnP), on the public network alone.
-        upnp: !private,
+        upnp: !private && !options.torrent.privacy.no_upnp,
+        hide_identity: options.torrent.privacy.hide_identity,
         dht_nodes: (!private)
             .then(|| options.torrent.dht_nodes.clone())
             .flatten(),
@@ -509,6 +524,7 @@ fn keep_sharing(
     share: Share,
     proxy: Option<String>,
     no_public_discovery: bool,
+    privacy: TorrentPrivacy,
 ) {
     if share.ratio <= 0.0 || share.minutes == 0 || size == 0 {
         return;
@@ -534,6 +550,7 @@ fn keep_sharing(
             share,
             proxy,
             no_public_discovery,
+            privacy,
             &token,
         )
         .await;
@@ -557,6 +574,7 @@ async fn share_until(
     share: Share,
     proxy: Option<String>,
     no_public_discovery: bool,
+    privacy: TorrentPrivacy,
     token: &CancellationToken,
 ) -> Result<(), Error> {
     let connect = swarm_proxy(proxy.as_deref())?;
@@ -572,7 +590,8 @@ async fn share_until(
         // Reachable by peers: sharing is what the person turned on. Not behind a proxy, which
         // would show the real address.
         listen: !proxied,
-        upnp: !private,
+        upnp: !private && !privacy.no_upnp,
+        hide_identity: privacy.hide_identity,
         dht_nodes: None,
         blocklist_url: None,
         cancel: token.clone(),

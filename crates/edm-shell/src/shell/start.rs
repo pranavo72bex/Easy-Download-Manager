@@ -120,9 +120,16 @@ fn engine_wide(settings: &Settings) -> Option<String> {
     // The dial-up connection in force and the engine's hook for it, as one turn.
     #[cfg(test)]
     let _turn = crate::dialup::turn();
-    edm_core::configure(&engine_config(settings))
+    let network = edm_core::configure(&engine_config(settings))
         .err()
-        .map(|why| format!("downloads use one network: {why}"))
+        .map(|why| format!("downloads use one network: {why}"));
+    // Click'n'Load's port, open only while the person has it on (gaps row C14).
+    let clicknload =
+        crate::clicknload::apply(settings.browser.click_n_load, crate::settings::home()).err();
+    match (network, clicknload) {
+        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
+        (a, b) => a.or(b),
+    }
 }
 
 /// The engine's program-wide settings the saved `settings` describe (gaps row A11).
@@ -148,8 +155,13 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         third_limit: settings.third_limit_kb.saturating_mul(1024),
         network_allowances: settings.network_allowances(),
         third_path: (!settings.advanced.proxy.enabled).then(|| settings.third_path.clone()),
-        // Options chooses three at most for now (gaps row K3d).
-        more_paths: Vec::new(),
+        // A fourth network and any more, chosen in Options (gaps row K3d); with a proxy on,
+        // none, as for the others.
+        more_paths: if settings.advanced.proxy.enabled {
+            Vec::new()
+        } else {
+            settings.more_networks()
+        },
     }
 }
 

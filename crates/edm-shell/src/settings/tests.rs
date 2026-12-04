@@ -497,6 +497,7 @@ fn the_click_keys_are_ones_the_extension_knows() {
     let odd = Settings {
         browser: BrowserSettings {
             catch: catch.clone(),
+            ..Default::default()
         },
         ..Settings::default()
     }
@@ -511,7 +512,10 @@ fn the_click_keys_are_ones_the_extension_knows() {
     catch.keep_key = "alt".into();
     catch.take_key = String::new();
     let none = Settings {
-        browser: BrowserSettings { catch },
+        browser: BrowserSettings {
+            catch,
+            ..Default::default()
+        },
         ..Settings::default()
     };
     assert_eq!(none.clamped().browser.catch.take_key, "");
@@ -1307,6 +1311,88 @@ fn a_finished_torrent_is_kept_shared_only_when_turned_on() {
     assert!(!old.torrent_share);
     assert_eq!(old.torrent_share_ratio, 1.0);
     assert_eq!(old.torrent_share_minutes, 120);
+}
+
+#[test]
+fn a_torrent_tells_peers_what_the_person_chose() {
+    let parts = std::path::PathBuf::from("/tmp/parts");
+    let none = Settings::default()
+        .options(parts.clone(), edm_core::Limiter::unlimited())
+        .torrent
+        .privacy;
+    assert_eq!(
+        none,
+        edm_core::TorrentPrivacy::default(),
+        "a new install does as EDM always did"
+    );
+    let asked = Settings {
+        torrent_hide_identity: true,
+        torrent_no_upnp: true,
+        ..Settings::default()
+    };
+    let privacy = asked
+        .options(parts, edm_core::Limiter::unlimited())
+        .torrent
+        .privacy;
+    assert!(privacy.hide_identity && privacy.no_upnp);
+    // A file from before the choice existed reads as the old behaviour.
+    let old: Settings = serde_json::from_str(r#"{"connections":4}"#).unwrap();
+    assert!(!old.torrent_hide_identity && !old.torrent_no_upnp);
+}
+
+#[test]
+fn a_certificate_chosen_to_trust_is_read_alone_at_start_and_checked_when_changed() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("settings.json");
+    assert_eq!(Settings::trusted_root_in(&file), "", "no file: none");
+    let mut s = Settings::default();
+    s.advanced.trusted_root = "/etc/company.pem".into();
+    std::fs::write(&file, serde_json::to_string(&s).unwrap()).unwrap();
+    assert_eq!(Settings::trusted_root_in(&file), "/etc/company.pem");
+    std::fs::write(&file, "{ not json").unwrap();
+    assert_eq!(Settings::trusted_root_in(&file), "");
+    // OK refuses a file that is no certificate, and says which; one already kept is let be.
+    let none = dir.path().join("none.pem");
+    std::fs::write(&none, "no certificate").unwrap();
+    let before = Settings::default();
+    let mut after = Settings::default();
+    after.advanced.trusted_root = none.display().to_string();
+    let said = after.refusal(&before).expect("a file with no certificate");
+    assert!(said.contains("none.pem"), "{said}");
+    assert!(
+        after.refusal(&after).is_none(),
+        "unchanged: not asked again"
+    );
+}
+
+/// A fourth network and more are kept, each once and none the second's or third's, and reach
+/// the engine as `more_paths` unless a proxy is on (gaps row K3d).
+#[test]
+fn networks_beyond_the_third_reach_the_engine_once_each() {
+    let s = Settings {
+        second_path: "en5".into(),
+        third_path: "wlan1".into(),
+        more_paths: vec![
+            "usb0".into(),
+            " ".into(),
+            "usb0".into(),
+            "en5".into(),
+            "tun1".into(),
+        ],
+        ..Settings::default()
+    };
+    assert_eq!(s.more_networks(), ["usb0", "tun1"]);
+    let json = serde_json::to_string(&s).unwrap();
+    let back: Settings = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.more_paths, s.more_paths);
+    let old: Settings = serde_json::from_str(r#"{"connections":4}"#).unwrap();
+    assert!(old.more_paths.is_empty());
+    assert!(
+        !serde_json::to_string(&Settings::default())
+            .unwrap()
+            .contains("more_paths"),
+        "a new install's file does not mention it"
+    );
 }
 
 fn dialup_password() -> String {

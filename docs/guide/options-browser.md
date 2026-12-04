@@ -85,3 +85,13 @@ browser** is off.
   menu send it." See [Sign-ins](sign-ins.md).
 - "Your browser picks this up the next time it sends EDM a download. Its
   right-click menu sends any link either way."
+
+
+## Click'n'Load
+
+- **Take links that web pages send to this port:** "Some sites with link
+  lists send them to a download manager listening on port 9666 of this
+  computer. On, any page you open can add downloads to EDM this way, so it is
+  off until you turn it on. Only this computer can reach the port." Plain
+  lists and encrypted ones are read; container files (DLC, CCF, RSDF) are
+  not. A request that does not name this computer as its address is refused.

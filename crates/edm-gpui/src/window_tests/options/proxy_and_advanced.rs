@@ -317,3 +317,90 @@ fn a_network_is_called_by_the_name_given_it() {
     assert_eq!(kept.network_name("edm-test-network0"), "Phone");
     assert_eq!(kept.network_name("edm-no-name0"), "edm-no-name0");
 }
+
+/// Options › Browser › Click'n'Load is off in a new EDM and turned on by its switch (gaps row
+/// C14). The port itself is not opened here: OK would, and a test must not hold port 9666.
+#[test]
+fn click_n_load_is_off_until_its_switch_is_turned_on() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    assert!(!kept(&mut h).browser.click_n_load);
+    open_options(&mut h);
+    tab(&mut h, "Browser");
+    h.reveal("Take links that web pages send to this port");
+    let draft = |h: &mut Harness| {
+        h.dialog::<crate::options::Options, _>(|o, _, _| o.draft.browser.click_n_load)
+    };
+    assert!(!draft(&mut h));
+    h.click("Take links that web pages send to this port");
+    assert!(draft(&mut h));
+    h.click("Cancel");
+    assert!(!kept(&mut h).browser.click_n_load);
+}
+
+/// Once a third network is chosen, a fourth and any more are chosen under it, one pop-up each,
+/// the last one adding another and "None" taking one away; kept in the settings' `more_paths`
+/// (gaps row K3d).
+#[test]
+fn a_fourth_network_is_kept_from_options() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    h.dialog::<crate::options::Options, _>(|o, _, cx| {
+        let on = |name: &str, last: u8| edm_core::Interface {
+            name: name.into(),
+            address: std::net::IpAddr::from([10, 0, 0, last]),
+        };
+        o.networks = vec![
+            on("edm-test-a", 1),
+            on("edm-test-b", 2),
+            on("edm-test-c", 3),
+        ];
+        o.draft.second_path = "edm-test-a".into();
+        o.draft.third_path = "edm-test-b".into();
+        let chose = |item, index| crate::widgets::popup::Pick {
+            field: "more-network",
+            item,
+            index,
+        };
+        // The pop-up after the last adds; a second one adds another; the first is changed;
+        // "None" on the second takes it away again.
+        crate::options::pages::pick(o, &chose(0, 3));
+        crate::options::pages::pick(o, &chose(1, 1));
+        assert_eq!(o.draft.more_paths, ["edm-test-c", "edm-test-a"]);
+        crate::options::pages::pick(o, &chose(0, 2));
+        assert_eq!(o.draft.more_paths, ["edm-test-b", "edm-test-a"]);
+        crate::options::pages::pick(o, &chose(1, 0));
+        assert_eq!(o.draft.more_paths, ["edm-test-b"]);
+        cx.notify();
+    });
+    h.reveal("Another network");
+    ok(&mut h);
+    assert_eq!(kept(&mut h).more_paths, ["edm-test-b"]);
+}
+
+/// A file chosen in Options › Advanced › "Also trust this certificate" that holds no
+/// certificate is refused by OK, saying which file, and nothing is kept (gaps row H18); with the
+/// field cleared, OK keeps the settings as they were.
+#[test]
+fn a_file_that_is_no_certificate_is_refused_as_one_to_trust() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let dir = tempfile::tempdir().unwrap();
+    let none = dir.path().join("none.pem");
+    std::fs::write(&none, "not a certificate").unwrap();
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    h.reveal("Also trust this certificate");
+    h.fill("Also trust this certificate", &none.display().to_string());
+    h.click("OK");
+    h.until("the refusal to be said", |h| h.shows_part("none.pem"));
+    assert_eq!(kept(&mut h).advanced.trusted_root, "");
+    h.fill("Also trust this certificate", "");
+    ok(&mut h);
+    assert_eq!(kept(&mut h).advanced.trusted_root, "");
+}

@@ -29,6 +29,21 @@ impl Settings {
         Self::load_from(&Self::path())
     }
 
+    /// The certificate file chosen in Options to trust beside the public roots (gaps row H18),
+    /// read from the settings file alone: EDM's TLS is set up once, before the settings are
+    /// loaded whole. Empty where none is chosen or the file cannot be read.
+    pub fn trusted_root_at_start() -> String {
+        Self::trusted_root_in(&Self::path())
+    }
+
+    pub(super) fn trusted_root_in(path: &std::path::Path) -> String {
+        std::fs::read(path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+            .and_then(|v| v.get("trusted_root")?.as_str().map(str::to_owned))
+            .unwrap_or_default()
+    }
+
     pub(super) fn load_from(path: &std::path::Path) -> (Self, Option<String>) {
         let (mut settings, mut notice) = Self::load_file(path);
         // A file not read whole: its empty passwords may be defaults standing in.

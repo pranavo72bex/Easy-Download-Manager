@@ -41,6 +41,9 @@ BitTorrent. See [Options](options.md) for how the window works.
 - **Third network:** once a second is chosen, a third beside it: "Each
   download's connections are shared among all the networks chosen." **None**
   uses the two.
+- **Fourth network** and **Another network:** once a third is chosen, a
+  fourth beside it, and another after each one chosen, so as many networks
+  as the computer has can each carry a share. **None** in one takes it away.
 - "Second network’s speed limit (KB/s, 0 for none)": "Holds the second
   network, such as a phone's data, to this speed, whatever the other
   connection does." Its connections share it, beside the speed limit above.
@@ -66,6 +69,12 @@ BitTorrent. See [Options](options.md) for how the window works.
     only downloads use the phone's data."
 - Which setups make downloads faster, and the steps for each kind of phone
   and computer: [A second network for faster downloads](second-network.md).
+
+- **Also trust this certificate:** "Behind a company’s proxy that signs what
+  it passes on: a PEM file with its certificate. EDM trusts it beside the
+  public ones when it next starts." **Choose…** picks the file and **Clear**
+  forgets it. OK refuses a file that holds no certificate. EDM never uses the
+  computer's own store of certificates.
 
 ## Sites with rules of their own
 
@@ -132,6 +141,14 @@ downloads are done.
   - **Until it has sent (times its size)**
   - **For at most (minutes)**
   - **Send at most (KB/s, 0 for no limit)**
+- **Tell peers as little as possible about EDM:** "Peers and trackers are
+  given a plain name and a random id, with no version, instead of EDM’s own.
+  A tracker that refuses unknown clients may then refuse the torrent." Off at
+  first.
+- **Ask the router to open a port for torrents:** "Lets peers reach EDM
+  through the router, so torrents go faster. Off, EDM still downloads,
+  reaching peers itself. Not used behind a proxy or with no public
+  discovery." On at first.
 - "The first torrent makes Windows ask whether EDM may use public and private
   networks. Allowed, other peers can reach EDM and torrents go faster;
   refused, EDM still downloads, reaching peers itself. Change it later in

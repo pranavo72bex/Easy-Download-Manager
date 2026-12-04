@@ -155,6 +155,32 @@ pub struct Setup {
     /// local discovery, the listening port), by its system name: Options › Only through (gaps
     /// row H23). The library binds by name on macOS, Linux and Android, not on Windows.
     pub bind_device: Option<String>,
+    /// Tell peers and trackers as little as possible about the client (gaps row H26): a peer
+    /// id of random bytes with no client code or version in it, and a plain name in the
+    /// extended handshake and the trackers' `User-Agent`, in place of the library's own.
+    pub hide_identity: bool,
+}
+
+/// The name a session that hides its identity gives peers and trackers.
+const PLAIN_NAME: &str = "BitTorrent";
+
+/// A peer id that says nothing of the client: twenty random bytes, the first never `-`, so it
+/// is not read as the Azureus style (`-XX1234-`) every client with a name and version uses.
+fn plain_peer_id() -> librqbit::dht::Id20 {
+    use std::hash::{BuildHasher, Hasher};
+    let mut bytes = [0u8; 20];
+    for chunk in bytes.chunks_mut(8) {
+        // A fresh random key each time, as a hash map's own: no extra crate for twenty bytes.
+        let word = std::collections::hash_map::RandomState::new()
+            .build_hasher()
+            .finish()
+            .to_le_bytes();
+        chunk.copy_from_slice(&word[..chunk.len()]);
+    }
+    if bytes[0] == b'-' {
+        bytes[0] = b'_';
+    }
+    librqbit::dht::Id20::new(bytes)
 }
 
 /// What a torrent is added from.
@@ -190,6 +216,8 @@ impl Session {
             setup.output,
             librqbit::SessionOptions {
                 persistence: None,
+                peer_id: setup.hide_identity.then(plain_peer_id),
+                client_name_and_version: setup.hide_identity.then(|| PLAIN_NAME.to_owned()),
                 bind_device_name: setup.bind_device,
                 dht: (!setup.private).then(|| librqbit::DhtSessionConfig {
                     persistence: None,
@@ -579,6 +607,17 @@ mod tests {
             ..Setup::default()
         };
         assert!(session_trackers(&proxied).is_empty());
+    }
+
+    /// A session that hides its identity gives peers an id with no client code and no version
+    /// in it, and no two of its ids alike (gaps row H26).
+    #[test]
+    fn a_plain_peer_id_names_no_client_and_differs_each_time() {
+        let (a, b) = (plain_peer_id(), plain_peer_id());
+        assert_ne!(a.0, b.0);
+        assert_ne!(a.0[0], b'-');
+        assert!(!PLAIN_NAME.to_lowercase().contains("rqbit"));
+        assert!(!PLAIN_NAME.to_lowercase().contains("edm"));
     }
 
     /// A session held to one adapter binds every socket to it (gaps row H23): one that names

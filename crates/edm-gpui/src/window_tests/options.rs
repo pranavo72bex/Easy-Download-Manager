@@ -546,6 +546,27 @@ fn keeping_a_finished_torrent_shared_is_set_in_options() {
     assert!(!kept(&mut h).torrent_share);
 }
 
+/// Options › Advanced › BitTorrent holds what a torrent tells peers and the router (gaps row
+/// H26): as before in a new EDM (the router asked, the client named), each turned the other
+/// way by its switch.
+#[test]
+fn what_a_torrent_tells_peers_is_set_in_options() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let first = kept(&mut h);
+    assert!(!first.torrent_hide_identity && !first.torrent_no_upnp);
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    h.reveal("Tell peers as little as possible about EDM");
+    h.click("Tell peers as little as possible about EDM");
+    h.reveal("Ask the router to open a port for torrents");
+    h.click("Ask the router to open a port for torrents");
+    ok(&mut h);
+    let settings = kept(&mut h);
+    assert!(settings.torrent_hide_identity && settings.torrent_no_upnp);
+}
+
 /// A browser whose extension has spoken to EDM is said to be connected with when it was last
 /// heard from, read as Options opens and again by Check now (gaps row U24).
 #[test]

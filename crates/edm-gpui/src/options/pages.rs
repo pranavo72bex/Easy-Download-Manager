@@ -543,6 +543,23 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.third_path = found.name.clone();
             }
         }
+        // A fourth network and any more, one pop-up each (gaps row K3d): the pop-up after the
+        // last one adds, "None" takes one away.
+        "more-network" => {
+            let chosen = if i == 0 {
+                None
+            } else {
+                o.networks.get(i - 1).map(|found| found.name.clone())
+            };
+            match chosen {
+                Some(name) if pick.item < s.more_paths.len() => s.more_paths[pick.item] = name,
+                Some(name) => s.more_paths.push(name),
+                None if pick.item < s.more_paths.len() => {
+                    s.more_paths.remove(pick.item);
+                }
+                None => {}
+            }
+        }
         // The one network every download is held to (gaps row W12).
         "only-through" => {
             if i == 0 {

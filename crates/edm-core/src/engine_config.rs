@@ -123,6 +123,31 @@ pub fn trust_bench_ca() {
     }
 }
 
+/// Trusts the certificate file a person chose in Options › Advanced › Network, "Also trust this
+/// certificate" (gaps row H18), beside the public roots, as [`trust_bench_ca`] does the
+/// benchmark's: called before the first client is built, since EDM's TLS is set up once. An
+/// empty `path` is none. A file that cannot be read or holds no certificate is noted and EDM
+/// runs on with the public roots alone: refusing to start would leave no way to fix it.
+pub fn trust_chosen_root(path: &str) {
+    let path = path.trim();
+    if path.is_empty() {
+        return;
+    }
+    if let Err(why) = trust_file(Path::new(path)) {
+        crate::note!(
+            warn,
+            "EDM: the certificate chosen in Options is not trusted: {why}"
+        );
+    }
+}
+
+/// Whether the file at `path` holds a certificate EDM can trust; why not, in words, with the
+/// path. Nothing is trusted: Options asks this before it keeps the choice.
+pub fn check_chosen_root(path: &str) -> Result<(), String> {
+    let pem = std::fs::read(path).map_err(|e| format!("{path}: {}", crate::file_error(&e)))?;
+    edm_net::trust::check_pem(&pem).map_err(|e| format!("{path}: {e}"))
+}
+
 /// Has names under `.test` asked of the DNS server `EDM_BENCH_DNS` names (`127.0.0.1:<port>`), in
 /// place of the system, for the benchmark's `slowname` case: a name that answers slowly
 /// (bench/README.md, "The line cases"). Called before the first client is built. Every other
@@ -161,6 +186,27 @@ fn trust_file(path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A certificate chosen in Options is checked without being trusted, and a file that is
+    /// no certificate is refused with its path (gaps row H18).
+    #[test]
+    fn a_chosen_certificate_is_checked_before_it_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let good = dir.path().join("good.pem");
+        let cert = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        std::fs::write(&good, cert.cert.pem()).unwrap();
+        assert_eq!(check_chosen_root(&good.display().to_string()), Ok(()));
+        let none = dir.path().join("none.pem");
+        std::fs::write(&none, b"not a certificate").unwrap();
+        let said = check_chosen_root(&none.display().to_string()).unwrap_err();
+        assert!(
+            said.contains("none.pem") && said.contains("no certificate"),
+            "{said}"
+        );
+        let said =
+            check_chosen_root(&dir.path().join("gone.pem").display().to_string()).unwrap_err();
+        assert!(said.contains("gone.pem"), "{said}");
+    }
 
     #[test]
     fn a_file_missing_or_with_no_certificate_is_refused_with_its_path() {

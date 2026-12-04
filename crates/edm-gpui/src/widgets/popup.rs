@@ -246,6 +246,7 @@ fn spoken_name(field: &str) -> Option<SharedString> {
             "follow-queue" | "links-queue" | "queue-limit" | "queue-start" => "Queue",
             "language" => "Language",
             "network" => "Network",
+            "more-network" => "Another network",
             "on-close" => "When I close the window",
             "on-metered" => "On a metered connection",
             "proxy-kind" => "Proxy",

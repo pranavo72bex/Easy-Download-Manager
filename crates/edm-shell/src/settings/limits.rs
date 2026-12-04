@@ -229,6 +229,12 @@ impl Settings {
                 ));
             }
         }
+        let root = self.advanced.trusted_root.trim();
+        if root != previous.advanced.trusted_root.trim() && !root.is_empty() {
+            if let Err(why) = edm_core::check_chosen_root(root) {
+                return Some(format!("the certificate to trust could not be used: {why}"));
+            }
+        }
         None
     }
 }

@@ -20,6 +20,7 @@
 )]
 pub mod app;
 pub mod backup;
+pub mod clicknload;
 pub mod dialup;
 mod error;
 pub mod firewall;

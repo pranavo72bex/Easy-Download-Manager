@@ -42,6 +42,10 @@ impl Settings {
                 }),
                 // Peers through the DHT and local discovery as well as trackers.
                 no_public_discovery: false,
+                privacy: edm_core::TorrentPrivacy {
+                    hide_identity: self.torrent_hide_identity,
+                    no_upnp: self.torrent_no_upnp,
+                },
                 dht_nodes: Some(home().join(edm_core::paths::DHT_NODES)),
             },
             quality: self.quality(),
@@ -80,6 +84,23 @@ impl Settings {
                 Vec::new()
             },
         }
+    }
+
+    /// The networks beyond the third that are set (gaps row K3d): each name once, none empty
+    /// and none the second's or the third's, so a network chosen twice is not given two shares.
+    pub fn more_networks(&self) -> Vec<String> {
+        let mut kept: Vec<String> = Vec::new();
+        for name in &self.more_paths {
+            let name = name.trim();
+            if !name.is_empty()
+                && name != self.second_path.trim()
+                && name != self.third_path.trim()
+                && !kept.iter().any(|k| k == name)
+            {
+                kept.push(name.to_owned());
+            }
+        }
+        kept
     }
 
     /// The peer blocklist's address, where one is set.
