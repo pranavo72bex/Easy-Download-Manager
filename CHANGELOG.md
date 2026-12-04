@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7
 
+- EDM can check a minisign or signify signature against a publisher's key (library only so far: no window or setting for it yet; row H4).
 - The saved logins, cookies and archive passwords, once opened from their file, are written over in memory after they are read (row H15).
 - The control port wipes each connection's copy of the token, and the line it was sent on, from memory as the connection ends (row H15).
 - Download details no longer shows the "Part: Only a part of the video" line for every file the browser hands over (a `.bin` file too). It shows for a video picked in the browser's panel, and for a YouTube video.

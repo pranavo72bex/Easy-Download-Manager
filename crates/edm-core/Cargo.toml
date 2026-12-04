@@ -33,6 +33,7 @@ tokio-rustls.workspace = true
 retina.workspace = true
 # The `Proxy-Authorization` an HTTP CONNECT to a proxy with a login carries.
 base64.workspace = true
+ring.workspace = true
 futures-util.workspace = true
 thiserror.workspace = true
 # The queue's rows and the engine's types are saved and sent as JSON (the

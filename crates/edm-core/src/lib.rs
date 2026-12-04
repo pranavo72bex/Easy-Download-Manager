@@ -33,6 +33,7 @@ pub mod geo;
 pub use edm_net::clock;
 
 mod checksum;
+pub mod signature;
 
 mod clip;
 
