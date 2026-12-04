@@ -134,7 +134,7 @@ pub struct BrowserSettings {
     /// Listen on `127.0.0.1:9666` for the links a web page hands to a download manager
     /// (Click'n'Load; gaps row C14). Off: it opens a port every page the person visits can
     /// send to, so it is the person's to turn on.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub click_n_load: bool,
 }
 
@@ -342,7 +342,7 @@ pub struct AdvancedSettings {
     /// A PEM file of certificates to trust beside the public roots, for a company's proxy
     /// (Options › Advanced › Network, gaps row H18). In force when EDM starts, since its TLS
     /// is set up once. Empty for none.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub trusted_root: String,
     /// How many times one connection tries before the download fails, for
     /// a failure waiting can fix. Zero keeps trying until it gets through
