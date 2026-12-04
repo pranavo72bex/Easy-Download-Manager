@@ -9700,3 +9700,42 @@ was not coded: GPUI has `Window::last_input_was_touch`, but only the phone's pla
 touch, so a wide tablet's finger on another system reads as a mouse; the row stays blocked.
 Medium (600 to 840) still lays out as the desktop: a rail of icons there would change the
 window the contract fixes, so it waits for a row of its own.
+## The optimization rows coded on Windows, built and run on Linux, 2026-12-05 (gaps rows 181, 185, 186, 190, 191, S4, S16, S20)
+
+Batch 9 built and ran on Linux what had been written on the Windows laptop by reading and
+writing only (Intel i5-6200U, 4 threads, rustc 1.98.1, debug profile; other work was running,
+load average 6 to 8). Passed: `cargo test -p edm-core --lib` (726), `-p edm-shell --lib` (451),
+`-p edm-gpui --lib` (522, the window's tests), `-p edm-desktop-base --lib` (316), and the
+integration tests `seam_check` (7), `limits` (7), `halving` (7), `speed` (4), `slow_disk`,
+`long_paths` and `shutdown`; `cargo check -p edm-gpui --no-default-features` builds. Nothing
+needed fixing. What it settles:
+
+- **Row 186's 16 KiB is read as EDM's own count.** `shutdown.rs` three times: EDM read and did
+  not write 1,280 bytes in all, 32 a connection (all before the restart, none by it). The
+  server's count of what was fetched twice (735,232 bytes by the restart, about 18 KiB a
+  connection) is the seams and the kernel's send buffers, which the test already bounds apart
+  (48 KiB a connection after, 128 before). Nothing of EDM's own is left to cut, so the test now
+  holds `read_not_written()` to 16 KiB a connection; the row's line is met on Linux. Windows
+  still runs it.
+- **Row S20 (a hidden EDM keeps its window), read, not coded.** Closing to the tray calls
+  `syswindow::hide` (`ShowWindow(SW_HIDE)`, `orderOut:`, an X11 unmap, a Wayland minimize) and
+  the window, its view and its renderer stay, so the share (80 MiB or more on macOS) is held.
+  Letting it go means GPUI's window removed and made again, and the list's scroll, the chosen
+  rows, the search text and the sort coming back as they were: a change a person could see, and
+  one this machine has no way to measure (no GPU window here, no Xvfb). Not built; the row stays
+  open for a measurement on the Mac first, as it says.
+- **Row 181's schedule tick is left going over the rows.** `looked_after` clones 10,000 `Arc`s
+  and `end_of_window` walks them twice, a few tens of microseconds a tick (the window's tick is
+  every few hundred milliseconds); `work_left` has to see every row's state to be the same
+  answer, so following changes would give the same figure at the cost of a second path to keep
+  right. Not worth it.
+- **Row 190's criterion benches, run once** (`-- --warm-up-time 1 --measurement-time 2`, release,
+  commit b9dc08f5, the i5-6200U above, noisy: the medians only say where the cost is).
+  `plan`: 30 to 90 ns for 1 to 8 connections, 150 to 195 ns at 32 and 64 (1 TiB 64: 166 ns).
+  `naming` at 100, 1,000 and 10,000 names: `sanitize_name` 74 µs, 0.84 ms, 9.1 ms;
+  `filename_for` 147 µs, 1.6 ms, 22.9 ms; `free_name` asking the disk 0.77, 9.5 and 89.6 ms,
+  with the folder listed once 0.38, 3.9 and 38.8 ms. `large_list` at 10,000 rows: `Session::read`
+  2.53 ms (2.70 with two subscribers), `SavedSizes::apply` 30.1 ms first read and 5.8 ms
+  unchanged, `Places` 23.0 ms placing, 1.87 ms unchanged, 9.7 ms counting every place, 5.5 ms
+  filtering, `earlier_of_the_same_name` 5.3 ms. A baseline for the next change on this machine,
+  not a floor.
