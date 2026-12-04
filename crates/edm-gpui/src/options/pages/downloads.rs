@@ -212,7 +212,7 @@ fn switches(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         "prefer-h264",
         t("Prefer H.264"),
         s.downloads.prefer_h264,
-        false,
+        true,
         |s| s.downloads.prefer_h264 = !s.downloads.prefer_h264,
     );
     p.hint(t(
@@ -224,7 +224,7 @@ fn switches(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         "connections-auto",
         t("More connections while each is slow (up to 32)"),
         s.downloads.connections_auto,
-        false,
+        true,
         |s| s.downloads.connections_auto = !s.downloads.connections_auto,
     );
     p.hint(t(
