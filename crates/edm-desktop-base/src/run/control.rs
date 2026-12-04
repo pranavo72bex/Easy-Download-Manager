@@ -134,7 +134,12 @@ pub fn token(home: &Path) -> std::io::Result<String> {
 }
 
 /// The methods a read-only token may call: they change nothing.
-const READ_ONLY: [&str; 3] = ["queue.list", "control.activity", "ui.frames"];
+const READ_ONLY: [&str; 4] = [
+    "queue.list",
+    "control.activity",
+    "connections.recent",
+    "ui.frames",
+];
 
 /// The read-only token that goes with `token`: a hash of it, so it needs no state of its own and
 /// opens nothing the full token does not (gaps row H27).
@@ -433,6 +438,19 @@ fn serve(
         // memory only, the newest last (gaps row H28).
         if method == "control.activity" {
             write_reply(&mut out, &id, Ok(activity::recent()))?;
+            continue;
+        }
+        // The web hosts EDM asked this run, from memory (gaps row H25).
+        if method == "connections.recent" {
+            let hosts: Vec<Value> = edm_core::contacted::recent()
+                .into_iter()
+                .map(|c| {
+                    json!({
+                        "host": c.host, "requests": c.requests, "first": c.first, "last": c.last,
+                    })
+                })
+                .collect();
+            write_reply(&mut out, &id, Ok(json!({ "hosts": hosts })))?;
             continue;
         }
         activity::note(&method, via_mcp);

@@ -65,6 +65,9 @@ pub async fn execute(
     let mut previous: Vec<Url> = Vec::new();
     loop {
         let again = request.try_clone();
+        if let Some(host) = request.url().host_str() {
+            crate::contacted::note(host);
+        }
         let res = match client.execute(request).await {
             Ok(res) => res,
             // A name a public address led to that the resolver found inside alone: refused as

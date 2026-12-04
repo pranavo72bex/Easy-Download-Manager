@@ -293,3 +293,26 @@ fn the_read_only_token_looks_and_does_not_touch() {
     let refused = ask(json!({ "id": 3, "method": "downloads.cancel", "params": {} }));
     assert!(refused.contains("may only read"), "{refused}");
 }
+
+#[test]
+fn the_hosts_edm_asked_are_listed_from_memory_by_name_alone() {
+    edm_core::contacted::note("listed-host.example.test");
+    let token = "d".repeat(64);
+    let (to_window, _from_net) = mpsc::channel::<Request>();
+    let port = listen(0, token.clone(), to_window, || {}).unwrap();
+    let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut out = stream.try_clone().unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut ask = |line: Value| {
+        out.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap();
+        reply
+    };
+    ask(json!({ "id": 1, "method": "auth", "params": { "token": token } }));
+    let reply = ask(json!({ "id": 2, "method": "connections.recent" }));
+    assert!(reply.contains("listed-host.example.test"), "{reply}");
+}

@@ -31,6 +31,7 @@ pub mod geo;
 // The clock and calendar (gaps row 215): the time now, this computer's offset, the dates
 // servers and people write; edm-net's, so every crate above it reads them the same.
 pub use edm_net::clock;
+pub use edm_net::contacted;
 
 mod checksum;
 pub mod signature;

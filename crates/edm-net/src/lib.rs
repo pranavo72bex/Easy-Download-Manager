@@ -27,6 +27,7 @@ pub mod auth;
 pub mod body;
 
 pub mod clock;
+pub mod contacted;
 
 pub mod connect_first;
 
