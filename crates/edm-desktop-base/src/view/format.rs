@@ -10,7 +10,10 @@ use std::time::Duration;
 
 use crate::i18n::{t, tf};
 
+mod form;
 mod reasons;
+
+pub use form::{span_in, when_in, Form};
 
 pub use reasons::{
     next_step, on_a_phone, reason, retry_cause, step_button, video_said, StepButton, NEXT_STEPS,
