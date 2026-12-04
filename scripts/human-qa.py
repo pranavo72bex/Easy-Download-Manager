@@ -2282,7 +2282,7 @@ def clipboard_text():
 
 
 def torrent_row_commands():
-    """B86 (gaps rows C6b to C6e): a torrent row's File menu has Copy magnet link, Announce
+    """B88 (gaps rows C6b to C6e): a torrent row's File menu has Copy magnet link, Announce
     again and Add trackers; Add trackers keeps the addresses typed on the row, and Copy magnet
     link puts the row's magnet on the clipboard."""
     home = WORK / "torrent-commands"
@@ -2317,17 +2317,17 @@ def torrent_row_commands():
             if row and len(row.get("trackers") or []) == 2:
                 break
             time.sleep(0.25)
-        check("B86", "Add trackers keeps the two addresses typed on the torrent's row, and its dialog closes",
+        check("B88", "Add trackers keeps the two addresses typed on the torrent's row, and its dialog closes",
               bool(row) and sorted(row.get("trackers") or []) == ["http://qa.example/announce", "udp://qa.example:6969"]
               and "Add trackers" not in edm.dialogs(), f"{row and row.get('trackers')} {edm.dialogs()}")
         edm.call("ui.select", ids=[1])
         pause(0.3)
         edm.menu("File", "Copy magnet link")
         pause(0.6)
-        check("B86", "Copy magnet link puts the row's magnet on the clipboard",
+        check("B88", "Copy magnet link puts the row's magnet on the clipboard",
               clipboard_text() == magnet, f"{clipboard_text()!r}")
         reply = edm.call("ui.menu", path=["File", "Announce again"])
-        check("B86", "Announce again is in the File menu for a torrent row, and does nothing to one that is stopped",
+        check("B88", "Announce again is in the File menu for a torrent row, and does nothing to one that is stopped",
               "unknown" not in str(reply.get("error", "")).lower(), f"{reply}")
     finally:
         try:
@@ -2337,7 +2337,7 @@ def torrent_row_commands():
 
 
 def speed_limit_while_present():
-    """B85 (gaps row C5): Options › Advanced has "Only while I\u2019m at the computer"
+    """B87 (gaps row C5): Options › Advanced has "Only while I\u2019m at the computer"
     under the speed limit, with its note."""
     home = WORK / "speed-present"
     home.mkdir(parents=True)
@@ -2360,7 +2360,7 @@ def speed_limit_while_present():
         words = edm.dialog_texts()
         edm.click("Cancel")
         pause(0.6)
-        check("B85", "Options › Advanced has Only while I\u2019m at the computer under the speed limit, with its note",
+        check("B87", "Options › Advanced has Only while I\u2019m at the computer under the speed limit, with its note",
               "Only while I\u2019m at the computer" in words
               and any(w.startswith("The speed limit is lifted while nobody has used the computer") for w in words),
               f"{words[:14]}")
@@ -2372,7 +2372,7 @@ def speed_limit_while_present():
 
 
 def fourth_network():
-    """B87 (gaps rows K3d, K5f): with a second and a third network chosen, Options › Advanced
+    """B89 (gaps rows K3d, K5f): with a second and a third network chosen, Options › Advanced
     offers a Fourth network, with a speed limit of its own; with no third it does not."""
     seen = {}
     for name, third in (("with-third", "edm-qa1"), ("no-third", "")):
@@ -2403,11 +2403,11 @@ def fourth_network():
                 edm.quit()
             except Exception:
                 edm.proc.kill()
-    check("B87", "with a third network chosen, Options › Advanced has Fourth network and its speed limit",
+    check("B89", "with a third network chosen, Options › Advanced has Fourth network and its speed limit",
           "Fourth network" in seen["with-third"]
           and "Fourth network’s speed limit (KB/s, 0 for none)" in seen["with-third"],
           f"{seen['with-third'][:20]}")
-    check("B87", "with no third network, there is no Fourth network",
+    check("B89", "with no third network, there is no Fourth network",
           "Fourth network" not in seen["no-third"], f"{seen['no-third'][:20]}")
 
 
