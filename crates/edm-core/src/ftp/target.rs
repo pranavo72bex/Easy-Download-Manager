@@ -95,44 +95,33 @@ pub(super) async fn connect(
     let refused =
         |e: &dyn std::fmt::Display| dropped(format!("the proxy refused the connection: {e}"));
     let proxy = (route.host.as_str(), route.port);
-    let target = (host, port);
     match route.kind {
         crate::proxy::Kind::Socks5 => {
-            use tokio_socks::tcp::Socks5Stream;
             let handshake = async {
-                let socket = crate::only_through::connect_tcp(proxy.0, proxy.1).await?;
-                if route.user.is_empty() {
-                    Socks5Stream::connect_with_socket(socket, target).await
-                } else {
-                    Socks5Stream::connect_with_password_and_socket(
-                        socket,
-                        target,
-                        &route.user,
-                        &route.password,
-                    )
+                let mut socket = crate::only_through::connect_tcp(proxy.0, proxy.1)
                     .await
-                }
+                    .map_err(|e| e.to_string())?;
+                let login = (!route.user.is_empty())
+                    .then_some((route.user.as_str(), route.password.as_str()));
+                super::socks::socks5(&mut socket, host, port, login).await?;
+                Ok::<_, String>(socket)
             };
             tokio::time::timeout(TIMEOUT, handshake)
                 .await
                 .map_err(|_| dropped("the proxy stopped answering"))?
-                .map(Socks5Stream::into_inner)
                 .map_err(|e| refused(&e))
         }
         crate::proxy::Kind::Socks4 => {
-            use tokio_socks::tcp::Socks4Stream;
             let handshake = async {
-                let socket = crate::only_through::connect_tcp(proxy.0, proxy.1).await?;
-                if route.user.is_empty() {
-                    Socks4Stream::connect_with_socket(socket, target).await
-                } else {
-                    Socks4Stream::connect_with_userid_and_socket(socket, target, &route.user).await
-                }
+                let mut socket = crate::only_through::connect_tcp(proxy.0, proxy.1)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                super::socks::socks4(&mut socket, host, port, &route.user).await?;
+                Ok::<_, String>(socket)
             };
             tokio::time::timeout(TIMEOUT, handshake)
                 .await
                 .map_err(|_| dropped("the proxy stopped answering"))?
-                .map(Socks4Stream::into_inner)
                 .map_err(|e| refused(&e))
         }
         crate::proxy::Kind::Http => {

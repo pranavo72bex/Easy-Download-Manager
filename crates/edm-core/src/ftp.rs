@@ -54,6 +54,7 @@ pub fn is_ftp(url: &str) -> bool {
 mod listing;
 mod reply;
 mod session;
+mod socks;
 mod target;
 mod transfer;
 mod transport;
