@@ -33,3 +33,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-04 (pranavo72bex): This needs a person with a device; a bot cannot close it.
 - 2026-12-04 (pranavo72bex): A bot must not write the decryption (docs/gaps.md; CLAUDE.md security rule).
 - 2026-12-04 (pranavo72bex): U23a and U23b edit workflows, which bots may never do; U23c is a macOS run and a dependency change (maintainer's). Nothing here is for a bot.
+- 2026-12-04 (pranavo72bex): A bot must not merge row U27: the menu looks different and needs the maintainer's visual approval on each system via human-qa.py.
