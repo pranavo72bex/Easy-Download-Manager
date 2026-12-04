@@ -25,6 +25,7 @@
 //! otherwise, a part of a set that is missing or is not the first, a later version's
 //! compression, and a file checked only by a BLAKE2 hash, which EDM does not compute.
 
+mod crypt;
 mod filters;
 mod header;
 mod huffman;
@@ -40,6 +41,7 @@ use std::sync::atomic::Ordering;
 
 use self::header::{damaged, Entry, Pack, Span, OLD_SIGNATURE, SIGNATURE};
 use self::unpack::Unpacker;
+use super::crypt::CbcReader;
 use super::{safe_path, Error, Extracted, Job};
 
 /// Whether `name` is a RAR archive.
@@ -48,11 +50,15 @@ pub fn is_rar(name: &str) -> bool {
 }
 
 /// Reads the list of the archive at `path`, RAR 5 or older, with the paths of its parts.
-fn read_archive(path: &Path, max_entries: usize) -> Result<(Vec<PathBuf>, Vec<Entry>), Error> {
+fn read_archive(
+    path: &Path,
+    max_entries: usize,
+    password: Option<&str>,
+) -> Result<(Vec<PathBuf>, Vec<Entry>), Error> {
     let mut start = Vec::new();
     File::open(path)?.take(8).read_to_end(&mut start)?;
     if start.starts_with(&SIGNATURE) {
-        header::read(path, max_entries)
+        header::read(path, max_entries, password)
     } else if start.starts_with(&OLD_SIGNATURE) {
         Ok((vec![path.to_path_buf()], old::read(path, max_entries)?))
     } else {
@@ -61,8 +67,15 @@ fn read_archive(path: &Path, max_entries: usize) -> Result<(Vec<PathBuf>, Vec<En
 }
 
 /// Why `entry`, a file, cannot be unpacked, if it cannot; `shown` names it.
-fn refusal(entry: &Entry, shown: &str) -> Option<Error> {
-    if entry.encrypted {
+fn refusal(entry: &Entry, shown: &str, password: Option<&str>) -> Option<Error> {
+    // RAR 5's encryption is undone below; an old-format archive's is not.
+    if entry.encrypted && entry.lock.is_none() {
+        return Some(match password {
+            None => Error::Encrypted(shown.into()),
+            Some(_) => Error::Method("the password protection of an old-format RAR".into()),
+        });
+    }
+    if entry.lock.is_some() && password.is_none() {
         return Some(Error::Encrypted(shown.into()));
     }
     if entry.dir {
@@ -77,7 +90,15 @@ fn refusal(entry: &Entry, shown: &str) -> Option<Error> {
     if entry.crc.is_none() && entry.size > 0 {
         return Some(damaged("a file carries no checksum"));
     }
-    if entry.pack == Pack::Stored && entry.packed != entry.size {
+    if entry.lock.is_some() && !entry.packed.is_multiple_of(16) {
+        return Some(damaged("a locked file's packed size is not whole blocks"));
+    }
+    // Locked, a stored file is padded to whole blocks.
+    let stored = match entry.lock {
+        Some(_) => entry.size.div_ceil(16).saturating_mul(16),
+        None => entry.size,
+    };
+    if entry.pack == Pack::Stored && entry.packed != stored {
         return Some(damaged("a stored file's sizes differ"));
     }
     None
@@ -93,20 +114,28 @@ struct Planned {
 /// `super::extract_into` does a ZIP.
 pub(super) fn extract_into(archive: &Path, folder: &Path, job: &Job) -> Result<Extracted, Error> {
     let limits = job.limits;
-    let (volumes, entries) = read_archive(archive, limits.max_entries)?;
+    let (volumes, entries) = read_archive(archive, limits.max_entries, job.password)?;
 
     // First pass: every entry judged before anything is written.
     let mut plan: Vec<Planned> = Vec::with_capacity(entries.len());
     let (mut total, mut seen) = (0u64, HashMap::new());
     let mut streamed = false;
+    // The keys the password makes, once for each salt the archive's files are locked with.
+    let mut made = job.password.map(crypt::Made::new);
     for (index, entry) in entries.iter().enumerate() {
         let shown: String = entry.name.chars().take(120).collect();
         let path = safe_path(&entry.name).ok_or_else(|| Error::Escapes(shown.clone()))?;
         if entry.special {
             return Err(Error::Special(shown));
         }
-        if let Some(e) = refusal(entry, &shown) {
+        if let Some(e) = refusal(entry, &shown, job.password) {
             return Err(e);
+        }
+        // The password proved on every locked file before anything is written.
+        if let (Some(lock), Some(made)) = (&entry.lock, made.as_mut()) {
+            if !lock.proves(made.of(lock)?) {
+                return Err(Error::WrongPassword(shown));
+            }
         }
         // A solid file carries on the stream of the compressed file before it.
         if let Pack::Lz { solid, .. } | Pack::Rar4 { solid, .. } = entry.pack {
@@ -144,8 +173,8 @@ pub(super) fn extract_into(archive: &Path, folder: &Path, job: &Job) -> Result<E
     }
 
     fs::create_dir(folder)?;
-    let made = write_all(&volumes, &entries, folder, &plan, total, job);
-    match made {
+    let wrote = write_all(&volumes, &entries, folder, &plan, total, job, &mut made);
+    match wrote {
         Ok(files) => Ok(Extracted {
             folder: folder.to_path_buf(),
             files,
@@ -199,6 +228,7 @@ fn write_all(
     plan: &[Planned],
     expected: u64,
     job: &Job,
+    made: &mut Option<crypt::Made>,
 ) -> Result<usize, Error> {
     let (mut done, mut files) = (0u64, 0usize);
     let mut stream: Option<Unpacker> = None;
@@ -234,14 +264,34 @@ fn write_all(
             expected,
             job,
         };
-        let mut packed = Packed {
+        let packed = Packed {
             volumes,
             spans: &entry.spans,
             next: 0,
             reading: None,
         };
+        // A locked file's packed bytes are read through the cipher (the key made, or got
+        // from those made before).
+        let keys = match (&entry.lock, made.as_mut()) {
+            (Some(lock), Some(made)) => Some((lock, made.of(lock)?.clone())),
+            _ => None,
+        };
+        let mut source: Box<dyn Read + '_> = match &keys {
+            Some((lock, keys)) => {
+                let cipher = CbcReader::new(packed, &keys.key, lock.iv, entry.packed)
+                    .map_err(|e| Error::Unreadable(e.to_string()))?;
+                // What the padding added to a stored file is not the file.
+                Box::new(cipher.take(if entry.pack == Pack::Stored {
+                    entry.size
+                } else {
+                    u64::MAX
+                }))
+            }
+            None => Box::new(packed),
+        };
+        let packed = &mut *source;
         match entry.pack {
-            Pack::Stored => copy(&mut packed, &mut buf, &mut out)?,
+            Pack::Stored => copy(packed, &mut buf, &mut out)?,
             Pack::Lz { solid, dict } => {
                 // A file that is not solid starts a stream of its own.
                 match (&mut stream, solid) {
@@ -252,7 +302,7 @@ fn write_all(
                     return Err(damaged("a solid file has no file before it"));
                 };
                 if entry.packed > 0 || entry.size > 0 {
-                    unpacker.file(&mut packed, entry.size, &mut |b: &[u8]| out.take(b))?;
+                    unpacker.file(packed, entry.size, &mut |b: &[u8]| out.take(b))?;
                 }
             }
             Pack::Rar4 { solid, dict } => {
@@ -264,7 +314,7 @@ fn write_all(
                     return Err(damaged("a solid file has no file before it"));
                 };
                 if entry.packed > 0 || entry.size > 0 {
-                    unpacker.file(&mut packed, entry.size, &mut |b: &[u8]| out.take(b))?;
+                    unpacker.file(packed, entry.size, &mut |b: &[u8]| out.take(b))?;
                 }
             }
             Pack::Refused(ref what) => return Err(Error::Method(what.clone())),
@@ -274,10 +324,17 @@ fn write_all(
                 "the archive ends in the middle of a file".into(),
             ));
         }
-        if entry
-            .crc
-            .is_some_and(|want| want != out.crc.clone().finalize())
-        {
+        let sum = out.crc.clone().finalize();
+        let sum = match &keys {
+            Some((lock, keys)) => lock.kept_crc(sum, keys),
+            None => sum,
+        };
+        if entry.crc.is_some_and(|want| want != sum) {
+            // A file locked with no proof of the password, and not adding up, was most
+            // likely opened with the wrong one.
+            if keys.as_ref().is_some_and(|(lock, _)| lock.check.is_none()) {
+                return Err(Error::WrongPassword(p.path.display().to_string()));
+            }
             return Err(Error::Unreadable(format!(
                 "the archive is damaged: {} does not add up",
                 p.path.display()
@@ -346,3 +403,6 @@ mod writer;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod locked_tests;

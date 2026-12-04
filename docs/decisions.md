@@ -3,6 +3,29 @@
 Decisions that shape EDM and are not obvious from the code, newest first. Each says what was decided and why, so a later change
 can see what it is undoing.
 
+## 2026-12-05: RAR 5 passwords and reference A's text export, built without the person's part (rows C2d, F4)
+
+At the maintainer's word to code every row whose blocker is a person or a device and check later:
+
+- RAR 5 encryption (`extract/rar/crypt.rs`) follows the format's public description: PBKDF2 over
+  HMAC-SHA256 with 2^n rounds (n at most 24), the same chain giving the key, a hash key (for
+  "tweaked" CRC32s) and the value that proves the password, AES-256-CBC for file data and, for an
+  archive locked with its list of files, each header behind a 16-byte IV. It is written with the
+  crates EDM already builds (sha2, aes), not a new dependency. The chain is tested against
+  RFC 7914's PBKDF2-HMAC-SHA256 vectors; the archives are made by the tests' own encoder, since
+  RAR's program is not free software (row C2c waits for an archive it made, to be sure the two
+  agree). A person should still read it: it is security-critical code, and the row says so.
+- A crafted archive may give every file its own salt and 2^24 rounds: the rounds one archive may
+  run are capped at 2^27 in all (`Made`), and an archive over it is `TooBig`.
+- A password given for an old-format RAR is refused as a method ("the password protection of an
+  old-format RAR") rather than as `Encrypted` again, so Archive password is not asked in a loop.
+- Reference A's text export has no real sample in the repository (row F4a). The reader takes the
+  shape as remembered: a block per download between a line `<` and a line `>`, the address on its
+  first line, then `field: value` lines (`referer`, `filename`, `note`). It reads only text that
+  has a `<` line with an address on the line after, so a list of plain links is read as before; the
+  sign-in lines, cookies and the browser's name are never kept, and a name is cut to its last part.
+  If a real export differs, the fixture and `lists/reference_a.rs` change together.
+
 ## 2026-11-29: On Linux EDM draws the main window's frame; the title says no speed there
 
 - One bar on Linux, as a code editor's (gaps row E52, the maintainer: "keep all icon along with

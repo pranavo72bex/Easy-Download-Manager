@@ -156,6 +156,7 @@ fn file_entry(whole: &[u8], flags: u16, data_at: u64) -> Result<Entry, Error> {
         crc: (!dir).then_some(crc),
         pack,
         encrypted: flags & 0x0004 != 0,
+        lock: None,
         special,
         blake2: false,
     })

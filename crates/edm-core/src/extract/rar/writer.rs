@@ -563,3 +563,92 @@ pub(super) fn rar4_files(files: &[File4]) -> Vec<u8> {
     out.extend_from_slice(&[0x3d, 0x7b, 0x7b, 0x00, 0x40, 0x07, 0x00]);
     out
 }
+
+/// What locking a file with `password` makes, as RAR 5 does it (gaps row C2d): its extra record
+/// (type 1: version, flags, rounds' exponent, salt, IV, and the proof of the password where
+/// `proof`), its `packed` bytes sealed (zero-padded to whole blocks), and the CRC32 of the
+/// file's `content` the header keeps (an HMAC of it where `tweaked`).
+pub(super) struct Locking {
+    pub record: Vec<u8>,
+    pub sealed: Vec<u8>,
+    pub crc: u32,
+}
+
+pub(super) fn lock(
+    password: &str,
+    salt: [u8; 16],
+    count: u8,
+    iv: [u8; 16],
+    flags: (bool, bool),
+    packed: &[u8],
+    content: &[u8],
+) -> Locking {
+    let (proof, tweaked) = flags;
+    let keys = super::crypt::derive(password, &salt, count);
+    let mut record = vint(1);
+    record.extend(vint(0));
+    record.extend(vint(u64::from(proof) | (u64::from(tweaked) << 1)));
+    record.push(count);
+    record.extend_from_slice(&salt);
+    record.extend_from_slice(&iv);
+    let lock = super::crypt::Locked {
+        salt,
+        count,
+        iv,
+        check: None,
+        tweaked,
+    };
+    if proof {
+        record.extend(proof_of(&keys));
+    }
+    Locking {
+        record,
+        sealed: super::super::crypt::seven_seal(&keys.key, iv, packed),
+        crc: lock.kept_crc(crc32fast::hash(content), &keys),
+    }
+}
+
+/// The proof of the password a record carries: the 8 bytes derived and their 4-byte sum.
+pub(super) fn proof_of(keys: &super::crypt::Keys) -> Vec<u8> {
+    use sha2::{Digest, Sha256};
+    let value = keys.proof();
+    let mut out = value.to_vec();
+    out.extend_from_slice(&Sha256::digest(value)[..4]);
+    out
+}
+
+/// A RAR 5 archive whose headers are encrypted too (`-hp`): the archive's encryption header
+/// in the clear (salt, rounds' exponent and, where `proof`, the proof), then each block under
+/// the key, behind an IV of its own.
+pub(super) fn rar5_locked_headers(password: &str, proof: bool, files: &[File5]) -> Vec<u8> {
+    let (salt, count) = ([0x5a; 16], 4u8);
+    let keys = super::crypt::derive(password, &salt, count);
+    let mut fields = vint(0);
+    fields.extend(vint(u64::from(proof)));
+    fields.push(count);
+    fields.extend_from_slice(&salt);
+    if proof {
+        fields.extend(proof_of(&keys));
+    }
+    let mut out = super::header::SIGNATURE.to_vec();
+    out.extend(rar5_block(4, &fields, &[], None));
+    let mut n = 0u8;
+    let mut put = |out: &mut Vec<u8>, block: Vec<u8>, data: usize| {
+        n += 1;
+        let iv = [n; 16];
+        let head = block.len() - data;
+        out.extend_from_slice(&iv);
+        out.extend(super::super::crypt::seven_seal(
+            &keys.key,
+            iv,
+            &block[..head],
+        ));
+        out.extend_from_slice(&block[head..]);
+    };
+    put(&mut out, rar5_block(1, &vint(0), &[], None), 0);
+    for f in files {
+        put(&mut out, f.bytes(), f.packed.len());
+    }
+    put(&mut out, rar5_block(5, &vint(0), &[], None), 0);
+    out
+}

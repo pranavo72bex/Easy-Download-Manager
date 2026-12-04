@@ -224,3 +224,46 @@ async fn an_ftp_walk_stops_at_its_deadline_and_at_most_pages() {
     .unwrap();
     assert_eq!(found.pages, MAX_PAGES);
 }
+
+/// Reference A's text export (F4b): every row's address, referrer, name and note, and no
+/// sign-in anywhere in what is read, nor a cookie.
+#[test]
+fn reference_as_text_export_is_read_with_its_notes_and_no_password() {
+    let text = include_str!("../../tests/fixtures/reference_a_export.txt");
+    let rows = from_list(text);
+    let shown: Vec<(&str, &str, &str)> = rows
+        .iter()
+        .map(|r| (r.url.as_str(), r.note.as_str(), r.name.as_str()))
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            (
+                "http://127.0.0.1:8000/files/report.pdf",
+                "Quarterly report",
+                "report.pdf"
+            ),
+            (
+                "http://127.0.0.1:8000/private/data.zip",
+                "Needs a sign-in",
+                "data.zip"
+            ),
+            ("http://127.0.0.1:8000/files/song.mp3", "", ""),
+        ]
+    );
+    assert_eq!(rows[0].referrer, "http://127.0.0.1:8000/index.html");
+    let kept = format!("{rows:?}");
+    for secret in ["made-up-secret", "alice", "session=made-up"] {
+        assert!(!kept.contains(secret), "{secret} kept in {kept}");
+    }
+    // An address that carries its own sign-in loses it, and a name cannot climb a folder.
+    let own = "<\nhttp://bob:pw@127.0.0.1:1/a.bin\nfilename: ../../etc/x.bin\n>\n";
+    let rows = from_list(own);
+    assert_eq!(rows[0].url, "http://127.0.0.1:1/a.bin");
+    assert_eq!(rows[0].name, "x.bin");
+    // A lone `<` with no address after it is not an export: plain links go the plain way.
+    assert_eq!(
+        from_list("<\nnot a link\n>\nhttp://127.0.0.1:1/b\n").len(),
+        1
+    );
+}

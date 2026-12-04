@@ -231,8 +231,8 @@ pub fn extract_in(
 }
 
 /// [`extract_in`] with the archive's `password`, for a ZIP (AES or the older PKWARE cipher)
-/// or a 7z (AES, its list of files too) that has one; a tar has none, and a RAR's is not
-/// one EDM undoes (it is `Encrypted` either way). With `None` an entry
+/// or a 7z (AES, its list of files too) or a RAR 5 (AES, its list of files too) that has one; a
+/// tar has none, and an old-format RAR's is not one EDM undoes. With `None` an entry
 /// with a password is [`Error::Encrypted`], as [`extract_in`] says; a password that is not
 /// the archive's is [`Error::WrongPassword`], found before anything is written. The
 /// password is used for this call alone and kept nowhere.
@@ -290,7 +290,7 @@ pub fn extract_into_with(
         return sevenz::extract_into(archive, folder, &job);
     }
     // A RAR, by EDM's own reader and RAR 5 decompressor under the same rules (gaps row F10).
-    // It has no password EDM undoes: a locked one is `Encrypted` with a password or without.
+    // A RAR 5's password is undone (gaps row C2d); an old-format RAR's is not.
     if is_rar(&archive.to_string_lossy()) {
         let job = Job {
             password,

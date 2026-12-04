@@ -193,10 +193,15 @@ fn entries_that_leave_the_folder_links_and_repeats_are_refused() {
 fn passwords_parts_and_methods_edm_does_not_unpack_are_refused_in_words() {
     // A file encrypted, and the whole list of files encrypted.
     let mut locked = File5::stored("a.txt", b"x");
-    locked.records.push([vint(0x01), vec![0; 20]].concat());
+    locked.records.push([vint(0x01), vec![0; 35]].concat());
     refused(&rar5(0, &[locked]), |e| matches!(e, Error::Encrypted(_)));
     let mut whole = header::SIGNATURE.to_vec();
-    whole.extend(rar5_block(4, &[0, 0, 15], &[], None));
+    whole.extend(rar5_block(
+        4,
+        &[&[0, 0, 15][..], &[0; 16]].concat(),
+        &[],
+        None,
+    ));
     whole.extend(vec![0u8; 64]);
     refused(&whole, |e| matches!(e, Error::Encrypted(_)));
     // One part of several, its next not named as `.part2.rar` would be.

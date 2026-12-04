@@ -151,6 +151,10 @@ pub fn to_list(rows: &[Listed]) -> String {
 /// line — what people more often have. Anything that is not a link EDM can
 /// fetch is skipped.
 pub fn from_list(text: &str) -> Vec<Listed> {
+    // Reference A's text export, told by its own marks.
+    if let Some(rows) = reference_a::read(text) {
+        return rows;
+    }
     if let Ok(file) = serde_json::from_str::<ListFile>(text) {
         if file.format == LIST_FORMAT {
             return file
@@ -448,8 +452,10 @@ pub struct CrawlWatch {
 mod check;
 mod crawl;
 pub mod offline;
+mod reference_a;
 
 pub use check::{check_links, Health};
+pub(crate) use reference_a::outside as outside_export;
 
 #[cfg(test)]
 use crawl::{bare_of_login, walk_folders};
