@@ -145,6 +145,9 @@ pub const CONTROL_PORT: &str = "control.port";
 
 /// The control port's token, readable by this account alone.
 pub const CONTROL_TOKEN: &str = "control.token";
+/// The token that may only read (`queue.list`, `control.activity`): derived from the control
+/// token, written beside it at each start (gaps row H27).
+pub const CONTROL_READ_TOKEN: &str = "control.read.token";
 
 /// The folder the control port's pictures of the window are put in.
 pub const SCREENSHOTS: &str = "screenshots";

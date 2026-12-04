@@ -18,6 +18,7 @@ path = "src/lib.rs"
 
 [dependencies]
 edm-core.workspace = true
+sha2.workspace = true
 edm-shell.workspace = true
 # The browser popup's asks (gaps row C12), as the protocol names them.
 edm-protocol.workspace = true

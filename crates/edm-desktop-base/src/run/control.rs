@@ -107,6 +107,7 @@ pub fn fresh_token(home: &Path) -> std::io::Result<String> {
         _ => {}
     }
     edm_core::write_atomic(&home.join(edm_core::paths::CONTROL_TOKEN), token.as_bytes())?;
+    write_read_token(home, &token)?;
     Ok(token)
 }
 
@@ -128,7 +129,29 @@ pub fn token(home: &Path) -> std::io::Result<String> {
     // Created readable by this account alone, not made so afterwards: there
     // was a moment when another user could open it.
     edm_core::write_atomic(&path, token.as_bytes())?;
+    write_read_token(home, &token)?;
     Ok(token)
+}
+
+/// The methods a read-only token may call: they change nothing.
+const READ_ONLY: [&str; 3] = ["queue.list", "control.activity", "ui.frames"];
+
+/// The read-only token that goes with `token`: a hash of it, so it needs no state of its own and
+/// opens nothing the full token does not (gaps row H27).
+fn read_token_of(token: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    hash.update(b"edm-control-read-only:");
+    hash.update(token.as_bytes());
+    edm_core::hex::encode(hash.finalize())
+}
+
+/// `control.read.token`, for a script or an assistant that is to look and not touch.
+fn write_read_token(home: &Path, token: &str) -> std::io::Result<()> {
+    edm_core::write_atomic(
+        &home.join(edm_core::paths::CONTROL_READ_TOKEN),
+        read_token_of(token).as_bytes(),
+    )
 }
 
 /// Connections that have not presented the token yet, oldest first, each
@@ -323,6 +346,8 @@ fn serve(
     let mut out = stream.try_clone()?;
     let mut reader = BufReader::new(stream);
     let mut authenticated = false;
+    let mut read_only = false;
+    let read_token = read_token_of(token);
     let mut via_mcp = false;
     loop {
         let mut line = String::new();
@@ -368,7 +393,10 @@ fn serve(
 
         if !authenticated {
             let given = params.get("token").and_then(Value::as_str).unwrap_or("");
-            if method == "auth" && constant_time_eq(given.as_bytes(), token.as_bytes()) {
+            let full = constant_time_eq(given.as_bytes(), token.as_bytes());
+            let reads = !full && constant_time_eq(given.as_bytes(), read_token.as_bytes());
+            if method == "auth" && (full || reads) {
+                read_only = reads;
                 via_mcp = params.get("client").and_then(Value::as_str) == Some("mcp");
                 if !connection.authenticated() {
                     write_reply(
@@ -396,6 +424,10 @@ fn serve(
         if CLOSING.load(Ordering::SeqCst) {
             write_reply(&mut out, &id, Err("EDM is closing".into()))?;
             return Ok(());
+        }
+        if read_only && !READ_ONLY.contains(&method.as_str()) {
+            write_reply(&mut out, &id, Err("this token may only read".into()))?;
+            continue;
         }
         // What scripts and assistants did through this port, asked and answered here: kept in
         // memory only, the newest last (gaps row H28).

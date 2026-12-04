@@ -259,3 +259,37 @@ fn what_a_client_asked_is_kept_in_memory_and_can_be_read_back() {
     assert!(reply.contains("\"client\":\"script\""), "{reply}");
     assert!(!reply.contains("secret"), "a parameter was kept: {reply}");
 }
+
+#[test]
+fn the_read_only_token_looks_and_does_not_touch() {
+    let home = tempfile::tempdir().unwrap();
+    let token = fresh_token(home.path()).unwrap();
+    let read = std::fs::read_to_string(home.path().join("control.read.token")).unwrap();
+    assert_ne!(read, token);
+    let (to_window, from_net) = mpsc::channel::<Request>();
+    std::thread::spawn(move || {
+        for request in from_net {
+            let _ = request.reply.send(Ok(json!({"reached": request.method})));
+        }
+    });
+    let reads: Reads =
+        Arc::new(|method, _, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
+    let port = listen_reading(0, token, to_window, || {}, Some(reads)).unwrap();
+    let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut out = stream.try_clone().unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut ask = |line: Value| {
+        out.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap();
+        reply
+    };
+    let said = ask(json!({ "id": 1, "method": "auth", "params": { "token": read.trim() } }));
+    assert!(said.contains("\"authenticated\":true"), "{said}");
+    assert!(ask(json!({ "id": 2, "method": "queue.list" })).contains("\"id\":7"));
+    let refused = ask(json!({ "id": 3, "method": "downloads.cancel", "params": {} }));
+    assert!(refused.contains("may only read"), "{refused}");
+}
