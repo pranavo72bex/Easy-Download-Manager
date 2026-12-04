@@ -129,6 +129,16 @@ The words are part of the design: short words rank themselves.
   | Theme (Options › General) | look |
   | "… (KB/s, 0 for none)" for a speed | "…, KB/s (0 for none)" |
   | Start EDM when I sign in | start with the computer |
+  | Download again (the command's own word in a menu is Redownload, a contract row's) | redownload, re-download |
+  | Full speed | unlimited |
+  | Note (a download's own words about it; the column is headed Description) | comment, remarks |
+  | Speed (how fast; the column is headed Transfer rate) | rate |
+  | Remove (takes a download off the list, the file stays); Delete (the file goes too) | the one for the other |
+  | Exit and Options on Windows and Linux; macOS's own Quit and Settings in its system menu | one for the other on the same system |
+
+  `a_thing_has_one_name_in_the_words_of_the_window` (`edm-desktop-base`, `i18n/tests.rs`) fails on a
+  string that says redownload, unlimited, login, username, comment or remarks, apart from the four
+  that did before the list was held. *(U20.)*
 
   Check all and Uncheck all tick a list's boxes; Select all chooses rows: two things, two
   names.

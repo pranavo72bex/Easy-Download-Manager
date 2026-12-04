@@ -15,6 +15,7 @@ pub(crate) mod cliplinks;
 pub(crate) mod complete;
 pub(crate) mod connections;
 pub(crate) mod details;
+pub(crate) mod gallery;
 pub(crate) mod grabber;
 pub(crate) mod limiter;
 pub(crate) mod links;

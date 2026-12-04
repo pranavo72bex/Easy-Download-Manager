@@ -48,6 +48,15 @@ use gpui::{
     point, prelude::*, px, size, App, Bounds, TitlebarOptions, WindowBounds, WindowOptions,
 };
 
+/// The keyboard a phone shows for a text field (gaps row V19).
+pub use widgets::native::kind::Keyboard;
+
+/// Sets what shows a phone's keyboard of a kind: called with the keyboard a field that has the
+/// keys asks for, as it gets them (`edm-android` sets it once at start). A computer has none.
+pub fn set_keyboard_requester(requester: fn(Keyboard)) {
+    widgets::native::kind::set_requester(requester);
+}
+
 /// EDM, run as the command line `args` asks (`args[0]` the program), until it ends: a mode with
 /// no window runs and ends the process; `--headless` runs with no window and no GPUI; anything
 /// else opens EDM's window in the GPUI application `application` makes, called only then, on
@@ -55,6 +64,12 @@ use gpui::{
 /// (`gpui_platform::application`); a phone hands its own (gaps row N17).
 pub fn run_app(args: &[String], application: impl FnOnce() -> gpui::Application) {
     let args = args.to_vec();
+    // The component gallery (gaps row V26): every control in its forms, alone, in a debug build.
+    #[cfg(debug_assertions)]
+    if args.iter().any(|a| a == "--gallery") {
+        dialogs::gallery::run(application);
+        return;
+    }
     // What the command line asks for, read once (`edm_desktop_base::modes`).
     // Every way EDM runs with no window ends here: the browser's host, the
     // warm page reader, --version, --help, the command-line client, MCP,

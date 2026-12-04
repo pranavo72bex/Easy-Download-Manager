@@ -445,7 +445,15 @@ impl Render for Options {
         let mut list = (!narrow || list_only)
             .then(|| self.page_list(&tabs, narrow, theme, &screen, window, cx));
         let search_input = self.search.clone();
-        let search = || native::field(&search_input, "Find a setting", theme);
+        let search = || {
+            native::field_kind(
+                &search_input,
+                "Find a setting",
+                true,
+                native::kind::Kind::Search,
+                theme,
+            )
+        };
         // At a phone's width, Find a setting across the top of the list of pages, which it
         // searches (gaps row U24), as beside a page it stands at the top of the side panel: the
         // panel's room above and under it. Not over a page, which opens with its name as it does
