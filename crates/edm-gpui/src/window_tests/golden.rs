@@ -172,6 +172,29 @@ fn desktop_scenes() -> Vec<Scene> {
         scene("about", (1280.0, 720.0), |h, _| {
             dialog(h, "help.about", "EDM")
         }),
+        scene("add-series", (1280.0, 720.0), |h, _| {
+            dialog(h, "program.add_series", "Address with *")
+        }),
+        scene("site-files", (1280.0, 720.0), |h, _| {
+            dialog(h, "program.site_files", "Start page")
+        }),
+        scene("move-to-queue", (1280.0, 720.0), |h, w| {
+            rows_then(h, w, "file.move_to_queue", "Or a new queue")
+        }),
+        scene("download-details", (1280.0, 720.0), |h, w| {
+            // Add URL's settings file is written as it is used.
+            let _file = settings_file();
+            h.add_url_open(&w.url("file.zip"));
+            h.until_shown("Save to folder");
+        }),
+        scene("remove-asks", (1280.0, 720.0), |h, w| {
+            rows(h, w);
+            h.command("file.select_all");
+            h.command("file.remove");
+            h.until("the question", |h| {
+                h.shows_part("Nothing was downloaded yet")
+            });
+        }),
     ]
 }
 
@@ -179,7 +202,11 @@ fn desktop_scenes() -> Vec<Scene> {
 fn phone_scenes() -> Vec<Scene> {
     let mut scenes: Vec<Scene> = desktop_scenes()
         .into_iter()
-        .filter(|s| s.size.0 == 1280.0)
+        // Not those that choose rows with the command bar's keys, or reach Download details by Next: a phone does both by taps.
+        .filter(|s| {
+            s.size.0 == 1280.0
+                && !matches!(s.name, "move-to-queue" | "remove-asks" | "download-details")
+        })
         .map(|s| Scene {
             name: s.name.trim_end_matches("-1280"),
             size: PHONE,
