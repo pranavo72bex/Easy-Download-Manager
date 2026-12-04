@@ -28,7 +28,7 @@ pub(super) fn browser(
 }
 
 /// Click'n'Load: links a web page hands to EDM on this computer's port 9666 (gaps row C14;
-/// contract row B86).
+/// contract row B92).
 fn click_n_load(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
     p.section(t("Click’n’Load"));
     check(

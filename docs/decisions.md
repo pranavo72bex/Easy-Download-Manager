@@ -9460,7 +9460,7 @@ needed, and no CC one is known), and the mocked tests in `crates/*/tests`, which
 
 At the maintainer's word to ignore "needs the maintainer's word" and to code and test, with a
 person's check later. Each decision is the recommended option; none changes an existing contract
-row (B85 to B88 are new).
+row (B91 to B94 are new).
 
 - **H26, torrent privacy.** Two switches under Options › Advanced › BitTorrent, kept as
   `torrent_hide_identity` (off) and `torrent_no_upnp` (off, so the router is asked as before).

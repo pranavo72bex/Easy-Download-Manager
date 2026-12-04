@@ -70,7 +70,7 @@ pub(super) fn bittorrent(
         );
         p.setting(t(words), share, field);
     }
-    // What a torrent tells peers, trackers and the router (gaps row H26; contract row B85).
+    // What a torrent tells peers, trackers and the router (gaps row H26; contract row B91).
     check(
         p,
         cx,

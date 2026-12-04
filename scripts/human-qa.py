@@ -311,7 +311,7 @@ FILES = {
     "ep1.mp3": (1 * MiB, 0, "plain"),             # a followed feed's items (B75)
     "ep2.mp3": (1 * MiB, 0, "plain"),
     "only.bin": (2 * MiB, 0, "plain"),            # held to one network (B77)
-    "cnl.bin": (1 * MiB, 0, "plain"),             # handed over by a Click'n'Load page (B86)
+    "cnl.bin": (1 * MiB, 0, "plain"),             # handed over by a Click'n'Load page (B92)
     # Running while the main window's title and what a screen reader is given are read (gaps
     # rows U16, U23): about 48 s on eight connections; one that finishes at once beside it.
     "told.bin": (48 * MiB, 128 * 1024, "plain"),
@@ -2235,9 +2235,9 @@ def only_through(edm, files):
 
 
 def options_lines_added_2026_12_05(edm):
-    """B85 (gaps row H26), B87 (H18) and B88 (K3d): the lines Options › Advanced gained, read as
+    """B91 (gaps row H26), B93 (H18) and B94 (K3d): the lines Options › Advanced gained, read as
     a person reads the page, scrolled to; the settings they keep are the unit and window tests'.
-    B88's pop-ups need a second and a third network chosen, which this computer may not have:
+    B94's pop-ups need a second and a third network chosen, which this computer may not have:
     said as not checkable here."""
     edm.open_options()
     for _ in range(40):
@@ -2251,21 +2251,21 @@ def options_lines_added_2026_12_05(edm):
     edm.click("Cancel")
     pause(0.6)
     joined = " ".join(words)
-    check("B85", "Options › Advanced › BitTorrent has \"Tell peers as little as possible about EDM\" and \"Ask the router to open a port for torrents\", each with its note",
+    check("B91", "Options › Advanced › BitTorrent has \"Tell peers as little as possible about EDM\" and \"Ask the router to open a port for torrents\", each with its note",
           "Tell peers as little as possible about EDM" in words
           and "Ask the router to open a port for torrents" in words
           and "Peers and trackers are given a plain name and a random id" in joined
           and "Lets peers reach EDM through the router" in joined, f"{words[-24:]}")
-    check("B87", "Options › Advanced has \"Also trust this certificate\" with its note",
+    check("B93", "Options › Advanced has \"Also trust this certificate\" with its note",
           "Also trust this certificate" in words and "Behind a company" in joined, f"{words[-24:]}")
-    UNCHECKABLE["B88"] = ("the Fourth network pop-up shows once a second and a third network are chosen, "
+    UNCHECKABLE["B94"] = ("the Fourth network pop-up shows once a second and a third network are chosen, "
                           "which needs three networks on this computer: the window test "
                           "a_fourth_network_is_kept_from_options holds it")
-    print(f"  NOT CHECKABLE  B88  {UNCHECKABLE['B88']}", flush=True)
+    print(f"  NOT CHECKABLE  B94  {UNCHECKABLE['B94']}", flush=True)
 
 
 def click_n_load(edm, files):
-    """B86 (gaps row C14): Options › Browser has Click'n'Load, off; turned on and kept with OK,
+    """B92 (gaps row C14): Options › Browser has Click'n'Load, off; turned on and kept with OK,
     EDM listens on port 9666 of this computer, a page's form posted to /flash/add adds its link
     (the file is fetched whole), a request with another Host is refused, and turned off again the
     port is closed."""
@@ -2304,7 +2304,7 @@ def click_n_load(edm, files):
 
     words = browser_page()
     joined = " ".join(words)
-    check("B86", "Options › Browser has Click’n’Load with its switch and its note, and nothing listens on 9666 at first",
+    check("B92", "Options › Browser has Click’n’Load with its switch and its note, and nothing listens on 9666 at first",
           "Click’n’Load" in words and "Take links that web pages send to this port" in words
           and "any page you open can add downloads" in joined and not listening(), f"{words[-16:]}")
     edm.click("Take links that web pages send to this port")
@@ -2316,7 +2316,7 @@ def click_n_load(edm, files):
     refused = post("evil.example", f"urls={link}")
     r = edm.wait("cnl.bin", ("completed", "failed"), 60)
     same, why = whole(r, "cnl.bin")
-    check("B86", "turned on and kept, a page's /flash/add is answered success and its link is fetched whole; another Host is refused",
+    check("B92", "turned on and kept, a page's /flash/add is answered success and its link is fetched whole; another Host is refused",
           listening() and said[0] == 200 and said[1] == "success" and refused[0] == 403 and same,
           f"answer {said}, other host {refused}, {why}")
     browser_page()
@@ -2330,7 +2330,7 @@ def click_n_load(edm, files):
             gone = True
             break
         time.sleep(0.5)
-    check("B86", "turned off again, the port is closed", gone, "still listening on 9666")
+    check("B92", "turned off again, the port is closed", gone, "still listening on 9666")
 
 
 def new_install(origin):
