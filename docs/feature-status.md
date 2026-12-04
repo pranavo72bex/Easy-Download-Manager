@@ -203,6 +203,11 @@ and is not carried over.
       the hand-off, and HTML served to EDM for a download the browser was not
       getting as HTML is refused (`host.rs`, unit-tested, 2026-10-17)
 - [x] Handle redirects — the browser's `finalUrl` is what is handed over
+- [x] A public-looking name that resolves to an inside address (DNS rebinding) is refused: held to
+      public addresses for ten minutes once found to lead inside, by EDM's own resolver at the
+      connection, for HTTP clients and for the sockets EDM opens itself (FTP, RTMP, RTSP)
+      (`edm-net` `dns::tests`, `rtmp::tests::an_rtmpt_name_a_public_page_led_inside_is_refused_and_typed_it_is_not`,
+      run on Linux 2026-12-05; gaps row 200 closed)
 
 ## Media
 - [x] Video detection — the extension extracts no video. "Download media with
