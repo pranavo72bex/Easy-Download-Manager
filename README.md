@@ -346,7 +346,7 @@ told where it lives. (If you move it, open it once from its new place.)
 <details>
 <summary><strong>Arch Linux</strong></summary>
 
-From the AUR, where [edm-appimage](https://aur.archlinux.org/packages/dm-appimage)
+From the AUR, where [dm-appimage](https://aur.archlinux.org/packages/dm-appimage)
 installs the release's AppImage (packaged and kept up by
 [Cleboost](https://github.com/Cleboost/missing-aur), not by this project):
 
