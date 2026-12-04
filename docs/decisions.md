@@ -9455,3 +9455,23 @@ Studio (CC-BY): `SkVqJ1SGeL0` Caminandes 3: Llamigos (2.5 min, the short one),
 channel and title were read from YouTube's oEmbed on that day. A song, a music video or someone's
 upload is not used. Left: `youtube.com/shorts/0HAETg7L15o` in `youtube-check.yml` (a Short is
 needed, and no CC one is known), and the mocked tests in `crates/*/tests`, which fetch nothing.
+
+## Batch 5: security hardening, decided without waiting (2026-12-05)
+
+The maintainer said to ignore "needs the maintainer's word" and device blockers, code it and
+write the tests. Decided here, each step the smallest that is real:
+
+* H27: the add token (`control.add.token`) is derived from the full token as the read token is
+  (a hash under a name), so no state or list is kept. MCP still takes the full token: changing
+  an assistant's default would take pause and cancel from assistants that have them today,
+  which is a change to what a person sees work.
+* H4: the key kept per site is a plain file, `signature.keys` in EDM's folder (a site and a
+  key's base64 line a line), read when the engine's Options are built, not a setting: a setting
+  needs its row in Options, and a window change is a contract row. A file with no signature
+  beside it is let be (most releases publish none); one with a signature that does not match
+  is removed and the row fails, as a wrong digest does. No note says "signed" on the row, since
+  a note needs every language; Properties' "Signed by" waits for its contract row.
+* H31: a Flatpak manifest (`packaging/flatpak/`) with the Download folder (`xdg-download`) as
+  its only file right. The browser hand-off is left out of the first one: a browser outside the
+  sandbox starts the native host by a path the sandbox hides, and a Flatpak that reached into
+  the browsers' folders to write it would hold the home folder's rights it is there to refuse.

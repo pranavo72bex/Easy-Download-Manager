@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.pranavo72bex.EDM</id>
+  <name>EDM</name>
+  <summary>Download files over many connections, with resume and a queue</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>EDM splits a file across several connections, resumes what was interrupted, keeps a queue, and takes over the downloads you start in a browser.</p>
+    <p>This package runs in a sandbox: it can reach the network and your Download folder, and any other folder only when you pick it in the file chooser.</p>
+  </description>
+  <launchable type="desktop-id">io.github.pranavo72bex.EDM.desktop</launchable>
+  <url type="homepage">https://github.com/pranavo72bex/Easy-Download-Manager</url>
+  <url type="bugtracker">https://github.com/pranavo72bex/Easy-Download-Manager/issues</url>
+  <provides>
+    <binary>edm-gpui</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

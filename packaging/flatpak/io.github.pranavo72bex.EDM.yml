@@ -1,0 +1,54 @@
+# EDM as a Flatpak (gaps row H31): the program runs with the rights below and no more. It is
+# built here from source on the freedesktop runtime; a Flathub submission needs the crates
+# vendored first (flatpak-cargo-generator over Cargo.lock into cargo-sources.json, and the
+# network build argument below removed). Not built in this repository's CI yet.
+#
+#   flatpak-builder --user --install --force-clean build-dir packaging/flatpak/io.github.pranavo72bex.EDM.yml
+#   flatpak run io.github.pranavo72bex.EDM
+app-id: io.github.pranavo72bex.EDM
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: edm-gpui
+
+finish-args:
+  # The window: Wayland, or X11 where there is no Wayland, and the GPU.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # What a download manager is for.
+  - --share=network
+  # The Download folder and nothing else of the person's files. Any other folder is chosen in
+  # the file chooser, which the portal hands over for that one folder (no --filesystem=home or
+  # =host).
+  - --filesystem=xdg-download
+  # The tray icon (a StatusNotifier item) and saved passwords (the Secret Service).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.secrets
+  # Notifications.
+  - --talk-name=org.freedesktop.Notifications
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/edm/cargo
+  # Fetches the crates while building; Flathub builds without a network, so its submission
+  # vendors them instead.
+  build-args:
+    - --share=network
+
+modules:
+  - name: edm
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --locked -p edm-gpui
+      - install -Dm755 target/release/edm-gpui /app/bin/edm-gpui
+      - install -Dm644 packaging/flatpak/io.github.pranavo72bex.EDM.desktop /app/share/applications/io.github.pranavo72bex.EDM.desktop
+      - install -Dm644 packaging/flatpak/io.github.pranavo72bex.EDM.metainfo.xml /app/share/metainfo/io.github.pranavo72bex.EDM.metainfo.xml
+      - install -Dm644 assets/app-icons/128x128.png /app/share/icons/hicolor/128x128/apps/io.github.pranavo72bex.EDM.png
+      - install -Dm644 assets/app-icons/icon.svg /app/share/icons/hicolor/scalable/apps/io.github.pranavo72bex.EDM.svg
+    sources:
+      - type: dir
+        path: ../..

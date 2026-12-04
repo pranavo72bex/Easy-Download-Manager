@@ -64,6 +64,51 @@ fn the_binary_is_named_what_the_installer_looks_for() {
     assert!(makefile.contains("\nWINDOW := edm-gpui\n"));
 }
 
+/// The Flatpak's sandbox (gaps row H31): the person's home and the whole disk are never
+/// granted, the Download folder is, and the files that name the app agree with its id.
+#[test]
+fn the_flatpak_keeps_to_the_download_folder_and_its_files_agree() {
+    let manifest = include_str!("../../../packaging/flatpak/io.github.pranavo72bex.EDM.yml");
+    let rights: Vec<&str> = manifest
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with("- --"))
+        .collect();
+    assert!(rights.contains(&"- --filesystem=xdg-download"), "{rights:?}");
+    for right in &rights {
+        for wide in ["=home", "=host", "=/", "=~", "--device=all", "--socket=ssh-auth"] {
+            assert!(!right.contains(wide), "the Flatpak is given {right}");
+        }
+    }
+    // Every filesystem right it has is the Download folder.
+    let files: Vec<&&str> = rights
+        .iter()
+        .filter(|r| r.contains("--filesystem"))
+        .collect();
+    assert_eq!(files, [&"- --filesystem=xdg-download"]);
+
+    let id = "io.github.pranavo72bex.EDM";
+    assert!(manifest.contains(&format!("app-id: {id}\n")));
+    assert!(manifest.contains("command: edm-gpui\n"));
+    let desktop = include_str!("../../../packaging/flatpak/io.github.pranavo72bex.EDM.desktop");
+    assert!(desktop.contains(&format!("Icon={id}\n")));
+    assert!(desktop.contains("Exec=edm-gpui "));
+    let info = include_str!("../../../packaging/flatpak/io.github.pranavo72bex.EDM.metainfo.xml");
+    assert!(info.contains(&format!("<id>{id}</id>")));
+    assert!(info.contains(&format!("<launchable type=\"desktop-id\">{id}.desktop")));
+    // What the manifest installs is in the repository.
+    for path in ["assets/app-icons/128x128.png", "assets/app-icons/icon.svg"] {
+        assert!(manifest.contains(path), "{path}");
+        assert!(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../..")
+                .join(path)
+                .exists(),
+            "{path}"
+        );
+    }
+}
+
 /// Open and Open folder go through xdg-open on Linux, which comes with
 /// xdg-utils: every Linux package has to bring it, or a minimal desktop
 /// installs EDM and cannot open what it downloaded.
