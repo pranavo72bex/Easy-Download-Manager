@@ -9455,3 +9455,33 @@ Studio (CC-BY): `SkVqJ1SGeL0` Caminandes 3: Llamigos (2.5 min, the short one),
 channel and title were read from YouTube's oEmbed on that day. A song, a music video or someone's
 upload is not used. Left: `youtube.com/shorts/0HAETg7L15o` in `youtube-check.yml` (a Short is
 needed, and no CC one is known), and the mocked tests in `crates/*/tests`, which fetch nothing.
+
+## The words of a quality line and two switches in Options › Downloads (batch 2, 2026-12-04)
+
+Decided without waiting for the maintainer, who said to code the rows that wait for a word and
+check them later (gaps rows Y8a, Y8b, Y8d, W20, W26).
+
+- **The words (Y8a).** A picture line ends with its codec word after its container and frame
+  rate, a dot between: "1080p MP4 · H.264", "720p WEBM 60 fps · VP9", "4K MP4 · AV1 HDR"; a
+  picture with colour PQ (SMPTE 2084) or HLG (ARIB STD-B67) says "HDR" after the codec ("· HDR"
+  alone where the codec is not one of the three). The setting is "Prefer H.264", last but one in
+  Options › Downloads. The quality word a line hands the engine is unchanged ("1080/mp4/f137"),
+  and so are Download details' chips, which are made from it, not from the label (B02 as it was).
+- **The browser panel (B34).** Its reference-style line keeps the codec word after the quality and
+  before the size: "1. Title… MP4 file, quality 1080p HD · H.264 — 9 MB" (`reference_line`). That
+  widens B34's wording and has no contract row of its own: its check needs a live YouTube page,
+  which `scripts/human-qa.py` cannot make here. A person checks it with `youtube-check.py`.
+- **W20.** Where the sound comes as M4A and as WebM (Opus), the WebM is a second sound line,
+  "WEBM audio" with quality word `audio/webm`, after the M4A and its MP3. The engine already took
+  that word (`choosing.rs`), and a WebM of one stream was already written again with the video's
+  words inside (`finish_edm_tagged`). The existing "M4A audio" line's words are left as they were,
+  not made "Audio only · M4A · 3.4 MB".
+- **W26.** "More connections while each is slow (up to 32)" is a switch, off by default,
+  `connections_auto` in `settings.json`, rather than a value in the connections' pop-up (the
+  pop-up's choices and their contract rows stay as they are). On, `Options::auto_connections`
+  raises the ceiling at the one place it is decided (`fetch.rs`) to `MAX_CONNECTIONS`, except at a
+  site with a limit of its own; `ranged::grow` then lets the connections past eight in only while
+  each batch raises the rate, and not at all on a server that turned a request away. Not done:
+  measuring `bench`'s `per_conn` against the references.
+- **Added rows:** B85 (Prefer H.264) and B86 (the connections switch), each with its check in
+  `human-qa.py`. Other batches may take the same numbers: the integrator renumbers.

@@ -82,6 +82,18 @@ impl Options {
         capped.map_or(self.connections, |cap| cap.min(self.connections))
     }
 
+    /// The connections a download of `url` may grow to: [`Options::connections_for`], or the
+    /// engine's most where the person chose "more connections while each is slow"
+    /// (`auto_connections`) and the site has no limit of its own. Only a ceiling: the extra
+    /// connections past the eight opened at once are let in one batch at a time, while each
+    /// batch raises the rate (`ranged::grow`).
+    pub fn connections_ceiling_for(&self, url: &str) -> usize {
+        if self.auto_connections && self.site_limits(url).next().is_none() {
+            return self.connections.max(crate::MAX_CONNECTIONS);
+        }
+        self.connections_for(url)
+    }
+
     /// The limits of `host_limits` that `url`'s site falls under: its host, or a domain it is in.
     fn site_limits<'a>(&'a self, url: &str) -> impl Iterator<Item = &'a HostLimit> + 'a {
         let host = category::host_of(url);

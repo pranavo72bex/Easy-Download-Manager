@@ -1800,6 +1800,8 @@ const A_FULL_FILE: &str = r#"{
     "queue_starts": [{"queue": "Nightly", "at": "02:30"}],
     "remux_ts": false,
     "sound_language": "es",
+    "prefer_h264": true,
+    "connections_auto": true,
     "forget_after_days": 30,
     "on_metered": "wait",
     "battery_below": 20,
@@ -1949,6 +1951,8 @@ fn a_file_without_a_pages_keys_reads_with_that_pages_defaults() {
     assert_eq!(read.downloads.concurrency, fresh.downloads.concurrency);
     assert_eq!(read.downloads.stream_quality, "best");
     assert!(read.downloads.remux_ts);
+    // The two switches added after (gaps rows Y8d, W26) are off in a file from before them.
+    assert!(!read.downloads.prefer_h264 && !read.downloads.connections_auto);
     assert_eq!(read.general.double_click, fresh.general.double_click);
     assert!(read.general.offer_new_link);
 }

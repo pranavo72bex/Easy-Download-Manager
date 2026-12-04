@@ -57,6 +57,7 @@ impl Settings {
             container: None,
             attempts: self.advanced.attempts,
             host_limits: self.advanced.host_limits.clone(),
+            auto_connections: self.downloads.connections_auto,
             subtitles: self.downloads.subtitles,
             room: Default::default(),
             remux: self.downloads.remux_ts,

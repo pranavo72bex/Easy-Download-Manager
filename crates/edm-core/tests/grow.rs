@@ -141,11 +141,21 @@ async fn server(data: Arc<Vec<u8>>, pace: Pace, seen: InFlight) -> std::net::Soc
 }
 
 async fn fetch(data: &Arc<Vec<u8>>, pace: Pace) -> (usize, Duration) {
+    fetch_asking(data, pace, 16, false).await
+}
+
+async fn fetch_asking(
+    data: &Arc<Vec<u8>>,
+    pace: Pace,
+    connections: usize,
+    auto: bool,
+) -> (usize, Duration) {
     let seen = InFlight::default();
     let addr = server(data.clone(), pace, seen.clone()).await;
     let dir = tempdir();
     let asked = edm_core::Options {
-        connections: 16,
+        connections,
+        auto_connections: auto,
         ..options(dir.path())
     };
     let started = Instant::now();
@@ -183,5 +193,30 @@ async fn a_server_that_shares_one_rate_keeps_eight() {
         took.as_secs_f64()
     );
     // Eight, and the one tried beside them.
+    assert!(most <= 9, "{most} connections at once");
+}
+
+/// "More connections while each is slow" (gaps row W26): at a setting of 8, a server that holds
+/// each connection down gets more than eight, where without it eight is the most.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn automatic_connections_go_past_the_setting_where_each_is_held_down() {
+    let data = body(24 * 1024 * 1024);
+    let (kept, _) = fetch_asking(&data, Pace::Each(256 * 1024), 8, false).await;
+    assert!(kept <= 8, "{kept} connections at once without it");
+    let (most, took) = fetch_asking(&data, Pace::Each(256 * 1024), 8, true).await;
+    println!(
+        "automatic, set 8, each held to 256 KiB/s: {most} at once, {:.2}s",
+        took.as_secs_f64()
+    );
+    assert!(most > 8, "only {most} connections at once");
+}
+
+/// Automatic connections never raise what a shared rate gives: eight, and the one tried beside
+/// them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn automatic_connections_keep_eight_where_one_rate_is_shared() {
+    let data = body(12 * 1024 * 1024);
+    let shared = Arc::new(Mutex::new(tokio::time::Instant::now()));
+    let (most, _) = fetch_asking(&data, Pace::Shared(2 * 1024 * 1024, shared), 8, true).await;
     assert!(most <= 9, "{most} connections at once");
 }

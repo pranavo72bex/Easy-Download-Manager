@@ -43,6 +43,7 @@ async fn a_held_download_goes_on_when_the_limit_lets_it() {
             container: None,
             attempts: 5,
             host_limits: Vec::new(),
+            auto_connections: false,
             proxy_bypass: Vec::new(),
             subtitles: false,
             room: Default::default(),
