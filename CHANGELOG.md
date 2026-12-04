@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7
 
+- The control port keeps the last 100 requests made through it (method, script or assistant, time; never the parameters) in memory only, and `control.activity` reads them back (row H28; no window for it yet).
 - EDM can check a minisign or signify signature against a publisher's key (library only so far: no window or setting for it yet; row H4).
 - The saved logins, cookies and archive passwords, once opened from their file, are written over in memory after they are read (row H15).
 - The control port wipes each connection's copy of the token, and the line it was sent on, from memory as the connection ends (row H15).

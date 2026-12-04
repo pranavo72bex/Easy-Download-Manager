@@ -228,3 +228,34 @@ fn a_request_waiting_as_edm_quits_is_told_edm_is_closing() {
     let answer = wait_for(&answered, &closing, Duration::from_secs(30));
     assert_eq!(answer, Err("EDM is closing".to_string()));
 }
+
+#[test]
+fn what_a_client_asked_is_kept_in_memory_and_can_be_read_back() {
+    let token = "c".repeat(64);
+    let (to_window, from_net) = mpsc::channel::<Request>();
+    // Answers whatever the window is asked, so the request reaches the log.
+    std::thread::spawn(move || {
+        for request in from_net {
+            let _ = request.reply.send(Ok(json!({})));
+        }
+    });
+    let port = listen(0, token.clone(), to_window, || {}).unwrap();
+    let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut out = stream.try_clone().unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut ask = |line: Value| {
+        out.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap();
+        reply
+    };
+    ask(json!({ "id": 1, "method": "auth", "params": { "token": token } }));
+    ask(json!({ "id": 2, "method": "some.activity_probe", "params": { "url": "http://secret/" } }));
+    let reply = ask(json!({ "id": 3, "method": "control.activity" }));
+    assert!(reply.contains("some.activity_probe"), "{reply}");
+    assert!(reply.contains("\"client\":\"script\""), "{reply}");
+    assert!(!reply.contains("secret"), "a parameter was kept: {reply}");
+}

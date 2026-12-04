@@ -397,6 +397,13 @@ fn serve(
             write_reply(&mut out, &id, Err("EDM is closing".into()))?;
             return Ok(());
         }
+        // What scripts and assistants did through this port, asked and answered here: kept in
+        // memory only, the newest last (gaps row H28).
+        if method == "control.activity" {
+            write_reply(&mut out, &id, Ok(activity::recent()))?;
+            continue;
+        }
+        activity::note(&method, via_mcp);
         // What only reads, answered here: the window is not woken for it.
         if let Some(answer) = window
             .reads
@@ -495,3 +502,43 @@ pub fn forget_port(home: &Path) {
 
 #[cfg(test)]
 mod tests;
+
+/// The last requests made through the port, in memory alone: what was asked (the method, not its
+/// parameters, which may hold an address or a password), by which kind of client, and when.
+mod activity {
+    use std::collections::VecDeque;
+    use std::sync::Mutex;
+
+    use serde_json::{json, Value};
+
+    /// How many are kept.
+    const KEPT: usize = 100;
+
+    static LOG: Mutex<VecDeque<(u64, String, bool)>> = Mutex::new(VecDeque::new());
+
+    pub(super) fn note(method: &str, via_mcp: bool) {
+        let at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let mut log = edm_core::lock(&LOG);
+        if log.len() == KEPT {
+            log.pop_front();
+        }
+        log.push_back((at, method.to_string(), via_mcp));
+    }
+
+    pub(super) fn recent() -> Value {
+        let log = edm_core::lock(&LOG);
+        let rows: Vec<Value> = log
+            .iter()
+            .map(|(at, method, mcp)| {
+                json!({
+                    "at": at,
+                    "method": method,
+                    "client": if *mcp { "assistant" } else { "script" },
+                })
+            })
+            .collect();
+        json!({ "requests": rows })
+    }
+}
