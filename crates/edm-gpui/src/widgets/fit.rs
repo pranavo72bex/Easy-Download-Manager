@@ -105,28 +105,6 @@ fn room_on(
     room.max(px(LEAST))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// On a 768-point screen a dialog is cut down to what the screen has under its top, and
-    /// never to less than [`LEAST`] (gaps row Q10).
-    #[test]
-    fn a_dialog_is_never_taller_than_the_screen_has_room_for() {
-        let screen = px(768.0);
-        // Where the system puts a window near the top: the frame comes off the whole.
-        assert!(room_on(px(0.0), screen, px(0.0)) <= px(768.0 - 48.0));
-        assert!(room_on(px(0.0), screen, px(20.0)) <= screen - px(20.0));
-        // Low on the screen: only what is left under its top, less the panel's gap.
-        assert_eq!(
-            room_on(px(0.0), screen, px(400.0)),
-            px(768.0 - 400.0 - BELOW)
-        );
-        // So little left that it is not cut to nothing.
-        assert_eq!(room_on(px(0.0), screen, px(760.0)), px(LEAST));
-    }
-}
-
 /// `body` and, under it, `foot` (a dialog's buttons), [`fitted`]. On a phone the foot stays at the
 /// screen's foot above a hairline, as Options' does, and the body scrolls over it: in Download
 /// details and File properties the buttons were the last of what scrolled, and a phone showed
@@ -203,4 +181,26 @@ fn beside_foot(
             },
         ))
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// On a 768-point screen a dialog is cut down to what the screen has under its top, and
+    /// never to less than [`LEAST`] (gaps row Q10).
+    #[test]
+    fn a_dialog_is_never_taller_than_the_screen_has_room_for() {
+        let screen = px(768.0);
+        // Where the system puts a window near the top: the frame comes off the whole.
+        assert!(room_on(px(0.0), screen, px(0.0)) <= px(768.0 - 48.0));
+        assert!(room_on(px(0.0), screen, px(20.0)) <= screen - px(20.0));
+        // Low on the screen: only what is left under its top, less the panel's gap.
+        assert_eq!(
+            room_on(px(0.0), screen, px(400.0)),
+            px(768.0 - 400.0 - BELOW)
+        );
+        // So little left that it is not cut to nothing.
+        assert_eq!(room_on(px(0.0), screen, px(760.0)), px(LEAST));
+    }
 }
