@@ -14,13 +14,14 @@ use super::*;
 const WIDTHS: [f32; 4] = [360.0, 600.0, 840.0, 1280.0];
 
 /// The dialogs swept, by the command that opens each and words it shows once open.
-const DIALOGS: [(&str, &str); 3] = [
+const DIALOGS: [(&str, &str); 4] = [
     ("downloads.options", "Language"),
     ("downloads.scheduler", "Stop at"),
     (
         "downloads.speed_limiter.settings",
         "Slower between set hours",
     ),
+    ("program.site_files", "Start page"),
 ];
 
 /// No word of the main window is cut unseen, at any of the widths, at 100% and 200% text.

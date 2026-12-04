@@ -22,7 +22,8 @@ pub fn row(
 ) -> Div {
     let long =
         screen.width() > 0.0 && label.is_some_and(|label| text_width(label) > 0.4 * screen.width());
-    let squeezed = label.is_some() && squeezed(screen.width(), label_width);
+    // A row with no label has its column's room empty: squeezed, its control takes the line.
+    let squeezed = squeezed(screen.width(), label_width);
     row_beside(label, label_width, screen, control, long || squeezed)
 }
 
