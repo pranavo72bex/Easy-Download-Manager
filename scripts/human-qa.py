@@ -363,6 +363,13 @@ def serve(c, n):
                 c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nContent-Length: "
                           + str(len(feed)).encode() + b"\r\n\r\n" + (b"" if method == "HEAD" else feed))
                 continue
+            if name == "links.html":
+                # B84: a page linking one file the server has and one it does not.
+                links = (b'<html><body><a href="pack.zip">the pack</a> '
+                         b'<a href="gone.zip">the gone one</a></body></html>')
+                c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: "
+                          + str(len(links)).encode() + b"\r\n\r\n" + (b"" if method == "HEAD" else links))
+                continue
             if name not in FILES:
                 c.sendall(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
                 continue
@@ -2487,6 +2494,57 @@ def what_edm_connected_to(origin):
             edm.proc.kill()
 
 
+def checking_links(origin):
+    """B84 (gaps row C4): in the Grabber's found files, Check links says beside each whether
+    its server has it: Online with its size, or Offline for one the server answers 404 to."""
+    home = WORK / "checked-links"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False,
+        "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.menu("Tasks", "Grabber")
+        for _ in range(40):
+            if edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        # The start page has the focus when the window opens.
+        edm.call("ui.type", text=f"{origin}/files/links.html")
+        pause(0.4)
+        edm.click("Find files")
+        found = []
+        for _ in range(60):
+            found = edm.dialog_texts()
+            if any("Files found: 2" in w for w in found):
+                break
+            time.sleep(0.25)
+        check("B84", "the Grabber's Find files lists both files the page links, with no health yet",
+              any("Files found: 2" in w for w in found) and not any("— Online" in w or "— Offline" in w for w in found),
+              f"{found[:30]}")
+        edm.click("Check links")
+        said = ""
+        for _ in range(60):
+            said = " ".join(edm.dialog_texts())
+            if re.search(r"gone\.zip\W+Offline", said):
+                break
+            time.sleep(0.25)
+        check("B84", "Check links says Online with its size beside the file the server has",
+              re.search(r"pack\.zip\W+Online \W+\d", said) is not None, f"{said[:600]}")
+        check("B84", "and Offline beside the one it answers 404 to",
+              re.search(r"gone\.zip\W+Offline", said) is not None, f"{said[:600]}")
+        edm.call("ui.key", key="Escape")
+        pause(0.6)
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def statistics(origin):
     """B74 (gaps row W15): a running download's progress window draws its speed
     over the last five minutes, and View › Statistics opens with what has
@@ -2921,6 +2979,7 @@ def main():
     backing_up()
     statistics(origin)
     what_edm_connected_to(origin)
+    checking_links(origin)
     metered_waits(origin)
     archive_password(origin)
     told_and_titled(origin)
