@@ -5,6 +5,11 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7
 
+- The browser panel's quality lines end with the picture's codec, and "HDR" where its colour is HDR: "1080p MP4 · H.264", "4K MP4 · AV1 HDR", "720p WEBM 60 fps · VP9" (row Y8b).
+- Options › Downloads has "Prefer H.264": above 1080p a video then comes as its tallest H.264 picture, which more players open, instead of AV1 or VP9 (rows Y8a, Y8d; contract row B85).
+- A video's sound that comes as M4A and as WebM (Opus) has both as lines in the panel, "M4A audio" and "WEBM audio", the WebM saved as it comes with the video's title and artist inside (row W20).
+- Options › Downloads has "More connections while each is slow (up to 32)": where a server holds each connection to a low speed, EDM opens more than the number set while every one added raises the speed, never past a site's own limit (row W26; contract row B86).
+
 - Resume all (or a resume) straight after Pause all, as a script or an assistant sends them over the control port, no longer leaves a row paused: the run that was stopped used to end a moment later and write "paused" over the row it had already put back in line, and nothing started it again. It happened in about one try in eight.
 - Cancelling a download in the moment after it was stopped, while its run was still ending, no longer leaves the row Paused (or Completed, with the file the person cancelled): the run's late word is not written over a row that says Cancelled, and the file it made goes.
 - View › What EDM connected to… opens a window listing the web servers EDM asked since it opened and how many times each, from memory only (row H25; torrents are not in it).

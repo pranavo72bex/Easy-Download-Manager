@@ -131,8 +131,8 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         identify_as_dm: settings.identify_as_dm,
         // The language a dubbed video's sound is taken in (gaps row Y10).
         sound_language: settings.downloads.sound_language.clone(),
-        // Not in Options yet (gaps row Y8d): the tallest picture, as before.
-        prefer_h264: false,
+        // Options › Downloads › "Prefer H.264" (gaps row Y8d); off takes the tallest picture.
+        prefer_h264: settings.downloads.prefer_h264,
         // A dial-up or VPN connection every download waits for (`dialup.rs`).
         connect_first: crate::dialup::set(&settings.advanced.dialup),
         // The second network, where one is chosen and no proxy is on: through
@@ -286,4 +286,25 @@ pub fn watch_rules(queue: &DownloadList) {
 pub fn wake(queue: &DownloadList) {
     let queue = queue.clone();
     tokio::spawn(async move { queue.run().await });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// "Prefer H.264" and "More connections while each is slow" reach the engine and its
+    /// queue's options (gaps rows Y8d, W26).
+    #[test]
+    fn the_two_download_switches_reach_the_engine() {
+        let engine = |s: &Settings| engine_config(s).prefer_h264;
+        let queue = |s: &Settings| {
+            s.options(PathBuf::new(), edm_core::Limiter::unlimited())
+                .auto_connections
+        };
+        let mut settings = Settings::default();
+        assert!(!engine(&settings) && !queue(&settings));
+        settings.downloads.prefer_h264 = true;
+        settings.downloads.connections_auto = true;
+        assert!(engine(&settings) && queue(&settings));
+    }
 }

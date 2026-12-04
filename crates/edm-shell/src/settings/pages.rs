@@ -240,6 +240,15 @@ pub struct DownloadSettings {
     /// video's own (gaps row Y10). Read by YouTube, HLS and DASH alike.
     #[serde(default)]
     pub sound_language: String,
+    /// Take a video's picture in H.264 where it has one, even where AV1 or VP9 is taller (gaps
+    /// row Y8d): the file then opens in the system's own player. Off, the default, takes
+    /// the tallest picture, as before.
+    #[serde(default)]
+    pub prefer_h264: bool,
+    /// Open more connections than `connections` says while each one added raises the rate, up
+    /// to the engine's most, never past a site's own limit (gaps row W26). Off by default.
+    #[serde(default)]
+    pub connections_auto: bool,
     /// Days after which a finished download leaves the list, its file left where it was saved
     /// (gaps row W17); 0, the default, keeps every one.
     #[serde(default)]
@@ -299,6 +308,8 @@ impl Default for DownloadSettings {
             queue_starts: Vec::new(),
             remux_ts: true,
             sound_language: String::new(),
+            prefer_h264: false,
+            connections_auto: false,
             forget_after_days: 0,
             on_metered: go_on(),
             battery_below: 0,

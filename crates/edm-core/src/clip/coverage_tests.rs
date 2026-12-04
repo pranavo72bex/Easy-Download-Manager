@@ -162,6 +162,7 @@ fn options(dir: &std::path::Path, attempts: u32) -> Options {
         container: None,
         attempts,
         host_limits: Vec::new(),
+        auto_connections: false,
         proxy_bypass: Vec::new(),
         subtitles: false,
         room: Default::default(),

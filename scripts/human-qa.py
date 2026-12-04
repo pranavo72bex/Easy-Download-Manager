@@ -1657,6 +1657,44 @@ def walk(edm, origin):
     check("B68", "Español picked is kept with OK as \"es\", shown when Options opens again; the video's own puts back \"\"",
           picked == "es" and shown and back == "", f"kept {picked!r}, shown {shown}, back {back!r}")
 
+    # B85 (gaps row Y8d) and B86 (gaps row W26): the two switches at the end of Options ›
+    # Downloads, off at first; ticked and OK'd each is kept in settings.json.
+    def download_switch(key):
+        try:
+            saved = json.loads((edm.home / "settings.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return saved.get(key, False)
+
+    switches = (("B85", "prefer_h264", "Prefer H.264"),
+                ("B86", "connections_auto", "More connections while each is slow (up to 32)"))
+    words = downloads_page()
+    edm.call("ui.scroll", text="Video quality", lines=30)
+    pause(0.5)
+    words = edm.dialog_texts()
+    check("B85", "Options › Downloads ends with Prefer H.264, and B86's More connections while each is slow, off at first",
+          all(label in words for _, _, label in switches)
+          and all(not download_switch(key) for _, key, _ in switches), f"{words[-8:]}")
+    for _, _, label in switches:
+        edm.click(label)
+        pause(0.4)
+    edm.click("OK")
+    pause(1.0)
+    ticked = [download_switch(key) for _, key, _ in switches]
+    for row, key, label in switches:
+        check(row, f"{label} ticked and OK'd is kept as \"{key}\" in settings.json",
+              download_switch(key) is True, f"kept {ticked}")
+    downloads_page()
+    edm.call("ui.scroll", text="Video quality", lines=30)
+    pause(0.5)
+    for _, _, label in switches:
+        edm.click(label)
+        pause(0.4)
+    edm.click("OK")
+    pause(1.0)
+    check("B85", "ticked off again, both are kept off",
+          not any(download_switch(key) for _, key, _ in switches), f"{[download_switch(k) for _, k, _ in switches]}")
+
     # B67 (issue #32): Links on the clipboard has Save to, as Download links
     # has it: each file to its category's folder unless one category or one
     # folder (typed, or chosen with Browse…) is chosen; a folder not there yet

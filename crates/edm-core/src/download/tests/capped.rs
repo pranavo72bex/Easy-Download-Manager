@@ -52,6 +52,7 @@ fn options(dir: &Path) -> Options {
         container: None,
         attempts: 5,
         host_limits: Vec::new(),
+        auto_connections: false,
         proxy_bypass: Vec::new(),
         subtitles: false,
         sign_in: None,

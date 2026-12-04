@@ -102,6 +102,7 @@ pub(in crate::download) fn options(dir: &Path) -> Options {
         container: None,
         attempts: 2,
         host_limits: Vec::new(),
+        auto_connections: false,
         proxy_bypass: Vec::new(),
         subtitles: false,
         room: Default::default(),

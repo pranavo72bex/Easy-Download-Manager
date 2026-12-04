@@ -155,6 +155,10 @@ pub struct Options {
     /// Sites that take fewer connections at once than `connections`: a
     /// server that refuses or throttles a second connection is given one.
     pub host_limits: Vec<HostLimit>,
+    /// Open more connections than `connections` says, up to [`crate::MAX_CONNECTIONS`], while
+    /// each one added raises the rate (`ranged::grow`'s rule), never on a server that turned a
+    /// request away, and never past a site's own limit (gaps row W26).
+    pub auto_connections: bool,
     /// Sites `proxy` is not used for; see `Proxy::bypass`. The client
     /// already knows them; the tools and the FTP client are told here.
     pub proxy_bypass: Vec<String>,

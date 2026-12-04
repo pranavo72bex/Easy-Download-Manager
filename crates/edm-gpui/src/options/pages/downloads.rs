@@ -206,6 +206,30 @@ fn switches(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     p.hint(t(
         "Streamed videos are saved as MP4 files, which more players open.",
     ));
+    check(
+        p,
+        cx,
+        "prefer-h264",
+        t("Prefer H.264"),
+        s.downloads.prefer_h264,
+        false,
+        |s| s.downloads.prefer_h264 = !s.downloads.prefer_h264,
+    );
+    p.hint(t(
+        "Above 1080p a video often comes as AV1 or VP9, which some players cannot open. With this on, the tallest H.264 picture is taken instead.",
+    ));
+    check(
+        p,
+        cx,
+        "connections-auto",
+        t("More connections while each is slow (up to 32)"),
+        s.downloads.connections_auto,
+        false,
+        |s| s.downloads.connections_auto = !s.downloads.connections_auto,
+    );
+    p.hint(t(
+        "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.",
+    ));
 }
 
 /// Queues with their own limit, and the button adding one.

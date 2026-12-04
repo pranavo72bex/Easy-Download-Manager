@@ -186,6 +186,7 @@ async fn a_torrent_is_fetched_from_a_real_swarm() {
         container: None,
         attempts: 5,
         host_limits: Vec::new(),
+        auto_connections: false,
         proxy_bypass: Vec::new(),
         subtitles: false,
         room: Default::default(),

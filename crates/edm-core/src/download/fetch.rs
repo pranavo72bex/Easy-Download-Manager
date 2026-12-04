@@ -56,7 +56,7 @@ pub(super) async fn fetch_reporting(
     // in this run of EDM to serve no more at once (`agents::remember_ceiling`).
     let options = &Options {
         connections: options
-            .connections_for(url)
+            .connections_ceiling_for(url)
             .min(crate::agents::ceiling_for(url).unwrap_or(usize::MAX)),
         ..options.clone()
     };
