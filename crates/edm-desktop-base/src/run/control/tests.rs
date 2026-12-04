@@ -316,3 +316,43 @@ fn the_hosts_edm_asked_are_listed_from_memory_by_name_alone() {
     let reply = ask(json!({ "id": 2, "method": "connections.recent" }));
     assert!(reply.contains("listed-host.example.test"), "{reply}");
 }
+
+#[test]
+fn the_add_token_reads_and_adds_downloads_and_nothing_else() {
+    let home = tempfile::tempdir().unwrap();
+    let token = fresh_token(home.path()).unwrap();
+    let add = std::fs::read_to_string(home.path().join("control.add.token")).unwrap();
+    let read = std::fs::read_to_string(home.path().join("control.read.token")).unwrap();
+    assert_ne!(add, token);
+    assert_ne!(add, read);
+    let (to_window, from_net) = mpsc::channel::<Request>();
+    std::thread::spawn(move || {
+        for request in from_net {
+            let _ = request.reply.send(Ok(json!({"reached": request.method})));
+        }
+    });
+    let reads: Reads =
+        Arc::new(|method, _, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
+    let port = listen_reading(0, token, to_window, || {}, Some(reads)).unwrap();
+    let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut out = stream.try_clone().unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut ask = |line: Value| {
+        out.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap();
+        reply
+    };
+    let said = ask(json!({ "id": 1, "method": "auth", "params": { "token": add.trim() } }));
+    assert!(said.contains("\"authenticated\":true"), "{said}");
+    assert!(ask(json!({ "id": 2, "method": "queue.list" })).contains("\"id\":7"));
+    let added = ask(json!({ "id": 3, "method": "downloads.add", "params": { "url": "http://x/" } }));
+    assert!(added.contains("downloads.add"), "{added}");
+    for method in ["downloads.cancel", "settings.set", "downloads.pause"] {
+        let refused = ask(json!({ "id": 4, "method": method, "params": {} }));
+        assert!(refused.contains("may only read and add"), "{method}: {refused}");
+    }
+}
