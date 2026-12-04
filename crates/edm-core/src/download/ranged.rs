@@ -9,6 +9,7 @@ use super::*;
 
 mod attempt;
 mod connection;
+mod disk;
 mod halving;
 mod helping;
 mod limits;
@@ -17,6 +18,7 @@ mod staged;
 
 use attempt::attempt_segment;
 use connection::Connection;
+pub(super) use disk::Disk;
 use halving::{split_largest, Halving};
 use helping::*;
 pub(super) use limits::Limits;
@@ -335,6 +337,9 @@ pub(super) async fn run(
             wave_over_seen.clone(),
         ))
     });
+    // Fewer writing at once where the disk cannot keep up with them (gaps row K2).
+    let governor = (workers.max(1) + helpers > 1)
+        .then(|| tokio::spawn(disk::govern(Arc::clone(job), Arc::clone(&active))));
     /* The checks whole ranges hand on, asked beside the ranges on the places of the connections
      * done with them, so a range's connection takes its next work at once (gaps row S4). */
     job.handed.begin(workers.max(1) + helpers);
@@ -392,6 +397,9 @@ pub(super) async fn run(
     // Nothing is left for it to let in.
     if let Some(grower) = grower {
         grower.abort();
+    }
+    if let Some(governor) = governor {
+        governor.abort();
     }
     // A sync a stopped connection began goes on without it: waited for here, so nothing is
     // written into the parts once the download has returned (`files::Stopping`).

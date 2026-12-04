@@ -665,6 +665,7 @@ async fn new_job(
         first_byte_us: AtomicU64::new(0),
         last_ended: std::sync::Mutex::new(None),
         limits: Limits::default(),
+        disk: Default::default(),
         control: options.control.clone(),
         // The ranges go straight to where the probe landed: past a redirect
         // to another host they carry what the hop carried, the page's origin.
