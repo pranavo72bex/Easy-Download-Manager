@@ -363,7 +363,13 @@ fn an_ad_list_at_a_playlist_address_is_no_stream_and_the_playlist_beside_it_is()
     // Gaps row 222: Dailymotion's player asks `.../manifest/video/xbz3swu.m3u8` for its ad list
     // (answered as XML) and a second address for the video's own playlist.
     let ads = "https://dmxleo.dailymotion.com/cdn/manifest/video/xbz3swu.m3u8?ciid=1_VMAP_0_0";
-    for mime in ["application/xml", "text/xml", "application/vast+xml", "text/html", "application/json"] {
+    for mime in [
+        "application/xml",
+        "text/xml",
+        "application/vast+xml",
+        "text/html",
+        "application/json",
+    ] {
         assert_eq!(
             stream_seen(&seen(ads, "xmlhttprequest", &[("Content-Type", mime)])),
             None,
