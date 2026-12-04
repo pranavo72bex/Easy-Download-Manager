@@ -571,7 +571,7 @@ impl Downloads {
                 };
                 match outcome {
                     Ok(()) => {
-                        edm_desktop_base::phone::wrote(&path);
+                        let path = edm_desktop_base::phone::wrote(&path);
                         view.say(if sealed {
                             tf(
                                 "Backed up EDM to {}, its sign-ins sealed with the passphrase.",

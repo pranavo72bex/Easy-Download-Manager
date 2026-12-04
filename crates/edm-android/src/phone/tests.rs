@@ -68,9 +68,10 @@ impl Java for Arc<Recorded> {
     }
     fn publish(&self, path: &Path) -> Result<Option<PathBuf>, String> {
         self.said(format!("publish {}", path.display()));
-        Ok(Some(
-            PathBuf::from("/sdcard/Download/EDM").join(path.file_name().unwrap()),
-        ))
+        // Only a file in EDM's own folder is put in the shared one.
+        Ok(path
+            .starts_with("/e/files")
+            .then(|| PathBuf::from("/sdcard/Download/EDM").join(path.file_name().unwrap())))
     }
     fn network(&self) -> PhoneNetwork {
         PhoneNetwork::default()
@@ -309,6 +310,28 @@ fn a_finished_file_is_published_where_the_phone_says() {
         Ok(Some(PathBuf::from("/sdcard/Download/EDM/a.zip")))
     );
     assert_eq!(calls(&recorded), [format!("publish {}", file.display())]);
+}
+
+/// Export's list and Back up's file written in EDM's own folder are put in the shared Download
+/// folder and said to be there (gaps row N9); one written elsewhere stays and is only indexed.
+#[test]
+fn a_file_written_in_dms_own_folder_is_published_and_one_elsewhere_is_indexed() {
+    let (phone, recorded) = phone();
+    let own = Path::new("/e/files/Download/EDM/downloads.dmlist");
+    assert_eq!(
+        phone.wrote(own),
+        Some(PathBuf::from("/sdcard/Download/EDM/downloads.dmlist"))
+    );
+    let shared = Path::new("/sdcard/Download/EDM/b.dmbackup");
+    assert_eq!(phone.wrote(shared), None);
+    assert_eq!(
+        calls(&recorded),
+        [
+            format!("publish {}", own.display()),
+            format!("publish {}", shared.display()),
+            format!("index {}", shared.display()),
+        ]
+    );
 }
 
 #[test]

@@ -70,6 +70,33 @@ devices and a person for a later check; contract rows untouched.
   words that contract rows B25 and the dialogs' pictures fix, so changing them is a contract
   change. They wait for a row to be added at the end of the contract for the phone alone.
 - **V6 is not done by this batch**: `tooling/xtask` is a guardrail the bots do not edit.
+## 2026-12-05: Phone rows coded ahead of the maintainer's word and of a phone (gaps rows H19, N8, N9, N14)
+
+The maintainer's order of 2026-12-05: code the rows that wait for his word or for a device, and
+write their tests; a phone and a person check them later. Each is marked "coded, not run" in its
+row, and none changes a row of the behaviour contract (a phone-only line is not in a computer's
+window, and the contract has no row for the phone yet).
+
+- **Lock EDM (H19).** A switch in Options › General on a phone, off by default. Locked when EDM
+  opens with it on and again after EDM was out of sight for 30 seconds (long enough to look at
+  another app, short enough that a put-down phone is locked); a person who turns it on is using
+  EDM, so it stays open until they leave. Asked of the system's own screen lock
+  (`KeyguardManager.createConfirmDeviceCredentialIntent`), not of a biometric library: no
+  permission, no AndroidX, and the person's PIN, pattern and fingerprint all work as the phone
+  has them. A phone with no screen lock set leaves EDM open (locking a person out of their own
+  downloads for want of something to ask is worse than no lock), and Options says so. A refusal
+  keeps the cover and is not asked again by itself, as a prompt that returns the moment it is
+  cancelled cannot be got out of; Unlock asks again. The cover and the blank recents picture
+  (`FLAG_SECURE`) are the main window's: a dialog already open stays above the cover on the
+  phone's window stack, which a run on a phone is to look at. Downloads go on while locked.
+- **A magnet still finding its metadata (N8)** asks again, from the address the computer has
+  now, each time the network moves: its add is dropped and made again (`retried_on_move`).
+- **A shared torrent's files (N9)** are put in the Download folder when its sharing ends because
+  the ratio or the time was reached, not when it was stopped by Remove or Delete file (its person
+  said they are going), and its row is pointed at them. **Export and Back up** are put there as
+  a finished download is, and say the place they went to.
+- **F-Droid (N14):** store text in fastlane's layout and a draft recipe are in the repository; the
+  submission is the maintainer's.
 
 ## 2026-11-29: On Linux EDM draws the main window's frame; the title says no speed there
 

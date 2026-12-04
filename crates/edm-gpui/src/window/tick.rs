@@ -67,6 +67,8 @@ impl Downloads {
         // What a platform held back while the person was busy (a
         // fullscreen app) is said once they are not.
         self.backend.platform.tick();
+        // Lock EDM (gaps row H19): covered at a phone's start and after EDM was out of sight.
+        self.lock_tick(cx);
         self.big_download_hint();
         self.details_hint();
         self.take_handed(cx);

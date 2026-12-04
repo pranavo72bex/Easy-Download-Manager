@@ -17,7 +17,42 @@ pub struct SharedRead {
     pub swarms: HashMap<Id, crate::torrent::Swarm>,
 }
 
+/// Where the finished row's file went, if it is one of `moved` (as (from, to)).
+fn moved_to(entry: &Entry, moved: &[(PathBuf, PathBuf)]) -> Option<String> {
+    if entry.state != State::Completed {
+        return None;
+    }
+    moved
+        .iter()
+        .find(|(from, _)| std::path::Path::new(&entry.path) == from.as_path())
+        .map(|(_, to)| to.display().to_string())
+}
+
 impl DownloadList {
+    /// Points the rows of torrents whose files were put in the phone's Download folder when their
+    /// sharing ended at where they are now (gaps row N9): the row's file is then the one a
+    /// person can open, and Remove with file takes. A look at an empty list of moves, on a
+    /// desktop always, costs a lock.
+    pub async fn follow_republished(&self) {
+        let moved = crate::torrent::republish::take_moved();
+        if moved.is_empty() {
+            return;
+        }
+        let mut changed = false;
+        {
+            let mut slots = self.inner.slots.lock().await;
+            for slot in slots.values_mut() {
+                if let Some(now) = moved_to(&slot.entry, &moved) {
+                    slot.entry_mut().path = now;
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            self.save().await;
+        }
+    }
+
     /// Each running torrent's swarm at its last sample, by row.
     pub async fn swarms(&self) -> HashMap<Id, crate::torrent::Swarm> {
         self.inner
@@ -72,6 +107,7 @@ impl DownloadList {
     /// window draws from. Three reads each walked all the rows, and between
     /// them a row could change (gaps row 210).
     pub async fn read_shared(&self) -> SharedRead {
+        self.follow_republished().await;
         let slots = self.inner.slots.lock().await;
         let order = self.inner.order.lock().await;
         let mut read = SharedRead {
@@ -102,5 +138,38 @@ impl DownloadList {
             .await
             .get(&id)
             .map(|s| Entry::clone(&s.entry))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(state: &str, path: &str) -> Entry {
+        serde_json::from_str(&format!(
+            r#"{{"id":1,"url":"magnet:?xt=urn:btih:abc","state":{state},
+            "progress":{{"downloaded":0,"total":null,"speed":0.0,"eta":null}},
+            "filename":"Sintel","path":{path:?}}}"#
+        ))
+        .unwrap()
+    }
+
+    /// A finished torrent's row whose files were put in the phone's Download folder when its
+    /// sharing ended is pointed at them (gaps row N9); another row, or one not finished, is not.
+    #[test]
+    fn a_finished_row_follows_its_files_to_where_the_phone_put_them() {
+        let moved = [(
+            PathBuf::from("/e/files/Download/EDM/Sintel"),
+            PathBuf::from("/s/Download/EDM/Sintel"),
+        )];
+        let done = row(r#"{"kind":"completed"}"#, "/e/files/Download/EDM/Sintel");
+        assert_eq!(
+            moved_to(&done, &moved).as_deref(),
+            Some("/s/Download/EDM/Sintel")
+        );
+        let other = row(r#"{"kind":"completed"}"#, "/e/files/Download/EDM/Cosmos");
+        assert_eq!(moved_to(&other, &moved), None);
+        let paused = row(r#"{"kind":"paused"}"#, "/e/files/Download/EDM/Sintel");
+        assert_eq!(moved_to(&paused, &moved), None);
     }
 }

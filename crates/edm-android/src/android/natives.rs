@@ -68,6 +68,17 @@ pub extern "system" fn Java_com_edm_android_EdmActivity_newIntent<'caller>(
     }
 }
 
+/// `EdmActivity.onActivityResult` for the phone's screen lock (gaps row H19): whether it was the
+/// person, kept for the window's next wake (`edm_desktop_base::phone::lock::answered`).
+#[no_mangle]
+pub extern "system" fn Java_com_edm_android_EdmActivity_unlockResult<'caller>(
+    _env: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    ok: jni::sys::jint,
+) {
+    edm_desktop_base::phone::lock::answered(ok != 0);
+}
+
 /// `EdmActivity`'s insets listener: what the status bar, the navigation bar and a cut-out
 /// cover, in the screen's pixels, kept as the window's safe area (gpui-android's
 /// `set_system_insets`; it touches nothing of Java's).

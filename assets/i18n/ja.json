@@ -1162,5 +1162,9 @@
  "What scripts and assistants asked of EDM through its control port, the newest last.": "スクリプトとアシスタントが制御ポート経由で EDM に求めたこと。新しいものが最後です。",
  "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "メモリにのみ保持され、EDM を閉じると消えます。保持されるのは要求の名前だけで、その対象は保持されません。",
  "Script": "スクリプト",
- "Assistant": "アシスタント"
+ "Assistant": "アシスタント",
+ "Lock EDM": "EDM をロックする",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM は開くときにスマートフォンの指紋、顔、パターン、PIN を求め、最近使ったアプリには何も表示しません。画面ロックが設定されていない場合、EDM は開いたままです。",
+ "EDM is locked": "EDM はロックされています",
+ "Unlock": "ロック解除"
 }

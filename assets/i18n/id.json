@@ -1162,5 +1162,9 @@
  "What scripts and assistants asked of EDM through its control port, the newest last.": "Yang diminta skrip dan asisten dari EDM lewat port kontrolnya, yang terbaru di akhir.",
  "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Hanya disimpan di memori dan dilupakan saat EDM ditutup. Hanya nama permintaan yang disimpan, tidak pernah apa yang diminta.",
  "Script": "Skrip",
- "Assistant": "Asisten"
+ "Assistant": "Asisten",
+ "Lock EDM": "Kunci EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM meminta sidik jari, wajah, pola, atau PIN ponsel saat dibuka, dan tidak menampilkan apa pun di aplikasi terbaru. Jika ponsel tidak memiliki kunci layar, EDM tetap terbuka.",
+ "EDM is locked": "EDM terkunci",
+ "Unlock": "Buka kunci"
 }

@@ -36,6 +36,7 @@ mod blocklist;
 mod chosen;
 mod follow;
 mod placing;
+pub(crate) mod republish;
 mod run;
 mod trackers;
 pub use chosen::{Share, TorrentPrivacy};
@@ -425,8 +426,7 @@ pub async fn download_torrent(
     let added = crate::download::or_stop(&options.control, async {
         // Over the files already on disk (`Session::add`); the files a person left ticked,
         // where they left some out.
-        session
-            .add(add, options.torrent.only.clone(), None)
+        follow::add_following(&session, add, options.torrent.only.clone())
             .await
             .map_err(|e| Error::Internal(format!("the torrent could not be added: {e}")))
     })
@@ -518,7 +518,7 @@ fn keep_sharing(
     tokio::spawn(async move {
         // One that ends early (files moved or changed, no session) ends quietly: the row is
         // complete either way, and only its "Sharing" goes.
-        let _ = share_until(
+        let ran_its_course = share_until(
             &path,
             folder,
             again,
@@ -530,12 +530,12 @@ fn keep_sharing(
             privacy,
             &token,
         )
-        .await;
+        .await
+        .unwrap_or(false);
         token.cancel();
-        let mut all = shared();
-        if all.get(&path).is_some_and(|(_, t)| t.is_cancelled()) {
-            all.remove(&path);
-        }
+        republish::leave(&path);
+        // Nothing reads the files now: on a phone they go where other apps see them (row N9).
+        republish::after_sharing(path, ran_its_course).await;
     });
 }
 
@@ -553,7 +553,7 @@ async fn share_until(
     no_public_discovery: bool,
     privacy: TorrentPrivacy,
     token: &CancellationToken,
-) -> Result<(), Error> {
+) -> Result<bool, Error> {
     let connect = swarm_proxy(proxy.as_deref())?;
     let proxied = connect.is_some();
     let private = proxied || no_public_discovery;
@@ -592,6 +592,7 @@ async fn share_until(
     let mut follow = Follow::new(PathBuf::new());
     // Since when its sharing is held with the downloads (`hold_sharing`), while it is.
     let mut held_since: Option<Instant> = None;
+    let mut done = false; // the ratio sent or the time up, not stopped or failed
     loop {
         if token.is_cancelled() {
             break;
@@ -617,6 +618,7 @@ async fn share_until(
             };
         }
         if sent >= goal || (held_since.is_none() && Instant::now() >= deadline) {
+            done = true;
             break;
         }
         if sharing_held() {
@@ -637,7 +639,7 @@ async fn share_until(
         }
     }
     let _ = session.forget(handle.id(), false).await;
-    Ok(())
+    Ok(done)
 }
 
 /// What a torrent reports as downloaded: the engine's count, held to the

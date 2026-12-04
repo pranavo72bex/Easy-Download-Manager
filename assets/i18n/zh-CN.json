@@ -1162,5 +1162,9 @@
  "What scripts and assistants asked of EDM through its control port, the newest last.": "脚本和助手通过控制端口向 EDM 提出的请求，最新的在最后。",
  "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "仅保存在内存中，EDM 关闭时即被遗忘。只保留请求的名称，绝不保留请求的内容。",
  "Script": "脚本",
- "Assistant": "助手"
+ "Assistant": "助手",
+ "Lock EDM": "锁定 EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM 在打开时会要求验证手机的指纹、面部、图案或 PIN，并且在最近使用的应用中不显示任何内容。手机未设置屏幕锁定时，EDM 保持打开。",
+ "EDM is locked": "EDM 已锁定",
+ "Unlock": "解锁"
 }

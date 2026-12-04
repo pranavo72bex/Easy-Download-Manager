@@ -268,6 +268,18 @@ Stop All is `ask_running_to_stop_all` (`stop-all`, which the watcher carries out
 `Command::StopAll` does: `DownloadList::pause_all`). The window follows from the queue's change.
 An EDM that is not running takes them at its next start.
 
+### Lock EDM
+
+Options › General › Starting and updating › "Lock EDM" (phone only, off by default;
+`general.lock_edm`; gaps row H19; coded, host-tested, never run on a phone). The decision is
+`edm_desktop_base::phone::lock` (30 seconds out of sight lock it again), the cover is the main
+window's (`window/lock.rs`), and the phone's side is `EdmActivity.secure` (`FLAG_SECURE`) and
+`askUnlock` (`KeyguardManager.createConfirmDeviceCredentialIntent`, request code 9011, answered
+to `unlockResult` and so to `lock::answered`). To check on a phone: turn it on, swipe EDM away and
+open it (the system's prompt, then the list); press Home, wait a minute, return (covered, asked);
+look at the recent apps (EDM's picture is blank); cancel the prompt (the cover stays, no new
+prompt until Unlock is tapped); on a phone with no screen lock set, EDM stays open.
+
 ### Going on once EDM is closed
 
 Options › Downloads › "Keep downloads and torrents going when EDM is closed" (off by default;
@@ -455,7 +467,8 @@ submitted. What it needs, and where EDM stands:
   (`deny.toml`) already holds every crate's licence to the allowed list. Prebuilt
   binaries in the source are not allowed: `jniLibs/` is not in git, and EDM carries none but
   Gradle's own `gradle-wrapper.jar`, which F-Droid's scanner accepts by its published checksum.
-- **A build recipe** (fdroiddata's `metadata/com.edm.android.yml`, written by whoever submits):
+- **A build recipe** (fdroiddata's `metadata/com.edm.android.yml`; a draft is `fdroid/com.edm.android.yml`,
+  not run, F-Droid's own build being its test; whoever submits checks it):
   the repository; the tag `android-v<version>` as the commit; `subdir:
   crates/edm-android/android`; `gradle: [yes]`; the NDK by version (`ndk:`, the one the
   release run prints); `sudo` installing Rust 1.98.1 with rustup (with the three Android
@@ -472,7 +485,9 @@ submitted. What it needs, and where EDM stands:
   such as YouTube, which are not free).
 - **Store text and pictures** in fastlane's layout (`fastlane/metadata/android/en-US/`:
   `title.txt`, `short_description.txt`, `full_description.txt`, `images/phoneScreenshots/`),
-  which F-Droid reads from the repository; not written yet, waiting for EDM's phone window (N17).
+  which F-Droid reads from the repository: written 2026-12-05 (title, short and full description, the
+  changelog of versionCode 7, one screenshot, the icon), each release adding `changelogs/<versionCode>.txt`;
+  better screenshots of the phone's window are still to take.
 
 ## Which certificates EDM trusts
 

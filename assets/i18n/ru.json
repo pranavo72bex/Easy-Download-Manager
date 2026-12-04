@@ -1162,5 +1162,9 @@
  "What scripts and assistants asked of EDM through its control port, the newest last.": "О чём скрипты и ассистенты просили EDM через его порт управления; новые внизу.",
  "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Хранится только в памяти и забывается при закрытии EDM. Сохраняется лишь название запроса, но не то, о чём он был.",
  "Script": "Скрипт",
- "Assistant": "Ассистент"
+ "Assistant": "Ассистент",
+ "Lock EDM": "Блокировать EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "При открытии EDM запрашивает отпечаток пальца, лицо, графический ключ или PIN-код телефона и ничего не показывает в недавних приложениях. Если на телефоне не задана блокировка экрана, EDM остаётся открытым.",
+ "EDM is locked": "EDM заблокирован",
+ "Unlock": "Разблокировать"
 }

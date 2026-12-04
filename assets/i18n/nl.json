@@ -1162,5 +1162,9 @@
  "What scripts and assistants asked of EDM through its control port, the newest last.": "Wat scripts en assistenten via de besturingspoort van EDM hebben gevraagd, het nieuwste laatst.",
  "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Alleen in het geheugen bewaard en vergeten als EDM sluit. Alleen de naam van het verzoek wordt bewaard, nooit waarover het ging.",
  "Script": "Script",
- "Assistant": "Assistent"
+ "Assistant": "Assistent",
+ "Lock EDM": "EDM vergrendelen",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM vraagt bij het openen om de vingerafdruk, het gezicht, het patroon of de pincode van de telefoon en toont niets in de recente apps. Heeft de telefoon geen schermvergrendeling, dan blijft EDM open.",
+ "EDM is locked": "EDM is vergrendeld",
+ "Unlock": "Ontgrendelen"
 }

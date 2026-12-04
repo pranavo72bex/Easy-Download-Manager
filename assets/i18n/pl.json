@@ -1162,5 +1162,9 @@
  "What scripts and assistants asked of EDM through its control port, the newest last.": "O co skrypty i asystenci prosili EDM przez jego port sterujący, najnowsze na końcu.",
  "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Przechowywane tylko w pamięci i zapominane po zamknięciu EDM. Zachowywana jest tylko nazwa prośby, nigdy to, czego dotyczyła.",
  "Script": "Skrypt",
- "Assistant": "Asystent"
+ "Assistant": "Asystent",
+ "Lock EDM": "Blokuj EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM prosi o odcisk palca, twarz, wzór lub PIN telefonu przy otwarciu i nic nie pokazuje w ostatnich aplikacjach. Jeśli telefon nie ma blokady ekranu, EDM pozostaje otwarty.",
+ "EDM is locked": "EDM jest zablokowany",
+ "Unlock": "Odblokuj"
 }

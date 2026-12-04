@@ -1162,5 +1162,9 @@
  "What scripts and assistants asked of EDM through its control port, the newest last.": "Betiklerin ve yardımcıların denetim bağlantı noktası üzerinden EDM’den ne istediği, en yenisi sonda.",
  "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Yalnızca bellekte tutulur ve EDM kapanınca unutulur. Yalnızca isteğin adı tutulur, neyle ilgili olduğu asla.",
  "Script": "Betik",
- "Assistant": "Yardımcı"
+ "Assistant": "Yardımcı",
+ "Lock EDM": "EDM’yi kilitle",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM açılırken telefonun parmak izini, yüzünü, desenini veya PIN’ini ister ve son uygulamalarda hiçbir şey göstermez. Telefonda ekran kilidi ayarlı değilse EDM açık kalır.",
+ "EDM is locked": "EDM kilitli",
+ "Unlock": "Kilidi aç"
 }

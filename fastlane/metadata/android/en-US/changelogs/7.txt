@@ -1,0 +1,1 @@
+A shared torrent goes to the Download folder when its sharing ends, a magnet link still looking for its torrent follows a change of network, and Export and Back up put their file in the Download folder.
