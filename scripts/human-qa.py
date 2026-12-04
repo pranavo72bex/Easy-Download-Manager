@@ -2449,7 +2449,7 @@ def backing_up():
             edm.proc.kill()
 
 
-def connections(origin):
+def what_edm_connected_to(origin):
     """B83 (gaps row H25): View › What EDM connected to… lists the web servers EDM asked since
     it opened, each with how many times; nothing of it is written in EDM's folder."""
     home = WORK / "connected"
@@ -2920,7 +2920,7 @@ def main():
     forgetting()
     backing_up()
     statistics(origin)
-    connections(origin)
+    what_edm_connected_to(origin)
     metered_waits(origin)
     archive_password(origin)
     told_and_titled(origin)
