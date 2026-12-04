@@ -393,8 +393,8 @@ pub(super) fn utf16le(password: &str) -> Vec<u8> {
 
 /// A 7z folder's packed bytes decrypted (AES-256 in CBC mode): `size` bytes of them, the
 /// zeros that filled the last block dropped.
-pub(super) struct CbcReader {
-    inner: Box<dyn Read>,
+pub(super) struct CbcReader<R: Read> {
+    inner: R,
     cipher: Aes,
     last: [u8; 16],
     /// Decrypted bytes not yet handed on.
@@ -403,13 +403,13 @@ pub(super) struct CbcReader {
     left: u64,
 }
 
-impl CbcReader {
+impl<R: Read> CbcReader<R> {
     pub(super) fn new(
-        inner: Box<dyn Read>,
+        inner: R,
         key: &[u8; 32],
         iv: [u8; 16],
         size: u64,
-    ) -> io::Result<CbcReader> {
+    ) -> io::Result<CbcReader<R>> {
         Ok(CbcReader {
             inner,
             cipher: Aes::new(key)?,
@@ -456,7 +456,7 @@ impl CbcReader {
     }
 }
 
-impl Read for CbcReader {
+impl<R: Read> Read for CbcReader<R> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         if self.left == 0 || buf.is_empty() {
             return Ok(0);
@@ -476,6 +476,27 @@ impl Read for CbcReader {
         self.left -= n as u64;
         Ok(n)
     }
+}
+
+/// `data` (whole 16-byte blocks) decrypted in place, AES-256 in CBC mode from `iv`.
+pub(super) fn cbc_decrypt(key: &[u8; 32], iv: [u8; 16], data: &mut [u8]) -> io::Result<()> {
+    if !data.len().is_multiple_of(16) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "the encrypted bytes are not whole blocks",
+        ));
+    }
+    let cipher = Aes::new(key)?;
+    let mut last = iv;
+    for block in data.as_chunks_mut::<16>().0 {
+        let next = *block;
+        cipher.decrypt(block);
+        for (b, l) in block.iter_mut().zip(last) {
+            *b ^= l;
+        }
+        last = next;
+    }
+    Ok(())
 }
 
 /// `plain` encrypted as a 7z AES coder writes it, padded with zeros to whole blocks; for the
