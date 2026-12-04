@@ -373,8 +373,11 @@ async fn connections_a_server_turns_away_step_aside_at_once() {
      * request though the server took one the moment another ended, 1.5 to
      * 4.3 (gaps row 197). */
     // Allowing for a loaded machine, which stretched it on its own (gaps row N33).
+    // The base is 0.95 of one connection's time (4 MiB at 64 KiB per 30 ms, about 1.9 s): two
+    // connections must beat one, and the refusals waited out (16 s) are far above it (row T1).
+    let one_connection = Duration::from_millis(30 * (4 * 1024 / 64));
     let allowed =
-        edm_test_support::load::allowing_for_load_since(Duration::from_millis(1500), load);
+        edm_test_support::load::allowing_for_load_since(one_connection.mul_f64(0.95), load);
     assert!(
         took < allowed,
         "took {took:?} (allowed {allowed:?}): the refusals were waited out"
