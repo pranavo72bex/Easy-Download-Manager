@@ -492,8 +492,9 @@ and is not carried over.
       apt passes `app-check.py` and the Secret Service check, the AppImage
       answers as a native host, `human-qa.py` held 64 of 64 from a build of
       the checkout and `linux-gui-check.sh` 122 of 122 with real input.
-      Unchecked: a real desktop install of each, and the release workflow's
-      packages from a draft
+      Unchecked: a real desktop install of each. The release workflow's packages
+      were installed and run on their own systems before desktop-v0.10.6 was
+      drafted (run 46384179719, job `installed`)
 - [ ] Windows — run on CI's Windows machines and, since 2026-11-11, on a
       person's: the GPUI window's NSIS installer (`cargo packager -p edm-gpui
       --formats nsis`) held 63 of 64 contract rows installed on a Windows
@@ -507,9 +508,11 @@ and is not carried over.
       passed against the real `edm-desktop.exe`, the egui window's program, there (`windows-check.yml`,
       2026-10-21), which found and fixed a native host that held the
       browser's pipes open through the EDM it started. `scripts/windows-check.sh`
-      compiles it from this Mac. Unchecked: a whole `human-qa.py` run on an
-      installer built after the review fixes of 2026-11-11 (G7), and the
-      release workflow's installer from a draft (G8)
+      compiles it from this Mac. Unchecked: a whole `human-qa.py` run on the
+      installer itself (`contract-desktop.yml` runs the rows on every push, on a
+      build of the checkout; reported). The release workflow's installer was
+      installed and run on Windows before desktop-v0.10.6 was drafted (run
+      46384179719, job `installed`)
 - [x] Installer — `cargo packager` (no Tauri) builds a 7.9 MB dmg and
       `EDM.app` on macOS, and the binary inside the .app passes every
       `app-check.py` check. The dmg step runs a Finder AppleScript that is
