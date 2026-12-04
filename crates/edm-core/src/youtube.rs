@@ -36,6 +36,7 @@ mod clients;
 #[doc(hidden)]
 pub mod framed;
 mod itags;
+pub(crate) use itags::{codec_word, is_hdr_transfer};
 mod kept;
 mod pages;
 mod player;

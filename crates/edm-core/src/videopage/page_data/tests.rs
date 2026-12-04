@@ -36,7 +36,7 @@ fn each_caption_track_is_a_line_after_the_sound() {
     assert_eq!(
         lines,
         [
-            ("720p MP4", "720/mp4/f136"),
+            ("720p MP4 · H.264", "720/mp4/f136"),
             ("M4A audio", "audio/m4a"),
             ("TTML file, EN subtitles", "caption/en"),
             ("TTML file, HI subtitles (ASR)", "caption/hi/asr"),
@@ -61,9 +61,9 @@ fn a_height_at_two_frame_rates_is_two_lines_from_the_pages_own_data() {
     assert_eq!(
         lines,
         [
-            ("720p MP4 60 fps", "720/mp4/60/f298"),
-            ("720p MP4", "720/mp4/30/f136"),
-            ("480p MP4", "480/mp4/f135"),
+            ("720p MP4 60 fps · H.264", "720/mp4/60/f298"),
+            ("720p MP4 · H.264", "720/mp4/30/f136"),
+            ("480p MP4 · H.264", "480/mp4/f135"),
             ("M4A audio", "audio/m4a"),
         ]
     );
@@ -79,9 +79,11 @@ fn a_pages_own_data_gives_the_list() {
     assert_eq!(
         said,
         [
-            ("1080p MP4", "1080/mp4/f137", Some(8500)),
-            ("720p MP4", "720/mp4/f136", Some(2500)),
+            ("1080p MP4 · H.264", "1080/mp4/f137", Some(8500)),
+            ("720p MP4 · H.264", "720/mp4/f136", Some(2500)),
             ("M4A audio", "audio/m4a", Some(500)),
+            // The Opus sound beside the M4A one is a line too (gaps row W20).
+            ("WEBM audio", "audio/webm", Some(400)),
         ]
     );
 }
@@ -141,4 +143,34 @@ fn only_watch_pages_are_read_this_way() {
     ] {
         assert!(!is_watch_page(no), "{no}");
     }
+}
+
+/// Each picture line ends with its codec's word, and a picture whose colour is PQ or HLG says
+/// HDR (gaps rows Y8a, Y8b).
+#[test]
+fn each_line_names_its_codec_and_an_hdr_picture_says_hdr() {
+    let player = r#"{"playabilityStatus":{"status":"OK"},"videoDetails":{"isLive":false},
+      "streamingData":{"adaptiveFormats":[
+        {"itag":137,"mimeType":"video/mp4; codecs=\"avc1.640028\"","width":1920,"height":1080,"fps":30,"contentLength":"8000"},
+        {"itag":701,"mimeType":"video/mp4; codecs=\"av01.0.13M.10\"","width":3840,"height":2160,"fps":30,"contentLength":"30000",
+         "colorInfo":{"primaries":"COLOR_PRIMARIES_BT2020","transferCharacteristics":"COLOR_TRANSFER_CHARACTERISTICS_SMPTEST2084"}},
+        {"itag":271,"mimeType":"video/webm; codecs=\"vp09.00.40.08\"","width":2560,"height":1440,"fps":30,"contentLength":"12000",
+         "colorInfo":{"transferCharacteristics":"COLOR_TRANSFER_CHARACTERISTICS_BT709"}},
+        {"itag":338,"mimeType":"video/webm; codecs=\"vp09.02.40.10\"","width":1280,"height":720,"fps":60,"contentLength":"2000",
+         "colorInfo":{"transferCharacteristics":"COLOR_TRANSFER_CHARACTERISTICS_ARIB_STD_B67"}},
+        {"itag":140,"mimeType":"audio/mp4; codecs=\"mp4a.40.2\"","averageBitrate":130000,"contentLength":"500"}]}}"#;
+    let list = choices_of_page(&page(player));
+    let labels: Vec<&str> = list.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        [
+            "4K MP4 · AV1 HDR",
+            "1440p WEBM · VP9",
+            "1080p MP4 · H.264",
+            "720p WEBM 60 fps · VP9 HDR",
+            "M4A audio",
+        ]
+    );
+    // The word a download is picked by does not carry the codec.
+    assert_eq!(list[0].quality, "2160/mp4/f701");
 }

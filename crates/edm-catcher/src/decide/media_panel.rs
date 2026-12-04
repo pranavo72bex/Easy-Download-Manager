@@ -243,6 +243,12 @@ pub fn reference_line(number: usize, title: &str, line: &str) -> String {
         Some((head, size)) => (head, format!(" — {size}")),
         None => (line, String::new()),
     };
+    // A codec word EDM's list adds ("1080p MP4 · H.264", "4K MP4 · AV1 HDR", gaps row Y8b)
+    // stays after the quality, before the size.
+    let (head, look) = match head.split_once(" · ") {
+        Some((head, look)) => (head, format!(" · {look}")),
+        None => (head, String::new()),
+    };
     // "1080p", or EDM's reading's "1080p MP4": a height, and the container
     // where one is named (MP4 where none is, as EDM saves the player's).
     let (height, container) = match head.split_once(' ') {
@@ -262,7 +268,7 @@ pub fn reference_line(number: usize, title: &str, line: &str) -> String {
         Some(height) if !container.contains(' ') => words::PANEL_FILE_QUALITY.with(&[
             container,
             &format!(
-                "{height}p{}{rate}{size}",
+                "{height}p{}{rate}{look}{size}",
                 if height >= 720 { " HD" } else { "" }
             ),
         ]),

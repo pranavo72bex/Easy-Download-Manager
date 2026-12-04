@@ -2384,6 +2384,19 @@ fn a_quality_line_is_worded_as_reference_a_words_it() {
         reference_line(2, "Clip", "720p MP4 — 9 MB"),
         "2. Clip… MP4 file, quality 720p HD — 9 MB"
     );
+    // The codec word EDM's list adds stays after the quality and before the size (gaps row Y8b).
+    assert_eq!(
+        reference_line(1, "Clip", "1080p MP4 · H.264 — 9 MB"),
+        "1. Clip… MP4 file, quality 1080p HD · H.264 — 9 MB"
+    );
+    assert_eq!(
+        reference_line(1, "Clip", "720p WEBM 60 fps · VP9 HDR"),
+        "1. Clip… WEBM file, quality 720p HD 60 fps · VP9 HDR"
+    );
+    assert_eq!(
+        reference_line(1, "Clip", "4K MP4 · AV1 HDR — 90 MB"),
+        "1. Clip… 4K MP4 · AV1 HDR — 90 MB"
+    );
 }
 
 /// The words a page gives its links go with the links sent, keyed as they
