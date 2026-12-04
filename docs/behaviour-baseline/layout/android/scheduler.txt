@@ -31,4 +31,6 @@
 ":" 523 384.5 532 409
 "00" 546 384.5 564 409
 "Local time. Hours that end before they start run overnight." 16 423 496 444
-"Every week, on the days ticked" 38 473.5 308 498
+"?" 503 475 513 501
+"Cancel" 559 475.5 613 500
+"Save" 654 475.5 690 500
