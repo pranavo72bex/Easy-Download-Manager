@@ -1151,5 +1151,7 @@
  "Announce again": "Ogłoś ponownie",
  "Add trackers…": "Dodaj trackery…",
  "Add trackers": "Dodaj trackery",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adresy trackerów, rozdzielone spacjami lub przecinkami. Będą używane od następnego uruchomienia torrenta:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adresy trackerów, rozdzielone spacjami lub przecinkami. Będą używane od następnego uruchomienia torrenta:",
+ "Only while I’m at the computer": "Tylko gdy jestem przy komputerze",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Limit prędkości jest zdejmowany, gdy nikt nie używał komputera przez pięć minut, i wraca, gdy ktoś go używa."
 }

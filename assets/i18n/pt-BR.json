@@ -1151,5 +1151,7 @@
  "Announce again": "Anunciar novamente",
  "Add trackers…": "Adicionar trackers…",
  "Add trackers": "Adicionar trackers",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Endereços dos trackers, separados por espaços ou vírgulas. Eles são usados a partir da próxima vez que o torrent iniciar:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Endereços dos trackers, separados por espaços ou vírgulas. Eles são usados a partir da próxima vez que o torrent iniciar:",
+ "Only while I’m at the computer": "Somente enquanto estou no computador",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "O limite de velocidade é retirado quando ninguém usa o computador há cinco minutos e volta quando alguém o usa."
 }

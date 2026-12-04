@@ -235,6 +235,16 @@ impl Java for Jni {
     fn network(&self) -> PhoneNetwork {
         network::read()
     }
+
+    fn screen_on(&self) -> Option<bool> {
+        // PowerManager.isInteractive(): true while the screen is on and awake.
+        jvm::with("read whether the screen is on", |env, context| {
+            let power = jvm::service(env, context, "power")?;
+            env.call_method(&power, jni_str!("isInteractive"), jni_sig!("()Z"), &[])?
+                .z()
+        })
+        .ok()
+    }
 }
 
 /// `context.startActivity(intent)`.

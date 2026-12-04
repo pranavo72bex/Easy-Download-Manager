@@ -158,6 +158,29 @@ pub trait PhoneServices: Send + Sync {
     fn network(&self) -> PhoneNetwork {
         PhoneNetwork::default()
     }
+
+    /// Whether the phone's screen is on (`PowerManager.isInteractive`), for "Only while I'm at
+    /// the computer" (gaps row C5e); `None` where the phone does not say.
+    fn screen_on(&self) -> Option<bool> {
+        None
+    }
+}
+
+/// How many seconds a phone with its screen off counts as having been left alone: far past any
+/// time EDM calls someone away after.
+pub const SCREEN_OFF_IDLE_SECONDS: u64 = 24 * 60 * 60;
+
+/// How long nobody has used the phone, as "Only while I'm at the computer" asks (gaps row C5e):
+/// none while its screen is on, a long time while it is off, unknown where the phone does not
+/// say.
+#[must_use]
+pub fn idle_of_screen(screen_on: Option<bool>) -> Option<u64> {
+    screen_on.map(|on| if on { 0 } else { SCREEN_OFF_IDLE_SECONDS })
+}
+
+/// [`idle_of_screen`] for the phone handed in; unknown with none.
+pub fn idle_seconds() -> Option<u64> {
+    idle_of_screen(phone()?.screen_on())
 }
 
 /// What keeps EDM busy on a phone, for its wake lock and its ongoing notification (gaps row N6).

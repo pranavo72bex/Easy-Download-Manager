@@ -1151,5 +1151,7 @@
  "Announce again": "Umumkan lagi",
  "Add trackers…": "Tambah tracker…",
  "Add trackers": "Tambah tracker",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Alamat tracker, dipisahkan spasi atau koma. Dipakai sejak torrent dimulai berikutnya:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Alamat tracker, dipisahkan spasi atau koma. Dipakai sejak torrent dimulai berikutnya:",
+ "Only while I’m at the computer": "Hanya saat saya di depan komputer",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Batas kecepatan dicabut saat tidak ada yang memakai komputer selama lima menit, dan kembali saat ada yang memakainya."
 }

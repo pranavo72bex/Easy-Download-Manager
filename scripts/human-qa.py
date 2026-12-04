@@ -2267,6 +2267,41 @@ def new_install(origin):
             edm.proc.kill()
 
 
+def speed_limit_while_present():
+    """B85 (gaps row C5): Options › Advanced has "Only while I\u2019m at the computer"
+    under the speed limit, with its note."""
+    home = WORK / "speed-present"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.call("ui.window", to="shown")
+        pause(0.6)
+        edm.open_options()
+        for _ in range(40):
+            if "Options" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        edm.click("Advanced")
+        pause(0.8)
+        words = edm.dialog_texts()
+        edm.click("Cancel")
+        pause(0.6)
+        check("B85", "Options › Advanced has Only while I\u2019m at the computer under the speed limit, with its note",
+              "Only while I\u2019m at the computer" in words
+              and any(w.startswith("The speed limit is lifted while nobody has used the computer") for w in words),
+              f"{words[:14]}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def forgetting():
     """B70 (gaps row W17): Options › Downloads has "Forget finished downloads
     after (days, 0 for never)"; with it set, EDM opened forgets a finished
@@ -2975,6 +3010,7 @@ def main():
     if stopped:
         sys.exit(f"\nSTOPPED, no row checked: {stopped}")
     new_install(origin)
+    speed_limit_while_present()
     forgetting()
     backing_up()
     statistics(origin)

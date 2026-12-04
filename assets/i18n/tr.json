@@ -1151,5 +1151,7 @@
  "Announce again": "Yeniden duyur",
  "Add trackers…": "İzleyici ekle…",
  "Add trackers": "İzleyici ekle",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "İzleyici adresleri, boşluk veya virgülle ayrılmış. Torrent’in bir sonraki başlatılışından itibaren kullanılır:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "İzleyici adresleri, boşluk veya virgülle ayrılmış. Torrent’in bir sonraki başlatılışından itibaren kullanılır:",
+ "Only while I’m at the computer": "Yalnızca bilgisayarın başındayken",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Bilgisayar beş dakika kullanılmadığında hız sınırı kaldırılır, biri kullanmaya başlayınca geri gelir."
 }

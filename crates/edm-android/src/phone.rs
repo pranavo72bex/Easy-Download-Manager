@@ -77,6 +77,11 @@ pub trait Java: Send + Sync + 'static {
     /// The phone's connection and battery now, for its rules (gaps row N10); what a call could
     /// not read is unknown, which holds nothing.
     fn network(&self) -> PhoneNetwork;
+    /// Whether the screen is on (`PowerManager.isInteractive`); `None` where it could not be read
+    /// (gaps row C5e).
+    fn screen_on(&self) -> Option<bool> {
+        None
+    }
     /// Sets the schedule's alarm for `at` (milliseconds since 1970), or clears it.
     fn alarm(&self, at: Option<i64>) -> Result<(), String>;
     /// The time now, in milliseconds since 1970.
@@ -335,6 +340,10 @@ impl<J: Java> PhoneServices for Phone<J> {
         // Written by path into the shared Download folder, the file is not in the media
         // index until it is told: the system's picker did not show Export's list (2026-11-22).
         let _ = self.java.index(&path.to_string_lossy());
+    }
+
+    fn screen_on(&self) -> Option<bool> {
+        self.java.screen_on()
     }
 
     fn network(&self) -> PhoneNetwork {

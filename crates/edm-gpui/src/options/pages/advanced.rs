@@ -82,6 +82,21 @@ fn network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<
         );
         p.setting(t(words), true, field);
         p.hint(t(hint));
+        // Under the speed limit: it holds only while someone is at the computer (gaps row C5).
+        if key == "speed_limit" {
+            check(
+                p,
+                cx,
+                "limit-only-present",
+                t("Only while I’m at the computer"),
+                o.draft.advanced.limit_only_present,
+                true,
+                |s| s.advanced.limit_only_present = !s.advanced.limit_only_present,
+            );
+            p.hint(t(
+                "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.",
+            ));
+        }
     }
 }
 

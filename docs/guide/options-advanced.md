@@ -8,6 +8,12 @@ BitTorrent. See [Options](options.md) for how the window works.
 - **Speed limit (KB/s, 0 for none):** "Keeps EDM from using all of your
   connection." It is the same limit as **Downloads › Speed limiter**: see
   [Speed limiter](speed-limiter.md).
+- **Only while I’m at the computer:** "The speed limit is lifted while nobody
+  has used the computer for five minutes, and back when someone does." Off at
+  first. EDM reads the time since the last key or mouse movement from the
+  system (Windows, macOS, and Linux on GNOME); where the system does not say,
+  someone counts as there. On a phone, the screen being on counts as being
+  there.
 - **Attempts per connection (0 to keep trying):** "How many times EDM tries
   again after a connection fails."
 - **Wait between attempts (seconds, 0 for automatic):** "How long EDM waits

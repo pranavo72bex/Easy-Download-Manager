@@ -75,6 +75,9 @@ impl Java for Arc<Recorded> {
     fn network(&self) -> PhoneNetwork {
         PhoneNetwork::default()
     }
+    fn screen_on(&self) -> Option<bool> {
+        Some(!*self.behind.lock().unwrap())
+    }
     fn alarm(&self, at: Option<i64>) -> Result<(), String> {
         self.said(format!("alarm {at:?}"));
         Ok(())
@@ -332,4 +335,18 @@ fn a_move_between_wifi_and_mobile_data_is_told_to_the_engine_and_the_first_read_
         ..wifi
     };
     assert!(!network_moved(Some(wifi), low));
+}
+
+/// The phone's screen state reaches EDM's services as the Java side says it, and as idle time
+/// the schedule reads (gaps row C5e).
+#[test]
+fn a_phone_with_its_screen_off_counts_as_away() {
+    let (phone, recorded) = phone();
+    assert_eq!(
+        edm_desktop_base::phone::idle_of_screen(phone.screen_on()),
+        Some(0)
+    );
+    *recorded.behind.lock().unwrap() = true;
+    let away = edm_desktop_base::phone::idle_of_screen(phone.screen_on()).unwrap();
+    assert!(away >= 60 * 60, "{away}");
 }

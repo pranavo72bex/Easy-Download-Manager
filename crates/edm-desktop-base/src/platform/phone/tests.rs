@@ -128,3 +128,23 @@ fn a_saved_file_takes_a_free_name() {
     assert_eq!(save_place_in(&folder, "").unwrap(), folder.join("EDM"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// On a phone "at the device" means the screen is on: it is idle for no time with the screen on
+/// and for a long time with it off; a phone that does not say is unknown (counts as there).
+#[test]
+fn a_phone_with_its_screen_off_counts_as_away() {
+    struct Screen(Option<bool>);
+    impl PhoneServices for Screen {
+        fn screen_on(&self) -> Option<bool> {
+            self.0
+        }
+    }
+    assert_eq!(idle_of_screen(Screen(Some(true)).screen_on()), Some(0));
+    let off = idle_of_screen(Screen(Some(false)).screen_on()).unwrap();
+    assert!(off > 60 * 60, "{off}");
+    assert_eq!(idle_of_screen(Screen(None).screen_on()), None);
+    // A phone that leaves the service out says nothing.
+    struct Nothing;
+    impl PhoneServices for Nothing {}
+    assert_eq!(Nothing.screen_on(), None);
+}

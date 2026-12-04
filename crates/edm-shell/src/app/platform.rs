@@ -86,6 +86,11 @@ pub trait Platform: Send + Sync {
     /// Opens a finished file with the application `app` (chosen in the
     /// window's own panel).
     fn open_with(&self, path: &str, app: &std::path::Path) -> Result<(), String>;
+    /// How many seconds nobody has used the computer (a key, the mouse), or `None` where the
+    /// system does not say: then someone counts as there (gaps row C5).
+    fn idle_seconds(&self) -> Option<u64> {
+        None
+    }
     /// Whether this desktop has a folder chooser for the window's panels to
     /// ask with. Where it has none, Browse… says so instead of doing
     /// nothing.

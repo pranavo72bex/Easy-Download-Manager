@@ -22,6 +22,10 @@ use super::snapshot::{Changes, Snapshot};
 use super::watch::Watched;
 use crate::Settings;
 
+/// How long without a key or a mouse movement before nobody counts as at the computer
+/// ("Only while I'm at the computer", gaps row C5).
+pub const AWAY_AFTER: Duration = Duration::from_secs(5 * 60);
+
 pub use this_done::ThisDone;
 pub use when_done::{carry_out, new_download_asked, when_done_asked, Carried};
 
@@ -307,7 +311,15 @@ impl Session {
             problems: Vec::new(),
         };
         // The slow hours' limit in, or out, as they begin or end.
-        let limit = settings.speed_limit_bytes_now();
+        // Someone is at the computer unless the system says it has been idle a while.
+        // (Asked only when the setting is on: it can be a call to the system.)
+        let present = !settings.advanced.limit_only_present
+            || backend
+                .platform
+                .idle_seconds()
+                .is_none_or(|idle| idle < AWAY_AFTER.as_secs());
+        let (weekday, minute) = edm_core::weekday_now();
+        let limit = settings.speed_limit_bytes_for(weekday, minute, present);
         if self.limit_in_force != Some(limit) {
             backend.set_speed_limit(limit);
             self.limit_in_force = Some(limit);

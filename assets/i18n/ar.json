@@ -1151,5 +1151,7 @@
  "Announce again": "إعلان مجددًا",
  "Add trackers…": "إضافة متتبعات…",
  "Add trackers": "إضافة متتبعات",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "عناوين المتتبعات، مفصولة بمسافات أو فواصل. تُستخدم من بدء التورنت التالي:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "عناوين المتتبعات، مفصولة بمسافات أو فواصل. تُستخدم من بدء التورنت التالي:",
+ "Only while I’m at the computer": "فقط عندما أكون أمام الحاسوب",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "يُرفع حد السرعة عندما لا يستخدم أحد الحاسوب لمدة خمس دقائق، ويعود عندما يستخدمه أحد."
 }

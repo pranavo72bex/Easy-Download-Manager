@@ -5,7 +5,7 @@
 
 //! The system's services, asked of the computer EDM runs on: `desktop`, the
 //! application's `Platform` made of them; `quiet` (whether the person is
-//! busy), `awake` (no sleep while a download runs), `wake` (the schedule's
+//! busy), `awake` (no sleep while a download runs), `idle` (how long nobody has used the computer), `wake` (the schedule's
 //! wake timer), `power` (When done, and the sounds), the login item
 //! (`autostart` on Linux, `login` on macOS and Windows), `toast` (Windows'
 //! notifications), `signals` (a logout or `kill` quits EDM as Exit does),
@@ -32,6 +32,7 @@ pub mod contrast;
 pub mod desktop;
 pub(crate) mod dialup;
 pub mod drops;
+pub mod idle;
 pub mod jumplist;
 pub mod login;
 pub mod metered;

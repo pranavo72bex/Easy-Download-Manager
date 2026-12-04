@@ -317,3 +317,29 @@ fn a_network_is_called_by_the_name_given_it() {
     assert_eq!(kept.network_name("edm-test-network0"), "Phone");
     assert_eq!(kept.network_name("edm-no-name0"), "edm-no-name0");
 }
+
+/// "Only while I’m at the computer" under the speed limit is kept from Options (gaps row C5d):
+/// off for a new EDM, on after a click, off again after another.
+#[test]
+fn only_while_at_the_computer_is_kept_from_options() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    assert!(!kept(&mut h).advanced.limit_only_present, "off at first");
+    h.fill("Speed limit (KB/s, 0 for none)", "300");
+    h.reveal("Only while I’m at the computer");
+    h.click("Only while I’m at the computer");
+    ok(&mut h);
+    let settings = kept(&mut h);
+    assert!(settings.advanced.limit_only_present);
+    assert_eq!(settings.advanced.speed_limit, 300);
+
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    h.reveal("Only while I’m at the computer");
+    h.click("Only while I’m at the computer");
+    ok(&mut h);
+    assert!(!kept(&mut h).advanced.limit_only_present, "off again");
+}

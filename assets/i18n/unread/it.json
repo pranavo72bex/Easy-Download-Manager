@@ -364,5 +364,7 @@
  "Announce again",
  "Add trackers…",
  "Add trackers",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:",
+ "Only while I’m at the computer",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does."
 ]
