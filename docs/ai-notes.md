@@ -26,3 +26,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-01: cargo xtask layers enforces an 800-line limit per file; crates/edm-gpui/src/window_tests/commands.rs exceeded it at 805 lines and had to be split into four modules
 - 2026-12-02 (pranavo72bex): The maintainer has this row coded locally with its test; it lands once the full test run and contract QA pass. Do not start it again.
 - 2026-12-02 (pranavo72bex): C11c and C11d are complete on main (commit 2d53e614); C11a, C11b, C11e remain open.
+- 2026-12-04 (pranavo72bex): The test's allowance is now 0.95 of one connection's time, scaled by the runner's load; the refusals waited out still fail it.
