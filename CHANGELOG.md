@@ -5,6 +5,8 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7
 
+- A RAR 5 archive with a password (its files, or its list of files too) is opened with the saved passwords, or the one typed in Archive password, by Extract here, Extract to… and Unpack when done (row C2d; an old-format RAR with a password is still refused).
+- Import reads reference A's text export (a `<` line, the address, `referer:`, `filename:` and `note:` lines, a `>` line): each row is added with its page, name and note, no sign-in or cookie is kept, and none of its lines is counted as one that could not be read (rows F4b, F4c; the shape was written from memory, row F4a asks for a real export).
 - Resume all (or a resume) straight after Pause all, as a script or an assistant sends them over the control port, no longer leaves a row paused: the run that was stopped used to end a moment later and write "paused" over the row it had already put back in line, and nothing started it again. It happened in about one try in eight.
 - Cancelling a download in the moment after it was stopped, while its run was still ending, no longer leaves the row Paused (or Completed, with the file the person cancelled): the run's late word is not written over a row that says Cancelled, and the file it made goes.
 - View › What EDM connected to… opens a window listing the web servers EDM asked since it opened and how many times each, from memory only (row H25; torrents are not in it).

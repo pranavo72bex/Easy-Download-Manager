@@ -647,8 +647,12 @@ of them.
       ratio limits), always a new folder, the archive kept, nothing run.
       ZIP: Deflate and Stored only. A tar, plain or gzipped, and a 7z
       (Copy, LZMA, LZMA2, solid, by EDM's own decoders in
-      `extract/sevenz/lzma.rs`) under the same rules; other 7z methods,
-      passwords and RAR are refused
+      `extract/sevenz/lzma.rs`) under the same rules; other 7z methods
+      are refused. A RAR 5 (stored or compressed, solid, in parts) is
+      unpacked by EDM's own reader, and one with a password (its files, and
+      its list of files too) is opened with it (`extract/rar/crypt.rs`,
+      PBKDF2-HMAC-SHA256 and AES-256-CBC; tested against archives the
+      tests' own encoder makes: gaps rows C2d, C2c)
 - [x] Watched folder — Options › Downloads: links saved there (`.url`,
       `.webloc`, text, `.torrent`) are added and the file moved to `done`
       (`app/watch.rs`)
