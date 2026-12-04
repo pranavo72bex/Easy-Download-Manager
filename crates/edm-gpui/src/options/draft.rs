@@ -165,6 +165,21 @@ impl Options {
                     s.third_limit_kb = n;
                 }
             }
+            ["fourth_limit_mb"] => {
+                if let Some(n) = n(0, 1024 * 1024 * 1024) {
+                    s.fourth_limit_mb = n;
+                }
+            }
+            ["fourth_limit_hours"] => {
+                if let Some(n) = n(0, 24 * 366) {
+                    s.fourth_limit_hours = n;
+                }
+            }
+            ["fourth_limit_kb"] => {
+                if let Some(n) = n(0, 10_000_000) {
+                    s.fourth_limit_kb = n;
+                }
+            }
             ["read_timeout"] => {
                 if let Some(n) = n(5, 600) {
                     s.advanced.read_timeout = n;

@@ -146,10 +146,17 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         only_through: settings.advanced.only_through.clone(),
         second_limit: settings.second_limit_kb.saturating_mul(1024),
         third_limit: settings.third_limit_kb.saturating_mul(1024),
+        fourth_limit: settings.fourth_limit_kb.saturating_mul(1024),
         network_allowances: settings.network_allowances(),
         third_path: (!settings.advanced.proxy.enabled).then(|| settings.third_path.clone()),
-        // Options chooses three at most for now (gaps row K3d).
-        more_paths: Vec::new(),
+        // A fourth, where a third is chosen (gaps row K3d): Options offers it only then, and a
+        // fourth with no third before it would be taken for the third.
+        more_paths: (!settings.advanced.proxy.enabled
+            && !settings.third_path.is_empty()
+            && !settings.fourth_path.is_empty())
+        .then(|| settings.fourth_path.clone())
+        .into_iter()
+        .collect(),
     }
 }
 
@@ -286,4 +293,40 @@ pub fn watch_rules(queue: &DownloadList) {
 pub fn wake(queue: &DownloadList) {
     let queue = queue.clone();
     tokio::spawn(async move { queue.run().await });
+}
+
+#[cfg(test)]
+mod network_config_tests {
+    use super::*;
+
+    /// A fourth network goes to the engine only beside a third and with no proxy, and its own
+    /// limit and allowance are the fourth's (gaps rows K3d, K5f).
+    #[test]
+    fn a_fourth_network_goes_to_the_engine_only_beside_a_third() {
+        let mut settings = Settings {
+            second_path: "en1".into(),
+            fourth_path: "en3".into(),
+            fourth_limit_kb: 100,
+            fourth_limit_mb: 50,
+            fourth_limit_hours: 2,
+            ..Settings::default()
+        };
+        settings.advanced.proxy.enabled = false;
+        assert!(engine_config(&settings).more_paths.is_empty(), "no third");
+        settings.third_path = "en2".into();
+        let config = engine_config(&settings);
+        assert_eq!(config.third_path.as_deref(), Some("en2"));
+        assert_eq!(config.more_paths, ["en3"]);
+        assert_eq!(config.fourth_limit, 100 * 1024);
+        assert_eq!(config.network_allowances.len(), 3);
+        assert_eq!(
+            config.network_allowances[2].bytes,
+            50 * edm_core::KB * edm_core::KB
+        );
+        settings.advanced.proxy.enabled = true;
+        assert!(
+            engine_config(&settings).more_paths.is_empty(),
+            "a proxy is the path"
+        );
+    }
 }

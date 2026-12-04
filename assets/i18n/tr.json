@@ -1153,5 +1153,8 @@
  "Add trackers": "İzleyici ekle",
  "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "İzleyici adresleri, boşluk veya virgülle ayrılmış. Torrent’in bir sonraki başlatılışından itibaren kullanılır:",
  "Only while I’m at the computer": "Yalnızca bilgisayarın başındayken",
- "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Bilgisayar beş dakika kullanılmadığında hız sınırı kaldırılır, biri kullanmaya başlayınca geri gelir."
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Bilgisayar beş dakika kullanılmadığında hız sınırı kaldırılır, biri kullanmaya başlayınca geri gelir.",
+ "Fourth network": "Dördüncü ağ",
+ "Fourth network’s name": "Dördüncü ağın adı",
+ "Fourth network’s speed limit (KB/s, 0 for none)": "Dördüncü ağın hız sınırı (KB/s, sınırsız için 0)"
 }

@@ -1153,5 +1153,8 @@
  "Add trackers": "トラッカーを追加",
  "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "トラッカーのアドレス（スペースまたはカンマ区切り）。トレントの次回の開始から使われます:",
  "Only while I’m at the computer": "コンピューターの前にいるときだけ",
- "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "5分間だれもコンピューターを使っていない間は速度制限を解除し、使い始めると元に戻します。"
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "5分間だれもコンピューターを使っていない間は速度制限を解除し、使い始めると元に戻します。",
+ "Fourth network": "4 つ目のネットワーク",
+ "Fourth network’s name": "4 つ目のネットワークの名前",
+ "Fourth network’s speed limit (KB/s, 0 for none)": "4 つ目のネットワークの速度制限（KB/s、0 で制限なし）"
 }

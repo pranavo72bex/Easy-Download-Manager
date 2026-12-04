@@ -2371,6 +2371,46 @@ def speed_limit_while_present():
             edm.proc.kill()
 
 
+def fourth_network():
+    """B87 (gaps rows K3d, K5f): with a second and a third network chosen, Options › Advanced
+    offers a Fourth network, with a speed limit of its own; with no third it does not."""
+    seen = {}
+    for name, third in (("with-third", "edm-qa1"), ("no-third", "")):
+        home = WORK / f"fourth-network-{name}"
+        home.mkdir(parents=True)
+        (home / "settings.json").write_text(json.dumps({
+            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+            "show_progress": False, "show_complete": False,
+            "second_path": "edm-qa0", "third_path": third}), encoding="utf-8")
+        edm = Dm(home)
+        edm.start()
+        try:
+            edm.call("ui.window", to="shown")
+            pause(0.6)
+            edm.open_options()
+            for _ in range(40):
+                if "Options" in edm.dialogs():
+                    break
+                time.sleep(0.1)
+            pause(0.8)
+            edm.click("Advanced")
+            pause(0.8)
+            seen[name] = edm.scrolled_texts("Network", turns=10)
+            edm.click("Cancel")
+            pause(0.6)
+        finally:
+            try:
+                edm.quit()
+            except Exception:
+                edm.proc.kill()
+    check("B87", "with a third network chosen, Options › Advanced has Fourth network and its speed limit",
+          "Fourth network" in seen["with-third"]
+          and "Fourth network’s speed limit (KB/s, 0 for none)" in seen["with-third"],
+          f"{seen['with-third'][:20]}")
+    check("B87", "with no third network, there is no Fourth network",
+          "Fourth network" not in seen["no-third"], f"{seen['no-third'][:20]}")
+
+
 def forgetting():
     """B70 (gaps row W17): Options › Downloads has "Forget finished downloads
     after (days, 0 for never)"; with it set, EDM opened forgets a finished
@@ -3081,6 +3121,7 @@ def main():
     new_install(origin)
     speed_limit_while_present()
     torrent_row_commands()
+    fourth_network()
     forgetting()
     backing_up()
     statistics(origin)

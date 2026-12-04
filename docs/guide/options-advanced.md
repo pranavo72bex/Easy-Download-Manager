@@ -47,6 +47,9 @@ BitTorrent. See [Options](options.md) for how the window works.
 - **Third network:** once a second is chosen, a third beside it: "Each
   download's connections are shared among all the networks chosen." **None**
   uses the two.
+- **Fourth network:** once a third is chosen, a fourth beside it, with a name, a
+  speed limit and an allowance of its own as the third has. **None** uses the
+  networks before it.
 - "Second network’s speed limit (KB/s, 0 for none)": "Holds the second
   network, such as a phone's data, to this speed, whatever the other
   connection does." Its connections share it, beside the speed limit above.
@@ -54,12 +57,13 @@ BitTorrent. See [Options](options.md) for how the window works.
   are the second network's own allowance, apart from the
   one all downloads share: once it is used, the other networks carry the
   downloads until the period ends.
-- "Second network’s name" and "Third network’s name": a name of your own
+- "Second network’s name", "Third network’s name" and "Fourth network’s name": a name of your own
   for a network chosen ("Phone"), said in the progress window and the
   lists of networks in place of the system's; empty keeps the system's.
 - "Third network’s speed limit (KB/s, 0 for none)": the third network's own,
   as the second's, with its own allowance under it; shown once a third is
-  chosen.
+  chosen. "Fourth network’s speed limit (KB/s, 0 for none)" is the fourth's, as
+  the third's.
 - A network that stops answering mid-download (unplugged, or out of range)
   is left for a minute; its connections go on over the computer's usual
   connection.

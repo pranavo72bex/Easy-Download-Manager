@@ -1153,5 +1153,8 @@
  "Add trackers": "添加 Tracker",
  "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Tracker 地址，用空格或逗号分隔。从该种子下次开始时起使用：",
  "Only while I’m at the computer": "仅在我使用电脑时",
- "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "五分钟无人使用电脑时取消速度限制，有人使用时恢复。"
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "五分钟无人使用电脑时取消速度限制，有人使用时恢复。",
+ "Fourth network": "第四个网络",
+ "Fourth network’s name": "第四个网络的名称",
+ "Fourth network’s speed limit (KB/s, 0 for none)": "第四个网络的速度限制（KB/s，0 为不限）"
 }

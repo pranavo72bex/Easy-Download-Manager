@@ -246,6 +246,51 @@ fn advanced_has_the_dial_up_section_of_reference_a_on_windows() {
     assert_eq!(saved["dialup"]["attempts"], 3);
 }
 
+/// With a third network chosen, a fourth can be: its own speed limit, allowance and name are set
+/// under it, kept, and put in force beside the others (gaps rows K3d, K5f). Not offered before a
+/// third is chosen.
+#[test]
+fn a_fourth_network_is_kept_from_options() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    h.dialog::<crate::options::Options, _>(|o, _, cx| {
+        o.draft.second_path = "edm-test-network0".into();
+        cx.notify();
+    });
+    assert!(
+        !h.shows_part("Fourth network"),
+        "a fourth network was offered with no third"
+    );
+    h.dialog::<crate::options::Options, _>(|o, _, cx| {
+        o.draft.third_path = "edm-test-network1".into();
+        o.draft.fourth_path = "edm-test-network2".into();
+        cx.notify();
+    });
+    h.fill("Fourth network’s name", "Hotspot");
+    h.fill("Fourth network’s speed limit (KB/s, 0 for none)", "250");
+    h.fill_after(
+        "Fourth network’s speed limit (KB/s, 0 for none)",
+        "Data allowance (MB, 0 for none)",
+        "700",
+    );
+    h.fill_after(
+        "Fourth network’s speed limit (KB/s, 0 for none)",
+        "Allowance period (hours)",
+        "12",
+    );
+    ok(&mut h);
+    let kept = kept(&mut h);
+    assert_eq!(kept.fourth_path, "edm-test-network2");
+    assert_eq!(kept.fourth_limit_kb, 250);
+    assert_eq!(kept.network_name("edm-test-network2"), "Hotspot");
+    let fourth = kept.network_allowances()[2];
+    assert_eq!(fourth.bytes, 700 * edm_core::KB * edm_core::KB);
+    assert_eq!(fourth.period, std::time::Duration::from_secs(12 * 3600));
+}
+
 /// With a second network chosen, the third's own speed limit is set in Options › Advanced ›
 /// Network, kept in KB/s and put in force in bytes a second (gaps row K5b).
 #[test]

@@ -1153,5 +1153,8 @@
  "Add trackers": "트래커 추가",
  "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "트래커 주소를 공백이나 쉼표로 구분해 입력하세요. 토렌트를 다음에 시작할 때부터 사용됩니다:",
  "Only while I’m at the computer": "컴퓨터 앞에 있을 때만",
- "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "5분 동안 아무도 컴퓨터를 사용하지 않으면 속도 제한을 해제하고, 다시 사용하면 제한을 되돌립니다."
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "5분 동안 아무도 컴퓨터를 사용하지 않으면 속도 제한을 해제하고, 다시 사용하면 제한을 되돌립니다.",
+ "Fourth network": "네 번째 네트워크",
+ "Fourth network’s name": "네 번째 네트워크 이름",
+ "Fourth network’s speed limit (KB/s, 0 for none)": "네 번째 네트워크 속도 제한 (KB/s, 0은 제한 없음)"
 }

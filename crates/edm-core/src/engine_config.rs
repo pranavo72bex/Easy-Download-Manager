@@ -45,7 +45,10 @@ pub struct EngineConfig {
     pub second_limit: u64,
     /// The third network's own speed limit, as `second_limit` is the second's (gaps row K5b).
     pub third_limit: u64,
-    /// Each network's own allowance, the second's first, then the third's (gaps row K5d); one
+    /// The fourth network's own speed limit, as `second_limit` is the second's (gaps row K5f).
+    pub fourth_limit: u64,
+    /// Each network's own allowance, the second's first, then the third's, then the fourth's
+    /// (gaps rows K5d, K5f); one
     /// of no bytes, or none given, is none.
     pub network_allowances: Vec<crate::quota::Allowance>,
     /// The folder YouTube's cut players are kept in between sessions (gaps row Y13); `None` keeps
@@ -69,6 +72,7 @@ impl std::fmt::Debug for EngineConfig {
             .field("only_through", &self.only_through)
             .field("second_limit", &self.second_limit)
             .field("third_limit", &self.third_limit)
+            .field("fourth_limit", &self.fourth_limit)
             .field("network_allowances", &self.network_allowances)
             .field("third_path", &self.third_path)
             .field("more_paths", &self.more_paths)
@@ -92,7 +96,8 @@ pub fn configure(config: &EngineConfig) -> Result<(), String> {
     let second = config.second_path.as_deref().filter(|_| only.is_empty());
     crate::second_path::set_second_limit(config.second_limit);
     crate::second_path::set_third_limit(config.third_limit);
-    for network in 1..=2u8 {
+    crate::second_path::set_fourth_limit(config.fourth_limit);
+    for network in 1..=3u8 {
         let given = config.network_allowances.get(usize::from(network) - 1);
         crate::network_allowance::set_allowance(network, given.copied().unwrap_or_default());
     }

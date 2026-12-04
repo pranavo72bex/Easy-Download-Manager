@@ -196,6 +196,7 @@ impl Settings {
         [
             (self.second_limit_mb, self.second_limit_hours),
             (self.third_limit_mb, self.third_limit_hours),
+            (self.fourth_limit_mb, self.fourth_limit_hours),
         ]
         .into_iter()
         .map(|(mb, hours)| edm_core::quota::Allowance {
