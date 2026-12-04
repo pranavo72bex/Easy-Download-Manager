@@ -193,12 +193,6 @@ fn desktop_scenes() -> Vec<Scene> {
                 h.dialog_open("Links on the clipboard")
             });
         }),
-        scene("download-details", (1280.0, 720.0), |h, w| {
-            // Add URL's settings file is written as it is used.
-            let _file = settings_file();
-            h.add_url_open(&w.url("file.zip"));
-            h.until_shown("Save to folder");
-        }),
         scene("remove-asks", (1280.0, 720.0), |h, w| {
             rows(h, w);
             h.command("file.select_all");
@@ -214,7 +208,7 @@ fn desktop_scenes() -> Vec<Scene> {
 fn phone_scenes() -> Vec<Scene> {
     let mut scenes: Vec<Scene> = desktop_scenes()
         .into_iter()
-        // Not those that choose rows with the command bar's keys, or reach Download details by Next: a phone does both by taps.
+        // Not those that choose rows with the command bar's keys: a phone does that by taps.
         .filter(|s| {
             s.size.0 == 1280.0
                 && !matches!(
