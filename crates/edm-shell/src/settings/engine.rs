@@ -42,6 +42,10 @@ impl Settings {
                 }),
                 // Peers through the DHT and local discovery as well as trackers.
                 no_public_discovery: false,
+                privacy: edm_core::TorrentPrivacy {
+                    hide_identity: self.torrent_hide_identity,
+                    no_upnp: self.torrent_no_upnp,
+                },
                 dht_nodes: Some(home().join(edm_core::paths::DHT_NODES)),
             },
             quality: self.quality(),

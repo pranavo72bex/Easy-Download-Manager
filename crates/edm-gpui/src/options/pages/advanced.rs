@@ -20,6 +20,7 @@ pub(super) fn advanced(
     site_limits(o, p, window, cx);
     site_rules(o, p, window, cx);
     cookies(o, p, window, cx);
+    trusted_root::trusted_root(o, p, window, cx);
     identity(o, p, cx);
     // Where a proxy that cannot be one was said, the page shows it.
     let proxy_at = p.items.len();
@@ -36,7 +37,7 @@ pub(super) fn advanced(
     if cfg!(windows) {
         dialup::dialup(o, p, window, cx);
     }
-    bittorrent(o, p, window, cx);
+    torrents::bittorrent(o, p, window, cx);
 }
 
 /// Network: the speed limit, the attempts and the waits.
@@ -572,69 +573,6 @@ fn identity(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
     p.hint(t(
         "Sends EDM’s own name first. A site that refuses it is asked again with another name.",
     ));
-}
-
-/// BitTorrent: the peers' blocklist and sharing a finished torrent.
-fn bittorrent(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<Options>) {
-    p.section(t("BitTorrent"));
-    let blocklist = input(
-        o,
-        window,
-        cx,
-        "peer_blocklist",
-        "Block the peers listed at this address (optional)",
-        360.0,
-        true,
-        false,
-        |o| o.draft.peer_blocklist.clone(),
-    );
-    p.labelled(
-        t("Block the peers listed at this address (optional)"),
-        true,
-        blocklist,
-    );
-    p.hint(t("A list in the P2P format, plain or gzipped, on the web or on this computer. One on the web is fetched through the proxy and read again once a day; a torrent stops, saying why, if the list can’t be read."));
-    // Off unless turned on: sharing sends from the person's connection.
-    let share = o.draft.torrent_share;
-    check(
-        p,
-        cx,
-        "torrent-share",
-        t("Keep sharing a finished torrent"),
-        share,
-        true,
-        |s| s.torrent_share = !s.torrent_share,
-    );
-    p.hint(t("Its files stay where they are, and other peers are sent them until it has sent the times its size below, or for the minutes below, whichever comes first. Off, a torrent stops once its files are whole."));
-    for (key, words) in [
-        ("torrent_share_ratio", "Until it has sent (times its size)"),
-        ("torrent_share_minutes", "For at most (minutes)"),
-        (
-            "torrent_upload_limit",
-            "Send at most (KB/s, 0 for no limit)",
-        ),
-    ] {
-        let field = input(
-            o,
-            window,
-            cx,
-            key,
-            words,
-            NUMBER,
-            share,
-            false,
-            move |o| match key {
-                "torrent_share_ratio" => o.draft.torrent_share_ratio.to_string(),
-                "torrent_share_minutes" => o.draft.torrent_share_minutes.to_string(),
-                _ => o.draft.torrent_upload_limit.to_string(),
-            },
-        );
-        p.setting(t(words), share, field);
-    }
-    // Windows' firewall question alone: no other system asks it.
-    if cfg!(windows) {
-        p.note(t("The first torrent makes Windows ask whether EDM may use public and private networks. Allowed, other peers can reach EDM and torrents go faster; refused, EDM still downloads, reaching peers itself. Change it later in Windows Security, Firewall, Allow an app through firewall."));
-    }
 }
 
 /// The proxy's settings, under Advanced's "Proxy".

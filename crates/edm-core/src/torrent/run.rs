@@ -369,6 +369,7 @@ pub(super) fn share_finished(
                 share,
                 options.proxy_for(url),
                 options.torrent.no_public_discovery,
+                options.torrent.privacy,
             );
         }
     }

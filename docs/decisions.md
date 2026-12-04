@@ -9580,3 +9580,39 @@ write the tests. Decided here, each step the smallest that is real:
 * W25: the review is written (`docs/security-review-remote-page.md`) and nothing listens. A
   device's token takes the add token's rights, which is why `Rights` is one code for both ports.
 
+## 2026-12-05: Batch 4 (networks, torrent privacy, trusted root, Click'n'Load): what was decided
+
+At the maintainer's word to ignore "needs the maintainer's word" and to code and test, with a
+person's check later. Each decision is the recommended option; none changes an existing contract
+row (B91 to B93 are new).
+
+- **H26, torrent privacy.** Two switches under Options › Advanced › BitTorrent, kept as
+  `torrent_hide_identity` (off) and `torrent_no_upnp` (off, so the router is asked as before).
+  Defaults keep what EDM always did: a tracker may refuse a client with no name, and a router
+  asked to forward the port is what makes torrents fast. "Hide" gives peers a peer id of random
+  bytes (the first never `-`, so it is not read as the `-XX1234-` style) and the name
+  "BitTorrent" in the extended handshake and the trackers' User-Agent, in place of the library's
+  name and version. The router is not asked first by a question: the switch is the person's
+  word, and a question every torrent would be the click the person did not want. Tried and
+  dropped: a per-torrent question.
+- **H18, a root of the person's own.** `advanced.trusted_root`, a PEM file, read from the
+  settings file alone at the start (`Settings::trusted_root_at_start`) and given to
+  `edm_net::trust::trust_also` before the first client, as the benchmark's certificate is: EDM's
+  TLS is made once, so a change is in force at the next start, said in the line's note. OK
+  refuses a file that holds no certificate (`check_chosen_root`). The system's store is still
+  never read.
+- **K3d.** Done by a fourth path with its own limit and allowance (above), not by this batch's
+  list of networks, which was dropped when the two were merged.
+- **C14, Click'n'Load.** `Settings.browser.click_n_load`, off. On, `127.0.0.1:9666` is listened
+  on by a thread of edm-shell (`clicknload::apply`, called from `engine_wide`, so a change in
+  Options is in force at OK without a restart); a request's `Host` must be `127.0.0.1` or
+  `localhost`. The key script (`jk`) is read as `return '<32 hex>'` and never run (the
+  interpreter in edm-js is not given a page's code for this). Links are handed over as a
+  command-line link is (`opened_by_system`). Not served: the detection script some sites
+  fetch first (it carries another manager's name, which the repository's rules do not allow, so
+  those sites do not see EDM as one) and DLC, CCF and RSDF container files (`/flash/addcrypted` answers
+  501).
+- **Skipped.** K3e (torrents over several networks: a change to the vendored engine), H23c
+  (Windows binding by address needs patched crates, checked on Windows), H23e (Android's VPN
+  network, a device), W13's left part (a plan of small pieces for a media file, measured in
+  `bench`).

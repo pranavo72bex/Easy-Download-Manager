@@ -139,6 +139,14 @@ pub struct Settings {
     /// The most a shared torrent sends, in KB a second; 0 for no limit of its own.
     #[serde(default)]
     pub torrent_upload_limit: u64,
+    /// A torrent tells peers and trackers as little as possible of the client: a plain peer id
+    /// and name, no version (gaps row H26). Off: the library's name and version, as before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub torrent_hide_identity: bool,
+    /// The router is not asked to forward a torrent's listening port (UPnP; gaps row H26).
+    /// Off: it is asked on the public network, as before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub torrent_no_upnp: bool,
     /// When EDM last looked for a newer version, in seconds since 1970.
     pub update_checked: u64,
     /// Which edition of the pop-up defaults the four switches below were
@@ -585,6 +593,8 @@ impl Default for Settings {
             torrent_share_ratio: default_share_ratio(),
             torrent_share_minutes: default_share_minutes(),
             torrent_upload_limit: 0,
+            torrent_hide_identity: false,
+            torrent_no_upnp: false,
             update_checked: 0,
             popups_version: POPUPS_VERSION,
             text_size: TEXT_SIZE.default,

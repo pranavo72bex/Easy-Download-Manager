@@ -221,6 +221,7 @@ impl Options {
                     }
                 }
             }
+            ["trusted_root"] => s.advanced.trusted_root = text.into(),
             ["cookies_file"] => {
                 // What was said about the file goes with it.
                 let before = std::mem::replace(&mut s.advanced.cookies_file, text.into());

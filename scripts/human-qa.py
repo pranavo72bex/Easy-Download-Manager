@@ -311,6 +311,7 @@ FILES = {
     "ep1.mp3": (1 * MiB, 0, "plain"),             # a followed feed's items (B75)
     "ep2.mp3": (1 * MiB, 0, "plain"),
     "only.bin": (2 * MiB, 0, "plain"),            # held to one network (B77)
+    "cnl.bin": (1 * MiB, 0, "plain"),             # handed over by a Click'n'Load page (B92)
     # Running while the main window's title and what a screen reader is given are read (gaps
     # rows U16, U23): about 48 s on eight connections; one that finishes at once beside it.
     "told.bin": (48 * MiB, 128 * 1024, "plain"),
@@ -1777,6 +1778,8 @@ def walk(edm, origin):
     follow_feed(edm, files)
     video_in_playlist(edm)
     only_through(edm, files)
+    options_lines_added_2026_12_05(edm)
+    click_n_load(edm, files)
 
     print("\nHow the window looks", flush=True)
     for name in ("empty-window", "add-url", "download-details"):
@@ -2267,6 +2270,99 @@ def only_through(edm, files):
     edm.click("OK")
     pause(1.0)
     check("B77", "Any network puts it back", kept() == "", f"kept {kept()!r}")
+
+
+def options_lines_added_2026_12_05(edm):
+    """B91 (gaps row H26) and B93 (H18): the lines Options › Advanced gained, read as
+    a person reads the page, scrolled to; the settings they keep are the unit and window tests'."""
+    edm.open_options()
+    for _ in range(40):
+        if "Options" in edm.dialogs():
+            break
+        time.sleep(0.1)
+    pause(0.8)
+    edm.click("Advanced")
+    pause(0.8)
+    words = edm.scrolled_texts("Time out a silent connection after (seconds)", turns=24)
+    edm.click("Cancel")
+    pause(0.6)
+    joined = " ".join(words)
+    check("B91", "Options › Advanced › BitTorrent has \"Tell peers as little as possible about EDM\" and \"Ask the router to open a port for torrents\", each with its note",
+          "Tell peers as little as possible about EDM" in words
+          and "Ask the router to open a port for torrents" in words
+          and "Peers and trackers are given a plain name and a random id" in joined
+          and "Lets peers reach EDM through the router" in joined, f"{words[-24:]}")
+    check("B93", "Options › Advanced has \"Also trust this certificate\" with its note",
+          "Also trust this certificate" in words and "Behind a company" in joined, f"{words[-24:]}")
+
+
+def click_n_load(edm, files):
+    """B92 (gaps row C14): Options › Browser has Click'n'Load, off; turned on and kept with OK,
+    EDM listens on port 9666 of this computer, a page's form posted to /flash/add adds its link
+    (the file is fetched whole), a request with another Host is refused, and turned off again the
+    port is closed."""
+    import urllib.request
+
+    def browser_page():
+        edm.open_options()
+        for _ in range(40):
+            if "Options" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        edm.click("Browser")
+        pause(0.8)
+        words = edm.scrolled_texts("Add EDM to your browser", turns=24)
+        return words
+
+    def post(host, body):
+        request = urllib.request.Request("http://127.0.0.1:9666/flash/add", data=body.encode(),
+                                         headers={"Host": host,
+                                                  "Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as answer:
+                return answer.status, answer.read().decode()
+        except urllib.error.HTTPError as refused:
+            return refused.code, refused.read().decode()
+        except OSError as why:
+            return None, str(why)
+
+    def listening():
+        try:
+            socket.create_connection(("127.0.0.1", 9666), timeout=2).close()
+            return True
+        except OSError:
+            return False
+
+    words = browser_page()
+    joined = " ".join(words)
+    check("B92", "Options › Browser has Click’n’Load with its switch and its note, and nothing listens on 9666 at first",
+          "Click’n’Load" in words and "Take links that web pages send to this port" in words
+          and "any page you open can add downloads" in joined and not listening(), f"{words[-16:]}")
+    edm.click("Take links that web pages send to this port")
+    pause(0.4)
+    edm.click("OK")
+    pause(1.5)
+    link = urllib.parse.quote(f"{files}/cnl.bin", safe="")
+    said = post("127.0.0.1:9666", f"urls={link}&package=QA")
+    refused = post("evil.example", f"urls={link}")
+    r = edm.wait("cnl.bin", ("completed", "failed"), 60)
+    same, why = whole(r, "cnl.bin")
+    check("B92", "turned on and kept, a page's /flash/add is answered success and its link is fetched whole; another Host is refused",
+          listening() and said[0] == 200 and said[1] == "success" and refused[0] == 403 and same,
+          f"answer {said}, other host {refused}, {why}")
+    browser_page()
+    edm.click("Take links that web pages send to this port")
+    pause(0.4)
+    edm.click("OK")
+    pause(1.5)
+    gone = False
+    for _ in range(20):
+        if not listening():
+            gone = True
+            break
+        time.sleep(0.5)
+    check("B92", "turned off again, the port is closed", gone, "still listening on 9666")
 
 
 def new_install(origin):

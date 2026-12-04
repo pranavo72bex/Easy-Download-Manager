@@ -120,9 +120,16 @@ fn engine_wide(settings: &Settings) -> Option<String> {
     // The dial-up connection in force and the engine's hook for it, as one turn.
     #[cfg(test)]
     let _turn = crate::dialup::turn();
-    edm_core::configure(&engine_config(settings))
+    let network = edm_core::configure(&engine_config(settings))
         .err()
-        .map(|why| format!("downloads use one network: {why}"))
+        .map(|why| format!("downloads use one network: {why}"));
+    // Click'n'Load's port, open only while the person has it on (gaps row C14).
+    let clicknload =
+        crate::clicknload::apply(settings.browser.click_n_load, crate::settings::home()).err();
+    match (network, clicknload) {
+        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
+        (a, b) => a.or(b),
+    }
 }
 
 /// The engine's program-wide settings the saved `settings` describe (gaps row A11).

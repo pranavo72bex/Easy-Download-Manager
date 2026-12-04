@@ -84,6 +84,7 @@ pub mod finish_trace;
 pub mod feed;
 // Where a person's files and the system's folders are (gaps row X1).
 pub mod folders;
+pub mod clicknload;
 pub mod ftp;
 
 pub mod gif;
@@ -251,7 +252,9 @@ pub use download::{
 
 pub use download::same::{SameFile, SameFiles, SAME_FILE};
 
-pub use engine_config::{configure, trust_bench_ca, use_bench_dns, EngineConfig};
+pub use engine_config::{
+    check_chosen_root, configure, trust_bench_ca, trust_chosen_root, use_bench_dns, EngineConfig,
+};
 
 pub use limit::Limiter;
 
@@ -292,7 +295,7 @@ pub use sound_language::set_sound_language;
 pub use torrent::{
     download_torrent, file_url, is_torrent, local_file, merged_files, only_files, sharing,
     sharing_any, stop_sharing, tiers, Priority as TorrentPriority, Share, Sharing, Swarm,
-    TorrentFile, TorrentOptions,
+    TorrentFile, TorrentOptions, TorrentPrivacy,
 };
 
 pub use zipinfo::{
