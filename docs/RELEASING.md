@@ -135,6 +135,12 @@ Every release carries, beside its installers (gaps row W21):
   key that is not the one EDM carries, then checks them with
   `verify-release` before anything is drafted.
 
+After the upload the job downloads the draft from GitHub and holds it to what it
+built: `diff -rq` of the two folders names a file the draft lacks, one an earlier
+run left in it and one whose bytes differ, then `sha256sum -c SHA256SUMS` checks
+each file of the downloaded draft against the list (gaps row Q2). A draft that
+fails either is red in the run, and is not published until it is made again.
+
 To check what you downloaded, put the files in one folder (all of them, or
 yours with `SHA256SUMS` and `SHA256SUMS.sig`) and, from a checkout of the
 release's tag:

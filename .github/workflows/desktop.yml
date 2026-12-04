@@ -760,6 +760,18 @@ jobs:
             [Code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)
           files: installers/*
 
+      # The draft read back from GitHub and held to what was built (gaps row Q2: desktop-v0.10.4's
+      # draft carried an extension that was not the one SHA256SUMS names, and nothing noticed).
+      # `diff -rq` names a file the draft lacks, one an earlier run left in it and one whose bytes
+      # differ; then each is checked against the list as anyone checks a download.
+      - name: Hold the draft to what was built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/draft"
+          diff -rq installers "$RUNNER_TEMP/draft"
+          (cd "$RUNNER_TEMP/draft" && sha256sum -c SHA256SUMS)
+
   arch:
     name: Arch package
     needs: test
