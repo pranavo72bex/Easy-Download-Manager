@@ -185,6 +185,14 @@ fn desktop_scenes() -> Vec<Scene> {
             h.act(|view, cx| view.back_up_dm(cx));
             h.until("Back up EDM", |h| h.dialog_open("Back up EDM"));
         }),
+        scene("clipboard-links", (1280.0, 720.0), |h, w| {
+            *h.fake.clipboard.lock().unwrap() =
+                Some(format!("{} {}", w.url("file.zip"), w.url("other.pdf")));
+            h.command("program.add_from_clipboard");
+            h.until("Links on the clipboard", |h| {
+                h.dialog_open("Links on the clipboard")
+            });
+        }),
         scene("download-details", (1280.0, 720.0), |h, w| {
             // Add URL's settings file is written as it is used.
             let _file = settings_file();
@@ -209,7 +217,10 @@ fn phone_scenes() -> Vec<Scene> {
         // Not those that choose rows with the command bar's keys, or reach Download details by Next: a phone does both by taps.
         .filter(|s| {
             s.size.0 == 1280.0
-                && !matches!(s.name, "move-to-queue" | "remove-asks" | "download-details")
+                && !matches!(
+                    s.name,
+                    "move-to-queue" | "remove-asks" | "download-details" | "download-complete"
+                )
         })
         .map(|s| Scene {
             name: s.name.trim_end_matches("-1280"),
