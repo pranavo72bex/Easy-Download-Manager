@@ -13,6 +13,7 @@ the browser extension (`v*` tags) are versioned separately.
 - A third token, `control.add.token`, lets a script or assistant read and add downloads but pause, cancel or change nothing (row H27; MCP still takes the full token, and there is no list in Options yet).
 - The control port keeps the last 100 requests made through it (method, script or assistant, time; never the parameters) in memory only, and `control.activity` reads them back (row H28; no window for it yet).
 - EDM can check a minisign or signify signature against a publisher's key (library only so far: no window or setting for it yet; row H4).
+- A download from a site you keep a publisher's key for (a line `site key` in `signature.keys` in EDM's folder) is checked against the `.minisig` or `.sig` published beside it; a file that does not match is removed and the row says so (row H4; no place for the key in Options yet, and Properties does not show the signer).
 - The saved logins, cookies and archive passwords, once opened from their file, are written over in memory after they are read (row H15).
 - The control port wipes each connection's copy of the token, and the line it was sent on, from memory as the connection ends (row H15).
 - Download details no longer shows the "Part: Only a part of the video" line for every file the browser hands over (a `.bin` file too). It shows for a video picked in the browser's panel, and for a YouTube video.

@@ -91,6 +91,9 @@ pub const FORMATS_CACHE: &str = "formats.cache.json";
 /// What the last browser extension to say hello said of itself.
 pub const EXTENSION: &str = "extension.json";
 
+/// The publishers' keys the person keeps, a site and a key to a line (gaps row H4).
+pub const SIGNATURE_KEYS: &str = "signature.keys";
+
 /// The browsers whose extension has talked to EDM, a line each.
 pub const BROWSER_SEEN: &str = "browser.seen";
 

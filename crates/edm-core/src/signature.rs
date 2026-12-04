@@ -153,6 +153,38 @@ pub fn check(key: &PublicKey, signature: &Signature, path: &Path) -> std::io::Re
     Ok(Outcome::Signed(comment))
 }
 
+/// A publisher's key the person keeps for a site: its host, or a domain the host is in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SiteKey {
+    /// The site, lower case, without a leading dot.
+    pub host: String,
+    /// The key its files are signed with.
+    pub key: PublicKey,
+}
+
+impl SiteKey {
+    /// Whether `host` is the site or a host under it.
+    pub fn covers(&self, host: &str) -> bool {
+        let host = host.trim_end_matches('.').to_ascii_lowercase();
+        host == self.host || host.ends_with(&format!(".{}", self.host))
+    }
+}
+
+/// The keys kept, from the text of the file (`signature.keys`): one per line, the site and then
+/// the key's base64 line as a minisign or signify `.pub` file holds it; a line beginning `#`,
+/// a blank one and one that does not read are passed over.
+pub fn parse_site_keys(text: &str) -> Vec<SiteKey> {
+    text.lines()
+        .filter(|l| !l.trim_start().starts_with('#'))
+        .filter_map(|line| {
+            let mut words = line.split_whitespace();
+            let host = words.next()?.trim_matches('.').to_ascii_lowercase();
+            let key = PublicKey::parse(words.next()?).ok()?;
+            (!host.is_empty()).then_some(SiteKey { host, key })
+        })
+        .collect()
+}
+
 const IV: [u64; 8] = [
     0x6a09e667f3bcc908,
     0xbb67ae8584caa73b,

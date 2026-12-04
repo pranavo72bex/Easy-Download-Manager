@@ -575,6 +575,7 @@ async fn fetch_found(
         return once_more(client, url, &one, again).await;
     }
     let (path, bytes, category) = assembled?;
+    sidecar::check_signature_beside(client, url, &info, options, &path).await?;
     // Said on the row only once the file has passed: a mismatch fails it as a typed one does.
     if from_beside {
         if let Some(to) = &again {

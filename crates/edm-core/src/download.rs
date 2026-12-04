@@ -174,6 +174,10 @@ pub struct Options {
     /// an HTML page, named `<name>.html`, rather than failing the download:
     /// what a person who was asked and said yes has chosen (reference A asks).
     pub accept_page: bool,
+    /// Publishers' keys the person keeps per site (`signature.keys`): a file from a site with
+    /// one is checked against the signature published beside it, where there is one (gaps row
+    /// H4).
+    pub signature_keys: Vec<crate::signature::SiteKey>,
     /// The proxy is the computer's own settings. EDM's HTTP client reads
     /// them, but where they name no address the environment carries (the
     /// macOS and Windows network settings), FTP and BitTorrent, which

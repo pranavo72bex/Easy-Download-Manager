@@ -57,6 +57,7 @@ fn options(dir: &Path) -> Options {
         sign_in: None,
         save_name: None,
         accept_page: false,
+        signature_keys: Vec::new(),
         torrent: Default::default(),
         system_proxy: false,
         title_hint: None,
