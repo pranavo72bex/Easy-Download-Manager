@@ -29,10 +29,13 @@ mod dialup;
 mod downloads;
 mod folders;
 mod general;
+mod more_networks;
 mod network_allowance;
 #[cfg(target_os = "android")]
 mod phone_rules;
 mod sign_ins;
+mod torrents;
+mod trusted_root;
 
 /// A field for a number.
 const NUMBER: f32 = native::NUMBER_FIELD;

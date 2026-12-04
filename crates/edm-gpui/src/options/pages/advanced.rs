@@ -20,7 +20,7 @@ pub(super) fn advanced(
     site_limits(o, p, window, cx);
     site_rules(o, p, window, cx);
     cookies(o, p, window, cx);
-    trusted_root(o, p, window, cx);
+    trusted_root::trusted_root(o, p, window, cx);
     identity(o, p, cx);
     // Where a proxy that cannot be one was said, the page shows it.
     let proxy_at = p.items.len();
@@ -37,7 +37,7 @@ pub(super) fn advanced(
     if cfg!(windows) {
         dialup::dialup(o, p, window, cx);
     }
-    bittorrent(o, p, window, cx);
+    torrents::bittorrent(o, p, window, cx);
 }
 
 /// Network: the speed limit, the attempts and the waits.
@@ -163,45 +163,7 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
         let third = o.draft.third_path.clone();
         network_allowance::name_field(o, p, window, cx, &third, "Third network’s name");
         network_allowance::third_limits(o, p, window, cx);
-        // A fourth and any more (gaps row K3d): one line for each chosen, and one to add
-        // another once the third is.
-        if !o.draft.third_path.is_empty() {
-            let chosen = o.draft.more_paths.clone();
-            for at in 0..=chosen.len() {
-                let name = chosen.get(at).cloned().unwrap_or_default();
-                let place = if name.is_empty() {
-                    Some(0)
-                } else {
-                    o.networks
-                        .iter()
-                        .position(|n| n.name == name)
-                        .map(|i| i + 1)
-                };
-                let words = if at == 0 {
-                    t("Fourth network")
-                } else {
-                    t("Another network")
-                };
-                p.setting(
-                    words,
-                    o.draft.advanced.only_through.is_empty(),
-                    popup::button_of(
-                        "more-network",
-                        at,
-                        if name.is_empty() {
-                            t("None").to_string()
-                        } else {
-                            name
-                        }
-                        .into(),
-                        network_words(o),
-                        place,
-                        theme,
-                        &screen,
-                    ),
-                );
-            }
-        }
+        more_networks::more_networks(o, p, network_words(o));
         p.note(t(
             "Each download’s connections are shared among all the networks chosen.",
         ));
@@ -537,57 +499,6 @@ fn cookies(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<
     );
 }
 
-/// A certificate to trust beside the public roots, for a company's proxy (gaps row H18).
-fn trusted_root(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<Options>) {
-    p.words(t(
-        "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.",
-    ));
-    let field = input(
-        o,
-        window,
-        cx,
-        "trusted_root",
-        "Also trust this certificate",
-        260.0,
-        true,
-        false,
-        |o| o.draft.advanced.trusted_root.clone(),
-    );
-    let choose =
-        button(p, "trusted-root-choose", t("Choose…")).on_click(cx.listener(|_, _, _, cx| {
-            crate::platform::services::ask_then(
-                crate::platform::services::Asked {
-                    filter: Some(("certificate", &["pem", "crt", "cer"])),
-                    ..Default::default()
-                },
-                cx,
-                |o: &mut Options, file, cx| {
-                    o.put("trusted_root", &file.display().to_string());
-                    o.forget_field("trusted_root");
-                    cx.notify();
-                },
-            );
-        }));
-    let has_root = !o.draft.advanced.trusted_root.is_empty();
-    let clear =
-        destructive(p, "trusted-root-clear", t("Clear")).on_click(cx.listener(|o, _, _, cx| {
-            o.put("trusted_root", "");
-            o.forget_field("trusted_root");
-            cx.notify();
-        }));
-    p.labelled(
-        t("Also trust this certificate"),
-        true,
-        div()
-            .flex()
-            .items_center()
-            .gap(px(native::LABEL_GAP))
-            .child(field)
-            .child(choose)
-            .when(has_root, |d| d.child(clear)),
-    );
-}
-
 /// The name EDM gives servers, and the switch for EDM's own.
 fn identity(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
     let (theme, screen) = (p.theme, p.screen.clone());
@@ -617,90 +528,6 @@ fn identity(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
     p.hint(t(
         "Sends EDM’s own name first. A site that refuses it is asked again with another name.",
     ));
-}
-
-/// BitTorrent: the peers' blocklist and sharing a finished torrent.
-fn bittorrent(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<Options>) {
-    p.section(t("BitTorrent"));
-    let blocklist = input(
-        o,
-        window,
-        cx,
-        "peer_blocklist",
-        "Block the peers listed at this address (optional)",
-        360.0,
-        true,
-        false,
-        |o| o.draft.peer_blocklist.clone(),
-    );
-    p.labelled(
-        t("Block the peers listed at this address (optional)"),
-        true,
-        blocklist,
-    );
-    p.hint(t("A list in the P2P format, plain or gzipped, on the web or on this computer. One on the web is fetched through the proxy and read again once a day; a torrent stops, saying why, if the list can’t be read."));
-    // Off unless turned on: sharing sends from the person's connection.
-    let share = o.draft.torrent_share;
-    check(
-        p,
-        cx,
-        "torrent-share",
-        t("Keep sharing a finished torrent"),
-        share,
-        true,
-        |s| s.torrent_share = !s.torrent_share,
-    );
-    p.hint(t("Its files stay where they are, and other peers are sent them until it has sent the times its size below, or for the minutes below, whichever comes first. Off, a torrent stops once its files are whole."));
-    for (key, words) in [
-        ("torrent_share_ratio", "Until it has sent (times its size)"),
-        ("torrent_share_minutes", "For at most (minutes)"),
-        (
-            "torrent_upload_limit",
-            "Send at most (KB/s, 0 for no limit)",
-        ),
-    ] {
-        let field = input(
-            o,
-            window,
-            cx,
-            key,
-            words,
-            NUMBER,
-            share,
-            false,
-            move |o| match key {
-                "torrent_share_ratio" => o.draft.torrent_share_ratio.to_string(),
-                "torrent_share_minutes" => o.draft.torrent_share_minutes.to_string(),
-                _ => o.draft.torrent_upload_limit.to_string(),
-            },
-        );
-        p.setting(t(words), share, field);
-    }
-    // What a torrent tells peers, trackers and the router (gaps row H26; contract row B85).
-    check(
-        p,
-        cx,
-        "torrent-hide-identity",
-        t("Tell peers as little as possible about EDM"),
-        o.draft.torrent_hide_identity,
-        true,
-        |s| s.torrent_hide_identity = !s.torrent_hide_identity,
-    );
-    p.hint(t("Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent."));
-    check(
-        p,
-        cx,
-        "torrent-upnp",
-        t("Ask the router to open a port for torrents"),
-        !o.draft.torrent_no_upnp,
-        true,
-        |s| s.torrent_no_upnp = !s.torrent_no_upnp,
-    );
-    p.hint(t("Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery."));
-    // Windows' firewall question alone: no other system asks it.
-    if cfg!(windows) {
-        p.note(t("The first torrent makes Windows ask whether EDM may use public and private networks. Allowed, other peers can reach EDM and torrents go faster; refused, EDM still downloads, reaching peers itself. Change it later in Windows Security, Firewall, Allow an app through firewall."));
-    }
 }
 
 /// The proxy's settings, under Advanced's "Proxy".
