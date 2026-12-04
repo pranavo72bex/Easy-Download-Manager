@@ -82,3 +82,61 @@ fn about_opens_its_privacy_page() {
             .any(|o| o == edm_desktop_base::project::PRIVACY)
     });
 }
+
+/// Add trackers (gaps row C6e): offered for a torrent, not for a plain download; an address
+/// that is no tracker's is said and the dialog stays; good ones are kept on the row and the
+/// dialog closes.
+#[test]
+fn add_trackers_keeps_addresses_on_a_torrents_row() {
+    let world = world();
+    let mut h = world.harness();
+    let later = || edm_core::AddOptions {
+        later: true,
+        ..Default::default()
+    };
+    h.view(|view| {
+        view.backend
+            .add_with(&world.url("plain.bin"), later())
+            .unwrap();
+        view.backend
+            .add_with(
+                "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=kept",
+                later(),
+            )
+            .unwrap();
+    });
+    h.until("both rows", |h| h.rows().len() == 2);
+    let torrent = h
+        .rows()
+        .into_iter()
+        .find(|r| r.url.starts_with("magnet:"))
+        .unwrap();
+    h.select("plain.bin");
+    assert!(
+        !h.enabled(Command::AddTrackers),
+        "no trackers for a plain download"
+    );
+    h.call("ui.select", serde_json::json!({ "ids": [torrent.id] }))
+        .unwrap();
+    assert!(h.enabled(Command::AddTrackers));
+    h.run(Command::AddTrackers);
+    h.until("Add trackers", |h| h.dialog_open("Add trackers"));
+
+    h.type_text("gopher://nope.example");
+    h.click("Add");
+    h.until("the refusal", |h| h.shows_part("is not a tracker"));
+    assert!(h.dialog_open("Add trackers"));
+    h.view(|view| assert!(view.backend.row(torrent.id).unwrap().trackers.is_empty()));
+
+    h.fill(
+        "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:",
+        "udp://t.example:69 http://u.example/announce",
+    );
+    h.click("Add");
+    h.until("the dialog to close", |h| !h.dialog_open("Add trackers"));
+    h.until("the trackers kept", |h| {
+        h.rows()
+            .iter()
+            .any(|r| r.id == torrent.id && r.trackers.len() == 2)
+    });
+}
