@@ -331,10 +331,18 @@ impl<J: Java> PhoneServices for Phone<J> {
         self.java.reduced_motion()
     }
 
-    fn wrote(&self, path: &Path) {
+    fn wrote(&self, path: &Path) -> Option<PathBuf> {
+        // Written in EDM's own folder, which no other app reads, the file is put in the shared
+        // Download folder as a finished download is (gaps row N9: Export and Back up on Android
+        // 10); a file anywhere else is left (`Ok(None)`), and so is one that could not be
+        // published, whole where it was.
+        if let Ok(Some(now)) = self.java.publish(path) {
+            return Some(now);
+        }
         // Written by path into the shared Download folder, the file is not in the media
         // index until it is told: the system's picker did not show Export's list (2026-11-22).
         let _ = self.java.index(&path.to_string_lossy());
+        None
     }
 
     fn network(&self) -> PhoneNetwork {

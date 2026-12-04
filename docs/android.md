@@ -455,7 +455,8 @@ submitted. What it needs, and where EDM stands:
   (`deny.toml`) already holds every crate's licence to the allowed list. Prebuilt
   binaries in the source are not allowed: `jniLibs/` is not in git, and EDM carries none but
   Gradle's own `gradle-wrapper.jar`, which F-Droid's scanner accepts by its published checksum.
-- **A build recipe** (fdroiddata's `metadata/com.edm.android.yml`, written by whoever submits):
+- **A build recipe** (fdroiddata's `metadata/com.edm.android.yml`; a draft is `fdroid/com.edm.android.yml`,
+  not run, F-Droid's own build being its test; whoever submits checks it):
   the repository; the tag `android-v<version>` as the commit; `subdir:
   crates/edm-android/android`; `gradle: [yes]`; the NDK by version (`ndk:`, the one the
   release run prints); `sudo` installing Rust 1.98.1 with rustup (with the three Android
@@ -472,7 +473,9 @@ submitted. What it needs, and where EDM stands:
   such as YouTube, which are not free).
 - **Store text and pictures** in fastlane's layout (`fastlane/metadata/android/en-US/`:
   `title.txt`, `short_description.txt`, `full_description.txt`, `images/phoneScreenshots/`),
-  which F-Droid reads from the repository; not written yet, waiting for EDM's phone window (N17).
+  which F-Droid reads from the repository: written 2026-12-05 (title, short and full description, the
+  changelog of versionCode 7, one screenshot, the icon), each release adding `changelogs/<versionCode>.txt`;
+  better screenshots of the phone's window are still to take.
 
 ## Which certificates EDM trusts
 

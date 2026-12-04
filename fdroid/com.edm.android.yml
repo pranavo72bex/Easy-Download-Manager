@@ -1,0 +1,47 @@
+# A draft of EDM's build recipe for F-Droid (fdroiddata's metadata/com.edm.android.yml), written
+# for whoever submits it (gaps row N14, docs/android.md "F-Droid"). Not run: F-Droid's own
+# `fdroid build` on its servers is the test. The store text and pictures are in
+# fastlane/metadata/android/en-US/.
+
+Categories:
+  - Internet
+License: GPL-3.0-or-later
+AuthorName: EDM contributors
+WebSite: https://github.com/pranavo72bex/Easy-Download-Manager
+SourceCode: https://github.com/pranavo72bex/Easy-Download-Manager
+IssueTracker: https://github.com/pranavo72bex/Easy-Download-Manager/issues
+
+# EDM can fetch from services such as YouTube, which are not free.
+AntiFeatures:
+  - NonFreeNet
+
+RepoType: git
+Repo: https://github.com/pranavo72bex/Easy-Download-Manager.git
+
+Builds:
+  - versionName: 0.10.7
+    versionCode: 7
+    commit: android-v0.10.7
+    subdir: crates/edm-android/android
+    sudo:
+      - apt-get update
+      - apt-get install -y curl build-essential
+      - curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.98.1
+      - . $HOME/.cargo/env
+      - rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - cargo install cargo-ndk --locked
+    gradle:
+      - yes
+    gradleprops:
+      - edm.skipCargo=true
+    prebuild:
+      - cd ../../..
+      - . $HOME/.cargo/env
+      - cargo ndk --platform 29 -t arm64-v8a -t armeabi-v7a -t x86_64 -o crates/edm-android/android/app/src/main/jniLibs build -p edm-android --lib --release --locked
+    ndk: 27.2.12479018
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^android-v.*$
+UpdateCheckData: crates/edm-android/android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([\d.]+)"
+CurrentVersion: 0.10.7
+CurrentVersionCode: 7

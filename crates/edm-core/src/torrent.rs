@@ -35,10 +35,12 @@ use crate::{category, Error, Progress};
 mod blocklist;
 mod follow;
 mod placing;
+mod republish;
 mod run;
 mod trackers;
 use blocklist::blocklist_file;
 pub(crate) use follow::{ask_announce, hold_sharing};
+pub(crate) use republish::take_moved;
 use follow::{sharing_held, Follow};
 #[cfg(all(test, unix))]
 use placing::copy_across;
@@ -524,7 +526,7 @@ fn keep_sharing(
     tokio::spawn(async move {
         // One that ends early (files moved or changed, no session) ends quietly: the row is
         // complete either way, and only its "Sharing" goes.
-        let _ = share_until(
+        let ran_its_course = share_until(
             &path,
             folder,
             again,
@@ -535,13 +537,50 @@ fn keep_sharing(
             no_public_discovery,
             &token,
         )
-        .await;
+        .await
+        .unwrap_or(false);
         token.cancel();
-        let mut all = shared();
-        if all.get(&path).is_some_and(|(_, t)| t.is_cancelled()) {
-            all.remove(&path);
+        {
+            let mut all = shared();
+            if all.get(&path).is_some_and(|(_, t)| t.is_cancelled()) {
+                all.remove(&path);
+            }
+        }
+        // Nothing reads the files now: on a phone they go where its other apps see them, and
+        // the row follows (gaps row N9).
+        if ran_its_course {
+            publish_after_sharing(path).await;
         }
     });
+}
+
+/// The files of a torrent whose sharing is over handed to the app's publisher, off the
+/// runtime's threads (a large torrent is a long copy); what could not be published stays, and
+/// the person is told why.
+#[cfg_attr(not(target_os = "android"), allow(clippy::unused_async))]
+async fn publish_after_sharing(path: PathBuf) {
+    #[cfg(not(target_os = "android"))]
+    {
+        // A desktop hands in no publisher: its files are where the person put them.
+        let _ = path;
+    }
+    #[cfg(target_os = "android")]
+    publish_on_phone(path).await;
+}
+
+/// [`publish_after_sharing`] where there is a publisher to ask.
+#[cfg(target_os = "android")]
+async fn publish_on_phone(path: PathBuf) {
+    let Some(publisher) = crate::folders::publisher() else {
+        return;
+    };
+    let why = tokio::task::spawn_blocking(move || republish::publish(&path, &*publisher))
+        .await
+        .ok()
+        .flatten();
+    if let Some(why) = why {
+        crate::note!(warn, "{why}");
+    }
 }
 
 /// The sharing itself: until `share` is done, the token is cancelled, or the
@@ -557,7 +596,7 @@ async fn share_until(
     proxy: Option<String>,
     no_public_discovery: bool,
     token: &CancellationToken,
-) -> Result<(), Error> {
+) -> Result<bool, Error> {
     let connect = swarm_proxy(proxy.as_deref())?;
     let proxied = connect.is_some();
     let private = proxied || no_public_discovery;
@@ -595,6 +634,8 @@ async fn share_until(
     let mut follow = Follow::new(PathBuf::new());
     // Since when its sharing is held with the downloads (`hold_sharing`), while it is.
     let mut held_since: Option<Instant> = None;
+    // Whether the sharing ran its course (the ratio sent or the time up), not stopped or failed.
+    let mut done = false;
     loop {
         if token.is_cancelled() {
             break;
@@ -620,6 +661,7 @@ async fn share_until(
             };
         }
         if sent >= goal || (held_since.is_none() && Instant::now() >= deadline) {
+            done = true;
             break;
         }
         if sharing_held() {
@@ -640,7 +682,7 @@ async fn share_until(
         }
     }
     let _ = session.forget(handle.id(), false).await;
-    Ok(())
+    Ok(done)
 }
 
 /// What a torrent reports as downloaded: the engine's count, held to the
