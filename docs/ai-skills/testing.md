@@ -39,3 +39,4 @@
 - 2026-12-03: Test files in edm-gpui compile with -D warnings; unused mut/variables cause hard errors. Prefix unused params with _ and remove unnecessary mut.
 - 2026-12-04: crates/edm-core/src/signature.rs has an inline tests module exceeding 100 lines (107); must be moved to a separate file with mod tests;
 - 2026-12-04: EDM enforces a 100-line limit on inline test modules via cargo xtask layers; tests must live in a separate tests.rs file beside the module with #[cfg(test)] mod tests;.
+- 2026-12-04: edm_core::Entry is wrapped in Arc without DerefMut; tests cannot mutate row.state, row.verified, or row.path directly on ArcEntry.
