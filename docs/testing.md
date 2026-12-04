@@ -210,10 +210,10 @@ why, and EDM must keep answering.
 
 ## The window's goldens: every word where it was
 
-`crates/edm-gpui/src/window_tests/golden.rs` draws 25 scenes of a computer's window (the main
+`crates/edm-gpui/src/window_tests/golden.rs` draws 26 scenes of a computer's window (the main
 window at 1280, 840, 600 and 360 points wide, empty and with three rows, at 200% text, in German
-and Hebrew; Add URL, four Options pages, the Scheduler, the speed limiter, Properties, About, Add numbered series, Site files, Move to queue, the Remove question, Back up EDM and Links on the clipboard)
-and 19 of the phone's, and holds every word each draws, with its window and where it is seen, to
+and Hebrew; Add URL, four Options pages, the Scheduler, the speed limiter, Properties, About, Add numbered series, Site files, Move to queue, the Remove question, Back up EDM, Links on the clipboard and What EDM connected to)
+and 20 of the phone's, and holds every word each draws, with its window and where it is seen, to
 `docs/behaviour-baseline/layout/<target>/<scene>.txt`. A word moved, cut, added or taken away, or
 a dialog grown or shrunk, fails the test with the lines that differ. Words are measured by GPUI's
 test text system, not the system's fonts, so a scene is the same on every machine of one system;
