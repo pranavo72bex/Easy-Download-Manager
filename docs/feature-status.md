@@ -709,6 +709,12 @@ of them.
       The external video tool was used here until 2026-10-31, when it was removed
       (`docs/decisions.md`).
 
+- [x] Torrent privacy: Options › Advanced › BitTorrent has "Tell peers as little as possible about EDM" (a peer id of random bytes and the name "BitTorrent", `edm-torrent` `a_plain_peer_id_names_no_client_and_differs_each_time`) and "Ask the router to open a port for torrents" (`a_torrent_tells_peers_what_the_person_chose`, window test `what_a_torrent_tells_peers_is_set_in_options`; gaps row H26, contract B85). Seen by a person: not yet.
+- [x] "Also trust this certificate" (a PEM file, trusted beside the public roots at the next start; `a_chosen_certificate_is_checked_before_it_is_kept`, `a_certificate_chosen_to_trust_is_read_alone_at_start_and_checked_when_changed`, window test `a_file_that_is_no_certificate_is_refused_as_one_to_trust`; gaps row H18, contract B87).
+- [x] A fourth network and more under the third (`networks_beyond_the_third_reach_the_engine_once_each`, window test `a_fourth_network_is_kept_from_options`; gaps row K3d, contract B88).
+- [x] Click'n'Load on 127.0.0.1:9666, off at first (`edm_core::clicknload` tests with AES-128-CBC round trips; `edm_shell::clicknload` tests over a real connection: a plain list handed over, a foreign Host refused, an oversized request dropped, the port let go when turned off; window test `click_n_load_is_off_until_its_switch_is_turned_on`; gaps row C14, contract B86). Seen with a real page: not yet.
+
+
 ## Human QA, 2026-11-13
 
 - macOS (Apple M1, debug build of main after U34): `python3 scripts/human-qa.py` holds 66 of 66 rows, Edge's 70 browser checks among them.
