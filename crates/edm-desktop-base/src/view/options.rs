@@ -155,6 +155,7 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "ask_panel_downloads",
             "ask_caught_downloads",
             "offer_new_link",
+            "lock_edm",
             "server_dates",
             "double_click",
             "on_close",

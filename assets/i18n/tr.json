@@ -1151,5 +1151,9 @@
  "Announce again": "Yeniden duyur",
  "Add trackers…": "İzleyici ekle…",
  "Add trackers": "İzleyici ekle",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "İzleyici adresleri, boşluk veya virgülle ayrılmış. Torrent’in bir sonraki başlatılışından itibaren kullanılır:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "İzleyici adresleri, boşluk veya virgülle ayrılmış. Torrent’in bir sonraki başlatılışından itibaren kullanılır:",
+ "Lock EDM": "EDM’yi kilitle",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM açılırken telefonun parmak izini, yüzünü, desenini veya PIN’ini ister ve son uygulamalarda hiçbir şey göstermez. Telefonda ekran kilidi ayarlı değilse EDM açık kalır.",
+ "EDM is locked": "EDM kilitli",
+ "Unlock": "Kilidi aç"
 }

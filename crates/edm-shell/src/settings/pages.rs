@@ -94,6 +94,11 @@ pub struct GeneralSettings {
     /// Update download link.
     #[serde(default = "super::yes")]
     pub offer_new_link: bool,
+    /// On a phone, EDM opens behind the phone's own screen lock (fingerprint, face, pattern or
+    /// PIN), and its window is kept out of the recent-apps picture and of screenshots (gaps row
+    /// H19). Off by default; a computer's Options do not show it and nothing there reads it.
+    #[serde(default)]
+    pub lock_edm: bool,
 }
 
 impl Default for GeneralSettings {
@@ -117,6 +122,7 @@ impl Default for GeneralSettings {
             sound_on_failure: false,
             mica: false,
             offer_new_link: true,
+            lock_edm: false,
         }
     }
 }

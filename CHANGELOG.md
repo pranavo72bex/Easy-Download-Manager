@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7
 
+- On the phone, Options › General has Lock EDM (off at first): EDM then asks for the phone's own fingerprint, face, pattern or PIN when it opens and after half a minute out of sight, and its picture in the recent apps is blank (row H19; not yet run on a phone).
 - On the phone, a torrent kept shared goes to the Download folder when its sharing ends, and its row follows it; Export's list and Back up EDM's file are put in the Download folder as a finished download is (row N9; not yet run on a phone).
 - A magnet link still looking for its torrent's details asks again from the new address when the computer or phone changes network (row N8).
 - Resume all (or a resume) straight after Pause all, as a script or an assistant sends them over the control port, no longer leaves a row paused: the run that was stopped used to end a moment later and write "paused" over the row it had already put back in line, and nothing started it again. It happened in about one try in eight.

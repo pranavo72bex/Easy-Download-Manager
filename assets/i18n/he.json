@@ -1151,5 +1151,9 @@
  "Announce again": "הכרזה מחדש",
  "Add trackers…": "הוספת עוקבים…",
  "Add trackers": "הוספת עוקבים",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "כתובות העוקבים, מופרדות ברווחים או בפסיקים. הן בשימוש מההפעלה הבאה של הטורנט:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "כתובות העוקבים, מופרדות ברווחים או בפסיקים. הן בשימוש מההפעלה הבאה של הטורנט:",
+ "Lock EDM": "נעילת EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM מבקש את טביעת האצבע, הפנים, התבנית או קוד ה-PIN של הטלפון בעת הפתיחה, ולא מציג דבר באפליקציות האחרונות. בטלפון ללא נעילת מסך, EDM נשאר פתוח.",
+ "EDM is locked": "EDM נעול",
+ "Unlock": "ביטול נעילה"
 }

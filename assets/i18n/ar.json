@@ -1151,5 +1151,9 @@
  "Announce again": "إعلان مجددًا",
  "Add trackers…": "إضافة متتبعات…",
  "Add trackers": "إضافة متتبعات",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "عناوين المتتبعات، مفصولة بمسافات أو فواصل. تُستخدم من بدء التورنت التالي:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "عناوين المتتبعات، مفصولة بمسافات أو فواصل. تُستخدم من بدء التورنت التالي:",
+ "Lock EDM": "قفل EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "يطلب EDM بصمة الإصبع أو الوجه أو النمط أو الرقم السري للهاتف عند فتحه، ولا يعرض شيئًا في التطبيقات الأخيرة. إذا لم يكن للهاتف قفل شاشة، يبقى EDM مفتوحًا.",
+ "EDM is locked": "EDM مقفل",
+ "Unlock": "إلغاء القفل"
 }

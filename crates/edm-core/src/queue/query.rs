@@ -34,7 +34,7 @@ impl DownloadList {
     /// person can open, and Remove with file takes. A look at an empty list of moves, on a
     /// desktop always, costs a lock.
     pub async fn follow_republished(&self) {
-        let moved = crate::torrent::take_moved();
+        let moved = crate::torrent::republish::take_moved();
         if moved.is_empty() {
             return;
         }

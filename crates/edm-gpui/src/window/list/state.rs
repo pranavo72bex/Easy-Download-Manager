@@ -321,6 +321,8 @@ pub(crate) struct Layout {
     pub(crate) contrast: Option<edm_desktop_base::contrast::Palette>,
     /// The phone's layout's drawer and sheet (`narrow.rs`).
     pub(crate) narrow: crate::window::narrow::Narrow,
+    /// Lock EDM: whether the window is covered, and what the phone was asked (`lock.rs`).
+    pub(crate) lock: edm_desktop_base::phone::lock::Lock,
 }
 
 /// What the window tells a person: the status bar's sentence, what a

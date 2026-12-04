@@ -1151,5 +1151,9 @@
  "Announce again": "Opnieuw aankondigen",
  "Add trackers…": "Trackers toevoegen…",
  "Add trackers": "Trackers toevoegen",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adressen van trackers, gescheiden door spaties of komma’s. Ze worden gebruikt vanaf de volgende start van de torrent:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adressen van trackers, gescheiden door spaties of komma’s. Ze worden gebruikt vanaf de volgende start van de torrent:",
+ "Lock EDM": "EDM vergrendelen",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM vraagt bij het openen om de vingerafdruk, het gezicht, het patroon of de pincode van de telefoon en toont niets in de recente apps. Heeft de telefoon geen schermvergrendeling, dan blijft EDM open.",
+ "EDM is locked": "EDM is vergrendeld",
+ "Unlock": "Ontgrendelen"
 }

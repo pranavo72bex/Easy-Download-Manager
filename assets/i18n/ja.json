@@ -1151,5 +1151,9 @@
  "Announce again": "再アナウンス",
  "Add trackers…": "トラッカーを追加…",
  "Add trackers": "トラッカーを追加",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "トラッカーのアドレス（スペースまたはカンマ区切り）。トレントの次回の開始から使われます:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "トラッカーのアドレス（スペースまたはカンマ区切り）。トレントの次回の開始から使われます:",
+ "Lock EDM": "EDM をロックする",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM は開くときにスマートフォンの指紋、顔、パターン、PIN を求め、最近使ったアプリには何も表示しません。画面ロックが設定されていない場合、EDM は開いたままです。",
+ "EDM is locked": "EDM はロックされています",
+ "Unlock": "ロック解除"
 }

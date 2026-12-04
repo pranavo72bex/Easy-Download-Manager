@@ -11,6 +11,7 @@ pub(crate) mod bars;
 pub(crate) mod decorations;
 pub(crate) mod frame;
 pub(crate) mod list;
+pub(crate) mod lock;
 pub(crate) mod menus;
 pub(crate) mod mirror;
 pub(crate) mod narrow;

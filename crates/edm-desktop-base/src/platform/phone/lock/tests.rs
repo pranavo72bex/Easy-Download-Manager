@@ -74,6 +74,20 @@ fn a_no_keeps_the_cover_and_is_not_asked_again_until_the_person_asks() {
     assert!(lock.step(true, true, at(6, t0)).ask);
 }
 
+/// The phone's own prompt takes EDM out of sight while it is shown; coming back from it, even
+/// after a refusal, does not ask again of itself.
+#[test]
+fn coming_back_from_the_phones_own_prompt_does_not_ask_again() {
+    let mut lock = Lock::new();
+    let t0 = Instant::now();
+    assert!(lock.step(true, true, t0).ask);
+    // The prompt is over EDM for two minutes, then cancelled.
+    assert!(!lock.step(true, false, at(1, t0)).ask);
+    lock.answer(false);
+    let back = lock.step(true, true, at(120, t0));
+    assert!(back.locked && !back.ask);
+}
+
 /// A short look at another app does not lock; a long one does, and asks on return.
 #[test]
 fn out_of_sight_for_a_while_locks_again_and_a_moment_does_not() {

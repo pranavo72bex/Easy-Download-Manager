@@ -69,9 +69,9 @@ impl Java for Arc<Recorded> {
     fn publish(&self, path: &Path) -> Result<Option<PathBuf>, String> {
         self.said(format!("publish {}", path.display()));
         // Only a file in EDM's own folder is put in the shared one.
-        Ok(path.starts_with("/e/files").then(|| {
-            PathBuf::from("/sdcard/Download/EDM").join(path.file_name().unwrap())
-        }))
+        Ok(path
+            .starts_with("/e/files")
+            .then(|| PathBuf::from("/sdcard/Download/EDM").join(path.file_name().unwrap())))
     }
     fn network(&self) -> PhoneNetwork {
         PhoneNetwork::default()

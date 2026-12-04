@@ -889,6 +889,23 @@ fn the_new_link_offer_is_on_for_an_old_file_and_kept_when_turned_off() {
     assert!(!back.general.offer_new_link);
 }
 
+/// Lock EDM (gaps row H19) is off for a new install and an old file, and kept when turned on.
+#[test]
+fn lock_edm_is_off_unless_turned_on() {
+    let old: Settings = serde_json::from_str("{}").unwrap();
+    assert!(!old.general.lock_edm);
+    let text = serde_json::to_string(&Settings {
+        general: GeneralSettings {
+            lock_edm: true,
+            ..Default::default()
+        },
+        ..Settings::default()
+    })
+    .unwrap();
+    let back: Settings = serde_json::from_str(&text).unwrap();
+    assert!(back.general.lock_edm);
+}
+
 fn saved_with_catch(extensions: &str, version: &str) -> Settings {
     let text = format!(r#"{{"catch": {{"extensions": {extensions}{version}}}}}"#);
     serde_json::from_str::<Settings>(&text).unwrap().clamped()

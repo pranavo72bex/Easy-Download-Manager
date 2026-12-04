@@ -1151,5 +1151,9 @@
  "Announce again": "Anunciar novamente",
  "Add trackers…": "Adicionar trackers…",
  "Add trackers": "Adicionar trackers",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Endereços dos trackers, separados por espaços ou vírgulas. Eles são usados a partir da próxima vez que o torrent iniciar:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Endereços dos trackers, separados por espaços ou vírgulas. Eles são usados a partir da próxima vez que o torrent iniciar:",
+ "Lock EDM": "Bloquear o EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "O EDM pede a digital, o rosto, o padrão ou o PIN do celular ao abrir e não mostra nada nos apps recentes. Se o celular não tiver bloqueio de tela, o EDM fica aberto.",
+ "EDM is locked": "O EDM está bloqueado",
+ "Unlock": "Desbloquear"
 }

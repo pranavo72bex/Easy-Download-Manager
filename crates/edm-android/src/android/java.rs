@@ -53,6 +53,27 @@ impl Java for Jni {
         });
     }
 
+    fn secure(&self, on: bool) {
+        // EdmActivity's `secure`, which sets or clears FLAG_SECURE on the UI thread.
+        let _ = jvm::with("keep the window out of the recent apps", |env, activity| {
+            env.call_method(
+                activity,
+                jni_str!("secure"),
+                jni_sig!("(Z)V"),
+                &[JValue::Bool(on)],
+            )?;
+            Ok(())
+        });
+    }
+
+    fn ask_unlock(&self) -> Result<(), String> {
+        // EdmActivity's `askUnlock`: the system's own screen lock, answered to `unlockResult`.
+        jvm::with("ask for the phone's screen lock", |env, activity| {
+            env.call_method(activity, jni_str!("askUnlock"), jni_sig!("()V"), &[])?;
+            Ok(())
+        })
+    }
+
     fn reduced_motion(&self) -> bool {
         // Settings.Global.ANIMATOR_DURATION_SCALE, 0 where Remove animations is on.
         jvm::with("read the animation setting", |env, context| {

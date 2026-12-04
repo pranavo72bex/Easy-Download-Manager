@@ -550,6 +550,12 @@ and is not carried over.
       mid-download, reopened, and left to finish and let the process go
       (`android/engine.rs`, `headless::QUIT_WHEN_IDLE`; the idle rule's
       host test in `headless/tests.rs`)
+      Coded 2026-12-05, host-tested, not run on a phone: Lock EDM (Options ›
+      General, off at first: the phone's own screen lock asked on opening and
+      after 30 seconds out of sight, the recent-apps picture blank; row H19);
+      a shared torrent's files put in the Download folder when its sharing
+      ends, and Export's and Back up's files too (row N9); a magnet looking
+      for its torrent asks again when the network moves (row N8)
 
 ## More features
 Checked against the code. These live in the client; the extension has none

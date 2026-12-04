@@ -22,6 +22,7 @@ mod keyboard;
 mod keyboard_dialogs;
 mod layout;
 mod lists;
+mod lock;
 mod more_dialogs;
 mod narrow;
 mod options;

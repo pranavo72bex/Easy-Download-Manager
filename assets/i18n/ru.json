@@ -1151,5 +1151,9 @@
  "Announce again": "Объявить снова",
  "Add trackers…": "Добавить трекеры…",
  "Add trackers": "Добавить трекеры",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Адреса трекеров через пробел или запятую. Они используются со следующего запуска торрента:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Адреса трекеров через пробел или запятую. Они используются со следующего запуска торрента:",
+ "Lock EDM": "Блокировать EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "При открытии EDM запрашивает отпечаток пальца, лицо, графический ключ или PIN-код телефона и ничего не показывает в недавних приложениях. Если на телефоне не задана блокировка экрана, EDM остаётся открытым.",
+ "EDM is locked": "EDM заблокирован",
+ "Unlock": "Разблокировать"
 }

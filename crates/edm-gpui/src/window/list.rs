@@ -712,6 +712,7 @@ impl Render for Downloads {
         };
         self.place_menu_give_keys(window, cx);
         let keys = self.menus.place_menu_keys.clone();
+        let locked = self.locked();
         // On Linux, where EDM draws the window's frame, its edges, shadow and resize handles
         // round the window (gaps row E52); elsewhere the window as it is.
         let window_root = root
@@ -719,6 +720,10 @@ impl Render for Downloads {
                 root.child(crate::window::placemenu::menu(
                     &place, at, keys, theme, &screen, cx,
                 ))
+            })
+            // Locked (Lock EDM, gaps row H19): nothing of the list is drawn.
+            .when(locked, |root| {
+                root.child(crate::window::lock::cover(theme, &screen, cx))
             })
             // Held by Options, the window takes no click: one brings Options
             // forward (B42).

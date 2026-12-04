@@ -268,6 +268,18 @@ Stop All is `ask_running_to_stop_all` (`stop-all`, which the watcher carries out
 `Command::StopAll` does: `DownloadList::pause_all`). The window follows from the queue's change.
 An EDM that is not running takes them at its next start.
 
+### Lock EDM
+
+Options › General › Starting and updating › "Lock EDM" (phone only, off by default;
+`general.lock_edm`; gaps row H19; coded, host-tested, never run on a phone). The decision is
+`edm_desktop_base::phone::lock` (30 seconds out of sight lock it again), the cover is the main
+window's (`window/lock.rs`), and the phone's side is `EdmActivity.secure` (`FLAG_SECURE`) and
+`askUnlock` (`KeyguardManager.createConfirmDeviceCredentialIntent`, request code 9011, answered
+to `unlockResult` and so to `lock::answered`). To check on a phone: turn it on, swipe EDM away and
+open it (the system's prompt, then the list); press Home, wait a minute, return (covered, asked);
+look at the recent apps (EDM's picture is blank); cancel the prompt (the cover stays, no new
+prompt until Unlock is tapped); on a phone with no screen lock set, EDM stays open.
+
 ### Going on once EDM is closed
 
 Options › Downloads › "Keep downloads and torrents going when EDM is closed" (off by default;

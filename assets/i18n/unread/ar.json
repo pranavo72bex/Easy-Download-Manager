@@ -1130,5 +1130,9 @@
  "Announce again",
  "Add trackers…",
  "Add trackers",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:",
+ "Lock EDM",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.",
+ "EDM is locked",
+ "Unlock"
 ]

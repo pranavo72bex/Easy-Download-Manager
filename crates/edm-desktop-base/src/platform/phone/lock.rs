@@ -119,10 +119,11 @@ impl Lock {
     /// stays and is not lifted by asking again of itself.
     pub fn answer(&mut self, ok: bool) {
         self.asking = false;
+        // The phone's own prompt took EDM out of sight: that is no absence of the person's.
+        self.away_since = None;
         if ok {
             self.locked = false;
             self.declined = false;
-            self.away_since = None;
         } else {
             self.declined = true;
         }

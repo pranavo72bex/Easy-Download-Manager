@@ -1151,5 +1151,9 @@
  "Announce again": "다시 알리기",
  "Add trackers…": "트래커 추가…",
  "Add trackers": "트래커 추가",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "트래커 주소를 공백이나 쉼표로 구분해 입력하세요. 토렌트를 다음에 시작할 때부터 사용됩니다:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "트래커 주소를 공백이나 쉼표로 구분해 입력하세요. 토렌트를 다음에 시작할 때부터 사용됩니다:",
+ "Lock EDM": "EDM 잠금",
+ "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM은 열릴 때 휴대전화의 지문, 얼굴, 패턴 또는 PIN을 요청하며 최근 앱에는 아무것도 표시하지 않습니다. 화면 잠금이 설정되지 않은 휴대전화에서는 EDM이 열린 상태로 유지됩니다.",
+ "EDM is locked": "EDM이 잠겨 있습니다",
+ "Unlock": "잠금 해제"
 }
