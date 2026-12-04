@@ -123,7 +123,7 @@ impl DownloadList {
         };
         let finished_at = outcome.as_ref().ok().map(|f| f.path.clone());
         let recorded = self
-            .record_outcome(id, outcome, stalled, replaces.as_deref())
+            .record_outcome(id, ran_with, outcome, stalled, replaces.as_deref())
             .await;
         if let (true, Some(path)) = (recorded, finished_at) {
             self.keep_digest_later(id, path);
@@ -311,10 +311,12 @@ impl DownloadList {
     }
 
     /// The row's state, as the run ended: Completed with its file, Paused (asked for, or out
-    /// of room), Cancelled, or Failed with why. Whether the row was there to write.
+    /// of room), Cancelled, or Failed with why. Whether the row was there to write: not one
+    /// deleted, nor one put back in line since the run was stopped.
     async fn record_outcome(
         &self,
         id: Id,
+        ran_with: &Control,
         outcome: Result<crate::download::Finished, Error>,
         stalled: Option<String>,
         replaces: Option<&str>,
@@ -323,6 +325,12 @@ impl DownloadList {
         let Some(slot) = slots.get_mut(&id) else {
             return false;
         };
+        // The row may have been put back in line since `finish_run` looked, while its file was
+        // placed and the disk asked, both with the queue's lock let go: a resume that landed
+        // there is not undone by this run's late "Paused".
+        if !slot.control.is(ran_with) && outcome.is_err() {
+            return false;
+        }
 
         slot.retrying = None;
         slot.entry_mut().stalled.clear();
