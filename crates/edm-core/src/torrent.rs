@@ -433,8 +433,7 @@ pub async fn download_torrent(
     let added = crate::download::or_stop(&options.control, async {
         // Over the files already on disk (`Session::add`); the files a person left ticked,
         // where they left some out.
-        session
-            .add(add, options.torrent.only.clone(), None)
+        follow::add_following(&session, add, options.torrent.only.clone())
             .await
             .map_err(|e| Error::Internal(format!("the torrent could not be added: {e}")))
     })

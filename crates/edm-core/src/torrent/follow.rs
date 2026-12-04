@@ -14,7 +14,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
-use edm_torrent::{Session, Torrent};
+use std::future::Future;
+use std::time::Duration;
+
+use edm_torrent::{Session, Source, Torrent};
 
 /// Whether every finished torrent's sharing is held, as the downloads are (`hold_sharing`).
 static SHARING_HELD: AtomicBool = AtomicBool::new(false);
@@ -84,3 +87,59 @@ impl Follow {
         }
     }
 }
+
+/// How often a magnet still finding its metadata looks at the network.
+const LOOK: Duration = Duration::from_secs(1);
+
+/// Runs `attempt` (a magnet's add, which waits for its metadata from peers, trackers and the
+/// DHT) again from the start each time `moves()` says the network changed while it waited: the
+/// lookup it began asked from an address the computer no longer has, and with no peer answering
+/// it waits with no end. The attempt dropped, its half-made lookup goes with it, and the new
+/// one asks from the address now. A result, good or bad, ends it (gaps row N8).
+pub(super) async fn retried_on_move<T, F, Fut>(
+    moves: impl Fn() -> u64,
+    look: Duration,
+    mut attempt: F,
+) -> T
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = T>,
+{
+    loop {
+        let began = moves();
+        let run = attempt();
+        tokio::pin!(run);
+        let mut tick = tokio::time::interval(look);
+        loop {
+            tokio::select! {
+                result = &mut run => return result,
+                _ = tick.tick() => {
+                    if moves() != began {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Adds `source` to `session`. A magnet follows the network while it finds its metadata
+/// ([`retried_on_move`]); a `.torrent` file, whose metadata is in hand, is added at once.
+pub(super) async fn add_following(
+    session: &Session,
+    source: Source,
+    only: Option<Vec<usize>>,
+) -> Result<Option<Torrent>, edm_torrent::Error> {
+    match source {
+        Source::Magnet(_) => {
+            retried_on_move(crate::only_through::moves, LOOK, || {
+                session.add(source.clone(), only.clone(), None)
+            })
+            .await
+        }
+        file => session.add(file, only, None).await,
+    }
+}
+
+#[cfg(test)]
+mod tests;
