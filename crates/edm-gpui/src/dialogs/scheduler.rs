@@ -216,6 +216,9 @@ impl Render for Scheduler {
         // The chosen queue's hours on the right.
         let hours = self.hours(theme, &screen, cx);
 
+        // Also where the window is narrowed to a phone's width, as a person or split screen can
+        // (gaps rows V11, N31).
+        let stacked = crate::widgets::layout::is_narrow(window);
         let root = crate::widgets::native::dialog("scheduler", t("Scheduler"), theme, cx)
             .on_action(
                 cx.listener(|this, pick: &crate::widgets::popup::Pick, _, cx| this.pick(pick, cx)),
@@ -230,9 +233,9 @@ impl Render for Scheduler {
             }))
             .child(crate::widgets::fit::fitted(
                 native::body(theme)
-                    // On a phone the queues above the hours, each the screen's width: side by
+                    // On a phone or a narrow window the queues above the hours, each the screen's width: side by
                     // side the hours ran off its edge (gaps row N31).
-                    .child(if crate::platform::ON_A_PHONE {
+                    .child(if crate::platform::ON_A_PHONE || stacked {
                         div()
                             .flex()
                             .flex_col()

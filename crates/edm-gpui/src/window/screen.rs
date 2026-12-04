@@ -299,6 +299,12 @@ fn open<V: 'static + gpui::Render>(
     if options.show {
         if let Some(bounds) = options.window_bounds.as_mut() {
             *bounds = on_whole_points(*bounds);
+            // A dialog is no wider or taller than the display it opens on (gaps row V11).
+            if let (true, gpui::WindowBounds::Windowed(b), Some(display)) =
+                (dialog, &mut *bounds, cx.primary_display())
+            {
+                *b = fit_to_display(*b, display.bounds());
+            }
         }
     }
     // GPUI hands it to the system as it makes the window.
@@ -343,6 +349,24 @@ fn on_whole_points(bounds: gpui::WindowBounds) -> gpui::WindowBounds {
     }
 }
 
+/// `bounds` no larger than `display` and wholly on it: a dialog asked for 520 points wide opens
+/// as wide as a smaller display, not past its edge, where nothing could reach its buttons
+/// (gaps row V11).
+fn fit_to_display(bounds: Bounds<Pixels>, display: Bounds<Pixels>) -> Bounds<Pixels> {
+    let width = f32::from(bounds.size.width).min(f32::from(display.size.width));
+    let height = f32::from(bounds.size.height).min(f32::from(display.size.height));
+    let x = f32::from(bounds.origin.x)
+        .min(f32::from(display.right()) - width)
+        .max(f32::from(display.left()));
+    let y = f32::from(bounds.origin.y)
+        .min(f32::from(display.bottom()) - height)
+        .max(f32::from(display.top()));
+    Bounds::new(
+        gpui::point(gpui::px(x), gpui::px(y)),
+        gpui::size(gpui::px(width), gpui::px(height)),
+    )
+}
+
 /// Sets `window`'s title, where it changed, and keeps it for the port
 /// (`Screens::title_of`), which cannot ask GPUI's Windows and Linux windows
 /// for it: a progress window's, which starts with how far it is.
@@ -369,5 +393,17 @@ mod tests {
         };
         assert_eq!(got.origin, point(px(498.0), px(356.0)));
         assert_eq!(got.size, asked.size);
+    }
+
+    /// A dialog on a display it fits stands as asked; on a smaller one it is as wide as the
+    /// display and at its edge.
+    #[test]
+    fn a_dialog_is_no_larger_than_its_display() {
+        let display = Bounds::new(point(px(0.0), px(0.0)), size(px(360.0), px(640.0)));
+        let fits = Bounds::new(point(px(20.0), px(100.0)), size(px(320.0), px(200.0)));
+        assert_eq!(fit_to_display(fits, display), fits);
+        let wide = Bounds::new(point(px(-80.0), px(100.0)), size(px(520.0), px(900.0)));
+        let got = fit_to_display(wide, display);
+        assert_eq!(got, display);
     }
 }

@@ -54,6 +54,18 @@ impl Harness {
         })
     }
 
+    /// Resizes the dialog in front, as a person (or a phone's split screen) does, and lets it
+    /// lay out again (gaps rows V11, V14).
+    pub(crate) fn resize_front_dialog(&mut self, width: f32, height: f32) {
+        let (window, _) = self.front_dialog();
+        self.cx.update(|cx| {
+            let _ = window.update(cx, |_, window, _| {
+                window.resize(gpui::size(gpui::px(width), gpui::px(height)))
+            });
+        });
+        self.step();
+    }
+
     /// The words of the dialog in front that are laid out, even in part, past its window's left
     /// or right edge (gaps row E2: nothing is cut while room stands empty).
     pub(crate) fn words_past_the_edges(&mut self) -> Vec<String> {

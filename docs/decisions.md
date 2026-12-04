@@ -9455,3 +9455,16 @@ Studio (CC-BY): `SkVqJ1SGeL0` Caminandes 3: Llamigos (2.5 min, the short one),
 channel and title were read from YouTube's oEmbed on that day. A song, a music video or someone's
 upload is not used. Left: `youtube.com/shorts/0HAETg7L15o` in `youtube-check.yml` (a Short is
 needed, and no CC one is known), and the mocked tests in `crates/*/tests`, which fetch nothing.
+
+## Layout swept in more shapes; a dialog no larger than its display (batch 7, 2026-12-05)
+
+At the maintainer's word to code what a phone or a person must check later: V14's shapes (a
+phone on its side 915 × 412, split screen 412 × 400, a tablet either way up, a folding phone
+open) are in `window_tests/layout/shapes.rs`, each at 100% and 200% text, and every dialog is
+narrowed to 360 points (720 at 200%) and held to the same check. A dialog is asked for no
+larger than the display it opens on (`screen::fit_to_display`), so on a small display its
+buttons are not past the edge; on every desktop display nothing moves. V12 (the pointer kind)
+was not coded: GPUI has `Window::last_input_was_touch`, but only the phone's platform sends
+touch, so a wide tablet's finger on another system reads as a mouse; the row stays blocked.
+Medium (600 to 840) still lays out as the desktop: a rail of icons there would change the
+window the contract fixes, so it waits for a row of its own.
