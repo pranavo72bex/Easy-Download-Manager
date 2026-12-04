@@ -9455,3 +9455,28 @@ Studio (CC-BY): `SkVqJ1SGeL0` Caminandes 3: Llamigos (2.5 min, the short one),
 channel and title were read from YouTube's oEmbed on that day. A song, a music video or someone's
 upload is not used. Left: `youtube.com/shorts/0HAETg7L15o` in `youtube-check.yml` (a Short is
 needed, and no CC one is known), and the mocked tests in `crates/*/tests`, which fetch nothing.
+
+## 2026-12-05: The architecture rows checked against main's CI; P4's first crate out; P5 and A9 decided (gaps rows A5 to A12, A14, A19, A21, P4, P5, P8, X2, X5)
+
+The maintainer said to decide, not to wait. Rows coded 2026-11-18 to 20 and marked "waits for
+step 8" were checked against CI's run on main 9d4812ca (Desktop 47338964430: fmt, clippy
+`-D warnings` on the workspace, `cargo xtask layers` and every test on Linux, Windows and macOS;
+CI, the contract on Linux and Android green too). Where a row's "how it closes" was met, the row
+is deleted (A5, A7, A12, A14, A19, A21, P8, X2, X5); X5's "Theme on Linux" is already answered by
+the copy (`set_window_appearance` is EDM's in `vendor/gpui-pre-linux`). The others say what is
+left.
+
+* A9: an MMS server's 403 or 410 is a link run out at every layer, as edm-shell's and the
+  progress window's checks already took it (edm-net's did not): kept as coded. A refusal EDM wraps
+  in a sentence of its own carries no kind: kept.
+* A7: headless carries out Hang up when done and notes the queue running dry at every read, as
+  the window does: kept as coded.
+* P4: `tokio-socks` replaced by EDM's own handshakes (`ftp/socks.rs`), the sentences of a
+  refusal the package's own. `retina`, `symphonia`, `rav1d`, `zip` and `quick-xml` stay as
+  recorded plumbing: each carries a shipped feature and the replacement of any is a piece of
+  work with its own tests (`zip` and `quick-xml` first; they are only read by EDM's own code).
+* P5: the system decoders stay (Media Foundation, AudioToolbox, VideoToolbox, `symphonia` and
+  `rav1d` on Linux), written down as plumbing and each behind its `platform` file (row A10);
+  nothing a person sees changes.
+* A4 (the renames `edm-gpui` to `edm-desktop`, `edm-shell` to `edm-app`) is not done by a bot:
+  every workflow, script and package file names the crates, and a bot does not edit those.
