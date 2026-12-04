@@ -9455,3 +9455,37 @@ Studio (CC-BY): `SkVqJ1SGeL0` Caminandes 3: Llamigos (2.5 min, the short one),
 channel and title were read from YouTube's oEmbed on that day. A song, a music video or someone's
 upload is not used. Left: `youtube.com/shorts/0HAETg7L15o` in `youtube-check.yml` (a Short is
 needed, and no CC one is known), and the mocked tests in `crates/*/tests`, which fetch nothing.
+
+## Rows that waited for a person are coded, and checked later (the maintainer, 2026-12-05)
+
+The maintainer said to code the rows that wait for a decision or a device and write their tests;
+a person or a device checks them later. Decided here, so the integrator does not have to ask:
+
+* **Idle-aware speed limit (C5).** "At the computer" is the time since the last key or mouse
+  movement, read from the system (`platform::idle`): Windows `GetLastInputInfo`, macOS
+  `CGEventSourceSecondsSinceLastEventType`, Linux Mutter's idle monitor on the session bus
+  (asked at most every five seconds); `Platform::idle_seconds` carries it to `Session::schedule_tick`,
+  which asks only while "Only while I’m at the computer" is on. Away is `AWAY_AFTER`, five
+  minutes. A system that does not say counts as someone there (the limit stays, as before). On a
+  phone the screen being on is "at the device" (`PowerManager.isInteractive`). The switch sits
+  under the speed limit in Options › Advanced › Network (contract B85). Tried and dropped: reading
+  idle time on KDE or other Linux desktops (they have no one interface; left unknown).
+* **A fourth network (K3d).** Options offers a Fourth network only once a third is chosen, as the
+  third is offered only once a second is; each has its name, speed limit and allowance. No
+  "Add another network" list: the page's layout is the third's, once more. A fourth with no third
+  is not used. Contract B87. The progress window's per-network line and Download details'
+  answer times still list three.
+* **Fewer writers where the disk cannot keep up (K2).** Not a lower setting of connections: the
+  connections stay open, but fewer are let into a write at once (`ranged/disk.rs`). Judged by the
+  whole rate, never by a model of disks: with two or more writers inside writes on average, the
+  writers are halved; kept only where the rate rose by 5 %, else given back and tried again after
+  a wait that doubles. A disk that keeps up never has its writers held back. Dropped: reading
+  the disk's kind from the system (rotational flags differ by system and USB bridges lie).
+* **Dialogs taller than the screen (Q10).** Every fitted dialog is cut to the screen's room and
+  scrolls in it, rather than each being rebuilt with a fixed foot; the Scheduler, the tallest, keeps
+  its buttons in sight. The rest keep their buttons at the foot of their scrolling content.
+* **Torrent row commands (C6).** Add trackers refuses an address that is not http, https or udp,
+  and counts a repeat in another case as a repeat. Contract B86.
+* **Not done: Q11** (`youtube-check.py` and `chrome-check.py` are scripts the bots and this batch
+  may not edit).
+
