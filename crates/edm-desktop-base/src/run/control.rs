@@ -494,6 +494,7 @@ fn serve(
                 .into_iter()
                 .map(|c| {
                     json!({
+                        "reasons": edm_core::contacted::reasons_of(&c.host),
                         "host": c.host, "requests": c.requests, "first": c.first, "last": c.last,
                     })
                 })
@@ -542,10 +543,10 @@ fn wait_for(
             Ok(answer) => return answer,
             Err(mpsc::RecvTimeoutError::Disconnected) => return Err("EDM is closing".into()),
             Err(mpsc::RecvTimeoutError::Timeout) if closing.load(Ordering::SeqCst) => {
-                return Err("EDM is closing".into())
+                return Err("EDM is closing".into());
             }
             Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() >= until => {
-                return Err("the window did not answer in time".into())
+                return Err("the window did not answer in time".into());
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }

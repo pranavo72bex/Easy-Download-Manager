@@ -315,6 +315,7 @@ fn the_hosts_edm_asked_are_listed_from_memory_by_name_alone() {
     ask(json!({ "id": 1, "method": "auth", "params": { "token": token } }));
     let reply = ask(json!({ "id": 2, "method": "connections.recent" }));
     assert!(reply.contains("listed-host.example.test"), "{reply}");
+    assert!(reply.contains("\"reasons\":[\"download\"]"), "{reply}");
 }
 
 #[test]
@@ -349,10 +350,14 @@ fn the_add_token_reads_and_adds_downloads_and_nothing_else() {
     let said = ask(json!({ "id": 1, "method": "auth", "params": { "token": add.trim() } }));
     assert!(said.contains("\"authenticated\":true"), "{said}");
     assert!(ask(json!({ "id": 2, "method": "queue.list" })).contains("\"id\":7"));
-    let added = ask(json!({ "id": 3, "method": "downloads.add", "params": { "url": "http://x/" } }));
+    let added =
+        ask(json!({ "id": 3, "method": "downloads.add", "params": { "url": "http://x/" } }));
     assert!(added.contains("downloads.add"), "{added}");
     for method in ["downloads.cancel", "settings.set", "downloads.pause"] {
         let refused = ask(json!({ "id": 4, "method": method, "params": {} }));
-        assert!(refused.contains("may only read and add"), "{method}: {refused}");
+        assert!(
+            refused.contains("may only read and add"),
+            "{method}: {refused}"
+        );
     }
 }

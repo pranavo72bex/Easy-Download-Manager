@@ -9475,3 +9475,14 @@ write the tests. Decided here, each step the smallest that is real:
   its only file right. The browser hand-off is left out of the first one: a browser outside the
   sandbox starts the native host by a path the sandbox hides, and a Flatpak that reached into
   the browsers' folders to write it would hold the home folder's rights it is there to refuse.
+* H9: confinement is Linux Landlock on a thread, not a worker process. A process needs the
+  archive handed over a pipe and the answer carried back (the progress, the cancel, the
+  passwords), a larger change to the extraction path every platform shares; a thread is the same
+  kernel rule with none of that, and it keeps a hostile reader from the files and the network,
+  though not from EDM's memory. Where Landlock is missing the work runs as before (it fails
+  open: an extraction that stopped working on an old kernel would be a worse change than the
+  protection is worth). The confined thread may read the archive's whole folder, since an archive
+  in parts reads its siblings.
+* H25: the reason a host was asked is carried by a task-local (`contacted::because`), so no
+  request function gains a parameter; the code that is not a download names itself (the update
+  check first). Torrent peers and trackers are not web requests and stay out.

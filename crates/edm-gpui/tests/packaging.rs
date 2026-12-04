@@ -74,9 +74,19 @@ fn the_flatpak_keeps_to_the_download_folder_and_its_files_agree() {
         .map(str::trim)
         .filter(|l| l.starts_with("- --"))
         .collect();
-    assert!(rights.contains(&"- --filesystem=xdg-download"), "{rights:?}");
+    assert!(
+        rights.contains(&"- --filesystem=xdg-download"),
+        "{rights:?}"
+    );
     for right in &rights {
-        for wide in ["=home", "=host", "=/", "=~", "--device=all", "--socket=ssh-auth"] {
+        for wide in [
+            "=home",
+            "=host",
+            "=/",
+            "=~",
+            "--device=all",
+            "--socket=ssh-auth",
+        ] {
             assert!(!right.contains(wide), "the Flatpak is given {right}");
         }
     }

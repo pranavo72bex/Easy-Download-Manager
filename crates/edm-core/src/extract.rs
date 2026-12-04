@@ -252,6 +252,43 @@ pub fn extract_in_with(
     extract_into_with(archive, &folder, password, limits, cancel, origin, progress)
 }
 
+/// [`extract_in_with`] on a thread the kernel holds to the archive's folder (to read, so an
+/// archive in parts finds its other parts) and the folder it is extracted into (to write): a
+/// reader a crafted archive takes over can touch nothing else of the person's files and open no
+/// connection (gaps row H9, `crate::sandbox`). Where the kernel cannot hold it, as
+/// [`extract_in_with`]; the bool says which. No progress is told.
+pub fn extract_in_with_confined(
+    archive: &Path,
+    parent: Option<&Path>,
+    password: Option<&str>,
+    limits: &Limits,
+    cancel: &AtomicBool,
+    origin: Option<&str>,
+) -> (Result<Extracted, Error>, bool) {
+    let beside = archive
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let into = parent.unwrap_or(beside);
+    crate::sandbox::run_confined(
+        &crate::sandbox::Allowed {
+            read: &[beside],
+            write: &[into],
+        },
+        || {
+            extract_in_with(
+                archive,
+                parent,
+                password,
+                limits,
+                cancel,
+                origin,
+                &|_, _| {},
+            )
+        },
+    )
+}
+
 /// [`extract`] into `folder`, which must not exist yet.
 pub fn extract_into(
     archive: &Path,
@@ -530,6 +567,44 @@ mod tests {
 
     fn opts() -> SimpleFileOptions {
         SimpleFileOptions::default()
+    }
+
+    /// The confined extraction gives what the plain one does, a second time beside the first as
+    /// well, into a chosen folder too (gaps row H9).
+    #[test]
+    fn a_confined_extraction_gives_what_a_plain_one_does() {
+        let t = tempfile::tempdir().unwrap();
+        let a = build(t.path(), "pics.zip", |w| {
+            w.start_file("a.txt", opts()).unwrap();
+            w.write_all(b"hello").unwrap();
+            w.start_file("sub/b.txt", opts()).unwrap();
+            w.write_all(b"world").unwrap();
+        });
+        let ask = |into: Option<&Path>| {
+            extract_in_with_confined(
+                &a,
+                into,
+                None,
+                &Limits::default(),
+                &AtomicBool::new(false),
+                None,
+            )
+        };
+        let (got, confined) = ask(None);
+        let got = got.unwrap();
+        assert_eq!(got.folder, t.path().join("pics"));
+        assert_eq!(fs::read(got.folder.join("sub/b.txt")).unwrap(), b"world");
+        let (again, _) = ask(None);
+        assert_eq!(again.unwrap().folder, t.path().join("pics (1)"));
+        let elsewhere = tempfile::tempdir().unwrap();
+        let (there, _) = ask(Some(elsewhere.path()));
+        let there = there.unwrap();
+        assert_eq!(there.folder, elsewhere.path().join("pics"));
+        assert_eq!(fs::read(there.folder.join("a.txt")).unwrap(), b"hello");
+        // Said, not assumed: where the kernel holds a thread, it held this one.
+        let (_, kernel_holds) =
+            crate::sandbox::run_confined(&crate::sandbox::Allowed::default(), || ());
+        assert_eq!(confined, kernel_holds);
     }
 
     #[test]

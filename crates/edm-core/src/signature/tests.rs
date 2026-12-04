@@ -115,7 +115,8 @@ fn another_keys_signature_is_said_to_be_another_key() {
 fn the_keys_file_names_a_site_and_a_key_a_line_and_passes_over_the_rest() {
     let pair = pair();
     let line = pub_text(&pair, [3; 8]).lines().nth(1).unwrap().to_string();
-    let text = format!("# comment\n\nExample.ORG. {line}\nnot-a-key broken\nlonely\n.sub.test {line}\n");
+    let text =
+        format!("# comment\n\nExample.ORG. {line}\nnot-a-key broken\nlonely\n.sub.test {line}\n");
     let keys = parse_site_keys(&text);
     assert_eq!(keys.len(), 2);
     let site = keys.first().unwrap();
