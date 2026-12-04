@@ -145,6 +145,9 @@ pub const CONTROL_PORT: &str = "control.port";
 
 /// The control port's token, readable by this account alone.
 pub const CONTROL_TOKEN: &str = "control.token";
+/// `control.add.token`: a token that may read and add downloads, and change nothing else
+/// (gaps row H27).
+pub const CONTROL_ADD_TOKEN: &str = "control.add.token";
 /// The token that may only read (`queue.list`, `control.activity`): derived from the control
 /// token, written beside it at each start (gaps row H27).
 pub const CONTROL_READ_TOKEN: &str = "control.read.token";

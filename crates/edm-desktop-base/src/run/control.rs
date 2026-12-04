@@ -141,12 +141,25 @@ const READ_ONLY: [&str; 4] = [
     "ui.frames",
 ];
 
+/// What an add-only token may call besides reading: put a download in the list.
+const ADD_ONLY: [&str; 1] = ["downloads.add"];
+
 /// The read-only token that goes with `token`: a hash of it, so it needs no state of its own and
 /// opens nothing the full token does not (gaps row H27).
 fn read_token_of(token: &str) -> String {
+    derived_token(b"edm-control-read-only:", token)
+}
+
+/// The add token that goes with `token`: it may read and add downloads, and change nothing else
+/// (gaps row H27).
+fn add_token_of(token: &str) -> String {
+    derived_token(b"edm-control-add:", token)
+}
+
+fn derived_token(domain: &[u8], token: &str) -> String {
     use sha2::{Digest, Sha256};
     let mut hash = Sha256::new();
-    hash.update(b"edm-control-read-only:");
+    hash.update(domain);
     hash.update(token.as_bytes());
     edm_core::hex::encode(hash.finalize())
 }
@@ -156,6 +169,10 @@ fn write_read_token(home: &Path, token: &str) -> std::io::Result<()> {
     edm_core::write_atomic(
         &home.join(edm_core::paths::CONTROL_READ_TOKEN),
         read_token_of(token).as_bytes(),
+    )?;
+    edm_core::write_atomic(
+        &home.join(edm_core::paths::CONTROL_ADD_TOKEN),
+        add_token_of(token).as_bytes(),
     )
 }
 
@@ -351,8 +368,11 @@ fn serve(
     let mut out = stream.try_clone()?;
     let mut reader = BufReader::new(stream);
     let mut authenticated = false;
+    // What the token given may do: all (the full token), read and add, or read alone.
+    let mut may_add = true;
     let mut read_only = false;
     let read_token = read_token_of(token);
+    let add_token = add_token_of(token);
     let mut via_mcp = false;
     loop {
         let mut line = String::new();
@@ -400,8 +420,10 @@ fn serve(
             let given = params.get("token").and_then(Value::as_str).unwrap_or("");
             let full = constant_time_eq(given.as_bytes(), token.as_bytes());
             let reads = !full && constant_time_eq(given.as_bytes(), read_token.as_bytes());
-            if method == "auth" && (full || reads) {
-                read_only = reads;
+            let adds = !full && constant_time_eq(given.as_bytes(), add_token.as_bytes());
+            if method == "auth" && (full || reads || adds) {
+                read_only = reads || adds;
+                may_add = full || adds;
                 via_mcp = params.get("client").and_then(Value::as_str) == Some("mcp");
                 if !connection.authenticated() {
                     write_reply(
@@ -430,8 +452,12 @@ fn serve(
             write_reply(&mut out, &id, Err("EDM is closing".into()))?;
             return Ok(());
         }
-        if read_only && !READ_ONLY.contains(&method.as_str()) {
-            write_reply(&mut out, &id, Err("this token may only read".into()))?;
+        if read_only
+            && !READ_ONLY.contains(&method.as_str())
+            && !(may_add && ADD_ONLY.contains(&method.as_str()))
+        {
+            let only = if may_add { "read and add" } else { "read" };
+            write_reply(&mut out, &id, Err(format!("this token may only {only}")))?;
             continue;
         }
         // What scripts and assistants did through this port, asked and answered here: kept in

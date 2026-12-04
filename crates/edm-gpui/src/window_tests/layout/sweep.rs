@@ -194,6 +194,27 @@ fn a_mirrored_list_has_nothing_to_scroll_sideways() {
     edm_desktop_base::i18n::set("en");
 }
 
+/// A 975-point window holds the default columns without a sideways bar: the list's columns at
+/// their widths do not run past it, so a sideways wheel moves nothing (gaps row E54).
+#[test]
+fn a_975_point_list_has_nothing_to_scroll_sideways() {
+    use edm_desktop_base::i18n::t;
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    add_later(&mut h, &world, &["file.zip"]);
+    h.until("the row drawn", |h| h.shows("file.zip"));
+    h.resize(975.0, 720.0);
+    let heading = t("Size");
+    let at_first = h.bounds_of(heading).left();
+    h.wheel_sideways(heading, -60.0);
+    assert_eq!(
+        h.bounds_of(heading).left(),
+        at_first,
+        "the list scrolled sideways at 975 points"
+    );
+}
+
 /// The dialogs of a download, Properties and its progress window, keep their words inside at
 /// 100% and 200% text and in German and Hebrew (gaps row V15).
 #[test]
