@@ -1,0 +1,19 @@
+<
+http://127.0.0.1:8000/files/report.pdf
+referer: http://127.0.0.1:8000/index.html
+cookie: session=made-up
+User-Agent: Mozilla/5.0 (made up)
+filename: report.pdf
+note: Quarterly report
+>
+<
+http://127.0.0.1:8000/private/data.zip
+referer: http://127.0.0.1:8000/private/
+login: alice
+password: made-up-secret
+filename: data.zip
+note: Needs a sign-in
+>
+<
+http://127.0.0.1:8000/files/song.mp3
+>

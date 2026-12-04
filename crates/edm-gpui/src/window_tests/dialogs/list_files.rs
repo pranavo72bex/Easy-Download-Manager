@@ -124,6 +124,27 @@ fn import_says_the_lines_it_could_not_read() {
     assert!(said.starts_with("Imported 2. Skipped 1 lines"), "{said}");
 }
 
+/// An export of reference A's (F4c): every row is added, with its note, and nothing is said to
+/// be skipped: its `<`, `>` and `field: value` lines are not lines EDM could not read.
+#[test]
+fn import_of_reference_as_export_adds_every_row_and_skips_none() {
+    let world = world();
+    let mut h = world.harness();
+    let file = world.dir.path().join("reference_a.txt");
+    let text = include_str!("../../../../edm-shell/tests/fixtures/reference_a_export.txt")
+        .replace("http://127.0.0.1:8000/", &world.url(""));
+    std::fs::write(&file, text).unwrap();
+    h.choose_ahead(&file);
+    h.command("program.import");
+    h.until("Import to say", |h| h.said().starts_with("Imported"));
+    let said = h.said();
+    assert_eq!(said, "Imported 3.", "{said}");
+    let notes: Vec<String> = h.rows().into_iter().map(|r| r.description).collect();
+    for note in ["Quarterly report", "Needs a sign-in"] {
+        assert!(notes.iter().any(|n| n == note), "{note} in {notes:?}");
+    }
+}
+
 /// A list that cannot be written is said so, with why: the file panel chose a folder that is
 /// not there. (The dialog for a path typed by hand, where there is no file panel, keeps itself
 /// open with it: `import_and_export_take_a_typed_path_without_a_file_chooser`.)
