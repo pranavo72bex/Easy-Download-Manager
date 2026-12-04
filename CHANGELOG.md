@@ -21,8 +21,13 @@ the browser extension (`v*` tags) are versioned separately.
 - View › What EDM connected to… opens a window listing the web servers EDM asked since it opened and how many times each, from memory only (row H25; torrents are not in it).
 - `connections.recent` on the control port lists the web hosts EDM asked this run and how often, from memory alone (row H25; torrents are not in it, and there is no View page for it yet).
 - A second token, `control.read.token`, lets a script or assistant read the list and the recent activity but change nothing; the full token is unchanged (row H27, first step: no per-client list in Options yet).
-- The control port keeps the last 100 requests made through it (method, script or assistant, time; never the parameters) in memory only, and `control.activity` reads them back (row H28; no window for it yet).
+- A third token, `control.add.token`, lets a script or assistant read and add downloads but pause, cancel or change nothing (row H27; MCP still takes the full token, and there is no list in Options yet).
+- View › Activity from scripts… opens a window listing the last 100 requests scripts and assistants made through the control port (its name, script or assistant, when; never what it asked about), from memory only (row H28).
 - EDM can check a minisign or signify signature against a publisher's key (library only so far: no window or setting for it yet; row H4).
+- A download from a site you keep a publisher's key for (a line `site key` in `signature.keys` in EDM's folder) is checked against the `.minisig` or `.sig` published beside it; a file that does not match is removed and the row says so (row H4; no place for the key in Options yet, and Properties does not show the signer).
+- A Flatpak manifest in `packaging/flatpak/` runs EDM with the network, the window and the Download folder only, not the home folder (row H31; not built or published yet, and without the browser hand-off).
+- Unpacking an archive (Unpack when done, Extract here) runs on a thread the Linux kernel holds to the archive's folder and the folder it is unpacked into: a crafted archive that took over EDM's reader could not read or change the rest of your files, run a program or open a connection (row H9; Linux with Landlock only, other systems as before).
+- `connections.recent` on the control port says why each web server was asked (a download, or the update check), still from memory only (row H25; the View window does not show it yet).
 - The saved logins, cookies and archive passwords, once opened from their file, are written over in memory after they are read (row H15).
 - The control port wipes each connection's copy of the token, and the line it was sent on, from memory as the connection ends (row H15).
 - Download details no longer shows the "Part: Only a part of the video" line for every file the browser hands over (a `.bin` file too). It shows for a video picked in the browser's panel, and for a YouTube video.

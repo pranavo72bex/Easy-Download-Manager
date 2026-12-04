@@ -30,8 +30,63 @@ pub struct Contact {
 
 static HOSTS: Mutex<Option<HashMap<String, Contact>>> = Mutex::new(None);
 
+/// Why a request was made. A download's own requests (the file, its mirrors, a checksum or
+/// signature beside it, a page a video is on) are the default; the rest are named by the code
+/// that makes them with [`because`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reason {
+    /// Something the person asked to download.
+    Download,
+    /// EDM looking for a newer release, or fetching one.
+    UpdateCheck,
+}
+
+impl Reason {
+    /// The words the control port and the window use.
+    pub fn name(self) -> &'static str {
+        match self {
+            Reason::Download => "download",
+            Reason::UpdateCheck => "update check",
+        }
+    }
+}
+
+tokio::task_local! {
+    static REASON: Reason;
+}
+
+/// Runs `work`, every web request of which is noted as made for `reason`.
+pub async fn because<F: std::future::Future>(reason: Reason, work: F) -> F::Output {
+    REASON.scope(reason, work).await
+}
+
+static REASONS: Mutex<Option<HashMap<String, Vec<Reason>>>> = Mutex::new(None);
+
+/// What `host` was asked for this run, in the order each reason first came.
+pub fn reasons_of(host: &str) -> Vec<&'static str> {
+    let guard = crate::lock(&REASONS);
+    guard
+        .as_ref()
+        .and_then(|map| map.get(&host.to_ascii_lowercase()))
+        .map(|list| list.iter().map(|r| r.name()).collect())
+        .unwrap_or_default()
+}
+
 /// Notes one request to `host`.
 pub fn note(host: &str) {
+    let reason = REASON.try_with(|r| *r).unwrap_or(Reason::Download);
+    {
+        let mut guard = crate::lock(&REASONS);
+        let map = guard.get_or_insert_with(HashMap::new);
+        // Bounded as the hosts are: when this fills it starts again.
+        if map.len() >= MOST && !map.contains_key(&host.to_ascii_lowercase()) {
+            map.clear();
+        }
+        let list = map.entry(host.to_ascii_lowercase()).or_default();
+        if !list.contains(&reason) {
+            list.push(reason);
+        }
+    }
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
@@ -76,5 +131,16 @@ mod tests {
             .expect("the host was not noted");
         assert!(found.requests >= 2);
         assert!(found.last >= found.first);
+    }
+
+    #[tokio::test]
+    async fn a_request_is_a_download_unless_its_code_says_why() {
+        super::note("plain.example.test");
+        super::because(super::Reason::UpdateCheck, async {
+            super::note("releases.example.test");
+        })
+        .await;
+        assert_eq!(super::reasons_of("plain.example.test"), ["download"]);
+        assert_eq!(super::reasons_of("Releases.example.test"), ["update check"]);
     }
 }

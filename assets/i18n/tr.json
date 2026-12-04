@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Bilgisayar beş dakika kullanılmadığında hız sınırı kaldırılır, biri kullanmaya başlayınca geri gelir.",
  "Fourth network": "Dördüncü ağ",
  "Fourth network’s name": "Dördüncü ağın adı",
- "Fourth network’s speed limit (KB/s, 0 for none)": "Dördüncü ağın hız sınırı (KB/s, sınırsız için 0)"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "Dördüncü ağın hız sınırı (KB/s, sınırsız için 0)",
+ "Activity from scripts…": "Betiklerin etkinliği…",
+ "Activity from scripts": "Betiklerin etkinliği",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "Betiklerin ve yardımcıların denetim bağlantı noktası üzerinden EDM’den ne istediği, en yenisi sonda.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Yalnızca bellekte tutulur ve EDM kapanınca unutulur. Yalnızca isteğin adı tutulur, neyle ilgili olduğu asla.",
+ "Script": "Betik",
+ "Assistant": "Yardımcı"
 }

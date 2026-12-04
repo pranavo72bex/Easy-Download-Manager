@@ -2676,6 +2676,42 @@ def what_edm_connected_to(origin):
             edm.proc.kill()
 
 
+def activity_from_scripts(origin):
+    """B90 (gaps row H28): View › Activity from scripts… lists what scripts asked of EDM through
+    its control port, by name; nothing of it is written in EDM's folder."""
+    home = WORK / "activity"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False,
+        "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.rows()
+        edm.menu("View", "Activity from scripts")
+        for _ in range(40):
+            if "Activity from scripts" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        words = edm.dialog_texts()
+        check("B90", "View › Activity from scripts… opens a window that lists the request this script made, by name",
+              "Activity from scripts" in edm.dialogs() and "queue.list" in words, f"windows {edm.dialogs()}; words {words[:20]}")
+        check("B90", "and says it is kept in memory only, and who asked",
+              any(w.startswith("Kept in memory only") for w in words) and "Script" in words, f"{words[:20]}")
+        edm.call("ui.key", key="Escape")
+        pause(0.6)
+        kept = sorted(str(p.relative_to(home)) for p in home.rglob("*"))
+        check("B90", "and nothing of it is written in EDM's folder",
+              not any("activity" in k.lower() for k in kept), f"{kept}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def checking_links(origin):
     """B84 (gaps row C4): in the Grabber's found files, Check links says beside each whether
     its server has it: Online with its size, or Offline for one the server answers 404 to."""
@@ -3164,6 +3200,7 @@ def main():
     backing_up()
     statistics(origin)
     what_edm_connected_to(origin)
+    activity_from_scripts(origin)
     checking_links(origin)
     metered_waits(origin)
     archive_password(origin)

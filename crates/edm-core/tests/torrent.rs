@@ -201,6 +201,7 @@ async fn a_torrent_is_fetched_from_a_real_swarm() {
         sign_in: None,
         save_name: None,
         accept_page: false,
+        signature_keys: Vec::new(),
         // On loopback only: no DHT or local discovery, which would announce
         // this computer to the public network from a test.
         torrent: edm_core::TorrentOptions {

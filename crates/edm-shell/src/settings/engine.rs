@@ -72,6 +72,10 @@ impl Settings {
             save_name: None,
             title_hint: None,
             accept_page: false,
+            // The publishers' keys the person keeps, a site and a key to a line (gaps row H4).
+            signature_keys: std::fs::read_to_string(home().join(edm_core::paths::SIGNATURE_KEYS))
+                .map(|text| edm_core::signature::parse_site_keys(&text))
+                .unwrap_or_default(),
             same_files: None,
             system_proxy: self.advanced.proxy.enabled
                 && self.advanced.proxy.kind == edm_core::ProxyKind::System,

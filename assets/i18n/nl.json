@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "De snelheidslimiet vervalt als niemand de computer vijf minuten heeft gebruikt en geldt weer zodra iemand hem gebruikt.",
  "Fourth network": "Vierde netwerk",
  "Fourth network’s name": "Naam van het vierde netwerk",
- "Fourth network’s speed limit (KB/s, 0 for none)": "Snelheidslimiet van het vierde netwerk (KB/s, 0 voor geen)"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "Snelheidslimiet van het vierde netwerk (KB/s, 0 voor geen)",
+ "Activity from scripts…": "Activiteit van scripts…",
+ "Activity from scripts": "Activiteit van scripts",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "Wat scripts en assistenten via de besturingspoort van EDM hebben gevraagd, het nieuwste laatst.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Alleen in het geheugen bewaard en vergeten als EDM sluit. Alleen de naam van het verzoek wordt bewaard, nooit waarover het ging.",
+ "Script": "Script",
+ "Assistant": "Assistent"
 }

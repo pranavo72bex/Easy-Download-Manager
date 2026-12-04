@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "5分間だれもコンピューターを使っていない間は速度制限を解除し、使い始めると元に戻します。",
  "Fourth network": "4 つ目のネットワーク",
  "Fourth network’s name": "4 つ目のネットワークの名前",
- "Fourth network’s speed limit (KB/s, 0 for none)": "4 つ目のネットワークの速度制限（KB/s、0 で制限なし）"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "4 つ目のネットワークの速度制限（KB/s、0 で制限なし）",
+ "Activity from scripts…": "スクリプトの動作…",
+ "Activity from scripts": "スクリプトの動作",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "スクリプトとアシスタントが制御ポート経由で EDM に求めたこと。新しいものが最後です。",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "メモリにのみ保持され、EDM を閉じると消えます。保持されるのは要求の名前だけで、その対象は保持されません。",
+ "Script": "スクリプト",
+ "Assistant": "アシスタント"
 }

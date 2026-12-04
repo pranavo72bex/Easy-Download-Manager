@@ -197,6 +197,13 @@ fn desktop_scenes() -> Vec<Scene> {
                 h.dialog_open("What EDM connected to")
             });
         }),
+        // Empty: a request's time is the clock's, which a scene keeps out.
+        scene("activity", (1280.0, 720.0), |h, _| {
+            h.act(|view, cx| view.open_activity_with(Vec::new(), cx));
+            h.until("Activity from scripts", |h| {
+                h.dialog_open("Activity from scripts")
+            });
+        }),
         scene("back-up", (1280.0, 720.0), |h, _| {
             h.act(|view, cx| view.back_up_dm(cx));
             h.until("Back up EDM", |h| h.dialog_open("Back up EDM"));

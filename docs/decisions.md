@@ -9540,4 +9540,43 @@ a person or a device checks them later. Decided here, so the integrator does not
   and counts a repeat in another case as a repeat. Contract B88.
 * **Not done: Q11** (`youtube-check.py` and `chrome-check.py` are scripts the bots and this batch
   may not edit).
+## Batch 5: security hardening, decided without waiting (2026-12-05)
+
+The maintainer said to ignore "needs the maintainer's word" and device blockers, code it and
+write the tests. Decided here, each step the smallest that is real:
+
+* H27: the add token (`control.add.token`) is derived from the full token as the read token is
+  (a hash under a name), so no state or list is kept. MCP still takes the full token: changing
+  an assistant's default would take pause and cancel from assistants that have them today,
+  which is a change to what a person sees work.
+* H4: the key kept per site is a plain file, `signature.keys` in EDM's folder (a site and a
+  key's base64 line a line), read when the engine's Options are built, not a setting: a setting
+  needs its row in Options, and a window change is a contract row. A file with no signature
+  beside it is let be (most releases publish none); one with a signature that does not match
+  is removed and the row fails, as a wrong digest does. No note says "signed" on the row, since
+  a note needs every language; Properties' "Signed by" waits for its contract row.
+* H31: a Flatpak manifest (`packaging/flatpak/`) with the Download folder (`xdg-download`) as
+  its only file right. The browser hand-off is left out of the first one: a browser outside the
+  sandbox starts the native host by a path the sandbox hides, and a Flatpak that reached into
+  the browsers' folders to write it would hold the home folder's rights it is there to refuse.
+* H9: confinement is Linux Landlock on a thread, not a worker process. A process needs the
+  archive handed over a pipe and the answer carried back (the progress, the cancel, the
+  passwords), a larger change to the extraction path every platform shares; a thread is the same
+  kernel rule with none of that, and it keeps a hostile reader from the files and the network,
+  though not from EDM's memory. Where Landlock is missing the work runs as before (it fails
+  open: an extraction that stopped working on an old kernel would be a worse change than the
+  protection is worth). The confined thread may read the archive's whole folder, since an archive
+  in parts reads its siblings.
+* H25: the reason a host was asked is carried by a task-local (`contacted::because`), so no
+  request function gains a parameter; the code that is not a download names itself (the update
+  check first). Torrent peers and trackers are not web requests and stay out.
+* H28: View › Activity from scripts… is B90, built as B83's window is (a note, a list, Close). Its
+  golden scene is the empty list: a request's time is the clock's, which a scene keeps out. The
+  newest is last, as the control port gives it; the words "Script" and "Assistant" are in every
+  catalog.
+* H3: the APK's signer is read first, by `edm_core::signer`, and shown as read (a subject anyone
+  can write, and a fingerprint that says "the same key as before"); it is never worded as
+  "verified publisher". Not checked against a chain: that is a trust store EDM does not carry.
+* W25: the review is written (`docs/security-review-remote-page.md`) and nothing listens. A
+  device's token takes the add token's rights, which is why `Rights` is one code for both ports.
 

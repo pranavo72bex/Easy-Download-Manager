@@ -199,6 +199,11 @@ pub(super) fn view_menu(ticks: &Ticks, phone: bool) -> Menu {
             t("What EDM connected to…"),
             crate::dialogs::connections::ShowConnections,
         ),
+        // What scripts and assistants asked through the control port (gaps row H28).
+        MenuItem::action(
+            t("Activity from scripts…"),
+            crate::dialogs::activity::ShowActivity,
+        ),
     ]);
     Menu::new(t("View")).items(items)
 }

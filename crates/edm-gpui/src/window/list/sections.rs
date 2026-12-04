@@ -173,6 +173,12 @@ impl Downloads {
                 this.open_connections(cx)
             },
         ))
+        // View › Activity from scripts… (gaps row H28).
+        .on_action(
+            cx.listener(|this, _: &crate::dialogs::activity::ShowActivity, _, cx| {
+                this.open_activity(cx)
+            }),
+        )
         // View › Columns, Customize toolbar and Language.
         .on_action(
             cx.listener(|this, it: &crate::window::viewmenu::ToggleColumn, _, cx| {

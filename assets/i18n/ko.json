@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "5분 동안 아무도 컴퓨터를 사용하지 않으면 속도 제한을 해제하고, 다시 사용하면 제한을 되돌립니다.",
  "Fourth network": "네 번째 네트워크",
  "Fourth network’s name": "네 번째 네트워크 이름",
- "Fourth network’s speed limit (KB/s, 0 for none)": "네 번째 네트워크 속도 제한 (KB/s, 0은 제한 없음)"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "네 번째 네트워크 속도 제한 (KB/s, 0은 제한 없음)",
+ "Activity from scripts…": "스크립트 활동…",
+ "Activity from scripts": "스크립트 활동",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "스크립트와 도우미가 제어 포트를 통해 EDM에 요청한 내용입니다. 최신 항목이 마지막입니다.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "메모리에만 보관되며 EDM을 닫으면 사라집니다. 요청의 이름만 보관하고 요청 대상은 보관하지 않습니다.",
+ "Script": "스크립트",
+ "Assistant": "도우미"
 }

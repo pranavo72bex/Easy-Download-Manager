@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Ограничение скорости снимается, когда компьютером не пользовались пять минут, и возвращается, когда им снова пользуются.",
  "Fourth network": "Четвёртая сеть",
  "Fourth network’s name": "Имя четвёртой сети",
- "Fourth network’s speed limit (KB/s, 0 for none)": "Ограничение скорости четвёртой сети (КБ/с, 0 — без ограничения)"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "Ограничение скорости четвёртой сети (КБ/с, 0 — без ограничения)",
+ "Activity from scripts…": "Действия скриптов…",
+ "Activity from scripts": "Действия скриптов",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "О чём скрипты и ассистенты просили EDM через его порт управления; новые внизу.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Хранится только в памяти и забывается при закрытии EDM. Сохраняется лишь название запроса, но не то, о чём он был.",
+ "Script": "Скрипт",
+ "Assistant": "Ассистент"
 }

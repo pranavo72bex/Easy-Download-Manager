@@ -89,6 +89,18 @@ pub async fn fetch_manifest(
     endpoint: &str,
     key: &str,
 ) -> Result<Option<String>, crate::Error> {
+    edm_core::contacted::because(
+        edm_core::contacted::Reason::UpdateCheck,
+        fetch_manifest_asked(client, endpoint, key),
+    )
+    .await
+}
+
+async fn fetch_manifest_asked(
+    client: &edm_core::reqwest::Client,
+    endpoint: &str,
+    key: &str,
+) -> Result<Option<String>, crate::Error> {
     let res = edm_core::redirects::send(client.get(endpoint))
         .await
         .map_err(|e| e.to_string())?;
@@ -272,6 +284,18 @@ fn sha256_hex(bytes: &[u8]) -> String {
 /// manifest gave, within the size it gave, a document this side reads and newer than what is
 /// served. `Ok(true)` when kept. Any refusal leaves the previous file as it was.
 pub async fn fetch_rules(
+    client: &edm_core::reqwest::Client,
+    entry: &RulesEntry,
+    home: &std::path::Path,
+) -> Result<bool, crate::Error> {
+    edm_core::contacted::because(
+        edm_core::contacted::Reason::UpdateCheck,
+        fetch_rules_asked(client, entry, home),
+    )
+    .await
+}
+
+async fn fetch_rules_asked(
     client: &edm_core::reqwest::Client,
     entry: &RulesEntry,
     home: &std::path::Path,

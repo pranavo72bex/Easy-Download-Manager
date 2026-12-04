@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Batas kecepatan dicabut saat tidak ada yang memakai komputer selama lima menit, dan kembali saat ada yang memakainya.",
  "Fourth network": "Jaringan keempat",
  "Fourth network’s name": "Nama jaringan keempat",
- "Fourth network’s speed limit (KB/s, 0 for none)": "Batas kecepatan jaringan keempat (KB/s, 0 tanpa batas)"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "Batas kecepatan jaringan keempat (KB/s, 0 tanpa batas)",
+ "Activity from scripts…": "Aktivitas dari skrip…",
+ "Activity from scripts": "Aktivitas dari skrip",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "Yang diminta skrip dan asisten dari EDM lewat port kontrolnya, yang terbaru di akhir.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Hanya disimpan di memori dan dilupakan saat EDM ditutup. Hanya nama permintaan yang disimpan, tidak pernah apa yang diminta.",
+ "Script": "Skrip",
+ "Assistant": "Asisten"
 }

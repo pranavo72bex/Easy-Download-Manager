@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "يُرفع حد السرعة عندما لا يستخدم أحد الحاسوب لمدة خمس دقائق، ويعود عندما يستخدمه أحد.",
  "Fourth network": "الشبكة الرابعة",
  "Fourth network’s name": "اسم الشبكة الرابعة",
- "Fourth network’s speed limit (KB/s, 0 for none)": "حد سرعة الشبكة الرابعة (كيلوبايت/ث، 0 بلا حد)"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "حد سرعة الشبكة الرابعة (كيلوبايت/ث، 0 بلا حد)",
+ "Activity from scripts…": "النشاط من البرامج النصية…",
+ "Activity from scripts": "النشاط من البرامج النصية",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "ما طلبته البرامج النصية والمساعدون من EDM عبر منفذ التحكم فيه، الأحدث في الأخير.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "يُحفظ في الذاكرة فقط وينسى عند إغلاق EDM. يُحفظ اسم الطلب فقط، وليس موضوعه.",
+ "Script": "برنامج نصي",
+ "Assistant": "مساعد"
 }

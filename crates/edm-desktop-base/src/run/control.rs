@@ -107,7 +107,7 @@ pub fn fresh_token(home: &Path) -> std::io::Result<String> {
         _ => {}
     }
     edm_core::write_atomic(&home.join(edm_core::paths::CONTROL_TOKEN), token.as_bytes())?;
-    write_read_token(home, &token)?;
+    write_derived_tokens(home, &token)?;
     Ok(token)
 }
 
@@ -129,7 +129,7 @@ pub fn token(home: &Path) -> std::io::Result<String> {
     // Created readable by this account alone, not made so afterwards: there
     // was a moment when another user could open it.
     edm_core::write_atomic(&path, token.as_bytes())?;
-    write_read_token(home, &token)?;
+    write_derived_tokens(home, &token)?;
     Ok(token)
 }
 
@@ -141,31 +141,54 @@ const READ_ONLY: [&str; 4] = [
     "ui.frames",
 ];
 
-/// What an add-only token may call besides reading: put a download in the list.
-const ADD_ONLY: [&str; 1] = ["downloads.add"];
-
-/// The read-only token that goes with `token`: a hash of it, so it needs no state of its own and
-/// opens nothing the full token does not (gaps row H27).
-fn read_token_of(token: &str) -> String {
-    derived_token(b"edm-control-read-only:", token)
+/// What a token may do (gaps row H27): the full token everything, the add token the reads and
+/// adding a download, the read token the reads alone.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Rights {
+    Full,
+    Add,
+    Read,
 }
 
-/// The add token that goes with `token`: it may read and add downloads, and change nothing else
-/// (gaps row H27).
-fn add_token_of(token: &str) -> String {
-    derived_token(b"edm-control-add:", token)
+impl Rights {
+    fn allows(self, method: &str) -> bool {
+        match self {
+            Rights::Full => true,
+            Rights::Add => READ_ONLY.contains(&method) || method == "downloads.add",
+            Rights::Read => READ_ONLY.contains(&method),
+        }
+    }
+
+    fn refusal(self) -> &'static str {
+        match self {
+            Rights::Add => "this token may only read and add downloads",
+            _ => "this token may only read",
+        }
+    }
 }
 
-fn derived_token(domain: &[u8], token: &str) -> String {
+/// A token derived from the full one under a name: a hash of it, so it needs no state of its own
+/// and opens nothing the full token does not (gaps row H27).
+fn derived_token(token: &str, name: &str) -> String {
     use sha2::{Digest, Sha256};
     let mut hash = Sha256::new();
-    hash.update(domain);
+    hash.update(name.as_bytes());
+    hash.update(b":");
     hash.update(token.as_bytes());
     edm_core::hex::encode(hash.finalize())
 }
 
-/// `control.read.token`, for a script or an assistant that is to look and not touch.
-fn write_read_token(home: &Path, token: &str) -> std::io::Result<()> {
+fn read_token_of(token: &str) -> String {
+    derived_token(token, "edm-control-read-only")
+}
+
+fn add_token_of(token: &str) -> String {
+    derived_token(token, "edm-control-add")
+}
+
+/// `control.read.token` (look, touch nothing) and `control.add.token` (look and add downloads),
+/// for a script or an assistant that is to have less than all.
+fn write_derived_tokens(home: &Path, token: &str) -> std::io::Result<()> {
     edm_core::write_atomic(
         &home.join(edm_core::paths::CONTROL_READ_TOKEN),
         read_token_of(token).as_bytes(),
@@ -368,9 +391,7 @@ fn serve(
     let mut out = stream.try_clone()?;
     let mut reader = BufReader::new(stream);
     let mut authenticated = false;
-    // What the token given may do: all (the full token), read and add, or read alone.
-    let mut may_add = true;
-    let mut read_only = false;
+    let mut rights = Rights::Full;
     let read_token = read_token_of(token);
     let add_token = add_token_of(token);
     let mut via_mcp = false;
@@ -422,8 +443,13 @@ fn serve(
             let reads = !full && constant_time_eq(given.as_bytes(), read_token.as_bytes());
             let adds = !full && constant_time_eq(given.as_bytes(), add_token.as_bytes());
             if method == "auth" && (full || reads || adds) {
-                read_only = reads || adds;
-                may_add = full || adds;
+                rights = if full {
+                    Rights::Full
+                } else if adds {
+                    Rights::Add
+                } else {
+                    Rights::Read
+                };
                 via_mcp = params.get("client").and_then(Value::as_str) == Some("mcp");
                 if !connection.authenticated() {
                     write_reply(
@@ -452,12 +478,8 @@ fn serve(
             write_reply(&mut out, &id, Err("EDM is closing".into()))?;
             return Ok(());
         }
-        if read_only
-            && !READ_ONLY.contains(&method.as_str())
-            && !(may_add && ADD_ONLY.contains(&method.as_str()))
-        {
-            let only = if may_add { "read and add" } else { "read" };
-            write_reply(&mut out, &id, Err(format!("this token may only {only}")))?;
+        if !rights.allows(&method) {
+            write_reply(&mut out, &id, Err(rights.refusal().into()))?;
             continue;
         }
         // What scripts and assistants did through this port, asked and answered here: kept in
@@ -472,6 +494,7 @@ fn serve(
                 .into_iter()
                 .map(|c| {
                     json!({
+                        "reasons": edm_core::contacted::reasons_of(&c.host),
                         "host": c.host, "requests": c.requests, "first": c.first, "last": c.last,
                     })
                 })
@@ -520,10 +543,10 @@ fn wait_for(
             Ok(answer) => return answer,
             Err(mpsc::RecvTimeoutError::Disconnected) => return Err("EDM is closing".into()),
             Err(mpsc::RecvTimeoutError::Timeout) if closing.load(Ordering::SeqCst) => {
-                return Err("EDM is closing".into())
+                return Err("EDM is closing".into());
             }
             Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() >= until => {
-                return Err("the window did not answer in time".into())
+                return Err("the window did not answer in time".into());
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
@@ -581,7 +604,7 @@ mod tests;
 
 /// The last requests made through the port, in memory alone: what was asked (the method, not its
 /// parameters, which may hold an address or a password), by which kind of client, and when.
-mod activity {
+pub mod activity {
     use std::collections::VecDeque;
     use std::sync::Mutex;
 
@@ -601,6 +624,29 @@ mod activity {
             log.pop_front();
         }
         log.push_back((at, method.to_string(), via_mcp));
+    }
+
+    /// One request a script or an assistant made: when, and what it asked for by name.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Call {
+        /// Seconds since 1970 (UTC).
+        pub at: u64,
+        /// The method's name; never its parameters.
+        pub method: String,
+        /// An assistant (through MCP) rather than a script.
+        pub assistant: bool,
+    }
+
+    /// The requests kept, the newest last.
+    pub fn calls() -> Vec<Call> {
+        edm_core::lock(&LOG)
+            .iter()
+            .map(|(at, method, assistant)| Call {
+                at: *at,
+                method: method.clone(),
+                assistant: *assistant,
+            })
+            .collect()
     }
 
     pub(super) fn recent() -> Value {

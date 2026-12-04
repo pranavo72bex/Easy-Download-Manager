@@ -223,3 +223,100 @@ pub(super) async fn checksum_beside(
     let from_beside = beside && !from_header && checksum.is_some();
     (checksum, from_beside)
 }
+
+/// The endings a signature is published under beside a file: minisign's, then signify's.
+const SIGNATURES: [&str; 2] = ["minisig", "sig"];
+
+/// A signature published beside `asked` (`EDM.zip.minisig`, `EDM.zip.sig`), where one is there
+/// and reads; `None` otherwise. Asked as a checksum file is: the same server, one request after
+/// another, the look as short as the checksum file's.
+async fn signature_beside(
+    client: &reqwest::Client,
+    asked: &str,
+    landed: &str,
+    options: &Options,
+) -> Option<crate::signature::Signature> {
+    let base = url::Url::parse(asked).ok()?;
+    if !matches!(base.scheme(), "http" | "https")
+        || base.query().is_some()
+        || base.path_segments()?.next_back()?.is_empty()
+    {
+        return None;
+    }
+    let servers: Vec<(Option<String>, Option<u16>)> = [asked, landed]
+        .iter()
+        .filter_map(|address| url::Url::parse(address).ok())
+        .map(|address| server_of(&address))
+        .collect();
+    let mut file = base;
+    file.set_fragment(None);
+    tokio::time::timeout(WAIT, async {
+        for ending in SIGNATURES {
+            let mut address = file.clone();
+            address.set_path(&format!("{}.{ending}", file.path()));
+            if crate::redirects::named_inside(asked, address.as_str()) {
+                continue;
+            }
+            let Some(text) = fetch_small(client, address.as_str(), true, &servers, options).await
+            else {
+                continue;
+            };
+            if let Ok(signature) = crate::signature::Signature::parse(&text) {
+                return Some(signature);
+            }
+        }
+        None
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+/// A finished file checked against the signature published beside it, for a site the person
+/// keeps a publisher's key for (`Options::signature_keys`, gaps row H4). Nothing is asked for a
+/// site with no key, a stream or a page; a file with no signature beside it is let be (most
+/// releases publish none). A signature that does not match the key kept, or does not match the
+/// file, removes the file and fails the download, as a digest that does not match does.
+pub(super) async fn check_signature_beside(
+    client: &reqwest::Client,
+    url: &str,
+    info: &Probe,
+    options: &Options,
+    path: &Path,
+) -> Result<(), Error> {
+    if options.signature_keys.is_empty() || is_stream() || options.media || options.accept_page {
+        return Ok(());
+    }
+    let host = category::host_of(url);
+    let Some(kept) = options.signature_keys.iter().find(|k| k.covers(&host)) else {
+        return Ok(());
+    };
+    let Some(signature) = signature_beside(client, url, &info.final_url, options).await else {
+        return Ok(());
+    };
+    let (key, file) = (kept.key.clone(), path.to_path_buf());
+    let found =
+        tokio::task::spawn_blocking(move || crate::signature::check(&key, &signature, &file))
+            .await
+            .map_err(|e| Error::Internal(e.to_string()))?
+            .map_err(|e| Error::Internal(format!("the signature could not be checked: {e}")))?;
+    let why = match found {
+        crate::signature::Outcome::Signed(_) => return Ok(()),
+        crate::signature::Outcome::OtherKey => format!(
+            "the signature beside the file is by another key than the one you keep for {}",
+            kept.host
+        ),
+        crate::signature::Outcome::Bad => format!(
+            "the file does not match the signature published beside it, made with the key you keep for {}",
+            kept.host
+        ),
+    };
+    // Known to be wrong: removed rather than left among the others.
+    if let Err(io) = fs::remove_file(path).await {
+        return Err(Error::Internal(format!(
+            "{why}; and the file could not be removed from {}: {io}",
+            path.display()
+        )));
+    }
+    Err(Error::Internal(why))
+}

@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "Das Tempolimit entfällt, wenn fünf Minuten lang niemand den Computer benutzt hat, und gilt wieder, sobald jemand ihn benutzt.",
  "Fourth network": "Viertes Netzwerk",
  "Fourth network’s name": "Name des vierten Netzwerks",
- "Fourth network’s speed limit (KB/s, 0 for none)": "Tempolimit des vierten Netzwerks (KB/s, 0 für keines)"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "Tempolimit des vierten Netzwerks (KB/s, 0 für keines)",
+ "Activity from scripts…": "Aktivität von Skripten…",
+ "Activity from scripts": "Aktivität von Skripten",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "Was Skripte und Assistenten über den Steuerungsport von EDM verlangt haben, das Neueste zuletzt.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Nur im Speicher gehalten und beim Beenden von EDM vergessen. Nur der Name der Anfrage wird gehalten, nie das, wonach gefragt wurde.",
+ "Script": "Skript",
+ "Assistant": "Assistent"
 }

@@ -1156,5 +1156,11 @@
  "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "מגבלת המהירות מוסרת כשאף אחד לא השתמש במחשב חמש דקות, וחוזרת כשמישהו משתמש בו.",
  "Fourth network": "רשת רביעית",
  "Fourth network’s name": "שם הרשת הרביעית",
- "Fourth network’s speed limit (KB/s, 0 for none)": "מגבלת המהירות של הרשת הרביעית (KB/s, 0 ללא)"
+ "Fourth network’s speed limit (KB/s, 0 for none)": "מגבלת המהירות של הרשת הרביעית (KB/s, 0 ללא)",
+ "Activity from scripts…": "פעילות מסקריפטים…",
+ "Activity from scripts": "פעילות מסקריפטים",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "מה שסקריפטים ועוזרים ביקשו מ-EDM דרך יציאת הבקרה שלו, החדש ביותר אחרון.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "נשמר בזיכרון בלבד ונשכח כש-EDM נסגר. נשמר רק שם הבקשה, לא מה שנשאל.",
+ "Script": "סקריפט",
+ "Assistant": "עוזר"
 }

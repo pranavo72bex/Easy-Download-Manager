@@ -246,6 +246,8 @@ pub(crate) struct OpenWindows {
     pub(crate) statistics_window: Option<AnyWindowHandle>,
     /// View › What EDM connected to…, while open (gaps row H25).
     pub(crate) connections_window: Option<AnyWindowHandle>,
+    /// View › Activity from scripts…, while open (gaps row H28).
+    pub(crate) activity_window: Option<AnyWindowHandle>,
     /// The main window's frame as it last stood, kept as EDM quits for the
     /// next start (`frame.rs`).
     pub(super) frame: gpui::WindowBounds,
@@ -268,6 +270,7 @@ impl OpenWindows {
             drop_window: None,
             statistics_window: None,
             connections_window: None,
+            activity_window: None,
             frame,
             display,
         }
