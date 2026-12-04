@@ -18,9 +18,13 @@ pub fn load(home: &Path) -> Vec<String> {
     let Ok(bytes) = std::fs::read(home.join(crate::paths::ARCHIVE_PASSWORDS)) else {
         return Vec::new();
     };
-    let text = match secretstore::opened(&bytes) {
+    let mut text = match secretstore::opened(&bytes) {
         Opened::Plain => String::from_utf8_lossy(&bytes).into_owned(),
-        Opened::Opened(plain) => String::from_utf8_lossy(&plain).into_owned(),
+        Opened::Opened(mut plain) => {
+            let text = String::from_utf8_lossy(&plain).into_owned();
+            crate::wipe::bytes(&mut plain);
+            text
+        }
         Opened::Failed(why) => {
             crate::note!(
                 warn,
@@ -29,7 +33,9 @@ pub fn load(home: &Path) -> Vec<String> {
             return Vec::new();
         }
     };
-    tidy(text.lines().map(str::to_string))
+    let listed = tidy(text.lines().map(str::to_string));
+    crate::wipe::string(&mut text);
+    listed
 }
 
 /// `passwords` kept in `home`, in their order, each once and none empty; the file goes where

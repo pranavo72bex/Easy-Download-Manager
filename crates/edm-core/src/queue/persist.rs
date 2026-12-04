@@ -371,12 +371,15 @@ impl DownloadList {
             return HashMap::new();
         };
         // Sealed under a key the operating system's store keeps, or in clear as ever.
-        let (text, in_clear) = match crate::secretstore::opened(&bytes) {
+        let (mut text, in_clear) = match crate::secretstore::opened(&bytes) {
             crate::secretstore::Opened::Plain => {
                 (String::from_utf8_lossy(&bytes).into_owned(), true)
             }
-            crate::secretstore::Opened::Opened(plain) => {
-                (String::from_utf8_lossy(&plain).into_owned(), false)
+            crate::secretstore::Opened::Opened(mut plain) => {
+                let text = String::from_utf8_lossy(&plain).into_owned();
+                // The opened bytes are not kept: written over once read (gaps row H15).
+                crate::wipe::bytes(&mut plain);
+                (text, false)
             }
             crate::secretstore::Opened::Failed(why) => {
                 self.note(format!(
@@ -387,7 +390,9 @@ impl DownloadList {
                 return HashMap::new();
             }
         };
-        match crate::saved::rows_from_slice::<Secret>(text.as_bytes()) {
+        let parsed = crate::saved::rows_from_slice::<Secret>(text.as_bytes());
+        crate::wipe::string(&mut text);
+        match parsed {
             Ok(secrets) => {
                 // A file written in clear moves into the store on its first read where there
                 // is one: written again, it is sealed.
