@@ -31,3 +31,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-04 (pranavo72bex): Phase D of GPUI migration is complete: the release workflow builds and tests packages on Windows (x64/Arm), macOS (Apple Silicon/Intel), and Linux (x86_64/arm64) before drafting a release, as verified in desktop-v0.10.6.
 - 2026-12-04: The scripts/gaps-check.py validator splits table rows on | not inside backticks; literal pipes in cell text break the 4-column expectation. Wrap pipes in backticks or replace with semicolons in docs/gaps.md.
 - 2026-12-04 (pranavo72bex): This needs a person with a device; a bot cannot close it.
+- 2026-12-04 (pranavo72bex): A bot must not write the decryption (docs/gaps.md; CLAUDE.md security rule).
