@@ -37,3 +37,4 @@
 - 2026-12-02: Column headers in the download list append sort indicators (▲/▼) to their text (e.g., "File name ▲", "Size ▲"). The test harness's find_in must handle this — exact match fails, and the previous substring fallback was c
 - 2026-12-02: In crates/edm-core/tests/limits.rs, timeout-based tests use dynamic allowances calculated from theoretical per-connection rates (chunk size 64 KiB, interval 30ms ≈ 2.18 MB/s) rather than fixed seconds, scaling with load_
 - 2026-12-03: Test files in edm-gpui compile with -D warnings; unused mut/variables cause hard errors. Prefix unused params with _ and remove unnecessary mut.
+- 2026-12-04: crates/edm-core/src/signature.rs has an inline tests module exceeding 100 lines (107); must be moved to a separate file with mod tests;
