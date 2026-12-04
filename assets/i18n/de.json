@@ -1151,5 +1151,11 @@
  "Announce again": "Erneut ankündigen",
  "Add trackers…": "Tracker hinzufügen…",
  "Add trackers": "Tracker hinzufügen",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adressen der Tracker, durch Leerzeichen oder Kommas getrennt. Sie gelten ab dem nächsten Start des Torrents:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adressen der Tracker, durch Leerzeichen oder Kommas getrennt. Sie gelten ab dem nächsten Start des Torrents:",
+ "Activity from scripts…": "Aktivität von Skripten…",
+ "Activity from scripts": "Aktivität von Skripten",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "Was Skripte und Assistenten über den Steuerungsport von EDM verlangt haben, das Neueste zuletzt.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Nur im Speicher gehalten und beim Beenden von EDM vergessen. Nur der Name der Anfrage wird gehalten, nie das, wonach gefragt wurde.",
+ "Script": "Skript",
+ "Assistant": "Assistent"
 }

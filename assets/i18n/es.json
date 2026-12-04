@@ -1151,5 +1151,11 @@
  "Announce again": "Anunciar de nuevo",
  "Add trackers…": "Añadir rastreadores…",
  "Add trackers": "Añadir rastreadores",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Direcciones de los rastreadores, separadas por espacios o comas. Se usan desde el próximo inicio del torrent:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Direcciones de los rastreadores, separadas por espacios o comas. Se usan desde el próximo inicio del torrent:",
+ "Activity from scripts…": "Actividad de scripts…",
+ "Activity from scripts": "Actividad de scripts",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "Lo que scripts y asistentes pidieron a EDM por su puerto de control, lo más reciente al final.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Se guarda solo en la memoria y se olvida al cerrar EDM. Solo se guarda el nombre de lo pedido, nunca sobre qué se pidió.",
+ "Script": "Script",
+ "Assistant": "Asistente"
 }

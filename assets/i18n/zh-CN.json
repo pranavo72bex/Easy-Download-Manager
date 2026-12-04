@@ -1151,5 +1151,11 @@
  "Announce again": "重新通告",
  "Add trackers…": "添加 Tracker…",
  "Add trackers": "添加 Tracker",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Tracker 地址，用空格或逗号分隔。从该种子下次开始时起使用："
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Tracker 地址，用空格或逗号分隔。从该种子下次开始时起使用：",
+ "Activity from scripts…": "脚本活动…",
+ "Activity from scripts": "脚本活动",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "脚本和助手通过控制端口向 EDM 提出的请求，最新的在最后。",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "仅保存在内存中，EDM 关闭时即被遗忘。只保留请求的名称，绝不保留请求的内容。",
+ "Script": "脚本",
+ "Assistant": "助手"
 }

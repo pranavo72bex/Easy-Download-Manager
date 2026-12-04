@@ -6,6 +6,7 @@
 //! Each window EDM opens beside the main one, and its questions (gaps row A13).
 
 pub(crate) mod about;
+pub(crate) mod activity;
 pub(crate) mod addurl;
 // File › Back up EDM… and Restore… (gaps row W16).
 pub(crate) mod addtrackers;

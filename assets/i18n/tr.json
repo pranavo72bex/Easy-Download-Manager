@@ -1151,5 +1151,11 @@
  "Announce again": "Yeniden duyur",
  "Add trackers…": "İzleyici ekle…",
  "Add trackers": "İzleyici ekle",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "İzleyici adresleri, boşluk veya virgülle ayrılmış. Torrent’in bir sonraki başlatılışından itibaren kullanılır:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "İzleyici adresleri, boşluk veya virgülle ayrılmış. Torrent’in bir sonraki başlatılışından itibaren kullanılır:",
+ "Activity from scripts…": "Betiklerin etkinliği…",
+ "Activity from scripts": "Betiklerin etkinliği",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "Betiklerin ve yardımcıların denetim bağlantı noktası üzerinden EDM’den ne istediği, en yenisi sonda.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Yalnızca bellekte tutulur ve EDM kapanınca unutulur. Yalnızca isteğin adı tutulur, neyle ilgili olduğu asla.",
+ "Script": "Betik",
+ "Assistant": "Yardımcı"
 }

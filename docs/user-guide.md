@@ -44,7 +44,8 @@ each one, without a connection.
   [Move/Rename](guide/move-rename.md), [Scheduler](guide/scheduler.md),
   [Questions EDM asks](guide/questions.md), [About EDM](guide/about.md),
   [Statistics](guide/statistics.md),
-  [What EDM connected to](guide/connections.md).
+  [What EDM connected to](guide/connections.md),
+  [Activity from scripts](guide/activity.md).
 
 ## Queues and the Scheduler
 

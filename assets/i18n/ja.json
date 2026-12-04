@@ -1151,5 +1151,11 @@
  "Announce again": "再アナウンス",
  "Add trackers…": "トラッカーを追加…",
  "Add trackers": "トラッカーを追加",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "トラッカーのアドレス（スペースまたはカンマ区切り）。トレントの次回の開始から使われます:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "トラッカーのアドレス（スペースまたはカンマ区切り）。トレントの次回の開始から使われます:",
+ "Activity from scripts…": "スクリプトの動作…",
+ "Activity from scripts": "スクリプトの動作",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "スクリプトとアシスタントが制御ポート経由で EDM に求めたこと。新しいものが最後です。",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "メモリにのみ保持され、EDM を閉じると消えます。保持されるのは要求の名前だけで、その対象は保持されません。",
+ "Script": "スクリプト",
+ "Assistant": "アシスタント"
 }

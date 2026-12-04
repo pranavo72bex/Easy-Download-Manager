@@ -11,7 +11,7 @@ the browser extension (`v*` tags) are versioned separately.
 - `connections.recent` on the control port lists the web hosts EDM asked this run and how often, from memory alone (row H25; torrents are not in it, and there is no View page for it yet).
 - A second token, `control.read.token`, lets a script or assistant read the list and the recent activity but change nothing; the full token is unchanged (row H27, first step: no per-client list in Options yet).
 - A third token, `control.add.token`, lets a script or assistant read and add downloads but pause, cancel or change nothing (row H27; MCP still takes the full token, and there is no list in Options yet).
-- The control port keeps the last 100 requests made through it (method, script or assistant, time; never the parameters) in memory only, and `control.activity` reads them back (row H28; no window for it yet).
+- View › Activity from scripts… opens a window listing the last 100 requests scripts and assistants made through the control port (its name, script or assistant, when; never what it asked about), from memory only (row H28).
 - EDM can check a minisign or signify signature against a publisher's key (library only so far: no window or setting for it yet; row H4).
 - A download from a site you keep a publisher's key for (a line `site key` in `signature.keys` in EDM's folder) is checked against the `.minisig` or `.sig` published beside it; a file that does not match is removed and the row says so (row H4; no place for the key in Options yet, and Properties does not show the signer).
 - A Flatpak manifest in `packaging/flatpak/` runs EDM with the network, the window and the Download folder only, not the home folder (row H31; not built or published yet, and without the browser hand-off).

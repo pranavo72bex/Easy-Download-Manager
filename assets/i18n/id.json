@@ -1151,5 +1151,11 @@
  "Announce again": "Umumkan lagi",
  "Add trackers…": "Tambah tracker…",
  "Add trackers": "Tambah tracker",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Alamat tracker, dipisahkan spasi atau koma. Dipakai sejak torrent dimulai berikutnya:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Alamat tracker, dipisahkan spasi atau koma. Dipakai sejak torrent dimulai berikutnya:",
+ "Activity from scripts…": "Aktivitas dari skrip…",
+ "Activity from scripts": "Aktivitas dari skrip",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "Yang diminta skrip dan asisten dari EDM lewat port kontrolnya, yang terbaru di akhir.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "Hanya disimpan di memori dan dilupakan saat EDM ditutup. Hanya nama permintaan yang disimpan, tidak pernah apa yang diminta.",
+ "Script": "Skrip",
+ "Assistant": "Asisten"
 }

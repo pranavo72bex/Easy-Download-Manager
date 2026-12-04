@@ -1151,5 +1151,11 @@
  "Announce again": "إعلان مجددًا",
  "Add trackers…": "إضافة متتبعات…",
  "Add trackers": "إضافة متتبعات",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "عناوين المتتبعات، مفصولة بمسافات أو فواصل. تُستخدم من بدء التورنت التالي:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "عناوين المتتبعات، مفصولة بمسافات أو فواصل. تُستخدم من بدء التورنت التالي:",
+ "Activity from scripts…": "النشاط من البرامج النصية…",
+ "Activity from scripts": "النشاط من البرامج النصية",
+ "What scripts and assistants asked of EDM through its control port, the newest last.": "ما طلبته البرامج النصية والمساعدون من EDM عبر منفذ التحكم فيه، الأحدث في الأخير.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.": "يُحفظ في الذاكرة فقط وينسى عند إغلاق EDM. يُحفظ اسم الطلب فقط، وليس موضوعه.",
+ "Script": "برنامج نصي",
+ "Assistant": "مساعد"
 }

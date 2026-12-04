@@ -365,5 +365,11 @@
  "Announce again",
  "Add trackers…",
  "Add trackers",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:",
+ "Activity from scripts…",
+ "Activity from scripts",
+ "What scripts and assistants asked of EDM through its control port, the newest last.",
+ "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about.",
+ "Script",
+ "Assistant"
 ]

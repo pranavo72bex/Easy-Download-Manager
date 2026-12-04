@@ -604,7 +604,7 @@ mod tests;
 
 /// The last requests made through the port, in memory alone: what was asked (the method, not its
 /// parameters, which may hold an address or a password), by which kind of client, and when.
-mod activity {
+pub mod activity {
     use std::collections::VecDeque;
     use std::sync::Mutex;
 
@@ -624,6 +624,29 @@ mod activity {
             log.pop_front();
         }
         log.push_back((at, method.to_string(), via_mcp));
+    }
+
+    /// One request a script or an assistant made: when, and what it asked for by name.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Call {
+        /// Seconds since 1970 (UTC).
+        pub at: u64,
+        /// The method's name; never its parameters.
+        pub method: String,
+        /// An assistant (through MCP) rather than a script.
+        pub assistant: bool,
+    }
+
+    /// The requests kept, the newest last.
+    pub fn calls() -> Vec<Call> {
+        edm_core::lock(&LOG)
+            .iter()
+            .map(|(at, method, assistant)| Call {
+                at: *at,
+                method: method.clone(),
+                assistant: *assistant,
+            })
+            .collect()
     }
 
     pub(super) fn recent() -> Value {

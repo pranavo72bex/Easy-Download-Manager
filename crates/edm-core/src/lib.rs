@@ -36,6 +36,7 @@ pub use edm_net::contacted;
 mod checksum;
 pub mod sandbox;
 pub mod signature;
+pub mod signer;
 
 mod clip;
 
