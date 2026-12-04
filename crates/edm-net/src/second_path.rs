@@ -396,12 +396,22 @@ pub fn set_third_limit(bytes_per_second: u64) {
     *held = (bytes_per_second > 0).then(|| crate::limit::Limiter::new(bytes_per_second));
 }
 
-/// The limit this task's reads take from beside the download's own: the second network's or
-/// the third's, where this task's connection goes out over it and it has one.
+/// The fourth network's own speed limit, as [`SECOND_LIMIT`] is the second's (gaps row K5f).
+static FOURTH_LIMIT: std::sync::Mutex<Option<crate::limit::Limiter>> = std::sync::Mutex::new(None);
+
+/// Sets the fourth network's own limit, in bytes a second; 0 is none.
+pub fn set_fourth_limit(bytes_per_second: u64) {
+    let mut held = crate::lock(&FOURTH_LIMIT);
+    *held = (bytes_per_second > 0).then(|| crate::limit::Limiter::new(bytes_per_second));
+}
+
+/// The limit this task's reads take from beside the download's own: the second network's, the
+/// third's or the fourth's, where this task's connection goes out over it and it has one.
 pub fn task_limit() -> Option<crate::limit::Limiter> {
     match task_network() {
         1 => crate::lock(&SECOND_LIMIT).clone(),
         2 => crate::lock(&THIRD_LIMIT).clone(),
+        3 => crate::lock(&FOURTH_LIMIT).clone(),
         _ => None,
     }
 }
@@ -470,6 +480,29 @@ mod limit_tests {
         assert!(
             !over_second && !over_first,
             "a connection over another network took the third's limit"
+        );
+        assert!(!unset, "a limit of 0 still limited");
+    }
+
+    /// A connection over the fourth network takes from the fourth's own limit and no other
+    /// network's does (gaps row K5f).
+    #[tokio::test]
+    async fn the_fourth_networks_limit_is_its_connections_alone() {
+        let _one = ONE_AT_A_TIME.lock().await;
+        set_fourth_limit(64 * 1024);
+        let taken = |network: u8| {
+            ON_SECOND_TASK.scope(std::cell::Cell::new(network), async {
+                task_limit().is_some()
+            })
+        };
+        let (over_fourth, over_third, over_first) =
+            (taken(3).await, taken(2).await, taken(0).await);
+        set_fourth_limit(0);
+        let unset = taken(3).await;
+        assert!(over_fourth, "the fourth network's connection took no limit");
+        assert!(
+            !over_third && !over_first,
+            "a connection over another network took the fourth's limit"
         );
         assert!(!unset, "a limit of 0 still limited");
     }

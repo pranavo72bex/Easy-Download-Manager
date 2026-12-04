@@ -1151,5 +1151,10 @@
  "Announce again": "Annoncer à nouveau",
  "Add trackers…": "Ajouter des trackers…",
  "Add trackers": "Ajouter des trackers",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adresses des trackers, séparées par des espaces ou des virgules. Elles servent dès le prochain démarrage du torrent :"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adresses des trackers, séparées par des espaces ou des virgules. Elles servent dès le prochain démarrage du torrent :",
+ "Only while I’m at the computer": "Seulement quand je suis à l’ordinateur",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "La limite de vitesse est levée quand personne n’a utilisé l’ordinateur depuis cinq minutes, et revient dès que quelqu’un l’utilise.",
+ "Fourth network": "Quatrième réseau",
+ "Fourth network’s name": "Nom du quatrième réseau",
+ "Fourth network’s speed limit (KB/s, 0 for none)": "Limite de vitesse du quatrième réseau (Ko/s, 0 pour aucune)"
 }

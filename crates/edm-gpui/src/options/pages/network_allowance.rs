@@ -18,18 +18,26 @@ pub(super) fn allowance(
     on: bool,
 ) {
     let [mb, hours] = keys;
-    let third = mb.starts_with("third");
+    let which = if mb.starts_with("fourth") {
+        2
+    } else if mb.starts_with("third") {
+        1
+    } else {
+        0
+    };
     for (key, words) in [
         (mb, "Data allowance (MB, 0 for none)"),
         (hours, "Allowance period (hours)"),
     ] {
         let field = input(o, window, cx, key, words, NUMBER, on, false, |o| {
             let s = &o.draft;
-            match (third, key == mb) {
-                (false, true) => s.second_limit_mb,
-                (false, false) => s.second_limit_hours.max(1),
-                (true, true) => s.third_limit_mb,
-                (true, false) => s.third_limit_hours.max(1),
+            match (which, key == mb) {
+                (0, true) => s.second_limit_mb,
+                (0, false) => s.second_limit_hours.max(1),
+                (1, true) => s.third_limit_mb,
+                (1, false) => s.third_limit_hours.max(1),
+                (_, true) => s.fourth_limit_mb,
+                (_, false) => s.fourth_limit_hours.max(1),
             }
             .to_string()
         });
@@ -64,6 +72,37 @@ pub(super) fn third_limits(
         window,
         cx,
         ["third_limit_mb", "third_limit_hours"],
+        on,
+    );
+}
+
+/// The fourth network's own speed limit and allowance, under its choice (gaps rows K3d, K5f).
+pub(super) fn fourth_limits(
+    o: &mut Options,
+    p: &mut Page,
+    window: &mut Window,
+    cx: &mut Context<Options>,
+) {
+    let words = "Fourth network’s speed limit (KB/s, 0 for none)";
+    let field = input(
+        o,
+        window,
+        cx,
+        "fourth_limit_kb",
+        words,
+        NUMBER,
+        true,
+        false,
+        |o| o.draft.fourth_limit_kb.to_string(),
+    );
+    let on = o.draft.advanced.only_through.is_empty();
+    p.setting(t(words), on, field);
+    allowance(
+        o,
+        p,
+        window,
+        cx,
+        ["fourth_limit_mb", "fourth_limit_hours"],
         on,
     );
 }

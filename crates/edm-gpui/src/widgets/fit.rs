@@ -24,7 +24,17 @@ pub fn fitted(content: impl IntoElement) -> gpui::AnyElement {
             .child(content)
             .into_any_element();
     }
-    measured(content, |height, window, _| grow_to(height, None, window)).into_any_element()
+    // The window grows to the content, but not past the screen: past that the content scrolls
+    // in the window, and a screen of 768 points does not put a dialog's buttons below its edge
+    // (gaps row Q10).
+    div()
+        .id("fitted")
+        .size_full()
+        .overflow_y_scroll()
+        .child(measured(content, |height, window, cx| {
+            grow_to(height, Some(room(window, cx)), window)
+        }))
+        .into_any_element()
 }
 
 /// `content` at its own height, and `told` that height once it is laid out.
@@ -74,11 +84,23 @@ fn room(window: &gpui::Window, cx: &gpui::App) -> gpui::Pixels {
     let Some(display) = window.display(cx) else {
         return px(f32::MAX);
     };
-    let screen = display.visible_bounds();
-    let mut room = screen.size.height - px(FRAME);
-    let top = window.bounds().origin.y;
-    if top > screen.origin.y {
-        room = room.min(screen.origin.y + screen.size.height - top - px(BELOW));
+    room_on(
+        display.visible_bounds().origin.y,
+        display.visible_bounds().size.height,
+        window.bounds().origin.y,
+    )
+}
+
+/// [`room`] on a screen whose usable area starts `screen_top` down and is `screen_height` tall,
+/// for a window whose top edge is `top` down.
+fn room_on(
+    screen_top: gpui::Pixels,
+    screen_height: gpui::Pixels,
+    top: gpui::Pixels,
+) -> gpui::Pixels {
+    let mut room = screen_height - px(FRAME);
+    if top > screen_top {
+        room = room.min(screen_top + screen_height - top - px(BELOW));
     }
     room.max(px(LEAST))
 }
@@ -159,4 +181,26 @@ fn beside_foot(
             },
         ))
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// On a 768-point screen a dialog is cut down to what the screen has under its top, and
+    /// never to less than [`LEAST`] (gaps row Q10).
+    #[test]
+    fn a_dialog_is_never_taller_than_the_screen_has_room_for() {
+        let screen = px(768.0);
+        // Where the system puts a window near the top: the frame comes off the whole.
+        assert!(room_on(px(0.0), screen, px(0.0)) <= px(768.0 - 48.0));
+        assert!(room_on(px(0.0), screen, px(20.0)) <= screen - px(20.0));
+        // Low on the screen: only what is left under its top, less the panel's gap.
+        assert_eq!(
+            room_on(px(0.0), screen, px(400.0)),
+            px(768.0 - 400.0 - BELOW)
+        );
+        // So little left that it is not cut to nothing.
+        assert_eq!(room_on(px(0.0), screen, px(760.0)), px(LEAST));
+    }
 }

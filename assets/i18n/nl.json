@@ -1151,5 +1151,10 @@
  "Announce again": "Opnieuw aankondigen",
  "Add trackers…": "Trackers toevoegen…",
  "Add trackers": "Trackers toevoegen",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adressen van trackers, gescheiden door spaties of komma’s. Ze worden gebruikt vanaf de volgende start van de torrent:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "Adressen van trackers, gescheiden door spaties of komma’s. Ze worden gebruikt vanaf de volgende start van de torrent:",
+ "Only while I’m at the computer": "Alleen als ik achter de computer zit",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "De snelheidslimiet vervalt als niemand de computer vijf minuten heeft gebruikt en geldt weer zodra iemand hem gebruikt.",
+ "Fourth network": "Vierde netwerk",
+ "Fourth network’s name": "Naam van het vierde netwerk",
+ "Fourth network’s speed limit (KB/s, 0 for none)": "Snelheidslimiet van het vierde netwerk (KB/s, 0 voor geen)"
 }

@@ -543,6 +543,14 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.third_path = found.name.clone();
             }
         }
+        // A fourth network beside the third (gaps row K3d).
+        "fourth-network" => {
+            if i == 0 {
+                s.fourth_path.clear();
+            } else if let Some(found) = o.networks.get(i - 1) {
+                s.fourth_path = found.name.clone();
+            }
+        }
         // The one network every download is held to (gaps row W12).
         "only-through" => {
             if i == 0 {

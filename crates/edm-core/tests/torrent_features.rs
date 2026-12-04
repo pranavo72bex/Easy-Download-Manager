@@ -1009,3 +1009,60 @@ async fn a_torrent_from_the_web_keeps_its_magnet_link_on_its_row() {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }
+
+/// Add trackers (gaps row C6e): addresses split at spaces, commas and lines are kept on the
+/// torrent's row beside its own, a repeat is not kept twice, a word that is no tracker's address
+/// is refused with nothing kept, and a plain download takes none.
+#[tokio::test(flavor = "multi_thread")]
+async fn trackers_typed_for_a_torrent_are_kept_on_its_row() {
+    let dir = tempdir();
+    let q = DownloadList::new(client(), options(dir.path()), 2);
+    let later = || edm_core::AddOptions {
+        later: true,
+        ..Default::default()
+    };
+    let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
+    let id = q.add_with(magnet, later()).await.expect("no row");
+    let plain = q
+        .add_with("http://127.0.0.1:9/plain.bin", later())
+        .await
+        .expect("no row");
+
+    assert_eq!(
+        q.add_trackers(id, "  ").await.unwrap_err(),
+        "Type a tracker’s address."
+    );
+    let bad = q
+        .add_trackers(id, "udp://t.example:69 ftp://nope.example")
+        .await;
+    assert!(bad.unwrap_err().contains("ftp://nope.example"));
+    assert!(
+        q.get(id).await.unwrap().trackers.is_empty(),
+        "a refusal kept some"
+    );
+
+    let added = q
+        .add_trackers(
+            id,
+            "udp://t.example:69,http://u.example/announce\nudp://t.example:69",
+        )
+        .await;
+    assert_eq!(added, Ok(2), "the repeat was counted");
+    assert_eq!(
+        q.get(id).await.unwrap().trackers,
+        ["udp://t.example:69", "http://u.example/announce"]
+    );
+    assert!(
+        q.add_trackers(id, "UDP://t.example:69").await.is_err(),
+        "a repeat is nothing new"
+    );
+    assert!(
+        q.add_trackers(plain, "udp://t.example:69").await.is_err(),
+        "a plain download is no torrent"
+    );
+    assert!(q.get(plain).await.unwrap().trackers.is_empty());
+
+    // Announce again (gaps row C6d) asks nothing of a torrent that is not running.
+    assert!(!q.announce_again(id).await);
+    assert!(!q.announce_again(plain).await);
+}

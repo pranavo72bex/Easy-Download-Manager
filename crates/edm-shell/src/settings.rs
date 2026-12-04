@@ -215,6 +215,10 @@ pub struct Settings {
     /// connections are a share of every download's as the second's are.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub third_path: String,
+    /// A fourth network beside the third, by name; empty for none (gaps row K3d). Chosen only
+    /// where a third is: its connections are a share of every download's as the third's are.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub fourth_path: String,
     /// The second network's own speed limit in KB/s, shared by its connections; 0 for none
     /// (gaps row K5): a phone's metered data held to a rate whatever the line beside it does.
     #[serde(default, skip_serializing_if = "none_set")]
@@ -223,6 +227,10 @@ pub struct Settings {
     /// for none (gaps row K5b).
     #[serde(default, skip_serializing_if = "none_set")]
     pub third_limit_kb: u64,
+    /// The fourth network's own speed limit in KB/s, as `second_limit_kb` is the second's; 0
+    /// for none (gaps row K5f).
+    #[serde(default, skip_serializing_if = "none_set")]
+    pub fourth_limit_kb: u64,
     /// A name a person gave a network, by its interface (gaps row K4): said where EDM names it,
     /// in place of the system's ("Phone" for "iPhone USB").
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -240,6 +248,12 @@ pub struct Settings {
     /// The length of the third network's allowance period, in hours; 0 is one.
     #[serde(default, skip_serializing_if = "none_set")]
     pub third_limit_hours: u64,
+    /// The fourth network's own allowance, as the second's.
+    #[serde(default, skip_serializing_if = "none_set")]
+    pub fourth_limit_mb: u64,
+    /// The length of the fourth network's allowance period, in hours; 0 is one.
+    #[serde(default, skip_serializing_if = "none_set")]
+    pub fourth_limit_hours: u64,
     /// A sound file of the person's own for an event (`complete`, `failed`, `queue_started`,
     /// `queue_done`); an event with no entry, or an empty one, keeps the system's sound. Only `.wav`
     /// is promised. The switches above still decide whether the finish and failure sounds play.
@@ -536,13 +550,17 @@ impl Default for Settings {
             advanced: AdvancedSettings::default(),
             second_path: String::new(),
             third_path: String::new(),
+            fourth_path: String::new(),
             second_limit_kb: 0,
             third_limit_kb: 0,
+            fourth_limit_kb: 0,
             network_names: Default::default(),
             second_limit_mb: 0,
             second_limit_hours: 0,
             third_limit_mb: 0,
             third_limit_hours: 0,
+            fourth_limit_mb: 0,
+            fourth_limit_hours: 0,
             sounds: Default::default(),
             site_searches: Vec::new(),
             follows: Vec::new(),

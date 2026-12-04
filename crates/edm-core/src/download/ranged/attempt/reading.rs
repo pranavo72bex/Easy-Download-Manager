@@ -300,8 +300,13 @@ impl Reading<'_> {
             self.onward = Some(chunk.slice(fits as usize..));
             chunk = chunk.slice(..fits as usize);
         }
-        as_slow_as_the_disk(chunk.len() as u64).await;
-        self.file.write_all(&chunk).await?;
+        let file = &mut self.file;
+        job.disk
+            .write(async {
+                as_slow_as_the_disk(chunk.len() as u64).await;
+                file.write_all(&chunk).await
+            })
+            .await?;
         self.written += chunk.len() as u64;
         self.quiet_since = tokio::time::Instant::now();
         if self.draining.is_some() {

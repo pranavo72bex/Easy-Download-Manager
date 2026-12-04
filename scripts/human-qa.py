@@ -2305,6 +2305,150 @@ def new_install(origin):
             edm.proc.kill()
 
 
+def clipboard_text():
+    """What the system's clipboard holds now, as text ("" where it cannot be read)."""
+    if sys.platform == "win32":
+        ask = ["powershell", "-NoProfile", "-Command", PS_UTF8 + "Get-Clipboard -Raw"]
+    elif sys.platform == "darwin":
+        ask = ["pbpaste"]
+    elif shutil.which("xclip"):
+        ask = ["xclip", "-selection", "clipboard", "-o"]
+    else:
+        return ""
+    return subprocess.run(ask, capture_output=True, text=True, timeout=10,
+                          encoding="utf-8", errors="replace").stdout.strip()
+
+
+def torrent_row_commands():
+    """B88 (gaps rows C6b to C6e): a torrent row's File menu has Copy magnet link, Announce
+    again and Add trackers; Add trackers keeps the addresses typed on the row, and Copy magnet
+    link puts the row's magnet on the clipboard."""
+    home = WORK / "torrent-commands"
+    home.mkdir(parents=True)
+    magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=qa"
+    (home / "queue.json").write_text(json.dumps([{
+        "id": 1, "url": magnet, "state": {"kind": "paused"},
+        "progress": {"downloaded": 0, "total": None, "speed": 0.0, "eta": None},
+        "filename": "qa", "magnet": magnet}]), encoding="utf-8")
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.call("ui.window", to="shown")
+        pause(0.6)
+        edm.call("ui.select", ids=[1])
+        pause(0.4)
+        edm.menu("File", "Add trackers…")
+        for _ in range(40):
+            if "Add trackers" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.6)
+        edm.call("ui.type", text="udp://qa.example:6969 http://qa.example/announce")
+        pause(0.4)
+        edm.click("Add")
+        row = None
+        for _ in range(40):
+            row = edm.row("btih:0123456789abcdef")
+            if row and len(row.get("trackers") or []) == 2:
+                break
+            time.sleep(0.25)
+        check("B88", "Add trackers keeps the two addresses typed on the torrent's row, and its dialog closes",
+              bool(row) and sorted(row.get("trackers") or []) == ["http://qa.example/announce", "udp://qa.example:6969"]
+              and "Add trackers" not in edm.dialogs(), f"{row and row.get('trackers')} {edm.dialogs()}")
+        edm.call("ui.select", ids=[1])
+        pause(0.3)
+        edm.menu("File", "Copy magnet link")
+        pause(0.6)
+        check("B88", "Copy magnet link puts the row's magnet on the clipboard",
+              clipboard_text() == magnet, f"{clipboard_text()!r}")
+        reply = edm.call("ui.menu", path=["File", "Announce again"])
+        check("B88", "Announce again is in the File menu for a torrent row, and does nothing to one that is stopped",
+              "unknown" not in str(reply.get("error", "")).lower(), f"{reply}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
+def speed_limit_while_present():
+    """B87 (gaps row C5): Options › Advanced has "Only while I\u2019m at the computer"
+    under the speed limit, with its note."""
+    home = WORK / "speed-present"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.call("ui.window", to="shown")
+        pause(0.6)
+        edm.open_options()
+        for _ in range(40):
+            if "Options" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        edm.click("Advanced")
+        pause(0.8)
+        words = edm.dialog_texts()
+        edm.click("Cancel")
+        pause(0.6)
+        check("B87", "Options › Advanced has Only while I\u2019m at the computer under the speed limit, with its note",
+              "Only while I\u2019m at the computer" in words
+              and any(w.startswith("The speed limit is lifted while nobody has used the computer") for w in words),
+              f"{words[:14]}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
+def fourth_network():
+    """B89 (gaps rows K3d, K5f): with a second and a third network chosen, Options › Advanced
+    offers a Fourth network, with a speed limit of its own; with no third it does not."""
+    seen = {}
+    for name, third in (("with-third", "edm-qa1"), ("no-third", "")):
+        home = WORK / f"fourth-network-{name}"
+        home.mkdir(parents=True)
+        (home / "settings.json").write_text(json.dumps({
+            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+            "show_progress": False, "show_complete": False,
+            "second_path": "edm-qa0", "third_path": third}), encoding="utf-8")
+        edm = Dm(home)
+        edm.start()
+        try:
+            edm.call("ui.window", to="shown")
+            pause(0.6)
+            edm.open_options()
+            for _ in range(40):
+                if "Options" in edm.dialogs():
+                    break
+                time.sleep(0.1)
+            pause(0.8)
+            edm.click("Advanced")
+            pause(0.8)
+            seen[name] = edm.scrolled_texts("Network", turns=10)
+            edm.click("Cancel")
+            pause(0.6)
+        finally:
+            try:
+                edm.quit()
+            except Exception:
+                edm.proc.kill()
+    check("B89", "with a third network chosen, Options › Advanced has Fourth network and its speed limit",
+          "Fourth network" in seen["with-third"]
+          and "Fourth network’s speed limit (KB/s, 0 for none)" in seen["with-third"],
+          f"{seen['with-third'][:20]}")
+    check("B89", "with no third network, there is no Fourth network",
+          "Fourth network" not in seen["no-third"], f"{seen['no-third'][:20]}")
+
+
 def forgetting():
     """B70 (gaps row W17): Options › Downloads has "Forget finished downloads
     after (days, 0 for never)"; with it set, EDM opened forgets a finished
@@ -3013,6 +3157,9 @@ def main():
     if stopped:
         sys.exit(f"\nSTOPPED, no row checked: {stopped}")
     new_install(origin)
+    speed_limit_while_present()
+    torrent_row_commands()
+    fourth_network()
     forgetting()
     backing_up()
     statistics(origin)

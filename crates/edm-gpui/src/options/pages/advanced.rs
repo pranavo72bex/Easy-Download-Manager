@@ -82,6 +82,21 @@ fn network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<
         );
         p.setting(t(words), true, field);
         p.hint(t(hint));
+        // Under the speed limit: it holds only while someone is at the computer (gaps row C5).
+        if key == "speed_limit" {
+            check(
+                p,
+                cx,
+                "limit-only-present",
+                t("Only while I’m at the computer"),
+                o.draft.advanced.limit_only_present,
+                true,
+                |s| s.advanced.limit_only_present = !s.advanced.limit_only_present,
+            );
+            p.hint(t(
+                "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.",
+            ));
+        }
     }
 }
 
@@ -162,6 +177,37 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
         let third = o.draft.third_path.clone();
         network_allowance::name_field(o, p, window, cx, &third, "Third network’s name");
         network_allowance::third_limits(o, p, window, cx);
+        // A fourth beside them, once a third is chosen (gaps row K3d).
+        if !third.is_empty() {
+            let fourth = o.draft.fourth_path.clone();
+            let fourth_at = if fourth.is_empty() {
+                Some(0)
+            } else {
+                o.networks
+                    .iter()
+                    .position(|n| n.name == fourth)
+                    .map(|i| i + 1)
+            };
+            p.setting(
+                t("Fourth network"),
+                o.draft.advanced.only_through.is_empty(),
+                popup::button(
+                    "fourth-network",
+                    if fourth.is_empty() {
+                        t("None").to_string()
+                    } else {
+                        fourth.clone()
+                    }
+                    .into(),
+                    network_words(o),
+                    fourth_at,
+                    theme,
+                    &screen,
+                ),
+            );
+            network_allowance::name_field(o, p, window, cx, &fourth, "Fourth network’s name");
+            network_allowance::fourth_limits(o, p, window, cx);
+        }
         p.note(t(
             "Each download’s connections are shared among all the networks chosen.",
         ));

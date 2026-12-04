@@ -115,3 +115,86 @@ fn the_read_before_is_kept_for_the_dry_queue_watch() {
     session.read(&backend, &settings);
     assert_eq!(session.before(id), Some(&state_then));
 }
+
+/// A platform that says how long nobody has used the computer, as set.
+struct Idle(std::sync::atomic::AtomicU64);
+
+impl crate::app::backend::Platform for Idle {
+    fn set_login_item(&self, _: bool) -> Result<(), String> {
+        Ok(())
+    }
+    fn notify(&self, _: &str, _: &str) {}
+    fn clipboard(&self) -> Option<String> {
+        None
+    }
+    fn reveal(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn open(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn chime(&self) {}
+    fn power(&self, _: WhenDone, _: crate::app::power::Report) -> Result<(), String> {
+        Ok(())
+    }
+    fn open_with(&self, _: &str, _: &std::path::Path) -> Result<(), String> {
+        Ok(())
+    }
+    fn idle_seconds(&self) -> Option<u64> {
+        match self.0.load(std::sync::atomic::Ordering::SeqCst) {
+            u64::MAX => None,
+            seconds => Some(seconds),
+        }
+    }
+}
+
+/// With "Only while I'm at the computer" on, the limit is lifted when nobody has used the
+/// computer for `AWAY_AFTER` and put back when someone does; a system that does not say how
+/// long counts as someone there (gaps row C5c).
+#[test]
+fn nobody_at_the_computer_lifts_the_limit_and_coming_back_puts_it_back() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let state = tempfile::tempdir().unwrap();
+    let mut backend = crate::app::backend::testing::backend(&runtime, state.path());
+    let idle = Arc::new(Idle(std::sync::atomic::AtomicU64::new(0)));
+    backend.platform = idle.clone();
+    let mut settings = Settings::default();
+    settings.advanced.speed_limit = 500;
+    settings.advanced.limit_only_present = true;
+    let limit = 500 * edm_core::KB;
+    let mut session = Session::default();
+
+    session.schedule_tick(&backend, &settings, &[], |_| true);
+    assert_eq!(session.limit_in_force(), Some(limit), "someone is there");
+
+    idle.0.store(AWAY_AFTER.as_secs() - 1, SeqCst);
+    session.schedule_tick(&backend, &settings, &[], |_| true);
+    assert_eq!(session.limit_in_force(), Some(limit), "not yet away");
+
+    idle.0.store(AWAY_AFTER.as_secs(), SeqCst);
+    session.schedule_tick(&backend, &settings, &[], |_| true);
+    assert_eq!(session.limit_in_force(), Some(0), "nobody there: no limit");
+
+    idle.0.store(3, SeqCst);
+    session.schedule_tick(&backend, &settings, &[], |_| true);
+    assert_eq!(
+        session.limit_in_force(),
+        Some(limit),
+        "back: the limit again"
+    );
+
+    idle.0.store(u64::MAX, SeqCst);
+    session.schedule_tick(&backend, &settings, &[], |_| true);
+    assert_eq!(
+        session.limit_in_force(),
+        Some(limit),
+        "unknown counts as there"
+    );
+
+    // Off: the limit holds whoever is there.
+    settings.advanced.limit_only_present = false;
+    idle.0.store(AWAY_AFTER.as_secs() * 10, SeqCst);
+    session.schedule_tick(&backend, &settings, &[], |_| true);
+    assert_eq!(session.limit_in_force(), Some(limit));
+}

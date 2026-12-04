@@ -302,7 +302,12 @@ impl DownloadList {
                     return false;
                 }
                 for address in &wanted {
-                    if !slot.entry.trackers.contains(address) {
+                    if !slot
+                        .entry
+                        .trackers
+                        .iter()
+                        .any(|t| t.eq_ignore_ascii_case(address))
+                    {
                         slot.entry_mut().trackers.push(address.clone());
                         added += 1;
                     }

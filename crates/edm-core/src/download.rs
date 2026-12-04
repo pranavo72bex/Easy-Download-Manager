@@ -340,6 +340,9 @@ struct Job {
     /// What the server has shown of a limit on the requests it serves at once or takes a second,
     /// and how the connections keep to it (`ranged::limits`).
     limits: Limits,
+    /// How many connections write at once, kept to what the disk keeps up with (`ranged::disk`,
+    /// gaps row K2).
+    disk: ranged::Disk,
 }
 
 /// The most connections a download opens at once, whatever more it is allowed. Past these, one

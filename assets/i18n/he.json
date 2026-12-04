@@ -1151,5 +1151,10 @@
  "Announce again": "הכרזה מחדש",
  "Add trackers…": "הוספת עוקבים…",
  "Add trackers": "הוספת עוקבים",
- "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "כתובות העוקבים, מופרדות ברווחים או בפסיקים. הן בשימוש מההפעלה הבאה של הטורנט:"
+ "Tracker addresses, separated by spaces or commas. They are used from the torrent’s next start:": "כתובות העוקבים, מופרדות ברווחים או בפסיקים. הן בשימוש מההפעלה הבאה של הטורנט:",
+ "Only while I’m at the computer": "רק כשאני ליד המחשב",
+ "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.": "מגבלת המהירות מוסרת כשאף אחד לא השתמש במחשב חמש דקות, וחוזרת כשמישהו משתמש בו.",
+ "Fourth network": "רשת רביעית",
+ "Fourth network’s name": "שם הרשת הרביעית",
+ "Fourth network’s speed limit (KB/s, 0 for none)": "מגבלת המהירות של הרשת הרביעית (KB/s, 0 ללא)"
 }
