@@ -138,7 +138,7 @@ fn import_of_reference_as_export_adds_every_row_and_skips_none() {
     h.command("program.import");
     h.until("Import to say", |h| h.said().starts_with("Imported"));
     let said = h.said();
-    assert_eq!(said, "Imported 3.", "{said}");
+    assert_eq!(said, "Imported 3 downloads.", "{said}");
     let notes: Vec<String> = h.rows().into_iter().map(|r| r.description).collect();
     for note in ["Quarterly report", "Needs a sign-in"] {
         assert!(notes.iter().any(|n| n == note), "{note} in {notes:?}");
