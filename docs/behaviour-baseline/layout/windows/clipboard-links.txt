@@ -1,0 +1,59 @@
+# EDM's window, scene clipboard-links (windows, 1280x720, en, text at 100%), drawn by crates/edm-gpui/src/window_tests/golden.rs.
+# Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
+
+[main "EDM" 1280x720]
+"Tasks" 48 7 90 29.5
+"File" 106 7 140 29.5
+"Downloads" 156 7 232 29.5
+"View" 248 7 282 29.5
+"Help" 298 7 332 29.5
+"Add URL" 16 62 67 81.5
+"Resume" 97.5 61.5 141.5 81
+"Stop" 172 62 201 81.5
+"Delete" 221 62 265 81.5
+"Stop all" 810 62 868 81.5
+"Options" 888 62 939 81.5
+"Scheduler" 959 62 1024 81.5
+"Start queue" 1044 62 1124 81.5
+"Stop queue" 1168 62 1240 81.5
+"Categories" 16 108 88 127.5
+"All" 40 134 66 156.5
+"Unfinished" 40 178 125 200.5
+"Finished" 40 206 108 228.5
+"Queues" 16 243.5 60 263
+"Main queue" 40 269.5 125 292
+"Recheck queue" 40 297.5 150 320
+"Add EDM to your browser:" 236 98.5 438 121
+"Microsoft Edge" 461 98.5 579 121
+"Firefox" 617 98.5 676 121
+"Chrome and others" 714 98.5 857 121
+"Not now" 1194 98.5 1253 121
+"File name" 212 136.5 277 156
+"Size" 676 136.5 705 156
+"Status" 721 136.5 765 156
+"Time left" 953 136.5 1018 156
+"Transfer rate" 1049 136.5 1143 156
+"Last try date" 1159 136.5 1253 156
+"Nothing queued" 672.5 243 807.5 269
+"Add URL, paste a link, or send one from your browser." 517 273 963 295.5
+"Add URL" 710.5 312 769.5 334.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 509.5 351.5 970.5 371
+"0 downloads" 16 698.5 96 718
+"· Nothing downloading" 100 698.5 252 718
+"· Speed limiter" 256 698.5 364 718
+
+[dialog "Links on the clipboard" 520x386.5]
+"Found 2 links; 2 ticked." 24 24 496 46.5
+"Check all" 46 59 122 81.5
+"Uncheck all" 167 59 260 81.5
+"http://server/file.zip" 53 103.5 314 126
+"http://server/other.pdf" 53 134 322 156.5
+"Save to" 24 173.5 496 196
+"Each file to the folder of its category" 46 202 374 224.5
+"Every file to this category" 46 239 273 261.5
+"Archives" 293 239 361 261.5
+"Every file to this folder" 46 279 256 301.5
+"Browse…" 406.5 279 465.5 301.5
+"Add for later" 39 335 149 357.5
+"Start now" 270 335 346 357.5
+"Cancel" 410.5 335 461.5 357.5

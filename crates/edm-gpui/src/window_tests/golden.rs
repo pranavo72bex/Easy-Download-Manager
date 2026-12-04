@@ -209,13 +209,7 @@ fn phone_scenes() -> Vec<Scene> {
     let mut scenes: Vec<Scene> = desktop_scenes()
         .into_iter()
         // Not those that choose rows with the command bar's keys: a phone does that by taps.
-        .filter(|s| {
-            s.size.0 == 1280.0
-                && !matches!(
-                    s.name,
-                    "move-to-queue" | "remove-asks" | "download-details" | "download-complete"
-                )
-        })
+        .filter(|s| s.size.0 == 1280.0 && !matches!(s.name, "move-to-queue" | "remove-asks"))
         .map(|s| Scene {
             name: s.name.trim_end_matches("-1280"),
             size: PHONE,
