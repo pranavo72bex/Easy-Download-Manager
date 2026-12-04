@@ -276,6 +276,165 @@ pub fn write_page(home: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+/// A line of the guide a search found: the page it is on, the heading above it and its words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hit {
+    /// The page's name, as `write_page` takes it.
+    pub page: &'static str,
+    /// The nearest heading above the line (empty for a line before any).
+    pub heading: String,
+    /// The line, with its Markdown marks taken off.
+    pub line: String,
+}
+
+/// The most hits a search gives, and the most from one page.
+const HITS_MOST: usize = 40;
+const HITS_PER_PAGE: usize = 5;
+
+/// A line's words with the Markdown marks (`` ` ``, `**`, a link's address) taken off.
+fn plain(line: &str) -> String {
+    let mut text = line.trim().trim_start_matches(['-', '#', ' ']).to_string();
+    while let Some(open) = text.find('[') {
+        let Some(close) = text[open..].find("](").map(|c| open + c) else {
+            break;
+        };
+        let Some(end) = text[close..].find(')').map(|e| close + e) else {
+            break;
+        };
+        let words = text[open + 1..close].to_string();
+        text = format!("{}{}{}", &text[..open], words, &text[end + 1..]);
+    }
+    text.replace(['`', '*'], "")
+}
+
+/// The lines of the guide's pages that hold every word of `query` (any case), a heading's line
+/// before another's, at most five from a page and forty in all: how a person finds a setting or
+/// a failure sentence by typing (gaps row W9). An empty query finds nothing.
+pub fn search(query: &str) -> Vec<Hit> {
+    let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let mut hits: Vec<(bool, Hit)> = Vec::new();
+    for (page, text) in PAGES {
+        let mut heading = String::new();
+        let mut from_page = 0;
+        for line in text.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let is_heading = trimmed.starts_with('#');
+            let line_words = plain(trimmed);
+            if is_heading {
+                heading = line_words.clone();
+            }
+            let lower = line_words.to_lowercase();
+            if from_page < HITS_PER_PAGE && words.iter().all(|w| lower.contains(w.as_str())) {
+                from_page += 1;
+                hits.push((
+                    is_heading,
+                    Hit {
+                        page,
+                        heading: heading.clone(),
+                        line: line_words,
+                    },
+                ));
+            }
+        }
+    }
+    // Headings first, each group in the guide's order.
+    hits.sort_by_key(|(is_heading, _)| !*is_heading);
+    hits.into_iter()
+        .map(|(_, hit)| hit)
+        .take(HITS_MOST)
+        .collect()
+}
+
+/// Writes the pages `query` finds, and a page `search.html` of them in `home`'s `help` folder,
+/// each hit linking to its page; gives the results page's path. Nothing found is a page that
+/// says so. Nothing is fetched.
+pub fn write_search(home: &Path, query: &str) -> Result<PathBuf, String> {
+    let hits = search(query);
+    let mut seen: Vec<&str> = Vec::new();
+    for hit in &hits {
+        if !seen.contains(&hit.page) {
+            seen.push(hit.page);
+            write_page(home, hit.page)?;
+        }
+    }
+    let mut body = format!("<h1>Help: {}</h1>\n", escaped(query.trim()));
+    if hits.is_empty() {
+        body.push_str("<p>Nothing in the help has those words.</p>\n");
+    } else {
+        body.push_str("<ul>\n");
+        for hit in &hits {
+            body.push_str(&format!(
+                "<li><a href=\"{page}.html\">{heading}</a>: {line}</li>\n",
+                page = hit.page,
+                heading = escaped(&hit.heading),
+                line = escaped(&hit.line),
+            ));
+        }
+        body.push_str("</ul>\n");
+    }
+    let folder = home.join("help");
+    std::fs::create_dir_all(&folder).map_err(|e| format!("the help could not be written: {e}"))?;
+    let path = folder.join("search.html");
+    let page = page_html("").replace("<body>\n</body>", &format!("<body>\n{body}</body>"));
+    std::fs::write(&path, page).map_err(|e| format!("the help could not be written: {e}"))?;
+    Ok(path)
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+
+    /// The search finds a setting or a failure sentence by typing, and an empty query nothing
+    /// (gaps row W9).
+    #[test]
+    fn a_search_finds_lines_of_the_guide_by_every_word_typed() {
+        assert!(search("   ").is_empty());
+        assert!(search("zzzqqq no such words").is_empty());
+        let hits = search("SPEED limiter");
+        assert!(!hits.is_empty());
+        assert!(hits.len() <= HITS_MOST);
+        for hit in &hits {
+            let lower = hit.line.to_lowercase();
+            assert!(
+                lower.contains("speed") && lower.contains("limiter"),
+                "{hit:?}"
+            );
+            assert!(
+                !hit.line.contains('`') && !hit.line.contains("**"),
+                "{hit:?}"
+            );
+        }
+        assert!(hits.iter().any(|h| h.page == "speed-limiter"));
+        for (page, _) in PAGES {
+            assert!(hits.iter().filter(|h| h.page == *page).count() <= HITS_PER_PAGE);
+        }
+        // A failure sentence is found on the failures page.
+        assert!(search("framed stream").iter().any(|h| h.page == "failures"));
+    }
+
+    /// The results are written as a page that links to the pages they came from, offline.
+    #[test]
+    fn the_results_are_written_as_a_page_linking_to_their_pages() {
+        let home = std::env::temp_dir().join(format!("edm-help-search-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let path = write_search(&home, "speed <limiter>").unwrap();
+        let html = std::fs::read_to_string(&path).unwrap();
+        assert!(html.contains("Nothing in the help has those words."));
+        assert!(html.contains("&lt;limiter&gt;") && !html.contains("<limiter>"));
+        let path = write_search(&home, "speed limiter").unwrap();
+        let html = std::fs::read_to_string(&path).unwrap();
+        assert!(html.contains("<a href=\"speed-limiter.html\">"), "{html}");
+        assert!(home.join("help/speed-limiter.html").exists());
+        let _ = std::fs::remove_dir_all(&home);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -9765,3 +9765,14 @@ left.
   every workflow, script and package file names the crates, and a bot does not edit those.
 
 Tried and dropped (2026-12-05, row A18): `quick-xml = "0.41"` in place of 0.42 to remove one double. edm-core's DASH, feed and Metalink readers do not compile on 0.41 (19 errors: the attribute and event reading methods differ); it would be a port, not a version line. The doubles baseline is unchanged.
+## 2026-12-05: Site knowledge is latest.json's `rules` entry, not a second address (gaps row W5)
+
+Decided without waiting, at the maintainer's word to code the rows that wait for a decision. The
+site rules and the YouTube clients (name, version, id, agent, context) are one data file,
+`rules.json`; a release lists it in `latest.json` under `rules` (address under the project's
+releases, SHA-256, size). `latest.json` is believed only with its signature (F6), so the file's
+digest is signed through it, and the file is kept only when its digest and size hold, it parses as
+data and its `revision` is newer than the shipped one's. No address is asked beyond the update
+check's, so PRIVACY.md and `cargo xtask privacy` are unchanged. Data only, never a program: the
+player's shapes (the cut programs, `youtube/player.rs`) stay in code. Still to do: the release job
+adding the entry and uploading the file (a workflow, not edited here).

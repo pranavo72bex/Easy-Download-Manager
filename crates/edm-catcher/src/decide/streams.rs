@@ -179,7 +179,10 @@ pub fn stream_seen(seen: &Seen) -> Option<Stream> {
     }
     // `application/vnd.apple.mpegurl`, `audio/x-mpegurl` and the `application/octet-stream-m3u8`
     // some servers send.
-    if mime.contains("mpegurl") || mime.contains("m3u8") || ext == "m3u8" {
+    // An answer that is a document, not a playlist (an ad list in XML: Dailymotion's VMAP at an
+    // address ending `.m3u8`, gaps row 222), is no stream whatever its address ends in.
+    let document = mime.ends_with("xml") || mime.ends_with("json") || mime == "text/html";
+    if mime.contains("mpegurl") || mime.contains("m3u8") || (ext == "m3u8" && !document) {
         return Some(Stream {
             url: seen.url.clone(),
             kind: StreamKind::Hls,
