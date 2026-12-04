@@ -167,6 +167,12 @@ impl Downloads {
         .on_action(cx.listener(
             |this, _: &crate::dialogs::statistics::ShowStatistics, _, cx| this.open_statistics(cx),
         ))
+        // View › What EDM connected to… (gaps row H25).
+        .on_action(cx.listener(
+            |this, _: &crate::dialogs::connections::ShowConnections, _, cx| {
+                this.open_connections(cx)
+            },
+        ))
         // View › Columns, Customize toolbar and Language.
         .on_action(
             cx.listener(|this, it: &crate::window::viewmenu::ToggleColumn, _, cx| {

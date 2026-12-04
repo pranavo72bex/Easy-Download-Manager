@@ -2449,6 +2449,44 @@ def backing_up():
             edm.proc.kill()
 
 
+def connections(origin):
+    """B83 (gaps row H25): View › What EDM connected to… lists the web servers EDM asked since
+    it opened, each with how many times; nothing of it is written in EDM's folder."""
+    home = WORK / "connected"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False,
+        "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.add(f"{origin}/files/graph.bin")
+        edm.wait("graph.bin", ("running", "completed"), 20)
+        edm.menu("View", "What EDM connected to")
+        for _ in range(40):
+            if "What EDM connected to" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        words = edm.dialog_texts()
+        host = origin.split("//", 1)[-1].split("/", 1)[0].rsplit(":", 1)[0]
+        check("B83", "View › What EDM connected to… opens a window that names the server the download was fetched from",
+              "What EDM connected to" in edm.dialogs() and host in words, f"windows {edm.dialogs()}; words {words[:20]}")
+        check("B83", "and says it is kept in memory only, with torrent peers and trackers not listed",
+              any(w.startswith("Kept in memory only") for w in words), f"{words[:20]}")
+        edm.call("ui.key", key="Escape")
+        pause(0.6)
+        kept = sorted(str(p.relative_to(home)) for p in home.rglob("*"))
+        check("B83", "and nothing of it is written in EDM's folder",
+              not any("connect" in k.lower() for k in kept), f"{kept}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def statistics(origin):
     """B74 (gaps row W15): a running download's progress window draws its speed
     over the last five minutes, and View › Statistics opens with what has
@@ -2882,6 +2920,7 @@ def main():
     forgetting()
     backing_up()
     statistics(origin)
+    connections(origin)
     metered_waits(origin)
     archive_password(origin)
     told_and_titled(origin)

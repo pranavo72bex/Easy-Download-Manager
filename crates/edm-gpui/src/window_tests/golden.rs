@@ -181,6 +181,22 @@ fn desktop_scenes() -> Vec<Scene> {
         scene("move-to-queue", (1280.0, 720.0), |h, w| {
             rows_then(h, w, "file.move_to_queue", "Or a new queue")
         }),
+        scene("connections", (1280.0, 720.0), |h, _| {
+            h.act(|view, cx| {
+                view.open_connections_with(
+                    vec![edm_core::contacted::Contact {
+                        host: "mirror.example.test".into(),
+                        requests: 3,
+                        first: 1,
+                        last: 2,
+                    }],
+                    cx,
+                )
+            });
+            h.until("What EDM connected to", |h| {
+                h.dialog_open("What EDM connected to")
+            });
+        }),
         scene("back-up", (1280.0, 720.0), |h, _| {
             h.act(|view, cx| view.back_up_dm(cx));
             h.until("Back up EDM", |h| h.dialog_open("Back up EDM"));

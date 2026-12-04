@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7
 
+- View › What EDM connected to… opens a window listing the web servers EDM asked since it opened and how many times each, from memory only (row H25; torrents are not in it).
 - `connections.recent` on the control port lists the web hosts EDM asked this run and how often, from memory alone (row H25; torrents are not in it, and there is no View page for it yet).
 - A second token, `control.read.token`, lets a script or assistant read the list and the recent activity but change nothing; the full token is unchanged (row H27, first step: no per-client list in Options yet).
 - The control port keeps the last 100 requests made through it (method, script or assistant, time; never the parameters) in memory only, and `control.activity` reads them back (row H28; no window for it yet).

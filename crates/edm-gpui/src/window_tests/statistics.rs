@@ -106,3 +106,27 @@ fn ui_menu_chooses_an_item_by_its_path() {
         "an item that is not there is said, not taken for another"
     );
 }
+
+/// View › What EDM connected to… lists the servers asked, each with its count, and Close
+/// closes it (gaps row H25).
+#[test]
+fn view_what_edm_connected_to_lists_the_servers_asked() {
+    let world = world();
+    let mut h = world.harness();
+    h.act(|view, cx| {
+        view.open_connections_with(
+            vec![edm_core::contacted::Contact {
+                host: "mirror.example.test".into(),
+                requests: 3,
+                first: 1,
+                last: 2,
+            }],
+            cx,
+        )
+    });
+    h.until("the window", |h| h.dialog_open("What EDM connected to"));
+    h.until("the server", |h| h.shows_in_dialog("mirror.example.test"));
+    assert!(h.shows_in_dialog("3"));
+    h.click("Close");
+    h.until("it to close", |h| !h.dialog_open("What EDM connected to"));
+}

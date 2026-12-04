@@ -194,6 +194,11 @@ pub(super) fn view_menu(ticks: &Ticks, phone: bool) -> Menu {
         // What EDM has done, in figures (gaps row W15).
         MenuItem::separator(),
         MenuItem::action(t("Statistics…"), crate::dialogs::statistics::ShowStatistics),
+        // What EDM asked this run, for a person to see for themselves (gaps row H25).
+        MenuItem::action(
+            t("What EDM connected to…"),
+            crate::dialogs::connections::ShowConnections,
+        ),
     ]);
     Menu::new(t("View")).items(items)
 }

@@ -99,6 +99,10 @@ const PAGES: &[(&str, &str)] = &[
         include_str!("../../../../docs/guide/statistics.md"),
     ),
     (
+        "connections",
+        include_str!("../../../../docs/guide/connections.md"),
+    ),
+    (
         "move-to-queue",
         include_str!("../../../../docs/guide/move-to-queue.md"),
     ),

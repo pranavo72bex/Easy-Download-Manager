@@ -43,7 +43,8 @@ each one, without a connection.
   [Move to queue](guide/move-to-queue.md),
   [Move/Rename](guide/move-rename.md), [Scheduler](guide/scheduler.md),
   [Questions EDM asks](guide/questions.md), [About EDM](guide/about.md),
-  [Statistics](guide/statistics.md).
+  [Statistics](guide/statistics.md),
+  [What EDM connected to](guide/connections.md).
 
 ## Queues and the Scheduler
 

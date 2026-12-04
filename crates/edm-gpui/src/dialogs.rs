@@ -12,6 +12,7 @@ pub(crate) mod addtrackers;
 pub(crate) mod backup;
 pub(crate) mod cliplinks;
 pub(crate) mod complete;
+pub(crate) mod connections;
 pub(crate) mod details;
 pub(crate) mod grabber;
 pub(crate) mod limiter;
