@@ -228,7 +228,7 @@ impl Render for Scheduler {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     // On a phone the queues above the hours, each the screen's width: side by
                     // side the hours ran off its edge (gaps row N31).
@@ -254,19 +254,22 @@ impl Render for Scheduler {
                             theme.warning,
                             &screen,
                         ))
-                    })
-                    .child(native::buttons(
-                        // Its page of the guide (gaps row E11).
-                        vec![native::help_button("scheduler", theme, &screen).into_any_element()],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Save").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
-                    )),
+                    }),
+                // The buttons stay in sight on a short screen, the hours scrolling above them
+                // (gaps row Q10).
+                native::buttons(
+                    // Its page of the guide (gaps row E11).
+                    vec![native::help_button("scheduler", theme, &screen).into_any_element()],
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Save").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }
