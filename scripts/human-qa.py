@@ -2859,6 +2859,46 @@ def checking_links(origin):
             edm.proc.kill()
 
 
+def reading_right_to_left(origin):
+    """B94 (gaps row U35): in Arabic, a language read right to left, the window is mirrored: the
+    side panel is at the right of the list and the Size column is left of the file's name; in
+    English neither is."""
+    catalog = json.loads((ROOT / "assets" / "i18n" / "ar.json").read_text(encoding="utf-8"))
+    for code, panel, size in (("en", "Unfinished", "Size"),
+                              ("ar", catalog["Unfinished"], catalog["Size"])):
+        home = WORK / f"direction-{code}"
+        home.mkdir(parents=True)
+        (home / "settings.json").write_text(json.dumps({
+            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+            "language": code, "show_progress": False, "show_complete": False,
+            "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+        edm = Dm(home)
+        edm.start()
+        try:
+            # Through the port: a button's words are the language's own in Arabic.
+            edm.call("downloads.add", urls=[f"{origin}/files/graph.bin"])
+            edm.wait("graph.bin", ("running", "completed"), 20)
+            pause(0.8)
+            found = {t["text"]: t["rect"] for t in edm.call("ui.texts").get("result", {}).get("texts", [])
+                     if t.get("window") == "main"}
+            where = ", ".join(f"{k}: {v}" for k, v in found.items() if k in (panel, size, "graph.bin"))
+            rtl = code == "ar"
+            if not (panel in found and size in found and "graph.bin" in found):
+                check("B94", f"in {code} the side panel, Size and the file's name are on screen", False, where)
+                continue
+            middle = lambda name: (found[name][0] + found[name][2]) / 2
+            check("B94", f"in {'Arabic' if rtl else 'English'} the side panel is at the "
+                  f"{'right' if rtl else 'left'} of the list",
+                  (middle(panel) > middle("graph.bin")) == rtl, where)
+            check("B94", f"and the Size column is {'left' if rtl else 'right'} of the file's name",
+                  (middle(size) < middle("graph.bin")) == rtl, where)
+        finally:
+            try:
+                edm.quit()
+            except Exception:
+                edm.proc.kill()
+
+
 def statistics(origin):
     """B74 (gaps row W15): a running download's progress window draws its speed
     over the last five minutes, and View › Statistics opens with what has
@@ -3298,6 +3338,7 @@ def main():
     what_edm_connected_to(origin)
     activity_from_scripts(origin)
     checking_links(origin)
+    reading_right_to_left(origin)
     metered_waits(origin)
     archive_password(origin)
     told_and_titled(origin)

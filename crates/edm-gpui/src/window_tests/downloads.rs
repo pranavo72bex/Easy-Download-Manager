@@ -317,6 +317,35 @@ fn copy_link_copies_the_address_without_its_sign_in() {
     assert!(!copied.contains(&password), "the sign-in went with it");
 }
 
+/// Where copies go through the window's clipboard (Linux under Wayland, where the system's
+/// clipboard crate here speaks nothing, gaps row 218), Copy link puts the address on GPUI's
+/// clipboard and leaves the system's alone.
+#[test]
+fn copy_link_goes_through_the_window_where_the_platform_says_so() {
+    let world = world();
+    let mut h = world.harness();
+    *h.fake.copies_through_window.lock().unwrap() = true;
+    let plain = world.url("file.zip");
+    h.view(|view| {
+        view.backend
+            .add_with(
+                &plain,
+                edm_core::AddOptions {
+                    later: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+    });
+    h.until("the row", |h| h.rows().len() == 1);
+    h.select("file.zip");
+    h.run(Command::CopyLink);
+    assert_eq!(h.fake.clipboard.lock().unwrap().clone(), None);
+    let held =
+        h.cx.update(|cx| cx.read_from_clipboard().and_then(|item| item.text()));
+    assert_eq!(held.as_deref(), Some(plain.as_str()));
+}
+
 #[test]
 fn a_batch_adds_every_address_the_star_makes() {
     let world = world();
