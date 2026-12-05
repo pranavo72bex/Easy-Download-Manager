@@ -5,7 +5,7 @@ can see what it is undoing.
 
 ## 2026-12-05: Where the server is: a shipped country table, "within about N km"
 
-- The progress window's "Server" line (gaps row C11, contract B85) is the country of the address
+- The progress window's "Server" line (gaps row C11, contract B95) is the country of the address
   that answered, from `assets/geo/country.bin.gz`, and a distance. The maintainer said to code
   the rows that waited for a person's word (C11a, C11b); the words are chosen here.
 - The distance is an upper bound, not a measurement: half the round trip at 200 km a

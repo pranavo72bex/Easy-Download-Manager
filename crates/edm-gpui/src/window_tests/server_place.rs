@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Where a download's server is (gaps row C11e, contract row B85): the progress window's
+//! Where a download's server is (gaps row C11e, contract row B95): the progress window's
 //! "Server" line, from the offline table of countries.
 
 use std::net::IpAddr;
