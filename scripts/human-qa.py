@@ -2494,6 +2494,38 @@ def what_edm_connected_to(origin):
             edm.proc.kill()
 
 
+def webdav_and_server_line(origin):
+    """B86 (gaps row F12): a dav:// address is added as the http:// one it is, and fetched.
+    B85 (gaps row C11e): a server on this computer gets no "Server" line in the progress window
+    (a server on the internet, with its country and distance, cannot be had on a loopback)."""
+    home = WORK / "webdav"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": True, "show_complete": False,
+        "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        hostport = origin.split("//", 1)[-1].split("/", 1)[0]
+        edm.add(f"dav://{hostport}/files/graph.bin")
+        row = edm.wait("graph.bin", ("running", "completed"), 20)
+        check("B86", "an address beginning dav:// is added as the http:// download it is",
+              bool(row) and row["url"].startswith("http://"), f"{row and row['url']}")
+        done = edm.wait("graph.bin", ("completed",), 60)
+        check("B86", "and the file is fetched",
+              bool(done) and done["state"]["kind"] == "completed", f"{done and done['state']}")
+        pause(1.0)
+        words = edm.dialog_texts()
+        check("B85", "the progress window of a download from this computer shows no Server line",
+              "Server" not in words and "Downloaded" in words, f"{words[:30]}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def checking_links(origin):
     """B84 (gaps row C4): in the Grabber's found files, Check links says beside each whether
     its server has it: Online with its size, or Offline for one the server answers 404 to."""
@@ -2980,6 +3012,7 @@ def main():
     statistics(origin)
     what_edm_connected_to(origin)
     checking_links(origin)
+    webdav_and_server_line(origin)
     metered_waits(origin)
     archive_password(origin)
     told_and_titled(origin)
