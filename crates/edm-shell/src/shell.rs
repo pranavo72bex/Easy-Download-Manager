@@ -138,7 +138,7 @@ pub fn unusable(url: &str) -> Option<String> {
         "webdavs://",
     ]
     .iter()
-        .find_map(|scheme| lower.strip_prefix(scheme))?;
+    .find_map(|scheme| lower.strip_prefix(scheme))?;
     // The authority as typed: up to the first `/`, `?` or `#`, less any
     // `user:password@`.
     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");

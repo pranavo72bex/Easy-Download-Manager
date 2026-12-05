@@ -51,9 +51,15 @@ mod tests {
     #[test]
     fn a_webdav_address_is_fetched_over_http_or_https() {
         for (given, web) in [
-            ("davs://nas.local/share/a.zip", "https://nas.local/share/a.zip"),
+            (
+                "davs://nas.local/share/a.zip",
+                "https://nas.local/share/a.zip",
+            ),
             ("dav://nas.local/a.zip", "http://nas.local/a.zip"),
-            ("webdavs://u:p@host:8443/x/y.iso", "https://u:p@host:8443/x/y.iso"),
+            (
+                "webdavs://u:p@host:8443/x/y.iso",
+                "https://u:p@host:8443/x/y.iso",
+            ),
             ("WebDAV://host/f", "http://host/f"),
             ("DAVS://host/f?x=1#top", "https://host/f?x=1#top"),
         ] {
