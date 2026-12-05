@@ -2546,7 +2546,7 @@ def checking_links(origin):
 
 
 def reading_right_to_left(origin):
-    """B85 (gaps row U35): in Arabic, a language read right to left, the window is mirrored: the
+    """B94 (gaps row U35): in Arabic, a language read right to left, the window is mirrored: the
     side panel is at the right of the list and the Size column is left of the file's name; in
     English neither is."""
     catalog = json.loads((ROOT / "assets" / "i18n" / "ar.json").read_text(encoding="utf-8"))
@@ -2570,13 +2570,13 @@ def reading_right_to_left(origin):
             where = ", ".join(f"{k}: {v}" for k, v in found.items() if k in (panel, size, "graph.bin"))
             rtl = code == "ar"
             if not (panel in found and size in found and "graph.bin" in found):
-                check("B85", f"in {code} the side panel, Size and the file's name are on screen", False, where)
+                check("B94", f"in {code} the side panel, Size and the file's name are on screen", False, where)
                 continue
             middle = lambda name: (found[name][0] + found[name][2]) / 2
-            check("B85", f"in {'Arabic' if rtl else 'English'} the side panel is at the "
+            check("B94", f"in {'Arabic' if rtl else 'English'} the side panel is at the "
                   f"{'right' if rtl else 'left'} of the list",
                   (middle(panel) > middle("graph.bin")) == rtl, where)
-            check("B85", f"and the Size column is {'left' if rtl else 'right'} of the file's name",
+            check("B94", f"and the Size column is {'left' if rtl else 'right'} of the file's name",
                   (middle(size) < middle("graph.bin")) == rtl, where)
         finally:
             try:
