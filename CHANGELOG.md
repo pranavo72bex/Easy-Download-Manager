@@ -9,7 +9,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7
 
-- In the list, a waiting, stopped or cancelled download's Status words use the empty Time left and Transfer rate cells beside them, as a failed one's did, so "Waiting for Start queue" is no longer cut with "…" while room stands empty (ui-design rule 7).
+- In the list, a waiting, stopped or cancelled download's Status words use the empty Time left and Transfer rate cells beside them, as a failed one's do, so "Waiting for Start queue" is no longer cut with "…" while room stands empty (contract row B45).
 - The browser panel's quality lines end with the picture's codec, and "HDR" where its colour is HDR: "1080p MP4 · H.264", "4K MP4 · AV1 HDR", "720p WEBM 60 fps · VP9" (row Y8b).
 - Options › Downloads has "Prefer H.264": above 1080p a video then comes as its tallest H.264 picture, which more players open, instead of AV1 or VP9 (rows Y8a, Y8d; contract row B85).
 - A video's sound that comes as M4A and as WebM (Opus) has both as lines in the panel, "M4A audio" and "WEBM audio", the WebM saved as it comes with the video's title and artist inside (row W20).

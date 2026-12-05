@@ -44,11 +44,11 @@
 "Übertragungsrate" 1012 138.5 1128 158
 "Letzter Versuch" 1144 138.5 1252 158
 "report.pdf" 236 165.5 321 188
-"Wartet auf »Warteschlange starten«" 697 165.5 871 188
+"Wartet auf »Warteschlange starten«" 697 165.5 983 188
 "holiday.mp4" 236 193.5 329 216
-"Wartet auf »Warteschlange starten«" 697 193.5 871 216
+"Wartet auf »Warteschlange starten«" 697 193.5 983 216
 "archive.zip" 236 221.5 329 244
-"Wartet auf »Warteschlange starten«" 697 221.5 871 244
+"Wartet auf »Warteschlange starten«" 697 221.5 983 244
 "3 Downloads" 16 698.5 96 718
 "· Nichts wird heruntergeladen" 100 698.5 309 718
 "· 3 warten auf »Warteschlange starten«" 313 698.5 587 718

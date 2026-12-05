@@ -262,7 +262,7 @@ impl Downloads {
         if self.layout.narrow.laid_out {
             return;
         }
-        self.say(t("Double-click a download to watch its progress.").into());
+        self.say(t("Double-click a download to watch its progress").into());
         let mut wanted = settings;
         Hint::Details.mark(&mut wanted);
         if let Err(e) = self.backend.set_settings(wanted) {

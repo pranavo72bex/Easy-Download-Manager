@@ -459,10 +459,14 @@ pub(super) fn status_cell(
         name_room,
     } = layout;
     let column = Column::Status;
-    // A failure's words run on over the cells after Status that say nothing for it (Time left,
-    // Transfer rate): "This link no l…" was cut beside two empty cells (unslop review).
+    // The words of a failed, waiting, stopped or cancelled row run on over the cells after Status
+    // that say nothing for it (Time left, Transfer rate): "This link no l…" and "Waiting for
+    // Start qu…" were cut beside two empty cells (unslop review; ui-design rule 7). A running
+    // row's cells are full, and a finished row's words are short.
     let borrowed = match row.state {
-        State::Failed(_) => room_after_status(columns, row, widths, whens),
+        State::Failed(_) | State::Queued | State::Paused | State::Cancelled => {
+            room_after_status(columns, row, widths, whens)
+        }
         _ => 0.0,
     };
     // Its percentage in figures of one width, as the other figures are (gaps row E20).
@@ -532,3 +536,6 @@ pub(super) fn status_cell(
         .children(cells::finishing_bar(row, theme).map(under_words))
         .into_any_element()
 }
+
+#[cfg(test)]
+mod room_tests;
