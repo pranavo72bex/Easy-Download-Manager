@@ -197,9 +197,7 @@ fn windows_buttons(theme: Theme, maximized: bool) -> Vec<gpui::AnyElement> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::window::theme::Theme;
-    use crate::window::titlebar::{height, main_decorations, HEIGHT};
-    use gpui::WindowAppearance;
+    use crate::window::titlebar::main_decorations;
     use gpui::WindowButton::{Close, Maximize, Minimize};
 
     /// On Linux the main window asks to draw its own frame, so its top bar is the title bar
@@ -234,6 +232,15 @@ mod tests {
         );
         assert_eq!(linux_sides(None, false), (vec![], vec![]));
     }
+}
+
+#[cfg(target_os = "windows")]
+#[cfg(test)]
+mod windows_tests {
+    use super::*;
+    use crate::window::theme::Theme;
+    use crate::window::titlebar::{height, DRAWN_BY_DM, HEIGHT};
+    use gpui::WindowAppearance;
 
     /// On Windows the main window uses a transparent title bar (gaps row E52), so EDM draws
     /// its own top bar with the window's buttons (minimize, maximize, close) on the search's
@@ -241,9 +248,6 @@ mod tests {
     /// their clicks (e.g., Snap layouts on maximize).
     #[test]
     fn windows_top_bar_holds_the_window_buttons() {
-        // On Windows, DRAWN_BY_DM is true; on other platforms the test still runs to verify
-        // the function compiles and returns the expected structure.
-        #[cfg(target_os = "windows")]
         assert!(DRAWN_BY_DM);
 
         // The bar's height is at least HEIGHT, matching the system's caption buttons.
@@ -263,7 +267,6 @@ mod tests {
     /// use the system's caption font glyphs.
     #[test]
     fn windows_buttons_have_titlebar_height_and_caption_font() {
-        #[cfg(target_os = "windows")]
         assert!(DRAWN_BY_DM);
         let theme = Theme::of(WindowAppearance::Light);
         let buttons = windows_buttons(theme, false);
