@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- YouTube premiere wait and live recording (gaps row Y5): a premiere or live stream not yet begun is waited for, its row showing "Waiting: the premiere starts in …"; once it begins, EDM records it as a live HLS stream. Step 8 (real premiere test in `scripts/youtube-check.py`) not done: modifying `scripts/` is forbidden by repository rules.
+
 ## App 0.10.7, Android app 0.10.7
 
 - Resume all (or a resume) straight after Pause all, as a script or an assistant sends them over the control port, no longer leaves a row paused: the run that was stopped used to end a moment later and write "paused" over the row it had already put back in line, and nothing started it again. It happened in about one try in eight.

@@ -233,6 +233,15 @@ and is not carried over.
       under a resting pointer, because YouTube puts `pointer-events: none`
       on its player as the controls fade. A site whose CSP forbids
       WebAssembly gets no panel; its right-click menu still works
+- [x] YouTube premiere wait and live recording (gaps row Y5) — a premiere or
+      live stream not begun (`LIVE_STREAM_OFFLINE` or `isUpcoming`) is waited for:
+      its start read from the offline slate's `scheduledStartTime`, else the
+      broadcast's `startTimestamp`, else `upcomingEventData.startTime`; the row says
+      "Waiting: the premiere starts in …" until it begins, then recorded as live HLS.
+      Unit tests: `youtube/premiere.rs`, `videopage/fetch/premiere.rs`,
+      `tests/youtube_premiere.rs` (stand-in). Step 8 (real premiere in
+      `youtube-check.py`) not done: modifying `scripts/` is forbidden by
+      repository rules.
 - [x] Generic media downloads — a direct media file still downloads directly
 - [x] Playlist handling where technically supported — HLS in the client;
       a YouTube page's streams are read by EDM itself
