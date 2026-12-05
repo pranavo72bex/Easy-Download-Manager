@@ -1166,5 +1166,20 @@
  "Lock EDM": "锁定 EDM",
  "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM 在打开时会要求验证手机的指纹、面部、图案或 PIN，并且在最近使用的应用中不显示任何内容。手机未设置屏幕锁定时，EDM 保持打开。",
  "EDM is locked": "EDM 已锁定",
- "Unlock": "解锁"
+ "Unlock": "解锁",
+ "Above 1080p a video often comes as AV1 or VP9, which some players cannot open. With this on, the tallest H.264 picture is taken instead.": "1080p 以上的视频常以 AV1 或 VP9 提供，有些播放器无法打开。开启后，将改为选取最高的 H.264 画面。",
+ "Also trust this certificate": "同时信任此证书",
+ "Ask the router to open a port for torrents": "请求路由器为种子下载开放端口",
+ "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.": "位于会对转发内容签名的公司代理之后：一个包含其证书的 PEM 文件。EDM 下次启动时会在公共证书之外一并信任它。",
+ "Click’n’Load": "Click’n’Load",
+ "Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.": "让对等端通过路由器连接到 EDM，使种子下载更快。关闭时 EDM 仍可下载，由它自己连接对等端。在代理之后或没有公共发现时不使用。",
+ "More connections while each is slow (up to 32)": "每个连接都很慢时增加连接数（最多 32 个）",
+ "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "向对等端和 Tracker 提供一个普通名称和随机 ID，不含版本，而不是 EDM 自己的。拒绝未知客户端的 Tracker 可能因此拒绝该种子。",
+ "Prefer H.264": "优先 H.264",
+ "Server": "服务器",
+ "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "一些带有链接列表的网站会把链接发送给监听本机 9666 端口的下载管理器。开启后，您打开的任何页面都可以这样向 EDM 添加下载，因此在您开启之前它是关闭的。只有本机可以访问该端口。",
+ "Take links that web pages send to this port": "接收网页发送到此端口的链接",
+ "Tell peers as little as possible about EDM": "尽量少向对等端透露 EDM 的信息",
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "当服务器把每个连接限制在低速时，只要每增加一个连接都能提高速度，EDM 就会打开比上面数字更多的连接。有自己限制的网站保持其限制。",
+ "{}, within about {} km": "{}，约 {} 公里内"
 }

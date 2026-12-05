@@ -39,8 +39,8 @@ mod placing;
 pub(crate) mod republish;
 mod run;
 mod trackers;
-pub use chosen::{Share, TorrentPrivacy};
 use blocklist::blocklist_file;
+pub use chosen::{Share, TorrentPrivacy};
 pub(crate) use follow::{ask_announce, hold_sharing};
 use follow::{sharing_held, Follow};
 #[cfg(all(test, unix))]

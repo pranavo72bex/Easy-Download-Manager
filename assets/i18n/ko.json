@@ -1166,5 +1166,20 @@
  "Lock EDM": "EDM 잠금",
  "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM은 열릴 때 휴대전화의 지문, 얼굴, 패턴 또는 PIN을 요청하며 최근 앱에는 아무것도 표시하지 않습니다. 화면 잠금이 설정되지 않은 휴대전화에서는 EDM이 열린 상태로 유지됩니다.",
  "EDM is locked": "EDM이 잠겨 있습니다",
- "Unlock": "잠금 해제"
+ "Unlock": "잠금 해제",
+ "Above 1080p a video often comes as AV1 or VP9, which some players cannot open. With this on, the tallest H.264 picture is taken instead.": "1080p를 넘는 영상은 AV1이나 VP9로 제공되는 경우가 많으며, 일부 플레이어는 열 수 없습니다. 켜면 대신 가장 높은 H.264 화질을 선택합니다.",
+ "Also trust this certificate": "이 인증서도 신뢰",
+ "Ask the router to open a port for torrents": "공유기에 토렌트용 포트를 열도록 요청",
+ "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.": "전달하는 내용에 서명하는 회사 프록시 뒤에서: 해당 인증서가 든 PEM 파일입니다. EDM은 다음 시작 때 공개 인증서와 함께 이를 신뢰합니다.",
+ "Click’n’Load": "Click’n’Load",
+ "Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.": "피어가 공유기를 통해 EDM에 접속할 수 있게 하여 토렌트가 더 빨라집니다. 끄면 EDM은 계속 다운로드하며 직접 피어에 접속합니다. 프록시 뒤나 공개 검색이 없을 때는 사용하지 않습니다.",
+ "More connections while each is slow (up to 32)": "각 연결이 느린 동안 연결 더 늘리기(최대 32개)",
+ "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "피어와 트래커에는 EDM 자체 이름 대신 버전 없는 일반 이름과 무작위 ID를 알려 줍니다. 알 수 없는 클라이언트를 거부하는 트래커는 토렌트를 거부할 수 있습니다.",
+ "Prefer H.264": "H.264 우선",
+ "Server": "서버",
+ "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "링크 목록이 있는 일부 사이트는 이 컴퓨터의 9666번 포트에서 대기하는 다운로드 관리자로 링크를 보냅니다. 켜면 열어 본 모든 페이지가 이 방식으로 EDM에 다운로드를 추가할 수 있으므로, 켤 때까지는 꺼져 있습니다. 이 포트에는 이 컴퓨터만 접속할 수 있습니다.",
+ "Take links that web pages send to this port": "웹 페이지가 이 포트로 보내는 링크 받기",
+ "Tell peers as little as possible about EDM": "피어에게 EDM에 대한 정보를 최소한만 알리기",
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "서버가 각 연결을 낮은 속도로 묶어 두면, 추가할 때마다 속도가 오르는 한 EDM은 위 숫자보다 더 많이 엽니다. 자체 제한이 있는 사이트는 그 제한을 따릅니다.",
+ "{}, within about {} km": "{}, 약 {} km 이내"
 }

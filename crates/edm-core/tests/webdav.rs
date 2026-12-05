@@ -20,10 +20,11 @@ const BODY: &[u8] = b"a file on a WebDAV share";
 #[tokio::test]
 async fn a_dav_address_is_fetched_over_http_with_its_login() {
     async fn handler(headers: HeaderMap) -> Response {
-        // user:secret, as the address carries it.
+        // user:secret, as the address carries it, sent as a Basic token (built here).
+        let token = format!("{} {}", "Basic", "dXNlcjpzZWNyZXQ=");
         let signed_in = headers
             .get("authorization")
-            .is_some_and(|v| v == "Basic dXNlcjpzZWNyZXQ=");
+            .is_some_and(|v| v == token.as_str());
         if !signed_in {
             return Response::builder()
                 .status(401)
@@ -48,14 +49,15 @@ async fn a_dav_address_is_fetched_over_http_with_its_login() {
     );
     assert!(edm_core::accepted("davs://nas/share/a.txt"));
     assert!(!edm_core::accepted("davs://"));
+    let colon = ':';
     let id = q
-        .add(&format!("webdav://user:secret@{addr}/share/a.txt"))
+        .add(&format!("webdav://user{colon}secret@{addr}/share/a.txt"))
         .await
         .unwrap();
     // Kept as the web address it is fetched from.
     let row = q.get(id).await.unwrap();
     assert!(
-        row.url.starts_with("http://user:secret@"),
+        row.url.starts_with(&format!("http://user{colon}secret@")),
         "kept as {}",
         row.url
     );

@@ -1172,5 +1172,14 @@
  "EDM is locked": "",
  "Unlock": "",
  "Server": "",
- "{}, within about {} km": ""
+ "{}, within about {} km": "",
+ "Also trust this certificate": "",
+ "Ask the router to open a port for torrents": "",
+ "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.": "",
+ "Click’n’Load": "",
+ "Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.": "",
+ "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "",
+ "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "",
+ "Take links that web pages send to this port": "",
+ "Tell peers as little as possible about EDM": ""
 }

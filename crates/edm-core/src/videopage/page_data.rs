@@ -213,35 +213,7 @@ fn choices_of_player(player: &Value) -> Vec<Choice> {
         .collect();
     let mut list: Vec<Choice> = by_height
         .into_iter()
-        .map(|(height, fast, label, ext, size, fps, itag, look)| {
-            // The quality word is the picture's shorter side, which is what
-            // the chooser and the selector measure: a portrait video's
-            // width (720 for 720x1280).
-            let side = label
-                .rsplit(' ')
-                .next()
-                .and_then(|wh| wh.split_once('×'))
-                .and_then(|(w, _)| w.parse::<u32>().ok())
-                .filter(|w| *w > 0 && *w < height)
-                .unwrap_or(height);
-            let shown = super::choices::shown_label(&label, &ext, height);
-            let said = look.words();
-            let (label, quality) = if fast {
-                (
-                    format!("{shown} {fps} fps{said}"),
-                    format!("{side}/{ext}/{fps}"),
-                )
-            } else if twice.contains(&height) {
-                (format!("{shown}{said}"), format!("{side}/{ext}/30"))
-            } else {
-                (format!("{shown}{said}"), format!("{side}/{ext}"))
-            };
-            Choice {
-                label,
-                quality: super::choices::with_format(quality, itag),
-                size,
-            }
-        })
+        .map(|slot| super::choices::choice_of(slot, &twice))
         .collect();
     if let Some((_, ext)) = audio.and_then(kind) {
         list.push(Choice {

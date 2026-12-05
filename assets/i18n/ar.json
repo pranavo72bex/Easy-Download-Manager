@@ -1166,5 +1166,20 @@
  "Lock EDM": "قفل EDM",
  "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "يطلب EDM بصمة الإصبع أو الوجه أو النمط أو الرقم السري للهاتف عند فتحه، ولا يعرض شيئًا في التطبيقات الأخيرة. إذا لم يكن للهاتف قفل شاشة، يبقى EDM مفتوحًا.",
  "EDM is locked": "EDM مقفل",
- "Unlock": "إلغاء القفل"
+ "Unlock": "إلغاء القفل",
+ "Above 1080p a video often comes as AV1 or VP9, which some players cannot open. With this on, the tallest H.264 picture is taken instead.": "فوق دقة 1080p يأتي الفيديو غالبًا بصيغة AV1 أو VP9 التي لا تستطيع بعض المشغلات فتحها. عند التشغيل تُؤخذ بدلًا منها أعلى صورة H.264.",
+ "Also trust this certificate": "الوثوق بهذه الشهادة أيضًا",
+ "Ask the router to open a port for torrents": "اطلب من الراوتر فتح منفذ للتورنت",
+ "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.": "خلف وكيل شركة يوقّع ما يمرره: ملف PEM يحوي شهادته. يثق EDM به إلى جانب الشهادات العامة عند التشغيل التالي.",
+ "Click’n’Load": "Click’n’Load",
+ "Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.": "يتيح للأقران الوصول إلى EDM عبر الراوتر فتزداد سرعة التورنت. عند الإيقاف يواصل EDM التنزيل ويصل إلى الأقران بنفسه. لا يُستخدم خلف وكيل أو دون اكتشاف عام.",
+ "More connections while each is slow (up to 32)": "مزيد من الاتصالات ما دام كل اتصال بطيئًا (حتى 32)",
+ "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "يُعطى الأقران والمتتبّعات اسمًا عاديًا ومعرّفًا عشوائيًا بلا إصدار بدلًا من اسم EDM. وقد يرفض المتتبّع الذي لا يقبل العملاء المجهولين التورنت حينها.",
+ "Prefer H.264": "تفضيل H.264",
+ "Server": "الخادم",
+ "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "ترسل بعض المواقع ذات قوائم الروابط الروابط إلى مدير تنزيل يستمع على المنفذ 9666 في هذا الكمبيوتر. عند التشغيل يمكن لأي صفحة تفتحها إضافة تنزيلات إلى EDM بهذه الطريقة، لذا هو متوقف حتى تشغّله. هذا الكمبيوتر وحده يصل إلى المنفذ.",
+ "Take links that web pages send to this port": "قبول الروابط التي ترسلها صفحات الويب إلى هذا المنفذ",
+ "Tell peers as little as possible about EDM": "إخبار الأقران بأقل قدر ممكن عن EDM",
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "حين يُبقي الخادم كل اتصال على سرعة منخفضة يفتح EDM اتصالات أكثر من الرقم أعلاه ما دام كل اتصال مضاف يرفع السرعة. الموقع الذي له حدّه الخاص يحتفظ به.",
+ "{}, within about {} km": "{}، على بعد نحو {} كم"
 }

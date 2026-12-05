@@ -236,7 +236,17 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
         ["second_limit_mb", "second_limit_hours"],
         true,
     );
-    // How to have a phone there, step by step, shown on a click.
+    phone_steps(o, p, theme, &screen, cx);
+}
+
+/// How to have a phone there, step by step, shown on a click.
+fn phone_steps(
+    o: &mut Options,
+    p: &mut Page,
+    theme: Theme,
+    screen: &Screen,
+    cx: &mut Context<Options>,
+) {
     let phone = o.phone;
     p.add(
         div()

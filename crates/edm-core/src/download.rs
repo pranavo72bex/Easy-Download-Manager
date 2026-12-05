@@ -28,7 +28,7 @@ use crate::limit::Limiter;
 use crate::metalink::{self, Metalink};
 use crate::plan::{self, Segment};
 use crate::probe::{probe_get, Probe, ProbeWithBody};
-use crate::progress::{Meter, Progress};
+use crate::progress::Meter;
 use crate::retry;
 use crate::stream::{self, Quality};
 use crate::Error;
@@ -52,6 +52,7 @@ mod ranged;
 pub(crate) mod same;
 mod sidecar;
 mod space;
+mod types;
 mod unwritten;
 
 pub(crate) use assemble::*;
@@ -72,6 +73,7 @@ pub(crate) use page_stream::{
 use per_site::refuses_unrouted;
 pub(crate) use ranged::*;
 pub use space::*;
+pub use types::{Finished, HostLimit, Update};
 pub use unwritten::read_not_written;
 
 /// How a download should be carried out.
@@ -204,41 +206,6 @@ pub struct Options {
     /// The finished files the same file is asked about before its body is fetched (gaps row
     /// W18, `same::already_here`); `None` asks nothing.
     pub same_files: Option<Arc<same::SameFiles>>,
-}
-
-/// Fewer connections for one site: its host, or a suffix of it
-/// (`example.com` covers `dl.example.com`), and how many it takes.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct HostLimit {
-    /// The host, or a suffix of it, the limit is for.
-    pub host: String,
-    /// How many connections that site takes.
-    pub connections: usize,
-}
-
-/// What happened, once it stopped happening.
-#[derive(Debug)]
-pub struct Finished {
-    /// Where the finished file is.
-    pub path: PathBuf,
-    /// Its size in bytes.
-    pub bytes: u64,
-    /// How many connections it used.
-    pub connections: usize,
-    /// What it was sorted as, whether or not sorting was on.
-    pub category: category::Category,
-    /// Whether a digest was checked, and matched.
-    pub verified: bool,
-    /// How many mirrors the bytes came from. One unless a Metalink named
-    /// others that agreed about the file.
-    pub mirrors: usize,
-    /// Something left behind that the person should hear of, though the
-    /// download itself is whole: a torrent's staged copy that could not be
-    /// removed after it was copied across disks.
-    pub left_behind: Option<String>,
-    /// What the file is where its name says otherwise: a program named as a picture or a
-    /// document (`disguise`, gaps row H2). Read once the file is in place.
-    pub disguised: Option<&'static str>,
 }
 
 /// One place the same bytes can be fetched from.
@@ -587,63 +554,6 @@ pub async fn download(
     // the mark of where the file came from instead.
     sync_after(finished.path.clone());
     Ok(finished)
-}
-
-/// What the engine tells a caller while a download is in flight.
-///
-/// The name is sent as well as the byte counts because it is learned by the
-/// probe, before a single byte has arrived, and a list of long URLs is not a
-/// list anyone can read. Waiting for the download to finish to name its own
-/// row shows the URL for exactly as long as the name is useful.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Update {
-    /// The filename the probe settled on, and what kind of file it is.
-    ///
-    /// The category comes with the name rather than at assembly because a
-    /// list that can be filtered by kind has to know the kind of every row,
-    /// not only the finished ones.
-    Named {
-        /// The filename the server or URL gives to the file.
-        name: String,
-        /// Which category the file falls into.
-        category: category::Category,
-    },
-    /// How far the download has got.
-    Progress(Progress),
-    /// A torrent's swarm at this sample: its peers and what was sent to them.
-    Swarm(crate::torrent::Swarm),
-    /// A torrent's files, once its metadata is known.
-    Files(Vec<crate::torrent::TorrentFile>),
-    /// The server's ETag or Last-Modified for the file being fetched.
-    Validator(String),
-    /// Something the download wants its row to say beside its state, in English as one of
-    /// [`NOTES`] says it (the window says it in the person's language): higher qualities passed
-    /// over as protected, a live stream's pieces gone before they were fetched, parts of a stream
-    /// in another format left out (gaps rows Y19, Y23, Y18).
-    Note(String),
-    /// A torrent's magnet link, once its source is known (gaps row C6b).
-    Magnet(String),
-    /// The address the server answered from and how long its answer took to begin, in
-    /// milliseconds (gaps row C11d).
-    Server {
-        /// The server's address.
-        address: std::net::IpAddr,
-        /// Milliseconds from the request to the answer's headers.
-        round_trip_ms: u32,
-    },
-    /// A range failed and is about to be tried again: attempt `attempt`
-    /// (the first try is 1) of `of`, 0 being "keep trying". Over once bytes
-    /// arrive again.
-    Retrying {
-        /// Which attempt this is; the first try is 1.
-        attempt: u32,
-        /// Total attempts allowed; 0 means keep trying indefinitely.
-        of: u32,
-        /// What failed, in the engine's words, so the row can say why.
-        why: String,
-        /// How long it waits before the next attempt.
-        wait: std::time::Duration,
-    },
 }
 
 /// `download`, with somewhere to send progress.

@@ -44,6 +44,7 @@ mod playlist;
 mod premiere;
 mod reading;
 mod solving;
+mod titles;
 
 use crate::stream::Quality;
 use crate::Error;
@@ -80,6 +81,7 @@ use reading::{
 };
 pub use solving::answers;
 use solving::{has_n, n_solved, plain_build, reading_json, solve, unescaped, unlocked};
+use titles::{page_title, safe_title};
 
 /// The TV client this reads with today: its answers carry plain
 /// addresses and want no proof-of-origin token.
@@ -742,57 +744,12 @@ async fn unlock(
     Ok(Ok(()))
 }
 
-/// The video's title as the watch page gives it: its player data's, else
-/// the page's own `<title>` without the site's name.
-fn page_title(html: &str) -> Option<String> {
-    const MARK: &str = "ytInitialPlayerResponse = ";
-    let from_player = html.find(MARK).and_then(|at| {
-        let object = json_object_at(html[at + MARK.len()..].trim_start())?;
-        serde_json::from_str::<Value>(object)
-            .ok()?
-            .pointer("/videoDetails/title")?
-            .as_str()
-            .map(str::to_string)
-    });
-    from_player.or_else(|| {
-        let start = html.find("<title>")? + "<title>".len();
-        let end = html[start..].find("</title>")? + start;
-        let title = html[start..end].trim();
-        let title = title.strip_suffix(" - YouTube").unwrap_or(title);
-        let title = unescaped(title);
-        (!title.is_empty()).then_some(title)
-    })
-}
-
 /// What the solver answered: each `n` value and each signature, by the
 /// value asked about.
 #[derive(Debug, Default)]
 struct Solved {
     n: HashMap<String, String>,
     sig: HashMap<String, String>,
-}
-
-/// The title as it is written in a file name: the
-/// characters a file name cannot hold replaced, cut to 200 bytes whole.
-fn safe_title(title: &str) -> String {
-    let mut out = String::new();
-    for c in title.trim().chars() {
-        let c = match c {
-            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
-            c if c.is_control() => ' ',
-            c => c,
-        };
-        if out.len() + c.len_utf8() > 200 {
-            break;
-        }
-        out.push(c);
-    }
-    let out = out.trim_end_matches(['.', ' ']).to_string();
-    if out.is_empty() {
-        "video".into()
-    } else {
-        out
-    }
 }
 
 #[cfg(test)]

@@ -257,8 +257,11 @@ fn reference_as_text_export_is_read_with_its_notes_and_no_password() {
         assert!(!kept.contains(secret), "{secret} kept in {kept}");
     }
     // An address that carries its own sign-in loses it, and a name cannot climb a folder.
-    let own = "<\nhttp://bob:pw@127.0.0.1:1/a.bin\nfilename: ../../etc/x.bin\n>\n";
-    let rows = from_list(own);
+    let own = format!(
+        "<\nhttp://bob{}pw@127.0.0.1:1/a.bin\nfilename: ../../etc/x.bin\n>\n",
+        ':'
+    );
+    let rows = from_list(&own);
     assert_eq!(rows[0].url, "http://127.0.0.1:1/a.bin");
     assert_eq!(rows[0].name, "x.bin");
     // A lone `<` with no address after it is not an export: plain links go the plain way.

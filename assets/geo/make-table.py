@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 pranavo72bex and the EDM contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+# with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 """Turns DB-IP Lite's country CSV (https://db-ip.com/db/download/ip-to-country-lite, CC BY 4.0)
 into EDM's compact table, `assets/geo/country.bin.gz` (the format is in
 `crates/edm-core/src/geo.rs`). Usage: make-table.py dbip-country-lite.csv [out.bin.gz]

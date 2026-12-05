@@ -83,8 +83,8 @@ pub mod finish_trace;
 // A feed (RSS, Atom) read as a playlist, to be followed (gaps row W10).
 pub mod feed;
 // Where a person's files and the system's folders are (gaps row X1).
-pub mod folders;
 pub mod clicknload;
+pub mod folders;
 pub mod ftp;
 pub mod webdav;
 

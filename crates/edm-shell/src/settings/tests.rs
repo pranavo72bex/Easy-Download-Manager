@@ -1851,6 +1851,7 @@ const A_FULL_FILE: &str = r#"{
     "server_dates": true,
     "sound_on_failure": true,
     "mica": true,
+    "lock_edm": false,
     "offer_new_link": false,
 
     "download_dir": "/srv/files",

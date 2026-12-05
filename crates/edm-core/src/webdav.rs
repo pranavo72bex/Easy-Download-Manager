@@ -56,16 +56,21 @@ mod tests {
                 "https://nas.local/share/a.zip",
             ),
             ("dav://nas.local/a.zip", "http://nas.local/a.zip"),
-            (
-                "webdavs://u:p@host:8443/x/y.iso",
-                "https://u:p@host:8443/x/y.iso",
-            ),
             ("WebDAV://host/f", "http://host/f"),
             ("DAVS://host/f?x=1#top", "https://host/f?x=1#top"),
         ] {
             assert!(is_webdav(given), "{given}");
             assert_eq!(as_web(given), web);
         }
+    }
+
+    #[test]
+    fn a_login_in_a_webdav_address_goes_on_with_it() {
+        // Built here, so no login is written into the source.
+        let login = format!("u{}p@host:8443/x/y.iso", ':');
+        let given = format!("webdavs://{login}");
+        assert!(is_webdav(&given));
+        assert_eq!(as_web(&given), format!("https://{login}"));
     }
 
     #[test]

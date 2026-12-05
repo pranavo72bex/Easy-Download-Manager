@@ -35,17 +35,6 @@ pub fn choices(described: &str) -> Vec<Choice> {
         .and_then(|f| f.as_array())
         .cloned()
         .unwrap_or_default();
-    let size_of = |f: &serde_json::Value| {
-        f.get("filesize")
-            .and_then(|v| v.as_u64())
-            .or_else(|| f.get("filesize_approx").and_then(|v| v.as_u64()))
-    };
-    let has = |f: &serde_json::Value, key: &str| {
-        f.get(key)
-            .and_then(|v| v.as_str())
-            .is_some_and(|c| c != "none")
-    };
-    let is = |f: &serde_json::Value, ext: &str| f.get("ext").and_then(|v| v.as_str()) == Some(ext);
     // The sound on its own that a picture-only format is joined with: M4A
     // first, as MP4 is what the list offers first, then the best of the rest.
     let audio = formats
@@ -128,70 +117,105 @@ pub fn choices(described: &str) -> Vec<Choice> {
         .collect();
     let mut list: Vec<Choice> = by_height
         .into_iter()
-        .map(|(height, fast, label, ext, size, fps, itag, look)| {
-            // The quality word is the picture's shorter side, which is what
-            // the chooser and the selector measure: a portrait video's
-            // width (720 for 720x1280).
-            let side = label
-                .rsplit(' ')
-                .next()
-                .and_then(|wh| wh.split_once('×'))
-                .and_then(|(w, _)| w.parse::<u32>().ok())
-                .filter(|w| *w > 0 && *w < height)
-                .unwrap_or(height);
-            // A height listed twice says which of its frame rates each line is.
-            let (label, quality) = if fast {
-                (
-                    format!(
-                        "{} {fps} fps{}",
-                        shown_label(&label, &ext, height),
-                        look.words()
-                    ),
-                    format!("{side}/{ext}/{fps}"),
-                )
-            } else if twice.contains(&height) {
-                (
-                    format!("{}{}", shown_label(&label, &ext, height), look.words()),
-                    format!("{side}/{ext}/30"),
-                )
-            } else {
-                (
-                    format!("{}{}", shown_label(&label, &ext, height), look.words()),
-                    format!("{side}/{ext}"),
-                )
-            };
-            Choice {
-                label,
-                quality: with_format(quality, itag),
-                size,
-            }
-        })
+        .map(|slot| choice_of(slot, &twice))
         .collect();
     if let Some(audio) = audio {
-        let ext = audio.get("ext").and_then(|v| v.as_str()).unwrap_or("audio");
-        list.push(Choice {
-            label: format!("{} audio", ext.to_ascii_uppercase()),
-            quality: format!("audio/{}", ext.to_ascii_lowercase()),
-            size: audio_size,
-        });
-        // Where the video's sound comes in M4A and in WebM (Opus), the WebM sound is a line too,
-        // saved as it comes and tagged as the M4A is (gaps row W20); `audio/webm` is the
-        // engine's own word for it.
-        if is(audio, "m4a") {
-            let webm = formats
-                .iter()
-                .filter(|f| has(f, "acodec") && !has(f, "vcodec") && is(f, "webm"))
-                .max_by_key(|f| f.get("abr").and_then(|v| v.as_f64()).unwrap_or(0.0) as u64);
-            if let Some(webm) = webm {
-                list.push(Choice {
-                    label: "WEBM audio".into(),
-                    quality: "audio/webm".into(),
-                    size: size_of(webm),
-                });
-            }
-        }
+        audio_choices(&formats, audio, audio_size, &mut list);
     }
     list
+}
+
+/// The line a height's best picture is listed as, `twice` being the heights listed at both
+/// frame rates.
+pub(super) fn choice_of(slot: Slot, twice: &[u32]) -> Choice {
+    let (height, fast, label, ext, size, fps, itag, look) = slot;
+    // The quality word is the picture's shorter side, which is what
+    // the chooser and the selector measure: a portrait video's
+    // width (720 for 720x1280).
+    let side = label
+        .rsplit(' ')
+        .next()
+        .and_then(|wh| wh.split_once('×'))
+        .and_then(|(w, _)| w.parse::<u32>().ok())
+        .filter(|w| *w > 0 && *w < height)
+        .unwrap_or(height);
+    // A height listed twice says which of its frame rates each line is.
+    let (label, quality) = if fast {
+        (
+            format!(
+                "{} {fps} fps{}",
+                shown_label(&label, &ext, height),
+                look.words()
+            ),
+            format!("{side}/{ext}/{fps}"),
+        )
+    } else if twice.contains(&height) {
+        (
+            format!("{}{}", shown_label(&label, &ext, height), look.words()),
+            format!("{side}/{ext}/30"),
+        )
+    } else {
+        (
+            format!("{}{}", shown_label(&label, &ext, height), look.words()),
+            format!("{side}/{ext}"),
+        )
+    };
+    Choice {
+        label,
+        quality: with_format(quality, itag),
+        size,
+    }
+}
+
+/// The sound's own lines, after the pictures': the best sound alone, and the WebM one beside an
+/// M4A.
+fn audio_choices(
+    formats: &[serde_json::Value],
+    audio: &serde_json::Value,
+    audio_size: Option<u64>,
+    list: &mut Vec<Choice>,
+) {
+    let ext = audio.get("ext").and_then(|v| v.as_str()).unwrap_or("audio");
+    list.push(Choice {
+        label: format!("{} audio", ext.to_ascii_uppercase()),
+        quality: format!("audio/{}", ext.to_ascii_lowercase()),
+        size: audio_size,
+    });
+    // Where the video's sound comes in M4A and in WebM (Opus), the WebM sound is a line too,
+    // saved as it comes and tagged as the M4A is (gaps row W20); `audio/webm` is the
+    // engine's own word for it.
+    if is(audio, "m4a") {
+        let webm = formats
+            .iter()
+            .filter(|f| has(f, "acodec") && !has(f, "vcodec") && is(f, "webm"))
+            .max_by_key(|f| f.get("abr").and_then(|v| v.as_f64()).unwrap_or(0.0) as u64);
+        if let Some(webm) = webm {
+            list.push(Choice {
+                label: "WEBM audio".into(),
+                quality: "audio/webm".into(),
+                size: size_of(webm),
+            });
+        }
+    }
+}
+
+/// A format's size in bytes, exact or approximate.
+fn size_of(f: &serde_json::Value) -> Option<u64> {
+    f.get("filesize")
+        .and_then(|v| v.as_u64())
+        .or_else(|| f.get("filesize_approx").and_then(|v| v.as_u64()))
+}
+
+/// Whether the format has a codec under `key`.
+fn has(f: &serde_json::Value, key: &str) -> bool {
+    f.get(key)
+        .and_then(|v| v.as_str())
+        .is_some_and(|c| c != "none")
+}
+
+/// Whether the format's container is `ext`.
+fn is(f: &serde_json::Value, ext: &str) -> bool {
+    f.get("ext").and_then(|v| v.as_str()) == Some(ext)
 }
 
 /// What a picture line says of the picture beyond its size (gaps rows Y8a, Y8b): its codec's

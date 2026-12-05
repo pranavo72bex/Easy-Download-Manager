@@ -1166,5 +1166,20 @@
  "Lock EDM": "Blokuj EDM",
  "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.": "EDM prosi o odcisk palca, twarz, wzór lub PIN telefonu przy otwarciu i nic nie pokazuje w ostatnich aplikacjach. Jeśli telefon nie ma blokady ekranu, EDM pozostaje otwarty.",
  "EDM is locked": "EDM jest zablokowany",
- "Unlock": "Odblokuj"
+ "Unlock": "Odblokuj",
+ "Above 1080p a video often comes as AV1 or VP9, which some players cannot open. With this on, the tallest H.264 picture is taken instead.": "Powyżej 1080p wideo często ma postać AV1 lub VP9, której niektóre odtwarzacze nie otworzą. Gdy włączone, wybierany jest zamiast tego najwyższy obraz H.264.",
+ "Also trust this certificate": "Ufaj także temu certyfikatowi",
+ "Ask the router to open a port for torrents": "Poproś router o otwarcie portu dla torrentów",
+ "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.": "Za proxy firmy, które podpisuje to, co przekazuje: plik PEM z jego certyfikatem. EDM ufa mu obok publicznych przy następnym uruchomieniu.",
+ "Click’n’Load": "Click’n’Load",
+ "Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.": "Pozwala peerom dotrzeć do EDM przez router, więc torrenty idą szybciej. Wyłączone: EDM nadal pobiera, docierając do peerów sam. Nieużywane za proxy ani bez publicznego wykrywania.",
+ "More connections while each is slow (up to 32)": "Więcej połączeń, gdy każde jest wolne (do 32)",
+ "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "Peery i trackery dostają zwykłą nazwę i losowy identyfikator, bez wersji, zamiast własnych danych EDM. Tracker odrzucający nieznanych klientów może wtedy odrzucić torrent.",
+ "Prefer H.264": "Preferuj H.264",
+ "Server": "Serwer",
+ "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Niektóre strony z listami linków wysyłają je do menedżera pobierania nasłuchującego na porcie 9666 tego komputera. Gdy włączone, każda otwarta strona może w ten sposób dodawać pobrania do EDM, dlatego jest wyłączone, dopóki tego nie włączysz. Tylko ten komputer ma dostęp do portu.",
+ "Take links that web pages send to this port": "Przyjmuj linki, które strony internetowe wysyłają na ten port",
+ "Tell peers as little as possible about EDM": "Mów peerom o EDM jak najmniej",
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Gdy serwer trzyma każde połączenie przy niskiej prędkości, EDM otwiera więcej niż liczba wyżej, dopóki każde dodane zwiększa prędkość. Strona z własnym limitem go zachowuje.",
+ "{}, within about {} km": "{}, w promieniu około {} km"
 }
