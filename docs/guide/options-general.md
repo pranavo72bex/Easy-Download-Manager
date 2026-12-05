@@ -20,6 +20,11 @@ the window works.
 ## Starting and updating
 
 - **Start EDM when I sign in:** EDM starts when you sign in to the computer.
+- **Lock EDM** (on a phone): "EDM asks for your phone’s fingerprint, face,
+  pattern or PIN when it opens, and shows nothing in the recent apps. A
+  phone with no screen lock set leaves EDM open." Off at first. EDM is
+  covered ("EDM is locked", with **Unlock**) when it opens and again when it
+  has been out of sight for half a minute; downloads go on meanwhile.
 - **When I close the window:** what closing EDM's window does. **Ask me**
   asks each time, **Keep running in the tray** keeps EDM downloading with its
   icon in the tray, **Exit EDM** quits.

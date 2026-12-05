@@ -81,7 +81,9 @@ pub fn unread_lines(text: &str) -> usize {
     if text.trim_start().starts_with('{') {
         return 0;
     }
-    text.lines()
+    // The lines of an export reference A wrote are read (`lists::from_list`), not unread.
+    crate::lists::outside_export(text)
+        .into_iter()
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .filter(|l| !l.contains("://") && !l.to_ascii_lowercase().contains("magnet:?"))
@@ -97,6 +99,14 @@ mod tests {
         let text = "# mine\nhttp://127.0.0.1:9/a.bin\n\n127.0.0.1:8000/notes.txt\nMAGNET:?xt=urn:btih:abc\nnot a link\n";
         assert_eq!(unread_lines(text), 2);
         assert_eq!(unread_lines("{\"downloads\": []}"), 0);
+    }
+
+    #[test]
+    fn the_lines_of_reference_as_export_are_not_unread_lines() {
+        let export = include_str!("../../tests/fixtures/reference_a_export.txt");
+        assert_eq!(unread_lines(export), 0);
+        // A stray line outside its blocks is still said.
+        assert_eq!(unread_lines(&format!("{export}\nstray words\n")), 1);
     }
 
     #[test]

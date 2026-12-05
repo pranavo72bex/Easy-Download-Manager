@@ -30,6 +30,13 @@ A site that allows fewer connections can be given its own number: see
   saved inside its file, to turn on in your player."
 - **Save streams that arrive as .ts as MP4:** "Streamed videos are saved as
   MP4 files, which more players open."
+- **Prefer H.264:** off at first. "Above 1080p a video often comes as AV1 or
+  VP9, which some players cannot open. With this on, the tallest H.264
+  picture is taken instead."
+- **More connections while each is slow (up to 32):** off at first. "Where a
+  server holds each connection to a low speed, EDM opens more than the number
+  above, while every one added raises the speed. A site with its own limit
+  keeps it."
 - **Stop recording after (minutes, 0 for no limit):** a live stream is
   recorded for this long, then EDM ends the recording and keeps what it has.
   0 records until the stream ends or you stop it.

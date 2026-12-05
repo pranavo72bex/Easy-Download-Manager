@@ -48,9 +48,27 @@ fn the_list_offers_mp4_where_there_is_one_as_youtube_lists_webm_bigger() {
     .to_string();
     let list = choices(&described);
     let labels: Vec<&str> = list.iter().map(|c| c.label.as_str()).collect();
-    assert_eq!(labels, ["4K WEBM", "1080p MP4", "M4A audio"]);
+    assert_eq!(
+        labels,
+        [
+            "4K WEBM · VP9",
+            "1080p MP4 · H.264",
+            "M4A audio",
+            "WEBM audio"
+        ]
+    );
     assert_eq!(list[1].quality, "1080/mp4");
     assert_eq!(list[1].size, Some(10_000), "joined with the M4A sound");
+    // The Opus sound beside the M4A one is a line of its own, by the engine's word (gaps row W20).
+    assert_eq!(
+        (list[3].quality.as_str(), list[3].size),
+        ("audio/webm", Some(1_100))
+    );
+    assert_eq!(Quality::named(&list[3].quality), Quality::Audio);
+    assert_eq!(
+        Quality::container_of(&list[3].quality).as_deref(),
+        Some("webm")
+    );
 }
 
 #[test]
@@ -66,7 +84,15 @@ fn a_pages_formats_become_one_choice_per_height_and_the_sound_alone() {
     .to_string();
     let list = choices(&described);
     let labels: Vec<&str> = list.iter().map(|c| c.label.as_str()).collect();
-    assert_eq!(labels, ["720p MP4", "360p MP4", "M4A audio"]);
+    assert_eq!(
+        labels,
+        [
+            "720p MP4 · H.264",
+            "360p MP4 · H.264",
+            "M4A audio",
+            "WEBM audio"
+        ]
+    );
     // The picture's format number, for the download to take that very one (gaps row Y9).
     assert_eq!(list[0].quality, "720/mp4/f136");
     assert_eq!(Quality::format_of(&list[0].quality), Some(136));
@@ -109,9 +135,9 @@ fn a_height_at_two_frame_rates_is_two_lines() {
     assert_eq!(
         lines,
         [
-            ("720p MP4 60 fps", "720/mp4/60/f298"),
-            ("720p MP4", "720/mp4/30/f136"),
-            ("480p MP4", "480/mp4/f135"),
+            ("720p MP4 60 fps · H.264", "720/mp4/60/f298"),
+            ("720p MP4 · H.264", "720/mp4/30/f136"),
+            ("480p MP4 · H.264", "480/mp4/f135"),
             ("M4A audio", "audio/m4a"),
         ]
     );

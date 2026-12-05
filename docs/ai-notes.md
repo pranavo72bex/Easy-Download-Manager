@@ -35,3 +35,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-04 (pranavo72bex): U23a and U23b edit workflows, which bots may never do; U23c is a macOS run and a dependency change (maintainer's). Nothing here is for a bot.
 - 2026-12-04 (pranavo72bex): A bot must not merge row U27: the menu looks different and needs the maintainer's visual approval on each system via human-qa.py.
 - 2026-12-04 (pranavo72bex): Work on the sub-rows (H11a–H11d), not this umbrella issue.
+- 2026-12-05 (pranavo72bex): The maintainer confirms completed bot work by closing the gap row in docs/gaps.md, updating CHANGELOG.md, and noting device-specific verification in docs/decisions.md for the next run on that device.

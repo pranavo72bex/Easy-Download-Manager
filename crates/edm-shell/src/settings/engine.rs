@@ -42,6 +42,10 @@ impl Settings {
                 }),
                 // Peers through the DHT and local discovery as well as trackers.
                 no_public_discovery: false,
+                privacy: edm_core::TorrentPrivacy {
+                    hide_identity: self.torrent_hide_identity,
+                    no_upnp: self.torrent_no_upnp,
+                },
                 dht_nodes: Some(home().join(edm_core::paths::DHT_NODES)),
             },
             quality: self.quality(),
@@ -57,6 +61,7 @@ impl Settings {
             container: None,
             attempts: self.advanced.attempts,
             host_limits: self.advanced.host_limits.clone(),
+            auto_connections: self.downloads.connections_auto,
             subtitles: self.downloads.subtitles,
             room: Default::default(),
             remux: self.downloads.remux_ts,
@@ -71,6 +76,10 @@ impl Settings {
             save_name: None,
             title_hint: None,
             accept_page: false,
+            // The publishers' keys the person keeps, a site and a key to a line (gaps row H4).
+            signature_keys: std::fs::read_to_string(home().join(edm_core::paths::SIGNATURE_KEYS))
+                .map(|text| edm_core::signature::parse_site_keys(&text))
+                .unwrap_or_default(),
             same_files: None,
             system_proxy: self.advanced.proxy.enabled
                 && self.advanced.proxy.kind == edm_core::ProxyKind::System,
@@ -196,6 +205,7 @@ impl Settings {
         [
             (self.second_limit_mb, self.second_limit_hours),
             (self.third_limit_mb, self.third_limit_hours),
+            (self.fourth_limit_mb, self.fourth_limit_hours),
         ]
         .into_iter()
         .map(|(mb, hours)| edm_core::quota::Allowance {

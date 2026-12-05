@@ -35,17 +35,6 @@ pub fn choices(described: &str) -> Vec<Choice> {
         .and_then(|f| f.as_array())
         .cloned()
         .unwrap_or_default();
-    let size_of = |f: &serde_json::Value| {
-        f.get("filesize")
-            .and_then(|v| v.as_u64())
-            .or_else(|| f.get("filesize_approx").and_then(|v| v.as_u64()))
-    };
-    let has = |f: &serde_json::Value, key: &str| {
-        f.get(key)
-            .and_then(|v| v.as_str())
-            .is_some_and(|c| c != "none")
-    };
-    let is = |f: &serde_json::Value, ext: &str| f.get("ext").and_then(|v| v.as_str()) == Some(ext);
     // The sound on its own that a picture-only format is joined with: M4A
     // first, as MP4 is what the list offers first, then the best of the rest.
     let audio = formats
@@ -86,6 +75,19 @@ pub fn choices(described: &str) -> Vec<Choice> {
             (None, _) => None,
         };
         let ext = ext.to_ascii_lowercase();
+        // A reader's `vcodec` ("avc1.640028") and `dynamic_range` ("HDR10", "HLG", "SDR").
+        let look = Look {
+            codec: f
+                .get("vcodec")
+                .and_then(|v| v.as_str())
+                .and_then(crate::youtube::codec_word),
+            hdr: f
+                .get("dynamic_range")
+                .and_then(|v| v.as_str())
+                .is_some_and(|r| {
+                    r.to_ascii_uppercase().contains("HDR") || r.eq_ignore_ascii_case("HLG")
+                }),
+        };
         let fps = f.get("fps").and_then(|v| v.as_f64()).unwrap_or(0.0).round() as u64;
         let fast = fps > 30;
         // YouTube's format numbers: another reader's names ("hls-720") are not carried.
@@ -100,10 +102,10 @@ pub fn choices(described: &str) -> Vec<Choice> {
             .find(|slot| slot.0 == height && slot.1 == fast)
         {
             Some(slot) if rank(&ext, size) > rank(&slot.3, slot.4) => {
-                *slot = (height, fast, label, ext, size, fps, itag)
+                *slot = (height, fast, label, ext, size, fps, itag, look)
             }
             Some(_) => {}
-            None => by_height.push((height, fast, label, ext, size, fps, itag)),
+            None => by_height.push((height, fast, label, ext, size, fps, itag, look)),
         }
     }
     by_height.sort_by_key(|slot| (std::cmp::Reverse(slot.0), std::cmp::Reverse(slot.1)));
@@ -115,52 +117,156 @@ pub fn choices(described: &str) -> Vec<Choice> {
         .collect();
     let mut list: Vec<Choice> = by_height
         .into_iter()
-        .map(|(height, fast, label, ext, size, fps, itag)| {
-            // The quality word is the picture's shorter side, which is what
-            // the chooser and the selector measure: a portrait video's
-            // width (720 for 720x1280).
-            let side = label
-                .rsplit(' ')
-                .next()
-                .and_then(|wh| wh.split_once('×'))
-                .and_then(|(w, _)| w.parse::<u32>().ok())
-                .filter(|w| *w > 0 && *w < height)
-                .unwrap_or(height);
-            // A height listed twice says which of its frame rates each line is.
-            let (label, quality) = if fast {
-                (
-                    format!("{} {fps} fps", shown_label(&label, &ext, height)),
-                    format!("{side}/{ext}/{fps}"),
-                )
-            } else if twice.contains(&height) {
-                (
-                    shown_label(&label, &ext, height),
-                    format!("{side}/{ext}/30"),
-                )
-            } else {
-                (shown_label(&label, &ext, height), format!("{side}/{ext}"))
-            };
-            Choice {
-                label,
-                quality: with_format(quality, itag),
-                size,
-            }
-        })
+        .map(|slot| choice_of(slot, &twice))
         .collect();
     if let Some(audio) = audio {
-        let ext = audio.get("ext").and_then(|v| v.as_str()).unwrap_or("audio");
-        list.push(Choice {
-            label: format!("{} audio", ext.to_ascii_uppercase()),
-            quality: format!("audio/{}", ext.to_ascii_lowercase()),
-            size: audio_size,
-        });
+        audio_choices(&formats, audio, audio_size, &mut list);
     }
     list
 }
 
+/// The line a height's best picture is listed as, `twice` being the heights listed at both
+/// frame rates.
+pub(super) fn choice_of(slot: Slot, twice: &[u32]) -> Choice {
+    let (height, fast, label, ext, size, fps, itag, look) = slot;
+    // The quality word is the picture's shorter side, which is what
+    // the chooser and the selector measure: a portrait video's
+    // width (720 for 720x1280).
+    let side = label
+        .rsplit(' ')
+        .next()
+        .and_then(|wh| wh.split_once('×'))
+        .and_then(|(w, _)| w.parse::<u32>().ok())
+        .filter(|w| *w > 0 && *w < height)
+        .unwrap_or(height);
+    // A height listed twice says which of its frame rates each line is.
+    let (label, quality) = if fast {
+        (
+            format!(
+                "{} {fps} fps{}",
+                shown_label(&label, &ext, height),
+                look.words()
+            ),
+            format!("{side}/{ext}/{fps}"),
+        )
+    } else if twice.contains(&height) {
+        (
+            format!("{}{}", shown_label(&label, &ext, height), look.words()),
+            format!("{side}/{ext}/30"),
+        )
+    } else {
+        (
+            format!("{}{}", shown_label(&label, &ext, height), look.words()),
+            format!("{side}/{ext}"),
+        )
+    };
+    Choice {
+        label,
+        quality: with_format(quality, itag),
+        size,
+    }
+}
+
+/// The sound's own lines, after the pictures': the best sound alone, and the WebM one beside an
+/// M4A.
+fn audio_choices(
+    formats: &[serde_json::Value],
+    audio: &serde_json::Value,
+    audio_size: Option<u64>,
+    list: &mut Vec<Choice>,
+) {
+    let ext = audio.get("ext").and_then(|v| v.as_str()).unwrap_or("audio");
+    list.push(Choice {
+        label: format!("{} audio", ext.to_ascii_uppercase()),
+        quality: format!("audio/{}", ext.to_ascii_lowercase()),
+        size: audio_size,
+    });
+    // Where the video's sound comes in M4A and in WebM (Opus), the WebM sound is a line too,
+    // saved as it comes and tagged as the M4A is (gaps row W20); `audio/webm` is the
+    // engine's own word for it.
+    if is(audio, "m4a") {
+        let webm = formats
+            .iter()
+            .filter(|f| has(f, "acodec") && !has(f, "vcodec") && is(f, "webm"))
+            .max_by_key(|f| f.get("abr").and_then(|v| v.as_f64()).unwrap_or(0.0) as u64);
+        if let Some(webm) = webm {
+            list.push(Choice {
+                label: "WEBM audio".into(),
+                quality: "audio/webm".into(),
+                size: size_of(webm),
+            });
+        }
+    }
+}
+
+/// A format's size in bytes, exact or approximate.
+fn size_of(f: &serde_json::Value) -> Option<u64> {
+    f.get("filesize")
+        .and_then(|v| v.as_u64())
+        .or_else(|| f.get("filesize_approx").and_then(|v| v.as_u64()))
+}
+
+/// Whether the format has a codec under `key`.
+fn has(f: &serde_json::Value, key: &str) -> bool {
+    f.get(key)
+        .and_then(|v| v.as_str())
+        .is_some_and(|c| c != "none")
+}
+
+/// Whether the format's container is `ext`.
+fn is(f: &serde_json::Value, ext: &str) -> bool {
+    f.get("ext").and_then(|v| v.as_str()) == Some(ext)
+}
+
+/// What a picture line says of the picture beyond its size (gaps rows Y8a, Y8b): its codec's
+/// word and whether its colour is HDR, said after the line as " · H.264", " · AV1 HDR" or " · HDR".
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Look {
+    pub codec: Option<&'static str>,
+    pub hdr: bool,
+}
+
+impl Look {
+    /// The picture's codec word and "HDR" from a player's format entry
+    /// (`mimeType`'s `codecs=` and `colorInfo.transferCharacteristics`).
+    pub(super) fn of_player_format(f: &serde_json::Value) -> Look {
+        let codec = f
+            .get("mimeType")
+            .and_then(|v| v.as_str())
+            .and_then(|mime| mime.split_once("codecs="))
+            .map(|(_, c)| c.trim_matches(|ch| ch == '"' || ch == '\'' || ch == ' '))
+            .and_then(crate::youtube::codec_word);
+        let hdr = f
+            .pointer("/colorInfo/transferCharacteristics")
+            .and_then(|v| v.as_str())
+            .is_some_and(crate::youtube::is_hdr_transfer);
+        Look { codec, hdr }
+    }
+
+    /// The words after a line's container and frame rate, with their separator; empty where
+    /// nothing is known.
+    pub(super) fn words(self) -> String {
+        match (self.codec, self.hdr) {
+            (Some(codec), true) => format!(" · {codec} HDR"),
+            (Some(codec), false) => format!(" · {codec}"),
+            (None, true) => " · HDR".to_string(),
+            (None, false) => String::new(),
+        }
+    }
+}
+
 /// One picture line while a list is built: height, faster than 30 frames a second, label,
-/// container, size, frame rate and format number.
-pub(super) type Slot = (u32, bool, String, String, Option<u64>, u64, Option<u64>);
+/// container, size, frame rate, format number and its look.
+pub(super) type Slot = (
+    u32,
+    bool,
+    String,
+    String,
+    Option<u64>,
+    u64,
+    Option<u64>,
+    Look,
+);
 
 /// A picture line's quality word with the format number of the picture it was listed from
 /// ("1080/mp4/f137"), so the download takes that very picture where its own reading has it

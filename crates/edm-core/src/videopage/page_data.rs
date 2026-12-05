@@ -191,16 +191,17 @@ fn choices_of_player(player: &Value) -> Vec<Choice> {
         let fps = f.get("fps").and_then(Value::as_u64).unwrap_or(0);
         let fast = fps > 30;
         let itag = f.get("itag").and_then(Value::as_u64);
+        let look = super::choices::Look::of_player_format(f);
         let rank = |ext: &str, size: Option<u64>| (ext == "mp4", size);
         match by_height
             .iter_mut()
             .find(|slot| slot.0 == height && slot.1 == fast)
         {
             Some(slot) if rank(&ext, total) > rank(&slot.3, slot.4) => {
-                *slot = (height, fast, label, ext, total, fps, itag)
+                *slot = (height, fast, label, ext, total, fps, itag, look)
             }
             Some(_) => {}
-            None => by_height.push((height, fast, label, ext, total, fps, itag)),
+            None => by_height.push((height, fast, label, ext, total, fps, itag, look)),
         }
     }
     by_height.sort_by_key(|slot| (std::cmp::Reverse(slot.0), std::cmp::Reverse(slot.1)));
@@ -212,31 +213,7 @@ fn choices_of_player(player: &Value) -> Vec<Choice> {
         .collect();
     let mut list: Vec<Choice> = by_height
         .into_iter()
-        .map(|(height, fast, label, ext, size, fps, itag)| {
-            // The quality word is the picture's shorter side, which is what
-            // the chooser and the selector measure: a portrait video's
-            // width (720 for 720x1280).
-            let side = label
-                .rsplit(' ')
-                .next()
-                .and_then(|wh| wh.split_once('×'))
-                .and_then(|(w, _)| w.parse::<u32>().ok())
-                .filter(|w| *w > 0 && *w < height)
-                .unwrap_or(height);
-            let shown = super::choices::shown_label(&label, &ext, height);
-            let (label, quality) = if fast {
-                (format!("{shown} {fps} fps"), format!("{side}/{ext}/{fps}"))
-            } else if twice.contains(&height) {
-                (shown, format!("{side}/{ext}/30"))
-            } else {
-                (shown, format!("{side}/{ext}"))
-            };
-            Choice {
-                label,
-                quality: super::choices::with_format(quality, itag),
-                size,
-            }
-        })
+        .map(|slot| super::choices::choice_of(slot, &twice))
         .collect();
     if let Some((_, ext)) = audio.and_then(kind) {
         list.push(Choice {
@@ -244,6 +221,25 @@ fn choices_of_player(player: &Value) -> Vec<Choice> {
             quality: format!("audio/{ext}"),
             size: audio_size,
         });
+        // The WebM (Opus) sound beside an M4A one is a line too, saved as it comes (gaps row W20).
+        if ext == "m4a" {
+            let webm = formats
+                .iter()
+                .filter(|f| kind(f).is_some_and(|(video, ext)| !video && ext == "webm"))
+                .max_by_key(|f| {
+                    f.get("averageBitrate")
+                        .or_else(|| f.get("bitrate"))
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0)
+                });
+            if let Some(webm) = webm {
+                list.push(Choice {
+                    label: "WEBM audio".into(),
+                    quality: "audio/webm".into(),
+                    size: size(webm),
+                });
+            }
+        }
     }
     list.extend(caption_lines(player));
     list

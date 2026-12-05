@@ -120,9 +120,16 @@ fn engine_wide(settings: &Settings) -> Option<String> {
     // The dial-up connection in force and the engine's hook for it, as one turn.
     #[cfg(test)]
     let _turn = crate::dialup::turn();
-    edm_core::configure(&engine_config(settings))
+    let network = edm_core::configure(&engine_config(settings))
         .err()
-        .map(|why| format!("downloads use one network: {why}"))
+        .map(|why| format!("downloads use one network: {why}"));
+    // Click'n'Load's port, open only while the person has it on (gaps row C14).
+    let clicknload =
+        crate::clicknload::apply(settings.browser.click_n_load, crate::settings::home()).err();
+    match (network, clicknload) {
+        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
+        (a, b) => a.or(b),
+    }
 }
 
 /// The engine's program-wide settings the saved `settings` describe (gaps row A11).
@@ -131,8 +138,8 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         identify_as_dm: settings.identify_as_dm,
         // The language a dubbed video's sound is taken in (gaps row Y10).
         sound_language: settings.downloads.sound_language.clone(),
-        // Not in Options yet (gaps row Y8d): the tallest picture, as before.
-        prefer_h264: false,
+        // Options › Downloads › "Prefer H.264" (gaps row Y8d); off takes the tallest picture.
+        prefer_h264: settings.downloads.prefer_h264,
         // A dial-up or VPN connection every download waits for (`dialup.rs`).
         connect_first: crate::dialup::set(&settings.advanced.dialup),
         // The second network, where one is chosen and no proxy is on: through
@@ -146,10 +153,17 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         only_through: settings.advanced.only_through.clone(),
         second_limit: settings.second_limit_kb.saturating_mul(1024),
         third_limit: settings.third_limit_kb.saturating_mul(1024),
+        fourth_limit: settings.fourth_limit_kb.saturating_mul(1024),
         network_allowances: settings.network_allowances(),
         third_path: (!settings.advanced.proxy.enabled).then(|| settings.third_path.clone()),
-        // Options chooses three at most for now (gaps row K3d).
-        more_paths: Vec::new(),
+        // A fourth, where a third is chosen (gaps row K3d): Options offers it only then, and a
+        // fourth with no third before it would be taken for the third.
+        more_paths: (!settings.advanced.proxy.enabled
+            && !settings.third_path.is_empty()
+            && !settings.fourth_path.is_empty())
+        .then(|| settings.fourth_path.clone())
+        .into_iter()
+        .collect(),
     }
 }
 
@@ -286,4 +300,61 @@ pub fn watch_rules(queue: &DownloadList) {
 pub fn wake(queue: &DownloadList) {
     let queue = queue.clone();
     tokio::spawn(async move { queue.run().await });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// "Prefer H.264" and "More connections while each is slow" reach the engine and its
+    /// queue's options (gaps rows Y8d, W26).
+    #[test]
+    fn the_two_download_switches_reach_the_engine() {
+        let engine = |s: &Settings| engine_config(s).prefer_h264;
+        let queue = |s: &Settings| {
+            s.options(PathBuf::new(), edm_core::Limiter::unlimited())
+                .auto_connections
+        };
+        let mut settings = Settings::default();
+        assert!(!engine(&settings) && !queue(&settings));
+        settings.downloads.prefer_h264 = true;
+        settings.downloads.connections_auto = true;
+        assert!(engine(&settings) && queue(&settings));
+    }
+}
+
+#[cfg(test)]
+mod network_config_tests {
+    use super::*;
+
+    /// A fourth network goes to the engine only beside a third and with no proxy, and its own
+    /// limit and allowance are the fourth's (gaps rows K3d, K5f).
+    #[test]
+    fn a_fourth_network_goes_to_the_engine_only_beside_a_third() {
+        let mut settings = Settings {
+            second_path: "en1".into(),
+            fourth_path: "en3".into(),
+            fourth_limit_kb: 100,
+            fourth_limit_mb: 50,
+            fourth_limit_hours: 2,
+            ..Settings::default()
+        };
+        settings.advanced.proxy.enabled = false;
+        assert!(engine_config(&settings).more_paths.is_empty(), "no third");
+        settings.third_path = "en2".into();
+        let config = engine_config(&settings);
+        assert_eq!(config.third_path.as_deref(), Some("en2"));
+        assert_eq!(config.more_paths, ["en3"]);
+        assert_eq!(config.fourth_limit, 100 * 1024);
+        assert_eq!(config.network_allowances.len(), 3);
+        assert_eq!(
+            config.network_allowances[2].bytes,
+            50 * edm_core::KB * edm_core::KB
+        );
+        settings.advanced.proxy.enabled = true;
+        assert!(
+            engine_config(&settings).more_paths.is_empty(),
+            "a proxy is the path"
+        );
+    }
 }

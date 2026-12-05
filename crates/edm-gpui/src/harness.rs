@@ -115,6 +115,9 @@ pub(crate) struct Fake {
     pub(crate) opened: std::sync::Mutex<Vec<String>>,
     /// The desktop has no file chooser (a Linux desktop with no portal for one, nor zenity).
     pub(crate) no_chooser: std::sync::Mutex<bool>,
+    /// EDM's own copies go through the window's clipboard, as on Linux under Wayland (gaps row
+    /// 218).
+    pub(crate) copies_through_window: std::sync::Mutex<bool>,
 }
 
 impl edm_shell::app::platform::Platform for Fake {
@@ -179,6 +182,9 @@ impl edm_shell::app::platform::Platform for Fake {
     }
     fn can_choose_file(&self) -> bool {
         !*self.no_chooser.lock().unwrap()
+    }
+    fn copies_through_window(&self) -> bool {
+        *self.copies_through_window.lock().unwrap()
     }
 }
 

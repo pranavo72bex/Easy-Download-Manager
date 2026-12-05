@@ -111,6 +111,11 @@ def screen_region(x, y, w, h, target):
         subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True)
     elif sys.platform == "darwin":
         subprocess.run(["screencapture", "-x", f"-R{x},{y},{w},{h}", str(target)], capture_output=True)
+    elif wayland():
+        # A Wayland desktop gives a program no picture of the screen: grim where the compositor
+        # offers it, else the desktop portal's screenshot (gaps row Q5). The portal's is the
+        # whole screen, not the region: Wayland gives a program no place on it either.
+        return wayland_picture(target, (x, y, w, h))
     elif os.environ.get("DISPLAY") and shutil.which("import"):
         # X11 (scripts/linux-human-qa.sh): ImageMagick's import, from the root window.
         subprocess.run(["import", "-window", "root", "-crop", f"{w}x{h}+{x}+{y}", "+repage", str(target)],
@@ -118,6 +123,144 @@ def screen_region(x, y, w, h, target):
     else:
         return False
     return target.is_file()
+
+
+# ----------------------------------------------- Linux's pictures and clipboard (gaps rows Q5, Q6)
+
+def wayland():
+    """Whether this is a Wayland desktop's session (EDM may still run under XWayland in it)."""
+    return (sys.platform == "linux" and bool(os.environ.get("WAYLAND_DISPLAY"))
+            and os.environ.get("XDG_SESSION_TYPE", "wayland") != "x11")
+
+
+def portal_picture(target, seconds=30):
+    """The whole screen through the desktop portal's Screenshot (org.freedesktop.portal), saved
+    as `target`: True where it came. Asked for without a question first; where the desktop
+    refuses that (it has not been allowed yet) it is asked again with its own question, which a
+    person answers once and the desktop may remember. The reply is a signal sent to the caller
+    alone, so it is read with busctl's monitor, started first so that none is missed."""
+    if not (shutil.which("gdbus") and shutil.which("busctl")):
+        return False
+
+    def ask(interactive):
+        token = f"edmqa{os.getpid()}x{int(interactive)}"
+        monitor = subprocess.Popen(["busctl", "--user", "monitor", "org.freedesktop.portal.Desktop"],
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        found = []
+
+        def read():
+            ours = False
+            for line in monitor.stdout:
+                ours = ours or (token in line and "Member=Response" in line)
+                uri = re.findall(r"""file://(/[^\s"']+\.png)""", line)
+                if uri:
+                    found.extend(uri)
+                    return
+                if ours and re.match(r"\s*UINT32 [1-9]\d*;", line):
+                    return   # the desktop refused
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        try:
+            time.sleep(0.6)
+            subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Desktop",
+                            "--object-path", "/org/freedesktop/portal/desktop",
+                            "--method", "org.freedesktop.portal.Screenshot.Screenshot", "",
+                            f"{{'handle_token': <'{token}'>, 'interactive': <{str(interactive).lower()}>}}"],
+                           capture_output=True, timeout=10)
+            reader.join(seconds if interactive else 10)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        finally:
+            monitor.kill()
+        return found[0] if found else None
+
+    import urllib.parse
+    got = ask(False) or ask(True)
+    if not got:
+        return False
+    try:
+        shutil.copy(urllib.parse.unquote(got), target)
+    except OSError:
+        return False
+    return pathlib.Path(target).is_file()
+
+
+def wayland_picture(target, region=None):
+    """A picture of the screen on a Wayland desktop: grim (the region, where there is one), else
+    the portal's (the whole screen). True where it came."""
+    target = pathlib.Path(target)
+    if shutil.which("grim"):
+        cmd = ["grim"] + (["-g", f"{region[0]},{region[1]} {region[2]}x{region[3]}"] if region else []) + [str(target)]
+        subprocess.run(cmd, capture_output=True)
+        if target.is_file():
+            return True
+    return portal_picture(target)
+
+
+def picture_tool():
+    """(name, missing): what pictures this Linux session's windows, and where there is none the
+    package to install."""
+    if wayland():
+        if shutil.which("grim"):
+            return "grim", ""
+        if shutil.which("gdbus") and shutil.which("busctl"):
+            return "the desktop portal's screenshot (gdbus, busctl)", ""
+        return None, "grim (or gdbus, from glib2 or libglib2.0-bin, with systemd's busctl) for a Wayland session"
+    if os.environ.get("DISPLAY") and shutil.which("import"):
+        return "ImageMagick's import", ""
+    return None, "imagemagick (its `import`) and an X display (DISPLAY)"
+
+
+def clipboard_tools():
+    """(put, get, name, missing) for this system's clipboard: the command that puts its stdin
+    on it, the command that prints it, its name, and where there is none the package to install."""
+    if sys.platform == "darwin":
+        return ["pbcopy"], ["pbpaste"], "pbcopy", ""
+    if sys.platform == "win32":
+        return (["powershell", "-NoProfile", "-Command", "$input | Set-Clipboard"],
+                ["powershell", "-NoProfile", "-Command", PS_UTF8 + "Get-Clipboard -Raw"], "PowerShell", "")
+    if wayland() and shutil.which("wl-copy") and shutil.which("wl-paste"):
+        return ["wl-copy"], ["wl-paste", "--no-newline"], "wl-clipboard", ""
+    if os.environ.get("DISPLAY") and shutil.which("xclip"):
+        return (["xclip", "-selection", "clipboard"], ["xclip", "-selection", "clipboard", "-o"], "xclip", "")
+    if os.environ.get("DISPLAY") and shutil.which("xsel"):
+        return ["xsel", "--clipboard", "--input"], ["xsel", "--clipboard", "--output"], "xsel", ""
+    return None, None, None, ("wl-clipboard (wl-copy, wl-paste) on Wayland, else xclip or xsel: "
+                              "`sudo apt install wl-clipboard xclip` or `sudo pacman -S wl-clipboard xclip`")
+
+
+def clipboard_text():
+    """What the clipboard holds, as text; empty where it cannot be read."""
+    get = clipboard_tools()[1]
+    if not get:
+        return ""
+    try:
+        return subprocess.run(get, capture_output=True, text=True, timeout=10, encoding="utf-8",
+                              errors="replace").stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def tools_report():
+    """Says at the start which tools this run uses, and returns what is missing, so the run can
+    stop with what to install instead of failing the rows that need it one by one (gaps rows
+    Q5, Q6): (the lines said, the missing)."""
+    lines, missing = [], []
+    if sys.platform == "linux":
+        session = "Wayland" if wayland() else ("X11" if os.environ.get("DISPLAY") else "no display")
+        desktop = os.environ.get("XDG_CURRENT_DESKTOP")
+        lines.append(f"session: {session}" + (f" ({desktop})" if desktop else ""))
+        name, need = picture_tool()
+        lines.append(f"pictures: {name or 'NONE'}")
+        if not name:
+            missing.append(f"pictures: install {need}")
+        clip, need = clipboard_tools()[2:]
+        lines.append(f"clipboard: {clip or 'NONE'}")
+        if not clip:
+            missing.append(f"clipboard (rows B55, B67): install {need}")
+    for line in lines:
+        print(line, flush=True)
+    return lines, missing
 
 
 WIN32_WINDOWS = r'''
@@ -311,6 +454,7 @@ FILES = {
     "ep1.mp3": (1 * MiB, 0, "plain"),             # a followed feed's items (B75)
     "ep2.mp3": (1 * MiB, 0, "plain"),
     "only.bin": (2 * MiB, 0, "plain"),            # held to one network (B77)
+    "cnl.bin": (1 * MiB, 0, "plain"),             # handed over by a Click'n'Load page (B92)
     # Running while the main window's title and what a screen reader is given are read (gaps
     # rows U16, U23): about 48 s on eight connections; one that finishes at once beside it.
     "told.bin": (48 * MiB, 128 * 1024, "plain"),
@@ -588,11 +732,17 @@ class Dm:
             ok = screen_region(round(x0 * k), round(y0 * k), round((x1 - x0) * k), round((y1 - y0) * k), target)
             return target if ok else None
         shot = self.call("ui.screenshot", name=name)
+        target = WORK / "pictures" / f"{name}.png"
         if shot.get("ok"):
-            target = WORK / "pictures" / f"{name}.png"
             target.parent.mkdir(exist_ok=True)
             shutil.copy(shot["result"]["path"], target)
             return target
+        if wayland():
+            # Wayland gives a program no picture of its own window: the screen's, through grim or
+            # the desktop portal, with EDM's window in it (gaps row Q5).
+            target.parent.mkdir(exist_ok=True)
+            if wayland_picture(target):
+                return target
 
     def menu(self, *path):
         # A menu item by its path, as the menu bar holds it: on macOS the menus' titles are the
@@ -740,6 +890,23 @@ def flat(path):
             px = line[x * step:x * step + 3]
             counts[px] = counts.get(px, 0) + 1
     return bool(counts) and max(counts.values()) >= 0.995 * sum(counts.values())
+
+
+def png_size(path):
+    """A PNG's width and height, from its header alone."""
+    return struct.unpack(">II", pathlib.Path(path).read_bytes()[16:24])
+
+
+def baseline_for(name, now):
+    """The baseline picture to compare `now` with: the one of the screen's size, `name-WxH.png`
+    first, else `name.png` where it is the same size; None where there is none (gaps row Q5)."""
+    if not pathlib.Path(now).exists():
+        return None
+    size = png_size(now)
+    for candidate in (BASELINE_SET / f"{name}-{size[0]}x{size[1]}.png", BASELINE_SET / f"{name}.png"):
+        if candidate.exists() and png_size(candidate) == size:
+            return candidate
+    return None
 
 
 def differing(a, b):
@@ -929,15 +1096,7 @@ def walk(edm, origin):
     # B55: "Copy details" puts a block with no secret in it on the clipboard.
     edm.call("ui.click", text="Copy details")
     pause(0.8)
-    held = ""
-    if sys.platform == "win32":
-        held = subprocess.run(["powershell", "-NoProfile", "-Command", PS_UTF8 + "Get-Clipboard -Raw"],
-                              capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace").stdout
-    elif sys.platform == "darwin":
-        held = subprocess.run(["pbpaste"], capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace").stdout
-    elif shutil.which("xclip"):
-        held = subprocess.run(["xclip", "-selection", "clipboard", "-o"],
-                              capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace").stdout
+    held = clipboard_text()
     check("B55", "Copy details puts the host, the status and the setup on the clipboard, no path or query",
           "State: failed" in held and "Host: " in held and "Headers sent:" in held and "?" not in held
           and "/missing.bin" not in held, held[:200])
@@ -1351,7 +1510,10 @@ def walk(edm, origin):
         moved = (edm.windows().get("dialogs") or [{}])[0].get("outer")
         check("B42", "it stands where it was put, half outside EDM's window",
               bool(moved) and abs(moved[0] - want[0]) <= 16 and abs(moved[1] - want[1]) <= 16 and moved[2] > main[2],
-              f"asked for {want}, it is at {moved}")
+              f"asked for {want}, it is at {moved}" + (
+                  " (a Wayland desktop places a program's windows itself and gives it no place on the "
+                  "screen, so a move may be refused or approximated: the system's, not EDM's)"
+                  if wayland() or os.environ.get("XDG_SESSION_TYPE") == "wayland" else ""))
     edm.click("Cancel")
     pause(0.6)
     check("B42", "its buttons work where it was put: Cancel closes it", "Add URL" not in edm.dialogs(), f"{edm.dialogs()}")
@@ -1657,14 +1819,50 @@ def walk(edm, origin):
     check("B68", "Español picked is kept with OK as \"es\", shown when Options opens again; the video's own puts back \"\"",
           picked == "es" and shown and back == "", f"kept {picked!r}, shown {shown}, back {back!r}")
 
+    # B85 (gaps row Y8d) and B86 (gaps row W26): the two switches at the end of Options ›
+    # Downloads, off at first; ticked and OK'd each is kept in settings.json.
+    def download_switch(key):
+        try:
+            saved = json.loads((edm.home / "settings.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return saved.get(key, False)
+
+    switches = (("B85", "prefer_h264", "Prefer H.264"),
+                ("B86", "connections_auto", "More connections while each is slow (up to 32)"))
+    words = downloads_page()
+    edm.call("ui.scroll", text="Video quality", lines=30)
+    pause(0.5)
+    words = edm.dialog_texts()
+    check("B85", "Options › Downloads ends with Prefer H.264, and B86's More connections while each is slow, off at first",
+          all(label in words for _, _, label in switches)
+          and all(not download_switch(key) for _, key, _ in switches), f"{words[-8:]}")
+    for _, _, label in switches:
+        edm.click(label)
+        pause(0.4)
+    edm.click("OK")
+    pause(1.0)
+    ticked = [download_switch(key) for _, key, _ in switches]
+    for row, key, label in switches:
+        check(row, f"{label} ticked and OK'd is kept as \"{key}\" in settings.json",
+              download_switch(key) is True, f"kept {ticked}")
+    downloads_page()
+    edm.call("ui.scroll", text="Video quality", lines=30)
+    pause(0.5)
+    for _, _, label in switches:
+        edm.click(label)
+        pause(0.4)
+    edm.click("OK")
+    pause(1.0)
+    check("B85", "ticked off again, both are kept off",
+          not any(download_switch(key) for _, key, _ in switches), f"{[download_switch(k) for _, k, _ in switches]}")
+
     # B67 (issue #32): Links on the clipboard has Save to, as Download links
     # has it: each file to its category's folder unless one category or one
     # folder (typed, or chosen with Browse…) is chosen; a folder not there yet
     # is made as the links are added. The system's folder panel waits for a
     # person, so the folder is typed in the field Browse… fills.
-    put = {"darwin": ["pbcopy"],
-           "win32": ["powershell", "-NoProfile", "-Command", "$input | Set-Clipboard"]}.get(
-        sys.platform, ["xclip", "-selection", "clipboard"])
+    put = clipboard_tools()[0] or ["xclip", "-selection", "clipboard"]
     links = "\n".join(f"{files}/{n}" for n in ("clip-a.bin", "clip-b.bin"))
     try:
         # xclip stays on to serve the clipboard: kept off this script's
@@ -1739,17 +1937,24 @@ def walk(edm, origin):
     follow_feed(edm, files)
     video_in_playlist(edm)
     only_through(edm, files)
+    options_lines_added_2026_12_05(edm)
+    click_n_load(edm, files)
 
     print("\nHow the window looks", flush=True)
     for name in ("empty-window", "add-url", "download-details"):
         now = WORK / "pictures" / f"{name}.png"
         if SAVE_BASELINE:
             BASELINE_SET.mkdir(parents=True, exist_ok=True)
-            shutil.copy(now, BASELINE_SET / f"{name}.png")
+            # The shipped baseline is the Linux container's screen; a picture of another size is
+            # kept beside it under its own size, which is compared where the screen is that size.
+            kept = BASELINE_SET / f"{name}.png"
+            if kept.exists() and png_size(kept) != png_size(now):
+                kept = BASELINE_SET / f"{name}-{png_size(now)[0]}x{png_size(now)[1]}.png"
+            shutil.copy(now, kept)
             check("B25", f"{name}: saved as the baseline", True)
             continue
-        was = BASELINE_SET / f"{name}.png"
-        share = differing(was, now) if was.exists() and now.exists() else None
+        was = baseline_for(name, now)
+        share = differing(was, now) if was and now.exists() else None
         if not now.exists():
             # macOS pictures a dialog's window from the screen, which needs the Screen Recording
             # permission for the program running this check (System Settings › Privacy).
@@ -1758,7 +1963,14 @@ def walk(edm, origin):
                    "not pictured: an X display and ImageMagick's import are needed"
                    if sys.platform == "linux" else "not pictured")
         else:
-            why = "no baseline or another screen size" if share is None else f"{share * 100:.2f}% of pixels differ"
+            if share is None:
+                have = png_size(now)
+                held = sorted(q.name for q in BASELINE_SET.glob(f"{name}*.png"))
+                why = (f"compared with nothing: this picture is {have[0]}x{have[1]} and the baselines held "
+                       f"are {', '.join(held) or 'none'}; looked at only, saved as {now} "
+                       f"(`--save-baseline` keeps it as {name}-{have[0]}x{have[1]}.png for this screen)")
+            else:
+                why = f"{share * 100:.2f}% of pixels differ from {was.name}"
         check("B25", f"{name} looks as the baseline", share is not None and share <= 0.01, why)
 
 
@@ -2231,6 +2443,99 @@ def only_through(edm, files):
     check("B77", "Any network puts it back", kept() == "", f"kept {kept()!r}")
 
 
+def options_lines_added_2026_12_05(edm):
+    """B91 (gaps row H26) and B93 (H18): the lines Options › Advanced gained, read as
+    a person reads the page, scrolled to; the settings they keep are the unit and window tests'."""
+    edm.open_options()
+    for _ in range(40):
+        if "Options" in edm.dialogs():
+            break
+        time.sleep(0.1)
+    pause(0.8)
+    edm.click("Advanced")
+    pause(0.8)
+    words = edm.scrolled_texts("Time out a silent connection after (seconds)", turns=24)
+    edm.click("Cancel")
+    pause(0.6)
+    joined = " ".join(words)
+    check("B91", "Options › Advanced › BitTorrent has \"Tell peers as little as possible about EDM\" and \"Ask the router to open a port for torrents\", each with its note",
+          "Tell peers as little as possible about EDM" in words
+          and "Ask the router to open a port for torrents" in words
+          and "Peers and trackers are given a plain name and a random id" in joined
+          and "Lets peers reach EDM through the router" in joined, f"{words[-24:]}")
+    check("B93", "Options › Advanced has \"Also trust this certificate\" with its note",
+          "Also trust this certificate" in words and "Behind a company" in joined, f"{words[-24:]}")
+
+
+def click_n_load(edm, files):
+    """B92 (gaps row C14): Options › Browser has Click'n'Load, off; turned on and kept with OK,
+    EDM listens on port 9666 of this computer, a page's form posted to /flash/add adds its link
+    (the file is fetched whole), a request with another Host is refused, and turned off again the
+    port is closed."""
+    import urllib.request
+
+    def browser_page():
+        edm.open_options()
+        for _ in range(40):
+            if "Options" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        edm.click("Browser")
+        pause(0.8)
+        words = edm.scrolled_texts("Add EDM to your browser", turns=24)
+        return words
+
+    def post(host, body):
+        request = urllib.request.Request("http://127.0.0.1:9666/flash/add", data=body.encode(),
+                                         headers={"Host": host,
+                                                  "Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as answer:
+                return answer.status, answer.read().decode()
+        except urllib.error.HTTPError as refused:
+            return refused.code, refused.read().decode()
+        except OSError as why:
+            return None, str(why)
+
+    def listening():
+        try:
+            socket.create_connection(("127.0.0.1", 9666), timeout=2).close()
+            return True
+        except OSError:
+            return False
+
+    words = browser_page()
+    joined = " ".join(words)
+    check("B92", "Options › Browser has Click’n’Load with its switch and its note, and nothing listens on 9666 at first",
+          "Click’n’Load" in words and "Take links that web pages send to this port" in words
+          and "any page you open can add downloads" in joined and not listening(), f"{words[-16:]}")
+    edm.click("Take links that web pages send to this port")
+    pause(0.4)
+    edm.click("OK")
+    pause(1.5)
+    link = urllib.parse.quote(f"{files}/cnl.bin", safe="")
+    said = post("127.0.0.1:9666", f"urls={link}&package=QA")
+    refused = post("evil.example", f"urls={link}")
+    r = edm.wait("cnl.bin", ("completed", "failed"), 60)
+    same, why = whole(r, "cnl.bin")
+    check("B92", "turned on and kept, a page's /flash/add is answered success and its link is fetched whole; another Host is refused",
+          listening() and said[0] == 200 and said[1] == "success" and refused[0] == 403 and same,
+          f"answer {said}, other host {refused}, {why}")
+    browser_page()
+    edm.click("Take links that web pages send to this port")
+    pause(0.4)
+    edm.click("OK")
+    pause(1.5)
+    gone = False
+    for _ in range(20):
+        if not listening():
+            gone = True
+            break
+        time.sleep(0.5)
+    check("B92", "turned off again, the port is closed", gone, "still listening on 9666")
+
+
 def new_install(origin):
     """B63: EDM as a new install has it, nothing chosen yet: a download opens its
     progress window as it starts, and a Download complete window when it ends."""
@@ -2265,6 +2570,150 @@ def new_install(origin):
             edm.quit()
         except Exception:
             edm.proc.kill()
+
+
+def clipboard_text():
+    """What the system's clipboard holds now, as text ("" where it cannot be read)."""
+    if sys.platform == "win32":
+        ask = ["powershell", "-NoProfile", "-Command", PS_UTF8 + "Get-Clipboard -Raw"]
+    elif sys.platform == "darwin":
+        ask = ["pbpaste"]
+    elif shutil.which("xclip"):
+        ask = ["xclip", "-selection", "clipboard", "-o"]
+    else:
+        return ""
+    return subprocess.run(ask, capture_output=True, text=True, timeout=10,
+                          encoding="utf-8", errors="replace").stdout.strip()
+
+
+def torrent_row_commands():
+    """B88 (gaps rows C6b to C6e): a torrent row's File menu has Copy magnet link, Announce
+    again and Add trackers; Add trackers keeps the addresses typed on the row, and Copy magnet
+    link puts the row's magnet on the clipboard."""
+    home = WORK / "torrent-commands"
+    home.mkdir(parents=True)
+    magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=qa"
+    (home / "queue.json").write_text(json.dumps([{
+        "id": 1, "url": magnet, "state": {"kind": "paused"},
+        "progress": {"downloaded": 0, "total": None, "speed": 0.0, "eta": None},
+        "filename": "qa", "magnet": magnet}]), encoding="utf-8")
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.call("ui.window", to="shown")
+        pause(0.6)
+        edm.call("ui.select", ids=[1])
+        pause(0.4)
+        edm.menu("File", "Add trackers…")
+        for _ in range(40):
+            if "Add trackers" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.6)
+        edm.call("ui.type", text="udp://qa.example:6969 http://qa.example/announce")
+        pause(0.4)
+        edm.click("Add")
+        row = None
+        for _ in range(40):
+            row = edm.row("btih:0123456789abcdef")
+            if row and len(row.get("trackers") or []) == 2:
+                break
+            time.sleep(0.25)
+        check("B88", "Add trackers keeps the two addresses typed on the torrent's row, and its dialog closes",
+              bool(row) and sorted(row.get("trackers") or []) == ["http://qa.example/announce", "udp://qa.example:6969"]
+              and "Add trackers" not in edm.dialogs(), f"{row and row.get('trackers')} {edm.dialogs()}")
+        edm.call("ui.select", ids=[1])
+        pause(0.3)
+        edm.menu("File", "Copy magnet link")
+        pause(0.6)
+        check("B88", "Copy magnet link puts the row's magnet on the clipboard",
+              clipboard_text() == magnet, f"{clipboard_text()!r}")
+        reply = edm.call("ui.menu", path=["File", "Announce again"])
+        check("B88", "Announce again is in the File menu for a torrent row, and does nothing to one that is stopped",
+              "unknown" not in str(reply.get("error", "")).lower(), f"{reply}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
+def speed_limit_while_present():
+    """B87 (gaps row C5): Options › Advanced has "Only while I\u2019m at the computer"
+    under the speed limit, with its note."""
+    home = WORK / "speed-present"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.call("ui.window", to="shown")
+        pause(0.6)
+        edm.open_options()
+        for _ in range(40):
+            if "Options" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        edm.click("Advanced")
+        pause(0.8)
+        words = edm.dialog_texts()
+        edm.click("Cancel")
+        pause(0.6)
+        check("B87", "Options › Advanced has Only while I\u2019m at the computer under the speed limit, with its note",
+              "Only while I\u2019m at the computer" in words
+              and any(w.startswith("The speed limit is lifted while nobody has used the computer") for w in words),
+              f"{words[:14]}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
+def fourth_network():
+    """B89 (gaps rows K3d, K5f): with a second and a third network chosen, Options › Advanced
+    offers a Fourth network, with a speed limit of its own; with no third it does not."""
+    seen = {}
+    for name, third in (("with-third", "edm-qa1"), ("no-third", "")):
+        home = WORK / f"fourth-network-{name}"
+        home.mkdir(parents=True)
+        (home / "settings.json").write_text(json.dumps({
+            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+            "show_progress": False, "show_complete": False,
+            "second_path": "edm-qa0", "third_path": third}), encoding="utf-8")
+        edm = Dm(home)
+        edm.start()
+        try:
+            edm.call("ui.window", to="shown")
+            pause(0.6)
+            edm.open_options()
+            for _ in range(40):
+                if "Options" in edm.dialogs():
+                    break
+                time.sleep(0.1)
+            pause(0.8)
+            edm.click("Advanced")
+            pause(0.8)
+            seen[name] = edm.scrolled_texts("Network", turns=10)
+            edm.click("Cancel")
+            pause(0.6)
+        finally:
+            try:
+                edm.quit()
+            except Exception:
+                edm.proc.kill()
+    check("B89", "with a third network chosen, Options › Advanced has Fourth network and its speed limit",
+          "Fourth network" in seen["with-third"]
+          and "Fourth network’s speed limit (KB/s, 0 for none)" in seen["with-third"],
+          f"{seen['with-third'][:20]}")
+    check("B89", "with no third network, there is no Fourth network",
+          "Fourth network" not in seen["no-third"], f"{seen['no-third'][:20]}")
 
 
 def forgetting():
@@ -2494,6 +2943,74 @@ def what_edm_connected_to(origin):
             edm.proc.kill()
 
 
+def webdav_and_server_line(origin):
+    """B96 (gaps row F12): a dav:// address is added as the http:// one it is, and fetched.
+    B95 (gaps row C11e): a server on this computer gets no "Server" line in the progress window
+    (a server on the internet, with its country and distance, cannot be had on a loopback)."""
+    home = WORK / "webdav"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": True, "show_complete": False,
+        "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        hostport = origin.split("//", 1)[-1].split("/", 1)[0]
+        edm.add(f"dav://{hostport}/files/graph.bin")
+        row = edm.wait("graph.bin", ("running", "completed"), 20)
+        check("B96", "an address beginning dav:// is added as the http:// download it is",
+              bool(row) and row["url"].startswith("http://"), f"{row and row['url']}")
+        done = edm.wait("graph.bin", ("completed",), 60)
+        check("B96", "and the file is fetched",
+              bool(done) and done["state"]["kind"] == "completed", f"{done and done['state']}")
+        pause(1.0)
+        words = edm.dialog_texts()
+        check("B95", "the progress window of a download from this computer shows no Server line",
+              "Server" not in words and "Downloaded" in words, f"{words[:30]}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
+def activity_from_scripts(origin):
+    """B90 (gaps row H28): View › Activity from scripts… lists what scripts asked of EDM through
+    its control port, by name; nothing of it is written in EDM's folder."""
+    home = WORK / "activity"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": False, "show_complete": False,
+        "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        edm.rows()
+        edm.menu("View", "Activity from scripts")
+        for _ in range(40):
+            if "Activity from scripts" in edm.dialogs():
+                break
+            time.sleep(0.1)
+        pause(0.8)
+        words = edm.dialog_texts()
+        check("B90", "View › Activity from scripts… opens a window that lists the request this script made, by name",
+              "Activity from scripts" in edm.dialogs() and "queue.list" in words, f"windows {edm.dialogs()}; words {words[:20]}")
+        check("B90", "and says it is kept in memory only, and who asked",
+              any(w.startswith("Kept in memory only") for w in words) and "Script" in words, f"{words[:20]}")
+        edm.call("ui.key", key="Escape")
+        pause(0.6)
+        kept = sorted(str(p.relative_to(home)) for p in home.rglob("*"))
+        check("B90", "and nothing of it is written in EDM's folder",
+              not any("activity" in k.lower() for k in kept), f"{kept}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def checking_links(origin):
     """B84 (gaps row C4): in the Grabber's found files, Check links says beside each whether
     its server has it: Online with its size, or Offline for one the server answers 404 to."""
@@ -2543,6 +3060,46 @@ def checking_links(origin):
             edm.quit()
         except Exception:
             edm.proc.kill()
+
+
+def reading_right_to_left(origin):
+    """B94 (gaps row U35): in Arabic, a language read right to left, the window is mirrored: the
+    side panel is at the right of the list and the Size column is left of the file's name; in
+    English neither is."""
+    catalog = json.loads((ROOT / "assets" / "i18n" / "ar.json").read_text(encoding="utf-8"))
+    for code, panel, size in (("en", "Unfinished", "Size"),
+                              ("ar", catalog["Unfinished"], catalog["Size"])):
+        home = WORK / f"direction-{code}"
+        home.mkdir(parents=True)
+        (home / "settings.json").write_text(json.dumps({
+            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+            "language": code, "show_progress": False, "show_complete": False,
+            "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+        edm = Dm(home)
+        edm.start()
+        try:
+            # Through the port: a button's words are the language's own in Arabic.
+            edm.call("downloads.add", urls=[f"{origin}/files/graph.bin"])
+            edm.wait("graph.bin", ("running", "completed"), 20)
+            pause(0.8)
+            found = {t["text"]: t["rect"] for t in edm.call("ui.texts").get("result", {}).get("texts", [])
+                     if t.get("window") == "main"}
+            where = ", ".join(f"{k}: {v}" for k, v in found.items() if k in (panel, size, "graph.bin"))
+            rtl = code == "ar"
+            if not (panel in found and size in found and "graph.bin" in found):
+                check("B94", f"in {code} the side panel, Size and the file's name are on screen", False, where)
+                continue
+            middle = lambda name: (found[name][0] + found[name][2]) / 2
+            check("B94", f"in {'Arabic' if rtl else 'English'} the side panel is at the "
+                  f"{'right' if rtl else 'left'} of the list",
+                  (middle(panel) > middle("graph.bin")) == rtl, where)
+            check("B94", f"and the Size column is {'left' if rtl else 'right'} of the file's name",
+                  (middle(size) < middle("graph.bin")) == rtl, where)
+        finally:
+            try:
+                edm.quit()
+            except Exception:
+                edm.proc.kill()
 
 
 def statistics(origin):
@@ -2952,6 +3509,11 @@ def main():
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     origin = start_server()
     print(f"EDM: {BINARY}\nthe contract: {len(rows)} rows\nserver: {origin}", flush=True)
+    # The desktop's tools, said before anything runs: a missing one stopped nothing and failed
+    # the rows that need it one by one (gaps rows Q5, Q6).
+    _, missing = tools_report()
+    if missing:
+        sys.exit("\nSTOPPED, nothing checked: this computer lacks what the run needs:\n  " + "\n  ".join(missing))
     # An address on the clipboard is offered in Add URL (as it should be), so
     # a run that follows a copied link saw "OK with nothing typed" with an
     # address typed. The clipboard is emptied for the walk and put back after.
@@ -2975,11 +3537,17 @@ def main():
     if stopped:
         sys.exit(f"\nSTOPPED, no row checked: {stopped}")
     new_install(origin)
+    speed_limit_while_present()
+    torrent_row_commands()
+    fourth_network()
     forgetting()
     backing_up()
     statistics(origin)
     what_edm_connected_to(origin)
+    activity_from_scripts(origin)
     checking_links(origin)
+    reading_right_to_left(origin)
+    webdav_and_server_line(origin)
     metered_waits(origin)
     archive_password(origin)
     told_and_titled(origin)
@@ -3016,4 +3584,7 @@ def main():
     sys.exit(1 if failed else 0)
 
 
+if "--tools" in sys.argv:
+    # Which tools this computer gives the run, and what is missing; nothing else is run.
+    sys.exit(1 if tools_report()[1] else 0)
 main()

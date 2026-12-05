@@ -68,12 +68,16 @@ impl Java for Arc<Recorded> {
     }
     fn publish(&self, path: &Path) -> Result<Option<PathBuf>, String> {
         self.said(format!("publish {}", path.display()));
-        Ok(Some(
-            PathBuf::from("/sdcard/Download/EDM").join(path.file_name().unwrap()),
-        ))
+        // Only a file in EDM's own folder is put in the shared one.
+        Ok(path
+            .starts_with("/e/files")
+            .then(|| PathBuf::from("/sdcard/Download/EDM").join(path.file_name().unwrap())))
     }
     fn network(&self) -> PhoneNetwork {
         PhoneNetwork::default()
+    }
+    fn screen_on(&self) -> Option<bool> {
+        Some(!*self.behind.lock().unwrap())
     }
     fn alarm(&self, at: Option<i64>) -> Result<(), String> {
         self.said(format!("alarm {at:?}"));
@@ -308,6 +312,28 @@ fn a_finished_file_is_published_where_the_phone_says() {
     assert_eq!(calls(&recorded), [format!("publish {}", file.display())]);
 }
 
+/// Export's list and Back up's file written in EDM's own folder are put in the shared Download
+/// folder and said to be there (gaps row N9); one written elsewhere stays and is only indexed.
+#[test]
+fn a_file_written_in_dms_own_folder_is_published_and_one_elsewhere_is_indexed() {
+    let (phone, recorded) = phone();
+    let own = Path::new("/e/files/Download/EDM/downloads.dmlist");
+    assert_eq!(
+        phone.wrote(own),
+        Some(PathBuf::from("/sdcard/Download/EDM/downloads.dmlist"))
+    );
+    let shared = Path::new("/sdcard/Download/EDM/b.dmbackup");
+    assert_eq!(phone.wrote(shared), None);
+    assert_eq!(
+        calls(&recorded),
+        [
+            format!("publish {}", own.display()),
+            format!("publish {}", shared.display()),
+            format!("index {}", shared.display()),
+        ]
+    );
+}
+
 #[test]
 fn a_move_between_wifi_and_mobile_data_is_told_to_the_engine_and_the_first_read_is_not() {
     let wifi = PhoneNetwork {
@@ -332,4 +358,18 @@ fn a_move_between_wifi_and_mobile_data_is_told_to_the_engine_and_the_first_read_
         ..wifi
     };
     assert!(!network_moved(Some(wifi), low));
+}
+
+/// The phone's screen state reaches EDM's services as the Java side says it, and as idle time
+/// the schedule reads (gaps row C5e).
+#[test]
+fn a_phone_with_its_screen_off_counts_as_away() {
+    let (phone, recorded) = phone();
+    assert_eq!(
+        edm_desktop_base::phone::idle_of_screen(phone.screen_on()),
+        Some(0)
+    );
+    *recorded.behind.lock().unwrap() = true;
+    let away = edm_desktop_base::phone::idle_of_screen(phone.screen_on()).unwrap();
+    assert!(away >= 60 * 60, "{away}");
 }

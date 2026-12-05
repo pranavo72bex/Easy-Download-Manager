@@ -18,6 +18,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use super::super::{plain_mode, Error};
+use super::crypt::{self, Locked};
 
 /// The first eight bytes of a RAR 5 archive.
 pub(super) const SIGNATURE: [u8; 8] = *b"Rar!\x1a\x07\x01\x00";
@@ -115,6 +116,8 @@ pub(super) struct Entry {
     pub pack: Pack,
     /// Locked with a password.
     pub encrypted: bool,
+    /// How it is locked, where EDM undoes it (RAR 5's own encryption).
+    pub lock: Option<Locked>,
     /// A link, a junction, a device or another special file.
     pub special: bool,
     /// Checked by a BLAKE2 hash, which EDM does not compute, instead of a CRC32.
@@ -194,31 +197,73 @@ struct Block {
     data_size: u64,
 }
 
-/// Reads the block at `at`, its CRC checked.
-fn block(file: &mut File, at: u64) -> Result<Block, Error> {
+/// A block's CRC, what the CRC covers (the size and the header after it) and where its data
+/// area is: read as it lies in the file or, with the archive's header key, decrypted first
+/// (a 16-byte IV, then the header padded to whole blocks).
+fn raw_block(
+    file: &mut File,
+    at: u64,
+    key: Option<&[u8; 32]>,
+) -> Result<(u32, Vec<u8>, u64), Error> {
     file.seek(SeekFrom::Start(at))?;
+    let mut iv = [0u8; 16];
+    if key.is_some() {
+        file.read_exact(&mut iv).map_err(|_| cut_short())?;
+    }
     // A CRC32, then the header's size, at most three bytes for at most 2 MiB; the smallest
-    // header (a type and its flags) makes seven bytes in all.
-    let mut head = [0u8; 7];
-    file.read_exact(&mut head).map_err(|_| cut_short())?;
+    // header (a type and its flags) makes seven bytes in all. A locked header comes in whole
+    // blocks, the first of which holds these and more.
+    let mut head = [0u8; 16];
+    let head_len = if key.is_some() { 16 } else { 7 };
+    file.read_exact(&mut head[..head_len])
+        .map_err(|_| cut_short())?;
+    if let Some(key) = key {
+        super::super::crypt::cbc_decrypt(key, iv, &mut head)?;
+    }
     let crc = u32::from_le_bytes([head[0], head[1], head[2], head[3]]);
-    let mut c = Cursor::new(&head[4..]);
+    let mut c = Cursor::new(&head[4..7]);
     let size = c.vint().map_err(|_| damaged("a header's size"))?;
     let size_len = c.at();
     if !(2..=HEADER_MOST).contains(&size) {
         return Err(damaged("a header's size"));
     }
-    // What the CRC covers: the size and the header after it.
     let hashed_len = size_len as u64 + size;
-    let mut hashed = head[4..].to_vec();
-    if hashed_len > 3 {
-        let mut rest = vec![0u8; (hashed_len - 3) as usize];
-        file.read_exact(&mut rest).map_err(|_| cut_short())?;
-        hashed.extend_from_slice(&rest);
-    }
+    let Some(key) = key else {
+        let mut hashed = head[4..7].to_vec();
+        if hashed_len > 3 {
+            let mut rest = vec![0u8; (hashed_len - 3) as usize];
+            file.read_exact(&mut rest).map_err(|_| cut_short())?;
+            hashed.extend_from_slice(&rest);
+        }
+        return Ok((crc, hashed, at + 4 + hashed_len));
+    };
+    // The first block read again with the rest, the whole decrypted as one chain.
+    let padded = (4 + hashed_len).div_ceil(16) * 16;
+    file.seek(SeekFrom::Start(at + 16))?;
+    let mut all = vec![0u8; padded as usize];
+    file.read_exact(&mut all).map_err(|_| cut_short())?;
+    super::super::crypt::cbc_decrypt(key, iv, &mut all)?;
+    all.truncate((4 + hashed_len) as usize);
+    let hashed = all.split_off(4);
+    Ok((crc, hashed, at + 16 + padded))
+}
+
+/// Reads the block at `at`, its CRC checked; `key` is the archive's header key where its
+/// headers are encrypted, and a header that is not right then means the wrong password.
+fn block(file: &mut File, at: u64, key: Option<&[u8; 32]>) -> Result<Block, Error> {
+    let (crc, hashed, data_at) = raw_block(file, at, key).map_err(|e| match (key, e) {
+        (Some(_), Error::Unreadable(_)) => Error::WrongPassword("its list of files".into()),
+        (_, e) => e,
+    })?;
     if crc32fast::hash(&hashed) != crc {
+        if key.is_some() {
+            return Err(Error::WrongPassword("its list of files".into()));
+        }
         return Err(damaged("a header does not add up"));
     }
+    let mut sized = Cursor::new(&hashed);
+    sized.vint()?;
+    let size_len = sized.at();
     let body = hashed.get(size_len..).unwrap_or_default();
     let mut c = Cursor::new(body);
     let kind = c.vint()?;
@@ -235,7 +280,7 @@ fn block(file: &mut File, at: u64) -> Result<Block, Error> {
         flags,
         fields: body.get(c.at()..fields_end).unwrap_or_default().to_vec(),
         extra: body.get(fields_end..).unwrap_or_default().to_vec(),
-        data_at: at + 4 + hashed_len,
+        data_at,
         data_size,
     })
 }
@@ -243,7 +288,11 @@ fn block(file: &mut File, at: u64) -> Result<Block, Error> {
 /// Reads the list of a RAR 5 archive at `path` (its signature already checked), at most
 /// `max_entries` files and folders, with the paths of its parts (`path` alone where it is in
 /// one).
-pub(super) fn read(path: &Path, max_entries: usize) -> Result<(Vec<PathBuf>, Vec<Entry>), Error> {
+pub(super) fn read(
+    path: &Path,
+    max_entries: usize,
+    password: Option<&str>,
+) -> Result<(Vec<PathBuf>, Vec<Entry>), Error> {
     let mut volumes = vec![path.to_path_buf()];
     let mut entries = Vec::new();
     // A file whose packed bytes go on in the next part.
@@ -254,6 +303,7 @@ pub(super) fn read(path: &Path, max_entries: usize) -> Result<(Vec<PathBuf>, Vec
             &volumes[volume],
             volume,
             max_entries,
+            password,
             &mut entries,
             &mut open,
         )?;
@@ -281,6 +331,7 @@ fn read_volume(
     path: &Path,
     volume: usize,
     max_entries: usize,
+    password: Option<&str>,
     entries: &mut Vec<Entry>,
     open: &mut Option<Entry>,
 ) -> Result<bool, Error> {
@@ -293,10 +344,12 @@ fn read_volume(
         }
     }
     let mut in_set = false;
+    // The key of the archive's headers, where they are encrypted.
+    let mut headers: Option<[u8; 32]> = None;
     let mut at = SIGNATURE.len() as u64;
     // An archive whose end block is missing ends where its last block does.
     while at < file_len {
-        let b = block(&mut file, at)?;
+        let b = block(&mut file, at, headers.as_ref())?;
         let next = b
             .data_at
             .checked_add(b.data_size)
@@ -320,7 +373,17 @@ fn read_volume(
                 }
             }
             // Every header after this one is encrypted.
-            CRYPT => return Err(Error::Encrypted("its list of files".into())),
+            CRYPT => {
+                let lock = Locked::read(&mut Cursor::new(&b.fields), false)?;
+                let Some(password) = password else {
+                    return Err(Error::Encrypted("its list of files".into()));
+                };
+                let keys = crypt::derive(password, &lock.salt, lock.count);
+                if !lock.proves(&keys) {
+                    return Err(Error::WrongPassword("its list of files".into()));
+                }
+                headers = Some(keys.key);
+            }
             FILE => {
                 // Continued from the part before, and into the part after.
                 let (from, into) = (b.flags & 0x08 != 0, b.flags & 0x10 != 0);
@@ -372,6 +435,7 @@ fn joined(mut whole: Entry, piece: Entry) -> Result<Entry, Error> {
     whole.crc = piece.crc;
     whole.blake2 = piece.blake2;
     whole.encrypted |= piece.encrypted;
+    whole.lock = whole.lock.or(piece.lock);
     whole.special |= piece.special;
     Ok(whole)
 }
@@ -447,6 +511,7 @@ fn file_entry(b: &Block, volume: usize) -> Result<Entry, Error> {
         crc,
         pack,
         encrypted: false,
+        lock: None,
         special,
         blake2: false,
     };
@@ -483,7 +548,10 @@ fn extras(extra: &[u8], entry: &mut Entry) -> Result<(), Error> {
         let mut r = Cursor::new(c.take(size)?);
         match r.vint()? {
             // File encryption.
-            0x01 => entry.encrypted = true,
+            0x01 => {
+                entry.encrypted = true;
+                entry.lock = Some(Locked::read(&mut r, true)?);
+            }
             // A hash; its only kind is BLAKE2sp.
             0x02 => entry.blake2 = true,
             // A link, a junction, a hard link or a copy of another file.

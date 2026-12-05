@@ -56,7 +56,7 @@ pub(super) async fn fetch_reporting(
     // in this run of EDM to serve no more at once (`agents::remember_ceiling`).
     let options = &Options {
         connections: options
-            .connections_for(url)
+            .connections_ceiling_for(url)
             .min(crate::agents::ceiling_for(url).unwrap_or(usize::MAX)),
         ..options.clone()
     };
@@ -575,6 +575,7 @@ async fn fetch_found(
         return once_more(client, url, &one, again).await;
     }
     let (path, bytes, category) = assembled?;
+    sidecar::check_signature_beside(client, url, &info, options, &path).await?;
     // Said on the row only once the file has passed: a mismatch fails it as a typed one does.
     if from_beside {
         if let Some(to) = &again {
@@ -665,6 +666,7 @@ async fn new_job(
         first_byte_us: AtomicU64::new(0),
         last_ended: std::sync::Mutex::new(None),
         limits: Limits::default(),
+        disk: Default::default(),
         control: options.control.clone(),
         // The ranges go straight to where the probe landed: past a redirect
         // to another host they carry what the hop carried, the page's origin.

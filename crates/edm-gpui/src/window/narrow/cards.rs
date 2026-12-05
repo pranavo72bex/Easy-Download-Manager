@@ -662,7 +662,13 @@ fn time_left(row: &Entry, whens: &edm_desktop_base::format::Whens) -> String {
     if row.state == State::Running && row.progress.eta.is_none() {
         String::new()
     } else {
-        crate::window::table::words(Column::TimeLeft, row, whens)
+        // The card's room is short: the largest unit alone (gaps row V5, `format::Form`).
+        match row.progress.eta {
+            Some(eta) if row.state == State::Running => {
+                edm_desktop_base::format::span_in(eta, edm_desktop_base::format::Form::Short)
+            }
+            _ => crate::window::table::words(Column::TimeLeft, row, whens),
+        }
     }
 }
 

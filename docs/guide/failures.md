@@ -409,6 +409,11 @@ the server, or published in a checksum file beside the file.
 - `…; and the file could not be removed from …: …`
   As above, and EDM could not remove the wrong file: it is still at the
   place named. Do not open it; delete it yourself.
+- `the signature could not be checked: …`
+  The site published a signature beside the file, and EDM could not read it
+  or work out whether it matches the key you keep for the site. EDM did not
+  keep the file as checked. Click **Retry**; if it fails again, the
+  published signature may be damaged, so tell the site.
 
 For torrents, see "Torrents" below.
 

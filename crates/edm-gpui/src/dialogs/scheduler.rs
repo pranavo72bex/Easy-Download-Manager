@@ -216,6 +216,9 @@ impl Render for Scheduler {
         // The chosen queue's hours on the right.
         let hours = self.hours(theme, &screen, cx);
 
+        // Also where the window is narrowed to a phone's width, as a person or split screen can
+        // (gaps rows V11, N31).
+        let stacked = crate::widgets::layout::is_narrow(window);
         let root = crate::widgets::native::dialog("scheduler", t("Scheduler"), theme, cx)
             .on_action(
                 cx.listener(|this, pick: &crate::widgets::popup::Pick, _, cx| this.pick(pick, cx)),
@@ -228,11 +231,11 @@ impl Render for Scheduler {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
-                    // On a phone the queues above the hours, each the screen's width: side by
+                    // On a phone or a narrow window the queues above the hours, each the screen's width: side by
                     // side the hours ran off its edge (gaps row N31).
-                    .child(if crate::platform::ON_A_PHONE {
+                    .child(if crate::platform::ON_A_PHONE || stacked {
                         div()
                             .flex()
                             .flex_col()
@@ -254,19 +257,22 @@ impl Render for Scheduler {
                             theme.warning,
                             &screen,
                         ))
-                    })
-                    .child(native::buttons(
-                        // Its page of the guide (gaps row E11).
-                        vec![native::help_button("scheduler", theme, &screen).into_any_element()],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Save").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
-                    )),
+                    }),
+                // The buttons stay in sight on a short screen, the hours scrolling above them
+                // (gaps row Q10).
+                native::buttons(
+                    // Its page of the guide (gaps row E11).
+                    vec![native::help_button("scheduler", theme, &screen).into_any_element()],
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Save").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

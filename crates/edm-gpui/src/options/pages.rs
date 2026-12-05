@@ -33,6 +33,8 @@ mod network_allowance;
 #[cfg(target_os = "android")]
 mod phone_rules;
 mod sign_ins;
+mod torrents;
+mod trusted_root;
 
 /// A field for a number.
 const NUMBER: f32 = native::NUMBER_FIELD;
@@ -541,6 +543,14 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.third_path.clear();
             } else if let Some(found) = o.networks.get(i - 1) {
                 s.third_path = found.name.clone();
+            }
+        }
+        // A fourth network beside the third (gaps row K3d).
+        "fourth-network" => {
+            if i == 0 {
+                s.fourth_path.clear();
+            } else if let Some(found) = o.networks.get(i - 1) {
+                s.fourth_path = found.name.clone();
             }
         }
         // The one network every download is held to (gaps row W12).

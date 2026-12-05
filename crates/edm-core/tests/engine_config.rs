@@ -58,6 +58,7 @@ async fn configure_puts_each_part_in_force_and_the_default_takes_it_back() {
         only_through: String::new(),
         second_limit: 0,
         third_limit: 0,
+        fourth_limit: 0,
         network_allowances: Vec::new(),
         third_path: None,
         more_paths: Vec::new(),

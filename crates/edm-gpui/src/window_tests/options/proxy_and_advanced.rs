@@ -246,6 +246,51 @@ fn advanced_has_the_dial_up_section_of_reference_a_on_windows() {
     assert_eq!(saved["dialup"]["attempts"], 3);
 }
 
+/// With a third network chosen, a fourth can be: its own speed limit, allowance and name are set
+/// under it, kept, and put in force beside the others (gaps rows K3d, K5f). Not offered before a
+/// third is chosen.
+#[test]
+fn a_fourth_network_is_kept_from_options() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    h.dialog::<crate::options::Options, _>(|o, _, cx| {
+        o.draft.second_path = "edm-test-network0".into();
+        cx.notify();
+    });
+    assert!(
+        !h.shows_part("Fourth network"),
+        "a fourth network was offered with no third"
+    );
+    h.dialog::<crate::options::Options, _>(|o, _, cx| {
+        o.draft.third_path = "edm-test-network1".into();
+        o.draft.fourth_path = "edm-test-network2".into();
+        cx.notify();
+    });
+    h.fill("Fourth network’s name", "Hotspot");
+    h.fill("Fourth network’s speed limit (KB/s, 0 for none)", "250");
+    h.fill_after(
+        "Fourth network’s speed limit (KB/s, 0 for none)",
+        "Data allowance (MB, 0 for none)",
+        "700",
+    );
+    h.fill_after(
+        "Fourth network’s speed limit (KB/s, 0 for none)",
+        "Allowance period (hours)",
+        "12",
+    );
+    ok(&mut h);
+    let kept = kept(&mut h);
+    assert_eq!(kept.fourth_path, "edm-test-network2");
+    assert_eq!(kept.fourth_limit_kb, 250);
+    assert_eq!(kept.network_name("edm-test-network2"), "Hotspot");
+    let fourth = kept.network_allowances()[2];
+    assert_eq!(fourth.bytes, 700 * edm_core::KB * edm_core::KB);
+    assert_eq!(fourth.period, std::time::Duration::from_secs(12 * 3600));
+}
+
 /// With a second network chosen, the third's own speed limit is set in Options › Advanced ›
 /// Network, kept in KB/s and put in force in bytes a second (gaps row K5b).
 #[test]
@@ -316,4 +361,76 @@ fn a_network_is_called_by_the_name_given_it() {
     );
     assert_eq!(kept.network_name("edm-test-network0"), "Phone");
     assert_eq!(kept.network_name("edm-no-name0"), "edm-no-name0");
+}
+
+/// Options › Browser › Click'n'Load is off in a new EDM and turned on by its switch (gaps row
+/// C14). The port itself is not opened here: OK would, and a test must not hold port 9666.
+#[test]
+fn click_n_load_is_off_until_its_switch_is_turned_on() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    assert!(!kept(&mut h).browser.click_n_load);
+    open_options(&mut h);
+    tab(&mut h, "Browser");
+    h.reveal("Take links that web pages send to this port");
+    let draft = |h: &mut Harness| {
+        h.dialog::<crate::options::Options, _>(|o, _, _| o.draft.browser.click_n_load)
+    };
+    assert!(!draft(&mut h));
+    h.click("Take links that web pages send to this port");
+    assert!(draft(&mut h));
+    h.click("Cancel");
+    assert!(!kept(&mut h).browser.click_n_load);
+}
+
+/// "Only while I’m at the computer" under the speed limit is kept from Options (gaps row C5d):
+/// off for a new EDM, on after a click, off again after another.
+#[test]
+fn only_while_at_the_computer_is_kept_from_options() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    assert!(!kept(&mut h).advanced.limit_only_present, "off at first");
+    h.fill("Speed limit (KB/s, 0 for none)", "300");
+    h.reveal("Only while I’m at the computer");
+    h.click("Only while I’m at the computer");
+    ok(&mut h);
+    let settings = kept(&mut h);
+    assert!(settings.advanced.limit_only_present);
+    assert_eq!(settings.advanced.speed_limit, 300);
+
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    h.reveal("Only while I’m at the computer");
+    h.click("Only while I’m at the computer");
+    ok(&mut h);
+    assert!(!kept(&mut h).advanced.limit_only_present, "off again");
+}
+
+/// A file chosen in Options › Advanced › "Also trust this certificate" that holds no
+/// certificate is refused by OK, saying which file, and nothing is kept (gaps row H18); with the
+/// field cleared, OK keeps the settings as they were.
+#[test]
+fn a_file_that_is_no_certificate_is_refused_as_one_to_trust() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let dir = tempfile::tempdir().unwrap();
+    let none = dir.path().join("none.pem");
+    std::fs::write(&none, "not a certificate").unwrap();
+    open_options(&mut h);
+    tab(&mut h, "Advanced");
+    // Scrolled past the field first, so it is well clear of the dialog's lower edge.
+    h.reveal("Identify as EDM only");
+    h.reveal("Also trust this certificate");
+    h.fill("Also trust this certificate", &none.display().to_string());
+    h.click("OK");
+    h.until("the refusal to be said", |h| h.shows_part("none.pem"));
+    assert_eq!(kept(&mut h).advanced.trusted_root, "");
+    h.fill("Also trust this certificate", "");
+    ok(&mut h);
+    assert_eq!(kept(&mut h).advanced.trusted_root, "");
 }

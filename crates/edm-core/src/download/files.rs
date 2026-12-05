@@ -112,9 +112,43 @@ pub async fn slow_part_writes_to(bytes_per_second: u64) {
     SLOW_DISK.set_rate(bytes_per_second).await;
 }
 
+/// The disk a test stands in for that slows with more writers at once: the bytes a second one
+/// writer gets (0 for none).
+static THRASHING_DISK: AtomicU64 = AtomicU64::new(0);
+/// How many writes of the thrashing disk are under way, and the most there were at once since
+/// the last look.
+static THRASHING_NOW: AtomicUsize = AtomicUsize::new(0);
+static THRASHING_PEAK: AtomicUsize = AtomicUsize::new(0);
+
+/// Makes every write of a part take as a spinning disk takes it: with `n` writes at once each
+/// takes `n` to the power of 1.5 times as long, so the whole rate falls as the square root of
+/// the writers. Zero lets them go. For tests (gaps row K2).
+#[doc(hidden)]
+pub fn thrashing_part_writes_at(bytes_per_second_for_one: u64) {
+    THRASHING_DISK.store(bytes_per_second_for_one, Ordering::SeqCst);
+}
+
+/// The most writes of a part that were under way at once since the last call, for tests.
+#[doc(hidden)]
+pub fn most_part_writes_at_once() -> usize {
+    THRASHING_PEAK.swap(THRASHING_NOW.load(Ordering::SeqCst), Ordering::SeqCst)
+}
+
 /// Waits as long as the slow disk a test set would take to write `bytes`; at once otherwise.
 pub(super) async fn as_slow_as_the_disk(bytes: u64) {
     SLOW_DISK.take(bytes).await;
+    let one = THRASHING_DISK.load(Ordering::Relaxed);
+    if one == 0 {
+        return;
+    }
+    let at_once = THRASHING_NOW.fetch_add(1, Ordering::SeqCst) + 1;
+    THRASHING_PEAK.fetch_max(at_once, Ordering::SeqCst);
+    let slowed = (at_once as f64).powf(1.5);
+    tokio::time::sleep(std::time::Duration::from_secs_f64(
+        bytes as f64 / one as f64 * slowed,
+    ))
+    .await;
+    THRASHING_NOW.fetch_sub(1, Ordering::SeqCst);
 }
 
 /// The ledger of range `index`: how many of its bytes are on disk, in

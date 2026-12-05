@@ -130,3 +130,36 @@ fn view_what_edm_connected_to_lists_the_servers_asked() {
     h.click("Close");
     h.until("it to close", |h| !h.dialog_open("What EDM connected to"));
 }
+
+/// View › Activity from scripts… lists what scripts and assistants asked, by name, who and
+/// when, and Close closes it (gaps row H28).
+#[test]
+fn view_activity_from_scripts_lists_what_was_asked() {
+    use edm_desktop_base::control::activity::Call;
+    let world = world();
+    let mut h = world.harness();
+    let now = edm_core::clock::unix_now() as u64;
+    h.act(|view, cx| {
+        view.open_activity_with(
+            vec![
+                Call {
+                    at: now,
+                    method: "queue.list".into(),
+                    assistant: false,
+                },
+                Call {
+                    at: now,
+                    method: "downloads.add".into(),
+                    assistant: true,
+                },
+            ],
+            cx,
+        )
+    });
+    h.until("the window", |h| h.dialog_open("Activity from scripts"));
+    h.until("the request", |h| h.shows_in_dialog("queue.list"));
+    assert!(h.shows_in_dialog("downloads.add"));
+    assert!(h.shows_in_dialog("Script") && h.shows_in_dialog("Assistant"));
+    h.click("Close");
+    h.until("it to close", |h| !h.dialog_open("Activity from scripts"));
+}

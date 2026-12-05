@@ -8,6 +8,12 @@ BitTorrent. See [Options](options.md) for how the window works.
 - **Speed limit (KB/s, 0 for none):** "Keeps EDM from using all of your
   connection." It is the same limit as **Downloads › Speed limiter**: see
   [Speed limiter](speed-limiter.md).
+- **Only while I’m at the computer:** "The speed limit is lifted while nobody
+  has used the computer for five minutes, and back when someone does." Off at
+  first. EDM reads the time since the last key or mouse movement from the
+  system (Windows, macOS, and Linux on GNOME); where the system does not say,
+  someone counts as there. On a phone, the screen being on counts as being
+  there.
 - **Attempts per connection (0 to keep trying):** "How many times EDM tries
   again after a connection fails."
 - **Wait between attempts (seconds, 0 for automatic):** "How long EDM waits
@@ -41,6 +47,9 @@ BitTorrent. See [Options](options.md) for how the window works.
 - **Third network:** once a second is chosen, a third beside it: "Each
   download's connections are shared among all the networks chosen." **None**
   uses the two.
+- **Fourth network:** once a third is chosen, a fourth beside it, with a name, a
+  speed limit and an allowance of its own as the third has. **None** uses the
+  networks before it.
 - "Second network’s speed limit (KB/s, 0 for none)": "Holds the second
   network, such as a phone's data, to this speed, whatever the other
   connection does." Its connections share it, beside the speed limit above.
@@ -48,12 +57,13 @@ BitTorrent. See [Options](options.md) for how the window works.
   are the second network's own allowance, apart from the
   one all downloads share: once it is used, the other networks carry the
   downloads until the period ends.
-- "Second network’s name" and "Third network’s name": a name of your own
+- "Second network’s name", "Third network’s name" and "Fourth network’s name": a name of your own
   for a network chosen ("Phone"), said in the progress window and the
   lists of networks in place of the system's; empty keeps the system's.
 - "Third network’s speed limit (KB/s, 0 for none)": the third network's own,
   as the second's, with its own allowance under it; shown once a third is
-  chosen.
+  chosen. "Fourth network’s speed limit (KB/s, 0 for none)" is the fourth's, as
+  the third's.
 - A network that stops answering mid-download (unplugged, or out of range)
   is left for a minute; its connections go on over the computer's usual
   connection.
@@ -66,6 +76,12 @@ BitTorrent. See [Options](options.md) for how the window works.
     only downloads use the phone's data."
 - Which setups make downloads faster, and the steps for each kind of phone
   and computer: [A second network for faster downloads](second-network.md).
+
+- **Also trust this certificate:** "Behind a company’s proxy that signs what
+  it passes on: a PEM file with its certificate. EDM trusts it beside the
+  public ones when it next starts." **Choose…** picks the file and **Clear**
+  forgets it. OK refuses a file that holds no certificate. EDM never uses the
+  computer's own store of certificates.
 
 ## Sites with rules of their own
 
@@ -132,6 +148,14 @@ downloads are done.
   - **Until it has sent (times its size)**
   - **For at most (minutes)**
   - **Send at most (KB/s, 0 for no limit)**
+- **Tell peers as little as possible about EDM:** "Peers and trackers are
+  given a plain name and a random id, with no version, instead of EDM’s own.
+  A tracker that refuses unknown clients may then refuse the torrent." Off at
+  first.
+- **Ask the router to open a port for torrents:** "Lets peers reach EDM
+  through the router, so torrents go faster. Off, EDM still downloads,
+  reaching peers itself. Not used behind a proxy or with no public
+  discovery." On at first.
 - "The first torrent makes Windows ask whether EDM may use public and private
   networks. Allowed, other peers can reach EDM and torrents go faster;
   refused, EDM still downloads, reaching peers itself. Change it later in

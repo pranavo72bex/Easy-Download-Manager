@@ -1,0 +1,13 @@
+EDM downloads files faster by splitting each into several connections, and picks them up where they left off after a stop, a lost connection or a restart.
+
+Share a link, a magnet link or a .torrent file to EDM from any app, and it downloads in the background with a notification, even with the screen off. Finished files land in your Download folder.
+
+- Segmented downloads over several connections, with Stop and Resume
+- BitTorrent: magnet links and .torrent files, choose which files to fetch, seed afterwards
+- A queue and a schedule: start and stop at set hours, hold downloads on mobile data or a low battery
+- A downloaded file can be checked against a checksum or a signature
+- Search the list, open or share a finished file
+- Back up and restore EDM, export and import the list
+- 14 languages
+
+EDM is free and open source (GPL-3.0-or-later). It has no ads, no account and no tracking.

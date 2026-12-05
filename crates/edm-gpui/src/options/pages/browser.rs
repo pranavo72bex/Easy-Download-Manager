@@ -24,6 +24,23 @@ pub(super) fn browser(
     catching(o, p, window, cx, &c);
     click_keys(p, &c);
     panel_and_sign_in(p, cx, &c);
+    click_n_load(o, p, cx);
+}
+
+/// Click'n'Load: links a web page hands to EDM on this computer's port 9666 (gaps row C14;
+/// contract row B92).
+fn click_n_load(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
+    p.section(t("Click’n’Load"));
+    check(
+        p,
+        cx,
+        "click-n-load",
+        t("Take links that web pages send to this port"),
+        o.draft.browser.click_n_load,
+        true,
+        |s| s.browser.click_n_load = !s.browser.click_n_load,
+    );
+    p.hint(t("Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port."));
 }
 
 /// Each browser with whether its extension has talked to EDM, and Add where it has not.

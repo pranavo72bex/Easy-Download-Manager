@@ -38,6 +38,10 @@ in-browser downloader) was removed on 2026-10-12 and is in git history.
 - [x] Windows' firewall question at the first torrent said on the row (`edm_shell::firewall::may_ask`), and what it is for in Options
 - [x] Options › Browser: the browsers EDM takes from and the right-click menu's items, each chosen (`CatchRules::off_browsers`, `hidden_menus`, `browser_named`)
 - [x] Grabber: size filters, templates, the saved sign-in said, a Grabber projects node (`Search::min_kb`/`max_kb`, `lists::within_sizes`, `Dialogs::open_site_files_with`)
+- [x] Speed limit only while someone is at the computer (Options › Advanced, `limit_only_present`; `platform::idle::seconds_idle`: `GetLastInputInfo`, `CGEventSourceSecondsSinceLastEventType`, Mutter's idle monitor; a phone's screen state; `Session::schedule_tick`; tests `nobody_at_the_computer_lifts_the_limit_and_coming_back_puts_it_back`, `the_idle_time_is_read_where_the_system_tells_it`, `only_while_at_the_computer_is_kept_from_options`, `a_phone_with_its_screen_off_counts_as_away`; Windows, macOS and phone readings checked on their CI and devices later)
+- [x] A fourth network (Options › Advanced, `fourth_path`, its own speed limit and allowance; `EngineConfig::fourth_limit`, `more_paths`; tests `a_fourth_network_is_kept_from_options`, `a_fourth_network_goes_to_the_engine_only_beside_a_third`, `the_fourth_networks_limit_is_its_connections_alone`)
+- [x] Fewer connections write at once where the disk slows with more writers (`ranged/disk.rs`; tests `ranged::disk::tests`, `a_disk_that_slows_with_more_writers_is_given_fewer`; the real USB hard disk is the bench's)
+- [x] Add trackers on a torrent row, Announce again, Copy magnet link (tests `trackers_typed_for_a_torrent_are_kept_on_its_row`, `add_trackers_keeps_addresses_on_a_torrents_row`, `copy_magnet_link_copies_a_torrent_rows_magnet`)
 - [x] Grabber › Check links: each found link asked of its server in the background and said beside its name, Online with its size, Offline, Needs sign-in or Busy, a dead one unticked (`edm_shell::lists::check_links`, `Health`, `Grab::checked`; tests `link_check.rs` and `check_links_says_which_found_links_are_dead_and_unticks_them`; contract row B84, held in CI's Contract run on Linux, 2026-12-04)
 - [x] Caption files as list lines: YouTube's tracks fetched as TTML, a page's own caption files (`page_data::caption_lines`, `youtube::caption_reading`, `Quality::caption_of`, `decide::page_lines` `add_captions`)
 - [x] A YouTube video's address with its playlist beside it (`list=`) asks This video or The whole playlist; the whole playlist opens the Playlist dialog (`youtube::list_beside_video`, contract B82, `window_tests/choices.rs` `a_video_in_a_playlist_asks_this_video_or_the_whole_playlist`)
@@ -203,6 +207,11 @@ and is not carried over.
       the hand-off, and HTML served to EDM for a download the browser was not
       getting as HTML is refused (`host.rs`, unit-tested, 2026-10-17)
 - [x] Handle redirects — the browser's `finalUrl` is what is handed over
+- [x] A public-looking name that resolves to an inside address (DNS rebinding) is refused: held to
+      public addresses for ten minutes once found to lead inside, by EDM's own resolver at the
+      connection, for HTTP clients and for the sockets EDM opens itself (FTP, RTMP, RTSP)
+      (`edm-net` `dns::tests`, `rtmp::tests::an_rtmpt_name_a_public_page_led_inside_is_refused_and_typed_it_is_not`,
+      run on Linux 2026-12-05; gaps row 200 closed)
 
 ## Media
 - [x] Video detection — the extension extracts no video. "Download media with
@@ -560,6 +569,12 @@ and is not carried over.
       mid-download, reopened, and left to finish and let the process go
       (`android/engine.rs`, `headless::QUIT_WHEN_IDLE`; the idle rule's
       host test in `headless/tests.rs`)
+      Coded 2026-12-05, host-tested, not run on a phone: Lock EDM (Options ›
+      General, off at first: the phone's own screen lock asked on opening and
+      after 30 seconds out of sight, the recent-apps picture blank; row H19);
+      a shared torrent's files put in the Download folder when its sharing
+      ends, and Export's and Back up's files too (row N9); a magnet looking
+      for its torrent asks again when the network moves (row N8)
 
 ## More features
 Checked against the code. These live in the client; the extension has none
@@ -657,8 +672,12 @@ of them.
       ratio limits), always a new folder, the archive kept, nothing run.
       ZIP: Deflate and Stored only. A tar, plain or gzipped, and a 7z
       (Copy, LZMA, LZMA2, solid, by EDM's own decoders in
-      `extract/sevenz/lzma.rs`) under the same rules; other 7z methods,
-      passwords and RAR are refused
+      `extract/sevenz/lzma.rs`) under the same rules; other 7z methods
+      are refused. A RAR 5 (stored or compressed, solid, in parts) is
+      unpacked by EDM's own reader, and one with a password (its files, and
+      its list of files too) is opened with it (`extract/rar/crypt.rs`,
+      PBKDF2-HMAC-SHA256 and AES-256-CBC; tested against archives the
+      tests' own encoder makes: gaps rows C2d, C2c)
 - [x] Watched folder — Options › Downloads: links saved there (`.url`,
       `.webloc`, text, `.torrent`) are added and the file moved to `done`
       (`app/watch.rs`)
@@ -719,6 +738,11 @@ of them.
       The external video tool was used here until 2026-10-31, when it was removed
       (`docs/decisions.md`).
 
+- [x] Torrent privacy: Options › Advanced › BitTorrent has "Tell peers as little as possible about EDM" (a peer id of random bytes and the name "BitTorrent", `edm-torrent` `a_plain_peer_id_names_no_client_and_differs_each_time`) and "Ask the router to open a port for torrents" (`a_torrent_tells_peers_what_the_person_chose`, window test `what_a_torrent_tells_peers_is_set_in_options`; gaps row H26, contract B91). Seen by a person: not yet.
+- [x] "Also trust this certificate" (a PEM file, trusted beside the public roots at the next start; `a_chosen_certificate_is_checked_before_it_is_kept`, `a_certificate_chosen_to_trust_is_read_alone_at_start_and_checked_when_changed`, window test `a_file_that_is_no_certificate_is_refused_as_one_to_trust`; gaps row H18, contract B93).
+- [x] Click'n'Load on 127.0.0.1:9666, off at first (`edm_core::clicknload` tests with AES-128-CBC round trips; `edm_shell::clicknload` tests over a real connection: a plain list handed over, a foreign Host refused, an oversized request dropped, the port let go when turned off; window test `click_n_load_is_off_until_its_switch_is_turned_on`; gaps row C14, contract B92). Seen with a real page: not yet.
+
+
 ## Human QA, 2026-11-13
 
 - macOS (Apple M1, debug build of main after U34): `python3 scripts/human-qa.py` holds 66 of 66 rows, Edge's 70 browser checks among them.
@@ -727,3 +751,4 @@ of them.
   B46/B53 on Linux, the list's sideways scroll bar (always shown on Windows and Linux) lay over the last row and took the double-click; B35/B36, the QA container had no JavaScriptCore (the .deb brings it; the image now has it); B14/B41/B54/B55 on macOS, a 404 from a server on port 50587 was read as a 505 (`refuses_http1` matched "505" in the address) and asked again over HTTP/2; the Linux session hung on a leftover `xclip`, so its pictures never came back (the Linux baselines are now saved); a window test was flaky because every test's window took orders from one shared inbox (`harness::Inbox`).
 - Release check, 2026-11-13 (main 7da2a153: edm-js in place of the computer's engine): macOS human QA 66 of 66, Linux (Debian 12 container) 66 of 66, `cargo test --workspace` 2,279 passed. Benchmark on macOS (release): faster than reference A's floor in every timed measure (big40 13.3 s against 15.4 s, first request 14 ms, finish 89 ms), WORSE in peak memory in every scenario (109 to 139 MiB against 21 to 40 MiB, gaps row 175) and the outage's recovery (76 ms against 0).
 - [x] View › What EDM connected to… lists the web servers EDM asked since it opened, each with its request count, from memory only (`edm_net::contacted`, `dialogs/connections.rs`, contract B83, `window_tests/statistics.rs` `view_what_edm_connected_to_lists_the_servers_asked`, golden scene `connections`; `human-qa.py` B83 not run yet)
+- [x] View › Activity from scripts… lists what scripts and assistants asked of EDM through its control port, by name, who and when, newest last, from memory only (`control::activity`, `dialogs/activity.rs`, contract B90, `window_tests/statistics.rs` `view_activity_from_scripts_lists_what_was_asked`, golden scene `activity`; `human-qa.py` B90 not run).

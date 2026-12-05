@@ -231,10 +231,14 @@ async fn quitting_with_twenty_downloads_running_stops_them_within_two_seconds_an
     // Of those, what reached EDM: what the ranges read and did not write (the bytes before a
     // range set aside for its seam's check, a resume's tail compared, what came past a range's
     // end, what was in hand at the stop), the seams' own checks apart. The rest of `before` is
-    // what the server had sent and EDM never read. Said, not yet held to anything: the row's
-    // 16 KiB a connection is to be decided from it (gaps row 186).
+    // what the server had sent and EDM never read. Held to one buffer (16 KiB) a connection,
+    // the row's own line (gaps row 186; measured on Linux, 32 bytes a connection).
     let dms = edm_core::read_not_written();
     let connections = (DOWNLOADS * CONNECTIONS) as u64;
+    assert!(
+        dms <= connections * 16 * 1024,
+        "EDM read and did not write {dms} bytes, more than 16 KiB a connection"
+    );
     println!(
         "EDM read and did not write {dms} bytes ({} a connection): {dms_before} before the \
          restart, {} by it",

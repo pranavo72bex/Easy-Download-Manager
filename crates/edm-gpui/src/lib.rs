@@ -44,9 +44,16 @@ static ALLOCATOR: edm_core::memory::Allocator = edm_core::memory::Allocator;
 
 use edm_desktop_base::boot::{self, Wake};
 use edm_desktop_base::{i18n, modes::Mode};
-use gpui::{
-    point, prelude::*, px, size, App, Bounds, TitlebarOptions, WindowBounds, WindowOptions,
-};
+use gpui::{prelude::*, px, size, App, Bounds, WindowBounds, WindowOptions};
+
+/// The keyboard a phone shows for a text field (gaps row V19).
+pub use widgets::native::kind::Keyboard;
+
+/// Sets what shows a phone's keyboard of a kind: called with the keyboard a field that has the
+/// keys asks for, as it gets them (`edm-android` sets it once at start). A computer has none.
+pub fn set_keyboard_requester(requester: fn(Keyboard)) {
+    widgets::native::kind::set_requester(requester);
+}
 
 /// EDM, run as the command line `args` asks (`args[0]` the program), until it ends: a mode with
 /// no window runs and ends the process; `--headless` runs with no window and no GPUI; anything
@@ -55,6 +62,12 @@ use gpui::{
 /// (`gpui_platform::application`); a phone hands its own (gaps row N17).
 pub fn run_app(args: &[String], application: impl FnOnce() -> gpui::Application) {
     let args = args.to_vec();
+    // The component gallery (gaps row V26): every control in its forms, alone, in a debug build.
+    #[cfg(debug_assertions)]
+    if args.iter().any(|a| a == "--gallery") {
+        dialogs::gallery::run(application);
+        return;
+    }
     // What the command line asks for, read once (`edm_desktop_base::modes`).
     // Every way EDM runs with no window ends here: the browser's host, the
     // warm page reader, --version, --help, the command-line client, MCP,
@@ -347,17 +360,7 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
                 // buttons) and on Linux where the desktop lets EDM draw the
                 // frame (its buttons as the desktop orders them), as a code
                 // editor's is (`titlebar.rs`, gaps row E52).
-                titlebar: Some(TitlebarOptions {
-                    // "EDM"; while downloads run, how far and how fast before
-                    // it (`Downloads::taskbar_follow`, gaps row U16). Named
-                    // "EDM" to the port whatever it says (`screen::open`).
-                    title: Some(edm_desktop_base::taskbar::MAIN_TITLE.into()),
-                    appears_transparent: window::titlebar::DRAWN_BY_DM,
-                    traffic_light_position: Some(point(
-                        px(window::titlebar::traffic_lights_at().0),
-                        px(window::titlebar::traffic_lights_at().1),
-                    )),
-                }),
+                titlebar: Some(window::titlebar::main_titlebar()),
                 // On Linux EDM draws the frame, so its top bar is the title bar, one bar
                 // as on macOS and Windows (gaps row E52); the desktop may keep its own.
                 window_decorations: window::titlebar::main_decorations(),

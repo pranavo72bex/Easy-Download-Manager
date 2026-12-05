@@ -26,6 +26,7 @@ impl Look {
             t("Downloaded"),
             t("Can resume"),
             t("Networks"),
+            t("Server"),
             t("When this download is done"),
         ]);
         let facts = native::label_width(&[
@@ -33,6 +34,7 @@ impl Look {
             t("Downloaded"),
             t("Can resume"),
             t("Networks"),
+            t("Server"),
         ]);
         Self {
             theme,
@@ -317,6 +319,41 @@ pub(super) fn networks_words(
         ));
     }
     Some(said)
+}
+
+/// The offline table of countries by address that EDM ships, read when first wanted (gaps row
+/// C11); `None` where it cannot be read.
+fn places() -> Option<&'static edm_core::geo::GeoTable> {
+    static TABLE: std::sync::OnceLock<Option<edm_core::geo::GeoTable>> = std::sync::OnceLock::new();
+    TABLE
+        .get_or_init(|| edm_core::geo::GeoTable::from_gz(edm_assets::GEO_COUNTRY))
+        .as_ref()
+}
+
+/// Where the server is (gaps row C11e): its country and how far at the most, from the address
+/// that answered and how long the answer took to begin. None where the address was not seen,
+/// is the computer's or the local network's own, or no country holds it.
+pub(super) fn server_line(look: &Look, row: &edm_core::Entry) -> Option<gpui::Div> {
+    let words = server_words(places()?, row.server?, row.round_trip_ms)?;
+    Some(look.line("Server", words))
+}
+
+/// [`server_line`]'s words: "Germany, within about 900 km" (the country alone where no time was
+/// measured). The distance is the most the round trip allows (`edm_core::geo::farthest_km`),
+/// said as "about": a nearer server answers faster, a slower route only a longer way.
+pub(crate) fn server_words(
+    table: &edm_core::geo::GeoTable,
+    ip: std::net::IpAddr,
+    round_trip_ms: u32,
+) -> Option<String> {
+    if edm_core::geo::is_local(ip) {
+        return None;
+    }
+    let country = edm_core::geo::country_name(table.country_of(ip)?)?;
+    Some(match edm_core::geo::farthest_km(round_trip_ms) {
+        Some(km) => edm_desktop_base::i18n::tf("{}, within about {} km", &[&country, &km]),
+        None => country.to_string(),
+    })
 }
 
 /// How many bars the speed line is drawn as: one for each five seconds of its five minutes.
@@ -659,116 +696,6 @@ impl Progress {
 }
 
 #[cfg(test)]
-mod network_tests {
-    use super::*;
-
-    fn connection(done: u64, network: u8) -> edm_core::Connection {
-        edm_core::Connection {
-            start: 0,
-            end: 0,
-            done,
-            started: true,
-            second: network > 0,
-            network,
-        }
-    }
-
-    /// Each network's speed and share of what is done; said where the second brings nothing
-    /// while it runs; nothing said where it carries none of the download (gaps row K4).
-    #[test]
-    fn each_networks_speed_and_share_are_said() {
-        let both = [connection(600, 0), connection(400, 1)];
-        let said = networks_words(
-            &both,
-            &[2_000_000.0, 1_000_000.0],
-            ["iPhone USB", "Ethernet"],
-            [Some(std::time::Duration::from_millis(40)), None, None],
-            true,
-        )
-        .unwrap();
-        // How long the first takes to answer, where it is known (gaps row K4).
-        assert!(said.contains("answers in 40 ms"), "{said}");
-        assert_eq!(said.matches("answers in").count(), 1, "{said}");
-        assert!(
-            said.contains("This computer’s connection") && said.contains("60%"),
-            "{said}"
-        );
-        assert!(
-            said.contains("iPhone USB") && said.contains("40%"),
-            "{said}"
-        );
-        assert!(!said.contains("brings nothing"), "{said}");
-        let idle = networks_words(
-            &both,
-            &[2_000_000.0, 0.0],
-            ["iPhone USB", "Ethernet"],
-            [None; 3],
-            true,
-        )
-        .unwrap();
-        assert!(idle.contains("brings nothing"), "{idle}");
-        let first_only = [connection(600, 0)];
-        assert_eq!(
-            networks_words(
-                &first_only,
-                &[1.0],
-                ["iPhone USB", "Ethernet"],
-                [None; 3],
-                true
-            ),
-            None
-        );
-        // A third network beside the second, each by its own name and share (gaps row K3).
-        let three = [connection(500, 0), connection(300, 1), connection(200, 2)];
-        let said = networks_words(
-            &three,
-            &[1.0e6, 1.0e6, 1.0e6],
-            ["iPhone USB", "Ethernet"],
-            [None; 3],
-            true,
-        )
-        .unwrap();
-        assert!(
-            said.contains("iPhone USB") && said.contains("30%"),
-            "{said}"
-        );
-        assert!(said.contains("Ethernet") && said.contains("20%"), "{said}");
-    }
-}
-
+mod figure_tests;
 #[cfg(test)]
-mod figure_tests {
-    use super::*;
-
-    fn row(state: State, speed: f64, eta: Option<u64>) -> edm_core::Entry {
-        serde_json::from_value(serde_json::json!({
-            "id": 1,
-            "url": "http://e.com/f",
-            "state": serde_json::to_value(state).unwrap(),
-            "progress": {
-                "downloaded": 70, "total": 1000, "speed": speed,
-                "eta": eta.map(|s| serde_json::json!({"secs": s, "nanos": 0})),
-            },
-            "filename": "f",
-        }))
-        .unwrap()
-    }
-
-    /// The one figure the progress window and View › Details lead with: how far, how fast and
-    /// how long while it runs; its status while its parts are joined or it is not running
-    /// (gaps rows E8, E9).
-    #[test]
-    fn the_figure_says_how_far_how_fast_and_how_long() {
-        let running = row(State::Running, 389_120.0, Some(120));
-        let said = figure_words(&running, false);
-        // KB is this computer's: 1024 bytes on Windows, 1000 elsewhere (gaps row U34).
-        let speed = format::rate(389_120.0);
-        assert_eq!(said, format!("7% · {speed} · 2m 0s left"));
-        assert!(said.ends_with("left"), "{said}");
-        let joining = figure_words(&running, true);
-        assert!(!joining.contains("left"), "{joining}");
-        let paused = figure_words(&row(State::Paused, 0.0, None), false);
-        assert!(paused.starts_with("7% · "), "{paused}");
-        assert!(!paused.contains("left"), "{paused}");
-    }
-}
+mod network_tests;

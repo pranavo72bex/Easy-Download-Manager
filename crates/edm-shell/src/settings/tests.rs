@@ -497,6 +497,7 @@ fn the_click_keys_are_ones_the_extension_knows() {
     let odd = Settings {
         browser: BrowserSettings {
             catch: catch.clone(),
+            ..Default::default()
         },
         ..Settings::default()
     }
@@ -511,7 +512,10 @@ fn the_click_keys_are_ones_the_extension_knows() {
     catch.keep_key = "alt".into();
     catch.take_key = String::new();
     let none = Settings {
-        browser: BrowserSettings { catch },
+        browser: BrowserSettings {
+            catch,
+            ..Default::default()
+        },
         ..Settings::default()
     };
     assert_eq!(none.clamped().browser.catch.take_key, "");
@@ -887,6 +891,23 @@ fn the_new_link_offer_is_on_for_an_old_file_and_kept_when_turned_off() {
     .unwrap();
     let back: Settings = serde_json::from_str(&text).unwrap();
     assert!(!back.general.offer_new_link);
+}
+
+/// Lock EDM (gaps row H19) is off for a new install and an old file, and kept when turned on.
+#[test]
+fn lock_edm_is_off_unless_turned_on() {
+    let old: Settings = serde_json::from_str("{}").unwrap();
+    assert!(!old.general.lock_edm);
+    let text = serde_json::to_string(&Settings {
+        general: GeneralSettings {
+            lock_edm: true,
+            ..Default::default()
+        },
+        ..Settings::default()
+    })
+    .unwrap();
+    let back: Settings = serde_json::from_str(&text).unwrap();
+    assert!(back.general.lock_edm);
 }
 
 fn saved_with_catch(extensions: &str, version: &str) -> Settings {
@@ -1307,6 +1328,58 @@ fn a_finished_torrent_is_kept_shared_only_when_turned_on() {
     assert!(!old.torrent_share);
     assert_eq!(old.torrent_share_ratio, 1.0);
     assert_eq!(old.torrent_share_minutes, 120);
+}
+
+#[test]
+fn a_torrent_tells_peers_what_the_person_chose() {
+    let parts = std::path::PathBuf::from("/tmp/parts");
+    let none = Settings::default()
+        .options(parts.clone(), edm_core::Limiter::unlimited())
+        .torrent
+        .privacy;
+    assert_eq!(
+        none,
+        edm_core::TorrentPrivacy::default(),
+        "a new install does as EDM always did"
+    );
+    let asked = Settings {
+        torrent_hide_identity: true,
+        torrent_no_upnp: true,
+        ..Settings::default()
+    };
+    let privacy = asked
+        .options(parts, edm_core::Limiter::unlimited())
+        .torrent
+        .privacy;
+    assert!(privacy.hide_identity && privacy.no_upnp);
+    // A file from before the choice existed reads as the old behaviour.
+    let old: Settings = serde_json::from_str(r#"{"connections":4}"#).unwrap();
+    assert!(!old.torrent_hide_identity && !old.torrent_no_upnp);
+}
+
+#[test]
+fn a_certificate_chosen_to_trust_is_read_alone_at_start_and_checked_when_changed() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("settings.json");
+    assert_eq!(Settings::trusted_root_in(&file), "", "no file: none");
+    let mut s = Settings::default();
+    s.advanced.trusted_root = "/etc/company.pem".into();
+    std::fs::write(&file, serde_json::to_string(&s).unwrap()).unwrap();
+    assert_eq!(Settings::trusted_root_in(&file), "/etc/company.pem");
+    std::fs::write(&file, "{ not json").unwrap();
+    assert_eq!(Settings::trusted_root_in(&file), "");
+    // OK refuses a file that is no certificate, and says which; one already kept is let be.
+    let none = dir.path().join("none.pem");
+    std::fs::write(&none, "no certificate").unwrap();
+    let before = Settings::default();
+    let mut after = Settings::default();
+    after.advanced.trusted_root = none.display().to_string();
+    let said = after.refusal(&before).expect("a file with no certificate");
+    assert!(said.contains("none.pem"), "{said}");
+    assert!(
+        after.refusal(&after).is_none(),
+        "unchanged: not asked again"
+    );
 }
 
 fn dialup_password() -> String {
@@ -1778,6 +1851,7 @@ const A_FULL_FILE: &str = r#"{
     "server_dates": true,
     "sound_on_failure": true,
     "mica": true,
+    "lock_edm": false,
     "offer_new_link": false,
 
     "download_dir": "/srv/files",
@@ -1800,6 +1874,8 @@ const A_FULL_FILE: &str = r#"{
     "queue_starts": [{"queue": "Nightly", "at": "02:30"}],
     "remux_ts": false,
     "sound_language": "es",
+    "prefer_h264": true,
+    "connections_auto": true,
     "forget_after_days": 30,
     "on_metered": "wait",
     "battery_below": 20,
@@ -1949,6 +2025,8 @@ fn a_file_without_a_pages_keys_reads_with_that_pages_defaults() {
     assert_eq!(read.downloads.concurrency, fresh.downloads.concurrency);
     assert_eq!(read.downloads.stream_quality, "best");
     assert!(read.downloads.remux_ts);
+    // The two switches added after (gaps rows Y8d, W26) are off in a file from before them.
+    assert!(!read.downloads.prefer_h264 && !read.downloads.connections_auto);
     assert_eq!(read.general.double_click, fresh.general.double_click);
     assert!(read.general.offer_new_link);
 }

@@ -5,6 +5,8 @@
 
 package com.edm.android;
 
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -15,6 +17,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 import dev.gpui.mobile.GpuiInputActivity;
 
@@ -32,6 +35,9 @@ import dev.gpui.mobile.GpuiInputActivity;
  * one, following the phone's dark theme as EDM's colours do.
  */
 public class EdmActivity extends GpuiInputActivity {
+    /** The request code of the screen lock's answer (gpui-mobile's picker uses 9010). */
+    private static final int UNLOCK = 9011;
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -60,6 +66,51 @@ public class EdmActivity extends GpuiInputActivity {
     public void feel() {
         runOnUiThread(() -> getWindow().getDecorView()
                 .performHapticFeedback(HapticFeedbackConstants.LONG_PRESS));
+    }
+
+    /**
+     * Lock EDM (gaps row H19): while {@code on}, EDM's window is kept out of the recent-apps
+     * picture and of screenshots ({@code FLAG_SECURE}). Called from Rust's thread.
+     */
+    public void secure(boolean on) {
+        runOnUiThread(() -> {
+            if (on) {
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            } else {
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            }
+        });
+    }
+
+    /**
+     * Lock EDM: asks for the phone's own screen lock (fingerprint, face, pattern or PIN), by
+     * the system's own screen, which needs no permission and no library. The answer comes to
+     * {@link #onActivityResult} and goes to Rust. A phone with no screen lock set has nothing to
+     * ask for, so the answer is yes: EDM is shown, never locked out.
+     */
+    public void askUnlock() {
+        runOnUiThread(() -> {
+            KeyguardManager keys = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            Intent ask = keys != null && keys.isDeviceSecure()
+                    ? keys.createConfirmDeviceCredentialIntent(null, null) : null;
+            if (ask == null) {
+                unlockResult(1);
+                return;
+            }
+            try {
+                startActivityForResult(ask, UNLOCK);
+            } catch (RuntimeException refused) {
+                unlockResult(0);
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == UNLOCK) {
+            unlockResult(result == RESULT_OK ? 1 : 0);
+        }
     }
 
     @Override
@@ -117,6 +168,9 @@ public class EdmActivity extends GpuiInputActivity {
             decor.setSystemUiVisibility(dark ? flags & ~light : flags | light);
         }
     }
+
+    /** {@code Java_com_edm_android_EdmActivity_unlockResult} in {@code src/android/natives.rs}. */
+    private static native void unlockResult(int ok);
 
     /** {@code Java_com_edm_android_EdmActivity_newIntent} in {@code src/android/natives.rs}. */
     private static native void newIntent();

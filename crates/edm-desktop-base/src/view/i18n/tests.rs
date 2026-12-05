@@ -465,3 +465,49 @@ fn every_language_but_english_has_a_catalog() {
         assert_eq!(catalog(code).is_some(), code != "en", "{code}");
     }
 }
+
+/* ---------------------------------------------------------- one word per thing */
+
+/// One name for each thing (gaps row U20, `docs/ui-design.md` "Words"): a string that says a
+/// thing by its second name fails. The strings that already did, before the list was held, are
+/// the baseline: the command "Redownload" (a contract row's word, `docs/behaviour-contract.md`)
+/// and the three that say "login"; a new string says "Download again", "sign-in" and "Full
+/// speed".
+#[test]
+fn a_thing_has_one_name_in_the_words_of_the_window() {
+    // (the second name, what to say instead).
+    const SECOND: [(&str, &str); 6] = [
+        ("redownload", "Download again"),
+        ("unlimited", "Full speed"),
+        ("login", "sign-in"),
+        ("username", "User name"),
+        ("comment", "Note"),
+        ("remarks", "Note"),
+    ];
+    const BASELINE: [&str; 4] = [
+        "Redownload",
+        "Sent as a Basic login, or as a Digest where the server asks for one.",
+        "Signed in with the login Options › Sign-ins keeps for this site.",
+        "Add the login in Properties › User name, or in Options › Sign-ins for the whole site",
+    ];
+    let catalog: std::collections::BTreeMap<String, serde_json::Value> =
+        serde_json::from_str(CATALOGS[0].1).expect("a catalog is JSON");
+    let mut second_names = Vec::new();
+    for key in catalog.keys() {
+        let lower = key.to_lowercase();
+        let words: Vec<&str> = lower
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .collect();
+        for (second, say) in SECOND {
+            if words.contains(&second) && !BASELINE.contains(&key.as_str()) {
+                second_names.push(format!("{key:?} says {second:?}: say {say:?}"));
+            }
+        }
+    }
+    assert!(second_names.is_empty(), "{second_names:#?}");
+    // The baseline is only what is still said: a string reworded leaves it.
+    for kept in BASELINE {
+        assert!(catalog.contains_key(kept), "{kept:?} is no longer said");
+    }
+}

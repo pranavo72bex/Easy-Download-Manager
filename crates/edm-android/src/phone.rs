@@ -56,6 +56,16 @@ pub trait Java: Send + Sync + 'static {
     fn in_front(&self) -> bool;
     /// The activity's own haptic feedback for a long press (gaps row C22).
     fn feel(&self) {}
+    /// Keeps EDM's window out of the recent-apps picture and of screenshots while `on` (Lock EDM,
+    /// gaps row H19).
+    fn secure(&self, on: bool) {
+        let _ = on;
+    }
+    /// Asks for the phone's own screen lock; the answer comes to
+    /// `edm_desktop_base::phone::lock::answered`.
+    fn ask_unlock(&self) -> Result<(), String> {
+        Err("this phone cannot be asked for its screen lock".into())
+    }
     /// Whether Remove animations is on (the animator's duration scale is 0).
     fn reduced_motion(&self) -> bool {
         false
@@ -77,6 +87,11 @@ pub trait Java: Send + Sync + 'static {
     /// The phone's connection and battery now, for its rules (gaps row N10); what a call could
     /// not read is unknown, which holds nothing.
     fn network(&self) -> PhoneNetwork;
+    /// Whether the screen is on (`PowerManager.isInteractive`); `None` where it could not be read
+    /// (gaps row C5e).
+    fn screen_on(&self) -> Option<bool> {
+        None
+    }
     /// Sets the schedule's alarm for `at` (milliseconds since 1970), or clears it.
     fn alarm(&self, at: Option<i64>) -> Result<(), String>;
     /// The time now, in milliseconds since 1970.
@@ -327,14 +342,38 @@ impl<J: Java> PhoneServices for Phone<J> {
         self.java.feel();
     }
 
+    fn in_front(&self) -> bool {
+        self.java.in_front()
+    }
+
+    fn secure(&self, on: bool) {
+        self.java.secure(on);
+    }
+
+    fn ask_unlock(&self) -> Result<(), String> {
+        self.java.ask_unlock()
+    }
+
     fn reduced_motion(&self) -> bool {
         self.java.reduced_motion()
     }
 
-    fn wrote(&self, path: &Path) {
+    fn wrote(&self, path: &Path) -> Option<PathBuf> {
+        // Written in EDM's own folder, which no other app reads, the file is put in the shared
+        // Download folder as a finished download is (gaps row N9: Export and Back up on Android
+        // 10); a file anywhere else is left (`Ok(None)`), and so is one that could not be
+        // published, whole where it was.
+        if let Ok(Some(now)) = self.java.publish(path) {
+            return Some(now);
+        }
         // Written by path into the shared Download folder, the file is not in the media
         // index until it is told: the system's picker did not show Export's list (2026-11-22).
         let _ = self.java.index(&path.to_string_lossy());
+        None
+    }
+
+    fn screen_on(&self) -> Option<bool> {
+        self.java.screen_on()
     }
 
     fn network(&self) -> PhoneNetwork {

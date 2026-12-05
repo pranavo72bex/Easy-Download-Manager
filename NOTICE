@@ -42,3 +42,8 @@ THIRD-PARTY MATERIAL
 EDM is built with libraries and assets under their own licences (MIT,
 Apache-2.0, BSD, ISC, Zlib, MPL-2.0, Unicode, OFL and others), which stay
 with them.
+
+The country EDM shows beside a download's server comes from a table of IP address
+blocks made from the IP to Country Lite database by DB-IP.com, licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), https://db-ip.com
+(assets/geo/). It is read on the computer and nothing is sent anywhere.

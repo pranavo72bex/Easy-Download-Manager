@@ -151,6 +151,8 @@ pub(crate) enum Act {
     Statistics,
     /// View › What EDM connected to….
     Connections,
+    /// View › Activity from scripts….
+    Activity,
     /// Help's guide topics, Home page, Contact support and Tell a friend: pages opened.
     HelpPages,
     /// Help › Tip of the day.
@@ -180,7 +182,7 @@ pub(crate) enum Act {
 impl Act {
     /// Every action of the window's own, beside the registry's commands.
     #[cfg(test)]
-    pub(crate) const OWN: [Act; 19] = [
+    pub(crate) const OWN: [Act; 20] = [
         Act::Close,
         Act::Columns,
         Act::CustomizeToolbar,
@@ -188,6 +190,7 @@ impl Act {
         Act::Language,
         Act::Statistics,
         Act::Connections,
+        Act::Activity,
         Act::HelpPages,
         Act::TipOfTheDay,
         Act::CopyReport,
@@ -250,6 +253,7 @@ pub(crate) const fn on_phone(act: Act) -> Phone {
         | Act::Language
         | Act::Statistics
         | Act::Connections
+        | Act::Activity
         | Act::HelpPages
         | Act::TipOfTheDay
         | Act::CopyReport
@@ -391,6 +395,8 @@ pub(crate) fn act_of(action: &dyn gpui::Action) -> Option<Act> {
         Act::Statistics
     } else if any.is::<crate::dialogs::connections::ShowConnections>() {
         Act::Connections
+    } else if any.is::<crate::dialogs::activity::ShowActivity>() {
+        Act::Activity
     } else if any.is::<menus::OpenPage>() || any.is::<menus::OpenGuide>() {
         // Help's topics and its guides by task (gaps row C16d).
         Act::HelpPages

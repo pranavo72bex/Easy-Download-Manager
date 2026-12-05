@@ -20,6 +20,7 @@ pub(super) fn advanced(
     site_limits(o, p, window, cx);
     site_rules(o, p, window, cx);
     cookies(o, p, window, cx);
+    trusted_root::trusted_root(o, p, window, cx);
     identity(o, p, cx);
     // Where a proxy that cannot be one was said, the page shows it.
     let proxy_at = p.items.len();
@@ -36,7 +37,7 @@ pub(super) fn advanced(
     if cfg!(windows) {
         dialup::dialup(o, p, window, cx);
     }
-    bittorrent(o, p, window, cx);
+    torrents::bittorrent(o, p, window, cx);
 }
 
 /// Network: the speed limit, the attempts and the waits.
@@ -82,6 +83,21 @@ fn network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<
         );
         p.setting(t(words), true, field);
         p.hint(t(hint));
+        // Under the speed limit: it holds only while someone is at the computer (gaps row C5).
+        if key == "speed_limit" {
+            check(
+                p,
+                cx,
+                "limit-only-present",
+                t("Only while I’m at the computer"),
+                o.draft.advanced.limit_only_present,
+                true,
+                |s| s.advanced.limit_only_present = !s.advanced.limit_only_present,
+            );
+            p.hint(t(
+                "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.",
+            ));
+        }
     }
 }
 
@@ -162,6 +178,37 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
         let third = o.draft.third_path.clone();
         network_allowance::name_field(o, p, window, cx, &third, "Third network’s name");
         network_allowance::third_limits(o, p, window, cx);
+        // A fourth beside them, once a third is chosen (gaps row K3d).
+        if !third.is_empty() {
+            let fourth = o.draft.fourth_path.clone();
+            let fourth_at = if fourth.is_empty() {
+                Some(0)
+            } else {
+                o.networks
+                    .iter()
+                    .position(|n| n.name == fourth)
+                    .map(|i| i + 1)
+            };
+            p.setting(
+                t("Fourth network"),
+                o.draft.advanced.only_through.is_empty(),
+                popup::button(
+                    "fourth-network",
+                    if fourth.is_empty() {
+                        t("None").to_string()
+                    } else {
+                        fourth.clone()
+                    }
+                    .into(),
+                    network_words(o),
+                    fourth_at,
+                    theme,
+                    &screen,
+                ),
+            );
+            network_allowance::name_field(o, p, window, cx, &fourth, "Fourth network’s name");
+            network_allowance::fourth_limits(o, p, window, cx);
+        }
         p.note(t(
             "Each download’s connections are shared among all the networks chosen.",
         ));
@@ -189,7 +236,17 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
         ["second_limit_mb", "second_limit_hours"],
         true,
     );
-    // How to have a phone there, step by step, shown on a click.
+    phone_steps(o, p, theme, &screen, cx);
+}
+
+/// How to have a phone there, step by step, shown on a click.
+fn phone_steps(
+    o: &mut Options,
+    p: &mut Page,
+    theme: Theme,
+    screen: &Screen,
+    cx: &mut Context<Options>,
+) {
     let phone = o.phone;
     p.add(
         div()
@@ -526,69 +583,6 @@ fn identity(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
     p.hint(t(
         "Sends EDM’s own name first. A site that refuses it is asked again with another name.",
     ));
-}
-
-/// BitTorrent: the peers' blocklist and sharing a finished torrent.
-fn bittorrent(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<Options>) {
-    p.section(t("BitTorrent"));
-    let blocklist = input(
-        o,
-        window,
-        cx,
-        "peer_blocklist",
-        "Block the peers listed at this address (optional)",
-        360.0,
-        true,
-        false,
-        |o| o.draft.peer_blocklist.clone(),
-    );
-    p.labelled(
-        t("Block the peers listed at this address (optional)"),
-        true,
-        blocklist,
-    );
-    p.hint(t("A list in the P2P format, plain or gzipped, on the web or on this computer. One on the web is fetched through the proxy and read again once a day; a torrent stops, saying why, if the list can’t be read."));
-    // Off unless turned on: sharing sends from the person's connection.
-    let share = o.draft.torrent_share;
-    check(
-        p,
-        cx,
-        "torrent-share",
-        t("Keep sharing a finished torrent"),
-        share,
-        true,
-        |s| s.torrent_share = !s.torrent_share,
-    );
-    p.hint(t("Its files stay where they are, and other peers are sent them until it has sent the times its size below, or for the minutes below, whichever comes first. Off, a torrent stops once its files are whole."));
-    for (key, words) in [
-        ("torrent_share_ratio", "Until it has sent (times its size)"),
-        ("torrent_share_minutes", "For at most (minutes)"),
-        (
-            "torrent_upload_limit",
-            "Send at most (KB/s, 0 for no limit)",
-        ),
-    ] {
-        let field = input(
-            o,
-            window,
-            cx,
-            key,
-            words,
-            NUMBER,
-            share,
-            false,
-            move |o| match key {
-                "torrent_share_ratio" => o.draft.torrent_share_ratio.to_string(),
-                "torrent_share_minutes" => o.draft.torrent_share_minutes.to_string(),
-                _ => o.draft.torrent_upload_limit.to_string(),
-            },
-        );
-        p.setting(t(words), share, field);
-    }
-    // Windows' firewall question alone: no other system asks it.
-    if cfg!(windows) {
-        p.note(t("The first torrent makes Windows ask whether EDM may use public and private networks. Allowed, other peers can reach EDM and torrents go faster; refused, EDM still downloads, reaching peers itself. Change it later in Windows Security, Firewall, Allow an app through firewall."));
-    }
 }
 
 /// The proxy's settings, under Advanced's "Proxy".

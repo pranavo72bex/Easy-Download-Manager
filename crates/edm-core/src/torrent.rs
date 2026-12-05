@@ -33,11 +33,14 @@ use crate::download::{Finished, Options, Update};
 use crate::{category, Error, Progress};
 
 mod blocklist;
+mod chosen;
 mod follow;
 mod placing;
+pub(crate) mod republish;
 mod run;
 mod trackers;
 use blocklist::blocklist_file;
+pub use chosen::{Share, TorrentPrivacy};
 pub(crate) use follow::{ask_announce, hold_sharing};
 use follow::{sharing_held, Follow};
 #[cfg(all(test, unix))]
@@ -108,6 +111,8 @@ pub struct TorrentOptions {
     /// discovery, which announce this computer to the public network. Set by
     /// the tests, which run their swarms on loopback.
     pub no_public_discovery: bool,
+    /// What the session tells peers, trackers and the router.
+    pub privacy: TorrentPrivacy,
     /// Where the DHT nodes a session knew are kept for the next one ([`crate::paths::DHT_NODES`]
     /// in EDM's home); `None` keeps none.
     pub dht_nodes: Option<PathBuf>,
@@ -126,19 +131,6 @@ impl TorrentOptions {
         all.sort_unstable();
         Some(all)
     }
-}
-
-/// How long a finished torrent is shared: until it has sent `ratio` times its
-/// size or for `minutes`, whichever comes first, sending at most `upload_kbps`
-/// (0: no limit of its own).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Share {
-    /// How many times its size it sends before it stops.
-    pub ratio: f64,
-    /// The longest it is shared, in minutes.
-    pub minutes: u64,
-    /// The most it sends, in KiB a second; 0 for no limit of its own.
-    pub upload_kbps: u64,
 }
 
 /// A finished torrent being shared: what it has sent, of a size of `size`.
@@ -400,7 +392,8 @@ pub async fn download_torrent(
         // row N34). Not behind a proxy, which would show the real address.
         listen: !proxied,
         // The router asked to forward that port (UPnP), on the public network alone.
-        upnp: !private,
+        upnp: !private && !options.torrent.privacy.no_upnp,
+        hide_identity: options.torrent.privacy.hide_identity,
         dht_nodes: (!private)
             .then(|| options.torrent.dht_nodes.clone())
             .flatten(),
@@ -433,8 +426,7 @@ pub async fn download_torrent(
     let added = crate::download::or_stop(&options.control, async {
         // Over the files already on disk (`Session::add`); the files a person left ticked,
         // where they left some out.
-        session
-            .add(add, options.torrent.only.clone(), None)
+        follow::add_following(&session, add, options.torrent.only.clone())
             .await
             .map_err(|e| Error::Internal(format!("the torrent could not be added: {e}")))
     })
@@ -509,6 +501,7 @@ fn keep_sharing(
     share: Share,
     proxy: Option<String>,
     no_public_discovery: bool,
+    privacy: TorrentPrivacy,
 ) {
     if share.ratio <= 0.0 || share.minutes == 0 || size == 0 {
         return;
@@ -525,7 +518,7 @@ fn keep_sharing(
     tokio::spawn(async move {
         // One that ends early (files moved or changed, no session) ends quietly: the row is
         // complete either way, and only its "Sharing" goes.
-        let _ = share_until(
+        let ran_its_course = share_until(
             &path,
             folder,
             again,
@@ -534,14 +527,15 @@ fn keep_sharing(
             share,
             proxy,
             no_public_discovery,
+            privacy,
             &token,
         )
-        .await;
+        .await
+        .unwrap_or(false);
         token.cancel();
-        let mut all = shared();
-        if all.get(&path).is_some_and(|(_, t)| t.is_cancelled()) {
-            all.remove(&path);
-        }
+        republish::leave(&path);
+        // Nothing reads the files now: on a phone they go where other apps see them (row N9).
+        republish::after_sharing(path, ran_its_course).await;
     });
 }
 
@@ -557,8 +551,9 @@ async fn share_until(
     share: Share,
     proxy: Option<String>,
     no_public_discovery: bool,
+    privacy: TorrentPrivacy,
     token: &CancellationToken,
-) -> Result<(), Error> {
+) -> Result<bool, Error> {
     let connect = swarm_proxy(proxy.as_deref())?;
     let proxied = connect.is_some();
     let private = proxied || no_public_discovery;
@@ -572,7 +567,8 @@ async fn share_until(
         // Reachable by peers: sharing is what the person turned on. Not behind a proxy, which
         // would show the real address.
         listen: !proxied,
-        upnp: !private,
+        upnp: !private && !privacy.no_upnp,
+        hide_identity: privacy.hide_identity,
         dht_nodes: None,
         blocklist_url: None,
         cancel: token.clone(),
@@ -596,6 +592,7 @@ async fn share_until(
     let mut follow = Follow::new(PathBuf::new());
     // Since when its sharing is held with the downloads (`hold_sharing`), while it is.
     let mut held_since: Option<Instant> = None;
+    let mut done = false; // the ratio sent or the time up, not stopped or failed
     loop {
         if token.is_cancelled() {
             break;
@@ -621,6 +618,7 @@ async fn share_until(
             };
         }
         if sent >= goal || (held_since.is_none() && Instant::now() >= deadline) {
+            done = true;
             break;
         }
         if sharing_held() {
@@ -641,7 +639,7 @@ async fn share_until(
         }
     }
     let _ = session.forget(handle.id(), false).await;
-    Ok(())
+    Ok(done)
 }
 
 /// What a torrent reports as downloaded: the engine's count, held to the

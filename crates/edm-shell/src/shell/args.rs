@@ -148,6 +148,7 @@ fn is_link(arg: &str) -> bool {
         || arg.starts_with("https://")
         || arg.starts_with("magnet:")
         || edm_core::ftp::is_ftp(arg)
+        || edm_core::webdav::is_webdav(arg)
         || edm_core::local_file(arg).is_some() && edm_core::is_torrent(arg)
 }
 

@@ -3,6 +3,136 @@
 Decisions that shape EDM and are not obvious from the code, newest first. Each says what was decided and why, so a later change
 can see what it is undoing.
 
+## 2026-12-05: RAR 5 passwords and reference A's text export, built without the person's part (rows C2d, F4)
+
+At the maintainer's word to code every row whose blocker is a person or a device and check later:
+
+- RAR 5 encryption (`extract/rar/crypt.rs`) follows the format's public description: PBKDF2 over
+  HMAC-SHA256 with 2^n rounds (n at most 24), the same chain giving the key, a hash key (for
+  "tweaked" CRC32s) and the value that proves the password, AES-256-CBC for file data and, for an
+  archive locked with its list of files, each header behind a 16-byte IV. It is written with the
+  crates EDM already builds (sha2, aes), not a new dependency. The chain is tested against
+  RFC 7914's PBKDF2-HMAC-SHA256 vectors; the archives are made by the tests' own encoder, since
+  RAR's program is not free software (row C2c waits for an archive it made, to be sure the two
+  agree). A person should still read it: it is security-critical code, and the row says so.
+- A crafted archive may give every file its own salt and 2^24 rounds: the rounds one archive may
+  run are capped at 2^27 in all (`Made`), and an archive over it is `TooBig`.
+- A password given for an old-format RAR is refused as a method ("the password protection of an
+  old-format RAR") rather than as `Encrypted` again, so Archive password is not asked in a loop.
+- Reference A's text export has no real sample in the repository (row F4a). The reader takes the
+  shape as remembered: a block per download between a line `<` and a line `>`, the address on its
+  first line, then `field: value` lines (`referer`, `filename`, `note`). It reads only text that
+  has a `<` line with an address on the line after, so a list of plain links is read as before; the
+  sign-in lines, cookies and the browser's name are never kept, and a name is cut to its last part.
+  If a real export differs, the fixture and `lists/reference_a.rs` change together.
+## 2026-12-05: Batch 6 (interface wording, field kinds, pop-up sheet, button bar, gallery): what was decided
+
+Taken at the maintainer's standing word to code what waits on "the maintainer's word" and to leave
+devices and a person for a later check; contract rows untouched.
+
+- **U20, one word per thing.** The list is in `docs/ui-design.md` ("Words"): Download again, Full
+  speed, sign-in, User name, Note, Speed, Remove (off the list) against Delete (the file), Exit and
+  Options on Windows and Linux. A test (`a_thing_has_one_name_in_the_words_of_the_window`) fails
+  on a new string with a second name (redownload, unlimited, login, username, comment, remarks);
+  the four that already had one are its baseline, as `docs/words-baseline.json` holds the
+  length counts. The existing words (File › Redownload, the Description column) are contract rows'
+  and stay: renaming them is a contract change nobody asked for.
+- **V5, the short form is the full form's first unit.** `format::span_in(time, Form::Short)` keeps
+  the first space-separated piece of the language's own "3m 4s" ("3m"), so it needs no string
+  and no translation of its own; a language with no space between units keeps the full form,
+  which is still right. "Yesterday" is the catalogs' existing word. A card on the phone
+  says its time left short; the list and the progress window keep the full form.
+- **V17, one table of sizes.** `native::Metrics::of(pointer, width)` holds the sizes; `native`'s
+  constants (`CONTROL`, `TEXT`, `MARGIN`, `ROW_GAP`, `RADIUS`…) are read from its row for the
+  build (`Metrics::built()`), with identical values, so no window changed. The width class does
+  not change a number yet: a tablet's margin is a row to add, not a new switch. `ON_A_PHONE`
+  stays where the system itself differs (files, notifications, the keyboard) and where a layout
+  has not moved to the table (80 sites at 2026-12-05).
+- **V19, a field's kind asks for the phone's keyboard through a hook, not a vendored change.**
+  edm-gpui's `Kind` (text, address, number, password, search) is drawn into every field
+  (`field_kind`, a canvas that knows when the field has the keys); `edm_gpui::set_keyboard_requester`
+  is set by edm-android, which calls gpui-android's `show_keyboard_with_type` (URL for an
+  address, the number pad for a number). The letters' keyboard is what GPUI already shows as a
+  field takes the keys, so it is asked for only to take another back. Not compiled for Android
+  here (no target): the code is a dozen lines and waits for the device check. The Next and Done
+  keys (`IME_ACTION_*`) are left: they need a change to the Java activity's `EditorInfo`.
+- **V22, a finger opens a sheet on a computer too.** `popup::opens_as_sheet` is true where a
+  finger points (`Metrics::pointer_of`: the phone's build, or GPUI's `last_input_was_touch`),
+  not by the build alone; a mouse still opens the system's menu. More than ten choices
+  (`popup::SEARCH_FROM`) put a search box over the lines, focused as the sheet opens.
+- **V24, one button bar by room.** `native::buttons_in(compact, …)`: a row at the end where wide;
+  compact, the other actions in a line of their own and the answers full-width one above the
+  other, the main one lowest. `buttons` keeps a phone's wrapped row and the computer's row: a
+  phone's stacked bar moved all 20 phone goldens and made the Properties scene's wait (a word
+  low in its page) unreachable in the golden's 420-point window, so dialogs opt in once a person
+  has read those pictures again.
+- **V16 and V2 are not done**: the empty list's words ("Nothing queued") and the long strings are
+  words that contract rows B25 and the dialogs' pictures fix, so changing them is a contract
+  change. They wait for a row to be added at the end of the contract for the phone alone.
+- **V6 is not done by this batch**: `tooling/xtask` is a guardrail the bots do not edit.
+## 2026-12-05: Phone rows coded ahead of the maintainer's word and of a phone (gaps rows H19, N8, N9, N14)
+
+The maintainer's order of 2026-12-05: code the rows that wait for his word or for a device, and
+write their tests; a phone and a person check them later. Each is marked "coded, not run" in its
+row, and none changes a row of the behaviour contract (a phone-only line is not in a computer's
+window, and the contract has no row for the phone yet).
+
+- **Lock EDM (H19).** A switch in Options › General on a phone, off by default. Locked when EDM
+  opens with it on and again after EDM was out of sight for 30 seconds (long enough to look at
+  another app, short enough that a put-down phone is locked); a person who turns it on is using
+  EDM, so it stays open until they leave. Asked of the system's own screen lock
+  (`KeyguardManager.createConfirmDeviceCredentialIntent`), not of a biometric library: no
+  permission, no AndroidX, and the person's PIN, pattern and fingerprint all work as the phone
+  has them. A phone with no screen lock set leaves EDM open (locking a person out of their own
+  downloads for want of something to ask is worse than no lock), and Options says so. A refusal
+  keeps the cover and is not asked again by itself, as a prompt that returns the moment it is
+  cancelled cannot be got out of; Unlock asks again. The cover and the blank recents picture
+  (`FLAG_SECURE`) are the main window's: a dialog already open stays above the cover on the
+  phone's window stack, which a run on a phone is to look at. Downloads go on while locked.
+- **A magnet still finding its metadata (N8)** asks again, from the address the computer has
+  now, each time the network moves: its add is dropped and made again (`retried_on_move`).
+- **A shared torrent's files (N9)** are put in the Download folder when its sharing ends because
+  the ratio or the time was reached, not when it was stopped by Remove or Delete file (its person
+  said they are going), and its row is pointed at them. **Export and Back up** are put there as
+  a finished download is, and say the place they went to.
+- **F-Droid (N14):** store text in fastlane's layout and a draft recipe are in the repository; the
+  submission is the maintainer's.
+## 2026-12-05: Where the server is: a shipped country table, "within about N km"
+
+- The progress window's "Server" line (gaps row C11, contract B95) is the country of the address
+  that answered, from `assets/geo/country.bin.gz`, and a distance. The maintainer said to code
+  the rows that waited for a person's word (C11a, C11b); the words are chosen here.
+- The distance is an upper bound, not a measurement: half the round trip at 200 km a
+  millisecond (light in fibre). So it says "within about 900 km", not "about 900 km away":
+  the second would claim a distance EDM does not know. Where no round trip was measured, the
+  country alone.
+- The table is DB-IP Lite's country CSV (CC BY 4.0, credit in NOTICE; the About window is not
+  changed, as it is a locked layout), cut to IPv4 /24 and IPv6 /32 blocks and packed as start
+  deltas plus a country number, gzipped: 0.43 MB (the whole range list was 15 MB, and the
+  binary-size gate allows 10%). A country is all it says, so the blocks lose nothing it uses
+  except at the edge of a run of blocks smaller than a /24. `assets/geo/make-table.py` makes
+  it from the CSV; refresh it when a newer month is wanted.
+- Country names are English only (ISO 3166-1, `edm-core/src/geo/names.rs`): 250 names in each
+  language are a translators' job the catalog's one-word entries do not fit. The sentence round
+  them is in the catalog.
+- No lookup for a private, loopback, link-local or carrier-grade-NAT address.
+## 2026-12-05: Linux's QA run names its tools first; E54 stays open on a test that finds nothing
+
+- `scripts/human-qa.py` (gaps rows Q5, Q6) says at its start which tools this computer gives it
+  (session, picture tool, clipboard tool) and stops with the package to install where one is
+  missing, rather than failing B25, B55 and B67 one by one. On Wayland the screen is pictured by
+  `grim` or the desktop portal's Screenshot, asked for without a question first and, if the
+  desktop refuses that, with its own question (a person answers it once). The portal's picture is
+  the whole screen: Wayland gives a program no place on it, so the window cannot be cropped out.
+  B25 compares with a baseline of the screen's own size (`name-WxH.png`) where one is kept, else
+  says it compared with nothing and why; it is never passed for want of a baseline.
+- A row about what the system does (B42's move on Wayland) is explained in its detail, not
+  passed: the contract's row is the maintainer's to amend.
+- E54 (the sideways bar at 975 points) is not reproduced by the window tests (700 to 1500 points,
+  four text sizes) nor by a real window here. The tests stay as the guard; the row stays open for
+  a picture from the machine that saw it. Windows' one bar (E52) is held by a test of the title
+  bar options, since GPUI's Windows window draws no caption when they ask for a transparent bar.
+
 ## 2026-11-29: On Linux EDM draws the main window's frame; the title says no speed there
 
 - One bar on Linux, as a code editor's (gaps row E52, the maintainer: "keep all icon along with
@@ -9455,3 +9585,229 @@ Studio (CC-BY): `SkVqJ1SGeL0` Caminandes 3: Llamigos (2.5 min, the short one),
 channel and title were read from YouTube's oEmbed on that day. A song, a music video or someone's
 upload is not used. Left: `youtube.com/shorts/0HAETg7L15o` in `youtube-check.yml` (a Short is
 needed, and no CC one is known), and the mocked tests in `crates/*/tests`, which fetch nothing.
+
+## The words of a quality line and two switches in Options › Downloads (batch 2, 2026-12-04)
+
+Decided without waiting for the maintainer, who said to code the rows that wait for a word and
+check them later (gaps rows Y8a, Y8b, Y8d, W20, W26).
+
+- **The words (Y8a).** A picture line ends with its codec word after its container and frame
+  rate, a dot between: "1080p MP4 · H.264", "720p WEBM 60 fps · VP9", "4K MP4 · AV1 HDR"; a
+  picture with colour PQ (SMPTE 2084) or HLG (ARIB STD-B67) says "HDR" after the codec ("· HDR"
+  alone where the codec is not one of the three). The setting is "Prefer H.264", last but one in
+  Options › Downloads. The quality word a line hands the engine is unchanged ("1080/mp4/f137"),
+  and so are Download details' chips, which are made from it, not from the label (B02 as it was).
+- **The browser panel (B34).** Its reference-style line keeps the codec word after the quality and
+  before the size: "1. Title… MP4 file, quality 1080p HD · H.264 — 9 MB" (`reference_line`). That
+  widens B34's wording and has no contract row of its own: its check needs a live YouTube page,
+  which `scripts/human-qa.py` cannot make here. A person checks it with `youtube-check.py`.
+- **W20.** Where the sound comes as M4A and as WebM (Opus), the WebM is a second sound line,
+  "WEBM audio" with quality word `audio/webm`, after the M4A and its MP3. The engine already took
+  that word (`choosing.rs`), and a WebM of one stream was already written again with the video's
+  words inside (`finish_edm_tagged`). The existing "M4A audio" line's words are left as they were,
+  not made "Audio only · M4A · 3.4 MB".
+- **W26.** "More connections while each is slow (up to 32)" is a switch, off by default,
+  `connections_auto` in `settings.json`, rather than a value in the connections' pop-up (the
+  pop-up's choices and their contract rows stay as they are). On, `Options::auto_connections`
+  raises the ceiling at the one place it is decided (`fetch.rs`) to `MAX_CONNECTIONS`, except at a
+  site with a limit of its own; `ranged::grow` then lets the connections past eight in only while
+  each batch raises the rate, and not at all on a server that turned a request away. Not done:
+  measuring `bench`'s `per_conn` against the references.
+- **Added rows:** B85 (Prefer H.264) and B86 (the connections switch), each with its check in
+  `human-qa.py`. Other batches may take the same numbers: the integrator renumbers.
+## Rows that waited for a person are coded, and checked later (the maintainer, 2026-12-05)
+
+The maintainer said to code the rows that wait for a decision or a device and write their tests;
+a person or a device checks them later. Decided here, so the integrator does not have to ask:
+
+* **Idle-aware speed limit (C5).** "At the computer" is the time since the last key or mouse
+  movement, read from the system (`platform::idle`): Windows `GetLastInputInfo`, macOS
+  `CGEventSourceSecondsSinceLastEventType`, Linux Mutter's idle monitor on the session bus
+  (asked at most every five seconds); `Platform::idle_seconds` carries it to `Session::schedule_tick`,
+  which asks only while "Only while I’m at the computer" is on. Away is `AWAY_AFTER`, five
+  minutes. A system that does not say counts as someone there (the limit stays, as before). On a
+  phone the screen being on is "at the device" (`PowerManager.isInteractive`). The switch sits
+  under the speed limit in Options › Advanced › Network (contract B87). Tried and dropped: reading
+  idle time on KDE or other Linux desktops (they have no one interface; left unknown).
+* **A fourth network (K3d).** Options offers a Fourth network only once a third is chosen, as the
+  third is offered only once a second is; each has its name, speed limit and allowance. No
+  "Add another network" list: the page's layout is the third's, once more. A fourth with no third
+  is not used. Contract B89. The progress window's per-network line and Download details'
+  answer times still list three.
+* **Fewer writers where the disk cannot keep up (K2).** Not a lower setting of connections: the
+  connections stay open, but fewer are let into a write at once (`ranged/disk.rs`). Judged by the
+  whole rate, never by a model of disks: with two or more writers inside writes on average, the
+  writers are halved; kept only where the rate rose by 5 %, else given back and tried again after
+  a wait that doubles. A disk that keeps up never has its writers held back. Dropped: reading
+  the disk's kind from the system (rotational flags differ by system and USB bridges lie).
+* **Dialogs taller than the screen (Q10).** Every fitted dialog is cut to the screen's room and
+  scrolls in it, rather than each being rebuilt with a fixed foot; the Scheduler, the tallest, keeps
+  its buttons in sight. The rest keep their buttons at the foot of their scrolling content.
+* **Torrent row commands (C6).** Add trackers refuses an address that is not http, https or udp,
+  and counts a repeat in another case as a repeat. Contract B88.
+* **Not done: Q11** (`youtube-check.py` and `chrome-check.py` are scripts the bots and this batch
+  may not edit).
+## Batch 5: security hardening, decided without waiting (2026-12-05)
+
+The maintainer said to ignore "needs the maintainer's word" and device blockers, code it and
+write the tests. Decided here, each step the smallest that is real:
+
+* H27: the add token (`control.add.token`) is derived from the full token as the read token is
+  (a hash under a name), so no state or list is kept. MCP still takes the full token: changing
+  an assistant's default would take pause and cancel from assistants that have them today,
+  which is a change to what a person sees work.
+* H4: the key kept per site is a plain file, `signature.keys` in EDM's folder (a site and a
+  key's base64 line a line), read when the engine's Options are built, not a setting: a setting
+  needs its row in Options, and a window change is a contract row. A file with no signature
+  beside it is let be (most releases publish none); one with a signature that does not match
+  is removed and the row fails, as a wrong digest does. No note says "signed" on the row, since
+  a note needs every language; Properties' "Signed by" waits for its contract row.
+* H31: a Flatpak manifest (`packaging/flatpak/`) with the Download folder (`xdg-download`) as
+  its only file right. The browser hand-off is left out of the first one: a browser outside the
+  sandbox starts the native host by a path the sandbox hides, and a Flatpak that reached into
+  the browsers' folders to write it would hold the home folder's rights it is there to refuse.
+* H9: confinement is Linux Landlock on a thread, not a worker process. A process needs the
+  archive handed over a pipe and the answer carried back (the progress, the cancel, the
+  passwords), a larger change to the extraction path every platform shares; a thread is the same
+  kernel rule with none of that, and it keeps a hostile reader from the files and the network,
+  though not from EDM's memory. Where Landlock is missing the work runs as before (it fails
+  open: an extraction that stopped working on an old kernel would be a worse change than the
+  protection is worth). The confined thread may read the archive's whole folder, since an archive
+  in parts reads its siblings.
+* H25: the reason a host was asked is carried by a task-local (`contacted::because`), so no
+  request function gains a parameter; the code that is not a download names itself (the update
+  check first). Torrent peers and trackers are not web requests and stay out.
+* H28: View › Activity from scripts… is B90, built as B83's window is (a note, a list, Close). Its
+  golden scene is the empty list: a request's time is the clock's, which a scene keeps out. The
+  newest is last, as the control port gives it; the words "Script" and "Assistant" are in every
+  catalog.
+* H3: the APK's signer is read first, by `edm_core::signer`, and shown as read (a subject anyone
+  can write, and a fingerprint that says "the same key as before"); it is never worded as
+  "verified publisher". Not checked against a chain: that is a trust store EDM does not carry.
+* W25: the review is written (`docs/security-review-remote-page.md`) and nothing listens. A
+  device's token takes the add token's rights, which is why `Rights` is one code for both ports.
+
+## 2026-12-05: Batch 4 (networks, torrent privacy, trusted root, Click'n'Load): what was decided
+
+At the maintainer's word to ignore "needs the maintainer's word" and to code and test, with a
+person's check later. Each decision is the recommended option; none changes an existing contract
+row (B91 to B93 are new).
+
+- **H26, torrent privacy.** Two switches under Options › Advanced › BitTorrent, kept as
+  `torrent_hide_identity` (off) and `torrent_no_upnp` (off, so the router is asked as before).
+  Defaults keep what EDM always did: a tracker may refuse a client with no name, and a router
+  asked to forward the port is what makes torrents fast. "Hide" gives peers a peer id of random
+  bytes (the first never `-`, so it is not read as the `-XX1234-` style) and the name
+  "BitTorrent" in the extended handshake and the trackers' User-Agent, in place of the library's
+  name and version. The router is not asked first by a question: the switch is the person's
+  word, and a question every torrent would be the click the person did not want. Tried and
+  dropped: a per-torrent question.
+- **H18, a root of the person's own.** `advanced.trusted_root`, a PEM file, read from the
+  settings file alone at the start (`Settings::trusted_root_at_start`) and given to
+  `edm_net::trust::trust_also` before the first client, as the benchmark's certificate is: EDM's
+  TLS is made once, so a change is in force at the next start, said in the line's note. OK
+  refuses a file that holds no certificate (`check_chosen_root`). The system's store is still
+  never read.
+- **K3d.** Done by a fourth path with its own limit and allowance (above), not by this batch's
+  list of networks, which was dropped when the two were merged.
+- **C14, Click'n'Load.** `Settings.browser.click_n_load`, off. On, `127.0.0.1:9666` is listened
+  on by a thread of edm-shell (`clicknload::apply`, called from `engine_wide`, so a change in
+  Options is in force at OK without a restart); a request's `Host` must be `127.0.0.1` or
+  `localhost`. The key script (`jk`) is read as `return '<32 hex>'` and never run (the
+  interpreter in edm-js is not given a page's code for this). Links are handed over as a
+  command-line link is (`opened_by_system`). Not served: the detection script some sites
+  fetch first (it carries another manager's name, which the repository's rules do not allow, so
+  those sites do not see EDM as one) and DLC, CCF and RSDF container files (`/flash/addcrypted` answers
+  501).
+- **Skipped.** K3e (torrents over several networks: a change to the vendored engine), H23c
+  (Windows binding by address needs patched crates, checked on Windows), H23e (Android's VPN
+  network, a device), W13's left part (a plan of small pieces for a media file, measured in
+  `bench`).
+## Layout swept in more shapes; a dialog no larger than its display (batch 7, 2026-12-05)
+
+At the maintainer's word to code what a phone or a person must check later: V14's shapes (a
+phone on its side 915 × 412, split screen 412 × 400, a tablet either way up, a folding phone
+open) are in `window_tests/layout/shapes.rs`, each at 100% and 200% text, and every dialog is
+narrowed to 360 points (720 at 200%) and held to the same check. A dialog is asked for no
+larger than the display it opens on (`screen::fit_to_display`), so on a small display its
+buttons are not past the edge; on every desktop display nothing moves. V12 (the pointer kind)
+was not coded: GPUI has `Window::last_input_was_touch`, but only the phone's platform sends
+touch, so a wide tablet's finger on another system reads as a mouse; the row stays blocked.
+Medium (600 to 840) still lays out as the desktop: a rail of icons there would change the
+window the contract fixes, so it waits for a row of its own.
+## The optimization rows coded on Windows, built and run on Linux, 2026-12-05 (gaps rows 181, 185, 186, 190, 191, S4, S16, S20)
+
+Batch 9 built and ran on Linux what had been written on the Windows laptop by reading and
+writing only (Intel i5-6200U, 4 threads, rustc 1.98.1, debug profile; other work was running,
+load average 6 to 8). Passed: `cargo test -p edm-core --lib` (726), `-p edm-shell --lib` (451),
+`-p edm-gpui --lib` (522, the window's tests), `-p edm-desktop-base --lib` (316), and the
+integration tests `seam_check` (7), `limits` (7), `halving` (7), `speed` (4), `slow_disk`,
+`long_paths` and `shutdown`; `cargo check -p edm-gpui --no-default-features` builds. Nothing
+needed fixing. What it settles:
+
+- **Row 186's 16 KiB is read as EDM's own count.** `shutdown.rs` three times: EDM read and did
+  not write 1,280 bytes in all, 32 a connection (all before the restart, none by it). The
+  server's count of what was fetched twice (735,232 bytes by the restart, about 18 KiB a
+  connection) is the seams and the kernel's send buffers, which the test already bounds apart
+  (48 KiB a connection after, 128 before). Nothing of EDM's own is left to cut, so the test now
+  holds `read_not_written()` to 16 KiB a connection; the row's line is met on Linux. Windows
+  still runs it.
+- **Row S20 (a hidden EDM keeps its window), read, not coded.** Closing to the tray calls
+  `syswindow::hide` (`ShowWindow(SW_HIDE)`, `orderOut:`, an X11 unmap, a Wayland minimize) and
+  the window, its view and its renderer stay, so the share (80 MiB or more on macOS) is held.
+  Letting it go means GPUI's window removed and made again, and the list's scroll, the chosen
+  rows, the search text and the sort coming back as they were: a change a person could see, and
+  one this machine has no way to measure (no GPU window here, no Xvfb). Not built; the row stays
+  open for a measurement on the Mac first, as it says.
+- **Row 181's schedule tick is left going over the rows.** `looked_after` clones 10,000 `Arc`s
+  and `end_of_window` walks them twice, a few tens of microseconds a tick (the window's tick is
+  every few hundred milliseconds); `work_left` has to see every row's state to be the same
+  answer, so following changes would give the same figure at the cost of a second path to keep
+  right. Not worth it.
+- **Row 190's criterion benches, run once** (`-- --warm-up-time 1 --measurement-time 2`, release,
+  commit b9dc08f5, the i5-6200U above, noisy: the medians only say where the cost is).
+  `plan`: 30 to 90 ns for 1 to 8 connections, 150 to 195 ns at 32 and 64 (1 TiB 64: 166 ns).
+  `naming` at 100, 1,000 and 10,000 names: `sanitize_name` 74 µs, 0.84 ms, 9.1 ms;
+  `filename_for` 147 µs, 1.6 ms, 22.9 ms; `free_name` asking the disk 0.77, 9.5 and 89.6 ms,
+  with the folder listed once 0.38, 3.9 and 38.8 ms. `large_list` at 10,000 rows: `Session::read`
+  2.53 ms (2.70 with two subscribers), `SavedSizes::apply` 30.1 ms first read and 5.8 ms
+  unchanged, `Places` 23.0 ms placing, 1.87 ms unchanged, 9.7 ms counting every place, 5.5 ms
+  filtering, `earlier_of_the_same_name` 5.3 ms. A baseline for the next change on this machine,
+  not a floor.
+## 2026-12-05: The architecture rows checked against main's CI; P4's first crate out; P5 and A9 decided (gaps rows A5 to A12, A14, A19, A21, P4, P5, P8, X2, X5)
+
+The maintainer said to decide, not to wait. Rows coded 2026-11-18 to 20 and marked "waits for
+step 8" were checked against CI's run on main 9d4812ca (Desktop 47338964430: fmt, clippy
+`-D warnings` on the workspace, `cargo xtask layers` and every test on Linux, Windows and macOS;
+CI, the contract on Linux and Android green too). Where a row's "how it closes" was met, the row
+is deleted (A5, A7, A12, A14, A19, A21, P8, X2, X5); X5's "Theme on Linux" is already answered by
+the copy (`set_window_appearance` is EDM's in `vendor/gpui-pre-linux`). The others say what is
+left.
+
+* A9: an MMS server's 403 or 410 is a link run out at every layer, as edm-shell's and the
+  progress window's checks already took it (edm-net's did not): kept as coded. A refusal EDM wraps
+  in a sentence of its own carries no kind: kept.
+* A7: headless carries out Hang up when done and notes the queue running dry at every read, as
+  the window does: kept as coded.
+* P4: `tokio-socks` replaced by EDM's own handshakes (`ftp/socks.rs`), the sentences of a
+  refusal the package's own. `retina`, `symphonia`, `rav1d`, `zip` and `quick-xml` stay as
+  recorded plumbing: each carries a shipped feature and the replacement of any is a piece of
+  work with its own tests (`zip` and `quick-xml` first; they are only read by EDM's own code).
+* P5: the system decoders stay (Media Foundation, AudioToolbox, VideoToolbox, `symphonia` and
+  `rav1d` on Linux), written down as plumbing and each behind its `platform` file (row A10);
+  nothing a person sees changes.
+* A4 (the renames `edm-gpui` to `edm-desktop`, `edm-shell` to `edm-app`) is not done by a bot:
+  every workflow, script and package file names the crates, and a bot does not edit those.
+
+Tried and dropped (2026-12-05, row A18): `quick-xml = "0.41"` in place of 0.42 to remove one double. edm-core's DASH, feed and Metalink readers do not compile on 0.41 (19 errors: the attribute and event reading methods differ); it would be a port, not a version line. The doubles baseline is unchanged.
+## 2026-12-05: Site knowledge is latest.json's `rules` entry, not a second address (gaps row W5)
+
+Decided without waiting, at the maintainer's word to code the rows that wait for a decision. The
+site rules and the YouTube clients (name, version, id, agent, context) are one data file,
+`rules.json`; a release lists it in `latest.json` under `rules` (address under the project's
+releases, SHA-256, size). `latest.json` is believed only with its signature (F6), so the file's
+digest is signed through it, and the file is kept only when its digest and size hold, it parses as
+data and its `revision` is newer than the shipped one's. No address is asked beyond the update
+check's, so PRIVACY.md and `cargo xtask privacy` are unchanged. Data only, never a program: the
+player's shapes (the cut programs, `youtube/player.rs`) stay in code. Still to do: the release job
+adding the entry and uploading the file (a workflow, not edited here).

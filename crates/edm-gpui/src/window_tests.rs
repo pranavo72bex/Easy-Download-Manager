@@ -15,13 +15,17 @@ mod control;
 mod dialogs;
 mod downloads;
 mod find;
+// The gallery's window is a computer's; the phone's layout is held by the goldens.
 mod fuzz;
+#[cfg(not(feature = "phone-layout"))]
+mod gallery;
 mod golden;
 mod grabber;
 mod keyboard;
 mod keyboard_dialogs;
 mod layout;
 mod lists;
+mod lock;
 mod more_dialogs;
 mod narrow;
 mod options;
@@ -31,6 +35,7 @@ mod port;
 mod properties;
 mod reach;
 mod second_network;
+mod server_place;
 mod sidebar;
 mod speed_schedule;
 mod statistics;

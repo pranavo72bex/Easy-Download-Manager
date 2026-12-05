@@ -45,7 +45,10 @@ pub struct EngineConfig {
     pub second_limit: u64,
     /// The third network's own speed limit, as `second_limit` is the second's (gaps row K5b).
     pub third_limit: u64,
-    /// Each network's own allowance, the second's first, then the third's (gaps row K5d); one
+    /// The fourth network's own speed limit, as `second_limit` is the second's (gaps row K5f).
+    pub fourth_limit: u64,
+    /// Each network's own allowance, the second's first, then the third's, then the fourth's
+    /// (gaps rows K5d, K5f); one
     /// of no bytes, or none given, is none.
     pub network_allowances: Vec<crate::quota::Allowance>,
     /// The folder YouTube's cut players are kept in between sessions (gaps row Y13); `None` keeps
@@ -69,6 +72,7 @@ impl std::fmt::Debug for EngineConfig {
             .field("only_through", &self.only_through)
             .field("second_limit", &self.second_limit)
             .field("third_limit", &self.third_limit)
+            .field("fourth_limit", &self.fourth_limit)
             .field("network_allowances", &self.network_allowances)
             .field("third_path", &self.third_path)
             .field("more_paths", &self.more_paths)
@@ -92,7 +96,8 @@ pub fn configure(config: &EngineConfig) -> Result<(), String> {
     let second = config.second_path.as_deref().filter(|_| only.is_empty());
     crate::second_path::set_second_limit(config.second_limit);
     crate::second_path::set_third_limit(config.third_limit);
-    for network in 1..=2u8 {
+    crate::second_path::set_fourth_limit(config.fourth_limit);
+    for network in 1..=3u8 {
         let given = config.network_allowances.get(usize::from(network) - 1);
         crate::network_allowance::set_allowance(network, given.copied().unwrap_or_default());
     }
@@ -121,6 +126,31 @@ pub fn trust_bench_ca() {
     if let Err(why) = trust_file(Path::new(&path)) {
         crate::note!(warn, "EDM: EDM_BENCH_CA is not trusted: {why}");
     }
+}
+
+/// Trusts the certificate file a person chose in Options › Advanced › Network, "Also trust this
+/// certificate" (gaps row H18), beside the public roots, as [`trust_bench_ca`] does the
+/// benchmark's: called before the first client is built, since EDM's TLS is set up once. An
+/// empty `path` is none. A file that cannot be read or holds no certificate is noted and EDM
+/// runs on with the public roots alone: refusing to start would leave no way to fix it.
+pub fn trust_chosen_root(path: &str) {
+    let path = path.trim();
+    if path.is_empty() {
+        return;
+    }
+    if let Err(why) = trust_file(Path::new(path)) {
+        crate::note!(
+            warn,
+            "EDM: the certificate chosen in Options is not trusted: {why}"
+        );
+    }
+}
+
+/// Whether the file at `path` holds a certificate EDM can trust; why not, in words, with the
+/// path. Nothing is trusted: Options asks this before it keeps the choice.
+pub fn check_chosen_root(path: &str) -> Result<(), String> {
+    let pem = std::fs::read(path).map_err(|e| format!("{path}: {}", crate::file_error(&e)))?;
+    edm_net::trust::check_pem(&pem).map_err(|e| format!("{path}: {e}"))
 }
 
 /// Has names under `.test` asked of the DNS server `EDM_BENCH_DNS` names (`127.0.0.1:<port>`), in
@@ -161,6 +191,27 @@ fn trust_file(path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A certificate chosen in Options is checked without being trusted, and a file that is
+    /// no certificate is refused with its path (gaps row H18).
+    #[test]
+    fn a_chosen_certificate_is_checked_before_it_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let good = dir.path().join("good.pem");
+        let cert = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        std::fs::write(&good, cert.cert.pem()).unwrap();
+        assert_eq!(check_chosen_root(&good.display().to_string()), Ok(()));
+        let none = dir.path().join("none.pem");
+        std::fs::write(&none, b"not a certificate").unwrap();
+        let said = check_chosen_root(&none.display().to_string()).unwrap_err();
+        assert!(
+            said.contains("none.pem") && said.contains("no certificate"),
+            "{said}"
+        );
+        let said =
+            check_chosen_root(&dir.path().join("gone.pem").display().to_string()).unwrap_err();
+        assert!(said.contains("gone.pem"), "{said}");
+    }
 
     #[test]
     fn a_file_missing_or_with_no_certificate_is_refused_with_its_path() {

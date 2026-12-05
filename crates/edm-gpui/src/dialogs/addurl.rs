@@ -189,7 +189,13 @@ impl Render for AddUrl {
                         Some(t("Address")),
                         width,
                         &screen,
-                        native::field(&self.address, "Address", theme),
+                        native::field_kind(
+                            &self.address,
+                            "Address",
+                            true,
+                            native::kind::Kind::Address,
+                            theme,
+                        ),
                     ))
                     .children(recent)
                     .children(unforget)

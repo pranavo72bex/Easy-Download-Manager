@@ -24,6 +24,10 @@ use librqbit::{
 mod common;
 use common::{serve, tempdir};
 
+/// One test at a time: the adapter list the first test changes is the process's, and a change
+/// makes a magnet still finding its metadata ask again (gaps row N8), which the other two count.
+static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// The port of every announce the tracker was sent, in order.
 type Announces = Arc<Mutex<Vec<u16>>>;
 
@@ -90,6 +94,7 @@ async fn more_than(seen: &Announces, port: u16, than: usize, secs: u64) -> bool 
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_shared_torrent_announces_again_when_the_network_changes_and_waits_out_a_hold() {
+    let _one = ONE_AT_A_TIME.lock().await;
     adapters(Ipv4Addr::new(10, 1, 1, 1));
     let _ = edm_core::network_moves();
 
@@ -254,6 +259,7 @@ fn magnet_of(tracker: SocketAddr) -> String {
 /// least a minute between announces to an HTTP tracker, as it does to a UDP one (gaps row H33d).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_tracker_answering_interval_zero_is_not_asked_again_at_once() {
+    let _one = ONE_AT_A_TIME.lock().await;
     let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let tracker = tracker_answering(
         || axum::body::Body::from(&b"d8:intervali0e5:peers0:e"[..]),
@@ -285,6 +291,7 @@ async fn a_tracker_answering_interval_zero_is_not_asked_again_at_once() {
 /// rather than reading it whole (gaps row H33e).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_trackers_endless_answer_is_cut_off_at_the_cap() {
+    let _one = ONE_AT_A_TIME.lock().await;
     let sent = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counted = Arc::clone(&sent);
     let endless = move || {

@@ -734,6 +734,7 @@ pub fn accepted(url: &str) -> bool {
     scheme("http://")
         || scheme("https://")
         || crate::ftp::is_ftp(url)
+        || crate::webdav::is_webdav(url)
         || crate::torrent::is_torrent(url)
         || crate::live::is_live(url)
 }

@@ -22,7 +22,8 @@ pub use phone::set_phone_folders;
 // N9); built on the desktop for its tests.
 #[cfg(any(target_os = "android", test))]
 mod publish;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
+#[cfg_attr(not(target_os = "android"), allow(unused_imports))]
 pub(crate) use publish::{published, published_folder, publisher};
 #[cfg(target_os = "android")]
 pub use publish::{set_publisher, Publisher};

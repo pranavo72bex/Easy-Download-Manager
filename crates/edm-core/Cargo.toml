@@ -25,7 +25,6 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "fs", "io-u
 reqwest.workspace = true
 # FTP through a SOCKS proxy: the handshake, after which the connection is a
 # plain one. HTTP CONNECT is a few lines and is written here.
-tokio-socks.workspace = true
 # rtmps:// streams (rtmp.rs): TLS as reqwest has it, its set-up edm-net's (`tls_config`).
 tokio-rustls.workspace = true
 # rtsp:// streams (rtsp.rs): RTSP, RTP and the H.264, H.265 and AAC

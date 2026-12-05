@@ -22,6 +22,7 @@ use std::sync::{Arc, RwLock};
 use crate::drops::Dropped;
 use crate::quiet::Note;
 
+pub mod lock;
 pub mod network;
 pub use network::{network, PhoneNetwork};
 
@@ -47,13 +48,33 @@ pub trait PhoneServices: Send + Sync {
     }
 
     /// EDM wrote the file at `path` (Export's list, Back up EDM's file): the phone's own index is
-    /// told, so its file picker and Files app show it.
-    fn wrote(&self, path: &Path) {
+    /// told, so its file picker and Files app show it. A file written in EDM's own folder, which
+    /// no other app reads (Android 10 and up), is put in the shared Download folder (gaps row
+    /// N9), and the answer is where it now is; `None` where it stayed.
+    fn wrote(&self, path: &Path) -> Option<PathBuf> {
         let _ = path;
+        None
     }
 
     /// The phone's feel of a long press, as its own apps give one (gaps row C22).
     fn felt(&self) {}
+
+    /// Whether EDM's window is in front of the person (the phone's lock asks only then).
+    fn in_front(&self) -> bool {
+        true
+    }
+
+    /// Keeps EDM's window out of the recent-apps picture and of screenshots while `on` (gaps row
+    /// H19, "Lock EDM").
+    fn secure(&self, on: bool) {
+        let _ = on;
+    }
+
+    /// Asks for the phone's own screen lock (fingerprint, face, pattern or PIN), answered later
+    /// through [`lock::answered`]; why not where it cannot be asked.
+    fn ask_unlock(&self) -> Result<(), String> {
+        Err(NOT_YET.into())
+    }
 
     /// Whether the phone asks for no animations (Settings › Accessibility › Remove animations,
     /// which sets the animator's duration scale to 0).
@@ -158,6 +179,29 @@ pub trait PhoneServices: Send + Sync {
     fn network(&self) -> PhoneNetwork {
         PhoneNetwork::default()
     }
+
+    /// Whether the phone's screen is on (`PowerManager.isInteractive`), for "Only while I'm at
+    /// the computer" (gaps row C5e); `None` where the phone does not say.
+    fn screen_on(&self) -> Option<bool> {
+        None
+    }
+}
+
+/// How many seconds a phone with its screen off counts as having been left alone: far past any
+/// time EDM calls someone away after.
+pub const SCREEN_OFF_IDLE_SECONDS: u64 = 24 * 60 * 60;
+
+/// How long nobody has used the phone, as "Only while I'm at the computer" asks (gaps row C5e):
+/// none while its screen is on, a long time while it is off, unknown where the phone does not
+/// say.
+#[must_use]
+pub fn idle_of_screen(screen_on: Option<bool>) -> Option<u64> {
+    screen_on.map(|on| if on { 0 } else { SCREEN_OFF_IDLE_SECONDS })
+}
+
+/// [`idle_of_screen`] for the phone handed in; unknown with none.
+pub fn idle_seconds() -> Option<u64> {
+    idle_of_screen(phone()?.screen_on())
 }
 
 /// What keeps EDM busy on a phone, for its wake lock and its ongoing notification (gaps row N6).
@@ -320,11 +364,35 @@ pub fn felt() {
     }
 }
 
-/// Tells the phone EDM wrote the file at `path`; nothing on a desktop.
-pub fn wrote(path: &Path) {
+/// Whether EDM's window is in front of the person: always, with no phone handed in.
+pub fn in_front() -> bool {
+    phone().is_none_or(|phone| phone.in_front())
+}
+
+/// Keeps the window out of the recent-apps picture while `on` (gaps row H19).
+pub fn secure(on: bool) {
     if let Some(phone) = phone() {
-        phone.wrote(path);
+        phone.secure(on);
     }
+}
+
+/// Asks the phone for its screen lock; the answer is [`lock::take_answer`]'s. A computer, with
+/// no phone handed in, has none to ask.
+pub fn ask_unlock() -> Result<(), String> {
+    phone().map_or_else(|| Err(NOT_YET.into()), |phone| phone.ask_unlock())
+}
+
+/// Whether a phone is handed in: Options shows "Lock EDM" only where one is.
+pub fn is_phone() -> bool {
+    phone().is_some()
+}
+
+/// Tells the phone EDM wrote the file at `path`, and says where it is now: `path`, but where the
+/// phone put it in the shared Download folder (gaps row N9); `path` itself on a desktop.
+pub fn wrote(path: &Path) -> PathBuf {
+    phone()
+        .and_then(|phone| phone.wrote(path))
+        .unwrap_or_else(|| path.to_path_buf())
 }
 
 /// Shows `path`'s folder through the phone, or says it cannot.

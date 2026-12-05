@@ -164,6 +164,8 @@ pub fn start(
     // The benchmark's certificate (`EDM_BENCH_CA`), trusted before the first client below sets
     // EDM's TLS up for the whole run, and its DNS server for names under `.test` (`EDM_BENCH_DNS`).
     edm_core::trust_bench_ca();
+    // The certificate a person chose in Options to trust beside the public roots (gaps row H18).
+    edm_core::trust_chosen_root(&edm_shell::Settings::trusted_root_at_start());
     edm_core::use_bench_dns();
     // One client for the engine's one-off requests, on this one runtime (gaps row S14).
     edm_core::share_one_client();

@@ -169,6 +169,30 @@ async fn a_folder_already_there_is_not_moved_onto() {
     );
 }
 
+/// Automatic connections raise the ceiling to the engine's most, except where a site has a limit
+/// of its own (gaps row W26).
+#[test]
+fn automatic_connections_raise_the_ceiling_but_not_past_a_sites_limit() {
+    let dir = std::env::temp_dir();
+    let with = |auto: bool| Options {
+        connections: 8,
+        auto_connections: auto,
+        host_limits: vec![HostLimit {
+            host: "slow.example".into(),
+            connections: 2,
+        }],
+        ..options_in(&dir)
+    };
+    let (off, on) = (with(false), with(true));
+    assert_eq!(off.connections_ceiling_for("https://a.example/f"), 8);
+    assert_eq!(
+        on.connections_ceiling_for("https://a.example/f"),
+        crate::MAX_CONNECTIONS
+    );
+    assert_eq!(on.connections_ceiling_for("https://dl.slow.example/f"), 2);
+    assert_eq!(off.connections_ceiling_for("https://dl.slow.example/f"), 2);
+}
+
 fn options_in(dir: &Path) -> Options {
     Options {
         connections: 1,
@@ -190,6 +214,7 @@ fn options_in(dir: &Path) -> Options {
         container: None,
         attempts: 5,
         host_limits: Vec::new(),
+        auto_connections: false,
         proxy_bypass: Vec::new(),
         subtitles: false,
         room: Default::default(),
@@ -204,6 +229,7 @@ fn options_in(dir: &Path) -> Options {
         sign_in: None,
         save_name: None,
         accept_page: false,
+        signature_keys: Vec::new(),
         torrent: Default::default(),
         system_proxy: false,
         title_hint: None,

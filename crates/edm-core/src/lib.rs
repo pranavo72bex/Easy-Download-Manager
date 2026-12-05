@@ -34,7 +34,9 @@ pub use edm_net::clock;
 pub use edm_net::contacted;
 
 mod checksum;
+pub mod sandbox;
 pub mod signature;
+pub mod signer;
 
 mod clip;
 
@@ -81,8 +83,10 @@ pub mod finish_trace;
 // A feed (RSS, Atom) read as a playlist, to be followed (gaps row W10).
 pub mod feed;
 // Where a person's files and the system's folders are (gaps row X1).
+pub mod clicknload;
 pub mod folders;
 pub mod ftp;
+pub mod webdav;
 
 pub mod gif;
 
@@ -238,9 +242,10 @@ pub use only_through::{moves as network_moves, network_changed, woke};
 pub use control::{Control, Wanted};
 
 pub use download::{
-    download, download_reporting, free_name, free_space, is_plain_internet, names_a_document,
-    nth_free_name, nth_free_name_with, read_not_written, slow_part_writes_to, Finished, HostLimit,
-    Options, Room, Update, CHECKED_BESIDE, CHECKED_BESIDE_PLAIN, LIVE_PIECES_GONE, NOTES,
+    download, download_reporting, free_name, free_space, is_plain_internet,
+    most_part_writes_at_once, names_a_document, nth_free_name, nth_free_name_with,
+    read_not_written, slow_part_writes_to, thrashing_part_writes_at, Finished, HostLimit, Options,
+    Room, Update, CHECKED_BESIDE, CHECKED_BESIDE_PLAIN, LIVE_PIECES_GONE, NOTES,
     NOT_UNPACKED_PASSWORD, NOT_UNPACKED_REFUSED, PARTS_LEFT_OUT, PREMIERE_IN_A_MOMENT,
     PREMIERE_IN_HOURS, PREMIERE_IN_MINUTES, PREMIERE_NOTES, PREMIERE_NOT_BEGUN, PROTECTED_ABOVE,
     UNPACKED, UNPACKED_AND_TRASHED, UNPACKED_NOT_TRASHED, UNPACK_NOTES,
@@ -248,7 +253,9 @@ pub use download::{
 
 pub use download::same::{SameFile, SameFiles, SAME_FILE};
 
-pub use engine_config::{configure, trust_bench_ca, use_bench_dns, EngineConfig};
+pub use engine_config::{
+    check_chosen_root, configure, trust_bench_ca, trust_chosen_root, use_bench_dns, EngineConfig,
+};
 
 pub use limit::Limiter;
 
@@ -289,7 +296,7 @@ pub use sound_language::set_sound_language;
 pub use torrent::{
     download_torrent, file_url, is_torrent, local_file, merged_files, only_files, sharing,
     sharing_any, stop_sharing, tiers, Priority as TorrentPriority, Share, Sharing, Swarm,
-    TorrentFile, TorrentOptions,
+    TorrentFile, TorrentOptions, TorrentPrivacy,
 };
 
 pub use zipinfo::{

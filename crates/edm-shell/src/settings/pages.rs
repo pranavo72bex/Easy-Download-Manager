@@ -94,6 +94,11 @@ pub struct GeneralSettings {
     /// Update download link.
     #[serde(default = "super::yes")]
     pub offer_new_link: bool,
+    /// On a phone, EDM opens behind the phone's own screen lock (fingerprint, face, pattern or
+    /// PIN), and its window is kept out of the recent-apps picture and of screenshots (gaps row
+    /// H19). Off by default; a computer's Options do not show it and nothing there reads it.
+    #[serde(default)]
+    pub lock_edm: bool,
 }
 
 impl Default for GeneralSettings {
@@ -117,6 +122,7 @@ impl Default for GeneralSettings {
             sound_on_failure: false,
             mica: false,
             offer_new_link: true,
+            lock_edm: false,
         }
     }
 }
@@ -131,6 +137,11 @@ pub struct BrowserSettings {
     /// app's. Spelled as the protocol spells it: `minSizeKb`, `skipHosts`.
     #[serde(default)]
     pub catch: edm_protocol::CatchRules,
+    /// Listen on `127.0.0.1:9666` for the links a web page hands to a download manager
+    /// (Click'n'Load; gaps row C14). Off: it opens a port every page the person visits can
+    /// send to, so it is the person's to turn on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub click_n_load: bool,
 }
 
 /// Options › Folders: where downloads go, sorted by kind or not, and where they are staged.
@@ -240,6 +251,15 @@ pub struct DownloadSettings {
     /// video's own (gaps row Y10). Read by YouTube, HLS and DASH alike.
     #[serde(default)]
     pub sound_language: String,
+    /// Take a video's picture in H.264 where it has one, even where AV1 or VP9 is taller (gaps
+    /// row Y8d): the file then opens in the system's own player. Off, the default, takes
+    /// the tallest picture, as before.
+    #[serde(default)]
+    pub prefer_h264: bool,
+    /// Open more connections than `connections` says while each one added raises the rate, up
+    /// to the engine's most, never past a site's own limit (gaps row W26). Off by default.
+    #[serde(default)]
+    pub connections_auto: bool,
     /// Days after which a finished download leaves the list, its file left where it was saved
     /// (gaps row W17); 0, the default, keeps every one.
     #[serde(default)]
@@ -299,6 +319,8 @@ impl Default for DownloadSettings {
             queue_starts: Vec::new(),
             remux_ts: true,
             sound_language: String::new(),
+            prefer_h264: false,
+            connections_auto: false,
             forget_after_days: 0,
             on_metered: go_on(),
             battery_below: 0,
@@ -334,6 +356,11 @@ pub struct AdvancedSettings {
     /// requests, for downloads that need a signed-in session. Empty for none.
     #[serde(default)]
     pub cookies_file: String,
+    /// A PEM file of certificates to trust beside the public roots, for a company's proxy
+    /// (Options › Advanced › Network, gaps row H18). In force when EDM starts, since its TLS
+    /// is set up once. Empty for none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub trusted_root: String,
     /// How many times one connection tries before the download fails, for
     /// a failure waiting can fix. Zero keeps trying until it gets through
     /// or is paused.
@@ -375,6 +402,7 @@ impl Default for AdvancedSettings {
             dialup: crate::dialup::DialUp::default(),
             retry_wait: 0,
             cookies_file: String::new(),
+            trusted_root: String::new(),
             attempts: default_attempts(),
             read_timeout: default_read_timeout(),
             host_limits: Vec::new(),

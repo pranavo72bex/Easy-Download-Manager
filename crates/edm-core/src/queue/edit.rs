@@ -302,7 +302,12 @@ impl DownloadList {
                     return false;
                 }
                 for address in &wanted {
-                    if !slot.entry.trackers.contains(address) {
+                    if !slot
+                        .entry
+                        .trackers
+                        .iter()
+                        .any(|t| t.eq_ignore_ascii_case(address))
+                    {
                         slot.entry_mut().trackers.push(address.clone());
                         added += 1;
                     }
@@ -415,7 +420,7 @@ impl DownloadList {
     /// EDM can fetch. The parts stay; the plan recorded beside them, with the
     /// file's validator, decides whether they belong to the new link's file.
     pub async fn set_url(&self, id: Id, url: &str) -> bool {
-        let url = url.trim().to_string();
+        let url = crate::webdav::as_web(url.trim()).into_owned();
         if !accepted(&url) {
             return false;
         }

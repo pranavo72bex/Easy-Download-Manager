@@ -253,8 +253,8 @@ async fn the_line_picked_is_fetched_by_its_format_number_else_the_nearest() {
     assert_eq!(
         lines(&list),
         [
-            ("1080p MP4", "1080/mp4/f137", Some(8500)),
-            ("720p MP4", "720/mp4/f136", Some(2500)),
+            ("1080p MP4 · H.264", "1080/mp4/f137", Some(8500)),
+            ("720p MP4 · H.264", "720/mp4/f136", Some(2500)),
             ("M4A audio", "audio/m4a", Some(500)),
         ]
     );
@@ -313,7 +313,7 @@ async fn a_page_without_player_data_is_listed_from_dms_own_reading() {
     assert_eq!(
         lines(&list),
         [
-            ("720p MP4", "720/mp4/f136", Some(whole)),
+            ("720p MP4 · H.264", "720/mp4/f136", Some(whole)),
             ("M4A audio", "audio/m4a", Some(alone)),
         ]
     );

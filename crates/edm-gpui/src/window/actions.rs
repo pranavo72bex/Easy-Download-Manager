@@ -365,7 +365,7 @@ impl Downloads {
             },
             |view, (path, written), cx| match written {
                 Ok(()) => {
-                    edm_desktop_base::phone::wrote(&path);
+                    let path = edm_desktop_base::phone::wrote(&path);
                     view.say(tf("Exported to {}.", &[&path.display()]));
                     told(Ok(()), cx);
                 }

@@ -181,14 +181,15 @@ pub fn extract_later_with(
             let cancel = std::sync::atomic::AtomicBool::new(false);
             let origin = (!url.is_empty()).then_some(url.as_str());
             let limits = edm_core::extract::Limits::default();
-            let answer = edm_core::extract::extract_in_with(
+            // On a thread the kernel holds to the archive's folder and the one it goes into
+            // (gaps row H9); `done` below runs as before.
+            let (answer, _) = edm_core::extract::extract_in_with_confined(
                 &path,
                 into.as_deref(),
                 password.as_deref(),
                 &limits,
                 &cancel,
                 origin,
-                &|_, _| {},
             );
             done(answer);
         })
@@ -217,15 +218,15 @@ pub fn extract_later_trying(
             let origin = (!url.is_empty()).then_some(url.as_str());
             let limits = edm_core::extract::Limits::default();
             let attempt = |password: Option<&str>| {
-                edm_core::extract::extract_in_with(
+                edm_core::extract::extract_in_with_confined(
                     &path,
                     into.as_deref(),
                     password,
                     &limits,
                     &cancel,
                     origin,
-                    &|_, _| {},
                 )
+                .0
             };
             let mut answer = attempt(None);
             for password in &passwords {

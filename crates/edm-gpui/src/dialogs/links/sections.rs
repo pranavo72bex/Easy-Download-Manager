@@ -35,12 +35,13 @@ impl Links {
                     .child(native::field(name, "File name", theme)),
             )
             .child(screen.label(t("Address")))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(160.0))
-                    .child(native::field(address, "Address", theme)),
-            )
+            .child(div().flex_1().min_w(px(160.0)).child(native::field_kind(
+                address,
+                "Address",
+                true,
+                native::kind::Kind::Address,
+                theme,
+            )))
             .child(
                 native::button("done", t("Done").into(), false, theme, screen)
                     .on_click(cx.listener(|this, _, _, cx| this.finish_editing(cx))),

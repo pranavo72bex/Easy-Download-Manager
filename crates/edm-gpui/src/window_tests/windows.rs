@@ -137,3 +137,29 @@ fn the_main_windows_title_says_how_far_the_downloads_are() {
     });
     h.until("the title EDM once nothing runs", |h| title(h) == "EDM");
 }
+
+/// Fifty windows opened and closed, About and Add URL alternately (gaps row G6): each opens as
+/// a window of its own and closes with its close button, and none is left behind. Open files and
+/// threads are not counted here: this process's tests run side by side, so the count would move
+/// with them; what the churn costs a desktop is for a person to read in the real window.
+#[test]
+fn fifty_windows_opened_and_closed_leave_nothing_behind() {
+    let world = world();
+    let mut h = world.harness();
+    for round in 0..50 {
+        if round % 2 == 0 {
+            h.run(Command::About);
+            h.until("About", |h| !h.dialogs().is_empty());
+        } else {
+            h.click("Add URL");
+            h.until("Add URL", |h| h.dialog_open("Add URL"));
+        }
+        let open = dialog_windows(&mut h);
+        assert_eq!(open.len(), 1, "round {round}: {open:?}");
+        h.cx.update(|cx| {
+            let _ = open[0].0.update(cx, |_, window, _| window.remove_window());
+        });
+        h.until("the window to close", |h| h.dialogs().is_empty());
+        assert!(dialog_windows(&mut h).is_empty(), "round {round}");
+    }
+}

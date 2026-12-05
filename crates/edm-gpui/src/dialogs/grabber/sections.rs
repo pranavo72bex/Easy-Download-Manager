@@ -333,9 +333,12 @@ impl Grabber {
             None,
             width,
             screen,
+            // Shrinking to the room beside the label column, so a long language's words wrap
+            // there rather than run past the window (gaps row V15: German's two ticks).
             div()
                 .flex()
                 .flex_col()
+                .min_w_0()
                 .gap(px(native::ROW_GAP))
                 .child(
                     phone_switch(

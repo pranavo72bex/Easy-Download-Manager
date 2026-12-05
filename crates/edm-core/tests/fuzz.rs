@@ -85,15 +85,18 @@ proptest! {
         wide in any::<bool>(),
     ) {
         // Behind the real header too, so the search itself is reached.
-        let mut table = b"EGEO".to_vec();
+        let mut table = b"EGE2".to_vec();
         table.extend_from_slice(&bytes);
         let ip = if wide {
             std::net::IpAddr::V6(std::net::Ipv6Addr::from(ip))
         } else {
             std::net::IpAddr::V4(std::net::Ipv4Addr::from(ip as u32))
         };
-        let _ = edm_core::geo::country_of(&bytes, ip);
-        let _ = edm_core::geo::country_of(&table, ip);
+        for candidate in [&bytes, &table] {
+            if let Some(t) = edm_core::geo::GeoTable::from_bytes(candidate) {
+                let _ = t.country_of(ip);
+            }
+        }
     }
 
     #[test]

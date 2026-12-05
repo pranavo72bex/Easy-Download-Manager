@@ -359,6 +359,51 @@ fn seen(url: &str, kind: &str, headers: &[(&str, &str)]) -> Seen {
 }
 
 #[test]
+fn an_ad_list_at_a_playlist_address_is_no_stream_and_the_playlist_beside_it_is() {
+    // Gaps row 222: Dailymotion's player asks `.../manifest/video/xbz3swu.m3u8` for its ad list
+    // (answered as XML) and a second address for the video's own playlist.
+    let ads = "https://dmxleo.dailymotion.com/cdn/manifest/video/xbz3swu.m3u8?ciid=1_VMAP_0_0";
+    for mime in [
+        "application/xml",
+        "text/xml",
+        "application/vast+xml",
+        "text/html",
+        "application/json",
+    ] {
+        assert_eq!(
+            stream_seen(&seen(ads, "xmlhttprequest", &[("Content-Type", mime)])),
+            None,
+            "{mime}"
+        );
+    }
+    let video = stream_seen(&seen(
+        "https://cdndirector.dailymotion.com/cdn/manifest/video/xbz3swu.m3u8?sec=1",
+        "xmlhttprequest",
+        &[("Content-Type", "application/vnd.apple.mpegurl")],
+    ))
+    .unwrap();
+    assert_eq!(video.kind, StreamKind::Hls);
+    // A playlist a server calls plain text or binary is still one.
+    for mime in ["text/plain", "application/octet-stream"] {
+        assert_eq!(
+            stream_seen(&seen(ads, "xmlhttprequest", &[("Content-Type", mime)])).map(|s| s.kind),
+            Some(StreamKind::Hls),
+            "{mime}"
+        );
+    }
+    // A DASH manifest served as plain XML keeps its line.
+    assert_eq!(
+        stream_seen(&seen(
+            "https://e.com/v/manifest.mpd",
+            "xmlhttprequest",
+            &[("Content-Type", "application/xml")]
+        ))
+        .map(|s| s.kind),
+        Some(StreamKind::Dash)
+    );
+}
+
+#[test]
 fn a_pages_manifests_and_whole_media_files_are_streams() {
     let hls = stream_seen(&seen(
         "https://cdn.e.com/live/master.m3u8?token=1",
@@ -2383,6 +2428,19 @@ fn a_quality_line_is_worded_as_reference_a_words_it() {
     assert_eq!(
         reference_line(2, "Clip", "720p MP4 — 9 MB"),
         "2. Clip… MP4 file, quality 720p HD — 9 MB"
+    );
+    // The codec word EDM's list adds stays after the quality and before the size (gaps row Y8b).
+    assert_eq!(
+        reference_line(1, "Clip", "1080p MP4 · H.264 — 9 MB"),
+        "1. Clip… MP4 file, quality 1080p HD · H.264 — 9 MB"
+    );
+    assert_eq!(
+        reference_line(1, "Clip", "720p WEBM 60 fps · VP9 HDR"),
+        "1. Clip… WEBM file, quality 720p HD 60 fps · VP9 HDR"
+    );
+    assert_eq!(
+        reference_line(1, "Clip", "4K MP4 · AV1 HDR — 90 MB"),
+        "1. Clip… 4K MP4 · AV1 HDR — 90 MB"
     );
 }
 

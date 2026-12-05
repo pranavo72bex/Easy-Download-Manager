@@ -181,10 +181,29 @@ fn starting(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     p.section(t("Starting and updating"));
     // Signing in and closing the window are a computer's: a phone starts EDM when asked and
     // keeps it while a download runs.
-    if !crate::platform::ON_A_PHONE {
+    if crate::platform::ON_A_PHONE {
+        phone_lock(p, cx, s);
+    } else {
         desktop_starting(p, cx, s);
     }
     starting_rest(p, cx, s);
+}
+
+/// Lock EDM, on a phone (gaps row H19): its window asks for the phone's own screen lock on
+/// opening, and is blank in the recent apps.
+fn phone_lock(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
+    check(
+        p,
+        cx,
+        "lock-edm",
+        t("Lock EDM"),
+        s.general.lock_edm,
+        true,
+        |s| s.general.lock_edm = !s.general.lock_edm,
+    );
+    p.hint(t(
+        "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.",
+    ));
 }
 
 /// Signing in and closing the window, on a computer.

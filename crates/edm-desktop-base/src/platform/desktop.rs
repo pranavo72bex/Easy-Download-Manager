@@ -229,6 +229,10 @@ impl<W: WindowServices> Platform for Desktop<W> {
         }
     }
 
+    fn idle_seconds(&self) -> Option<u64> {
+        crate::idle::seconds_idle()
+    }
+
     fn clipboard(&self) -> Option<String> {
         self.window.clipboard()
     }

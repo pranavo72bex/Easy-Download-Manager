@@ -199,7 +199,13 @@ impl Render for UpdateLink {
                         .child(
                             screen.label(t("The download’s link has expired? Paste a fresh one:")),
                         )
-                        .child(native::field(&self.address, "New address", theme))
+                        .child(native::field_kind(
+                            &self.address,
+                            "New address",
+                            true,
+                            native::kind::Kind::Address,
+                            theme,
+                        ))
                         .when(self.page.is_some(), |d| {
                             d.child(
                                 div()
