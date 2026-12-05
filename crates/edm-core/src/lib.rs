@@ -83,6 +83,7 @@ pub mod feed;
 // Where a person's files and the system's folders are (gaps row X1).
 pub mod folders;
 pub mod ftp;
+pub mod webdav;
 
 pub mod gif;
 

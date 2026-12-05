@@ -122,6 +122,8 @@ impl DownloadList {
     }
 
     pub(super) async fn insert(&self, url: &str, referrer: String) -> Id {
+        // A WebDAV address is kept as the web address it is fetched from (gaps row F12).
+        let url = &*crate::webdav::as_web(url);
         let id = self.inner.next_id.fetch_add(1, Ordering::SeqCst);
         let slot = Slot {
             entry: Arc::new(Entry {

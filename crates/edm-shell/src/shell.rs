@@ -127,8 +127,17 @@ pub fn unusable(url: &str) -> Option<String> {
         return (!magnet_names_a_torrent(url))
             .then(|| format!("{url} names no torrent to download (no valid xt=urn:btih: hash)"));
     }
-    let rest = ["http://", "https://", "ftp://", "ftps://"]
-        .iter()
+    let rest = [
+        "http://",
+        "https://",
+        "ftp://",
+        "ftps://",
+        "dav://",
+        "davs://",
+        "webdav://",
+        "webdavs://",
+    ]
+    .iter()
         .find_map(|scheme| lower.strip_prefix(scheme))?;
     // The authority as typed: up to the first `/`, `?` or `#`, less any
     // `user:password@`.
