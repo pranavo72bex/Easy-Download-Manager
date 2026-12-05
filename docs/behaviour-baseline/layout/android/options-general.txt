@@ -36,8 +36,8 @@
 "200%" 416 376.5 448 397.5
 "100%" 452 348 488 372.5
 "Starting and updating" 220 424 860 445
-"When an address is already in the list" 220 466.5 748 491
-"Ask me" 770 466.5 824 491
+"Lock EDM" 220 466.5 808 491
+"EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open." 220 505 700 525
 "?" 477.5 547.5 486.5 572
 "Restore defaults" 533 547.5 677 572
 "Cancel" 719 547.5 773 572
