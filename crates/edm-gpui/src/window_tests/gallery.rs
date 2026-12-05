@@ -33,7 +33,12 @@ fn the_button_bar_is_a_row_when_wide_and_a_stack_when_compact() {
     );
     assert_eq!(cancel.center().y, ok.center().y, "a row: {cancel:?} {ok:?}");
     assert_eq!(later.center().y, ok.center().y, "{later:?} {ok:?}");
-    assert!(ok.center().x > cancel.center().x, "the default last");
+    // Windows puts the default first and Cancel last; macOS, Linux and GNOME the default last.
+    if cfg!(windows) {
+        assert!(ok.center().x < cancel.center().x, "the default first");
+    } else {
+        assert!(ok.center().x > cancel.center().x, "the default last");
+    }
     assert!(
         cancel.center().x > later.center().x,
         "the other action first"
