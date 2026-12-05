@@ -316,6 +316,7 @@ and is not carried over.
       control protocol (`--control <port>`) lets a test or agent run
       commands, read the window back and screenshot it; `app-check.py`
       drives it against the real binary
+- [x] The row menu is the system's own menu (gaps row U27): on macOS an `NSMenu` with key equivalents, on Windows and Linux `gpui-component`'s `NativeMenu`; groups that do not apply are left out, greyed items stay in place, "Delete file after" is a submenu, keys shown after a tab on Windows, bound keys on Linux's drawn fallback. A script's right-click holds the menu for the control port's next click; Open, Open with… and Preview are refused to scripts. Window test `every_row_menu_item_clicked_does_what_it_says`; unit tests in `crates/edm-gpui/src/window/rowmenu.rs`.
 - [x] Progress — drawn and driven
 - [x] Speed — drawn and driven
 - [x] ETA — drawn and driven

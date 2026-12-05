@@ -71,7 +71,7 @@ impl GeoTable {
         }
         let n = usize::from(u16::from_be_bytes(at.take(2)?.try_into().ok()?));
         let mut countries = Vec::with_capacity(n);
-        for pair in at.take(n.checked_mul(2)?)?.chunks_exact(2) {
+        for pair in at.take(n.checked_mul(2)?)?.as_chunks::<2>().0 {
             if !pair.iter().all(u8::is_ascii_uppercase) {
                 return None;
             }

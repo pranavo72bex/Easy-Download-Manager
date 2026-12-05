@@ -6,6 +6,7 @@ the browser extension (`v*` tags) are versioned separately.
 ## Unreleased
 
 - YouTube premiere wait and live recording (gaps row Y5): a premiere or live stream not yet begun is waited for, its row showing "Waiting: the premiere starts in …"; once it begins, EDM records it as a live HLS stream. Step 8 (real premiere test in `scripts/youtube-check.py`) not done: modifying `scripts/` is forbidden by repository rules.
+- The row menu is now the system's own menu (gaps row U27): on macOS an `NSMenu` with key equivalents, on Windows and Linux `gpui-component`'s `NativeMenu`; groups that do not apply are left out, greyed items stay in place, "Delete file after" is a submenu, keys shown after a tab on Windows, bound keys on Linux's drawn fallback. A script's right-click holds the menu for the control port's next click; Open, Open with… and Preview are refused to scripts.
 
 ## App 0.10.7, Android app 0.10.7
 
