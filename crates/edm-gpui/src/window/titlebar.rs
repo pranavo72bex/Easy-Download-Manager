@@ -52,6 +52,22 @@ pub fn main_decorations() -> Option<gpui::WindowDecorations> {
     cfg!(target_os = "linux").then_some(gpui::WindowDecorations::Client)
 }
 
+/// The main window's title bar options: where the top bar is the title bar (`DRAWN_BY_DM`) the
+/// system's own is drawn clear, so there is one bar, not two (gaps row E52: on Windows GPUI then
+/// leaves the window no caption, only the frame to resize by, and the top bar ends with the
+/// window's own buttons). Titled "EDM"; while downloads run, how far and how fast before it on
+/// macOS (`Downloads::taskbar_follow`, gaps row U16).
+pub fn main_titlebar() -> gpui::TitlebarOptions {
+    gpui::TitlebarOptions {
+        title: Some(edm_desktop_base::taskbar::MAIN_TITLE.into()),
+        appears_transparent: DRAWN_BY_DM,
+        traffic_light_position: Some(point(
+            gpui::px(traffic_lights_at().0),
+            gpui::px(traffic_lights_at().1),
+        )),
+    }
+}
+
 /// The top bar's height at Medium: the traffic lights centred in it.
 pub const HEIGHT: f32 = 38.0;
 
@@ -597,4 +613,26 @@ fn sidebar_button(shown: bool, theme: Theme, cx: &mut Context<Downloads>) -> imp
                 // colour it read as greyed.
                 .text_color(theme.text),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The main window has one bar: where EDM's top bar is the title bar (macOS and Windows
+    /// always; Linux where the desktop lets EDM draw the frame) the system's is drawn clear or
+    /// not drawn, never next to it (gaps row E52).
+    #[test]
+    fn the_main_window_has_one_bar() {
+        let options = main_titlebar();
+        assert_eq!(options.appears_transparent, DRAWN_BY_DM);
+        assert_eq!(DRAWN_BY_DM, cfg!(any(target_os = "macos", windows)));
+        assert_eq!(
+            options.title.as_deref(),
+            Some(edm_desktop_base::taskbar::MAIN_TITLE)
+        );
+        // Linux has its top bar as the title bar by asking for client-side decorations; the
+        // other systems by the transparent bar above.
+        assert!(DRAWN_BY_DM || main_decorations().is_some() || !cfg!(target_os = "linux"));
+    }
 }
