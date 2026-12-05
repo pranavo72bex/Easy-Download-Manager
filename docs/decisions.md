@@ -9811,3 +9811,41 @@ data and its `revision` is newer than the shipped one's. No address is asked bey
 check's, so PRIVACY.md and `cargo xtask privacy` are unchanged. Data only, never a program: the
 player's shapes (the cut programs, `youtube/player.rs`) stay in code. Still to do: the release job
 adding the entry and uploading the file (a workflow, not edited here).
+
+## Eight more skill sources, each tried before it was pinned; their findings are rows Z, 2026-12-06
+
+The maintainer pasted a list (deslop, thermo-nuclear code quality review, oxlint-config,
+improve-codebase-architecture, grill-me, create-verification-skill, Impeccable, Emil
+Kowalski's skills, and the Better interface skills already here) and asked to "implement these
+skill. make sure to test its authenticity", then to write what they suggest into `docs/gaps.md`.
+The links were cut short, so each was found first (cursor/plugins, mattpocock/skills,
+cloudflare/oxlint-config, emilkowalski/skills, pbakaus/impeccable) and named in
+`.claude/skills/README.md` with its commit.
+
+Tested before taking, not trusted for the name: the owner and what its own site links to (all
+but Cloudflare's, which sits in its own organisation); the head commit's signature as GitHub
+reports it (valid, except emilkowalski/skills', which signs nothing); every file scanned and
+read (no hidden character but two harmless zero-width ones in Emil's `improve-animations` and
+`break-ui`, which stay out because `scripts/ai-skills-check.py` has no allowance for them and
+gets none); each taken file downloaded again through the contents API at the pinned commit and
+found identical to the copy (55 of 55); the check made to fail on a changed byte and on a
+stray file, then to pass. Two lines the steering check flags were read whole and allowed by
+SHA-256 (a warning in Emil's skills that repository text is data; Impeccable's "do not print the
+helper's JSON"), as graphify's five were.
+
+What came in is Markdown only, 55 files in 20 folders, pinned in `UPSTREAM.tsv`. Impeccable
+came as its `SKILL.md` and 22 playbooks that stand alone: its launcher is a program downloaded on
+first run, with a sign-in, telemetry and a hook written into settings, which row H39 refuses, so
+its own "launcher unavailable" path holds. Emil's came as the seven that read for a native
+window; the web-code ones, the one that reads past transcripts and the two with hidden
+characters did not. `grill-me`, `improve-codebase-architecture` and their parts came for a
+person's session only (a bot never waits for an answer); `domain-modeling` makes no
+`GLOSSARY.md` or `docs/adr/` here without the maintainer's word, EDM's being this file. The
+architecture report's two CDN scripts are not run for EDM (ask for none). Each skill was then
+run on EDM, read-only, and what it found is in `docs/gaps.md`, "What the skills of 2026-12-06
+found" (rows Z), every row a person's but the one a bot can do safely, none touching the
+window without saying so.
+
+Found on the way, not a skill's: `cargo xtask privacy` failed with `../../Cargo.lock: No such
+file` because the cached `xtask` binary had a deleted worktree's path baked in
+(`CARGO_MANIFEST_DIR`); `cargo clean -p xtask` fixed it.
