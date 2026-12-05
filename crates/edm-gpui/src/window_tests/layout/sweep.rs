@@ -194,6 +194,36 @@ fn a_mirrored_list_has_nothing_to_scroll_sideways() {
     edm_desktop_base::i18n::set("en");
 }
 
+/// A window 975 points wide shows every default column, and the list has nothing to scroll
+/// sideways: its sideways bar is drawn "always" where the columns run past the list, and was seen
+/// on Linux with every column in sight (gaps row E54). At 1366 points likewise.
+#[test]
+fn the_default_columns_at_975_points_scroll_nothing_sideways() {
+    let world = world();
+    let mut h = world.harness();
+    add_later(&mut h, &world, &["file.zip"]);
+    h.until("the row drawn", |h| h.shows("file.zip"));
+    for width in [975.0, 1366.0] {
+        h.resize(width, 720.0);
+        // The layout before is what the next is drawn from: let it settle.
+        for _ in 0..3 {
+            h.step();
+        }
+        let (over, list, least) = h.view(|v| {
+            (
+                v.list.sideways.max_offset().x,
+                v.list.sideways.bounds().size.width,
+                crate::window::table::least_width(v),
+            )
+        });
+        assert_eq!(
+            over,
+            px(0.0),
+            "{width} points: the columns run {over:?} past a list {list:?} wide (least {least})"
+        );
+    }
+}
+
 /// The dialogs of a download, Properties and its progress window, keep their words inside at
 /// 100% and 200% text and in German and Hebrew (gaps row V15).
 #[test]
@@ -356,4 +386,49 @@ fn a_narrow_options_foot_wraps_and_keeps_ok_in_the_window() {
         ok.top() > restore.top(),
         "the foot did not wrap: {ok:?}, {restore:?}"
     );
+}
+
+/// At every window width from 700 to 1500 points, at 100% to 150% text, the list's columns fit
+/// it (the lowest in priority are left out, gaps row V10), so the sideways bar never shows
+/// (gaps row E54: found on a Linux desktop's fonts at 975 points, not reproduced with these).
+#[test]
+fn the_list_scrolls_nothing_sideways_at_any_width_or_text_size() {
+    let _file = settings_file();
+    for size in [1.0f32, 1.1, 1.25, 1.5] {
+        let world = world();
+        let mut settings = world.settings();
+        settings.text_size = size;
+        let mut h = world.harness_with(settings);
+        h.act(|_, cx| crate::window::zoom::start(size, cx));
+        add_later(&mut h, &world, &["file.zip"]);
+        h.until("the row drawn", |h| h.shows("file.zip"));
+        // A failed row too: its reason runs on over the empty cells after Status (`borrow`).
+        h.call(
+            "downloads.add",
+            serde_json::json!({ "urls": [world.url("no-such-file.zip")] }),
+        )
+        .unwrap();
+        h.until("the refusal", |h| {
+            h.rows().iter().any(|r| matches!(r.state, State::Failed(_)))
+        });
+        h.close_dialogs();
+        let mut width = 700.0;
+        while width <= 1500.0 {
+            h.resize(width, 720.0);
+            for _ in 0..4 {
+                h.step();
+            }
+            let (over, list) = h.view(|v| {
+                (
+                    f32::from(v.list.sideways.max_offset().x),
+                    f32::from(v.list.sideways.bounds().size.width),
+                )
+            });
+            assert!(
+                over <= 0.0,
+                "text {size}, window {width}: the columns run {over} past a list {list} wide"
+            );
+            width += 25.0;
+        }
+    }
 }
