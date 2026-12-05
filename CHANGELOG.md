@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- YouTube premiere wait and live recording (gaps row Y5): a premiere or live stream not yet begun is waited for, its row showing "Waiting: the premiere starts in …"; once it begins, EDM records it as a live HLS stream. Step 8 (real premiere test in `scripts/youtube-check.py`) not done: modifying `scripts/` is forbidden by repository rules.
+
 ## App 0.10.7, Android app 0.10.7
 
 - In the list, a waiting, stopped or cancelled download's Status words use the empty Time left and Transfer rate cells beside them, as a failed one's did, so "Waiting for Start queue" is no longer cut with "…" while room stands empty (ui-design rule 7).
