@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- The narrow layout (gaps row N7): below 600 points wide, the window becomes a phone layout — a top bar with Places, the place's name, Add URL and an overflow menu; rows as cards with kind, name, bar, size, speed, state and time left; a tap chooses, a double tap or tap on the chosen card acts like a double-click; the ⋯ button or a long press opens the row menu as a sheet; the side panel is a drawer from the bottom navigation's Places; the bottom navigation has All, Unfinished, Places and Options; Escape closes the sheet then the drawer; the floating Add URL button is at the bottom right; a download added from Add URL scrolls into view. On the desktop, the least window width is now 360 points.
 - YouTube premiere wait and live recording (gaps row Y5): a premiere or live stream not yet begun is waited for, its row showing "Waiting: the premiere starts in …"; once it begins, EDM records it as a live HLS stream. Step 8 (real premiere test in `scripts/youtube-check.py`) not done: modifying `scripts/` is forbidden by repository rules.
 
 ## App 0.10.7, Android app 0.10.7

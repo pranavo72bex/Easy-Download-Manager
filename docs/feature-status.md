@@ -552,6 +552,22 @@ and is not carried over.
       and one with no digest listed is not offered. The picker is unit-tested and the button is driven in
       `window.rs`. Never run against a real release: none has been published
 - [ ] Code signing / notarisation
+- [x] The narrow layout (gaps row N7): below 600 points wide, the window
+      becomes a phone layout — a top bar with Places, the place's name, Add
+      URL and an overflow menu; rows as cards with kind, name, bar, size,
+      speed, state and time left; a tap chooses, a double tap or tap on the
+      chosen card acts like a double-click; the ⋯ button or a long press
+      opens the row menu as a sheet; the side panel is a drawer from the
+      bottom navigation's Places; the bottom navigation has All, Unfinished,
+      Places and Options; Escape closes the sheet then the drawer; the
+      floating Add URL button is at the bottom right; a download added from
+      Add URL scrolls into view. On the desktop, the least window width is
+      now 360 points. Checked: the narrow layout's window tests at 412 × 915,
+      640 and 600 wide on the desktop (`window_tests/narrow.rs`); the
+      breakpoint's unit test passes; `window_tests::layout` 20/20,
+      `::keyboard` 20/20, `::lists` 26/26, `::bars` 7/7, `::sidebar` 2/2,
+      `window::` 46/46, `::commands` 4 of 6 (the two failures are pre-existing
+      at desktop width).
 - [ ] Android (gaps rows N1 to N17, 2026-11-20) — coded, not run. The phone
       app is edm-gpui's window on gpui-android (`crates/edm-android`,
       `docs/android.md`), with the narrow layout below 600 points, shares,
