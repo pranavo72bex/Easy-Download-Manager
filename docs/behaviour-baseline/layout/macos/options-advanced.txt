@@ -54,21 +54,22 @@
 "Speed limit (KB/s, 0 for none)" 220 108 698 129
 "0" 710 106.5 800 130.5
 "Keeps EDM from using all of your connection." 220 132.5 700 150.5
-"Attempts per connection (0 to keep trying)" 220 164 698 185
-"15" 710 162.5 800 186.5
-"How many times EDM tries again after a connection fails." 220 188.5 700 206.5
-"Wait between attempts (seconds, 0 for automatic)" 220 220 698 241
-"0" 710 218.5 800 242.5
-"How long EDM waits before it tries again." 220 244.5 700 262.5
-"Time out a silent connection after (seconds)" 220 276 698 297
-"30" 710 274.5 800 298.5
-"How long a connection may say nothing before EDM gives up on it." 220 300.5 700 318.5
-"Only through" 220 332 726 353
-"Any network" 748 332 834 353
-"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. rtsp:// streams do not start while one is chosen (on Windows, torrents too), and the second network is not used." 220 356.5 700 428.5
-"Second network" 220 442 748 463
-"None" 770 442 802 463
-"Use a second connection too, such as your phone over USB or its hotspot. Half of each download’s connections go over it. Not used while a proxy is on." 220 466.5 700 520.5
+"Only while I’m at the computer" 220 164.5 820 185.5
+"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 220 189.5 700 225.5
+"Attempts per connection (0 to keep trying)" 220 239 698 260
+"15" 710 237.5 800 261.5
+"How many times EDM tries again after a connection fails." 220 263.5 700 281.5
+"Wait between attempts (seconds, 0 for automatic)" 220 295 698 316
+"0" 710 293.5 800 317.5
+"How long EDM waits before it tries again." 220 319.5 700 337.5
+"Time out a silent connection after (seconds)" 220 351 698 372
+"30" 710 349.5 800 373.5
+"How long a connection may say nothing before EDM gives up on it." 220 375.5 700 393.5
+"Only through" 220 407 726 428
+"Any network" 748 407 834 428
+"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. rtsp:// streams do not start while one is chosen (on Windows, torrents too), and the second network is not used." 220 431.5 700 503.5
+"Second network" 220 517 748 531
+"None" 770 517 802 531
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5
