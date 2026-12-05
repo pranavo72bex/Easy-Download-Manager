@@ -3,6 +3,23 @@
 Decisions that shape EDM and are not obvious from the code, newest first. Each says what was decided and why, so a later change
 can see what it is undoing.
 
+## 2026-12-05: Linux's QA run names its tools first; E54 stays open on a test that finds nothing
+
+- `scripts/human-qa.py` (gaps rows Q5, Q6) says at its start which tools this computer gives it
+  (session, picture tool, clipboard tool) and stops with the package to install where one is
+  missing, rather than failing B25, B55 and B67 one by one. On Wayland the screen is pictured by
+  `grim` or the desktop portal's Screenshot, asked for without a question first and, if the
+  desktop refuses that, with its own question (a person answers it once). The portal's picture is
+  the whole screen: Wayland gives a program no place on it, so the window cannot be cropped out.
+  B25 compares with a baseline of the screen's own size (`name-WxH.png`) where one is kept, else
+  says it compared with nothing and why; it is never passed for want of a baseline.
+- A row about what the system does (B42's move on Wayland) is explained in its detail, not
+  passed: the contract's row is the maintainer's to amend.
+- E54 (the sideways bar at 975 points) is not reproduced by the window tests (700 to 1500 points,
+  four text sizes) nor by a real window here. The tests stay as the guard; the row stays open for
+  a picture from the machine that saw it. Windows' one bar (E52) is held by a test of the title
+  bar options, since GPUI's Windows window draws no caption when they ask for a transparent bar.
+
 ## 2026-11-29: On Linux EDM draws the main window's frame; the title says no speed there
 
 - One bar on Linux, as a code editor's (gaps row E52, the maintainer: "keep all icon along with
