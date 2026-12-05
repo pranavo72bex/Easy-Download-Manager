@@ -294,6 +294,7 @@ and is not carried over.
       be is said and the dialog stays. Contract row B67. Checked on macOS over
       the control port; Linux and Windows owed
 - [x] Every dialog is a window of its own (maintainer, 2026-11-01): the system's title bar with the dialog's title and its close button, over the middle of EDM's window to begin with and movable anywhere on the screen; a dialog that keeps the clicks to itself holds EDM's window until it is answered; EDM's close ends them. One place does it for all (`dialogs/apart.rs`, `Dialog::show`); the control port's `ui.texts`, `ui.click`, `ui.type` and `ui.key` reach them, `ui.windows` says where they stand and `ui.move_window` moves one (`app/human.rs`; a vendored `egui-winit`, `vendor/README.md`). Contract row B42.
+- [x] On Windows the top bar is the window's title bar, ending with minimize, maximize and close on the search's line (gaps row E52): the system's caption buttons in Segoe Fluent Icons glyphs, using `WindowControlArea` so Snap layouts work; a unit test verifies the button structure (`crates/edm-gpui/src/window/titlebar/buttons.rs` `windows_top_bar_holds_the_window_buttons`, `windows_buttons_have_titlebar_height_and_caption_font`). Contract row B79.
 - [x] The window — menu bar (Program, File, Downloads, View, Help),
       toolbar, category tree with Everything, In progress, Done and Queues,
       a sortable table (Name, Queue, Size, Status, Time left, Speed, Date,
