@@ -489,7 +489,7 @@ fn a_number_box_says_when_what_was_typed_is_not_a_number() {
     h.type_into(label, "abc");
     assert!(!h.shows(said), "said while still typing");
     // Left for another box (Attempts', which holds 15).
-    h.person_click("15", 1);
+    h.click("Attempts per connection (0 to keep trying)");
     h.until("the box to say so", |h| h.shows(said));
     h.click("OK");
     h.until("Options to close", |h| !h.dialog_open("Options"));
