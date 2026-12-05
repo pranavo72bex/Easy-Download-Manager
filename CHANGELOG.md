@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Follow a playlist, a channel's uploads or a feed (RSS, Atom, a podcast): in the Playlist dialog, "Check again every … hours" follows it, adds only new items to the chosen queue, and lists it under Grabber projects in the side panel with Check now and Stop following (gaps row W10, contract row B75).
 - YouTube premiere wait and live recording (gaps row Y5): a premiere or live stream not yet begun is waited for, its row showing "Waiting: the premiere starts in …"; once it begins, EDM records it as a live HLS stream. Step 8 (real premiere test in `scripts/youtube-check.py`) not done: modifying `scripts/` is forbidden by repository rules.
 - On Windows, the top bar is now the window's title bar with minimize, maximize and close buttons on the search's line (gaps row E52), using the system's caption glyphs and `WindowControlArea` for Snap layout support.
 

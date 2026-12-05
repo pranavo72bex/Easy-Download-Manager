@@ -225,8 +225,11 @@ fn the_scheduler_holds_only_times_that_are_times_and_says_why_otherwise() {
         h.click(day);
     }
     h.click("Save");
-    h.until_shown("Tick at least one day.");
+    // Where the screen is short (a CI runner's) the body scrolls, and the line under the days
+    // is further down.
+    h.until_in_sight("Tick at least one day.");
     assert!(!kept(&mut h).schedule.enabled);
+    h.scroll_to(days[0]);
     for day in days {
         h.click(day);
     }

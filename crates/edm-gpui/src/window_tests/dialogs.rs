@@ -490,7 +490,9 @@ fn a_number_box_says_when_what_was_typed_is_not_a_number() {
     assert!(!h.shows(said), "said while still typing");
     // Left for another box (Attempts', which holds 15).
     h.person_click("15", 1);
-    h.until("the box to say so", |h| h.shows(said));
+    // Where the screen is short (a CI runner's) the page scrolls, and the line under the box is
+    // further down.
+    h.until_in_sight(said);
     h.click("OK");
     h.until("Options to close", |h| !h.dialog_open("Options"));
     assert_eq!(
