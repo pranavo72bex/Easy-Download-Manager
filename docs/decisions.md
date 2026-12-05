@@ -97,6 +97,25 @@ window, and the contract has no row for the phone yet).
   a finished download is, and say the place they went to.
 - **F-Droid (N14):** store text in fastlane's layout and a draft recipe are in the repository; the
   submission is the maintainer's.
+## 2026-12-05: Where the server is: a shipped country table, "within about N km"
+
+- The progress window's "Server" line (gaps row C11, contract B95) is the country of the address
+  that answered, from `assets/geo/country.bin.gz`, and a distance. The maintainer said to code
+  the rows that waited for a person's word (C11a, C11b); the words are chosen here.
+- The distance is an upper bound, not a measurement: half the round trip at 200 km a
+  millisecond (light in fibre). So it says "within about 900 km", not "about 900 km away":
+  the second would claim a distance EDM does not know. Where no round trip was measured, the
+  country alone.
+- The table is DB-IP Lite's country CSV (CC BY 4.0, credit in NOTICE; the About window is not
+  changed, as it is a locked layout), cut to IPv4 /24 and IPv6 /32 blocks and packed as start
+  deltas plus a country number, gzipped: 0.43 MB (the whole range list was 15 MB, and the
+  binary-size gate allows 10%). A country is all it says, so the blocks lose nothing it uses
+  except at the edge of a run of blocks smaller than a /24. `assets/geo/make-table.py` makes
+  it from the CSV; refresh it when a newer month is wanted.
+- Country names are English only (ISO 3166-1, `edm-core/src/geo/names.rs`): 250 names in each
+  language are a translators' job the catalog's one-word entries do not fit. The sentence round
+  them is in the catalog.
+- No lookup for a private, loopback, link-local or carrier-grade-NAT address.
 
 ## 2026-11-29: On Linux EDM draws the main window's frame; the title says no speed there
 

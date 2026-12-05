@@ -420,7 +420,7 @@ impl DownloadList {
     /// EDM can fetch. The parts stay; the plan recorded beside them, with the
     /// file's validator, decides whether they belong to the new link's file.
     pub async fn set_url(&self, id: Id, url: &str) -> bool {
-        let url = url.trim().to_string();
+        let url = crate::webdav::as_web(url.trim()).into_owned();
         if !accepted(&url) {
             return false;
         }

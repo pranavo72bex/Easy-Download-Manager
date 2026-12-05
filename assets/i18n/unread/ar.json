@@ -1145,5 +1145,7 @@
  "Lock EDM",
  "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.",
  "EDM is locked",
- "Unlock"
+ "Unlock",
+ "Server",
+ "{}, within about {} km"
 ]

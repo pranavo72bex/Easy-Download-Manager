@@ -2772,6 +2772,38 @@ def what_edm_connected_to(origin):
             edm.proc.kill()
 
 
+def webdav_and_server_line(origin):
+    """B96 (gaps row F12): a dav:// address is added as the http:// one it is, and fetched.
+    B95 (gaps row C11e): a server on this computer gets no "Server" line in the progress window
+    (a server on the internet, with its country and distance, cannot be had on a loopback)."""
+    home = WORK / "webdav"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "show_progress": True, "show_complete": False,
+        "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+    edm = Dm(home)
+    edm.start()
+    try:
+        hostport = origin.split("//", 1)[-1].split("/", 1)[0]
+        edm.add(f"dav://{hostport}/files/graph.bin")
+        row = edm.wait("graph.bin", ("running", "completed"), 20)
+        check("B96", "an address beginning dav:// is added as the http:// download it is",
+              bool(row) and row["url"].startswith("http://"), f"{row and row['url']}")
+        done = edm.wait("graph.bin", ("completed",), 60)
+        check("B96", "and the file is fetched",
+              bool(done) and done["state"]["kind"] == "completed", f"{done and done['state']}")
+        pause(1.0)
+        words = edm.dialog_texts()
+        check("B95", "the progress window of a download from this computer shows no Server line",
+              "Server" not in words and "Downloaded" in words, f"{words[:30]}")
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def activity_from_scripts(origin):
     """B90 (gaps row H28): View › Activity from scripts… lists what scripts asked of EDM through
     its control port, by name; nothing of it is written in EDM's folder."""
@@ -3339,6 +3371,7 @@ def main():
     activity_from_scripts(origin)
     checking_links(origin)
     reading_right_to_left(origin)
+    webdav_and_server_line(origin)
     metered_waits(origin)
     archive_password(origin)
     told_and_titled(origin)

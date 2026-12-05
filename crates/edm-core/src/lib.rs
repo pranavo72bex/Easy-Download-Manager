@@ -86,6 +86,7 @@ pub mod feed;
 pub mod folders;
 pub mod clicknload;
 pub mod ftp;
+pub mod webdav;
 
 pub mod gif;
 
