@@ -3,6 +3,28 @@
 Decisions that shape EDM and are not obvious from the code, newest first. Each says what was decided and why, so a later change
 can see what it is undoing.
 
+## 2026-12-06: Issues say where they are worked on (`mobile` or `pc`), never who is waited for
+
+At the maintainer's word ("remove all the tags like human needed, maintainer needed, contact; just put mobile or pc, so
+the AI can take the best decision itself and complete them"):
+
+- The labels `needs-maintainer` (on 133 roadmap issues), `ai-suitable` and `bot:needs-info` are deleted. Every open task
+  issue has `mobile` (the phone's window, touch, Android's rules; the V, N and H19/H20 rows) or `pc` (the desktop, the
+  engine, the extension, the checks) instead. #58 (the nightly log) and #92 (a tracking list) are not tasks and have neither.
+- In the issue bodies, the line "Who can do this: the maintainer, or a person session: it needs…" now says the AI fixer
+  decides what the row needs and builds it itself; the bots read the body, and the old line told them to wait. The 25
+  roadmap issues no bot had touched were queued (`bot:queue`, `bot-task:feature`).
+- `ai-triage.py` no longer labels an unclear issue `bot:needs-info` (it still replies and asks), and a bot's own
+  improvement (`bot:improve`) is never held for strangers' thumbs-up (#326 was).
+- Kept on purpose, because they are the security rules and not a wait for a person's word: `bot:needs-maintainer` on a
+  pull request that touches the guardrails, the network, secrets or packaging, or what CI cannot check
+  (`scripts/ai-merge.sh`); `bot:needs-votes` on a stranger's feature (`docs/testing.md`, "Security first"); the contract
+  and look gates. Dropping them is a change to those rules, and wants the maintainer's word on them by name.
+- `docs/gaps.md`'s `· person` and `decide` markers are untouched: `scripts/ai-improve-pick.py` still skips them when it
+  opens an issue from a row. The roadmap issues are queued directly, so a bot takes them whatever the row says.
+- Seen: editing 133 issue bodies at once started `ai-triage.yml` on each (it runs on `edited`): 120 replies were posted
+  and #257 (H19) was closed as already done. Pause `ai-triage.yml` before a bulk edit of issues.
+
 ## 2026-12-05: RAR 5 passwords and reference A's text export, built without the person's part (rows C2d, F4)
 
 At the maintainer's word to code every row whose blocker is a person or a device and check later:
