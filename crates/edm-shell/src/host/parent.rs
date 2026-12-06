@@ -57,7 +57,7 @@ pub fn parent_browser() -> Option<String> {
     {
         windows::parent_browser()
     }
-    // No browser starts EDM's host on a phone, and no `ps` is there to ask (gaps row N2).
+    // No browser starts EDM's host on a phone, and no `ps` is there to ask.
     #[cfg(target_os = "android")]
     {
         None

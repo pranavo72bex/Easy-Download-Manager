@@ -192,7 +192,7 @@ fn default_download_dir() -> PathBuf {
         .join("EDM")
 }
 
-/// Where finished files land in a new install on a phone (gaps row N2): the folder the app
+/// Where finished files land in a new install on a phone: the folder the app
 /// gave for them (`edm_core::folders::set_phone_folders`), which is EDM's own already; before
 /// it has said, a folder inside EDM's home, never a relative path.
 #[cfg(target_os = "android")]

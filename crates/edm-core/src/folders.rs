@@ -13,7 +13,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-// Android's folders, which the app hands in (gaps row N2); built on the desktop for its tests.
+// Android's folders, which the app hands in; built on the desktop for its tests.
 #[cfg(any(target_os = "android", test))]
 mod phone;
 #[cfg(target_os = "android")]
