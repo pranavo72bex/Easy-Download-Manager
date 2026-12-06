@@ -60,7 +60,7 @@ async fn a_page_named_as_a_document_is_saved() {
             err.to_string().contains("web page rather than the file"),
             "{watch}: the words the window asks about (B40): {err}"
         );
-        // Said yes to, it is saved as the page it is (gaps row 136).
+        // Said yes to, it is saved as the page it is.
         let dir = tempdir();
         let mut yes = options(dir.path());
         yes.accept_page = true;
@@ -75,8 +75,7 @@ async fn a_page_named_as_a_document_is_saved() {
 
 /// A page the browser's panel handed over for its video (media asked for), on a site EDM does
 /// not read: refused in words that say why and what to do, not as an expired link (which
-/// would leave the row waiting for a hand-off that never comes) and not as a page to save
-/// (gaps row 155).
+/// would leave the row waiting for a hand-off that never comes) and not as a page to save.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_page_handed_over_for_its_video_is_refused_in_words_not_as_an_expired_link() {
     let _turn = ONE_AT_A_TIME.lock().await;

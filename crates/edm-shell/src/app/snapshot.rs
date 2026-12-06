@@ -37,7 +37,7 @@ pub struct Snapshot {
 /// pointer: the queue hands out a row it did not change as the same shared
 /// entry, and copies one before changing it while a read still holds it, so a
 /// read that keeps the last read's rows can tell what changed without looking
-/// inside a row it did not (gaps row 181).
+/// inside a row it did not.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Changes {
     /// Rows came, went or moved, or there was no read before: every row is
@@ -93,7 +93,7 @@ pub struct SavedSizes {
 /// A finished file's size, by the path it was read at, and the row last
 /// given it: the queue's row and the copy with the size, handed out again
 /// while the queue's is the same, so a read that changed nothing hands out
-/// the same rows and a window can tell by their pointers (gaps row 181).
+/// the same rows and a window can tell by their pointers.
 #[derive(Debug)]
 struct Saved {
     path: String,
@@ -139,7 +139,7 @@ impl SavedSizes {
     /// left, in the same order: only those at `at` are looked at, and the
     /// rows whose file was missing looked for again, as `apply` looks for
     /// them. At 10,000 finished rows, a read where a few changed had looked
-    /// every one up (gaps row 181). Where a missing file is found now, the
+    /// every one up. Where a missing file is found now, the
     /// row's place, not among `at`.
     pub fn apply_at(&mut self, rows: &mut [Arc<Entry>], at: &[usize]) -> Vec<usize> {
         for &i in at {

@@ -444,8 +444,12 @@ fn snackbar(n: usize, theme: Theme, screen: &Screen, cx: &mut Context<Downloads>
         .items_center()
         .gap(px(space::S))
         .rounded(px(crate::widgets::native::RADIUS))
-        .bg(theme.text)
-        .text_color(theme.background)
+        // A menu's surface and words, so Undo reads at 4.5 to 1 in every look: the text's colour
+        // as a fill with the background's as its words left it at 1.8 to 2.8 in some (Z32).
+        .bg(theme.menu)
+        .border_1()
+        .border_color(theme.separator)
+        .text_color(theme.text)
         .shadow_md()
         .occlude()
         .child(
@@ -470,7 +474,7 @@ fn snackbar(n: usize, theme: Theme, screen: &Screen, cx: &mut Context<Downloads>
                 .items_center()
                 .justify_center()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(theme.selection)
+                .text_color(theme.accent_text)
                 .on_click(cx.listener(|view, _, _, cx| {
                     view.undo_remove(cx);
                     cx.notify();

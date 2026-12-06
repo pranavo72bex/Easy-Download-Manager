@@ -125,7 +125,7 @@ pub(super) async fn make_menus() {
 }
 
 /// The menus: the ones the app served, or, from an app that serves none, this extension's own
-/// without the items the app's Options leave out (gaps row 86).
+/// without the items the app's Options leave out.
 pub(super) async fn make_menus_without(hidden: &[String]) {
     let served = remembered_menus().await;
     let _ = call("contextMenus", "removeAll", &[]).await;

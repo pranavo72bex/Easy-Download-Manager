@@ -48,7 +48,7 @@ pub struct Properties {
     login: Entity<InputState>,
     password: Entity<InputState>,
     note: Entity<InputState>,
-    /// The download's own `User-Agent` and request headers (gaps row F1).
+    /// The download's own `User-Agent` and request headers.
     agent: Entity<InputState>,
     headers: Entity<InputState>,
     /// A digest the person was given, to check the file against.
@@ -61,7 +61,7 @@ pub struct Properties {
     zip: Option<ZipSlot>,
     says: Option<SharedString>,
     /// "Delete file after" as chosen here, once it is (`None` leaves it be): OK keeps it, and
-    /// Never stops a countdown (gaps row U8).
+    /// Never stops a countdown.
     delete_after: Option<Option<u64>>,
     /// A look again is due: a digest or a ZIP is still being read.
     polling: bool,
@@ -100,7 +100,7 @@ impl Properties {
         let (files, priorities) = (self.files.clone(), self.priorities.clone());
         let delete_after = self.delete_after;
         // Off the window's thread: a new address for a running download
-        // stops it first, and that is waited for (gaps row 183). A second
+        // stops it first, and that is waited for. A second
         // OK meanwhile is not taken; the window closes, or says why not,
         // once it is done.
         self.done = true;

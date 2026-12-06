@@ -29,7 +29,7 @@ const MAX_ENTRIES: usize = 2000;
 const MAX_PROFILES: usize = 500;
 const MAX_ANSWERS: usize = 64;
 const MAX_FINDERS: usize = 16;
-/// The most YouTube clients a document may list (gaps row Y1).
+/// The most YouTube clients a document may list.
 const MAX_CLIENTS: usize = 8;
 const MAX_FINDER_TEXT: usize = 512;
 const MAX_KEYS: usize = 64;
@@ -53,7 +53,7 @@ pub struct Rules {
 }
 
 /// How the app's YouTube reader asks YouTube's player for a video, served so it can change
-/// without a new build (gaps row Y1).
+/// without a new build.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
 #[serde(default)]
 pub struct YoutubeRules {
@@ -124,7 +124,7 @@ pub struct SiteProfile {
     pub private_fetches: Vec<String>,
     /// A CSS selector for the element the site keeps a video's title in, where its page's own
     /// title says less (a feed's "Home", a count in front): the download is named from that
-    /// element's words, as reference A's site rules name a title element (gaps row 124).
+    /// element's words, as reference A's site rules name a title element.
     pub title: String,
 }
 

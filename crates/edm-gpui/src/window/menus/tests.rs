@@ -56,7 +56,7 @@ fn the_speed_limiter_ticks_while_a_limit_holds_and_the_preset_it_is() {
 
 /// The status bar's Speed limiter pops up Downloads › Speed limiter's
 /// items, ticked alike: Limit speed and the preset in force, then
-/// Settings… last (gaps row U29).
+/// Settings… last.
 #[test]
 fn the_status_bars_speed_limiter_offers_the_menus_items() {
     let ticked_at = |limit| -> Vec<Command> {
@@ -93,7 +93,7 @@ fn the_status_bars_speed_limiter_offers_the_menus_items() {
     }
 }
 
-/// An item is greyed exactly while its command does not apply (gaps row U5).
+/// An item is greyed exactly while its command does not apply.
 #[test]
 fn an_item_that_does_not_apply_now_is_greyed() {
     let none_off = build(&Ticks::default());

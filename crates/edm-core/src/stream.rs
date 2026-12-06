@@ -115,7 +115,7 @@ pub struct Variant {
     /// apart from it.
     pub audio: Option<String>,
     /// Its codecs (`CODECS=`), as written: where it names no audio group, they say whether its
-    /// sound is one of the master's renditions (gaps row 205).
+    /// sound is one of the master's renditions.
     pub codecs: Option<String>,
     /// The subtitle group it plays with (`SUBTITLES=`), whose renditions are
     /// listed by [`subtitle_renditions`].
@@ -775,6 +775,6 @@ mod tags;
 #[cfg(test)]
 mod tests;
 
-/// Reddit's master playlists, read as a player reads them (gaps row 205).
+/// Reddit's master playlists, read as a player reads them.
 #[cfg(test)]
 mod reddit_tests;

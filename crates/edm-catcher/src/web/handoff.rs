@@ -122,7 +122,7 @@ thread_local! {
     /// Refusals whose words the app has had said already: the notification this extension
     /// would post for one is not posted again.
     static SAID: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// The names handed to the app in the last moment, said in one toast (gaps row U11).
+    /// The names handed to the app in the last moment, said in one toast.
     static SENT: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
@@ -143,7 +143,7 @@ pub(super) fn toast_sent(name: String) {
         let names = SENT.with(|sent| std::mem::take(&mut *sent.borrow_mut()));
         match names.as_slice() {
             [] => {}
-            // The panel's own words for the same (gaps row U11): "Sent to EDM".
+            // The panel's own words for the same: "Sent to EDM".
             [one] => notify(&crate::words::PANEL_SENT.say(), one),
             many => {
                 let count = many.len().to_string();

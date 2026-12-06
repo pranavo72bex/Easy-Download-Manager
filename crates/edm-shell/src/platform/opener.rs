@@ -17,7 +17,7 @@ mod unix;
 pub(crate) use unix::linux_open_in;
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 pub(crate) use unix::{open, reveal, short_form};
-// The phone's app opens files, not its engine (gaps row N2).
+// The phone's app opens files, not its engine.
 #[cfg(target_os = "android")]
 mod android;
 #[cfg(target_os = "android")]

@@ -50,8 +50,8 @@ pub fn hand_to_running(home: &Path, orders: &Orders) {
 }
 
 /// Leaves `name` in the running EDM's inbox, saying `said`, and rings its bell (`host::ring`):
-/// the watcher looks at once, where it would otherwise find it at its next look, seconds away
-/// (gaps row S18). Every one of EDM's own writers goes through here.
+/// the watcher looks at once, where it would otherwise find it at its next look, seconds away.
+/// Every one of EDM's own writers goes through here.
 pub fn leave(home: &Path, name: &str, said: &[u8]) -> std::io::Result<()> {
     let dir = host::inbox(home);
     std::fs::create_dir_all(&dir)?;

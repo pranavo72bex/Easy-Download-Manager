@@ -461,7 +461,7 @@ async fn a_transport_stream_picture_with_transport_stream_sound_is_joined_into_a
     let asked = site.asked();
     assert!(asked.iter().any(|(p, _)| p == "/p/a0.ts"), "{asked:?}");
 
-    // Handed over with its page's title, the joined file is named after it (gaps row 214).
+    // Handed over with its page's title, the joined file is named after it.
     let dir = tempdir();
     let titled = edm_core::Options {
         title_hint: Some("A film".into()),

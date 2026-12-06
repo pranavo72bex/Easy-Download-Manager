@@ -329,7 +329,7 @@ fn steps_waiting_for_frames_are_capped_and_refused_while_hidden() {
     assert!(h.call("queue.list", json!({})).is_ok());
 }
 
-/// Options › General › Let AI assistants use EDM over MCP: off in a new install (gaps row F7),
+/// Options › General › Let AI assistants use EDM over MCP: off in a new install,
 /// asked afresh with every request, and said plainly when it refuses.
 #[test]
 fn ai_assistants_are_answered_only_while_the_setting_is_on() {
@@ -398,7 +398,7 @@ fn a_port_opened_for_assistants_alone_refuses_other_clients() {
     let _file = settings_file();
     let world = world();
     let mut h = world.harness();
-    // Assistants let in: off in a new install (gaps row F7).
+    // Assistants let in: off in a new install.
     allow_mcp(&mut h, true);
     let token = "9".repeat(64);
     let port = h.open_port(&token, true);

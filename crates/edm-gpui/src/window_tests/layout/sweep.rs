@@ -263,7 +263,7 @@ fn a_downloads_dialogs_keep_their_words_inside() {
 }
 
 /// In Hebrew a dialog reads from the right: its labels at the right of their fields and its
-/// buttons in the other order (gaps row E36).
+/// buttons in the other order.
 #[test]
 fn a_dialog_is_mirrored_right_to_left() {
     use edm_desktop_base::i18n::t;
@@ -432,4 +432,81 @@ fn the_list_scrolls_nothing_sideways_at_any_width_or_text_size() {
             width += 25.0;
         }
     }
+}
+
+/// The front dialog window: the open window that is not the main window.
+fn front_dialog(h: &Harness) -> gpui::AnyWindowHandle {
+    h.cx
+        .windows()
+        .into_iter()
+        .find(|handle| *handle != h.window)
+        .expect("a dialog window is open")
+}
+
+/// Checks that `window` stays within the 768-point display and `button` is
+/// shown in the dialog, closing it when `close` is set (gaps row Q10).
+fn assert_footer_button_on_768_display(h: &mut Harness, name: &str, button: &str, close: bool) {
+    // Let `fit`'s next-frame resize settle.
+    for _ in 0..4 {
+        h.step();
+    }
+    let window = front_dialog(h);
+    let (bounds, viewport) = h.cx.update(|cx| {
+        window
+            .update(cx, |_, window, _| (window.bounds(), window.viewport_size()))
+            .unwrap()
+    });
+    assert!(
+        bounds.bottom() <= gpui::px(768.0),
+        "{name}: window bottom exceeds 768: {bounds:?}"
+    );
+    assert!(
+        h.shows_in_dialog(button),
+        "{name}: {button:?} is not on screen: {:?}",
+        h.texts()
+    );
+    // Read the viewport so the window is laid out before it may be closed.
+    let _ = viewport;
+    if close {
+        h.close_dialogs();
+    }
+}
+
+/// Command-opened dialogs on a 768-point display: each keeps its default button
+/// visible even at 200% text (gaps row Q10).
+fn check_standalone_dialogs_on_768(h: &mut Harness) {
+    for (name, command, button) in [
+        ("AddUrl", "program.add_url", "Next"),
+        ("Series", "program.add_series", "Start now"),
+        ("Grabber", "program.site_files", "Close"),
+        ("Scheduler", "downloads.scheduler", "Save"),
+        ("Limiter", "downloads.speed_limiter.settings", "Save"),
+        ("About", "help.about", "Check for updates"),
+        ("Backup", "program.back_up", "Back up"),
+    ] {
+        h.command(command);
+        h.until(name, |h| !h.dialogs().is_empty());
+        assert_footer_button_on_768_display(h, name, button, true);
+    }
+    h.close_dialogs();
+}
+
+/// Every dialog with buttons at its foot keeps its window within a 768-point
+/// display and its default button visible, even at 200% text (gaps row Q10).
+#[test]
+fn every_dialog_keeps_its_default_button_on_a_768_point_display() {
+    let _file = settings_file();
+    let _display = crate::widgets::fit::test_display_height(768.0);
+    let world = world();
+    let mut settings = world.settings();
+    settings.general.show_complete = true;
+    let mut h = world.harness_with(settings);
+
+    h.add_url(&world.url("file.zip"), "Start now");
+    h.until("Complete", |h| h.dialog_open("Download complete"));
+    assert_footer_button_on_768_display(&mut h, "Complete", "Close", false);
+    h.click("Close");
+    h.until("Complete closed", |h| !h.dialog_open("Download complete"));
+
+    check_standalone_dialogs_on_768(&mut h);
 }

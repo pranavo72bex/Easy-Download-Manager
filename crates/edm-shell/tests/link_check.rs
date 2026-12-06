@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The link check (gaps row C4a): each link said Online, Offline, Needs sign-in or Busy.
+//! The link check: each link said Online, Offline, Needs sign-in or Busy.
 
 use axum::http::StatusCode;
 use axum::routing::get;

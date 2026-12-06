@@ -108,7 +108,7 @@ pub async fn download_live(
     // network: held to one (gaps row W12), it is not recorded rather than sent around it. An
     // `rtsps://` stream's one outside socket is EDM's bridge's, bound (`rtsp::bridge`, gaps row
     // H23b); RTMP's are EDM's own (`only_through::connect_tcp`), and RTMPT's and MMS's go through
-    // a bound client (gaps row H23a).
+    // a bound client.
     if let Some(name) = crate::only_through::only_through().filter(|_| scheme == "rtsp") {
         let what = format!("a {scheme}:// stream");
         return Err(Error::Internal(crate::only_through::refused_words(

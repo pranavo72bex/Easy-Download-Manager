@@ -104,7 +104,7 @@ pub fn remove(
         Some(name) if count == 1 => name,
         _ => tf("Downloads: {}", &[&count]),
     };
-    // The button says what it does to what (gaps row E39): "Yes, remove" was the Yes/No
+    // The button says what it does to what: "Yes, remove" was the Yes/No
     // shape the words rule leaves out.
     let (go, keep) = match count {
         1 => (t("Remove download"), t("Keep it")),
@@ -149,7 +149,7 @@ pub struct DownloadAsk {
     pub lines: Vec<String>,
     /// What the server answered, shown as it came, where it says.
     pub detail: Option<&'static str>,
-    /// Its buttons, the default first: verbs that say what each does (gaps row U31).
+    /// Its buttons, the default first: verbs that say what each does.
     pub buttons: Vec<String>,
 }
 

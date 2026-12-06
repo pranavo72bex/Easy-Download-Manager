@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Work a handler hands off the window's thread (gaps row 183): Stop on
+//! Work a handler hands off the window's thread: Stop on
 //! ten thousand chosen rows, a file moved to another disk, a list
 //! exported. It is done after the work asked for before it
 //! (`Backend::later`), and what came of it is said here, on the window's
@@ -57,7 +57,7 @@ impl Downloads {
     }
 
     /// [`later`](Self::later) for work that takes rows `leaving` off the list: they fade out
-    /// meanwhile, and `then` (which reads the list again) waits until they have (gaps row K7).
+    /// meanwhile, and `then` (which reads the list again) waits until they have.
     /// The work itself starts at once, after what was asked before it, as any other.
     pub(crate) fn later_leaving<R: Send + 'static>(
         &mut self,

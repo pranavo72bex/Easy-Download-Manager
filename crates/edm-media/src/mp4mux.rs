@@ -137,7 +137,7 @@ fn within(tracks: &[Track], length: u64, path: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-/// What a joined file says of itself, written into it (gaps row Y11): a video's title, its
+/// What a joined file says of itself, written into it: a video's title, its
 /// channel or artist, its date and the page it came from. Empty words are left out.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tags {

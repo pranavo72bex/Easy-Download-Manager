@@ -148,7 +148,7 @@ fn a_stream_a_turned_away_page_and_a_missing_file_are_each_told_as_such() {
 }
 
 /// A plain `http://` address to a server on the internet has an `https://` form to try first;
-/// one to this computer or the local network, or one already secure, has none (gaps row H6).
+/// one to this computer or the local network, or one already secure, has none.
 #[test]
 fn a_typed_http_address_to_the_internet_is_tried_over_https_first() {
     assert_eq!(

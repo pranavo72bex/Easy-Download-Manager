@@ -73,7 +73,7 @@ impl Downloads {
         }
         // On a phone what arrives here is another app's share: more than one link is offered
         // to tick first, as Add links from clipboard does, so no app has EDM fetch any number of
-        // links unasked; one link stays one tap (gaps row H36).
+        // links unasked; one link stays one tap.
         if shares_are_offered() && links.len() > 1 {
             self.offer_links(links, "Links shared with EDM", cx);
             return;

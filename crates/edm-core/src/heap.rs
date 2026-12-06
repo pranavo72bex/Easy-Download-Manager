@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The heap's freed pages given back to the system at rest (gaps row 175), on every system:
+//! The heap's freed pages given back to the system at rest, on every system:
 //! apart from `memory`, which is macOS's alone.
 
 /// Gives the heap's freed pages back to the system, at most every [`GIVE_BACK_EVERY`]: the

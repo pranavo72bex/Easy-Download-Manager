@@ -1218,7 +1218,7 @@ async fn a_player_that_fails_fails_the_reading_with_its_words() {
 
 /// A player whose checks are not answered for one client's addresses passes the reading on to
 /// the next client, notes the player's id once and hands it to the window once, for fresh
-/// rules (gaps row Y3). Held alone: the served clients are the process's.
+/// rules. Held alone: the served clients are the process's.
 #[tokio::test]
 async fn a_player_not_answered_for_one_client_passes_on_to_the_next_and_is_noted() {
     let _env = ENV.write().await;

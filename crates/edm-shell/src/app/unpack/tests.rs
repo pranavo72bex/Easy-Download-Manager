@@ -297,7 +297,7 @@ fn an_archive_with_an_entry_leaving_its_folder_is_not_unpacked_and_is_kept() {
 /// An archive in parts is unpacked once its last part arrives, once, from its first part: the
 /// first part finished while the second waits in the list is left as it is, and when the
 /// second finishes the set is tried from the first (here refused: no reader takes these
-/// bytes), the second's row saying nothing of its own (gaps row C3d). Each part was unpacked on
+/// bytes), the second's row saying nothing of its own. Each part was unpacked on
 /// its own, and each but the first refused.
 #[test]
 fn a_set_in_parts_is_unpacked_once_when_its_last_part_arrives() {

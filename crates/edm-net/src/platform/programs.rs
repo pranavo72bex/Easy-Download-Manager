@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The system's own programs edm-net runs, each behind one function (gaps row P8): macOS's
+//! The system's own programs edm-net runs, each behind one function: macOS's
 //! `scutil` for the proxy settings and `networksetup` for the interfaces' names. Why each is a
 //! program and not a call is in `docs/how-it-works.md` ("The system's programs").
 

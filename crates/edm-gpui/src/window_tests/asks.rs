@@ -54,7 +54,7 @@ fn a_web_page_for_a_file_is_saved_as_html_on_save_as_html() {
 }
 
 /// A page typed into Add URL is asked about as a page for a file is (B40), not refused: Save
-/// as HTML saves it (gaps row 136).
+/// as HTML saves it.
 #[test]
 fn a_typed_web_page_is_asked_about_and_saved_as_html_on_save_as_html() {
     let world = world();

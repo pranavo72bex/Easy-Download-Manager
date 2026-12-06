@@ -180,7 +180,7 @@ pub fn blocks_for(
     }
 }
 
-/// Help › "Copy a report" (gaps row W8): what a person can paste into an issue, sent nowhere:
+/// Help › "Copy a report": what a person can paste into an issue, sent nowhere:
 /// EDM's version and the system, how many downloads there are and how many did not finish, and
 /// for each that failed its block, as "Copy details" writes it, with no path, query, cookie,
 /// sign-in or name of a file in it.

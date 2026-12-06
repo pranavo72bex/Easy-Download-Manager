@@ -218,7 +218,7 @@ fn is(f: &serde_json::Value, ext: &str) -> bool {
     f.get("ext").and_then(|v| v.as_str()) == Some(ext)
 }
 
-/// What a picture line says of the picture beyond its size (gaps rows Y8a, Y8b): its codec's
+/// What a picture line says of the picture beyond its size: its codec's
 /// word and whether its colour is HDR, said after the line as " · H.264", " · AV1 HDR" or " · HDR".
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Look {

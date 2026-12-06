@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM ending while twenty downloads run (gaps row 186): each is stopped as
+//! EDM ending while twenty downloads run: each is stopped as
 //! a pause stops it and awaited, within two seconds, and put back in line;
 //! the next start finishes every file byte for byte, and fetches again
 //! little more than what was on its way when each connection let go.
@@ -202,7 +202,7 @@ async fn quitting_with_twenty_downloads_running_stops_them_within_two_seconds_an
     // part's end is no longer asked for again and compared at the resume
     // (`RESUME_CHECK`, 64 KiB), since the stop put it on the disk before
     // writing that down, and what had already come when the stop was seen
-    // is written rather than dropped (gaps row 186). What is left is what
+    // is written rather than dropped. What is left is what
     // the server had sent and EDM had not yet been given when it let go,
     // counted here as the server hands it to the connection, and the seams
     // the restart checks (195,840 bytes for these files fetched straight
@@ -232,7 +232,7 @@ async fn quitting_with_twenty_downloads_running_stops_them_within_two_seconds_an
     // range set aside for its seam's check, a resume's tail compared, what came past a range's
     // end, what was in hand at the stop), the seams' own checks apart. The rest of `before` is
     // what the server had sent and EDM never read. Held to one buffer (16 KiB) a connection,
-    // the row's own line (gaps row 186; measured on Linux, 32 bytes a connection).
+    // the row's own line (measured on Linux, 32 bytes a connection).
     let dms = edm_core::read_not_written();
     let connections = (DOWNLOADS * CONNECTIONS) as u64;
     assert!(

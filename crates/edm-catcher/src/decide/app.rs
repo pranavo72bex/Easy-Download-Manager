@@ -94,7 +94,7 @@ pub fn status_line(hello: &Hello) -> (String, bool) {
     (words::POPUP_CONNECTED.with(&[version]), false)
 }
 
-/// What the toolbar icon's badge says of the app (gaps row U18): "!" while the app does not
+/// What the toolbar icon's badge says of the app: "!" while the app does not
 /// answer, so a person sees it before a download is left with the browser; nothing once it does.
 pub fn badge(app: &App) -> &'static str {
     match app {
@@ -305,7 +305,7 @@ pub fn taken_said(
     };
     match Reply::from_frame(frame).ok()? {
         // Whether the app's own window comes forward to ask about it: then the browser posts
-        // no toast of its own (gaps row U11).
+        // no toast of its own.
         Reply::Started {
             id: answered,
             shown,

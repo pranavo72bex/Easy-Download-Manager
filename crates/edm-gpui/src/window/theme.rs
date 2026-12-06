@@ -53,6 +53,13 @@ pub struct Theme {
     /// more"): the accent's text shade, at 4.5 to 1 on the list, a stripe, a dialog and the
     /// side panel, where the fill itself may not be.
     pub accent_text: Rgba,
+    /// A progress bar's fill and a switch's ON track: the accent as words read it, a graphic at
+    /// 3 to 1 on every surface (WCAG 1.4.11), and left alone on a chosen row, which turns
+    /// `accent_text` into the text's colour (`chosen`).
+    pub bar: Rgba,
+    /// Windows' High Contrast is in force: nothing is see-through, and what is chosen is the
+    /// system's highlight with its own text (`chosen_soft`, `chosen`).
+    pub high_contrast: bool,
     /// What is in order (an extension that has spoken to EDM): the system's
     /// green.
     pub success: Rgba,
@@ -64,12 +71,20 @@ impl Theme {
     /// 4.5 to 1 there (`the_soft_choice_keeps_its_words_readable`); the secondary, the accent's
     /// and the state colours did not, every look. It was the solid selection, words all white.
     pub fn chosen(self) -> Theme {
+        // Under High Contrast the row is the opaque highlight, so its words are the highlight's
+        // own text, not the window's (gaps row Z39).
+        let words = if self.high_contrast {
+            self.on_selection
+        } else {
+            self.text
+        };
         Theme {
-            muted: self.text,
-            accent_text: self.text,
-            warning: self.text,
-            success: self.text,
-            selection: self.text,
+            text: words,
+            muted: words,
+            accent_text: words,
+            warning: words,
+            success: words,
+            selection: words,
             ..self
         }
     }
@@ -114,7 +129,7 @@ impl Theme {
     }
 
     /// These colours with the system's accent where buttons and the selection take it, as the
-    /// system's own programs draw them (gaps row U33): in the light look its darker shade, in
+    /// system's own programs draw them: in the light look its darker shade, in
     /// the dark look its lighter one. An accent that would leave the words on it hard to read
     /// (under 4.5 to 1) keeps EDM's own.
     pub fn with_accent(self, accent: &edm_desktop_base::accent::Palette, dark: bool) -> Theme {
@@ -136,11 +151,13 @@ impl Theme {
                 accent: shade,
                 selection: shade,
                 accent_text,
+                bar: accent_text,
                 ..self
             }
         } else {
             Theme {
                 accent_text,
+                bar: accent_text,
                 ..self
             }
         }
@@ -150,6 +167,9 @@ impl Theme {
     /// under the entry's own words, quieter than the list's chosen row (gaps row E6) and never
     /// the filled accent of the one default button (`docs/ui-design.md` rule 2).
     pub fn chosen_soft(self) -> Rgba {
+        if self.high_contrast {
+            return self.selection;
+        }
         Rgba {
             a: 0.16,
             ..self.accent
@@ -167,16 +187,19 @@ impl Theme {
         }
     }
 
-    /// A control's face under the pointer (`amount` 0.08) or pressed (0.16): moved that far
-    /// toward the text's colour, so lighter on a dark window and darker on a light one, as
-    /// the system's buttons answer (gaps row U2).
+    /// A control's face under the pointer (`amount` 0.08) or pressed (0.16): the text's colour
+    /// laid over it at that strength, so lighter on a dark window and darker on a light one, as
+    /// the system's buttons answer (gaps row U2). Laid over, not mixed toward, so a face that is
+    /// itself the text's colour at some strength (white at 8% on a dark window) answers too:
+    /// mixing its red, green and blue toward the text left it as it was (gaps row Z31).
     pub fn answering(self, face: Rgba, amount: f32) -> Rgba {
-        let mix = |a: f32, b: f32| a + (b - a) * amount;
+        let a = amount + face.a * (1.0 - amount);
+        let lay = |text: f32, under: f32| (text * amount + under * face.a * (1.0 - amount)) / a;
         Rgba {
-            r: mix(face.r, self.text.r),
-            g: mix(face.g, self.text.g),
-            b: mix(face.b, self.text.b),
-            a: face.a,
+            r: lay(self.text.r, face.r),
+            g: lay(self.text.g, face.g),
+            b: lay(self.text.b, face.b),
+            a,
         }
     }
 
@@ -184,7 +207,7 @@ impl Theme {
     /// shows under the pointer, a step further toward the text, as a push button's press is a
     /// step past its hover (gaps row V25).
     pub fn pressed_soft(self) -> Rgba {
-        self.answering(self.stripe, HOVERED)
+        self.answering(self.stripe, 2.0 * HOVERED)
     }
 }
 
@@ -229,9 +252,10 @@ fn macos(dark: bool) -> Theme {
             selection: rgb(0x0a5fd8),
             on_selection: rgb(0xffffff),
             menu: rgb(0x2c2c2c),
-            // NSColor.systemRed, dark, as macOS draws it with Increase contrast: the plain one
-            // read 4.0 to 1 on a dialog (gaps row U22).
-            warning: rgb(0xff6961),
+            // NSColor.systemRed, dark, as macOS draws it with Increase contrast (0xff6961, which
+            // read 4.0 to 1 on a dialog), lifted so a destructive button's words hold 4.5 to 1 on
+            // its face under the pointer too (gaps row Z36).
+            warning: rgb(0xffa8a3),
             // Measured on macOS's own dialog, dark: a push button is
             // white at 8% over the window, with no edge; a text field
             // nearly black; the window #2e2c2b (tinted by the
@@ -248,13 +272,15 @@ fn macos(dark: bool) -> Theme {
             // Words drawn in the accent on the list, a dialog or the side panel: its text shade,
             // read at 4.5 to 1 on each (`accent_text`).
             accent_text: rgb(0x409cff),
+            bar: rgb(0x409cff),
+            high_contrast: false,
         }
     } else {
         Theme {
             background: rgb(0xffffff),
             text: rgba(0x000000d9),
             // Darker than labelColor's secondary (50%), which read 3.8 to 1 on a dialog; WCAG's
-            // 4.5 on every surface (gaps row U22).
+            // 4.5 on every surface.
             muted: rgba(0x00000099),
             stripe: rgba(0x0000000a),
             separator: rgba(0x0000001a),
@@ -276,6 +302,8 @@ fn macos(dark: bool) -> Theme {
             // Words drawn in the accent on the list, a dialog or the side panel: its text shade,
             // read at 4.5 to 1 on each (`accent_text`).
             accent_text: rgb(0x0064e1),
+            bar: rgb(0x0064e1),
+            high_contrast: false,
         }
     }
 }
@@ -305,6 +333,8 @@ fn windows(dark: bool) -> Theme {
             // Words drawn in the accent on the list, a dialog or the side panel: its text shade,
             // read at 4.5 to 1 on each (`accent_text`).
             accent_text: rgb(0x60cdff),
+            bar: rgb(0x60cdff),
+            high_contrast: false,
             success: rgb(0x6ccb5f),
         }
     } else {
@@ -328,6 +358,8 @@ fn windows(dark: bool) -> Theme {
             // Words drawn in the accent on the list, a dialog or the side panel: its text shade,
             // read at 4.5 to 1 on each (`accent_text`).
             accent_text: rgb(0x005fb8),
+            bar: rgb(0x005fb8),
+            high_contrast: false,
             success: rgb(0x0f7b0f),
         }
     }
@@ -360,6 +392,8 @@ fn high_contrast(p: &edm_desktop_base::contrast::Palette) -> Theme {
         accent: c(p.highlight),
         on_accent: c(p.highlight_text),
         accent_text: c(p.hotlight),
+        bar: c(p.hotlight),
+        high_contrast: true,
         success: c(p.window_text),
     }
 }
@@ -378,7 +412,8 @@ fn gnome(dark: bool) -> Theme {
             selection: rgb(0x1c71d8),
             on_selection: rgb(0xffffff),
             menu: rgb(0x36363a),
-            warning: rgb(0xff7b63),
+            // Lifted from 0xff7b63 so a destructive button's words hold 4.5 to 1 under the pointer.
+            warning: rgb(0xff9f8d),
             control: rgba(0xffffff1a),
             control_border: rgba(0x00000000),
             field: rgba(0xffffff1a),
@@ -389,6 +424,8 @@ fn gnome(dark: bool) -> Theme {
             // Words drawn in the accent on the list, a dialog or the side panel: its text shade,
             // read at 4.5 to 1 on each (`accent_text`).
             accent_text: rgb(0x78aeed),
+            bar: rgb(0x78aeed),
+            high_contrast: false,
             success: rgb(0x78e9ab),
         }
     } else {
@@ -402,7 +439,8 @@ fn gnome(dark: bool) -> Theme {
             selection: rgb(0x1c71d8),
             on_selection: rgb(0xffffff),
             menu: rgb(0xffffff),
-            warning: rgb(0xc01c28),
+            // Darkened from 0xc01c28 for the same reason (gaps row Z36).
+            warning: rgb(0xad1924),
             control: rgba(0x0000001a),
             control_border: rgba(0x00000000),
             field: rgba(0x0000000f),
@@ -413,6 +451,8 @@ fn gnome(dark: bool) -> Theme {
             // Words drawn in the accent on the list, a dialog or the side panel: its text shade,
             // read at 4.5 to 1 on each (`accent_text`).
             accent_text: rgb(0x1866c2),
+            bar: rgb(0x1866c2),
+            high_contrast: false,
             // Darker than the GNOME palette's (3.9 to 1 on the side panel, gaps row U22).
             success: rgb(0x17733a),
         }

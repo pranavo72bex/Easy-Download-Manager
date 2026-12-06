@@ -71,7 +71,7 @@ pub fn offer(media: &Media) -> Option<Offer> {
 }
 
 /// Narrower than this, a video gets the compact bar: the download mark and the close mark
-/// alone, as reference A shrinks its bar on a narrow video (gaps row 76).
+/// alone, as reference A shrinks its bar on a narrow video.
 pub const COMPACT_BELOW: f64 = 400.0;
 
 /// The bar's size, whole or compact.
@@ -88,7 +88,7 @@ pub const COMPACT_WIDTH: f64 = 72.0;
 
 /// The part of the element a person sees: inside the viewport and below a page's fixed bar
 /// over its top (`covered_to`, that bar's bottom), so the panel sits on the picture and not
-/// under a sticky header (gaps row 76). The element's own box where nothing of it is seen.
+/// under a sticky header. The element's own box where nothing of it is seen.
 pub fn visible_box(
     element: (f64, f64, f64, f64),
     viewport: (f64, f64),
@@ -232,7 +232,7 @@ pub fn part_text(typed: &str) -> String {
 /// The most of a video's title a list line carries before "…".
 pub const LINE_TITLE_MOST: usize = 40;
 
-/// A quality line as reference A words it (gaps row 72a): its number, the
+/// A quality line as reference A words it: its number, the
 /// video's title and "…", then the kind and quality. A bare height ("1080p",
 /// what the player names) is said as a file, "MP4 file, quality 1080p HD",
 /// HD from 720 up; any other line (a stream, a page's own "MP4 file, …") is
@@ -372,30 +372,9 @@ pub fn magnet_name(url: &str) -> String {
     url.split(['?', '&'])
         .find_map(|part| part.strip_prefix("dn="))
         .map(|name| name.replace('+', " "))
-        .map(|name| percent_decoded(&name))
+        .map(|name| edm_protocol::percent_decoded(&name))
         .filter(|name| !name.trim().is_empty())
         .unwrap_or_else(|| "the torrent".to_string())
-}
-
-/// `%XX` escapes undone, bytes read as UTF-8 where they make it.
-fn percent_decoded(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    let hex = |b: u8| (b as char).to_digit(16);
-    while let Some(&byte) = bytes.get(i) {
-        match (byte, bytes.get(i + 1), bytes.get(i + 2)) {
-            (b'%', Some(&h), Some(&l)) if hex(h).is_some() && hex(l).is_some() => {
-                out.push((hex(h).unwrap_or(0) * 16 + hex(l).unwrap_or(0)) as u8);
-                i += 3;
-            }
-            (b, _, _) => {
-                out.push(b);
-                i += 1;
-            }
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// The address a click with the take key held asks the app to take.
@@ -442,7 +421,7 @@ pub fn panel_target(click: &PanelClick, tab_url: &str, private: bool) -> Result<
 
 /// The video's id in a YouTube watch, Shorts, embed or live address, on YouTube, its no-cookie
 /// host or YouTube Music: the pages whose own player lists its qualities for the panel, an
-/// embedded player on another site's page included (gaps row Y12). `None` elsewhere.
+/// embedded player on another site's page included. `None` elsewhere.
 pub fn youtube_video_id(url: &str) -> Option<String> {
     let rest = url
         .strip_prefix("https://")

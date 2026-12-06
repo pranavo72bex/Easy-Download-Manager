@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The toolbar popup's recent downloads and what it asks the app to do with one (gaps row C12):
+//! The toolbar popup's recent downloads and what it asks the app to do with one:
 //! open it, show it in its folder, resume or stop it, and clear the finished ones from EDM's
 //! list. Sent only between sides whose hellos say [`crate::feature::ACTS_ON_DOWNLOADS`].
 

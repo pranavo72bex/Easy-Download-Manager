@@ -62,7 +62,7 @@ pub struct Ticks {
     /// `rows::resume_word`); none for Resume's own.
     pub resume: &'static str,
     /// The commands that do not apply to the rows chosen now (`Downloads::enabled`): greyed in
-    /// the menus exactly when their toolbar buttons are (gaps row U5).
+    /// the menus exactly when their toolbar buttons are.
     pub off: Vec<Command>,
 }
 
@@ -170,7 +170,7 @@ pub struct NextPage;
 pub struct PreviousPage;
 
 /// F10: the window's first menu (Tasks) opened under its title, as a desktop's menu bar opens
-/// from the keyboard (gaps row U6).
+/// from the keyboard.
 #[derive(Clone, PartialEq, Default, Action)]
 #[action(namespace = edm, no_json)]
 pub struct MenuBarByKey;
@@ -184,7 +184,7 @@ pub struct OpenPage {
     pub address: String,
 }
 
-/// One of Help › How to…'s step-by-step guides, by its page's name (gaps row C16d): written
+/// One of Help › How to…'s step-by-step guides, by its page's name: written
 /// offline under EDM's home and opened by the system, as a dialog's ? button opens its page.
 #[derive(Clone, PartialEq, Action)]
 #[action(namespace = edm, no_json)]
@@ -225,7 +225,7 @@ pub struct BringAllToFront;
 #[action(namespace = edm, no_json)]
 pub struct TipOfTheDay;
 
-/// Help › Copy a report (gaps row W8): what an issue needs, on the clipboard, sent nowhere.
+/// Help › Copy a report: what an issue needs, on the clipboard, sent nowhere.
 #[derive(Clone, PartialEq, Default, Action)]
 #[action(namespace = edm, no_json)]
 pub struct CopyReport;
@@ -442,7 +442,7 @@ pub fn bind_keys(cx: &mut App) {
     bindings.push(KeyBinding::new(paste, gpui_base::input::Paste, None));
     bindings.push(KeyBinding::new("up", SelectPrevious, None));
     bindings.push(KeyBinding::new("down", SelectNext, None));
-    // The rest of the list's keys (gaps row U6). A text field
+    // The rest of the list's keys. A text field
     // binds these in its own context, which GPUI puts first.
     for (keys, to, shift) in [
         ("home", ListMove::First, false),
@@ -462,7 +462,7 @@ pub fn bind_keys(cx: &mut App) {
     bindings.push(KeyBinding::new("enter", Confirm, None));
     bindings.push(KeyBinding::new("escape", Dismiss, None));
     bindings.push(KeyBinding::new("shift-f10", RowMenuByKey, None));
-    // The keyboard's Menu key, on Windows and Linux keyboards, as a right-click (gaps row U6).
+    // The keyboard's Menu key, on Windows and Linux keyboards, as a right-click.
     bindings.push(KeyBinding::new("menu", RowMenuByKey, None));
     bindings.push(KeyBinding::new("f10", MenuBarByKey, None));
     // A tab view's next and previous page, on every system (Options).

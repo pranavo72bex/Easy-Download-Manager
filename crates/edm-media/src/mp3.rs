@@ -207,7 +207,7 @@ pub fn id3(tags: &crate::mp4mux::Tags) -> Vec<u8> {
     if source.starts_with("https://") || source.starts_with("http://") {
         frame(b"WOAS", source.as_bytes().to_vec());
     }
-    // Its picture, as the front cover (type 3), where it is a JPEG or a PNG (gaps row Y11).
+    // Its picture, as the front cover (type 3), where it is a JPEG or a PNG.
     if let Some(kind) = crate::mp4mux::picture_kind(&tags.cover) {
         let mut body = vec![0u8]; // the description's encoding: Latin-1, and it is empty
         body.extend_from_slice(kind.as_bytes());

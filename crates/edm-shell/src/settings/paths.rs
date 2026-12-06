@@ -25,7 +25,7 @@ pub fn full_path(typed: &str) -> Option<PathBuf> {
 }
 
 /// A folder as EDM writes it into a field a person reads: the home folder as `~` on macOS and
-/// Linux, where people know it, so a long path keeps its own end in sight (gaps row U17);
+/// Linux, where people know it, so a long path keeps its own end in sight;
 /// [`full_path`] reads it back. As it is on Windows, where `~` means nothing to Explorer.
 pub fn home_short(path: &str) -> String {
     if cfg!(windows) {

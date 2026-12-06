@@ -43,7 +43,7 @@ use sections::{
 };
 
 /// The progress window's view.
-/// The pop-up "When this download is done" (gaps row U36).
+/// The pop-up "When this download is done".
 const THIS_DONE: &str = "this-done";
 
 /// What "When this download is done" offers: what this computer can do.
@@ -65,14 +65,14 @@ pub struct Progress {
     resumable_seen: Option<bool>,
     /// Its pieces and whether it can resume, as last read from its plan
     /// and ledgers off the window's thread (`inspect`), and when: a frame
-    /// draws what was read, and reads nothing itself (gaps row 180).
+    /// draws what was read, and reads nothing itself.
     pieces: Vec<edm_core::Connection>,
     resumable: Option<bool>,
     inspected: Option<std::time::Instant>,
     inspecting: bool,
     /// Connections is open.
     connections: bool,
-    /// Which of the lines that open are open: the limit and When done (gaps row E9).
+    /// Which of the lines that open are open: the limit and When done.
     opened: Opened,
     /// Its speed once a second over the last five minutes, while this window is open (gaps
     /// row W15).
@@ -177,7 +177,7 @@ impl Progress {
         window.remove_window();
     }
 
-    /// The step a failure names, taken (gaps row U10): another folder chosen and the download
+    /// The step a failure names, taken: another folder chosen and the download
     /// moved there, Update download link or Move/Rename on its row, the page it came from
     /// opened, or Options at its setting.
     fn take_step(&mut self, step: format::StepButton, cx: &mut Context<Self>) {
@@ -292,7 +292,7 @@ impl Render for Progress {
             None if joining => self.resumable_seen,
             None => None,
         };
-        // Finished, it is Download complete (gaps row U11, B63).
+        // Finished, it is Download complete.
         let heading = if row.state == State::Completed {
             tf("Download complete — {}", &[&named])
         } else {
@@ -332,17 +332,17 @@ impl Render for Progress {
 
         let conn_rows = (self.connections && !torrent)
             .then(|| connection_lines(&look, &row, &connections, &pieces, &speeds, joining));
-        // Ranked (gaps row E9): how far, how fast and how long in one line of larger type
+        // Ranked: how far, how fast and how long in one line of larger type
         // over the whole file's bar, then the facts.
-        // Figures of one width each, so they do not jitter as they change (gaps row E33).
+        // Figures of one width each, so they do not jitter as they change.
         let body = native::body(theme)
             .font_features(native::figures())
             .child(figure_line(&look, &row, joining))
             .child(whole_bar(&look, &row, &pieces, multi));
         let body = facts(&look, &row, resumable, body);
-        // Where the server is, from the offline table (gaps row C11e).
+        // Where the server is, from the offline table.
         let body = body.children(server_line(&look, &row));
-        // How much each network brings, where the second carries part of it (gaps row K4).
+        // How much each network brings, where the second carries part of it.
         let settings = view.read(cx).backend.settings();
         let body = body.children(networks_line(
             &look,
@@ -359,7 +359,7 @@ impl Render for Progress {
         });
         let body = self.limits(&look, &row, this_done, cx, body);
         let body = self.connections_or_swarm(&look, torrent, conn_rows, cx, body);
-        let body = body.child(self.buttons(&look, &row, cx));
+        let foot = self.buttons(&look, &row, cx);
 
         let root = div()
             .id(("progress", id as usize))
@@ -374,7 +374,7 @@ impl Render for Progress {
                     window.remove_window();
                 }
             }))
-            // "When this download is done"'s choice (gaps row U36).
+            // "When this download is done"'s choice.
             .on_action(
                 cx.listener(|this, pick: &crate::widgets::popup::Pick, _, cx| {
                     if pick.field == THIS_DONE {
@@ -386,12 +386,12 @@ impl Render for Progress {
             .bg(theme.window);
         // A phone's: its own top bar, the file's name and Back, as every dialog's there.
         let root = native::phone_framed(root, named.clone(), theme)
-            .child(crate::widgets::fit::fitted(body));
+            .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
         crate::window::safe::kept_clear(root, window).into_any_element()
     }
 }
 
-/// The progress window's lines that open, and whether each is (gaps row E9).
+/// The progress window's lines that open, and whether each is.
 #[derive(Default)]
 struct Opened {
     limit: bool,

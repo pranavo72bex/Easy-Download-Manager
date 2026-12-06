@@ -105,7 +105,7 @@ pub fn builder_with(
         .dns_resolver(crate::dns::resolver())
         // An idle connection, its buffers grown by a download, kept ten seconds
         // for the next request to the same server rather than reqwest's ninety
-        // (gaps row S14): long enough for the next file of a batch, short
+        //: long enough for the next file of a batch, short
         // enough that EDM at rest holds none of them.
         .pool_idle_timeout(POOL_IDLE_FOR)
         .read_timeout(read_timeout.max(READ_TIMEOUT_LEAST))
@@ -157,7 +157,7 @@ pub fn refuses_http1(why: &str) -> bool {
 /// A client configured the way a download manager wants one: the program's one shared client
 /// where [`share_one_client`] has made it, so the one-off requests (a playlist's page, a
 /// video's reading, a checksum file) share its connections, DNS answers and TLS sessions
-/// rather than each building its own (gaps row S14); else a new one.
+/// rather than each building its own; else a new one.
 ///
 /// The shared one is made again where the network downloads are held to has changed since
 /// (`only_through::generation`, gaps row W12): bound to an address the adapter no longer
@@ -200,7 +200,7 @@ fn fresh_client() -> reqwest::Client {
 /// reqwest's own defaults (every redirect followed, no timeouts, the
 /// computer's proxy) with EDM's TLS, for the tests that talk to a server of
 /// their own. `reqwest::Client::new()` cannot stand in for it: reqwest is
-/// built without a TLS provider of its own (gaps row P7), and a client built
+/// built without a TLS provider of its own, and a client built
 /// with none panics unless a process-wide default was installed first.
 // As `client`: only a build without a TLS backend fails here.
 #[allow(clippy::expect_used)]
@@ -327,7 +327,7 @@ mod trust_tests {
     use tokio_rustls::rustls::pki_types::CertificateDer;
 
     /// The roots are the public ones EDM is built with, and only those: nothing of the system's
-    /// store (gaps row H18), whatever this computer holds.
+    /// store, whatever this computer holds.
     #[test]
     fn the_roots_are_the_public_ones_alone() {
         assert_eq!(
@@ -401,7 +401,7 @@ mod trust_tests {
 /// [`trust_also`](crate::trust::trust_also) was given before (the benchmark's, `EDM_BENCH_CA`),
 /// no client certificate. Shared with edm-core's stream protocols (RTMP, `rtsps://`, FTPS) and
 /// every HTTP client ([`with_tls`]). Made once: the roots were read into a store again for every
-/// client built, a one-off request's included (gaps row S14).
+/// client built, a one-off request's included.
 pub fn tls_config() -> Result<std::sync::Arc<tokio_rustls::rustls::ClientConfig>, crate::Error> {
     static MADE: std::sync::OnceLock<
         Result<std::sync::Arc<tokio_rustls::rustls::ClientConfig>, String>,
@@ -417,7 +417,7 @@ fn make_tls_config(
 ) -> Result<std::sync::Arc<tokio_rustls::rustls::ClientConfig>, crate::Error> {
     let roots = root_store(also);
     // The provider named rather than taken from the process's default:
-    // ring is the only one compiled in (gaps row P7), but whether a default
+    // ring is the only one compiled in, but whether a default
     // is installed depends on whether a torrent session has started yet.
     let config = tokio_rustls::rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
         tokio_rustls::rustls::crypto::ring::default_provider(),
@@ -430,7 +430,7 @@ fn make_tls_config(
 }
 
 /// The roots EDM's TLS trusts: the public ones EDM is built with (`webpki-roots`) and `also`,
-/// never the system's store (gaps row H18): a root a person, a company's profile or another app
+/// never the system's store: a root a person, a company's profile or another app
 /// added to the computer or the phone vouches for no server to EDM (`docs/android.md`, "Which
 /// certificates EDM trusts").
 fn root_store(

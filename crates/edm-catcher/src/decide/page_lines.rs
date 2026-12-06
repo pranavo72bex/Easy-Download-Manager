@@ -277,7 +277,7 @@ struct Gathered {
     files: Vec<PageLine>,
     /// Streams the page names, offered only where no manifest could be read.
     streams: Vec<PageLine>,
-    /// The video's caption files, offered after its files (gaps row 72c).
+    /// The video's caption files, offered after its files.
     captions: Vec<PageLine>,
 }
 
@@ -325,7 +325,7 @@ impl Gathered {
     }
 
     /// The caption files in the video's record, however deep: an address ending `.srt`, `.vtt`
-    /// or `.ttml`, or one under a key naming a caption or subtitle (gaps row 72c).
+    /// or `.ttml`, or one under a key naming a caption or subtitle.
     fn add_captions(&mut self, value: &Value, key: &str, depth: usize) {
         if depth > 6 || self.captions.len() >= 20 {
             return;
@@ -565,15 +565,6 @@ fn attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     Some(&tag[from..from + len])
 }
 
-/// `text` with the five XML entities read.
-fn unescaped(text: &str) -> String {
-    text.replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&")
-}
-
 /// Seconds in an ISO 8601 duration such as `PT22.185099S` or `PT1M2.5S`.
 fn seconds_of(duration: &str) -> Option<f64> {
     let mut rest = duration.strip_prefix("PT")?;
@@ -616,7 +607,7 @@ fn manifest_lines(xml: &str) -> Vec<PageLine> {
         let Some(base) = body
             .split_once("<BaseURL>")
             .and_then(|(_, rest)| rest.split_once("</BaseURL>"))
-            .map(|(url, _)| unescaped(url))
+            .map(|(url, _)| edm_protocol::html_unescaped(url))
             .filter(|u| u.starts_with("https://") || u.starts_with("http://"))
         else {
             continue;

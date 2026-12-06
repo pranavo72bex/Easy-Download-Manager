@@ -36,7 +36,7 @@ pub(super) fn is_watch_page(url: &str) -> bool {
 /// The watch page the qualities of `url` are read from: `url` itself where it
 /// is one, else the watch page of the video an embed, live, no-cookie or
 /// YouTube Music address names, so a site with a YouTube player in it lists
-/// them too (gaps row Y12).
+/// them too.
 pub(super) fn watch_address(url: &str) -> Option<String> {
     if is_own_watch_page(url) {
         return Some(url.trim().to_string());
@@ -246,7 +246,7 @@ fn choices_of_player(player: &Value) -> Vec<Choice> {
 }
 
 /// A line for each caption track the page names, as reference A lists them: "TTML file, EN
-/// subtitles", and "(ASR)" after YouTube's own made by speech recognition (gaps row 72c).
+/// subtitles", and "(ASR)" after YouTube's own made by speech recognition.
 fn caption_lines(player: &Value) -> Vec<Choice> {
     player
         .pointer("/captions/playerCaptionsTracklistRenderer/captionTracks")

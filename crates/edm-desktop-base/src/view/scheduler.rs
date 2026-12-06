@@ -252,7 +252,7 @@ mod tests {
     }
 
     /// A time and a date are made of choices, so a wrong one cannot be held: a time out of
-    /// range reads as midnight, a day past the month's end as its last (gaps row U32).
+    /// range reads as midnight, a day past the month's end as its last.
     #[test]
     fn times_and_dates_are_made_of_choices_that_cannot_be_wrong() {
         assert_eq!(time_parts("07:30"), (7, 30));

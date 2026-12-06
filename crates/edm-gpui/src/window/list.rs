@@ -246,7 +246,7 @@ impl Downloads {
     /// One wake: the queue read, the tick's work, the control port
     /// answered, and the window drawn again only where something shown may
     /// have changed: a wake that changed nothing drew the whole window for
-    /// nothing (gaps row 181).
+    /// nothing.
     pub(crate) fn wake(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let beside = self.shown_beside();
         let changed = self.read();
@@ -409,7 +409,7 @@ impl Downloads {
     }
 
     /// Find next (`forward`) or previous: the next row the search box shows (it narrows by name,
-    /// address or note), going round the list, chosen and brought into view (gaps row U30, B48).
+    /// address or note), going round the list, chosen and brought into view.
     pub fn find_step(&mut self, forward: bool) {
         use edm_desktop_base::i18n::tf;
         if self.list.filter_text.trim().is_empty() {
@@ -497,7 +497,7 @@ impl Downloads {
     }
 
     /// The row of download `moved` put where the row of `onto` stands, in the queue's order
-    /// (gaps row U39): what a row dragged onto another does while the list is in its own order.
+    ///: what a row dragged onto another does while the list is in its own order.
     pub(crate) fn move_row(&mut self, moved: edm_core::Id, onto: edm_core::Id) {
         if moved == onto || self.list.sort.is_some() {
             return;
@@ -510,7 +510,7 @@ impl Downloads {
     }
 
     /// Runs `command` on the row of download `id` alone, as its own menu would: a step a
-    /// window over it offers (gaps row U10).
+    /// window over it offers.
     pub(crate) fn run_on(
         &mut self,
         id: edm_core::Id,
@@ -538,7 +538,7 @@ impl Downloads {
     /// The rows chosen, in the list's order.
     pub fn chosen(&self) -> Vec<&Entry> {
         // From the choice, not from every row shown: the toolbar asks for
-        // each of its buttons, a dozen times a frame (gaps row 180).
+        // each of its buttons, a dozen times a frame.
         let mut chosen: Vec<(usize, &Entry)> = self
             .list
             .selected
@@ -623,9 +623,13 @@ impl Downloads {
             .or_else(|| self.rows.iter().find(|r| r.id == id))
     }
 
-    /// Says `sentence` in the status bar.
+    /// Says `sentence` in the status bar, and aloud to a screen reader (`status.heard`, a live
+    /// region): a failed Open or a setting not kept was only written in the muted line (gaps
+    /// row Z35).
     pub fn say(&mut self, sentence: String) {
-        self.status.said = Some((sentence, std::time::Instant::now()));
+        let now = std::time::Instant::now();
+        self.status.heard = Some((sentence.clone(), now));
+        self.status.said = Some((sentence, now));
         self.status.said_schedule_wait = false;
     }
 }
@@ -647,7 +651,7 @@ impl Render for Downloads {
         // Resume's words in the menu bar follow the rows chosen (Retry,
         // Start now), however they were chosen: built again after this
         // frame where they changed.
-        // And what is greyed follows them, and the rows' states (gaps row U5).
+        // And what is greyed follows them, and the rows' states.
         let resume = edm_desktop_base::rows::resume_word(&self.chosen());
         let off = self.commands_off();
         if self

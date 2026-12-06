@@ -179,7 +179,7 @@ fn text(status: StatusCode, kind: &str, body: String) -> Response {
 }
 
 /// Whether a JavaScript engine the reader can answer the player's checks in is here: edm-js,
-/// always (gaps row F15).
+/// always.
 fn an_engine_is_here() -> bool {
     true
 }

@@ -207,7 +207,7 @@ async fn a_playlist_is_saved_as_one_file_in_the_right_order() {
 
 #[tokio::test]
 async fn a_stream_handed_over_with_its_pages_title_is_saved_under_it() {
-    // The panel sends the page's title; the playlist's folder names nothing (gaps row 214).
+    // The panel sends the page's title; the playlist's folder names nothing.
     let (addr, _) = serve(false).await;
     let dir = tempdir();
     let titled = Options {

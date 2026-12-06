@@ -237,7 +237,7 @@ fn ticked_keep_the_sites_folders_saves_each_file_in_folders_that_mirror_its_addr
     }
 }
 
-/// Check links (gaps row C4c): each found link asked of its server, and each row says what
+/// Check links: each found link asked of its server, and each row says what
 /// came of it (this site serves every file, so each says Online and its size). That a dead link
 /// is unticked is `Grab::checked`'s test in edm-desktop-base, and which answers mean dead is
 /// `check_links`'s in edm-shell.

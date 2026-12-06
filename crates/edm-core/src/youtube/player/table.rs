@@ -3,11 +3,11 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The player's own table of its strings, where it keeps them in one (gaps row 209).
+//! The player's own table of its strings, where it keeps them in one.
 
 use super::*;
 
-/// The player's own table of its strings, where it keeps them in one (gaps row 209): a player
+/// The player's own table of its strings, where it keeps them in one: a player
 /// of November 2026 holds most of its words in `g.d='…{alr{…{yes{…'.split("{")` and reads
 /// them as `g.d[k^1387]`, `k` a number each function works out as it runs. What EDM looks for
 /// in a function is then not `set("alr","yes")` in quotes but three readings of the table whose

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The size gate (gaps row A12), part of `cargo xtask layers`: a file that grows into a
+//! The size gate, part of `cargo xtask layers`: a file that grows into a
 //! monolith, or a function that grows into a page, is split before it is changed again.
 //!
 //! - A product file may have [`FILE_LIMIT`] lines, and a function [`FN_LIMIT`], counted from
@@ -20,25 +20,6 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-
-/// The source folders of EDM's product crates, whose `.rs` files the gate measures; a test
-/// file of its own (`tests.rs`, `*_tests.rs`) is not measured.
-pub(crate) const PRODUCT_SOURCES: [&str; 14] = [
-    "crates/edm-assets/src",
-    "crates/edm-js/src",
-    "crates/edm-media/src",
-    "crates/edm-torrent/src",
-    "crates/edm-net/src",
-    "crates/edm-protocol/src",
-    "crates/edm-safari/src",
-    "crates/edm-core/src",
-    "crates/edm-shell/src",
-    "crates/edm-test-support/src",
-    "crates/edm-desktop-base/src",
-    "crates/edm-gpui/src",
-    "crates/edm-android/src",
-    "crates/edm-catcher/src",
-];
 
 /// The most lines a product file the file baseline does not name may have.
 pub(crate) const FILE_LIMIT: usize = 800;
@@ -142,10 +123,11 @@ pub(crate) fn lower(root: &Path) -> Result<String, String> {
     ))
 }
 
-/// Every product file measured: the `.rs` files under [`PRODUCT_SOURCES`] but test files.
+/// Every product file measured: the `.rs` files under each crate's `src` and under the checks'
+/// own (`workspace::measured_sources`), test files aside.
 fn measure(root: &Path) -> Sizes {
     let mut measured = Sizes::default();
-    for dir in PRODUCT_SOURCES {
+    for dir in crate::workspace::measured_sources(root) {
         for file in crate::walk(&root.join(dir)) {
             if file.extension().is_none_or(|e| e != "rs") || crate::is_test_file(&file) {
                 continue;

@@ -71,7 +71,7 @@ pub(crate) fn line(id: impl Into<gpui::ElementId>, theme: Theme) -> Stateful<Div
         .items_center()
         .gap(px(space::M))
         .text_size(px(native::TEXT))
-        // Reached by Tab with its ring (gaps row E25), and answering the pointer as a
+        // Reached by Tab with its ring, and answering the pointer as a
         // control's face does: `theme.control` was 1.08 to 1 on a menu.
         .map(|l| native::ringed(l, theme))
         .rounded_none()

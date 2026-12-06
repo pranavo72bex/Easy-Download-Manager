@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Android's folders (gaps row N2). A phone names no home folder and no Downloads folder to a
+//! Android's folders. A phone names no home folder and no Downloads folder to a
 //! library: `dirs` finds neither there (no `$HOME`, no XDG user folders), and Android 10 and up
 //! give an app no free access to the disk (row N9). So the app hands them in, its own files
 //! folder and the folder new downloads go to, before the engine starts

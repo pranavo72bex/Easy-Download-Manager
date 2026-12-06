@@ -130,7 +130,7 @@ impl Backend {
     /// A change to how the window looks and nothing else (a column or a
     /// toolbar button dragged to another place): in force at once, and the
     /// settings file written off the caller's thread, after the errands
-    /// asked before it (gaps row 183). Nothing reaches the queue, so
+    /// asked before it. Nothing reaches the queue, so
     /// nothing is applied to it. What is written is the settings in force
     /// when the errand runs, so a change made meanwhile is not written over
     /// by an older copy; a file that cannot be written is said in the

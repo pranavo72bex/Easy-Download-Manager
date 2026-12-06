@@ -195,3 +195,20 @@ fn the_rows_alike_are_found_beside_the_counts_in_one_pass() {
         "none asked about"
     );
 }
+
+/// An address's name is read as the engine reads it (`probe::decode`) when the server sends none:
+/// percent escapes undone and nothing else, so a `&` in a path stays in the name (it cut "a&b.zip" to "a"),
+/// and a `+` stays a plus (gaps row Z29, the maintainer's word of 2026-12-06).
+#[test]
+fn a_name_from_an_address_keeps_an_ampersand_and_a_plus() {
+    for (url, name) in [
+        ("http://e.com/files/a&b.zip", "a&b.zip"),
+        ("http://e.com/files/a%26b.zip", "a&b.zip"),
+        ("http://e.com/files/a+b.zip", "a+b.zip"),
+        ("http://e.com/files/a%20b%2Bc.zip", "a b+c.zip"),
+        ("http://e.com/files/Report%202026.pdf", "Report 2026.pdf"),
+        ("http://e.com/files/100%25.bin", "100%.bin"),
+    ] {
+        assert_eq!(address_file_name(url), name, "{url}");
+    }
+}

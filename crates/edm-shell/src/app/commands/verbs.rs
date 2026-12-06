@@ -40,7 +40,7 @@ pub enum Ran {
 
 /// Whether [`verb`] carries `command` out (and answers `Some`): what the
 /// window hands off its thread, since on ten thousand chosen rows it is
-/// ten thousand changes to the queue (gaps row 183).
+/// ten thousand changes to the queue.
 pub fn is_verb(command: Command) -> bool {
     matches!(
         command,

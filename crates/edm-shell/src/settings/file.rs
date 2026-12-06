@@ -29,7 +29,7 @@ impl Settings {
         Self::load_from(&Self::path())
     }
 
-    /// The certificate file chosen in Options to trust beside the public roots (gaps row H18),
+    /// The certificate file chosen in Options to trust beside the public roots,
     /// read from the settings file alone: EDM's TLS is set up once, before the settings are
     /// loaded whole. Empty where none is chosen or the file cannot be read.
     pub fn trusted_root_at_start() -> String {
@@ -78,7 +78,7 @@ impl Settings {
     pub(super) fn parse(text: &str) -> Result<(Self, Vec<String>), serde_json::Error> {
         // The mark some editors put before UTF-8 (and PowerShell 5.1's `Out-File -Encoding
         // utf8`) is not JSON: read with it, the file was set aside and every default put in
-        // force (gaps row 212).
+        // force.
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         lenient::take();
         let parsed = match serde_json::from_str::<Settings>(text) {

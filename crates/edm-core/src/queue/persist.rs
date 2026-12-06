@@ -104,7 +104,7 @@ impl DownloadList {
         let parts_base = crate::lock(&self.inner.options).parts_dir.clone();
         // Each row made ready before the rows are locked: the folder looked
         // for below is the disk's, and nothing asks the disk under the lock
-        // every read of the list waits for (gaps row 184).
+        // every read of the list waits for.
         let entries = tokio::task::spawn_blocking(move || {
             // The parts folder listed once: asked row by row, 10,000 rows that never started (and
             // so recorded no folder) were 10,000 looks at the disk at every start (gaps row S16).
@@ -212,7 +212,7 @@ impl DownloadList {
     /// made [`SAVE_EVERY`] after it as any change within that time is, rather
     /// than into a write of its own queued behind it: on a slow disk each
     /// change waited out the write before it, then made its own, one after
-    /// another (gaps row 184).
+    /// another.
     pub(super) async fn save(&self) {
         let told = crate::lock(&self.inner.changed).clone();
         if let Some(tell) = told {

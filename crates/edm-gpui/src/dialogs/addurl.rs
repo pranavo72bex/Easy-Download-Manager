@@ -24,7 +24,7 @@ use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-/// The height kept for Add URL's warning, one line of it (gaps row U44).
+/// The height kept for Add URL's warning, one line of it.
 const WARNING_LINE: f32 = 18.0;
 
 /// The Add URL window's view.
@@ -183,7 +183,7 @@ impl Render for AddUrl {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(native::row(
                         Some(t("Address")),
@@ -230,7 +230,7 @@ impl Render for AddUrl {
                         ))
                     })
                     // The warning's line kept whether or not it says anything, so OK stays under
-                    // the pointer as a warning appears (gaps row U44): it moved down a line.
+                    // the pointer as a warning appears: it moved down a line.
                     .child(native::row(
                         None,
                         width,
@@ -245,7 +245,7 @@ impl Render for AddUrl {
                                 self.says
                                     .clone()
                                     // A host that copies another in another alphabet's
-                                    // letters, said as it is typed (gaps row H7).
+                                    // letters, said as it is typed.
                                     .or_else(|| {
                                         lookalike_said(&self.address.read(cx).value())
                                             .map(Into::into)
@@ -253,27 +253,28 @@ impl Render for AddUrl {
                                 theme,
                                 &screen,
                             )),
-                    ))
-                    // The default rightmost, Cancel beside it, as on a Mac.
-                    .child(native::buttons(
-                        // Its page of the guide (gaps row E11).
-                        vec![native::help_button("add-url", theme, &screen).into_any_element()],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Next").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
                     )),
+                // The default rightmost, Cancel beside it, as on a Mac.
+                native::buttons(
+                    // Its page of the guide (gaps row E11).
+                    vec![native::help_button("add-url", theme, &screen).into_any_element()],
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Next").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }
 }
 
 /// What is said of an address whose host copies another in letters of another alphabet: its
-/// real, `xn--` name (gaps row H7). `None` for any other.
+/// real, `xn--` name. `None` for any other.
 pub(crate) fn lookalike_said(url: &str) -> Option<String> {
     edm_core::lookalike::lookalike_host(url.trim()).map(|(_, ascii)| {
         edm_desktop_base::i18n::tf(
@@ -283,7 +284,7 @@ pub(crate) fn lookalike_said(url: &str) -> Option<String> {
     })
 }
 
-/// Says an `http://` address to a host on the internet is not encrypted (gaps row H6).
+/// Says an `http://` address to a host on the internet is not encrypted.
 pub(crate) fn unencrypted_said(url: &str) -> Option<String> {
     edm_core::is_plain_internet(url).then(|| {
         edm_desktop_base::i18n::t(

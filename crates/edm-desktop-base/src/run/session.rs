@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The application's tick, written once for whatever drives EDM (gaps row A7): the orders
+//! The application's tick, written once for whatever drives EDM: the orders
 //! another EDM left in the inbox, what the reads detected told (notifications, sounds), the
 //! schedules, each download's own "When this download is done", the playlists and feeds
 //! followed, and When done as the queue runs dry. The window and EDM with no window
@@ -226,7 +226,7 @@ impl Session {
 
     /// Whether the queue has just run dry, looked at once per read, after it, with its `rows`
     /// (`ran_dry`): kept for the next tick's When done. Every driver calls it at each of its
-    /// reads, the window's and headless's alike (gaps row A7): looked at in the tick alone, a
+    /// reads, the window's and headless's alike: looked at in the tick alone, a
     /// read between (a command over the control port, a hand-off) took the change.
     pub fn note_dry(&mut self, rows: &[Arc<Entry>]) {
         if self.app.ran_dry(rows) {
@@ -296,7 +296,7 @@ impl Session {
         for read in detected {
             // The rows gone through only for a read that found a download finished or failed:
             // a read of figures alone, four times a second while downloads run, went through
-            // every row (gaps row 181).
+            // every row.
             let told_of = !read.failed.is_empty() || !read.finished.is_empty();
             let gone_through: &[Arc<Entry>] = if told_of { rows } else { &[] };
             for row in gone_through {
@@ -379,7 +379,7 @@ impl Session {
         });
     }
 
-    /// Each download whose own "When this download is done" is due (gaps row U36): its file or
+    /// Each download whose own "When this download is done" is due: its file or
     /// folder opened, or exit, sleep, hibernate or turn off through When done's own countdown,
     /// which can be cancelled.
     fn this_done(&mut self, rows: &[Arc<Entry>], effects: &mut Vec<Effect>) {

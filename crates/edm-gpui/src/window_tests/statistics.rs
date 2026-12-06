@@ -132,7 +132,7 @@ fn view_what_edm_connected_to_lists_the_servers_asked() {
 }
 
 /// View › Activity from scripts… lists what scripts and assistants asked, by name, who and
-/// when, and Close closes it (gaps row H28).
+/// when, and Close closes it.
 #[test]
 fn view_activity_from_scripts_lists_what_was_asked() {
     use edm_desktop_base::control::activity::Call;

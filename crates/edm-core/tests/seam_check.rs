@@ -200,7 +200,7 @@ async fn serve_recording(size: usize) -> (String, Arc<std::sync::Mutex<Vec<(usiz
 
 /// Each seam is asked for again once, in one request across it, and the file's end once: the
 /// end of each range is looked at in the same request as the start of the next, where it was
-/// asked for apart as well, and a seam was asked for again at the end besides (gaps row 177).
+/// asked for apart as well, and a seam was asked for again at the end besides.
 #[tokio::test]
 async fn each_seam_is_asked_for_once_across_it_and_the_files_end_once() {
     let size = 8 * MB;
@@ -285,7 +285,7 @@ async fn serve_slow_checks(
 /// A range's own checks are asked at once, not each once the one before it is answered: the
 /// range whole last nearly always has two to ask (a seam either side, or a seam and the file's
 /// end), and the download waits for them, so asked one after the other its finish took a round
-/// trip more than it needed (gaps rows 171 and 177). Here every check is answered a second after
+/// trip more than it needed. Here every check is answered a second after
 /// it is asked, and the ranges of a local file are whole within milliseconds of each other: asked
 /// at once, every check comes within those milliseconds; one after the other, a range's second
 /// check came a second after its first.

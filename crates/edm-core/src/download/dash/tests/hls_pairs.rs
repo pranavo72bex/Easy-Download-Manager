@@ -294,7 +294,7 @@ async fn an_encrypted_hls_pair_cut_by_byte_ranges_is_fetched_decrypted_and_joine
     assert_eq!(data.windows(4).filter(|w| *w == b"trak").count(), 2);
 }
 
-/// A post of Reddit's with sound, its renditions naming their audio group (gaps row 205): each
+/// A post of Reddit's with sound, its renditions naming their audio group: each
 /// the picture alone, the sound listed after them, AUTOSELECT and not DEFAULT.
 const REDDIT_GROUPED: &str = r#"#EXTM3U
 #EXT-X-VERSION:6
@@ -378,7 +378,7 @@ async fn serve_reddit(dir: &Path, master: &'static str) -> String {
 }
 
 /// The panel's "HLS stream, best quality" on a Reddit post hands its master playlist over
-/// (gaps row 205): the file is the taller picture and the sound, two tracks, whether the
+///: the file is the taller picture and the sound, two tracks, whether the
 /// renditions name their audio group or name none.
 #[tokio::test]
 async fn a_reddit_post_is_saved_with_its_picture_and_its_sound() {

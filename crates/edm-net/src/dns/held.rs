@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Names looked up under "Only through" (gaps row H23d): asked of the computer's own name
+//! Names looked up under "Only through": asked of the computer's own name
 //! servers by EDM's DNS client (`ask`) from the held network's address, so the question goes out
 //! by that network or not at all. The system's resolver cannot be told which network to use, so
 //! a name asked of it left by the default route while every connection was held: the sites a

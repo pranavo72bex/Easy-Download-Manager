@@ -267,7 +267,7 @@ fn removing_a_finished_download_is_undone_from_the_status_bar() {
 }
 
 /// A finished program asks before it opens, once: Cancel leaves it unopened, Open opens it, and
-/// the next Open opens it without asking again (gaps row H1). A document opens at once.
+/// the next Open opens it without asking again. A document opens at once.
 #[test]
 fn a_finished_program_asks_once_before_it_opens() {
     let world = world();
@@ -292,7 +292,7 @@ fn a_finished_program_asks_once_before_it_opens() {
 }
 
 /// Extract here opens an archive with a password saved in Options › Passwords: each saved one
-/// is tried, and the one that opened it goes to the top of the list (gaps row C2a). It said
+/// is tried, and the one that opened it goes to the top of the list. It said
 /// "Not extracted" for every archive with a password before.
 #[test]
 fn extract_here_opens_an_archive_with_a_saved_password() {
@@ -330,7 +330,7 @@ fn extract_here_opens_an_archive_with_a_saved_password() {
 
 /// Extract here on an archive none of the saved passwords opens asks for its password: a
 /// wrong one is said in the dialog, which stays open, and the right one, with "Keep this
-/// password" on, extracts it and is saved first (gaps row C2b). It said "Not extracted" before.
+/// password" on, extracts it and is saved first. It said "Not extracted" before.
 #[test]
 fn extract_here_asks_for_a_password_when_no_saved_one_fits() {
     let _file = crate::harness::settings_file();

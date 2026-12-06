@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What a video says of itself beyond its streams, written into the file (gaps row Y11): its
+//! What a video says of itself beyond its streams, written into the file: its
 //! picture, the widest the player names, the chapters its description lists, and the day it
 //! was published, which its watch page says.
 
@@ -89,7 +89,7 @@ mod tests {
     use serde_json::json;
 
     /// A description's chapter list is read as YouTube reads one; a list that breaks its rules
-    /// (not from 0:00, fewer than three, going back) is none (gaps row Y11).
+    /// (not from 0:00, fewer than three, going back) is none.
     #[test]
     fn a_descriptions_chapters_are_read_by_youtubes_rules() {
         let description = "A talk.\n\n0:00 Intro\n1:05 - The zoo\n(1:02:03) Élephants\nThanks!";

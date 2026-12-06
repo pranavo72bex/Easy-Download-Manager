@@ -105,7 +105,7 @@ impl DownloadList {
     /// [`Self::list_shared`], [`Self::retrying`] and [`Self::swarms`] read
     /// at once, under one hold of the rows and in one walk of them: what a
     /// window draws from. Three reads each walked all the rows, and between
-    /// them a row could change (gaps row 210).
+    /// them a row could change.
     pub async fn read_shared(&self) -> SharedRead {
         self.follow_republished().await;
         let slots = self.inner.slots.lock().await;

@@ -50,7 +50,7 @@ fn words(command: Command, resume: &'static str) -> &'static str {
 }
 
 /// "Delete file after" this many seconds (`None`: Never), chosen in the row menu: set on the
-/// rows chosen that have, or will have, a file (gaps row U8).
+/// rows chosen that have, or will have, a file.
 #[derive(Clone, PartialEq, Action)]
 #[action(namespace = edm, no_json)]
 pub struct DeleteAfter {

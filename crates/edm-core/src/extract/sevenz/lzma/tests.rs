@@ -9,7 +9,7 @@ use super::*;
 
 /// A coder whose dictionary is over the largest EDM unpacks with (the format allows 4 GiB) is
 /// refused before a window is made: property bytes asking for 4 GiB for a stream of zeros held
-/// that much memory as it unpacked (gaps row H35d). One at the largest is taken.
+/// that much memory as it unpacked. One at the largest is taken.
 #[test]
 fn a_coder_asking_for_a_larger_dictionary_than_edm_allows_is_refused() {
     let lzma = |dict: u32| {

@@ -14,7 +14,7 @@
 //!
 //! A library, [`run_app`] its one way in: the desktop's program (`main.rs`)
 //! calls it with GPUI's application on the computer's own platform, and the
-//! phone's (`edm-android`'s `android_main`) with the phone's (gaps row N17).
+//! phone's (`edm-android`'s `android_main`) with the phone's.
 
 // As every EDM crate: no unwrap, expect or panic in shipped code (the rest of the
 // lints are the workspace's, `Cargo.toml` `[workspace.lints]`).
@@ -59,7 +59,7 @@ pub fn set_keyboard_requester(requester: fn(Keyboard)) {
 /// no window runs and ends the process; `--headless` runs with no window and no GPUI; anything
 /// else opens EDM's window in the GPUI application `application` makes, called only then, on
 /// this thread. The desktop's `main` hands GPUI's own platform for the computer
-/// (`gpui_platform::application`); a phone hands its own (gaps row N17).
+/// (`gpui_platform::application`); a phone hands its own.
 pub fn run_app(args: &[String], application: impl FnOnce() -> gpui::Application) {
     let args = args.to_vec();
     // The component gallery (gaps row V26): every control in its forms, alone, in a debug build.
@@ -144,7 +144,7 @@ fn boot_and_run(
 
     // Windows ending the session (a logoff, a shutdown or restart) ends EDM
     // as Exit does, the downloads stopped and awaited before it is answered,
-    // with the window or without (gaps row 186).
+    // with the window or without.
     edm_desktop_base::signals::on_session_end(&backend, {
         let wake = Arc::clone(&wake);
         move || wake(Wake::Now)
@@ -328,9 +328,9 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
     application.run(move |cx: &mut App| {
         // The text fields and the system's own menus (gpui-component).
         gpui_component::init(cx);
-        // A form's labels measured as they are drawn (gaps row E2).
+        // A form's labels measured as they are drawn.
         widgets::native::measure_with(cx);
-        // No motion that is not needed where the system asks for less (gaps row K7).
+        // No motion that is not needed where the system asks for less.
         window::follow_motion(cx);
         // Notifications are posted as EDM's own (macOS: its bundle id),
         // claimed after GPUI's own notification centre has started: the

@@ -37,7 +37,7 @@ pub fn host(url: &str) -> String {
 /// Kept by address once worked out, on the thread that asked: the window
 /// names every row from it at a read, twice, and parsing ten thousand
 /// addresses each time was most of what a read cost after Stop on ten
-/// thousand rows (gaps row 183).
+/// thousand rows.
 pub fn provisional(url: &str) -> String {
     /// How many names are kept before they are all let go.
     const KEPT: usize = 50_000;
@@ -75,7 +75,7 @@ fn provisional_of(url: &str) -> String {
         .path_segments()
         .and_then(|mut s| s.next_back().map(str::to_owned))
         .unwrap_or_default();
-    let last = percent_decode(&last);
+    let last = edm_protocol::percent_decoded(&last);
     if last.is_empty() {
         return host(url);
     }
@@ -113,19 +113,12 @@ pub fn address_file_name(url: &str) -> String {
         .path_segments()
         .and_then(|mut s| s.next_back().map(str::to_owned))
         .unwrap_or_default();
-    let last = percent_decode(&last);
+    let last = edm_protocol::percent_decoded(&last);
     if last.is_empty() {
         host(url)
     } else {
         last
     }
-}
-
-fn percent_decode(text: &str) -> String {
-    url::form_urlencoded::parse(format!("x={}", text.replace('+', "%2B")).as_bytes())
-        .next()
-        .map(|(_, v)| v.into_owned())
-        .unwrap_or_else(|| text.to_string())
 }
 
 /// The name a row is shown by: the file's, or a guess at it until the
@@ -211,7 +204,7 @@ pub fn earlier_of_the_same_name(rows: &[Arc<Entry>]) -> HashMap<Id, usize> {
 /// [`earlier_of_the_same_name`], and in the same pass where in `rows` (in order) the rows not
 /// yet placed are that are bound for one of the folders `named` under its name (each a row's
 /// `save_dir` and [`name_of`]): the rows whose names a change of a row of that name and folder
-/// can change, where every row had been named again (gaps row 181).
+/// can change, where every row had been named again.
 pub fn earlier_and_alike(
     rows: &[Arc<Entry>],
     named: &[(Option<String>, String)],
@@ -294,7 +287,7 @@ pub fn name_it_will_get_after(
         }
         // Kept small by dropping what has expired, not by emptying it:
         // emptied past 2,000, a list of 10,000 rows waiting asked the disk
-        // for every one of them at every read (gaps row 181). Looked over
+        // for every one of them at every read. Looked over
         // again only once it has doubled, so the look costs nothing a row.
         if free.len() > LIMIT.get() {
             free.retain(|_, (at, _)| at.elapsed() < FREE_NAME_FOR);
@@ -322,7 +315,7 @@ pub fn name_it_will_get_after(
 
 /// [`edm_core::nth_free_name`], with a folder asked about many names at once listed once
 /// instead (Windows). Naming 10,300 waiting rows looked at the disk 10,300 times on Windows,
-/// 0.78 s of a 0.93 s read, where the same on macOS is a few milliseconds (gaps rows 210, S16).
+/// 0.78 s of a 0.93 s read, where the same on macOS is a few milliseconds (S16).
 fn nth_free_in(folder: &Path, name: &str, nth: usize) -> String {
     #[cfg(windows)]
     if let Some(listed) = listing::of(folder) {

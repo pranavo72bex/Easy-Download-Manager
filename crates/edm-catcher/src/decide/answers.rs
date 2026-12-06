@@ -47,7 +47,7 @@ pub fn addresses_in(body: &str, keys: &[String]) -> Vec<String> {
 
 /// [`addresses_in`] under a site's whole answer rule, for an answer to a page at `page_url`:
 /// nothing from an answer whose `video_id` is another video than the one the page's address
-/// names, and only the first member under a key of `first_of` (gaps row 214).
+/// names, and only the first member under a key of `first_of`.
 pub fn addresses_by(body: &str, rule: &edm_protocol::AnswerRule, page_url: &str) -> Vec<String> {
     if body.len() > MAX_ANSWER_BYTES {
         return Vec::new();

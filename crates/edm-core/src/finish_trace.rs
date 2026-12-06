@@ -21,7 +21,7 @@ fn file() -> Option<&'static std::path::Path> {
     .as_deref()
 }
 
-/// Whether the stages are being written down: for a look taken only for the trace (gaps row 206).
+/// Whether the stages are being written down: for a look taken only for the trace.
 #[doc(hidden)]
 pub fn on() -> bool {
     file().is_some()

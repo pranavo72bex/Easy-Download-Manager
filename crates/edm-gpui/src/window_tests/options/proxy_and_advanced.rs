@@ -44,7 +44,7 @@ fn the_proxys_bypass_list_and_the_recheck_timer_are_set_in_options() {
 }
 
 /// Reference A's per-protocol proxies and its automatic configuration script, in the proxy
-/// section (gaps row 80).
+/// section.
 #[test]
 fn a_proxy_of_its_own_for_https_and_a_configuration_script_are_set_in_options() {
     let _file = settings_file();
@@ -196,7 +196,7 @@ fn ok_keeps_every_setting_of_the_advanced_page() {
 
 /// Advanced's Dial Up / VPN section (Windows), reference A's last tab in its words and order:
 /// off as a new EDM starts, the sign-in and the redials once a connection is chosen, and OK
-/// keeping them (gaps row 93, G84). Saved with the switch off: on, the settings in force would
+/// keeping them. Saved with the switch off: on, the settings in force would
 /// hold every download in this program for the connection.
 #[cfg(windows)]
 #[test]
@@ -219,7 +219,7 @@ fn advanced_has_the_dial_up_section_of_reference_a_on_windows() {
     // Its fields wait for the switch and a connection, as a person finds them: switched on, a
     // connection Windows knows chosen (as its pop-up gives it: this computer may know none),
     // filled in, and switched off again, which keeps what was typed.
-    // Low on a page grown by its labels above their fields (gaps row E31): brought up first.
+    // Low on a page grown by its labels above their fields: brought up first.
     h.reveal("Use Windows Dial Up / VPN Networking");
     h.click("Use Windows Dial Up / VPN Networking");
     h.dialog(|o: &mut Options, _, _| o.draft.advanced.dialup.connection = "Office VPN".into());
@@ -247,7 +247,7 @@ fn advanced_has_the_dial_up_section_of_reference_a_on_windows() {
 }
 
 /// With a third network chosen, a fourth can be: its own speed limit, allowance and name are set
-/// under it, kept, and put in force beside the others (gaps rows K3d, K5f). Not offered before a
+/// under it, kept, and put in force beside the others. Not offered before a
 /// third is chosen.
 #[test]
 fn a_fourth_network_is_kept_from_options() {
@@ -292,7 +292,7 @@ fn a_fourth_network_is_kept_from_options() {
 }
 
 /// With a second network chosen, the third's own speed limit is set in Options › Advanced ›
-/// Network, kept in KB/s and put in force in bytes a second (gaps row K5b).
+/// Network, kept in KB/s and put in force in bytes a second.
 #[test]
 fn the_third_networks_limit_is_kept_from_options() {
     let _file = settings_file();
@@ -311,7 +311,7 @@ fn the_third_networks_limit_is_kept_from_options() {
 }
 
 /// The second network's own allowance is set under its speed limit, in the speed limiter's
-/// words, kept, and put in force in the engine's units (gaps rows K5d, K5e).
+/// words, kept, and put in force in the engine's units.
 #[test]
 fn the_second_networks_allowance_is_kept_from_options() {
     let _file = settings_file();
@@ -338,7 +338,7 @@ fn the_second_networks_allowance_is_kept_from_options() {
 }
 
 /// A name given to the second network in Options is kept by its interface and is what EDM calls
-/// it, the system's otherwise (gaps row K4).
+/// it, the system's otherwise.
 #[test]
 fn a_network_is_called_by_the_name_given_it() {
     let _file = settings_file();
@@ -384,7 +384,7 @@ fn click_n_load_is_off_until_its_switch_is_turned_on() {
     assert!(!kept(&mut h).browser.click_n_load);
 }
 
-/// "Only while I’m at the computer" under the speed limit is kept from Options (gaps row C5d):
+/// "Only while I’m at the computer" under the speed limit is kept from Options:
 /// off for a new EDM, on after a click, off again after another.
 #[test]
 fn only_while_at_the_computer_is_kept_from_options() {
@@ -411,7 +411,7 @@ fn only_while_at_the_computer_is_kept_from_options() {
 }
 
 /// A file chosen in Options › Advanced › "Also trust this certificate" that holds no
-/// certificate is refused by OK, saying which file, and nothing is kept (gaps row H18); with the
+/// certificate is refused by OK, saying which file, and nothing is kept; with the
 /// field cleared, OK keeps the settings as they were.
 #[test]
 fn a_file_that_is_no_certificate_is_refused_as_one_to_trust() {

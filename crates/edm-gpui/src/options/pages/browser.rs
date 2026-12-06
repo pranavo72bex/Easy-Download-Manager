@@ -58,7 +58,7 @@ fn extensions(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
         .enumerate()
     {
         // When its extension last spoke to EDM, so one removed since is not taken for one that
-        // is there (gaps row U24): "Connected" alone meant it ever had.
+        // is there: "Connected" alone meant it ever had.
         let heard = o
             .heard
             .iter()
@@ -89,7 +89,7 @@ fn extensions(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
     }
     // Read again on asking, as an extension added or removed meanwhile changes it: under the
     // rows it reads again (it stood over them, before anything it acts on). Its own size, not
-    // a bar the page's width (gaps row E31).
+    // a bar the page's width.
     p.add(div().flex().child(
         button(p, "check-browsers", t("Check now")).on_click(cx.listener(|o, _, _, cx| {
             o.heard = edm_shell::host::browsers_heard(&edm_shell::settings::home());

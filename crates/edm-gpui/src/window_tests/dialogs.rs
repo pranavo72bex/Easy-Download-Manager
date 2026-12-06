@@ -6,7 +6,7 @@
 //! The dialogs: what each offers, and that what a person chooses in it is what is done. Find
 //! has no Close button to test: Find is the top bar's search box (`docs/decisions.md`
 //! 2026-11-10), with no dialog to close. Waiting on the GPUI window: a saved Grabber search
-//! under Grabber projects in the side panel (gaps row U40).
+//! under Grabber projects in the side panel.
 
 use edm_core::State;
 use edm_shell::host::Request;
@@ -71,7 +71,7 @@ fn named(h: &mut Harness, name: &str) {
 }
 
 /// A folder inside the download folder: while a script drives the window a folder typed
-/// anywhere else is refused (gaps row 199), and these tests are a script.
+/// anywhere else is refused, and these tests are a script.
 fn folder_in(world: &World, name: &str) -> std::path::PathBuf {
     let folder = world.dir.path().join("out").join(name);
     std::fs::create_dir_all(&folder).unwrap();
@@ -272,7 +272,7 @@ fn two_cancelled_hand_offs_from_a_site_offer_to_leave_it_to_the_browser() {
 }
 
 /// An address whose host copies another in letters of another alphabet is said in Add URL as
-/// it is typed, with its real `xn--` name; a plain one says nothing (gaps row H7).
+/// it is typed, with its real `xn--` name; a plain one says nothing.
 #[test]
 fn a_lookalike_address_is_said_in_add_url() {
     let world = world();
@@ -587,7 +587,7 @@ fn the_default_double_click_opens_a_finished_file_and_shows_progress_for_one_sti
 
 /// The welcome is three steps: the browser, where downloads go, and Done. The folder shown is
 /// the one in force, and a change is kept on Done. A folder a script typed is kept only from a
-/// person's Done: settings that say where files go are a person's to change (gaps row 199).
+/// person's Done: settings that say where files go are a person's to change.
 #[test]
 fn the_welcome_confirms_where_downloads_go_and_ends_with_done() {
     let world = world();
@@ -632,7 +632,7 @@ fn a_new_download_order_opens_add_url_and_brings_the_window_forward() {
     );
 }
 
-/// Help has reference A's items (gaps row 91); Tip of the day shows a tip and Next tip the
+/// Help has reference A's items; Tip of the day shows a tip and Next tip the
 /// next; Tell a friend is an email for the person's own mail program, nothing sent by EDM.
 #[test]
 fn help_has_reference_as_items_and_tip_of_the_day_shows_the_next_tip() {
@@ -643,7 +643,7 @@ fn help_has_reference_as_items_and_tip_of_the_day_shows_the_next_tip() {
         "Tutorials",
         "Queues and the Scheduler",
         "Grabber help",
-        // The step-by-step guides by task (gaps row C16d).
+        // The step-by-step guides by task.
         "How to…",
         "Tip of the day",
         "Home page",

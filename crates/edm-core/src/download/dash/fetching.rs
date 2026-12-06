@@ -21,7 +21,7 @@ pub(super) async fn fetch_tracks(
 ) -> Result<Vec<PathBuf>, Error> {
     // A track that is one whole file (no range, no key) is cut into ranged pieces first, as a
     // picture and sound fetched apart are: held whole in memory, it was refused past 512 MiB and
-    // fetched again from its start after a stop (gaps row Y17). Where the server will not say
+    // fetched again from its start after a stop. Where the server will not say
     // its length by a range, it is fetched whole, as before.
     let mut cut: Vec<Track> = Vec::with_capacity(tracks.len());
     for track in tracks {
@@ -155,7 +155,7 @@ async fn fetch_piece(
     options.control.check()?;
     let staging = done.with_extension("partial");
     let client = &crate::second_path::client_for_piece(client, &options.parts_dir, index);
-    // One in the clear is written as it comes, not held whole first (gaps row Y17); so is one
+    // One in the clear is written as it comes, not held whole first; so is one
     // whose samples are scrambled (SAMPLE-AES), put in the clear once gathered (gaps row Y16).
     let lock = piece.lock.as_ref().filter(|l| !l.sample);
     if lock.is_none() {

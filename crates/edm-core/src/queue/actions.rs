@@ -258,7 +258,7 @@ impl DownloadList {
     ///
     /// Without it the runs went down with the runtime, mid-write, and the
     /// next start trusted ledgers a run had not finished bringing up to
-    /// date (gaps row 186).
+    /// date.
     pub async fn shut_down(&self, within: std::time::Duration) -> usize {
         let deadline = tokio::time::Instant::now() + within;
         self.inner.closing.store(true, Ordering::SeqCst);
@@ -582,7 +582,7 @@ impl DownloadList {
         // where a row begun before a change staged its parts.
         let default_parts = crate::lock(&self.inner.options).parts_dir.clone();
         for (id, slot) in taken {
-            // A finished torrent still shared stops with its row (gaps row 147).
+            // A finished torrent still shared stops with its row.
             if !slot.entry.path.is_empty() {
                 crate::torrent::stop_sharing(std::path::Path::new(&slot.entry.path));
             }

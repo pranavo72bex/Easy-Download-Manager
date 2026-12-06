@@ -300,9 +300,9 @@ fn with_page_lines(choices: Array, player: &str) -> Array {
 }
 
 /// The video's title as the page gives it: the element the site's rule names,
-/// else the page's title, else its `og:title` (gaps row 124), cleaned of the
+/// else the page's title, else its `og:title`, cleaned of the
 /// site's name. It heads each line of the list and names a file whose own name
-/// says nothing (gaps row 75).
+/// says nothing.
 fn video_title(document: &web_sys::Document) -> String {
     let page = window()
         .and_then(|w| w.location().href().ok())
@@ -335,13 +335,13 @@ pub(super) fn list(src: &str, frame: &str, choices: &Array) {
         return;
     };
     // Each line as reference A words it: its number, the video's title, the
-    // kind and quality (gaps row 72a).
+    // kind and quality.
     let title = video_title(&document);
     let first = with_panel(|p| {
         set_title(p, &words::PANEL_DOWNLOAD_VIDEO.say());
         close_list(p);
         // Reference A's first line: every quality listed, handed over at
-        // once; the app asks about each in turn (gaps row 72b).
+        // once; the app asks about each in turn.
         if choices.length() > 1 {
             if let Ok(all) = document.create_element("button") {
                 // Looks as a line does; told apart from the qualities.
@@ -490,7 +490,7 @@ pub(super) fn hand_with(
         let _ = Reflect::set(&message, &"label".into(), &label.into());
     }
     // The page's title goes with it: the app names a file by it when the
-    // file's own name says nothing (gaps row 75). It was read for the list
+    // file's own name says nothing. It was read for the list
     // and never sent, so X's videos kept names such as "GiFPAi8WYAEgiBu".
     if let Some(title) = document()
         .map(|d| video_title(&d))

@@ -121,7 +121,7 @@ impl Render for Complete {
                     this.close(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .when(several, |d| {
                         d.child(screen.label(tf("{} downloads finished.", &[&rows.len()])))
@@ -139,26 +139,27 @@ impl Render for Complete {
                                     .enumerate()
                                     .map(|(i, row)| file_row(i, row, theme, &screen, cx)),
                             ),
+                    ),
+                native::buttons(
+                    vec![native::switch_inline(
+                        "never",
+                        t("Don’t show this window again").into(),
+                        never,
+                        theme,
+                        &screen,
                     )
-                    .child(native::buttons(
-                        vec![native::switch_inline(
-                            "never",
-                            t("Don’t show this window again").into(),
-                            never,
-                            theme,
-                            &screen,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.never = !this.never;
-                            cx.notify();
-                        }))
-                        .into_any_element()],
-                        vec![
-                            native::button("close", t("Close").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.close(window, cx)))
-                                .into_any_element(),
-                        ],
-                    )),
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.never = !this.never;
+                        cx.notify();
+                    }))
+                    .into_any_element()],
+                    vec![
+                        native::button("close", t("Close").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.close(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window).into_any_element()
     }

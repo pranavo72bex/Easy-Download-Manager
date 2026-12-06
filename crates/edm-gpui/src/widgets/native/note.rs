@@ -74,7 +74,7 @@ pub fn says(
     }
 }
 
-/// A section's heading, one kind in every dialog and page (gaps row E29), on a phone as on a
+/// A section's heading, one kind in every dialog and page, on a phone as on a
 /// computer: semibold in the text's colour, one gap above it. Options, Statistics, the
 /// Scheduler, Save to and the playlist each drew their own, with four top gaps among them; and
 /// a phone's was smaller and in the accent's shade, which marks only the default button, what is

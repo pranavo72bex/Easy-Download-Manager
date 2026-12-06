@@ -8,7 +8,7 @@
 
 use super::*;
 
-/// A certificate to trust beside the public roots, for a company's proxy (gaps row H18).
+/// A certificate to trust beside the public roots, for a company's proxy.
 pub(super) fn trusted_root(
     o: &mut Options,
     p: &mut Page,

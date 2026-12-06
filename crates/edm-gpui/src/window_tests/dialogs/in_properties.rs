@@ -174,7 +174,7 @@ fn a_sign_in_saved_in_properties_retries_the_download() {
     h.until("it to download with the sign-in", all_finished);
 }
 
-/// A stopped torrent's Properties lists its files, a tick and a priority each (gaps row 149):
+/// A stopped torrent's Properties lists its files, a tick and a priority each:
 /// High set on one is kept on the download, and so the queue fetches that file first.
 #[test]
 fn a_torrents_file_is_given_a_priority_in_properties() {
@@ -286,7 +286,7 @@ fn the_labels_of_properties_and_the_limiter_end_at_one_edge() {
     h.command("downloads.speed_limiter.settings");
     h.until("the limiter", |h| !h.dialogs().is_empty());
     // Those beside their fields; a label wider than 40% of the window stands above its own
-    // (gaps row E32, `a_long_label_stands_above_its_field`).
+    // (`a_long_label_stands_above_its_field`).
     one_edge(ends(
         &mut h,
         &["Speed limit (KB/s, 0 for none)", "Start at", "Stop at"],

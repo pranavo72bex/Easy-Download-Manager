@@ -203,7 +203,7 @@ impl Backend {
 
     /// What the window draws from, read at once (`crate::app::snapshot`).
     /// The rows, the retries and the swarms come from one walk of the queue
-    /// (`DownloadList::read_shared`): three walked it three times (gaps row 210).
+    /// (`DownloadList::read_shared`): three walked it three times.
     pub fn snapshot(&self) -> crate::app::snapshot::Snapshot {
         let read = self.block_on(self.queue.read_shared());
         crate::app::snapshot::Snapshot {

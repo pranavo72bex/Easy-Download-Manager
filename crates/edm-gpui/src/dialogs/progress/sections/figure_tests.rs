@@ -28,7 +28,7 @@ fn row(state: State, speed: f64, eta: Option<u64>) -> edm_core::Entry {
 fn the_figure_says_how_far_how_fast_and_how_long() {
     let running = row(State::Running, 389_120.0, Some(120));
     let said = figure_words(&running, false);
-    // KB is this computer's: 1024 bytes on Windows, 1000 elsewhere (gaps row U34).
+    // KB is this computer's: 1024 bytes on Windows, 1000 elsewhere.
     let speed = format::rate(389_120.0);
     assert_eq!(said, format!("7% · {speed} · 2m 0s left"));
     assert!(said.ends_with("left"), "{said}");

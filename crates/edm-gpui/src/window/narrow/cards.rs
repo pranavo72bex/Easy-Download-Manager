@@ -74,15 +74,13 @@ pub(super) fn cards(
                 .map(|(i, row)| {
                     let kind = this.list.places.placed(row, &categories).0;
                     let chosen = this.list.selected.contains(&row.id);
-                    // A card just added fades in, as a list's row does (gaps row K7).
+                    // A card just added fades in, as a list's row does.
                     crate::window::table::arriving(
                         row.id,
                         div().child(card(this, row, i, kind, chosen, theme, &screen, cx)),
                     )
                 })
                 .collect::<Vec<_>>();
-            // Cards drawn from now on, but the window's first, are ones just added.
-            crate::window::table::list_drawn();
             drawn
         }),
     )
@@ -239,7 +237,7 @@ fn small(words: String, colour: gpui::Rgba, screen: &Screen) -> gpui::Div {
         .text_ellipsis()
         .text_size(px(META_TEXT))
         .text_color(colour)
-        // Its figures one width, as the list's are (gaps row E20).
+        // Its figures one width, as the list's are.
         .font_features(crate::widgets::native::figures())
         .child(screen.label(SharedString::from(words)))
 }
@@ -373,7 +371,7 @@ fn card(
                         .map(crate::window::mirror::row)
                         .justify_between()
                         .gap(px(space::M))
-                        // A mark told by its shape, then the words (gaps row E4).
+                        // A mark told by its shape, then the words.
                         .child(
                             div()
                                 .flex()
@@ -400,7 +398,7 @@ fn card(
         .when(!choosing, |card| {
             card.child(
                 // Named with its download, as a screen reader moves from card to card; a finger's
-                // whole 48 points (gaps row E22).
+                // whole 48 points.
                 round(
                     ("card-menu", id as usize),
                     format!("{}, {menu_of}", t("Row menu")).into(),
@@ -409,7 +407,7 @@ fn card(
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.open_card_menu(id, cx);
                 }))
-                // A drawn mark, not the font's "⋮" (gaps row E41).
+                // A drawn mark, not the font's "⋮".
                 .child(
                     screen.mark(
                         t("Row menu"),
@@ -672,8 +670,8 @@ fn time_left(row: &Entry, whens: &edm_desktop_base::format::Whens) -> String {
     }
 }
 
-/// A card's bar under its name. None on a finished card, its tick says it (gaps row E4), but one
-/// just finished fills and fades rather than vanishing (gaps row K7); nor on a failed one, an
+/// A card's bar under its name. None on a finished card, its tick says it, but one
+/// just finished fills and fades rather than vanishing; nor on a failed one, an
 /// empty track under "This link no longer works" said nothing (unslop review, 2026-11-27).
 fn card_bar(row: &Entry, card_theme: Theme) -> Option<gpui::AnyElement> {
     if let Some(settling) = crate::window::table::finishing_bar(row, card_theme) {

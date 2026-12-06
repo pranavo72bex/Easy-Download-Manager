@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What the ranges' attempts read and did not write (gaps row 186): the bytes before a range set
+//! What the ranges' attempts read and did not write: the bytes before a range set
 //! aside for the check of its seam, a resume's tail compared with what is on the disk, what came
 //! past a range's end and was not read on into the next, and what was in hand when an attempt
 //! stopped. Each was fetched before or is fetched again: what EDM itself received twice, apart
@@ -36,7 +36,7 @@ pub(super) fn left_unwritten(received: u64, written: u64, handed_on: u64) -> u64
 }
 
 /// Every byte the downloads' ranges have read and not written since EDM started: what EDM itself
-/// received twice (gaps row 186). For tests.
+/// received twice. For tests.
 #[doc(hidden)]
 pub fn read_not_written() -> u64 {
     UNWRITTEN.load(Ordering::Relaxed)

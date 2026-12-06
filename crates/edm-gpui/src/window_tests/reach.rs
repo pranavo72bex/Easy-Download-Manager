@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Every action against the phone's sheets and the computer's menus (gaps row N20): the one
+//! Every action against the phone's sheets and the computer's menus: the one
 //! list (`window/reach.rs`) says where each shows and whether a phone has it; this walks what
 //! each layout really draws.
 

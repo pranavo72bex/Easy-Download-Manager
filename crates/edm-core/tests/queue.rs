@@ -29,7 +29,7 @@ struct Server {
     peak: Arc<AtomicUsize>,
     /// `flaky` is refused until the test sets this ([`serve_gated`]), however many times EDM
     /// asks: refused only its first two asks, it was fetched in its first run on a loaded
-    /// computer, where a retry then had nothing to do (gaps row 202).
+    /// computer, where a retry then had nothing to do.
     flaky_open: Arc<AtomicBool>,
     /// Every path asked for, so a test can say what was never fetched.
     asked: Arc<std::sync::Mutex<Vec<String>>>,
@@ -1951,7 +1951,7 @@ async fn a_row_resumed_while_retrying_starts_its_new_run_without_the_old_retry()
     tokio::time::timeout(Duration::from_secs(10), retrying)
         .await
         .expect("the row never said it was retrying");
-    // The read a window takes at once says so too (gaps row 210).
+    // The read a window takes at once says so too.
     assert!(q.read_shared().await.retrying.contains_key(&id));
 
     failing.store(false, Ordering::SeqCst);
@@ -2087,8 +2087,7 @@ async fn an_unreadable_queue_file_is_kept_aside_and_said_rather_than_overwritten
     assert!(q.problems().is_empty());
 }
 
-/// A queue file written with the mark some editors put before UTF-8 is read as any other
-/// (gaps row 212).
+/// A queue file written with the mark some editors put before UTF-8 is read as any other.
 #[tokio::test]
 async fn a_queue_file_with_a_byte_order_mark_is_read() {
     let dir = tempdir();
@@ -3403,7 +3402,7 @@ async fn a_shared_list_hands_back_an_unchanged_row_as_the_same_row() {
         .iter()
         .zip(&after)
         .all(|(c, s)| c.id == s.id && c.description == s.description));
-    // The read a window takes at once hands out the same rows (gaps row 210).
+    // The read a window takes at once hands out the same rows.
     let read = q.read_shared().await;
     assert_eq!(read.rows.len(), after.len());
     assert!(read

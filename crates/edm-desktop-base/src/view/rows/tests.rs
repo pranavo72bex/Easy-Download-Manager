@@ -47,7 +47,7 @@ fn a_missing_file_is_said_from_the_last_look_not_the_disk() {
     LOOKED.with(|l| *l.borrow_mut() = None);
 }
 
-/// A row held by the download limit or the schedule says until when (gaps row U7).
+/// A row held by the download limit or the schedule says until when.
 #[test]
 fn a_held_row_says_until_when() {
     let held = row(State::Paused, true);
@@ -83,7 +83,7 @@ fn a_held_row_says_until_when() {
     assert_eq!(status_in_english(&held), "Waiting for the schedule");
 }
 
-/// An estimated size is shown as one while the download runs (gaps row Y22).
+/// An estimated size is shown as one while the download runs.
 #[test]
 fn an_estimated_size_is_shown_as_about() {
     let mut running = row(State::Running, false);
@@ -94,7 +94,7 @@ fn an_estimated_size_is_shown_as_about() {
     assert!(!size_of(&running).starts_with('≈'));
 }
 
-/// A download's note follows its state, its number kept (gaps rows Y19, Y23).
+/// A download's note follows its state, its number kept.
 #[test]
 fn a_downloads_note_follows_its_state() {
     let mut done = row(State::Completed, false);
@@ -337,7 +337,7 @@ fn a_row_held_for_a_metered_connection_or_a_low_battery_says_why() {
 }
 
 /// A finished file whose contents are a program while its name says otherwise says so on its
-/// row (gaps row H2).
+/// row.
 #[test]
 fn a_program_in_disguise_is_said_on_its_row() {
     let mut done = row(State::Completed, false);

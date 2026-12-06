@@ -307,10 +307,10 @@ impl Render for Links {
             )
             // Where the ticked links go, as reference A offers it.
             .child(save_to)
-            .child(native::says("links-says", says, theme, &screen))
+            .child(native::says("links-says", says, theme, &screen));
             // As on a Mac: Add for later, to a queue, at the leading
             // side; Cancel, then Start now (the default) at the end.
-            .child(self.buttons(theme, &screen, queues, queue_at, cx));
+            let foot = self.buttons(theme, &screen, queues, queue_at, cx);
         let root = crate::widgets::native::dialog("links", t("Download links"), theme, cx)
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, pick: &Pick, _, cx| this.pick(pick, cx)))
@@ -321,7 +321,7 @@ impl Render for Links {
                     this.add(false, window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(body));
+            .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
         crate::window::safe::kept_clear(root, window)
     }
 }

@@ -1184,7 +1184,7 @@ fn aes_with_a_filter_or_unknown_key_settings_is_refused_by_what_edm_does_not_rea
 
 /// A 7z split into parts (`.7z.001`, `.002`, `.003`: the archive's bytes cut where each part
 /// ends) is extracted from its first, the parts read in order as one file and never joined on
-/// disk, into a folder of the archive's own name (gaps row C3b).
+/// disk, into a folder of the archive's own name.
 #[test]
 fn a_7z_split_into_parts_is_extracted_from_its_first() {
     let whole = fixture("store.7z");

@@ -28,7 +28,7 @@ pub fn crawl_later(
     crawl_watched_later(backend, search, Arc::default(), done);
 }
 
-/// [`crawl_later`], telling `watch` how far it has come and stopped by it (gaps row U25).
+/// [`crawl_later`], telling `watch` how far it has come and stopped by it.
 pub fn crawl_watched_later(
     backend: &crate::app::backend::Backend,
     search: crate::lists::Search,

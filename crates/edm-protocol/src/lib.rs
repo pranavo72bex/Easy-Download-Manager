@@ -76,6 +76,7 @@ pub mod media;
 mod popup;
 mod reply;
 mod rules;
+mod text;
 use catching::{base_name, path_of};
 pub use catching::{
     browser_named, extension_for_mime, extension_of, host_of, Candidate, CatchRules, Left,
@@ -87,6 +88,7 @@ pub use reply::{Failure, Hello, Reply, SettingsReply, Unreadable};
 pub use rules::{
     AnswerRule, ExcludeRules, Finder, Rules, SiteProfile, MAX_RULES_BYTES, RULES_FORMAT,
 };
+pub use text::{html_unescaped, percent_decoded};
 
 /// The newest version this side reads and writes. A frame of a version
 /// outside [`OLDEST_PROTOCOL`]`..=PROTOCOL_VERSION` is not read.
@@ -200,12 +202,12 @@ pub enum Request {
     /// [`feature::LISTS_STREAMS`].
     #[serde(rename = "media.streams")]
     Streams(StreamsAsked),
-    /// What the app is fetching now and its last failure, for the toolbar popup (gaps row U18).
+    /// What the app is fetching now and its last failure, for the toolbar popup.
     /// Sent only to an app whose hello says [`feature::LISTS_DOWNLOADS`].
     #[serde(rename = "downloads.list")]
     Downloads,
     /// A download in the popup opened, shown in its folder, resumed or stopped, or the finished
-    /// ones cleared (gaps row C12). Sent only to an app whose hello says
+    /// ones cleared. Sent only to an app whose hello says
     /// [`feature::ACTS_ON_DOWNLOADS`]; an older app does not read it, and its popup has no
     /// buttons to send it.
     #[serde(rename = "downloads.act")]

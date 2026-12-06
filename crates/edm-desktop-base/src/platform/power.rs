@@ -186,7 +186,7 @@ pub enum Sound {
 /// asynchronously, so its own exit could cut the sound off.
 pub fn sound_program(sound: Sound, os: &str) -> Option<(&'static str, Vec<&'static str>)> {
     match (os, sound) {
-        // A phone's notification sounds itself (gaps row N17).
+        // A phone's notification sounds itself.
         ("windows" | "android", _) => None,
         ("macos", Sound::Finished) => Some(("afplay", vec!["/System/Library/Sounds/Glass.aiff"])),
         ("macos", Sound::Failed) => Some(("afplay", vec!["/System/Library/Sounds/Basso.aiff"])),
@@ -235,7 +235,7 @@ pub fn file_program(path: &str, os: &str) -> Option<(&'static str, Vec<String>)>
         return None;
     }
     match os {
-        // Nothing on a phone plays a file for EDM (gaps row N17).
+        // Nothing on a phone plays a file for EDM.
         "windows" | "android" => None,
         "macos" => Some(("afplay", vec![path.to_string()])),
         _ => Some(("paplay", vec![path.to_string()])),

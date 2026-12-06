@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What the main window's view keeps, a struct per concern (gaps row A7):
+//! What the main window's view keeps, a struct per concern:
 //! the list as it is seen, what the last read worked out, the questions
 //! asked, the windows open, the menus, the layout, the status bar's words,
 //! the system's parts, the control port and the work off the window's
@@ -108,7 +108,7 @@ impl ListView {
 pub(crate) struct Known {
     /// The settings a frame is drawn with, read once as it begins (and at
     /// each read): its parts read them a dozen times a frame, each a copy
-    /// of the whole under its lock (gaps row 180).
+    /// of the whole under its lock.
     pub(crate) drawn: std::rc::Rc<edm_shell::Settings>,
     /// `drawn` was just read, by a read for the frame about to be drawn.
     pub(super) drawn_fresh: bool,
@@ -142,7 +142,7 @@ pub(crate) struct Known {
     pub(super) timed_rows: usize,
     /// How many rows have a time to move their file to the Trash ("Delete
     /// file after"), kept by the read: the tick looks for those due only
-    /// where one has (gaps row 181).
+    /// where one has.
     pub(crate) deleting: usize,
     /// The rows running, paused or failed, by id, kept by the read from the
     /// rows that changed: the tick's own looks (the taskbar's, the clock's,
@@ -150,7 +150,7 @@ pub(crate) struct Known {
     /// 181).
     pub(crate) busy: std::collections::BTreeMap<edm_core::Id, std::sync::Arc<edm_core::Entry>>,
     /// How many times the window was built: a wake that changed nothing
-    /// builds it no more (gaps row 181).
+    /// builds it no more.
     pub(crate) renders: u64,
     /// When the finished rows' files were last looked for, and whether a
     /// look is under way (`look_for_files`).
@@ -189,7 +189,7 @@ pub(crate) struct Questions {
     /// Exit was carried out (`quit`): what the window's tests read, as GPUI's test platform
     /// ends nothing.
     pub(crate) quit_asked: bool,
-    /// The programs a person answered Open for in this run: each asked once (gaps row H1).
+    /// The programs a person answered Open for in this run: each asked once.
     pub(crate) programs_opened: std::collections::HashSet<String>,
     /// A browser's hand-off is being asked about (Download details or
     /// Download links): the next waits for it.
@@ -246,7 +246,7 @@ pub(crate) struct OpenWindows {
     pub(crate) statistics_window: Option<AnyWindowHandle>,
     /// View › What EDM connected to…, while open (gaps row H25).
     pub(crate) connections_window: Option<AnyWindowHandle>,
-    /// View › Activity from scripts…, while open (gaps row H28).
+    /// View › Activity from scripts…, while open.
     pub(crate) activity_window: Option<AnyWindowHandle>,
     /// The main window's frame as it last stood, kept as EDM quits for the
     /// next start (`frame.rs`).
@@ -289,7 +289,7 @@ pub(crate) struct Menus {
     /// E45), so a keyboard user goes on from there rather than from nowhere.
     pub(crate) place_menu_opener: Option<gpui::FocusHandle>,
     /// Each of the open place menu's items' keys, in order: the first given them as it opens,
-    /// the arrows and Tab moving among them and never out of the menu (gaps row E50).
+    /// the arrows and Tab moving among them and never out of the menu.
     pub(crate) place_menu_keys: Vec<gpui::FocusHandle>,
     /// The first item is given the keys at the next drawing, once the items are there.
     pub(crate) place_menu_keys_owed: bool,
@@ -399,7 +399,7 @@ pub(crate) struct Threads {
     /// What an opener said went wrong, from its thread.
     pub(super) opener_said: Arc<Mutex<Option<String>>>,
     /// An archive Extract here or Extract to found has a password none of the saved ones
-    /// opens, from its thread: its password is asked for (gaps row C2b).
+    /// opens, from its thread: its password is asked for.
     pub(crate) password_asked: Arc<Mutex<Option<crate::dialogs::password::Asked>>>,
     /// What Scheduler › Hang up modem when done came to, from its thread.
     pub(crate) hung_up: Arc<Mutex<Option<edm_shell::dialup::HungUp>>>,

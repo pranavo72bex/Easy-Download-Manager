@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::harness::world::world;
 
 /// A download held by a schedule that is shut is said to wait for it, with when it opens, so
-/// a queue that does nothing is not taken for a broken one (gaps row U37).
+/// a queue that does nothing is not taken for a broken one.
 #[test]
 fn a_shut_schedule_is_said_to_hold_the_downloads() {
     let world = world();
@@ -33,7 +33,7 @@ fn a_shut_schedule_is_said_to_hold_the_downloads() {
 }
 
 /// Download details says what it knows of the size: the size beside what the folder has free
-/// once the server has said, not a dash (gaps row U17).
+/// once the server has said, not a dash.
 #[test]
 fn download_details_says_the_size_beside_the_room_left() {
     let world = world();
@@ -50,7 +50,7 @@ fn download_details_says_the_size_beside_the_room_left() {
 }
 
 /// The bars above the list stand one at a time, with how many more wait at the bar's end;
-/// "+N messages" shows them all (gaps rows U26, E5).
+/// "+N messages" shows them all.
 #[test]
 fn the_bars_above_the_list_stand_one_at_a_time() {
     let world = world();
@@ -60,7 +60,7 @@ fn the_bars_above_the_list_stand_one_at_a_time() {
     h.until_shown("The disk said no");
     assert!(!h.shows("Add EDM to your browser:"), "two bars stacked");
     assert!(h.shows("+1 message"));
-    // One bar, the count at its end, not a line of its own under it (gaps row E5).
+    // One bar, the count at its end, not a line of its own under it.
     let (said, more) = (h.bounds_of("The disk said no"), h.bounds_of("+1 message"));
     assert!(
         more.top() < said.bottom() && said.top() < more.bottom() && more.left() > said.right(),
@@ -73,7 +73,7 @@ fn the_bars_above_the_list_stand_one_at_a_time() {
 }
 
 /// A failure's window offers the step it names beside Retry: a link that no longer works has
-/// "Update download link", which opens that dialog for its row (gaps row U10).
+/// "Update download link", which opens that dialog for its row.
 #[test]
 fn a_failures_next_step_is_a_button_beside_retry() {
     let world = world();
@@ -97,7 +97,7 @@ fn a_failures_next_step_is_a_button_beside_retry() {
 }
 
 /// A row dragged onto another takes its place in the queue's order, which is kept; not while
-/// the list is sorted by a column (gaps row U39).
+/// the list is sorted by a column.
 #[test]
 fn a_row_dragged_onto_another_takes_its_place() {
     let world = world();
@@ -128,7 +128,7 @@ fn a_row_dragged_onto_another_takes_its_place() {
 }
 
 /// A wake that changed nothing on screen draws nothing; one where a row changed draws the
-/// window once (gaps row 181). Counted as the window is built (`Downloads::renders`).
+/// window once. Counted as the window is built (`Downloads::renders`).
 #[test]
 fn a_wake_that_changed_nothing_draws_nothing_and_a_changed_row_draws_once() {
     let world = world();

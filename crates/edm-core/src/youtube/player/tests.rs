@@ -136,7 +136,7 @@ g.Vx(om);
 })(_yt_player);
 "#;
 
-/// [`PLAYER`] as a player of November 2026 has it (gaps row 209): `alr` and `yes` behind a
+/// [`PLAYER`] as a player of November 2026 has it: `alr` and `yes` behind a
 /// table split on `{` and read through a key, `e`, worked out from a global its callers set
 /// first (`g.B[25]=…;om(…)`). Uncalled, `g.B[25]` is nothing and the key wrong.
 fn player_behind_a_table() -> String {
@@ -374,7 +374,7 @@ fn a_player_with_no_address_function_or_not_one_function_is_said_to_have_changed
 
 /// A player of another shape, whose address function is not found, still answers `n`
 /// through a function of the `n` function's own shape: one that takes the value apart letter
-/// by letter and puts it back (gaps row Y3). A signature it cannot answer says so.
+/// by letter and puts it back. A signature it cannot answer says so.
 #[tokio::test]
 async fn a_player_of_another_shape_answers_n_by_its_n_function() {
     const OTHER: &str = r#"var _yt_player={};(function(g){var window=this;

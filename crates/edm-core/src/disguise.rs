@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A finished file that is a program while its name says a picture, a film, a document or an
-//! archive (gaps row H2): read from its first bytes, which a program's system reads to run it,
+//! archive: read from its first bytes, which a program's system reads to run it,
 //! whatever the name says. Nothing is sent anywhere; nothing is changed in the file.
 
 use std::io::Read;

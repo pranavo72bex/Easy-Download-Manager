@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A place's right-click menu in the side panel (gaps row U12): a category's Open folder and
+//! A place's right-click menu in the side panel: a category's Open folder and
 //! Add or edit categories…, Unfinished's Resume all and Stop All, Finished's Delete Completed,
 //! a queue's Start Queue, Stop Queue and Scheduler…. Its items come from
 //! `edm_shell::app::places::place_menu`, drawn as a macOS context menu: rounded and shadowed,
@@ -28,7 +28,7 @@ impl Downloads {
     }
 
     /// The open place menu's items each given a place for the keys, and the first the keys:
-    /// a keyboard user could open it and choose nothing in it (gaps row E50).
+    /// a keyboard user could open it and choose nothing in it.
     pub(crate) fn place_menu_takes_keys(&mut self, cx: &mut Context<Self>) {
         let Some((place, _)) = self.menus.place_menu.as_ref() else {
             return;
@@ -96,7 +96,7 @@ impl Downloads {
     pub fn close_place_menu(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) {
         self.menus.place_menu = None;
         self.menus.place_menu_keys.clear();
-        // The keys back where they were as it opened (gaps row E45).
+        // The keys back where they were as it opened.
         if let Some(opener) = self.menus.place_menu_opener.take() {
             window.focus(&opener, cx);
         }

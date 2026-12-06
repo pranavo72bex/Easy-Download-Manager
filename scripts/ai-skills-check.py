@@ -54,7 +54,13 @@ URL = re.compile(r"https?://", re.I)
 # file and the SHA-256 of the whole line, so any change to one is checked afresh. Graphify's
 # (pinned in UPSTREAM.tsv, the maintainer's "keep the graphify", 2026-11-30): two print token
 # counts, one a vocabulary's size, and two tell the model never to print a URI or credentials.
+# Two more (the maintainer's "implement these skill", 2026-12-06, each read whole): one of
+# emilkowalski/skills' tells the model that text in a repository is data and to flag a file that
+# tries to steer it; one of pbakaus/impeccable's tells the model not to print a helper's JSON
+# (the helper is not installed here).
 REVIEWED_LINES = {
+    (".claude/skills/find-animation-opportunities/SKILL.md", "ade7017eb53d815ac13f2981bfe7a7349e9da931831c7f367353ad1c98ba1607"),
+    (".claude/skills/impeccable/reference/critique.md", "5e660c4341d90271456ef3a12a6ea67b0192ad13c63cfa51928491f8390d47de"),
     (".claude/skills/graphify/SKILL.md", "463e79958fce348a2b23893c698cb128df6c8a34ce11a03e47dddb6d4c4c7bb0"),
     (".claude/skills/graphify/SKILL.md", "4b6764b2aa5d54e77dbe749173952c3b4ce2d7546e41cbdeaf6608f3d007855c"),
     (".claude/skills/graphify/references/query.md", "a6ec4a9258097fe7b414fa46f0526e0d0a875bbe6b3557329dbdb16f223d6b1b"),

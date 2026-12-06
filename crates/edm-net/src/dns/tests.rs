@@ -121,7 +121,7 @@ async fn a_name_is_looked_up_once_and_kept() {
 
 /// A name a public address led to, which resolves inside alone, is refused at the
 /// connection; one that also resolves outside is connected to outside alone; one never led to
-/// goes where it resolves (gaps row 200).
+/// goes where it resolves.
 #[tokio::test]
 async fn a_public_name_that_leads_inside_is_refused() {
     let loopback: SocketAddr = "127.0.0.1:0".parse().unwrap();
@@ -166,7 +166,7 @@ async fn a_name_that_answers_public_then_inside_is_refused_when_it_turns() {
 
 /// A public address that redirects to a name resolving to `127.0.0.1` is refused in an inward
 /// redirect's words, and the server inside is never asked; the same name typed directly, and a
-/// redirect from it to another name inside, still reach it (gaps row 200).
+/// redirect from it to another name inside, still reach it.
 #[tokio::test]
 async fn a_redirect_to_a_name_that_resolves_inside_is_refused_and_typed_it_is_not() {
     let (port, files) = server().await;
@@ -293,7 +293,7 @@ fn a_name_that_cannot_be_held_is_not_let_through() {
 
 /// The sockets EDM opens itself (FTP, RTMP, RTSP) look a name up as the HTTP clients do: one a
 /// public page led to that resolves inside is refused, the port given set on each address, an
-/// address written as one taken as it is (gaps row H38).
+/// address written as one taken as it is.
 #[tokio::test]
 async fn a_socket_of_dms_own_judges_the_name_as_a_client_does() {
     let loopback: SocketAddr = "127.0.0.1:0".parse().unwrap();

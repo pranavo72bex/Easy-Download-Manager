@@ -24,7 +24,7 @@ fn a_preview_is_what_is_fetched_under_the_files_own_ending() {
     assert_eq!(std::fs::read(again).unwrap(), b"first bytes, more");
 }
 
-/// A download going to another disk has a file a range (gaps row 166): the first holds the
+/// A download going to another disk has a file a range: the first holds the
 /// file's beginning, which is what a player needs; the others are not the file's start.
 #[test]
 fn the_preview_of_a_download_with_a_file_a_range_is_its_first_range() {
@@ -72,7 +72,7 @@ fn the_preview_of_a_torrent_is_its_largest_file_under_its_own_ending() {
     assert_eq!(std::fs::read(again).unwrap(), b"the film's first pieces");
 }
 
-/// A row's sign-in let go is emptied: its cookies and its headers (gaps row H15e); the bytes
+/// A row's sign-in let go is emptied: its cookies and its headers; the bytes
 /// are written over first (`edm_net::wipe`'s own tests).
 #[test]
 fn a_row_forgets_its_sign_in() {

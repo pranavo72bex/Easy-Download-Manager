@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's one way to log (gaps row A19): what went wrong or what was chosen that no row or
+//! EDM's one way to log: what went wrong or what was chosen that no row or
 //! banner says, written to standard error with its level first.
 //!
 //! Written as `note!(level, "words {}", values)`, the level one of `error`, `warn` or `info`,

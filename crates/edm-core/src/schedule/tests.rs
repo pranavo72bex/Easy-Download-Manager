@@ -253,7 +253,7 @@ fn asking_the_clock_agrees_with_asking_directly() {
 
 /// A schedule set to run once wakes the computer for its date and time alone: not for the
 /// weekly window's days before it, and for nothing once it has passed; a queue's daily start
-/// still wakes it (gaps row C8b).
+/// still wakes it.
 #[test]
 fn a_once_only_start_wakes_the_computer_on_its_date_alone() {
     let once = Schedule {

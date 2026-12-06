@@ -9,6 +9,29 @@
 
 use gpui::{canvas, div, prelude::*, px, size};
 
+#[cfg(test)]
+thread_local! {
+    static TEST_DISPLAY_HEIGHT: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
+}
+
+/// Guard that overrides the display height seen by [`fit`] and dialog placement in tests.
+#[cfg(test)]
+pub(crate) struct TestDisplayHeight(Option<f32>);
+
+#[cfg(test)]
+impl Drop for TestDisplayHeight {
+    fn drop(&mut self) {
+        TEST_DISPLAY_HEIGHT.with(|height| height.set(self.0));
+    }
+}
+
+/// Sets the display height seen by [`fit`] and dialog placement until the guard drops.
+#[cfg(test)]
+pub(crate) fn test_display_height(height: f32) -> TestDisplayHeight {
+    let previous = TEST_DISPLAY_HEIGHT.with(|current| current.replace(Some(height)));
+    TestDisplayHeight(previous)
+}
+
 /// `content` at its own height, the window made that tall once it is laid
 /// out (on the next frame, where it differs by more than a point).
 /// On a phone, whose dialog fills the screen and cannot grow, `content` scrolls in the room
@@ -81,6 +104,10 @@ const LEAST: f32 = 240.0;
 /// How tall a dialog's content may grow: the screen's usable height, less its frame, and no
 /// further than the screen's bottom from where the window stands (where the system says).
 fn room(window: &gpui::Window, cx: &gpui::App) -> gpui::Pixels {
+    #[cfg(test)]
+    if let Some(height) = TEST_DISPLAY_HEIGHT.with(std::cell::Cell::get) {
+        return room_on(px(0.0), px(height), window.bounds().origin.y);
+    }
     let Some(display) = window.display(cx) else {
         return px(f32::MAX);
     };
@@ -202,5 +229,98 @@ mod tests {
         );
         // So little left that it is not cut to nothing.
         assert_eq!(room_on(px(0.0), screen, px(760.0)), px(LEAST));
+    }
+
+    struct TallBody {
+        screen: crate::window::screen::Screen,
+    }
+
+    impl gpui::Render for TallBody {
+        fn render(
+            &mut self,
+            window: &mut gpui::Window,
+            cx: &mut gpui::Context<Self>,
+        ) -> impl gpui::IntoElement {
+            let theme = crate::window::theme::Theme::of(window.appearance());
+            self.screen.begin_in(window);
+            crate::window::screen::Screens::register(
+                window.window_handle(),
+                self.screen.clone(),
+                true,
+                cx,
+            );
+            let body = crate::widgets::native::body(theme)
+                .children((0..80).map(|index| self.screen.label(format!("Body row {index}"))));
+            let foot = crate::widgets::native::buttons(
+                Vec::new(),
+                vec![crate::widgets::native::button(
+                    "save",
+                    "Save".into(),
+                    true,
+                    theme,
+                    &self.screen,
+                )
+                .into_any_element()],
+            );
+            div()
+                .size_full()
+                .bg(theme.window)
+                .child(fitted_with_foot(body, foot, theme))
+        }
+    }
+
+    /// On a 768-point screen a dialog is cut down to what the screen has under its top, and
+    /// its foot's button stays in sight above the bottom edge (gaps row Q10).
+    #[test]
+    fn a_tall_body_scrolls_above_a_visible_foot_on_a_768_point_display() {
+        let _display = test_display_height(768.0);
+        let screen = crate::window::screen::Screen::default();
+        let mut cx = gpui::TestAppContext::single();
+        cx.update(gpui_component::init);
+        cx.update(|cx| crate::widgets::native::measure_with(cx));
+        crate::window::screen::record();
+        let view = cx.open_window(gpui::size(px(520.0), px(768.0)), |_, _| TallBody {
+            screen: screen.clone(),
+        });
+        let handle: gpui::AnyWindowHandle = view.into();
+
+        for _ in 0..3 {
+            cx.run_until_parked();
+            cx.update(|cx| {
+                handle
+                    .update(cx, |_, window, cx| window.simulate_next_frame(cx))
+                    .unwrap();
+            });
+            cx.run_until_parked();
+            let requested = cx.update(|cx| {
+                handle
+                    .update(cx, |_, window, _| window.bounds().size)
+                    .unwrap()
+            });
+            cx.simulate_window_resize(handle, requested);
+            cx.update(|cx| cx.refresh_windows());
+        }
+
+        let (bounds, viewport) = cx.update(|cx| {
+            handle
+                .update(cx, |_, window, _| (window.bounds(), window.viewport_size()))
+                .unwrap()
+        });
+        let drawn = screen.drawn();
+        let save = drawn
+            .iter()
+            .find(|words| words.text.as_ref() == "Save")
+            .expect("the fixed-foot button is drawn");
+        assert!(
+            save.laid.bottom() <= viewport.height,
+            "{save:?} in {viewport:?}"
+        );
+        assert!(bounds.bottom() <= px(768.0), "{bounds:?}");
+        assert!(drawn
+            .iter()
+            .any(|words| words.text.as_ref() == "Body row 0"));
+        assert!(!drawn
+            .iter()
+            .any(|words| words.text.as_ref() == "Body row 79"));
     }
 }

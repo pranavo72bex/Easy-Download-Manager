@@ -281,7 +281,7 @@ pub fn listen_reading(
     // Rung as a connection is taken in: the thread that closes those that
     // wait too long sleeps until the oldest one's time is up, or for good
     // while none waits, rather than looking four times a second for the
-    // life of EDM (gaps row S18).
+    // life of EDM.
     let arrived = Arc::new(std::sync::Condvar::new());
     {
         let waiting = Arc::downgrade(&waiting);
@@ -483,7 +483,7 @@ fn serve(
             continue;
         }
         // What scripts and assistants did through this port, asked and answered here: kept in
-        // memory only, the newest last (gaps row H28).
+        // memory only, the newest last.
         if method == "control.activity" {
             write_reply(&mut out, &id, Ok(activity::recent()))?;
             continue;

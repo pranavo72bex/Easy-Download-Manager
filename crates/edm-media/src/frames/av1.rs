@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Pictures of an AV1 video, for a part saved as GIF on Linux, where the
-//! system has no video decoder EDM can use (gaps row 54). AV1 is royalty-free
+//! system has no video decoder EDM can use. AV1 is royalty-free
 //! and YouTube offers most videos in it; the samples come from EDM's own MP4
 //! reader, within the part's edit list, and are decoded by rav1d (BSD-2, a
 //! Rust port of dav1d, used without its assembly) through its dav1d calls.

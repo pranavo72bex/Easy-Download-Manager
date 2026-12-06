@@ -46,7 +46,7 @@ pub struct Detector {
     last: HashMap<Id, State>,
     /// Each row whose state at the read before the latest differs from its state at the
     /// latest: its state then, none where it was not listed. With `last`, the read before,
-    /// kept in what changed rather than in a second map of every row (gaps row 181).
+    /// kept in what changed rather than in a second map of every row.
     moved: HashMap<Id, Option<State>>,
     /// The map a read of every row is built in: the one the read before it had.
     spare: HashMap<Id, State>,
@@ -115,7 +115,7 @@ impl Detector {
     /// neither "started elsewhere" nor "added again" yet, but held, and
     /// judged at the first read without it: rows were being added off the
     /// presentation's thread, and which of them are its own is not known
-    /// until that is done (gaps row 183). A browser's hand-off among them is
+    /// until that is done. A browser's hand-off among them is
     /// told then, a little late, rather than an imported row taken for one.
     pub fn read_holding(&mut self, rows: &[Arc<Entry>], hold_new: bool) -> Detected {
         self.read_changes(rows, hold_new, &Changes::Every)
@@ -125,7 +125,7 @@ impl Detector {
     /// from the rows of the last read: where they are the same rows in the
     /// same order, only those at the places it names are looked at, and a
     /// read where a few of 10,000 rows changed costs a few lookups, not
-    /// 10,000 (gaps row 181).
+    /// 10,000.
     pub fn read_changes(
         &mut self,
         rows: &[Arc<Entry>],
@@ -186,8 +186,7 @@ impl Detector {
         let mut detected = Detected::default();
         // What the next read compares with, built in the map of the read
         // before last. Each row is looked up once in the last read: at
-        // 10,000 rows the read's lookups and maps were most of its cost
-        // (gaps row 210).
+        // 10,000 rows the read's lookups and maps were most of its cost.
         let mut next = std::mem::take(&mut self.spare);
         next.clear();
         next.reserve(rows.len());
@@ -310,7 +309,7 @@ impl DryWatch {
     }
 
     /// The busy rows of a read, `rows`, followed: only those at the places
-    /// `changes` names where it names them (gaps row 181).
+    /// `changes` names where it names them.
     pub fn follow(&mut self, rows: &[Arc<Entry>], changes: &Changes) {
         match changes.at() {
             Some(at) => {

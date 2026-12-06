@@ -78,7 +78,7 @@ async fn serve_live(
 /// A stand-in for a live DASH stream: its manifest lists two pieces, then (the first gone
 /// from the server's window) three newer, then turns static listing all six. The recording
 /// plays the six pieces' samples in order, each fetched once, and ends by itself when the
-/// manifest says the stream has (gaps row Y18).
+/// manifest says the stream has.
 #[tokio::test]
 async fn a_live_manifest_that_grows_then_ends_is_recorded_whole_in_order() {
     // The first reading is the address being looked at before it is known to be a manifest.
@@ -156,7 +156,7 @@ async fn a_live_recording_stopped_keeps_what_it_has() {
 }
 
 /// A period in another format (an advert) is passed over, and the row says so with the note
-/// of parts left out, not another note (gaps row Y18).
+/// of parts left out, not another note.
 #[tokio::test]
 async fn a_period_in_another_format_is_passed_over_with_its_note() {
     fn two_periods(n: usize) -> String {

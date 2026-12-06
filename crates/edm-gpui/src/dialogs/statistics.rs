@@ -171,7 +171,7 @@ impl Render for StatisticsWindow {
         let screen = self.screen.clone();
         let f = &self.figures;
         let unmeasured = || t("not measured yet").to_string();
-        // Figures of one width each, so they do not jitter as they change (gaps row E33).
+        // Figures of one width each, so they do not jitter as they change.
         let body = native::body(theme)
             .font_features(native::figures())
             .child(self.figure("Files finished", f.files.to_string(), theme))

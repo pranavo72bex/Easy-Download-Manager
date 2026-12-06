@@ -82,7 +82,7 @@ fn a_version_with_a_suffix_is_compared_by_its_numbers() {
 
 /// Held to a network that has no address, the update check reaches nothing: the client it is
 /// made with (`Settings::client`) is bound as every other, so a VPN that dropped does not let
-/// the check go out over the plain line (gaps row H24c).
+/// the check go out over the plain line.
 #[tokio::test(flavor = "multi_thread")]
 async fn held_to_a_network_with_no_address_the_update_check_reaches_nothing() {
     use std::sync::atomic::{AtomicUsize, Ordering};

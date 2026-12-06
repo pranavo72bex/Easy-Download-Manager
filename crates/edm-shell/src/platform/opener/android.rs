@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Android (gaps row N2): a library has no program to open a file with. The phone opens a file
+//! Android: a library has no program to open a file with. The phone opens a file
 //! and shows its folder through an intent, which only the app can send: `edm-android`'s
 //! `Platform` asks the app (`AndroidSystem::open`, `reveal`). Asked here, each says so.
 

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Every action of the window, declared once (gaps row N20): where each shows, and, where a
+//! Every action of the window, declared once: where each shows, and, where a
 //! phone leaves it out, why. The menu bar's menus (`menus.rs`, `menus/bar_menus.rs`), the row
 //! menu and a card's menu (`rowmenu.rs`) are built from the lists here; the toolbar's buttons
 //! are `commands::TOOLBAR` and a place's menu is `places::place_menu`, each one list of its
@@ -227,7 +227,7 @@ pub(crate) enum Phone {
     Shown,
     /// Drawn there greyed, as on a computer that cannot do it: why.
     Greyed(&'static str),
-    /// Left out there: why (gaps row N24, `docs/decisions.md` 2026-11-22).
+    /// Left out there: why (`docs/decisions.md` 2026-11-22).
     Left(&'static str),
     /// Drawn on a phone alone: why a computer has it otherwise.
     PhoneOnly(&'static str),
@@ -398,7 +398,7 @@ pub(crate) fn act_of(action: &dyn gpui::Action) -> Option<Act> {
     } else if any.is::<crate::dialogs::activity::ShowActivity>() {
         Act::Activity
     } else if any.is::<menus::OpenPage>() || any.is::<menus::OpenGuide>() {
-        // Help's topics and its guides by task (gaps row C16d).
+        // Help's topics and its guides by task.
         Act::HelpPages
     } else if any.is::<menus::TipOfTheDay>() {
         Act::TipOfTheDay

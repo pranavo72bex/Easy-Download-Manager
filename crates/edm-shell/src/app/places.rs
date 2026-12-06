@@ -142,7 +142,7 @@ impl Places {
 
     /// Places again only the rows of `rows` at the places `at`, the others as the last read
     /// placed them: the same rows in the same order, a few changed in place (a state, a name).
-    /// At 10,000 rows, a download that finished placed every row again (gaps row 181). Under
+    /// At 10,000 rows, a download that finished placed every row again. Under
     /// other categories of a person's own, every row is placed again ([`Self::place_rows`]).
     pub fn place_at(&mut self, rows: &[Arc<Entry>], at: &[usize], categories: &Categories) {
         if format!("{:?}", categories.custom) != self.rules {
@@ -231,7 +231,7 @@ impl Places {
             // Every row not whole yet: running, waiting, stopped by a person
             // or failed. So Unfinished and Finished add up to All: with only
             // running and waiting rows, a list of 45 with 9 failed and 20
-            // stopped said Unfinished 0 (gaps row U1).
+            // stopped said Unfinished 0.
             Place::Unfinished => row.state != State::Completed,
             Place::Finished => row.state == State::Completed,
             Place::Queue(name) => &row.queue == name,

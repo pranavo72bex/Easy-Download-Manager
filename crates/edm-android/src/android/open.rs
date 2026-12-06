@@ -100,7 +100,7 @@ pub(crate) fn view<'local>(
 /// `path`'s address in the media index (`MediaStore.Files`, the `external` volume), where the
 /// index holds it.
 /// Open with…: the file's `ACTION_VIEW` ([`view`]) in the system's chooser, so the person picks
-/// the app each time rather than the phone's default (gaps row N22).
+/// the app each time rather than the phone's default.
 pub(crate) fn choose<'local>(
     env: &mut Env<'local>,
     context: &JObject<'_>,

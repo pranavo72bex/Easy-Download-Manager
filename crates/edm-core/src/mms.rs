@@ -252,7 +252,7 @@ async fn record_within(
         return Err(refused(described.status()));
     }
     // The description is a header and little else: a server that sends on past it is not
-    // read into memory whole (gaps row H14).
+    // read into memory whole.
     let mut buffer = edm_net::body::at_most(described, DESCRIPTION_MOST)
         .await
         .map_err(|e| Error::Internal(format!("the MMS server: {e}")))?;

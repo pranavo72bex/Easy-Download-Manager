@@ -39,8 +39,7 @@ pub struct Probed {
     /// A web page rather than a file (a video site's watch page): EDM finds
     /// the video in it when it starts, so nothing is wrong to say.
     pub page: bool,
-    /// The `https://` address taken in place of the `http://` one typed, where it answered
-    /// (gaps row H6).
+    /// The `https://` address taken in place of the `http://` one typed, where it answered.
     pub upgraded: Option<String>,
 }
 
@@ -98,7 +97,7 @@ pub fn probe_later(
 
 /// [`probe_later`] for an address a person typed: where it is a plain `http://` one to a server
 /// on the internet, its `https://` form asked first, within [`SECURE_WITHIN`], and taken where it
-/// answers (`Probed::upgraded`); the address as typed otherwise (gaps row H6).
+/// answers (`Probed::upgraded`); the address as typed otherwise.
 pub fn probe_upgrading(
     backend: &Backend,
     url: String,

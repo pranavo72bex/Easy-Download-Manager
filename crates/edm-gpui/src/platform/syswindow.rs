@@ -12,7 +12,7 @@
 //! it, `x11rb`). Wayland lets a program minimize its window but not hide,
 //! place or picture it: there it is minimized and the port says the rest.
 //! A phone's window fills its screen and is the app's: nothing is put away
-//! or moved there, and the port says so (gaps row N17).
+//! or moved there, and the port says so.
 
 use gpui::Window;
 

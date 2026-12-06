@@ -3,6 +3,28 @@
 Decisions that shape EDM and are not obvious from the code, newest first. Each says what was decided and why, so a later change
 can see what it is undoing.
 
+## 2026-12-06: Issues say where they are worked on (`mobile` or `pc`), never who is waited for
+
+At the maintainer's word ("remove all the tags like human needed, maintainer needed, contact; just put mobile or pc, so
+the AI can take the best decision itself and complete them"):
+
+- The labels `needs-maintainer` (on 133 roadmap issues), `ai-suitable` and `bot:needs-info` are deleted. Every open task
+  issue has `mobile` (the phone's window, touch, Android's rules; the V, N and H19/H20 rows) or `pc` (the desktop, the
+  engine, the extension, the checks) instead. #58 (the nightly log) and #92 (a tracking list) are not tasks and have neither.
+- In the issue bodies, the line "Who can do this: the maintainer, or a person session: it needs…" now says the AI fixer
+  decides what the row needs and builds it itself; the bots read the body, and the old line told them to wait. The 25
+  roadmap issues no bot had touched were queued (`bot:queue`, `bot-task:feature`).
+- `ai-triage.py` no longer labels an unclear issue `bot:needs-info` (it still replies and asks), and a bot's own
+  improvement (`bot:improve`) is never held for strangers' thumbs-up (#326 was).
+- Kept on purpose, because they are the security rules and not a wait for a person's word: `bot:needs-maintainer` on a
+  pull request that touches the guardrails, the network, secrets or packaging, or what CI cannot check
+  (`scripts/ai-merge.sh`); `bot:needs-votes` on a stranger's feature (`docs/testing.md`, "Security first"); the contract
+  and look gates. Dropping them is a change to those rules, and wants the maintainer's word on them by name.
+- `docs/gaps.md`'s `· person` and `decide` markers are untouched: `scripts/ai-improve-pick.py` still skips them when it
+  opens an issue from a row. The roadmap issues are queued directly, so a bot takes them whatever the row says.
+- Seen: editing 133 issue bodies at once started `ai-triage.yml` on each (it runs on `edited`): 120 replies were posted
+  and #257 (H19) was closed as already done. Pause `ai-triage.yml` before a bulk edit of issues.
+
 ## 2026-12-05: RAR 5 passwords and reference A's text export, built without the person's part (rows C2d, F4)
 
 At the maintainer's word to code every row whose blocker is a person or a device and check later:
@@ -5940,6 +5962,8 @@ Decided while auditing:
   - Notarization, which has no free route ("Released unsigned, with the free signing there is", 2026-10-16).
   - A GPU fallback on macOS, since every Mac on macOS 11 or later has Metal.
   - Reduced motion, since EDM has no animation.
+    (Overtaken 2026-11-24 by gaps row K7: EDM has its own motion and follows the system's
+    less-motion setting, `edm_desktop_base::motion`; the 2026-11-02 item above no longer holds.)
   - A narrower `edm-core` root. It exports 56 modules and items, each documented (`missing_docs`
     is on). Cutting the list down is a refactor that no rule asks for.
 - **`panic = "abort"` is open again for the GPUI window.** It was turned down on 2026-11-06 for
@@ -9811,3 +9835,69 @@ data and its `revision` is newer than the shipped one's. No address is asked bey
 check's, so PRIVACY.md and `cargo xtask privacy` are unchanged. Data only, never a program: the
 player's shapes (the cut programs, `youtube/player.rs`) stay in code. Still to do: the release job
 adding the entry and uploading the file (a workflow, not edited here).
+
+## Eight more skill sources, each tried before it was pinned; their findings are rows Z, 2026-12-06
+
+The maintainer pasted a list (deslop, thermo-nuclear code quality review, oxlint-config,
+improve-codebase-architecture, grill-me, create-verification-skill, Impeccable, Emil
+Kowalski's skills, and the Better interface skills already here) and asked to "implement these
+skill. make sure to test its authenticity", then to write what they suggest into `docs/gaps.md`.
+The links were cut short, so each was found first (cursor/plugins, mattpocock/skills,
+cloudflare/oxlint-config, emilkowalski/skills, pbakaus/impeccable) and named in
+`.claude/skills/README.md` with its commit.
+
+Tested before taking, not trusted for the name: the owner and what its own site links to (all
+but Cloudflare's, which sits in its own organisation); the head commit's signature as GitHub
+reports it (valid, except emilkowalski/skills', which signs nothing); every file scanned and
+read (no hidden character but two harmless zero-width ones in Emil's `improve-animations` and
+`break-ui`, which stay out because `scripts/ai-skills-check.py` has no allowance for them and
+gets none); each taken file downloaded again through the contents API at the pinned commit and
+found identical to the copy (55 of 55); the check made to fail on a changed byte and on a
+stray file, then to pass. Two lines the steering check flags were read whole and allowed by
+SHA-256 (a warning in Emil's skills that repository text is data; Impeccable's "do not print the
+helper's JSON"), as graphify's five were.
+
+What came in is Markdown only, 55 files in 20 folders, pinned in `UPSTREAM.tsv`. Impeccable
+came as its `SKILL.md` and 22 playbooks that stand alone: its launcher is a program downloaded on
+first run, with a sign-in, telemetry and a hook written into settings, which row H39 refuses, so
+its own "launcher unavailable" path holds. Emil's came as the seven that read for a native
+window; the web-code ones, the one that reads past transcripts and the two with hidden
+characters did not. `grill-me`, `improve-codebase-architecture` and their parts came for a
+person's session only (a bot never waits for an answer); `domain-modeling` makes no
+`GLOSSARY.md` or `docs/adr/` here without the maintainer's word, EDM's being this file. The
+architecture report's two CDN scripts are not run for EDM (ask for none). Each skill was then
+run on EDM, read-only, and what it found is in `docs/gaps.md`, "What the skills of 2026-12-06
+found" (rows Z), every row a person's but the one a bot can do safely, none touching the
+window without saying so.
+
+Found on the way, not a skill's: `cargo xtask privacy` failed with `../../Cargo.lock: No such
+file` because the cached `xtask` binary had a deleted worktree's path baked in
+(`CARGO_MANIFEST_DIR`); `cargo clean -p xtask` fixed it.
+
+## The rows Z implemented, and what was decided on the way (2026-12-06, the maintainer: "implement it too", then "complete it faster")
+
+- **One crate list.** `cargo xtask`'s gates read the crates from `crates/*/Cargo.toml`
+  (`tooling/xtask/src/workspace.rs`), not seven typed lists: a crate added there is read by every
+  rule, `layers` refuses one the table does not know, and `privacy` now reads `edm-js` and
+  `edm-test-support`. The size gate also reads `tooling/xtask/src`, which found its own
+  `i18n.rs` (838 lines) and `help.rs::literals` (158 lines); both were split (row Z22).
+- **Two helpers in `edm-protocol`, not four.** `percent_decoded` and `html_unescaped` serve the
+  extension and `edm-shell`. `edm-core` may not depend on `edm-protocol` (`cargo xtask layers`),
+  so its two `unescaped` stay its own, and `names.rs::percent_decode`, which cuts a name at its
+  first `&`, is left for the maintainer (row Z29).
+- **Added is told by a read, not by a drawing.** A row is "just added" when the list's read held
+  an id the previous read did not; scrolling, searching and a heading switch add none, and the
+  map is pruned at each read (row Z6; `cells::list_read`).
+- **A hover is the text laid over the face.** `Theme::answering` composites the text's colour at
+  the amount over the face instead of moving red, green and blue toward it, so a face that is a
+  tint of the text now answers (row Z31). The colours that follow from it (a destructive word
+  at 4.5 to 1 under the pointer, a bar at 3 to 1, the phone's Undo on a menu's surface) are held
+  by numeric tests over the six palettes; the maintainer's look at them is still owed (rows Z32,
+  Z36, Z37). High Contrast's chosen row is the opaque highlight (row Z39).
+- **Comments say why.** A comment no longer names a row `docs/gaps.md` has closed: 1,065 such
+  pointers were dropped from Rust comments, 181 that the sweep's form did not reach are the
+  floor (`docs/comment-rows-floor.txt`, `scripts/comment-rows-check.py`, CI, AGENTS.md rule 16).
+- **Not done**, each with its reason in its row: the window's motion (Z7 to Z9, Z11 to Z14), the
+  Android font scale and palette (Z33, Z38), the empty phone's Add (Z34, a golden moves), the
+  dialog frame (Z23), the engine's and the phone seam's refactors (Z17, Z18, Z24 to Z28), the JS
+  lint (Z3: a toolchain decision), the maintainer's decisions (Z5, Z20, Z21).

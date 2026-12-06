@@ -79,7 +79,7 @@ pub(crate) fn watch(
 }
 
 /// [`watch`], with an estimate of the total that its fetch updates as it learns (`0`: none
-/// yet), used where the server states none: a stream's (gaps row Y22).
+/// yet), used where the server states none: a stream's.
 pub(crate) fn watch_estimating(
     downloaded: Arc<AtomicU64>,
     total: Option<u64>,
@@ -142,8 +142,8 @@ pub(crate) fn watch_estimating(
 /// Picks up where a previous run stopped.
 pub(super) async fn adopt_staged(job: &Job) -> Result<(), Error> {
     // The disk is read from a copy of the plan, and the lock taken only to
-    // write down what was found: no lock is held across the disk's work
-    // (gaps row 184), and no connection runs yet to change the plan.
+    // write down what was found: no lock is held across the disk's work,
+    // and no connection runs yet to change the plan.
     let plan = job.segments.lock().await.clone();
     if job.by_range {
         adopt_ranges(job, &plan).await?;
@@ -614,7 +614,7 @@ async fn fetch_chain(
 /// A range stopped by a pause (a person's, or EDM ending): what it wrote is put on the disk itself
 /// and written down as such (`mark_synced`), so the next run goes on from it without asking the
 /// server for its last 64 KiB again and comparing them (`RESUME_CHECK`), a check that exists for a
-/// ledger a power cut may have outlived its bytes by (gaps row 186). Where the sync fails nothing
+/// ledger a power cut may have outlived its bytes by. Where the sync fails nothing
 /// is written down, and the next run checks as before. Paid once per range at a stop, within the
 /// grace a stop gives the connections.
 async fn stopped_synced(job: &Job, index: usize, file: &fs::File, written: u64) {

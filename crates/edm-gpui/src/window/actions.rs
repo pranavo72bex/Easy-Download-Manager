@@ -87,10 +87,10 @@ impl Downloads {
         // language of its own: it is given the window's.
         let language = edm_desktop_base::i18n::code();
         // An archive with a password is tried with each saved one (Options › Passwords), and the
-        // one that opens it goes to the top of the list (gaps row C2a).
+        // one that opens it goes to the top of the list.
         let home = edm_shell::settings::home();
         let passwords = edm_core::extract::passwords::load(&home);
-        // One none of them opens: its password is asked for (gaps row C2b).
+        // One none of them opens: its password is asked for.
         let asks = self.threads.password_asked.clone();
         let asked = crate::dialogs::password::Asked {
             path: std::path::PathBuf::from(path),
@@ -174,7 +174,7 @@ impl Downloads {
 
     /// Import of the list at `path`, chosen in the panel or typed. The list
     /// is read, and what of it is listed already counted, off the window's
-    /// thread (gaps row 183); whether it could be is `told`.
+    /// thread; whether it could be is `told`.
     pub(crate) fn import_from(
         &mut self,
         path: &std::path::Path,
@@ -221,7 +221,7 @@ impl Downloads {
     }
 
     /// Opens a finished file, asking first, once in this run, where it is one the system would
-    /// run or one H2 found in disguise (gaps row H1): a program opened like a picture ran with
+    /// run or one H2 found in disguise: a program opened like a picture ran with
     /// all of a person's rights.
     fn open_asking(&mut self, row: &edm_core::Entry, cx: &mut Context<Self>) {
         let named = std::path::Path::new(&row.path)
@@ -303,7 +303,7 @@ impl Downloads {
     /// Adds the downloads a list holds; `skip_listed`, not those whose
     /// address is already a row; and says how many, and what was not read.
     /// Added off the window's thread: ten thousand rows held it for
-    /// seconds (gaps row 183).
+    /// seconds.
     fn import_text(&mut self, text: String, skip_listed: bool, cx: &mut Context<Self>) {
         let rows = self.rows.clone();
         // A list is not a run of progress windows: its rows are the

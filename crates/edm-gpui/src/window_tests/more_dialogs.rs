@@ -83,7 +83,7 @@ fn about_opens_its_privacy_page() {
     });
 }
 
-/// Add trackers (gaps row C6e): offered for a torrent, not for a plain download; an address
+/// Add trackers: offered for a torrent, not for a plain download; an address
 /// that is no tracker's is said and the dialog stays; good ones are kept on the row and the
 /// dialog closes.
 #[test]

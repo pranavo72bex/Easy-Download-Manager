@@ -189,7 +189,7 @@ pub fn current() -> Palette {
 mod tests {
     use super::*;
 
-    /// Asked of Windows itself (gaps row 11): the call is answered, and where High Contrast is
+    /// Asked of Windows itself: the call is answered, and where High Contrast is
     /// on, its palette's text stands apart from its background, as the look needs.
     #[cfg(windows)]
     #[test]

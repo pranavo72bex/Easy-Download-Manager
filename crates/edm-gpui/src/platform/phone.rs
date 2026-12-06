@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Android (gaps row N17): the window's notifier and clipboard, through what the app handed
+//! Android: the window's notifier and clipboard, through what the app handed
 //! in (`edm_desktop_base::phone`), in `notify.rs`'s and `services.rs`'s place. A notification
 //! is the phone's own, its click and Retry heard by the app. The window's choosers
 //! (`services::ask`) on a phone (`ask`): GPUI's file prompt for a file to read, the save folder

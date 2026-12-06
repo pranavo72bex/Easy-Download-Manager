@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A download a site guards with a request header (a bearer token), made
-//! with the headers the browser's own request carried (gaps row 116).
+//! with the headers the browser's own request carried.
 
 mod common;
 

@@ -32,7 +32,7 @@ use super::*;
 /// nearly always running out of room — which is the thing this stops
 /// happening.
 ///
-/// A Cancel stops the join within a piece of [`JOIN_PIECE`] (gaps row 185), one part copied to
+/// A Cancel stops the join within a piece of [`JOIN_PIECE`], one part copied to
 /// another drive within a piece of the system's copy, and the file it had begun goes with the
 /// error; a pause does not: every byte is here, and a join cut short would lose the parts it had
 /// used.
@@ -116,7 +116,7 @@ pub(super) async fn join_parts(
 /// waiting for it, so the row says Completed as soon as the system holds the whole file, as
 /// reference A's does. Waited for, a file copied to a hard disk on another drive than EDM's home
 /// spent most of its finish on the flush: 512 MiB took 10 to 12.7 s where reference A took 5.7 to
-/// 6.4 s (gaps row 166; the maintainer's choices, `docs/decisions.md` 2026-11-10).
+/// 6.4 s (the maintainer's choices, `docs/decisions.md` 2026-11-10).
 /// What it gives up: a power cut in the seconds after Completed can leave the file's last blocks
 /// unwritten, which a sync before Completed would rule out. Called once nothing more is
 /// done to the file (after the queue's renames and the mark of where it came from).
@@ -180,7 +180,7 @@ const JOIN_BUFFER: usize = 4 << 20;
 
 /// Copies `source`, from where it stands, into `out`, as far as `left` or its end: a piece of
 /// [`JOIN_PIECE`] at a time, each by `io::copy` (on Linux the kernel's own copy), with a look at
-/// `stop` before each, so a Cancel ends it within a piece (gaps row 185).
+/// `stop` before each, so a Cancel ends it within a piece.
 fn copy_pieces(
     source: &mut std::fs::File,
     out: &mut std::io::BufWriter<std::fs::File>,
@@ -259,7 +259,7 @@ pub(super) async fn assemble(
 ) -> Result<(PathBuf, u64, category::Category), Error> {
     // A copy, the lock let go at once: the overlaps are read back from the
     // disk below, and every connection is over by now, so nothing changes it
-    // meanwhile (gaps row 184).
+    // meanwhile.
     let segments = job.segments.lock().await.clone();
 
     // A length the server stated has to be the length that arrived. Segments
@@ -303,7 +303,7 @@ pub(super) async fn assemble(
             lead.len(),
             at + lead.len() as u64
         ));
-        // How, and between which ranges, for the trace alone (gaps row 206).
+        // How, and between which ranges, for the trace alone.
         if crate::finish_trace::on() {
             let seam = at + lead.len() as u64;
             crate::finish_trace::mark(&format!(
