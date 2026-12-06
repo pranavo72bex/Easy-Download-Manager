@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime};
 use super::*;
 
 /// A network whose allowance is spent takes no connections until its period ends; the system's
-/// route is never held, and a network with no allowance never is (gaps row K5c).
+/// route is never held, and a network with no allowance never is.
 #[test]
 fn a_network_whose_allowance_is_spent_takes_no_connections_until_its_period_ends() {
     // Network 9: a number no other test chooses, so the marks are this test's alone.

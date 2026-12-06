@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The archive's password (gaps row C2b): Extract here or Extract to on an archive that has a
+//! The archive's password: Extract here or Extract to on an archive that has a
 //! password none of the saved ones opens asks for it in a small dialog. Its Extract tries the
 //! password typed; one that does not open the archive is said in the dialog, which stays open
 //! for another try. "Keep this password" adds it to Options › Folders › Archive passwords once

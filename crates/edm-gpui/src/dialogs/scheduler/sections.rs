@@ -47,7 +47,7 @@ impl Scheduler {
                     "icons/place-queue.svg",
                     theme,
                 )
-                // A finger's least on a phone (gaps row E26).
+                // A finger's least on a phone.
                 .when(crate::platform::ON_A_PHONE, |d| {
                     d.h(px(crate::widgets::native::CONTROL))
                 })
@@ -304,7 +304,7 @@ impl Scheduler {
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let when_done = WhenDone::from_word(&self.draft.schedule.when_done);
-        // Why a choice is greyed, said under them where one is (gaps row E50): Hibernate stood
+        // Why a choice is greyed, said under them where one is: Hibernate stood
         // greyed with no word of why, and a greyed choice takes no pointer to show one.
         let any_greyed = [WhenDone::Sleep, WhenDone::Hibernate, WhenDone::ShutDown]
             .into_iter()
@@ -376,7 +376,7 @@ impl Scheduler {
                 .items_center()
                 .gap(px(native::LABEL_GAP))
                 // Its words wrap within the window: as an item of their own width they ran
-                // past its edge in Windows' wider type (gaps row E2).
+                // past its edge in Windows' wider type.
                 .child(div().flex_1().min_w_0().child(screen.label(t(
                     "Try a failed download again this many times (0 for none)",
                 ))))

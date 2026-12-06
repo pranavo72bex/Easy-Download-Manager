@@ -437,7 +437,7 @@ pub struct Crawled {
     pub stopped: bool,
 }
 
-/// A crawl as it goes, for the window to show and stop (gaps row U25): the pages read and the
+/// A crawl as it goes, for the window to show and stop: the pages read and the
 /// files found so far, and whether Stop was pressed, which ends it keeping what it found.
 #[derive(Debug, Default)]
 pub struct CrawlWatch {

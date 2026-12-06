@@ -77,7 +77,7 @@ pub fn default_folder_words(settings: &Settings) -> String {
 /// the download folder.
 pub fn folder_for(settings: &Settings, typed: &str, url: &str, name: &str) -> PathBuf {
     if !typed.trim().is_empty() {
-        // `~` typed, or written by the field (gaps row U17), is the home folder.
+        // `~` typed, or written by the field, is the home folder.
         edm_shell::settings::full_path(typed).unwrap_or_else(|| PathBuf::from(typed.trim()))
     } else if let Some(rule) = settings
         .site_rule_for(url)
@@ -157,7 +157,7 @@ pub fn clash(
     // The row begun at once, finished while the dialog asked, wrote this very
     // file: the name is its own, not taken. It was said to be "in the folder
     // already", and the warning and its two choices grew the dialog under the
-    // person's pointer as the file came in (gaps row 179).
+    // person's pointer as the file came in.
     let own = early
         .and_then(|id| rows.iter().find(|r| r.id == id))
         .is_some_and(|r| !r.path.is_empty() && Path::new(&r.path) == taken);
@@ -516,7 +516,7 @@ mod clash_tests {
         assert_eq!(name_hint("https://e.com/a.zip", false, false), "a.zip");
     }
 
-    /// A folder typed with `~`, as Download details shows one (gaps row U17), is the home
+    /// A folder typed with `~`, as Download details shows one, is the home
     /// folder's, for the name it takes and the room it has, as it is for the download itself.
     #[test]
     fn a_folder_typed_with_a_tilde_is_in_the_home_folder() {

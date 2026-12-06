@@ -31,7 +31,7 @@ fn a_document_is_read_and_its_lists_tidied() {
     assert_eq!(rules.sites[0].answers[0].keys, vec!["hlsUrl"]);
 }
 
-/// A site's rule can name the element its pages keep a video's title in (gaps row 124): a
+/// A site's rule can name the element its pages keep a video's title in: a
 /// site with that alone is kept, found by its sub-domains, and an over-long one is dropped.
 #[test]
 fn a_title_selector_is_read_and_found_by_site() {
@@ -171,7 +171,7 @@ fn a_hello_carries_the_rules_and_an_old_hello_has_none() {
 }
 
 /// The YouTube clients a document lists are read in order, and one that is not whole (no
-/// number, a number that is not one, a line break in its agent) is left out (gaps row Y1).
+/// number, a number that is not one, a line break in its agent) is left out.
 #[test]
 fn youtube_clients_are_read_and_the_broken_ones_left_out() {
     let doc = format!(

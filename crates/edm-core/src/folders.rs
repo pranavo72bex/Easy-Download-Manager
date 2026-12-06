@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Where a person's files and the system's folders are, in one place (gaps row X1): each
+//! Where a person's files and the system's folders are, in one place: each
 //! system's answer side by side, so a folder that moves on one system is changed here alone.
 //! `cargo xtask layers` refuses the variables and paths these read anywhere else.
 //!

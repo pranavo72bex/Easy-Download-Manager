@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's store for secrets on a phone (gaps row N11): each secret in a file of its own under EDM's
+//! EDM's store for secrets on a phone: each secret in a file of its own under EDM's
 //! home (`<home>/secrets/<name>.sealed`, readable by the app alone), sealed by a [`Sealer`]: on
 //! the phone an AES-256-GCM key that never leaves the Android Keystore (`android/keystore.rs`).
 //! The Keystore keeps keys, not values of a caller's choosing, so what it keeps is the key that

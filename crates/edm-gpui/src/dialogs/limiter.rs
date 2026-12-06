@@ -36,7 +36,7 @@ pub struct Limiter {
 }
 
 impl Limiter {
-    /// A slow hour's time chosen from its pop-ups (gaps row U32).
+    /// A slow hour's time chosen from its pop-ups.
     pub(crate) fn pick(&mut self, pick: &crate::widgets::popup::Pick, cx: &mut Context<Self>) {
         let slow = &mut self.slow;
         match pick.field {
@@ -179,7 +179,7 @@ impl Render for Limiter {
                             cx.notify();
                         })),
                     ))
-                    // The slower hours on the form's own label column (gaps row E32), greyed
+                    // The slower hours on the form's own label column, greyed
                     // and taking no clicks while they are off: a second column of labels
                     // nested in the first had them begin at two places.
                     .child(native::enabled(

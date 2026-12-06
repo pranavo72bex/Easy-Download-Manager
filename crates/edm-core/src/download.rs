@@ -320,7 +320,7 @@ struct Job {
 /// more is opened only while the last ones added raised the total rate, and given back when they
 /// did not (`ranged::grow`): reference A treats its number as a ceiling in the same way. Allowed 16,
 /// on a server that shares 8 MiB/s among all of them and cuts each, opening every one took 10.1
-/// and 11.1 s where reference A's 8 took 8.4 and 8.2 s (gaps row 168).
+/// and 11.1 s where reference A's 8 took 8.4 and 8.2 s.
 pub(super) const OPENED_AT_ONCE: usize = 8;
 
 /// Where a range under way has got to, and where it now ends.
@@ -341,7 +341,7 @@ struct Live {
     /// for that end again (`ranged::attempt_segment`). The check is for what a power cut or a
     /// crash leaves, which cannot happen to a run that is still going; asked again on every
     /// reconnect, it was a sixteenth of each request on a server that cuts connections every
-    /// megabyte or so (gaps row 167).
+    /// megabyte or so.
     trusted: bool,
     /// The last byte its attempt's answer brings, past the range's end where the request asked
     /// on over the ranges after it, or the answer is the probe's (`ranged::limits`).
@@ -568,7 +568,7 @@ pub async fn download_reporting(
 ) -> Result<Finished, Error> {
     let mut done = match fetched(client, url, options, report.clone()).await {
         // A server that refuses HTTP/1.1 is asked again over HTTP/2, the whole download over
-        // it (gaps row F9); every other one keeps HTTP/1.1, a connection per range.
+        // it; every other one keeps HTTP/1.1, a connection per range.
         Err(why)
             if url.starts_with("http") && crate::http_client::refuses_http1(&why.to_string()) =>
         {

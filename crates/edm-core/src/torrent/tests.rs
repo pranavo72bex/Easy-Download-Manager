@@ -336,7 +336,7 @@ fn ordinary_files_are_not() {
     assert!(!is_torrent("https://example.com/a.torrent.html"));
 }
 
-/// Announce again (gaps row C6d): a torrent asked to announce takes the ask once at its next
+/// Announce again: a torrent asked to announce takes the ask once at its next
 /// look, and a torrent not asked takes none.
 #[test]
 fn an_announce_asked_for_a_torrent_is_made_once() {

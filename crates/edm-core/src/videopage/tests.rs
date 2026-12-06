@@ -117,7 +117,7 @@ fn a_pages_formats_become_one_choice_per_height_and_the_sound_alone() {
 
 /// A height with a picture above 30 frames a second and one at or below
 /// is two lines, as reference A lists "720p HD 60 fps" and "720p HD"; a
-/// height with one frame rate is one line, as before (gaps row 72d).
+/// height with one frame rate is one line, as before.
 #[test]
 fn a_height_at_two_frame_rates_is_two_lines() {
     let described = serde_json::json!({"formats": [

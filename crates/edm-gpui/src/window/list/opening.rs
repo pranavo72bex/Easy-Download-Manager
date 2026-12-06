@@ -18,7 +18,7 @@ pub(super) fn first_settings(
     // The sort the person left the list in.
     let settings = this.backend.settings();
     this.list.sort = edm_desktop_base::columns::kept_sort(&settings);
-    // And the side panel and toolbar as they were left (gaps row U29).
+    // And the side panel and toolbar as they were left.
     this.layout.show_sidebar = settings.show_categories;
     this.layout.show_toolbar = settings.show_toolbar;
     this.layout.show_details = settings.show_details;
@@ -93,7 +93,7 @@ pub(super) fn listen(
     cx.observe_window_activation(window, |this, window, cx| {
         if window.is_window_active() {
             // The system's less-motion setting, changed while EDM was behind.
-            crate::window::follow_motion(cx);
+            crate::window::follow_motion_later(cx);
             this.show_sheets(cx);
             // Back from a file manager, a file deleted there is said.
             this.known.files_looked = None;
@@ -130,7 +130,7 @@ pub(super) fn listen(
     // GPUI ending EDM without Exit: on Windows, the session ending (a
     // logoff, a shutdown or restart) quits GPUI from its own window, which
     // ends the process as soon as this returns. The downloads are stopped
-    // and awaited here first, as Exit stops them (gaps row 186).
+    // and awaited here first, as Exit stops them.
     cx.on_app_quit(|this, _| {
         if !this.questions.quit_asked {
             this.wind_down();
@@ -142,7 +142,7 @@ pub(super) fn listen(
     cx.observe_window_appearance(window, |_, window, cx| {
         // The text fields and menus (gpui-component's) follow too.
         gpui_component::Theme::sync_system_appearance(Some(window), cx);
-        crate::window::follow_motion(cx);
+        crate::window::follow_motion_later(cx);
         cx.notify();
     })
     .detach();

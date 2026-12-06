@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Windows' registry, written and read through its own API (gaps row P8). The registration code
+//! Windows' registry, written and read through its own API. The registration code
 //! (`register`) says what it wants in `reg.exe`'s words, which its tests read on every system;
 //! [`parse`] turns those words into a [`Call`], and on Windows [`run`] carries it out with no
 //! program started. `export` and `import` still run `reg.exe`: the copy EDM keeps of another

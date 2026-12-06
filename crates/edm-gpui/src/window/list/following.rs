@@ -119,7 +119,7 @@ impl Downloads {
             )
             .into(),
         ];
-        // A torrent feed's word filter, where it has one (gaps row C10).
+        // A torrent feed's word filter, where it has one.
         let words = follow.words.trim();
         if !words.is_empty() {
             lines.push(

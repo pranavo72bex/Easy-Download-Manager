@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A reply's body read whole, but never past a limit (gaps row H14): a server that states no
+//! A reply's body read whole, but never past a limit: a server that states no
 //! length, or states one and sends more, was read for as long as a timer allowed, and a fast
 //! one filled memory in that time.
 

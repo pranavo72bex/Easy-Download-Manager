@@ -341,7 +341,7 @@ fn only_what_is_the_same_for_every_driver_is_carried_on_the_platform() {
     }
 }
 
-/// With no window as with one, the queue run dry is noted at the read that saw it (gaps row A7):
+/// With no window as with one, the queue run dry is noted at the read that saw it:
 /// a read between two ticks (a command over the control port, a hand-off) that took the change
 /// left the tick's own look with nothing new, and When done never fired with no window.
 #[test]
@@ -528,7 +528,7 @@ fn wifi_only_holds_a_phones_downloads_off_wifi() {
     assert_eq!(backend.held_by(), None);
 }
 
-/// The browser popup's asks (gaps row C12): Open and Open folder are the effects every driver
+/// The browser popup's asks: Open and Open folder are the effects every driver
 /// carries out; a verb is done here and asks nothing; one that does not apply, or whose row is
 /// gone, is nothing.
 #[test]

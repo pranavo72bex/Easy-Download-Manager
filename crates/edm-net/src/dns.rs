@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A name looked up once a minute, not once a connection (gaps row S19), and the addresses a
-//! connection is made to judged after the lookup (gaps row 200).
+//! A name looked up once a minute, not once a connection, and the addresses a
+//! connection is made to judged after the lookup.
 //!
 //! Every client EDM builds had reqwest look a host's name up again for each connection it
 //! opened, through the blocking pool: eight connections to one server, a reconnect after a cut,
@@ -62,7 +62,7 @@ static PUBLIC_ONLY: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(De
 /// redirect led to it (`redirects::inward`), so a connection to it is made to its public
 /// addresses alone, and where it has none it is refused, as an inside address written there is.
 /// A name that resolves to a public address when judged and to an inside one when connected to
-/// (DNS rebinding) is caught here, at the connection (gaps row 200).
+/// (DNS rebinding) is caught here, at the connection.
 ///
 /// False where `name` could not be held: [`MOST_HELD`] names are, none run out. The hop is then
 /// refused as an inward one, rather than let through unheld.
@@ -111,7 +111,7 @@ fn judged(name: &str, addrs: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, LedInsi
 }
 
 /// A name a public address led to that leads inside alone: refused at the lookup, so no
-/// connection is made (gaps row 200). Said in the words of an inward redirect
+/// connection is made. Said in the words of an inward redirect
 /// (`redirects::execute`, `error::network`).
 #[derive(Debug)]
 pub struct LedInside(String);
@@ -198,7 +198,7 @@ impl Resolve for Kept {
 
 /// `host`'s addresses at `port` for a socket EDM opens itself (FTP's, RTMP's, RTSP's), looked up
 /// and judged as every HTTP client's are: a name a public page led to that resolves inside is
-/// refused, where those sockets went through the system's resolver unjudged (gaps row H38). An
+/// refused, where those sockets went through the system's resolver unjudged. An
 /// address written as one is taken as it is.
 pub async fn addresses(host: &str, port: u16) -> std::io::Result<Vec<SocketAddr>> {
     if let Ok(ip) = host
@@ -244,7 +244,7 @@ async fn look_up(name: &str) -> std::io::Result<Vec<SocketAddr>> {
     if let Some(server) = ask::server_for(name) {
         return ask::ask(server, name).await;
     }
-    // Under "Only through", asked from the held network's address (gaps row H23d).
+    // Under "Only through", asked from the held network's address.
     if let Some(from) = held::asks_from() {
         return held::look_up(name, from).await;
     }

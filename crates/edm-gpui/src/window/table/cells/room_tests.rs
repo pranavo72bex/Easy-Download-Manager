@@ -40,3 +40,18 @@ fn status_borrows_only_the_empty_cells_after_it() {
     assert_eq!(room(State::Failed("x".into())), both);
     assert_eq!(room(State::Running), 0.0);
 }
+
+/// Which states borrow room is decided in one place; every state is on one side of it.
+#[test]
+fn status_borrows_room_for_exactly_the_states_that_say_nothing_beside_it() {
+    for (state, borrows) in [
+        (State::Queued, true),
+        (State::Paused, true),
+        (State::Cancelled, true),
+        (State::Failed("x".into()), true),
+        (State::Running, false),
+        (State::Completed, false),
+    ] {
+        assert_eq!(borrows_room(&state), borrows, "{state:?}");
+    }
+}

@@ -11,7 +11,7 @@ pub(super) struct Costs {
     pub shift: Duration,
     pub pause_resume: Duration,
     pub read: Duration,
-    /// The queue's snapshot alone, what each read starts with (gaps row 210).
+    /// The queue's snapshot alone, what each read starts with.
     pub snapshot: Duration,
     /// The detector's comparison of the rows with the last read, alone.
     pub detect: Duration,

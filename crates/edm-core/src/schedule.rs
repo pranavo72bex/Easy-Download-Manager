@@ -222,7 +222,7 @@ impl Schedule {
 /// moment something is due to start: the schedule's window opening, where
 /// a schedule is on, or one of `starts` (minutes past midnight, every day).
 /// A schedule set to run once (`once_at`) opens on its date and time alone, and
-/// not again once that has passed (gaps row C8b). `None` where nothing will. For
+/// not again once that has passed. `None` where nothing will. For
 /// waking a sleeping computer for it.
 pub fn minutes_until_next_start(
     schedule: &Schedule,

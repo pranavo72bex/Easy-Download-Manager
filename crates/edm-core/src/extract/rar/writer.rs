@@ -564,7 +564,7 @@ pub(super) fn rar4_files(files: &[File4]) -> Vec<u8> {
     out
 }
 
-/// What locking a file with `password` makes, as RAR 5 does it (gaps row C2d): its extra record
+/// What locking a file with `password` makes, as RAR 5 does it: its extra record
 /// (type 1: version, flags, rounds' exponent, salt, IV, and the proof of the password where
 /// `proof`), its `packed` bytes sealed (zero-padded to whole blocks), and the CRC32 of the
 /// file's `content` the header keeps (an HMAC of it where `tweaked`).

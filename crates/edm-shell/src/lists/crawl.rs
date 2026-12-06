@@ -147,7 +147,7 @@ pub async fn crawl_with(
     crawl_watched(client, search, options, &CrawlWatch::default()).await
 }
 
-/// [`crawl_with`], telling `watch` how far it has come and stopped by it (gaps row U25).
+/// [`crawl_with`], telling `watch` how far it has come and stopped by it.
 pub async fn crawl_watched(
     client: &edm_core::reqwest::Client,
     search: &Search,

@@ -10,7 +10,7 @@
 //! nothing of the computer in its reach (no files, programs, network, clock or page) and a time
 //! limit, on a thread of its own. Nothing of the computer's is used for it, not the computer's
 //! own engine (Chakra on Windows, JavaScriptCore on macOS and Linux) in a process of its own
-//! behind the system's sandbox (gaps row 201): edm-js gives the same answers as those engines on
+//! behind the system's sandbox: edm-js gives the same answers as those engines on
 //! YouTube's live player and reads live videos on each system.
 //!
 //! A test may put a stand-in in its place (`set_host`): a program that takes a request on its

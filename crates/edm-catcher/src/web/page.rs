@@ -482,7 +482,7 @@ async fn popup_downloads() -> decide::PopupList {
     }
 }
 
-/// Asks the app to do what the popup's button says to a download (gaps row C12): `Err` with why
+/// Asks the app to do what the popup's button says to a download: `Err` with why
 /// where it was not done, or the app does not act on downloads or did not answer in time.
 async fn popup_act(act: edm_protocol::Act) -> Result<(), String> {
     let (app, port) = app().await;

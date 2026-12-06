@@ -118,7 +118,7 @@ pub(super) async fn popup_asked(message: &JsValue) -> Option<JsValue> {
         Some(decide::DOWNLOADS_MESSAGE) => Some(to_js(
             &serde_json::to_value(popup_downloads().await).unwrap_or_default(),
         )),
-        // A button beside a download in the popup (gaps row C12).
+        // A button beside a download in the popup.
         Some(decide::ACT_MESSAGE) => {
             let act = edm_protocol::Act {
                 does: get(message, "does").as_string().unwrap_or_default(),
@@ -305,7 +305,7 @@ pub(super) async fn formats_click(target: &Target, sender: &JsValue, tab_url: &s
     // The video helper can take half a minute over a page. Where the page
     // has already shown streams of its own that make a choice, they are
     // not held back for it past a few seconds; a single stream is no
-    // choice, and the reading is waited for (gaps row 178).
+    // choice, and the reading is waited for.
     let store = tab_store(sender, "tab");
     let ask = Box::pin(formats_of(target, store.as_deref()));
     let read = if !decide::cut_reading_short(streams.len()) {

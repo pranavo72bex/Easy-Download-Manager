@@ -25,7 +25,7 @@ impl Downloads {
     /// One wake's work after the read (`Downloads::read`), on the main
     /// window's thread.
     pub(crate) fn tick(&mut self, cx: &mut Context<Self>) {
-        // At rest, the heap's freed pages back to the system (gaps row 175). The running
+        // At rest, the heap's freed pages back to the system. The running
         // rows are among those the reads keep for the tick (`Known::busy`, gaps row 181).
         if !self.running_any() {
             edm_core::heap::give_back();
@@ -234,7 +234,7 @@ impl Downloads {
     pub(crate) fn big_download_hint(&mut self) {
         use edm_shell::app::hints::Hint;
         let settings = self.backend.settings();
-        // Only the running rows call for it: those the reads keep (gaps row 181).
+        // Only the running rows call for it: those the reads keep.
         if !Hint::BigDownload.due(&settings, &self.running_rows(), self.status.said.is_none()) {
             return;
         }
@@ -320,7 +320,7 @@ impl Downloads {
     /// The download caught in the browser becomes row `id`'s link, and the
     /// row goes on from where it stopped.
     /// Off the window's thread, as Update download link's OK is: a row still running is stopped
-    /// first and that is waited for, up to five seconds (gaps row S17).
+    /// first and that is waited for, up to five seconds.
     fn take_fresh_link(&mut self, id: edm_core::Id, url: String, cx: &mut Context<Self>) {
         self.session.hands.stop_awaiting_link();
         self.later(
@@ -364,7 +364,7 @@ impl Downloads {
     /// them (`edm_shell::app::session::delete_due`).
     fn delete_due_files(&mut self) {
         // Only where a row has a time set, which the reads count: not a look at every row at
-        // every tick (gaps row 181).
+        // every tick.
         if self.known.deleting == 0 {
             return;
         }

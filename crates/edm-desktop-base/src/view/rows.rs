@@ -136,7 +136,7 @@ fn held_now() -> Option<edm_core::Hold> {
 
 thread_local! {
     /// How long until the download limit allows more, and when a closed schedule opens ("23:00",
-    /// "Mon 01:00"), as the last refresh found them: a waiting row says until when (gaps row U7).
+    /// "Mon 01:00"), as the last refresh found them: a waiting row says until when.
     static HOLD_TIMES: std::cell::RefCell<(Option<std::time::Duration>, Option<String>)> =
         const { std::cell::RefCell::new((None, None)) };
 }
@@ -202,7 +202,7 @@ pub fn status_in_english(row: &Entry) -> String {
 /// force, or English for the control port).
 pub fn status_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
     let state = state_in(row, words);
-    // What the download said of itself (`Entry::said`), after its state (gaps rows Y19, Y23).
+    // What the download said of itself (`Entry::said`), after its state.
     // A premiere waited for says what for in its state's place: "Starting…" read as stuck
     // (gaps row Y5).
     let premiere =
@@ -270,7 +270,7 @@ fn running_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
                     }
                     (false, None) => crate::i18n::fill(words("Retrying (attempt {})"), &[&attempt]),
                 };
-                // When it tries again, so a wait is not taken for a stall (gaps row U7).
+                // When it tries again, so a wait is not taken for a stall.
                 match next_try(row.id) {
                     Some(left) => format!(
                         "{said} · {}",
@@ -315,7 +315,7 @@ fn running_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
             // as that takes; "Starting…" read as stuck.
             // The first torrent makes Windows ask, in a window of its own that
             // can sit behind others, whether EDM may use the network: said
-            // until Windows has an answer for EDM (gaps row 101).
+            // until Windows has an answer for EDM.
             None if edm_core::is_torrent(&row.url) && firewall_may_ask() => {
                 words("Finding peers… Windows may be asking whether EDM may use the network: allow it in that window").into()
             }
@@ -339,7 +339,7 @@ fn paused_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
         // Held by the schedule or the download limit, not by a person: it
         // goes on by itself, which "Stopped" would not say.
         // Saying what for: "Waiting" alone read as stuck.
-        // And until when (gaps row U7).
+        // And until when.
         State::Paused if row.paused_by_schedule => {
             let (allowance, opens) = HOLD_TIMES.with(|h| h.borrow().clone());
             if LIMIT_HOLDS.with(std::cell::Cell::get) {
@@ -399,7 +399,7 @@ fn completed_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String 
         State::Completed if gone(row) && row.said != edm_core::UNPACKED_AND_TRASHED => {
             words("File missing").into()
         }
-        // A program named as a picture or a document (gaps row H2): said before anything else
+        // A program named as a picture or a document: said before anything else
         // of a finished file, as it is what to know before opening it.
         State::Completed if row.disguised.is_some() => crate::i18n::fill(
             words("Complete · not what its name says: {}"),
@@ -419,7 +419,7 @@ fn completed_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String 
                 _ => words("Complete").into(),
             }
         }
-        // A finished torrent kept shared says so, and how much it has sent (gaps row 147).
+        // A finished torrent kept shared says so, and how much it has sent.
         State::Completed
             if !row.path.is_empty()
                 && edm_core::sharing(std::path::Path::new(&row.path)).is_some() =>
@@ -437,7 +437,7 @@ fn completed_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String 
 
 /// A failed download in words, plainly where EDM knows them, as a sentence ("This link no
 /// longer works"); empty for one that has not failed. No "Error:" before it: the row's mark and
-/// colour say it failed, and the word took a third of the cell (gaps row E13).
+/// colour say it failed, and the word took a third of the cell.
 fn failed_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
     match &row.state {
         // A server that wants a sign-in says where to give one: the plain
@@ -504,7 +504,7 @@ pub fn needs_sign_in(row: &Entry) -> bool {
 /// What the Size column says.
 pub fn size_of(entry: &Entry) -> String {
     let size = shown_size(entry).map(format::bytes).unwrap_or_default();
-    // A stream's size from its pieces so far, not a server's word (gaps row Y22).
+    // A stream's size from its pieces so far, not a server's word.
     if entry.progress.estimated && entry.state != State::Completed && !size.is_empty() {
         format!("≈ {size}")
     } else {
@@ -542,8 +542,7 @@ thread_local! {
     /// its own thread (`look_for`, `set_looked`), by row, with the path
     /// looked at; `None` where nothing looks so, and
     /// `gone` then asks the disk as each row is drawn. Two `stat` calls for
-    /// each finished row on screen, at every frame, were the GPUI window's
-    /// (gaps row 180).
+    /// each finished row on screen, at every frame, were the GPUI window's.
     static LOOKED: std::cell::RefCell<Option<HashMap<Id, String>>> =
         const { std::cell::RefCell::new(None) };
 }

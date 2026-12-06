@@ -199,7 +199,7 @@ pub(super) fn view_menu(ticks: &Ticks, phone: bool) -> Menu {
             t("What EDM connected to…"),
             crate::dialogs::connections::ShowConnections,
         ),
-        // What scripts and assistants asked through the control port (gaps row H28).
+        // What scripts and assistants asked through the control port.
         MenuItem::action(
             t("Activity from scripts…"),
             crate::dialogs::activity::ShowActivity,
@@ -212,7 +212,7 @@ pub(super) fn view_menu(ticks: &Ticks, phone: bool) -> Menu {
 pub(super) fn help_menu(phone: bool) -> Menu {
     use Command as C;
     // Help: EDM's guide and its topics, Tip of the day, the project's home
-    // page, support and telling a friend (gaps row 91).
+    // page, support and telling a friend.
     let page =
         |words: &str, address: String| MenuItem::action(words.to_string(), OpenPage { address });
     let mut help = menu("Help", &[&[C::Help]]);
@@ -221,7 +221,7 @@ pub(super) fn help_menu(phone: bool) -> Menu {
             .into_iter()
             .map(|(words, address)| page(words, address)),
     );
-    // The step-by-step guides by task, read offline (gaps row C16d); the portable EDM on a USB
+    // The step-by-step guides by task, read offline; the portable EDM on a USB
     // stick is Windows' alone.
     let guides = edm_desktop_base::project::task_guides()
         .into_iter()
@@ -244,7 +244,7 @@ pub(super) fn help_menu(phone: bool) -> Menu {
             edm_desktop_base::project::SOURCE.to_string(),
         ),
         MenuItem::action(t("Copy a report"), CopyReport),
-        // A new issue saying this EDM's version, system and language (gaps row C13).
+        // A new issue saying this EDM's version, system and language.
         page(
             t("Contact support"),
             edm_desktop_base::project::report_a_problem(),

@@ -55,7 +55,7 @@ pub(super) async fn ask(server: SocketAddr, name: &str) -> std::io::Result<Vec<S
 }
 
 /// [`ask`], the question sent from `from` where given: the address of the network downloads
-/// are held to, so the question cannot leave by another (gaps row H23d).
+/// are held to, so the question cannot leave by another.
 pub(super) async fn ask_from(
     server: SocketAddr,
     name: &str,

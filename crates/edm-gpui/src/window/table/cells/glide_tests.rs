@@ -6,7 +6,7 @@
 use super::*;
 
 /// A bar glides from where it last stood to its new width, and stands still where its
-/// width has not changed (gaps row K7).
+/// width has not changed.
 #[test]
 fn a_bar_glides_from_its_last_width_to_its_new_one() {
     let fill = || div();
@@ -19,7 +19,7 @@ fn a_bar_glides_from_its_last_width_to_its_new_one() {
     let _ = glided(7_000_001, 0.5, fill());
     assert_eq!(glide(7_000_001), Some((0.2, 0.5)));
     // A new width at once: from where the bar stands (hardly moved), not from 0.5, where
-    // it has not got to (gaps row E21).
+    // it has not got to.
     let _ = glided(7_000_001, 0.9, fill());
     let (from, to) = glide(7_000_001).unwrap();
     assert!((0.2..0.3).contains(&from) && to == 0.9, "{from} to {to}");
@@ -36,16 +36,47 @@ fn a_glide_is_linear_and_lasts_one_tick() {
     assert!(LEAVING_FOR < ARRIVING, "an exit is shorter than its enter");
 }
 
-/// A row fades in only where it was added after the list was first drawn, and only for a
-/// moment: one the window opened with, or one scrolled into sight later, does not (K7).
+/// A row fades in only where a read of the list added it, and only for a moment: one the window
+/// opened with, one scrolled or searched into sight later, and one drawn again does not (K7).
 #[test]
 fn only_a_row_just_added_fades_in() {
-    assert!(!just_added(8_000_001), "a row the window opened with");
-    list_drawn();
-    assert!(!just_added(8_000_001), "the same row drawn again");
-    assert!(just_added(8_000_002), "a row added since");
+    let (a, b, c) = (8_000_001, 8_000_002, 8_000_003);
+    assert!(!list_known());
+    list_read([a, b].into_iter());
+    assert!(list_known());
+    assert!(!just_added(a), "a row the window opened with");
+    // Read again with the same rows, as a search or a scroll does: nothing is added.
+    list_read([a, b].into_iter());
+    assert!(!just_added(a) && !just_added(b), "the same rows read again");
+    // A row that was not in the last read is added.
+    list_read([a, b, c].into_iter());
+    assert!(just_added(c), "a row added since");
+    assert!(!just_added(a), "the others are as they were");
+    // A row that comes back into the list after it left is added again, as Undo puts one back.
+    list_read([a, c].into_iter());
+    list_read([a, b, c].into_iter());
+    assert!(just_added(b));
     std::thread::sleep(ARRIVING + std::time::Duration::from_millis(50));
-    assert!(!just_added(8_000_002), "drawn again once it has faded in");
+    assert!(!just_added(c), "once it has faded in");
+}
+
+/// A long list read whole, then read again with rows brought into sight, adds none, and what the
+/// map keeps is only the rows added and still fading (not every row ever drawn).
+#[test]
+fn scrolling_a_long_list_fades_nothing_and_the_map_is_pruned() {
+    let ids = || (9_200_000..9_200_200u64).collect::<Vec<_>>();
+    list_read(ids().into_iter());
+    list_read(ids().into_iter());
+    assert!(ids().into_iter().all(|id| !just_added(id)));
+    assert!(ARRIVED.with(|a| a.borrow().at.is_empty()));
+    list_read(ids().into_iter().chain([9_200_999]));
+    assert!(just_added(9_200_999));
+    // The row's removal prunes its entry.
+    list_read(ids().into_iter());
+    assert!(
+        ARRIVED.with(|a| a.borrow().at.is_empty()),
+        "an entry of a row gone is dropped"
+    );
 }
 
 /// Rows taken off the list fade out for a moment, and the list is read again after it
@@ -85,7 +116,7 @@ fn only_a_download_seen_finishing_settles() {
 }
 
 /// A download run, finished and settled leaves no state of its bar behind, its glide's nor
-/// its settle's (gaps row E49): the maps kept every download ever drawn.
+/// its settle's: the maps kept every download ever drawn.
 #[test]
 fn settled_bars_leave_no_state() {
     let id = 9_000_101;

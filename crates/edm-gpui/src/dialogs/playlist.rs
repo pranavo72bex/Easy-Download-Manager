@@ -13,7 +13,7 @@
 //! what it gains added to the queue chosen (gaps row W10,
 //! `edm_shell::app::follow`). A torrent feed's (`.torrent` files, magnet
 //! links) also asks for words: only new items whose titles have them are
-//! added (gaps row C10).
+//! added.
 
 use edm_core::youtube::Playlist;
 use edm_desktop_base::file_info;
@@ -57,7 +57,7 @@ pub struct PlaylistWindow {
     follow: bool,
     /// The hours between its checks, as typed.
     every: Entity<InputState>,
-    /// A torrent feed's word filter, as typed (gaps row C10).
+    /// A torrent feed's word filter, as typed.
     words: Entity<InputState>,
     /// The queues what it gains can go to, and the one chosen.
     queues: Vec<String>,
@@ -427,7 +427,7 @@ impl PlaylistWindow {
     }
 
     /// A torrent feed's "Only add new items whose titles have the words [ ]", taken while it
-    /// is followed (gaps row C10).
+    /// is followed.
     fn words_row(&self, theme: Theme, screen: &Screen) -> gpui::Div {
         div()
             .flex()

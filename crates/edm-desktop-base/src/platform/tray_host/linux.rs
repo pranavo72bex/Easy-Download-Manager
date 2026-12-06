@@ -42,8 +42,8 @@ pub fn shown(register: bool) -> bool {
 
 /// For as long as EDM runs, the tray item stays registered with whatever watcher there is:
 /// registered again each time the watcher's name is taken (a panel started after EDM, or
-/// restarted), as the bus says it is (`NameOwnerChanged`), not looked at every few seconds
-/// (gaps row S18). Where the bus will not say, looked at every few seconds as before.
+/// restarted), as the bus says it is (`NameOwnerChanged`), not looked at every few seconds.
+/// Where the bus will not say, looked at every few seconds as before.
 pub fn keep_registered() {
     let _ = std::thread::Builder::new()
         .name("edm-tray-watch".into())

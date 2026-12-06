@@ -18,7 +18,7 @@ pub(super) async fn fetch_tracks_shown(
 ) -> Result<Vec<PathBuf>, Error> {
     let downloaded = Arc::new(AtomicU64::new(0));
     // The size where the manifest gives every piece's bytes; else about, from each track's
-    // bitrate and playing time (gaps row Y22).
+    // bitrate and playing time.
     let (exact, about) = size_of_tracks(tracks);
     let meter = report.map(|tx| {
         crate::download::ranged::watch_estimating(

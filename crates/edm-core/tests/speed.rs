@@ -530,7 +530,7 @@ async fn the_probes_answer_is_range_0s_whoever_takes_range_0() {
 /// A server that cuts every connection after half a mebibyte: each reconnect goes on from what
 /// its range has on disk. It asked again for the last 64 KiB it held and compared them, a check
 /// for what a power cut leaves, which cannot happen within one run; on a server cutting
-/// connections every megabyte or so that was most of what EDM fetched twice (gaps row 167). Now
+/// connections every megabyte or so that was most of what EDM fetched twice. Now
 /// only the end of each finished range and a few seams are asked for again.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_reconnect_within_a_run_does_not_fetch_its_end_again() {

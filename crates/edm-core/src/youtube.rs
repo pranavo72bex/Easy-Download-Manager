@@ -574,7 +574,7 @@ async fn read_within(
 ) -> Result<String, Error> {
     let origin = origin();
     let page = watch_page(client, &origin, id, sign_in).await?;
-    // A caption line: the track the page names, as a TTML file of its own (gaps row 72c).
+    // A caption line: the track the page names, as a TTML file of its own.
     if let Some((language, asr)) = caption {
         return caption_reading(id, &page, &language, asr, staging);
     }
@@ -590,8 +590,8 @@ async fn read_within(
     }
 
     // Each client in turn until one answers with streams EDM can fetch: a client YouTube
-    // stops serving, or whose addresses this player's checks could not be answered for
-    // (gaps row Y3), is passed over for the next.
+    // stops serving, or whose addresses this player's checks could not be answered for,
+    // is passed over for the next.
     // A video that wants a sign-in is asked again, with the browser's session where the page
     // handed one over (gaps row Y4); without one, the refusal stands as YouTube words it.
     let session = Session::for_player(sign_in, &origin);

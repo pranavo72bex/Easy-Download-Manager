@@ -24,7 +24,7 @@ pub const PRESETS: [Command; 4] = [
     Command::SpeedUnlimited,
 ];
 
-/// What the tray adds a download by, under Show EDM (gaps row U28): Add URL…,
+/// What the tray adds a download by, under Show EDM: Add URL…,
 /// which opens as the toolbar's button opens it, and the links on the
 /// clipboard.
 pub const ADDS: [Command; 2] = [Command::AddUrl, Command::AddFromClipboard];
@@ -161,7 +161,7 @@ mod tests {
     }
 
     /// The tray ticks the preset in force, Unlimited with no limit, and
-    /// none for a limit no preset holds (gaps row U28).
+    /// none for a limit no preset holds.
     #[test]
     fn the_preset_in_force_is_the_one_ticked() {
         let ticks =
@@ -179,7 +179,7 @@ mod tests {
 
     /// The tray adds a download as the toolbar does: Add URL… opens its
     /// dialog with the window brought forward; a preset leaves it where it
-    /// is (gaps row U28).
+    /// is.
     #[test]
     fn adding_from_the_tray_brings_the_window_forward() {
         assert_eq!(ADDS[0], Command::AddUrl);

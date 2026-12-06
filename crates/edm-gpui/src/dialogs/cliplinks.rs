@@ -30,7 +30,7 @@ use crate::window::zoom::px;
 
 /// The window's view.
 pub struct ClipLinks {
-    /// Its name: the clipboard's links, or those another app shared (gaps row H36).
+    /// Its name: the clipboard's links, or those another app shared.
     title: &'static str,
     view: WeakEntity<Downloads>,
     /// Each link, whether it is ticked, and whether it is listed already.

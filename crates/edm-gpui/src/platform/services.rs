@@ -13,7 +13,7 @@
 //! from clipboard, Copy link, Copy details) all go through `arboard` here,
 //! reached as `backend.platform`, so a test's stand-in answers for them.
 //! GPUI's clipboard needs the window's thread, and the watch reads off it
-//! every second (gaps row 183), where GPUI's Windows clipboard would copy a
+//! every second, where GPUI's Windows clipboard would copy a
 //! picture on it too. On Linux under Wayland EDM's copies go through GPUI's
 //! clipboard instead (`copy`, gaps row 218): `arboard` is built without
 //! Wayland, and with no XWayland they went nowhere; copies are made on the
@@ -21,7 +21,7 @@
 //! and no starting folder. The text fields' own Copy and Paste are
 //! gpui-component's, on GPUI's clipboard.
 //!
-//! On a phone (gaps row N17) the clipboard and notifications are the app's
+//! On a phone the clipboard and notifications are the app's
 //! (`phone.rs`), and so are the choosers (gaps row N9, `phone::ask`): GPUI's
 //! file prompt for a file to read, which gpui-android answers with the
 //! system's document picker; the phone's save folder for a file to write;
@@ -189,7 +189,7 @@ const CHOSEN_AHEAD_FOR: std::time::Duration = std::time::Duration::from_secs(30)
 /// (`ask`), opened within half a minute, is answered with `path` as though
 /// a person had chosen it there, rather than shown. A script cannot reach
 /// the system's own panel (it is not EDM's window), and Import, Export and
-/// the Browse… buttons are measured and checked through it (gaps row 183).
+/// the Browse… buttons are measured and checked through it.
 pub fn choose_ahead(path: PathBuf) {
     let chosen = Some((path, std::time::Instant::now()));
     #[cfg(test)]
@@ -232,7 +232,7 @@ thread_local! {
 
 /// Opens the system's own panel for `asked` and answers with what was
 /// chosen once it is closed, without holding the window's thread while it
-/// is open (gaps row 183): the window goes on drawing, the downloads'
+/// is open: the window goes on drawing, the downloads'
 /// figures moving and the control port answered. `rfd`'s panels held the
 /// thread in a modal loop for as long as they were open. On macOS the
 /// NSOpenPanel or NSSavePanel, on its own as before (`rfd`'s own way of
@@ -433,7 +433,7 @@ mod tests {
     use std::ffi::OsStr;
 
     /// Only a named Wayland display sends EDM's copies through GPUI's
-    /// clipboard (gaps row 218): an empty or missing one is X11's or none.
+    /// clipboard: an empty or missing one is X11's or none.
     #[test]
     fn a_named_wayland_display_is_wayland() {
         assert!(super::on_wayland(Some(OsStr::new("wayland-0"))));

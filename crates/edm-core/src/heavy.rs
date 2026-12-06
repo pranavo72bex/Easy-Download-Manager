@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Work whose cost grows with a file's length and is the computer's, not the network's: a
-//! finished file's digest and the join of its parts (gaps row 185).
+//! finished file's digest and the join of its parts.
 //!
 //! It runs on tokio's blocking pool, a few pieces of it at a time: as many at once as half the
 //! computer's cores, at least one, however many downloads and connections the settings let run.

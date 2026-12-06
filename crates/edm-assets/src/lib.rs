@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's files that are not code, compiled in from one folder, `assets/` (gaps row X9):
+//! EDM's files that are not code, compiled in from one folder, `assets/`:
 //! a program that cannot find its own files has none to show, so they travel inside it.
 //!
 //! - `icons/`: the window's pictures ([`ICONS`], [`icon`]).
@@ -79,7 +79,7 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     // Options' pages that no other picture stands for: Advanced and Sign-ins.
     "page-advanced",
     "page-sign-ins",
-    // A row's own Open button (gaps row U13).
+    // A row's own Open button.
     "open",
     // A phone's dialog: its top bar's Back.
     "back",
@@ -102,7 +102,7 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     // A phone's card menu: Copy link and Copy details (Copy link drew Update download link's
     // picture, two items alike for two acts).
     "copy",
-    // Drawn marks, not the font's characters (gaps row E41): a sheet's Close, a tick, and the
+    // Drawn marks, not the font's characters: a sheet's Close, a tick, and the
     // chevrons that lead on, back, or open what is shut below.
     "close",
     "check",

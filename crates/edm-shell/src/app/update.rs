@@ -400,7 +400,7 @@ pub fn check(
 /// Asks in the background, with the application's client, for the site rules the release
 /// manifest names, and keeps them where newer (`fetch_rules`), with no update offered: for a
 /// YouTube player whose checks EDM could not answer (`edm_core::youtube::take_unsolved_player`),
-/// whose fix may be in newer rules, out of the weekly turn (gaps row Y3). Any failure keeps the
+/// whose fix may be in newer rules, out of the weekly turn. Any failure keeps the
 /// rules in force and says nothing: the reading has already said why it failed.
 pub fn fresh_rules(backend: &crate::app::backend::Backend) {
     let client = backend.client();

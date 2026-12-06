@@ -110,8 +110,7 @@ fn a_document_that_cannot_be_moved_into_place_is_refused_and_cleaned_up() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A newer document's YouTube clients are handed to the engine by `apply`, with no new build
-/// (gaps row Y1).
+/// A newer document's YouTube clients are handed to the engine by `apply`, with no new build.
 #[test]
 fn a_newer_documents_youtube_clients_reach_the_engine() {
     let dir = home();

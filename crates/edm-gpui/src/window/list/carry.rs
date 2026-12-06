@@ -34,7 +34,7 @@ impl Downloads {
                 cx.notify();
                 true
             }
-            // Each torrent's magnet link on a line of its own (gaps row C6c).
+            // Each torrent's magnet link on a line of its own.
             Command::CopyMagnet => {
                 let magnets: Vec<&str> =
                     chosen.iter().filter_map(|r| r.magnet.as_deref()).collect();

@@ -64,7 +64,7 @@ pub(super) fn tcp_trackers_of(metainfo: &[u8]) -> Result<Vec<u8>, Error> {
     Ok(rebuilt(&trackers, &parsed.info))
 }
 
-/// A `.torrent` with `extra` trackers beside its own (gaps row C6e), its info dictionary kept.
+/// A `.torrent` with `extra` trackers beside its own, its info dictionary kept.
 pub(super) fn with_trackers(metainfo: &[u8], extra: &[String]) -> Result<Vec<u8>, Error> {
     let parsed = edm_torrent::metainfo(metainfo)
         .map_err(|e| Error::Internal(format!("this file is not a torrent: {e}")))?;
@@ -80,7 +80,7 @@ pub(super) fn with_trackers(metainfo: &[u8], extra: &[String]) -> Result<Vec<u8>
     Ok(rebuilt(&trackers, &parsed.info))
 }
 
-/// A magnet with `extra` trackers beside its own (gaps row C6e).
+/// A magnet with `extra` trackers beside its own.
 pub(super) fn magnet_with_trackers(magnet: &str, extra: &[String]) -> String {
     let mut out = magnet.to_string();
     for t in extra {

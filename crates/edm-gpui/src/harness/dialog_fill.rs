@@ -67,7 +67,7 @@ impl Harness {
     }
 
     /// The words of the dialog in front that are laid out, even in part, past its window's left
-    /// or right edge (gaps row E2: nothing is cut while room stands empty).
+    /// or right edge (nothing is cut while room stands empty).
     pub(crate) fn words_past_the_edges(&mut self) -> Vec<String> {
         let (window, drawn) = self.front_dialog();
         let width = self.cx.update(|cx| {
@@ -112,7 +112,7 @@ impl Harness {
     }
 
     /// The main window's words that are laid out past the edges of what shows them: the part
-    /// cut off is hidden with no "…" to say so (gaps row E2).
+    /// cut off is hidden with no "…" to say so.
     pub(crate) fn words_cut_unseen(&mut self) -> Vec<String> {
         self.step();
         let drawn = self.cx.update(|cx| {

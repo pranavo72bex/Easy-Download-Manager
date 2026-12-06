@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The window's spacing, lines and corners, named once (gaps row A19): every gap, padding and
+//! The window's spacing, lines and corners, named once: every gap, padding and
 //! margin is a step of this scale, so two parts of the window that should sit alike do, and a
 //! step changed here moves every place that uses it. What the system's own dialogs measure
 //! (their margins, a row's gap, a control's height) is in [`super::native`], per system; a
@@ -51,7 +51,7 @@ pub const CORNER_L: f32 = 8.0;
 mod tests {
     /// No text size, gap, padding or margin is written as a bare number outside `widgets/` and
     /// the theme: each is a step of this scale or of the type ramp (`native::TEXT` and the
-    /// sizes beside it), so a step changed there moves every place (gaps row V13). A control's
+    /// sizes beside it), so a step changed there moves every place. A control's
     /// own width or height may stay beside it.
     #[test]
     fn no_bare_size_outside_the_widgets() {
@@ -123,7 +123,7 @@ mod tests {
     }
 }
 
-/// The window's layers, back to front (gaps row E48): a layer drawn over the window takes its
+/// The window's layers, back to front: a layer drawn over the window takes its
 /// place from here, not a number guessed beside another one's.
 pub mod layer {
     /// A menu over the window (the place menu).
@@ -136,7 +136,7 @@ pub mod layer {
 mod layer_tests {
     use super::layer;
 
-    /// A sheet is drawn over a menu (gaps row E48).
+    /// A sheet is drawn over a menu.
     #[test]
     fn layers_stack_in_their_named_order() {
         const { assert!(layer::MENU < layer::SHEET) };

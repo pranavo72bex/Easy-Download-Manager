@@ -166,7 +166,7 @@ fn a_followed_feed_that_gains_an_item_adds_only_that_one_to_its_queue() {
     assert!(new_items(&saved.follows[0], &again, &[]).is_empty());
 }
 
-/// A word filter (gaps row C10): every word, in any case, anywhere in the
+/// A word filter: every word, in any case, anywhere in the
 /// title; empty passes everything.
 #[test]
 fn a_word_filter_wants_every_word_in_any_case() {

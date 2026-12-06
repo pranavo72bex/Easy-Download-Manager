@@ -68,7 +68,7 @@ pub fn finders_for(page_url: &str) -> Vec<edm_protocol::Finder> {
 }
 
 /// The selector for the element a page at `page_url` keeps its video's title in, empty where
-/// the rules name none (gaps row 124).
+/// the rules name none.
 pub fn title_for(page_url: &str) -> String {
     let Some(site) = super::site_of(page_url) else {
         return String::new();

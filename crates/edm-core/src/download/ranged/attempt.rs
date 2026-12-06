@@ -506,7 +506,7 @@ async fn send_range(
         .await?,
     )
     .await;
-    // How long the network this connection goes over took to answer (gaps row K4).
+    // How long the network this connection goes over took to answer.
     if answered.is_ok() {
         crate::second_path::answered_in(crate::second_path::task_network(), sent.elapsed());
     }
@@ -636,7 +636,7 @@ async fn tail_checked(
         tokio::io::AsyncReadExt::read_exact(&mut on_disk, &mut tail).await?;
         drop(on_disk);
         let (agree, rest) = compare_tail(&mut stream, &tail, &job.control).await?;
-        // The bytes that agree were on the disk already: received twice (gaps row 186).
+        // The bytes that agree were on the disk already: received twice.
         crate::download::unwritten::count(index, agree);
         /* What a power cut leaves is blocks never written: zeros, a whole
          * disk block at a time, and not always the last ones — a disk puts

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The number of connections is a ceiling (gaps row 168): a download opens at most eight at
+//! The number of connections is a ceiling: a download opens at most eight at
 //! once, and more only while the last ones added raised the total rate, as reference A does.
 //! Allowed sixteen, a server that holds each connection down gets more than eight; one that
 //! shares a single rate among them all keeps eight, and the one tried beside them is given back.
@@ -177,8 +177,8 @@ async fn a_server_that_holds_each_connection_down_gets_more_than_eight() {
         took.as_secs_f64()
     );
     // More than eight, as the claim is: how many more, and how soon, depend on how busy the
-    // computer is, and twelve within eleven seconds failed under the whole workspace's run
-    // (gaps row S19). Eight connections at once is what a fixed count would have held to.
+    // computer is, and twelve within eleven seconds failed under the whole workspace's run.
+    // Eight connections at once is what a fixed count would have held to.
     assert!(most > 8, "only {most} connections at once");
 }
 

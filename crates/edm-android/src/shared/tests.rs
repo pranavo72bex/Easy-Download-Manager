@@ -24,7 +24,7 @@ fn shared_text_and_opened_addresses_are_told_apart() {
         handed(Some(VIEW), None, Some("content://downloads/1")),
         Handed::File("content://downloads/1".into())
     );
-    // Not a `file://` address, nor a provider of EDM's own (gaps row H16).
+    // Not a `file://` address, nor a provider of EDM's own.
     for refused in [
         "FILE:///sdcard/a.torrent",
         "file:///data/data/com.edm.android/files/settings.json",
@@ -82,7 +82,7 @@ fn a_shared_torrent_never_replaces_one_already_kept() {
 }
 
 /// A copy that never ends is given up after its wait, and the next share, waiting behind the
-/// same lock, is then taken (gaps row H37a): a sharing app whose stream never ended held the
+/// same lock, is then taken: a sharing app whose stream never ended held the
 /// share lock for good.
 #[test]
 fn a_copy_that_never_ends_is_given_up_and_the_next_share_is_taken() {

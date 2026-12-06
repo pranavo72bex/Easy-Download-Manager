@@ -468,7 +468,7 @@ pub struct Streams {
     described: std::collections::HashSet<(i64, String)>,
 }
 
-/// Adds a stream's length to its line, once (gaps row 155). Whether it did.
+/// Adds a stream's length to its line, once. Whether it did.
 fn say_length(stream: &mut Stream, seconds: f64) -> bool {
     let Some(words) = length_words(seconds) else {
         return false;

@@ -8,7 +8,7 @@
 
 use super::*;
 
-/// A client YouTube's player is asked as: EDM's own, or one the served rules name (gaps row Y1).
+/// A client YouTube's player is asked as: EDM's own, or one the served rules name.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PlayerClient {
     /// Its `clientName`.
@@ -28,7 +28,7 @@ static SERVED_CLIENTS: std::sync::Mutex<Vec<PlayerClient>> = std::sync::Mutex::n
 
 /// The clients the served rules name (`rules.json`'s `youtube.clients`), in place of any before:
 /// asked in order before EDM's own, so a client YouTube stops answering is changed with no new
-/// build (gaps row Y1).
+/// build.
 pub fn set_player_clients(clients: Vec<PlayerClient>) {
     *crate::lock(&SERVED_CLIENTS) = clients;
 }
@@ -39,7 +39,7 @@ pub fn served_player_clients() -> Vec<PlayerClient> {
 }
 
 /// The player scripts whose checks were not answered this run, by id, and how many of them the
-/// window has been handed (gaps row Y3).
+/// window has been handed.
 static UNSOLVED: std::sync::Mutex<(Vec<String>, usize)> = std::sync::Mutex::new((Vec::new(), 0));
 
 /// The id of the player script at `path` (`/s/player/<id>/…`), noted as one whose checks were
@@ -64,7 +64,7 @@ pub fn unsolved_players() -> Vec<String> {
 }
 
 /// The next player not yet handed on whose checks were not answered: for the window to ask
-/// for fresh site rules once for each, out of the weekly turn (gaps row Y3).
+/// for fresh site rules once for each, out of the weekly turn.
 pub fn take_unsolved_player() -> Option<String> {
     let mut held = crate::lock(&UNSOLVED);
     let (all, handed) = &mut *held;

@@ -204,7 +204,7 @@ fn closing_a_dialog_gives_the_keyboard_back_to_its_opener() {
 }
 
 /// Shift+F10 opens the menu of the row with the keyboard's place, as on any desktop, under the
-/// row; so does the keyboard's Menu key, and F10 opens the window's first menu (gaps row U6).
+/// row; so does the keyboard's Menu key, and F10 opens the window's first menu.
 #[test]
 fn menus_open_from_the_keyboard() {
     // What is measured here grows with the text size another test may set.
@@ -269,7 +269,7 @@ fn the_lists_keys_do_not_reach_it_from_behind_a_dialog() {
 }
 
 /// F3 and Enter in the search box find the next row it shows, and the search goes on as more
-/// is typed. Find is the search box in the GPUI window (gaps row U30), and its Return hands the
+/// is typed. Find is the search box in the GPUI window, and its Return hands the
 /// keyboard to the list, where the arrows go on from the row found; Return there opened the
 /// found row's progress window as well.
 #[test]
@@ -548,7 +548,7 @@ fn the_delete_key_asks_and_the_limiter_takes_enter() {
     h.key("delete", &[]);
     h.until("the row gone", |h| h.rows().is_empty());
     assert!(h.dialogs().is_empty(), "Delete asked first");
-    // Offered once the row has faded out (gaps row K7).
+    // Offered once the row has faded out.
     h.until_shown("Undo");
     h.click("Undo");
     h.until("Undo to put it back", |h| h.rows().len() == 1);

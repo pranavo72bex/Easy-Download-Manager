@@ -61,7 +61,7 @@ fn connections(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Cont
                 gpui::Toggled::False
             })
             .px(px(space::M))
-            // A finger's least on a phone (gaps row E26).
+            // A finger's least on a phone.
             .h(px(if crate::platform::ON_A_PHONE {
                 native::CONTROL
             } else {
@@ -335,7 +335,7 @@ fn queue_starts(o: &mut Options, p: &mut Page, cx: &mut Context<Options>, s: &Se
             theme,
             &screen,
         );
-        // Hour and minute pop-ups, which hold only times (gaps row U32): typed, a wrong one
+        // Hour and minute pop-ups, which hold only times: typed, a wrong one
         // was said only beside it.
         let at = native::time_picker_of(
             ("start-hour", "start-minute"),

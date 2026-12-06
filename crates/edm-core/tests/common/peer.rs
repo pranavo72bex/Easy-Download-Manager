@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A made-up BitTorrent peer on the loopback (gaps row H32a): it takes one connection, reads
+//! A made-up BitTorrent peer on the loopback: it takes one connection, reads
 //! EDM's handshake, answers with the same info hash and the extended-messages bit, sends the
 //! raw messages a test scripts, and keeps everything EDM sent, so a test can send EDM wrong peer
 //! messages and see what it does.
@@ -73,7 +73,7 @@ pub async fn peer(script: Vec<Vec<u8>>) -> Peer {
 /// metadata's pieces by it.
 const OUR_METADATA_ID: u8 = 3;
 
-/// A made-up seeder of one torrent's metadata (gaps row H33a): it takes every connection,
+/// A made-up seeder of one torrent's metadata: it takes every connection,
 /// offers `ut_metadata` and `ut_pex` in its extended handshake, and hands `info` over to EDM
 /// when asked. A swarm is counted only once a torrent is live, after its metadata; on a
 /// connection that opens after the metadata was handed over (the live torrent's), it sends EDM

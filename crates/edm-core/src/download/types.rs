@@ -76,12 +76,12 @@ pub enum Update {
     /// Something the download wants its row to say beside its state, in English as one of
     /// [`NOTES`] says it (the window says it in the person's language): higher qualities passed
     /// over as protected, a live stream's pieces gone before they were fetched, parts of a stream
-    /// in another format left out (gaps rows Y19, Y23, Y18).
+    /// in another format left out.
     Note(String),
-    /// A torrent's magnet link, once its source is known (gaps row C6b).
+    /// A torrent's magnet link, once its source is known.
     Magnet(String),
     /// The address the server answered from and how long its answer took to begin, in
-    /// milliseconds (gaps row C11d).
+    /// milliseconds.
     Server {
         /// The server's address.
         address: std::net::IpAddr,

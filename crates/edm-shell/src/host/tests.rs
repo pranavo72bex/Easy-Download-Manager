@@ -803,7 +803,7 @@ fn a_caught_download_asks_where_to_save_only_where_options_say() {
             &std::fs::read_to_string(inbox(home).join(format!("{id}.json"))).unwrap(),
         )
         .unwrap();
-        // The reply says the app's window comes forward exactly where it asks (gaps row U11).
+        // The reply says the app's window comes forward exactly where it asks.
         assert_eq!(
             reply,
             Some(Reply::Started {
@@ -1370,7 +1370,7 @@ fn each_browser_that_said_hello_is_noted_once() {
 }
 
 /// Each browser is kept with when it was last heard from, written again a minute on; a file
-/// from before, of names alone, still reads (gaps row U24).
+/// from before, of names alone, still reads.
 #[test]
 fn each_browser_is_kept_with_when_it_was_last_heard() {
     let home = tempfile::tempdir().unwrap();
@@ -1620,7 +1620,7 @@ fn an_extensions_greeting_is_kept() {
     assert_eq!(extension_heard(dir.path()), Some(greeting));
 }
 
-/// The app drives the menu, the catch verdict and the panel's list (gaps row A22): its hello
+/// The app drives the menu, the catch verdict and the panel's list: its hello
 /// serves the menu less what Options leaves out, a caught download is judged by the rules saved
 /// now, a click on an item it added is filed as a hand-off, and the panel's list is its own.
 #[test]
@@ -1853,7 +1853,7 @@ fn the_apps_hello_keeps_every_field_an_older_extension_reads() {
     assert!(answer.get("status").is_none());
 }
 
-/// The toolbar popup's list (gaps row U18): what the window last wrote, while EDM runs; with EDM
+/// The toolbar popup's list: what the window last wrote, while EDM runs; with EDM
 /// gone, nothing running, and its last failure still said.
 #[test]
 fn the_popup_is_told_what_the_window_is_fetching() {
@@ -1929,7 +1929,7 @@ fn the_popup_is_told_what_the_window_is_fetching() {
     assert!(!launched, "asking for the list starts no EDM");
 }
 
-/// The popup's buttons (gaps row C12): an ask left in the inbox for the window, which a running EDM
+/// The popup's buttons: an ask left in the inbox for the window, which a running EDM
 /// takes; refused, and nothing left, with no EDM running or for an ask it does not know.
 #[test]
 fn the_popups_ask_is_left_for_the_window() {

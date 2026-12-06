@@ -394,7 +394,7 @@ async fn connections_a_server_holds_unanswered_step_aside_for_the_served() {
     // every one) and five ranges, one served: four held, in every run. The
     // server once let the probe through uncounted, so EDM saw three served at
     // once and sent a third ranged request, which was held: six or seven
-    // held, a range now and then twice (gaps row 202, closed). Seams' checks
+    // held, a range now and then twice (closed). Seams' checks
     // are not counted: one asked while two pieces stream steps aside too.
     let pieces = server.held_pieces.lock().unwrap().clone();
     let mut starts: Vec<usize> = pieces.iter().map(|(a, _)| *a).collect();

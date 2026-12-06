@@ -10,7 +10,7 @@
 //! what is not offered again, is the application's
 //! (`edm_shell::app::links::Clipboard`).
 //!
-//! On a phone (gaps row N5) the same watch, looked at only while EDM's
+//! On a phone the same watch, looked at only while EDM's
 //! window is in front: Android 10 and up let only the app in front read the
 //! clipboard and answer the others as if it were empty, which would withdraw
 //! an offer and make it again on coming back. A link copied in another app
@@ -61,7 +61,7 @@ impl Downloads {
             return;
         }
         // Read off the window's thread, as a copied page can be megabytes
-        // of text (gaps row 183), and looked at here once it is.
+        // of text, and looked at here once it is.
         self.system.clipboard_reading = true;
         let platform = self.backend.platform.clone();
         // A read the phone refused, EDM's window gone behind as it read, is
@@ -193,7 +193,7 @@ impl Downloads {
 }
 
 /// The least width the offered link is given before Download and Dismiss go under it: 160
-/// points less the room the bar's mark and "+N messages" now take in the bar (gaps row E5), so a
+/// points less the room the bar's mark and "+N messages" now take in the bar, so a
 /// phone's 412 points still keep the link on its words' line, in Windows' wider type too.
 const LINK_AT_LEAST: f32 = 96.0;
 

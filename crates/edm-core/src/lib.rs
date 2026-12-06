@@ -25,10 +25,10 @@ pub use edm_net::auth;
 
 mod category;
 
-// The country of an address, from a table of IP ranges read offline (gaps row C11c).
+// The country of an address, from a table of IP ranges read offline.
 pub mod geo;
 
-// The clock and calendar (gaps row 215): the time now, this computer's offset, the dates
+// The clock and calendar: the time now, this computer's offset, the dates
 // servers and people write; edm-net's, so every crate above it reads them the same.
 pub use edm_net::clock;
 pub use edm_net::contacted;
@@ -49,7 +49,7 @@ pub(crate) use edm_net::control;
 pub use edm_net::cookies;
 
 /// What a row says when the browser's panel handed over a page whose video EDM cannot read
-/// itself (any site but YouTube) and no file of the video had been seen (gaps row 155).
+/// itself (any site but YouTube) and no file of the video had been seen.
 pub const PAGE_NOT_READ: &str = "EDM cannot read this page's video itself (it reads YouTube's \
      pages), and the browser had not seen the video's own files: play the video for a few \
      seconds, then press Download video again";
@@ -82,7 +82,7 @@ pub use edm_media::frames;
 pub mod finish_trace;
 // A feed (RSS, Atom) read as a playlist, to be followed (gaps row W10).
 pub mod feed;
-// Where a person's files and the system's folders are (gaps row X1).
+// Where a person's files and the system's folders are.
 pub mod clicknload;
 pub mod folders;
 pub mod ftp;
@@ -98,7 +98,7 @@ pub use edm_net::javascript;
 
 pub(crate) use edm_net::limit;
 
-// EDM's one way to log, `note!(warn, "…")` (gaps row A19): edm-net's, used as `edm_core::note!`.
+// EDM's one way to log, `note!(warn, "…")`: edm-net's, used as `edm_core::note!`.
 pub use edm_net::note;
 pub use edm_net::wipe;
 
@@ -140,7 +140,7 @@ pub(crate) use edm_net::proxy;
 
 mod queue;
 
-/// Each network's own allowance (gaps row K5c).
+/// Each network's own allowance.
 pub mod network_allowance;
 pub mod quota;
 
@@ -205,7 +205,7 @@ pub use error::*;
 pub use files::*;
 pub use http_client::*;
 
-/// A kilobyte as this computer's own file manager counts one (gaps row U34): 1,000 bytes on macOS
+/// A kilobyte as this computer's own file manager counts one: 1,000 bytes on macOS
 /// and Linux (Finder, GNOME Files, Dolphin), 1,024 on Windows (Explorer). Sizes are shown in it
 /// and speed limits typed in KB/s mean it, so a limit and the speed shown beside it agree.
 pub const KB: u64 = if cfg!(windows) { 1024 } else { 1000 };

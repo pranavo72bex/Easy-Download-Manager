@@ -51,15 +51,15 @@ const NEVER_SAID_AFTER: Duration = Duration::from_secs(10);
 /// the source says.
 type Frame = (usize, Vec<u8>, i64, bool, Option<u32>);
 
-/// The most bytes of frames held before the file starts, as RTMP's (gaps row H34c).
+/// The most bytes of frames held before the file starts, as RTMP's.
 const MOST_HELD_BYTES: usize = 64 << 20;
 
-/// The longest jump forward a stream's timestamps may make (gaps row H34d): a server whose RTP
+/// The longest jump forward a stream's timestamps may make: a server whose RTP
 /// times leap hours ahead ends the recording with retina's error instead of a file hours long.
 const MOST_JUMP_SECS: u32 = 10;
 
 /// Frames held for the streams that have not yet said what they are, bounded by bytes as well
-/// as by `NEVER_SAID_AFTER`'s time (gaps row H34c).
+/// as by `NEVER_SAID_AFTER`'s time.
 #[derive(Default)]
 struct HeldFrames {
     frames: Vec<Frame>,
@@ -116,7 +116,7 @@ impl Drop for Aborted {
 /// (checked against `config`) to the server, by default on port 322. The
 /// server is asked for the loopback address; servers go by its path. The connection out is
 /// EDM's own (`only_through::connect_tcp`), so under "Only through" it is bound to the network
-/// chosen, and retina reaches nothing but the loopback (gaps row H23b).
+/// chosen, and retina reaches nothing but the loopback.
 pub(crate) async fn bridge(
     address: &url::Url,
     config: std::sync::Arc<tokio_rustls::rustls::ClientConfig>,
@@ -160,7 +160,7 @@ pub(crate) async fn bridge(
 }
 
 /// How EDM asks retina to play a stream: timestamps taken as they come at first, then held to
-/// jumps of [`MOST_JUMP_SECS`] at most (gaps row H34d).
+/// jumps of [`MOST_JUMP_SECS`] at most.
 fn play_options() -> PlayOptions {
     let most = std::num::NonZeroU32::new(MOST_JUMP_SECS).unwrap_or(std::num::NonZeroU32::MIN);
     PlayOptions::default()
@@ -313,7 +313,7 @@ async fn record_within(
 }
 
 /// `address`'s server looked up and judged as every socket of EDM's own is, before retina opens
-/// its own to it (gaps row H38): a plain `rtsp://` went through the system's resolver unjudged,
+/// its own to it: a plain `rtsp://` went through the system's resolver unjudged,
 /// so a name a public page led to that resolves inside was reached. (An `rtsps://` stream comes
 /// here as its tunnel's own loopback address, judged where the tunnel was opened.)
 async fn judged(address: &url::Url) -> Result<(), Error> {

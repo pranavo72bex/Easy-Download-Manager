@@ -263,7 +263,7 @@ fn a_downloads_dialogs_keep_their_words_inside() {
 }
 
 /// In Hebrew a dialog reads from the right: its labels at the right of their fields and its
-/// buttons in the other order (gaps row E36).
+/// buttons in the other order.
 #[test]
 fn a_dialog_is_mirrored_right_to_left() {
     use edm_desktop_base::i18n::t;

@@ -588,7 +588,7 @@ async fn a_mirror_that_limits_connections_and_requests_is_fetched_faster_than_on
     for asked in &log {
         println!("  {asked:?}");
     }
-    // Allowing for a loaded machine: a runner's pause read as EDM's (gaps rows 221, N33).
+    // Allowing for a loaded machine: a runner's pause read as EDM's (N33).
     let allowed = edm_test_support::load::allowing_for_load_since(Duration::from_millis(300), load);
     assert!(
         longest_still < allowed,
@@ -639,7 +639,7 @@ async fn a_mirror_that_limits_connections_and_requests_is_fetched_faster_than_on
 /// first part only (`probe::FIRST_ASK`): it ends inside a range, not at the file's end. That
 /// range goes on from there with a request of its own, at once and with no try spent: taken as
 /// a connection that dropped, it was said as a retry and waited a backoff out with the server
-/// there to fetch from (gaps row S9).
+/// there to fetch from.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_first_answer_read_on_into_the_ranges_after_ends_inside_one_without_a_retry() {
     // Whether the first answer is read on as far as the fourth range depends on when the other

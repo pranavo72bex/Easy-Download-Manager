@@ -33,7 +33,7 @@ fn a_refused_sign_in_says_where_to_give_one() {
     let row = h.rows()[0].clone();
     let said = edm_desktop_base::rows::status_of(&row);
     // In plain words, without the address or the server's page; where a sign-in goes is its
-    // next step, in the details (gaps row V4).
+    // next step, in the details.
     assert!(said.contains("sign in"), "{said}");
     assert!(!said.contains("http"), "{said}");
     let edm_core::State::Failed(raw) = &row.state else {
@@ -152,7 +152,7 @@ fn a_retry_says_its_attempt() {
     let world = world();
     let mut h = world.harness_with(world.settings_with(|s| s.advanced.attempts = 5));
     h.view(|view| view.backend.add(&world.url("drops.bin")).unwrap());
-    // With when it tries next, in the words themselves (gaps row U7).
+    // With when it tries next, in the words themselves.
     h.until("the row to say it retries", |h| {
         h.rows().first().is_some_and(|r| {
             edm_desktop_base::rows::status_of(r).starts_with("Connection dropped (retry 2 of 5)")
@@ -238,4 +238,21 @@ fn failed_downloads_are_counted_above_the_list_with_retry_all() {
     h.until_shown("1 download didn’t finish");
     h.click("Hide");
     h.until("the bar to go", |h| !h.shows("1 download didn’t finish"));
+}
+
+/// What the window says in its status line is also spoken: a failed action was only written
+/// there, in a muted line, and never announced (gaps row Z35).
+#[test]
+fn what_the_window_says_is_also_said_aloud() {
+    let world = world();
+    let mut h = world.harness();
+    h.view(|view| view.say("this computer could not open it".into()));
+    let (said, heard) = h.view(|view| {
+        (
+            view.status.said.as_ref().map(|(s, _)| s.clone()),
+            view.status.heard.as_ref().map(|(s, _)| s.clone()),
+        )
+    });
+    assert_eq!(said.as_deref(), Some("this computer could not open it"));
+    assert_eq!(heard, said);
 }

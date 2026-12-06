@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The dates EDM reads, to the grammar chrono 0.4 read them by (gaps row 215): what it took
+//! The dates EDM reads, to the grammar chrono 0.4 read them by: what it took
 //! EDM takes, and what it refused EDM refuses, so a server's `Date` or a schedule saved by an
 //! older EDM reads as it did. "Space" is any Unicode white space, as `str::trim_start` has it.
 

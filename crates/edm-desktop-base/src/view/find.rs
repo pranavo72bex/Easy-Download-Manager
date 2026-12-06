@@ -32,7 +32,7 @@ pub fn next_match(
 
 /// The place after `from` (before it, going back) among `n` rows that all match, going round:
 /// Find next and previous over the rows the search box shows, which it has narrowed by name,
-/// address or note already (gaps row U30). With none chosen, the first (the last going back).
+/// address or note already. With none chosen, the first (the last going back).
 pub fn step(n: usize, from: Option<usize>, forward: bool) -> Option<usize> {
     if n == 0 {
         return None;

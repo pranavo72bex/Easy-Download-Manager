@@ -88,7 +88,7 @@ fn the_window_and_headless_are_left_to_main() {
 }
 
 /// Every switch the command line's `orders` reads is named in `--help`: read off `orders`'s
-/// own code, so a switch added there without a line here fails (gaps row C7b, `--queue`).
+/// own code, so a switch added there without a line here fails (`--queue`).
 #[test]
 fn the_usage_names_every_switch_orders_reads() {
     let source = include_str!("../../../../edm-shell/src/shell/args.rs");

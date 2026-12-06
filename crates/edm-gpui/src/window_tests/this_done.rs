@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! "When this download is done", in a download's own progress window (gaps row U36).
+//! "When this download is done", in a download's own progress window.
 
 use edm_core::State;
 use serde_json::json;
@@ -24,7 +24,7 @@ fn when_this_download_is_done_opens_it() {
     h.until("the row", |h| h.rows().len() == 1);
     let id = h.rows()[0].id;
     h.update(|view, cx| view.show_progress(id, cx));
-    // Its line opens to the pop-up (gaps row E9), the line saying the choice too.
+    // Its line opens to the pop-up, the line saying the choice too.
     h.until_shown("When done");
     h.click("When done");
     h.until_shown("When this download is done");

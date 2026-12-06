@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! How long nobody has used the computer (gaps row C5a): the last key or mouse movement, as
+//! How long nobody has used the computer: the last key or mouse movement, as
 //! the system keeps it. "Only while I'm at the computer" (Options › Advanced) reads it to lift
 //! the speed limit while nobody is there.
 //!

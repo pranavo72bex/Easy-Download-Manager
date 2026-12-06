@@ -138,7 +138,7 @@ impl Hands {
                         r.quiet,
                     )
                 });
-        // `--quiet` on the command line asks nothing (gaps row F3).
+        // `--quiet` on the command line asks nothing.
         let ask = asking != Asking::Nobody
             && !quiet
             && (part

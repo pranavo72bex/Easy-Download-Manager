@@ -380,7 +380,7 @@ impl Downloads {
             }
         }
         // A YouTube player whose checks were not answered: fresh site rules asked for at once,
-        // once for each such player, where the person lets EDM look for updates (gaps row Y3).
+        // once for each such player, where the person lets EDM look for updates.
         if self.backend.settings().general.check_updates
             && edm_core::youtube::take_unsolved_player().is_some()
         {

@@ -5,7 +5,7 @@
 
 //! A checksum file published beside a download (`EDM.zip.sha256`, `SHA256SUMS`), found and read
 //! when no digest was typed, so a file a release page vouches for is checked without anyone
-//! pasting its hash (gaps row F5).
+//! pasting its hash.
 
 use super::*;
 use crate::checksum::Algorithm;

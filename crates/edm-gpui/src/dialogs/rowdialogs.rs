@@ -130,7 +130,7 @@ impl UpdateLink {
             return;
         };
         // Off the window's thread: a running download is stopped first, and
-        // that is waited for (gaps row 183). A second OK meanwhile is not
+        // that is waited for. A second OK meanwhile is not
         // taken; the dialog closes, or says why not, once it is done.
         self.done = true;
         let (id, me, dialog) = (self.id, cx.entity().downgrade(), window.window_handle());
@@ -461,7 +461,7 @@ impl MoveRenameDialog {
         self.done = true;
         window.remove_window();
         // Off the window's thread: a file moved to another disk is copied
-        // whole (gaps row 183). What came of it is said once it is done.
+        // whole. What came of it is said once it is done.
         let _ = self.view.update(cx, |view, cx| {
             view.later(
                 move |backend| asked.carry(backend),

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Whether a video's picture is taken in H.264 where it is offered so (gaps row Y8c): above
+//! Whether a video's picture is taken in H.264 where it is offered so: above
 //! 1080p YouTube's tallest pictures are AV1 or VP9, which many players cannot open in an MP4.
 //! On, the tallest H.264 picture within the quality asked is taken, and AV1 or VP9 only for a
 //! video with no H.264 at all; off, the tallest picture, as before. Put in force by

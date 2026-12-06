@@ -111,7 +111,7 @@ fn finished(id: Id, path: &std::path::Path) -> Arc<Entry> {
 }
 
 /// What a read changed is found by pointer: the same entries are nothing, another entry in a
-/// place is that place, and rows that came, went or moved are every row (gaps row 181).
+/// place is that place, and rows that came, went or moved are every row.
 #[test]
 fn what_a_read_changed_is_found_by_pointer() {
     let path = std::path::Path::new("f.bin");
@@ -171,7 +171,7 @@ fn only_the_rows_that_changed_are_given_their_sizes_and_missing_files_are_looked
 }
 
 /// A read of 10,000 finished rows where four changed looks at those four, not at every row
-/// (gaps row 181): well under a millisecond, where a read of every row takes several in a
+///: well under a millisecond, where a read of every row takes several in a
 /// debug build.
 #[test]
 fn ten_thousand_finished_rows_where_four_changed_are_read_in_time_of_the_four() {

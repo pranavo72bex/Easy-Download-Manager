@@ -42,7 +42,7 @@ pub struct Session {
     dry: DryWatch,
     /// The rows of the last read, held so that what the next read changed
     /// is found by their pointers (`Changes`): held, none of them is changed
-    /// in place by the queue (gaps row 181).
+    /// in place by the queue.
     rows: Vec<Arc<Entry>>,
     watched: Watched,
     /// Downloads the browser handed over: a moment ago, and a row waiting
@@ -60,8 +60,7 @@ pub struct Session {
     pub when_done: WhenDone,
     /// An action waiting out its countdown: what, and when it is due.
     pub countdown: Option<(WhenDone, Instant)>,
-    /// What EDM does when each of these downloads is done, chosen in its progress window
-    /// (gaps row U36).
+    /// What EDM does when each of these downloads is done, chosen in its progress window.
     pub this_done: HashMap<Id, ThisDone>,
     /// The typed events of each read, for any number of subscribers
     /// (`events::Events::subscribe`).
@@ -147,7 +146,7 @@ pub struct Read {
     /// Problems met (a command run after a download that could not start).
     pub problems: Vec<String>,
     /// Which rows are not the entries the last read had: a presentation
-    /// that keeps the last read's rows looks at only those (gaps row 181).
+    /// that keeps the last read's rows looks at only those.
     pub changes: Changes,
 }
 
@@ -186,7 +185,7 @@ impl Session {
     fn read_from(&mut self, snapshot: Snapshot, hold_new: bool, settings: &Settings) -> Read {
         // What changed, found once by pointer and followed by each of what
         // comes next: at 10,000 rows with a few downloads running, each of
-        // them had looked every row up at every read (gaps row 181).
+        // them had looked every row up at every read.
         let changes = Changes::between(&self.rows, &snapshot.rows);
         self.rows.clone_from(&snapshot.rows);
         let detected = self
@@ -229,7 +228,7 @@ impl Session {
     /// Rows about to be added off this thread (Import, on the window's
     /// errand): the reads made meanwhile hold the new rows they find until
     /// the adding says which are its own ([`Adding::added`]), so none of
-    /// them is taken for a row started elsewhere (gaps row 183).
+    /// them is taken for a row started elsewhere.
     pub fn adding(&mut self) -> Adding {
         edm_core::lock(&self.adds).running += 1;
         Adding {
@@ -269,7 +268,7 @@ impl Session {
     /// the sound and the action it arms are the presentation's to start).
     /// Call once per read, after it, with its rows (as read, or as shown):
     /// worked out from the rows whose state the read changed, not from
-    /// every row (gaps row 181).
+    /// every row.
     pub fn ran_dry(&mut self, rows: &[Arc<Entry>]) -> bool {
         if rows.len() != self.rows.len() {
             // Not the read's rows: compared with the read before, every one.
@@ -700,6 +699,6 @@ mod large_queue {
 #[cfg(test)]
 mod under_load_tests;
 
-/// A read of 10,000 rows where a few changed (gaps row 181).
+/// A read of 10,000 rows where a few changed.
 #[cfg(test)]
 mod wake_tests;

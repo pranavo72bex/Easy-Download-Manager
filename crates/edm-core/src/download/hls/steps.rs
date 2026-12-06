@@ -117,7 +117,7 @@ pub(super) async fn gathered_or_fetched(
         vec![gathered]
     } else {
         // A playlist states no size: the row shows one about, from the pieces fetched so far
-        // and how many there are, marked as such (gaps row Y22), rather than none at all.
+        // and how many there are, marked as such, rather than none at all.
         let downloaded = Arc::new(AtomicU64::new(0));
         let estimate = Arc::new(AtomicU64::new(0));
         let meter = report.map(|tx| {

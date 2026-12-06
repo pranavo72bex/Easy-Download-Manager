@@ -155,7 +155,7 @@ pub struct Setup {
     /// local discovery, the listening port), by its system name: Options › Only through (gaps
     /// row H23). The library binds by name on macOS, Linux and Android, not on Windows.
     pub bind_device: Option<String>,
-    /// Tell peers and trackers as little as possible about the client (gaps row H26): a peer
+    /// Tell peers and trackers as little as possible about the client: a peer
     /// id of random bytes with no client code or version in it, and a plain name in the
     /// extended handshake and the trackers' `User-Agent`, in place of the library's own.
     pub hide_identity: bool,
@@ -509,7 +509,7 @@ pub struct Metainfo {
 }
 
 impl Metainfo {
-    /// Its magnet link (gaps row C6a): `magnet:?xt=urn:btih:<hash>&dn=<name>&tr=…`, the name
+    /// Its magnet link: `magnet:?xt=urn:btih:<hash>&dn=<name>&tr=…`, the name
     /// and each tracker percent-encoded; no `dn` where it has no name.
     pub fn magnet(&self) -> String {
         let mut link = format!("magnet:?xt=urn:btih:{}", self.info_hash);
@@ -610,7 +610,7 @@ mod tests {
     }
 
     /// A session that hides its identity gives peers an id with no client code and no version
-    /// in it, and no two of its ids alike (gaps row H26).
+    /// in it, and no two of its ids alike.
     #[test]
     fn a_plain_peer_id_names_no_client_and_differs_each_time() {
         let (a, b) = (plain_peer_id(), plain_peer_id());

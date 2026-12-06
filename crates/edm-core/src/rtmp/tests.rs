@@ -602,7 +602,7 @@ async fn rtmpt_counting() -> (u16, Arc<AtomicU64>) {
     (port, opened)
 }
 
-/// RTMPT's requests go through EDM's resolver, as a download's do (gaps row 200): a name a public
+/// RTMPT's requests go through EDM's resolver, as a download's do: a name a public
 /// page led to that resolves to 127.0.0.1 alone is refused in an inward redirect's words, and
 /// the server there is never asked; a name of one's own network typed is reached.
 #[tokio::test]
@@ -680,7 +680,7 @@ async fn many_chunk_streams_each_holding_part_of_a_large_message_are_refused() {
 }
 
 /// Large frames before the stream says what its picture is are held only up to
-/// `MOST_HELD_BYTES`; past it EDM says why and holds no more (gaps row H34b): 20,000 frames of any
+/// `MOST_HELD_BYTES`; past it EDM says why and holds no more: 20,000 frames of any
 /// size were held.
 #[test]
 fn frames_held_before_the_file_starts_are_bounded_by_bytes() {

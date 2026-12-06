@@ -5,8 +5,8 @@
 
 //! What the saved settings put in force across the engine is in force from the
 //! start, not first after Options' OK: "Identify as EDM only" (contract row B51:
-//! "the change applies at once and is kept") and a dial-up or VPN connection
-//! (gaps row 93, G84). Neither is left as the engine began until a setting
+//! "the change applies at once and is kept") and a dial-up or VPN connection.
+//! Neither is left as the engine began until a setting
 //! changes (compared beside reference A).
 
 use std::time::Duration;

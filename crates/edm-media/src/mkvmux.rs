@@ -322,7 +322,7 @@ pub fn join_with_text(
 }
 
 /// [`join_with_text`], the file saying its title in its Info and its artist, date and page in
-/// Matroska's Tags, as players read them (gaps row Y11).
+/// Matroska's Tags, as players read them.
 pub fn join_tagged(
     inputs: &[PathBuf],
     texts: &[crate::subtitles::Subtitle],

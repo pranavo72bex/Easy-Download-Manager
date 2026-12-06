@@ -129,7 +129,7 @@ fn the_file_types_the_browser_hands_over_are_set_in_options() {
     h.fill("Never take downloads from these sites", "intranet.example");
     // Sites whose links work once.
     h.fill("Sites whose links work only once", "*.once.example");
-    // The browsers EDM takes from, each ticked at first (gaps row 86): one unticked is kept in
+    // The browsers EDM takes from, each ticked at first: one unticked is kept in
     // the rules the extension is sent.
     h.reveal("Brave");
     h.click("Brave");
@@ -243,7 +243,7 @@ fn a_sound_language_picked_in_options_is_kept() {
     assert_eq!(saved_settings()["sound_language"], "");
 }
 
-/// Options › Downloads › Prefer H.264 (gaps row Y8d, B85): off on a new install, ticked and OK'd
+/// Options › Downloads › Prefer H.264: off on a new install, ticked and OK'd
 /// it is kept and written down, and the box shows ticked when Options opens again.
 #[test]
 fn prefer_h264_ticked_in_options_is_kept() {
@@ -321,7 +321,7 @@ fn a_queues_start_time_is_set_in_options() {
     // Scrolled to, as a person scrolls to it.
     h.reveal("Add a start time");
     h.click("Add a start time");
-    // Chosen from its hour and minute pop-ups, which hold only times (gaps row U32).
+    // Chosen from its hour and minute pop-ups, which hold only times.
     for (field, index) in [("start-hour", 23), ("start-minute", 45)] {
         h.dialog(|o: &mut Options, _, cx| {
             crate::options::pages::pick(
@@ -561,7 +561,7 @@ fn file_types_says_who_opens_magnet_links_and_torrent_files() {
 }
 
 /// Options › Advanced › BitTorrent turns on keeping a finished torrent shared, with its ratio,
-/// time and upload limit (gaps row 147); off in a new EDM.
+/// time and upload limit; off in a new EDM.
 #[test]
 fn keeping_a_finished_torrent_shared_is_set_in_options() {
     let _file = settings_file();
@@ -612,7 +612,7 @@ fn what_a_torrent_tells_peers_is_set_in_options() {
 }
 
 /// A browser whose extension has spoken to EDM is said to be connected with when it was last
-/// heard from, read as Options opens and again by Check now (gaps row U24).
+/// heard from, read as Options opens and again by Check now.
 #[test]
 fn options_says_when_each_browser_was_last_heard_from() {
     let _file = settings_file();
@@ -648,7 +648,7 @@ fn options_says_when_each_browser_was_last_heard_from() {
 }
 
 /// Options' search finds a setting on whatever page it is, under its page's name, which a click
-/// opens; a word nothing says is said so (gaps row U24).
+/// opens; a word nothing says is said so.
 #[test]
 fn options_search_finds_a_setting_on_any_page() {
     let _file = settings_file();

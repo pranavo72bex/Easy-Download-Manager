@@ -258,7 +258,7 @@ impl DownloadList {
         .await
     }
 
-    /// Announce again (gaps row C6d): a running torrent is asked to announce itself to its
+    /// Announce again: a running torrent is asked to announce itself to its
     /// trackers and the DHT at its next look. False for a row that is not a running torrent.
     pub async fn announce_again(&self, id: Id) -> bool {
         let Some(row) = self.get(id).await else {
@@ -274,7 +274,7 @@ impl DownloadList {
         true
     }
 
-    /// Add trackers (gaps row C6e): the addresses in `typed`, split at spaces, commas and
+    /// Add trackers: the addresses in `typed`, split at spaces, commas and
     /// lines, kept beside the torrent's own and announced to from its next start. How many
     /// were new, or the reason none are taken.
     pub async fn add_trackers(&self, id: Id, typed: &str) -> Result<usize, String> {
@@ -379,7 +379,7 @@ impl DownloadList {
         }
     }
 
-    /// Sets when each of a torrent's files is fetched (gaps row 149): only
+    /// Sets when each of a torrent's files is fetched: only
     /// while it is not running, as the choice of files is, and one priority
     /// for each file listed.
     pub async fn set_torrent_priorities(

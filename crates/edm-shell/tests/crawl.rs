@@ -324,7 +324,7 @@ async fn a_site_that_wants_a_login_is_read_with_the_one_it_was_given_and_never_s
     );
 }
 
-/// The Grabber's size filters (gaps row 92): a file under the floor or over
+/// The Grabber's size filters: a file under the floor or over
 /// the ceiling is left out; one whose size the server does not say is kept.
 #[tokio::test]
 async fn files_outside_the_size_limits_are_left_out_and_unknown_sizes_kept() {
@@ -364,7 +364,7 @@ async fn files_outside_the_size_limits_are_left_out_and_unknown_sizes_kept() {
 }
 
 /// Stop pressed during a run ends it after the page it is on, with what it found, said to have
-/// stopped; the watch counts the pages read and the files found (gaps row U25).
+/// stopped; the watch counts the pages read and the files found.
 #[tokio::test]
 async fn a_search_stopped_keeps_what_it_found_and_counts_as_it_goes() {
     let app = axum::Router::new()

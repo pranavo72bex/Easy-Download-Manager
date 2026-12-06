@@ -10,7 +10,7 @@
 //! each kind, a person's own categories), Unfinished, Finished, and Queues.
 //! Its right edge dragged makes it wider or narrower, kept across launches
 //! (`Settings::sidebar_width`), and a name longer than it has room for is cut
-//! with an ellipsis and read whole on hover (gaps row U12).
+//! with an ellipsis and read whole on hover.
 
 use edm_core::Category;
 use edm_desktop_base::i18n::{name, t};
@@ -224,7 +224,7 @@ pub fn sidebar(
                 .flex()
                 .flex_col()
                 .children({
-                    // A group shut from its heading shows its heading alone (gaps row U42).
+                    // A group shut from its heading shows its heading alone.
                     let mut group = "";
                     let mut rows = Vec::new();
                     for (i, (heading, place, label)) in places(view).into_iter().enumerate() {
@@ -306,7 +306,7 @@ pub fn sidebar(
 }
 
 /// A group's heading: small, in the secondary colour, a little bolder, as a source list's
-/// section heading; a click shuts the group or opens it again (gaps row U42). The group under no
+/// section heading; a click shuts the group or opens it again. The group under no
 /// heading (Unfinished, Finished) has none to click.
 fn group_heading(
     heading: &'static str,
@@ -357,7 +357,7 @@ fn group_heading(
 }
 
 /// The Grabber's saved searches, under their heading: a click opens the Grabber filled in
-/// with one (gaps rows U40, U41). The playlists and feeds followed are listed after them
+/// with one. The playlists and feeds followed are listed after them
 /// (gaps row W10, `follows`).
 fn projects(
     view: &Downloads,
@@ -515,13 +515,13 @@ fn place_row(
                         move |view, cx| view.open_place_sheet(place.clone(), cx),
                     ))
             })
-            // Its menu (gaps row U12).
+            // Its menu.
             .on_mouse_down(
                 gpui::MouseButton::Right,
                 cx.listener(move |view, event: &gpui::MouseDownEvent, window, cx| {
                     view.menus.place_menu_opener = window.focused(cx);
                     view.open_place_menu(place.clone(), event.position);
-                    // Its first item has the keys (gaps row E50).
+                    // Its first item has the keys.
                     view.place_menu_takes_keys(cx);
                     cx.notify();
                 }),
@@ -696,12 +696,12 @@ impl Downloads {
             .keep_look(|settings| settings.sidebar_width = wide);
     }
 
-    /// Whether the side panel's group under `heading` is shut (gaps row U42).
+    /// Whether the side panel's group under `heading` is shut.
     pub(crate) fn group_shut(&self, heading: &str) -> bool {
         // Shut under its old heading, "All downloads", it stays shut as "Categories".
         let old = (heading == CATEGORIES).then_some(OLD_CATEGORIES);
         // Kept by its heading's English, matched whatever its case: a group shut as "All
-        // Downloads" stays shut now that its heading reads "All downloads" (gaps row E13).
+        // Downloads" stays shut now that its heading reads "All downloads".
         !heading.is_empty()
             && self
                 .known

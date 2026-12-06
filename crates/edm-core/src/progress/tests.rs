@@ -9,7 +9,7 @@ fn secs(n: f64) -> Duration {
     Duration::from_secs_f64(n)
 }
 
-/// A stream's estimated size is carried and marked, and gives a time left (gaps row Y22).
+/// A stream's estimated size is carried and marked, and gives a time left.
 #[test]
 fn an_estimated_total_is_marked_and_gives_a_time_left() {
     let mut m = Meter::new(None, 0);

@@ -73,7 +73,7 @@ pub(super) fn show(element: &Element) -> bool {
     let rect = element.get_bounding_client_rect();
     let box_ = (rect.left(), rect.top(), rect.width(), rect.height());
     // On the part of the video a person sees, below a page's fixed bar over its top, and
-    // compact on a narrow video (gaps row 76).
+    // compact on a narrow video.
     let clipped = clipped_by_parents(&window, element, box_);
     let shown = decide::visible_box(clipped, view, bar_over_top(&window, element, clipped, view));
     let size = decide::panel_size(box_.2);
@@ -146,7 +146,7 @@ pub(super) fn show(element: &Element) -> bool {
 
 /// The player's box as its parents let it be seen: each of the few around it that hides what
 /// overflows it (a carousel, a cropped card) cuts the box to its own, as reference A clips its
-/// bar to such parents (gaps row 125). The player's own box where nothing would be left.
+/// bar to such parents. The player's own box where nothing would be left.
 fn clipped_by_parents(
     window: &Window,
     element: &Element,

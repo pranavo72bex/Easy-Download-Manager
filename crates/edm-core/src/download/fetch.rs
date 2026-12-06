@@ -615,7 +615,7 @@ async fn new_job(
         planned
     };
     let live = segments.clone();
-    // A plain file a range where the download folder is on another disk (gaps row 166).
+    // A plain file a range where the download folder is on another disk.
     let by_range = {
         let (parts, dest) = (options.parts_dir.clone(), options.dest_dir.clone());
         let by_ranges = info.resumable && info.size.is_some_and(|size| size > 0);

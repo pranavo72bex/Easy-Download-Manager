@@ -41,7 +41,7 @@ pub fn adopt(home: &Path, text: &str) -> Result<bool, crate::Error> {
     Ok(true)
 }
 
-/// Hands the served rules' YouTube clients to the engine, asked before its own (gaps row Y1): at
+/// Hands the served rules' YouTube clients to the engine, asked before its own: at
 /// start, and again when a newer document is kept.
 pub fn apply(home: &Path) {
     let clients = served(home)

@@ -39,7 +39,7 @@ pub struct GeneralSettings {
     /// Let an AI assistant use EDM over MCP (`edm-desktop mcp`): its requests
     /// are answered only while this is on, and it opens the control port at
     /// start as `allow_command_line` does. Off in a new install, by EDM's own
-    /// rule that nothing listens unless turned on (gaps row F7); a settings
+    /// rule that nothing listens unless turned on; a settings
     /// file that already says either keeps it.
     #[serde(default)]
     pub allow_mcp: bool,
@@ -382,7 +382,7 @@ pub struct AdvancedSettings {
     #[serde(default)]
     pub only_through: String,
     /// The speed limit, the slow hours' included, holds only while someone is at the computer
-    /// (gaps row C5): away, downloads go at full speed.
+    ///: away, downloads go at full speed.
     #[serde(default)]
     pub limit_only_present: bool,
 }

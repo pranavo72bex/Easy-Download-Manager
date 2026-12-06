@@ -156,7 +156,7 @@ fn a_real_opus_sound_becomes_an_mp3_of_the_same_sound_as_its_aac() {
 }
 
 /// A WebM's words, as EDM writes them when it saves one (Info's title, Matroska's tags), are
-/// read back for the MP3's ID3 header, as an M4A's are (gaps rows Y11, Y25).
+/// read back for the MP3's ID3 header, as an M4A's are (Y25).
 #[test]
 fn a_webms_words_are_read_for_the_mp3s_id3_header() {
     let dir = tempfile::tempdir().unwrap();

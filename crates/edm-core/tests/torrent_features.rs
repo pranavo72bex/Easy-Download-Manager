@@ -726,7 +726,7 @@ async fn a_peer_blocklist_keeps_its_peers_away_and_one_unread_stops_the_torrent(
     println!("VERIFY blocklist: seeder blocked (0 bytes), others listed (whole), missing list refused ({err})");
 }
 
-/// A finished torrent kept shared (gaps row 147): its row is complete and its
+/// A finished torrent kept shared: its row is complete and its
 /// file in place at once, another peer fetches it whole from EDM alone, and the
 /// sharing stops once EDM has sent its size, as the person's ratio of 1 says.
 #[tokio::test(flavor = "multi_thread")]
@@ -835,7 +835,7 @@ async fn a_finished_torrent_kept_shared_serves_another_peer_and_stops_at_its_rat
 }
 
 /// Files of a torrent with different priorities are fetched tier by tier
-/// (gaps row 149): the High file is whole before any of the Low one has
+///: the High file is whole before any of the Low one has
 /// arrived, and every file lands whole. Files of a whole number of pieces, so
 /// no piece belongs to two of them.
 #[tokio::test(flavor = "multi_thread")]
@@ -957,7 +957,7 @@ async fn a_torrents_high_file_is_whole_before_its_low_one_starts() {
     );
 }
 
-/// A seeder that takes only encrypted connections (gaps row 150): EDM's
+/// A seeder that takes only encrypted connections: EDM's
 /// plaintext handshake is refused, it asks again encrypted (MSE, RC4), and
 /// the torrent arrives whole. Before, such a peer was never reached.
 #[tokio::test(flavor = "multi_thread")]
@@ -978,7 +978,7 @@ async fn a_seeder_that_takes_only_encrypted_connections_is_reached() {
 }
 
 /// A torrent added from the web (its `.torrent` fetched) keeps the magnet link its file makes on
-/// its row, and one added as a magnet keeps that (gaps row C6b), for Copy magnet link.
+/// its row, and one added as a magnet keeps that, for Copy magnet link.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_torrent_from_the_web_keeps_its_magnet_link_on_its_row() {
     let _shared = TIMING.read().await;
@@ -1011,7 +1011,7 @@ async fn a_torrent_from_the_web_keeps_its_magnet_link_on_its_row() {
     }
 }
 
-/// Add trackers (gaps row C6e): addresses split at spaces, commas and lines are kept on the
+/// Add trackers: addresses split at spaces, commas and lines are kept on the
 /// torrent's row beside its own, a repeat is not kept twice, a word that is no tracker's address
 /// is refused with nothing kept, and a plain download takes none.
 #[tokio::test(flavor = "multi_thread")]
@@ -1063,7 +1063,7 @@ async fn trackers_typed_for_a_torrent_are_kept_on_its_row() {
     );
     assert!(q.get(plain).await.unwrap().trackers.is_empty());
 
-    // Announce again (gaps row C6d) asks nothing of a torrent that is not running.
+    // Announce again asks nothing of a torrent that is not running.
     assert!(!q.announce_again(id).await);
     assert!(!q.announce_again(plain).await);
 }

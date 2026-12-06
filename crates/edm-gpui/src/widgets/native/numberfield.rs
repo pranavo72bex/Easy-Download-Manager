@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A number field with minus and plus steppers beside it, each a finger's size (gaps row V20).
+//! A number field with minus and plus steppers beside it, each a finger's size.
 
 use gpui::{div, prelude::*, Div, Entity, Role, SharedString, Stateful};
 use gpui_component::input::InputState;
@@ -14,7 +14,7 @@ use crate::window::a11y::Told as _;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-/// The room a number field's minus and plus steppers add beside it (gaps row V20).
+/// The room a number field's minus and plus steppers add beside it.
 pub const NUMBER_STEPPERS: f32 = 2.0 * (CONTROL + space::S);
 
 /// One of a number field's steppers: square, `CONTROL` wide as it is tall, so it is a finger's

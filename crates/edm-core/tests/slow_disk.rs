@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A slow disk slows the download and does not grow EDM's memory (gaps row 185): the parts'
+//! A slow disk slows the download and does not grow EDM's memory: the parts'
 //! writes held to 1 MB/s, eight connections to a server that would send 50 MB/s. A connection
 //! reads from the network only once its last piece is written, so what EDM holds stays where it
 //! was once the connections are up, and the server is held back by the network itself. A test

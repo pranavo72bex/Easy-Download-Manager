@@ -34,7 +34,7 @@ impl Downloads {
     }
 
     /// Why `command` is greyed, in the language in force, where it is: none is chosen and one would do, the
-    /// rows chosen are not ones it acts on, or nothing in the list is (gaps row U5).
+    /// rows chosen are not ones it acts on, or nothing in the list is.
     pub(crate) fn why_off(
         &self,
         command: edm_shell::app::commands::Command,
@@ -60,7 +60,7 @@ impl Downloads {
     }
 
     /// Every command that cannot be run now (`enabled`), the rows chosen read once for them all:
-    /// what the menus grey (gaps row U5).
+    /// what the menus grey.
     pub(crate) fn commands_off(&self) -> Vec<edm_shell::app::commands::Command> {
         let chosen = self.chosen();
         edm_shell::app::commands::Command::ALL

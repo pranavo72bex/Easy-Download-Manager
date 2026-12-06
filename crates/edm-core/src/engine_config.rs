@@ -28,7 +28,7 @@ pub struct EngineConfig {
     /// empty, or `original`, for each video's own sound (gaps row Y10).
     pub sound_language: String,
     /// A video's picture taken in H.264 where it has one within the quality asked, rather than
-    /// a taller AV1 or VP9 one (gaps row Y8c).
+    /// a taller AV1 or VP9 one.
     pub prefer_h264: bool,
     /// What every download waits on before it goes out (the dial-up or VPN connection a person
     /// chose); `None` for nothing.
@@ -38,17 +38,17 @@ pub struct EngineConfig {
     pub second_path: Option<String>,
     /// A third network beside the second, by its interface's name (gaps row K3).
     pub third_path: Option<String>,
-    /// More networks beyond the third, by name, in order (gaps row K3c).
+    /// More networks beyond the third, by name, in order.
     pub more_paths: Vec<String>,
     /// The second network's own speed limit, in bytes a second, shared by its connections; 0
-    /// for none (gaps row K5).
+    /// for none.
     pub second_limit: u64,
-    /// The third network's own speed limit, as `second_limit` is the second's (gaps row K5b).
+    /// The third network's own speed limit, as `second_limit` is the second's.
     pub third_limit: u64,
-    /// The fourth network's own speed limit, as `second_limit` is the second's (gaps row K5f).
+    /// The fourth network's own speed limit, as `second_limit` is the second's.
     pub fourth_limit: u64,
-    /// Each network's own allowance, the second's first, then the third's, then the fourth's
-    /// (gaps rows K5d, K5f); one
+    /// Each network's own allowance, the second's first, then the third's, then the fourth's;
+    /// one
     /// of no bytes, or none given, is none.
     pub network_allowances: Vec<crate::quota::Allowance>,
     /// The folder YouTube's cut players are kept in between sessions (gaps row Y13); `None` keeps
@@ -101,7 +101,7 @@ pub fn configure(config: &EngineConfig) -> Result<(), String> {
         let given = config.network_allowances.get(usize::from(network) - 1);
         crate::network_allowance::set_allowance(network, given.copied().unwrap_or_default());
     }
-    // The third and any more, in order (gaps row K3c), none while held to one network.
+    // The third and any more, in order, none while held to one network.
     let extra: Vec<String> = config
         .third_path
         .iter()
@@ -129,7 +129,7 @@ pub fn trust_bench_ca() {
 }
 
 /// Trusts the certificate file a person chose in Options › Advanced › Network, "Also trust this
-/// certificate" (gaps row H18), beside the public roots, as [`trust_bench_ca`] does the
+/// certificate", beside the public roots, as [`trust_bench_ca`] does the
 /// benchmark's: called before the first client is built, since EDM's TLS is set up once. An
 /// empty `path` is none. A file that cannot be read or holds no certificate is noted and EDM
 /// runs on with the public roots alone: refusing to start would leave no way to fix it.
@@ -193,7 +193,7 @@ mod tests {
     use super::*;
 
     /// A certificate chosen in Options is checked without being trusted, and a file that is
-    /// no certificate is refused with its path (gaps row H18).
+    /// no certificate is refused with its path.
     #[test]
     fn a_chosen_certificate_is_checked_before_it_is_kept() {
         let dir = tempfile::tempdir().unwrap();

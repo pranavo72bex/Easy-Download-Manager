@@ -32,8 +32,8 @@ pub(crate) struct Sheet {
     /// the list (a card's Open, Share, Delete and Pause or Resume, gaps row C22).
     quick: Vec<usize>,
     /// The keys' place on each line that can be picked, by the item's place in the menu shown:
-    /// the first given them as it opens and as a submenu is walked into (gaps row E25), the
-    /// arrows and Tab moving among them and never out of the sheet (gaps row E50).
+    /// the first given them as it opens and as a submenu is walked into, the
+    /// arrows and Tab moving among them and never out of the sheet.
     keys: Vec<(usize, gpui::FocusHandle)>,
     /// How many pages were shown when the first line was last given the keys.
     focused_for: usize,
@@ -428,7 +428,7 @@ fn item_drawn(
                 .when_some(key, |l, key| keyed(l, key, cx))
                 .role(Role::MenuItem)
                 .aria_label(gpui::SharedString::from(name.clone()))
-                // Told off and ticked, as it is drawn (gaps row E25).
+                // Told off and ticked, as it is drawn.
                 .off_if(disabled)
                 .when(*checked, |l| l.aria_toggled(gpui::Toggled::True))
                 .when(disabled, |l| l.text_color(theme.muted))
@@ -586,7 +586,7 @@ fn pickable(item: &OwnedMenuItem) -> bool {
 }
 
 /// A sheet's line given its place for the keys, its arrows and Tab moving among the sheet's
-/// lines round, never out of the sheet (gaps row E50): their actions, on the line with the keys.
+/// lines round, never out of the sheet: their actions, on the line with the keys.
 fn keyed(
     line: gpui::Stateful<Div>,
     key: &gpui::FocusHandle,

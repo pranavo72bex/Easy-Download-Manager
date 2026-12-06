@@ -113,7 +113,7 @@ fn a_feed_is_known_by_its_address() {
     }
 }
 
-/// A torrent feed (gaps row C10): a `.torrent` enclosure, a magnet in the
+/// A torrent feed: a `.torrent` enclosure, a magnet in the
 /// link (its `&amp;` undone, kept as written), a `torrent:magnetURI` before
 /// a page link, an info hash made a magnet, and a bad hash left out.
 #[test]

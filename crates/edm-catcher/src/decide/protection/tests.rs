@@ -46,7 +46,7 @@ const AES128_HLS: &str =
     "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"https://k/1\"\n#EXTINF:10.0,\nseg0.ts";
 const CLEAR_HLS: &str = "#EXTM3U\n#EXTINF:10.0,\nseg0.ts";
 
-/// Each scheme judged as the engine judges it (gaps row Y19).
+/// Each scheme judged as the engine judges it.
 #[test]
 fn each_scheme_is_judged_as_the_engine_judges_it() {
     let mpd = |scheme: &str| {

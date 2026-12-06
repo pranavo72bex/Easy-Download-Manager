@@ -166,7 +166,7 @@ fn a_list_that_cannot_be_written_keeps_its_dialog_open() {
 }
 
 /// Where there is no file chooser, Import and Export ask for the file's path, rather than
-/// doing nothing (gaps row U41): a path that is not a full one, or a list that cannot be
+/// doing nothing: a path that is not a full one, or a list that cannot be
 /// written or read, is said in the dialog, which stays open with the path to be put right.
 #[test]
 fn import_and_export_take_a_typed_path_without_a_file_chooser() {

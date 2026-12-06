@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A finished file's SHA-256 is kept on its row, worked out just after it says Completed
-//! (gaps row H5), so a check years later can say whether the file changed.
+//! A finished file's SHA-256 is kept on its row, worked out just after it says Completed,
+//! so a check years later can say whether the file changed.
 
 use std::time::Duration;
 

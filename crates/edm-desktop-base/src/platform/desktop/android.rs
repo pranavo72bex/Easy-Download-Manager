@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Android (gaps row N17): what `Desktop` asks of the shell on a desktop, asked of the phone.
+//! Android: what `Desktop` asks of the shell on a desktop, asked of the phone.
 //! A file is opened and its folder shown by an intent only the app can send, so each goes
 //! through the services the app handed in (`phone`); the engine's own opener only says it
 //! cannot (`edm_shell`'s `platform/opener/android.rs`). There is no login item.

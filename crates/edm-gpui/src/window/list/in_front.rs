@@ -40,7 +40,7 @@ impl Downloads {
         after: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
-        // A phone has no app picker of EDM's: its own chooser lists the apps (gaps row N22).
+        // A phone has no app picker of EDM's: its own chooser lists the apps.
         if crate::platform::ON_A_PHONE {
             if let Err(e) = self
                 .backend
@@ -79,7 +79,7 @@ impl Downloads {
     }
 
     /// An archive's password asked for, where Extract here or Extract to found none of the
-    /// saved ones opens it (gaps row C2b).
+    /// saved ones opens it.
     pub(crate) fn ask_archive_password(&mut self, cx: &mut gpui::Context<Self>) {
         let asked = edm_core::lock(&self.threads.password_asked).take();
         if let Some(asked) = asked {

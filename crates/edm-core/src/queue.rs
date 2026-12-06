@@ -272,7 +272,7 @@ pub struct Entry {
     /// A torrent's files, once its metadata is known, each with whether it
     /// is fetched (Properties). Shared: a row is copied each time it changes while a list read
     /// earlier still holds it, four times a second while it downloads, and a torrent's list of
-    /// thousands of files was copied with it every time (gaps row S15).
+    /// thousands of files was copied with it every time.
     #[serde(default, skip_serializing_if = "no_files")]
     pub torrent_files: std::sync::Arc<Vec<crate::torrent::TorrentFile>>,
     /// What the download said of itself beside its state (`download::Update::Note`), in
@@ -290,7 +290,7 @@ pub struct Entry {
     /// Milliseconds the shortest of its answers took to begin; 0 where none was seen.
     #[serde(skip)]
     pub round_trip_ms: u32,
-    /// Trackers a person added to a torrent beside its own (gaps row C6e), announced to
+    /// Trackers a person added to a torrent beside its own, announced to
     /// whenever it is added to the engine.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub trackers: Vec<String>,
@@ -357,7 +357,7 @@ fn is_zero_network(network: &u8) -> bool {
 
 impl Entry {
     /// The row's sign-in let go: its cookies and request headers written over with zeros, then
-    /// emptied (gaps row H15e), where a plain `clear` left them readable in freed memory.
+    /// emptied, where a plain `clear` left them readable in freed memory.
     pub(crate) fn forget_sign_in(&mut self) {
         edm_net::wipe::string(&mut self.cookies);
         for (_, value) in &mut self.headers {
@@ -584,7 +584,7 @@ impl Slot {
 /// The queue's state, shared by every clone of it.
 ///
 /// The order its locks are taken in, where one is taken while another is
-/// held (gaps row 184): `saving`, then `slots`, then `order`. Every other
+/// held: `saving`, then `slots`, then `order`. Every other
 /// lock here is a leaf, taken last: its value is copied out (`options`,
 /// `store`, `client`) or changed in place (`quota`, `leaving`, the
 /// schedules), and the guard dropped before anything else is locked or
@@ -612,7 +612,7 @@ struct Inner {
     /// mutex, read by copying the path out: a tokio guard made in an `if let`
     /// lived to the end of its block, and held this across the queue file's
     /// whole write, so every save (each pause, each finished download) and
-    /// the progress's own writes waited for it (gaps row 184).
+    /// the progress's own writes waited for it.
     store: std::sync::Mutex<Option<PathBuf>>,
     /// Held from reading the rows to renaming the file, so an older snapshot
     /// cannot be written after a newer one.

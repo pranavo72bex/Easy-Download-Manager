@@ -181,7 +181,7 @@ fn a_finished_or_running_row_has_no_reason_line() {
     assert!(!text.contains("Reason:"), "{text}");
 }
 
-/// Help › "Copy a report" (gaps row W8): the version, the system and the count, each failure's
+/// Help › "Copy a report": the version, the system and the count, each failure's
 /// block, and nothing secret: no path, no query, no cookie, no referrer, no file name.
 #[test]
 fn a_report_gives_away_no_address_secret_or_file() {

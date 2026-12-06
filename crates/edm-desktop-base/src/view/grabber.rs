@@ -22,8 +22,8 @@ pub enum Grab {
     Idle,
     /// Pages are being read.
     Looking,
-    /// The links found, each with whether it is ticked and, once checked, whether it is live
-    /// (gaps row C4b); how many pages were read; and whether the run's time ran out.
+    /// The links found, each with whether it is ticked and, once checked, whether it is live;
+    /// how many pages were read; and whether the run's time ran out.
     Found(Vec<(String, bool, Option<Health>)>, usize, bool),
     /// The search failed, with the reason.
     Failed(String),
@@ -98,8 +98,7 @@ impl Default for SiteFiles {
 }
 
 impl SiteFiles {
-    /// The dialog filled in with a saved `search`: a Grabber project opened from the side panel
-    /// (gaps rows U40 and U41).
+    /// The dialog filled in with a saved `search`: a Grabber project opened from the side panel.
     pub fn from_search(search: &edm_shell::lists::Search) -> SiteFiles {
         SiteFiles {
             page: search.page.clone(),
@@ -227,8 +226,7 @@ mod tests {
         assert_eq!(twice.site_searches[0].last_run, 100);
     }
 
-    /// A saved search opens the dialog filled in, and the dialog gives the same search back
-    /// (gaps rows U40, U41).
+    /// A saved search opens the dialog filled in, and the dialog gives the same search back.
     #[test]
     fn a_saved_search_fills_the_dialog_and_comes_back_the_same() {
         let search = edm_shell::lists::Search {

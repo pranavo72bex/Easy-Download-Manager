@@ -115,3 +115,21 @@ fn window_sizes_are_as_they_were() {
         assert_eq!(window.here(), here, "{window:?}");
     }
 }
+
+/// The measured words stop at their cap: a thousand rows of distinct names, again and again, do
+/// not grow the cache past it (gaps row Z40).
+#[test]
+fn the_measured_words_stop_at_their_cap() {
+    use super::measure::{keep_measured, MEASURED_KEPT};
+    let mut kept = std::collections::HashMap::new();
+    for i in 0..MEASURED_KEPT * 3 {
+        keep_measured(&mut kept, &format!("file {i}.bin"), 13.0, 40.0);
+        assert!(kept.len() <= MEASURED_KEPT, "{} kept", kept.len());
+    }
+    assert!(!kept.is_empty());
+    // The same words at another size are another entry.
+    let mut kept = std::collections::HashMap::new();
+    keep_measured(&mut kept, "Name", 13.0, 30.0);
+    keep_measured(&mut kept, "Name", 11.0, 25.0);
+    assert_eq!(kept.len(), 2);
+}

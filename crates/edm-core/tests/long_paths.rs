@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A download into a folder whose full path is longer than Windows' old 260 characters
-//! (`MAX_PATH`), and names in Chinese, Japanese, Korean and emoji (gaps row 191): the file lands
+//! (`MAX_PATH`), and names in Chinese, Japanese, Korean and emoji: the file lands
 //! whole, its parts staged in a long path too, and its row says where it is. Rust's `std::fs`
 //! reaches such a path on Windows by itself; this holds the engine to it on every system, the
 //! Windows CI job's included.

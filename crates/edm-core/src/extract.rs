@@ -327,7 +327,7 @@ pub fn extract_into_with(
         return sevenz::extract_into(archive, folder, &job);
     }
     // A RAR, by EDM's own reader and RAR 5 decompressor under the same rules (gaps row F10).
-    // A RAR 5's password is undone (gaps row C2d); an old-format RAR's is not.
+    // A RAR 5's password is undone; an old-format RAR's is not.
     if is_rar(&archive.to_string_lossy()) {
         let job = Job {
             password,

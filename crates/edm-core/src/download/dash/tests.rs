@@ -12,7 +12,7 @@ mod in_place;
 mod listed;
 
 /// A manifest's size: exact from every piece's bytes, else about, from the bitrate and the
-/// playing time (gaps row Y22).
+/// playing time.
 #[test]
 fn a_manifests_size_is_exact_from_its_ranges_else_about() {
     use crate::dash::{Medium, Piece, Track};
@@ -512,7 +512,7 @@ pub(in crate::download) fn samples_in(path: &Path) -> (Vec<Vec<u8>>, Vec<u32>) {
 /// boxes of its own at an address of its own, and an advert between them in another format
 /// (its sample description differs) though the manifest names the same codec. The file
 /// plays both halves' samples in order, one after the other, and the advert is left out
-/// with a note (gaps row Y18).
+/// with a note.
 #[tokio::test]
 async fn the_alike_periods_of_a_stream_play_through_in_order_in_one_file() {
     let dir = tempfile::tempdir().unwrap();

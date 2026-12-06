@@ -11,7 +11,7 @@
 //! with a random key that the store holds: a copy of the whole home carries the file without the
 //! key. On macOS (the Keychain, through `security`) and Linux (the Secret Service, through
 //! `secret-tool`) the same is written, proved against a real store by the tests of `tools` below;
-//! the installed app's own use is checked at the final QA (gaps row 39). Where
+//! the installed app's own use is checked at the final QA. Where
 //! there is no store or it cannot be used, the file is written in clear as it always was, and the
 //! queue says so once.
 //!
@@ -298,7 +298,7 @@ pub fn opened(bytes: &[u8]) -> Opened {
 #[cfg(windows)]
 mod credentials;
 
-// Android's store, handed in by the app (gaps row N11); built on the desktop for its tests.
+// Android's store, handed in by the app; built on the desktop for its tests.
 #[cfg(any(target_os = "android", test))]
 mod android;
 #[cfg(target_os = "android")]

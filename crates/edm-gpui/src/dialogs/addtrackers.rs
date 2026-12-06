@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Add trackers (gaps row C6e): a torrent row's dialog for more tracker addresses, a window of
+//! Add trackers: a torrent row's dialog for more tracker addresses, a window of
 //! its own as the row menu's other dialogs are (`rowdialogs`).
 
 use edm_core::Id;
@@ -17,7 +17,7 @@ use crate::window::list::Downloads;
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 
-/// Add trackers (gaps row C6e): tracker addresses for a torrent, kept beside its own and
+/// Add trackers: tracker addresses for a torrent, kept beside its own and
 /// announced to from its next start.
 pub struct AddTrackers {
     view: WeakEntity<Downloads>,

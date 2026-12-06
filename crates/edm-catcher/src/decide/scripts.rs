@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The rules of the two scripts that stay plain JavaScript (gaps row 169): `extension/content.js`
+//! The rules of the two scripts that stay plain JavaScript: `extension/content.js`
 //! must work where a page's policy forbids WebAssembly (Firefox applies it to content scripts;
 //! decisions, 2026-10-17), and `extension/document.js` runs in the page's own world, under the
 //! page's policy. They are named here, once, and each script is held to them by a test below, as

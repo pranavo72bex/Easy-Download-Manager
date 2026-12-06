@@ -177,7 +177,7 @@ fn heights_answered(data: &JsValue, id: &str) -> Vec<u32> {
 /// until it lists two or more, `stop` is set, or
 /// [`decide::PLAYER_LIST_PATIENCE_MS`] has passed. A player still loading,
 /// or playing an advertisement first, has no list of the video's own yet,
-/// and a click asked it only once (gaps row 178).
+/// and a click asked it only once.
 pub(super) fn player_list(id: String, stop: std::rc::Rc<std::cell::Cell<bool>>) -> Promise {
     wasm_bindgen_futures::future_to_promise(async move {
         let until = js_sys::Date::now() + decide::PLAYER_LIST_PATIENCE_MS;

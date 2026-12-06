@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The country an address is in, from a compact table of IP blocks shipped with EDM and read
-//! offline (gaps rows C11b and C11c): nothing is sent anywhere.
+//! offline: nothing is sent anywhere.
 //!
 //! The table is `assets/geo/country.bin.gz`, made by `assets/geo/make-table.py` from DB-IP Lite
 //! (CC BY 4.0, credited in NOTICE). Gunzipped, its bytes are:

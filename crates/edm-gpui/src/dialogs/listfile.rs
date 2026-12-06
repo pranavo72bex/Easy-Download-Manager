@@ -5,7 +5,7 @@
 
 //! Import's or Export's file, its path typed, where the desktop has no
 //! file chooser to ask with (a Linux desktop with neither the portal's nor
-//! zenity's): both did nothing there, without a word (gaps row U41). It
+//! zenity's): both did nothing there, without a word. It
 //! says "No file picker here: type the path.", and has the file's path
 //! (Export's the download folder's `downloads.dmlist`), OK and Cancel. A
 //! path that is not a full one, or a list that cannot be read or written,

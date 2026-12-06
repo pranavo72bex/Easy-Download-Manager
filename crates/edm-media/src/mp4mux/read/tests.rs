@@ -62,7 +62,7 @@ fn a_tracks_runs_together_cannot_claim_billions_of_samples() {
 }
 
 /// Many tracks, each a one-size table under the cap alone, are refused together before any
-/// table is made (gaps row H35a): 64 such tracks asked for gigabytes from a few KB.
+/// table is made: 64 such tracks asked for gigabytes from a few KB.
 #[test]
 fn many_tracks_of_one_size_cannot_claim_billions_of_samples_together() {
     fn boxed(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {

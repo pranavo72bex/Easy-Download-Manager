@@ -75,9 +75,9 @@ pub struct ProbeWithBody {
     /// than the whole file and the file goes on past it; `None` where the body
     /// runs to the file's end (or the server would not say where it stops).
     pub brings: Option<u64>,
-    /// The address the server answered from, where the connection tells it (gaps row C11d).
+    /// The address the server answered from, where the connection tells it.
     pub server: Option<std::net::IpAddr>,
-    /// Milliseconds from sending the request to its answer's headers (gaps row C11d).
+    /// Milliseconds from sending the request to its answer's headers.
     pub round_trip_ms: u32,
 }
 

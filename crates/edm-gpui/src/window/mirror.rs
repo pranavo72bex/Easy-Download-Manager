@@ -41,8 +41,8 @@ pub fn text<E: Styled>(root: E) -> E {
     }
 }
 
-/// The chevron that leads on (into a submenu, a page), pointing right, or left right to left
-/// (gaps rows E36, E41); also a shut section's, which opens below it.
+/// The chevron that leads on (into a submenu, a page), pointing right, or left right to left;
+/// also a shut section's, which opens below it.
 pub fn forward() -> &'static str {
     if rtl() {
         "icons/chevron-left.svg"

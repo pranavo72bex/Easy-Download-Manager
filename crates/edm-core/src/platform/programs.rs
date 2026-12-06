@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The system's own programs the engine runs, each behind one function (gaps row P8): the
+//! The system's own programs the engine runs, each behind one function: the
 //! secret store's tool, macOS's `security` (the keychain) and Linux's `secret-tool` (the
 //! session's Secret Service), for `secretstore::tools`. Why each is a program and not a call is
 //! in `docs/how-it-works.md` ("The system's programs").

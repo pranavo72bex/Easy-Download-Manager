@@ -72,7 +72,7 @@ pub(super) async fn tunnel(target: &Target) -> Result<Box<dyn Io>, Error> {
     };
     // EDM's own client (`builder`), as every HTTP request is: its resolver connects a name a
     // public page led to at its public addresses alone, so one that resolves inside alone is
-    // refused here as a download's is (gaps row 200); and it follows no redirect, where a bare
+    // refused here as a download's is; and it follows no redirect, where a bare
     // client followed any, unjudged. No proxy: a stream is refused under one before it gets here.
     let http = crate::builder()
         .no_proxy()

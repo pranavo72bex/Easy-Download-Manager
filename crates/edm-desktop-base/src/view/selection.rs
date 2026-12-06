@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Stepping through the list by keyboard: Up, Down, Home, End, Page Up and Page Down, Shift
-//! extending the run from where it started. Both windows' (gaps row U6).
+//! extending the run from where it started. Both windows'.
 
 use std::collections::BTreeSet;
 

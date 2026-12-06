@@ -3,12 +3,12 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's own JavaScript interpreter (gaps row F15).
+//! EDM's own JavaScript interpreter.
 //!
 //! EDM runs a little JavaScript: the program that answers YouTube's player checks (built from
 //! YouTube's own player script, `edm-core`'s `youtube::player`) and a proxy configuration script
 //! a network gives. Until now the computer's own engine ran it (JavaScriptCore on macOS and
-//! Linux, Chakra on Windows), in a process of its own behind the system's sandbox (gaps row 201).
+//! Linux, Chakra on Windows), in a process of its own behind the system's sandbox.
 //! This crate runs it in Rust, with nothing outside the language in reach: no files, programs,
 //! network, clock or page, and limits on time and memory that a program cannot pass.
 //!

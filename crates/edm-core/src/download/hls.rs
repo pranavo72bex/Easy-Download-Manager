@@ -218,7 +218,7 @@ pub(super) async fn first_segment_is(
 ///
 /// Work that is done at once (a chunk let through by a limiter with room, or by none) is taken
 /// without a timer: each connection asks it for every chunk, thousands a second over a fast
-/// link, and each made and dropped a timer entry for a wait that never ran out (gaps row S7).
+/// link, and each made and dropped a timer entry for a wait that never ran out.
 /// Work still to finish is waited on in quarter seconds, the work looked at first.
 pub(crate) async fn or_stop<T>(
     control: &Control,
@@ -511,7 +511,7 @@ pub(super) async fn resolve_stream(
             .as_deref()
             .and_then(|group| stream::audio_playlist(&text, group, &landed))
             // One naming no group whose codecs say its segments are silent plays with the
-            // master's sound all the same, as a browser plays it (gaps row 205).
+            // master's sound all the same, as a browser plays it.
             .or_else(|| stream::ungrouped_audio_playlist(&text, &chosen, &landed));
         // Its subtitles, which a pair or a stream of its own carries (gaps row Y20).
         let subtitles = chosen

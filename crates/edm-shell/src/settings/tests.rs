@@ -175,7 +175,7 @@ fn a_settings_file_that_cannot_be_read_is_kept_and_said() {
 }
 
 /// A settings file written with the mark some editors put before UTF-8 is read as any other,
-/// not set aside (gaps row 212).
+/// not set aside.
 #[test]
 fn a_settings_file_with_a_byte_order_mark_is_read() {
     let dir = tempfile::tempdir().unwrap();
@@ -1387,7 +1387,7 @@ fn dialup_password() -> String {
 }
 
 /// The dial-up connection's password is written nowhere unless "Save password" is on, as
-/// reference A's: kept for this run only (gaps row 93, G84). On, it goes where the proxy's goes.
+/// reference A's: kept for this run only. On, it goes where the proxy's goes.
 #[test]
 fn a_dial_up_password_is_kept_only_when_save_password_is_on() {
     let dir = tempfile::tempdir().unwrap();
@@ -1667,7 +1667,7 @@ fn the_text_size_is_one_of_its_stops_kept_and_stepped() {
     assert_eq!(TEXT_SIZE.index(1.0), 2);
 }
 
-/// The side panel's width (gaps row U12): 200 for a new install and for a file from before it,
+/// The side panel's width: 200 for a new install and for a file from before it,
 /// so the window looks as it did; kept through a save and a load; a width dragged or typed past
 /// 150 or 400 held there, a fraction rounded to a whole point, and one that is no number read
 /// as the default with the rest of the file standing.
@@ -2025,7 +2025,7 @@ fn a_file_without_a_pages_keys_reads_with_that_pages_defaults() {
     assert_eq!(read.downloads.concurrency, fresh.downloads.concurrency);
     assert_eq!(read.downloads.stream_quality, "best");
     assert!(read.downloads.remux_ts);
-    // The two switches added after (gaps rows Y8d, W26) are off in a file from before them.
+    // The two switches added after (W26) are off in a file from before them.
     assert!(!read.downloads.prefer_h264 && !read.downloads.connections_auto);
     assert_eq!(read.general.double_click, fresh.general.double_click);
     assert!(read.general.offer_new_link);
@@ -2052,7 +2052,7 @@ fn a_bad_value_on_a_page_is_named_by_its_key_and_costs_only_itself() {
 }
 
 /// With "Only while I'm at the computer" on, the speed limit and the slow hours' hold while
-/// someone is there and lift while nobody is; off, they hold either way (gaps row C5b).
+/// someone is there and lift while nobody is; off, they hold either way.
 #[test]
 fn the_speed_limit_holds_only_while_someone_is_at_the_computer_when_asked() {
     let mut s = Settings {

@@ -83,7 +83,7 @@ pub fn parts(view: &Downloads) -> Vec<String> {
         }
     }
     // What holds the downloads back, so a queue that does nothing is not taken for a broken
-    // one: the download limit spent, or the schedule shut (gaps row U37).
+    // one: the download limit spent, or the schedule shut.
     let settings = &view.known.drawn;
     if let Some(wait) = view.backend.allowance_spent() {
         parts.push(tf(
@@ -119,7 +119,7 @@ pub fn statusbar(
     let undo = view.status.undo.live();
     let mut said = parts(view);
     let whole = said.join(" ");
-    // The last part, the speed limit, is a control (gaps row U29): the same
+    // The last part, the speed limit, is a control: the same
     // words as the rest, with a pop-up button's up-and-down mark after them so it is seen to be
     // one before the pointer finds it, then in the link's colour under the pointer, as Undo; a
     // click pops up Downloads › Speed limiter's items.
@@ -232,7 +232,7 @@ pub fn statusbar(
                             undo.ml_2()
                         }
                     })
-                    // A button, not words in the line (gaps row U14).
+                    // A button, not words in the line.
                     .px_2()
                     .rounded(px(crate::widgets::space::CORNER_S))
                     .border_1()

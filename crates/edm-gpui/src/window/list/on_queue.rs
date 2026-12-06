@@ -47,12 +47,12 @@ impl Downloads {
             return;
         }
         if edm_shell::app::commands::is_verb(command) {
-            // Undo stands until the next command that changes the list (gaps row U14).
+            // Undo stands until the next command that changes the list.
             self.status.undo.forget();
             // What Delete Completed takes off, kept for its Undo (B24).
             let kept = (command == Command::DeleteCompleted).then(|| self.backend.clearable_rows());
             // Off the window's thread: Stop on ten thousand chosen rows is
-            // ten thousand changes to the queue (gaps row 183).
+            // ten thousand changes to the queue.
             let queue = self.current_queue();
             let ids: Vec<edm_core::Id> = chosen.iter().map(|r| r.id).collect();
             self.later(

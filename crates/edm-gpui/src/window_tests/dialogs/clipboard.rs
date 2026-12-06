@@ -277,7 +277,7 @@ fn a_copied_link_is_taken_at_once_where_that_is_on() {
 }
 
 /// Another app's share of several links (a phone's) offers them to tick first, adding nothing
-/// unasked; one shared link is added at once (gaps row H36).
+/// unasked; one shared link is added at once.
 #[test]
 fn several_shared_links_are_offered_one_is_added() {
     let world = world();

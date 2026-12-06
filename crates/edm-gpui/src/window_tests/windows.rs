@@ -121,7 +121,7 @@ fn the_main_windows_title_says_how_far_the_downloads_are() {
             now.ends_with(" — EDM") && now.contains("% ")
         });
     } else {
-        // Linux and Windows: "EDM" alone while it runs, no percentage or speed (gaps row E53).
+        // Linux and Windows: "EDM" alone while it runs, no percentage or speed.
         h.until("the download under way", |h| {
             h.rows().iter().any(|r| r.state == edm_core::State::Running)
         });

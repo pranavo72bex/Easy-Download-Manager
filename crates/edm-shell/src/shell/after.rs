@@ -101,7 +101,7 @@ fn interpreter_would_run(program: &str, file: &Path) -> bool {
 /// Runs `command` on a finished file, its path added as the last argument rather than pasted
 /// into the line, and in `EDM_FILE`. To a command interpreter (`cmd /c`, PowerShell) a name
 /// holding what it would run as a command is not added as an argument, only kept in
-/// `EDM_FILE`: it reads its own line again, so `a&calc.txt` ran `calc` (gaps row H39).
+/// `EDM_FILE`: it reads its own line again, so `a&calc.txt` ran `calc`.
 /// Started and left running; an error says why it could not start.
 pub fn run_after(command: &str, file: &Path) -> Result<(), crate::Error> {
     let mut parts = words(command);

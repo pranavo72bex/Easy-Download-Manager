@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! One part copied to another drive, where no rename can take it (gaps rows 166 and 185): on
+//! One part copied to another drive, where no rename can take it: on
 //! Windows by the system's own copy, elsewhere a piece at a time as the join copies; stopped
 //! part-way by a Cancel either way.
 
@@ -157,7 +157,7 @@ mod tests {
     /// The copy no rename can make, called as the join calls it for one part on another drive
     /// (no second drive is needed for it): whole and held to its span; and stopped part-way by a
     /// Cancel, the download's control looked at between pieces and cancelled at the second look,
-    /// once the first piece is copied (gaps row 185).
+    /// once the first piece is copied.
     #[test]
     fn a_copy_to_another_drive_is_held_to_its_span_and_stops_part_way_on_a_cancel() {
         let dir = tempfile::tempdir().unwrap();

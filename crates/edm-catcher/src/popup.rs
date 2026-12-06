@@ -23,7 +23,7 @@
 //! - **Open EDM**: the app's window to the front, or the app started; not
 //!   shown when the browser has no host for EDM, which it would need.
 //! - What the app is fetching, each with Stop, and under "Recent" what it stopped or finished
-//!   last, each with Open and Open folder, Resume or Retry, and Clear finished (gaps row C12):
+//!   last, each with Open and Open folder, Resume or Retry, and Clear finished:
 //!   the buttons only where the app says it acts on downloads.
 //!
 //! The page is `extension/popup.html`; this wires it. What a site is, and

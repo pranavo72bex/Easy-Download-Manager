@@ -82,7 +82,7 @@ fn a_field_has_its_hint_its_error_and_paste() {
 }
 
 /// A finger on a pop-up of more than ten choices opens them as a sheet with a search; what is
-/// typed in it narrows the lines (gaps row V22).
+/// typed in it narrows the lines.
 #[test]
 fn a_fingers_popup_is_a_sheet_with_a_search_over_ten_choices() {
     let _file = settings_file();

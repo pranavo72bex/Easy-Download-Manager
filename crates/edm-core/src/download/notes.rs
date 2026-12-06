@@ -6,7 +6,7 @@
 //! Every note a download may put on its row ([`super::Update::Note`]), each by its name, so a
 //! place that sends or reads one names the sentence it means rather than a place in [`NOTES`].
 
-/// Higher qualities passed over as copy-protected (gaps row Y19).
+/// Higher qualities passed over as copy-protected.
 pub const PROTECTED_ABOVE: &str =
     "higher qualities are copy-protected, so the best one that is not was taken";
 
@@ -15,16 +15,16 @@ pub const PROTECTED_ABOVE: &str =
 pub const LIVE_PIECES_GONE: &str =
     "{} pieces of the live stream were gone before EDM could fetch them";
 
-/// The note of a file checked against a checksum file found beside it (gaps row F5).
+/// The note of a file checked against a checksum file found beside it.
 pub const CHECKED_BESIDE: &str = "checked against the checksum file published beside it";
 
 /// [`CHECKED_BESIDE`] where the file and its checksum file came over plain `http://`: whoever is
-/// on the way could have changed both (gaps row H6).
+/// on the way could have changed both.
 pub const CHECKED_BESIDE_PLAIN: &str =
     "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way";
 
 /// An `http://` address to a host on the internet: not this computer's own, a private
-/// network's or a one-word name, where nobody is on the way (gaps row H6).
+/// network's or a one-word name, where nobody is on the way.
 pub fn is_plain_internet(url: &str) -> bool {
     let url = url.trim();
     let Some(rest) = url
@@ -63,7 +63,7 @@ pub fn checked_beside_note(url: &str) -> &'static str {
     }
 }
 
-/// Parts of a stream in another format (an advert) left out, `{}` how many (gaps row Y18).
+/// Parts of a stream in another format (an advert) left out, `{}` how many.
 pub const PARTS_LEFT_OUT: &str =
     "{} parts of the stream in another format, such as an advert, were left out";
 

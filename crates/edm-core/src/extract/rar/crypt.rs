@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A RAR 5 archive's encryption (gaps row C2d), from the format's public description: a key of
+//! A RAR 5 archive's encryption, from the format's public description: a key of
 //! 256 bits made from the password and a 16-byte salt by PBKDF2 over HMAC-SHA256 with 2^n
 //! rounds (n a byte of the record, at most 24), the cipher AES-256 in CBC mode.
 //!

@@ -184,7 +184,7 @@ fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
 }
 
 /// Every page in the list of pages has a line of what it holds (contract B43), Sign-ins
-/// included, from its heading (gaps row E43): with words and no heading its line was empty.
+/// included, from its heading: with words and no heading its line was empty.
 #[test]
 fn every_page_says_what_it_holds() {
     use edm_desktop_base::options::Tab;

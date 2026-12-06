@@ -222,7 +222,7 @@ async fn the_network_taken_away_holds_the_row_saying_why_and_back_it_goes_on() {
 }
 
 /// Woken from sleep, a running download asks its server again at once and goes on from what it
-/// has, rather than waiting for its dead connection's time-out (gaps row K6).
+/// has, rather than waiting for its dead connection's time-out.
 #[tokio::test]
 async fn woken_from_sleep_a_running_download_reconnects_at_once() {
     let _turn = TURN.lock().await;
@@ -366,7 +366,7 @@ async fn held_to_a_network_no_kind_of_download_reaches_the_site_another_way() {
 /// Held to an adapter, an `rtsps://` stream goes out from it (its one outside socket is EDM's
 /// bridge's, bound), and with the adapter's address one this computer does not have it reaches
 /// nothing; a plain `rtsp://` stream, whose sockets are the RTSP library's, is still refused
-/// in words, reaching nothing (gaps row H23b).
+/// in words, reaching nothing.
 #[tokio::test(flavor = "multi_thread")]
 async fn held_to_an_adapter_rtsps_goes_out_from_it_and_plain_rtsp_is_still_refused() {
     let _turn = TURN.lock().await;

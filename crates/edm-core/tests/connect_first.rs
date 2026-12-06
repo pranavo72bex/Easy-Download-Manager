@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A download waits for the dial-up or VPN connection a person chose before it
-//! goes out, as reference A's did (gaps row 93, G84): nothing is sent until the
+//! goes out, as reference A's did: nothing is sent until the
 //! connection is up, a connection that will not come up fails the row in its
 //! words with nothing sent, a redial is said on the row while it waits, and a
 //! pause while it waits pauses it. The hook is the program's own, so these

@@ -340,7 +340,7 @@ struct Info {
     #[serde(default)]
     requested_subtitles: Option<HashMap<String, Subtitle>>,
     /// The video's title, its channel, when it was published and its page: written into the
-    /// joined file (gaps row Y11).
+    /// joined file.
     #[serde(default)]
     title: Option<String>,
     #[serde(default)]
@@ -349,7 +349,7 @@ struct Info {
     upload_date: Option<String>,
     #[serde(default)]
     webpage_url: Option<String>,
-    /// Its picture's address, written into the file as its cover (gaps row Y11).
+    /// Its picture's address, written into the file as its cover.
     #[serde(default)]
     thumbnail: Option<String>,
     /// Its chapters, written into the file.

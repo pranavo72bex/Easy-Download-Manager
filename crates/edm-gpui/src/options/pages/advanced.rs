@@ -83,7 +83,7 @@ fn network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<
         );
         p.setting(t(words), true, field);
         p.hint(t(hint));
-        // Under the speed limit: it holds only while someone is at the computer (gaps row C5).
+        // Under the speed limit: it holds only while someone is at the computer.
         if key == "speed_limit" {
             check(
                 p,
@@ -178,7 +178,7 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
         let third = o.draft.third_path.clone();
         network_allowance::name_field(o, p, window, cx, &third, "Third network’s name");
         network_allowance::third_limits(o, p, window, cx);
-        // A fourth beside them, once a third is chosen (gaps row K3d).
+        // A fourth beside them, once a third is chosen.
         if !third.is_empty() {
             let fourth = o.draft.fourth_path.clone();
             let fourth_at = if fourth.is_empty() {
@@ -213,7 +213,7 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
             "Each download’s connections are shared among all the networks chosen.",
         ));
     }
-    // Its own speed limit, shared by its connections (gaps row K5).
+    // Its own speed limit, shared by its connections.
     let words = "Second network’s speed limit (KB/s, 0 for none)";
     let field = input(
         o,
@@ -388,7 +388,7 @@ fn site_limits(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Cont
 /// one.
 fn site_rules(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<Options>) {
     let screen = p.screen.clone();
-    // Sites with their own folder, speed, User-Agent and request headers (gaps row F1).
+    // Sites with their own folder, speed, User-Agent and request headers.
     p.section(t("Sites with their own folder, speed and headers"));
     for i in 0..o.draft.advanced.site_rules.len() {
         let host = input(

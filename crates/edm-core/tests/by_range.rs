@@ -5,7 +5,7 @@
 
 //! Each range in a plain file of its own, appended into the finished file in file order: the
 //! layout EDM stages a download in where its download folder is on another disk than its parts
-//! folder (gaps row 166). A test cannot count on two disks, so each test here runs again in a
+//! folder. A test cannot count on two disks, so each test here runs again in a
 //! process of its own with `EDM_STAGE_BY_RANGE=1`, which takes that layout on one.
 //!
 //! Each serves its own file from a loopback server and compares what was saved with what was
@@ -264,7 +264,7 @@ async fn a_range_file_a_power_cut_tore_is_fetched_again_where_it_was_torn() {
     let parts = dir.path().join("parts");
     // Torn as a power cut tears: one range's file shorter than its ledger says, and another's
     // last whole block under its ledger never written (zeros). A run a power cut ended wrote no
-    // note that its bytes were synced, as the pause that stopped this one did (gaps row 186):
+    // note that its bytes were synced, as the pause that stopped this one did:
     // taken away, so the ledgers are all there is to go by.
     for entry in std::fs::read_dir(&parts).unwrap().flatten() {
         if entry.file_name().to_string_lossy().ends_with(".synced") {

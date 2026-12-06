@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Whether the engine keeps Windows handles after downloads (gaps row 156):
+//! Whether the engine keeps Windows handles after downloads:
 //! it does not, with one range or four, one client for all or one each
 //! (2026-11-07: +4, +4 and +0 over forty downloads each). What the app kept
 //! was each finished download's toast's (`edm-desktop-base` `tests/handles.rs`).

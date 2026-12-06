@@ -151,7 +151,7 @@ fn file_routes() -> axum::Router {
             "/deep.pdf",
             axum::routing::get(|| async { Response::new(Body::from(payload())) }),
         )
-        // A program, which Open asks before it opens (gaps row H1).
+        // A program, which Open asks before it opens.
         .route(
             "/setup.exe",
             axum::routing::get(|| async { Response::new(Body::from(payload())) }),
@@ -390,7 +390,7 @@ impl World {
                 connections: 1,
                 ..Default::default()
             },
-            // The hint that Details shows a download's progress taken as given (gaps row 174).
+            // The hint that Details shows a download's progress taken as given.
             hinted_details: true,
             // The browsers' bar, which a new install shows, out of the way.
             ..Settings::default()

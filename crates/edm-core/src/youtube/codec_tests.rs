@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The picture's codec when H.264 is preferred (gaps row Y8c).
+//! The picture's codec when H.264 is preferred.
 
 #![allow(clippy::unwrap_used)]
 

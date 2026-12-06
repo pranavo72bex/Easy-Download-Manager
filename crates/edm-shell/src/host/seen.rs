@@ -67,7 +67,7 @@ pub(super) fn note_browser(home: &Path, browser: Option<&str>) {
 }
 
 /// [`note_browser`] at `now`, in seconds since 1970: a line each, the browser's name and when
-/// it was last heard from (gaps row U24), written again only when that is a minute old or more.
+/// it was last heard from, written again only when that is a minute old or more.
 /// One that cannot be named is kept under no name.
 pub(super) fn note_browser_at(home: &Path, browser: Option<&str>, now: u64) {
     let file = browser_seen_file(home);
@@ -115,7 +115,7 @@ pub fn browsers_seen(home: &Path) -> Vec<String> {
 }
 
 /// [`browsers_seen`], each with when it was last heard from (seconds since 1970) where that
-/// is known: what Options says beside "Connected" (gaps row U24).
+/// is known: what Options says beside "Connected".
 pub fn browsers_heard(home: &Path) -> Vec<(String, Option<u64>)> {
     browsers_heard_all(home)
         .into_iter()
