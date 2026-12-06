@@ -55,6 +55,23 @@ downloads to it. On a phone, the app alone.
   only to fetch what you ask for, and to look for a new version if you turn
   that on ([PRIVACY.md](PRIVACY.md)).
 
+## Measured speed
+
+EDM is benchmarked against a frozen baseline of a widely used download manager
+(Reference A) on the same hardware. The baseline never changes; only EDM has to
+get better. Every run checks that each file arrives whole (SHA-256 verified).
+
+| Scenario | What the server does | EDM (median) | Reference A (floor) | Verdict |
+|----------|---------------------|--------------|---------------------|---------|
+| **fast** | 512 MiB, local server, no limit | **2.37 s** | 3.68 s | ✅ EDM faster |
+| **per_conn** | 64 MiB, each connection capped at 1 MiB/s | **8.62 s** | 9.45 s | ✅ EDM faster |
+| **flaky** | 64 MiB, 8 MiB/s shared, random cuts | **8.71 s** | 8.76 s | ✅ EDM faster |
+| **outage** | 64 MiB, 8 MiB/s shared, 15 s blackout at 30% | **23.64 s** | 23.82 s | ✅ EDM faster |
+| **big40** | 512 MiB, 40 MiB/s shared cap | **12.8 s** | 26.88 s (ceiling) | ✅ EDM at ceiling |
+| **idle** | Window up, nothing to do, 20 s | **18.2 MB** working set | 39.2 MB floor | ✅ EDM lower |
+
+<sub>Measured on an Intel Core i5-6200U (2 cores, 4 threads), Windows 11, EDM home on SSD, downloads on HDD. The baseline is frozen at [reference-a-baseline.json](bench/reference-a-baseline.json); `node bench/compare.mjs` judges every run. Full harness in [bench/README.md](bench/README.md).</sub>
+
 ## See it in action
 
 <table>
@@ -172,6 +189,15 @@ Then click any download link: it lands in EDM.
     <td align="center" width="50%">
       <img src="docs/scheduler-dark.png" alt="The Scheduler: the queues, the hours downloads may run, the days of the week, and what to do when they are done">
       <br><sub><strong>The Scheduler</strong>: the hours and days a queue runs, and sleep or shut down after</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" colspan="2">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/video-panel-dark.png">
+        <img src="docs/video-panel.png" alt="The Download video panel on a YouTube page: a list of picture and sound qualities with their sizes, and a Download button for each">
+      </picture>
+      <br><sub><strong>Video panel</strong>: pick a quality on YouTube or any video page; picture and sound joined into one file</sub>
     </td>
   </tr>
 </table>
