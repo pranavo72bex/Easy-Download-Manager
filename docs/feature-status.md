@@ -252,6 +252,20 @@ and is not carried over.
       `tests/youtube_premiere.rs` (stand-in). Step 8 (real premiere in
       `youtube-check.py`) not done: modifying `scripts/` is forbidden by
       repository rules.
+- [x] YouTube framed streaming (gaps row Y2) — a video whose player names only
+      framed formats (no address, no cipher) is downloaded through EDM's own SABR
+      protocol reader: a protobuf request to `serverAbrStreamingUrl` with UMP-framed
+      pieces written to the same part files as ranged downloads. Framed formats are
+      used only where nothing with an address gives the same quality; an all-framed
+      answer is tried only after every other client. A stream asking for a
+      proof-of-origin token fails with "YouTube asks this video's stream for a
+      proof-of-origin token, which EDM does not make"; one that refuses falls back
+      to formats with addresses where they exist. Pause and resume keep partials and
+      their records; the next run asks only for pieces after the last whole one.
+      Unit tests: `youtube/framed/tests.rs`, `tests/youtube_framed.rs` (stand-in).
+      Live broadcasts with no HLS playlist are recorded through the framed stream
+      from the broadcast's head, with gaps noted, until the broadcast ends or is
+      stopped. Unit tests: `tests/youtube_framed_live.rs` (stand-in).
 - [x] Generic media downloads — a direct media file still downloads directly
 - [x] Playlist handling where technically supported — HLS in the client;
       a YouTube page's streams are read by EDM itself
