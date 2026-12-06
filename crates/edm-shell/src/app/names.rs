@@ -75,7 +75,7 @@ fn provisional_of(url: &str) -> String {
         .path_segments()
         .and_then(|mut s| s.next_back().map(str::to_owned))
         .unwrap_or_default();
-    let last = percent_decode(&last);
+    let last = edm_protocol::percent_decoded(&last);
     if last.is_empty() {
         return host(url);
     }
@@ -113,19 +113,12 @@ pub fn address_file_name(url: &str) -> String {
         .path_segments()
         .and_then(|mut s| s.next_back().map(str::to_owned))
         .unwrap_or_default();
-    let last = percent_decode(&last);
+    let last = edm_protocol::percent_decoded(&last);
     if last.is_empty() {
         host(url)
     } else {
         last
     }
-}
-
-fn percent_decode(text: &str) -> String {
-    url::form_urlencoded::parse(format!("x={}", text.replace('+', "%2B")).as_bytes())
-        .next()
-        .map(|(_, v)| v.into_owned())
-        .unwrap_or_else(|| text.to_string())
 }
 
 /// The name a row is shown by: the file's, or a guess at it until the

@@ -8,9 +8,9 @@ use super::*;
 /// What kind of address a string is is asked in several places, each with its own list of
 /// schemes. This table records what each says today for every scheme, so a change to one list is
 /// seen against the others (gaps row Z19): one row per scheme, one column per asker. A cell that
-/// differs from its neighbours is a difference to put to the maintainer, not a mistake the test
-/// hides: `ftps://` and the WebDAV schemes are taken by Add URL and the command line but not
-/// found by the clipboard watcher or in pasted text.
+/// differs from its neighbours is one to look at, not a mistake the test hides. `ftps://` and the
+/// WebDAV schemes were taken by the command line and the engine but not by Add URL, the clipboard
+/// or pasted text, until the maintainer's word of 2026-12-06 put them in `links::SCHEMES`.
 #[test]
 fn every_asker_says_what_it_says_about_every_scheme() {
     // scheme, the clipboard and pasted text (`links::looks_downloadable`), the command line
@@ -20,11 +20,11 @@ fn every_asker_says_what_it_says_about_every_scheme() {
         ("http", [true, true, false, false, false, true]),
         ("https", [true, true, false, false, false, true]),
         ("ftp", [true, true, true, false, false, true]),
-        ("ftps", [false, true, true, false, false, true]),
-        ("dav", [false, true, false, true, false, true]),
-        ("davs", [false, true, false, true, false, true]),
-        ("webdav", [false, true, false, true, false, true]),
-        ("webdavs", [false, true, false, true, false, true]),
+        ("ftps", [true, true, true, false, false, true]),
+        ("dav", [true, true, false, true, false, true]),
+        ("davs", [true, true, false, true, false, true]),
+        ("webdav", [true, true, false, true, false, true]),
+        ("webdavs", [true, true, false, true, false, true]),
         ("rtmp", [true, false, false, false, true, false]),
         ("rtmps", [true, false, false, false, true, false]),
         ("rtmpe", [true, false, false, false, true, false]),

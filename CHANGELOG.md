@@ -5,6 +5,9 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A file name taken from an address keeps its "&" (`a&b.zip`, `a%26b.zip`): it was cut at the first one (row Z29, the maintainer's word of 2026-12-06).
+- The clipboard watcher, a drop, pasted text and Add URL take `ftps://` and the WebDAV schemes (`dav://`, `davs://`, `webdav://`, `webdavs://`) as the command line already did (row Z19, the maintainer's word of 2026-12-06).
+- Contract row B23 says a deleted row fades out over 100 ms, as it does (row Z15).
 - A row scrolled, searched or switched into sight no longer fades in like one just added: a read of the list decides which rows are new, and only those fade (row Z6).
 - Hover and press on a button whose face is a tint of the text's colour now change the face (the text's colour is laid over it, as the press already painted), on all six palettes; destructive buttons' words hold 4.5 to 1 on their face under the pointer; the phone's Undo word reads at 4.5 to 1 in every look; a bar's and a switch's fill hold 3 to 1; under Windows High Contrast a chosen row is the opaque highlight with its own text (rows Z31, Z32, Z36, Z37, Z39).
 - Every sentence the window says in its status line is also spoken to a screen reader (row Z35).
