@@ -240,7 +240,32 @@ mod windows_tests {
     use super::*;
     use crate::window::theme::Theme;
     use crate::window::titlebar::{height, DRAWN_BY_DM, HEIGHT};
-    use gpui::WindowAppearance;
+    use gpui::{rgb, rgba};
+
+    /// A minimal theme for testing Windows titlebar buttons.
+    /// Only `control` is actually used by `windows_buttons` (for non-close button hover).
+    fn test_theme() -> Theme {
+        Theme {
+            background: rgb(0xffffff),
+            text: rgb(0x000000),
+            muted: rgb(0x000000),
+            stripe: rgb(0x000000),
+            separator: rgb(0x000000),
+            sidebar: rgb(0xf3f3f3),
+            selection: rgb(0x005fb8),
+            on_selection: rgb(0xffffff),
+            menu: rgb(0xf9f9f9),
+            warning: rgb(0xc42b1c),
+            control: rgb(0xffffff),
+            control_border: rgba(0x00000024),
+            field: rgb(0xffffff),
+            window: rgb(0xf3f3f3),
+            accent: rgb(0x005fb8),
+            on_accent: rgb(0xffffff),
+            accent_text: rgb(0x005fb8),
+            success: rgb(0x0f7b0f),
+        }
+    }
 
     /// On Windows the main window uses a transparent title bar (gaps row E52), so EDM draws
     /// its own top bar with the window's buttons (minimize, maximize, close) on the search's
@@ -254,7 +279,7 @@ mod windows_tests {
         assert_eq!(height(), HEIGHT.max(crate::window::zoom::of(HEIGHT)));
 
         // windows_buttons returns three buttons: minimize, maximize, close.
-        let theme = Theme::of(WindowAppearance::Light);
+        let theme = test_theme();
         let buttons = windows_buttons(theme, false);
         assert_eq!(buttons.len(), 3);
         // The buttons are created with the correct IDs (window-min, window-max, window-close)
@@ -268,7 +293,7 @@ mod windows_tests {
     #[test]
     fn windows_buttons_have_titlebar_height_and_caption_font() {
         assert!(DRAWN_BY_DM);
-        let theme = Theme::of(WindowAppearance::Light);
+        let theme = test_theme();
         let buttons = windows_buttons(theme, false);
         assert_eq!(buttons.len(), 3);
         // Each button has height = titlebar height (verified by the .h(px(height())) in the function)
