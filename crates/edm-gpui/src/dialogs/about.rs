@@ -219,27 +219,28 @@ impl Render for Tip {
             }))
             .size_full()
             .bg(theme.window)
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(
                         div()
                             .max_w(px(420.0))
                             .child(screen.label(tips[self.at % tips.len()])),
-                    )
-                    .child(native::buttons(
-                        Vec::new(),
-                        vec![
-                            native::button("close", t("Close").into(), false, theme, &screen)
-                                .on_click(|_, window, _| window.remove_window())
-                                .into_any_element(),
-                            native::button("next", t("Next tip").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.at += 1;
-                                    cx.notify();
-                                }))
-                                .into_any_element(),
-                        ],
-                    )),
+                    ),
+                native::buttons(
+                    Vec::new(),
+                    vec![
+                        native::button("close", t("Close").into(), false, theme, &screen)
+                            .on_click(|_, window, _| window.remove_window())
+                            .into_any_element(),
+                        native::button("next", t("Next tip").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.at += 1;
+                                cx.notify();
+                            }))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

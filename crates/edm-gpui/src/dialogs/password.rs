@@ -182,7 +182,7 @@ impl Render for PasswordDialog {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(native::row(
                         None,
@@ -211,18 +211,19 @@ impl Render for PasswordDialog {
                         width,
                         &screen,
                         native::says("password-says", self.says.clone(), theme, &screen),
-                    ))
-                    .child(native::buttons(
-                        Vec::new(),
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Extract").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
                     )),
+                native::buttons(
+                    Vec::new(),
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Extract").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

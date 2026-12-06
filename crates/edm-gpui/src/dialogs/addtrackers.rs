@@ -76,8 +76,19 @@ impl Render for AddTrackers {
         let theme = Theme::of(window.appearance());
         self.screen.begin_in(window);
         let screen = self.screen.clone();
+        let foot = native::buttons(
+            vec![native::help_button("add-trackers", theme, &screen).into_any_element()],
+            vec![
+                native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                    .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                    .into_any_element(),
+                native::button("ok", t("Add").into(), true, theme, &screen)
+                    .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                    .into_any_element(),
+            ],
+        );
         let root = crate::widgets::native::dialog("add-trackers", t("Add trackers"), theme, cx)
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(
                         div()
@@ -93,19 +104,9 @@ impl Render for AddTrackers {
                         self.says.clone(),
                         theme,
                         &screen,
-                    ))
-                    .child(native::buttons(
-                        vec![native::help_button("add-trackers", theme, &screen)
-                            .into_any_element()],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Add").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
                     )),
+                foot,
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

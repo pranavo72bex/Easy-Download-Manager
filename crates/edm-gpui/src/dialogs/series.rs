@@ -154,7 +154,7 @@ impl Render for Series {
         let digits: Vec<SharedString> = (0..=9).map(|d| d.to_string().into()).collect();
         let root = crate::widgets::native::dialog("series", t("Add numbered series"), theme, cx)
             .on_action(cx.listener(|this, pick: &Pick, _, cx| this.pick(pick, cx)))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(screen.label(t(
                         "Put * where the number or letter changes, as in example.com/photo*.jpg",
@@ -213,15 +213,15 @@ impl Render for Series {
                                 if warning { theme.warning } else { theme.muted },
                                 &screen,
                             )),
-                    )
-                    // Greyed until there is an address to make a series of;
-                    // with one, a press says what is wrong with the range.
-                    .child(native::buttons(
-                        // Its page of the guide first, as every dialog's foot has (gaps row E11).
-                        vec![
-                            native::help_button("numbered-series", theme, &screen)
-                                .into_any_element(),
-                            native::enabled(
+                    ),
+                // Greyed until there is an address to make a series of;
+                // with one, a press says what is wrong with the range.
+                native::buttons(
+                    // Its page of the guide first, as every dialog's foot has (gaps row E11).
+                    vec![
+                        native::help_button("numbered-series", theme, &screen)
+                            .into_any_element(),
+                        native::enabled(
                             addressed,
                             native::button(
                                 "later",
@@ -233,20 +233,21 @@ impl Render for Series {
                             .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx))),
                         )
                         .into_any_element()],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::enabled(
-                                addressed,
-                                native::button("start", t("Start now").into(), true, theme, &screen)
-                                    .on_click(
-                                        cx.listener(|this, _, window, cx| this.add(false, window, cx)),
-                                    ),
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::enabled(
+                            addressed,
+                            native::button("start", t("Start now").into(), true, theme, &screen)
+                                .on_click(
+                                    cx.listener(|this, _, window, cx| this.add(false, window, cx)),
+                                ),
                             )
                             .into_any_element(),
-                        ],
-                    )),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

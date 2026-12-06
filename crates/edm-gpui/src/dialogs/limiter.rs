@@ -140,7 +140,7 @@ impl Render for Limiter {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(native::row_short(
                         Some(labels[0]),
@@ -224,21 +224,20 @@ impl Render for Limiter {
                         self.says.clone(),
                         theme,
                         &screen,
-                    ))
-                    .child(native::buttons(
-                        // Its page of the guide (gaps row E11).
-                        vec![
-                            native::help_button("speed-limiter", theme, &screen).into_any_element()
-                        ],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Save").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
                     )),
+                native::buttons(
+                    // Its page of the guide (gaps row E11).
+                    vec![native::help_button("speed-limiter", theme, &screen).into_any_element()],
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Save").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

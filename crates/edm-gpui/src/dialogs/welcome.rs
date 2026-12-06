@@ -121,7 +121,7 @@ impl Render for Welcome {
         });
         let root = crate::widgets::native::dialog("welcome", t("Add EDM to your browser"), theme, cx)
             .track_focus(&self.focus)
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(screen.label(t(
                         "Add the extension so downloads from your browser come to EDM.",
@@ -187,21 +187,23 @@ impl Render for Welcome {
                         theme.muted,
                         &screen,
                     )))
-                    .child(native::buttons(
-                        Vec::new(),
-                        vec![
-                            native::button("later", t("Later").into(), false, theme, &screen)
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.finish(window, cx)),
-                                )
-                                .into_any_element(),
-                            native::button("done", t("Done").into(), true, theme, &screen)
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.finish(window, cx)),
-                                )
-                                .into_any_element(),
-                        ],
-                    )),
+                ,
+                native::buttons(
+                    Vec::new(),
+                    vec![
+                        native::button("later", t("Later").into(), false, theme, &screen)
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.finish(window, cx)),
+                            )
+                            .into_any_element(),
+                        native::button("done", t("Done").into(), true, theme, &screen)
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.finish(window, cx)),
+                            )
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

@@ -359,7 +359,7 @@ impl Render for Progress {
         });
         let body = self.limits(&look, &row, this_done, cx, body);
         let body = self.connections_or_swarm(&look, torrent, conn_rows, cx, body);
-        let body = body.child(self.buttons(&look, &row, cx));
+        let foot = self.buttons(&look, &row, cx);
 
         let root = div()
             .id(("progress", id as usize))
@@ -386,7 +386,7 @@ impl Render for Progress {
             .bg(theme.window);
         // A phone's: its own top bar, the file's name and Back, as every dialog's there.
         let root = native::phone_framed(root, named.clone(), theme)
-            .child(crate::widgets::fit::fitted(body));
+            .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
         crate::window::safe::kept_clear(root, window).into_any_element()
     }
 }
