@@ -379,9 +379,12 @@ and is not carried over.
       virtual pointer (4 of 4 first time). Unchecked: a physical drag by
       hand on macOS and Windows, and a real browser under Wayland. The GPUI
       window (2026-11-11, gaps G10): a finished row's drag is handed to the
-      system as it leaves the window, on macOS and Wayland by GPUI and on
-      X11 by an XDND source in the vendored GPUI; built and unit-tested, not
-      yet watched landing; not on Windows yet
+      system as it leaves the window, on macOS and Wayland by GPUI, on X11 by
+      an XDND source in the vendored GPUI (`vendor/gpui-pre-linux`), and on
+      Windows by the shell's `SHDoDragDrop` in the vendored GPUI
+      (`vendor/gpui-pre-windows`); built and unit-tested, not yet watched
+      landing on any system; Windows implementation compiled but not run on
+      Windows
 - [x] Start on login — on for a new install (Options › General turns it off; an older install keeps its choice), registers EDM as a
       login item so a browser hand-off always has an app to land in.
       Launched by the login item it stays in the tray (`--hidden`) rather
