@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The size gate's counting and its baselines (gaps row A12).
+//! The size gate's counting and its baselines.
 
 use super::*;
 

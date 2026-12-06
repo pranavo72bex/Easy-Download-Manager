@@ -1,7 +1,7 @@
 # Module boundaries
 
 Which code may depend on which, and what each part owns. The crate rules are
-enforced by `cargo xtask layers` (`tooling/xtask/src/main.rs`, run by
+enforced by `cargo xtask layers` (`tooling/xtask/src/layers.rs`, run by
 `cargo test --workspace`); the rest is held by review and by this page.
 
 ## Crates

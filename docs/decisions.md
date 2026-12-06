@@ -5940,6 +5940,8 @@ Decided while auditing:
   - Notarization, which has no free route ("Released unsigned, with the free signing there is", 2026-10-16).
   - A GPU fallback on macOS, since every Mac on macOS 11 or later has Metal.
   - Reduced motion, since EDM has no animation.
+    (Overtaken 2026-11-24 by gaps row K7: EDM has its own motion and follows the system's
+    less-motion setting, `edm_desktop_base::motion`; the 2026-11-02 item above no longer holds.)
   - A narrower `edm-core` root. It exports 56 modules and items, each documented (`missing_docs`
     is on). Cutting the list down is a refactor that no rule asks for.
 - **`panic = "abort"` is open again for the GPUI window.** It was turned down on 2026-11-06 for
@@ -9849,3 +9851,31 @@ window without saying so.
 Found on the way, not a skill's: `cargo xtask privacy` failed with `../../Cargo.lock: No such
 file` because the cached `xtask` binary had a deleted worktree's path baked in
 (`CARGO_MANIFEST_DIR`); `cargo clean -p xtask` fixed it.
+
+## The rows Z implemented, and what was decided on the way (2026-12-06, the maintainer: "implement it too", then "complete it faster")
+
+- **One crate list.** `cargo xtask`'s gates read the crates from `crates/*/Cargo.toml`
+  (`tooling/xtask/src/workspace.rs`), not seven typed lists: a crate added there is read by every
+  rule, `layers` refuses one the table does not know, and `privacy` now reads `edm-js` and
+  `edm-test-support`. The size gate also reads `tooling/xtask/src`, which found its own
+  `i18n.rs` (838 lines) and `help.rs::literals` (158 lines); both were split (row Z22).
+- **Two helpers in `edm-protocol`, not four.** `percent_decoded` and `html_unescaped` serve the
+  extension and `edm-shell`. `edm-core` may not depend on `edm-protocol` (`cargo xtask layers`),
+  so its two `unescaped` stay its own, and `names.rs::percent_decode`, which cuts a name at its
+  first `&`, is left for the maintainer (row Z29).
+- **Added is told by a read, not by a drawing.** A row is "just added" when the list's read held
+  an id the previous read did not; scrolling, searching and a heading switch add none, and the
+  map is pruned at each read (row Z6; `cells::list_read`).
+- **A hover is the text laid over the face.** `Theme::answering` composites the text's colour at
+  the amount over the face instead of moving red, green and blue toward it, so a face that is a
+  tint of the text now answers (row Z31). The colours that follow from it (a destructive word
+  at 4.5 to 1 under the pointer, a bar at 3 to 1, the phone's Undo on a menu's surface) are held
+  by numeric tests over the six palettes; the maintainer's look at them is still owed (rows Z32,
+  Z36, Z37). High Contrast's chosen row is the opaque highlight (row Z39).
+- **Comments say why.** A comment no longer names a row `docs/gaps.md` has closed: 1,065 such
+  pointers were dropped from Rust comments, 181 that the sweep's form did not reach are the
+  floor (`docs/comment-rows-floor.txt`, `scripts/comment-rows-check.py`, CI, AGENTS.md rule 16).
+- **Not done**, each with its reason in its row: the window's motion (Z7 to Z9, Z11 to Z14), the
+  Android font scale and palette (Z33, Z38), the empty phone's Add (Z34, a golden moves), the
+  dialog frame (Z23), the engine's and the phone seam's refactors (Z17, Z18, Z24 to Z28), the JS
+  lint (Z3: a toolchain decision), the maintainer's decisions (Z5, Z20, Z21).

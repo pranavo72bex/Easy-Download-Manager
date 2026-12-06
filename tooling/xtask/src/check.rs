@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! `cargo xtask check`: every check EDM has that needs no window, in one command, in the order
-//! that fails soonest (gaps row A1). Before it the gate was nine or more commands in three
+//! that fails soonest. Before it the gate was nine or more commands in three
 //! languages, written out in `CLAUDE.md`, the workflows and people's memories.
 //!
 //! Each step runs to its end even when one before it failed, so one run names everything that is
@@ -37,7 +37,7 @@ fn step(name: &'static str, dir: &Path, program: &'static str, args: &[&'static 
 
 /// The steps, cheapest first. `root` is the repository's root.
 fn steps(root: &Path) -> Vec<Step> {
-    // One workspace at the repository's root, with crates/edm-catcher/ in it (gaps row A15): the
+    // One workspace at the repository's root, with crates/edm-catcher/ in it: the
     // desktop steps format, lint and test the extension's crate too.
     let desktop = root.to_path_buf();
     let browser = root.join("crates").join("edm-catcher");

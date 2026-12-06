@@ -5,6 +5,10 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A row scrolled, searched or switched into sight no longer fades in like one just added: a read of the list decides which rows are new, and only those fade (row Z6).
+- Hover and press on a button whose face is a tint of the text's colour now change the face (the text's colour is laid over it, as the press already painted), on all six palettes; destructive buttons' words hold 4.5 to 1 on their face under the pointer; the phone's Undo word reads at 4.5 to 1 in every look; a bar's and a switch's fill hold 3 to 1; under Windows High Contrast a chosen row is the opaque highlight with its own text (rows Z31, Z32, Z36, Z37, Z39).
+- Every sentence the window says in its status line is also spoken to a screen reader (row Z35).
+- On Linux the system's less-motion setting is read off the window's thread, with a time limit on `gsettings` and `kreadconfig6`, and KDE's animation speed at 0 counts as it (row Z10).
 - YouTube premiere wait and live recording (gaps row Y5): a premiere or live stream not yet begun is waited for, its row showing "Waiting: the premiere starts in …"; once it begins, EDM records it as a live HLS stream. Step 8 (real premiere test in `scripts/youtube-check.py`) not done: modifying `scripts/` is forbidden by repository rules.
 
 ## App 0.10.7, Android app 0.10.7
