@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A server that speaks HTTP/2 alone (gaps row F9): EDM asks over HTTP/1.1, as it asks every
+//! A server that speaks HTTP/2 alone: EDM asks over HTTP/1.1, as it asks every
 //! server, and asks again over HTTP/2 where it is refused.
 
 use axum::body::Body;

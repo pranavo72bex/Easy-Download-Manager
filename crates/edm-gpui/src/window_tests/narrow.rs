@@ -561,7 +561,7 @@ fn an_opened_sheet_has_the_keys() {
     };
     h.until("the sheet's first line has the keys", has_keys);
     // The keys stay in the sheet: Shift+Tab from the first line goes round to its last, and
-    // Tab from there back to the first (gaps row E50).
+    // Tab from there back to the first.
     h.key("tab", &["shift"]);
     assert!(!has_keys(&mut h), "Shift+Tab did not move");
     let in_sheet = |h: &mut Harness| {

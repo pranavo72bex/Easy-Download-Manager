@@ -253,7 +253,7 @@ pub(super) fn iso_day(day: &str) -> String {
     }
 }
 
-/// The video's picture, for its cover (gaps row Y11): from YouTube's picture server alone
+/// The video's picture, for its cover: from YouTube's picture server alone
 /// (`https`, `*.ytimg.com`), 2 MiB at most, a JPEG or a PNG; else none, and the video is not
 /// the worse for it.
 async fn cover(client: &reqwest::Client, address: Option<&str>, options: &Options) -> Vec<u8> {

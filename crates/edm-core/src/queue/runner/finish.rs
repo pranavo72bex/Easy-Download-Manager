@@ -56,7 +56,7 @@ impl DownloadList {
         if slot.entry.state == State::Cancelled {
             let leftover = PathBuf::from(&slot.entry.parts_dir);
             // Let go of before the disk is asked anything: every read of
-            // the list waits for this lock (gaps row 184).
+            // the list waits for this lock.
             drop(slots);
             self.discard_cancelled(outcome, &leftover).await;
             return false;
@@ -90,7 +90,7 @@ impl DownloadList {
         // from another folder. Worked out before the queue's lock is
         // taken, off the runtime's threads: the folder is looked for on
         // the disk, and on a drive just taken out that can take seconds,
-        // which every read of the list waited out (gaps row 184).
+        // which every read of the list waited out.
         let (outcome, stalled) = match outcome {
             Err(error) if replaces.is_none() => {
                 let dirs = [options.parts_dir.clone(), options.dest_dir.clone()];
@@ -117,7 +117,7 @@ impl DownloadList {
     }
 
     /// The finished file's SHA-256 worked out after its row says Completed, off the queue's
-    /// lock and on the heavy work's threads, and kept on the row (gaps row H5): a row is never
+    /// lock and on the heavy work's threads, and kept on the row: a row is never
     /// held back from Completed while a large file is read again.
     fn keep_digest_later(&self, id: Id, path: std::path::PathBuf) {
         let list = self.clone();
@@ -218,7 +218,7 @@ impl DownloadList {
         // other look at the queue, the window's included. Still before the row
         // says Completed, so a file is never opened unmarked.
         // Its first bytes read on the same thread: a program named as a picture or a document
-        // is said on its row (gaps row H2).
+        // is said on its row.
         let mut outcome = outcome;
         if let Ok(finished) = &mut outcome {
             let path = finished.path.clone();
@@ -264,7 +264,7 @@ impl DownloadList {
         };
         // A torrent still shared keeps its files where its session reads them; one that is not
         // shared (sharing off, or none to share with) is published as a file is, a folder of
-        // files file by file (gaps row N22).
+        // files file by file.
         let torrent = crate::torrent::is_torrent(url);
         if torrent && crate::torrent::sharing(&finished.path).is_some() {
             return Ok(finished);

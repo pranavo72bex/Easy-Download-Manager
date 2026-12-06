@@ -9,7 +9,7 @@ use super::*;
 
 /// Says a toast: one whose click opens a finished file, or a plain one.
 /// Posted by EDM itself on Windows (`crate::platform::toast`): notify-rust's kept
-/// three handles for every toast (gaps row 156).
+/// three handles for every toast.
 pub(super) fn say_on_windows(note: Note) {
     let Note {
         title,

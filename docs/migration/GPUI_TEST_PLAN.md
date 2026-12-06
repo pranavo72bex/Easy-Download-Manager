@@ -18,7 +18,7 @@ Run in this order, before the step's commit. A step is not done until all four p
 | 4 | `sh scripts/linux-human-qa.sh` (Docker running) | Debian 12 on X11, a build of the checkout: `64 of 64 rows hold` | **pass** but the menu (2026-11-11: `--hidden` makes no window, `CGWindowListCopyWindowInfo` lists none of EDM's, and the tray is made with no problem said; `ui.window` shows the window and puts it back; the tray's menu itself is drawn by the system and needs a person's click, not run here) 
 
 `cargo xtask layers` is part of `cargo test` (the xtask tests); a crate added by G2 or G6 must be
-added to its list in `tooling/xtask/src/main.rs` in the same commit.
+added to its list in `tooling/xtask/src/workspace.rs` (a crate under `crates/` is found by its folder) in the same commit.
 
 A row that fails once and passes on a second whole run is reported as such (B40 did once on
 2026-11-09, with no change between the runs); a row that fails twice is a defect, fixed before

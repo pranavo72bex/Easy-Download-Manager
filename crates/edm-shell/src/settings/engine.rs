@@ -122,7 +122,7 @@ impl Settings {
             .collect()
     }
 
-    /// Minutes until the soonest moment a sleeping computer should be woken (gaps row C8a): the
+    /// Minutes until the soonest moment a sleeping computer should be woken: the
     /// shared schedule's opening and the queue start times where its `wake` is on, and each
     /// queue's own enabled schedule opening where that one's `wake` is on. `always` wakes for
     /// every schedule (a phone). `None` where nothing will start.
@@ -188,7 +188,7 @@ impl Settings {
     }
 
     /// What EDM calls the network `interface`: the name a person gave it, else the system's,
-    /// else the interface's own (gaps row K4).
+    /// else the interface's own.
     pub fn network_name(&self, interface: &str) -> String {
         self.network_names
             .get(interface)
@@ -200,7 +200,7 @@ impl Settings {
     }
 
     /// The second network's and the third's own allowances, in the engine's units, as
-    /// [`Settings::allowance`] says all downloads' (gaps row K5d).
+    /// [`Settings::allowance`] says all downloads'.
     pub fn network_allowances(&self) -> Vec<edm_core::quota::Allowance> {
         [
             (self.second_limit_mb, self.second_limit_hours),

@@ -186,7 +186,7 @@ fn large_list(c: &mut Criterion) {
     let (backend, settings) = (&world.backend, &world.settings);
 
     let mut group = c.benchmark_group("session_read_10k");
-    // The window's read: nothing subscribed to the events (gaps row 181).
+    // The window's read: nothing subscribed to the events.
     let mut session = Session::default();
     session.read(backend, settings);
     group.bench_function("window", |b| {

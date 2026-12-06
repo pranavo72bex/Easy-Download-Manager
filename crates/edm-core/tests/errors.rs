@@ -651,7 +651,7 @@ async fn dropping_server(
 
 /// Eight connections that lose the server together take turns asking it, a
 /// tenth of a second apart, and the moment one of them gets a byte the other
-/// seven ask at once (gaps row 177). Before, each asked on its own lane, the
+/// seven ask at once. Before, each asked on its own lane, the
 /// eight in step for the first two seconds and then a quarter-second apart:
 /// after the bench's fifteen-second outage the first byte came 0.2 s late and
 /// the last connection 1.75 s after that.
@@ -712,7 +712,7 @@ async fn connections_that_lose_the_server_take_turns_and_come_back_together() {
         .unwrap_or_default();
     // Ten turns a second leave 100 ms between asks. Allowed most of a
     // second: on a computer busy with a whole test run, a turn's request has
-    // come 0.5 s late once (gaps row 195), and what is held to here is that
+    // come 0.5 s late once, and what is held to here is that
     // no stretch of the outage goes unasked as the two seconds of the
     // connections asking in step did.
     assert!(

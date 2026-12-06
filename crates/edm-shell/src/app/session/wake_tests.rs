@@ -100,7 +100,7 @@ fn wake_cost(size: usize, running: usize, reads: u32) -> Duration {
 }
 
 /// A read where 4 of 10,000 rows changed looks at those 4, beyond a comparison of each row's
-/// pointer (gaps row 181). A debug build, generous for a loaded machine: a read that looked
+/// pointer. A debug build, generous for a loaded machine: a read that looked
 /// every row up in the detector, the finished rows' sizes and When done's watch took several
 /// milliseconds there.
 #[test]

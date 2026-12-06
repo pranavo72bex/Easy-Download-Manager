@@ -5,7 +5,7 @@
 
 //! EDM's login item on macOS and Windows (`auto-launch`'s launch agent and
 //! Run key; Linux's entry is `autostart`'s), and `--unregister`'s removal
-//! of it. A phone has none (gaps row N17): Android starts no app at login.
+//! of it. A phone has none: Android starts no app at login.
 
 use edm_shell::{settings, shell};
 

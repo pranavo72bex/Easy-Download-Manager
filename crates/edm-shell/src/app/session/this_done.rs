@@ -12,7 +12,7 @@ use edm_core::{Entry, State};
 use super::Session;
 use crate::app::power::WhenDone;
 
-/// What EDM does when one download is done, chosen in its own progress window (gaps row U36):
+/// What EDM does when one download is done, chosen in its own progress window:
 /// nothing, open the file or its folder, or what Downloads › When done does for every download.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum ThisDone {
@@ -90,7 +90,7 @@ mod this_done_tests {
     }
 
     /// A download's own choice is due once, when it finishes; a failed or gone one's is
-    /// forgotten, a running one's kept (gaps row U36).
+    /// forgotten, a running one's kept.
     #[test]
     fn a_downloads_own_choice_is_due_once_when_it_finishes() {
         let mut session = Session::default();

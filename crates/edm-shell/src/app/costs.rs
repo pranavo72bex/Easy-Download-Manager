@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What a window's draw does that it must not (gaps row 180): wait for the
+//! What a window's draw does that it must not: wait for the
 //! engine (`Backend::block_on`), copy the settings (`Backend::settings`),
 //! or ask the disk. Counted in debug builds only, and only on a thread
 //! while it draws (between [`drawing`] and the end of what it returned), so

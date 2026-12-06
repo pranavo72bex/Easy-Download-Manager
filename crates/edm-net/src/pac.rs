@@ -345,7 +345,7 @@ async fn text_of(address: &str) -> Result<String, String> {
                     crate::error::network(&e)
                 )
             })?;
-        // A proxy script is a few kilobytes; one without end is not read whole (gaps row H14).
+        // A proxy script is a few kilobytes; one without end is not read whole.
         crate::body::at_most(reply, PAC_MOST)
             .await
             .map_err(|e| format!("the proxy script could not be fetched: {e}"))?

@@ -13,7 +13,7 @@
 //! what it gains added to the queue chosen (gaps row W10,
 //! `edm_shell::app::follow`). A torrent feed's (`.torrent` files, magnet
 //! links) also asks for words: only new items whose titles have them are
-//! added (gaps row C10).
+//! added.
 
 use edm_core::youtube::Playlist;
 use edm_desktop_base::file_info;
@@ -57,7 +57,7 @@ pub struct PlaylistWindow {
     follow: bool,
     /// The hours between its checks, as typed.
     every: Entity<InputState>,
-    /// A torrent feed's word filter, as typed (gaps row C10).
+    /// A torrent feed's word filter, as typed.
     words: Entity<InputState>,
     /// The queues what it gains can go to, and the one chosen.
     queues: Vec<String>,
@@ -212,7 +212,7 @@ impl Render for PlaylistWindow {
                     this.add(false, window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(
                         div()
@@ -229,23 +229,25 @@ impl Render for PlaylistWindow {
                         theme,
                         &screen,
                     ))
-                    // As on a Mac: Add for later at the leading side, then
-                    // Cancel, and Start now (the default) at the end.
-                    .child(native::buttons(
-                        vec![button("later", "Add for later", false)
-                            .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx)))
-                            .into_any_element()],
-                        vec![
-                            button("cancel", "Cancel", false)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            button("start", "Start now", true)
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.add(false, window, cx)),
-                                )
-                                .into_any_element(),
-                        ],
-                    )),
+                ,
+                // As on a Mac: Add for later at the leading side, then
+                // Cancel, and Start now (the default) at the end.
+                native::buttons(
+                    vec![button("later", "Add for later", false)
+                        .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx)))
+                        .into_any_element()],
+                    vec![
+                        button("cancel", "Cancel", false)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        button("start", "Start now", true)
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.add(false, window, cx)),
+                            )
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }
@@ -427,7 +429,7 @@ impl PlaylistWindow {
     }
 
     /// A torrent feed's "Only add new items whose titles have the words [ ]", taken while it
-    /// is followed (gaps row C10).
+    /// is followed.
     fn words_row(&self, theme: Theme, screen: &Screen) -> gpui::Div {
         div()
             .flex()

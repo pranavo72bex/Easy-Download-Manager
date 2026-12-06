@@ -68,7 +68,7 @@ impl Downloads {
     /// by comparing pointers, once, in the session's read (`Read::changes`). Where the rows are
     /// the same in the same order, only the rows that changed are taken, given their sizes and
     /// compared: at 10,000 rows with a few downloads running, each read had looked at every row
-    /// several times (gaps row 181). Where only figures moved (a running download's bytes, rate,
+    /// several times. Where only figures moved (a running download's bytes, rate,
     /// time left), the names, places and choice worked out from the rows stand. Where a few rows
     /// changed otherwise in place, what follows from those alone is worked out again
     /// (`restate`); every row's where a row was added, removed or moved (`place_every_row`);
@@ -102,6 +102,11 @@ impl Downloads {
         };
         changed |= taken.changed || taken.moved;
         let moved = taken.moved;
+        // Which rows were added is told here, by the ids the read held, and not by what is drawn:
+        // a row scrolled into sight is not one added.
+        if moved || !crate::window::table::list_known() {
+            crate::window::table::list_read(self.rows.iter().map(|row| row.id));
+        }
         // Once per read, as `ran_dry` asks: When done's for the next tick.
         self.session.note_dry(&self.rows);
         // Every row's finishing words where the rows are placed again, else
@@ -128,7 +133,7 @@ impl Downloads {
                 // the rows on screen and those chosen are named again every two
                 // seconds; the rest are named again when the list itself changes.
                 // Every row named again every two seconds was, at 10,000 waiting
-                // rows, 5,000 looks at the disk a second (gaps row 181).
+                // rows, 5,000 looks at the disk a second.
                 self.known.named_at = Some(Instant::now());
                 let seen = self.rows_seen();
                 self.name_rows(&seen, &settings);
@@ -252,7 +257,7 @@ impl Downloads {
 
     /// Keeps the words for when each row finished (`format::Whens`), as the
     /// queue is read: worked out in a frame, they asked the disk for the
-    /// time zone (gaps row 180). Every row's where `all` (the rows were
+    /// time zone. Every row's where `all` (the rows were
     /// placed again) or the day, zone or `language` changed; otherwise those
     /// of the rows that changed, `finished_at`.
     pub(super) fn keep_whens(&mut self, language: &str, all: bool, finished_at: Vec<u64>) {
@@ -269,7 +274,7 @@ impl Downloads {
     /// chosen, off the window's thread, at most once a second, and draws
     /// again where one is found gone or back: a row's "File missing", and
     /// the commands that need its file, read what was found
-    /// (`rows::gone`), not the disk as each frame is drawn (gaps row 180).
+    /// (`rows::gone`), not the disk as each frame is drawn.
     pub(crate) fn look_for_files(&mut self, cx: &mut Context<Self>) {
         if self.known.looking_for_files
             || self
@@ -386,8 +391,7 @@ impl Downloads {
         self.list.shown = shown;
         self.group();
         // Rows added or taken away above the view, or a sort, no longer
-        // move what is in it: the row that was at its top stays there
-        // (gaps row 182).
+        // move what is in it: the row that was at its top stays there.
         if let Some((id, was, height, offset)) = top {
             if let Some(&now) = self.list.positions.get(&id) {
                 let now = self.line_of(now);
@@ -556,7 +560,7 @@ mod tests {
     use super::{clicked, holding_top, needs_drawing};
     /// A click acts on the row clicked, though a sort moved it between the
     /// frame it was drawn in and the click: the frame put download 2 at
-    /// the second place, and the sort put download 3 there (gaps row 182).
+    /// the second place, and the sort put download 3 there.
     #[test]
     fn a_click_acts_on_the_row_clicked_after_a_sort_moved_it() {
         // As drawn: 1, 2, 3; the click is on download 2.
@@ -601,7 +605,7 @@ mod tests {
 
     /// The row at the top of the view stays there while rows are added or
     /// taken away above it, half a row scrolled past as it was; a list at
-    /// its top stays at its top (gaps row 182).
+    /// its top stays at its top.
     #[test]
     fn the_top_row_holds_its_place_as_rows_come_and_go_above_it() {
         let h = 22.0;
@@ -617,7 +621,7 @@ mod tests {
         assert_eq!(holding_top(0.0, h, 0, 3), 0.0);
     }
 
-    /// A wake that changed nothing shown draws nothing (gaps row 181).
+    /// A wake that changed nothing shown draws nothing.
     #[test]
     fn a_wake_that_changed_nothing_draws_nothing() {
         assert!(!needs_drawing(false, false, false, false));

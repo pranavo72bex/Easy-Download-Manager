@@ -71,7 +71,7 @@ pub async fn execute(
         let res = match client.execute(request).await {
             Ok(res) => res,
             // A name a public address led to that the resolver found inside alone: refused as
-            // an inward redirect is, and not asked again (gaps row 200).
+            // an inward redirect is, and not asked again.
             Err(e) if crate::dns::refused_inside(&e) => {
                 let to = e.url().map(Url::as_str).unwrap_or_default().to_string();
                 return Err(Error::Internal(format!(
@@ -221,7 +221,7 @@ fn referer_across(page: &HeaderValue, to: &Url) -> Option<HeaderValue> {
 /// inside (a server at home, a test's) may go on to another inside address.
 /// Judged by the address as written; a public-looking name it judges is then
 /// held by the resolver to public addresses (`dns::must_be_public`), so the
-/// address connected to is judged too, after the lookup (gaps row 200).
+/// address connected to is judged too, after the lookup.
 pub(crate) fn inward(to: &Url, previous: &[Url]) -> bool {
     // A hop counts as inside by its address as written, or by where its name was found to lead
     // when EDM connected to it: an intranet's own names (`files.company.example` at 10.x) lead

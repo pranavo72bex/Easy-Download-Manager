@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! RAR 5 archives with a password (gaps row C2d), made by these tests' own encoder
+//! RAR 5 archives with a password, made by these tests' own encoder
 //! (`writer.rs`): RAR's own program is not free software and is not in the repository (row
 //! C2c), so no archive it made is among them.
 

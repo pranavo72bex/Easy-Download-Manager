@@ -884,7 +884,7 @@ async fn a_web_page_that_answered_for_a_file_is_saved_as_html_when_asked_to() {
 
 /// A server that ignores `If-Range` and republishes the file mid-download:
 /// from the third request on it serves another version, under another ETag,
-/// still as 206 to every range (gaps row 98). Whatever EDM does, it must not
+/// still as 206 to every range. Whatever EDM does, it must not
 /// finish with a file made of both.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_file_republished_mid_download_under_a_server_ignoring_if_range_is_not_spliced() {
@@ -951,7 +951,7 @@ async fn a_file_republished_mid_download_under_a_server_ignoring_if_range_is_not
 }
 
 /// Behind a redirect, every piece asks the address it landed on, as
-/// reference A does (gaps row 98): the redirecting address is asked once, by
+/// reference A does: the redirecting address is asked once, by
 /// the first request, and never again for a range.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn after_a_redirect_every_piece_asks_the_address_it_landed_on() {

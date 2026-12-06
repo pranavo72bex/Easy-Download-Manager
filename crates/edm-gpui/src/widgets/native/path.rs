@@ -14,7 +14,7 @@ use crate::window::zoom::px;
 
 /// A field that holds a folder: while it is not being typed in, it shows the path with the
 /// home folder as `~` and cut in its middle where it is too long, so both where it starts and
-/// the folder it ends in stay in sight (gaps row U17). Typing in it shows it whole, as it is.
+/// the folder it ends in stay in sight. Typing in it shows it whole, as it is.
 /// Empty, it shows `hint` (the folder used when none is typed) the same way, in the
 /// placeholder's colour, so its end ("(sorted by kind)") is not cut off.
 pub fn path_field(

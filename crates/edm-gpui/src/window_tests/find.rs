@@ -12,7 +12,7 @@ use crate::harness::world::world;
 
 /// The box narrows by name, address or note, and F3 steps through what it shows: a row shown
 /// for its address alone is found, where F3 matched names alone and said "Nothing is called"
-/// over a row on screen (gaps row U30, B48).
+/// over a row on screen.
 #[test]
 fn find_next_steps_through_the_rows_the_box_shows() {
     let world = world();

@@ -15,7 +15,7 @@ pub const CATCHING_KEY: &str = "dm.catching";
 pub const STATUS_MESSAGE: &str = "dm.status";
 /// The message the popup sends to ask the app to show itself.
 pub const OPEN_MESSAGE: &str = "dm.open";
-/// The toolbar popup asking the background what the app is fetching (gaps row U18).
+/// The toolbar popup asking the background what the app is fetching.
 pub const DOWNLOADS_MESSAGE: &str = "dm.downloads";
 
 /// Where the sites the panel is kept off are stored, in the extension's
@@ -277,7 +277,7 @@ pub fn clean_title(title: &str, page_url: &str) -> String {
         .iter()
         .rev()
         .find(|l| l.len() > 2 && !matches!(**l, "co" | "com" | "org" | "net"))
-        // YouTube's embed host, `youtube-nocookie.com`, names itself YouTube (gaps row Y12).
+        // YouTube's embed host, `youtube-nocookie.com`, names itself YouTube.
         .map(|l| plain(l.trim_end_matches("-nocookie")))
         .unwrap_or_default();
     for separator in [" - ", " | ", " – ", " — ", " · ", " • "] {

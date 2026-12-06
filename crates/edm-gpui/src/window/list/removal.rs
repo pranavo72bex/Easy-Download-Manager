@@ -168,7 +168,7 @@ impl Downloads {
     }
 
     /// Draws the window again once Undo's time is over, so a lapsed Undo is not left drawn
-    /// while nothing else wakes the window (gaps row U14).
+    /// while nothing else wakes the window.
     pub(super) fn undo_expires(&mut self, cx: &mut Context<Self>) {
         let over = edm_shell::app::backend::UNDO_FOR + UNDO_DRAWN_AFTER;
         cx.spawn(async move |this, cx| {

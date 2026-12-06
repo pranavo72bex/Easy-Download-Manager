@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Each window EDM opens beside the main one, and its questions (gaps row A13).
+//! Each window EDM opens beside the main one, and its questions.
 
 pub(crate) mod about;
 pub(crate) mod activity;

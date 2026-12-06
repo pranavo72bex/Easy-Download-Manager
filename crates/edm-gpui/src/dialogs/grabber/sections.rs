@@ -18,7 +18,7 @@ impl Grabber {
     ) -> Option<gpui::AnyElement> {
         match &*edm_core::lock(&self.d.state) {
             Grab::Idle => None,
-            // How far it has come, and a way to stop it keeping what it found (gaps row U25).
+            // How far it has come, and a way to stop it keeping what it found.
             Grab::Looking => {
                 use std::sync::atomic::Ordering;
                 let pages = self.watch.pages.load(Ordering::Relaxed);

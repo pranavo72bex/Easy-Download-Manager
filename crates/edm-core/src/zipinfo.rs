@@ -209,7 +209,7 @@ async fn range(
     if res.content_length().is_some_and(|n| n != wanted) {
         return None;
     }
-    // No more than was asked for, whatever the server says of its length (gaps row H14).
+    // No more than was asked for, whatever the server says of its length.
     let bytes = tokio::time::timeout(
         RANGE_WITHIN,
         edm_net::body::at_most(res, usize::try_from(wanted).ok()?),

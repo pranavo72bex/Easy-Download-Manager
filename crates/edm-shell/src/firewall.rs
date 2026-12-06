@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Windows' firewall and EDM's torrents (gaps rows 101, 107). The first torrent EDM runs listens
+//! Windows' firewall and EDM's torrents. The first torrent EDM runs listens
 //! for peers, and Windows then asks, once, in a window of its own that can sit behind others,
 //! whether EDM may use public and private networks. EDM cannot answer it and does not try: it says
 //! on the row that Windows may be asking, until Windows has an answer for EDM's program.
@@ -32,7 +32,7 @@ pub fn answered_in(rules: &str, program: &Path) -> bool {
 }
 
 /// Whether Windows has an answer for `program` yet; `None` where its rules cannot be read. They
-/// are read through the registry's own API, not `reg.exe` (gaps row P8).
+/// are read through the registry's own API, not `reg.exe`.
 #[cfg(target_os = "windows")]
 pub fn answered(program: &Path) -> Option<bool> {
     let rules = crate::registry::strings(RULES).ok()?;

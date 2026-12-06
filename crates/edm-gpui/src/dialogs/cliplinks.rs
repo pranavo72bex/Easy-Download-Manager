@@ -30,7 +30,7 @@ use crate::window::zoom::px;
 
 /// The window's view.
 pub struct ClipLinks {
-    /// Its name: the clipboard's links, or those another app shared (gaps row H36).
+    /// Its name: the clipboard's links, or those another app shared.
     title: &'static str,
     view: WeakEntity<Downloads>,
     /// Each link, whether it is ticked, and whether it is listed already.
@@ -180,7 +180,7 @@ impl Render for ClipLinks {
                     this.add(false, window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     // How many were found, and how many are ticked.
                     .child(screen.label(tn(
@@ -235,27 +235,29 @@ impl Render for ClipLinks {
                         theme,
                         &screen,
                     ))
-                    .child(native::buttons(
-                        vec![native::button(
-                            "later",
-                            t("Add for later").into(),
-                            false,
-                            theme,
-                            &screen,
-                        )
-                        .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx)))
-                        .into_any_element()],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("start", t("Start now").into(), true, theme, &screen)
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.add(false, window, cx)),
-                                )
-                                .into_any_element(),
-                        ],
-                    )),
+                ,
+                native::buttons(
+                    vec![native::button(
+                        "later",
+                        t("Add for later").into(),
+                        false,
+                        theme,
+                        &screen,
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx)))
+                    .into_any_element()],
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("start", t("Start now").into(), true, theme, &screen)
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.add(false, window, cx)),
+                            )
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

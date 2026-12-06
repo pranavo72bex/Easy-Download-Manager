@@ -226,7 +226,7 @@ fn a_site_rule_set_in_options_sends_that_sites_downloads_to_its_folder_at_its_sp
         "Speed limit (KB/s, 0 for none)",
         "4096",
     );
-    // Its own name and a header for its server (gaps row F1).
+    // Its own name and a header for its server.
     h.fill("User-Agent", "SiteAgent/3");
     h.reveal("Delete site rule");
     h.fill("Request headers", "X-Api-Key: k1 | Accept: */*");

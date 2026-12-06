@@ -16,7 +16,7 @@ use crate::Error;
 /// is made from the video's AV1 stream, which only YouTube's pages are read
 /// for by EDM itself; a stream caught elsewhere is H.264.
 pub fn possible_for(url: &str) -> bool {
-    // Not on Android, which has no decoder EDM can read a video's pictures with (gaps row N24).
+    // Not on Android, which has no decoder EDM can read a video's pictures with.
     !cfg!(target_os = "android")
         && possible()
         && (!cfg!(target_os = "linux") || crate::youtube::video_id(url).is_some())

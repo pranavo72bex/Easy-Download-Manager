@@ -213,7 +213,7 @@ fn a_config_for_the_pages_video_lists_its_stream_once_and_every_file() {
 
 #[test]
 fn a_config_for_another_video_than_the_pages_gives_nothing() {
-    // The page's background clip has a player config of its own (gaps row 214).
+    // The page's background clip has a player config of its own.
     let page = "https://vimeo.com/513177164";
     assert!(addresses_by(&vimeo_config(42424242), &vimeo_rule(), page).is_empty());
 }

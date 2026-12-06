@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The pieces the windows are built of that GPUI and gpui-component do not have (gaps row A13).
+//! The pieces the windows are built of that GPUI and gpui-component do not have.
 
 pub(crate) mod bottomsheet;
 pub(crate) mod fit;

@@ -82,7 +82,7 @@ async fn main() {
                     .filter(|f| f["url"].as_str().is_some_and(|u| u.starts_with("https://")))
                     .count();
                 // With EDM_SHOW_ADDRESS set, the first stream's address, to be
-                // fetched by other means (gaps row 129: a token bound to an IP).
+                // fetched by other means (a token bound to an IP).
                 if edm_core::env::get_os("EDM_SHOW_ADDRESS").is_some() {
                     if let Some(first) = value["formats"]
                         .as_array()

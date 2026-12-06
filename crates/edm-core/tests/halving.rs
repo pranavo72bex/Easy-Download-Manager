@@ -8,7 +8,7 @@
 //! end it asked for, drops whatever the server had already sent past the new end: on a fast link
 //! that is megabytes fetched twice. So a range is halved only where its own connection would take
 //! longer than a new request is worth, judged at the pace it is going, and never for an answer
-//! that is merely on its way (gaps rows 171 and 177).
+//! that is merely on its way.
 
 mod common;
 
@@ -197,7 +197,7 @@ async fn stalling_at_the_end(data: Arc<Vec<u8>>) -> String {
 
 /// The last connection still fetching goes quiet while the others have ended: it is dropped
 /// and its range asked again within moments, not waited on for the stall window's 5 s or the
-/// server's 20 (gaps row K1).
+/// server's 20.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_range_stalled_at_the_end_is_asked_again_within_moments() {
     let data = body(4 * MB);

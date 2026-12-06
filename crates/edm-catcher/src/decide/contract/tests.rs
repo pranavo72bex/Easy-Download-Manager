@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The extension's side of what it and the app say to each other (gaps row A22), down to each
+//! The extension's side of what it and the app say to each other, down to each
 //! way out of each decision: an app updated ahead of the extension, or behind it, must never
 //! leave a download, a menu click or the panel's list without an answer.
 

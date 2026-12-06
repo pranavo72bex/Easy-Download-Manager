@@ -49,7 +49,7 @@ pub fn ringed(control: Stateful<Div>, theme: Theme) -> Stateful<Div> {
 
 /// A control with a face of its own (a chip, a segment, a preset, a sheet's quick button): the
 /// accent where it is the one chosen (`on`), `face` otherwise, answering the pointer and a
-/// press as a push button does, and ringed when it has the keys (gaps row E40). Each drew its
+/// press as a push button does, and ringed when it has the keys. Each drew its
 /// own, or answered nothing.
 pub fn faced(control: Stateful<Div>, face: gpui::Rgba, on: bool, theme: Theme) -> Stateful<Div> {
     use crate::window::theme::{HOVERED, PRESSED};

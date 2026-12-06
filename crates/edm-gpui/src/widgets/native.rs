@@ -172,7 +172,7 @@ pub const SMALL_TEXT: f32 = Metrics::built().small_text;
 pub const FIGURE_TEXT: f32 = TEXT * 1.4;
 /// A check box's tick.
 pub const TICK_TEXT: f32 = Metrics::built().tick_text;
-/// The type ramp beyond the body and small sizes (gaps row V13), named once so a size changed
+/// The type ramp beyond the body and small sizes, named once so a size changed
 /// here moves every place that uses it: a letter or mark inside a small round badge,
 pub const MARK_TEXT: f32 = 10.0;
 /// a label under a phone's navigation icon (Material's label size),
@@ -181,14 +181,14 @@ pub const CAPTION_TEXT: f32 = 12.0;
 pub const SUBTITLE_TEXT: f32 = 16.0;
 /// and a window's one title (About's name).
 pub const TITLE_TEXT: f32 = 20.0;
-/// A number's box: one width for every count, size and limit (gaps row E31; was 48 to 110).
+/// A number's box: one width for every count, size and limit (was 48 to 110).
 pub const NUMBER_FIELD: f32 = 90.0;
 /// A time's box (minutes and seconds, "4:45"): narrower, so a part's From and to stay on one
 /// line in Windows' wider type, where at a number's width they wrapped.
 pub const TIME_FIELD: f32 = 64.0;
 /// A regular control's height: a text field, a push button, a pop-up.
 pub const CONTROL: f32 = Metrics::built().control;
-// A phone's control a finger's least (gaps row E26), held where the phone's build is made.
+// A phone's control a finger's least, held where the phone's build is made.
 const _: () = assert!(!crate::platform::ON_A_PHONE || CONTROL >= space::TOUCH);
 /// From the window's edges to what it holds.
 pub const MARGIN: f32 = Metrics::built().margin;
@@ -207,7 +207,7 @@ pub const RADIUS: f32 = Metrics::built().radius;
 
 /// A picture's size, in points: a mark beside small words (a heading's arrow, a status mark).
 pub const ICON_SMALL: f32 = 12.0;
-/// A picture beside body text: a row's, a place's (gaps row E23: each size was a bare number).
+/// A picture beside body text: a row's, a place's (each size was a bare number).
 pub const ICON: f32 = 16.0;
 /// A toolbar button's picture over its word.
 pub const ICON_TOOL: f32 = 18.0;
@@ -298,7 +298,7 @@ pub fn field_kind(
 }
 
 /// A password's field (its state `masked`), with an eye at its end that shows what was typed
-/// and hides it again (gaps row V20): a long password typed blind was retyped whole for one
+/// and hides it again: a long password typed blind was retyped whole for one
 /// wrong letter.
 pub fn secret_field(input: &Entity<InputState>, name: &'static str, theme: Theme) -> Div {
     secret_field_if(input, name, true, theme)
@@ -403,7 +403,7 @@ pub fn checkbox(
         })
         .flex()
         .items_center()
-        // A finger's least on a phone (gaps row E26). On a computer no least of 0: a page
+        // A finger's least on a phone. On a computer no least of 0: a page
         // taller than its window squeezed the rows to nothing, one over the other.
         .when(crate::platform::ON_A_PHONE, |d| d.min_h(px(space::TOUCH)))
         .gap(px(space::S))

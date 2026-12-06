@@ -258,7 +258,7 @@ fn button(
             },
         )
         // Its words on hover where the button shows none, and why it is greyed where
-        // it is (gaps row U5).
+        // it is.
         // Start queue and Stop queue name the queue they act on, the one shown or the Main
         // queue: the button's word alone left it to be guessed.
         .when(

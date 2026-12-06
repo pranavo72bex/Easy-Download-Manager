@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's own clock and calendar (gaps row 215): the time now, this computer's offset from UTC at
+//! EDM's own clock and calendar: the time now, this computer's offset from UTC at
 //! any moment (the system's own answer: `localtime_r` on macOS and Linux, the zone's rules for
 //! the year on Windows), the days of the calendar, and the dates servers and people write
 //! ([`rfc2822`], [`rfc3339`], [`iso_utc`], [`ymd`], [`ymd_hm`]), each read to the grammar the

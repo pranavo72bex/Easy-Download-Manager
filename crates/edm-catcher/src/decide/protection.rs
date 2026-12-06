@@ -8,7 +8,7 @@
 /// Rules:
 /// The same judgement as the app's engine makes when it fetches the stream (`edm-core`'s
 /// `stream::protected_key`, `dash.rs`), so the panel never says "protected" of what the engine
-/// would take, nor the other way round (gaps row Y19):
+/// would take, nor the other way round:
 /// - An MPD (`<MPD`) is DRM if it contains a `ContentProtection` element with any
 ///   `schemeIdUri` but the bare MPEG-DASH `mp4protection:2011` marker: a known system
 ///   (Widevine, PlayReady, FairPlay), ClearKey, or one this does not know.

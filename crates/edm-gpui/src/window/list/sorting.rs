@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! How the list is shown, kept for the next launch (gaps row U29): its sort, and View's
+//! How the list is shown, kept for the next launch: its sort, and View's
 //! Categories and Toolbar.
 
 use edm_desktop_base::columns::Column;

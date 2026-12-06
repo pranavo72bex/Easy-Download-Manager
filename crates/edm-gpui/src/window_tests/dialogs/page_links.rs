@@ -98,7 +98,7 @@ fn the_site_file_finder_finds_the_files_a_page_links_to() {
 }
 
 /// The Grabber's Start now adds what it found and starts it at once, where Add for later
-/// needed Start Queue after it (gaps row U25).
+/// needed Start Queue after it.
 #[test]
 fn the_grabbers_start_now_starts_what_it_found() {
     let world = world();
@@ -342,7 +342,7 @@ fn a_links_words_on_the_page_are_shown_and_kept_as_its_description() {
 }
 
 /// "Add for later" in Download links puts the links in the queue chosen beside it, as
-/// reference A asks on closing a batch dialog (gaps row 85); the Main queue until another is
+/// reference A asks on closing a batch dialog; the Main queue until another is
 /// chosen.
 #[test]
 fn download_links_adds_for_later_to_the_queue_chosen() {

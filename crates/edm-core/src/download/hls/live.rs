@@ -48,7 +48,7 @@ pub(super) async fn record_live(
             .round(client, named_from, options.quality, options, &downloaded)
             .await;
         // Pieces the playlist moved past before EDM fetched them: the recording has a gap
-        // there, which the row says (gaps row Y23).
+        // there, which the row says.
         if picture.missed > told {
             told = picture.missed;
             if let Some(tx) = &report {

@@ -120,7 +120,7 @@ pub(super) fn seen(window: &Window, element: &Element) -> bool {
             )
         });
     // A frame no larger than a player is the player: YouTube's embed hangs its control layer
-    // off the frame's body, beside the video's own wrappers (gaps row Y12).
+    // off the frame's body, beside the video's own wrappers.
     shared
         || panel::frame_is_player(
             in_frame(window),

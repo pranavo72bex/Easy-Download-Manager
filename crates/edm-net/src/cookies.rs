@@ -164,7 +164,7 @@ fn host_of(url: &str) -> Option<String> {
 pub struct SignIn {
     host: String,
     /// The `Cookie` header, one buffer however many times the sign-in is cloned (each request
-    /// and each connection holds a clone), so there is one copy of it to wipe (gaps row H15c).
+    /// and each connection holds a clone), so there is one copy of it to wipe.
     header: Arc<str>,
     /// Request headers the browser sent for this download (a bearer token, an
     /// `Origin`, a site's own `X-…` header), sent to the same one server; shared as `header` is.
@@ -177,7 +177,7 @@ pub struct SignIn {
 }
 
 /// The last copy of a sign-in writes zero over its cookie and its header values as it goes
-/// (gaps row H15d): every request and connection holds a clone of the one buffer of each
+///: every request and connection holds a clone of the one buffer of each
 /// (`Arc`), so the one that is let go last is the only one that can, and must.
 impl Drop for SignIn {
     fn drop(&mut self) {

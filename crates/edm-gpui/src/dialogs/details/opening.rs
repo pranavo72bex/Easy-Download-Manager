@@ -119,7 +119,7 @@ pub(super) fn ask_server(
         return None;
     }
     let (tell, told) = async_channel::bounded(1);
-    // A typed address tries its https:// form first (gaps row H6); one a browser handed over
+    // A typed address tries its https:// form first; one a browser handed over
     // is the browser's, as it was sent.
     let probe = if handed.handed {
         edm_shell::app::lookups::probe_later

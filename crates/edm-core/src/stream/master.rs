@@ -41,7 +41,7 @@ pub(super) fn audio_uri(master: &str, group: &str, want: Option<&str>) -> Option
 /// and its `CODECS` name a picture and no sound: its own segments are silent, and a browser's
 /// player plays it with the master's sound renditions all the same, so EDM takes one of them,
 /// picked as [`audio_playlist`] picks within a group, joined onto `base`. Saved without it, the
-/// file had the picture alone (gaps row 205). `None` where the rendition names a group (its
+/// file had the picture alone. `None` where the rendition names a group (its
 /// sound is that group's), says nothing of its codecs or names a sound among them, or the
 /// master lists no sound with an address.
 pub fn ungrouped_audio_playlist(master: &str, variant: &Variant, base: &str) -> Option<String> {

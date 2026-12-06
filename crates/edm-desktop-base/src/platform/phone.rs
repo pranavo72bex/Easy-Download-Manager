@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What only the phone can do for EDM's window, handed in by the Android app as it starts
-//! (gaps row N17): a notification, opening a file and showing its folder, the clipboard,
+//!: a notification, opening a file and showing its folder, the clipboard,
 //! keeping the phone awake while a download runs, and the link a share hands over. A library
 //! reaches none of them: each is a call into Android's Java side, which `edm-android`'s JNI
 //! modules make. So `edm-android` gives its own [`PhoneServices`] to [`set_phone`] before EDM's
@@ -88,7 +88,7 @@ pub trait PhoneServices: Send + Sync {
     }
 
     /// Whether the clipboard can be read now: Android 10 and up let only the app in front
-    /// read it, and answer the others as if it were empty (gaps row N5).
+    /// read it, and answer the others as if it were empty.
     fn clipboard_readable(&self) -> bool {
         true
     }

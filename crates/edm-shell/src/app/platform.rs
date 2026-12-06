@@ -87,7 +87,7 @@ pub trait Platform: Send + Sync {
     /// window's own panel).
     fn open_with(&self, path: &str, app: &std::path::Path) -> Result<(), String>;
     /// How many seconds nobody has used the computer (a key, the mouse), or `None` where the
-    /// system does not say: then someone counts as there (gaps row C5).
+    /// system does not say: then someone counts as there.
     fn idle_seconds(&self) -> Option<u64> {
         None
     }

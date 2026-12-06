@@ -58,7 +58,7 @@ impl Links {
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         // Each row wraps, its field taking the room: at Windows' sizes and in German a field
-        // of a fixed width and its buttons ran past the window's edge (gaps row E28).
+        // of a fixed width and its buttons ran past the window's edge.
         body.child(
             div()
                 .flex()

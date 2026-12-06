@@ -176,7 +176,7 @@ pub fn extract_later_with(
         .name("edm-extract".into())
         .spawn(move || {
             // A turn at the computer's heavy work, as digests and joins take one, so ten ZIPs
-            // extracted at once do not take every core (gaps row 185).
+            // extracted at once do not take every core.
             let _turn = edm_core::heavy::turn();
             let cancel = std::sync::atomic::AtomicBool::new(false);
             let origin = (!url.is_empty()).then_some(url.as_str());

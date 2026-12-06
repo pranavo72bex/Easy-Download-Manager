@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A ZIP's files as Download details and Properties list them: one box and one line each, drawn
-//! one way (gaps row E35: the same list was drawn twice, its names cut with no way to read them).
+//! one way (the same list was drawn twice, its names cut with no way to read them).
 
 use edm_desktop_base::format;
 use edm_desktop_base::i18n::tf;

@@ -14,7 +14,7 @@ use crate::dialogs::scheduler::Scheduler;
 use crate::harness::world::{world, World};
 use crate::harness::{settings_file, Harness};
 
-/// A time chosen from its pop-ups, hour then minute, as a person chooses it (gaps row U32):
+/// A time chosen from its pop-ups, hour then minute, as a person chooses it:
 /// `field` is the Scheduler's "Start at" or "Stop at", or the Speed limiter's.
 fn set_time(h: &mut Harness, field: &str, time: &str) {
     use crate::widgets::popup::Pick;
@@ -206,7 +206,7 @@ fn the_scheduler_holds_only_times_that_are_times_and_says_why_otherwise() {
     h.command("downloads.scheduler");
     h.until("the Scheduler", |h| h.dialog_open("Scheduler"));
     h.click("Only download between set hours");
-    // A time is chosen, hour and minute, so none can be held that is not one (gaps row U32):
+    // A time is chosen, hour and minute, so none can be held that is not one:
     // typed, "25:00" and "1am" were refused only at OK.
     let hour12 = edm_desktop_base::region::system().is_some_and(|r| r.hour12);
     assert_eq!(edm_desktop_base::scheduler::hour_choices(hour12).len(), 24);
@@ -620,7 +620,7 @@ fn two_queues_keep_their_own_hours_in_the_scheduler() {
     let night = draft(&mut h);
     assert!(night.own && night.schedule.from == "22:00");
     assert!(h.shows("22"), "its hours shown");
-    // Once, on a date chosen from its pop-ups, which hold only dates (gaps row U32): the last
+    // Once, on a date chosen from its pop-ups, which hold only dates: the last
     // day of this year.
     h.click("Once, on this date");
     for (field, index) in [("date-year", 0), ("date-month", 11), ("date-day", 30)] {
@@ -669,7 +669,7 @@ fn two_queues_keep_their_own_hours_in_the_scheduler() {
 }
 
 /// The Speed limiter's settings keep the slow hours, chosen from pop-ups that cannot hold a time
-/// that is not one (gaps row U32), and the window puts the slow limit in force in its hours.
+/// that is not one, and the window puts the slow limit in force in its hours.
 #[test]
 fn the_speed_limiter_keeps_slower_hours_and_puts_them_in_force() {
     let _file = settings_file();

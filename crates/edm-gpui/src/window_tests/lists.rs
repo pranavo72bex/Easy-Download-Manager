@@ -204,8 +204,7 @@ fn the_category_tree_filters_the_one_list() {
         names
     };
 
-    // Unfinished is every download not finished: the stalled one and the one that failed
-    // (gaps row U1).
+    // Unfinished is every download not finished: the stalled one and the one that failed.
     h.click("Finished");
     h.until("Finished", |h| {
         h.view(|view| view.list.place == Place::Finished)
@@ -338,7 +337,7 @@ fn find_next_selects_the_next_row_with_the_name() {
         add_later(&mut h, &world, name);
     }
     h.until("three rows", |h| h.rows().len() == 3);
-    // Find is the search box (gaps row U30): its words narrow the list, and Find next steps
+    // Find is the search box: its words narrow the list, and Find next steps
     // through what it shows.
     h.command("downloads.find");
     h.type_text("alpha");

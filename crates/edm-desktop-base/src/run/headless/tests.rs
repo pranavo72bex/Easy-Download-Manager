@@ -208,7 +208,7 @@ fn a_batch_reaches_the_view_but_not_a_step() {
 }
 
 /// Scheduler › Hang up modem when done is honoured with no window, as the window honours it
-/// (gaps row A7): what hanging up came to is said in English, a connection that was down is not
+///: what hanging up came to is said in English, a connection that was down is not
 /// said, and one Windows would not end is a problem.
 #[test]
 fn with_no_window_hang_up_when_done_is_carried_out_and_said() {

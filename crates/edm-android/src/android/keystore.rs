@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The Android Keystore as EDM's store for secrets (gaps row N11), reached through JNI: an
+//! The Android Keystore as EDM's store for secrets, reached through JNI: an
 //! AES-256-GCM key, made once under [`ALIAS`] in `AndroidKeyStore` and never leaving it, seals
 //! each secret, which is kept in a file of its own under EDM's home (`crate::sealed`). The
 //! Keystore chooses each nonce; the secret's name is bound to it as additional data. Whatever

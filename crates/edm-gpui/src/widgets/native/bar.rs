@@ -35,7 +35,7 @@ pub fn bar(
             div()
                 .h_full()
                 .rounded_full()
-                .bg(theme.accent_text)
+                .bg(theme.bar)
                 .w(gpui::relative(fraction.clamp(0.0, 1.0))),
         )
 }

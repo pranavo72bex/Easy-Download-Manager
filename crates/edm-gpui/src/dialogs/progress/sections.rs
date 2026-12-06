@@ -46,7 +46,7 @@ impl Look {
 
     /// A fact, as every window reports one (`native::fact`).
     fn line(&self, label: &'static str, words: String) -> gpui::Div {
-        // Wrapped at the window's edge where a fact is longer than its line (gaps row E2).
+        // Wrapped at the window's edge where a fact is longer than its line.
         native::fact(
             t(label),
             self.facts,
@@ -108,7 +108,7 @@ pub(super) fn connection_lines(
         );
     }
     // Each path's share, where a second network is in use (Options › Advanced): the
-    // pieces it took, by what they hold now (gaps row U38).
+    // pieces it took, by what they hold now.
     if connections.iter().any(|c| c.second) {
         let came: u64 = held.iter().sum();
         let over_second: u64 = connections
@@ -167,7 +167,7 @@ pub(super) fn connection_lines(
 }
 
 /// The address (and under a failure its next step), the sizes, and whether it can resume. Not
-/// the status, the speed nor the time left: the figure line above says them (gaps row E9).
+/// the status, the speed nor the time left: the figure line above says them.
 pub(super) fn facts(
     look: &Look,
     row: &edm_core::Entry,
@@ -210,7 +210,7 @@ pub(super) fn facts(
     })
 }
 
-/// The figure the window is for, read first (gaps row E9, `docs/ui-design.md` rule 4): how far
+/// The figure the window is for, read first (`docs/ui-design.md` rule 4): how far
 /// the download is, its speed and the time left, in one line of larger type ("7% · 380 KB/s ·
 /// 2 min left"); the status where it is not running.
 pub(super) fn figure_line(look: &Look, row: &edm_core::Entry, joining: bool) -> gpui::Div {
@@ -243,7 +243,7 @@ pub(crate) fn figure_words(row: &edm_core::Entry, joining: bool) -> String {
     parts.join(" · ")
 }
 
-/// How much each network brings (gaps row K4): the computer's own connection and the second
+/// How much each network brings: the computer's own connection and the second
 /// network's, each its speed and its share of what is done, by the connections that went over
 /// it; none where the second network carries none of it. A second network that brings nothing
 /// while the download runs is said so: it shares one line with the first, or is not connected.
@@ -291,7 +291,7 @@ pub(super) fn networks_words(
             format::rate(speed[path]),
             (done[path] as f64 * 100.0 / total).round() as u32
         );
-        // How long it takes to answer, where a request has gone over it (gaps row K4).
+        // How long it takes to answer, where a request has gone over it.
         if let Some(took) = answers[path] {
             let ms = took.as_millis().max(1).to_string();
             said.push_str(&format!(
@@ -330,7 +330,7 @@ fn places() -> Option<&'static edm_core::geo::GeoTable> {
         .as_ref()
 }
 
-/// Where the server is (gaps row C11e): its country and how far at the most, from the address
+/// Where the server is: its country and how far at the most, from the address
 /// that answered and how long the answer took to begin. None where the address was not seen,
 /// is the computer's or the local network's own, or no country holds it.
 pub(super) fn server_line(look: &Look, row: &edm_core::Entry) -> Option<gpui::Div> {
@@ -429,7 +429,7 @@ pub(super) fn whole_bar(
     }
 }
 
-/// A line that opens (gaps row E9): its arrow, its `label`, and how it is set (`said`) in the
+/// A line that opens: its arrow, its `label`, and how it is set (`said`) in the
 /// muted colour; told to a screen reader as a button, open or shut as its arrow shows.
 fn opener(
     id: &'static str,
@@ -477,7 +477,7 @@ fn opener(
 
 impl Progress {
     /// This download's own limit, and what EDM does when it is done: each a line that says how
-    /// it is set and opens to its control (gaps row E9).
+    /// it is set and opens to its control.
     pub(super) fn limits(
         &self,
         look: &Look,
@@ -540,7 +540,7 @@ impl Progress {
                     .child(screen.label(t("KB/s"))),
             )
         })
-        // What EDM does when this download is done (gaps row U36).
+        // What EDM does when this download is done.
         .child(
             opener(
                 "this-done-line",
@@ -628,20 +628,19 @@ impl Progress {
             vec![native::help_button("download-window", theme, screen).into_any_element()],
             [
                 matches!(row.state, State::Running | State::Queued).then(|| {
-                    // The window's main action while it runs, filled (gaps row E9).
+                    // The window's main action while it runs, filled.
                     native::button("stop", t("Stop download").into(), true, theme, screen)
                         .on_click(cx.listener(|this, _, _, cx| this.go(true, cx)))
                         .into_any_element()
                 }),
                 // The next step the failure names, as a button beside Retry where
-                // EDM can take it (gaps row U10).
+                // EDM can take it.
                 step.map(|step| {
                     native::button("next-step", t(step.words()).into(), false, theme, screen)
                         .on_click(cx.listener(move |this, _, _, cx| this.take_step(step, cx)))
                         .into_any_element()
                 }),
-                // Finished with this window open: it is Download complete itself
-                // (gaps row U11, B63).
+                // Finished with this window open: it is Download complete itself.
                 (row.state == State::Completed).then(|| {
                     native::button("open-folder", t("Open folder").into(), false, theme, screen)
                         .on_click(cx.listener(|this, _, window, cx| {
@@ -681,7 +680,7 @@ impl Progress {
                 }),
                 (!settled).then(|| {
                     // It destroys what was fetched: plain, its words in the error colour
-                    // (gaps row E9, `docs/ui-design.md` rule 3).
+                    // (`docs/ui-design.md` rule 3).
                     native::button("cancel", t("Cancel download").into(), false, theme, screen)
                         .text_color(theme.warning)
                         .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))

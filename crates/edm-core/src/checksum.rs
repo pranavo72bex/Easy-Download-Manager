@@ -122,7 +122,7 @@ pub async fn digest(path: &Path, algorithm: Algorithm) -> Result<String, Error> 
 }
 
 /// [`digest`], stopped at the next piece once the download `control` belongs to is cancelled
-/// (gaps row 185): on the blocking pool with the computer's other heavy work, a few at a time
+///: on the blocking pool with the computer's other heavy work, a few at a time
 /// (`heavy`), not on the runtime's threads between reads, where a 4 GB file kept a worker busy
 /// for every second it took and a Cancel waited for the whole file.
 pub(crate) async fn digest_until(
@@ -195,7 +195,7 @@ pub(crate) async fn verify(
 }
 
 /// The endings a checksum file of one file is published under beside it (`EDM.zip.sha256`), in
-/// the order they are preferred: the strongest hash first (gaps row F5).
+/// the order they are preferred: the strongest hash first.
 pub(crate) const BESIDE: [(&str, Algorithm); 4] = [
     ("sha256", Algorithm::Sha256),
     ("sha512", Algorithm::Sha512),

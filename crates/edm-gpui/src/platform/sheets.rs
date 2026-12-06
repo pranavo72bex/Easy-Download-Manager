@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A question's sheet on macOS, begun and ended by EDM rather than by GPUI, so
-//! that EDM keeps working while the sheet slides (gaps row 194).
+//! that EDM keeps working while the sheet slides.
 //!
 //! AppKit slides a sheet in and out in a run loop of its own
 //! (`_NSMoveTimerRunLoopMode`, about 0.26 s each way on this Mac), and in it

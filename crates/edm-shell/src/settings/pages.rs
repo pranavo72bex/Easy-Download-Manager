@@ -39,7 +39,7 @@ pub struct GeneralSettings {
     /// Let an AI assistant use EDM over MCP (`edm-desktop mcp`): its requests
     /// are answered only while this is on, and it opens the control port at
     /// start as `allow_command_line` does. Off in a new install, by EDM's own
-    /// rule that nothing listens unless turned on (gaps row F7); a settings
+    /// rule that nothing listens unless turned on; a settings
     /// file that already says either keeps it.
     #[serde(default)]
     pub allow_mcp: bool,
@@ -192,7 +192,7 @@ fn default_download_dir() -> PathBuf {
         .join("EDM")
 }
 
-/// Where finished files land in a new install on a phone (gaps row N2): the folder the app
+/// Where finished files land in a new install on a phone: the folder the app
 /// gave for them (`edm_core::folders::set_phone_folders`), which is EDM's own already; before
 /// it has said, a folder inside EDM's home, never a relative path.
 #[cfg(target_os = "android")]
@@ -382,7 +382,7 @@ pub struct AdvancedSettings {
     #[serde(default)]
     pub only_through: String,
     /// The speed limit, the slow hours' included, holds only while someone is at the computer
-    /// (gaps row C5): away, downloads go at full speed.
+    ///: away, downloads go at full speed.
     #[serde(default)]
     pub limit_only_present: bool,
 }

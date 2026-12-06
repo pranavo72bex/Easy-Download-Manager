@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Whether each of a list of links is live, asked as a download would ask (gaps row C4a).
+//! Whether each of a list of links is live, asked as a download would ask.
 
 use futures_util::stream::{self, StreamExt};
 

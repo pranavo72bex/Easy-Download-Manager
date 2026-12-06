@@ -287,8 +287,7 @@ async fn a_part_taken_away_fails_the_join_rather_than_shortening_the_file() {
 /// A Cancel stops the join of a file's parts part-way and leaves no file under the name (gaps
 /// row 185). The parts are sparse: only what the join wrote before it stopped is on the disk.
 /// Part-way is told by the parts the join never reached, still there: a bound in time broke
-/// under the load of the whole workspace's run, where one 32 MiB piece took over a second
-/// (gaps row S19).
+/// under the load of the whole workspace's run, where one 32 MiB piece took over a second.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cancel_stops_a_join_part_way() {
     use std::time::Duration;

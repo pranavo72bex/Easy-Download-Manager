@@ -47,7 +47,7 @@ static ON_SECOND: std::sync::Mutex<Option<HashMap<PathBuf, HashMap<usize, u8>>>>
 static MORE: RwLock<Vec<reqwest::Client>> = RwLock::new(Vec::new());
 
 /// Each network's answer time (0 the system's route): how long a range's request took to be
-/// answered over it, smoothed over the last few (gaps row K4).
+/// answered over it, smoothed over the last few.
 static ANSWERS: std::sync::Mutex<Option<HashMap<u8, std::time::Duration>>> =
     std::sync::Mutex::new(None);
 
@@ -68,7 +68,7 @@ pub fn answer_time(network: u8) -> Option<std::time::Duration> {
     crate::lock(&ANSWERS).as_ref()?.get(&network).copied()
 }
 
-/// How long a network marked off is passed over before it is tried again (gaps row K3a).
+/// How long a network marked off is passed over before it is tried again.
 pub const OFF_FOR: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// Until when each network beyond the system's route (1 the second, 2 the third) is off.
@@ -84,8 +84,8 @@ pub fn set_off(network: u8, off: bool) {
     }
 }
 
-/// Network `network` off for `long`: one whose allowance is spent until its period ends
-/// (gaps row K5c). A mark already longer is kept.
+/// Network `network` off for `long`: one whose allowance is spent until its period ends.
+/// A mark already longer is kept.
 pub fn set_off_for(network: u8, long: std::time::Duration) {
     let until = std::time::Instant::now() + long;
     let mut held = crate::lock(&OFF);
@@ -166,7 +166,7 @@ pub fn set_third_path(name: Option<&str>) -> Result<(), String> {
     set_extra_paths(&names)
 }
 
-/// The networks beyond the second, by name, in order: the third, then more (gaps row K3c). One
+/// The networks beyond the second, by name, in order: the third, then more. One
 /// not connected, or whose client cannot be built, is left out, and the first such is said in
 /// words; the rest are in force all the same. Each is tried again at once, any mark off ended.
 #[doc(hidden)]
@@ -256,7 +256,7 @@ pub fn system_name(interface: &str) -> Option<String> {
 /// path is left off. Put in force by edm-core's `configure`.
 #[doc(hidden)]
 pub fn set_second_path(name: Option<&str>) -> Result<(), String> {
-    // Chosen again: tried again at once (gaps row K3a).
+    // Chosen again: tried again at once.
     set_off(1, false);
     let name = name.map(str::trim).filter(|n| !n.is_empty());
     let Some(name) = name else {
@@ -312,7 +312,7 @@ pub fn second_client() -> Option<reqwest::Client> {
 mod tests {
     use super::*;
 
-    /// Windows' own adapters are listed (gaps row 47): each named, none the loopback, each
+    /// Windows' own adapters are listed: each named, none the loopback, each
     /// with an IPv4 address; a computer on any network has at least one.
     #[cfg(windows)]
     #[test]
@@ -377,7 +377,7 @@ tokio::task_local! {
     pub static ON_SECOND_TASK: std::cell::Cell<u8>;
 }
 
-/// The second network's own speed limit, shared by every connection over it (gaps row K5);
+/// The second network's own speed limit, shared by every connection over it;
 /// none while it has none.
 static SECOND_LIMIT: std::sync::Mutex<Option<crate::limit::Limiter>> = std::sync::Mutex::new(None);
 
@@ -387,7 +387,7 @@ pub fn set_second_limit(bytes_per_second: u64) {
     *held = (bytes_per_second > 0).then(|| crate::limit::Limiter::new(bytes_per_second));
 }
 
-/// The third network's own speed limit, as [`SECOND_LIMIT`] is the second's (gaps row K5a).
+/// The third network's own speed limit, as [`SECOND_LIMIT`] is the second's.
 static THIRD_LIMIT: std::sync::Mutex<Option<crate::limit::Limiter>> = std::sync::Mutex::new(None);
 
 /// Sets the third network's own limit, in bytes a second; 0 is none.
@@ -396,7 +396,7 @@ pub fn set_third_limit(bytes_per_second: u64) {
     *held = (bytes_per_second > 0).then(|| crate::limit::Limiter::new(bytes_per_second));
 }
 
-/// The fourth network's own speed limit, as [`SECOND_LIMIT`] is the second's (gaps row K5f).
+/// The fourth network's own speed limit, as [`SECOND_LIMIT`] is the second's.
 static FOURTH_LIMIT: std::sync::Mutex<Option<crate::limit::Limiter>> = std::sync::Mutex::new(None);
 
 /// Sets the fourth network's own limit, in bytes a second; 0 is none.
@@ -437,7 +437,7 @@ mod limit_tests {
     static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     /// A connection over the second network takes from its own limit where one is set; one
-    /// over the system's route, or any while none is set, does not (gaps row K5).
+    /// over the system's route, or any while none is set, does not.
     #[tokio::test]
     async fn the_second_networks_limit_is_its_connections_alone() {
         let _one = ONE_AT_A_TIME.lock().await;
@@ -462,7 +462,7 @@ mod limit_tests {
     }
 
     /// A connection over the third network takes from the third's own limit; one over the
-    /// second (which has none here) or the system's route does not (gaps row K5a).
+    /// second (which has none here) or the system's route does not.
     #[tokio::test]
     async fn the_third_networks_limit_is_its_connections_alone() {
         let _one = ONE_AT_A_TIME.lock().await;
@@ -485,7 +485,7 @@ mod limit_tests {
     }
 
     /// A connection over the fourth network takes from the fourth's own limit and no other
-    /// network's does (gaps row K5f).
+    /// network's does.
     #[tokio::test]
     async fn the_fourth_networks_limit_is_its_connections_alone() {
         let _one = ONE_AT_A_TIME.lock().await;
@@ -516,7 +516,7 @@ mod network_tests {
     pub(super) static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// A network marked off takes no connections, until its minute is up or it is chosen
-    /// again; the system's route and the other network take its turns (gaps row K3a).
+    /// again; the system's route and the other network take its turns.
     #[test]
     fn a_network_switched_off_takes_no_connections_until_its_minute_is_up() {
         let _one = crate::lock(&ONE_AT_A_TIME);
@@ -557,7 +557,7 @@ mod network_tests {
     }
 
     /// Four networks beyond none: the system's route, the second and two more take the
-    /// connections in turn (gaps row K3c).
+    /// connections in turn.
     #[test]
     fn connections_are_spread_over_four_networks() {
         let _one = crate::lock(&ONE_AT_A_TIME);
@@ -589,7 +589,7 @@ mod answer_tests {
     use std::time::Duration;
 
     /// A network's answer time is its first answer, then moves a third of the way to each
-    /// new one; a network never asked has none (gaps row K4).
+    /// new one; a network never asked has none.
     #[test]
     fn a_networks_answer_time_follows_its_answers() {
         // Network 7: a number no other test uses.

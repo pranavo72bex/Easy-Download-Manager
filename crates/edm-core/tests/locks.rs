@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A write of the queue file that takes long, as on a slow or busy disk,
-//! holds back nothing but the queue's next write (gaps row 184): the list is
+//! holds back nothing but the queue's next write: the list is
 //! read at once, other downloads' progress keeps moving, and a change a
 //! person makes meanwhile is answered at once and written by the next write.
 

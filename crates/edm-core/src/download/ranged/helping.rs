@@ -115,7 +115,7 @@ const GROW_WORTH_SECS: f64 = 2.0;
 const GROW_AGAIN: Duration = Duration::from_secs(10);
 
 /// Lets in the `grown` connections past `OPENED_AT_ONCE` only while they raise the rate, as
-/// reference A treats its number of connections as a ceiling (gaps row 168): one, then twice as
+/// reference A treats its number of connections as a ceiling: one, then twice as
 /// many each time the last ones added each raised the total by [`GROW_SHARE`] of what a
 /// connection brought; the last ones are taken back when they did not, and finish the pieces they
 /// hold. Done once the connections opened at once are (`wave_over`), or too little is left.
@@ -246,7 +246,7 @@ impl Window {
 }
 
 /// How long the last connection still fetching may bring nothing, once another range ended
-/// after its last byte, before it is dropped and its range asked again (gaps row K1).
+/// after its last byte, before it is dropped and its range asked again.
 pub(in crate::download) const END_QUIET: Duration = Duration::from_millis(1500);
 
 /// How often a quiet connection looks again whether it holds the end.

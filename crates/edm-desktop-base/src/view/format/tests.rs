@@ -187,7 +187,7 @@ fn common_failures_have_plain_reasons() {
 }
 
 /// A certificate failure is said by its cause, each with what to do, and never with a way
-/// around it (gaps row H8); a cause the library names otherwise is one that could not be
+/// around it; a cause the library names otherwise is one that could not be
 /// checked.
 #[test]
 fn a_certificate_failure_is_said_by_its_cause() {
@@ -216,7 +216,7 @@ fn a_certificate_failure_is_said_by_its_cause() {
 #[test]
 fn sizes_read_the_way_the_web_window_read_them() {
     crate::region::pin(None);
-    // Counted as this computer's file manager counts (gaps row U34): in 1,024s on Windows, in
+    // Counted as this computer's file manager counts: in 1,024s on Windows, in
     // 1,000s on macOS and Linux.
     let k = edm_core::KB;
     assert_eq!(bytes(512), "512 B");
@@ -429,8 +429,8 @@ fn a_connection_that_did_not_come_up_is_said_as_reference_a_says_it() {
     assert_eq!(retry_cause(redialling), Some("Redialling"));
 }
 
-/// Every next step EDM can take has its button, and a step that is the person's alone has none
-/// (gaps row U10); every failure with a button has a step that says what it does (V4).
+/// Every next step EDM can take has its button, and a step that is the person's alone has none;
+/// every failure with a button has a step that says what it does (V4).
 #[test]
 fn a_failures_next_step_is_a_button_where_edm_can_take_it() {
     for (said, step) in NEXT_STEPS {
@@ -459,7 +459,7 @@ fn a_failures_next_step_is_a_button_where_edm_can_take_it() {
 }
 
 /// Every failure EDM knows says what happened in one short sentence, without what to do in it:
-/// that is the next step's (gaps row V4).
+/// that is the next step's.
 #[test]
 fn a_failure_on_the_row_says_what_happened_in_one_sentence() {
     for (_, plain) in REASONS {
@@ -495,7 +495,7 @@ fn the_saved_proxy_turned_off_at_launch_is_said_in_the_windows_words() {
     assert_eq!(as_shown(""), "");
 }
 
-/// A phone taps Retry (gaps row 224): every next step that says "click" has a phone wording
+/// A phone taps Retry: every next step that says "click" has a phone wording
 /// without it, and the phone's wordings say "tap".
 #[test]
 fn a_phone_taps_retry_where_a_computer_clicks_it() {

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Android's store for the key that seals the file of secrets (gaps row N11). A phone has no
+//! Android's store for the key that seals the file of secrets. A phone has no
 //! keyring a library can reach and no program to run for one: its store is the Android
 //! Keystore, which only Java's API reaches. So the app hands EDM a [`SecretStore`] of its own
 //! ([`set_android_store`], from `edm-android`'s start, through JNI: its `sealed.rs` and

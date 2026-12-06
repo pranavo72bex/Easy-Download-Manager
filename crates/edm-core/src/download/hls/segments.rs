@@ -28,7 +28,7 @@ pub(super) async fn fetch_segments(
             };
             fetch_one_segment(client, keys, options, downloaded, index, part).await?;
             // The stream's size, about: what its pieces so far came to, as many times over as
-            // it has pieces (gaps row Y22). Surer with each piece; from the second.
+            // it has pieces. Surer with each piece; from the second.
             let finished = done.fetch_add(1, Ordering::Relaxed) + 1;
             if let Some(estimate) = estimate.filter(|_| finished >= 2) {
                 let so_far = downloaded.load(Ordering::Relaxed);
@@ -38,7 +38,7 @@ pub(super) async fn fetch_segments(
         }
     };
     // Connections per file, as a file's ranges take them: a fixed eight held a stream there
-    // whatever the setting said (gaps row Y23).
+    // whatever the setting said.
     let at_once = options.connections.max(1);
     futures_util::future::try_join_all((0..at_once).map(|_| worker())).await?;
     Ok(())
@@ -69,7 +69,7 @@ async fn fetch_one_segment(
 
     let staging = done.with_extension("partial");
     let client = &crate::second_path::client_for_piece(client, &options.parts_dir, index);
-    // One in the clear is written as it comes, not held whole first (gaps row Y17); so is one
+    // One in the clear is written as it comes, not held whole first; so is one
     // whose samples are scrambled (SAMPLE-AES), put in the clear once joined (gaps row Y16).
     let key = part.key.as_ref().filter(|k| !part.init && !k.sample);
     if key.is_none() {
@@ -126,7 +126,7 @@ pub(in crate::download) async fn fetch_segment_range(
 }
 
 /// [`fetch_segment_range`] written to `path` as it comes, from its start, rather than held
-/// (gaps row Y17): a segment in the clear, which needs no decrypting whole. Its length.
+///: a segment in the clear, which needs no decrypting whole. Its length.
 pub(in crate::download) async fn fetch_segment_to(
     client: &reqwest::Client,
     url: &str,

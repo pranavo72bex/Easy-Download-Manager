@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Work a window's handler hands off its own thread (gaps row 183): a file
+//! Work a window's handler hands off its own thread: a file
 //! moved to another disk, Stop on ten thousand rows, a list exported. Each
 //! is done on one thread of its own, one after another in the order asked,
 //! so two commands given in a row still happen in that order, as they did

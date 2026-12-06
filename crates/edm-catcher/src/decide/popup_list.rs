@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The toolbar popup's list (gaps rows U18 and C12): what the app is fetching, each with Stop;
+//! The toolbar popup's list: what the app is fetching, each with Stop;
 //! its last failure; and its recent downloads, each with what can be done to it (Open and Open
 //! folder where finished, Resume or Retry where stopped or failed), and Clear finished. The
 //! buttons are there only where the app says it acts on downloads

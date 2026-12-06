@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Download details' Networks row: what each network set answered last (gaps row K4).
+//! Download details' Networks row: what each network set answered last.
 
 use super::*;
 
@@ -26,7 +26,7 @@ impl Details {
 }
 
 /// Each network that is set, by `names`, with how long it took to answer last: none where only
-/// the computer's own connection is set, or no network has answered yet (gaps row K4).
+/// the computer's own connection is set, or no network has answered yet.
 pub(super) fn answered_last(
     names: [&str; 3],
     set: [bool; 3],
@@ -56,7 +56,7 @@ mod network_tests {
     use std::time::Duration;
 
     /// Download details says what each network set answered last, before the download runs,
-    /// and nothing where one network is all there is or none has answered (gaps row K4).
+    /// and nothing where one network is all there is or none has answered.
     #[test]
     fn each_network_set_is_said_with_its_last_answer() {
         let names = ["This computer’s connection", "Phone", "Office"];

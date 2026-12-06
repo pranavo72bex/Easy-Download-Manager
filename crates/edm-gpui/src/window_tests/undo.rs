@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Undo, after downloads were taken off the list (gaps row U14, B24).
+//! Undo, after downloads were taken off the list.
 
 use edm_core::State;
 use edm_shell::app::commands::Command;

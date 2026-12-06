@@ -65,7 +65,7 @@ const DUPLICATE: [&str; 4] = ["", "show", "again", "replace"];
 /// What the same file as one already here does (gaps row W18), by the setting's word.
 const SAME_FILE: [&str; 3] = ["", "show", "again"];
 /// The proxy kinds offered: on a phone not the computer's settings, which Android's
-/// downloads do not follow there (gaps row N24); a proxy typed in still works.
+/// downloads do not follow there; a proxy typed in still works.
 fn proxy_kinds() -> Vec<edm_core::ProxyKind> {
     PROXY_KINDS
         .into_iter()
@@ -87,7 +87,7 @@ const PROXY_KINDS: [edm_core::ProxyKind; 5] = [
 /// A page being laid out: its rows, one under another.
 struct Page {
     items: Vec<AnyElement>,
-    /// The words of each item, lower case, for Options' search (gaps row U24): what the item
+    /// The words of each item, lower case, for Options' search: what the item
     /// says, given by whatever added it.
     words: Vec<String>,
     /// The words of the item about to be added.
@@ -135,7 +135,7 @@ impl Page {
         self.add(heading);
     }
 
-    /// What a setting does, close under its row (gaps row C20: a switch's words start the row).
+    /// What a setting does, close under its row (a switch's words start the row).
     fn hint(&mut self, words: &str) {
         self.hint_when(true, words);
     }
@@ -209,7 +209,7 @@ impl Page {
     }
 }
 
-/// A switch for one of the draft's on/off settings: `flip` turns it (gaps row C20).
+/// A switch for one of the draft's on/off settings: `flip` turns it.
 fn check(
     p: &mut Page,
     cx: &mut Context<Options>,
@@ -246,7 +246,7 @@ fn input(
     let field = o.field(key, value, masked, window, cx);
     let not_a_number = o.not_numbers.contains(key);
     let screen = o.screen.clone();
-    // A number field's minus and plus steppers (gaps row V20) stand beside its box, which
+    // A number field's minus and plus steppers stand beside its box, which
     // keeps `width`: the row around both is wider by their room.
     let is_number = !masked && width == NUMBER;
     let row_width = if is_number {
@@ -263,7 +263,7 @@ fn input(
             d.flex_shrink(1.0).min_w_0().max_w_full()
         })
         // A text field (a host, a name, a list of sites) to the line's trailing edge, under
-        // its words; a number's box stays small, beside its words (gaps row E31).
+        // its words; a number's box stays small, beside its words.
         .when(width >= WIDE, |d| {
             d.flex_1().w_full().flex_shrink(1.0).min_w_0()
         })
@@ -357,7 +357,7 @@ fn built(
     p
 }
 
-/// What Options' search finds (gaps row U24): every setting whose words hold `wanted`, on
+/// What Options' search finds: every setting whose words hold `wanted`, on
 /// whatever page, under its page's name, which a click opens.
 /// What page `tab` holds, in a line for the list of pages: its first sections' headings, in the
 /// words the page itself uses (gaps row C21).
@@ -455,7 +455,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
     let s = &mut o.draft;
     let i = pick.index;
     match pick.field {
-        // A queue's start time, hour or minute (gaps row U32).
+        // A queue's start time, hour or minute.
         "start-hour" | "start-minute" => {
             if let Some(start) = s.downloads.queue_starts.get_mut(pick.item) {
                 native::time_picked(&mut start.at, pick.field == "start-hour", i);
@@ -545,7 +545,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.third_path = found.name.clone();
             }
         }
-        // A fourth network beside the third (gaps row K3d).
+        // A fourth network beside the third.
         "fourth-network" => {
             if i == 0 {
                 s.fourth_path.clear();

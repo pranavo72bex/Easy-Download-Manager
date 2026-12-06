@@ -130,7 +130,7 @@ impl UpdateLink {
             return;
         };
         // Off the window's thread: a running download is stopped first, and
-        // that is waited for (gaps row 183). A second OK meanwhile is not
+        // that is waited for. A second OK meanwhile is not
         // taken; the dialog closes, or says why not, once it is done.
         self.done = true;
         let (id, me, dialog) = (self.id, cx.entity().downgrade(), window.window_handle());
@@ -184,7 +184,7 @@ impl Render for UpdateLink {
         let screen = self.screen.clone();
         let root =
             crate::widgets::native::dialog("update-link", t("Update download link"), theme, cx)
-                .child(crate::widgets::fit::fitted(
+                .child(crate::widgets::fit::fitted_with_foot(
                     native::body(theme)
                         .child(
                             div()
@@ -236,22 +236,23 @@ impl Render for UpdateLink {
                             self.says.clone(),
                             theme,
                             &screen,
-                        ))
-                        .child(native::buttons(
-                            // Its page of the guide, as every dialog's foot has (gaps row E11).
-                            vec![native::help_button("update-link", theme, &screen)
-                                .into_any_element()],
-                            vec![
-                                native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                    .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                    .into_any_element(),
-                                native::button("ok", t("Update link").into(), true, theme, &screen)
-                                    .on_click(
-                                        cx.listener(|this, _, window, cx| this.ok(window, cx)),
-                                    )
-                                    .into_any_element(),
-                            ],
                         )),
+                    native::buttons(
+                        // Its page of the guide, as every dialog's foot has (gaps row E11).
+                        vec![native::help_button("update-link", theme, &screen)
+                            .into_any_element()],
+                        vec![
+                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                                .into_any_element(),
+                            native::button("ok", t("Update link").into(), true, theme, &screen)
+                                .on_click(
+                                    cx.listener(|this, _, window, cx| this.ok(window, cx)),
+                                )
+                                .into_any_element(),
+                            ],
+                    ),
+                    theme,
                 ));
         crate::window::safe::kept_clear(root, window)
     }
@@ -366,7 +367,7 @@ impl Render for MoveToQueue {
             )
         });
         let root = crate::widgets::native::dialog("move-to-queue", t("Move to queue"), theme, cx)
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(
                         div()
@@ -383,20 +384,20 @@ impl Render for MoveToQueue {
                         &screen,
                         native::field(&self.new, "Or a new queue", theme),
                     ))
-                    .child(native::buttons(
-                        // Its page of the guide, as every dialog's foot has (gaps row E11).
-                        vec![
-                            native::help_button("move-to-queue", theme, &screen).into_any_element()
-                        ],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Move").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
-                    )),
+                ,
+                native::buttons(
+                    // Its page of the guide, as every dialog's foot has (gaps row E11).
+                    vec![native::help_button("move-to-queue", theme, &screen).into_any_element()],
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Move").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }
@@ -461,7 +462,7 @@ impl MoveRenameDialog {
         self.done = true;
         window.remove_window();
         // Off the window's thread: a file moved to another disk is copied
-        // whole (gaps row 183). What came of it is said once it is done.
+        // whole. What came of it is said once it is done.
         let _ = self.view.update(cx, |view, cx| {
             view.later(
                 move |backend| asked.carry(backend),
@@ -505,7 +506,7 @@ impl Render for MoveRenameDialog {
         let labels = [t("New name"), t("Name pattern"), t("Folder")];
         let width = native::label_width(&labels);
         let root = crate::widgets::native::dialog("move-rename", t("Move/Rename"), theme, cx)
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     // A new name for one; for several, only where they go.
                     .when(one, |d| {
@@ -556,19 +557,20 @@ impl Render for MoveRenameDialog {
                                     cx.listener(|this, _, window, cx| this.browse(window, cx)),
                                 ),
                             ),
-                    ))
-                    .child(native::buttons(
-                        // Its page of the guide, as every dialog's foot has (gaps row E11).
-                        vec![native::help_button("move-rename", theme, &screen).into_any_element()],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Move").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
                     )),
+                native::buttons(
+                    // Its page of the guide, as every dialog's foot has (gaps row E11).
+                    vec![native::help_button("move-rename", theme, &screen).into_any_element()],
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Move").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

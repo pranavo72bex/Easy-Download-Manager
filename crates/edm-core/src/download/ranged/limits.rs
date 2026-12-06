@@ -12,7 +12,7 @@
 //! out beside it and took the request the server would have taken, and a range halved for a
 //! request the server then refused left its back half to no one. On a local copy of such a server
 //! (two at once, a request a second) EDM took 1.6 times as long as one connection, and on
-//! Hetzner's mirror four times (gaps row 197). Once the server has turned a request away while it
+//! Hetzner's mirror four times. Once the server has turned a request away while it
 //! served others:
 //!
 //! - no more connections are at work than the most it has served at once; the others wait for a

@@ -241,7 +241,7 @@ fn damaged_streams_are_errors_not_panics() {
 }
 
 /// A RAR 5 file asking for a dictionary over the largest EDM unpacks with (the format allows
-/// 4 GiB) is refused before any window is made, and so is a solid file after it (gaps row H35e).
+/// 4 GiB) is refused before any window is made, and so is a solid file after it.
 #[test]
 fn a_file_asking_for_a_larger_dictionary_than_edm_allows_is_refused() {
     let most = crate::extract::MOST_DICTIONARY;

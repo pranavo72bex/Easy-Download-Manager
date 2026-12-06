@@ -10,7 +10,7 @@ use super::*;
 impl DownloadList {
     /// A queue that downloads with `client` and `options`, `concurrency` files at a time.
     pub fn new(client: reqwest::Client, options: Options, concurrency: usize) -> Self {
-        // Downloads reconnect at once after the computer sleeps (gaps row K6).
+        // Downloads reconnect at once after the computer sleeps.
         crate::only_through::watch_sleep();
         DownloadList {
             inner: Arc::new(Inner {

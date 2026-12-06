@@ -2119,7 +2119,7 @@ fn sent_of(sent: &Sent) -> (Vec<String>, usize) {
 /// connection, its range longer, asks for the rest of it on from there: the server hands on the
 /// file once, with the few hundred bytes about each seam asked for again, and nothing more.
 /// Asked for `bytes=0-`, the first answer went on past range 0's end until EDM let go of it:
-/// megabytes on a fast link (gaps row S9). No try is spent on the answer ending where it was
+/// megabytes on a fast link. No try is spent on the answer ending where it was
 /// asked to.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_request_asks_for_the_files_first_part_and_range_0_fetches_nothing_past_its_end()

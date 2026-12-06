@@ -68,7 +68,7 @@ fn the_panel_is_put_in_by_the_browser_and_fetched_from_no_page() {
     assert!(!content.contains("import("));
     assert!(!content.contains("getURL('pkg/"));
     assert!(content.contains(&format!("'{PANEL_LOAD_MESSAGE}'")));
-    // Answered in Rust (web/page.rs), with the file scripts/package.sh builds (gaps row 169).
+    // Answered in Rust (web/page.rs), with the file scripts/package.sh builds.
     assert!(include_str!("../web/page.rs").contains("decide::PANEL_LOAD_MESSAGE"));
     assert!(include_str!("../../../../scripts/package.sh")
         .contains(&format!("$pkg/{}", &PANEL_FILE[4..])));
@@ -1438,8 +1438,7 @@ fn a_download_the_browser_holds_goes_only_to_an_app_that_judges_pages() {
 fn only_the_answer_about_this_hand_off_counts() {
     let started = json!({ "protocolVersion": 1, "type": "download.started", "id": "b1-2" });
     assert_eq!(taken(&started, "b1-2"), Some(Ok(false)));
-    // The app's own window comes forward to ask about it: the browser then posts no toast
-    // (gaps row U11).
+    // The app's own window comes forward to ask about it: the browser then posts no toast.
     let shown =
         json!({ "protocolVersion": 1, "type": "download.started", "id": "b1-2", "shown": true });
     assert_eq!(taken(&shown, "b1-2"), Some(Ok(true)));
@@ -1559,7 +1558,7 @@ fn the_panel_sits_in_the_players_corner_and_stays_on_screen() {
 
 /// The bar sits on the part of the video a person sees: below a page's fixed
 /// header over the video's top, and inside the window; on a video narrower than
-/// 400 px it is the compact bar (gaps row 76).
+/// 400 px it is the compact bar.
 #[test]
 fn the_bar_sits_on_the_seen_part_of_the_video_and_is_compact_on_a_narrow_one() {
     // A header 60 px tall over a video starting at 20: the bar goes under it.
@@ -1820,7 +1819,7 @@ fn a_site_capturing_is_paused_for_keeps_its_downloads_wherever_they_are_served_f
 #[test]
 fn the_apps_reading_is_cut_short_only_for_a_choice_of_streams() {
     // No stream, or one: the app's reading is waited for, so a click is not
-    // answered with a single line it would hand over unasked (gaps row 178).
+    // answered with a single line it would hand over unasked.
     assert!(!cut_reading_short(0));
     assert!(!cut_reading_short(1));
     // Two or more already make a list a person picks from.
@@ -2004,7 +2003,7 @@ fn a_pages_own_video_files_are_offered_for_the_video_that_is_playing() {
 }
 
 /// The video's caption files in its record are lines after its files, named by their kind as
-/// reference A names them ("SRT file"); a picture under a caption key is not one (gaps row 72c).
+/// reference A names them ("SRT file"); a picture under a caption key is not one.
 #[test]
 fn a_videos_caption_files_in_the_page_are_lines_after_its_files() {
     const ID: &str = "AQOEmnf_c2TGtpRirhIDnZXgky_nEeo1jZFNmFMiNXegAa3MHxF6";
@@ -2290,7 +2289,7 @@ fn a_players_byte_range_pieces_of_a_picture_and_a_sound_become_one_line_on_any_s
     )
     .is_none());
     // The range signed into the path as well (Vimeo, 2026-11-18): with the parameter gone it is
-    // still that piece, and the server refuses the address (gaps row 204).
+    // still that piece, and the server refuses the address.
     assert!(ranged_of(
         "https://vod-adaptive-ak.vimeocdn.com/exp=1~acl=x~hmac=y/clip/psid=z/v2/range/prot/\
          cmFuZ2U9MjYwNy03NjIxNQ/avf/737611a6.mp4?pathsig=8c953e4f~sig&r=dXM%3D&range=2607-76215",
@@ -2379,7 +2378,7 @@ fn an_advert_loaded_by_the_player_never_reaches_the_list() {
     ));
 }
 
-/// Reference A's list lines (gaps row 72a), from its panel on a YouTube
+/// Reference A's list lines, from its panel on a YouTube
 /// video watched on 2026-11-04.
 #[test]
 fn a_quality_line_is_worded_as_reference_a_words_it() {
@@ -2420,7 +2419,7 @@ fn a_quality_line_is_worded_as_reference_a_words_it() {
     // No title: the number and the line alone.
     assert_eq!(reference_line(3, "  ", "HLS stream"), "3. HLS stream");
     // A height at two frame rates: the faster line says its rate after the
-    // quality, as reference A's "720p HD 60 fps" (gaps row 72d).
+    // quality, as reference A's "720p HD 60 fps".
     assert_eq!(
         reference_line(1, "Clip", "720p MP4 60 fps — 14 MB"),
         "1. Clip… MP4 file, quality 720p HD 60 fps — 14 MB"
@@ -2429,7 +2428,7 @@ fn a_quality_line_is_worded_as_reference_a_words_it() {
         reference_line(2, "Clip", "720p MP4 — 9 MB"),
         "2. Clip… MP4 file, quality 720p HD — 9 MB"
     );
-    // The codec word EDM's list adds stays after the quality and before the size (gaps row Y8b).
+    // The codec word EDM's list adds stays after the quality and before the size.
     assert_eq!(
         reference_line(1, "Clip", "1080p MP4 · H.264 — 9 MB"),
         "1. Clip… MP4 file, quality 1080p HD · H.264 — 9 MB"
@@ -2533,7 +2532,7 @@ fn a_forms_body_goes_with_the_download_that_is_its_answer() {
 }
 
 /// The menu items Options lists are the ones the extension makes, by id and
-/// words, so leaving one out in Options leaves out that one (gaps row 86).
+/// words, so leaving one out in Options leaves out that one.
 #[test]
 fn the_menu_items_options_lists_are_the_ones_made() {
     let made: Vec<(&str, &str)> = MENUS.iter().map(|(id, title, _)| (*id, title.en)).collect();
@@ -2693,7 +2692,7 @@ fn ranged_answer(url: &str, mime: &str, range: &str) -> Seen {
     }
 }
 
-/// Bilibili's player (gaps row 155): a picture and a sound, each one whole `.m4s` file fetched
+/// Bilibili's player: a picture and a sound, each one whole `.m4s` file fetched
 /// in ranges its requests' `Range` header asks for, both answered `206 video/mp4`. Once the
 /// sound's first bytes are read, they are one line, as a picture and a sound fetched apart are.
 #[test]
@@ -2821,7 +2820,7 @@ fn the_background_and_the_popup_have_no_javascript_of_their_own() {
     // A Manifest V3 worker registers its listeners on its first turn (decisions, 2026-10-12).
     // Rust does that itself (web/listen.rs): the WebAssembly is written into the background's
     // script and started at once, and that script and the popup's are written by
-    // scripts/package.sh to start the Rust and nothing else (gaps row 169).
+    // scripts/package.sh to start the Rust and nothing else.
     let extension = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extension");
     for gone in ["background.js", "popup.js"] {
         assert!(!extension.join(gone).exists(), "extension/{gone} is back");
@@ -2914,7 +2913,7 @@ fn a_newer_app_is_still_one_to_hand_to() {
     assert_eq!(rules.extensions, vec!["zip".to_string()]);
 }
 
-/// What the app drives (gaps row A22), read the way this extension reads it, from the replies
+/// What the app drives, read the way this extension reads it, from the replies
 /// frozen for it in edm-protocol's `tests/wire/extension-3.6.1.json` and from a newer app's: the
 /// menu it serves, its catch verdict, its own words and the panel's list.
 #[test]

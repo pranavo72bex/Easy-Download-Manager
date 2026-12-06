@@ -3,8 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Windows' toasts, posted by EDM itself rather than through notify-rust
-//! (gaps row 156).
+//! Windows' toasts, posted by EDM itself rather than through notify-rust.
 //!
 //! notify-rust hangs a click handler and a dismissal handler on every toast
 //! and never takes them off, and Windows keeps three handles (two

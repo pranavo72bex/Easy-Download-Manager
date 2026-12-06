@@ -24,7 +24,7 @@ pub struct Drawn {
     /// Where they can be seen: their place, less what the window or a scrolled page hides.
     pub bounds: Bounds<Pixels>,
     /// Where they were laid out, the part cut off included: words that run past the window's
-    /// edge show it here (gaps row E2). Read by the window's tests.
+    /// edge show it here. Read by the window's tests.
     #[cfg_attr(not(test), allow(dead_code))]
     pub laid: Bounds<Pixels>,
 }
@@ -90,7 +90,7 @@ impl Screen {
         // Where the element was laid out, told by the box around it as its
         // contents are placed: a canvas of its own beside it, for each piece
         // of text, was an element more to lay out and paint in every frame,
-        // about a quarter of the main window's (gaps row 176).
+        // about a quarter of the main window's.
         div()
             .relative()
             .child(element)

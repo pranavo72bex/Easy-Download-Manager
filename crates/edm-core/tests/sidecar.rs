@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A checksum file published beside a download (`EDM.zip.sha256`, `SHA256SUMS`) is fetched and
-//! the file checked against it when no digest was typed (gaps row F5): a match says so on the
+//! the file checked against it when no digest was typed: a match says so on the
 //! row, a mismatch fails the download as a typed digest's does, and none is said nothing of.
 
 mod common;

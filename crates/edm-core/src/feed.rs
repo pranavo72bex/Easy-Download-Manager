@@ -8,7 +8,7 @@
 //! download: its enclosure (the episode's file) where it has one, else its
 //! link. The Playlist dialog lists them, and a feed followed is read again
 //! every so many hours for the items it did not list before. A torrent feed's
-//! items are kept too (gaps row C10): a `.torrent` file's address, a magnet
+//! items are kept too: a `.torrent` file's address, a magnet
 //! link in the item's link or enclosure, or its `torrent:magnetURI` (else
 //! `torrent:infoHash`), each added as any torrent is.
 

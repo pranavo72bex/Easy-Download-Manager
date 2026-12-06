@@ -177,7 +177,7 @@ fn the_title_says_how_far_and_how_fast() {
 }
 
 /// On Linux and Windows the main window's title is "EDM" while a download runs: no
-/// percentage, no speed (gaps row E53); macOS alone keeps them.
+/// percentage, no speed; macOS alone keeps them.
 #[test]
 fn main_title_carries_no_speed() {
     let running = window_title(Mode::Running { done: 1, total: 4 }, 3.0 * 1024.0 * 1024.0);

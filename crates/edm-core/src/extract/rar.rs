@@ -18,7 +18,7 @@
 //! removes its folder.
 //!
 //! A RAR 5 archive in parts is read from its first part (`film.part1.rar`), the next ones found
-//! beside it by their names and read in place, never joined on disk (gaps row C3c).
+//! beside it by their names and read in place, never joined on disk.
 //!
 //! Refused before anything is written, in plain words: an archive with a password (its list
 //! of files or any file encrypted), an old-format one in parts or one whose parts are named

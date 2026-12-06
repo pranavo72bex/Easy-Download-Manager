@@ -60,7 +60,7 @@ pub(super) fn row_handlers(
                 dragged.payload(cx)
             })
     })
-    // A row dropped here takes this row's place (gaps row U39).
+    // A row dropped here takes this row's place.
     .when(reorders, |r| {
         r.drag_over::<crate::platform::dragout::DraggedRow>(move |style, _, _, _| {
             style.border_t_2().border_color(original.accent_text)

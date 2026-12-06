@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Each network's own allowance (gaps row K5c): so many megabytes every so many hours over the
+//! Each network's own allowance: so many megabytes every so many hours over the
 //! second network or the third, as a phone's data plan allows, counted apart from the
 //! allowance all downloads share (`quota`). A network whose allowance is spent takes no
 //! connections until its period ends; the others carry the downloads meanwhile.

@@ -35,7 +35,7 @@ impl Downloads {
     ) -> Shown {
         // In the order they matter: what the person just did (a link awaited from the
         // browser, one copied), EDM's update, a download stalled for room, problems, failures,
-        // and the way to add EDM to a browser last (gaps row U26).
+        // and the way to add EDM to a browser last.
         use crate::window::bars::Tone;
         let mut bars: Vec<(Tone, gpui::Div)> = Vec::new();
         bars.extend(
@@ -85,7 +85,7 @@ impl Downloads {
             // Asked for all, they stand together until one or none is left.
             self.layout.bars.all = false;
         }
-        // One bar at a time, "+N messages" at its end (gaps rows U26, E5); all once asked for.
+        // One bar at a time, "+N messages" at its end; all once asked for.
         let more = if self.layout.bars.all {
             0
         } else {
@@ -132,13 +132,13 @@ impl Downloads {
         .on_action(
             cx.listener(|this, _: &crate::window::rowmenu::ShareFile, _, cx| this.share_chosen(cx)),
         )
-        // The row menu's "Delete file after" (gaps row U8).
+        // The row menu's "Delete file after".
         .on_action(
             cx.listener(|this, it: &crate::window::rowmenu::DeleteAfter, _, cx| {
                 this.delete_after_chosen(it.seconds, cx)
             }),
         )
-        // Help › Copy a report (gaps row W8).
+        // Help › Copy a report.
         .on_action(
             cx.listener(|this, _: &crate::window::menus::CopyReport, _, cx| {
                 let settings = this.backend.settings();
@@ -173,7 +173,7 @@ impl Downloads {
                 this.open_connections(cx)
             },
         ))
-        // View › Activity from scripts… (gaps row H28).
+        // View › Activity from scripts….
         .on_action(
             cx.listener(|this, _: &crate::dialogs::activity::ShowActivity, _, cx| {
                 this.open_activity(cx)
@@ -236,7 +236,7 @@ impl Downloads {
         )
         // Edit › Undo, Copy and Paste where no text field has the keys (a field's own come
         // first, in its context): Undo puts back what Remove took off, Copy copies the chosen
-        // downloads' links, and Paste takes the links on the clipboard (gaps row U9).
+        // downloads' links, and Paste takes the links on the clipboard.
         .on_action(cx.listener(|this, _: &gpui_base::input::Undo, _, cx| {
             this.undo_remove(cx);
             cx.notify();
@@ -304,7 +304,7 @@ impl Downloads {
             }),
         )
         // A letter typed over the list finds the next row whose name starts with what was
-        // typed (gaps row U6); not while a field or the search box has the keys.
+        // typed; not while a field or the search box has the keys.
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
             let held = &event.keystroke.modifiers;
             if !this.focus.is_focused(window)
@@ -394,7 +394,7 @@ impl Downloads {
             .min_w_0()
             .bg(theme.background)
             // The bars above the list, one at a time with how many more
-            // wait (gaps row U26): stacked, a failure, the browser's bar and a
+            // wait: stacked, a failure, the browser's bar and a
             // problem or two took 135 points of a 500-point window.
             .children(shown_bars)
             // The headings and the rows scroll sideways

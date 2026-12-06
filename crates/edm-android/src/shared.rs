@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What another app hands EDM (gaps row N5), read from the activity's intent by
+//! What another app hands EDM, read from the activity's intent by
 //! `android/intent.rs` and decided here, where the host's tests reach it: shared text, a
 //! magnet or a web address opened with EDM, or a `.torrent` file to copy into EDM's folder first.
 
@@ -40,10 +40,10 @@ pub(crate) fn handed(action: Option<&str>, text: Option<&str>, data: Option<&str
                 .map(|(scheme, _)| scheme.to_ascii_lowercase())
                 .unwrap_or_default();
             match scheme.as_str() {
-                // Never a file of EDM's own: another app's `content://` alone (gaps row H16).
+                // Never a file of EDM's own: another app's `content://` alone.
                 "content" if !own_provider(data) => Handed::File(data.to_owned()),
                 "magnet" | "http" | "https" | "ftp" => Handed::Text(data.to_owned()),
-                // Not a `file://` address (gaps row H16): Android 7 and up refuse to hand one
+                // Not a `file://` address: Android 7 and up refuse to hand one
                 // between apps, so only an app reaching for a path in EDM's own folders, to be
                 // read with EDM's rights, would send it.
                 _ => Handed::Nothing,

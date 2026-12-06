@@ -249,7 +249,7 @@ impl Headless {
         crate::rows::set_held_by(self.backend.held_by());
         self.rows = read.snapshot.rows;
         // Once per read, as the window notes it: a read between ticks (a command over the port,
-        // a hand-off) that took the change no longer leaves When done unfired (gaps row A7).
+        // a hand-off) that took the change no longer leaves When done unfired.
         self.session.note_dry(&self.rows);
         let mut categories = settings.categories();
         let before = edm_shell::app::names::earlier_of_the_same_name(&self.rows);
@@ -357,7 +357,7 @@ impl Headless {
                 );
             }
             Effect::Quit => self.quit_asked = true,
-            // Scheduler › Hang up modem when done, as the window does it (gaps row A7).
+            // Scheduler › Hang up modem when done, as the window does it.
             Effect::Scheduled { hang_up } => self.hang_up(hang_up),
             // A window's: Add URL (`--new-download` asks for a window to add
             // in: there is none, and the order is not left for a later

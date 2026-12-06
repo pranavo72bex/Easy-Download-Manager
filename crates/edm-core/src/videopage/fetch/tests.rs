@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-/// A reading's day is written as tags write one (gaps row Y11).
+/// A reading's day is written as tags write one.
 #[test]
 fn a_readings_day_is_written_as_tags_write_one() {
     assert_eq!(super::iso_day("20050423"), "2005-04-23");
@@ -188,7 +188,7 @@ fn an_agent_is_kept_once() {
 }
 
 /// A file name that steps out of the staging folder (`..`) is not a plan, though it begins
-/// with the folder (gaps row H14: `starts_with` let it through).
+/// with the folder (`starts_with` let it through).
 #[test]
 fn a_name_that_steps_out_of_the_staging_folder_is_not_a_plan() {
     let formats = r#""requested_formats": [

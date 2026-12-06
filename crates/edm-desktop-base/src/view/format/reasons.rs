@@ -69,7 +69,7 @@ pub const REASONS: [(&[&str], &str); 38] = [
         &["the server did not answer in time", "timed out"],
         "the server took too long to answer",
     ),
-    // A certificate failure by its cause, as the TLS library names it (gaps row H8); any
+    // A certificate failure by its cause, as the TLS library names it; any
     // other cause is said as one that could not be checked, the next line.
     (
         &["certificate: expired"],
@@ -438,7 +438,7 @@ pub const NEXT_STEPS: [(&str, &str); 30] = [
 ];
 
 /// What the button beside Retry does for a failure, where its next step is one EDM can take
-/// (gaps row U10): its words name it.
+///: its words name it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepButton {
     /// The disk is full: the download moved to a folder chosen, as the stalled bar does.
@@ -494,7 +494,7 @@ pub fn step_button(raw: &str) -> Option<StepButton> {
     })
 }
 
-/// A next step as a phone says it: Retry is tapped there, not clicked (gaps row 224). The steps
+/// A next step as a phone says it: Retry is tapped there, not clicked. The steps
 /// that name no click, and Windows' dial-up one, are as the computer says them.
 const PHONE_STEPS: [(&str, &str); 4] = [
     ("Free some space, or choose a folder on another drive (Options › Folders), then click Retry",

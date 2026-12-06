@@ -750,7 +750,7 @@ fn the_small_things_of_round_eight() {
     assert_eq!(resume, retry, "Delete moved when Resume became Retry");
 }
 
-/// Copy magnet link (gaps row C6c): offered for a torrent whose magnet the row keeps, not for a
+/// Copy magnet link: offered for a torrent whose magnet the row keeps, not for a
 /// plain download, and it puts the magnet on the clipboard.
 #[test]
 fn copy_magnet_link_copies_a_torrent_rows_magnet() {

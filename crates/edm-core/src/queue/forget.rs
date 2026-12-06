@@ -107,7 +107,7 @@ impl DownloadList {
     }
 }
 
-/// A finished torrent still shared stops with its row, as one deleted does (gaps row 147).
+/// A finished torrent still shared stops with its row, as one deleted does.
 fn stop_sharing(row: &Entry) {
     if !row.path.is_empty() {
         crate::torrent::stop_sharing(std::path::Path::new(&row.path));

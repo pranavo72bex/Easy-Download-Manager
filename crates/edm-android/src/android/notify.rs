@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The phone's notifications (gaps rows N5, N6): EDM's two channels, a message (a link added, a
+//! The phone's notifications (N6): EDM's two channels, a message (a link added, a
 //! download finished or failed; a finished file's tap opens it, a failure's Retry tries it
 //! again), the ongoing one while anything downloads (with Stop All; the foreground service's
 //! own, `service`), the permissions asked for at start, and the partial wake lock held while
@@ -360,7 +360,7 @@ fn builder<'local>(
 /// `Notification.VISIBILITY_PRIVATE`: on a secure lock screen, the public version in its place.
 const VISIBILITY_PRIVATE: i32 = 0;
 
-/// What a locked screen shows of `builder`'s notification (gaps row H21): its public version,
+/// What a locked screen shows of `builder`'s notification: its public version,
 /// "EDM" with Android's own picture and no file name, where the phone hides what notifications
 /// say on a locked screen. Without one Android said "Contents hidden" there, or, set by the
 /// person to show everything, the whole notification: that is the person's choice to make.

@@ -120,7 +120,7 @@ pub(crate) fn build(
 
 #[cfg(all(test, windows))]
 mod tests {
-    /// Made by Windows itself (gaps row 11): the shell takes the two entries and commits the
+    /// Made by Windows itself: the shell takes the two entries and commits the
     /// list (this test program's own, which the shell keeps apart from EDM's).
     #[test]
     fn windows_takes_the_jump_list() {

@@ -6,7 +6,7 @@
 //! A server that goes quiet part-way: what it sent is on disk, and written
 //! down in its range's ledger, within the ledger's quarter second, not held
 //! in the write buffer until the server speaks again. A connection gathers
-//! 64 KiB before it writes (gaps row 176), so less than that, sent and then
+//! 64 KiB before it writes, so less than that, sent and then
 //! nothing, was otherwise held for as long as the server kept quiet: off
 //! the disk a preview reads, and past the ledger a crash goes back to.
 

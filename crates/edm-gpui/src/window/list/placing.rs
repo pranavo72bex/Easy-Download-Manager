@@ -36,7 +36,7 @@ impl Downloads {
         // arrows, the menu bar and the side panel: worked out from the
         // rows where they changed, not asked of the engine at each read
         // and each tick, a pass over every row under the queue's lock
-        // each time (gaps row 181).
+        // each time.
         self.known.queue_list = edm_core::queue_names(self.rows.iter().map(|r| &**r));
         // Each row by the name its file will get: a waiting second
         // copy reads "name (1)".
@@ -65,7 +65,7 @@ impl Downloads {
     /// to another folder), and those whose count of earlier rows of their name moved; they are
     /// placed again; the queues are worked out again where one moved to another queue, and the
     /// files taken by a later row where a finished one changed. At 10,000 rows, each download
-    /// that started, stopped or finished named and placed every row again (gaps row 181).
+    /// that started, stopped or finished named and placed every row again.
     /// Whether one of them came into or left the rows shown.
     pub(super) fn restate(
         &mut self,

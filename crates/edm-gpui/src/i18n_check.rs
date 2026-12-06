@@ -374,7 +374,7 @@ fn literals(text: &str) -> Vec<(String, &str)> {
 /// The GPUI window's own words go through the catalogs: a literal handed
 /// straight to where a person sees or hears it (a status sentence, a
 /// problem, a screen reader's name, a menu item, a system panel's title or
-/// filter) reads in English whatever the language (gaps row U21). A
+/// filter) reads in English whatever the language. A
 /// literal there must be the English a `t`, `tf` or `tn` call is given,
 /// which the scan above then holds to be in every catalog.
 #[test]

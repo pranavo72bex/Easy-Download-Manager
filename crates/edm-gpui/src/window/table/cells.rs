@@ -12,7 +12,7 @@ use crate::window::a11y::Told;
 
 /// A row's name as drawn: one run of words cut in its middle where it must be, so its start
 /// and its extension both stay ("Ubuntu-24.04-de…amd64.iso"). It was two boxes, the stem cut
-/// and the extension apart, which left a gap or read as four dots (gaps row E18).
+/// and the extension apart, which left a gap or read as four dots.
 pub(crate) fn name_drawn(name: &SharedString, screen: &Screen) -> impl IntoElement {
     div()
         .min_w_0()
@@ -25,13 +25,13 @@ pub(crate) fn name_drawn(name: &SharedString, screen: &Screen) -> impl IntoEleme
 /// The bar under a running row's status, `f` of the way along.
 pub(crate) fn progress_track(id: u64, f: f64, told: bool, theme: Theme) -> AnyElement {
     let target = f.clamp(0.0, 1.0) as f32;
-    // The accent, a fill's colour (rule 2), on a chosen row too, whose soft tint it reads on;
-    // the chosen row's own colours (`Theme::chosen`) would draw it in the words' colour.
-    let fill = div().h_full().rounded_full().bg(theme.accent);
+    // The bar's own colour (`Theme::bar`), on a chosen row too, whose soft tint it reads on; the
+    // chosen row's own colours (`Theme::chosen`) would draw it in the words' colour.
+    let fill = div().h_full().rounded_full().bg(theme.bar);
     let track = div()
         .mt(px(space::XXS))
         .w_full()
-        // Thick enough to read at a glance across the cell (gaps row E4).
+        // Thick enough to read at a glance across the cell.
         .h(px(4.0))
         .rounded_full()
         .bg(theme.separator)
@@ -51,7 +51,7 @@ pub(crate) fn progress_track(id: u64, f: f64, told: bool, theme: Theme) -> AnyEl
     }
 }
 
-/// Whether the system asked for less motion: bars move straight to their width (gaps row K7).
+/// Whether the system asked for less motion: bars move straight to their width.
 static STILL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Set as the window starts, from the system's own setting.
@@ -100,7 +100,7 @@ impl Drop for FrameDue {
 }
 
 /// A bar's fill at `target` of its track, gliding there from where it is drawn now rather than
-/// jumping at each tick (gaps row K7): drawn where it stands at this moment, and while it moves
+/// jumping at each tick: drawn where it stands at this moment, and while it moves
 /// the window is drawn again [`GLIDE_FRAME`] later. None where the system asks for less motion.
 fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
     let now = std::time::Instant::now();
@@ -148,46 +148,67 @@ fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
         .into_any_element()
 }
 
-/// Whether the list has been drawn yet, and for each download's row when it was first drawn
-/// and whether the list had been drawn before then.
-type Arrived = (
-    bool,
-    std::collections::HashMap<u64, (std::time::Instant, bool)>,
-);
+/// The ids the list held at its last read, and for each row added since, when the read that
+/// brought it was made.
+#[derive(Default)]
+struct Arrived {
+    /// Every row's id at the last read; none before the first.
+    known: Option<std::collections::HashSet<u64>>,
+    /// Rows added by a read less than [`ARRIVING`] ago, by when.
+    at: std::collections::HashMap<u64, std::time::Instant>,
+}
 
 thread_local! {
-    /// When each download's row was first drawn: a row the window opened with does not fade in.
-    static ARRIVED: std::cell::RefCell<Arrived> =
-        std::cell::RefCell::new((false, std::collections::HashMap::new()));
+    /// What the list's reads said was added: a row the window opened with, one scrolled into
+    /// sight, one a search or a heading brought back, are not.
+    static ARRIVED: std::cell::RefCell<Arrived> = std::cell::RefCell::new(Arrived::default());
 }
 
 /// How long a row just added takes to fade in.
 const ARRIVING: std::time::Duration = std::time::Duration::from_millis(150);
 
-/// Marks the list as drawn once: rows first drawn after this are ones just added.
-pub(crate) fn list_drawn() {
-    ARRIVED.with(|a| a.borrow_mut().0 = true);
+/// The list was read: `ids` are every row's, shown or not. A row whose id the last read did not
+/// hold is one just added; the first read adds none (the window opened with those rows), and an
+/// entry past its fade, or of a row gone, is dropped. Asked only where the rows were added,
+/// taken away or moved, and at the first read.
+pub(crate) fn list_read(ids: impl Iterator<Item = u64>) {
+    let now = std::time::Instant::now();
+    let still = STILL.load(std::sync::atomic::Ordering::Relaxed);
+    ARRIVED.with(|a| {
+        let mut a = a.borrow_mut();
+        let ids: std::collections::HashSet<u64> = ids.collect();
+        if let Some(known) = &a.known {
+            if !still {
+                let added: Vec<u64> = ids.difference(known).copied().collect();
+                a.at.extend(added.into_iter().map(|id| (id, now)));
+            }
+        }
+        a.at.retain(|id, at| ids.contains(id) && now.duration_since(*at) < ARRIVING);
+        a.known = Some(ids);
+    });
 }
 
-/// Whether row `id` was added moments ago (and so fades in): its first drawing, after the
-/// list's first, less than [`ARRIVING`] ago. A row scrolled into sight later does not fade.
+/// Whether the list has been read yet: the first read is told whatever moved.
+pub(crate) fn list_known() -> bool {
+    ARRIVED.with(|a| a.borrow().known.is_some())
+}
+
+/// Whether row `id` was added moments ago (and so fades in): a read brought it less than
+/// [`ARRIVING`] ago. A row scrolled or searched into sight later does not fade.
 pub(crate) fn just_added(id: u64) -> bool {
     if STILL.load(std::sync::atomic::Ordering::Relaxed) {
         return false;
     }
     ARRIVED.with(|a| {
-        let mut a = a.borrow_mut();
-        let listed_before = a.0;
-        // When it was first drawn, and whether the list had been drawn before then.
-        let (first, added) =
-            *a.1.entry(id)
-                .or_insert_with(|| (std::time::Instant::now(), listed_before));
-        added && first.elapsed() < ARRIVING
+        a.borrow()
+            .at
+            .get(&id)
+            .is_some_and(|at| at.elapsed() < ARRIVING)
     })
 }
 
 /// `row`, faded in over [`ARRIVING`] where it was just added, and out where it is being taken
-/// off the list ([`leaving`]) (gaps row K7); as it is otherwise.
+/// off the list ([`leaving`]); as it is otherwise.
 pub(crate) fn arriving<E: IntoElement + gpui::Styled + 'static>(id: u64, row: E) -> AnyElement {
     use gpui::{Animation, AnimationExt};
     if left(id).is_some() {
@@ -198,7 +219,7 @@ pub(crate) fn arriving<E: IntoElement + gpui::Styled + 'static>(id: u64, row: E)
     }
     row.with_animation(
         gpui::ElementId::Name(format!("arrive-{id}").into()),
-        // An enter eases out (gaps row E21).
+        // An enter eases out.
         Animation::new(ARRIVING).with_easing(gpui::ease_out_quint()),
         |row, delta| row.opacity(delta),
     )
@@ -213,7 +234,7 @@ thread_local! {
     > = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-/// How long a finished bar stays: it fills, then fades out (gaps row K7).
+/// How long a finished bar stays: it fills, then fades out.
 const SETTLE: std::time::Duration = std::time::Duration::from_millis(600);
 
 /// Whether download `id`'s bar is settling: it was seen running and finished moments ago, so
@@ -259,7 +280,7 @@ pub(crate) fn finishing_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
 }
 
 /// A just-finished download's bar: full (glided there from where it stood), then faded out
-/// over the second half of [`SETTLE`] (gaps row K7).
+/// over the second half of [`SETTLE`].
 pub(crate) fn settled_track(id: u64, theme: Theme) -> AnyElement {
     use gpui::{Animation, AnimationExt};
     div()
@@ -286,10 +307,10 @@ thread_local! {
 }
 
 /// How long a row taken off the list takes to fade out: shorter than it took to come in
-/// (`ARRIVING`), as an exit is (gaps row E21).
+/// (`ARRIVING`), as an exit is.
 const LEAVING_FOR: std::time::Duration = std::time::Duration::from_millis(100);
 
-/// Rows `ids` begin to fade out (gaps row K7); when they will have. Now, where the system asks
+/// Rows `ids` begin to fade out; when they will have. Now, where the system asks
 /// for less motion: nothing fades and nothing waits.
 pub(crate) fn leave(ids: &[u64]) -> std::time::Instant {
     let now = std::time::Instant::now();
@@ -325,7 +346,7 @@ fn left(id: u64) -> Option<f32> {
 }
 
 /// `row` fading out where it is being taken off the list, and gone from sight once it has
-/// until the list is read again; as it is otherwise (gaps row K7).
+/// until the list is read again; as it is otherwise.
 fn leaving<E: IntoElement + gpui::Styled + 'static>(id: u64, row: E) -> AnyElement {
     use gpui::{Animation, AnimationExt};
     match left(id) {
@@ -341,7 +362,7 @@ fn leaving<E: IntoElement + gpui::Styled + 'static>(id: u64, row: E) -> AnyEleme
     }
 }
 
-/// A download's state as a mark told by its shape (gaps row E4): a play mark while it runs,
+/// A download's state as a mark told by its shape: a play mark while it runs,
 /// pause bars when paused, a clock while it waits, a tick once done, a ring with "!" when it
 /// failed; none for one cancelled. In the colour the row's words take.
 pub(crate) fn state_mark(state: &edm_core::State, theme: Theme) -> Option<AnyElement> {
@@ -403,6 +424,16 @@ fn under_words(bar: AnyElement) -> AnyElement {
         .into_any_element()
 }
 
+/// Whether a row in `state` lets its Status words run on over the empty cells after it: the
+/// states that say nothing in Time left and Transfer rate. A running row's cells are full and a
+/// finished row's words are short.
+pub(super) fn borrows_room(state: &State) -> bool {
+    matches!(
+        state,
+        State::Failed(_) | State::Queued | State::Paused | State::Cancelled
+    )
+}
+
 /// The width of the columns straight after Status whose cells say nothing for `row`: a failed
 /// row's Time left and Transfer rate are empty, and its reason may use their room.
 fn room_after_status(
@@ -459,19 +490,22 @@ pub(super) fn status_cell(
         name_room,
     } = layout;
     let column = Column::Status;
-    // A failure's words run on over the cells after Status that say nothing for it (Time left,
-    // Transfer rate): "This link no l…" was cut beside two empty cells (unslop review).
-    let borrowed = match row.state {
-        State::Failed(_) => room_after_status(columns, row, widths, whens),
-        _ => 0.0,
+    // The words of a failed, waiting, stopped or cancelled row run on over the cells after Status
+    // that say nothing for it (Time left, Transfer rate): "This link no l…" and "Waiting for
+    // Start qu…" were cut beside two empty cells (unslop review; ui-design rule 7). A running
+    // row's cells are full, and a finished row's words are short.
+    let borrowed = if borrows_room(&row.state) {
+        room_after_status(columns, row, widths, whens)
+    } else {
+        0.0
     };
-    // Its percentage in figures of one width, as the other figures are (gaps row E20).
+    // Its percentage in figures of one width, as the other figures are.
     let said = words(column, row, whens);
     let fraction = (row.state == State::Running)
         .then(|| row.progress.fraction())
         .flatten();
     // The whole words on hover, and the engine's own where the row says them in
-    // plainer ones: a cut failure could not be read (gaps row U3).
+    // plainer ones: a cut failure could not be read.
     let whole = match edm_desktop_base::rows::failure_as_said(row) {
         Some(raw) => format!("{said}\n{raw}"),
         None => said.clone(),
@@ -510,7 +544,7 @@ pub(super) fn status_cell(
             State::Running => c.text_color(theme.accent_text),
             _ => c,
         })
-        // A mark told by its shape, then the words (gaps row E4): a state is
+        // A mark told by its shape, then the words: a state is
         // never told by colour alone (`docs/ui-design.md`, rule 5).
         .child(
             div()
@@ -528,7 +562,10 @@ pub(super) fn status_cell(
         .when_some(fraction, |c, f| {
             c.child(under_words(cells::progress_track(row.id, f, told, theme)))
         })
-        // A bar just finished fills and fades rather than vanishing (gaps row K7).
+        // A bar just finished fills and fades rather than vanishing.
         .children(cells::finishing_bar(row, theme).map(under_words))
         .into_any_element()
 }
+
+#[cfg(test)]
+mod room_tests;

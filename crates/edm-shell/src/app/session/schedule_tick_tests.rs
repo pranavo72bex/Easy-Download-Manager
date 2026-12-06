@@ -150,7 +150,7 @@ impl crate::app::backend::Platform for Idle {
 
 /// With "Only while I'm at the computer" on, the limit is lifted when nobody has used the
 /// computer for `AWAY_AFTER` and put back when someone does; a system that does not say how
-/// long counts as someone there (gaps row C5c).
+/// long counts as someone there.
 #[test]
 fn nobody_at_the_computer_lifts_the_limit_and_coming_back_puts_it_back() {
     use std::sync::atomic::Ordering::SeqCst;

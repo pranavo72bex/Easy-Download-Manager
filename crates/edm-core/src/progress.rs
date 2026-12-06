@@ -23,7 +23,7 @@ pub struct Progress {
     /// `None` when there is nothing to base one on.
     pub eta: Option<Duration>,
     /// `total` is an estimate, not the server's word: a stream's size from the pieces fetched
-    /// so far and how many it has (gaps row Y22). Shown as "≈".
+    /// so far and how many it has. Shown as "≈".
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub estimated: bool,
 }
@@ -56,7 +56,7 @@ pub struct Meter {
     /// spent on the request before the first byte, so the next interval replaces its figure
     /// rather than being averaged with it. Averaged, a slow start (a loaded computer's request
     /// taking 150 ms of the first 250) showed four fifths of a 500 KB/s limit at one second and
-    /// took a second and a half more to come up to it (gaps row 196).
+    /// took a second and a half more to come up to it.
     warm: u8,
 }
 
@@ -78,7 +78,7 @@ impl Meter {
     }
 
     /// The total from now on, and whether it is an estimate: a stream's grows surer as its
-    /// pieces come (gaps row Y22).
+    /// pieces come.
     pub fn set_total(&mut self, total: Option<u64>, estimated: bool) {
         self.total = total;
         self.estimated = estimated && total.is_some();

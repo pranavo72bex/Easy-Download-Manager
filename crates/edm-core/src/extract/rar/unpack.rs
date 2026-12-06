@@ -40,7 +40,7 @@ const MIN_WINDOW: u64 = 8 << 20;
 const MAX_WINDOW: u64 = crate::extract::MOST_DICTIONARY.next_power_of_two();
 
 /// `dict` refused where it is over the largest dictionary EDM unpacks with, before any window
-/// is made (gaps row H35e); it was clamped to 4 GiB.
+/// is made; it was clamped to 4 GiB.
 fn allowed(dict: u64) -> Result<(), Error> {
     if dict > crate::extract::MOST_DICTIONARY {
         return Err(Error::TooBig(crate::extract::DICTIONARY_TOO_LARGE));

@@ -101,7 +101,7 @@ pub fn guide_topics() -> [(&'static str, String); 3] {
     ]
 }
 
-/// The step-by-step guides by task (gaps row C16), as Help › How to… lists them: the menu's
+/// The step-by-step guides by task, as Help › How to… lists them: the menu's
 /// words, and the name of the page EDM carries to open offline (`help::write_page`). The last,
 /// the portable EDM on a USB stick, is Windows' alone.
 pub fn task_guides() -> [(&'static str, &'static str); 7] {
@@ -116,7 +116,7 @@ pub fn task_guides() -> [(&'static str, &'static str); 7] {
     ]
 }
 
-/// Tips about EDM, one shown at a time in Tip of the day (gaps row 91).
+/// Tips about EDM, one shown at a time in Tip of the day.
 pub fn tips() -> [&'static str; 8] {
     [
         t("Hold Alt while you click a link to leave that download with the browser."),
@@ -131,8 +131,8 @@ pub fn tips() -> [&'static str; 8] {
 }
 
 /// Where Help › Contact support goes: a new issue on the project's page, its text already
-/// saying this EDM's version, system and language, for the person to finish and send or not
-/// (gaps row C13). Nothing leaves the computer unless they send it.
+/// saying this EDM's version, system and language, for the person to finish and send or not.
+/// Nothing leaves the computer unless they send it.
 pub fn report_a_problem() -> String {
     report_link(
         env!("CARGO_PKG_VERSION"),
@@ -143,7 +143,7 @@ pub fn report_a_problem() -> String {
 }
 
 /// [`report_a_problem`]'s link for EDM `version` on `os` and `arch`, in language `language`:
-/// a new issue whose text says those and leaves room for what happened (gaps row C13). Only
+/// a new issue whose text says those and leaves room for what happened. Only
 /// those: no path, address, sign-in or download of the person's.
 fn report_link(version: &str, os: &str, arch: &str, language: &str) -> String {
     let body = format!(
@@ -185,8 +185,7 @@ mod tests {
     use super::*;
     use edm_shell::lists::{series, SeriesError};
 
-    /// Each guide Help › How to… lists is a page EDM carries and writes offline, named once
-    /// (gaps row C16d).
+    /// Each guide Help › How to… lists is a page EDM carries and writes offline, named once.
     #[test]
     fn every_task_guide_in_help_is_a_page_edm_carries() {
         let home = tempfile::tempdir().unwrap();

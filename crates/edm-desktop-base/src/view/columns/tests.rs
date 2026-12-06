@@ -8,7 +8,7 @@
 use super::*;
 
 /// A heading or View › Sort by sorts up, then down, then back in the
-/// order the downloads were added (gaps row U29).
+/// order the downloads were added.
 #[test]
 fn a_third_choice_puts_the_list_back_in_the_order_added() {
     let up = next_sort(None, Column::Size);

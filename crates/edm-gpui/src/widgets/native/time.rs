@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A time as two pop-ups, hour and minute (gaps row U32).
+//! A time as two pop-ups, hour and minute.
 
 use gpui::{div, prelude::*, Div, SharedString};
 
@@ -12,7 +12,7 @@ use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-/// A time as two pop-ups, hour and minute, in the system's clock (gaps row U32), named by
+/// A time as two pop-ups, hour and minute, in the system's clock, named by
 /// `fields` (the hour's, the minute's) for the view's `popup::Pick` to set: typed, a wrong one
 /// was refused only at OK.
 pub fn time_picker(

@@ -590,7 +590,7 @@ fn a_magnet_launch_is_one_link_whatever_follows_it() {
 }
 
 /// `--quiet` has every link after it added with nothing asked; links before it ask as Options
-/// says (gaps row F3).
+/// says.
 #[test]
 fn quiet_asks_nothing_for_the_links_after_it() {
     let got = orders(&argv(&[
@@ -671,7 +671,7 @@ fn a_program_that_cannot_start_says_so_and_an_empty_one_is_nothing() {
 }
 
 /// A path Windows' shell takes goes to it as it is; a longer one goes
-/// verbatim to the call that shortens it, and comes back plain (gaps row 191).
+/// verbatim to the call that shortens it, and comes back plain.
 #[test]
 fn a_long_path_goes_to_the_shell_in_a_form_it_takes() {
     assert_eq!(for_shell(r"C:\Downloads\a.zip"), r"C:\Downloads\a.zip");
@@ -707,7 +707,7 @@ fn a_notifications_retry_is_asked_through_the_inbox() {
     assert_eq!(retry_asked("show"), None);
 }
 
-/// Reference A's switches, which a person's scripts already use (gaps row C7): each `/d LINK`
+/// Reference A's switches, which a person's scripts already use: each `/d LINK`
 /// a download with the `/p`, `/f`, `/n` and `/a` said around it, nothing of one carried to the
 /// next, and `/s` the main queue started.
 #[test]
@@ -752,7 +752,7 @@ fn reference_as_switches_add_each_link_with_its_own_folder_and_name() {
 }
 
 /// `--queue NAME` puts the next link into that queue, not started, as `--later` does the main
-/// queue; the link after it is plain again, and the name is no word left unread (gaps row C7a).
+/// queue; the link after it is plain again, and the name is no word left unread.
 #[test]
 fn a_link_after_queue_name_goes_into_that_queue() {
     let args: Vec<String> = [

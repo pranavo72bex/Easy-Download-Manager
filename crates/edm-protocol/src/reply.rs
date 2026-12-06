@@ -27,7 +27,7 @@ pub enum Reply {
         /// The hand-off's [`Start::id`].
         id: String,
         /// Whether the app's own window comes forward to ask about it (Download details,
-        /// Download links): the browser posts no toast of its own then (gaps row U11). Not
+        /// Download links): the browser posts no toast of its own then. Not
         /// sent when false, and read as false from an app that does not say.
         #[serde(default, skip_serializing_if = "is_false")]
         shown: bool,
@@ -98,8 +98,8 @@ pub enum Reply {
         /// The last download that failed, while the app remembers it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         failed: Option<LastFailure>,
-        /// The downloads stopped or finished last, the newest first, [`MOST_RECENT`] at most
-        /// (gaps row C12). Empty from an app that does not list them, and then not sent.
+        /// The downloads stopped or finished last, the newest first, [`MOST_RECENT`] at most.
+        /// Empty from an app that does not list them, and then not sent.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         recent: Vec<Recent>,
     },

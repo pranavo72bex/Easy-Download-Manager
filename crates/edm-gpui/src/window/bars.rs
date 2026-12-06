@@ -135,7 +135,7 @@ fn mark(tone: Tone, theme: Theme) -> gpui::Div {
         .child(tone.letter())
 }
 
-/// A bar above the list (gaps row E5): its mark, its body (the sentence in the text colour and
+/// A bar above the list: its mark, its body (the sentence in the text colour and
 /// its buttons), and where `more` bars wait behind it, "+N messages" at its end, which shows them
 /// all. One bar where a message and its count were two.
 pub(crate) fn framed(
@@ -149,7 +149,7 @@ pub(crate) fn framed(
     div()
         .flex()
         // Its mark first, at the right where the window is mirrored, beside its sentence: it
-        // stood at the far end, across the bar (gaps row E19).
+        // stood at the far end, across the bar.
         .map(crate::window::mirror::row)
         .items_start()
         .gap(px(native::LABEL_GAP))
@@ -210,7 +210,7 @@ fn first_line(piece: impl IntoElement) -> gpui::Div {
 /// browser's extension has been heard from (looked at every few seconds).
 #[derive(Default)]
 pub struct Bars {
-    /// "+N messages" was clicked: every bar shown, until one or none is left (gaps row U26).
+    /// "+N messages" was clicked: every bar shown, until one or none is left.
     pub(crate) all: bool,
     /// The failures hidden: the bar stays away until another fails.
     failed_hidden: BTreeSet<Id>,
@@ -298,7 +298,7 @@ impl Downloads {
         Some(
             body()
                 .child(words(screen.label(tn(
-                    "{} download didn’t finish.||{} downloads didn’t finish.",
+                    "{} download didn’t finish||{} downloads didn’t finish",
                     count as u64,
                     &[&count],
                 ))))
@@ -359,8 +359,7 @@ impl Downloads {
             .is_none_or(|(at, _)| at.elapsed() > BROWSER_LOOKED_FOR);
         if stale && self.layout.bars.browser_looking.is_none() {
             // Two files looked for off the window's thread, and drawn again
-            // where the answer changed: a frame waited on the disk for them
-            // (gaps row 180).
+            // where the answer changed: a frame waited on the disk for them.
             let began = Instant::now();
             self.layout.bars.browser_looking = Some(began);
             let home = edm_shell::settings::home();
@@ -396,7 +395,7 @@ impl Downloads {
                     .on_click(cx.listener(move |view, _, _, _| view.open_path(page)))
             });
         Some(
-            // On one line where it fits (gaps row U26); where the window is narrower, the
+            // On one line where it fits; where the window is narrower, the
             // browsers' buttons go on to a second line, "Not now" at its end, rather than being
             // cut off at the window's edge (gaps row V15).
             body()
