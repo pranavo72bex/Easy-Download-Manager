@@ -36,3 +36,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-04 (pranavo72bex): A bot must not merge row U27: the menu looks different and needs the maintainer's visual approval on each system via human-qa.py.
 - 2026-12-04 (pranavo72bex): Work on the sub-rows (H11a–H11d), not this umbrella issue.
 - 2026-12-05 (pranavo72bex): The maintainer confirms completed bot work by closing the gap row in docs/gaps.md, updating CHANGELOG.md, and noting device-specific verification in docs/decisions.md for the next run on that device.
+- 2026-12-06 (pranavo72bex): The contract's 64 rows now run in CI on Linux via `.github/workflows/contract-linux.yml` (reported, not gating), and benchmarks run weekly via `.github/workflows/bench.yml` comparing against EDM's own last passing run; both gate bot merges since 2026-11-26.
