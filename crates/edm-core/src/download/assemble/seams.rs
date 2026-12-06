@@ -13,7 +13,7 @@ use super::*;
 /// within any few hundred bytes of it, and the 64 bytes before each range (`LEAD_BYTES`) already
 /// catch a server that labels a range with the wrong place. Each range's last 4 KiB asked apart
 /// from 2 KiB either side of up to eight seams was 66 KB of a 64 MiB file fetched twice: all of
-/// the 0.1% that tied reference A's floor in `bench` per_conn (gaps row 177). At a kibibyte a side
+/// the 0.1% that tied reference A's floor in `bench` per_conn. At a kibibyte a side
 /// the checks were 15 KB, which with what the server had sent past the first range's end (up to
 /// 18 KB) still came to 0.05% in one run of four.
 pub(in crate::download) const SEAM_WINDOW: u64 = 512;
@@ -24,7 +24,7 @@ pub(in crate::download) const SEAM_WINDOW: u64 = 512;
 /// whichever of its two ranges is whole second, so the end of every range is looked at in the
 /// same request as the start of the next, while the download goes on. Asked one after another
 /// after the last byte, with every range's end asked apart as well, the finish would wait out
-/// eight round trips and each range's end would be fetched twice over (gaps rows 171 and 177).
+/// eight round trips and each range's end would be fetched twice over.
 ///
 /// The spans are handed on to the download's checks (`ask_handed`), not asked on the range's own
 /// connection: that connection takes its next work at once, a range to halve or to fetch, rather
@@ -294,7 +294,7 @@ async fn span_agrees(
      * file is no longer that version: the bytes on disk are not all of one file (a file
      * republished during the download, `zoo.rs` changes-midway). */
     if conditional.is_some() && res.status() == reqwest::StatusCode::OK {
-        // What the server named it, for the trace (gaps row 206).
+        // What the server named it, for the trace.
         let named = |name: reqwest::header::HeaderName| {
             res.headers()
                 .get(name)
@@ -319,7 +319,7 @@ async fn span_agrees(
     if res.content_length().is_some_and(|n| n != wanted) {
         return unproven;
     }
-    // No more than was asked for, whatever the server says of its length (gaps row H14).
+    // No more than was asked for, whatever the server says of its length.
     let Ok(most) = usize::try_from(wanted) else {
         return unproven;
     };
@@ -517,7 +517,7 @@ async fn span_on_disk(path: &Path, at: u64, length: u64) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
 
-    /// The trace of a span that differs says how (gaps row 206): zeros on disk where nothing was
+    /// The trace of a span that differs says how: zeros on disk where nothing was
     /// written yet, the server's bytes at another place, or other bytes.
     #[test]
     fn a_span_that_differs_is_described_for_the_trace() {

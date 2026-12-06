@@ -112,48 +112,6 @@ fn text(b: &[u8], range: Range<usize>) -> String {
     String::from_utf8_lossy(b.get(range).unwrap_or_default()).into_owned()
 }
 
-/// An attribute's text with its character references read, for resolving the address in it.
-pub fn decode_entities(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut rest = raw;
-    while let Some(amp) = rest.find('&') {
-        out.push_str(rest.get(..amp).unwrap_or_default());
-        let after = rest.get(amp + 1..).unwrap_or_default();
-        let end = after.find(';').filter(|&e| e <= 10);
-        let named = end.and_then(|e| {
-            let name = after.get(..e)?;
-            let c = match name {
-                "amp" => '&',
-                "lt" => '<',
-                "gt" => '>',
-                "quot" => '"',
-                "apos" => '\'',
-                _ => {
-                    let number = name.strip_prefix('#')?;
-                    let code = match number.strip_prefix(['x', 'X']) {
-                        Some(hex) => u32::from_str_radix(hex, 16).ok()?,
-                        None => number.parse().ok()?,
-                    };
-                    char::from_u32(code)?
-                }
-            };
-            Some((c, e))
-        });
-        match named {
-            Some((c, e)) => {
-                out.push(c);
-                rest = after.get(e + 1..).unwrap_or_default();
-            }
-            None => {
-                out.push('&');
-                rest = after;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
 /// A tag's attributes from `i`, just past its name, and where the tag ends.
 fn attributes(b: &[u8], mut i: usize) -> (Vec<Attr>, usize) {
     let mut attrs = Vec::new();
@@ -256,7 +214,9 @@ impl Scan {
             attrs
                 .iter()
                 .find(|a| a.name == wanted)
-                .map(|a| decode_entities(&text(b, a.inner.clone())).to_ascii_lowercase())
+                .map(|a| {
+                    edm_protocol::html_unescaped(&text(b, a.inner.clone())).to_ascii_lowercase()
+                })
                 .unwrap_or_default()
         };
         match name {
@@ -264,7 +224,8 @@ impl Scan {
             "base" => {
                 if let Some(href) = attrs.iter().find(|a| a.name == "href") {
                     if self.base.is_none() {
-                        self.base = Some(decode_entities(&text(b, href.inner.clone())));
+                        self.base =
+                            Some(edm_protocol::html_unescaped(&text(b, href.inner.clone())));
                     }
                     self.pieces.push(Piece {
                         range: href.whole.clone(),
@@ -601,7 +562,7 @@ fn css_text(value: &str, attribute: bool) -> String {
     if !attribute {
         return value.to_string();
     }
-    decode_entities(value)
+    edm_protocol::html_unescaped(value)
         .trim()
         .trim_matches(['"', '\''])
         .to_string()
@@ -665,13 +626,16 @@ pub fn addresses(html: &[u8], page: &Url) -> Vec<(Url, Kind)> {
         let raw = html.get(piece.range.clone()).unwrap_or_default();
         match piece.what {
             What::Link(kind) => {
-                let value = decode_entities(&String::from_utf8_lossy(unquote(raw)));
+                let value = edm_protocol::html_unescaped(&String::from_utf8_lossy(unquote(raw)));
                 let value = value.as_str();
                 add(resolve(value, &base), kind);
             }
             What::Srcset => {
                 for (_, value) in srcset_spots(raw) {
-                    add(resolve(&decode_entities(&value), &base), Kind::Resource);
+                    add(
+                        resolve(&edm_protocol::html_unescaped(&value), &base),
+                        Kind::Resource,
+                    );
                 }
             }
             What::Css => {
@@ -682,7 +646,10 @@ pub fn addresses(html: &[u8], page: &Url) -> Vec<(Url, Kind)> {
             }
             What::Refresh => {
                 if let Some((_, value)) = refresh_spot(raw) {
-                    add(resolve(&decode_entities(&value), &base), Kind::Elsewhere);
+                    add(
+                        resolve(&edm_protocol::html_unescaped(&value), &base),
+                        Kind::Elsewhere,
+                    );
                 }
             }
             What::Base | What::Integrity(_) => {}
@@ -747,7 +714,7 @@ pub fn rewrite_html(
         let start = piece.range.start;
         match piece.what {
             What::Link(_) => {
-                let value = decode_entities(&String::from_utf8_lossy(unquote(raw)));
+                let value = edm_protocol::html_unescaped(&String::from_utf8_lossy(unquote(raw)));
                 let value = value.as_str();
                 let local = resolve(value, &base)
                     .and_then(|link| saved(&link))
@@ -762,7 +729,9 @@ pub fn rewrite_html(
             }
             What::Srcset => {
                 for (range, value) in srcset_spots(raw) {
-                    if let Some(address) = new_address(&decode_entities(&value), &base, saved) {
+                    if let Some(address) =
+                        new_address(&edm_protocol::html_unescaped(&value), &base, saved)
+                    {
                         let with = in_attribute(&address).into_bytes();
                         edits.push((range.start + start..range.end + start, with));
                     }
@@ -771,7 +740,9 @@ pub fn rewrite_html(
             What::Css => edits.extend(css_edits(raw, start, piece.attribute, &base, saved)),
             What::Refresh => {
                 if let Some((range, value)) = refresh_spot(raw) {
-                    if let Some(address) = new_address(&decode_entities(&value), &base, saved) {
+                    if let Some(address) =
+                        new_address(&edm_protocol::html_unescaped(&value), &base, saved)
+                    {
                         let with = in_attribute(&address).into_bytes();
                         edits.push((range.start + start..range.end + start, with));
                     }

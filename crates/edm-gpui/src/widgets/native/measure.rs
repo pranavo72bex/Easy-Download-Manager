@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! How wide words are set: a form's label column measured by the system's text shaper, so a
-//! label never begins outside its window (gaps row E2).
+//! label never begins outside its window.
 
 use super::TEXT;
 
@@ -13,7 +13,7 @@ use super::TEXT;
 /// points. Measured by the text system kept by `measure_with`; before it is
 /// kept, guessed at 0.6 of the size a letter. The guess of 0.55 it once was
 /// alone fell short by a tenth ("When this download is done": 186 points
-/// for 203), and the words began outside the window (gaps row E2).
+/// for 203), and the words began outside the window.
 pub fn label_width(labels: &[&str]) -> f32 {
     labels
         .iter()
@@ -35,7 +35,7 @@ pub fn small_width(words: &str) -> f32 {
 
 /// The font's figures all one width ("tnum"), for figures that change as they are read: a
 /// speed, the time left, a percentage. Proportional figures shifted the words after them at
-/// every tick (gaps row E20).
+/// every tick.
 pub fn figures() -> gpui::FontFeatures {
     gpui::FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))
 }
@@ -122,14 +122,29 @@ fn words_width(words: &str, size: f32) -> f32 {
     });
     match measured {
         Some(width) => {
-            MEASURED.with(|m| {
-                m.borrow_mut()
-                    .insert((words.to_string(), size.to_bits()), width)
-            });
+            MEASURED.with(|m| keep_measured(&mut m.borrow_mut(), words, size, width));
             width
         }
         None => guess(),
     }
+}
+
+/// How many measured words are kept before they are all let go.
+pub(super) const MEASURED_KEPT: usize = 4096;
+
+/// `words` at `size` measured `width`, kept in `kept`. File names, speeds and times left are each
+/// a new string, so the cache is let go when it is full rather than kept as long as the window
+/// runs.
+pub(super) fn keep_measured(
+    kept: &mut std::collections::HashMap<(String, u32), f32>,
+    words: &str,
+    size: f32,
+    width: f32,
+) {
+    if kept.len() >= MEASURED_KEPT {
+        kept.clear();
+    }
+    kept.insert((words.to_string(), size.to_bits()), width);
 }
 
 thread_local! {

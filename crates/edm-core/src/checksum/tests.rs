@@ -5,8 +5,7 @@
 
 use super::*;
 
-/// A file of one digest is read bare or naming the file; a list only where it names it
-/// (gaps row F5).
+/// A file of one digest is read bare or naming the file; a list only where it names it.
 #[test]
 fn a_checksum_file_gives_the_digest_it_lists_for_this_file() {
     let sha = "ab".repeat(32);
@@ -102,7 +101,7 @@ fn a_checksum_file_gives_the_digest_it_lists_for_this_file() {
     );
 }
 
-/// A 40-digit digest is SHA-1 and an 8-digit one CRC-32, each checked as such (gaps row F5).
+/// A 40-digit digest is SHA-1 and an 8-digit one CRC-32, each checked as such.
 #[tokio::test]
 async fn sha1_and_crc32_are_known_by_their_length_and_checked() {
     assert_eq!(
@@ -293,7 +292,7 @@ fn abc() -> ([Vec<u8>; 3], [String; 3]) {
     ([sha256, sha512, md5], hex)
 }
 
-/// Each of the three headers gives the file's digest in hex (gaps row W19).
+/// Each of the three headers gives the file's digest in hex.
 #[test]
 fn a_digest_header_of_each_kind_is_read() {
     let ([sha256, sha512, md5], [h256, h512, hmd5]) = abc();

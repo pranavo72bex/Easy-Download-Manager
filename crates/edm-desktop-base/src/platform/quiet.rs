@@ -154,7 +154,7 @@ pub fn due_notes() -> Vec<Note> {
 mod tests {
     use super::*;
 
-    /// Asked of Windows itself (gaps row 14): it answers with one of its states, and a
+    /// Asked of Windows itself: it answers with one of its states, and a
     /// computer running these tests in a window of its own is not busy with a game or a
     /// presentation.
     #[cfg(windows)]

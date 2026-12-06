@@ -166,7 +166,7 @@ fn live_empty_and_protected_manifests_are_refused_by_name() {
         r#"<Period><AdaptationSet mimeType="video/mp4"><ContentProtection schemeIdUri="urn:x"/>
         <SegmentTemplate duration="1" media="m"/><Representation id="v" bandwidth="1"/></AdaptationSet></Period>"#,
     );
-    // In the same words as a protected HLS stream (gaps row Y19).
+    // In the same words as a protected HLS stream.
     assert!(plan(&drm, URL, Quality::Best, None)
         .unwrap_err()
         .to_string()

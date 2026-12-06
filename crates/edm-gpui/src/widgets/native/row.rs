@@ -79,7 +79,7 @@ fn row_beside(
             .child(div().w_full().min_w_0().child(control));
     }
     // Mirrored where the language reads right to left: the label at the right, its words
-    // against its field (gaps row E36).
+    // against its field.
     let rtl = crate::window::mirror::rtl();
     div()
         .flex()

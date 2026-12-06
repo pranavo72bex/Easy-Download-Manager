@@ -352,7 +352,7 @@ pub fn narrow_titlebar(
         .child(
             button("overflow-button", menu)
                 .on_click(cx.listener(|view, _, _, cx| view.open_overflow(cx)))
-                // A drawn mark, not the font's "⋮" (gaps row E41).
+                // A drawn mark, not the font's "⋮".
                 .child(screen.mark(menu, icon("icons/more-vertical.svg", theme.text))),
         )
     };
@@ -535,7 +535,7 @@ thread_local! {
 
 impl Downloads {
     /// The window's menu `index` opened at `x`, under the bar: by a click on its title, or by
-    /// F10 for the first, under its title (gaps row U6).
+    /// F10 for the first, under its title.
     pub(crate) fn open_window_menu(
         &mut self,
         index: usize,

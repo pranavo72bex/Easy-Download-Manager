@@ -79,7 +79,7 @@ fn a_sign_in_is_taken_out_of_the_address() {
 enum After {
     HangUp,
     Silent,
-    /// Two AAC frames an hour apart in the stream's own time, then silent (gaps row H34d).
+    /// Two AAC frames an hour apart in the stream's own time, then silent.
     Jump,
 }
 
@@ -260,7 +260,7 @@ async fn an_rtsps_server_that_does_not_answer_is_an_error() {
 }
 
 /// Frames held for a stream that never says its shape are kept up to `MOST_HELD_BYTES` and no
-/// further (gaps row H34c): ten seconds of a fast stream were held whatever their size.
+/// further: ten seconds of a fast stream were held whatever their size.
 #[test]
 fn frames_held_for_a_stream_that_never_says_its_shape_are_bounded_by_bytes() {
     let mut held = HeldFrames::default();
@@ -273,7 +273,7 @@ fn frames_held_for_a_stream_that_never_says_its_shape_are_bounded_by_bytes() {
     assert!(held.push(frame()), "nothing held, a frame is kept again");
 }
 
-/// A server whose stream's times leap an hour ahead ends the recording at once (gaps row H34d):
+/// A server whose stream's times leap an hour ahead ends the recording at once:
 /// retina is held to jumps of `MOST_JUMP_SECS`; unheld, the recording went on until the server
 /// was taken to have gone silent.
 #[tokio::test]
@@ -299,7 +299,7 @@ async fn a_timestamp_jump_of_hours_ends_the_recording_with_why() {
 }
 
 /// A plain `rtsp://` server's name is looked up and judged before retina opens its own socket
-/// (gaps row H38): one that cannot be found is refused in EDM's words, before any connection.
+///: one that cannot be found is refused in EDM's words, before any connection.
 #[tokio::test]
 async fn a_plain_rtsp_servers_name_is_judged_before_retina_connects() {
     let found = url::Url::parse("rtsp://127.0.0.1:554/cam").unwrap();

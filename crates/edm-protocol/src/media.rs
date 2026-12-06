@@ -52,8 +52,8 @@ pub struct Stream {
     /// not lines of their own beside it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub members: Vec<String>,
-    /// How long it plays, in seconds, where its playlist or manifest said: said on its line
-    /// (gaps row 155), so two videos' streams of one page are told apart.
+    /// How long it plays, in seconds, where its playlist or manifest said: said on its line,
+    /// so two videos' streams of one page are told apart.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub length: Option<u64>,
     /// A whole MP4 file a player fetched in byte ranges asked for in its `Range` header, not

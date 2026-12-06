@@ -234,7 +234,7 @@ fn the_installer_for_this_machine_is_picked_by_its_name() {
     );
 }
 
-/// Windows on Arm has an installer of its own (gaps row R3): an arm64 Windows is offered the
+/// Windows on Arm has an installer of its own: an arm64 Windows is offered the
 /// `_arm64-setup.exe`, an x64 one the `_x64-setup.exe`, and neither a portable zip.
 #[test]
 fn an_arm64_windows_is_offered_the_arm64_installer() {

@@ -27,7 +27,7 @@ use std::fmt::Write as _;
 use std::ops::Range;
 
 mod lexing;
-/// The player's own table of its strings (gaps row 209).
+/// The player's own table of its strings.
 mod table;
 
 use lexing::tokens;
@@ -369,7 +369,7 @@ fn sets_alr_yes(src: &str, st: &[Token], at: usize, table: Option<&Table>) -> Op
 /// Whether the function whose `function` word is at `at` in `st` takes a text apart letter by
 /// letter and puts it back (`.split("")` and `.join("")` in its body): the shape of the player's
 /// own `n` function, a second way to it where the address class's method is not found or gives
-/// nothing (gaps row Y3).
+/// nothing.
 fn splits_and_joins(src: &str, st: &[Token], at: usize) -> bool {
     let mut k = at + 1;
     if st.get(k).is_some_and(|t| t.kind == Kind::Word) {
@@ -463,7 +463,7 @@ fn inherits_call(src: &str, st: &[Token], inherits: &[String]) -> bool {
     }
 }
 
-/// The most functions of the `n` function's shape the program tries (gaps row Y3).
+/// The most functions of the `n` function's shape the program tries.
 const MOST_N_FUNCTIONS: usize = 8;
 
 /// What the player's code finds in place of the browser: a window that is the program's own
@@ -526,7 +526,7 @@ __dm.solve = function (input) {
     var asked = input[kind] || [];
     for (var c = 0; c < asked.length; c++) {
       var found = null, errors = [];
-      // With no address function found, the `n` function's own shape is the one way (gaps row Y3).
+      // With no address function found, the `n` function's own shape is the one way.
       var makers = __dm.makers.length ? __dm.makers : [null];
       for (var m = 0; m < makers.length; m++) {
         try {

@@ -233,7 +233,7 @@ pub(super) fn reading_of(
         .and_then(|v| v.as_u64().or_else(|| v.as_str()?.parse().ok()));
     let mut reading = reading_json(id, &title, duration, formats, chosen, staging);
     framed::mark_reading(&mut reading, stream, chosen);
-    // The channel, written into the joined file with the title (gaps row Y11).
+    // The channel, written into the joined file with the title.
     if let Some(author) = player
         .pointer("/videoDetails/author")
         .and_then(Value::as_str)
@@ -241,7 +241,7 @@ pub(super) fn reading_of(
         reading["uploader"] = json!(author);
     }
     // Its picture, the largest the player names, and the chapters its description lists,
-    // written into the file (gaps row Y11).
+    // written into the file.
     if let Some(picture) = largest_thumbnail(player) {
         reading["thumbnail"] = json!(picture);
     }

@@ -13,24 +13,10 @@ use std::path::Path;
 /// The table's file, from the repository's root.
 const TABLE: &str = "crates/edm-core/src/env.rs";
 
-/// The crates' source folders read, from the repository's root.
-const SOURCES: &[&str] = &[
-    "crates/edm-assets/src",
-    "crates/edm-js/src",
-    "crates/edm-media/src",
-    "crates/edm-torrent/src",
-    "crates/edm-net/src",
-    "crates/edm-protocol/src",
-    "crates/edm-safari/src",
-    "crates/edm-core/src",
-    "crates/edm-shell/src",
-    "crates/edm-test-support/src",
-    "crates/edm-desktop-base/src",
-    "crates/edm-gpui/src",
-    "crates/edm-android/src",
-    "crates/edm-catcher/src",
-    // The tests, examples and benches of the crates that reach edm-core (edm-js's, below it, read
-    // `EDM_JS_FILE` themselves; the table lists it).
+/// The source folders read besides each crate's `src` (`workspace::sources`): the tests, examples
+/// and benches of the crates that reach edm-core (edm-js's, below it, read `EDM_JS_FILE`
+/// themselves; the table lists it), from the repository's root.
+const EXTRA_SOURCES: &[&str] = &[
     "crates/edm-core/tests",
     "crates/edm-core/examples",
     "crates/edm-core/benches",
@@ -58,7 +44,10 @@ pub(crate) fn problems(root: &Path) -> Vec<String> {
     if names.is_empty() {
         wrong.push(format!("{TABLE} lists no `EDM_` switch (gaps row A11)"));
     }
-    for dir in SOURCES {
+    let dirs = crate::workspace::sources(root)
+        .into_iter()
+        .chain(EXTRA_SOURCES.iter().map(|d| d.to_string()));
+    for dir in dirs {
         for file in crate::walk(&root.join(dir)) {
             if file.extension().is_none_or(|e| e != "rs") || is_table(&file) {
                 continue;

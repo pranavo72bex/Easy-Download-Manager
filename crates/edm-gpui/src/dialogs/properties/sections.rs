@@ -186,7 +186,7 @@ impl Properties {
         use edm_core::{Algorithm, Checksum};
         let (theme, screen, width) = (look.theme, &look.screen, look.width);
         edm_shell::app::files::hash_later(backend, &self.sums, &row.path, Algorithm::Sha256);
-        // The file now against its digest kept as it finished (gaps row H5).
+        // The file now against its digest kept as it finished.
         let since =
             match (
                 edm_shell::app::files::sum_of(&self.sums, Algorithm::Sha256),
@@ -319,7 +319,7 @@ impl Properties {
             editable,
             theme,
         ))
-        // Over plain http:// to a host on the internet (gaps row H6).
+        // Over plain http:// to a host on the internet.
         .children(
             crate::dialogs::addurl::unencrypted_said(url)
                 .map(|said| native::note(said, theme.warning, screen)),

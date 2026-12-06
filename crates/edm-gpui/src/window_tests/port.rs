@@ -655,7 +655,7 @@ fn files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
         .collect()
 }
 
-/// The control token is written to its own file and to no other (gaps row H15a): the real port
+/// The control token is written to its own file and to no other: the real port
 /// opened (`port::open`, which writes `control.token`), signed in to over TCP, a download added
 /// through it and finished, and then not one other file under EDM's home holds the token, where
 /// a backup, a sync or another program could read it from the queue, the settings or a log.

@@ -59,7 +59,7 @@ pub struct Grabber {
     focus: FocusHandle,
     screen: Screen,
     scroll: UniformListScrollHandle,
-    /// The crawl under way, its pages and files so far, and its Stop (gaps row U25).
+    /// The crawl under way, its pages and files so far, and its Stop.
     watch: std::sync::Arc<edm_shell::lists::CrawlWatch>,
     /// The saved search last deleted, for Undo: Delete search took it for good at once.
     deleted: Option<edm_shell::lists::Search>,
@@ -144,7 +144,7 @@ impl Grabber {
             }
         })
         .detach();
-        // Drawn again while it reads, so its count moves (gaps row U25).
+        // Drawn again while it reads, so its count moves.
         let state = self.d.state.clone();
         cx.spawn_in(window, async move |this, cx| loop {
             cx.background_executor().timer(LOOKING_DRAWN_EVERY).await;
@@ -160,7 +160,7 @@ impl Grabber {
     }
 
     /// Check links: each found link asked of its server in the background; a dead one is
-    /// unticked and each row says what the server said (gaps row C4c).
+    /// unticked and each row says what the server said.
     fn check(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(view) = self.view.upgrade() else {
             return;
@@ -455,7 +455,7 @@ pub fn open(view: WeakEntity<Downloads>, cx: &mut App) {
 }
 
 /// Opens the Grabber filled in with a saved `search`: a Grabber project clicked in the side
-/// panel (gaps rows U40, U41).
+/// panel.
 pub fn open_with(view: WeakEntity<Downloads>, search: &edm_shell::lists::Search, cx: &mut App) {
     let filled = SiteFiles::from_search(search);
     cx.defer(move |cx| open_now(view, filled, cx));

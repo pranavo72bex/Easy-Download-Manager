@@ -11,7 +11,7 @@
 //!
 //! EDM takes both events itself, from the Apple event manager. Adding
 //! `application:openURLs:` to winit's delegate (the way `dock.rs` adds the
-//! Dock's method) never hears a link (gaps row 105), most likely because
+//! Dock's method) never hears a link, most likely because
 //! AppKit reads which methods its delegate answers when the delegate is
 //! set, and winit sets it before EDM adds one. The handlers
 //! are put in when AppKit says the app will finish launching, as Apple

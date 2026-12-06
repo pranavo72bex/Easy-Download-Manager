@@ -36,7 +36,7 @@ pub struct Limiter {
 }
 
 impl Limiter {
-    /// A slow hour's time chosen from its pop-ups (gaps row U32).
+    /// A slow hour's time chosen from its pop-ups.
     pub(crate) fn pick(&mut self, pick: &crate::widgets::popup::Pick, cx: &mut Context<Self>) {
         let slow = &mut self.slow;
         match pick.field {
@@ -140,7 +140,7 @@ impl Render for Limiter {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(native::row_short(
                         Some(labels[0]),
@@ -179,7 +179,7 @@ impl Render for Limiter {
                             cx.notify();
                         })),
                     ))
-                    // The slower hours on the form's own label column (gaps row E32), greyed
+                    // The slower hours on the form's own label column, greyed
                     // and taking no clicks while they are off: a second column of labels
                     // nested in the first had them begin at two places.
                     .child(native::enabled(
@@ -224,21 +224,20 @@ impl Render for Limiter {
                         self.says.clone(),
                         theme,
                         &screen,
-                    ))
-                    .child(native::buttons(
-                        // Its page of the guide (gaps row E11).
-                        vec![
-                            native::help_button("speed-limiter", theme, &screen).into_any_element()
-                        ],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Save").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
                     )),
+                native::buttons(
+                    // Its page of the guide (gaps row E11).
+                    vec![native::help_button("speed-limiter", theme, &screen).into_any_element()],
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Save").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

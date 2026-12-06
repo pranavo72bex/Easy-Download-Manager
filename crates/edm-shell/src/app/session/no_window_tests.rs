@@ -72,7 +72,7 @@ fn adding_marks_the_rows_as_this_presentations_and_counts_what_was_refused() {
 /// Rows added off the window's thread (Import's errand) are its own
 /// once the adding says so, though reads were made while they were
 /// added; a browser's hand-off added meanwhile is still told as started
-/// elsewhere, at the first read after (gaps row 183).
+/// elsewhere, at the first read after.
 #[test]
 fn rows_added_off_the_thread_are_its_own_and_a_hand_off_beside_them_is_not() {
     let runtime = tokio::runtime::Runtime::new().unwrap();

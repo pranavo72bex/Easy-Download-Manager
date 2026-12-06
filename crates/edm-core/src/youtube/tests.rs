@@ -652,7 +652,7 @@ fn an_address_is_unlocked_by_what_the_solver_answered() {
 }
 
 /// A caption line is the track the page names, fetched as TTML into a file named after the
-/// video and its language; a track elsewhere than YouTube is refused (gaps row 72c).
+/// video and its language; a track elsewhere than YouTube is refused.
 #[test]
 fn a_caption_line_is_its_track_as_a_ttml_file() {
     let page = r#"<script>var ytInitialPlayerResponse = {"videoDetails":{"title":"A talk"},
@@ -687,7 +687,7 @@ fn a_caption_line_is_its_track_as_a_ttml_file() {
 }
 
 /// The line's frame rate is the picture's: "720p 60 fps" gets the faster
-/// picture, "720p" the other, and with no rate named the faster (gaps row 72d).
+/// picture, "720p" the other, and with no rate named the faster.
 #[test]
 fn the_line_picked_names_the_frame_rate_fetched() {
     let formats: Vec<Format> = [
@@ -818,7 +818,7 @@ fn the_reading_is_in_the_shape_the_downloader_reads() {
 
 /// A client YouTube answers with anything but a video that plays is passed over for the
 /// next, each asked as itself (its name, number and agent); the served ones come before
-/// EDM's own (gaps row Y1).
+/// EDM's own.
 #[tokio::test]
 async fn the_next_client_is_asked_where_one_is_not_served() {
     use axum::routing::post;

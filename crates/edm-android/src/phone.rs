@@ -52,7 +52,7 @@ pub trait Java: Send + Sync + 'static {
         self.open(path)
     }
     /// Whether EDM's window is in front: Android 10 and up let only the app in front read the
-    /// clipboard, and answer the others as if it were empty (gaps row N5).
+    /// clipboard, and answer the others as if it were empty.
     fn in_front(&self) -> bool;
     /// The activity's own haptic feedback for a long press (gaps row C22).
     fn feel(&self) {}

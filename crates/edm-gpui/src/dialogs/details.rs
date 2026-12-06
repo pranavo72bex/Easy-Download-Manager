@@ -51,7 +51,7 @@ pub struct Handed {
     pub handed: bool,
     /// The page it came from, sent as Referer.
     pub referrer: String,
-    /// That page's title: names a stream, whose address names only its playlist (gaps row 214).
+    /// That page's title: names a stream, whose address names only its playlist.
     pub title: String,
     /// The quality picked in the browser's panel.
     pub quality: Option<String>,
@@ -105,7 +105,7 @@ pub struct Details {
     /// What the server said, once it has; `None` while it is asked.
     probed: Option<Probed>,
     /// The folder last asked how much it has free, and its answer: asked again only when the
-    /// folder changes, not at every frame (gaps row U17).
+    /// folder changes, not at every frame.
     free: Option<(String, Option<u64>)>,
     /// The folder this kind of file went to last has been offered.
     folder_offered: bool,
@@ -190,11 +190,11 @@ impl Details {
     /// What the server said: its name put in Save as where nothing is
     /// typed, and a video's qualities asked for once it is one.
     fn probed(&mut self, mut found: Probed, window: &mut Window, cx: &mut Context<Self>) {
-        // Its https:// form answered: that is the address downloaded (gaps row H6).
+        // Its https:// form answered: that is the address downloaded.
         if let (Some(secure), [only]) = (found.upgraded.clone(), self.urls.as_mut_slice()) {
             *only = secure;
         }
-        // A stream is named after the page's title, as the engine names it (gaps row 214): the
+        // A stream is named after the page's title, as the engine names it: the
         // server's name for it here, so Save as is not taken for a name typed.
         let stream = edm_shell::app::lookups::stream_name(&self.first(), None, false).is_some();
         if stream && !self.handed.title.trim().is_empty() {
@@ -298,7 +298,7 @@ impl Details {
     /// out, worked out again off the window's thread where the folder or
     /// the name typed changed or a second has gone by. Each look went over
     /// every row and asked the disk for the file and its free names, at
-    /// every frame (gaps row 180). Start now and Add for later still ask
+    /// every frame. Start now and Add for later still ask
     /// `clash` itself, at the moment they are pressed.
     fn clash_shown(&mut self, cx: &mut Context<Self>) -> Option<Clash> {
         let folder = self.folder.read(cx).value().to_string();
@@ -641,7 +641,7 @@ impl Render for Details {
         let contents_row = self.contents_row(&look, cx);
         let part_rows = self.part_rows(&look, &first, youtube, cx);
 
-        // Figures of one width each (gaps row E33).
+        // Figures of one width each.
         let body = self.address(
             &look,
             &first,

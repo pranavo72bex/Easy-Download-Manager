@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The list's keys (gaps row U6): the arrows, Home, End, Page Up
+//! The list's keys: the arrows, Home, End, Page Up
 //! and Page Down move the choice, Shift extending it from where it started
 //! (`edm_desktop_base::selection::stepped`); Enter shows the chosen downloads' progress; Shift+F10
 //! and the Menu key open the row menu at the keyboard's place.
@@ -43,7 +43,7 @@ impl Downloads {
     ///
     /// The row is the one clicked, `id`, wherever it is now: a sort or a
     /// new row between the frame and the click moved it, and the click
-    /// acted on whatever row had taken its place (gaps row 182).
+    /// acted on whatever row had taken its place.
     pub fn click_row(&mut self, id: edm_core::Id, toggle: bool, range: bool) {
         let Some(position) = self.position_of(id) else {
             return;

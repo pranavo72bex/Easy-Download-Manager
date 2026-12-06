@@ -27,7 +27,7 @@ use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 mod cells;
-pub(crate) use cells::{arriving, list_drawn, set_still, state_mark};
+pub(crate) use cells::{arriving, list_known, list_read, set_still, state_mark};
 mod heading;
 mod pointer;
 mod widths;
@@ -222,7 +222,7 @@ fn cell(column: Column, widths: &Widths) -> gpui::Div {
     let chosen = widths.contains_key(column.key());
     let cell = match (column, width_of(column, widths)) {
         // Status takes a share of what a wider window gives, up to twice its width, so a
-        // failure's words are read whole where there is room (gaps row U3); the name takes the
+        // failure's words are read whole where there is room; the name takes the
         // rest, twice as much.
         (Column::Status, Some(w)) if !chosen => cell
             .flex_grow(1.0)
@@ -412,8 +412,7 @@ pub(crate) fn shown_name(
     row: &Entry,
     names: &std::collections::HashMap<edm_core::Id, String>,
 ) -> gpui::SharedString {
-    // With the marks that change text's direction taken out: one hid a program's ending
-    // (gaps row H1).
+    // With the marks that change text's direction taken out: one hid a program's ending.
     let name: gpui::SharedString = match names.get(&row.id) {
         Some(name) => name.clone().into(),
         None => crate::window::list::line(row).0,
@@ -496,7 +495,7 @@ fn row_cells(
                 let cut = cut(&name, room);
                 whole_where_cut(named, told, ("name", id), place, name, cut)
             }
-            // The queue a download waits in, by its name (gaps row E7): it was a dot under a
+            // The queue a download waits in, by its name: it was a dot under a
             // heading with no word.
             Column::Queue => {
                 let queue = if row.queue.is_empty() {
@@ -704,7 +703,7 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                     let original = theme;
                     let theme = if chosen { theme.chosen() } else { theme };
                     // A finished row's file dragged out; and, in the list's own order, any
-                    // row dragged onto another to stand there (gaps row U39).
+                    // row dragged onto another to stand there.
                     let reorders = this.list.sort.is_none();
                     let draggable = reorders
                         || crate::platform::dragout::may_carry(row)
@@ -763,7 +762,7 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                             theme,
                             &screen,
                         ))
-                        // A row just added fades in, one taken off fades out (gaps row K7).
+                        // A row just added fades in, one taken off fades out.
                         .map(|row| cells::arriving(id, row))
                         .into_any_element();
                     (line, element)
@@ -777,8 +776,6 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                 drawn.insert(at, (line, group_heading(words, theme, &screen)));
             }
             let drawn: Vec<AnyElement> = drawn.into_iter().map(|(_, d)| d).collect();
-            // Rows drawn from now on, but for the window's first, are ones just added.
-            cells::list_drawn();
             drawn
         }),
     )

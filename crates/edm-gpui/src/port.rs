@@ -55,7 +55,7 @@ pub(crate) fn reads(backend: Backend, assistants_only: bool) -> Reads {
     Arc::new(move |method, params, via_mcp| {
         // How many times the main window has been drawn: what a test of
         // "a wake that changed nothing draws nothing" counts, asked here so
-        // the asking draws nothing either (gaps row 181).
+        // the asking draws nothing either.
         // In a debug build, what those draws waited for, copied and asked
         // of the disk (`costs`, gaps row 180); a release build counts none.
         if method == "ui.frames" {
@@ -83,7 +83,7 @@ pub(crate) fn reads(backend: Backend, assistants_only: bool) -> Reads {
         }
         // The list, and pausing, resuming or cancelling downloads by id: from the queue alone
         // (`control_api::answer`), with no wake of the window, which reads what changed in the
-        // queue as it does for any change (gaps row S1).
+        // queue as it does for any change.
         if !matches!(
             method,
             "queue.list" | "downloads.pause" | "downloads.resume" | "downloads.cancel"

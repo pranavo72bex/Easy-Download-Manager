@@ -29,7 +29,7 @@ pub mod help;
 pub mod i18n;
 pub mod links_import;
 pub mod options;
-/// A finished program: which files run, and what Open asks first (gaps row H1).
+/// A finished program: which files run, and what Open asks first.
 pub mod programs;
 pub mod progress;
 pub mod project;

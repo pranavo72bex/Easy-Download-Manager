@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Android (gaps row N17): the window fills the phone's screen and the app's activity holds
+//! Android: the window fills the phone's screen and the app's activity holds
 //! it. There is no tray to put it away into, and no place to move it to: hiding and showing
 //! do nothing (the phone's own Home and Back do that), and moving or picturing it is refused
 //! in words.

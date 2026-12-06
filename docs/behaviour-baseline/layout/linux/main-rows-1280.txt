@@ -44,11 +44,11 @@
 "Transfer rate" 1049 138.5 1143 158
 "Last try date" 1159 138.5 1253 158
 "report.pdf" 236 165.5 321 188
-"Waiting for Start queue" 737 165.5 921 188
+"Waiting for Start queue" 737 165.5 931 188
 "holiday.mp4" 236 193.5 329 216
-"Waiting for Start queue" 737 193.5 921 216
+"Waiting for Start queue" 737 193.5 931 216
 "archive.zip" 236 221.5 329 244
-"Waiting for Start queue" 737 221.5 921 244
+"Waiting for Start queue" 737 221.5 931 244
 "3 downloads" 16 698.5 96 718
 "· Nothing downloading" 100 698.5 252 718
 "· 3 waiting for Start queue" 256 698.5 451 718

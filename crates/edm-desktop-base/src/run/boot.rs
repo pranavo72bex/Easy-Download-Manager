@@ -152,7 +152,7 @@ pub fn start(
     platform: Arc<dyn Platform>,
     wake: Arc<dyn Fn(Wake) + Send + Sync>,
 ) -> Result<Booted, Error> {
-    // tokio's defaults, kept on purpose (gaps row 185): a worker a core for the network, and up
+    // tokio's defaults, kept on purpose: a worker a core for the network, and up
     // to 512 threads for blocking work, reaped after 10 s unused. Every connection's writes go to
     // those threads, each awaited before its connection reads on, so there are never more of them
     // than connections; the work whose cost is the computer's (digests, joins, extraction) takes
@@ -164,10 +164,10 @@ pub fn start(
     // The benchmark's certificate (`EDM_BENCH_CA`), trusted before the first client below sets
     // EDM's TLS up for the whole run, and its DNS server for names under `.test` (`EDM_BENCH_DNS`).
     edm_core::trust_bench_ca();
-    // The certificate a person chose in Options to trust beside the public roots (gaps row H18).
+    // The certificate a person chose in Options to trust beside the public roots.
     edm_core::trust_chosen_root(&edm_shell::Settings::trusted_root_at_start());
     edm_core::use_bench_dns();
-    // One client for the engine's one-off requests, on this one runtime (gaps row S14).
+    // One client for the engine's one-off requests, on this one runtime.
     edm_core::share_one_client();
     // YouTube's cut players are kept under EDM's home from `shell::start` on, with the rest of
     // what the engine is told for the whole program (`edm_core::configure`, gaps row A11).

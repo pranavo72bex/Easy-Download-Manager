@@ -48,7 +48,7 @@ thread_local! {
     /// write of them is already waiting.
     static SENT_LOADED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static SENT_WRITING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// Streams handed to EDM, for a newer address of one the page asks for (gaps row 121), with
+    /// Streams handed to EDM, for a newer address of one the page asks for, with
     /// whether they were read back from the session's storage and when they were last looked at.
     static HANDED: RefCell<decide::Handed> = RefCell::new(decide::Handed::default());
     static HANDED_LOADED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };

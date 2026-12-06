@@ -19,7 +19,7 @@ fn connection(done: u64, network: u8) -> edm_core::Connection {
 }
 
 /// Each network's speed and share of what is done; said where the second brings nothing
-/// while it runs; nothing said where it carries none of the download (gaps row K4).
+/// while it runs; nothing said where it carries none of the download.
 #[test]
 fn each_networks_speed_and_share_are_said() {
     let both = [connection(600, 0), connection(400, 1)];
@@ -31,7 +31,7 @@ fn each_networks_speed_and_share_are_said() {
         true,
     )
     .unwrap();
-    // How long the first takes to answer, where it is known (gaps row K4).
+    // How long the first takes to answer, where it is known.
     assert!(said.contains("answers in 40 ms"), "{said}");
     assert_eq!(said.matches("answers in").count(), 1, "{said}");
     assert!(

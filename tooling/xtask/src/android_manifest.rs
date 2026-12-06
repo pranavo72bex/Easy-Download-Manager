@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! `cargo xtask android-manifest [merged.xml]`: the Android app's safety held by a check rather
-//! than by hand (gaps row H17). The permissions EDM asks for, the components other apps may
+//! than by hand. The permissions EDM asks for, the components other apps may
 //! reach, backups off and the app not debuggable, compared with
 //! `crates/edm-android/android/manifest-kept.txt`. CI's release job names the release build's
 //! merged manifest, which holds what Gradle adds; with no argument the source manifest alone.

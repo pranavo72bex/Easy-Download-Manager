@@ -88,7 +88,7 @@ pub fn on_signal(runtime: &tokio::runtime::Runtime, wake: impl Fn() + Send + Syn
 /// Windows ending the session (a logoff, a shutdown or restart, an
 /// installer's Restart Manager) ends EDM as Exit does, the downloads stopped
 /// and awaited before Windows is answered, since it may end the process
-/// then (gaps row 186). Windows asks windows, not with a signal, and never
+/// then. Windows asks windows, not with a signal, and never
 /// tells a program with the window system loaded through its console: a
 /// hidden window of EDM's own hears it, under GPUI's window and under
 /// `--headless`, which has none. Nothing elsewhere: a logout there is a

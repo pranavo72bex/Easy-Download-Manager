@@ -123,7 +123,7 @@ fn a_finished_file_dragged_out_of_the_list_is_handed_to_the_systems_drag() {
         [std::path::PathBuf::from(&done.path)],
         "the finished file was not carried"
     );
-    // An unfinished row drags too, to take another's place in the queue (gaps row U39), but
+    // An unfinished row drags too, to take another's place in the queue, but
     // carries no file out of the window.
     let waiting = h.row("stalled.bin");
     drag(&mut h, "stalled.bin");
@@ -329,7 +329,7 @@ fn long_status_text_wraps_and_stays_on_screen() {
     }
 }
 
-/// Add URL's warning is said and OK stays where it was, under the pointer (gaps row U44), and
+/// Add URL's warning is said and OK stays where it was, under the pointer, and
 /// Download details shows the size once the server says it.
 #[test]
 fn dialogs_keep_their_place_and_show_the_size() {
@@ -648,8 +648,7 @@ fn the_queue_columns_heading_is_named_and_sorts() {
 }
 
 /// A heading sorts up, then down, then back to the order added; the sort and View's Categories
-/// and Toolbar are kept, and a window started with what was kept shows the list as it was left
-/// (gaps row U29).
+/// and Toolbar are kept, and a window started with what was kept shows the list as it was left.
 #[test]
 fn the_sort_and_what_is_shown_come_back_after_a_restart() {
     let world = world();

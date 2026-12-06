@@ -53,14 +53,14 @@ struct Picking {
     chosen: Option<usize>,
     drag: crate::widgets::bottomsheet::Drag,
     /// The keys' place on each line, the chosen one (the first where none is) given them as
-    /// the sheet opens (gaps row E25), the arrows and Tab moving among them round and never out
-    /// of the sheet (gaps row E50).
+    /// the sheet opens, the arrows and Tab moving among them round and never out
+    /// of the sheet.
     keys: Vec<gpui::FocusHandle>,
     /// What had the keys as it opened (the pop-up button): given them back as it closes (gaps
     /// row E46).
     opener: Option<gpui::FocusHandle>,
-    /// The search box of a list with more than [`SEARCH_FROM`] choices, and what it holds
-    /// (gaps row V22); the subscription that follows its typing lives as long as the sheet.
+    /// The search box of a list with more than [`SEARCH_FROM`] choices, and what it holds;
+    /// the subscription that follows its typing lives as long as the sheet.
     search: Option<Search>,
 }
 
@@ -73,7 +73,7 @@ struct Search {
 }
 
 /// A list of more choices than this has a search box above them in its sheet: a thumb finds a
-/// word faster than it scrolls a long list (gaps row V22).
+/// word faster than it scrolls a long list.
 pub const SEARCH_FROM: usize = 10;
 
 /// Whether `choices` choices are searchable.
@@ -84,7 +84,7 @@ pub const fn searchable(choices: usize) -> bool {
 
 /// Whether a pop-up's choices open as a sheet from the foot of the window rather than a menu at
 /// the pointer: where a finger points, which is where the build is a phone's or the last input
-/// was a touch (gaps row V22).
+/// was a touch.
 #[must_use]
 pub fn opens_as_sheet(pointer: crate::widgets::native::Pointer) -> bool {
     pointer == crate::widgets::native::Pointer::Finger
@@ -210,7 +210,7 @@ pub fn button_of(
         .border_1()
         .border_color(theme.control_border)
         .bg(theme.control)
-        // Answering the pointer and a press as a push button does (gaps row E40).
+        // Answering the pointer and a press as a push button does.
         .hover(move |s| s.bg(theme.answering(theme.control, crate::window::theme::HOVERED)))
         .active(move |s| s.bg(theme.answering(theme.control, crate::window::theme::PRESSED)))
         .text_size(px(TEXT))
@@ -333,7 +333,7 @@ fn spoken_name(field: &str) -> Option<SharedString> {
 }
 
 /// The title of a phone's sheet of `field`'s choices: what it sets, as a screen reader names
-/// the pop-up (gaps row E42); "Choose…" only where nothing names it. Every sheet said "Choose…".
+/// the pop-up; "Choose…" only where nothing names it. Every sheet said "Choose…".
 fn sheet_title(field: &str) -> SharedString {
     spoken_name(field).unwrap_or_else(|| edm_desktop_base::i18n::t("Choose…").into())
 }
@@ -367,7 +367,7 @@ fn step_picking(by: isize, window: &mut gpui::Window, cx: &mut gpui::App) {
 }
 
 /// Closes a pop-up's sheet (a choice, Close, Back) and gives the keys back to what had them as
-/// it opened, the pop-up button (gaps row E46): true where one was open.
+/// it opened, the pop-up button: true where one was open.
 pub fn close_picking_in(window: &mut gpui::Window, cx: &mut gpui::App) -> bool {
     let Some(open) = PICKING.with(|p| p.borrow_mut().take()) else {
         return false;
@@ -446,7 +446,7 @@ fn phone_choices(open: Picking, theme: Theme, screen: &Screen) -> impl IntoEleme
                 })
                 .role(Role::MenuItem)
                 .aria_label(words.clone())
-                // The tick told, as it is drawn (gaps row E25).
+                // The tick told, as it is drawn.
                 .when(ticked, |l| l.aria_toggled(gpui::Toggled::True))
                 .on_click(move |_, window, cx| {
                     close_picking_in(window, cx);
@@ -565,7 +565,7 @@ mod tests {
     use super::*;
 
     /// A pop-up is named by what it sets, an hour's and a minute's by their row too; one whose
-    /// choice says it alone has no name of its own (gaps row E27).
+    /// choice says it alone has no name of its own.
     #[test]
     fn a_popup_is_named_by_what_it_sets() {
         assert_eq!(spoken_name("from-hour").as_deref(), Some("Start at, Hour"));
@@ -575,7 +575,7 @@ mod tests {
     }
 
     /// A phone's sheet of a pop-up's choices is titled by what it sets, as a screen reader
-    /// names the pop-up (gaps row E42); "Choose…" only where nothing names it.
+    /// names the pop-up; "Choose…" only where nothing names it.
     #[test]
     fn a_popups_sheet_is_titled_by_what_it_sets() {
         assert_eq!(sheet_title("priority").as_ref(), "Priority");
@@ -584,7 +584,7 @@ mod tests {
     }
 
     /// Back with a pop-up's sheet open closes the sheet alone, once: the next Back is the
-    /// dialog's (gaps row E27).
+    /// dialog's.
     #[test]
     fn back_closes_a_popups_sheet_before_its_dialog() {
         assert!(!close_picking(), "nothing was open");

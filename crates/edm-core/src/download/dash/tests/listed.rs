@@ -106,7 +106,7 @@ async fn a_stream_being_joined_names_its_row_and_reports_its_bytes() {
 
 /// A track that is one whole file of 96 MiB is fetched in ranged pieces of 8 MiB, each a
 /// part file of its own: stopped part-way, the next run fetches only the pieces it has not
-/// got, not the file from its start (gaps row Y17). Its mdat holds the sound's samples, then
+/// got, not the file from its start. Its mdat holds the sound's samples, then
 /// bytes nothing refers to, so the file is a real sound file of that size.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_one_file_track_stopped_part_way_goes_on_from_its_pieces() {

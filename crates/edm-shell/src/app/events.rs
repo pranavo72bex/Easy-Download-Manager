@@ -174,7 +174,7 @@ impl Events {
 
     /// [`Self::publish`] of `rows`, which `changes` says how they differ
     /// from the last read's: where they are the same rows in the same order,
-    /// only those at the places it names are compared (gaps row 181).
+    /// only those at the places it names are compared.
     pub fn publish_changes(&mut self, rows: &[Arc<Entry>], changes: &Changes) {
         self.subscribers.retain(|s| s.strong_count() > 0);
         // Nobody listening: no work at all (the window today). The first read

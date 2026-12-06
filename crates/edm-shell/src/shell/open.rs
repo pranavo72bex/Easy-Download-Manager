@@ -16,7 +16,7 @@ pub const SHELL_PATH_MOST: usize = 260;
 
 /// `path` as Windows' shell can take it: as it is when it is short enough,
 /// else its 8.3 short form (`C:\DOWNLO~1\...`), which names the same file
-/// in fewer letters (gaps row 191). As it is wherever no short form is to
+/// in fewer letters. As it is wherever no short form is to
 /// be had (a volume with 8.3 names turned off), and on every other system.
 pub fn for_shell(path: &str) -> String {
     if path.encode_utf16().count() < SHELL_PATH_MOST {

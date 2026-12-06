@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What the browser's toolbar popup asked of a download (gaps row C12), carried out by whatever
+//! What the browser's toolbar popup asked of a download, carried out by whatever
 //! drives EDM as the window's own command for that row: Open and Open folder as the effects every
 //! driver carries out on its platform ([`Effect::Open`], [`Effect::Reveal`]); Resume download,
 //! Stop download and Delete Completed through the application's verbs

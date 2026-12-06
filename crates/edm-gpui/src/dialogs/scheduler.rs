@@ -34,7 +34,7 @@ use crate::window::zoom::px;
 mod sections;
 
 /// The date of "Once, on this date" as three pop-ups, year, month and day, this year and the
-/// next four (gaps row U32): typed as "YYYY-MM-DD", a wrong one was refused only at OK.
+/// next four: typed as "YYYY-MM-DD", a wrong one was refused only at OK.
 fn date_picker(date: &str, theme: Theme, screen: &Screen) -> gpui::Div {
     use edm_desktop_base::scheduler::{date_parts, today};
     let now = today();
@@ -112,7 +112,7 @@ impl Scheduler {
     }
 
     /// A time's hour or minute, or the date's year, month or day, chosen from its pop-up: what
-    /// it can hold is only what can be (gaps row U32).
+    /// it can hold is only what can be.
     pub(crate) fn pick(&mut self, pick: &crate::widgets::popup::Pick, cx: &mut Context<Self>) {
         use edm_desktop_base::scheduler::{date_of, date_parts, today};
         let i = pick.index as u32;

@@ -81,7 +81,7 @@ fn only_the_matching_unexpired_cookies_go_with_a_request() {
 
 /// A sign-in's clones (one for each request and each connection) share one cookie buffer and
 /// one set of headers, so wiping it once leaves no copy behind; each clone was a fresh copy
-/// that a wipe would miss (gaps row H15c).
+/// that a wipe would miss.
 #[test]
 fn a_sign_ins_copies_share_one_cookie_buffer() {
     let headers = vec![("Authorization".to_string(), "Bearer t".to_string())];

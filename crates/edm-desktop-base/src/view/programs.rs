@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A finished file the system would run (gaps row H1): which ones, and the question Open asks
+//! A finished file the system would run: which ones, and the question Open asks
 //! once before opening one, as a browser asks before it runs a program it downloaded.
 
 use crate::i18n::{t, tf};
@@ -27,7 +27,7 @@ pub fn runs(name: &str) -> bool {
 
 /// `name` with the marks that change the direction of text taken out (right-to-left overrides,
 /// embeddings and isolates): one hid a program's ending ("invoice", U+202E, "fdp.exe" reads as
-/// "invoiceexe.pdf"), and the list shows a name as the system reads it (gaps row H1).
+/// "invoiceexe.pdf"), and the list shows a name as the system reads it.
 pub fn plain(name: &str) -> String {
     name.chars()
         .filter(|c| {
@@ -55,7 +55,7 @@ mod tests {
     use super::*;
 
     /// A program, installer or script is told apart from a document, whatever its letters'
-    /// case, and with a right-to-left mark hiding its ending (gaps row H1).
+    /// case, and with a right-to-left mark hiding its ending.
     #[test]
     fn a_file_that_would_run_is_told_apart() {
         for name in [

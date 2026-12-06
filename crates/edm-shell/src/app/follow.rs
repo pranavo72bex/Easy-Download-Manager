@@ -41,7 +41,7 @@ pub struct Follow {
     /// The items it has listed before, by their bare address: not added
     /// again after the list is cleared.
     pub seen: Vec<String>,
-    /// A torrent feed's word filter (gaps row C10): only new items whose
+    /// A torrent feed's word filter: only new items whose
     /// titles have every one of these words, in any case, are added; empty
     /// adds every new item.
     pub words: String,
@@ -89,7 +89,7 @@ impl Follow {
 }
 
 /// Whether `list` holds a torrent: a `.torrent` file's address or a magnet
-/// link, as a torrent feed's items are (gaps row C10).
+/// link, as a torrent feed's items are.
 pub fn has_torrents(list: &Playlist) -> bool {
     list.entries.iter().any(|e| edm_core::is_torrent(&e.url()))
 }

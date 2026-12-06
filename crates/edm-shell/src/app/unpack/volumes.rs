@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Archives in parts (gaps row C3a): `film.part1.rar`, `film.part2.rar`…, `film.7z.001`,
+//! Archives in parts: `film.part1.rar`, `film.part2.rar`…, `film.7z.001`,
 //! `film.7z.002`… and `film.zip.001`… are the parts of one archive, known by their names, so
 //! that their rows can be taken as one and the archive unpacked once all its parts are in.
 

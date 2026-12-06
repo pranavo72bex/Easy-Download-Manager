@@ -256,7 +256,7 @@ fn magnet_of(tracker: SocketAddr) -> String {
 }
 
 /// A tracker answering "interval 0" is not asked again at once and without end: EDM waits at
-/// least a minute between announces to an HTTP tracker, as it does to a UDP one (gaps row H33d).
+/// least a minute between announces to an HTTP tracker, as it does to a UDP one.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_tracker_answering_interval_zero_is_not_asked_again_at_once() {
     let _one = ONE_AT_A_TIME.lock().await;
@@ -288,7 +288,7 @@ async fn a_tracker_answering_interval_zero_is_not_asked_again_at_once() {
 }
 
 /// A tracker whose answer never ends is read no further than a megabyte: EDM lets go of it there
-/// rather than reading it whole (gaps row H33e).
+/// rather than reading it whole.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_trackers_endless_answer_is_cut_off_at_the_cap() {
     let _one = ONE_AT_A_TIME.lock().await;

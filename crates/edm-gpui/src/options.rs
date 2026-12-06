@@ -102,10 +102,10 @@ pub struct Options {
     done: bool,
     pub(crate) screen: Screen,
     /// Each browser whose extension has talked to EDM and when it was last heard from: read
-    /// once as Options opens and again by Check now, not at every frame (gaps row U24).
+    /// once as Options opens and again by Check now, not at every frame.
     pub(crate) heard: Vec<(String, Option<u64>)>,
     /// What Options' search field holds: the settings of every page that say it are shown in
-    /// place of the page (gaps row U24).
+    /// place of the page.
     pub(crate) search: Entity<InputState>,
     /// At a narrow width (a phone's, or a window narrowed to one), whether the list of pages
     /// is shown, not a page: a page opens over it, with a bar back to it (gaps row C21).
@@ -455,7 +455,7 @@ impl Render for Options {
             )
         };
         // At a phone's width, Find a setting across the top of the list of pages, which it
-        // searches (gaps row U24), as beside a page it stands at the top of the side panel: the
+        // searches, as beside a page it stands at the top of the side panel: the
         // panel's room above and under it. Not over a page, which opens with its name as it does
         // beside the list; Back (the title bar's arrow, Escape) takes it to the list and the field.
         let header = (narrow && (self.pages_shown || searching)).then(|| {

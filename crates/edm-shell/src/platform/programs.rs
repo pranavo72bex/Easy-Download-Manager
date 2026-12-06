@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The system's own programs edm-shell runs, each behind one function (gaps row P8): `ps` for
+//! The system's own programs edm-shell runs, each behind one function: `ps` for
 //! the browser that started the native host, macOS's `open` for EDM's window from Safari's
 //! sandbox, and Windows' `reg.exe` for the `.reg` copies. Why each is a program and not a call
 //! is in `docs/how-it-works.md` ("The system's programs").

@@ -59,7 +59,7 @@ impl Details {
     /// What the Size row says, and whether the file will not fit where it goes.
     pub(super) fn size_said(&mut self, page: bool, cx: &mut Context<Self>) -> (bool, SharedString) {
         // "Checking…" while the server is asked, then the size beside what the folder has free
-        // (in the warning colour where it will not fit), or that it is unknown (gaps row U17).
+        // (in the warning colour where it will not fit), or that it is unknown.
         let folder_now = self.folder.read(cx).value().trim().to_string();
         if self
             .free
@@ -144,7 +144,7 @@ impl Details {
                                 .aria_label(words.replace('\n', " "))
                                 .px(px(space::M_L))
                                 .py(px(space::XS))
-                                // A finger's least on a phone (gaps row E26).
+                                // A finger's least on a phone.
                                 .when(crate::platform::ON_A_PHONE, |d| {
                                     d.min_h(px(native::CONTROL)).justify_center()
                                 })
@@ -411,12 +411,12 @@ impl Details {
                     .overflow_hidden()
                     .child(screen.label(format::shown_url(first))),
             )
-            // Its host copies another in letters of another alphabet (gaps row H7).
+            // Its host copies another in letters of another alphabet.
             .children(
                 crate::dialogs::addurl::lookalike_said(first)
                     .map(|said| native::note(said, theme.warning, screen)),
             )
-            // Over plain http:// to a host on the internet (gaps row H6).
+            // Over plain http:// to a host on the internet.
             .children(
                 crate::dialogs::addurl::unencrypted_said(first)
                     .map(|said| native::note(said, theme.warning, screen)),
@@ -591,7 +591,7 @@ impl Details {
                 .mb(px(space::XS)),
             )
         })
-        // How fast each network answered last, where there is more than one (gaps row K4): the
+        // How fast each network answered last, where there is more than one: the
         // progress window says it while the download runs; here, before it starts.
         .when_some(self.networks_said(), |d, said| {
             d.child(

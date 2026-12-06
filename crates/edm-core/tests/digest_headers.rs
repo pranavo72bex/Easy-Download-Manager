@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A server's own word for a file's digest (`Repr-Digest`, `Digest`, `Content-MD5`) checks the
-//! finished file as a checksum file beside it does (gaps row W19): a match passes and no
+//! finished file as a checksum file beside it does: a match passes and no
 //! checksum file is asked for, a mismatch fails the download, says so and leaves no file.
 
 mod common;

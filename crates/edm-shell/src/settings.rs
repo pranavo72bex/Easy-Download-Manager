@@ -118,7 +118,7 @@ pub struct Settings {
     pub start_copied: bool,
     /// A download shown in Download details starts fetching at once, while the person still
     /// chooses where it goes; Start now places it, Cancel removes it. Off by default, as
-    /// reference A's "Start downloading immediately while displaying" (gaps row 85).
+    /// reference A's "Start downloading immediately while displaying".
     #[serde(default)]
     pub start_while_asking: bool,
     /// Where the list of peers a torrent never connects to is: an address on
@@ -126,7 +126,7 @@ pub struct Settings {
     /// gzipped. Empty for none.
     #[serde(default)]
     pub peer_blocklist: String,
-    /// Keep a finished torrent shared with other peers (gaps row 147). Off unless
+    /// Keep a finished torrent shared with other peers. Off unless
     /// turned on: it sends from the person's connection.
     #[serde(default)]
     pub torrent_share: bool,
@@ -140,7 +140,7 @@ pub struct Settings {
     #[serde(default)]
     pub torrent_upload_limit: u64,
     /// A torrent tells peers and trackers as little as possible of the client: a plain peer id
-    /// and name, no version (gaps row H26). Off: the library's name and version, as before.
+    /// and name, no version. Off: the library's name and version, as before.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub torrent_hide_identity: bool,
     /// The router is not asked to forward a torrent's listening port (UPnP; gaps row H26).
@@ -181,14 +181,14 @@ pub struct Settings {
     /// The columns turned off, by key: at first Description, Referrer and Folder.
     pub columns_hidden: Vec<String>,
     /// The widths a person gave columns by dragging a heading's edge, in points at 100%, by key;
-    /// a column not named has its own (gaps row U4).
+    /// a column not named has its own.
     pub column_widths: std::collections::BTreeMap<String, f32>,
     /// How wide the GPUI window's side panel is, in points at 100%: its edge dragged, kept
     /// here so it holds across launches; `SIDEBAR_WIDTH.default` for a file from before it.
     #[serde(default = "default_sidebar_width")]
     pub sidebar_width: f32,
     /// The side panel's groups shut from their heading ("All downloads", "Queues", "Grabber
-    /// projects"), by their English heading, kept for the next launch (gaps row U42).
+    /// projects"), by their English heading, kept for the next launch.
     #[serde(default)]
     pub shut_groups: Vec<String>,
     /// The column the list is sorted by, by its key, and which way; empty
@@ -198,7 +198,7 @@ pub struct Settings {
     /// Whether `sort_column` runs from the smallest up.
     #[serde(default = "yes")]
     pub sort_ascending: bool,
-    /// View › Categories: the side panel shown, kept for the next launch (gaps row U29).
+    /// View › Categories: the side panel shown, kept for the next launch.
     #[serde(default = "yes")]
     pub show_categories: bool,
     /// View › Toolbar: the toolbar shown, kept for the next launch.
@@ -223,28 +223,28 @@ pub struct Settings {
     /// connections are a share of every download's as the second's are.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub third_path: String,
-    /// A fourth network beside the third, by name; empty for none (gaps row K3d). Chosen only
+    /// A fourth network beside the third, by name; empty for none. Chosen only
     /// where a third is: its connections are a share of every download's as the third's are.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub fourth_path: String,
     /// The second network's own speed limit in KB/s, shared by its connections; 0 for none
-    /// (gaps row K5): a phone's metered data held to a rate whatever the line beside it does.
+    ///: a phone's metered data held to a rate whatever the line beside it does.
     #[serde(default, skip_serializing_if = "none_set")]
     pub second_limit_kb: u64,
     /// The third network's own speed limit in KB/s, as `second_limit_kb` is the second's; 0
-    /// for none (gaps row K5b).
+    /// for none.
     #[serde(default, skip_serializing_if = "none_set")]
     pub third_limit_kb: u64,
     /// The fourth network's own speed limit in KB/s, as `second_limit_kb` is the second's; 0
-    /// for none (gaps row K5f).
+    /// for none.
     #[serde(default, skip_serializing_if = "none_set")]
     pub fourth_limit_kb: u64,
-    /// A name a person gave a network, by its interface (gaps row K4): said where EDM names it,
+    /// A name a person gave a network, by its interface: said where EDM names it,
     /// in place of the system's ("Phone" for "iPhone USB").
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub network_names: std::collections::BTreeMap<String, String>,
     /// The second network's own allowance: at most this many MB every `second_limit_hours`
-    /// hours over it; 0 for none (gaps row K5d).
+    /// hours over it; 0 for none.
     #[serde(default, skip_serializing_if = "none_set")]
     pub second_limit_mb: u64,
     /// The length of the second network's allowance period, in hours; 0 is one.
@@ -645,7 +645,7 @@ mod restore;
 #[cfg(test)]
 mod tests;
 
-/// Whether a limit is none (0), to leave it out of the file (gaps row K5).
+/// Whether a limit is none (0), to leave it out of the file.
 fn none_set(limit: &u64) -> bool {
     *limit == 0
 }

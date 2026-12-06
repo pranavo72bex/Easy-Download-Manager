@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! `cargo xtask hardening-check <file>…`: a built program has the system's protections
-//! (gaps row H13), read from its own headers, so a release job fails before one without them
+//! `cargo xtask hardening-check <file>…`: a built program has the system's protections,
+//! read from its own headers, so a release job fails before one without them
 //! is published:
 //!
 //! - Linux (ELF): position-independent (`ET_DYN`), relocations read-only once loaded (a

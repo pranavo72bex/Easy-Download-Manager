@@ -59,7 +59,7 @@ const PAGES: &[(&str, &str)] = &[
         "failures",
         include_str!("../../../../docs/guide/failures.md"),
     ),
-    // Step-by-step guides to a first task (gaps row C16b).
+    // Step-by-step guides to a first task.
     (
         "first-download",
         include_str!("../../../../docs/guide/first-download.md"),
@@ -72,7 +72,7 @@ const PAGES: &[(&str, &str)] = &[
         "overnight-downloads",
         include_str!("../../../../docs/guide/overnight-downloads.md"),
     ),
-    // The other task guides (gaps row C16c).
+    // The other task guides.
     (
         "download-a-video",
         include_str!("../../../../docs/guide/download-a-video.md"),
@@ -190,7 +190,7 @@ pub fn page_html(text: &str) -> String {
     };
     for line in text.lines() {
         let trimmed = line.trim();
-        // An item: "- " for a list, "1. ", "2. "… for numbered steps (gaps row C16a).
+        // An item: "- " for a list, "1. ", "2. "… for numbered steps.
         let item = match trimmed.strip_prefix("- ") {
             Some(item) => Some(("ul", item, 1)),
             None => step(trimmed).map(|(number, item)| ("ol", item, number)),
@@ -440,7 +440,7 @@ mod tests {
     use super::*;
 
     /// Lines "1. ", "2. "… read as numbered steps, an indented line going on in its step, and
-    /// a list of points after them is a list of its own (gaps row C16a).
+    /// a list of points after them is a list of its own.
     #[test]
     fn numbered_steps_read_as_an_ordered_list() {
         let html = page_html(
@@ -475,7 +475,7 @@ mod tests {
     }
 
     /// The guides to a first download, to browser downloads and to overnight downloads are
-    /// carried in EDM, written offline as numbered steps (gaps row C16b).
+    /// carried in EDM, written offline as numbered steps.
     #[test]
     fn the_first_task_guides_are_carried_offline() {
         let home = tempfile::tempdir().unwrap();
@@ -494,7 +494,7 @@ mod tests {
     }
 
     /// The guides to a video, to resuming, to speed limits and to a USB stick are carried in
-    /// EDM, written offline as numbered steps (gaps row C16c).
+    /// EDM, written offline as numbered steps.
     #[test]
     fn the_other_task_guides_are_carried_offline() {
         let home = tempfile::tempdir().unwrap();

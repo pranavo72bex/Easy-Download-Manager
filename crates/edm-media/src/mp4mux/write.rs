@@ -429,7 +429,7 @@ pub(super) fn moov_tables(
 /// The file's own words about itself, as iTunes and every player after it read them: a `udta`
 /// holding a `meta` whose `ilst` has the title (`©nam`), the artist (`©ART`), the date (`©day`),
 /// where it came from (`©cmt`), each a UTF-8 `data` box, and its picture (`covr`, JPEG or PNG);
-/// and beside the `meta`, its chapters as Nero's `chpl`, which players read (gaps row Y11).
+/// and beside the `meta`, its chapters as Nero's `chpl`, which players read.
 /// `None` with nothing to say.
 fn user_data(tags: &super::Tags) -> Option<Vec<u8>> {
     let item = |key: &[u8; 4], kind: u32, value: &[u8]| {

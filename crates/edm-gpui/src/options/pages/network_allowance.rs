@@ -3,12 +3,12 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Each network's own allowance on the Advanced page, under its speed limit (gaps row K5e).
+//! Each network's own allowance on the Advanced page, under its speed limit.
 
 use super::*;
 
 /// A network's own allowance under its speed limit, in the speed limiter's words: at most so
-/// many MB in each period of so many hours over it (gaps row K5e). `keys` are its draft's.
+/// many MB in each period of so many hours over it. `keys` are its draft's.
 pub(super) fn allowance(
     o: &mut Options,
     p: &mut Page,
@@ -45,7 +45,7 @@ pub(super) fn allowance(
     }
 }
 
-/// The third network's own speed limit and allowance, under its choice (gaps rows K5b, K5e).
+/// The third network's own speed limit and allowance, under its choice.
 pub(super) fn third_limits(
     o: &mut Options,
     p: &mut Page,
@@ -76,7 +76,7 @@ pub(super) fn third_limits(
     );
 }
 
-/// The fourth network's own speed limit and allowance, under its choice (gaps rows K3d, K5f).
+/// The fourth network's own speed limit and allowance, under its choice.
 pub(super) fn fourth_limits(
     o: &mut Options,
     p: &mut Page,
@@ -107,7 +107,7 @@ pub(super) fn fourth_limits(
     );
 }
 
-/// A name of the person's own for the network `interface`, where one is chosen (gaps row K4):
+/// A name of the person's own for the network `interface`, where one is chosen:
 /// said in the progress window and the pop-ups in place of the system's.
 pub(super) fn name_field(
     o: &mut Options,

@@ -15,7 +15,7 @@ fn red_blue(rgb: &[u8]) -> (u32, u32) {
 }
 
 /// An AV1 MP4 (one second red, one blue, made by an AV1 encoder) read by
-/// EDM's AV1 reader, the Linux route to a GIF (gaps row 54): twelve
+/// EDM's AV1 reader, the Linux route to a GIF: twelve
 /// pictures a second, its size kept, red then blue.
 #[test]
 fn an_av1_video_is_read_to_pictures_red_then_blue() {

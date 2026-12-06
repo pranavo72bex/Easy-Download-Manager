@@ -6,7 +6,7 @@
 use super::*;
 
 /// While a script acts, a folder outside the download folder is refused, `..` included; a
-/// folder below it, or any folder with no script acting, is not (gaps row 199).
+/// folder below it, or any folder with no script acting, is not.
 #[test]
 fn a_scripts_folder_is_held_to_the_download_folder() {
     let downloads = std::path::Path::new("/home/me/Downloads");

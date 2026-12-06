@@ -550,8 +550,10 @@ and lessons in the last week, and main's own state. A FAIL is the session's firs
 
 Labels say where each issue stands: `bot:queue` with `bot-task:ci|bug|feature|revise`,
 `bot:working`, `bot:pr`, `bot:merged`, `bot:no-fix`, `bot:green-since`,
-`bot:not-reproduced`, `bot:needs-votes`, `bot:needs-info`, `bot:needs-maintainer`,
-`bot:reverted`, `bot:closed`. To steer the bots, write on the issue or the bot's pull
+`bot:not-reproduced`, `bot:needs-votes`, `bot:needs-maintainer` (a pull request held for a person by the security rules above),
+`bot:reverted`, `bot:closed`. A task issue says only where it is worked on: `mobile` (the phone's
+window and rules) or `pc` (the desktop, the engine, the extension); no label says a person is
+waited for, and the bots decide and build each themselves. To steer the bots, write on the issue or the bot's pull
 request; to teach them, write "remember …" as the maintainer; to stop them, disable
 `ai-worker.yml` and `ai-triage.yml` in the Actions tab.
 

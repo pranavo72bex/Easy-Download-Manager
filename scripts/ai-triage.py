@@ -46,7 +46,6 @@ LABEL_OF = {
     "already-done": "bot:already-done",
     "not-EDM": "invalid",
     "spam": "invalid",
-    "unclear": "bot:needs-info",
 }
 CLOSES = {"duplicate", "already-done", "not-EDM", "spam"}
 REPO = os.environ.get("GH_REPO", "")
@@ -282,15 +281,13 @@ def main():
     add = []
     if kind in LABEL_OF:
         add.append(LABEL_OF[kind])
-    if kind != "unclear" and "bot:needs-info" in labels:
-        act("unlabel needs-info", "issue", "edit", str(number), "--remove-label", "bot:needs-info")
     queued = labels & {"bot:queue", "bot:working", "bot:pr"}
     if kind == "bug" and a.get("ready") and not queued:
         add += ["bot:queue", "bot-task:bug"]
     if kind == "feature" and a.get("ready") and not queued:
         votes = thumbs_up(number, author)
         need = int(os.environ.get("BOT_FEATURE_VOTES") or 3)
-        if is_maintainer(author) or votes >= need:
+        if is_maintainer(author) or votes >= need or "bot:improve" in labels:
             add += ["bot:queue", "bot-task:feature"]
         else:
             add.append("bot:needs-votes")

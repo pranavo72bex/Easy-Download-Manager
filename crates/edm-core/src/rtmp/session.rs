@@ -291,7 +291,7 @@ const SAID_MOST: usize = 200;
 
 /// A server's text as a row shows it: control characters gone and cut to [`SAID_MOST`]
 /// characters. Shown whole, a description of up to 16 MiB with line breaks and terminal codes
-/// in it became the row's words (gaps row H38).
+/// in it became the row's words.
 fn said(text: &str) -> String {
     let clean: String = text
         .chars()

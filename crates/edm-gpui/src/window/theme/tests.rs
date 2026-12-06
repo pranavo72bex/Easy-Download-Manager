@@ -130,6 +130,114 @@ fn hover_can_be_seen_on_every_surface() {
     }
 }
 
+/// A destructive button's words (`warning`) on its own face, at rest and under the pointer, in a
+/// dialog, where those buttons are drawn: 4.5 to 1 on every palette (gaps row Z36).
+#[test]
+fn a_destructive_buttons_words_read_on_its_face() {
+    for (look, t) in systems() {
+        for (state, face) in [
+            ("at rest", t.control),
+            ("under the pointer", t.answering(t.control, HOVERED)),
+        ] {
+            let seen = over_rgba(face, t.window);
+            let ratio = contrast(t.warning, seen);
+            assert!(ratio >= 4.5, "{look}: Delete {state} {ratio:.2}");
+        }
+    }
+}
+
+/// A progress bar's fill and a switch's ON track are a graphic: 3 to 1 against every surface
+/// they sit on, and the chosen row keeps the bar's colour (gaps row Z37).
+#[test]
+fn a_bar_and_a_switch_track_hold_three_to_one() {
+    for (look, t) in every_look() {
+        for (surface, back) in [
+            ("list", t.background),
+            ("striped row", over_rgba(t.stripe, t.background)),
+            ("dialog", t.window),
+            ("side panel", t.sidebar),
+        ] {
+            let seen = contrast(t.bar, back);
+            assert!(seen >= 3.0, "{look}: a bar on the {surface} {seen:.2}");
+        }
+        assert_eq!(t.chosen().bar, t.bar, "{look}: a chosen row's bar");
+    }
+}
+
+/// Under High Contrast a chosen row is the opaque highlight with its own text, and under the
+/// system's looks it is still the soft tint (gaps row Z39).
+#[test]
+fn high_contrast_chooses_with_the_highlight_not_a_tint() {
+    use edm_desktop_base::contrast::Palette;
+    for palette in [Palette::BLACK, Palette::WHITE] {
+        let t = high_contrast(&palette);
+        assert!(t.high_contrast);
+        assert_eq!(t.chosen_soft(), t.selection);
+        assert_eq!(t.chosen_soft().a, 1.0, "nothing see-through");
+        let on = t.chosen();
+        assert_eq!(on.text, t.on_selection);
+        assert!(
+            contrast(on.text, t.chosen_soft()) >= 4.5,
+            "its words on its fill"
+        );
+        assert!(on.is_chosen());
+    }
+    for (look, t) in systems() {
+        assert!(!t.high_contrast, "{look}");
+        assert!(t.chosen_soft().a < 1.0, "{look}: a tint");
+    }
+}
+
+/// The phone's snackbar is a menu's surface with the text's colour and the accent's words for
+/// Undo: that pair holds 4.5 to 1 on every palette (gaps row Z32).
+#[test]
+fn undo_reads_on_the_snackbar_in_every_look() {
+    for (look, t) in every_look() {
+        let words = contrast(t.text, t.menu);
+        let undo = contrast(t.accent_text, t.menu);
+        assert!(words >= 4.5, "{look}: the snackbar's sentence {words:.2}");
+        assert!(undo >= 4.5, "{look}: Undo {undo:.2}");
+    }
+}
+
+/// A control answers the pointer and a press on every palette, on each surface it sits on:
+/// hover is at least 1.05 to 1 from rest and a press differs from hover, for a face that is a
+/// tint of the text's colour as for an opaque one (gaps row Z31).
+#[test]
+fn hover_and_press_are_seen_on_every_palette() {
+    for (look, t) in systems() {
+        for (name, face) in [
+            ("control", t.control),
+            ("stripe", t.stripe),
+            ("field", t.field),
+        ] {
+            for (surface, back) in [
+                ("list", t.background),
+                ("dialog", t.window),
+                ("panel", t.sidebar),
+            ] {
+                let rest = over(face, back);
+                let hover = over(t.answering(face, HOVERED), back);
+                let press = over(t.answering(face, PRESSED), back);
+                let step = edm_desktop_base::contrast::ratio(hover, rest);
+                assert!(
+                    step >= 1.05,
+                    "{look}: {name} on the {surface} hovers {step:.3} from rest"
+                );
+                assert_ne!(
+                    press, hover,
+                    "{look}: {name} on the {surface} presses as it hovers"
+                );
+            }
+        }
+        assert_ne!(
+            over(t.pressed_soft(), t.sidebar),
+            over(t.stripe, t.sidebar),
+            "{look}: a quiet control pressed shows a step past its hover"
+        );
+    }
+}
+
 /// Windows' High Contrast is the look whatever was chosen; a different
 /// scheme is a different look.
 #[test]
@@ -200,7 +308,7 @@ fn every_systems_palette_keeps_its_words_readable() {
         assert!(contrast(theme.text, theme.background) >= 7.0, "{at}: text");
         assert!(contrast(theme.text, theme.sidebar) >= 7.0, "{at}: sidebar");
         // Muted and warning words at WCAG's 4.5 to 1 on every surface they are drawn on,
-        // not 3 (gaps row U22): they are small (11 points) and say what matters.
+        // not 3: they are small (11 points) and say what matters.
         for (surface, back) in [
             ("list", theme.background),
             ("side panel", theme.sidebar),
@@ -244,7 +352,7 @@ fn every_systems_palette_keeps_its_words_readable() {
     }
     assert!(faint.is_empty(), "too faint: {faint:#?}");
     // A deep purple accent is taken by every look; a yellow one, which white words cannot
-    // be read on, keeps EDM's own (gaps row U33).
+    // be read on, keeps EDM's own.
     let purple = edm_desktop_base::accent::from_one([0x88, 0x17, 0x98]);
     let yellow = edm_desktop_base::accent::from_one([0xff, 0xee, 0x00]);
     for dark in [false, true] {
@@ -281,8 +389,17 @@ fn the_soft_choice_keeps_its_words_readable() {
             ("striped row", over_rgba(theme.stripe, theme.background)),
         ] {
             let chosen = over_rgba(theme.chosen_soft(), back);
-            let name = contrast(theme.text, chosen);
-            let mark = contrast(theme.accent_text, chosen);
+            // A chosen row's own words (`chosen`): the text's, or High Contrast's highlight text.
+            let on = theme.chosen();
+            let name = contrast(on.text, chosen);
+            let mark = contrast(
+                if theme.high_contrast {
+                    on.accent_text
+                } else {
+                    theme.accent_text
+                },
+                chosen,
+            );
             assert!(name >= 4.5, "{at}: a name on the {surface}: {name:.2}");
             assert!(mark >= 3.0, "{at}: a picture on the {surface}: {mark:.2}");
         }

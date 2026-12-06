@@ -509,7 +509,7 @@ impl Downloads {
             edm_desktop_base::awake::retire_phone_watch();
         }
         // The downloads stopped and awaited, as a pause stops them, the
-        // queue written last (gaps row 186).
+        // queue written last.
         self.backend.shut_down();
         // A request still waiting is told EDM is
         // quitting, and `control.port` no longer sends a client to a port

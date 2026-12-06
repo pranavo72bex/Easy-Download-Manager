@@ -203,7 +203,7 @@ impl Render for Question {
             }))
             .size_full()
             .bg(theme.window)
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 // As an alert says it: its title in bold at the system's
                 // size, what it explains in the small size under it.
                 native::body(theme)
@@ -267,8 +267,9 @@ impl Render for Question {
                                     cx.notify();
                                 })),
                         )
-                    })
-                    .child(native::buttons(leading, trailing)),
+                    }),
+                native::buttons(leading, trailing),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

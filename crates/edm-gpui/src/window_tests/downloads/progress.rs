@@ -17,7 +17,7 @@ fn the_progress_window_limits_its_own_download() {
     h.until("the row", |h| h.rows().len() == 1);
     let id = h.rows()[0].id;
     h.update(|view, cx| view.show_progress(id, cx));
-    // Its line opens to the switch (gaps row E9).
+    // Its line opens to the switch.
     h.until_shown("No limit");
     h.click("Speed limit");
     h.until_shown("Limit this download to");

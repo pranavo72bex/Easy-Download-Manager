@@ -104,7 +104,7 @@ pub fn header(
                 .into_iter()
                 .enumerate()
                 .map(|(place, column)| {
-                    // Every heading in words, the queue's too (gaps row E7).
+                    // Every heading in words, the queue's too.
                     let heading = column.title().to_string();
                     let arrow = match sort {
                         Some((c, true)) if c == column => " ▲",
@@ -156,7 +156,7 @@ pub fn header(
                         },
                     )
                     // Its right edge dragged makes it wider or narrower, and a double-click there
-                    // fits it to what it shows (gaps row U4). Not the name's, which takes the rest.
+                    // fits it to what it shows. Not the name's, which takes the rest.
                     .when(width(column).is_some(), |heading| {
                         heading
                             .relative()

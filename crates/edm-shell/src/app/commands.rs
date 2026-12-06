@@ -76,11 +76,11 @@ pub enum Command {
     UpdateLink,
     /// Copies the selected download's address.
     CopyLink,
-    /// Copies the selected torrents' magnet links (gaps row C6c).
+    /// Copies the selected torrents' magnet links.
     CopyMagnet,
-    /// Asks the selected running torrents to announce themselves again (gaps row C6d).
+    /// Asks the selected running torrents to announce themselves again.
     AnnounceAgain,
-    /// Asks for tracker addresses to add to the selected torrent (gaps row C6e).
+    /// Asks for tracker addresses to add to the selected torrent.
     AddTrackers,
     /// Copies the selected download's details, for a support request.
     CopyDetails,

@@ -329,6 +329,12 @@ still missing is in `docs/gaps.md`, rows 180 to 192.
 15. Compiling for a system is not supporting it. A platform claim needs a
     run on that system: a check, `human-qa.py`, or a person's run recorded
     in `docs/gaps.md`.
+16. A comment says why the code is so, not which work-list row it came from: a
+    closed row is deleted from `docs/gaps.md`, so its id in a comment leads
+    nowhere. The row id goes in the commit message, and `git log -S` finds the
+    row if it is wanted. `python3 scripts/comment-rows-check.py` counts the
+    comments that name a row `docs/gaps.md` no longer has; the count is held at
+    `docs/comment-rows-floor.txt` and only falls.
 
 An optimization goes in this order. Read the architecture and the
 dependencies it touches. Find the hot path by measuring, and take a baseline

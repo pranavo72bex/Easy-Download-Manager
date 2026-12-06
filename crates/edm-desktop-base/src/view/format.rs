@@ -27,7 +27,7 @@ pub fn bytes(n: u64) -> String {
 
 /// [`bytes`] with the computer's regional decimal mark, where it has one.
 pub fn bytes_marked(n: u64, regional: Option<char>) -> String {
-    // Counted as this computer's file manager counts (gaps row U34).
+    // Counted as this computer's file manager counts.
     let k = edm_core::KB as f64;
     let f = n as f64;
     // The units in the language in force: Russian's КБ and МБ, French's
@@ -197,7 +197,7 @@ pub fn when(seconds: Option<u64>) -> String {
 /// and all again where the day, the zone's offset or the language changed.
 /// Asking the system for the zone looks at the disk now and then
 /// (`/etc/localtime`, at most once a second), which a window's frame must
-/// not (gaps row 180): the window keeps these as it reads the queue, and its
+/// not: the window keeps these as it reads the queue, and its
 /// frames look them up.
 #[derive(Debug, Default)]
 pub struct Whens {

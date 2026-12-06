@@ -454,7 +454,7 @@ async fn counting(
 
 /// A torrent behind a SOCKS5 proxy reaches its tracker and its peer only through it: every
 /// connection either saw is one the proxy relayed, so a torrent cannot slip around the proxy
-/// a person set (gaps row H24b).
+/// a person set.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_torrent_behind_a_socks5_proxy_reaches_its_tracker_and_peer_only_through_it() {
     use std::sync::atomic::Ordering;

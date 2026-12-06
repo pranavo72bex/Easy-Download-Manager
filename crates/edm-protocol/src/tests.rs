@@ -222,7 +222,7 @@ fn a_hello_from_an_older_host_with_a_field_no_longer_read_is_still_read() {
 }
 
 /// Rules of a later format (an `exclude` of another type) leave the rest of the hello read:
-/// the rules are none, and the app is still there (gaps row 219).
+/// the rules are none, and the app is still there.
 #[test]
 fn a_hello_whose_rules_cannot_be_read_is_still_read_without_them() {
     let frame = json!({

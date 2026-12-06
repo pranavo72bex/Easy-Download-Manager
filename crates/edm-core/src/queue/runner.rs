@@ -53,7 +53,7 @@ impl DownloadList {
             // for what nothing announces: a schedule's window opening, a
             // retrying row lending its place. Looked at every 50 ms, a queue
             // of 10,000 rows was passed over twenty times a second while one
-            // download ran (gaps row S10).
+            // download ran.
             tokio::select! {
                 _ = tokio::time::sleep(LOOK_EVERY) => {}
                 _ = self.inner.kick.notified() => {}

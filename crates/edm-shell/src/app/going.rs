@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What the app is fetching, for the browser's toolbar popup (gaps row U18).
+//! What the app is fetching, for the browser's toolbar popup.
 //!
 //! The browser's native host is a process of its own, started per message, and the control port
 //! is open only where a person asked for it, so the host has no way to ask the window. The window
@@ -12,7 +12,7 @@
 //! asks (`downloads.list`). What it wrote is stamped, so an EDM that quit mid-download is not taken
 //! for one still fetching.
 //!
-//! Beside what runs, the downloads stopped or finished last (gaps row C12), each with its row, so
+//! Beside what runs, the downloads stopped or finished last, each with its row, so
 //! the popup can ask for one to be opened, shown, resumed or stopped (`downloads.act`): the host
 //! leaves that in the inbox ([`ask_window`]) and the window carries it out with its own commands
 //! ([`asked_of_window`]).
@@ -139,7 +139,7 @@ pub fn recent(rows: &[Arc<Entry>]) -> Vec<Recent> {
 
 /// Whether the changes of a read (`changes`) can have changed [`recent`]: every row, or a changed
 /// row that is not running. A read of a running download's figures alone cannot, and is not made
-/// to go through every row (gaps row 181).
+/// to go through every row.
 fn recent_may_change(rows: &[Arc<Entry>], changes: &Changes) -> bool {
     match changes.at() {
         None => true,
@@ -157,8 +157,7 @@ pub struct Publisher {
     /// The last failure seen.
     failed: Option<LastFailure>,
     /// Where the running rows were at the last read (`publish`), followed
-    /// by the rows that changed rather than looked for among every row
-    /// (gaps row 181).
+    /// by the rows that changed rather than looked for among every row.
     running_at: BTreeSet<usize>,
     /// The recent downloads at the last read that could change them.
     recent: Vec<Recent>,

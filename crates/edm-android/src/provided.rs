@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The files EDM offered to share this run (gaps rows N23b, N23c), served by
+//! The files EDM offered to share this run, served by
 //! `EdmFileProvider` under their own names: the share sheet and the app picked ask the
 //! provider for `_display_name` and read the file through it. Only a file EDM offered is
 //! given; an address is its number in the list, so no other app can name a path of EDM's.

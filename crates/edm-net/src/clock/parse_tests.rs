@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The dates EDM reads, on the edges of chrono's grammar: each case is what chrono 0.4.45 took
-//! or refused (gaps row 215).
+//! or refused.
 
 use super::*;
 

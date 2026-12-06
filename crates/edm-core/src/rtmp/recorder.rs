@@ -27,7 +27,7 @@ pub(super) enum SoundConfig {
     },
 }
 
-/// The most bytes of frames held before the file starts (gaps row H34b).
+/// The most bytes of frames held before the file starts.
 pub(super) const MOST_HELD_BYTES: usize = 64 << 20;
 
 pub(super) struct Held {
@@ -199,7 +199,7 @@ impl Recorder {
         if self.writer.is_some() {
             return self.write(held);
         }
-        // Bounded by bytes as well as by count (gaps row H34b): large frames with no shape yet
+        // Bounded by bytes as well as by count: large frames with no shape yet
         // were held 20,000 of any size.
         let bytes: usize = self.held.iter().map(|h| h.data.len()).sum();
         if bytes.saturating_add(held.data.len()) > MOST_HELD_BYTES {

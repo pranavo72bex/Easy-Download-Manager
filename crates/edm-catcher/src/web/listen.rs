@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The background's listeners, registered from here (gaps row 169).
+//! The background's listeners, registered from here.
 //!
 //! A Manifest V3 background must register its listeners on its first turn, or a browser that
 //! woke it for an event finds nobody listening (decisions, 2026-10-12). The WebAssembly is

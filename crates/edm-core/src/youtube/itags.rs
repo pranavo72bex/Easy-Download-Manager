@@ -147,7 +147,7 @@ pub(super) fn codec_rank(codec: &str) -> u8 {
     }
 }
 
-/// The word a person reads for a codec in a quality line (gaps row Y8b): "H.264", "VP9" or
+/// The word a person reads for a codec in a quality line: "H.264", "VP9" or
 /// "AV1", from the format's `codecs=` or a reader's `vcodec`; `None` for a sound, or a codec not named.
 pub(crate) fn codec_word(codec: &str) -> Option<&'static str> {
     match codec_rank(codec) {

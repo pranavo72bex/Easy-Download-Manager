@@ -75,7 +75,7 @@ pub(crate) fn stage_by_range(parts_dir: &Path, dest_dir: &Path, by_ranges: bool)
 /// download first (`ranged::preallocate`); not sparse, NTFS writes zeros over
 /// everything before the first byte a range writes far into it, so a 4.5 GiB
 /// file's last range waited 95 s on this computer's disk (2026-11-07) and EDM
-/// took twice reference A's time (gaps row 158). A file system without sparse
+/// took twice reference A's time. A file system without sparse
 /// files (FAT) says no, and the file is as it was before.
 #[cfg(windows)]
 pub(crate) fn sparse(file: &impl std::os::windows::io::AsRawHandle) {

@@ -32,7 +32,7 @@ fn an_mp3_carries_its_words_in_an_id3_header() {
     assert_eq!(size, header.len() - 10);
     let text = String::from_utf8_lossy(&header);
     assert!(text.contains("TIT2") && text.contains("Me at the zoo"));
-    // Its picture as the front cover (gaps row Y11).
+    // Its picture as the front cover.
     assert!(text.contains("APIC"));
     assert!(header.windows(12).any(|w| w == b"image/png\x00\x03\x00"));
     assert!(text.contains("TPE1") && text.contains("jawed"));

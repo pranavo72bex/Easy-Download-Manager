@@ -17,7 +17,7 @@ const PLAYABLE: &str = r#"{"playabilityStatus":{"status":"OK"},"videoDetails":{"
     {"itag":140,"mimeType":"audio/mp4; codecs=\"mp4a.40.2\"","averageBitrate":130000,"contentLength":"500"},
     {"itag":251,"mimeType":"audio/webm; codecs=\"opus\"","averageBitrate":140000,"contentLength":"400"}]}}"#;
 
-/// Each caption track is a line after the sound, as reference A lists them (gaps row 72c).
+/// Each caption track is a line after the sound, as reference A lists them.
 #[test]
 fn each_caption_track_is_a_line_after_the_sound() {
     let player = r#"{"playabilityStatus":{"status":"OK"},"videoDetails":{"isLive":false},
@@ -44,7 +44,7 @@ fn each_caption_track_is_a_line_after_the_sound() {
     );
 }
 
-/// A height at two frame rates is two lines, the faster first (gaps row 72d).
+/// A height at two frame rates is two lines, the faster first.
 #[test]
 fn a_height_at_two_frame_rates_is_two_lines_from_the_pages_own_data() {
     let player = r#"{"playabilityStatus":{"status":"OK"},"videoDetails":{"isLive":false},
@@ -146,7 +146,7 @@ fn only_watch_pages_are_read_this_way() {
 }
 
 /// Each picture line ends with its codec's word, and a picture whose colour is PQ or HLG says
-/// HDR (gaps rows Y8a, Y8b).
+/// HDR.
 #[test]
 fn each_line_names_its_codec_and_an_hdr_picture_says_hdr() {
     let player = r#"{"playabilityStatus":{"status":"OK"},"videoDetails":{"isLive":false},

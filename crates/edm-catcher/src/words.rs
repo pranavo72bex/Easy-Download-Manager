@@ -327,7 +327,7 @@ pub const POPUP_STEP_GET: Word = Word {
     en: "1. No EDM app on this computer yet? Get it, install it and open it once.",
     places: &[],
 };
-/// The second step: opening the app, after which the popup connects by itself (gaps row U18).
+/// The second step: opening the app, after which the popup connects by itself.
 pub const POPUP_STEP_OPEN: Word = Word {
     key: "popupStepOpen",
     en: "2. Already installed? Open EDM (if it's already open, open it again). This popup connects by itself.",
@@ -339,7 +339,7 @@ pub const POPUP_ADVANCED: Word = Word {
     en: "Advanced: $COMMAND$",
     places: &["command"],
 };
-/// Under the popup's list of downloads, those running past the ones listed (gaps row U18).
+/// Under the popup's list of downloads, those running past the ones listed.
 pub const POPUP_MORE: Word = Word {
     key: "popupMore",
     en: "and $COUNT$ more",

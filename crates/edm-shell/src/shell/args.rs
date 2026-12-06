@@ -179,7 +179,7 @@ fn local_torrent(arg: &str) -> Option<String> {
 /// `%u`, a shell) is a download with no options. Anything else is left to
 /// the flags read elsewhere (`--hidden`, `--control`) or ignored.
 ///
-/// Reference A's switches, which a person's scripts already use, are read too (gaps row C7):
+/// Reference A's switches, which a person's scripts already use, are read too:
 /// `/d LINK` a download, `/p FOLDER` and `/f NAME` where and as what (said before `/d` or after
 /// it, for that download), `/n` nothing asked, `/a` added for later, `/s` the main queue
 /// started. Only these words exactly: `/data` is a path.
@@ -239,7 +239,7 @@ pub fn orders(args: &[String]) -> Orders {
                 i += 1;
             }
             "--later" => next.later = true,
-            // The next link into the queue of that name, not started (gaps row C7a).
+            // The next link into the queue of that name, not started.
             "--queue" => {
                 next.queue = args
                     .get(i + 1)
@@ -337,3 +337,6 @@ pub fn unrecognised(args: &[String]) -> Vec<String> {
     }
     words
 }
+
+#[cfg(test)]
+mod tests;

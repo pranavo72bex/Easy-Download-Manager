@@ -10,7 +10,7 @@ use edm_core::{Entry, Id};
 use super::Backend;
 
 /// How long after downloads were taken off the list Undo puts them back: long enough to see the
-/// sentence and reach the button (gaps row U14), unless another command changes the list first.
+/// sentence and reach the button, unless another command changes the list first.
 pub const UNDO_FOR: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// Finished rows taken off the list, kept for [`UNDO_FOR`] so Undo can put

@@ -126,7 +126,7 @@ pub struct Plan {
     /// passed over: the row says so (`download::NOTES`, gaps row Y19).
     pub protected_above: bool,
     /// How many of the manifest's periods are not in the plan, as their picture or sound is
-    /// not like the rest's (an advert in another format): the row says so (gaps row Y18).
+    /// not like the rest's (an advert in another format): the row says so.
     pub left_out: usize,
     /// The subtitles listed as WebVTT, one file or pieces, one a language (`texts::texts_of`):
     /// put inside the file where Options says so (gaps row Y20).

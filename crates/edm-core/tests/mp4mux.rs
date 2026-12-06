@@ -1349,8 +1349,7 @@ fn an_av1_webm_picture_and_opus_sound_join_into_one_mp4() {
 }
 
 /// A part cut from a plain MP4 on the web (`download/plain.rs`, the Part line on an ordinary video
-/// file): its index and the frames of the part asked for by range, written as an MP4 of its own
-/// (gaps row 45).
+/// file): its index and the frames of the part asked for by range, written as an MP4 of its own.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_part_is_cut_from_a_plain_mp4_on_the_web() {
     use axum::body::Body;
@@ -1599,7 +1598,7 @@ async fn a_file_with_no_index_or_boxes_that_do_not_add_up_gives_no_part() {
 }
 
 /// A WebM EDM joins says its title in its Info and its artist, date and page in Matroska's Tags,
-/// before its first cluster, and still plays as the inputs did (gaps row Y11).
+/// before its first cluster, and still plays as the inputs did.
 #[test]
 fn a_joined_webm_says_its_title_artist_and_page() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");

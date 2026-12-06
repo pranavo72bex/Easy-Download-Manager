@@ -19,7 +19,7 @@ pub(super) fn general(
     appearance(o, p, window, cx, &s);
     starting(p, cx, &s);
     // Not on a phone, whose notifications play its own sound and where EDM has no player of its
-    // own for one (gaps row N24).
+    // own for one.
     if !crate::platform::ON_A_PHONE {
         sounds(o, p, window, cx, &s);
     }
@@ -313,7 +313,7 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
             "Lets an AI assistant you run on this computer add and manage downloads.",
         ));
     }
-    // Not on a phone, whose app its store or its APK updates (gaps row N24).
+    // Not on a phone, whose app its store or its APK updates.
     if !crate::platform::ON_A_PHONE {
         check(
             p,
@@ -505,7 +505,7 @@ fn pop_ups(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     p.hint(t(
         "Shows Download details before a video from a page starts.",
     ));
-    // Not on a phone, where no browser extension hands EDM a download (gaps row N24).
+    // Not on a phone, where no browser extension hands EDM a download.
     if !crate::platform::ON_A_PHONE {
         check(
             p,

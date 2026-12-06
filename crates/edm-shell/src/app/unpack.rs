@@ -238,7 +238,7 @@ pub fn settle(
     }
 }
 
-/// Archives in parts, known by their names (gaps row C3a).
+/// Archives in parts, known by their names.
 pub(crate) mod volumes;
 
 #[cfg(test)]

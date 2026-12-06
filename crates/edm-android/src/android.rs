@@ -127,7 +127,7 @@ fn home(app: &AndroidApp) -> Result<PathBuf, String> {
 
 /// EDM's folders, set before edm-gpui's start reads any of them: its `home` as `EDM_HOME`, the
 /// folder it stages files in as `TMPDIR`, EDM's secrets sealed by the Android Keystore (gaps row
-/// N11), and the phone's folders for `edm_core::folders` (gaps row N2), so the download folder
+/// N11), and the phone's folders for `edm_core::folders`, so the download folder
 /// of a first start is `downloads`, the phone's.
 fn folders(home: &Path, downloads: PathBuf) {
     // Set here, before EDM's threads exist, so nothing reads the environment while it changes.

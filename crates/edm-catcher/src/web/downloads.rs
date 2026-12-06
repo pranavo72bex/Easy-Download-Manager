@@ -126,7 +126,7 @@ async fn first_checks(item: &DownloadItem) -> Option<(Catchable, bool)> {
 /// where it was held; otherwise whether the browser holds it, and the port asking left open.
 async fn verdict_on(found: &Catchable, forced: bool, id: &JsValue) -> Option<(bool, Option<Port>)> {
     // A browser unticked in EDM's Options is taken from no more, as reference A's list of the
-    // browsers it captures from (gaps row 86); its menus still hand things over.
+    // browsers it captures from; its menus still hand things over.
     let browser = this_browser();
     let early = remembered_rules().await.is_none_or(|rules| {
         rules.takes_from(browser) && rules.takes(&found.candidate(), forced).is_ok()
@@ -281,7 +281,7 @@ async fn handed(port: Option<Port>, start: Start, found: &Catchable) -> Result<b
 async fn taken_from_browser(shown: bool, found: &Catchable, id: &JsValue, decided: &mut Decided) {
     log("info", &format!("handed {} to the EDM app", found.url));
     // Said in the browser, where the download just vanished; EDM's own window may be
-    // behind it. Not where that window comes forward to ask about it (gaps row U11).
+    // behind it. Not where that window comes forward to ask about it.
     if !shown {
         toast_sent(decide::taken_name(&found.filename, &found.url));
     }

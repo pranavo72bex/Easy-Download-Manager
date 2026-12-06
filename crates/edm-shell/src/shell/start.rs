@@ -60,7 +60,7 @@ pub async fn start(orders: &Orders) -> Started {
     notices.extend(use_cookies(&saved));
     // So with the engine's name, the dial-up connection and the second network.
     notices.extend(engine_wide(&saved));
-    // The served rules' YouTube clients, asked before the engine's own (gaps row Y1).
+    // The served rules' YouTube clients, asked before the engine's own.
     crate::host::served::apply(&crate::settings::home());
 
     let queue = DownloadList::new(
@@ -138,7 +138,7 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         identify_as_dm: settings.identify_as_dm,
         // The language a dubbed video's sound is taken in (gaps row Y10).
         sound_language: settings.downloads.sound_language.clone(),
-        // Options › Downloads › "Prefer H.264" (gaps row Y8d); off takes the tallest picture.
+        // Options › Downloads › "Prefer H.264"; off takes the tallest picture.
         prefer_h264: settings.downloads.prefer_h264,
         // A dial-up or VPN connection every download waits for (`dialup.rs`).
         connect_first: crate::dialup::set(&settings.advanced.dialup),
@@ -156,7 +156,7 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         fourth_limit: settings.fourth_limit_kb.saturating_mul(1024),
         network_allowances: settings.network_allowances(),
         third_path: (!settings.advanced.proxy.enabled).then(|| settings.third_path.clone()),
-        // A fourth, where a third is chosen (gaps row K3d): Options offers it only then, and a
+        // A fourth, where a third is chosen: Options offers it only then, and a
         // fourth with no third before it would be taken for the third.
         more_paths: (!settings.advanced.proxy.enabled
             && !settings.third_path.is_empty()
@@ -307,7 +307,7 @@ mod tests {
     use super::*;
 
     /// "Prefer H.264" and "More connections while each is slow" reach the engine and its
-    /// queue's options (gaps rows Y8d, W26).
+    /// queue's options (W26).
     #[test]
     fn the_two_download_switches_reach_the_engine() {
         let engine = |s: &Settings| engine_config(s).prefer_h264;
@@ -328,7 +328,7 @@ mod network_config_tests {
     use super::*;
 
     /// A fourth network goes to the engine only beside a third and with no proxy, and its own
-    /// limit and allowance are the fourth's (gaps rows K3d, K5f).
+    /// limit and allowance are the fourth's.
     #[test]
     fn a_fourth_network_goes_to_the_engine_only_beside_a_third() {
         let mut settings = Settings {

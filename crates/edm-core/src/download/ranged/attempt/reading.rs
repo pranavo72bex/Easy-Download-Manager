@@ -118,7 +118,7 @@ impl Reading<'_> {
     async fn judge_window(&mut self) -> Result<(), Error> {
         let (job, index) = (self.job, self.index);
         // The last one still fetching, quiet while the others ended: dropped and asked again
-        // at once, rather than the others waiting out the window on it (gaps row K1).
+        // at once, rather than the others waiting out the window on it.
         if job.attempts[index].load(Ordering::Relaxed) <= 2
             && super::helping::holds_the_end(self.quiet_since, job)
         {
@@ -365,12 +365,11 @@ impl Reading<'_> {
                 job.limiter
                     .take_counting(chunk.len() as u64, &job.downloaded, &mut through)
                     .await;
-                // And the second network's own limit, where this connection goes over it
-                // (gaps row K5).
+                // And the second network's own limit, where this connection goes over it.
                 if let Some(network) = crate::second_path::task_limit() {
                     network.take(chunk.len() as u64).await;
                 }
-                // And counted to that network's own allowance (gaps row K5c).
+                // And counted to that network's own allowance.
                 crate::network_allowance::count(
                     crate::second_path::task_network(),
                     chunk.len() as u64,

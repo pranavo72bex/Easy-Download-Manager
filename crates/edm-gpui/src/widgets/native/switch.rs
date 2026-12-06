@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A switch for an on/off setting, as the systems draw one now (gaps row C20).
+//! A switch for an on/off setting, as the systems draw one now.
 
 use gpui::{div, prelude::*, Div, Role, SharedString, Stateful};
 
@@ -38,12 +38,12 @@ pub fn switch(
             gpui::Toggled::False
         })
         // Out by its ring's border on each side, so its words and its track stand where the
-        // other rows' do (gaps row E50: they were 2 points in from the pop-ups' rows).
+        // other rows' do (they were 2 points in from the pop-ups' rows).
         .mx(gpui::px(-2.0))
         .min_h(px(on_a_phone(space::TOUCH, CONTROL)))
         .flex()
         // The switch at the left where the language reads right to left, its words at the
-        // right, as `switch_inline` and a setting's row (gaps row E36).
+        // right, as `switch_inline` and a setting's row.
         .map(crate::window::mirror::row)
         .items_center()
         .gap(px(space::M))
@@ -74,7 +74,7 @@ pub fn switch_inline(
             gpui::Toggled::False
         })
         .flex()
-        // The switch at the right where the language reads right to left (gaps row E36).
+        // The switch at the right where the language reads right to left.
         .map(crate::window::mirror::row)
         .items_center()
         .gap(px(space::S))
@@ -116,7 +116,7 @@ pub fn switch_track(on: bool, theme: Theme) -> Div {
         .p(px(space::XXS))
         .flex()
         .items_center()
-        .when(on, |t| t.justify_end().bg(theme.accent))
+        .when(on, |t| t.justify_end().bg(theme.bar))
         // Off: the track's edge in the tick box's colour, at 3 to 1 as a control's outline is
         // read; the separator's grey alone read 1.2 to 1 on a dialog.
         .when(!on, |t| {

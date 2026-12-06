@@ -261,7 +261,7 @@ pub(super) fn choose(
 }
 
 /// [`choose`], `prefer_h264` saying whether the picture is taken in H.264 where the video has
-/// one within the quality asked (gaps row Y8c): the tallest H.264 picture then, and AV1 or VP9
+/// one within the quality asked: the tallest H.264 picture then, and AV1 or VP9
 /// only where it has no H.264 at all.
 pub(super) fn choose_with(
     formats: &[Format],

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The archive's password (gaps row C2b): Extract here or Extract to on an archive that has a
+//! The archive's password: Extract here or Extract to on an archive that has a
 //! password none of the saved ones opens asks for it in a small dialog. Its Extract tries the
 //! password typed; one that does not open the archive is said in the dialog, which stays open
 //! for another try. "Keep this password" adds it to Options › Folders › Archive passwords once
@@ -182,7 +182,7 @@ impl Render for PasswordDialog {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted(
+            .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(native::row(
                         None,
@@ -211,18 +211,19 @@ impl Render for PasswordDialog {
                         width,
                         &screen,
                         native::says("password-says", self.says.clone(), theme, &screen),
-                    ))
-                    .child(native::buttons(
-                        Vec::new(),
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Extract").into(), true, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                                .into_any_element(),
-                        ],
                     )),
+                native::buttons(
+                    Vec::new(),
+                    vec![
+                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                            .into_any_element(),
+                        native::button("ok", t("Extract").into(), true, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                            .into_any_element(),
+                    ],
+                ),
+                theme,
             ));
         crate::window::safe::kept_clear(root, window)
     }

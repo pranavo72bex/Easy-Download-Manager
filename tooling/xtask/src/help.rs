@@ -436,51 +436,7 @@ pub(crate) fn literals(source: &str) -> Vec<Literal> {
             let mut text = String::new();
             while i < chars.len() && chars[i] != '"' {
                 if chars[i] == '\\' {
-                    let escaped = chars.get(i + 1).copied().unwrap_or('\\');
-                    i += 2;
-                    match escaped {
-                        'n' => text.push('\n'),
-                        't' => text.push('\t'),
-                        'r' => text.push('\r'),
-                        '0' => text.push('\0'),
-                        // A Windows checkout's `\r\n` after it as well.
-                        end @ ('\n' | '\r') => {
-                            if end == '\n' {
-                                line += 1;
-                            }
-                            while i < chars.len() && chars[i].is_whitespace() {
-                                if chars[i] == '\n' {
-                                    line += 1;
-                                }
-                                i += 1;
-                            }
-                        }
-                        'u' => {
-                            let mut hex = String::new();
-                            while i < chars.len() && chars[i] != '}' {
-                                if chars[i] != '{' {
-                                    hex.push(chars[i]);
-                                }
-                                i += 1;
-                            }
-                            i += 1;
-                            if let Some(ch) =
-                                u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32)
-                            {
-                                text.push(ch);
-                            }
-                        }
-                        'x' => {
-                            let hex: String = chars[i..chars.len().min(i + 2)].iter().collect();
-                            i += 2;
-                            if let Some(ch) =
-                                u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32)
-                            {
-                                text.push(ch);
-                            }
-                        }
-                        other => text.push(other),
-                    }
+                    read_escape(&chars, &mut i, &mut line, &mut text);
                 } else {
                     if chars[i] == '\n' {
                         line += 1;
@@ -505,6 +461,55 @@ pub(crate) fn literals(source: &str) -> Vec<Literal> {
         keep(&mut code);
     }
     found
+}
+
+/// Reads the escape that starts at `chars[*i]` (a `\\`) into `text`, moving `*i` past it and
+/// counting the lines a `\\` at a line's end joins.
+fn read_escape(chars: &[char], i: &mut usize, line: &mut usize, text: &mut String) {
+    let (mut at, mut lines) = (*i, *line);
+    let escaped = chars.get(at + 1).copied().unwrap_or('\\');
+    at += 2;
+    match escaped {
+        'n' => text.push('\n'),
+        't' => text.push('\t'),
+        'r' => text.push('\r'),
+        '0' => text.push('\0'),
+        // A Windows checkout's `\r\n` after it as well.
+        end @ ('\n' | '\r') => {
+            if end == '\n' {
+                lines += 1;
+            }
+            while at < chars.len() && chars[at].is_whitespace() {
+                if chars[at] == '\n' {
+                    lines += 1;
+                }
+                at += 1;
+            }
+        }
+        'u' => {
+            let mut hex = String::new();
+            while at < chars.len() && chars[at] != '}' {
+                if chars[at] != '{' {
+                    hex.push(chars[at]);
+                }
+                at += 1;
+            }
+            at += 1;
+            if let Some(ch) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                text.push(ch);
+            }
+        }
+        'x' => {
+            let hex: String = chars[at..chars.len().min(at + 2)].iter().collect();
+            at += 2;
+            if let Some(ch) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                text.push(ch);
+            }
+        }
+        other => text.push(other),
+    }
+    *i = at;
+    *line = lines;
 }
 
 /// Whether a letter, digit or `_` stands just before `i`: `ab"` is no byte string's start.

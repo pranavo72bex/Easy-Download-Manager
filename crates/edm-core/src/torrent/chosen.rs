@@ -19,7 +19,7 @@ pub struct Share {
     pub upload_kbps: u64,
 }
 
-/// What a torrent session tells the world, from Options › BitTorrent (gaps row H26). The
+/// What a torrent session tells the world, from Options › BitTorrent. The
 /// default is what EDM always did: a client name and version, and the router asked to open
 /// the listening port.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

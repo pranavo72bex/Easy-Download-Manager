@@ -105,7 +105,7 @@ pub struct TorrentOptions {
     /// or a file on this computer. `None` for no list.
     pub blocklist: Option<String>,
     /// Keep a finished torrent shared, and how long; `None` stops it once its
-    /// files are whole (gaps row 147).
+    /// files are whole.
     pub share: Option<Share>,
     /// Peers found only through the torrent's trackers: no DHT and no local
     /// discovery, which announce this computer to the public network. Set by
@@ -116,7 +116,7 @@ pub struct TorrentOptions {
     /// Where the DHT nodes a session knew are kept for the next one ([`crate::paths::DHT_NODES`]
     /// in EDM's home); `None` keeps none.
     pub dht_nodes: Option<PathBuf>,
-    /// Trackers added beside the torrent's own (gaps row C6e), `Entry::trackers`.
+    /// Trackers added beside the torrent's own, `Entry::trackers`.
     pub trackers: Vec<String>,
 }
 
@@ -180,7 +180,7 @@ pub struct TorrentFile {
     /// Whether it is fetched: every file is, until a person leaves it out.
     #[serde(default = "fetched")]
     pub wanted: bool,
-    /// When it is fetched beside the torrent's other files (gaps row 149).
+    /// When it is fetched beside the torrent's other files.
     #[serde(default, skip_serializing_if = "Priority::is_normal")]
     pub priority: Priority,
 }
@@ -415,7 +415,7 @@ pub async fn download_torrent(
     run::tell_magnet(report.as_ref(), &add).await;
 
     // What it was added from, to add it again over the finished files when it is
-    // kept shared (gaps row 147).
+    // kept shared.
     let again: Option<Source> = options.torrent.share.map(|_| add.clone());
 
     /* Raced against the row's control: a magnet's metadata comes from its

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A host name that looks like another (gaps row H7): written in letters of another alphabet
+//! A host name that looks like another: written in letters of another alphabet
 //! that look like Latin ones ("аpple.com" with a Cyrillic "а"), it reads as the site it copies.
 //! Such a host is shown in its `xn--` form, which cannot pass for the real one, as browsers do.
 //!
@@ -117,7 +117,7 @@ mod tests {
     use super::*;
 
     /// A host that copies a Latin one with another alphabet's letters is shown in its `xn--`
-    /// form; an honest name in another alphabet, and every plain one, as written (gaps row H7).
+    /// form; an honest name in another alphabet, and every plain one, as written.
     #[test]
     fn a_lookalike_host_is_shown_in_its_xn_form() {
         // A Cyrillic "а" in "apple".

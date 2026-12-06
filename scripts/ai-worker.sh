@@ -32,7 +32,7 @@ run() {
 # Every label the bots use, there before any is put on (an edit naming a missing label fails
 # whole: the site watch's #56 was not queued so).
 for l in bot-fix bot:queue bot:working bot:pr bot:merged bot:no-fix bot:green-since \
-    bot:not-reproduced bot:needs-votes bot:needs-info bot:needs-maintainer bot:reverted \
+    bot:not-reproduced bot:needs-votes bot:needs-maintainer bot:reverted \
     bot:closed bot:automerge bot:round-1 bot:round-2 bot:improve bot:already-done \
     bot-task:ci bot-task:bug bot-task:feature bot-task:improve bot-task:revise; do
     [ "$DRY" = 1 ] || gh label create "$l" --color ededed --description "EDM's bot" 2>/dev/null || true

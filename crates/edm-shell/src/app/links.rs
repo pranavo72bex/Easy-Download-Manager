@@ -18,11 +18,29 @@ pub fn looks_downloadable(text: &str) -> Option<String> {
         .then(|| first.to_string())
 }
 
-/// The starts of the addresses EDM takes: the web and FTP, magnets, and the
-/// stream servers' protocols EDM records (`edm_core::live`).
-pub const SCHEMES: [&str; 13] = [
-    "http://", "https://", "ftp://", "magnet:?", "rtmp://", "rtmps://", "rtmpe://", "rtmpt://",
-    "rtsp://", "rtsps://", "mms://", "mmsh://", "mmst://",
+/// The starts of the addresses EDM takes: the web and FTP (`ftps://` too), WebDAV, magnets, and
+/// the stream servers' protocols EDM records (`edm_core::live`). The clipboard, a drop, pasted
+/// text and Add URL all read this one list (`ftps://` and the four WebDAV schemes were taken by
+/// the command line and the engine but not found here, gaps row Z19).
+pub const SCHEMES: [&str; 18] = [
+    "http://",
+    "https://",
+    "ftp://",
+    "ftps://",
+    "dav://",
+    "davs://",
+    "webdav://",
+    "webdavs://",
+    "magnet:?",
+    "rtmp://",
+    "rtmps://",
+    "rtmpe://",
+    "rtmpt://",
+    "rtsp://",
+    "rtsps://",
+    "mms://",
+    "mmsh://",
+    "mmst://",
 ];
 
 /// Whether `text` holds a second address after its first: two links
@@ -33,11 +51,16 @@ pub const SCHEMES: [&str; 13] = [
 pub fn two_addresses(text: &str) -> bool {
     let text = text.trim();
     let lower = text.to_ascii_lowercase();
-    let schemes = SCHEMES;
-    let starts = |at: usize| {
-        lower
-            .get(at..)
-            .is_some_and(|rest| schemes.iter().any(|s| rest.starts_with(s)))
+    // How long the scheme that starts at `at` is: the longest, so `webdav://` is one and its
+    // tail `dav://` is not a second.
+    let scheme_at = |at: usize| {
+        lower.get(at..).and_then(|rest| {
+            SCHEMES
+                .iter()
+                .filter(|s| rest.starts_with(**s))
+                .map(|s| s.len())
+                .max()
+        })
     };
     if text.split_whitespace().count() > 1
         && text
@@ -47,8 +70,16 @@ pub fn two_addresses(text: &str) -> bool {
     {
         return true;
     }
-    lower.char_indices().skip(1).any(|(at, _)| {
-        starts(at)
+    let mut inside_until = 0;
+    lower.char_indices().any(|(at, _)| {
+        if at < inside_until {
+            return false;
+        }
+        let Some(len) = scheme_at(at) else {
+            return false;
+        };
+        inside_until = at + len;
+        at > 0
             && lower[..at]
                 .chars()
                 .next_back()
@@ -106,13 +137,12 @@ pub fn address_in(word: &str) -> &str {
         return word;
     }
     let lower = word.to_ascii_lowercase();
-    let schemes = SCHEMES;
     let start = word.char_indices().find_map(|(at, c)| {
         let next = at + c.len_utf8();
         ("=;([".contains(c)
             && lower
                 .get(next..)
-                .is_some_and(|rest| schemes.iter().any(|s| rest.starts_with(s))))
+                .is_some_and(|rest| SCHEMES.iter().any(|s| rest.starts_with(s))))
         .then_some((next, c))
     });
     let Some((at, opener)) = start else {
@@ -617,6 +647,9 @@ mod two_addresses_tests {
             "https://e.com/a.zip https://e.com/b.zip",
             "http://e.com/a.zipftp://e.com/b",
             "https://e.com/a.zipmagnet:?xt=urn:btih:abc",
+            "https://e.com/a.zipwebdav://h/b.zip",
+            "ftps://h/a.zip ftps://h/b.zip",
+            "dav://h/a.zipdavs://h/b.zip",
         ] {
             assert!(two_addresses(two), "{two}");
         }
@@ -626,9 +659,28 @@ mod two_addresses_tests {
             "https://archive.example/web/2020/https://e.com/a.zip",
             "https://e.com/r?u=https%3A//f.com&next=http://g.com",
             "magnet:?xt=urn:btih:abc&tr=http://tracker.example/announce",
+            // The tail of `webdav://` is `dav://`, which is not a second address.
+            "webdav://h/a.zip",
+            "webdavs://h/a.zip",
+            "ftps://h/a.zip",
+            "davs://h/a.zip",
         ] {
             assert!(!two_addresses(one), "{one}");
         }
+    }
+
+    #[test]
+    fn ftps_and_the_webdav_schemes_are_found_in_pasted_text() {
+        let text = "see ftps://h/a.zip and webdav://h/b.zip, davs://h/c.zip\nwebdavs://h/d.zip";
+        assert_eq!(
+            links_in(text),
+            [
+                "ftps://h/a.zip",
+                "webdav://h/b.zip",
+                "davs://h/c.zip",
+                "webdavs://h/d.zip",
+            ]
+        );
     }
 }
 

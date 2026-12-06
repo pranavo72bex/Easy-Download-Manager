@@ -128,7 +128,7 @@ fn keep_on_disk(path: &Path, program: &str) {
 
 /// What a player that could not be cut was, kept beside the cut ones as `failed-<key>.txt`, the
 /// newest only: a player YouTube serves to some and not to others can be gone by the time anyone
-/// looks (gaps row 209), and this is what EDM needs to be taught to read it. Not `.js`, so it is
+/// looks, and this is what EDM needs to be taught to read it. Not `.js`, so it is
 /// never read as a cut program nor trimmed with them.
 fn keep_failed(dir: &Path, key: &str, player_js: &str) {
     if std::fs::create_dir_all(dir).is_err() {
@@ -192,7 +192,7 @@ mod tests {
     }
 
     /// A player that could not be cut is kept as it came, the newest only, and never taken for
-    /// a cut program (gaps row 209).
+    /// a cut program.
     #[test]
     fn a_player_that_could_not_be_cut_is_kept_for_looking_at() {
         let _turn = FOLDER

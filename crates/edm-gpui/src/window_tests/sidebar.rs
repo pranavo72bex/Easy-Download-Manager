@@ -32,7 +32,7 @@ fn a_saved_grabber_search_is_a_project_in_the_side_panel() {
 }
 
 /// A group of places shuts from its heading and opens again from it, kept for the next
-/// launch (gaps row U42).
+/// launch.
 #[test]
 fn a_group_of_places_shuts_and_opens_from_its_row() {
     let _file = crate::harness::settings_file();

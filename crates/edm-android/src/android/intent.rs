@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A link handed to EDM by another app (gaps row N5): the activity's intent, read once EDM's
+//! A link handed to EDM by another app: the activity's intent, read once EDM's
 //! window is up (`android.rs`) and again for each new one (`EdmActivity.onNewIntent`, which makes
 //! it the activity's intent and calls in through `natives`),
 //! decided by `shared.rs`, and handed to EDM's window as a browser's link is

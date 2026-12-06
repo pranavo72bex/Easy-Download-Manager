@@ -153,7 +153,7 @@ pub fn network_changed() {
     MOVES.fetch_add(1, Ordering::SeqCst);
 }
 
-/// Says the computer woke from sleep (gaps row K6): every running download's connections died
+/// Says the computer woke from sleep: every running download's connections died
 /// while it slept and would be found dead only by their time-outs, so what runs is stopped and
 /// put back in line at once, each to go on from its ledger, as a new network's restart does.
 pub fn woke() {
@@ -170,7 +170,7 @@ pub fn slept(waited: std::time::Duration, passed: std::time::Duration) -> bool {
     passed > waited + SLEPT_PAST
 }
 
-/// Watches for the computer's sleep from a thread of its own, once a process (gaps row K6):
+/// Watches for the computer's sleep from a thread of its own, once a process:
 /// it waits 5 s at a time and calls [`woke`] where far more wall time passed. The same on
 /// every system, with no system notice to subscribe to.
 pub fn watch_sleep() {

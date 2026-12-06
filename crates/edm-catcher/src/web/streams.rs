@@ -366,7 +366,7 @@ async fn describe_playlist(tab: i64, url: &str, requester: &str) {
         return;
     }
     // A master playlist says nothing of how long the video plays; one of its renditions does,
-    // and the line says it, so two videos of one page are told apart (gaps row 155).
+    // and the line says it, so two videos of one page are told apart.
     if let Some(rendition) = STREAMS.with(|s| s.borrow().rendition_for_length(tab, url)) {
         match fetch_text(&rendition, url, decide::PLAYLIST_READ_CAP, 4000.0).await {
             Ok(media) if PAGES.with(|p| p.borrow().still(tab, page)) => {

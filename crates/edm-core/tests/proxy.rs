@@ -286,7 +286,7 @@ async fn a_socks5_proxy_carries_the_download_and_resolves_its_name() {
 /// stand-in host that answers as the script below would (DIRECT for `localhost`, the proxy for the
 /// rest), so the test needs nothing installed.
 fn script_engine(dir: &std::path::Path, proxy: &str) {
-    // edm-js runs the script as written on every system (gaps row F15): no stand-in needed.
+    // edm-js runs the script as written on every system: no stand-in needed.
     let _ = (dir, proxy);
     edm_core::pac::forget_all();
 }
@@ -468,7 +468,7 @@ async fn counting_server() -> (std::net::SocketAddr, Arc<std::sync::atomic::Atom
     (addr, seen)
 }
 
-/// With a proxy set, nothing leaves another way (gaps row H24): a plain file (its probe and
+/// With a proxy set, nothing leaves another way: a plain file (its probe and
 /// its ranges), an HLS and a DASH stream, a Metalink, a page and an archive, each with a digest
 /// to check (so the checksum files beside it are asked for), reach the site only through the
 /// proxy; the site itself sees no connection at all.

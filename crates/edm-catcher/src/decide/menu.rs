@@ -77,7 +77,7 @@ pub const MOST_FORM: usize = 64 * 1024;
 /// encoded as the browser encodes them, or else its raw body in base64, each at most
 /// [`MOST_FORM`]; nothing for another method, a body that is empty or too large. The browser
 /// hands the background the fields as lists of values under each name, in the page's order.
-/// Decided here, not in the loader (gaps row 169).
+/// Decided here, not in the loader.
 pub fn posted_body(
     method: &str,
     fields: Option<&[(String, String)]>,

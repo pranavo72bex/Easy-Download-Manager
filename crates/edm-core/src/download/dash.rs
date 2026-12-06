@@ -43,7 +43,7 @@ pub(super) async fn download_dash(
         options.container.as_deref(),
     )?;
     // Periods unlike the rest (an advert in another format) are left out, and the row says how
-    // many (gaps row Y18).
+    // many.
     let left_out = plan.left_out + check_seams(client, &mut plan, options).await?;
     if left_out > 0 {
         if let Some(tx) = &report {
@@ -209,7 +209,7 @@ pub(super) async fn download_pair(
     } else {
         picture.filename.clone()
     };
-    // Vimeo's stream keeps its sound apart, so it is joined here (gaps row 214).
+    // Vimeo's stream keeps its sound apart, so it is joined here.
     let name = stream::titled(
         &name,
         options.title_hint.as_deref(),

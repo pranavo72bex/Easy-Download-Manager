@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! View › Activity from scripts… (gaps row H28): what scripts and assistants asked of EDM
+//! View › Activity from scripts…: what scripts and assistants asked of EDM
 //! through its control port, the newest last, so a person can see what drove their downloads.
 //! Read from memory as it opens (`edm_desktop_base::control::activity`); only the name of what
 //! was asked is kept, never its parameters, and the list is forgotten when EDM closes.

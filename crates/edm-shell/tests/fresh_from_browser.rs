@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A browser's hand-off reaching a row whose signed address ran out: the row
-//! takes the browser's fresh address and goes on (gaps rows 57 and 121), and
+//! takes the browser's fresh address and goes on, and
 //! a renewal no row waits for is dropped. A hand-off the window asks about is
 //! asked about first, as contract row B63 has it.
 

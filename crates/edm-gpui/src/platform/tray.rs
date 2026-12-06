@@ -12,7 +12,7 @@
 //! The close button keeps EDM here where Options says so (asked once: "Keep
 //! running in the tray?"), and the window comes back from here, from the
 //! Dock, or from a second launch. The words are EDM's (`edm_desktop_base::tray`).
-//! A phone has no tray (gaps row N17): none is made there, and closing the
+//! A phone has no tray: none is made there, and closing the
 //! window ends EDM, as where a desktop has no tray.
 
 #[cfg(not(target_os = "android"))]
@@ -73,8 +73,7 @@ impl Tray {
         let scheduler = MenuItem::new(scheduler, true, None);
         let quit = MenuItem::new(quit, true, None);
         let command_item = |c: Command| (c, MenuItem::new(menu_words(c), true, None));
-        // Add URL… and the clipboard's links, as the toolbar adds them
-        // (gaps row U28).
+        // Add URL… and the clipboard's links, as the toolbar adds them.
         let adds: Vec<(Command, MenuItem)> = edm_desktop_base::tray::ADDS
             .into_iter()
             .map(command_item)

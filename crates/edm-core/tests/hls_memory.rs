@@ -22,7 +22,7 @@ const SEGMENT: usize = 160 * MB;
 
 /// A stream of one segment of 160 MiB in the clear is written as it comes, not held whole
 /// first: the process grows by far less than the segment while it is fetched, and the file is
-/// the segment byte for byte (gaps row Y17).
+/// the segment byte for byte.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_streams_segment_is_written_as_it_comes() {
     if memory_stats::memory_stats().is_none() {

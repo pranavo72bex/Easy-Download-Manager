@@ -37,7 +37,7 @@ async fn tracker_returning(peer: SocketAddr) -> SocketAddr {
 }
 
 /// EDM's engine, given a magnet whose tracker names the made-up peer, connects to it and greets
-/// it with a handshake carrying the magnet's info hash (gaps row H32a).
+/// it with a handshake carrying the magnet's info hash.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_made_up_peer_is_greeted_by_dms_engine_with_the_magnets_hash() {
     let hash = "0123456789abcdef0123456789abcdef01234567";
@@ -73,7 +73,7 @@ async fn a_made_up_peer_is_greeted_by_dms_engine_with_the_magnets_hash() {
 
 /// A peer that sends a `ut_metadata` Data message straight after its handshake, before any
 /// extended handshake, has that connection closed, and nothing else: the magnet still waits
-/// for its metadata and a pause ends it as a pause, not a panic (gaps row H32b).
+/// for its metadata and a pause ends it as a pause, not a panic.
 #[tokio::test(flavor = "multi_thread")]
 async fn metadata_sent_before_the_peers_handshake_closes_that_peer_and_nothing_else() {
     let hash = "1123456789abcdef0123456789abcdef01234567";
@@ -203,7 +203,7 @@ async fn a_peer_sending_endless_pex_cannot_grow_the_known_peers_past_the_cap() {
 
 /// A peer asking EDM to upload pieces without end, and reading none of them, is cut off once 500
 /// of its requests wait, within moments, rather than its requests queueing until the write
-/// times out ten seconds later (gaps row H33b): the attack refused is a peer growing EDM's
+/// times out ten seconds later: the attack refused is a peer growing EDM's
 /// memory with requests it never takes.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_peer_that_asks_for_pieces_without_end_is_cut_off() {

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A dialog's keys where one of its controls, not its text field, has them (gaps row E27).
+//! A dialog's keys where one of its controls, not its text field, has them.
 
 use crate::harness::settings_file;
 use crate::harness::world::world;
@@ -34,7 +34,7 @@ fn return_on_another_control_does_not_press_the_default() {
 }
 
 /// Closing a place's menu (Escape here) gives the keys back to what had them as it opened, the
-/// search box here, rather than leaving a keyboard user nowhere (gaps row E45).
+/// search box here, rather than leaving a keyboard user nowhere.
 #[test]
 fn the_place_menu_gives_the_keys_back_as_it_closes() {
     let world = world();
@@ -59,7 +59,7 @@ fn the_place_menu_gives_the_keys_back_as_it_closes() {
 
 /// A place's menu is used from the keyboard: its first item has the keys as it opens, the
 /// arrows and Tab move among its items and stay in it, round from the last to the first, and
-/// Return picks one (gaps row E50).
+/// Return picks one.
 #[test]
 fn the_place_menu_is_used_from_the_keyboard() {
     let world = world();
