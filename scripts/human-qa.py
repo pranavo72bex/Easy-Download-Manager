@@ -62,6 +62,15 @@ EDGE = os.environ.get("EDM_QA_EDGE") or {
     "linux": "/usr/bin/microsoft-edge",
     "win32": r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
 }.get(sys.platform, "")
+CHROMIUM = os.environ.get("EDM_QA_CHROMIUM") or {
+    "darwin": "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "linux": "/usr/bin/chromium",
+    "win32": r"C:\Program Files\Chromium\Application\chrome.exe",
+}.get(sys.platform, "")
+# The browser the check scripts drive: Edge when it is installed, else Chromium.
+USE_EDGE = pathlib.Path(EDGE).exists()
+BROWSER = EDGE if USE_EDGE else CHROMIUM
+BROWSER_NAME = "Microsoft Edge" if USE_EDGE else "Chromium"
 VIDEO = os.environ.get("EDM_QA_VIDEO", "https://www.youtube.com/watch?v=SkVqJ1SGeL0")
 PACE = float(os.environ.get("EDM_QA_PACE", "1.0"))   # how long each step stays on screen
 SAVE_BASELINE = "--save-baseline" in sys.argv
@@ -2004,10 +2013,10 @@ def edge(script, *args):
     # says a detail was "not run" though it passed (Windows, 2026-11-13: B26, B27, B30 to B35,
     # B59).
     run = subprocess.run([sys.executable, "-X", "utf8", "-u", str(ROOT / "scripts" / script), *args],
-                         env=dict(os.environ, CHROME_PATH=EDGE, EDM_BINARY=str(BINARY),
+                         env=dict(os.environ, CHROME_PATH=BROWSER, EDM_BINARY=str(BINARY),
                                   PYTHONIOENCODING="utf-8"),
                          capture_output=True, encoding="utf-8", errors="replace")
-    (WORK / f"edge-{script}.txt").write_text(run.stdout + run.stderr, encoding="utf-8")
+    (WORK / f"{BROWSER_NAME.lower().replace(' ', '-')}-{script}.txt").write_text(run.stdout + run.stderr, encoding="utf-8")
     said = {}
     for line in run.stdout.splitlines():
         m = re.match(r"\s+(PASS|FAIL)\s+(.*?)(?: — (.*))?$", line)
@@ -2017,9 +2026,9 @@ def edge(script, *args):
 
 
 def browser():
-    print("\nThe browser and a video, in Microsoft Edge", flush=True)
-    if not EDGE or not pathlib.Path(EDGE).exists():
-        print(f"  Microsoft Edge is not at {EDGE!r} (EDM_QA_EDGE names it)", flush=True)
+    print(f"\nThe browser and a video, in {BROWSER_NAME}", flush=True)
+    if not BROWSER or not pathlib.Path(BROWSER).exists():
+        print(f"  {BROWSER_NAME} is not at {BROWSER!r} (EDM_QA_EDGE or EDM_QA_CHROMIUM names it)", flush=True)
         return
     said, code = edge("youtube-check.py", VIDEO)
     for row, names in BROWSER_ROWS.items():
