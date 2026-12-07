@@ -57,8 +57,9 @@ fn a_token_is_made_once_kept_and_private() {
 
 #[test]
 fn nothing_is_answered_before_the_token() {
+    let home = tempfile::tempdir().unwrap();
     let (to_window, from_net) = mpsc::channel();
-    let port = listen(0, "a".repeat(64), to_window, || {}).unwrap();
+    let port = listen(0, "a".repeat(64), home.path(), to_window, || {}).unwrap();
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream
         .write_all(b"{\"id\":1,\"method\":\"commands.list\"}\n")
@@ -98,9 +99,10 @@ fn auth(port: u16, token: &str) -> String {
 fn idle_connections_without_the_token_do_not_keep_the_owner_out() {
     /* Sixteen connections that said nothing held every slot for the
      * five-minute read timeout, and the owner's was closed unanswered. */
+    let home = tempfile::tempdir().unwrap();
     let token = "b".repeat(64);
     let (to_window, _from_net) = mpsc::channel();
-    let port = listen(0, token.clone(), to_window, || {}).unwrap();
+    let port = listen(0, token.clone(), home.path(), to_window, || {}).unwrap();
     let idle: Vec<TcpStream> = (0..MAX_WAITING + 4)
         .map(|_| TcpStream::connect(("127.0.0.1", port)).unwrap())
         .collect();
@@ -112,8 +114,9 @@ fn idle_connections_without_the_token_do_not_keep_the_owner_out() {
 
 #[test]
 fn a_connection_that_does_not_authenticate_in_time_is_closed() {
+    let home = tempfile::tempdir().unwrap();
     let (to_window, _from_net) = mpsc::channel();
-    let port = listen(0, "c".repeat(64), to_window, || {}).unwrap();
+    let port = listen(0, "c".repeat(64), home.path(), to_window, || {}).unwrap();
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream.set_read_timeout(Some(AUTH_WITHIN * 3)).unwrap();
     let started = Instant::now();
@@ -139,8 +142,9 @@ fn a_connection_that_does_not_authenticate_in_time_is_closed() {
 
 #[test]
 fn a_line_that_is_not_json_before_the_token_ends_the_connection() {
+    let home = tempfile::tempdir().unwrap();
     let (to_window, _from_net) = mpsc::channel();
-    let port = listen(0, "d".repeat(64), to_window, || {}).unwrap();
+    let port = listen(0, "d".repeat(64), home.path(), to_window, || {}).unwrap();
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
@@ -163,6 +167,7 @@ fn a_line_that_is_not_json_before_the_token_ends_the_connection() {
 /// neither woken nor handed it; anything else still goes to the window.
 #[test]
 fn a_reading_is_answered_on_the_port_without_the_window() {
+    let home = tempfile::tempdir().unwrap();
     let token = "c".repeat(64);
     let (to_window, from_net) = mpsc::channel();
     let woken = Arc::new(AtomicUsize::new(0));
@@ -173,6 +178,7 @@ fn a_reading_is_answered_on_the_port_without_the_window() {
         listen_reading(
             0,
             token.clone(),
+            home.path(),
             to_window,
             move || {
                 woken.fetch_add(1, Ordering::SeqCst);
@@ -231,6 +237,7 @@ fn a_request_waiting_as_edm_quits_is_told_edm_is_closing() {
 
 #[test]
 fn what_a_client_asked_is_kept_in_memory_and_can_be_read_back() {
+    let home = tempfile::tempdir().unwrap();
     let token = "c".repeat(64);
     let (to_window, from_net) = mpsc::channel::<Request>();
     // Answers whatever the window is asked, so the request reaches the log.
@@ -239,7 +246,7 @@ fn what_a_client_asked_is_kept_in_memory_and_can_be_read_back() {
             let _ = request.reply.send(Ok(json!({})));
         }
     });
-    let port = listen(0, token.clone(), to_window, || {}).unwrap();
+    let port = listen(0, token.clone(), home.path(), to_window, || {}).unwrap();
     let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
@@ -274,7 +281,8 @@ fn the_read_only_token_looks_and_does_not_touch() {
     });
     let reads: Reads =
         Arc::new(|method, _, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
-    let port = listen_reading(0, token, to_window, || {}, Some(reads)).unwrap();
+    let port =
+        listen_reading(0, token.clone(), home.path(), to_window, || {}, Some(reads)).unwrap();
     let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
@@ -296,10 +304,11 @@ fn the_read_only_token_looks_and_does_not_touch() {
 
 #[test]
 fn the_hosts_edm_asked_are_listed_from_memory_by_name_alone() {
+    let home = tempfile::tempdir().unwrap();
     edm_core::contacted::note("listed-host.example.test");
     let token = "d".repeat(64);
     let (to_window, _from_net) = mpsc::channel::<Request>();
-    let port = listen(0, token.clone(), to_window, || {}).unwrap();
+    let port = listen(0, token.clone(), home.path(), to_window, || {}).unwrap();
     let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
@@ -334,7 +343,8 @@ fn the_add_token_reads_and_adds_downloads_and_nothing_else() {
     });
     let reads: Reads =
         Arc::new(|method, _, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
-    let port = listen_reading(0, token, to_window, || {}, Some(reads)).unwrap();
+    let port =
+        listen_reading(0, token.clone(), home.path(), to_window, || {}, Some(reads)).unwrap();
     let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
@@ -360,4 +370,124 @@ fn the_add_token_reads_and_adds_downloads_and_nothing_else() {
             "{method}: {refused}"
         );
     }
+}
+
+#[test]
+fn a_client_with_only_add_rights_cannot_change_settings() {
+    use super::{Clients, Rights};
+    let home = tempfile::tempdir().unwrap();
+    let mut clients = Clients::load(home.path()).unwrap();
+    let plain = clients
+        .add("a script", Rights::Add)
+        .expect("a client is added");
+    let found = clients
+        .clients
+        .iter()
+        .find(|c| c.name == "a script")
+        .expect("the client is kept");
+    // The stored token is a hash, never the plain token.
+    assert_ne!(found.token, plain);
+    // Hashed from the plain token.
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    hash.update(plain.as_bytes());
+    assert_eq!(found.token, edm_core::hex::encode(hash.finalize()));
+    assert_eq!(found.rights, Rights::Add);
+    assert!(found.last_used.is_none());
+
+    // It can add downloads.
+    assert!(found.rights.allows("downloads.add"));
+    // It cannot change settings.
+    assert!(!found.rights.allows("settings.set"));
+    // It can read.
+    assert!(found.rights.allows("queue.list"));
+}
+
+#[test]
+fn authenticating_a_client_updates_its_last_used() {
+    use super::{Clients, Rights};
+    let home = tempfile::tempdir().unwrap();
+    let mut clients = Clients::load(home.path()).unwrap();
+    let plain = clients
+        .add("a script", Rights::Read)
+        .expect("a client is added");
+    let before = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    std::thread::sleep(std::time::Duration::from_millis(10));
+    let rights = clients.authenticate(&plain).expect("the client is found");
+    assert_eq!(rights, Rights::Read);
+    let client = clients
+        .clients
+        .iter()
+        .find(|c| c.name == "a script")
+        .expect("the client is kept");
+    let last_used = client.last_used.expect("last_used is set");
+    assert!(last_used >= before, "{last_used} < {before}");
+}
+
+#[test]
+fn a_client_token_authenticates_through_the_port() {
+    use super::{Clients, Rights};
+    let home = tempfile::tempdir().unwrap();
+    let token = fresh_token(home.path()).unwrap();
+    // Add a per-client token with only read rights.
+    let mut clients = Clients::load(home.path()).unwrap();
+    let client_plain = clients
+        .add("a client", Rights::Read)
+        .expect("a client is added");
+    clients.save().expect("clients saved");
+    drop(clients);
+
+    let (to_window, from_net) = mpsc::channel::<Request>();
+    std::thread::spawn(move || {
+        for request in from_net {
+            let _ = request.reply.send(Ok(json!({"reached": request.method})));
+        }
+    });
+    let reads: Reads =
+        Arc::new(|method, _, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
+    let port =
+        listen_reading(0, token.clone(), home.path(), to_window, || {}, Some(reads)).unwrap();
+    let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut out = stream.try_clone().unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut ask = |line: Value| {
+        out.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap();
+        reply
+    };
+    // The per-client token authenticates with read rights.
+    let said =
+        ask(json!({ "id": 1, "method": "auth", "params": { "token": client_plain.trim() } }));
+    assert!(said.contains("\"authenticated\":true"), "{said}");
+    assert!(ask(json!({ "id": 2, "method": "queue.list" })).contains("\"id\":7"));
+    // It cannot add downloads.
+    let refused =
+        ask(json!({ "id": 3, "method": "downloads.add", "params": { "url": "http://x/" } }));
+    assert!(refused.contains("may only read"), "{refused}");
+    // The legacy full token still works, on a new connection.
+    let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut out = stream.try_clone().unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut ask = |line: Value| {
+        out.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap();
+        reply
+    };
+    let said = ask(json!({ "id": 4, "method": "auth", "params": { "token": token.trim() } }));
+    assert!(said.contains("\"authenticated\":true"), "{said}");
+    assert!(
+        ask(json!({ "id": 5, "method": "downloads.add", "params": { "url": "http://x/" } }))
+            .contains("reached")
+    );
 }

@@ -20,6 +20,7 @@ impl Harness {
         edm_desktop_base::control::listen_reading(
             0,
             token.into(),
+            super::home(),
             self.asks.clone(),
             || {},
             Some(crate::port::reads(backend, assistants_only)),
