@@ -15,6 +15,8 @@ the browser extension (`v*` tags) are versioned separately.
 - On Linux the system's less-motion setting is read off the window's thread, with a time limit on `gsettings` and `kreadconfig6`, and KDE's animation speed at 0 counts as it (row Z10).
 - YouTube premiere wait and live recording (gaps row Y5): a premiere or live stream not yet begun is waited for, its row showing "Waiting: the premiere starts in …"; once it begins, EDM records it as a live HLS stream. Step 8 (real premiere test in `scripts/youtube-check.py`) not done: modifying `scripts/` is forbidden by repository rules.
 - YouTube framed streaming (gaps row Y2): videos whose player names only framed formats (no address, no cipher) are downloaded through EDM's own SABR protocol reader — a protobuf request to `serverAbrStreamingUrl` with UMP-framed pieces written to the same part files as ranged downloads. Framed formats are used only where nothing with an address gives the same quality; an all-framed answer is tried only after every other client. A stream asking for a proof-of-origin token fails in words; one that refuses falls back to formats with addresses. Pause and resume keep partials and their records. Live broadcasts with no HLS playlist are recorded through the framed stream from the broadcast's head, with gaps noted, until the broadcast ends or is stopped.
+- README: measured speed comparison table against Reference A's frozen baseline (gaps row C17).
+- README: video panel screenshot added to the gallery (gaps row C19).
 
 ## App 0.10.7, Android app 0.10.7
 
