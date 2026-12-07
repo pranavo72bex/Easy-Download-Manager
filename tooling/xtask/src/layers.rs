@@ -125,7 +125,7 @@ pub(crate) fn layers() -> Result<(), String> {
 /// What the manifests break: a version written in a crate, a dependency a crate may not have, a
 /// window toolkit or sockets where none belong.
 fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
-    let crates = workspace::crates(&root)
+    let crates = workspace::crates(root)
         .iter()
         .map(|dir| manifest(&root.join(dir).join("Cargo.toml")))
         .collect::<Result<Vec<_>, _>>()?;
@@ -134,7 +134,7 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
     // Every version once, at the workspace's root: a crate of the desktop
     // workspace (the extension's too, gaps row A15) names a dependency with `x.workspace = true`
     // and adds only its own features.
-    for member in workspace::crates_and_tooling(&root)
+    for member in workspace::crates_and_tooling(root)
         .iter()
         .map(|dir| format!("{dir}/Cargo.toml"))
     {
@@ -248,13 +248,13 @@ fn source_rules(root: &Path) -> Vec<String> {
     let mut wrong = Vec::new();
     // Each product source file's layout and inline tests; then, test files (`tests.rs`,
     // `*_tests.rs`) aside, what it may write.
-    for dir in workspace::sources(&root) {
+    for dir in workspace::sources(root) {
         for file in walk(&root.join(&dir)) {
             if file.extension().is_none_or(|e| e != "rs") {
                 continue;
             }
             let text = std::fs::read_to_string(&file).unwrap_or_default();
-            let shown = file.strip_prefix(&root).unwrap_or(&file).display();
+            let shown = file.strip_prefix(root).unwrap_or(&file).display();
             // One layout: a module with children is `foo.rs` beside `foo/`.
             if file.file_name().is_some_and(|n| n == "mod.rs") {
                 wrong.push(format!(
@@ -298,7 +298,7 @@ fn path_rules(root: &Path) -> Vec<String> {
     let mut wrong = Vec::new();
     // No `#[path]` out of a crate's folder: what tests share is the
     // `edm-test-support` crate, named in `[dev-dependencies]`.
-    for krate in workspace::crates_and_tooling(&root) {
+    for krate in workspace::crates_and_tooling(root) {
         let home = root.join(&krate);
         for sub in ["src", "tests", "benches", "examples"] {
             for file in walk(&home.join(sub)) {
@@ -307,7 +307,7 @@ fn path_rules(root: &Path) -> Vec<String> {
                 }
                 let text = std::fs::read_to_string(&file).unwrap_or_default();
                 for (line, target) in paths_out_of(&text, &file, &home) {
-                    let shown = file.strip_prefix(&root).unwrap_or(&file).display();
+                    let shown = file.strip_prefix(root).unwrap_or(&file).display();
                     wrong.push(format!(
                         "{shown}:{line} includes {target} by `#[path]` from outside {krate}: \
                          put what is shared in `edm-test-support` (gaps row X10)"
@@ -325,7 +325,7 @@ fn migration_rules(root: &Path) -> Vec<String> {
     // The window's move to GPUI is over: no comment or name in a crate says
     // the earlier toolkit or the migration plan's phases. xtask itself is not read: its list of
     // window crates names them to refuse them.
-    for krate in workspace::crates(&root) {
+    for krate in workspace::crates(root) {
         let home = root.join(&krate);
         let mut files = vec![home.join("Cargo.toml")];
         for sub in ["src", "tests", "benches", "examples"] {
@@ -337,7 +337,7 @@ fn migration_rules(root: &Path) -> Vec<String> {
         }
         for file in files {
             let text = std::fs::read_to_string(&file).unwrap_or_default();
-            let shown = file.strip_prefix(&root).unwrap_or(&file).display();
+            let shown = file.strip_prefix(root).unwrap_or(&file).display();
             for (line, word) in migration_words(&text) {
                 wrong.push(format!(
                     "{shown}:{line} says {word}: say what the code does and why now, and leave \
