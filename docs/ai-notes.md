@@ -49,3 +49,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-08: Shipped code must use note! for logging, never eprintln! or dbg!; unsafe blocks are forbidden by project rules.
 - 2026-12-08: xtask's workspace helpers (crates, crates_and_tooling, sources) take owned PathBuf; call with root not &root to avoid clippy::needless_borrow errors that fail CI
 - 2026-12-08: New edm-qa crate provides ControlClient (async) and SyncControlClient (sync) for driving EDM's control port; run contract checks via cargo test -p edm-qa. Extension packaging moved to cargo xtask extension (replaces 
+- 2026-12-08: tooling/xtask fails to build due to clippy::needless_borrow errors in layers.rs (lines 128, 137, 251, 257, 301, 310, 328, 340) where &root is passed but root is needed; AGENTS.md also protects .github/ from edits
