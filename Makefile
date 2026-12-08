@@ -100,7 +100,7 @@ OFF  := $(shell test -t 1 && tput sgr0 2>/dev/null)
 
 .PHONY: help install client extension register unregister uninstall test coverage doctor app clean \
         run run-release build build-macos build-safari build-linux build-windows build-extension \
-        devices analyze format qa qa-docker
+        devices analyze format verify-ai qa qa-docker
 
 help:
 	@echo "$(BOLD)EDM$(OFF) — a download manager"
@@ -118,6 +118,7 @@ help:
 	@echo "  make test            every test"
 	@echo "  make coverage        the extension-app contract held to its floor"
 	@echo "  make analyze         clippy, formatting and the privacy check"
+	@echo "  make verify-ai       tiered fast-fail checks for AI agents (fmt, check, clippy, tests)"
 	@echo "  make format          format the code"
 	@echo "  make qa              the behaviour contract, whole, in sight"
 	@echo "  make qa-docker       the Docker QA stack"
@@ -409,6 +410,13 @@ analyze:
 	@cd crates/edm-catcher && cargo clippy --all-targets -- -D warnings
 	@cd crates/edm-catcher && cargo fmt --check
 	@echo "no warnings, formatted, nothing phones home"
+
+# Tiered fast-fail verification for AI agents: fmt -> check -> clippy -> tests,
+# each tier's diagnostics piped through tail -n 35 so a weak model gets compact
+# file:line:col lines fast and self-corrects before touching another file.
+# Pass a crate name to check only that crate: make verify-ai CRATE=edm-core.
+verify-ai:
+	@sh scripts/ai-verify.sh "${CRATE}"
 
 format:
 	@cargo fmt --all

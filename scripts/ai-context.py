@@ -382,6 +382,11 @@ def main():
                     seen.add(s)
                     n += 1
         out.append(f"{n}. `docs/ai-skills/testing.md` and `docs/ai-notes.md` (what earlier runs learned).")
+        # A window change is not done until it is seen on a real screen through EDM's
+        # built-in MCP server (edm_screen, edm_inspect, edm_screenshot, edm_click).
+        if "desktop" in areas and os.path.exists(".opencode/skills/ui-verify/SKILL.md"):
+            n += 1
+            out.append(f"{n}. `.opencode/skills/ui-verify/SKILL.md` (verify every GPUI edit on screen before done)")
     else:
         out.append(f"{n}. (The skill pages are left out today: scripts/ai-skills-check.py found a problem.)")
         print(why, file=sys.stderr)
