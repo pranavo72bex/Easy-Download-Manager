@@ -51,3 +51,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-08: New edm-qa crate provides ControlClient (async) and SyncControlClient (sync) for driving EDM's control port; run contract checks via cargo test -p edm-qa. Extension packaging moved to cargo xtask extension (replaces 
 - 2026-12-08: tooling/xtask fails to build due to clippy::needless_borrow errors in layers.rs (lines 128, 137, 251, 257, 301, 310, 328, 340) where &root is passed but root is needed; AGENTS.md also protects .github/ from edits
 - 2026-12-08: The xtask build fails with 8 clippy errors in tooling/xtask/src/layers.rs: needless borrows where &root should be root (lines 128, 137, 251, 257, 301, 310, 328, 340).
+- 2026-12-08: xtask build fails with clippy::needless_borrow errors in layers.rs - workspace functions take root by value, not &root; remove the & when calling workspace::crates(root), workspace::crates_and_tooling(root), workspace::s
