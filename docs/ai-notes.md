@@ -48,3 +48,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-08: In xtask's layers.rs, workspace functions like crates(), crates_and_tooling(), sources() take ownership of root PathBuf; pass root not &root to avoid clippy::needless_borrow errors that block CI.
 - 2026-12-08: Shipped code must use note! for logging, never eprintln! or dbg!; unsafe blocks are forbidden by project rules.
 - 2026-12-08: xtask's workspace helpers (crates, crates_and_tooling, sources) take owned PathBuf; call with root not &root to avoid clippy::needless_borrow errors that fail CI
+- 2026-12-08: New edm-qa crate provides ControlClient (async) and SyncControlClient (sync) for driving EDM's control port; run contract checks via cargo test -p edm-qa. Extension packaging moved to cargo xtask extension (replaces 
