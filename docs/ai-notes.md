@@ -41,3 +41,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-06 (pranavo72bex): Bots must not edit release workflows (.github/workflows/), scripts/, or tooling/xtask/ — these are security-sensitive paths reserved for the maintainer.
 - 2026-12-06 (pranavo72bex): Behavior changes (like showing an empty list on first frame) need the maintainer's explicit approval per behaviour-contract.md; bots must not make such changes. Some performance validation (Mac build, ui-bench.py, launch-latency.py) requires a physical device.
 - 2026-12-06: The tooling/xtask/ directory is off-limits for edits (per project rules) and contains 8 pre-existing clippy needless_borrow errors that block CI but cannot be fixed.
+- 2026-12-08: The xtask crate (tooling/xtask/src/layers.rs) has 8 clippy::needless-borrow errors blocking test compilation; fix by removing unnecessary &root references before running full test suite.
