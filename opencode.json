@@ -1,0 +1,13 @@
+{
+  "mcp": {
+    "agentmemory": {
+      "type": "stdio",
+      "command": ["npx", "-y", "@agentmemory/mcp"],
+      "enabled": true,
+      "env": {
+        "AGENTMEMORY_URL": "http://localhost:3111",
+        "AGENTMEMORY_SECRET": "${AGENTMEMORY_SECRET}"
+      }
+    }
+  }
+}

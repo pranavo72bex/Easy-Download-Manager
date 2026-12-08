@@ -320,7 +320,8 @@ def main():
     out.append("")
     out.append("1. `docs/behaviour-contract.md`: never change or remove a row. Search it (`grep -n`) for what you change; do not read all of it.")
     out.append("2. `AGENTS.md`, its \"Rules for a change\" only.")
-    n = 3
+    out.append("3. `docs/ai-harness/README.md`: the AI development harness — installed tools, how to use them, safety rules.")
+    n = 4
     if clean:
         seen = set()
         # The task's own method first: an improvement follows improving.md.
