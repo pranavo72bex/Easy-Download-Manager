@@ -11,11 +11,22 @@
 # is added under that page's "Lessons", dated, the oldest let go past 40 (120 in the notes),
 # and committed to main by the GitHub API ($GH_TOKEN, $GH_REPO) only when
 # scripts/ai-skills-check.py still finds the pages clean. Run by a trusted publish job, only
-# for work whose input is the machine's own or the maintainer's (a CI failure, the nightly
-# tests, a row of docs/gaps.md), never a person's issue. `$1` says how the run ended.
+# for work whose input is the machine's own or the maintainer's (a CI failure, a bug, a
+# feature, a revision, a row of docs/gaps.md), never a person's issue. `$1` says how the run
+# ended; `$2` is the task (ci, bug, feature, improve or revise), used to pick the skill page.
 
 set -uo pipefail
 how=${1:-no change passed}
+task=${2:-improve}
+
+case "$task" in
+  ci|engine) default_page=engine ;;
+  desktop|revise) default_page=desktop ;;
+  android) default_page=android ;;
+  feature) default_page=general ;;
+  improve|bug) default_page=testing ;;
+  *) default_page=general ;;
+esac
 {
     cat <<'EOF'
 An unattended bot just worked on a Rust project (EDM, a download manager with a desktop window and an Android app).
@@ -26,6 +37,7 @@ to a person. Say which page it belongs to: "desktop" (the GPUI window), "android
 Answer with JSON only: {"page": "...", "lesson": "..."}, or {"page": "none", "lesson": ""} if nothing is worth keeping.
 EOF
     echo "How it ended: $how"
+    echo "Task: $task (suggested page: $default_page)"
     echo "--- failing tests"
     head -c 3000 .bot/failing-tests.txt 2>/dev/null
     echo "--- the bot's summary"
@@ -35,6 +47,8 @@ EOF
 } >.bot/lesson-prompt.txt
 answer=$(python3 scripts/ai-ask.py ask --json <.bot/lesson-prompt.txt 2>/dev/null) || { echo "No model answered."; exit 0; }
 page=$(jq -r '.page // "none"' <<<"$answer" 2>/dev/null)
+# The model's page is a suggestion; fall back to the task's default.
+[ "$page" = "none" ] || [ -z "$page" ] && page=$default_page
 lesson=$(jq -r '.lesson // ""' <<<"$answer" 2>/dev/null | head -n 1 | tr -d '\r' | cut -c1-220)
 # A lesson is a fact, never a link, code or markup.
 lesson=$(sed -E 's#https?://[^ ]+##g; s/[`<>]//g' <<<"$lesson")

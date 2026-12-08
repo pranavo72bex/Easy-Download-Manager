@@ -447,14 +447,14 @@ jobs:
           fi
 
       # What a run teaches, for the next ones (a skill page's Lessons, docs/ai-skills/learning.md):
-      # only from a CI failure's run or a gaps row's, whose input is the machine's own or the
-      # maintainer's, never a person's issue. Reads the work job's logs as data; runs nothing
-      # of them.
+      # from any task whose input is the machine's own or the maintainer's (CI failure, bug,
+      # feature, improve, revision), never a person's issue. Reads the work job's logs as data;
+      # runs nothing of them.
       - name: What this run teaches
-        if: always() && (inputs.task == 'ci' || inputs.task == 'improve') && env.SKIP == ''
+        if: always() && env.SKIP == ''
         env:
           KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
-        run: bash scripts/ai-lesson.sh "${PROVIDER:+fixed by $PROVIDER}" || true
+        run: bash scripts/ai-lesson.sh "${PROVIDER:+fixed by $PROVIDER}" "$TASK" || true
 
       - name: Next in the queue
         if: always()

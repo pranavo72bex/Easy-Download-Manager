@@ -279,6 +279,52 @@ def skills_clean():
     return r.returncode == 0, r.stdout.strip()
 
 
+def lessons_for(areas, names):
+    """Past lessons (from skill pages' Lessons and docs/ai-notes.md) that apply to this task.
+
+    Returns up to 6 one-line lessons, most relevant first, so a free model does not
+    repeat a mistake an earlier run already learned.
+    """
+    lessons = []
+    for path in ["docs/ai-notes.md"] + [f"docs/ai-skills/{a}.md" for a in areas]:
+        text = read(path)
+        in_lessons = False
+        for line in text.splitlines():
+            if line.strip() == "## Lessons":
+                in_lessons = True
+                continue
+            if in_lessons:
+                if line.startswith("## ") and line.strip() != "## Lessons":
+                    in_lessons = False
+                    continue
+                m = re.match(r"^- \d{4}-\d{2}-\d{2}(?: \([^)]*\))?: (.*)$", line.strip())
+                if m:
+                    lesson = m.group(1).strip()
+                    # Relevance: any task keyword (name) appears in the lesson.
+                    score = sum(1 for n in names if n.lower() in lesson.lower())
+                    if score > 0 or area_match(areas, path, lesson):
+                        lessons.append((score, lesson))
+    seen = set()
+    uniq = []
+    for score, lesson in sorted(lessons, key=lambda t: -t[0]):
+        key = lesson[:60]
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(lesson)
+        if len(uniq) >= 6:
+            break
+    return uniq
+
+
+def area_match(areas, path, lesson):
+    """A lesson on a skill page matches when the task's area names that page."""
+    for a in areas:
+        if f"docs/ai-skills/{a}.md" == path:
+            return True
+    return "docs/ai-notes.md" == path and "general" in areas
+
+
 def main():
     text = task_text()
     # A step of docs/gaps.md: its own words decide the part of EDM and the files.
@@ -386,6 +432,13 @@ def main():
             out.append(f"- `{t}`")
     out.append("- Everything, as CI runs it, is run by the workflow after you: not yours to run.")
     out.append("")
+    lsn = lessons_for(areas, names_in(text))
+    if lsn:
+        out.append("## Lessons earlier runs learned (read before writing; do not repeat them)")
+        out.append("")
+        for l in lsn:
+            out.append(f"- {l}")
+        out.append("")
     for crate in crates[:2]:
         out.append(f"## Map of `crates/{crate}` (each file, its module comment)")
         out.append("")

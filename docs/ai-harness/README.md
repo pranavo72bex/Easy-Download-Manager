@@ -38,6 +38,7 @@ See each document for details:
 - `ARCHITECTURE.md` — universal three-layer architecture
 - `COMPATIBILITY.md` — evaluated repositories and integration decisions
 - `INSTALLED_TOOLS.md` — installed versions, pins, uninstall/rollback
+- `bot-workflow.md` — how each bot iteration improves on the last (context, checks, lessons)
 
 ## Verification results
 
