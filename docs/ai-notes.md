@@ -43,3 +43,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-06: The tooling/xtask/ directory is off-limits for edits (per project rules) and contains 8 pre-existing clippy needless_borrow errors that block CI but cannot be fixed.
 - 2026-12-08: The xtask crate (tooling/xtask/src/layers.rs) has 8 clippy::needless-borrow errors blocking test compilation; fix by removing unnecessary &root references before running full test suite.
 - 2026-12-08: Workspace root Cargo.toml missing edm-shell in workspace.dependencies; Android crate inherits it but fails to parse manifest.
+- 2026-12-08: Cargo.lock and tooling/xtask/src/layers.rs are protected files that checks depend on; modifications to them will fail validation.
