@@ -47,3 +47,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-08: Settings struct fields reorganized into nested structs: update_hints (hinted_big, hinted_details, update_checked), searches_follows (follows, site_searches), internal (keep_stored_passwords). Access via settings.update_h
 - 2026-12-08: In xtask's layers.rs, workspace functions like crates(), crates_and_tooling(), sources() take ownership of root PathBuf; pass root not &root to avoid clippy::needless_borrow errors that block CI.
 - 2026-12-08: Shipped code must use note! for logging, never eprintln! or dbg!; unsafe blocks are forbidden by project rules.
+- 2026-12-08: xtask's workspace helpers (crates, crates_and_tooling, sources) take owned PathBuf; call with root not &root to avoid clippy::needless_borrow errors that fail CI
