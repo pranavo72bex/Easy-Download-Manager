@@ -45,3 +45,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-08: Workspace root Cargo.toml missing edm-shell in workspace.dependencies; Android crate inherits it but fails to parse manifest.
 - 2026-12-08: Cargo.lock and tooling/xtask/src/layers.rs are protected files that checks depend on; modifications to them will fail validation.
 - 2026-12-08: Settings struct fields reorganized into nested structs: update_hints (hinted_big, hinted_details, update_checked), searches_follows (follows, site_searches), internal (keep_stored_passwords). Access via settings.update_h
+- 2026-12-08: In xtask's layers.rs, workspace functions like crates(), crates_and_tooling(), sources() take ownership of root PathBuf; pass root not &root to avoid clippy::needless_borrow errors that block CI.
