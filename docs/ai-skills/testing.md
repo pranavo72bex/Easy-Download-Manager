@@ -44,3 +44,4 @@
 - 2026-12-09: Benchmark hooks EDM_BENCH_CA and EDM_BENCH_DNS now have unit tests in engine_config.rs and integration tests in edm-net/tests/bench_hooks.rs covering TLS cert trust and DNS resolution for wan/lossy/slowname cases.
 - 2026-12-09: Gap W3 usability measurement requires Windows runs and human reference-app counts; neither can be automated, so this gap cannot be closed by bots alone.
 - 2026-12-09: Stress soak test exists in scripts/stress-check.py but requires building edm-gpui which exceeds 10-min timeout; Python scripts cannot run due to bash restrictions
+- 2026-12-09: Canary tests track previously fixed bugs; failures indicate regressions requiring either bug fix restoration or documented approval to update canary-tests.txt and BUGLOG.md together
