@@ -43,3 +43,4 @@ application's rules around them. Read `AGENTS.md` ("Rules for a change", "Glossa
 - 2026-12-05: Clippy 1.98+ flags chunks_exact(2) with constant size; use as_chunks::2().0 instead (fixed in edm-core/src/geo.rs:74)
 - 2026-12-07: serde_json 1.0.157 fixes RUSTSEC-2026-0649/0650 (stack overflow in RawValue parsing); integration test parses_raw_value_without_overflow in crates/edm-shell/src/app/snapshot/tests.rs verifies the fix.
 - 2026-12-08: SFTP support uses russh/russh-sftp crates with multi-connection ranged downloads and resume (like HTTP/FTP); URL format: sftp://user:pass@host:port/path (port 22 default); unit tests cover URL parsing, file info, segment
+- 2026-12-09: xtask's layers.rs has 8 clippy errors: passing &root where root is expected (needless_borrow/needless_borrows_for_generic_args), blocking compilation
