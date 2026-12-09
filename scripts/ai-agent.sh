@@ -20,6 +20,7 @@
 
 AI_ATTEMPTS=${AI_ATTEMPTS:-2}
 AI_TIMEOUT=${AI_TIMEOUT:-60m}
+AI_MIN_TIMEOUT=${AI_MIN_TIMEOUT:-1m}
 KILO_MODEL=${KILO_MODEL:-}
 # 1 (a feature's task): rows may be added to docs/behaviour-contract.md, never changed or
 # taken away.
@@ -49,22 +50,48 @@ ai_setup() {
                 "git status*": "allow", "git log*": "allow" } } }')
 }
 
-# `ai_run PROVIDER PROMPT`: one turn; 3 when the provider cannot run here.
+# `ai_run PROVIDER PROMPT [TIMEOUT]`: one turn; 3 when the provider cannot run here.
 #
 # `ai_run PROVIDER PROMPT continue`: the same session goes on, so a second try does not read
 # again every file the first read (on 2026-11-26 a second try spent 26 of the keyless quota's
 # 100 or so calls reading again what the first had read).
+#
+# TIMEOUT (optional, model-set): a timeout the model asked for this command, bounded by
+# AI_TIMEOUT and floored at AI_MIN_TIMEOUT. FreeHand gives the model its own timeouts; EDM
+# caps them so a weak model cannot tie up the runner.
 ai_run() {
-    local provider=$1 prompt=$2 more=()
-    if [ "${3:-}" = continue ]; then more=(--continue); fi
+    local provider=$1 prompt=$2 model_timeout=$3 more=()
+    if [ "${4:-}" = continue ]; then more=(--continue); fi
     # Only what failed reaches the model: every line it reads is sent again with each of its
     # later calls, and a whole run's "PASS" lines (3,000 and more) ended the free quota.
     local base=(env -i "HOME=$HOME" "PATH=$PATH" TERM=dumb CI=true CARGO_TERM_COLOR=never
         CARGO_TERM_QUIET=true NEXTEST_STATUS_LEVEL=fail NEXTEST_FINAL_STATUS_LEVEL=fail
         NEXTEST_HIDE_PROGRESS_BAR=1)
+    # Bounded model-set timeout: at least AI_MIN_TIMEOUT, at most AI_TIMEOUT.
+    local effective_timeout="$AI_TIMEOUT"
+    if [ -n "$model_timeout" ]; then
+        # Convert a duration like 5m, 300s, 1h to seconds.
+        to_seconds() {
+            local d=$1 u=$2 s=0
+            case "$u" in
+                s) s=$d ;;
+                m) s=$(( d * 60 )) ;;
+                h) s=$(( d * 3600 )) ;;
+            esac
+            printf '%s' "$s"
+        }
+        if printf '%s' "$model_timeout" | grep -qE '^[0-9]+[smh]$'; then
+            local mt=$(to_seconds "$(printf '%s' "$model_timeout" | sed 's/[^0-9]*//g')" "$(printf '%s' "$model_timeout" | sed 's/[0-9]*//g')")
+            local at=$(to_seconds "$(printf '%s' "$AI_TIMEOUT" | sed 's/[^0-9]*//g')" "$(printf '%s' "$AI_TIMEOUT" | sed 's/[0-9]*//g')")
+            local amin=$(to_seconds "$(printf '%s' "$AI_MIN_TIMEOUT" | sed 's/[^0-9]*//g')" "$(printf '%s' "$AI_MIN_TIMEOUT" | sed 's/[0-9]*//g')")
+            if [ "$mt" -lt "$amin" ] 2>/dev/null; then mt=$amin; fi
+            if [ "$mt" -gt "$at" ] 2>/dev/null; then mt=$at; fi
+            effective_timeout="${mt}s"
+        fi
+    fi
     case "$provider" in
     kilo)
-        timeout "$AI_TIMEOUT" "${base[@]}" "OPENCODE_CONFIG_CONTENT=$AI_KILO_CONFIG" \
+        timeout "$effective_timeout" "${base[@]}" "OPENCODE_CONFIG_CONTENT=$AI_KILO_CONFIG" \
             opencode run --print-logs --auto ${more[@]+"${more[@]}"} --model "kilo/$KILO_MODEL" "$prompt"
         ;;
     *) return 3 ;;
@@ -233,6 +260,33 @@ ai_check() {
     fi
 }
 
+# Context/cost/time meter (FreeHand idea): after each model turn, append a one-line
+# meter to .bot/check.log showing context size, elapsed time and the model used. This
+# helps free models self-manage their tiny quotas: they see how much context they've
+# consumed and how long each turn took, so they can prune or request more time.
+ai_meter_start() {
+    AI_METER_START=$(date +%s)
+    AI_METER_CONTEXT=$(wc -c < .bot/context.md 2>/dev/null || echo 0)
+}
+
+ai_meter_end() {
+    local provider=$1 model=$2 result=$3 status=$4
+    local now end=${AI_METER_START:-0} ctx=${AI_METER_CONTEXT:-0}
+    now=$(date +%s)
+    local elapsed=$(( now - end ))
+    local elapsed_s=$elapsed
+    local elapsed_m=$(( elapsed / 60 ))
+    local elapsed_rem=$(( elapsed % 60 ))
+    local ctx_lines=0
+    if [ -f .bot/context.md ]; then
+        ctx_lines=$(wc -l < .bot/context.md 2>/dev/null || echo 0)
+    fi
+    printf 'meter: ctx=%sB/%sL model=%s/%s time=%dm%ds result=%s status=%s\n' \
+        "$ctx" "$ctx_lines" "$provider" "$model" "$elapsed_m" "$elapsed_rem" "$result" "$status" \
+        >>.bot/check.log
+    unset AI_METER_START AI_METER_CONTEXT
+}
+
 # The change, as a patch the trusted job applies (git apply runs nothing): every file but
 # .bot/, binary-safe.
 ai_patch() {
@@ -285,9 +339,11 @@ ai_try() {
         local ask=$prompt session=new
         for attempt in $(seq 1 "$AI_ATTEMPTS"); do
             echo "::group::$provider, try $attempt"
+            ai_meter_start
             ai_run "$provider" "$ask" "$session"
             session="continue"
             status=$?
+            ai_meter_end "$provider" "$KILO_MODEL" "" "$status"
             echo "::endgroup::"
             if [ "$status" = 3 ]; then
                 report+="- $provider: cannot run here (no key), skipped"$'\n'
