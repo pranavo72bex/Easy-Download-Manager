@@ -663,7 +663,7 @@ impl Render for Details {
         let foot = self.buttons(&look, cx);
 
         let root =
-            crate::widgets::native::dialog("download-details", t("Download details"), theme, cx)
+            crate::widgets::native::dialog("download-details", t("Download details"), theme, cx, window)
                 .track_focus(&self.focus)
                 .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
                 .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {

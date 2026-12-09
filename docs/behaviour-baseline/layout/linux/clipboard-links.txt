@@ -43,17 +43,17 @@
 "· Speed limiter" 256 698.5 364 718
 
 [dialog "Links on the clipboard" 520x388.5]
-"Found 2 links; 2 ticked." 18 18 502 40.5
-"Check all" 33 56 109 78.5
-"Uncheck all" 147 56 240 78.5
-"http://server/file.zip" 47 103.5 308 126
-"http://server/other.pdf" 47 134 316 156.5
-"Save to" 18 175.5 502 198
-"Each file to the folder of its category" 40 206 368 228.5
-"Every file to this category" 40 246 267 268.5
-"Archives" 287 246 355 268.5
-"Every file to this folder" 40 290 250 312.5
-"Browse…" 428 290 487 312.5
-"Add for later" 33 342 143 364.5
-"Cancel" 320 342 371 364.5
-"Start now" 412 342 488 364.5
+"Found 2 links; 2 ticked." 18 56 502 78.5
+"Check all" 33 94 109 116.5
+"Uncheck all" 147 94 240 116.5
+"http://server/file.zip" 47 141.5 308 164
+"http://server/other.pdf" 47 172 316 194.5
+"Save to" 18 213.5 502 236
+"Each file to the folder of its category" 40 244 368 266.5
+"Every file to this category" 40 284 267 306.5
+"Archives" 287 284 355 306.5
+"Every file to this folder" 40 328 250 350.5
+"Browse…" 428 328 487 350.5
+"Add for later" 33 380 143 388.5
+"Cancel" 320 380 371 388.5
+"Start now" 412 380 488 388.5

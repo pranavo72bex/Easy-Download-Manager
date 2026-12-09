@@ -128,7 +128,7 @@ impl Render for Limiter {
                 .w(px(crate::widgets::native::NUMBER_FIELD))
                 .child(native::field(input, name, theme))
         };
-        let root = crate::widgets::native::dialog("limiter", t("Speed limiter"), theme, cx)
+        let root = crate::widgets::native::dialog("limiter", t("Speed limiter"), theme, cx, window)
             .on_action(
                 cx.listener(|this, pick: &crate::widgets::popup::Pick, _, cx| this.pick(pick, cx)),
             )

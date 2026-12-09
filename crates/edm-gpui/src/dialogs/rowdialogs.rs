@@ -183,7 +183,7 @@ impl Render for UpdateLink {
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let root =
-            crate::widgets::native::dialog("update-link", t("Update download link"), theme, cx)
+            crate::widgets::native::dialog("update-link", t("Update download link"), theme, cx, window)
                 .child(crate::widgets::fit::fitted_with_foot(
                     native::body(theme)
                         .child(
@@ -366,7 +366,7 @@ impl Render for MoveToQueue {
                 cx.listener(move |this, _, window, cx| this.pick(shown.clone(), window, cx)),
             )
         });
-        let root = crate::widgets::native::dialog("move-to-queue", t("Move to queue"), theme, cx)
+        let root = crate::widgets::native::dialog("move-to-queue", t("Move to queue"), theme, cx, window)
             .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(
@@ -505,7 +505,7 @@ impl Render for MoveRenameDialog {
         let one = self.ids.len() == 1;
         let labels = [t("New name"), t("Name pattern"), t("Folder")];
         let width = native::label_width(&labels);
-        let root = crate::widgets::native::dialog("move-rename", t("Move/Rename"), theme, cx)
+        let root = crate::widgets::native::dialog("move-rename", t("Move/Rename"), theme, cx, window)
             .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     // A new name for one; for several, only where they go.

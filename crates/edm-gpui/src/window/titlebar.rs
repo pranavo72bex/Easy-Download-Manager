@@ -37,6 +37,18 @@ use crate::window::zoom::px;
 mod buttons;
 mod search;
 use buttons::window_buttons;
+
+/// The window's own buttons for a dialog's top bar: Windows' minimize, maximize and close at
+/// the right; on Linux, where EDM draws the frame, those the desktop shows, on the side and in
+/// the order it sets. The close button runs `on_close` (the dialog's Cancel). On macOS none.
+pub(crate) fn dialog_window_buttons(
+    theme: Theme,
+    layout: Option<gpui::WindowButtonLayout>,
+    window: &Window,
+    on_close: impl Fn(&mut gpui::Window, &mut gpui::App) + 'static + Clone,
+) -> (Vec<gpui::AnyElement>, Vec<gpui::AnyElement>) {
+    buttons::dialog_window_buttons(theme, layout, window, on_close)
+}
 use search::{search_box, search_focused, search_width, shut_look};
 
 /// Whether the top bar is always the window's title bar (macOS, Windows). On Linux it is

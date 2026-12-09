@@ -43,35 +43,33 @@
 "· Speed limiter" 256 698.5 364 718
 
 [dialog "Options" 880x600]
-"General" 40 56.5 99 79
-"Browser" 40 86.5 99 109
-"Folders" 40 116.5 99 139
-"Downloads" 40 146.5 116 169
-"Advanced" 40 176.5 108 199
-"Sign-ins" 40 206.5 108 229
-"General" 220 16 860 47.5
-"Language, Appearance, Starting and updating" 220 49.5 860 69
-"Language" 220 92.5 748 115
-"English" 770 92.5 829 115
-"Appearance" 220 151 860 173.5
-"Theme" 220 185 660 207.5
-"As the computer is" 682 185 834 207.5
-"Text size" 220 223.5 860 246
-"60%" 221 280 243 299.5
-"80%" 261 280 283 299.5
-"100%" 297.5 280 326.5 299.5
-"120%" 337.5 280 366.5 299.5
-"150%" 377.5 280 406.5 299.5
-"200%" 417.5 280 446.5 299.5
-"100%" 452 252.5 486 275
-"Starting and updating" 220 326 860 348.5
-"Start EDM when I sign in" 220 360 820 382.5
-"When I close the window" 220 404 610 426.5
-"Keep running in the tray" 632 404 834 426.5
-"When an address is already in the list" 220 448 748 470.5
-"Ask me" 770 448 821 470.5
-"When the same file is already here" 220 492 748 514.5
-"Ask me" 770 492 821 514.5
+"General" 40 94.5 99 117
+"Browser" 40 124.5 99 147
+"Folders" 40 154.5 99 177
+"Downloads" 40 184.5 116 207
+"Advanced" 40 214.5 108 237
+"Sign-ins" 40 244.5 108 267
+"General" 220 54 860 85.5
+"Language, Appearance, Starting and updating" 220 87.5 860 107
+"Language" 220 130.5 748 153
+"English" 770 130.5 829 153
+"Appearance" 220 189 860 211.5
+"Theme" 220 223 660 245.5
+"As the computer is" 682 223 834 245.5
+"Text size" 220 261.5 860 284
+"60%" 221 318 243 337.5
+"80%" 261 318 283 337.5
+"100%" 297.5 318 326.5 337.5
+"120%" 337.5 318 366.5 337.5
+"150%" 377.5 318 406.5 337.5
+"200%" 417.5 318 446.5 337.5
+"100%" 452 290.5 486 313
+"Starting and updating" 220 364 860 386.5
+"Start EDM when I sign in" 220 398 820 420.5
+"When I close the window" 220 442 610 464.5
+"Keep running in the tray" 632 442 834 464.5
+"When an address is already in the list" 220 486 748 508.5
+"Ask me" 770 486 821 508.5
 "?" 30.5 553.5 39.5 576
 "Restore defaults" 75 553.5 210 576
 "Cancel" 704 553.5 755 576

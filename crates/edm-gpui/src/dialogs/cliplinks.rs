@@ -165,7 +165,7 @@ impl Render for ClipLinks {
                     }),
                 )
             });
-        let root = crate::widgets::native::dialog("clip-links", t(self.title), theme, cx)
+        let root = crate::widgets::native::dialog("clip-links", t(self.title), theme, cx, window)
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, pick: &Pick, _, cx| {
                 let categories = savefolder::categories(cx, &this.view);

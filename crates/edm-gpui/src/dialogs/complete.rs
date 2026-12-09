@@ -108,7 +108,7 @@ impl Render for Complete {
         self.listed = rows.clone();
         let several = rows.len() > 1;
         let never = self.never;
-        let root = crate::widgets::native::dialog("complete", t("Download complete"), theme, cx)
+        let root = crate::widgets::native::dialog("complete", t("Download complete"), theme, cx, window)
             .track_focus(&self.focus)
             // Return presses Close, the default, as Escape does: the window
             // opens of its own accord, over whatever has the keys, and a

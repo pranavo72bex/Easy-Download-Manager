@@ -112,7 +112,7 @@ impl Render for Gallery {
             })
             .join("   ");
 
-        let root = native::dialog("gallery", "Gallery", theme, cx)
+        let root = native::dialog("gallery", "Gallery", theme, cx, window)
             .track_focus(&self.focus)
             .child(
                 div()

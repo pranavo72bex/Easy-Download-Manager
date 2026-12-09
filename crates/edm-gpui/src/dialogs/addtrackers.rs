@@ -87,7 +87,7 @@ impl Render for AddTrackers {
                     .into_any_element(),
             ],
         );
-        let root = crate::widgets::native::dialog("add-trackers", t("Add trackers"), theme, cx)
+        let root = crate::widgets::native::dialog("add-trackers", t("Add trackers"), theme, cx, window)
             .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     .child(

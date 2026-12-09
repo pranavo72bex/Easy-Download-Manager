@@ -250,7 +250,7 @@ impl Render for BackupDialog {
         } else {
             t("Back up")
         };
-        let root = native::dialog("backup", title(self.restore), theme, cx)
+        let root = native::dialog("backup", title(self.restore), theme, cx, window)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "enter"

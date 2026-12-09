@@ -55,9 +55,9 @@
 "· Speed limiter" 455 698.5 563 718
 
 [dialog "Move to queue" 360x191]
-"Main queue" 40 20 125 42.5
-"Recheck queue" 40 52.5 150 75
-"Or a new queue" 19 92.5 137 115
-"?" 30.5 144.5 39.5 167
-"Cancel" 184 144.5 235 167
-"Move" 285 144.5 319 167
+"Main queue" 40 58 125 80.5
+"Recheck queue" 40 90.5 150 113
+"Or a new queue" 19 130.5 137 153
+"?" 30.5 182.5 39.5 191
+"Cancel" 184 182.5 235 191
+"Move" 285 182.5 319 191

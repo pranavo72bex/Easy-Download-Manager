@@ -173,7 +173,7 @@ impl Render for PasswordDialog {
             "{} has a password, and none of the saved ones opens it.",
             &[&name],
         );
-        let root = native::dialog("password", t(TITLE), theme, cx)
+        let root = native::dialog("password", t(TITLE), theme, cx, window)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "enter"

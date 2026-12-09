@@ -43,32 +43,31 @@
 "· Speed limiter" 256 698.5 364 718
 
 [dialog "Options" 880x600]
-"General" 40 56.5 99 79
-"Browser" 40 86.5 99 109
-"Folders" 40 116.5 99 139
-"Downloads" 40 146.5 116 169
-"Advanced" 40 176.5 108 199
-"Sign-ins" 40 206.5 108 229
-"Advanced" 220 16 860 47.5
-"Network, Sites with their own connection limit, Proxy" 220 49.5 860 69
-"Network" 220 87 860 109.5
-"Speed limit (KB/s, 0 for none)" 220 121 678 143.5
-"0" 690 115.5 780 149.5
-"Keeps EDM from using all of your connection." 220 151.5 700 171
-"Only while I’m at the computer" 220 190.5 820 213
-"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 220 221 700 260
-"Attempts per connection (0 to keep trying)" 220 279.5 678 302
-"15" 690 274 780 308
-"How many times EDM tries again after a connection fails." 220 310 700 329.5
-"Wait between attempts (seconds, 0 for automatic)" 220 349 678 371.5
-"0" 690 343.5 780 377.5
-"How long EDM waits before it tries again." 220 379.5 700 399
-"Time out a silent connection after (seconds)" 220 418.5 678 441
-"30" 690 413 780 447
-"How long a connection may say nothing before EDM gives up on it." 220 449 700 468.5
-"Only through" 220 488 719 510.5
-"Any network" 741 488 834 510.5
-"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. rtsp:// streams do not start while one is chosen (on Windows, torrents too), and the second network is not used." 220 518.5 700 527
+"General" 40 94.5 99 117
+"Browser" 40 124.5 99 147
+"Folders" 40 154.5 99 177
+"Downloads" 40 184.5 116 207
+"Advanced" 40 214.5 108 237
+"Sign-ins" 40 244.5 108 267
+"Advanced" 220 54 860 85.5
+"Network, Sites with their own connection limit, Proxy" 220 87.5 860 107
+"Network" 220 125 860 147.5
+"Speed limit (KB/s, 0 for none)" 220 159 678 181.5
+"0" 690 153.5 780 187.5
+"Keeps EDM from using all of your connection." 220 189.5 700 209
+"Only while I’m at the computer" 220 228.5 820 251
+"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 220 259 700 298
+"Attempts per connection (0 to keep trying)" 220 317.5 678 340
+"15" 690 312 780 346
+"How many times EDM tries again after a connection fails." 220 348 700 367.5
+"Wait between attempts (seconds, 0 for automatic)" 220 387 678 409.5
+"0" 690 381.5 780 415.5
+"How long EDM waits before it tries again." 220 417.5 700 437
+"Time out a silent connection after (seconds)" 220 456.5 678 479
+"30" 690 451 780 485
+"How long a connection may say nothing before EDM gives up on it." 220 487 700 506.5
+"Only through" 220 526 719 527
+"Any network" 741 526 834 527
 "?" 30.5 553.5 39.5 576
 "Restore defaults" 75 553.5 210 576
 "Cancel" 704 553.5 755 576

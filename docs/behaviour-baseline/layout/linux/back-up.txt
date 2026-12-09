@@ -43,8 +43,8 @@
 "· Speed limiter" 256 698.5 364 718
 
 [dialog "Back up EDM" 520x283.5]
-"One file of EDM’s settings, queues, schedules, site rules, saved searches and list of downloads. The sign-ins (passwords, and the cookies a browser handed over) go in only with a passphrase, sealed with it." 162 18 502 115.5
-"Passphrase" 69 131 154 153.5
-"Passphrase again" 19 175 154 197.5
-"Cancel" 337 237 388 259.5
-"Back up" 429 237 488 259.5
+"One file of EDM’s settings, queues, schedules, site rules, saved searches and list of downloads. The sign-ins (passwords, and the cookies a browser handed over) go in only with a passphrase, sealed with it." 162 56 502 153.5
+"Passphrase" 69 169 154 191.5
+"Passphrase again" 19 213 154 235.5
+"Cancel" 337 275 388 283.5
+"Back up" 429 275 488 283.5
