@@ -325,6 +325,70 @@ def area_match(areas, path, lesson):
     return "docs/ai-notes.md" == path and "general" in areas
 
 
+def regression_memory(areas, names, files, crates):
+    """Past bugs and rules that apply to this task, from BUGLOG.md and lessons.
+
+    Returns up to 4 one-line rules, each with the file it guards, so a model
+    does not re-introduce a bug an earlier run already fixed. A rule is
+    matched when a task keyword or a changed file's name appears in the bug's
+    title, root cause or regression test path.
+    """
+    rules = []
+    buglog = read("BUGLOG.md")
+    if buglog:
+        # Split into bug entries: each starts with "### BUG-NNN — title".
+        entries = re.split(r"(?m)^### BUG-", buglog)
+        for entry in entries[1:]:
+            head = entry.splitlines()[0] if entry.splitlines() else ""
+            title = head.split("—", 1)[-1].strip() if "—" in head else head.strip()
+            # Root cause and fix lines.
+            rc = ""
+            fx = ""
+            test = ""
+            for line in entry.splitlines():
+                ls = line.strip()
+                if ls.startswith("- **Root cause**"):
+                    rc = ls.split(":", 1)[1].strip()
+                elif ls.startswith("- **Fix**"):
+                    fx = ls.split(":", 1)[1].strip()
+                elif ls.startswith("- **Regression test**"):
+                    test = ls.split(":", 1)[1].strip()
+            # Relevance: any task keyword or file name in title/cause/test.
+            score = 0
+            for n in names:
+                nl = n.lower()
+                if nl in title.lower() or nl in rc.lower() or nl in test.lower():
+                    score += 1
+            for f in files:
+                if f and f.lower() in test.lower():
+                    score += 3
+            for c in crates:
+                if c.lower() in title.lower() or c.lower() in rc.lower():
+                    score += 1
+            if score > 0:
+                body = f"{title}: {rc}"
+                if fx:
+                    body += f" — fix: {fx[:120]}"
+                if test:
+                    body += f" — test: {test[:100]}"
+                rules.append((score, body[:260]))
+    # Lessons already relevant to this area.
+    for lesson in lessons_for(areas, names):
+        if lesson not in [r[1] for r in rules]:
+            rules.append((0, lesson[:260]))
+    seen = set()
+    uniq = []
+    for score, rule in sorted(rules, key=lambda t: -t[0]):
+        key = rule[:60]
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(rule)
+        if len(uniq) >= 4:
+            break
+    return uniq
+
+
 def main():
     text = task_text()
     # A step of docs/gaps.md: its own words decide the part of EDM and the files.
@@ -344,6 +408,7 @@ def main():
         if c not in crates:
             crates.insert(0, c)
     main_crate = next((f.split("/")[1] for f in files), crates[0] if crates else "edm-core")
+    named = files  # keep the string list before `files` is reassigned below
     out = ["# What this task is about (made by scripts/ai-context.py)", ""]
     if step:
         rid, cells = step
@@ -437,12 +502,12 @@ def main():
             out.append(f"- `{t}`")
     out.append("- Everything, as CI runs it, is run by the workflow after you: not yours to run.")
     out.append("")
-    lsn = lessons_for(areas, names_in(text))
-    if lsn:
-        out.append("## Lessons earlier runs learned (read before writing; do not repeat them)")
+    mem = regression_memory(areas, names_in(text), named, crates)
+    if mem:
+        out.append("## Rules from past bugs and lessons (read before writing; do not re-introduce a fixed bug)")
         out.append("")
-        for l in lsn:
-            out.append(f"- {l}")
+        for m in mem:
+            out.append(f"- {m}")
         out.append("")
     for crate in crates[:2]:
         out.append(f"## Map of `crates/{crate}` (each file, its module comment)")

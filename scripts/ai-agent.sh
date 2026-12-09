@@ -107,6 +107,18 @@ ai_guard() {
         echo removes-a-test
         return
     fi
+    # A behavior change (touched shipped source) must add or change a test,
+    # so a fix an earlier run made cannot be silently removed by a later run.
+    src_changed=$(git diff --name-only HEAD -- 'crates/*/src/*.rs' | grep -vE '_tests\.rs$|tests\.rs$|/tests/' || true)
+    if [ -n "$src_changed" ]; then
+        test_changed=$(git diff --name-only HEAD -- 'crates/*/src/*_tests.rs' 'crates/*/src/tests.rs' 'crates/*/tests/*.rs' | head -n1)
+        if [ -z "$test_changed" ]; then
+            echo "Changed shipped source ($src_changed) but added or changed no test: a fix without a test can be removed later." >>.bot/check.log
+            echo "  Tests live beside the code (*_tests.rs, tests.rs, crates/<crate>/tests/)." >>.bot/check.log
+            echo no-test-added
+            return
+        fi
+    fi
     # The rules of AGENTS.md and the skill pages that a machine can check, on what the change
     # adds (scripts/ai-rules.py: no unwrap or panic, note! not eprintln!, named waits, no
     # foo/mod.rs, tests on 127.0.0.1 only, no unsafe, no lint turned off).
