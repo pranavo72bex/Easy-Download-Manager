@@ -301,6 +301,17 @@ jobs:
             if [ -f ".bot/$f" ] && [ ! -L ".bot/$f" ]; then tail -c 400000 ".bot/$f" > ".bot/out/$f"; fi
           done
           if [ -s /opt/edm-bot/disk.log ]; then tail -c 20000 /opt/edm-bot/disk.log > .bot/out/disk.log; fi
+          # Record per-bot success rate (recommendation #7).
+          provider=$(grep -oxE 'provider=(kilo)' .bot/outputs 2>/dev/null | head -n1 | cut -d= -f2 || true)
+          if [ -n "$provider" ] && [ -f .bot/check.log ]; then
+            result=$(tail -n1 .bot/check.log 2>/dev/null | tr -d '\r\n ')
+            case "$result" in
+              ok|pass) result=pass ;;
+              none) result=pass ;;
+              *) result=refused ;;
+            esac
+            python3 -I scripts/ai-scorecard.py record "$provider" "$result" "${TASK:-ci}" || true
+          fi
           true
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()

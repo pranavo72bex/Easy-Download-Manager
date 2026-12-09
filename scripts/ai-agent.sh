@@ -80,7 +80,7 @@ ai_guard() {
     git add -N . 2>/dev/null
     changed=$(git status --porcelain)
     if [ -z "$changed" ]; then echo none; return; fi
-    guarded='\.github/|scripts/|tooling/xtask/|\.config/|\.cargo/|\.git|docs/behaviour-baseline/|crates/edm-gpui/src/window_tests/golden\.rs|docs/coverage-floor\.txt|docs/contract-coverage-floor\.txt|docs/ai-notes\.md|docs/ai-skills/|\.claude/|Cargo\.lock|rust-toolchain\.toml|CLAUDE\.md|AGENTS\.md|deny\.toml'
+    guarded='\.github/|scripts/|tooling/xtask/|\.config/|\.cargo/|\.git|docs/behaviour-baseline/|crates/edm-gpui/src/window_tests/golden\.rs|docs/coverage-floor\.txt|docs/contract-coverage-floor\.txt|docs/ai-notes\.md|docs/ai-skills/|\.claude/|Cargo\.lock|rust-toolchain\.toml|CLAUDE\.md|AGENTS\.md|deny\.toml|shared/naming-cases\.json|assets/i18n/'
     if [ "$AI_CONTRACT_ADD" != 1 ]; then guarded+='|docs/behaviour-contract\.md'; fi
     guarded=" ($guarded)"
     if grep -qE "$guarded" <<<"$changed"; then
@@ -94,6 +94,23 @@ ai_guard() {
         echo "Added a symbolic link (above): no change may." >>.bot/check.log
         echo forbidden
         return
+    fi
+    # Per-file "don't touch" registry (recommendation #4): files bots may never modify.
+    if [ -f docs/ai-harness/protected-files.txt ]; then
+        while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            case "$p" in \#*) continue ;; esac
+            # Strip trailing slash for directory matching; match path component in changed lines.
+            pclean="${p%/}"
+            # grep -F for literal match of the path component; ^ accounts for status prefix.
+            if grep -qF "/$pclean" <<<"$changed" 2>/dev/null || \
+               grep -qF " $pclean" <<<"$changed" 2>/dev/null; then
+                echo "Changed a protected file ($p) that no bot may touch:" >>.bot/check.log
+                grep -F "/$pclean" <<<"$changed" >>.bot/check.log
+                echo forbidden
+                return
+            fi
+        done < docs/ai-harness/protected-files.txt
     fi
     # The contract: rows added, none changed or taken away.
     if git diff -U0 HEAD -- docs/behaviour-contract.md | grep -E '^-[^-]' >>.bot/check.log; then
@@ -149,6 +166,12 @@ ai_guard() {
     # bugs must still pass, so a fix an earlier run made cannot be removed by a later run.
     if ! python3 -I scripts/ai-canary.py >>.bot/check.log 2>&1; then
         echo breaks-canary
+        return
+    fi
+    # Lesson enforcement (recommendation #6): if a lesson names a function being
+    # changed, the diff must add a guard for the condition the lesson warns about.
+    if ! python3 -I scripts/ai-lesson-enforce.py >>.bot/check.log 2>&1; then
+        echo breaks-lesson
         return
     fi
     echo ok
@@ -243,6 +266,10 @@ ai_what_failed() {
     fi
     if grep -q 'canary:' .bot/check.log 2>/dev/null; then
         printf 'A canary regression test failed — a previously fixed bug may have returned:\n%s\n' "$(grep -E 'canary:|FAILED:' .bot/check.log | head -n 15)"
+        return
+    fi
+    if grep -q 'breaks-lesson' .bot/check.log 2>/dev/null || grep -q 'lesson-enforcement:' .bot/check.log 2>/dev/null; then
+        printf 'A lesson-named function was changed without adding a guard:\n%s\n' "$(grep -A2 'lesson-enforcement:' .bot/check.log | head -n 15)"
         return
     fi
     tail -n 40 .bot/check.log 2>/dev/null

@@ -1,0 +1,38 @@
+# Per-file "don't touch" registry for AI bots (recommendation #4).
+# Files listed here may not be modified by AI bots under any circumstance.
+# A file graduates off this list only after N green runs (maintainer's decision).
+# One path per line, blank lines and # comments ignored.
+
+# Behaviour contract and its baseline — changes need the maintainer's explicit word.
+docs/behaviour-contract.md
+docs/behaviour-baseline/
+
+# The rules and checks themselves — bots must not weaken what judges them.
+.github/
+scripts/
+tooling/xtask/
+.config/
+.cargo/
+Cargo.lock
+rust-toolchain.toml
+deny.toml
+
+# Skill pages and notes — bots read these, never write them.
+docs/ai-notes.md
+docs/ai-skills/
+.claude/
+
+# Shared data and i18n — bots must not rename cases or change visible words.
+shared/naming-cases.json
+assets/i18n/
+
+# Golden files — window snapshots, not for bot editing.
+crates/edm-gpui/src/window_tests/golden.rs
+
+# Floors — coverage and contract coverage floors.
+docs/coverage-floor.txt
+docs/contract-coverage-floor.txt
+
+# Key files — no secrets or keys in bot commits.
+CLAUDE.md
+AGENTS.md

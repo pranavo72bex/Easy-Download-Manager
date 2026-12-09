@@ -1,0 +1,72 @@
+#!/bin/sh
+# Copyright (C) 2026 pranavo72bex and the EDM contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+# with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+#
+# Local pre-commit hook for agent commits (recommendation #8).
+# Physically rejects broken code even if a model ignores AGENTS.md.
+# Installed by: ln -s ../../.githooks/pre-commit .git/hooks/pre-commit
+#
+# Runs only on commits that touch shipped source; other commits pass.
+
+set -eu
+
+PATH="$HOME/.cargo/bin:$PATH"
+export PATH
+
+# Only check commits that touch Rust source.
+changed=$(git diff --cached --name-only --diff-filter=ACM | grep -E 'crates/.*\.rs$' || true)
+if [ -z "$changed" ]; then
+    exit 0
+fi
+
+echo "pre-commit: checking $changed"
+
+# 1. Formatting
+cargo fmt --all -- --check >/dev/null 2>&1 || {
+    echo "pre-commit: cargo fmt --check failed. Run: cargo fmt --all" >&2
+    exit 1
+}
+
+# 2. Clippy on changed crates
+crates=$(echo "$changed" | sed 's|crates/\([^/]*\)/.*|\1|' | sort -u)
+for c in $crates; do
+    cargo clippy -p "$c" --all-targets --locked -- -D warnings >/dev/null 2>&1 || {
+        echo "pre-commit: cargo clippy -p $c failed. Run: cargo clippy -p $c --all-targets -- -D warnings" >&2
+        exit 1
+    }
+done
+
+# 3. Canary regression suite
+python3 -I scripts/ai-canary.py >/dev/null 2>&1 || {
+    echo "pre-commit: canary regression test failed. A previously fixed bug may have returned." >&2
+    exit 1
+}
+
+# 4. Behavior baseline check
+python3 -I scripts/ai-behavior-check.py >/dev/null 2>&1 || {
+    echo "pre-commit: behavior baseline check failed. A contract-row test lost an assertion." >&2
+    exit 1
+}
+
+# 5. Layers check (file/function size limits)
+cargo xtask layers >/dev/null 2>&1 || {
+    echo "pre-commit: cargo xtask layers failed. File or function too large." >&2
+    exit 1
+}
+
+# 6. Headers check
+cargo xtask headers >/dev/null 2>&1 || {
+    echo "pre-commit: cargo xtask headers failed. Missing license header." >&2
+    exit 1
+}
+
+# 7. Privacy check
+cargo xtask privacy >/dev/null 2>&1 || {
+    echo "pre-commit: cargo xtask privacy failed. Something phones home." >&2
+    exit 1
+}
+
+echo "pre-commit: all checks passed"
+exit 0
