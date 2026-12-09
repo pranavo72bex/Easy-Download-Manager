@@ -41,3 +41,4 @@
 - 2026-12-04: EDM enforces a 100-line limit on inline test modules via cargo xtask layers; tests must live in a separate tests.rs file beside the module with #[cfg(test)] mod tests;.
 - 2026-12-04: edm_core::Entry is wrapped in Arc without DerefMut; tests cannot mutate row.state, row.verified, or row.path directly on ArcEntry.
 - 2026-12-04: Test server's Pace::Shared had catch-up logic causing flaky macOS CI failures; real shared-rate servers don't burst to catch up, they serve consistently. Removing catch-up fixed the grow test.
+- 2026-12-09: Benchmark hooks EDM_BENCH_CA and EDM_BENCH_DNS now have unit tests in engine_config.rs and integration tests in edm-net/tests/bench_hooks.rs covering TLS cert trust and DNS resolution for wan/lossy/slowname cases.
