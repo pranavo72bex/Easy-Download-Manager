@@ -273,6 +273,11 @@ the frozen standard that reference A was measured against.
    answers the person (`--help`, a typo, `--register`) is printed by that mode itself. A
    wait, a timeout or a poll interval is a named `const` with a doc comment, not a
    `Duration` written inline.
+17. A change to the window, a dialog, Options, or any screen a person sees must include
+   before/after screenshots of every affected screen in the PR description, stored under
+   `docs/screenshots/`. This is compulsory for all, including bots: no screenshot, no UI
+   change, no review. Pictures live beside the code they show; a reviewer must be able to
+   tell what changed by looking at them without building.
 
 ## Rules for performance and platform work
 
