@@ -58,3 +58,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-09: The xtask binary fails to build due to clippy::needless_borrow errors in layers.rs - multiple calls pass &root where root alone suffices; the codebase uses -D warnings so these are hard errors.
 - 2026-12-09: tooling/xtask/src/layers.rs controls build layers and checks; modifying it breaks CI - treat as read-only
 - 2026-12-09: Gap W6 (daily site checks) is fully coded — workflow, scripts, and self-tests exist — but remains 'Coded, waits for step 8' requiring a scheduled GitHub Actions run and manual README table update; cannot be finished by s
+- 2026-12-09: xtask crate fails clippy with 8 needless_borrow errors in layers.rs:128,137,251,257,301,310,328,340 - must fix before CI passes
