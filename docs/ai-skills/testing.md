@@ -43,3 +43,4 @@
 - 2026-12-04: Test server's Pace::Shared had catch-up logic causing flaky macOS CI failures; real shared-rate servers don't burst to catch up, they serve consistently. Removing catch-up fixed the grow test.
 - 2026-12-09: Benchmark hooks EDM_BENCH_CA and EDM_BENCH_DNS now have unit tests in engine_config.rs and integration tests in edm-net/tests/bench_hooks.rs covering TLS cert trust and DNS resolution for wan/lossy/slowname cases.
 - 2026-12-09: Gap W3 usability measurement requires Windows runs and human reference-app counts; neither can be automated, so this gap cannot be closed by bots alone.
+- 2026-12-09: Stress soak test exists in scripts/stress-check.py but requires building edm-gpui which exceeds 10-min timeout; Python scripts cannot run due to bash restrictions
