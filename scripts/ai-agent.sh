@@ -131,6 +131,20 @@ ai_guard() {
         echo breaks-a-rule
         return
     fi
+    # Second opinion: a different free model reviews the diff against BUGLOG.md and
+    # docs/ai-notes.md, refusing any change that removes or weakens previously fixed
+    # behavior (Priority 3). The model gets a second try if refused.
+    . scripts/ai-second-opinion.sh
+    if [ "$(ai_second_opinion)" != pass ]; then
+        echo second-opinion
+        return
+    fi
+    # Behavioral baselines beyond window goldens (Priority 5): no test that guards a
+    # behaviour-contract.md row may lose an assertion.
+    if ! python3 -I scripts/ai-behavior-check.py >>.bot/check.log 2>&1; then
+        echo breaks-behavior
+        return
+    fi
     echo ok
 }
 
@@ -211,6 +225,14 @@ ai_what_failed() {
     fi
     if grep -q 'fails here, not on main' .bot/check.log 2>/dev/null; then
         printf 'These tests fail with your change:\n%s\n' "$(grep -E 'fails here, not on main|panicked at|assertion' .bot/check.log | head -n 30)"
+        return
+    fi
+    if grep -q 'second model' .bot/check.log 2>/dev/null; then
+        printf 'A second model says this change weakens a previously fixed behavior:\n%s\n' "$(grep 'second model' .bot/check.log | head -n 5)"
+        return
+    fi
+    if grep -q 'behavior-check:' .bot/check.log 2>/dev/null; then
+        printf 'A behavior baseline test lost an assertion:\n%s\n' "$(grep -A2 'behavior-check:' .bot/check.log | head -n 15)"
         return
     fi
     tail -n 40 .bot/check.log 2>/dev/null

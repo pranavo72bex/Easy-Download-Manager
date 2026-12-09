@@ -1,0 +1,37 @@
+{
+  "behaviour-baseline": {
+    "description": "Behavioral baselines beyond window layout goldens. Each entry maps a contract row ID to the test(s) that verify it. ai_guard refuses any change that weakens a behavior baseline's test.",
+    "rows": {
+      "B06": {
+        "behavior": "Ranged download with adaptive connections: several connections (16 by default), adaptive ceiling, no piece fetched twice",
+        "tests": ["crates/edm-core/tests/ranged.rs", "crates/edm-core/tests/errors.rs"],
+        "notes": "BUG-001 fixed a range fetched for ever when the server overstates its length"
+      },
+      "B11": {
+        "behavior": "Server says file is longer than it sends: file completes, does not stay running",
+        "tests": ["crates/edm-core/tests/errors.rs"],
+        "notes": "BUG-001: a_range_that_came_whole_under_a_longer_stated_length_is_finished"
+      },
+      "B15": {
+        "behavior": "Every download that completes: its bytes are exactly the server's",
+        "tests": ["crates/edm-core/tests/checksum.rs", "crates/edm-core/tests/errors.rs"],
+        "notes": "Checksum verification on completion"
+      },
+      "B21": {
+        "behavior": "EDM killed mid-download then opened: row continues from where it was, file whole",
+        "tests": ["crates/edm-core/tests/resume.rs", "crates/edm-core/tests/ledger.rs"],
+        "notes": "Resume from ledger after restart"
+      },
+      "B50": {
+        "behavior": "Address already in list: Replace downloads to a temporary name and takes the old file's place when whole",
+        "tests": ["crates/edm-core/tests/duplicate.rs"],
+        "notes": "Same-file detection (BUG-073 area)"
+      },
+      "B71": {
+        "behavior": "Unpack when done: archive extracted to folder of its name, never replacing existing",
+        "tests": ["crates/edm-core/tests/unpack.rs"],
+        "notes": "Archive extraction safety"
+      }
+    }
+  }
+}

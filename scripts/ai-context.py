@@ -331,7 +331,9 @@ def regression_memory(areas, names, files, crates):
     Returns up to 4 one-line rules, each with the file it guards, so a model
     does not re-introduce a bug an earlier run already fixed. A rule is
     matched when a task keyword or a changed file's name appears in the bug's
-    title, root cause or regression test path.
+    title, root cause or regression test path. Code-location-specific lessons
+    (Priority 4) that name a file the task is about are shown as
+    `file.rs:NNN — lesson`.
     """
     rules = []
     buglog = read("BUGLOG.md")
@@ -376,6 +378,11 @@ def regression_memory(areas, names, files, crates):
     for lesson in lessons_for(areas, names):
         if lesson not in [r[1] for r in rules]:
             rules.append((0, lesson[:260]))
+    # Code-location-specific lessons (Priority 4): a lesson that names a file
+    # the task is about, with its line, shown as `file.rs:NNN — lesson`.
+    for score, lesson in code_location_lessons(files, names):
+        if lesson not in [r[1] for r in rules]:
+            rules.append((score, lesson[:260]))
     seen = set()
     uniq = []
     for score, rule in sorted(rules, key=lambda t: -t[0]):
@@ -385,6 +392,100 @@ def regression_memory(areas, names, files, crates):
         seen.add(key)
         uniq.append(rule)
         if len(uniq) >= 4:
+            break
+    return uniq
+
+
+def code_location_lessons(files, names):
+    """Lessons from docs/ai-notes.md and skill pages that name a file with a line.
+
+    Extracts `crates/...rs` or `.../file.rs` references (optionally with `:NNN`)
+    from each lesson. Scores a lesson higher when the file it names matches a
+    file the task names or mentions. Returned as `(score, "file.rs:NNN — lesson")`.
+    """
+    lessons = []
+    paths = ["docs/ai-notes.md"]
+    for area in ["desktop", "engine", "android", "ui-ux", "testing"]:
+        paths.append(f"docs/ai-skills/{area}.md")
+    # A bare file path in lesson text: crates/x/y.rs or dir/file.rs (not in backticks).
+    bare = re.compile(r"(?:crates/|[A-Za-z0-9_-]+/src/)[A-Za-z0-9_./-]+\.rs(?:[:/](\d+))?")
+    for path in paths:
+        text = read(path)
+        in_lessons = False
+        for line in text.splitlines():
+            if line.strip() == "## Lessons":
+                in_lessons = True
+                continue
+            if in_lessons:
+                if line.startswith("## ") and line.strip() != "## Lessons":
+                    in_lessons = False
+                    continue
+                m = re.match(r"^- \d{4}-\d{2}-\d{2}(?: \([^)]*\))?: (.*)$", line.strip())
+                if not m:
+                    continue
+                lesson = m.group(1).strip()
+                matched = False
+                # Backtick-wrapped file refs first.
+                for fm in re.finditer(r"`([A-Za-z0-9_./-]+\.rs)(?::(\d+))?`", lesson):
+                    fref = fm.group(1)
+                    lref = fm.group(2)
+                    for f in files:
+                        if f.endswith(fref) or f == fref:
+                            score = 3
+                            matched = True
+                            shown = f"{fref}:{lref} — {lesson}" if lref else f"{fref} — {lesson}"
+                            lessons.append((score, shown))
+                            break
+                    if matched:
+                        break
+                if not matched:
+                    # Bare file paths in lesson text.
+                    for fm in bare.finditer(lesson):
+                        full = fm.group(0)
+                        lref = fm.group(1)
+                        fref = full[: -len(lref) - 1] if lref else full
+                        for f in files:
+                            if f.endswith(fref) or f == fref:
+                                score = 3
+                                matched = True
+                                shown = f"{fref}:{lref} — {lesson}" if lref else f"{fref} — {lesson}"
+                                lessons.append((score, shown))
+                                break
+                        if matched:
+                            break
+                if not matched:
+                    # File referenced but not named by the task: still relevant
+                    # if a task keyword appears in the lesson.
+                    score = sum(1 for n in names if n.lower() in lesson.lower())
+                    if score > 0:
+                        # Pick the first file ref (backtick or bare) to show location.
+                        shown_ref = None
+                        shown_line = None
+                        for fm in re.finditer(r"`([A-Za-z0-9_./-]+\.rs)(?::(\d+))?`", lesson):
+                            shown_ref = fm.group(1)
+                            shown_line = fm.group(2)
+                            break
+                        if not shown_ref:
+                            for fm in bare.finditer(lesson):
+                                full = fm.group(0)
+                                lref = fm.group(1)
+                                shown_ref = full[: -len(lref) - 1] if lref else full
+                                shown_line = lref
+                                break
+                        if shown_ref:
+                            shown = f"{shown_ref}:{shown_line} — {lesson}" if shown_line else f"{shown_ref} — {lesson}"
+                        else:
+                            shown = lesson
+                        lessons.append((score, shown))
+    seen = set()
+    uniq = []
+    for score, lesson in sorted(lessons, key=lambda t: -t[0]):
+        key = lesson[:60]
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append((score, lesson))
+        if len(uniq) >= 3:
             break
     return uniq
 
