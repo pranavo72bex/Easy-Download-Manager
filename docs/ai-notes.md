@@ -56,3 +56,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-09: Code signing (R1) is intentionally set aside by maintainer — requires paid certificates (Apple $99/yr, Windows Authenticode, Linux AppImage) not available; Cargo.toml has placeholder signingIdentity = "-" for future use;
 - 2026-12-09: Bots are forbidden from editing .github/, scripts/, and tooling/xtask/ (security-sensitive paths reserved for maintainer); package-manager workflows must be created by a person.
 - 2026-12-09: The xtask binary fails to build due to clippy::needless_borrow errors in layers.rs - multiple calls pass &root where root alone suffices; the codebase uses -D warnings so these are hard errors.
+- 2026-12-09: tooling/xtask/src/layers.rs controls build layers and checks; modifying it breaks CI - treat as read-only
