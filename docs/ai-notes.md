@@ -63,3 +63,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-09: The xtask build tooling (tooling/xtask/src/layers.rs) fails to compile due to 8 clippy::needless-borrow errors where &root is passed but root should be used directly.
 - 2026-12-09: Unpack when done feature (gaps W14) already fully implemented across engine, settings, UI, i18n, docs; tooling/xtask/src/layers.rs is protected and must not be changed.
 - 2026-12-09: xtask crate fails to build due to clippy::needless_borrow errors in layers.rs: unnecessary &root references passed to workspace functions and strip_prefix(&root) where root implements required traits directly.
+- 2026-12-09: xtask build tooling fails on clippy::needless_borrow errors in layers.rs:8 sites where &root is passed but root (PathBuf) is expected; -D warnings makes these hard errors
