@@ -1,0 +1,9 @@
+# Canary regression tests: one test per major bug fixed in BUGLOG.md.
+# These must pass on every change; if any fails, ai_guard refuses the change.
+# Format: one test function name per line.
+# Comments start with #.
+
+# BUG-001: a range whose server overstates its length is fetched for ever
+a_range_that_came_whole_under_a_longer_stated_length_is_finished
+# BUG-002: an untrusted certificate is retried for over two minutes
+an_untrusted_certificate_is_said_at_once_not_retried

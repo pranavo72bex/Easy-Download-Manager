@@ -55,8 +55,8 @@ EOF
     # Ask a different model than the first (--not KILO_MODEL skips the first model;
     # routers are never a second opinion).
     answer=$(python3 -I scripts/ai-ask.py ask --not "$KILO_MODEL" <<<"$prompt" 2>/dev/null) || {
-        echo "Second opinion: no model answered (proceeding without it)." >>.bot/check.log
-        echo pass
+        echo "Second opinion: no free model answered to review the change — refusing without a second opinion." >>.bot/check.log
+        echo second-opinion
         return
     }
     answer=$(printf '%s' "$answer" | tr -d '\r\n ' | tr '[:lower:]' '[:upper:]')

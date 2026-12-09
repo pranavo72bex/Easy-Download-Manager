@@ -145,6 +145,12 @@ ai_guard() {
         echo breaks-behavior
         return
     fi
+    # Canary regression suite (recommendation #2): tests that guard previously fixed
+    # bugs must still pass, so a fix an earlier run made cannot be removed by a later run.
+    if ! python3 -I scripts/ai-canary.py >>.bot/check.log 2>&1; then
+        echo breaks-canary
+        return
+    fi
     echo ok
 }
 
@@ -233,6 +239,10 @@ ai_what_failed() {
     fi
     if grep -q 'behavior-check:' .bot/check.log 2>/dev/null; then
         printf 'A behavior baseline test lost an assertion:\n%s\n' "$(grep -A2 'behavior-check:' .bot/check.log | head -n 15)"
+        return
+    fi
+    if grep -q 'canary:' .bot/check.log 2>/dev/null; then
+        printf 'A canary regression test failed — a previously fixed bug may have returned:\n%s\n' "$(grep -E 'canary:|FAILED:' .bot/check.log | head -n 15)"
         return
     fi
     tail -n 40 .bot/check.log 2>/dev/null

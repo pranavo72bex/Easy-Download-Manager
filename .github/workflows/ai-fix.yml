@@ -269,9 +269,9 @@ jobs:
               set +e -uo pipefail
               cd "$0"
               . scripts/ai-agent.sh
-              # A person'"'"'s bug: the fix must bring a test that fails without it (not on a
-              # revision, whose base is the branch).
-              if [ "$TASK" = bug ]; then
+              # A bug, CI failure, or improve row: the fix must bring a test that fails
+              # without it (not on a revision, whose base is the branch).
+              if [ "$TASK" = bug ] || [ "$TASK" = ci ] || [ "$TASK" = improve ]; then
                 . scripts/ai-fails-before.sh
                 ai_extra_check() { ai_fails_before; }
               fi
