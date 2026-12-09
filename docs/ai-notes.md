@@ -65,3 +65,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-09: xtask crate fails to build due to clippy::needless_borrow errors in layers.rs: unnecessary &root references passed to workspace functions and strip_prefix(&root) where root implements required traits directly.
 - 2026-12-09: xtask build tooling fails on clippy::needless_borrow errors in layers.rs:8 sites where &root is passed but root (PathBuf) is expected; -D warnings makes these hard errors
 - 2026-12-09: Bots must not edit .github/workflows/ or tooling/xtask/ files — these are security-sensitive paths reserved for maintainers only
+- 2026-12-09: W24 (distribution channels) requires maintainer-only actions: store accounts, fees, code-signing certs, network submissions, and workflow edits — all prohibited for bots; it's operational work, not a code feature.
