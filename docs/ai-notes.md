@@ -57,3 +57,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-09: Bots are forbidden from editing .github/, scripts/, and tooling/xtask/ (security-sensitive paths reserved for maintainer); package-manager workflows must be created by a person.
 - 2026-12-09: The xtask binary fails to build due to clippy::needless_borrow errors in layers.rs - multiple calls pass &root where root alone suffices; the codebase uses -D warnings so these are hard errors.
 - 2026-12-09: tooling/xtask/src/layers.rs controls build layers and checks; modifying it breaks CI - treat as read-only
+- 2026-12-09: Gap W6 (daily site checks) is fully coded — workflow, scripts, and self-tests exist — but remains 'Coded, waits for step 8' requiring a scheduled GitHub Actions run and manual README table update; cannot be finished by s
