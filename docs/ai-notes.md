@@ -68,3 +68,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-09: W24 (distribution channels) requires maintainer-only actions: store accounts, fees, code-signing certs, network submissions, and workflow edits — all prohibited for bots; it's operational work, not a code feature.
 - 2026-12-09: xtask build fails on clippy::needless_borrow and needless_borrows_for_generic_args in layers.rs: pass root directly instead of &root to workspace functions and strip_prefix
 - 2026-12-10: The xtask binary fails to compile due to clippy errors in tooling/xtask/src/layers.rs: unnecessary &root references passed to workspace functions (needless_borrow, needless_borrows_for_generic_args).
+- 2026-12-10: xtask crate fails to build because -D warnings treats clippy::needless_borrow and needless_borrows_for_generic_args as errors in tooling/xtask/src/layers.rs
