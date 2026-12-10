@@ -35,3 +35,4 @@ EDM on Android is the same Rust and the same GPUI window as the desktop, in the 
 
 ## Lessons
 
+- 2026-12-10: Background download implementation (foreground service, ongoing notification, wake lock) exists in crates/edm-android and crates/edm-desktop-base but was never compiled for Android target; all host tests pass.
