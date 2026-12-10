@@ -239,18 +239,15 @@ impl Render for UpdateLink {
                         )),
                     native::buttons(
                         // Its page of the guide, as every dialog's foot has (gaps row E11).
-                        vec![native::help_button("update-link", theme, &screen)
-                            .into_any_element()],
+                        vec![native::help_button("update-link", theme, &screen).into_any_element()],
                         vec![
                             native::button("cancel", t("Cancel").into(), false, theme, &screen)
                                 .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
                                 .into_any_element(),
                             native::button("ok", t("Update link").into(), true, theme, &screen)
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.ok(window, cx)),
-                                )
+                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
                                 .into_any_element(),
-                            ],
+                        ],
                     ),
                     theme,
                 ));
@@ -383,8 +380,7 @@ impl Render for MoveToQueue {
                         width,
                         &screen,
                         native::field(&self.new, "Or a new queue", theme),
-                    ))
-                ,
+                    )),
                 native::buttons(
                     // Its page of the guide, as every dialog's foot has (gaps row E11).
                     vec![native::help_button("move-to-queue", theme, &screen).into_any_element()],

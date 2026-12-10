@@ -234,18 +234,13 @@ impl Render for ClipLinks {
                         self.says.clone(),
                         theme,
                         &screen,
-                    ))
-                ,
+                    )),
                 native::buttons(
-                    vec![native::button(
-                        "later",
-                        t("Add for later").into(),
-                        false,
-                        theme,
-                        &screen,
-                    )
-                    .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx)))
-                    .into_any_element()],
+                    vec![
+                        native::button("later", t("Add for later").into(), false, theme, &screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx)))
+                            .into_any_element(),
+                    ],
                     vec![
                         native::button("cancel", t("Cancel").into(), false, theme, &screen)
                             .on_click(cx.listener(|this, _, window, _| this.cancel(window)))

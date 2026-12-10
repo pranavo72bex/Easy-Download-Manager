@@ -220,12 +220,11 @@ impl Render for Tip {
             .size_full()
             .bg(theme.window)
             .child(crate::widgets::fit::fitted_with_foot(
-                native::body(theme)
-                    .child(
-                        div()
-                            .max_w(px(420.0))
-                            .child(screen.label(tips[self.at % tips.len()])),
-                    ),
+                native::body(theme).child(
+                    div()
+                        .max_w(px(420.0))
+                        .child(screen.label(tips[self.at % tips.len()])),
+                ),
                 native::buttons(
                     Vec::new(),
                     vec![
