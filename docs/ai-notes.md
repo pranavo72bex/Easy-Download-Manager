@@ -70,3 +70,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-10: The xtask binary fails to compile due to clippy errors in tooling/xtask/src/layers.rs: unnecessary &root references passed to workspace functions (needless_borrow, needless_borrows_for_generic_args).
 - 2026-12-10: xtask crate fails to build because -D warnings treats clippy::needless_borrow and needless_borrows_for_generic_args as errors in tooling/xtask/src/layers.rs
 - 2026-12-10: The xtask build tool fails clippy with needless_borrow errors when passing &root to workspace functions; pass root by value instead.
+- 2026-12-10: The xtask crate fails to compile due to clippy needless_borrow errors in layers.rs when -D warnings is enabled; these are pre-existing tooling issues unrelated to the phone rules feature.
