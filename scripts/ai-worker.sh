@@ -38,14 +38,7 @@ for l in bot-fix bot:queue bot:working bot:pr bot:merged bot:no-fix bot:green-si
     [ "$DRY" = 1 ] || gh label create "$l" --color ededed --description "EDM's bot" 2>/dev/null || true
 done
 
-# Kept alive.
-last=$(gh api "repos/$GH_REPO/commits/main" --jq .commit.committer.date)
-if [ $(($(date -u +%s) - $(date -u -d "$last" +%s 2>/dev/null || date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$last" +%s))) -gt $((45 * 86400)) ]; then
-    meta=$(gh api "repos/$GH_REPO/contents/.github/keepalive" 2>/dev/null || echo '{}')
-    body=$(jq -n --arg c "$(date -u +%F | base64)" --arg s "$(jq -r '.sha // empty' <<<"$meta")" \
-        '{message: "Keep the schedules alive [bot]", content: $c} + (if $s == "" then {} else {sha: $s} end)')
-    run gh api -X PUT "repos/$GH_REPO/contents/.github/keepalive" --input - <<<"$body"
-fi
+# The maintainer, 2026-12-10: no bot commits to main, so no keepalive commit; re-enable schedules by hand if GitHub pauses them.
 
 # One at a time.
 for w in ai-fix.yml ai-tests.yml; do
