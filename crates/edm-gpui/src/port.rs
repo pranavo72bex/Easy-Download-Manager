@@ -35,6 +35,7 @@ pub fn open(
     let port = edm_desktop_base::control::listen_reading(
         port,
         token,
+        &home,
         to_window,
         move || wake(Wake::Now),
         Some(reads(backend, assistants_only)),

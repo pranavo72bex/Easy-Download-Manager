@@ -65,7 +65,8 @@ fn control_port() -> u16 {
         let (to_window, requests) = std::sync::mpsc::channel();
         // Kept, or the listener's sends would fail and it would close.
         std::mem::forget(requests);
-        edm_desktop_base::control::listen(0, "a".repeat(64), to_window, || {}).unwrap()
+        let home = tempfile::tempdir().unwrap();
+        edm_desktop_base::control::listen(0, "a".repeat(64), home.path(), to_window, || {}).unwrap()
     })
 }
 

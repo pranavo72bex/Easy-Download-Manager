@@ -29,7 +29,7 @@
 #![cfg_attr(not(test), deny(clippy::indexing_slicing))]
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -143,7 +143,7 @@ const READ_ONLY: [&str; 4] = [
 
 /// What a token may do (gaps row H27): the full token everything, the add token the reads and
 /// adding a download, the read token the reads alone.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
 enum Rights {
     Full,
     Add,
@@ -197,6 +197,88 @@ fn write_derived_tokens(home: &Path, token: &str) -> std::io::Result<()> {
         &home.join(edm_core::paths::CONTROL_ADD_TOKEN),
         add_token_of(token).as_bytes(),
     )
+}
+
+/// One client of the control port: a name, its hashed token, the rights it has,
+/// and when it last used the port (gaps row H27).
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct Client {
+    /// A person's name for it, shown in Options beside Revoke.
+    name: String,
+    /// SHA-256 of the token the client presents; never the token itself.
+    token: String,
+    /// What it may do.
+    rights: Rights,
+    /// Unix seconds of its most recent authenticated call, if any.
+    last_used: Option<u64>,
+}
+
+/// The control port's per-client tokens, kept in `<EDM home>/control.clients`.
+/// Loaded once at start, saved whenever a client is added or used.
+#[derive(Default)]
+struct Clients {
+    clients: Vec<Client>,
+    path: PathBuf,
+}
+
+impl Clients {
+    /// Loads the store from `home`, or starts empty where there is no file yet.
+    fn load(home: &Path) -> std::io::Result<Self> {
+        let path = home.join(edm_core::paths::CONTROL_CLIENTS);
+        let clients = match std::fs::read_to_string(&path) {
+            Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
+            Err(_) => Vec::new(),
+        };
+        Ok(Self { clients, path })
+    }
+
+    /// Saves the store to its file, atomically.
+    fn save(&self) -> std::io::Result<()> {
+        let text = serde_json::to_string_pretty(&self.clients)
+            .map_err(|e| std::io::Error::other(format!("clients could not be serialized: {e}")))?;
+        edm_core::write_atomic(&self.path, text.as_bytes())
+    }
+
+    /// Registers a new client with `name` and `rights`, gives it a fresh token,
+    /// and returns that token in plain form once — never again.
+    #[allow(dead_code)]
+    pub(crate) fn add(&mut self, name: &str, rights: Rights) -> std::io::Result<String> {
+        use sha2::{Digest, Sha256};
+        let mut bytes = [0u8; 32];
+        getrandom::fill(&mut bytes).map_err(|e| std::io::Error::other(e.to_string()))?;
+        let plain: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+        let mut hash = Sha256::new();
+        hash.update(plain.as_bytes());
+        let token = edm_core::hex::encode(hash.finalize());
+        self.clients.push(Client {
+            name: name.to_string(),
+            token,
+            rights,
+            last_used: None,
+        });
+        self.save()?;
+        Ok(plain)
+    }
+
+    /// Looks up `token` (presented in plain form) among the clients, hashes it
+    /// and compares. On a match, updates `last_used` to now and returns the
+    /// client's rights. Returns `None` where no client holds that token.
+    fn authenticate(&mut self, token: &str) -> Option<Rights> {
+        use sha2::{Digest, Sha256};
+        let mut hash = Sha256::new();
+        hash.update(token.as_bytes());
+        let presented = edm_core::hex::encode(hash.finalize());
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()?
+            .as_secs();
+        let index = self.clients.iter().position(|c| c.token == presented)?;
+        let client = self.clients.get_mut(index)?;
+        let rights = client.rights;
+        client.last_used = Some(now);
+        let _ = self.save();
+        Some(rights)
+    }
 }
 
 /// Connections that have not presented the token yet, oldest first, each
@@ -258,10 +340,11 @@ impl Waiting {
 pub fn listen(
     port: u16,
     token: String,
+    home: &Path,
     to_window: mpsc::Sender<Request>,
     wake: impl Fn() + Send + Sync + 'static,
 ) -> std::io::Result<u16> {
-    listen_reading(port, token, to_window, wake, None)
+    listen_reading(port, token, home, to_window, wake, None)
 }
 
 /// As [`listen`], with what `reads` answers answered on the connection's
@@ -269,6 +352,7 @@ pub fn listen(
 pub fn listen_reading(
     port: u16,
     token: String,
+    home: &Path,
     to_window: mpsc::Sender<Request>,
     wake: impl Fn() + Send + Sync + 'static,
     reads: Option<Reads>,
@@ -278,6 +362,7 @@ pub fn listen_reading(
     let wake = Arc::new(wake);
     let open = Arc::new(AtomicUsize::new(0));
     let waiting = Arc::new(Mutex::new(Waiting::default()));
+    let clients = Arc::new(Mutex::new(Clients::load(home)?));
     // Rung as a connection is taken in: the thread that closes those that
     // wait too long sleeps until the oldest one's time is up, or for good
     // while none waits, rather than looking four times a second for the
@@ -301,13 +386,14 @@ pub fn listen_reading(
                 continue;
             };
             arrived.notify_one();
-            let (token, to_window, wake, open, waiting, reads) = (
+            let (token, to_window, wake, open, waiting, reads, clients) = (
                 token.clone(),
                 to_window.clone(),
                 Arc::clone(&wake),
                 Arc::clone(&open),
                 Arc::clone(&waiting),
                 reads.clone(),
+                Arc::clone(&clients),
             );
             std::thread::spawn(move || {
                 let mut token = token;
@@ -322,7 +408,7 @@ pub fn listen_reading(
                     wake: &*wake,
                     reads: reads.as_ref(),
                 };
-                let _ = serve(stream, &token, window, connection);
+                let _ = serve(stream, &token, window, connection, clients);
                 // This connection's own copy of the token, written over as it ends (gaps row H15).
                 edm_core::wipe::string(&mut token);
             });
@@ -386,6 +472,7 @@ fn serve(
     token: &str,
     window: Window<'_>,
     mut connection: Connection<'_>,
+    clients: Arc<Mutex<Clients>>,
 ) -> std::io::Result<()> {
     stream.set_read_timeout(Some(AUTH_WITHIN))?;
     let mut out = stream.try_clone()?;
@@ -438,7 +525,34 @@ fn serve(
         let params = message.get("params").cloned().unwrap_or(Value::Null);
 
         if !authenticated {
+            // A per-client token first: hashed, looked up by name, last-used updated.
             let given = params.get("token").and_then(Value::as_str).unwrap_or("");
+            if !given.is_empty() {
+                let Ok(mut clients) = clients.lock() else {
+                    write_reply(&mut out, &id, Err("the client store is poisoned".into()))?;
+                    continue;
+                };
+                if let Some(client_rights) = clients.authenticate(given) {
+                    rights = client_rights;
+                    via_mcp = params.get("client").and_then(Value::as_str) == Some("mcp");
+                    if !connection.authenticated() {
+                        write_reply(
+                            &mut out,
+                            &id,
+                            Err(format!(
+                                "EDM takes {MAX_CONNECTIONS} connections at once; close one first"
+                            )),
+                        )?;
+                        return Ok(());
+                    }
+                    authenticated = true;
+                    reader.get_ref().set_read_timeout(Some(IDLE_WITHIN))?;
+                    out.set_read_timeout(Some(IDLE_WITHIN))?;
+                    write_reply(&mut out, &id, Ok(json!({ "authenticated": true })))?;
+                    continue;
+                }
+            }
+            // The legacy full token, and the derived read and add tokens.
             let full = constant_time_eq(given.as_bytes(), token.as_bytes());
             let reads = !full && constant_time_eq(given.as_bytes(), read_token.as_bytes());
             let adds = !full && constant_time_eq(given.as_bytes(), add_token.as_bytes());

@@ -12,7 +12,7 @@ use edm_core::State;
 use serde_json::{json, Value};
 
 use crate::harness::world::{world, World};
-use crate::harness::{settings_file, Harness};
+use crate::harness::{home, settings_file, Harness};
 
 /// The window, as a person who lets AI assistants in has it: off in a new install (gaps row
 /// F7).
@@ -595,7 +595,8 @@ fn an_assistant_drives_the_window_through_its_tools() {
     let world = world();
     let mut h = harness(&world);
     let secret = "t".repeat(64);
-    let port = edm_desktop_base::control::listen(0, secret.clone(), h.requests(), || {}).unwrap();
+    let port =
+        edm_desktop_base::control::listen(0, secret.clone(), home(), h.requests(), || {}).unwrap();
     let url = world.url("tooled.bin");
     let client = std::thread::spawn(move || {
         let mut control = edm_desktop_base::mcp::Control::connect(port, &secret).unwrap();

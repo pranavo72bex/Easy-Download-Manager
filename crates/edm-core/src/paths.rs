@@ -154,6 +154,8 @@ pub const CONTROL_READ_TOKEN: &str = "control.read.token";
 /// The token that may read and add downloads, and do nothing else: derived like the read token
 /// (gaps row H27).
 pub const CONTROL_ADD_TOKEN: &str = "control.add.token";
+/// The control port's per-client tokens, each with its own rights and last-used time (gaps row H27).
+pub const CONTROL_CLIENTS: &str = "control.clients";
 
 /// The folder the control port's pictures of the window are put in.
 pub const SCREENSHOTS: &str = "screenshots";
