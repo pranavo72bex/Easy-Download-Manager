@@ -447,9 +447,10 @@ impl Render for Properties {
                 d.child(native::says("properties-says", None, theme, &screen))
             });
         let foot = Self::buttons(&look, finished, failed, &row, cx);
-        let root = crate::widgets::native::dialog("properties", t("File properties"), theme, cx, window)
-            .on_action(cx.listener(|this, pick: &Pick, _, cx| this.pick(pick, cx)))
-            .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
+        let root =
+            crate::widgets::native::dialog("properties", t("File properties"), theme, cx, window)
+                .on_action(cx.listener(|this, pick: &Pick, _, cx| this.pick(pick, cx)))
+                .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
         crate::window::safe::kept_clear(root, window).into_any_element()
     }
 }

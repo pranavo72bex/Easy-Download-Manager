@@ -182,78 +182,74 @@ impl Render for UpdateLink {
         let theme = Theme::of(window.appearance());
         self.screen.begin_in(window);
         let screen = self.screen.clone();
-        let root =
-            crate::widgets::native::dialog("update-link", t("Update download link"), theme, cx, window)
-                .child(crate::widgets::fit::fitted_with_foot(
-                    native::body(theme)
-                        .child(
-                            div()
-                                .font_weight(gpui::FontWeight::SEMIBOLD)
-                                .child(screen.label(self.named.clone())),
-                        )
-                        .child(
-                            native::cut("row-link", self.url.clone(), true, &screen)
-                                .text_size(px(native::SMALL_TEXT))
-                                .text_color(theme.muted),
-                        )
-                        .child(
-                            screen.label(t("The download’s link has expired? Paste a fresh one:")),
-                        )
-                        .child(native::field_kind(
-                            &self.address,
-                            "New address",
-                            true,
-                            native::kind::Kind::Address,
-                            theme,
-                        ))
-                        .when(self.page.is_some(), |d| {
-                            d.child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(native::LABEL_GAP))
-                                    .child(
-                                        div().text_color(theme.muted).child(screen.label(t("Or:"))),
-                                    )
-                                    .child(
-                                        native::button(
-                                            "from-browser",
-                                            t("Get it from the browser").into(),
-                                            false,
-                                            theme,
-                                            &screen,
-                                        )
-                                        .on_click(
-                                            cx.listener(|this, _, window, cx| {
-                                                this.take_from_browser(window, cx)
-                                            }),
-                                        ),
-                                    ),
-                            )
-                        })
-                        .child(native::says(
-                            "rowdialog-says",
-                            self.says.clone(),
-                            theme,
-                            &screen,
-                        )),
-                    native::buttons(
-                        // Its page of the guide, as every dialog's foot has (gaps row E11).
-                        vec![native::help_button("update-link", theme, &screen)
-                            .into_any_element()],
-                        vec![
-                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                                .into_any_element(),
-                            native::button("ok", t("Update link").into(), true, theme, &screen)
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.ok(window, cx)),
-                                )
-                                .into_any_element(),
-                            ],
-                    ),
+        let root = crate::widgets::native::dialog(
+            "update-link",
+            t("Update download link"),
+            theme,
+            cx,
+            window,
+        )
+        .child(crate::widgets::fit::fitted_with_foot(
+            native::body(theme)
+                .child(
+                    div()
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .child(screen.label(self.named.clone())),
+                )
+                .child(
+                    native::cut("row-link", self.url.clone(), true, &screen)
+                        .text_size(px(native::SMALL_TEXT))
+                        .text_color(theme.muted),
+                )
+                .child(screen.label(t("The download’s link has expired? Paste a fresh one:")))
+                .child(native::field_kind(
+                    &self.address,
+                    "New address",
+                    true,
+                    native::kind::Kind::Address,
                     theme,
-                ));
+                ))
+                .when(self.page.is_some(), |d| {
+                    d.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(native::LABEL_GAP))
+                            .child(div().text_color(theme.muted).child(screen.label(t("Or:"))))
+                            .child(
+                                native::button(
+                                    "from-browser",
+                                    t("Get it from the browser").into(),
+                                    false,
+                                    theme,
+                                    &screen,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, window, cx| this.take_from_browser(window, cx),
+                                )),
+                            ),
+                    )
+                })
+                .child(native::says(
+                    "rowdialog-says",
+                    self.says.clone(),
+                    theme,
+                    &screen,
+                )),
+            native::buttons(
+                // Its page of the guide, as every dialog's foot has (gaps row E11).
+                vec![native::help_button("update-link", theme, &screen).into_any_element()],
+                vec![
+                    native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                        .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                        .into_any_element(),
+                    native::button("ok", t("Update link").into(), true, theme, &screen)
+                        .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                        .into_any_element(),
+                ],
+            ),
+            theme,
+        ));
         crate::window::safe::kept_clear(root, window)
     }
 }
@@ -366,39 +362,41 @@ impl Render for MoveToQueue {
                 cx.listener(move |this, _, window, cx| this.pick(shown.clone(), window, cx)),
             )
         });
-        let root = crate::widgets::native::dialog("move-to-queue", t("Move to queue"), theme, cx, window)
-            .child(crate::widgets::fit::fitted_with_foot(
-                native::body(theme)
-                    .child(
-                        div()
-                            .id("queues")
-                            .role(Role::RadioGroup)
-                            .flex()
-                            .flex_col()
-                            .gap(px(space::S))
-                            .children(queues),
-                    )
-                    .child(native::row(
-                        Some(labels[0]),
-                        width,
-                        &screen,
-                        native::field(&self.new, "Or a new queue", theme),
-                    ))
-                ,
-                native::buttons(
-                    // Its page of the guide, as every dialog's foot has (gaps row E11).
-                    vec![native::help_button("move-to-queue", theme, &screen).into_any_element()],
-                    vec![
-                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                            .into_any_element(),
-                        native::button("ok", t("Move").into(), true, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                            .into_any_element(),
-                    ],
-                ),
-                theme,
-            ));
+        let root =
+            crate::widgets::native::dialog("move-to-queue", t("Move to queue"), theme, cx, window)
+                .child(crate::widgets::fit::fitted_with_foot(
+                    native::body(theme)
+                        .child(
+                            div()
+                                .id("queues")
+                                .role(Role::RadioGroup)
+                                .flex()
+                                .flex_col()
+                                .gap(px(space::S))
+                                .children(queues),
+                        )
+                        .child(native::row(
+                            Some(labels[0]),
+                            width,
+                            &screen,
+                            native::field(&self.new, "Or a new queue", theme),
+                        )),
+                    native::buttons(
+                        // Its page of the guide, as every dialog's foot has (gaps row E11).
+                        vec![
+                            native::help_button("move-to-queue", theme, &screen).into_any_element()
+                        ],
+                        vec![
+                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                                .into_any_element(),
+                            native::button("ok", t("Move").into(), true, theme, &screen)
+                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                                .into_any_element(),
+                        ],
+                    ),
+                    theme,
+                ));
         crate::window::safe::kept_clear(root, window)
     }
 }
@@ -505,73 +503,74 @@ impl Render for MoveRenameDialog {
         let one = self.ids.len() == 1;
         let labels = [t("New name"), t("Name pattern"), t("Folder")];
         let width = native::label_width(&labels);
-        let root = crate::widgets::native::dialog("move-rename", t("Move/Rename"), theme, cx, window)
-            .child(crate::widgets::fit::fitted_with_foot(
-                native::body(theme)
-                    // A new name for one; for several, only where they go.
-                    .when(one, |d| {
-                        d.child(native::row(
-                            Some(labels[0]),
-                            width,
-                            &screen,
-                            native::field(&self.name, "New name", theme),
-                        ))
-                    })
-                    .when(!one, |d| {
-                        let n = self.ids.len();
-                        d.child(screen.label(tn(
-                            "Moves {} finished file.||Moves {} finished files.",
-                            n as u64,
-                            &[&n],
-                        )))
-                        .child(native::row(
-                            Some(labels[1]),
-                            width,
-                            &screen,
-                            native::field(&self.pattern, "Name pattern", theme),
-                        ))
-                    })
-                    .child(native::row(
-                        Some(labels[2]),
-                        width,
-                        &screen,
-                        div()
-                            .flex_1()
-                            .flex()
-                            .items_center()
-                            .gap(px(native::LABEL_GAP))
-                            .child(div().flex_1().child(native::field(
-                                &self.folder,
-                                "Folder",
-                                theme,
+        let root =
+            crate::widgets::native::dialog("move-rename", t("Move/Rename"), theme, cx, window)
+                .child(crate::widgets::fit::fitted_with_foot(
+                    native::body(theme)
+                        // A new name for one; for several, only where they go.
+                        .when(one, |d| {
+                            d.child(native::row(
+                                Some(labels[0]),
+                                width,
+                                &screen,
+                                native::field(&self.name, "New name", theme),
+                            ))
+                        })
+                        .when(!one, |d| {
+                            let n = self.ids.len();
+                            d.child(screen.label(tn(
+                                "Moves {} finished file.||Moves {} finished files.",
+                                n as u64,
+                                &[&n],
                             )))
-                            .child(
-                                native::button(
-                                    "browse",
-                                    t("Browse…").into(),
-                                    false,
+                            .child(native::row(
+                                Some(labels[1]),
+                                width,
+                                &screen,
+                                native::field(&self.pattern, "Name pattern", theme),
+                            ))
+                        })
+                        .child(native::row(
+                            Some(labels[2]),
+                            width,
+                            &screen,
+                            div()
+                                .flex_1()
+                                .flex()
+                                .items_center()
+                                .gap(px(native::LABEL_GAP))
+                                .child(div().flex_1().child(native::field(
+                                    &self.folder,
+                                    "Folder",
                                     theme,
-                                    &screen,
-                                )
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.browse(window, cx)),
+                                )))
+                                .child(
+                                    native::button(
+                                        "browse",
+                                        t("Browse…").into(),
+                                        false,
+                                        theme,
+                                        &screen,
+                                    )
+                                    .on_click(
+                                        cx.listener(|this, _, window, cx| this.browse(window, cx)),
+                                    ),
                                 ),
-                            ),
-                    )),
-                native::buttons(
-                    // Its page of the guide, as every dialog's foot has (gaps row E11).
-                    vec![native::help_button("move-rename", theme, &screen).into_any_element()],
-                    vec![
-                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                            .into_any_element(),
-                        native::button("ok", t("Move").into(), true, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                            .into_any_element(),
-                    ],
-                ),
-                theme,
-            ));
+                        )),
+                    native::buttons(
+                        // Its page of the guide, as every dialog's foot has (gaps row E11).
+                        vec![native::help_button("move-rename", theme, &screen).into_any_element()],
+                        vec![
+                            native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                                .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
+                                .into_any_element(),
+                            native::button("ok", t("Move").into(), true, theme, &screen)
+                                .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                                .into_any_element(),
+                        ],
+                    ),
+                    theme,
+                ));
         crate::window::safe::kept_clear(root, window)
     }
 }

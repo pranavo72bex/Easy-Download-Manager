@@ -12,10 +12,7 @@
 //! side). Every dialog is built from these, so they agree with one another
 //! and with the system's.
 
-use gpui::{
-    div, prelude::*, Div, Entity, FontWeight, MouseButton, Role, SharedString, Stateful,
-    WindowControlArea,
-};
+use gpui::{div, prelude::*, Div, Entity, FontWeight, Role, SharedString, Stateful};
 use gpui_component::input::{Input, InputState};
 
 use crate::widgets::space;
@@ -63,7 +60,6 @@ impl<T: Copy> Each<T> {
             gnome: same,
         }
     }
-
     /// This system's measure (GNOME's on any system but macOS and Windows).
     pub(crate) const fn here(&self) -> T {
         // A phone's layout built on a computer measures as Android's build does: GNOME's.
@@ -78,7 +74,6 @@ impl<T: Copy> Each<T> {
         }
     }
 }
-
 /// The windows whose size is fixed: each asks the table below for its row
 /// by name. A window whose size follows what it holds (About, a question,
 /// Details, the limiter, a row's dialog) works its size out where it opens.
@@ -113,7 +108,6 @@ pub(crate) enum WindowSize {
     /// View › Statistics (gaps row W15).
     Statistics,
 }
-
 impl WindowSize {
     /// The table: each window's size as it opens, width by height in
     /// points, on each system. Smaller on Windows where a laptop's screen
@@ -162,7 +156,6 @@ impl WindowSize {
         self.each().here()
     }
 }
-
 /// The system font's size for controls and labels (macOS's
 /// `NSFont.systemFontSize`, WinUI's body text, GNOME's).
 pub const TEXT: f32 = Metrics::built().text;
@@ -228,7 +221,6 @@ pub fn body(theme: Theme) -> Div {
         .text_size(px(TEXT))
         .text_color(theme.text)
 }
-
 /// A push button; `default` drawn as the system draws the default button
 /// (Return's), in the accent colour.
 pub fn button(
@@ -281,7 +273,6 @@ pub fn button(
 pub fn field(input: &Entity<InputState>, name: &'static str, theme: Theme) -> Div {
     field_if(input, name, true, theme)
 }
-
 /// A field that takes no typing while `on` is false, greyed as the
 /// system greys one.
 pub fn field_if(input: &Entity<InputState>, name: &'static str, on: bool, theme: Theme) -> Div {
@@ -317,7 +308,6 @@ pub fn secret_field_if(
     field_drawn(input, name, on, true, theme, true)
         .child(kind::keyboard_canvas(input, kind::Kind::Password))
 }
-
 /// `field_if`, with the field itself not drawn where `drawn` is false: it still takes the
 /// keyboard and the pointer, and something laid over it shows in its place. Linux's renderer
 /// painted the field's text over a box laid on it, so both were read at once (`path_field`).
@@ -661,66 +651,29 @@ pub fn dialog<V: CloseButton>(
         }))
         .size_full()
         .bg(theme.window);
-    // A desktop dialog's bar head: the dialog's title with minimize, maximize (restore) and
-    // close, like the home screen's top bar. On Windows the system's title bar is transparent
-    // so this is the single bar; on Linux EDM draws the frame (client decorations) so this is
-    // the single bar too. macOS keeps the system's title bar and is not touched here.
+    // A desktop dialog's bar head: title with minimize/maximize/restore/close, like the home
+    // screen's top bar. Windows draws no caption (transparent title bar), Linux draws the
+    // frame (client decorations); macOS keeps the system's title bar and is not touched here.
     if !crate::platform::ON_A_PHONE && cfg!(any(target_os = "windows", target_os = "linux")) {
         #[cfg(target_os = "linux")]
         if crate::window::decorations::drawn_here(window) {
             window.set_client_inset(px(0.0));
         }
-        // The dialog's own Cancel, as Escape does: `this.close_button` needs a `&mut Context<V>`,
-        // which only a listener supplies at click time.
+        // The dialog's own Cancel, as Escape does: only a listener supplies a &mut Context<V>.
         let view = cx.entity().downgrade();
         let on_close = move |window: &mut gpui::Window, app: &mut gpui::App| {
             let _ = view.update(app, |this, cx| this.close_button(window, cx));
         };
-        let (leading, trailing) = crate::window::titlebar::dialog_window_buttons(
+        root = root.child(crate::window::titlebar::dialog_bar_head(
+            label.clone(),
             theme,
             cx.button_layout(),
             window,
             on_close.clone(),
-        );
-        root = root.child(
-            div()
-                .h(px(crate::window::titlebar::height()))
-                .flex_none()
-                .flex()
-                .items_center()
-                .bg(crate::window::theme::frame(theme.sidebar))
-                .border_b_1()
-                .border_color(theme.separator)
-                .children(leading)
-                // The empty space moves the window and a double-click maximizes or restores it,
-                // as the home screen's bar head does.
-                .child(
-                    div()
-                        .h_full()
-                        .flex_none()
-                        .window_control_area(WindowControlArea::Drag)
-                        .on_mouse_down(MouseButton::Left, |event, window, _| {
-                            if event.click_count == 2 {
-                                window.titlebar_double_click();
-                            }
-                        }),
-                )
-                // The dialog's name, centred in the room between the leading and trailing edges.
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .overflow_hidden()
-                        .text_ellipsis()
-                        .whitespace_nowrap()
-                        .child(label.clone()),
-                )
-                .children(trailing),
-        );
+        ));
     }
-    // A phone's dialog fills the screen with no title bar of the system's: its own top
-    // bar names it, and its Back does what the close button does, as the phone's Back.
-    // A column there, so what is under the bar takes the rest of the screen and scrolls.
+    // A phone's dialog has no title bar of the system's: its own top bar names it, and its Back
+    // does what the close button does. A column there, so what is under the bar scrolls.
     root = root.when(crate::platform::ON_A_PHONE, |root| {
         root.flex().flex_col().child(phone_bar(
             label,
@@ -730,11 +683,9 @@ pub fn dialog<V: CloseButton>(
     });
     root
 }
-
 /// What closes a window as its close button does: true where the window
 /// is to go as it is (its dialog gone already).
 type Closer = std::rc::Rc<dyn Fn(&mut gpui::Window, &mut gpui::App) -> bool>;
-
 thread_local! {
     /// Each dialog window's closer, for File › Close (⌘W) as for its button.
     static CLOSERS: std::cell::RefCell<Vec<(gpui::AnyWindowHandle, Closer)>> =
@@ -754,8 +705,7 @@ pub fn keys_to<R>(window: gpui::AnyWindowHandle, give: impl FnOnce() -> R) -> R 
     given
 }
 
-/// `view`'s window closes by the dialog's own Cancel, not by the window
-/// simply going: from its close button, and from File › Close (⌘W).
+/// `view`'s window closes by the dialog's own Cancel (its close button, File › Close).
 pub fn close_is_cancel<V: CloseButton>(
     view: &Entity<V>,
     window: &mut gpui::Window,
@@ -763,8 +713,7 @@ pub fn close_is_cancel<V: CloseButton>(
 ) {
     let view = view.downgrade();
     let closer: Closer = std::rc::Rc::new(move |window, cx| {
-        // The dialog closes itself, as its Cancel does; gone already, the
-        // window closes.
+        // The dialog closes itself, as its Cancel does; gone already, the window closes.
         view.update(cx, |this, cx| this.close_button(window, cx))
             .is_err()
     });
@@ -777,21 +726,17 @@ pub fn close_is_cancel<V: CloseButton>(
     });
     window.on_window_should_close(cx, move |window, cx| closer(window, cx));
 }
-
 /// The window keys are going to: the control port's ([`keys_to`]), else the system's key
 /// window.
 pub fn keys_window(cx: &gpui::App) -> Option<gpui::AnyWindowHandle> {
     KEYS_TO.with(|k| k.get()).or_else(|| cx.active_window())
 }
-
-/// File › Close (⌘W) on the window in front that is not the main window's
-/// (which keeps its own rule): a dialog's Cancel, else the window closed.
+/// File › Close (⌘W) on the front window: a dialog's Cancel, else closed.
 pub fn close_front(cx: &mut gpui::App) {
     let Some(front) = keys_window(cx) else {
         return;
     };
-    // Only a dialog's window: the main window keeps its own rule, and is
-    // never simply closed.
+    // Only a dialog's window: the main window keeps its own rule.
     let dialog = crate::window::screen::Screens::all(cx)
         .iter()
         .any(|(w, _, dialog)| *w == front && *dialog);
@@ -804,7 +749,6 @@ pub fn close_front(cx: &mut gpui::App) {
             .find(|(w, _)| *w == front)
             .map(|(_, c)| c.clone())
     });
-    // After the dispatch that asked: the window is busy with it until then.
     cx.defer(move |cx| {
         let _ = front.update(cx, |_, window, cx| match closer {
             Some(closer) => {
@@ -816,18 +760,14 @@ pub fn close_front(cx: &mut gpui::App) {
         });
     });
 }
-
-/// The system's own monospaced font, for a digest, an address or a list of
-/// links: gpui-component's choice for each system (Menlo on macOS, Consolas
-/// on Windows, DejaVu Sans Mono on Linux, the next installed one where that
-/// is not). EDM brings no font of its own: every word on screen is in one the
-/// system has, the rest in its interface font (`.SystemUIFont`).
+/// The system's own monospaced font, for a digest, an address or links:
+/// gpui-component's choice per system. EDM brings no font: every word on
+/// screen is in one the system has.
 pub fn mono(cx: &gpui::App) -> gpui::SharedString {
     gpui_component::ActiveTheme::theme(cx)
         .mono_font_family
         .clone()
 }
-
 mod destroy;
 mod help;
 pub mod kind;
@@ -856,6 +796,5 @@ pub mod numberfield;
 mod phone;
 pub use path::path_field;
 pub use phone::{phone_bar, phone_framed, row_short, row_wide};
-
 #[cfg(test)]
 mod tests;

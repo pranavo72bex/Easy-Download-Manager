@@ -108,59 +108,60 @@ impl Render for Complete {
         self.listed = rows.clone();
         let several = rows.len() > 1;
         let never = self.never;
-        let root = crate::widgets::native::dialog("complete", t("Download complete"), theme, cx, window)
-            .track_focus(&self.focus)
-            // Return presses Close, the default, as Escape does: the window
-            // opens of its own accord, over whatever has the keys, and a
-            // Return meant for another dialog must not run the file that just
-            // finished. Running it takes a click on Open.
-            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                if event.keystroke.key == "enter"
-                    && crate::widgets::native::return_is_default(window, Some(&this.focus), cx)
-                {
-                    this.close(window, cx);
-                }
-            }))
-            .child(crate::widgets::fit::fitted_with_foot(
-                native::body(theme)
-                    .when(several, |d| {
-                        d.child(screen.label(tf("{} downloads finished.", &[&rows.len()])))
-                    })
-                    .child(
-                        div()
-                            .id("finished")
-                            .max_h(px(360.0))
-                            .overflow_y_scroll()
-                            .flex()
-                            .flex_col()
-                            .gap(px(space::L))
-                            .children(
-                                rows.iter()
-                                    .enumerate()
-                                    .map(|(i, row)| file_row(i, row, theme, &screen, cx)),
-                            ),
+        let root =
+            crate::widgets::native::dialog("complete", t("Download complete"), theme, cx, window)
+                .track_focus(&self.focus)
+                // Return presses Close, the default, as Escape does: the window
+                // opens of its own accord, over whatever has the keys, and a
+                // Return meant for another dialog must not run the file that just
+                // finished. Running it takes a click on Open.
+                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                    if event.keystroke.key == "enter"
+                        && crate::widgets::native::return_is_default(window, Some(&this.focus), cx)
+                    {
+                        this.close(window, cx);
+                    }
+                }))
+                .child(crate::widgets::fit::fitted_with_foot(
+                    native::body(theme)
+                        .when(several, |d| {
+                            d.child(screen.label(tf("{} downloads finished.", &[&rows.len()])))
+                        })
+                        .child(
+                            div()
+                                .id("finished")
+                                .max_h(px(360.0))
+                                .overflow_y_scroll()
+                                .flex()
+                                .flex_col()
+                                .gap(px(space::L))
+                                .children(
+                                    rows.iter()
+                                        .enumerate()
+                                        .map(|(i, row)| file_row(i, row, theme, &screen, cx)),
+                                ),
+                        ),
+                    native::buttons(
+                        vec![native::switch_inline(
+                            "never",
+                            t("Don’t show this window again").into(),
+                            never,
+                            theme,
+                            &screen,
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.never = !this.never;
+                            cx.notify();
+                        }))
+                        .into_any_element()],
+                        vec![
+                            native::button("close", t("Close").into(), false, theme, &screen)
+                                .on_click(cx.listener(|this, _, window, cx| this.close(window, cx)))
+                                .into_any_element(),
+                        ],
                     ),
-                native::buttons(
-                    vec![native::switch_inline(
-                        "never",
-                        t("Don’t show this window again").into(),
-                        never,
-                        theme,
-                        &screen,
-                    )
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.never = !this.never;
-                        cx.notify();
-                    }))
-                    .into_any_element()],
-                    vec![
-                        native::button("close", t("Close").into(), false, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, cx| this.close(window, cx)))
-                            .into_any_element(),
-                    ],
-                ),
-                theme,
-            ));
+                    theme,
+                ));
         crate::window::safe::kept_clear(root, window).into_any_element()
     }
 }

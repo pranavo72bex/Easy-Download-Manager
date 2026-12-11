@@ -228,8 +228,7 @@ impl Render for PlaylistWindow {
                         self.says.clone(),
                         theme,
                         &screen,
-                    ))
-                ,
+                    )),
                 // As on a Mac: Add for later at the leading side, then
                 // Cancel, and Start now (the default) at the end.
                 native::buttons(

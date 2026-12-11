@@ -436,8 +436,7 @@ fn the_list_scrolls_nothing_sideways_at_any_width_or_text_size() {
 
 /// The front dialog window: the open window that is not the main window.
 fn front_dialog(h: &Harness) -> gpui::AnyWindowHandle {
-    h.cx
-        .windows()
+    h.cx.windows()
         .into_iter()
         .find(|handle| *handle != h.window)
         .expect("a dialog window is open")
