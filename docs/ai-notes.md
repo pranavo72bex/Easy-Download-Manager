@@ -75,3 +75,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-10: xtask's layers.rs triggers clippy::needless_borrow and needless_borrows_for_generic_args when passing &root to workspace functions; pass root directly.
 - 2026-12-10: A second model validates changes against previously fixed behaviors and will reject modifications that weaken them.
 - 2026-12-10: xtask crate fails clippy::needless_borrow and needless_borrows_for_generic_args checks (denied via -D warnings) when passing &root to workspace functions that accept owned PathBuf; fix by passing root directly
+- 2026-12-11: Canary test failures (regressions) require either restoring the test's original behavior or updating both docs/ai-harness/canary-tests.txt and docs/BUGLOG.md in the same commit with maintainer approval.
