@@ -47,3 +47,4 @@
 - 2026-12-09: Canary tests track previously fixed bugs; failures indicate regressions requiring either bug fix restoration or documented approval to update canary-tests.txt and BUGLOG.md together
 - 2026-12-09: The canary regression test expects graceful resume of interrupted downloads, but the engine's retry logic currently drops the partial file.
 - 2026-12-11: Confined muxer tests pass on any kernel: they return (Result, bool) where bool=true only when Landlock (Linux 5.13+) is active, allowing CI to verify logic without requiring Landlock support.
+- 2026-12-11: Fix for Bilibili partial-content handling in ranges.rs lacked a test; regressions can reappear unnoticed.
