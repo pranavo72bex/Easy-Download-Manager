@@ -81,3 +81,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-11: One file misses copyright/license header: packaging/flatpak/edm-gpui-wrapper. Run cargo xtask headers fix from repo root to fix automatically.
 - 2026-12-11: Canary tests track regressions; if one fails, either restore the fixed behavior or update docs/ai-harness/canary-tests.txt and docs/BUGLOG.md together with maintainer approval.
 - 2026-12-11: Do not modify assets/i18n/template/catalog.json or any assets/i18n/unread/*.json files - they are protected and changes will fail checks.
+- 2026-12-11: Translation (V7) is blocked until string shortening (V2), sentence case (V3), and failure message standardization (V4) land, as those will rewrite strings.
