@@ -49,3 +49,4 @@
 - 2026-12-11: Confined muxer tests pass on any kernel: they return (Result, bool) where bool=true only when Landlock (Linux 5.13+) is active, allowing CI to verify logic without requiring Landlock support.
 - 2026-12-11: Fix for Bilibili partial-content handling in ranges.rs lacked a test; regressions can reappear unnoticed.
 - 2026-12-11: Three new libFuzzer targets (rar_archive, sevenz_archive, signature_files) in fuzz/fuzz_targets/ now run nightly for 10 min each via .github/workflows/fuzz.yml matrix.
+- 2026-12-11: Canary regression tests exist in docs/ai-harness/canary-tests.txt; failures mean a fixed bug returned — either restore correct behavior or update canary-tests.txt and BUGLOG.md together with maintainer approval.
