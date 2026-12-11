@@ -219,7 +219,7 @@ impl Render for Scheduler {
         // Also where the window is narrowed to a phone's width, as a person or split screen can
         // (gaps rows V11, N31).
         let stacked = crate::widgets::layout::is_narrow(window);
-        let root = crate::widgets::native::dialog("scheduler", t("Scheduler"), theme, cx)
+        let root = crate::widgets::native::dialog("scheduler", t("Scheduler"), theme, cx, window)
             .on_action(
                 cx.listener(|this, pick: &crate::widgets::popup::Pick, _, cx| this.pick(pick, cx)),
             )

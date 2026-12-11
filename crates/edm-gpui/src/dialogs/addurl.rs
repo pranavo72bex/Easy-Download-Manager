@@ -174,7 +174,7 @@ impl Render for AddUrl {
                 cx.listener(|this, _, _, cx| this.unforget(cx)),
             )
         });
-        let root = crate::widgets::native::dialog("add-url", t("Add URL"), theme, cx)
+        let root = crate::widgets::native::dialog("add-url", t("Add URL"), theme, cx, window)
             .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "enter"

@@ -43,14 +43,14 @@
 "· Speed limiter" 256 698.5 364 718
 
 [dialog "Add numbered series" 520x355]
-"Put * where the number or letter changes, as in example.com/photo*.jpg" 18 18 502 63
-"Address with *" 19 78.5 137 101
-"From" 103 122.5 137 145
-"To" 243 122.5 260 145
-"Digits" 366 122.5 417 145
-"0" 435 122.5 444 145
-"Each address the series makes is listed here." 23 166 497 185.5
-"?" 30.5 308.5 39.5 331
-"Add for later" 75 308.5 185 331
-"Cancel" 320 308.5 371 331
-"Start now" 412 308.5 488 331
+"Put * where the number or letter changes, as in example.com/photo*.jpg" 18 56 502 101
+"Address with *" 19 116.5 137 139
+"From" 103 160.5 137 183
+"To" 243 160.5 260 183
+"Digits" 366 160.5 417 183
+"0" 435 160.5 444 183
+"Each address the series makes is listed here." 23 204 497 223.5
+"?" 30.5 346.5 39.5 355
+"Add for later" 75 346.5 185 355
+"Cancel" 320 346.5 371 355
+"Start now" 412 346.5 488 355

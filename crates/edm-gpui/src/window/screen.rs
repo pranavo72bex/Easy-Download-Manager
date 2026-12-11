@@ -285,14 +285,22 @@ fn open<V: 'static + gpui::Render>(
     build: impl FnOnce(&mut gpui::Window, &mut App) -> gpui::Entity<V>,
     dialog: bool,
 ) -> gpui::Result<gpui::WindowHandle<V>> {
-    // On Windows a dialog has no minimize button, as Windows' own dialogs
-    // (and reference A's) have none: only the main window, whose title bar
-    // EDM draws, goes down to the taskbar. Not the floating drop target (a
-    // pop-up), and nothing changes elsewhere.
-    if cfg!(windows) && dialog && options.kind != gpui::WindowKind::PopUp {
-        options.is_minimizable = false;
-    }
     let title = options.titlebar.as_ref().and_then(|t| t.title.clone());
+    // One bar: EDM draws the dialog's title bar (title plus minimize, maximize/restore and
+    // close) like the home screen. On Windows the system's title bar is transparent so this is
+    // the single bar; on Linux EDM draws the frame (client decorations) so this is the single
+    // bar too. macOS keeps the system's title bar and is not touched here.
+    if dialog {
+        options.titlebar = Some(gpui::TitlebarOptions {
+            title: title.clone(),
+            appears_transparent: cfg!(target_os = "windows"),
+            ..Default::default()
+        });
+        #[cfg(target_os = "linux")]
+        {
+            options.window_decorations = Some(gpui::WindowDecorations::Client);
+        }
+    }
     // Not a window opened hidden, which a question is on macOS before it hangs from EDM's window as
     // a sheet: the system places a sheet itself, and one asked for at a corner of its own was
     // not shown in turn (B17, B39, B40 and B48 failing in `human-qa.py`, 2026-11-23).

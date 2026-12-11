@@ -55,27 +55,27 @@
 "· Speed limiter" 455 698.5 563 718
 
 [dialog "File properties" 560x600]
-"File name" 86 18 162 40.5
-"report.pdf" 170 18 542 40.5
-"Status" 111 50.5 162 73
-"Waiting for Start queue" 170 50.5 542 73
-"Size" 128 83 162 105.5
-"—" 170 83 542 105.5
-"Category" 94 115.5 162 138
-"Documents" 170 115.5 542 138
-"Will be saved to" 27 148 162 170.5
-"/tmp/edm-golden/Downloads/report.pdf" 170 148 542 170.5
-"Referrer" 94 180.5 162 203
-"—" 170 180.5 542 203
-"Address" 103 237.5 162 260
-"http://server/report.pdf" 170 232 542 266
-"User name" 86 281.5 162 304
-"Password" 94 325.5 162 348
-"User-Agent" 77 369.5 162 392
-"Request headers" 35 413.5 162 436
-"Note" 128 457.5 162 480
-"Delete file after" 19 501.5 162 524
-"Never" 180 501.5 222 524
-"?" 30.5 553.5 39.5 576
-"Cancel" 384 553.5 435 576
-"Save" 485 553.5 519 576
+"File name" 86 56 162 78.5
+"report.pdf" 170 56 542 78.5
+"Status" 111 88.5 162 111
+"Waiting for Start queue" 170 88.5 542 111
+"Size" 128 121 162 143.5
+"—" 170 121 542 143.5
+"Category" 94 153.5 162 176
+"Documents" 170 153.5 542 176
+"Will be saved to" 27 186 162 208.5
+"/tmp/edm-golden/Downloads/report.pdf" 170 186 542 208.5
+"Referrer" 94 218.5 162 241
+"—" 170 218.5 542 241
+"Address" 103 275.5 162 298
+"http://server/report.pdf" 170 270 542 304
+"User name" 86 319.5 162 342
+"Password" 94 363.5 162 386
+"User-Agent" 77 407.5 162 430
+"Request headers" 35 451.5 162 474
+"Note" 128 495.5 162 518
+"Delete file after" 19 539.5 162 562
+"Never" 180 539.5 222 562
+"?" 30.5 591.5 39.5 600
+"Cancel" 384 591.5 435 600
+"Save" 485 591.5 519 600

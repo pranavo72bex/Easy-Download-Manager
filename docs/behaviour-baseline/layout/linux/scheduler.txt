@@ -43,43 +43,43 @@
 "· Speed limiter" 256 698.5 364 718
 
 [dialog "Scheduler" 720x679.5]
-"Queues" 18 18 190 40.5
-"Main queue" 50 49 135 71.5
-"Recheck queue" 50 79 160 101.5
-"Start now" 33 120 109 142.5
-"Stop" 155 120 189 142.5
-"The hours when downloads may run, in every queue without hours of its own." 223 18 702 57
-"Only download between set hours" 263 69 700 91.5
-"Start at" 223 109 291 131.5
-"01" 309 109 326 131.5
-":" 403 109 412 131.5
-"00" 426 109 443 131.5
-"Stop at" 223 151 291 173.5
-"07" 309 151 326 173.5
-":" 403 151 412 173.5
-"00" 426 151 443 173.5
-"Local time. Hours that end before they start run overnight." 223 181.5 702 201
-"Every week, on the days ticked" 245 217 497 239.5
-"Sun" 265 253.5 291 276
-"Mon" 325 253.5 351 276
-"Tue" 385 253.5 411 276
-"Wed" 445 253.5 471 276
-"Thu" 505 253.5 531 276
-"Fri" 565 253.5 591 276
-"Sat" 625 253.5 651 276
-"Once, on this date" 245 290 397 312.5
-"15" 233 328 250 350.5
-"Jun" 337 328 363 350.5
-"2030" 441 328 475 350.5
-"When the scheduled downloads are done" 223 386.5 702 409
-"Do nothing" 245 417 330 439.5
-"Exit EDM" 366 417 434 439.5
-"Sleep" 470 417 512 439.5
-"Hibernate" 548 417 624 439.5
-"Turn off computer" 245 453.5 388 476
-"Try a failed download again this many times (0 for none)" 223 488 644 533
-"0" 652 493.5 702 527.5
-"Run this program when they are done (optional)" 223 543 702 565.5
-"?" 30.5 633 39.5 655.5
-"Cancel" 544 633 595 655.5
-"Save" 645 633 679 655.5
+"Queues" 18 56 190 78.5
+"Main queue" 50 87 135 109.5
+"Recheck queue" 50 117 160 139.5
+"Start now" 33 158 109 180.5
+"Stop" 155 158 189 180.5
+"The hours when downloads may run, in every queue without hours of its own." 223 56 702 95
+"Only download between set hours" 263 107 700 129.5
+"Start at" 223 147 291 169.5
+"01" 309 147 326 169.5
+":" 403 147 412 169.5
+"00" 426 147 443 169.5
+"Stop at" 223 189 291 211.5
+"07" 309 189 326 211.5
+":" 403 189 412 211.5
+"00" 426 189 443 211.5
+"Local time. Hours that end before they start run overnight." 223 219.5 702 239
+"Every week, on the days ticked" 245 255 497 277.5
+"Sun" 265 291.5 291 314
+"Mon" 325 291.5 351 314
+"Tue" 385 291.5 411 314
+"Wed" 445 291.5 471 314
+"Thu" 505 291.5 531 314
+"Fri" 565 291.5 591 314
+"Sat" 625 291.5 651 314
+"Once, on this date" 245 328 397 350.5
+"15" 233 366 250 388.5
+"Jun" 337 366 363 388.5
+"2030" 441 366 475 388.5
+"When the scheduled downloads are done" 223 424.5 702 447
+"Do nothing" 245 455 330 477.5
+"Exit EDM" 366 455 434 477.5
+"Sleep" 470 455 512 477.5
+"Hibernate" 548 455 624 477.5
+"Turn off computer" 245 491.5 388 514
+"Try a failed download again this many times (0 for none)" 223 526 644 571
+"0" 652 531.5 702 565.5
+"Run this program when they are done (optional)" 223 581 702 603.5
+"?" 30.5 671 39.5 679.5
+"Cancel" 544 671 595 679.5
+"Save" 645 671 679 679.5

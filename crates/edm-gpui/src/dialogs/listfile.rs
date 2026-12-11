@@ -144,7 +144,7 @@ impl Render for ListFile {
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let width = native::label_width(&[t(PATH)]);
-        let root = native::dialog("list-file", title(self.save), theme, cx)
+        let root = native::dialog("list-file", title(self.save), theme, cx, window)
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "enter"
                     && crate::widgets::native::return_is_default(window, None, cx)

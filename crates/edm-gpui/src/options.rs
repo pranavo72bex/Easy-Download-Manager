@@ -508,7 +508,7 @@ impl Render for Options {
                 .children(heading)
                 .children(page)
         });
-        let root = crate::widgets::native::dialog("options", t("Options"), theme, cx)
+        let root = crate::widgets::native::dialog("options", t("Options"), theme, cx, window)
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, pick: &Pick, _, cx| this.pick(pick, cx)))
             .on_action(

@@ -12,7 +12,10 @@
 //! side). Every dialog is built from these, so they agree with one another
 //! and with the system's.
 
-use gpui::{div, prelude::*, Div, Entity, FontWeight, Role, SharedString, Stateful};
+use gpui::{
+    div, prelude::*, Div, Entity, FontWeight, MouseButton, Role, SharedString, Stateful,
+    WindowControlArea,
+};
 use gpui_component::input::{Input, InputState};
 
 use crate::widgets::space;
@@ -639,9 +642,10 @@ pub fn dialog<V: CloseButton>(
     label: impl Into<SharedString>,
     theme: Theme,
     cx: &gpui::Context<V>,
+    window: &mut gpui::Window,
 ) -> Stateful<Div> {
     let label = label.into();
-    div()
+    let mut root = div()
         .id(id)
         .role(Role::Dialog)
         .aria_label(label.clone())
@@ -656,17 +660,75 @@ pub fn dialog<V: CloseButton>(
             }
         }))
         .size_full()
-        .bg(theme.window)
-        // A phone's dialog fills the screen with no title bar of the system's: its own top
-        // bar names it, and its Back does what the close button does, as the phone's Back.
-        // A column there, so what is under the bar takes the rest of the screen and scrolls.
-        .when(crate::platform::ON_A_PHONE, |root| {
-            root.flex().flex_col().child(phone_bar(
-                label,
-                theme,
-                cx.listener(|this, _: &gpui::ClickEvent, window, cx| this.close_button(window, cx)),
-            ))
-        })
+        .bg(theme.window);
+    // A desktop dialog's bar head: the dialog's title with minimize, maximize (restore) and
+    // close, like the home screen's top bar. On Windows the system's title bar is transparent
+    // so this is the single bar; on Linux EDM draws the frame (client decorations) so this is
+    // the single bar too. macOS keeps the system's title bar and is not touched here.
+    if !crate::platform::ON_A_PHONE && cfg!(any(target_os = "windows", target_os = "linux")) {
+        #[cfg(target_os = "linux")]
+        if crate::window::decorations::drawn_here(window) {
+            window.set_client_inset(px(0.0));
+        }
+        // The dialog's own Cancel, as Escape does: `this.close_button` needs a `&mut Context<V>`,
+        // which only a listener supplies at click time.
+        let view = cx.entity().downgrade();
+        let on_close = move |window: &mut gpui::Window, app: &mut gpui::App| {
+            let _ = view.update(app, |this, cx| this.close_button(window, cx));
+        };
+        let (leading, trailing) = crate::window::titlebar::dialog_window_buttons(
+            theme,
+            cx.button_layout(),
+            window,
+            on_close.clone(),
+        );
+        root = root.child(
+            div()
+                .h(px(crate::window::titlebar::height()))
+                .flex_none()
+                .flex()
+                .items_center()
+                .bg(crate::window::theme::frame(theme.sidebar))
+                .border_b_1()
+                .border_color(theme.separator)
+                .children(leading)
+                // The empty space moves the window and a double-click maximizes or restores it,
+                // as the home screen's bar head does.
+                .child(
+                    div()
+                        .h_full()
+                        .flex_none()
+                        .window_control_area(WindowControlArea::Drag)
+                        .on_mouse_down(MouseButton::Left, |event, window, _| {
+                            if event.click_count == 2 {
+                                window.titlebar_double_click();
+                            }
+                        }),
+                )
+                // The dialog's name, centred in the room between the leading and trailing edges.
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .whitespace_nowrap()
+                        .child(label.clone()),
+                )
+                .children(trailing),
+        );
+    }
+    // A phone's dialog fills the screen with no title bar of the system's: its own top
+    // bar names it, and its Back does what the close button does, as the phone's Back.
+    // A column there, so what is under the bar takes the rest of the screen and scrolls.
+    root = root.when(crate::platform::ON_A_PHONE, |root| {
+        root.flex().flex_col().child(phone_bar(
+            label,
+            theme,
+            cx.listener(|this, _: &gpui::ClickEvent, window, cx| this.close_button(window, cx)),
+        ))
+    });
+    root
 }
 
 /// What closes a window as its close button does: true where the window
