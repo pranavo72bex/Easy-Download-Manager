@@ -459,8 +459,12 @@ if [ -n "$problems" ]; then
 fi
 echo "Reviewed by ${reviewers[*]}: nothing found."
 
-# Merged.
-[ "$(jq -r .isDraft <<<"$info")" = true ] && gh pr ready "$pr"
+# The maintainer, 2026-12-10: no bot commits to main. A checked pull request is left open for a person.
+gh label create bot:ready --color 0e8a16 --description "EDM's bot: checks and reviews passed, waits for a person to merge" 2>/dev/null || true
+gh pr edit "$pr" --add-label bot:ready || true
+echo "Checked and reviewed by ${reviewers[*]}: left open for a person to merge."
+exit 0
+
 title=$(jq -r .title <<<"$info")
 case "$title" in *"[bot]"*) ;; *) title="$title [bot]" ;; esac
 gh pr merge "$pr" --squash --delete-branch --subject "$title" \

@@ -103,6 +103,9 @@ def thumbs_up(number, author):
 
 def add_note(lesson, who):
     """A line under docs/ai-notes.md's lessons, from the maintainer."""
+    # The maintainer, 2026-12-10: no bot commits to main; the lesson is left for a person.
+    print(f"lesson for docs/ai-notes.md, left for a person: {lesson.strip()[:300]}")
+    return
     path = "docs/ai-notes.md"
     meta = json.loads(gh("api", f"repos/{REPO}/contents/{path}", check=False) or "{}")
     text = base64.b64decode(meta.get("content", "")).decode() if meta.get("content") else "# What EDM's bots have learned\n"

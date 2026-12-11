@@ -35,3 +35,6 @@ EDM on Android is the same Rust and the same GPUI window as the desktop, in the 
 
 ## Lessons
 
+- 2026-12-10: Background download implementation (foreground service, ongoing notification, wake lock) exists in crates/edm-android and crates/edm-desktop-base but was never compiled for Android target; all host tests pass.
+- 2026-12-10: Android QA script (scripts/android-qa.py) drives EDM via control port enabled by debug.edm.control=1 system property; verifies P01-P12 contracts.
+- 2026-12-10: The 30s timeout for content:// shares is implemented in shared.rs::within (spawns thread with timeout) and tested in shared/tests.rs::a_copy_that_never_ends_is_given_up_and_the_next_share_is_taken; all 35 edm-android tes

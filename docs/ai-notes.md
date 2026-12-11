@@ -55,3 +55,23 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-09: The unified cross-platform build/test/package/qa interface lives in tooling/xtask/src/ with commands cargo xtask build|test|package|qa; layers.rs had 8 clippy needless_borrow errors fixed to allow -D warnings b
 - 2026-12-09: Code signing (R1) is intentionally set aside by maintainer — requires paid certificates (Apple $99/yr, Windows Authenticode, Linux AppImage) not available; Cargo.toml has placeholder signingIdentity = "-" for future use;
 - 2026-12-09: Bots are forbidden from editing .github/, scripts/, and tooling/xtask/ (security-sensitive paths reserved for maintainer); package-manager workflows must be created by a person.
+- 2026-12-09: The xtask binary fails to build due to clippy::needless_borrow errors in layers.rs - multiple calls pass &root where root alone suffices; the codebase uses -D warnings so these are hard errors.
+- 2026-12-09: tooling/xtask/src/layers.rs controls build layers and checks; modifying it breaks CI - treat as read-only
+- 2026-12-09: Gap W6 (daily site checks) is fully coded — workflow, scripts, and self-tests exist — but remains 'Coded, waits for step 8' requiring a scheduled GitHub Actions run and manual README table update; cannot be finished by s
+- 2026-12-09: xtask crate fails clippy with 8 needless_borrow errors in layers.rs:128,137,251,257,301,310,328,340 - must fix before CI passes
+- 2026-12-09: The xtask build tool fails on clippy::needless_borrow warnings (treated as errors) in tooling/xtask/src/layers.rs: multiple calls pass &root where root suffices.
+- 2026-12-09: The xtask build tooling (tooling/xtask/src/layers.rs) fails to compile due to 8 clippy::needless-borrow errors where &root is passed but root should be used directly.
+- 2026-12-09: Unpack when done feature (gaps W14) already fully implemented across engine, settings, UI, i18n, docs; tooling/xtask/src/layers.rs is protected and must not be changed.
+- 2026-12-09: xtask crate fails to build due to clippy::needless_borrow errors in layers.rs: unnecessary &root references passed to workspace functions and strip_prefix(&root) where root implements required traits directly.
+- 2026-12-09: xtask build tooling fails on clippy::needless_borrow errors in layers.rs:8 sites where &root is passed but root (PathBuf) is expected; -D warnings makes these hard errors
+- 2026-12-09: Bots must not edit .github/workflows/ or tooling/xtask/ files — these are security-sensitive paths reserved for maintainers only
+- 2026-12-09: W24 (distribution channels) requires maintainer-only actions: store accounts, fees, code-signing certs, network submissions, and workflow edits — all prohibited for bots; it's operational work, not a code feature.
+- 2026-12-09: xtask build fails on clippy::needless_borrow and needless_borrows_for_generic_args in layers.rs: pass root directly instead of &root to workspace functions and strip_prefix
+- 2026-12-10: The xtask binary fails to compile due to clippy errors in tooling/xtask/src/layers.rs: unnecessary &root references passed to workspace functions (needless_borrow, needless_borrows_for_generic_args).
+- 2026-12-10: xtask crate fails to build because -D warnings treats clippy::needless_borrow and needless_borrows_for_generic_args as errors in tooling/xtask/src/layers.rs
+- 2026-12-10: The xtask build tool fails clippy with needless_borrow errors when passing &root to workspace functions; pass root by value instead.
+- 2026-12-10: The xtask crate fails to compile due to clippy needless_borrow errors in layers.rs when -D warnings is enabled; these are pre-existing tooling issues unrelated to the phone rules feature.
+- 2026-12-10: Clippy is configured with -D warnings and flags needless_borrow/needless_borrows_for_generic_args in xtask tooling (layers.rs:128,137,251,257,301,310,328,340) - passing &root where root suffices.
+- 2026-12-10: xtask's layers.rs triggers clippy::needless_borrow and needless_borrows_for_generic_args when passing &root to workspace functions; pass root directly.
+- 2026-12-10: A second model validates changes against previously fixed behaviors and will reject modifications that weaken them.
+- 2026-12-10: xtask crate fails clippy::needless_borrow and needless_borrows_for_generic_args checks (denied via -D warnings) when passing &root to workspace functions that accept owned PathBuf; fix by passing root directly
