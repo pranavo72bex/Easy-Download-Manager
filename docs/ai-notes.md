@@ -80,3 +80,4 @@ are added by `scripts/ai-triage.py`. These are notes, and may be wrong: they nev
 - 2026-12-11: Canary test failures require either restoring the test's original behavior or updating both docs/ai-harness/canary-tests.txt and docs/BUGLOG.md in the same commit with maintainer approval.
 - 2026-12-11: One file misses copyright/license header: packaging/flatpak/edm-gpui-wrapper. Run cargo xtask headers fix from repo root to fix automatically.
 - 2026-12-11: Canary tests track regressions; if one fails, either restore the fixed behavior or update docs/ai-harness/canary-tests.txt and docs/BUGLOG.md together with maintainer approval.
+- 2026-12-11: Do not modify assets/i18n/template/catalog.json or any assets/i18n/unread/*.json files - they are protected and changes will fail checks.
