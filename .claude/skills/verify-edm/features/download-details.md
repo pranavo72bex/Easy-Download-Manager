@@ -8,7 +8,6 @@ The dialog between Add URL and the download: where it goes and what it is called
 - The address, Category, Save to folder, Save as, Size, "Delete file after".
 - Start now / Add for later / Cancel.
 - The name the server sends, and the question "Name sent by the server" when it differs (B39).
-- A "Contents" line for an archive (B44).
 
 ## How to get to it (user POV)
 

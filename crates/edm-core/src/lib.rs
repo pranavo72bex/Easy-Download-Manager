@@ -182,7 +182,6 @@ pub mod youtube;
 
 pub(crate) use edm_net::{agents, error, http_client, processes};
 mod files;
-mod zipinfo;
 
 /// The HTTP client crate, for callers that take or build a client of the
 /// engine's kind without a dependency of their own.
@@ -283,10 +282,6 @@ pub use torrent::{
     download_torrent, file_url, is_torrent, local_file, merged_files, only_files, sharing,
     sharing_any, stop_sharing, tiers, Priority as TorrentPriority, Share, Sharing, Swarm,
     TorrentFile, TorrentOptions, TorrentPrivacy,
-};
-
-pub use zipinfo::{
-    zip_contents, zip_contents_of_file, zip_take_one, ZipEntry, MOST_TAKEN as ZIP_MOST_TAKEN,
 };
 
 /// A lock that is taken even if a thread that held it panicked (edm-net's).

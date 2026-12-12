@@ -4,105 +4,10 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What EDM does with a finished file, apart from the system's own openers
-//! (those are `Platform`'s): a ZIP extracted off the presentation's thread,
-//! and a ZIP's files listed, from its address before it is fetched or from
-//! the finished file. Only text: nothing in an archive is opened or followed.
+//! (those are `Platform`'s): a ZIP extracted off the presentation's thread.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-
-/// The files of a ZIP, as a background reading leaves them: `None` while it
-/// is under way, an empty list where there was nothing to list.
-pub type ZipSlot = Arc<Mutex<Option<Vec<edm_core::ZipEntry>>>>;
-
-/// How long the reading of an address may take before the list is left out.
-pub const ZIP_WITHIN: std::time::Duration = std::time::Duration::from_secs(30);
-
-/// Starts reading the files of the ZIP at `url` in the background, with the
-/// application's client (`edm_core::zip_contents`: two or three small range
-/// requests, never the archive), and gives the slot it fills; `wake` is
-/// called once it is filled. Nothing found, or no answer in [`ZIP_WITHIN`],
-/// is an empty list.
-pub fn list_zip_at(
-    backend: &crate::app::backend::Backend,
-    url: String,
-    referrer: Option<String>,
-    sign_in: Option<edm_core::cookies::SignIn>,
-    wake: impl FnOnce() + Send + 'static,
-) -> ZipSlot {
-    let held: ZipSlot = Arc::default();
-    let into = Arc::clone(&held);
-    let client = backend.client();
-    backend.runtime.spawn(async move {
-        let read = edm_core::zip_contents(&client, &url, referrer.as_deref(), sign_in.as_ref());
-        let found = tokio::time::timeout(ZIP_WITHIN, read)
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or_default();
-        *edm_core::lock(&into) = Some(found);
-        wake();
-    });
-    held
-}
-
-/// One file taken out of a ZIP on a server: its name, and where it was saved
-/// or why it was not. `None` while under way.
-pub type TakeSlot = Arc<Mutex<Option<(String, Result<PathBuf, String>)>>>;
-
-/// How long taking one file out of an archive may take.
-pub const TAKE_WITHIN: std::time::Duration = std::time::Duration::from_secs(300);
-
-/// Takes `entry` out of the ZIP at `url` into `folder`, on the application's
-/// client (`edm_core::zip_take_one`: range requests for that file's own bytes
-/// alone), and wakes the window when it is done.
-pub fn take_from_zip(
-    backend: &crate::app::backend::Backend,
-    url: String,
-    referrer: Option<String>,
-    sign_in: Option<edm_core::cookies::SignIn>,
-    entry: edm_core::ZipEntry,
-    folder: PathBuf,
-    wake: impl FnOnce() + Send + 'static,
-) -> TakeSlot {
-    let held: TakeSlot = Arc::default();
-    let into = Arc::clone(&held);
-    let client = backend.client();
-    backend.runtime.spawn(async move {
-        let take = edm_core::zip_take_one(
-            &client,
-            &url,
-            referrer.as_deref(),
-            sign_in.as_ref(),
-            &entry,
-            &folder,
-        );
-        let done = tokio::time::timeout(TAKE_WITHIN, take)
-            .await
-            .unwrap_or_else(|_| Err("the server took too long".into()));
-        let name = edm_core::sanitize_name(&entry.name);
-        *edm_core::lock(&into) = Some((name, done));
-        wake();
-    });
-    held
-}
-
-/// Starts reading the files of the finished ZIP at `path` in the background,
-/// and gives the slot it fills; `wake` is called once it is filled.
-pub fn list_zip_file(
-    backend: &crate::app::backend::Backend,
-    path: PathBuf,
-    wake: impl FnOnce() + Send + 'static,
-) -> ZipSlot {
-    let held: ZipSlot = Arc::default();
-    let into = Arc::clone(&held);
-    backend.runtime.spawn_blocking(move || {
-        let found = edm_core::zip_contents_of_file(&path).unwrap_or_default();
-        *edm_core::lock(&into) = Some(found);
-        wake();
-    });
-    held
-}
 
 /// What the hashing of a finished file has found, by algorithm name: `None`
 /// while it works, then the digest or why there is none.

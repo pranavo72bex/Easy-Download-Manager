@@ -30,7 +30,6 @@ impl Look {
             t("Save to folder"),
             t("Save as"),
             t("Quality"),
-            t("Contents"),
             t("Size"),
             t("Note"),
             t("Delete file after"),
@@ -173,67 +172,6 @@ impl Details {
             };
             look.row("Quality", control)
         })
-    }
-
-    /// The Contents row: a ZIP's files, by name and size: text only, never opened.
-    pub(super) fn contents_row(&self, look: &Look, cx: &mut Context<Self>) -> Option<gpui::Div> {
-        let (theme, screen) = (look.theme, &look.screen);
-        match zip_list::listing(&self.zip) {
-            Listing::Nothing => None,
-            Listing::Reading => Some(
-                look.row(
-                    "Contents",
-                    div()
-                        .text_color(theme.muted)
-                        .child(screen.label(zip_list::reading_words()))
-                        .into_any_element(),
-                ),
-            ),
-            Listing::Files(files, more) => {
-                let taken = zip_list::taken_words(&self.taken, &self.taking);
-                Some(
-                    look.row(
-                        "Contents",
-                        div()
-                            .flex_1()
-                            .flex()
-                            .flex_col()
-                            .gap(px(space::XS))
-                            .child(crate::widgets::ziplist::zip_box(
-                                files.into_iter().enumerate().map(|(i, file)| {
-                                    let takeable = !file.is_folder()
-                                        && file.packed <= edm_core::ZIP_MOST_TAKEN;
-                                    crate::widgets::ziplist::zip_line(i, &file, theme, screen)
-                                        .when(takeable, |d| {
-                                            d.child(
-                                                div()
-                                                    .id(("take", i))
-                                                    .map(|c| native::ringed(c, theme))
-                                                    .role(Role::Button)
-                                                    .aria_label(t("Take out"))
-                                                    .text_color(theme.accent_text)
-                                                    .child(screen.label(t("Take out")))
-                                                    .on_click(cx.listener(
-                                                        move |this, _, window, cx| {
-                                                            this.take_out(file.clone(), window, cx)
-                                                        },
-                                                    )),
-                                            )
-                                        })
-                                        .into_any_element()
-                                }),
-                                more,
-                                theme,
-                                screen,
-                            ))
-                            .when_some(taken, |d, words| {
-                                d.child(native::note(words, theme.muted, screen))
-                            })
-                            .into_any_element(),
-                    ),
-                )
-            }
-        }
     }
 
     /// The Part rows: a part of the video, from one moment to another: cut from the

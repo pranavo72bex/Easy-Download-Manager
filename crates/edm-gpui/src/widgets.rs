@@ -14,4 +14,3 @@ pub(crate) mod press;
 pub(crate) mod reading;
 pub(crate) mod savefolder;
 pub(crate) mod space;
-pub(crate) mod ziplist;

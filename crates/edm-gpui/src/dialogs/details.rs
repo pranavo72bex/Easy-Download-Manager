@@ -17,7 +17,6 @@ use edm_core::Id;
 use edm_desktop_base::file_info::{self, Clash, Form};
 use edm_desktop_base::format;
 use edm_desktop_base::i18n::{t, tf};
-use edm_desktop_base::zip_list::{self, Listing, TakeSlot, ZipSlot};
 use edm_shell::app::backend::Backend;
 use edm_shell::app::lookups::Probed;
 use edm_shell::Settings;
@@ -130,10 +129,6 @@ pub struct Details {
     part: bool,
     shape: Option<edm_core::shape::Shape>,
     gif: bool,
-    /// A ZIP's files, read from its end, and the one taken out alone.
-    zip: Option<ZipSlot>,
-    taken: Option<TakeSlot>,
-    taking: String,
     /// The row begun at once while the dialog asks.
     early: Option<Id>,
     /// Where the name is taken, as last worked out off the window's thread
@@ -534,38 +529,6 @@ impl Details {
         );
     }
 
-    /// Take out: one file of the ZIP, alone, before the archive is
-    /// fetched, into the folder the archive is going to.
-    fn take_out(&mut self, entry: edm_core::ZipEntry, window: &mut Window, cx: &mut Context<Self>) {
-        let first = self.first();
-        let folder = file_info::folder_for(
-            &self.settings,
-            &self.folder.read(cx).value(),
-            &first,
-            self.name.read(cx).value().trim(),
-        );
-        self.taking = edm_core::sanitize_name(&entry.name);
-        let (tell, told) = async_channel::bounded(1);
-        self.taken = Some(edm_shell::app::files::take_from_zip(
-            &self.backend,
-            first.clone(),
-            self.handed.page(),
-            self.handed.sign_in(&self.settings, &first),
-            entry,
-            folder,
-            move || {
-                let _ = tell.try_send(());
-            },
-        ));
-        cx.spawn_in(window, async move |this, cx| {
-            if told.recv().await.is_ok() {
-                let _ = this.update(cx, |_, cx| cx.notify());
-            }
-        })
-        .detach();
-        cx.notify();
-    }
-
     /// A choice from one of the pop-ups.
     fn pick(&mut self, pick: &Pick, window: &mut Window, cx: &mut Context<Self>) {
         match pick.field {
@@ -638,7 +601,6 @@ impl Render for Details {
         let video_page = self.video_page();
         let size = self.size_said(page, cx);
         let quality_row = self.quality_row(&look, video, cx);
-        let contents_row = self.contents_row(&look, cx);
         let part_rows = self.part_rows(&look, &first, video_page, cx);
 
         // Figures of one width each.
@@ -650,7 +612,6 @@ impl Render for Details {
         let body = self
             .place(&look, &folder, single, window, cx, body)
             .children(quality_row)
-            .children(contents_row)
             .children(part_rows.into_iter().flatten());
         // A note stands under what it is about: the link's problem under its size, a name
         // already taken after the name's fields, before the switches below them.

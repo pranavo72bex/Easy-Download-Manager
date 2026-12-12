@@ -1266,8 +1266,7 @@ def walk(edm, origin):
           and free and free["state"]["kind"] == "completed" and free_took < 4,
           f"'{said}'; {rate:.0f} KB/s under it, {free_took:.1f} s for 4 MiB without")
 
-    print("\nA ZIP's contents", flush=True)
-    mark = len(LOG)
+    print("\nA ZIP's Download details has no contents list", flush=True)
     edm.open_add_url()
     for _ in range(3):
         edm.call("ui.type", text=f"{files}/pack.zip")
@@ -1275,57 +1274,17 @@ def walk(edm, origin):
         if any(f"{files}/pack.zip" in t for t in edm.texts()):
             break
     edm.click("Next")
-    for _ in range(40):
+    seen = []
+    for _ in range(20):
+        seen = edm.texts()
         if "Download details" in edm.dialogs():
             break
         time.sleep(0.25)
-    seen = []
-    for _ in range(80):
-        seen = edm.texts()
-        if any("setup.exe" in t for t in seen):
-            break
-        time.sleep(0.25)
-    pause(1)
-    seen = seen + [t for t in edm.scrolled_texts(turns=4, lines=2) if t not in seen]
-    listed = (any(t.strip() == "Contents" for t in seen) and any("docs/readme.txt" in t for t in seen)
-              and any("setup.exe" in t for t in seen))
-    asked = requests("pack.zip", mark)
-    # Only the end of the archive is asked for: every request names a range,
-    # and none starts at the beginning but the one-byte first look.
-    partial = bool(asked) and all(e["range"] and (e["range"] in PROBES or not e["range"].startswith("bytes=0-"))
-                                  for e in asked)
-    check("B44", "Download details for a .zip lists its files, with sizes, before the archive is fetched",
-          listed and partial, f"listed: {listed}; ranges asked: {[e['range'] for e in asked]}; seen: {seen[:30]}")
-    # Take out, on the first file listed (the folder has none): docs/readme.txt
-    # alone is fetched, by ranges, and saved beside where the archive would go.
-    # `ui.click` counts from the last drawn: setup.exe's button is the 0th, so
-    # readme.txt's is the 1st.
-    for _ in range(16):
-        if edm.call("ui.click", text="Take out", nth=1).get("ok"):
-            break
-        time.sleep(0.25)
-    saved_line = ""
-    for _ in range(80):
-        saved_line = next((t for t in edm.texts() if "readme.txt saved to" in t), "")
-        if saved_line:
-            break
-        time.sleep(0.25)
-    taken = [p for p in (edm.home / "downloads").rglob("readme.txt")]
-    asked = requests("pack.zip", mark)
-    partial = bool(asked) and all(e["range"] and (e["range"] in PROBES or not e["range"].startswith("bytes=0-"))
-                                  for e in asked)
-    check("B44", "Take out saves that one file, whole, from ranges alone, and says where",
-          bool(saved_line) and len(taken) == 1 and taken[0].read_bytes() == b"a" * 1000 and partial,
-          f"'{saved_line}'; found {taken}; ranges asked: {[e['range'] for e in asked]}")
-    for p in taken:
-        p.unlink(missing_ok=True)
+    check("B44", "Download details for a .zip has no Contents line and no Take out button",
+          "Download details" in edm.dialogs() and not any(t.strip() in ("Contents", "Take out") for t in edm.texts()),
+          f"{edm.dialogs()}; {seen[:30]}")
     edm.click("Cancel")
     pause(0.8)
-    check("B44", "closing it fetched nothing and left no row",
-          "Download details" not in edm.dialogs() and edm.row("pack.zip") is None
-          and not any(e.get("ev") == "done" and e.get("name") == "pack.zip" and e.get("bytes", 0) > MiB
-                      for e in LOG[mark:]),
-          f"{edm.dialogs()}")
 
     print("\nThe list, a running download's window, recent addresses and Find", flush=True)
     # B45: each row has a small picture of its file's kind, told apart by shape.

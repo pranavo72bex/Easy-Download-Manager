@@ -40,4 +40,3 @@ mod status;
 mod this_done;
 mod undo;
 mod windows;
-mod zip;

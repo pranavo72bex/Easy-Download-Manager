@@ -17,7 +17,6 @@ use edm_core::{Entry, Id, State, TorrentPriority};
 use edm_desktop_base::format;
 use edm_desktop_base::i18n::{t, tf};
 use edm_desktop_base::row_edits::{self, Edited};
-use edm_desktop_base::zip_list::{self, Listing, ZipSlot};
 use edm_shell::app::files::Sums;
 use gpui::{
     div, prelude::*, size, AnyElement, App, Bounds, Context, Entity, SharedString, WeakEntity,
@@ -58,7 +57,6 @@ pub struct Properties {
     /// When each of a torrent's files is fetched, as edited.
     priorities: Vec<TorrentPriority>,
     sums: Sums,
-    zip: Option<ZipSlot>,
     says: Option<SharedString>,
     /// "Delete file after" as chosen here, once it is (`None` leaves it be): OK keeps it, and
     /// Never stops a countdown.
@@ -379,7 +377,6 @@ impl Render for Properties {
         // box to check it against one the person was given.
         let mut waiting = false;
         let digest = finished.then(|| self.digest(&look, &row, &backend, &mut waiting, cx));
-        let contents = self.contents(&look, &row, finished, &backend, &mut waiting);
         if waiting {
             self.poll(cx);
         }
@@ -434,7 +431,6 @@ impl Render for Properties {
             .when(has_file, |d| d.child(self.delete_after_line(&look, &row)))
             .children(torrent)
             .children(digest)
-            .children(contents)
             .when_some(self.says.clone(), |d, says| {
                 d.child(native::row(
                     None,
@@ -571,7 +567,6 @@ fn open_now(view: WeakEntity<Downloads>, id: Id, cx: &mut App) {
                     files: row.torrent_files.iter().map(|f| f.wanted).collect(),
                     priorities: row.torrent_files.iter().map(|f| f.priority).collect(),
                     sums: Sums::default(),
-                    zip: None,
                     says: None,
                     delete_after: None,
                     polling: false,

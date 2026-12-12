@@ -63,7 +63,7 @@ tokio-util.workspace = true
 dirs.workspace = true
 zip.workspace = true
 
-# A .tar.gz extracted (`extract/tar.rs`), a zip's entries read (`zipinfo.rs`).
+# A .tar.gz extracted (`extract/tar.rs`).
 flate2.workspace = true
 
 # Calls into the C library that std does not wrap. Already in the tree through tokio.

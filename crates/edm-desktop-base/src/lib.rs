@@ -55,7 +55,7 @@ pub use run::{boot, client, control, headless, modes, probe, session, wakes};
 pub use view::{
     add_url, asks, columns, details, file_info, find, format, grabber, held, help, i18n,
     links_import, options, programs, progress, project, row_edits, rows, save_to, scheduler,
-    selection, toolbar, tray, zip_list,
+    selection, toolbar, tray,
 };
 // View › Statistics and a progress window's speed line (gaps row W15).
 pub use view::statistics;

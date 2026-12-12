@@ -58,8 +58,6 @@ changed.
   SHA-256 or SHA-512, told apart by its length; a name such as `sha256:`
   in front is allowed). EDM works out the same kind and says "It matches."
   or "It does not match."
-- **Contents:** for a ZIP file, the files in it with their sizes, and **and
-  … more** past the first ones.
 
 ## Buttons
 

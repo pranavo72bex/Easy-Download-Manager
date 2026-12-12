@@ -10,7 +10,7 @@
 //! `find` (stepping and finding through it), `asks` (EDM's questions), the
 //! dialogs' models (`add_url`, `file_info`, `row_edits`, `options`,
 //! `scheduler`, `grabber`, `links_import`, `save_to`, `progress`, `statistics`,
-//! `zip_list`), `held` (what holds a download back), `details` (the text
+//! `held` (what holds a download back), `details` (the text
 //! Copy details puts on the clipboard), `project` (About's and Help's
 //! pages), `toolbar` and `tray` (their words and styles). How each is drawn,
 //! and where, is the window's. Each is reached from the crate's root as
@@ -41,4 +41,3 @@ pub mod selection;
 pub mod statistics;
 pub mod toolbar;
 pub mod tray;
-pub mod zip_list;

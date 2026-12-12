@@ -48,11 +48,6 @@ says **From** and the browser's name. With several addresses it says **and
   you picked in the panel. If the page turns out to hold
   several videos, Download details closes and [Playlist](playlist.md)
   opens instead.
-- **Contents:** for a ZIP on the web. It says "Reading the contents…",
-  then lists the files in it with their sizes, and **and … more** past the
-  first ones. **Take out** beside a file downloads that one file alone into
-  the folder above, without the rest of the archive; the line under the
-  list says "Taking out …" and then "… saved to …".
 - **Part:** shown for a YouTube video, for a download the browser handed
   over, or when a part is already asked for.
   - **Only a part of the video:** tick it and give **from** and **to** as

@@ -305,14 +305,6 @@ impl Harness {
         self.step();
     }
 
-    /// Double-clicks the words `text`, as a person does.
-    pub(crate) fn double_click(&mut self, text: &str) {
-        let asked = serde_json::json!({ "text": text, "double": true });
-        if let Err(why) = self.call("ui.click", asked) {
-            panic!("{text} could not be double-clicked: {why}");
-        }
-    }
-
     /// Turns the wheel `lines` down (up where negative) with the pointer over the words `text`.
     pub(crate) fn scroll(&mut self, text: &str, lines: f32) {
         let asked = serde_json::json!({ "text": text, "lines": lines });

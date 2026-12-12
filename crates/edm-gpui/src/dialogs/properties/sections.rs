@@ -40,7 +40,6 @@ impl Look {
             t("Files"),
             "SHA-256",
             t("Check against"),
-            t("Contents"),
         ];
         let width = native::label_width(&labels);
         Self {
@@ -253,51 +252,6 @@ impl Properties {
             .when_some(checked, |d, checked| {
                 d.child(native::row(None, width, screen, checked))
             })
-    }
-
-    /// A finished ZIP's files, by name and size, read from the file beside
-    /// the window: text only, never opened. `waiting` is set while it is read.
-    pub(super) fn contents(
-        &mut self,
-        look: &Look,
-        row: &Entry,
-        finished: bool,
-        backend: &Backend,
-        waiting: &mut bool,
-    ) -> Option<gpui::Div> {
-        let (theme, screen, width) = (look.theme, &look.screen, look.width);
-        if finished && self.zip.is_none() && zip_list::is_zip_address(&row.path) {
-            self.zip = Some(edm_shell::app::files::list_zip_file(
-                backend,
-                std::path::PathBuf::from(&row.path),
-                || {},
-            ));
-        }
-        match zip_list::listing(&self.zip) {
-            Listing::Nothing => None,
-            Listing::Reading => {
-                *waiting = true;
-                Some(line(
-                    t("Contents"),
-                    width,
-                    screen,
-                    native::note(zip_list::reading_words(), theme.muted, screen),
-                ))
-            }
-            Listing::Files(files, more) => Some(line(
-                t("Contents"),
-                width,
-                screen,
-                crate::widgets::ziplist::zip_box(
-                    files.iter().enumerate().map(|(i, file)| {
-                        crate::widgets::ziplist::zip_line(i, file, theme, screen).into_any_element()
-                    }),
-                    more,
-                    theme,
-                    screen,
-                ),
-            )),
-        }
     }
 
     /// The fields OK keeps, under the lines that say what the download is.

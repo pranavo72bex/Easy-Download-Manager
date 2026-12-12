@@ -52,7 +52,6 @@ pub(super) fn first_moves(
     details: &Entity<Details>,
     view: &WeakEntity<Downloads>,
     told: Option<async_channel::Receiver<Probed>>,
-    zip_told: async_channel::Receiver<()>,
     early: Option<Id>,
     window: &mut Window,
     cx: &mut App,
@@ -63,16 +62,6 @@ pub(super) fn first_moves(
     // A YouTube video's qualities are asked at once, from its own
     // data; a page's once the server says it is one.
     details.update(cx, |d, cx| d.ask_choices(window, cx));
-    let weak = details.downgrade();
-    window
-        .spawn(cx, async move |cx| {
-            while zip_told.recv().await.is_ok() {
-                if weak.update(cx, |_, cx| cx.notify()).is_err() {
-                    return;
-                }
-            }
-        })
-        .detach();
     if early.is_some() {
         let _ = view.update(cx, |v, cx| {
             v.read();
@@ -256,20 +245,6 @@ fn open_now(
             }
             let screen = Screen::default();
             Screens::register(window.window_handle(), screen.clone(), true, cx);
-            // A ZIP's files, read once from the end of the archive.
-            let web = first.starts_with("http://") || first.starts_with("https://");
-            let (zip_tell, zip_told) = async_channel::bounded::<()>(1);
-            let zip = (urls.len() == 1 && web && zip_list::is_zip_address(&first)).then(|| {
-                edm_shell::app::files::list_zip_at(
-                    &backend,
-                    first.clone(),
-                    handed.page(),
-                    handed.sign_in(&backend.settings(), &first),
-                    move || {
-                        let _ = zip_tell.try_send(());
-                    },
-                )
-            });
             let details = cx.new(|cx| {
                 let focus = cx.focus_handle();
                 // Return in a field is Start now; what is typed is weighed
@@ -315,9 +290,6 @@ fn open_now(
                     part: part_on,
                     shape: None,
                     gif: false,
-                    zip,
-                    taken: None,
-                    taking: String::new(),
                     early,
                     clash_seen: None,
                     clash_looking: false,
@@ -327,7 +299,7 @@ fn open_now(
                     screen,
                 }
             });
-            opening::first_moves(&details, &view, told, zip_told, early, window, cx);
+            opening::first_moves(&details, &view, told, early, window, cx);
             crate::widgets::native::close_is_cancel(&details, window, cx);
             cx.new(|cx| gpui_component::Root::new(details, window, cx))
         },
