@@ -140,8 +140,9 @@ pub fn toolbar(
         .map(crate::window::mirror::row)
         .flex_wrap()
         .items_center()
-        .gap_1()
-        .px_2()
+        .gap_2()
+        .px(px(space::M))
+        .py(px(space::S))
         .border_b_1()
         .border_color(theme.separator)
         .children(

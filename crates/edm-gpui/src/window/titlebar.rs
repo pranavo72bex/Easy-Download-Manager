@@ -195,9 +195,30 @@ pub fn titlebar(
         .id("titlebar")
         .role(Role::Group)
         .aria_label(t("Filter"))
+        .relative()
         .h(gpui::px(height()))
         .flex_none()
         .flex()
+        // On macOS the place's name stands in the middle of the window, as Finder titles its
+        // window with the folder shown (the maintainer's "Page title", 2026-11-26; issue 366).
+        .when(!MENU_TITLES_IN_WINDOW, |bar| {
+            let name = crate::window::sidebar::place_name(view)
+                .unwrap_or_else(|| t("All downloads").into());
+            bar.child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .px(px(CONTROLS_AT + space::XXL))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(screen.label(name)),
+            )
+        })
         .items_center()
         .bg(crate::window::theme::frame(theme.sidebar))
         .border_b_1()
@@ -223,24 +244,6 @@ pub fn titlebar(
                 // place shown, as Finder titles its window with the folder shown (the maintainer's
                 // choice of 2026-11-26, "Page title", read as Finder reads it): "All downloads", a kind,
                 // a queue. Windows and Linux draw the menus' titles there.
-                .when(!MENU_TITLES_IN_WINDOW, |bar| {
-                    let name = crate::window::sidebar::place_name(view)
-                        .unwrap_or_else(|| t("All downloads").into());
-                    bar.child(
-                        div()
-                            // Centred between the traffic lights and the bar's end, as the
-                            // reference's (issue 366).
-                            .px(px(space::S))
-                            .flex_1()
-                            .text_center()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .text_ellipsis()
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child(screen.label(name)),
-                    )
-                })
                 // The menus' titles in the window where the system has no menu bar of its own (Windows,
                 // Linux); on macOS they are the system's menu bar's, not drawn again here (the
                 // maintainer, 2026-11-27: "it is not hiding the Task File Download View Help on Macos. It
