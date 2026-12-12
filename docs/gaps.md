@@ -211,7 +211,7 @@ and `GEMINI_API_KEY` still valid at aistudio.google.com: `gh secret set GEMINI_A
 `bot:needs-maintainer` pull request (read it; merge or close). A session that changes the
 bots edits only what the check named, keeps their guardrails (`CLAUDE.md`, "The bots in
 GitHub Actions"), runs `bash scripts/ai-selftest.sh` before pushing, and says what it fixed
-in `docs/decisions.md`.
+in `docs/decisions.md`
 
 ## The rename to EDM, and 0.10.4 readied (2026-11-28, afternoon)
 

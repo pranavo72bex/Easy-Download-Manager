@@ -1153,10 +1153,8 @@
  "More connections while each is slow (up to 32)": "Plus de connexions tant que chacune est lente (jusqu’à 32)",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "Les pairs et les trackers reçoivent un nom simple et un identifiant aléatoire, sans version, au lieu de ceux d’EDM. Un tracker qui refuse les clients inconnus peut alors refuser le torrent.",
  "Prefer H.264": "Préférer H.264",
- "Server": "Serveur",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Certains sites avec des listes de liens les envoient à un gestionnaire de téléchargement à l’écoute sur le port 9666 de cet ordinateur. Activé, toute page que vous ouvrez peut ajouter des téléchargements à EDM de cette façon ; c’est donc désactivé jusqu’à ce que vous l’activiez. Seul cet ordinateur peut joindre le port.",
  "Take links that web pages send to this port": "Accepter les liens que les pages web envoient à ce port",
  "Tell peers as little as possible about EDM": "Dire aux pairs le moins possible sur EDM",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Quand un serveur limite chaque connexion à une faible vitesse, EDM en ouvre plus que le nombre ci-dessus, tant que chacune ajoutée augmente la vitesse. Un site avec sa propre limite la garde.",
- "{}, within about {} km": "{}, à environ {} km"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Quand un serveur limite chaque connexion à une faible vitesse, EDM en ouvre plus que le nombre ci-dessus, tant que chacune ajoutée augmente la vitesse. Un site avec sa propre limite la garde."
 }

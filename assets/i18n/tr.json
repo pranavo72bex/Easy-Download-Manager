@@ -1153,10 +1153,8 @@
  "More connections while each is slow (up to 32)": "Her biri yavaşken daha fazla bağlantı (en fazla 32)",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "Eşlere ve izleyicilere EDM’nin kendi adı yerine sürümsüz sade bir ad ve rastgele bir kimlik verilir. Bilinmeyen istemcileri reddeden bir izleyici torrenti reddedebilir.",
  "Prefer H.264": "H.264’ü tercih et",
- "Server": "Sunucu",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Bağlantı listeleri olan bazı siteler bunları bu bilgisayarın 9666 numaralı bağlantı noktasını dinleyen bir indirme yöneticisine gönderir. Açıkken açtığınız herhangi bir sayfa EDM’ye bu yolla indirme ekleyebilir, bu yüzden siz açana kadar kapalıdır. Bağlantı noktasına yalnızca bu bilgisayar ulaşabilir.",
  "Take links that web pages send to this port": "Web sayfalarının bu bağlantı noktasına gönderdiği bağlantıları al",
  "Tell peers as little as possible about EDM": "Eşlere EDM hakkında olabildiğince az şey söyle",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Bir sunucu her bağlantıyı düşük hızda tuttuğunda, eklenen her biri hızı artırdıkça EDM yukarıdaki sayıdan fazlasını açar. Kendi sınırı olan bir site onu korur.",
- "{}, within about {} km": "{}, yaklaşık {} km içinde"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Bir sunucu her bağlantıyı düşük hızda tuttuğunda, eklenen her biri hızı artırdıkça EDM yukarıdaki sayıdan fazlasını açar. Kendi sınırı olan bir site onu korur."
 }

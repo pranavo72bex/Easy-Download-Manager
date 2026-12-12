@@ -35,12 +35,8 @@ use crate::window::zoom::px;
 
 mod sections;
 pub(crate) use sections::figure_words;
-#[cfg(test)]
-pub(crate) use sections::server_words;
 
-use sections::{
-    connection_lines, facts, figure_line, networks_line, server_line, speed_line, whole_bar, Look,
-};
+use sections::{connection_lines, facts, figure_line, networks_line, speed_line, whole_bar, Look};
 
 /// The progress window's view.
 /// The pop-up "When this download is done".
@@ -337,8 +333,6 @@ impl Render for Progress {
             .child(figure_line(&look, &row, joining))
             .child(whole_bar(&look, &row, &pieces, multi));
         let body = facts(&look, &row, resumable, body);
-        // Where the server is, from the offline table.
-        let body = body.children(server_line(&look, &row));
         // How much each network brings, where the second carries part of it.
         let settings = view.read(cx).backend.settings();
         let body = body.children(networks_line(

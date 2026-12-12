@@ -1123,8 +1123,6 @@
  "EDM asks for your phone’s fingerprint, face, pattern or PIN when it opens, and shows nothing in the recent apps. A phone with no screen lock set leaves EDM open.",
  "EDM is locked",
  "Unlock",
- "Server",
- "{}, within about {} km",
  "Above 1080p a video often comes as AV1 or VP9, which some players cannot open. With this on, the tallest H.264 picture is taken instead.",
  "Also trust this certificate",
  "Ask the router to open a port for torrents",

@@ -1153,10 +1153,8 @@
  "More connections while each is slow (up to 32)": "各接続が遅い間は接続数を増やす（最大32）",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "ピアとトラッカーには、EDM自身の名前ではなく、バージョンのない一般的な名前とランダムなIDが渡されます。未知のクライアントを拒否するトラッカーは、トレントを拒否することがあります。",
  "Prefer H.264": "H.264を優先",
- "Server": "サーバー",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "リンク一覧を持つ一部のサイトは、このコンピューターのポート9666で待ち受けるダウンロードマネージャーにリンクを送ります。オンにすると、開いたページがこの方法でEDMにダウンロードを追加できるため、有効にするまではオフです。このポートに接続できるのはこのコンピューターだけです。",
  "Take links that web pages send to this port": "Webページがこのポートに送るリンクを受け取る",
  "Tell peers as little as possible about EDM": "EDMについてピアに伝える情報を最小限にする",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "サーバーが各接続を低速に保つ場合、追加するたびに速度が上がる限り、EDMは上の数より多く接続を開きます。独自の上限があるサイトはそれを守ります。",
- "{}, within about {} km": "{}、約{} km以内"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "サーバーが各接続を低速に保つ場合、追加するたびに速度が上がる限り、EDMは上の数より多く接続を開きます。独自の上限があるサイトはそれを守ります。"
 }

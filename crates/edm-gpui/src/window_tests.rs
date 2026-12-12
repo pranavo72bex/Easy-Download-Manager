@@ -33,7 +33,6 @@ mod port;
 mod properties;
 mod reach;
 mod second_network;
-mod server_place;
 mod sidebar;
 mod speed_schedule;
 mod statistics;

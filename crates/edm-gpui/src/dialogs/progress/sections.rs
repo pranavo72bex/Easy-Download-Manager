@@ -26,7 +26,6 @@ impl Look {
             t("Downloaded"),
             t("Can resume"),
             t("Networks"),
-            t("Server"),
             t("When this download is done"),
         ]);
         let facts = native::label_width(&[
@@ -34,7 +33,6 @@ impl Look {
             t("Downloaded"),
             t("Can resume"),
             t("Networks"),
-            t("Server"),
         ]);
         Self {
             theme,
@@ -319,41 +317,6 @@ pub(super) fn networks_words(
         ));
     }
     Some(said)
-}
-
-/// The offline table of countries by address that EDM ships, read when first wanted (gaps row
-/// C11); `None` where it cannot be read.
-fn places() -> Option<&'static edm_core::geo::GeoTable> {
-    static TABLE: std::sync::OnceLock<Option<edm_core::geo::GeoTable>> = std::sync::OnceLock::new();
-    TABLE
-        .get_or_init(|| edm_core::geo::GeoTable::from_gz(edm_assets::GEO_COUNTRY))
-        .as_ref()
-}
-
-/// Where the server is: its country and how far at the most, from the address
-/// that answered and how long the answer took to begin. None where the address was not seen,
-/// is the computer's or the local network's own, or no country holds it.
-pub(super) fn server_line(look: &Look, row: &edm_core::Entry) -> Option<gpui::Div> {
-    let words = server_words(places()?, row.server?, row.round_trip_ms)?;
-    Some(look.line("Server", words))
-}
-
-/// [`server_line`]'s words: "Germany, within about 900 km" (the country alone where no time was
-/// measured). The distance is the most the round trip allows (`edm_core::geo::farthest_km`),
-/// said as "about": a nearer server answers faster, a slower route only a longer way.
-pub(crate) fn server_words(
-    table: &edm_core::geo::GeoTable,
-    ip: std::net::IpAddr,
-    round_trip_ms: u32,
-) -> Option<String> {
-    if edm_core::geo::is_local(ip) {
-        return None;
-    }
-    let country = edm_core::geo::country_name(table.country_of(ip)?)?;
-    Some(match edm_core::geo::farthest_km(round_trip_ms) {
-        Some(km) => edm_desktop_base::i18n::tf("{}, within about {} km", &[&country, &km]),
-        None => country.to_string(),
-    })
 }
 
 /// How many bars the speed line is drawn as: one for each five seconds of its five minutes.

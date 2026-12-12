@@ -1153,10 +1153,8 @@
  "More connections while each is slow (up to 32)": "יותר חיבורים כל עוד כל אחד איטי (עד 32)",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "עמיתים ועוקבים (trackers) מקבלים שם פשוט ומזהה אקראי, ללא גרסה, במקום אלה של EDM. עוקב שדוחה לקוחות לא מוכרים עלול אז לדחות את הטורנט.",
  "Prefer H.264": "העדף H.264",
- "Server": "שרת",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "אתרים מסוימים עם רשימות קישורים שולחים אותן למנהל הורדות שמאזין בפורט 9666 של המחשב הזה. כשזה פועל, כל דף שתפתחו יכול להוסיף הורדות ל-EDM בדרך זו, ולכן זה כבוי עד שתפעילו אותו. רק המחשב הזה יכול להגיע לפורט.",
  "Take links that web pages send to this port": "קבל קישורים שדפי אינטרנט שולחים לפורט הזה",
  "Tell peers as little as possible about EDM": "ספר לעמיתים כמה שפחות על EDM",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "כששרת מחזיק כל חיבור במהירות נמוכה, EDM פותח יותר מהמספר שלמעלה, כל עוד כל חיבור שנוסף מעלה את המהירות. אתר עם מגבלה משלו שומר עליה.",
- "{}, within about {} km": "{}, בטווח של כ-{} ק״מ"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "כששרת מחזיק כל חיבור במהירות נמוכה, EDM פותח יותר מהמספר שלמעלה, כל עוד כל חיבור שנוסף מעלה את המהירות. אתר עם מגבלה משלו שומר עליה."
 }

@@ -1153,10 +1153,8 @@
  "More connections while each is slow (up to 32)": "Più connessioni finché ciascuna è lenta (fino a 32)",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "A peer e tracker viene dato un nome semplice e un id casuale, senza versione, al posto di quello di EDM. Un tracker che rifiuta client sconosciuti può allora rifiutare il torrent.",
  "Prefer H.264": "Preferisci H.264",
- "Server": "Server",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Alcuni siti con elenchi di link li inviano a un gestore di download in ascolto sulla porta 9666 di questo computer. Se attivo, qualsiasi pagina aperta può aggiungere download a EDM in questo modo, perciò è disattivato finché non lo attivi. Solo questo computer può raggiungere la porta.",
  "Take links that web pages send to this port": "Accetta i link che le pagine web inviano a questa porta",
  "Tell peers as little as possible about EDM": "Dire ai peer il meno possibile su EDM",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Se un server tiene ogni connessione a bassa velocità, EDM ne apre più del numero sopra, finché ognuna aggiunta aumenta la velocità. Un sito con un proprio limite lo mantiene.",
- "{}, within about {} km": "{}, entro circa {} km"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Se un server tiene ogni connessione a bassa velocità, EDM ne apre più del numero sopra, finché ognuna aggiunta aumenta la velocità. Un sito con un proprio limite lo mantiene."
 }

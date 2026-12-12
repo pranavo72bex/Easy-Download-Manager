@@ -1153,10 +1153,8 @@
  "More connections while each is slow (up to 32)": "Lebih banyak koneksi selama masing-masing lambat (hingga 32)",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "Peer dan tracker diberi nama biasa dan id acak, tanpa versi, sebagai ganti milik EDM. Tracker yang menolak klien tak dikenal mungkin lalu menolak torrent.",
  "Prefer H.264": "Utamakan H.264",
- "Server": "Server",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Beberapa situs dengan daftar tautan mengirimnya ke pengelola unduhan yang mendengarkan di port 9666 komputer ini. Jika aktif, halaman apa pun yang Anda buka dapat menambah unduhan ke EDM dengan cara ini, jadi nonaktif sampai Anda mengaktifkannya. Hanya komputer ini yang dapat menjangkau port.",
  "Take links that web pages send to this port": "Terima tautan yang dikirim halaman web ke port ini",
  "Tell peers as little as possible about EDM": "Beri tahu peer sesedikit mungkin tentang EDM",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Jika server menahan tiap koneksi pada kecepatan rendah, EDM membuka lebih banyak dari angka di atas, selama setiap tambahan menaikkan kecepatan. Situs dengan batasnya sendiri tetap memakainya.",
- "{}, within about {} km": "{}, dalam jarak sekitar {} km"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Jika server menahan tiap koneksi pada kecepatan rendah, EDM membuka lebih banyak dari angka di atas, selama setiap tambahan menaikkan kecepatan. Situs dengan batasnya sendiri tetap memakainya."
 }

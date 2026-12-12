@@ -9,7 +9,6 @@
 //! - `icons/`: the window's pictures ([`ICONS`], [`icon`]).
 //! - `i18n/`: the words in each language EDM speaks ([`CATALOGS`]).
 //! - `rules/`: the site rules shipped in the app ([`RULES`]).
-//! - `geo/`: the table of countries by IP address ([`GEO_COUNTRY`]).
 //! - `app-icons/`: the program's own picture, for the installers and Windows' resources; the
 //!   tray's is compiled in ([`APP_ICON_32`]).
 //!
@@ -149,10 +148,6 @@ pub const CATALOGS: [(&str, &str); 15] = [
 /// The site rules shipped inside the app (`rules.json`), served to the extension and the
 /// engine until a newer document reaches EDM's home folder.
 pub const RULES: &str = include_str!("../../../assets/rules/rules.json");
-
-/// The countries of IP blocks, gzipped (`geo/country.bin.gz`, made by `geo/make-table.py` from DB-IP
-/// Lite, CC BY 4.0): read by `edm_core::geo::GeoTable::from_gz`.
-pub const GEO_COUNTRY: &[u8] = include_bytes!("../../../assets/geo/country.bin.gz");
 
 #[cfg(test)]
 mod tests {

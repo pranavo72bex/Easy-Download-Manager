@@ -1153,10 +1153,8 @@
  "More connections while each is slow (up to 32)": "Больше соединений, пока каждое медленное (до 32)",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "Пирам и трекерам сообщается простое имя и случайный идентификатор, без версии, вместо собственных данных EDM. Трекер, отвергающий неизвестные клиенты, тогда может отвергнуть торрент.",
  "Prefer H.264": "Предпочитать H.264",
- "Server": "Сервер",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Некоторые сайты со списками ссылок отправляют их менеджеру загрузок, слушающему порт 9666 этого компьютера. Если включено, любая открытая вами страница может так добавлять загрузки в EDM, поэтому по умолчанию выключено. Порт доступен только с этого компьютера.",
  "Take links that web pages send to this port": "Принимать ссылки, которые веб-страницы отправляют на этот порт",
  "Tell peers as little as possible about EDM": "Сообщать пирам об EDM как можно меньше",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Если сервер держит каждое соединение на низкой скорости, EDM открывает больше указанного выше числа, пока каждое добавленное повышает скорость. Сайт со своим лимитом сохраняет его.",
- "{}, within about {} km": "{}, примерно в {} км"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Если сервер держит каждое соединение на низкой скорости, EDM открывает больше указанного выше числа, пока каждое добавленное повышает скорость. Сайт со своим лимитом сохраняет его."
 }

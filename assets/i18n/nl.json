@@ -1153,10 +1153,8 @@
  "More connections while each is slow (up to 32)": "Meer verbindingen zolang elk langzaam is (tot 32)",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "Peers en trackers krijgen een gewone naam en een willekeurig id, zonder versie, in plaats van die van EDM. Een tracker die onbekende clients weigert, kan dan de torrent weigeren.",
  "Prefer H.264": "H.264 verkiezen",
- "Server": "Server",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Sommige sites met linklijsten sturen die naar een downloadmanager die luistert op poort 9666 van deze computer. Aan kan elke pagina die u opent zo downloads aan EDM toevoegen, daarom staat dit uit tot u het inschakelt. Alleen deze computer bereikt de poort.",
  "Take links that web pages send to this port": "Links accepteren die webpagina’s naar deze poort sturen",
  "Tell peers as little as possible about EDM": "Peers zo weinig mogelijk over EDM vertellen",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Houdt een server elke verbinding op lage snelheid, dan opent EDM er meer dan het getal hierboven, zolang elke toegevoegde de snelheid verhoogt. Een site met een eigen limiet houdt die.",
- "{}, within about {} km": "{}, binnen ongeveer {} km"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Houdt een server elke verbinding op lage snelheid, dan opent EDM er meer dan het getal hierboven, zolang elke toegevoegde de snelheid verhoogt. Een site met een eigen limiet houdt die."
 }
