@@ -32,7 +32,16 @@ impl Options {
             .iter()
             .map(|(tab, words)| {
                 let summary = crate::options::pages::summary(self, *tab, theme, window, cx);
-                self.page_tab(*tab, words, summary, narrow, theme, screen, cx)
+                // A hairline sets Advanced and Sign-ins apart from the pages above (issue 366).
+                let row = self.page_tab(*tab, words, summary, narrow, theme, screen, cx);
+                div()
+                    .when(*tab == Tab::Advanced, |d| {
+                        d.mt(px(space::S))
+                            .pt(px(space::S))
+                            .border_t_1()
+                            .border_color(theme.separator)
+                    })
+                    .child(row)
             })
             .collect();
         div()

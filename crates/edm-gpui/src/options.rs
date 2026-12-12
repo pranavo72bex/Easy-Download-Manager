@@ -475,14 +475,8 @@ impl Render for Options {
         // width alike: over a page a phone's had its name alone, smaller, under a line, from
         // another edge than the settings under it.
         let heading = (!searching).then(|| {
-            let summary = crate::options::pages::summary(self, self.tab, theme, window, cx);
-            // Said under the page's name only where it names more than the one heading the page
-            // opens with: "Sites that need a sign-in" stood twice, one under the other.
-            let summary = if summary.contains(", ") {
-                summary
-            } else {
-                String::new()
-            };
+            // The cards carry the section titles, so no line of them under the name (issue 366).
+            let summary = String::new();
             crate::options::pagelist::page_heading(name_of(self.tab), summary, theme, &screen)
         });
         // Beside a page, the list is the dialog's side panel, Find a setting at its top.

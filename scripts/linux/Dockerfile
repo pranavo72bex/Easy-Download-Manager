@@ -11,8 +11,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential pkg-config curl file \
       xvfb xauth x11-utils dbus procps lsof git fonts-noto-core fonts-noto-cjk python3 ca-certificates \
-      # xclip: the stress check's clipboard phase copies from another program, on Xvfb's clipboard.
-      xclip \
+      # imagemagick: ui-shot.py pictures a dialog with import. xclip: the stress check's clipboard phase copies from another program, on Xvfb's clipboard.
+      xclip imagemagick \
       # What the window opens at run time, as the .deb declares: Vulkan where
       # there is a driver, else GL through EGL (Mesa), and Wayland's client.
       libxkbcommon-x11-0 libxkbcommon0 libvulkan1 libegl1 libgl1-mesa-dri \

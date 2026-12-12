@@ -46,30 +46,27 @@
 "Browser" 40 77.5 95 98.5
 "Folders" 40 107.5 95 128.5
 "Downloads" 40 137.5 111 158.5
-"Advanced" 40 167.5 103 188.5
-"Sign-ins" 40 197.5 103 218.5
+"Advanced" 40 180.5 103 201.5
+"Sign-ins" 40 210.5 103 231.5
 "Advanced" 220 16 860 45.5
-"Network, Sites with their own connection limit, Proxy" 220 47.5 860 65.5
-"Network" 220 81.5 860 102.5
-"Speed limit (KB/s, 0 for none)" 220 108 698 129
-"0" 710 106.5 800 130.5
-"Keeps EDM from using all of your connection." 220 132.5 700 150.5
-"Only while I’m at the computer" 220 164.5 820 185.5
-"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 220 189.5 700 225.5
-"Attempts per connection (0 to keep trying)" 220 239 698 260
-"15" 710 237.5 800 261.5
-"How many times EDM tries again after a connection fails." 220 263.5 700 281.5
-"Wait between attempts (seconds, 0 for automatic)" 220 295 698 316
-"0" 710 293.5 800 317.5
-"How long EDM waits before it tries again." 220 319.5 700 337.5
-"Time out a silent connection after (seconds)" 220 351 698 372
-"30" 710 349.5 800 373.5
-"How long a connection may say nothing before EDM gives up on it." 220 375.5 700 393.5
-"Only through" 220 407 726 428
-"Any network" 748 407 834 428
-"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used." 220 431.5 700 503.5
-"Second network" 220 517 748 531
-"None" 770 517 802 531
+"Network" 237 74.5 843 95.5
+"Speed limit (KB/s, 0 for none)" 237 109 681 130
+"0" 693 107.5 783 131.5
+"Keeps EDM from using all of your connection." 237 129.5 717 147.5
+"Only while I’m at the computer" 237 170.5 803 191.5
+"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 237 191.5 717 227.5
+"Attempts per connection (0 to keep trying)" 237 250 681 271
+"15" 693 248.5 783 272.5
+"How many times EDM tries again after a connection fails." 237 270.5 717 288.5
+"Wait between attempts (seconds, 0 for automatic)" 237 311 681 332
+"0" 693 309.5 783 333.5
+"How long EDM waits before it tries again." 237 331.5 717 349.5
+"Time out a silent connection after (seconds)" 237 372 681 393
+"30" 693 370.5 783 394.5
+"How long a connection may say nothing before EDM gives up on it." 237 392.5 717 410.5
+"Only through" 237 433 709 454
+"Any network" 731 433 817 454
+"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used." 237 453.5 717 525.5
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

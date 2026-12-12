@@ -212,6 +212,13 @@ moment it lands (a tap reaches GPUI's `.active()` only at the lift); nothing hov
 font is the system's (`.SystemUIFont`); EDM ships none. Everything is multiplied by the text size setting (`zoom.rs`, B66: stops of 60%, 80%, 100%, 120%, 150% and 200%).
 Pictures are EDM's own SVGs (`assets/icons/`).
 
+## Options pages (issue 366)
+
+Each page is a column of cards (`widgets/native/card.rs`, grouped by `Page::cards` in
+`options/pages.rs`): a rounded surface with the section's bold title inside, one row per setting,
+a hairline between rows. A hint or note, and the control a plain line of words introduces, belong
+to the row above and have no hairline between. Sizes and colours are `space` and `Theme` tokens.
+
 ## The main window
 
 - **Width:** under 600 points (`narrow::NARROW_BELOW`) the window is the phone's: cards, a

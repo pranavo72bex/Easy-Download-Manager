@@ -447,7 +447,7 @@ fn appearance_sets_the_theme_and_the_size_of_text_for_the_whole_window() {
     let world = world();
     let mut h = world.harness();
     open_options(&mut h);
-    h.reveal("Appearance");
+    h.reveal("Appearance & Language");
     assert_eq!(kept(&mut h).text_size, 1.0);
     // 100% is the design; the stops either side scale everything.
     h.reveal("120%");

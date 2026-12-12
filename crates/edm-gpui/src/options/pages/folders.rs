@@ -187,9 +187,8 @@ fn archive_passwords(
         field.update(cx, |f, cx| f.set_value("", window, cx));
         cx.notify();
     }));
-    p.says(t("Add a password"));
     // The words above, the field and Add on one line under them: room for it on a phone.
-    p.add(div().child(screen.label(t("Add a password"))));
+    p.words(t("Add a password"));
     p.add(
         div()
             .flex()

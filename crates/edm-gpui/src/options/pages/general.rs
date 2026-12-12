@@ -41,6 +41,7 @@ fn language(p: &mut Page, s: &Settings) {
     let at = edm_desktop_base::i18n::LANGUAGES
         .iter()
         .position(|(code, _)| *code == now);
+    p.section(t("Appearance & Language"));
     p.setting(
         t("Language"),
         true,
@@ -64,7 +65,6 @@ fn appearance(
     s: &Settings,
 ) {
     let (theme, screen) = (p.theme, p.screen.clone());
-    p.section(t("Appearance"));
     let theme_words = |word: &str| {
         options::THEMES
             .iter()
@@ -123,7 +123,7 @@ fn appearance(
             .child(screen.label(edm_desktop_base::i18n::tf("{}%", &[&sizes.percent(stop)])))
             .on_click(cx.listener(move |o, _, _, cx| o.pick_scale(stop, cx)))
     });
-    p.labelled(
+    p.setting(
         t("Text size"),
         true,
         div()

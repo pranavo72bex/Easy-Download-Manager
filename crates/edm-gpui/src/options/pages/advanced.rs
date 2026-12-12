@@ -23,7 +23,7 @@ pub(super) fn advanced(
     trusted_root::trusted_root(o, p, window, cx);
     identity(o, p, cx);
     // Where a proxy that cannot be one was said, the page shows it.
-    let proxy_at = p.items.len();
+    let proxy_at = p.card_count();
     p.section(t("Proxy"));
     proxy(o, p, window, cx);
     if std::mem::take(&mut o.to_proxy) {

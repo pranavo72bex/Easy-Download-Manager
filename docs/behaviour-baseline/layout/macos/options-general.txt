@@ -46,34 +46,31 @@
 "Browser" 40 77.5 95 98.5
 "Folders" 40 107.5 95 128.5
 "Downloads" 40 137.5 111 158.5
-"Advanced" 40 167.5 103 188.5
-"Sign-ins" 40 197.5 103 218.5
+"Advanced" 40 180.5 103 201.5
+"Sign-ins" 40 210.5 103 231.5
 "General" 220 16 860 45.5
-"Language, Appearance, Starting and updating" 220 47.5 860 65.5
-"Language" 220 83 748 104
-"English" 770 83 825 104
-"Appearance" 220 133.5 860 154.5
-"Theme" 220 160 671 181
-"As the computer is" 693 160 834 181
-"Text size" 220 190.5 860 211.5
-"60%" 222 245.5 242 263.5
-"80%" 262 245.5 282 263.5
-"100%" 298.5 245.5 325.5 263.5
-"120%" 338.5 245.5 365.5 263.5
-"150%" 378.5 245.5 405.5 263.5
-"200%" 418.5 245.5 445.5 263.5
-"100%" 452 219 484 240
-"Starting and updating" 220 288 860 309
-"Start EDM when I sign in" 220 315 820 336
-"When I close the window" 220 347.5 624 368.5
-"Keep running in the tray" 646 347.5 834 368.5
-"When an address is already in the list" 220 379.5 748 400.5
-"Ask me" 770 379.5 817 400.5
-"When the same file is already here" 220 411.5 748 432.5
-"Ask me" 770 411.5 817 432.5
-"Check for updates once a week" 220 444 820 465
-"Sounds" 220 495 860 516
-"Play a sound when a download finishes" 220 522 820 531
+"Appearance & Language" 237 74.5 843 95.5
+"Language" 237 109 731 130
+"English" 753 109 808 130
+"Theme" 237 150 654 171
+"As the computer is" 676 150 817 171
+"Text size" 237 200 559 221
+"60%" 573 217.5 593 235.5
+"80%" 613 217.5 633 235.5
+"100%" 649.5 217.5 676.5 235.5
+"120%" 689.5 217.5 716.5 235.5
+"150%" 729.5 217.5 756.5 235.5
+"200%" 769.5 217.5 796.5 235.5
+"100%" 803 191 835 212
+"Starting and updating" 237 278 843 299
+"Start EDM when I sign in" 237 313 803 334
+"When I close the window" 237 354.5 607 375.5
+"Keep running in the tray" 629 354.5 817 375.5
+"When an address is already in the list" 237 395.5 731 416.5
+"Ask me" 753 395.5 800 416.5
+"When the same file is already here" 237 436.5 731 457.5
+"Ask me" 753 436.5 800 457.5
+"Check for updates once a week" 237 478 803 499
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

@@ -154,9 +154,18 @@ def main():
             # EDM says the last one opened stands on (macOS; as human-qa.py does).
             info = call("ui.windows").get("result", {}) or {}
             shown = [d["outer"] for d in info.get("dialogs", []) if d.get("outer")]
-            if not shown or sys.platform != "darwin":
+            if not shown or sys.platform not in ("darwin", "linux"):
                 return
             x0, y0, x1, y1 = shown[-1]
+            if sys.platform == "linux":
+                # Under Xvfb: the screen's rectangle cropped out with ImageMagick.
+                target = out / f"{name}-dialog.png"
+                subprocess.run(["import", "-window", "root", "-crop",
+                                f"{round(x1 - x0)}x{round(y1 - y0)}+{round(x0)}+{round(y0)}", str(target)],
+                               capture_output=True)
+                if target.is_file():
+                    print(target)
+                return
             # EDM to the front first: the rectangle is the screen's, and another app's window
             # over it (an editor) was pictured in its place.
             subprocess.run(["osascript", "-e", "tell application \"System Events\" to set frontmost of "

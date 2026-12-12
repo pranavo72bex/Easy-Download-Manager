@@ -46,33 +46,28 @@
 "Browser" 40 77.5 95 98.5
 "Folders" 40 107.5 95 128.5
 "Downloads" 40 137.5 111 158.5
-"Advanced" 40 167.5 103 188.5
-"Sign-ins" 40 197.5 103 218.5
+"Advanced" 40 180.5 103 201.5
+"Sign-ins" 40 210.5 103 231.5
 "Folders" 220 16 860 45.5
-"Download folder, Folders by category, Unpack when done" 220 47.5 860 65.5
-"Download folder" 220 81.5 860 102.5
-"/tmp/edm-golden/Downloads" 220 108.5 767 132.5
-"Browse…" 790 110 845 131
-"Folder for unfinished downloads" 220 140.5 860 161.5
-"Browse…" 790 169 845 190
-"A download already begun keeps the folder it began in." 220 193.5 700 211.5
-"Sort finished files into folders by category" 220 225.5 820 246.5
-"Turn on sorting to set the kinds’ folders and your own categories." 220 250.5 700 268.5
-"Folders by category" 220 300.5 860 321.5
-"Videos" 220 327 628 348
-"Videos" 640 325.5 860 349.5
-"Audio" 220 359 628 380
-"Audio" 640 357.5 860 381.5
-"Documents" 220 391 628 412
-"Documents" 640 389.5 860 413.5
-"Apps" 220 423 628 444
-"Apps" 640 421.5 860 445.5
-"Archives" 220 455 628 476
-"Archives" 640 453.5 860 477.5
-"Pictures" 220 487 628 508
-"Pictures" 640 485.5 860 509.5
-"Other" 220 519 628 531
-"Other" 640 517.5 860 531
+"Download folder" 237 70.5 843 91.5
+"/tmp/edm-golden/Downloads" 237 97.5 750 121.5
+"Browse…" 773 99 828 120
+"Folder for unfinished downloads" 237 138.5 843 159.5
+"Browse…" 773 167 828 188
+"A download already begun keeps the folder it began in." 237 187.5 717 205.5
+"Sort finished files into folders by category" 237 228.5 803 249.5
+"Turn on sorting to set the kinds’ folders and your own categories." 237 249.5 717 267.5
+"Folders by category" 237 317.5 843 338.5
+"Videos" 237 352 611 373
+"Videos" 623 350.5 843 374.5
+"Audio" 237 393 611 414
+"Audio" 623 391.5 843 415.5
+"Documents" 237 434 611 455
+"Documents" 623 432.5 843 456.5
+"Apps" 237 475 611 496
+"Apps" 623 473.5 843 497.5
+"Archives" 237 516 611 531
+"Archives" 623 514.5 843 531
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

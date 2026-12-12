@@ -83,9 +83,21 @@ const PROXY_KINDS: [edm_core::ProxyKind; 5] = [
     edm_core::ProxyKind::Socks5,
 ];
 
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Row,
+    Heading,
+    /// A hint or note, drawn with the row above it and no hairline between.
+    Attached,
+}
+
 /// A page being laid out: its rows, one under another.
 struct Page {
     items: Vec<AnyElement>,
+    /// What each item is, so [`Page::cards`] can group them: issue 366.
+    kinds: Vec<Kind>,
+    /// Plain words were just added: the next item is the control they introduce.
+    glue_next: bool,
     /// The words of each item, lower case, for Options' search: what the item
     /// says, given by whatever added it.
     words: Vec<String>,
@@ -108,6 +120,11 @@ impl Page {
             self.lead = Some(self.saying.clone());
         }
         self.items.push(element.into_any_element());
+        self.kinds.push(if std::mem::take(&mut self.glue_next) {
+            Kind::Attached
+        } else {
+            Kind::Row
+        });
         if !self.saying.is_empty() {
             self.labels.push(self.saying.clone());
         }
@@ -130,8 +147,54 @@ impl Page {
         let heading = native::heading(words.to_string(), self.theme, &self.screen)
             // A page's first: under the page's own name, as a first setting is, not a section's
             // room further down (34 points under the name where a setting had 14).
-            .when(self.items.is_empty(), |h| h.mt_0());
+            .mt_0()
+            .mb_0();
         self.add(heading);
+        self.kinds.pop();
+        self.kinds.push(Kind::Heading);
+    }
+
+    /// Marks the item just added as explaining the row above it.
+    fn attach(&mut self) {
+        if let Some(k) = self.kinds.last_mut() {
+            *k = Kind::Attached;
+        }
+    }
+
+    /// Cards a page has so far: one per heading, and one without a title for rows before the first.
+    fn card_count(&self) -> usize {
+        self.kinds.iter().filter(|k| **k == Kind::Heading).count()
+            + usize::from(self.kinds.first().is_some_and(|k| *k != Kind::Heading))
+    }
+
+    /// The items grouped into cards, a title and its rows in each.
+    fn cards(self) -> Vec<AnyElement> {
+        let theme = self.theme;
+        let mut cards = Vec::new();
+        let mut title = None;
+        let mut rows: Vec<native::CardRow> = Vec::new();
+        let mut open = false;
+        for (element, kind) in self.items.into_iter().zip(self.kinds) {
+            if kind == Kind::Heading {
+                if open {
+                    cards.push(native::card(title.take(), std::mem::take(&mut rows), theme));
+                }
+                title = Some(element);
+            } else {
+                rows.push(native::CardRow {
+                    element,
+                    attached: kind == Kind::Attached,
+                });
+            }
+            open = true;
+        }
+        if open {
+            cards.push(native::card(title, rows, theme));
+        }
+        cards
+            .into_iter()
+            .map(|c| c.mb(px(space::XL)).into_any_element())
+            .collect()
     }
 
     /// What a setting does, close under its row (a switch's words start the row).
@@ -147,6 +210,7 @@ impl Page {
         self.says(words);
         let hint = native::hint(words.to_string(), self.theme, &self.screen);
         self.add(native::enabled(on, hint));
+        self.attach();
     }
 
     /// Small words of their own, at the page's edge, a row's gap from what is above them on a
@@ -164,6 +228,7 @@ impl Page {
             &self.screen,
         ));
         self.add(native::enabled(on, note));
+        self.attach();
     }
 
     /// Plain words.
@@ -171,6 +236,7 @@ impl Page {
         self.says(words);
         let label = div().child(self.screen.label(words.to_string()));
         self.add(label);
+        self.glue_next = true;
     }
 
     /// Words, then a control beside them; greyed while `on` is false.
@@ -324,7 +390,7 @@ pub(crate) fn page(
     window: &mut Window,
     cx: &mut Context<Options>,
 ) -> Vec<AnyElement> {
-    built(o, o.tab, theme, window, cx).items
+    built(o, o.tab, theme, window, cx).cards()
 }
 
 /// The page of `tab`, with what each of its items says.
@@ -337,6 +403,8 @@ fn built(
 ) -> Page {
     let mut p = Page {
         items: Vec::new(),
+        kinds: Vec::new(),
+        glue_next: false,
         words: Vec::new(),
         saying: String::new(),
         headings: Vec::new(),
