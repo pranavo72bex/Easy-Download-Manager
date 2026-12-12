@@ -25,6 +25,9 @@ const ARROW: f32 = super::QUEUE_ARROW;
 /// What rounding and the toolbar's border take, so a button that just fits is not cut.
 const SLACK: f32 = 8.0;
 
+/// The room between a button's picture and its word.
+pub(super) const INLINE_GAP: f32 = 6.0;
+
 /// How wide `command`'s button is drawn, in points at 100%: its picture or its widest word,
 /// whichever is wider, its room, and the queue arrow beside it.
 pub(super) fn button_width(command: Command, words: &str, picture: bool, worded: bool) -> f32 {
@@ -38,7 +41,14 @@ pub(super) fn button_width(command: Command, words: &str, picture: bool, worded:
     } else {
         crate::widgets::native::small_width(words)
     };
-    let face = if picture { widest.max(18.0) } else { widest };
+    // Picture and word on one line (the reference's toolbar): side by side, not stacked.
+    let face = if picture && worded {
+        18.0 + INLINE_GAP + widest
+    } else if picture {
+        widest.max(18.0)
+    } else {
+        widest
+    };
     let arrow = if matches!(command, Command::StartQueue | Command::StopQueue) {
         ARROW
     } else {
@@ -55,7 +65,11 @@ pub(super) fn more_width(picture: bool, worded: bool) -> f32 {
         0.0
     };
     let face = if picture || !worded { 18.0 } else { 0.0 };
-    word.max(face) + SIDES
+    if picture && worded {
+        face + INLINE_GAP + word + SIDES
+    } else {
+        word.max(face) + SIDES
+    }
 }
 
 /// How many of the buttons `widths` wide are drawn across `room` points: all where they fit,
@@ -92,14 +106,19 @@ pub(super) fn more_button(
         .role(Role::Button)
         .aria_label(said)
         .flex()
-        .flex_col()
+        .when(!(picture && worded), |b| b.flex_col())
         .items_center()
-        .gap(px(crate::widgets::space::LINE))
+        .gap(px(if picture && worded {
+            INLINE_GAP
+        } else {
+            crate::widgets::space::LINE
+        }))
         .px_2()
         .py_1()
         .rounded(px(crate::widgets::native::RADIUS))
+        .bg(theme.stripe)
         .text_size(px(crate::widgets::native::SMALL_TEXT))
-        .hover(move |s| s.bg(theme.stripe))
+        .hover(move |s| s.bg(theme.pressed_soft()))
         .active(move |s| s.bg(theme.pressed_soft()))
         // The dots where pictures are shown, and where only words are, its word alone.
         .when(picture || !worded, |b| {

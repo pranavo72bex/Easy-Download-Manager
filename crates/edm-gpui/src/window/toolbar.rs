@@ -216,12 +216,17 @@ fn button(
             view.move_toolbar_button(dragged.command, command, cx)
         }))
         .flex()
-        .flex_col()
+        .when(!(picture && worded), |b| b.flex_col())
         .items_center()
-        .gap(px(space::LINE))
+        .gap(px(if picture && worded {
+            more::INLINE_GAP
+        } else {
+            space::LINE
+        }))
         .px_2()
         .py_1()
         .rounded(px(crate::widgets::native::RADIUS))
+        .when(!main, |b| b.bg(theme.stripe))
         // A toolbar item's label: the system's small size.
         .text_size(px(crate::widgets::native::SMALL_TEXT))
         .when(main, |b| b.bg(theme.accent).text_color(theme.on_accent))
