@@ -178,6 +178,9 @@ fn a_player_s_string_table_and_its_global_key_are_read() {
             .contains(";__dm.makers = [function (a, b, c) { g.B[25]=4094; return om(a, b, c); }];"),
         "{program}"
     );
+    // December's player divides the same table with `}`.
+    let braced = player.replace("'set{alr{yes'.split(\"{\")", "'set}alr}yes'.split(\"}\")");
+    assert_eq!(string_table(&braced).map(|t| t.alr), Some(1));
     // A key from the function's own arguments is the caller's call: nothing set first.
     let by_arguments = player.replace("var e=g.B[25]%53723;", "var e=4094;");
     assert!(program_makers(&by_arguments).contains(";__dm.makers = [om];"));

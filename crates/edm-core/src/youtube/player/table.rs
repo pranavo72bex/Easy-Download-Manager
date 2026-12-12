@@ -8,7 +8,7 @@
 use super::*;
 
 /// The player's own table of its strings, where it keeps them in one: a player
-/// of November 2026 holds most of its words in `g.d='…{alr{…{yes{…'.split("{")` and reads
+/// of November 2026 holds most of its words in `g.d='…{alr{…{yes{…'.split("{")` (in December `}` divides them) and reads
 /// them as `g.d[k^1387]`, `k` a number each function works out as it runs. What EDM looks for
 /// in a function is then not `set("alr","yes")` in quotes but three readings of the table whose
 /// numbers, whatever `k` is, differ from one another as the places of `set`, `alr` and `yes`
@@ -26,7 +26,12 @@ pub(super) struct Table {
 /// The player's table of its strings ([`Table`]), where it has one with `set`, `alr` and `yes`.
 pub(super) fn string_table(player: &str) -> Option<Table> {
     let bytes = player.as_bytes();
-    for form in [".split(\"{\")", ".split('{')"] {
+    for (form, sep) in [
+        (".split(\"{\")", '{'),
+        (".split('{')", '{'),
+        (".split(\"}\")", '}'),
+        (".split('}')", '}'),
+    ] {
         let mut from = 0;
         while let Some(found) = player.get(from..).and_then(|rest| rest.find(form)) {
             let split = from + found;
@@ -74,7 +79,7 @@ pub(super) fn string_table(player: &str) -> Option<Table> {
             let words: Vec<&str> = player
                 .get(open + 1..split - 1)
                 .unwrap_or("")
-                .split('{')
+                .split(sep)
                 .collect();
             let place = |word: &str| words.iter().position(|w| *w == word).map(|p| p as u64);
             if let (Some(set), Some(alr), Some(yes)) = (place("set"), place("alr"), place("yes")) {
