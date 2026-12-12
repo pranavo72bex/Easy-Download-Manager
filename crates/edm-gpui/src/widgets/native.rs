@@ -631,7 +631,20 @@ pub fn dialog<V: CloseButton>(
     cx: &gpui::Context<V>,
     window: &mut gpui::Window,
 ) -> Stateful<Div> {
-    let label = label.into();
+    let back = edm_desktop_base::i18n::t("Back");
+    dialog_back(id, label, back, theme, cx, window)
+}
+
+/// [`dialog`] whose phone bar's back link says `back` ("Settings" over an Options page).
+pub fn dialog_back<V: CloseButton>(
+    id: impl Into<gpui::ElementId>,
+    label: impl Into<SharedString>,
+    back: impl Into<SharedString>,
+    theme: Theme,
+    cx: &gpui::Context<V>,
+    window: &mut gpui::Window,
+) -> Stateful<Div> {
+    let (label, back) = (label.into(), back.into());
     let mut root = div()
         .id(id)
         .role(Role::Dialog)
@@ -674,6 +687,7 @@ pub fn dialog<V: CloseButton>(
     root = root.when(crate::platform::ON_A_PHONE, |root| {
         root.flex().flex_col().child(phone_bar(
             label,
+            back,
             theme,
             cx.listener(|this, _: &gpui::ClickEvent, window, cx| this.close_button(window, cx)),
         ))

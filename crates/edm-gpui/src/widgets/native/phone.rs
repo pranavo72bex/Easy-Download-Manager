@@ -11,20 +11,21 @@ use crate::widgets::space;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-/// A phone's dialog's top bar: Back, and the dialog's name.
+/// A phone's dialog's top bar: a back link ("‹ Settings") at the leading edge and the dialog's
+/// name centred, as the reference's (issue 366).
 pub fn phone_bar(
     title: SharedString,
+    back_words: SharedString,
     theme: Theme,
     back: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
 ) -> Div {
-    let back_words = edm_desktop_base::i18n::t("Back");
     div()
+        .relative()
         .flex_none()
         .w_full()
         .h(px(space::TOUCH + space::XS))
         .flex()
         .items_center()
-        .gap(px(space::XS))
         .px(px(space::XS))
         .border_b_1()
         .border_color(theme.separator)
@@ -32,32 +33,42 @@ pub fn phone_bar(
             div()
                 .id("phone-back")
                 .role(Role::Button)
-                .aria_label(back_words)
-                .size(px(space::TOUCH))
+                .aria_label(back_words.clone())
+                .h(px(space::TOUCH))
+                .min_w(px(space::TOUCH))
                 .flex()
                 .flex_none()
                 .items_center()
-                .justify_center()
+                .gap(px(space::XXS))
+                .pr(px(space::S))
                 .map(|b| super::ringed(b, theme))
                 .rounded_full()
                 .active(move |s| s.bg(theme.control))
                 .on_click(back)
                 .map(|b| crate::widgets::press::first(b, space::TOUCH / 2.0, theme))
+                .text_size(px(super::TEXT))
+                .text_color(theme.accent_text)
                 .child(
                     gpui::svg()
-                        .path("icons/back.svg")
+                        .path("icons/chevron-left.svg")
                         .size(px(22.0))
-                        .text_color(theme.text),
-                ),
+                        .text_color(theme.accent_text),
+                )
+                .child(back_words),
         )
         .child(
             div()
-                .flex_1()
-                .min_w_0()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                // Clear of the back link either side, so a long name is cut, not run under it.
+                .px(px(space::TOUCH * 2.0 + space::S))
                 .overflow_hidden()
                 .whitespace_nowrap()
                 .text_ellipsis()
-                .text_size(px(super::FIGURE_TEXT))
+                .text_size(px(super::TEXT))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text)
                 .child(title),
@@ -75,11 +86,12 @@ pub fn phone_framed(
     if !crate::platform::ON_A_PHONE {
         return root;
     }
-    root.flex()
-        .flex_col()
-        .child(phone_bar(title.into(), theme, |_, window, _| {
-            window.remove_window()
-        }))
+    root.flex().flex_col().child(phone_bar(
+        title.into(),
+        edm_desktop_base::i18n::t("Back").into(),
+        theme,
+        |_, window, _| window.remove_window(),
+    ))
 }
 
 /// A form's row whose control is a wide field (an address, a list of words): on a phone its

@@ -502,34 +502,43 @@ impl Render for Options {
                 .children(heading)
                 .children(page)
         });
-        let root = crate::widgets::native::dialog("options", t("Options"), theme, cx, window)
-            .track_focus(&self.focus)
-            .on_action(cx.listener(|this, pick: &Pick, _, cx| this.pick(pick, cx)))
-            .on_action(
-                cx.listener(|this, _: &crate::window::menus::NextPage, _, cx| {
-                    this.step_page(1, cx)
-                }),
-            )
-            .on_action(
-                cx.listener(|this, _: &crate::window::menus::PreviousPage, _, cx| {
-                    this.step_page(-1, cx)
-                }),
-            )
-            .text_size(px(native::TEXT))
-            .text_color(theme.text)
-            .flex()
-            .flex_col()
-            .children(header)
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .children(side)
-                    .children(list)
-                    .children(page_view),
-            )
-            .child(self.footer(theme, &screen, cx));
+        // On a phone the bar names the screen: Settings over the list, the page's name, with "‹
+        // Settings" to go back, over a page (issue 366).
+        let (bar_title, back_words) = if narrow && !list_only && !searching {
+            (t(name_of(self.tab)), t("Settings"))
+        } else if narrow {
+            (t("Settings"), t("Back"))
+        } else {
+            (t("Options"), t("Back"))
+        };
+        let root = crate::widgets::native::dialog_back(
+            "options", bar_title, back_words, theme, cx, window,
+        )
+        .track_focus(&self.focus)
+        .on_action(cx.listener(|this, pick: &Pick, _, cx| this.pick(pick, cx)))
+        .on_action(
+            cx.listener(|this, _: &crate::window::menus::NextPage, _, cx| this.step_page(1, cx)),
+        )
+        .on_action(
+            cx.listener(|this, _: &crate::window::menus::PreviousPage, _, cx| {
+                this.step_page(-1, cx)
+            }),
+        )
+        .text_size(px(native::TEXT))
+        .text_color(theme.text)
+        .flex()
+        .flex_col()
+        .children(header)
+        .child(
+            div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .children(side)
+                .children(list)
+                .children(page_view),
+        )
+        .child(self.footer(theme, &screen, cx));
         crate::window::safe::kept_clear(root, window)
     }
 }
