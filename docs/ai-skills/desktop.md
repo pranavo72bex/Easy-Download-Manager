@@ -57,3 +57,4 @@ points wide) Android. A change to it is a change on every system.
 - 2026-12-02: Grabber's found list now tracks each link's Health (Online/Offline/Needs sign-in/Busy) and automatically unticks Offline links when checked; Found variant carries OptionHealth per link
 - 2026-12-04: Shipped code in edm-desktop-base must not use .unwrap(), .expect(), or panic! - use proper error handling instead (found in run/control.rs:234)
 - 2026-12-09: Modified shipped GUI dialog code (cliplinks.rs, playlist.rs, rowdialogs.rs) without adding tests; checks warn fixes without tests can be removed later. Tests live beside code in *_tests.rs, tests.rs, or crates/crate/te
+- 2026-12-12: New adaptive layout system in widgets/adaptive.rs replaces inline is_narrow checks with centralized width classes (Compact/Medium/Expanded); screens now use adaptive_main_window, adaptive_two_panel, etc.
