@@ -218,6 +218,11 @@ pub fn changed_only(
         _ => Err(Error::from("the settings could not be read to save them")),
     };
     let (opened, draft, mut merged) = (object(opened)?, object(draft)?, object(now)?);
+    // A setting at its default may be left out of the save (`skip_serializing_if`): one
+    // opened but now absent from the draft was turned back, and is dropped from what is in force.
+    for key in opened.keys().filter(|k| !draft.contains_key(*k)) {
+        merged.remove(key);
+    }
     for (key, value) in draft {
         if opened.get(&key) != Some(&value) {
             merged.insert(key, value);

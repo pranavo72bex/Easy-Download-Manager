@@ -25,6 +25,15 @@ fn options_writes_only_what_it_changed() {
 }
 
 #[test]
+fn a_setting_turned_back_to_its_default_is_turned_off() {
+    let mut opened = Settings::default();
+    opened.browser.click_n_load = true;
+    let draft = Settings::default();
+    let wanted = changed_only(&opened, &draft, &opened).unwrap();
+    assert!(!wanted.browser.click_n_load);
+}
+
+#[test]
 fn the_lists_typed_are_read_as_words_and_sites() {
     assert_eq!(words(" .ZIP; pdf,iso "), ["zip", "pdf", "iso"]);
     assert_eq!(
