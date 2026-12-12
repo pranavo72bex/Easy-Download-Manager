@@ -216,7 +216,9 @@ pub fn titlebar(
                 .flex()
                 .map(crate::window::mirror::row)
                 .items_center()
-                .child(sidebar_button(view.layout.show_sidebar, theme, cx))
+                .when(MENU_TITLES_IN_WINDOW, |bar| {
+                    bar.child(sidebar_button(view.layout.show_sidebar, theme, cx))
+                })
                 // On macOS, where the menus' titles are the system's bar's, the window's title is the
                 // place shown, as Finder titles its window with the folder shown (the maintainer's
                 // choice of 2026-11-26, "Page title", read as Finder reads it): "All downloads", a kind,
@@ -226,8 +228,11 @@ pub fn titlebar(
                         .unwrap_or_else(|| t("All downloads").into());
                     bar.child(
                         div()
-                            // Room from the switch on either side, as the bar mirrors.
+                            // Centred between the traffic lights and the bar's end, as the
+                            // reference's (issue 366).
                             .px(px(space::S))
+                            .flex_1()
+                            .text_center()
                             .min_w_0()
                             .overflow_hidden()
                             .whitespace_nowrap()
