@@ -50,3 +50,4 @@
 - 2026-12-11: Fix for Bilibili partial-content handling in ranges.rs lacked a test; regressions can reappear unnoticed.
 - 2026-12-11: Three new libFuzzer targets (rar_archive, sevenz_archive, signature_files) in fuzz/fuzz_targets/ now run nightly for 10 min each via .github/workflows/fuzz.yml matrix.
 - 2026-12-11: Canary regression tests exist in docs/ai-harness/canary-tests.txt; failures mean a fixed bug returned — either restore correct behavior or update canary-tests.txt and BUGLOG.md together with maintainer approval.
+- 2026-12-12: Canary regression test failures require either restoring test behavior or updating docs/ai-harness/canary-tests.txt and docs/BUGLOG.md in same commit with maintainer approval.
