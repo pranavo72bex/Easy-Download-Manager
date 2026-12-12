@@ -9,7 +9,7 @@
 use super::*;
 /// The search box's height, and its width open (Finder's toolbar field).
 const BOX_HEIGHT: f32 = 26.0;
-pub(crate) const BOX_OPEN: f32 = 240.0;
+pub(crate) const BOX_OPEN: f32 = 180.0;
 /// Its corners (a bar button's, shut), its focus ring's distance outside it, and its clear
 /// button's target.
 const BOX_CORNER: f32 = BAR_CORNER;

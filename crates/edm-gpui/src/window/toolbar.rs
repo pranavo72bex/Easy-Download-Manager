@@ -264,22 +264,22 @@ fn button(
                     .text_color(if main { theme.on_accent } else { theme.text }),
             )
         })
-        .when(worded, |b| b.child(screen.label(words)))
-        // As wide as the widest of its words, so the buttons after it stay put when
-        // Resume becomes Retry or Start now: the others
-        // take room under it, unseen and unread.
-        .when(
-            worded && command == edm_shell::app::commands::Command::DownloadNow,
-            |b| {
-                b.child(
-                    div().h(px(0.0)).overflow_hidden().invisible().children(
-                        ["Resume", "Retry", "Start now"]
-                            .into_iter()
-                            .map(|word| div().whitespace_nowrap().child(t(word))),
-                    ),
-                )
-            },
-        )
+        // The word, as wide as the widest of its words where it changes (Resume, Retry, Start
+        // now), so the buttons after it stay put: the others take room under it, unseen.
+        .when(worded, |b| {
+            b.child(div().flex().flex_col().child(screen.label(words)).when(
+                command == edm_shell::app::commands::Command::DownloadNow,
+                |d| {
+                    d.child(
+                        div().h(px(0.0)).overflow_hidden().invisible().children(
+                            ["Resume", "Retry", "Start now"]
+                                .into_iter()
+                                .map(|word| div().whitespace_nowrap().child(t(word))),
+                        ),
+                    )
+                },
+            ))
+        })
         // Its words on hover where the button shows none, and why it is greyed where
         // it is.
         // Start queue and Stop queue name the queue they act on, the one shown or the Main
