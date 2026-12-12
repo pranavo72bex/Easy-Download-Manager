@@ -124,7 +124,7 @@ wasm-bindgen-futures = "0.4"
 web-sys = "0.3"
 webpki-roots = "1"
 windows = "0.62"
-windows-sys = "0.61"
+windows-sys = "0.101"
 x11rb = "0.13"
 # async-io: the runtime its blocking calls run on; without it zbus does not build where nothing
 # else asks for one (`cargo test -p edm-android` on Linux; the whole workspace gets it through GPUI).
