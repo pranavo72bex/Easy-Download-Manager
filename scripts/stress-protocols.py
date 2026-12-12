@@ -5,7 +5,7 @@
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 """The rest of the stress check: proxy, mirrors and Metalink, FTP, the watched
-folder, the scheduler, the MCP server, a lossy and slow link, manifests with
+folder, the scheduler, a lossy and slow link, manifests with
 absurd sizes, and torrents.
 
     python3 scripts/stress-protocols.py [phase ...]       # all, or those named
@@ -782,60 +782,6 @@ def p_scheduler(ctx):
         measure("scheduler", f"unreadable times in the settings file: {states(edm.rows())}; EDM alive {edm.proc.poll() is None}")
         if edm.proc.poll() is not None:
             finding("high", "scheduler", "EDM died on a settings file with a schedule it cannot read")
-    finally:
-        edm.stop()
-        shutil.rmtree(edm.out, ignore_errors=True)
-
-
-@phase
-def p_mcp(ctx):
-    """The MCP server: malformed and oversized requests, rapid calls, and what a tool may do."""
-    base, root = ctx["base"], ctx["root"]
-    edm = EDM(root, name="mcp").start()
-    try:
-        env = {**os.environ, "EDM_HOME": str(edm.home)}
-        def run(lines, timeout=30):
-            data = ("\n".join(lines) + "\n").encode() if isinstance(lines, list) else lines
-            p = subprocess.run([str(sc.BINARY), "mcp"], env=env, input=data, capture_output=True, timeout=timeout)
-            return p.returncode, p.stdout.decode(errors="replace"), p.stderr.decode(errors="replace")
-        init = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
-        rc, out, err = run([init, json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})])
-        tools = [t["name"] for t in json.loads(out.splitlines()[-1])["result"]["tools"]] if out.strip() else []
-        measure("mcp", f"tools: {tools}")
-        # Rapid calls.
-        calls = [init] + [json.dumps({"jsonrpc": "2.0", "id": 10 + i, "method": "tools/call", "params": {"name": "edm_add_downloads", "arguments": {"urls": [f"{base}/f/mcp{i}/4096/mcp{i}.bin"]}}}) for i in range(500)]
-        t0 = time.time()
-        rc, out, err = run(calls, timeout=120)
-        answered = len([l for l in out.splitlines() if l.strip()])
-        measure("mcp", f"500 tool calls in one session: {answered} answers in {time.time() - t0:.1f}s, exit {rc}")
-        wait_for(lambda: len([r for r in edm.rows() if "mcp" in r["url"]]) >= 500, 60)
-        measure("mcp", f"{len([r for r in edm.rows() if '/mcp' in r['url']])} downloads came of it")
-        # Malformed input.
-        for label, payload in (("not json", b"hello\n"), ("array", b"[1,2]\n"), ("no method", b'{"jsonrpc":"2.0","id":1}\n'),
-                               ("unknown tool", (init + '\n{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"rm_rf","arguments":{}}}\n').encode()),
-                               ("huge arguments", (init + '\n{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"edm_add_downloads","arguments":{"urls":["' + "a" * 5_000_000 + '"]}}}\n').encode()),
-                               ("deep json", b"[" * 100000 + b"]" * 100000 + b"\n"),
-                               ("20 MB line", b'{"x":"' + b"a" * (20 * MB) + b'"}\n')):
-            try:
-                rc, out, err = run(payload, timeout=60)
-                measure("mcp", f"{label}: exit {rc}, {len(out)} bytes of answer")
-                if rc not in (0, 1, 2) and rc < 0:
-                    finding("medium", "mcp", f"{label}: the MCP server died with signal {-rc}")
-            except subprocess.TimeoutExpired:
-                finding("medium", "mcp", f"{label}: the MCP server did not finish within 60 s")
-        # What the tools can reach: only downloads, by id.
-        for label, args in (("file url", {"urls": ["file:///etc/passwd"]}), ("folder traversal", {"urls": [f"{base}/f/mt/10/mt.bin"], "folder": f"{edm.out}/../../../tmp/mcp-escape"})):
-            rc, out, err = run([init, json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "edm_add_downloads", "arguments": args}})])
-            tail = out.strip().splitlines()[-1][:160] if out.strip() else ""
-            measure("mcp", f"{label}: {tail}")
-        if pathlib.Path("/tmp/mcp-escape").exists():
-            finding("critical", "mcp", "a tool call wrote a download outside the download folder")
-            shutil.rmtree("/tmp/mcp-escape", ignore_errors=True)
-        # With no EDM running, the server says so.
-        edm.stop()
-        time.sleep(1)
-        rc, out, err = run([init, json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "edm_list_downloads", "arguments": {}}})])
-        measure("mcp", f"with EDM stopped: exit {rc}, {out.strip().splitlines()[-1][:120] if out.strip() else err[:120]}")
     finally:
         edm.stop()
         shutil.rmtree(edm.out, ignore_errors=True)

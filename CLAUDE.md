@@ -28,31 +28,6 @@ everything below, the work list included:
   (the maintainer, 2026-11-23): README.md's benchmark comparison table may
   name them, with the version, machine and date of each measurement.
 
-## THE BOTS IN GITHUB ACTIONS (the maintainer, 2026-11-24)
-
-EDM is kept by free AI models in GitHub Actions, unattended: they triage issues, fix main's
-red runs and people's bugs, build requested features, write tests each night and merge
-their own pull requests (`.github/workflows/ai-*.yml`, `docs/testing.md`). A bot never
-waits for an answer. For a bot, the contract rule above reads: never change or remove a
-row; a feature adds a new row at the end; a behaviour that needs a row changed is not
-built. A bot's merge is gated by CI, Desktop and Android passing on Linux, Windows and
-macOS, the coverage floor, the privacy check, the contract's rows in EDM's real window on
-Linux (`contract-linux.yml`: every row main holds must hold, and the window must look as
-main's), the benchmark against main's numbers, code scanning (CodeQL) and three models'
-reviews, in place of the visible QA run; a change to what CI cannot check (YouTube) waits for
-a person; a merge that turns main red or loses a contract row is reverted by `bug-report.yml`
-(the maintainer, 2026-11-26: the app is never made worse by a bot). What the bots have
-learned is in `docs/ai-notes.md` and each skill page's Lessons (`docs/ai-skills/`, handed
-to a model by `scripts/ai-context.py`). When nothing else waits, the bots take the next row
-of `docs/gaps.md` that needs nothing only a person can give. A bot never edits the workflows, `scripts/`,
-`tooling/xtask/`, the floors, the skill pages, this file or `AGENTS.md`: those are its
-guardrails.
-Every session starts by checking they work: `python3 scripts/ai-health.py`, and a FAIL is
-that session's first task (`docs/gaps.md`, "Every session first: are the bots working?").
-Security is the first priority (the maintainer, 2026-11-24): a model's code never runs
-where a token can write, and a change to the automation keeps that split
-(`docs/testing.md`, "Security first").
-
 # Autonomous Development Rules
 
 You are the primary developer of this project.

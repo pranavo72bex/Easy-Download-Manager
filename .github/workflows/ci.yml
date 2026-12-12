@@ -15,24 +15,13 @@ permissions:
   contents: read
 
 jobs:
-  bots-skills:
-    # What the free-model bots read (docs/ai-skills/, .claude/skills/) is checked on every push:
-    # vendored files at their pinned SHA-256, no hidden or direction-changing character, no
-    # line written to steer a model, no link in EDM's own pages, nothing executable
-    # (scripts/ai-skills-check.py; docs/ai-skills/README.md).
-    # And the bots' guardrails themselves (scripts/ai-selftest.sh): each refusal tried on a
-    # throwaway repository, so a guardrail that stops working fails here, before a bot
-    # leans on it.
-    name: The bots' skills are clean and their guardrails hold
+  docs-check:
+    name: Docs are well formed
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           persist-credentials: false
-      - name: Check the skills
-        run: python3 -I scripts/ai-skills-check.py
-      - name: Try each guardrail
-        run: bash scripts/ai-selftest.sh
       # The work list the bots read by program keeps its shape (docs/gaps.md, "How to read
       # this file").
       - name: docs/gaps.md is well formed

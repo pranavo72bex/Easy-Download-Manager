@@ -338,7 +338,7 @@ def main():
     # moment that is, over the dialog the check is typing into (a flake of one
     # run in six or so, on builds from before and after it was found).
     settings = {"download_dir": str(downloads), "categorize": True, "connections": 4, "attempts": 3,
-                "allow_mcp": True, "show_complete": False}
+                "show_complete": False}
     (home / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
     # The PATH a Dock or login launch has: no Homebrew, no ~/.local/bin. The
     # tools EDM runs are found by their usual homes, or they are not found.
@@ -738,7 +738,7 @@ def main():
         conn.close()
         stop(app, home)
 
-        print("headless, driven by the control protocol and by an MCP client")
+        print("headless, driven by the control protocol")
         (home / "control.port").unlink(missing_ok=True)
         app = launch(env, "--headless", "--control", "0")
         port_file = home / "control.port"
@@ -757,51 +757,10 @@ def main():
         check("and it holds the bytes served", pathlib.Path(done[0]["path"]).read_bytes() == PAYLOAD)
         shot = call("ui.screenshot", name="none")
         check("a screenshot is refused with no window", (shot["ok"], "headless" in shot.get("error", "")), (False, True))
-        conn.close()
-        mcp_in = "\n".join([
-            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
-            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                        "params": {"name": "edm_add_downloads", "arguments": {"urls": [url("agent.zip")]}}}),
-        ]) + "\n"
-        mcp = subprocess.run([BINARY, "mcp"], env=env, input=mcp_in.encode(), capture_output=True, timeout=30)
-        answers = [json.loads(l) for l in mcp.stdout.decode().splitlines() if l.strip()]
-        check("the MCP server introduces itself", answers[0]["result"]["serverInfo"]["name"] if answers else None, "EDM")
-        check("and an agent's tool call adds a download", len(answers) == 2 and not answers[1]["result"].get("isError"), True)
-        wait_for("the agent's download never finished",
+        call("downloads.add", urls=[url("agent.zip")])
+        wait_for("the second download never finished",
                  lambda: [r for r in rows(home) if r["url"].endswith("/agent.zip") and r["state"]["kind"] == "completed"], 30)
-        check("which completes", True)
-        def tool(name, **arguments):
-            body = "\n".join([json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
-                              json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                                          "params": {"name": name, "arguments": arguments}})]) + "\n"
-            out = subprocess.run([BINARY, "mcp"], env=env, input=body.encode(), capture_output=True, timeout=30)
-            return [json.loads(l) for l in out.stdout.decode().splitlines() if l.strip()][1]["result"]
-        listed_tools = subprocess.run([BINARY, "mcp"], env=env, capture_output=True, timeout=30,
-                                      input=(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n").encode())
-        names = {t["name"] for t in json.loads(listed_tools.stdout.decode())["result"]["tools"]}
-        check("the MCP server offers every tool", sorted(names), sorted(
-            ["edm_list_commands", "edm_run_command", "edm_add_downloads", "edm_list_downloads", "edm_select",
-             "edm_pause", "edm_resume", "edm_cancel", "edm_move", "edm_queue", "edm_set_speed_limit",
-             "edm_screen", "edm_click", "edm_type", "edm_press_key", "edm_inspect", "edm_screenshot"]))
-        check("edm_list_downloads lists the agent's download", "agent.zip" in tool("edm_list_downloads")["content"][0]["text"], True)
-        check("edm_list_commands lists commands", "file.stop_download" in tool("edm_list_commands")["content"][0]["text"], True)
-        check("edm_set_speed_limit sets a preset", tool("edm_set_speed_limit", preset="low").get("isError"), None)
-        check("and unlimited puts it back", tool("edm_set_speed_limit", preset="unlimited").get("isError"), None)
-        check("a wrong preset is an error the model reads", tool("edm_set_speed_limit", preset="warp").get("isError"), True)
-        first_id = [r for r in rows(home) if r["state"]["kind"] == "completed"][0]["id"]
-        check("an exact speed limit is set in KB/s", tool("edm_set_speed_limit", kb=500).get("isError"), None)
-        check("and read back", '"speed_limit_kb":500' in tool("edm_set_speed_limit", kb=500)["content"][0]["text"], True)
-        check("and removed with 0", tool("edm_set_speed_limit", kb=0).get("isError"), None)
-        check("edm_queue stops and starts the main queue",
-              (tool("edm_queue", action="stop").get("isError"), tool("edm_queue", action="start").get("isError")), (None, None))
-        check("edm_queue refuses a wrong action", tool("edm_queue", action="x").get("isError"), True)
-        check("edm_cancel names what it skipped", "already settled" in tool("edm_cancel", ids=[first_id])["content"][0]["text"], True)
-        check("edm_pause names a row that is not running", "not running" in tool("edm_pause", ids=[first_id])["content"][0]["text"], True)
-        check("edm_resume with nothing to resume does not crash", "content" in tool("edm_resume"), True)
-        check("edm_pause names an id that is not there", "no such download" in tool("edm_pause", ids=[999999])["content"][0]["text"], True)
-        check("edm_run_command will not open a file", tool("edm_run_command", id="file.open").get("isError"), True)
-        check("a human tool on a headless EDM says there is no screen to read", tool("edm_screen").get("isError") is None, True)
-        check("edm_inspect reads the window back", "content" in tool("edm_inspect"), True)
+        conn.close()
 
         # The command line's verbs, as another client of the same port.
         def cli(*args):
@@ -836,42 +795,6 @@ def main():
         found = cli("list")
         check("with allow_command_line on, an EDM started with no --control is listed", found.returncode, 0)
         stop(app, home)
-        # The AI-assistant setting: opens the port by itself, and answers an
-        # assistant only while it is on.
-        def assistant():
-            body = "\n".join([json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
-                              json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                                          "params": {"name": "edm_list_downloads", "arguments": {}}})]) + "\n"
-            out = subprocess.run([BINARY, "mcp"], env=env, input=body.encode(), capture_output=True, timeout=30)
-            return json.loads(out.stdout.decode().splitlines()[1])["result"]
-        for allowed in (True, False):
-            (home / "control.port").unlink(missing_ok=True)
-            (home / "settings.json").write_text(json.dumps({**settings_now, "allow_command_line": False, "allow_mcp": allowed}), encoding="utf-8")
-            app = launch(env, "--headless", "--control", "0")
-            wait_for("the port for the assistant", lambda: (home / "control.port").exists() and (home / "control.port").read_text(encoding="utf-8").strip(), 30)
-            answer = assistant()
-            if allowed:
-                check("an AI assistant is answered when Options allows it", answer.get("isError"), None)
-            else:
-                check("and refused, in words, when it is off", (answer.get("isError"), "turned off" in answer["content"][0]["text"]), (True, True))
-            stop(app, home)
-        (home / "control.port").unlink(missing_ok=True)
-        (home / "settings.json").write_text(json.dumps({**settings_now, "allow_command_line": False, "allow_mcp": True}), encoding="utf-8")
-        app = launch(env, "--headless")
-        wait_for("the port the assistant setting opens by itself", lambda: (home / "control.port").exists(), 30)
-        check("the setting alone opens the port, with no --control", assistant().get("isError"), None)
-        handed = cli("list")
-        check("but it answers assistants only: the command line is refused",
-              (handed.returncode != 0, b"AI assistants only" in handed.stderr + handed.stdout), (True, True))
-        stop(app, home)
-        (home / "control.port").unlink(missing_ok=True)
-        (home / "settings.json").write_text(json.dumps({**settings_now, "allow_command_line": False, "allow_mcp": False}), encoding="utf-8")
-        app = launch(env, "--headless")
-        time.sleep(3)
-        check("with it off, there is no port to find", (home / "control.port").exists(), False)
-        check("and the command line says to start EDM with the setting or --control", b"--control" in cli("list").stderr, True)
-        stop(app, home)
-
         # A link saved in the watched folder is added, and its file put aside.
         print("the watched folder")
         watched = home / "watched"

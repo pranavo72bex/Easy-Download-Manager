@@ -21,7 +21,7 @@ export EDM_BINARY=/target/release/edm-gpui
 # Xvfb's clipboard here is no one's: the clipboard phase may write it (gaps row 20).
 export EDM_SCRATCH_CLIPBOARD=1
 for phase in ${EDM_ONLY:-throughput many_small concurrency flaky crash pause_storm names hostile control bigqueue \
-             expired urls limits outage speedlimit hls leak lossy manifests scheduler watch mcp mirrors \
+             expired urls limits outage speedlimit hls leak lossy manifests scheduler watch mirrors \
              holds hidden details clipboard sleep}; do
   xvfb-run -a python3 ../scripts/stress-check.py "$phase" 2>&1 | grep -E "^== |^  (ok|FAIL)|MEASURE|FINDING|Traceback|Error" | head -40
 done
