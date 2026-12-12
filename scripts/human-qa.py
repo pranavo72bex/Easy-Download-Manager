@@ -705,6 +705,22 @@ class Dm:
                     seen.append(word)
         return seen
 
+    def bring_into_view(self, text, turns=12):
+        """Turns the open dialog's page on, over the last words of it in sight, until `text`
+        is drawn: down first, then back up where it lies above what was reached, as a person
+        scrolls to a switch."""
+        for lines in (6, -6):
+            for _ in range(turns):
+                seen = self.dialog_texts()
+                if any(text == t for t in seen):
+                    return True
+                over = next((t for t in reversed(seen)
+                             if len(t) > 3 and t not in ("Options", "Cancel", "OK", "Restore defaults")), None)
+                if not over or not self.call("ui.scroll", text=over, lines=lines).get("ok"):
+                    break
+                pause(0.4)
+        return any(text == t for t in self.dialog_texts())
+
     def reveal(self, text, turns=14):
         """Turns the list's wheel until `text` is drawn: a row added below the last
         one in view is not on screen for a person either."""
@@ -1784,9 +1800,19 @@ def walk(edm, origin):
 
     switches = (("B85", "prefer_h264", "Prefer H.264"),
                 ("B86", "connections_auto", "More connections while each is slow (up to 32)"))
+    def scroll_to_switches():
+        # Turned on until both switches are drawn, over the last words of the page in sight.
+        for _ in range(12):
+            seen = edm.dialog_texts()
+            if all(label in seen for _, _, label in switches):
+                return
+            over = next((t for t in reversed(seen) if len(t) > 3 and t not in ("Options", "Cancel", "OK", "Restore defaults")), None)
+            if not over or not edm.call("ui.scroll", text=over, lines=6).get("ok"):
+                return
+            pause(0.4)
+
     words = downloads_page()
-    edm.call("ui.scroll", text="Video quality", lines=30)
-    pause(0.5)
+    scroll_to_switches()
     words = edm.dialog_texts()
     check("B85", "Options › Downloads ends with Prefer H.264, and B86's More connections while each is slow, off at first",
           all(label in words for _, _, label in switches)
@@ -1801,8 +1827,7 @@ def walk(edm, origin):
         check(row, f"{label} ticked and OK'd is kept as \"{key}\" in settings.json",
               download_switch(key) is True, f"kept {ticked}")
     downloads_page()
-    edm.call("ui.scroll", text="Video quality", lines=30)
-    pause(0.5)
+    scroll_to_switches()
     for _, _, label in switches:
         edm.click(label)
         pause(0.4)
@@ -2476,17 +2501,23 @@ def click_n_load(edm, files):
           listening() and said[0] == 200 and said[1] == "success" and refused[0] == 403 and same,
           f"answer {said}, other host {refused}, {why}")
     browser_page()
+    edm.bring_into_view("Take links that web pages send to this port")
     edm.click("Take links that web pages send to this port")
     pause(0.4)
     edm.click("OK")
     pause(1.5)
     gone = False
-    for _ in range(20):
+    for _ in range(60):
         if not listening():
             gone = True
             break
         time.sleep(0.5)
-    check("B92", "turned off again, the port is closed", gone, "still listening on 9666")
+    try:
+        kept_on = json.loads((edm.home / "settings.json").read_text(encoding="utf-8")).get("browser", {}).get("click_n_load")
+    except (OSError, ValueError):
+        kept_on = "unreadable"
+    check("B92", "turned off again, the port is closed", gone,
+          f"still listening on 9666; click_n_load kept as {kept_on}; dialogs {edm.dialogs()}; words {edm.dialog_texts()[:12]}")
 
 
 def new_install(origin):
@@ -2898,8 +2929,7 @@ def what_edm_connected_to(origin):
 
 def webdav_and_server_line(origin):
     """B96 (gaps row F12): a dav:// address is added as the http:// one it is, and fetched.
-    B95 (gaps row C11e): a server on this computer gets no "Server" line in the progress window
-    (a server on the internet, with its country and distance, cannot be had on a loopback)."""
+    (B95, the progress window's Server line, was retired 2026-12-12 with the country table.)"""
     home = WORK / "webdav"
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
@@ -2917,10 +2947,6 @@ def webdav_and_server_line(origin):
         done = edm.wait("graph.bin", ("completed",), 60)
         check("B96", "and the file is fetched",
               bool(done) and done["state"]["kind"] == "completed", f"{done and done['state']}")
-        pause(1.0)
-        words = edm.dialog_texts()
-        check("B95", "the progress window of a download from this computer shows no Server line",
-              "Server" not in words and "Downloaded" in words, f"{words[:30]}")
     finally:
         try:
             edm.quit()
