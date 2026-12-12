@@ -458,6 +458,43 @@ fn a_pages_manifests_and_whole_media_files_are_streams() {
 }
 
 #[test]
+fn a_bilibili_whole_mp4_fetched_in_ranges_is_tracked_as_picture_or_sound() {
+    // Gaps row 155: Bilibili answers `206 video/mp4` for both its picture and its sound.
+    // `stream_seen` must let 206 through so `whole_by_ranges` names the whole file and marks
+    // it `by_ranges`, then `read_track` reads its first bytes to say which it is.
+    let mut pic = seen(
+        "https://e.com/video-1-100022.m4s",
+        "media",
+        &[
+            ("Content-Type", "video/mp4"),
+            ("Content-Range", "bytes 0-1023/5242880"),
+        ],
+    );
+    pic.status_code = 206;
+    let stream = stream_seen(&pic).unwrap();
+    assert_eq!(stream.kind, StreamKind::Picture);
+    assert!(stream.by_ranges);
+    assert_eq!(stream.size, Some(5_242_880));
+    assert_eq!(stream.label, "video file");
+
+    // The same for its sound: the server's type says `video/mp4` too, so `whole_by_ranges`
+    // calls it picture first and `read_track` corrects it later.
+    let mut snd = seen(
+        "https://e.com/audio-1-30216.m4s",
+        "media",
+        &[
+            ("Content-Type", "video/mp4"),
+            ("Content-Range", "bytes 0-2047/5242880"),
+        ],
+    );
+    snd.status_code = 206;
+    let sound = stream_seen(&snd).unwrap();
+    assert_eq!(sound.kind, StreamKind::Picture);
+    assert!(sound.by_ranges);
+    assert_eq!(sound.size, Some(5_242_880));
+}
+
+#[test]
 fn pieces_of_something_else_are_not_streams() {
     let none =
         |url: &str, headers: &[(&str, &str)]| stream_seen(&seen(url, "media", headers)).is_none();
@@ -2744,13 +2781,15 @@ fn whole_files_by_ranges_are_not_lines_beside_a_manifest_nor_change_a_plain_mp4(
     ));
     let lines = streams.of(3);
     assert!(lines.iter().all(|s| !s.by_ranges), "{lines:?}");
-    // A plain MP4 a <video> fetches from its first byte stays the file it always was.
+    // A plain MP4 a <video> fetches from its first byte stays the file it always was. Fetched
+    // from its first byte it is a complete download (200), not a partial one (206).
     let mut plain = ranged_answer(
         "https://cdn.example/clip.mp4",
         "video/mp4",
         "bytes 0-/9000000",
     );
     plain.kind = "media".into();
+    plain.status_code = 200;
     let found = stream_seen(&plain).unwrap();
     assert_eq!((found.kind, found.by_ranges), (StreamKind::File, false));
     assert_eq!(found.label, "MP4 video file");

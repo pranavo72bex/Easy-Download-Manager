@@ -135,7 +135,10 @@ pub const MEDIA_FLOOR: u64 = 64 * 1024;
 /// longer file that does not start at its beginning (a player fetching a
 /// file in parts, as YouTube does), are parts of something else.
 pub fn stream_seen(seen: &Seen) -> Option<Stream> {
-    if seen.tab_id < 0 || !is_web(&seen.url) || !(200..300).contains(&seen.status_code) {
+    if seen.tab_id < 0
+        || !is_web(&seen.url)
+        || !(200..300).contains(&seen.status_code) && seen.status_code != 206
+    {
         return None;
     }
     let header = |name: &str| {
@@ -222,9 +225,12 @@ pub fn stream_seen(seen: &Seen) -> Option<Stream> {
         || seen.url.contains("range=")
         || seen.url.contains("&rn=");
     // What is dropped here may still be a whole file fetched by ranges its request's header
-    // asked for (an `.m4s` that is a picture or a sound whole, gaps row 155).
+    // asked for (an `.m4s` that is a picture or a sound whole, gaps row 155). Bilibili's picture
+    // and sound both answer `206 video/mp4`, so a 206 goes through `whole_by_ranges` too: it
+    // names the whole file and marks it `by_ranges`, so `read_track` can read its first bytes
+    // and say whether it is picture or sound (the server's type says neither).
     let by_ranges = || whole_by_ranges(&seen.url, &mime, seen.status_code, header("content-range"));
-    if !media || segment {
+    if !media || segment || seen.status_code == 206 {
         return by_ranges();
     }
     // The whole length: a range answer says it after the slash, and is the
