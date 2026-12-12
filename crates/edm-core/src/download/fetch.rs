@@ -37,7 +37,7 @@ pub(super) async fn fetch_reporting(
     if crate::ftp::is_ftp(url) {
         return crate::ftp::download_ftp(url, options, report).await;
     }
-    // Nor do RTMP, RTSP and MMS streams, which EDM records itself.
+    // Nor do RTMP streams, which EDM records itself.
     if crate::live::is_live(url) {
         return crate::live::download_live(url, options, report).await;
     }

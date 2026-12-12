@@ -8,7 +8,7 @@
 //! top, in the comment style of its language.
 //!
 //! `cargo xtask headers` lists the files without them; `cargo xtask headers
-//! fix` writes them in. Third-party code (`vendor/`, under its own
+//! fix` writes them in. Third-party code (`vendor/`, the imported icm-architect skill, under its own
 //! licences) and test data (`fixtures/`) are left as they are, and so are
 //! formats with no comments (JSON) or that are not code (Markdown, TOML,
 //! YAML, media).
@@ -42,7 +42,11 @@ pub enum Style {
 /// someone else's code, test data, or a format that is not code.
 pub fn style_of(path: &str, text: &str) -> Option<Style> {
     let path = path.replace('\\', "/");
-    if path.starts_with("vendor/") || path.contains("/fixtures/") || path.starts_with("fixtures/") {
+    if path.starts_with("vendor/")
+        || path.starts_with(".claude/skills/icm-architect/")
+        || path.contains("/fixtures/")
+        || path.starts_with("fixtures/")
+    {
         return None;
     }
     let name = path.rsplit('/').next().unwrap_or(&path);

@@ -291,7 +291,7 @@ fn a_name_that_cannot_be_held_is_not_let_through() {
     assert!(hold(&mut held, "one-more.example".into()));
 }
 
-/// The sockets EDM opens itself (FTP, RTMP, RTSP) look a name up as the HTTP clients do: one a
+/// The sockets EDM opens itself (FTP, RTMP) look a name up as the HTTP clients do: one a
 /// public page led to that resolves inside is refused, the port given set on each address, an
 /// address written as one taken as it is.
 #[tokio::test]

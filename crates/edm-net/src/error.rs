@@ -196,7 +196,7 @@ impl FailKind {
 }
 
 /// The status an old failure's sentence says a server answered: "the server answered 404 Not
-/// Found for …", or a link's 403, 404 or 410 in another server's words ("the MMS server
+/// Found for …", or a link's 403, 404 or 410 in another server's words ("the HTTP server
 /// answered 404 Not Found"). An FTP server's reply is no HTTP status, and was never read as one.
 fn answered(lower: &str) -> Option<u16> {
     lower.match_indices("answered ").find_map(|(at, word)| {
@@ -677,7 +677,7 @@ mod kind_tests {
             FailKind::Refused(403)
         );
         assert_eq!(
-            of("the MMS server answered 404 Not Found"),
+            of("the HTTP server answered 404 Not Found"),
             FailKind::Refused(404)
         );
         assert_eq!(

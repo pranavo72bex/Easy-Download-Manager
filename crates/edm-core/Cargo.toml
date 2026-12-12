@@ -27,9 +27,6 @@ reqwest.workspace = true
 # plain one. HTTP CONNECT is a few lines and is written here.
 # rtmps:// streams (rtmp.rs): TLS as reqwest has it, its set-up edm-net's (`tls_config`).
 tokio-rustls.workspace = true
-# rtsp:// streams (rtsp.rs): RTSP, RTP and the H.264, H.265 and AAC
-# depacketizers, which every camera and media server speaks.
-retina.workspace = true
 # The `Proxy-Authorization` an HTTP CONNECT to a proxy with a login carries.
 base64.workspace = true
 ring.workspace = true
@@ -104,7 +101,7 @@ sha2.workspace = true
 memory-stats.workspace = true
 aes.workspace = true
 cbc.workspace = true
-# A certificate for the rtsps:// bridge's test server.
+# A certificate for the test servers.
 rcgen.workspace = true
 # The benches (benches/), run by hand and never in CI (gaps row 190).
 criterion.workspace = true

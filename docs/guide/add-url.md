@@ -12,8 +12,7 @@ again while it is open, Add URL comes to the front as it stands.
 
 - **Address:** the link to download. EDM takes addresses that start with
   `http://`, `https://`, `ftp://`, `magnet:?`, and the stream addresses
-  `rtmp://`, `rtmps://`, `rtmpe://`, `rtmpt://`, `rtsp://`, `rtsps://`,
-  `mms://`, `mmsh://` and `mmst://`. The path of a `.torrent` file on this
+  `rtmp://`, `rtmps://`, `rtmpe://`, `rtmpt://`. The path of a `.torrent` file on this
   computer is taken too. A plain `http://` address to a site on the internet is tried as
   `https://` first, so the file comes encrypted where the site offers it;
   EDM keeps `http://` only when the secure address does not answer within

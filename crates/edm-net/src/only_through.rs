@@ -12,9 +12,8 @@
 //! path's client is (`second_path.rs`), and the sockets EDM opens itself for FTP connect from
 //! it ([`connect_tcp`]); a torrent's sockets are bound to the adapter by name (librqbit's
 //! `bind_device_name`, gaps row H23) on macOS, Linux and Android, and on Windows, where the
-//! library cannot, a torrent refuses to start while it is chosen, as an RTSP stream does
-//! everywhere (edm-core's `torrent` and `live`: RTSP's sockets are partly a library's; RTMP's
-//! connect through [`connect_tcp`], RTMPT's and MMS's through a bound client). Where the adapter
+//! library cannot, a torrent refuses to start while it is chosen (edm-core's `torrent`; RTMP's
+//! sockets connect through [`connect_tcp`], RTMPT's through a bound client). Where the adapter
 //! has no address (the VPN is down) a client is still bound to the last address it had, or
 //! to one no computer has, so nothing can leave by another route; a download waits for it
 //! before it goes out ([`before_download`]), saying why on its row, and goes on by itself
@@ -298,8 +297,8 @@ pub async fn before_download(
 }
 
 /// A TCP connection to `host:port` from the adapter downloads are held to, where they are;
-/// otherwise from any. For the sockets EDM opens itself (FTP's and a proxy's for FTP, RTMP's,
-/// RTSP's), the name looked up and judged as an HTTP client's is (`dns::addresses`, gaps row
+/// otherwise from any. For the sockets EDM opens itself (FTP's and a proxy's for FTP, RTMP's),
+/// the name looked up and judged as an HTTP client's is (`dns::addresses`, gaps row
 /// H38).
 pub async fn connect_tcp(host: &str, port: u16) -> std::io::Result<tokio::net::TcpStream> {
     let to = crate::dns::addresses(host, port).await?;

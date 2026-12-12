@@ -208,7 +208,7 @@ Then click any download link: it lands in EDM.
 | **Web** | `http://`, `https://`, through HTTP or SOCKS5 proxies, with sign-ins and cookies |
 | **FTP** | `ftp://` and FTPS |
 | **Torrents** | magnet links and `.torrent` files |
-| **Streams** | HLS and DASH playlists, `rtmp://`, `rtmpt://`, `rtsp://`, `rtsps://`, `mms://` |
+| **Streams** | HLS and DASH playlists, `rtmp://`, `rtmpt://` |
 | **Browsers** | Chrome, Edge, Brave, Vivaldi, Opera and Firefox |
 | **Systems** | Windows 10 and 11 (x64 and ARM), macOS (Apple chips and Intel), Linux on x86-64 and ARM (`.deb`, `.rpm`, AppImage, Arch), Android 10 and newer |
 | **Languages** | English, Español, Português, Français, Deutsch, Italiano, Nederlands, Polski, Русский, Bahasa Indonesia, Türkçe, 简体中文, 日本語, 한국어 |
@@ -557,7 +557,7 @@ You do not need to install anything for video.
   YouTube video it cannot read itself.
 - **Picture and sound in one file.** Sites send picture and sound
   separately. EDM joins them into one file, in MP4 or WebM, at the quality
-  you picked, 4K included. Live streams (`rtmp://`, `rtmpt://`, `rtsp://`,
+  you picked, 4K included. Live streams (`rtmp://`, `rtmpt://`),
   `rtsps://`, `mms://`), HLS playlists and subtitles are handled by EDM too.
 
 The extension sends the page's sign-in along with the video, so a site that

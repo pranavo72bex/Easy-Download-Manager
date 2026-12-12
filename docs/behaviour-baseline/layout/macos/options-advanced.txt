@@ -67,7 +67,7 @@
 "How long a connection may say nothing before EDM gives up on it." 220 375.5 700 393.5
 "Only through" 220 407 726 428
 "Any network" 748 407 834 428
-"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. rtsp:// streams do not start while one is chosen (on Windows, torrents too), and the second network is not used." 220 431.5 700 503.5
+"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used." 220 431.5 700 503.5
 "Second network" 220 517 748 531
 "None" 770 517 802 531
 "?" 28 557.5 36 578.5

@@ -110,8 +110,6 @@ mod metalink;
 
 pub mod mkvmux;
 
-pub mod mms;
-
 pub mod disguise;
 pub mod motw;
 
@@ -147,8 +145,6 @@ pub use edm_net::redirects;
 pub mod retry;
 
 pub mod rtmp;
-
-pub mod rtsp;
 
 // The format number in each file EDM saves (gaps row A8).
 pub mod saved;

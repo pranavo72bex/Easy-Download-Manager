@@ -22,7 +22,7 @@ pub fn looks_downloadable(text: &str) -> Option<String> {
 /// the stream servers' protocols EDM records (`edm_core::live`). The clipboard, a drop, pasted
 /// text and Add URL all read this one list (`ftps://` and the four WebDAV schemes were taken by
 /// the command line and the engine but not found here, gaps row Z19).
-pub const SCHEMES: [&str; 18] = [
+pub const SCHEMES: [&str; 13] = [
     "http://",
     "https://",
     "ftp://",
@@ -36,11 +36,6 @@ pub const SCHEMES: [&str; 18] = [
     "rtmps://",
     "rtmpe://",
     "rtmpt://",
-    "rtsp://",
-    "rtsps://",
-    "mms://",
-    "mmsh://",
-    "mmst://",
 ];
 
 /// Whether `text` holds a second address after its first: two links

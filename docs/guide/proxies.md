@@ -43,7 +43,7 @@ network can give you its address. The settings are in **Options › Advanced
 - Torrents only through a SOCKS5 proxy. With a proxy on, a torrent finds
   peers only through its `http` and `https` trackers. A peer blocklist on
   the web is fetched through the proxy too.
-- Live streams (`rtmp://`, `rtsp://`, `mms://`) cannot go through a proxy,
+- Live streams (`rtmp://`) cannot go through a proxy,
   and EDM does not send them around it: turn the proxy off for that site
   (put it on the bypass list) to record one.
 - **Second network** (Options › Advanced › Network) is not used while a

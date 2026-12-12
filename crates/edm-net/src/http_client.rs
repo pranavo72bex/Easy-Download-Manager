@@ -399,7 +399,7 @@ mod trust_tests {
 
 /// TLS as a stream server is checked: the public roots, beside them any certificate
 /// [`trust_also`](crate::trust::trust_also) was given before (the benchmark's, `EDM_BENCH_CA`),
-/// no client certificate. Shared with edm-core's stream protocols (RTMP, `rtsps://`, FTPS) and
+/// no client certificate. Shared with edm-core's stream protocols (RTMP, FTPS) and
 /// every HTTP client ([`with_tls`]). Made once: the roots were read into a store again for every
 /// client built, a one-off request's included.
 pub fn tls_config() -> Result<std::sync::Arc<tokio_rustls::rustls::ClientConfig>, crate::Error> {

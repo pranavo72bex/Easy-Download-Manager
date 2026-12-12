@@ -24,8 +24,8 @@ BitTorrent. See [Options](options.md) for how the window works.
   above.
 - **Only through:** "Every download goes out over this network alone, such
   as your VPN's. While it is not connected, downloads wait and say so, and go
-  on by themselves when it is back. rtsp:// streams do not start while one is
-  chosen (on Windows, torrents too), and the second network is not used." The pop-up lists
+  on by themselves when it is back. On Windows, torrents do not start while one is
+  chosen, and the second network is not used." The pop-up lists
   the computer's networks, as **Second network** does; **Any network**, the
   first, lets downloads go out however the computer sends them. With one
   chosen, every connection a download makes (and EDM's own fetches, such as a
@@ -33,8 +33,7 @@ BitTorrent. See [Options](options.md) for how the window works.
   nothing goes over the plain line: running downloads stop and wait, their
   rows saying **Waiting for the network**, and go on by themselves within a
   few seconds of it coming back. A torrent's every connection goes over that
-  network too, as does an RTMP, RTSPS or MMS stream's. A plain `rtsp://`
-  stream, and on Windows a torrent, fails saying why instead, since EDM cannot
+  network too, as does an RTMP stream's. On Windows a torrent fails saying why instead, since EDM cannot
   hold its connections to one network there. While one is chosen, **Second network** is greyed and not used.
   On a Mac and on Linux the names of the sites are looked up over that network
   too: EDM asks the computer's name servers itself, from the network's address,

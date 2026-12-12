@@ -6,7 +6,7 @@
 //! An MP4 written as a live stream arrives, so the part file plays however
 //! far it got.
 //!
-//! A live stream (RTMP, RTSP) has no end known ahead and may be cut short
+//! A live stream (RTMP) has no end known ahead and may be cut short
 //! by its server, a pause or a cancel. An MP4's index normally comes from
 //! knowing every sample; this writes the fragmented form instead: an empty
 //! index (`moov` with `mvex`) once the streams' shapes are known, then a

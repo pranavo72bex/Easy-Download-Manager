@@ -210,7 +210,7 @@ and is not carried over.
 - [x] Handle redirects — the browser's `finalUrl` is what is handed over
 - [x] A public-looking name that resolves to an inside address (DNS rebinding) is refused: held to
       public addresses for ten minutes once found to lead inside, by EDM's own resolver at the
-      connection, for HTTP clients and for the sockets EDM opens itself (FTP, RTMP, RTSP)
+      connection, for HTTP clients and for the sockets EDM opens itself (FTP, RTMP)
       (`edm-net` `dns::tests`, `rtmp::tests::an_rtmpt_name_a_public_page_led_inside_is_refused_and_typed_it_is_not`,
       run on Linux 2026-12-05; gaps row 200 closed)
 
@@ -700,18 +700,14 @@ of them.
 - [x] Properties: SHA-256 and a digest check; Move/Rename by a pattern
 - [x] Recording time limit — Options › Downloads stops a live recording after
       a set number of minutes and keeps what it has (`Options::record_limit`)
-- [x] RTMP, RTSP and MMS streams — client (`live.rs`): RTMP and RTMPS by EDM's own client (`rtmp.rs`), RTSP
-      through `retina` (`rtsp.rs`), both recorded into a fragmented MP4 that
-      plays if cut short (`fmp4.rs`) and rewritten plain at the end; MMS over
-      HTTP (`mms.rs`), kept as the Windows Media it is. RTMPT through EDM's
-      own HTTP tunnel (2026-10-21, `tests/live.rs` through an RTMPT relay,
-      every picture identical) and RTSPS through a loopback TLS bridge in
-      front of retina (unit-tested against a TLS server; no real camera
-      yet). RTMPE, Flash's encrypted RTMP, is refused. A proxy in force is a refusal,
-      never a route around it. `tests/live.rs`: RTMP from a real streaming server
-      decodes identical to the clip; RTSP from an in-test server, every
-      picture identical; MMS from an in-test server, byte for byte; mediamtx
-      checked by hand
+- [x] RTMP streams — client (`live.rs`): RTMP and RTMPS by EDM's own client (`rtmp.rs`), recorded
+      into a fragmented MP4 that plays if cut short (`fmp4.rs`) and rewritten
+      plain at the end. RTMPT through EDM's own HTTP tunnel (2026-10-21,
+      `tests/live.rs` through an RTMPT relay, every picture identical). RTMPE,
+      Flash's encrypted RTMP, is refused. A proxy in force is a refusal, never a
+      route around it. `tests/live.rs`: RTMP from a real streaming server decodes
+      identical to the clip. RTSP and MMS were removed 2026-12-12 (the maintainer:
+      "remove and modify above recomendation as well")
 - [x] BitTorrent — client only, which is the only place it can be: an
       extension has no sockets. A magnet or a `.torrent` (fetched, or one on
       this computer opened with EDM) is routed to

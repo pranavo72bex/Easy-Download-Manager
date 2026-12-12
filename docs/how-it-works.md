@@ -224,7 +224,7 @@ failure is silent. Install to `/Applications` and register that;
 | | |
 |---|---|
 | **Archives** | A finished `.zip`, `.tar`, `.tar.gz`, `.tgz` or `.7z` is extracted from its row menu: **Extract here** (a new folder beside it) or **Extract to…** (a new folder inside one the person picks). `edm-core`'s `extract.rs` judges every entry before it writes any: a path that leaves the folder (`..`, absolute, drive, backslash), a symlink or device file, a password, a repeated name (also in another case) or totals of entries, bytes and compression ratio past its limits fail the whole archive; the bytes actually written are counted against the sizes the header claims; the folder is always new, so nothing is replaced; the archive is kept and nothing extracted is opened or run. Only Deflate and Stored entries — the `zip` crate is built without its C-backed codecs. A tar is read by EDM's own `extract/tar.rs`; a 7z by `extract/sevenz.rs` (its header, `sevenz/header.rs`) with EDM's own LZMA and LZMA2 decoders (`sevenz/lzma.rs`), solid archives included, every file's CRC32 checked as it is written; BCJ filters, PPMd, BZip2, AES passwords and split archives are refused by name before anything is written. **Unpack when done** (gaps row W14): `edm_shell::app::unpack`, called by `Session::read` for the rows a read found finished, unpacks one whose own box (`Entry::unpack`, from Download details) or whose kind (`FolderSettings::unpack_kinds`, Options › Folders) is ticked through `files::extract_later_with` under the same rules, then keeps the archive or sends it to the Trash (`Platform::trash`, `unpack_trash`) and says on the row what became of it (`edm_core::NOTES[4..]`, set by `DownloadList::set_said`); a run of the row again clears that note |
-| **Live streams** | RTMP, RTSP and MMS are recorded as they come (`live.rs`). Options › Downloads › *Stop recording a live stream after, minutes* ends a recording the way Stop does — the file closed first — and keeps and places what was recorded; 0 records until the stream ends or Stop |
+| **Live streams** | RTMP is recorded as they come (`live.rs`). Options › Downloads › *Stop recording a live stream after, minutes* ends a recording the way Stop does — the file closed first — and keeps and places what was recorded; 0 records until the stream ends or Stop |
 | **Watched folder** | `app/watch.rs`: every five seconds a folder named in Options is read for links saved as `.url`, `.webloc`, text or `.torrent`, read as a drop is read; handled files move to its `done` folder |
 | **Site rules** | `Settings::with_site_rule` gives a site's downloads a folder and a speed of their own at the moment a row is added, whatever the way in; what a person chose for one download stands |
 | **Checking and naming** | Properties shows a finished file's SHA-256 (hashed on the app's runtime) and checks a pasted digest; Move/Rename of several files takes a `{n}`/`{name}` pattern |
@@ -611,7 +611,7 @@ crates/                   the app's crates, one folder each (the workspace is th
                           with the engine's calls of them off the async runtime, the MP3 and the
                           GIF written to their files, and what needs a page (`gif::possible_for`,
                           `mp3::choice_after`)
-    live.rs, rtmp.rs, rtsp.rs, mms.rs   live streams recorded as they come (rtmp/: amf, wire,
+    live.rs, rtmp.rs   live streams recorded as they come (rtmp/: amf, wire,
                           recorder, connect, session)
     youtube.rs            a YouTube page read by EDM itself (the player API; the player's checks
                           answered by youtube/player.rs, the player cut down to what answers
@@ -641,14 +641,14 @@ crates/                   the app's crates, one folder each (the workspace is th
                           pair no MP4 holds, VP8 or Vorbis beside MP4, or MKV asked)
     tsmux.rs              transport streams put into MP4 (tsmux/: demux, samples, sound, headers,
                           tracks, packed)
-    fmp4.rs               a fragmented MP4 written as a live stream comes (RTMP, RTSP)
+    fmp4.rs               a fragmented MP4 written as a live stream comes (RTMP)
     mp3.rs, gif.rs        EDM's own MP3 and GIF encoders, returning the file's bytes
     aac.rs, frames.rs, mf.rs   the decoders: AAC, and a video's pictures (the system's on macOS
                           and Windows, Media Foundation in mf.rs; AV1 by rav1d on Linux), each
                           system's in a file of its own (frames/, mp3/decode/: macos, win, linux)
     shape.rs, subtitles.rs     a picture cropped to a shape; subtitles read and written
   edm-net/                 EDM's network (gaps row A6): how a server is reached, whatever is fetched
-    http_client.rs        the client builder, its TLS (`tls_config`, shared with RTMP, RTSP and
+    http_client.rs        the client builder, its TLS (`tls_config`, shared with RTMP and
                           FTPS), `Retry-After`
     trust.rs              certificates trusted beside the public roots, given before the TLS
                           set-up is made (the benchmark's, `EDM_BENCH_CA`, read by edm-core)

@@ -496,7 +496,7 @@ certificate must chain to one of the public roots EDM is built with (`webpki-roo
 Mozilla keeps), and to nothing else. The system's store is never read: a root a person, a
 company's device profile or another app added to the phone vouches for no server to EDM, and
 neither does Android's own list. The rule is in one place, `edm-net`'s `root_store`, which every
-HTTP client (`with_tls`), the stream protocols (RTMP, `rtsps://`, FTPS) and the trackers' client
+HTTP client (`with_tls`), the stream protocols (RTMP, FTPS) and the trackers' client
 (librqbit's `tracker_tls`, `EDM(roots)`) take. The app's Java does no networking and sets no
 `networkSecurityConfig`. Tests: `the_roots_are_the_public_ones_alone` (EDM's store holds the
 public roots and nothing more) and `every_client_in_dms_crates_takes_dms_roots` (no client is

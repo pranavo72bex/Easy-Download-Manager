@@ -399,7 +399,7 @@ the one to use in new code. The names in the right-hand column are the ones in t
 | **digest** / **checksum** | A file's hash, typed in, given by the browser, named by the server's answer (`Repr-Digest`, `Digest`, `Content-MD5`) or found in a file beside it (a **sidecar**), checked once the file is whole. | `edm_core::Checksum` (`checksum.rs`, `from_headers`); `download/sidecar.rs`. |
 | **mirror** | Another place the same file can be fetched from (a Metalink lists them); its ranges are shared out between them where they agree. | `metalink::Metalink`, `download/mirrors.rs`. |
 | **second path** | A second network (a phone's connection, a second Wi-Fi) that every other connection of a ranged download goes out on. | `edm_core::second_path` (one file for each system). |
-| **live** | A stream with no end (RTMP, RTSP, MMS, or a live HLS or DASH playlist), recorded until its server or the person stops it. | `edm_core::live`, `download/dash_live.rs`. |
+| **live** | A stream with no end (RTMP, or a live HLS or DASH playlist), recorded until its server or the person stops it. | `edm_core::live`, `download/dash_live.rs`. |
 | **torrent** / **swarm** | A BitTorrent download, and the peers it is fetched from. | `edm_core::torrent` (`Swarm`, `TorrentOptions`). |
 | **sign-in** | A site's cookies the browser handed over with one download, sent with that download alone; or a `cookies.txt` a person chose. | `cookies::SignIn`, `edm_core::cookies`. |
 | **category** / **kind** | What a finished file is (Video, Music, Documents, Compressed, Programs, or a person's own), which decides its folder. "Kind" is the side panel's word for the built-in ones. | `edm_core::Category`, `Categories`, `category::Custom`. |

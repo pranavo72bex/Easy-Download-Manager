@@ -196,7 +196,7 @@ impl Resolve for Kept {
     }
 }
 
-/// `host`'s addresses at `port` for a socket EDM opens itself (FTP's, RTMP's, RTSP's), looked up
+/// `host`'s addresses at `port` for a socket EDM opens itself (FTP's, RTMP's), looked up
 /// and judged as every HTTP client's are: a name a public page led to that resolves inside is
 /// refused, where those sockets went through the system's resolver unjudged. An
 /// address written as one is taken as it is.

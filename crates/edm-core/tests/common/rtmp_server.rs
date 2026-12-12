@@ -188,6 +188,15 @@ impl<R: tokio::io::AsyncRead + Unpin> Reader<R> {
 /// Serves `tags` to the one client that comes to `listener`, as the stream
 /// it asks to play; returns the name it asked for.
 pub async fn serve_rtmp(listener: tokio::net::TcpListener, tags: Vec<Tag>) -> String {
+    serve_rtmp_as(listener, tags, false).await
+}
+
+/// As `serve_rtmp`, but with `endless` the stream never stops after its last tag: a live one.
+pub async fn serve_rtmp_as(
+    listener: tokio::net::TcpListener,
+    tags: Vec<Tag>,
+    endless: bool,
+) -> String {
     let (socket, _) = listener.accept().await.unwrap();
     let (read, mut write) = socket.into_split();
     let mut read = tokio::io::BufReader::new(read);
@@ -283,6 +292,9 @@ pub async fn serve_rtmp(listener: tokio::net::TcpListener, tags: Vec<Tag>) -> St
         if write.write_all(&message).await.is_err() {
             return played;
         }
+    }
+    if endless {
+        std::future::pending::<()>().await;
     }
     let last = tags.last().map_or(0, |t| t.ms);
     let stop = chunks(

@@ -245,7 +245,7 @@ it made of a finished archive:
   it every few seconds and goes on by itself once it is back; to download
   without it, choose **Any network** there.
 - `… cannot be held to one network, and downloads go only through …, so EDM did not start it: choose Any network under Options › Advanced › Network to fetch it`
-  A torrent, or a live stream (RTMP, RTSP, MMS), makes connections EDM cannot
+  A torrent, or a live stream (RTMP), makes connections EDM cannot
   hold to the one network chosen in **Options › Advanced › Network › Only
   through**, so it is not started rather than sent around it. Choose **Any
   network** there, then click **Retry**.
@@ -284,7 +284,7 @@ The proxy is set in **Options › Advanced**, under **Proxy**. Sites listed in
   The proxy's answer to an FTP connection did not end where an answer
   should. Check that the address is a proxy's.
 - `a …:// stream cannot go through a proxy, and EDM does not send it around one: turn the proxy off for this site (Options › Advanced) to fetch it`
-  A live stream (RTMP, RTSP or MMS) cannot go through a proxy. Add its
+  A live stream (RTMP) cannot go through a proxy. Add its
   server to **Not for these sites (fetched directly)**, or turn the proxy
   off, then click **Retry**.
 
@@ -679,26 +679,20 @@ the address came from your browser, play the video again and click
   MP4, and the pieces were already let go as they were joined. The reason
   follows. Click **Retry** to fetch the stream again.
 
-## Live recording (RTMP, RTSP, MMS)
+## Live recording (RTMP)
 
-EDM records `rtmp://`, `rtmps://`, `rtmpt://`, `rtsp://`, `rtsps://` and
-`mms://` streams. When a stream stops after something was recorded, what
+EDM records `rtmp://`, `rtmps://` and `rtmpt://` streams. When a stream stops after something was recorded, what
 was recorded is kept.
 
 - `…:// is an encrypted stream EDM cannot record`
   RTMPE is Flash's encrypted RTMP, which EDM does not undo.
 - `… did not answer`
-- `the RTSP server did not answer`
   The server did not answer within its time. Check the address and that you
   are online.
 - `the server sent nothing for 30 seconds`
-- `the RTSP server sent nothing for 30 seconds`
-- `the MMS server sent nothing for 30 seconds`
   The connection opened, but no stream came. The stream may not be on air
   now.
 - `the server ended the stream before sending any of it`
-- `the RTSP server ended the stream before sending any of it`
-- `the MMS server ended the stream before sending any of it`
   The server closed the stream before any of it came. Try again when it is
   on air.
 - `the server would not play it: …`
@@ -717,23 +711,7 @@ was recorded is kept.
 - `… did not open an RTMPT session: …`
 - `… answered no RTMPT session`
   RTMPT carries RTMP over the web, and the server did not open it.
-- `the RTSP server: …`
 - `the address names no server`
-- `the rtsps:// address could not be read`
-- `the RTSP stream has no H.264, H.265 or AAC EDM can record`
-- `the RTSP stream never said what its picture or sound is`
-  The RTSP server refused, or its stream is in a form EDM cannot record.
-  Check the address, and a login in it if the camera or server wants one.
-- `the RTSP stream sent too much before saying what it is`
-  The stream sent 64 MB before saying what its picture or sound is, more
-  than any camera does; EDM stopped rather than hold more. Try again, or ask
-  the stream's owner.
-- `not an mms:// address`
-- `the MMS server: …`
-- `the MMS server answered …`
-- `the MMS server sent no stream header`
-- `the MMS stream names no streams`
-  The MMS server refused or sent no stream EDM can record.
 
 ## FTP
 

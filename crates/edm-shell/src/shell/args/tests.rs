@@ -16,7 +16,7 @@ fn every_asker_says_what_it_says_about_every_scheme() {
     // scheme, the clipboard and pasted text (`links::looks_downloadable`), the command line
     // (`args::is_link`), `ftp::is_ftp`, `webdav::is_webdav`, `live::is_live`, and whether
     // `shell::unusable` checks the scheme's addresses at all (it refuses an empty site).
-    let table: [(&str, [bool; 6]); 19] = [
+    let table: [(&str, [bool; 6]); 14] = [
         ("http", [true, true, false, false, false, true]),
         ("https", [true, true, false, false, false, true]),
         ("ftp", [true, true, true, false, false, true]),
@@ -29,11 +29,6 @@ fn every_asker_says_what_it_says_about_every_scheme() {
         ("rtmps", [true, false, false, false, true, false]),
         ("rtmpe", [true, false, false, false, true, false]),
         ("rtmpt", [true, false, false, false, true, false]),
-        ("rtsp", [true, false, false, false, true, false]),
-        ("rtsps", [true, false, false, false, true, false]),
-        ("mms", [true, false, false, false, true, false]),
-        ("mmsh", [true, false, false, false, true, false]),
-        ("mmst", [true, false, false, false, true, false]),
         ("sftp", [false, false, false, false, false, false]),
         ("file", [false, false, false, false, false, false]),
     ];

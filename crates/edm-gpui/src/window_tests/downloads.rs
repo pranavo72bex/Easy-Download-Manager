@@ -522,7 +522,6 @@ fn a_stream_servers_address_is_taken_through_add_url() {
     assert_eq!(rows[0].url, "rtmp://127.0.0.1:1/live/show");
     h.until("its name", |h| h.texts().iter().any(|t| t.contains("show")));
     assert!(edm_shell::app::links::looks_downloadable("rtmp://h/live/x").is_some());
-    assert!(edm_shell::app::links::looks_downloadable("mms://h/clip.asf").is_some());
 }
 
 /// Escape closes Download complete as its Close does, and a ticked "Don't show this window

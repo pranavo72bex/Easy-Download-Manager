@@ -3,15 +3,12 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Streams served over RTMP, RTSP and MMS: the protocols of media servers
-//! and older players, which no HTTP request reaches.
+//! Streams served over RTMP, the protocol of media servers, which no HTTP
+//! request reaches.
 //!
-//! RTMP (RTMPS and RTMPT too) is EDM's own client (`rtmp.rs`), RTSP (RTSPS
-//! too) goes through the `retina` crate (`rtsp.rs`): the stream recorded as
-//! it comes into a fragmented MP4 that
-//! plays however far it got (`fmp4`), rewritten as a plain one when it ends
-//! (`mp4mux`). MMS is asked for over HTTP (`mms.rs`) and kept as the
-//! Windows Media it is. RTMPE, Flash's encrypted RTMP, is refused. Each is
+//! RTMP (RTMPS and RTMPT too) is EDM's own client (`rtmp.rs`): the stream
+//! recorded as it comes into a fragmented MP4 that plays however far it got
+//! (`fmp4`), rewritten as a plain one when it ends (`mp4mux`). RTMPE, Flash's encrypted RTMP, is refused. Each is
 //! placed as every finished download is (`finish`: its category,
 //! its folder, a digest checked). A live stream has no end and no position
 //! to come back to: it runs until its server ends it or the person stops
@@ -27,18 +24,12 @@ use tokio::fs;
 use crate::download::{Finished, Options, Update};
 use crate::Error;
 
-/// The stream schemes EDM knows, and the container their streams go into:
-/// MMS carries Windows Media, which only its own container takes as it is.
-const SCHEMES: [(&str, &str); 9] = [
+/// The stream schemes EDM knows, and the container their streams go into.
+const SCHEMES: [(&str, &str); 4] = [
     ("rtmp", "mp4"),
     ("rtmps", "mp4"),
     ("rtmpe", "mp4"),
     ("rtmpt", "mp4"),
-    ("rtsp", "mp4"),
-    ("rtsps", "mp4"),
-    ("mms", "wmv"),
-    ("mmsh", "wmv"),
-    ("mmst", "wmv"),
 ];
 
 fn scheme_of(url: &str) -> Option<&'static (&'static str, &'static str)> {
@@ -53,12 +44,7 @@ pub fn is_live(url: &str) -> bool {
 
 /// Whether EDM records such a stream: every one but RTMPE.
 fn own(url: &str) -> bool {
-    scheme_of(url).is_some_and(|(s, _)| {
-        [
-            "rtmp", "rtmps", "rtmpt", "rtsp", "rtsps", "mms", "mmsh", "mmst",
-        ]
-        .contains(s)
-    })
+    scheme_of(url).is_some_and(|(s, _)| ["rtmp", "rtmps", "rtmpt"].contains(s))
 }
 
 /// The name a stream is saved under: the address's last part, in the
@@ -102,17 +88,6 @@ pub async fn download_live(
         return Err(Error::Internal(format!(
             "a {scheme}:// stream cannot go through a proxy, and EDM does not send it around one: \
              turn the proxy off for this site (Options › Advanced) to fetch it"
-        )));
-    }
-    // A plain RTSP stream's sockets are the RTSP library's, which EDM cannot bind to one
-    // network: held to one (gaps row W12), it is not recorded rather than sent around it. An
-    // `rtsps://` stream's one outside socket is EDM's bridge's, bound (`rtsp::bridge`, gaps row
-    // H23b); RTMP's are EDM's own (`only_through::connect_tcp`), and RTMPT's and MMS's go through
-    // a bound client.
-    if let Some(name) = crate::only_through::only_through().filter(|_| scheme == "rtsp") {
-        let what = format!("a {scheme}:// stream");
-        return Err(Error::Internal(crate::only_through::refused_words(
-            &what, &name,
         )));
     }
     // RTMPE is not EDM's: Flash's encrypted RTMP, a protection EDM does not
@@ -172,13 +147,7 @@ pub async fn download_live(
             }
         })
     };
-    let recorded = if scheme.starts_with("rtsp") {
-        crate::rtsp::record(url, &part, &control, &downloaded).await
-    } else if scheme.starts_with("mms") {
-        crate::mms::record(url, &part, &control, &downloaded).await
-    } else {
-        crate::rtmp::record(url, &part, &control, &downloaded).await
-    };
+    let recorded = crate::rtmp::record(url, &part, &control, &downloaded).await;
     watcher.abort();
     // Ended by the limit: what was recorded is kept and placed, as when the
     // server ends the stream.
@@ -194,13 +163,11 @@ pub async fn download_live(
         return Err(stopped);
     }
     // Rewritten plain, its index first so it seeks; kept fragmented (it
-    // plays) where that fails. An MMS stream is Windows Media, kept as the
-    // server sent it.
+    // plays) where that fails.
     let plain = part.with_extension("plain.mp4");
-    if !scheme.starts_with("mms")
-        && crate::mp4mux::join_async(vec![part.clone()], plain.clone())
-            .await
-            .is_ok()
+    if crate::mp4mux::join_async(vec![part.clone()], plain.clone())
+        .await
+        .is_ok()
     {
         fs::rename(&plain, &part).await?;
     } else {
@@ -246,8 +213,6 @@ mod tests {
     #[test]
     fn stream_addresses_are_told_and_named() {
         assert!(is_live("rtmp://media.example/live/show"));
-        assert!(is_live("RTSP://cam.example:554/stream1"));
-        assert!(is_live("mms://old.example/clip.wmv"));
         assert!(!is_live("https://example.com/a.mp4"));
         assert!(!is_live("ftp://example.com/a.mp4"));
         assert_eq!(name_for("rtmp://media.example/live/show"), "show.mp4");
@@ -255,8 +220,7 @@ mod tests {
             name_for("rtmp://media.example/live/show.flv?key=1"),
             "show.mp4"
         );
-        assert_eq!(name_for("mms://old.example/clip.asf"), "clip.wmv");
-        assert_eq!(name_for("rtsp://cam.example:554/"), "stream.mp4");
+        assert_eq!(name_for("rtmp://media.example:1935/"), "stream.mp4");
         // A decoded "../" never makes a path of the name.
         let sly = name_for("rtmp://media.example/live/%2E%2E%2Fescape");
         assert!(!sly.contains('/') && !sly.contains('\\'), "{sly}");

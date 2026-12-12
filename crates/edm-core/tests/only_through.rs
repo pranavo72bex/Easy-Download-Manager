@@ -263,7 +263,7 @@ async fn woken_from_sleep_a_running_download_reconnects_at_once() {
 /// Held to an adapter, an RTMP stream is recorded from it, as its sockets are EDM's own and
 /// bound (`only_through::connect_tcp`); with the adapter's address taken away, a second try
 /// reaches the server not once, so a stream cannot slip past a VPN that dropped (gaps row
-/// H23a). It was refused outright, as plain RTSP still is.
+/// H23a). It was refused outright.
 #[tokio::test(flavor = "multi_thread")]
 async fn held_to_an_adapter_an_rtmp_stream_goes_out_from_it_and_with_no_address_reaches_nothing() {
     let _turn = TURN.lock().await;
@@ -360,60 +360,5 @@ async fn held_to_a_network_no_kind_of_download_reaches_the_site_another_way() {
     assert!(
         ended.iter().all(|(_, done)| !done),
         "finished with no network: {ended:?}"
-    );
-}
-
-/// Held to an adapter, an `rtsps://` stream goes out from it (its one outside socket is EDM's
-/// bridge's, bound), and with the adapter's address one this computer does not have it reaches
-/// nothing; a plain `rtsp://` stream, whose sockets are the RTSP library's, is still refused
-/// in words, reaching nothing.
-#[tokio::test(flavor = "multi_thread")]
-async fn held_to_an_adapter_rtsps_goes_out_from_it_and_plain_rtsp_is_still_refused() {
-    let _turn = TURN.lock().await;
-    // A server that counts the connections it takes and closes each: the TLS handshake fails,
-    // which is enough to show the stream went out.
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let came = Arc::new(AtomicUsize::new(0));
-    let counted = Arc::clone(&came);
-    let counter = tokio::spawn(async move {
-        while listener.accept().await.is_ok() {
-            counted.fetch_add(1, Ordering::SeqCst);
-        }
-    });
-    let found = adapters(Some(OURS));
-    set_only_through(Some("edm-test0"));
-    let dir = tempdir();
-    let options = common::options(dir.path());
-    let client = edm_core::client();
-    let within = Duration::from_secs(10);
-    let secure = format!("rtsps://127.0.0.1:{port}/cam");
-    let _ = tokio::time::timeout(within, edm_core::download(&client, &secure, &options)).await;
-    let went_out = came.load(Ordering::SeqCst);
-    let plain = format!("rtsp://127.0.0.1:{port}/cam");
-    let refused = tokio::time::timeout(within, edm_core::download(&client, &plain, &options)).await;
-    set_only_through(None);
-    put(&found, Some(Ipv4Addr::new(192, 0, 2, 7)));
-    set_only_through(Some("edm-test0"));
-    let _ = tokio::time::timeout(within, edm_core::download(&client, &secure, &options)).await;
-    let_go();
-    counter.abort();
-    assert_eq!(
-        went_out, 1,
-        "the rtsps:// stream did not go out from the adapter"
-    );
-    let Ok(Err(refused)) = refused else {
-        panic!("plain rtsp:// was not refused: {refused:?}");
-    };
-    assert!(
-        refused
-            .to_string()
-            .contains("cannot be held to one network"),
-        "{refused}"
-    );
-    assert_eq!(
-        came.load(Ordering::SeqCst),
-        went_out,
-        "plain rtsp://, or rtsps:// with the address gone, reached the server"
     );
 }

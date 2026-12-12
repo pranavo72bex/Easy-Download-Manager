@@ -2394,9 +2394,8 @@ def only_through(edm, files):
         return saved.get("only_through", "")
 
     note = ("Every download goes out over this network alone, such as your VPN’s. While it is not "
-            "connected, downloads wait and say so, and go on by themselves when it is back. rtsp:// "
-            "streams do not start while one is chosen (on Windows, torrents too), and the second "
-            "network is not used.")
+            "connected, downloads wait and say so, and go on by themselves when it is back. On Windows, "
+            "torrents do not start while one is chosen, and the second network is not used.")
     words = advanced_page()
     laid_out = ("Only through" in words and "Any network" in words
                 and (note in words or note in " ".join(words)))
