@@ -83,12 +83,6 @@ fn window_sizes_are_as_they_were() {
             (720.0, 520.0),
         ),
         (
-            WindowSize::Welcome,
-            (480.0, 300.0),
-            (480.0, 300.0),
-            (480.0, 300.0),
-        ),
-        (
             WindowSize::Statistics,
             (560.0, 560.0),
             (560.0, 560.0),

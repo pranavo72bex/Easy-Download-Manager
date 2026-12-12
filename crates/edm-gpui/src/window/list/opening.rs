@@ -34,8 +34,6 @@ pub(super) fn first_settings(
     window.focus(&this.focus, cx);
     // The tray, and the close button that keeps EDM in it.
     this.start_tray(window, cx);
-    // A new install's first window, once.
-    this.welcome_if_new(cx);
     // A link dragged from a browser is taken, as files are.
     crate::platform::drops::take_links(window);
     let me = cx.entity().downgrade();

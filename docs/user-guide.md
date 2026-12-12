@@ -35,7 +35,7 @@ each one, without a connection.
   [Playlist](guide/playlist.md), [Download links](guide/download-links.md),
   [Links on the clipboard](guide/clipboard-links.md),
   [Add numbered series](guide/numbered-series.md),
-  [Grabber](guide/grabber.md), [Add EDM to your browser](guide/welcome.md).
+  [Grabber](guide/grabber.md).
 - **While and after a download:** [Download progress](guide/download-window.md),
   [Download complete](guide/download-complete.md),
   [File properties](guide/properties.md),

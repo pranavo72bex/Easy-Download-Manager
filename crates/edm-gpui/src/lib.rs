@@ -62,12 +62,6 @@ pub fn set_keyboard_requester(requester: fn(Keyboard)) {
 /// (`gpui_platform::application`); a phone hands its own.
 pub fn run_app(args: &[String], application: impl FnOnce() -> gpui::Application) {
     let args = args.to_vec();
-    // The component gallery (gaps row V26): every control in its forms, alone, in a debug build.
-    #[cfg(debug_assertions)]
-    if args.iter().any(|a| a == "--gallery") {
-        dialogs::gallery::run(application);
-        return;
-    }
     // What the command line asks for, read once (`edm_desktop_base::modes`).
     // Every way EDM runs with no window ends here: the browser's host, the
     // warm page reader, --version, --help, the command-line client,     // --register and --unregister, a typo.

@@ -78,38 +78,6 @@ fn folder_in(world: &World, name: &str) -> std::path::PathBuf {
     folder
 }
 
-/// A new install's welcome offers the extension for each browser found (each one's page where
-/// none is), opens the page asked for, and goes with Later.
-#[test]
-fn the_welcome_offers_the_extension_for_each_browser() {
-    let world = world();
-    let mut h = world.harness();
-    h.act(|view, cx| view.welcome(cx));
-    h.until("the welcome", |h| h.dialog_open("Add EDM to your browser"));
-    // A browser found is offered as "Add to …"; with none, each store's page by its name,
-    // which the browsers' bar behind the dialog shows too: the dialog's is in front.
-    let offered = h
-        .texts()
-        .into_iter()
-        .find(|t| t.starts_with("Add to "))
-        .unwrap_or_else(|| "Microsoft Edge".to_string());
-    h.click(&offered);
-    h.until("an extension's page", |h| {
-        h.fake.opened.lock().unwrap().iter().any(|page| {
-            [
-                edm_desktop_base::project::EXTENSION_EDGE,
-                edm_desktop_base::project::EXTENSION_FIREFOX,
-                edm_desktop_base::project::EXTENSION_CHROME,
-            ]
-            .contains(&page.as_str())
-        })
-    });
-    h.click("Later");
-    h.until("the welcome to go", |h| {
-        !h.dialog_open("Add EDM to your browser")
-    });
-}
-
 /// A downloaded file is run by a person's click: a moment after a script pressed a key in the
 /// window, Download complete's Open and Properties' Open run nothing and say
 /// why, as File › Open does; once that moment has passed, a click runs it
@@ -583,32 +551,6 @@ fn the_default_double_click_opens_a_finished_file_and_shows_progress_for_one_sti
         !h.dialog_open("File properties"),
         "Properties opened instead of the progress window"
     );
-}
-
-/// The welcome is three steps: the browser, where downloads go, and Done. The folder shown is
-/// the one in force, and a change is kept on Done. A folder a script typed is kept only from a
-/// person's Done: settings that say where files go are a person's to change.
-#[test]
-fn the_welcome_confirms_where_downloads_go_and_ends_with_done() {
-    let world = world();
-    let mut h = world.harness();
-    let was = h.view(|v| v.backend.settings().folders.download_dir);
-    h.act(|view, cx| view.welcome(cx));
-    h.until("the welcome", |h| h.dialog_open("Add EDM to your browser"));
-    h.until_shown("Download folder");
-    let shown = was.display().to_string();
-    assert!(h.shows_in_dialog(&shown), "not the folder in force");
-    let elsewhere = world.dir.path().join("elsewhere");
-    h.person_click(&shown, 1);
-    h.key("a", &["cmd"]);
-    h.type_text(&elsewhere.display().to_string());
-    h.until_a_persons_moment();
-    h.person_click("Done", 1);
-    h.until("the welcome to close", |h| {
-        !h.dialog_open("Add EDM to your browser")
-    });
-    let now = h.view(|v| v.backend.settings().folders.download_dir);
-    assert_eq!(now, elsewhere);
 }
 
 /// `--new-download` (the taskbar jump list's New download), left in the inbox, opens Add URL;

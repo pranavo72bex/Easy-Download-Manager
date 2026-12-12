@@ -103,8 +103,6 @@ pub(crate) enum WindowSize {
     Properties,
     /// The scheduler.
     Scheduler,
-    /// The first start's welcome.
-    Welcome,
     /// View › Statistics (gaps row W15).
     Statistics,
 }
@@ -146,7 +144,6 @@ impl WindowSize {
             Self::Progress => Each::all((480.0, 320.0)),
             Self::Properties => Each::all((560.0, 420.0)),
             Self::Scheduler => Each::all((720.0, 520.0)),
-            Self::Welcome => Each::all((480.0, 300.0)),
             Self::Statistics => Each::all((560.0, 560.0)),
         }
     }
@@ -772,9 +769,7 @@ mod destroy;
 mod help;
 pub mod kind;
 pub mod metrics;
-pub use metrics::{Metrics, Pointer, Width};
-mod parts;
-pub use parts::{labelled_field, Parts};
+pub use metrics::{Metrics, Pointer};
 mod keys;
 mod measure;
 pub use help::help_button;

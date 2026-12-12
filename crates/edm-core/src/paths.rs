@@ -161,9 +161,6 @@ pub const SCREENSHOTS: &str = "screenshots";
 /// Where and how large the main window was left.
 pub const WINDOW: &str = "window.json";
 
-/// Its being there says the welcome has been shown.
-pub const WELCOMED: &str = "welcomed";
-
 /// Its being there says the bar offering the browser's extension was closed.
 pub const BROWSER_HINT_HIDDEN: &str = "browser-hint.hidden";
 

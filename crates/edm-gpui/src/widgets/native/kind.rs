@@ -47,34 +47,6 @@ impl Kind {
             Kind::Number => Keyboard::Digits,
         }
     }
-
-    /// Whether `typed` can be what this kind of field holds: a number is digits alone (and
-    /// nothing, while it is being typed), an address has no space or line break inside it, a
-    /// password and the rest take anything but a line break.
-    #[must_use]
-    pub fn accepts(self, typed: &str) -> bool {
-        if typed.contains(['\n', '\r']) {
-            return false;
-        }
-        match self {
-            Kind::Number => typed.chars().all(|c| c.is_ascii_digit()),
-            Kind::Address => !typed.trim().contains(char::is_whitespace),
-            Kind::Text | Kind::Password | Kind::Search => true,
-        }
-    }
-
-    /// Whether a person may see what is typed.
-    #[must_use]
-    pub const fn echoed(self) -> bool {
-        !matches!(self, Kind::Password)
-    }
-
-    /// Whether a Paste button belongs beside the field while it is empty: an address is
-    /// usually copied from another place.
-    #[must_use]
-    pub const fn offers_paste(self) -> bool {
-        matches!(self, Kind::Address)
-    }
 }
 
 /// What a platform does to show a keyboard for a kind: the phone's service sets it at start
@@ -148,20 +120,6 @@ mod tests {
         assert_eq!(Kind::Number.keyboard(), Keyboard::Digits);
         assert_eq!(Kind::Address.keyboard(), Keyboard::Address);
         assert_eq!(Kind::Password.keyboard(), Keyboard::Letters);
-        assert!(!Kind::Password.echoed());
-        assert!(Kind::Address.offers_paste());
-        assert!(!Kind::Number.offers_paste());
-    }
-
-    #[test]
-    fn a_kind_checks_what_is_typed() {
-        assert!(Kind::Number.accepts("") && Kind::Number.accepts("0042"));
-        assert!(!Kind::Number.accepts("4x") && !Kind::Number.accepts("-1"));
-        assert!(Kind::Address.accepts("https://example.com/a?b=c"));
-        assert!(Kind::Address.accepts("  https://example.com  "));
-        assert!(!Kind::Address.accepts("https://example.com /a"));
-        assert!(Kind::Text.accepts("two words"));
-        assert!(!Kind::Text.accepts("two\nlines"));
     }
 
     /// A field asks for its keyboard once while it keeps the keys, and again after it lets

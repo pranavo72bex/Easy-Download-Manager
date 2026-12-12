@@ -23,29 +23,13 @@ pub enum Pointer {
     Finger,
 }
 
-/// How much width a window has (Material's classes: under 600 points, to 840, wider).
+/// How much width a window has (a phone's under 600 points, a computer's wider).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Width {
     /// A phone held upright: under 600 points.
     Compact,
-    /// A tablet, a phone on its side or a narrowed window: 600 to 840.
-    Medium,
     /// A computer's window.
     Expanded,
-}
-
-impl Width {
-    /// The class of a window `points` wide.
-    #[must_use]
-    pub fn of(points: f32) -> Self {
-        if points < 600.0 {
-            Width::Compact
-        } else if points < 840.0 {
-            Width::Medium
-        } else {
-            Width::Expanded
-        }
-    }
 }
 
 /// The sizes of one pointer in one width class, in points at 100%.
@@ -146,7 +130,7 @@ mod tests {
     /// than a mouse's, in any width class.
     #[test]
     fn a_fingers_controls_are_a_fingers_size() {
-        for width in [Width::Compact, Width::Medium, Width::Expanded] {
+        for width in [Width::Compact, Width::Expanded] {
             let finger = Metrics::of(Pointer::Finger, width);
             let mouse = Metrics::of(Pointer::Mouse, width);
             assert!(finger.control >= space::TOUCH, "{width:?}");
@@ -154,13 +138,5 @@ mod tests {
             assert!(finger.text >= mouse.text, "{width:?}");
             assert!(finger.button_min <= mouse.button_min || finger.control >= 44.0);
         }
-    }
-
-    #[test]
-    fn a_window_is_in_the_class_its_width_says() {
-        assert_eq!(Width::of(412.0), Width::Compact);
-        assert_eq!(Width::of(599.9), Width::Compact);
-        assert_eq!(Width::of(600.0), Width::Medium);
-        assert_eq!(Width::of(840.0), Width::Expanded);
     }
 }
