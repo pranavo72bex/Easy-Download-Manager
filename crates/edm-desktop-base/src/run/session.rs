@@ -188,7 +188,7 @@ pub enum Effect {
         /// The followed one's address, as the settings keep it.
         address: String,
         /// Its items, or why it could not be read.
-        read: Result<edm_core::youtube::Playlist, String>,
+        read: Result<edm_core::videopage::Playlist, String>,
     },
 }
 

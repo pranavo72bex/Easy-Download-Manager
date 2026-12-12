@@ -7,7 +7,7 @@
 //! application's tick reads each again when its time comes (`Session::check_follow`), and what
 //! a reading brought is taken in here as the window takes it in, said in English.
 
-use edm_core::youtube::Playlist;
+use edm_core::videopage::Playlist;
 use edm_shell::app::follow;
 
 use super::{english, Headless};

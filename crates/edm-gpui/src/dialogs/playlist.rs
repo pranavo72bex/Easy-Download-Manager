@@ -15,7 +15,7 @@
 //! links) also asks for words: only new items whose titles have them are
 //! added.
 
-use edm_core::youtube::Playlist;
+use edm_core::videopage::Playlist;
 use edm_desktop_base::file_info;
 use edm_desktop_base::i18n::{t, tf};
 use gpui::{

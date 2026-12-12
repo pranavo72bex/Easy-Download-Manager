@@ -277,13 +277,13 @@ pub fn probe_links(
 pub fn read_playlist_later(
     backend: &Backend,
     url: String,
-    done: impl FnOnce(Result<edm_core::youtube::Playlist, String>) + Send + 'static,
+    done: impl FnOnce(Result<edm_core::videopage::Playlist, String>) + Send + 'static,
 ) {
     let client = backend.client();
     let proxy = backend.settings().advanced.proxy.url_for_tools();
     backend.runtime.spawn(async move {
-        let got = if edm_core::youtube::is_list(&url) {
-            edm_core::youtube::read_playlist(&client, &url, None)
+        let got = if let Some(site) = edm_core::videopage::provider::for_list(&url) {
+            site.playlist(&client, &url, None)
                 .await
                 .map_err(|e| e.to_string())
         } else if edm_core::feed::looks_like_feed(&url) {
@@ -302,7 +302,7 @@ pub fn read_playlist_later(
 }
 
 /// Reads the qualities a video page at `url` offers, in the background, and
-/// gives `done` them and, where another site's page has none (`youtube`
+/// gives `done` them and, where another site's page has none (`video_page`
 /// false), the videos it lists when there are several (a channel, a
 /// showcase, an album). Each reading has [`CHOICES_WITHIN`].
 pub fn list_choices_later(
@@ -310,8 +310,8 @@ pub fn list_choices_later(
     url: String,
     referrer: Option<String>,
     sign_in: Option<edm_core::cookies::SignIn>,
-    youtube: bool,
-    done: impl FnOnce(Vec<edm_core::videopage::Choice>, Option<edm_core::youtube::Playlist>)
+    video_page: bool,
+    done: impl FnOnce(Vec<edm_core::videopage::Choice>, Option<edm_core::videopage::Playlist>)
         + Send
         + 'static,
 ) {
@@ -332,7 +332,7 @@ pub fn list_choices_later(
             _ => Vec::new(),
         };
         let mut several = None;
-        if listed.is_empty() && !youtube {
+        if listed.is_empty() && !video_page {
             let read = edm_core::videopage::read_playlist(
                 &url,
                 referrer.as_deref(),

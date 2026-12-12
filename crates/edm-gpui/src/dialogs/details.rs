@@ -162,13 +162,13 @@ impl Details {
     }
 
     /// Whether this is a YouTube video's address.
-    fn youtube(&self) -> bool {
-        self.urls.len() == 1 && edm_core::youtube::video_id(&self.first()).is_some()
+    fn video_page(&self) -> bool {
+        self.urls.len() == 1 && edm_core::videopage::provider::is_page(&self.first())
     }
 
     /// Whether it is a video: a YouTube video, or a page with one.
     fn video(&self) -> bool {
-        self.urls.len() == 1 && (self.youtube() || self.probed.as_ref().is_some_and(|p| p.page))
+        self.urls.len() == 1 && (self.video_page() || self.probed.as_ref().is_some_and(|p| p.page))
     }
 
     /// The folder last used for this kind of file, offered once its name
@@ -205,7 +205,7 @@ impl Details {
         // A web page that is not YouTube's: the engine reads it for its video and names the
         // file after the page's title (`edm_core::pagemedia`), so neither the address's host
         // ("vt.tiktok.com") nor the page's own name is offered as the file's.
-        if found.page && !self.youtube() {
+        if found.page && !self.video_page() {
             found.name = None;
             self.name.update(cx, |n, cx| {
                 n.set_placeholder(t("Named after the page’s title"), window, cx)
@@ -237,7 +237,7 @@ impl Details {
             url.clone(),
             self.handed.page(),
             self.handed.sign_in(&self.settings, &url),
-            self.youtube(),
+            self.video_page(),
             move |listed, several| {
                 let _ = tell.try_send((listed, several));
             },
@@ -262,7 +262,7 @@ impl Details {
     /// refused.
     fn becomes_playlist(
         &mut self,
-        playlist: edm_core::youtube::Playlist,
+        playlist: edm_core::videopage::Playlist,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -635,11 +635,11 @@ impl Render for Details {
         let page = self.probed.as_ref().is_some_and(|p| p.page);
         let problem = self.probed.as_ref().and_then(|p| p.problem.clone());
         let video = self.video();
-        let youtube = self.youtube();
+        let video_page = self.video_page();
         let size = self.size_said(page, cx);
         let quality_row = self.quality_row(&look, video, cx);
         let contents_row = self.contents_row(&look, cx);
-        let part_rows = self.part_rows(&look, &first, youtube, cx);
+        let part_rows = self.part_rows(&look, &first, video_page, cx);
 
         // Figures of one width each.
         let body = self.address(

@@ -226,9 +226,9 @@ fn with_no_window_a_followed_ones_reading_is_taken_in() {
         ..Default::default()
     };
     let mut edm = headless_with(&runtime, dir.path(), settings);
-    let list = edm_core::youtube::Playlist {
+    let list = edm_core::videopage::Playlist {
         title: "Weekly".into(),
-        entries: vec![edm_core::youtube::PlaylistEntry {
+        entries: vec![edm_core::videopage::PlaylistEntry {
             id: "1".into(),
             title: "Episode 1".into(),
             seconds: None,

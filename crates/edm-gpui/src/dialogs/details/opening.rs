@@ -24,8 +24,8 @@ pub(super) fn begun_early(
         post: handed.post.clone(),
         ..Form::default()
     };
-    let youtube = urls.len() == 1 && edm_core::youtube::video_id(first).is_some();
-    file_info::begins_early(settings, urls, &form, youtube)
+    let video_page = urls.len() == 1 && edm_core::videopage::provider::is_page(first);
+    file_info::begins_early(settings, urls, &form, video_page)
         .then(|| {
             backend
                 .add_with(

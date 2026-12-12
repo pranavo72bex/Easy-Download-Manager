@@ -178,12 +178,14 @@ pub fn decide(
             Some(how) => Next::Answered { address, id, how },
             None => Next::Duplicate { address, id },
         }
-    } else if edm_core::youtube::is_list(&address) || edm_core::feed::looks_like_feed(&address) {
+    } else if edm_core::videopage::provider::is_list(&address)
+        || edm_core::feed::looks_like_feed(&address)
+    {
         // A playlist, or a channel's uploads, is its videos, each a download: listed to be
         // ticked. A feed (RSS, Atom, a podcast) is its items, listed the same way, and can be
         // followed from there (gaps row W10).
         Next::Playlist(address)
-    } else if let Some(list) = edm_core::youtube::list_beside_video(&address) {
+    } else if let Some(list) = edm_core::videopage::provider::list_beside(&address) {
         // A video copied from a playlist names both: which was meant is asked.
         Next::VideoInList {
             video: address,

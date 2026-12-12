@@ -183,7 +183,7 @@ pub fn clash(
 /// something else). A YouTube video is named from its title too, its address alone or with a
 /// playlist's `list=` beside it (issue 137).
 pub fn name_hint(url: &str, titled: bool, remux: bool) -> String {
-    if titled || edm_core::youtube::video_id(url).is_some() {
+    if titled || edm_core::videopage::provider::is_page(url) {
         t("The video’s own title").to_string()
     } else if edm_core::is_torrent(url) {
         t("The torrent’s own name").to_string()
@@ -397,7 +397,7 @@ pub const QUALITIES: [(&str, &str); 5] = [
 /// `quality`, the playlist's page `page` their Referer, now or for `later`
 /// (to the Main queue); none ticked is said.
 pub fn playlist_adds(
-    list: &edm_core::youtube::Playlist,
+    list: &edm_core::videopage::Playlist,
     picked: &[bool],
     quality: &str,
     page: &str,
@@ -429,7 +429,7 @@ pub fn playlist_adds(
 
 /// How many videos a playlist lists ("12 videos"), and that only the
 /// first are, where the list went on past what was read.
-pub fn playlist_count_words(list: &edm_core::youtube::Playlist) -> String {
+pub fn playlist_count_words(list: &edm_core::videopage::Playlist) -> String {
     let n = list.entries.len();
     let words = crate::i18n::tn("{} video||{} videos", n as u64, &[&n]);
     if list.cut_short {
@@ -444,7 +444,7 @@ pub fn playlist_count_words(list: &edm_core::youtube::Playlist) -> String {
 
 /// A video's line in the Playlist dialog: its number, its title and how
 /// long it plays ("3. Intro · 4:05").
-pub fn playlist_entry_words(index: usize, entry: &edm_core::youtube::PlaylistEntry) -> String {
+pub fn playlist_entry_words(index: usize, entry: &edm_core::videopage::PlaylistEntry) -> String {
     let words = format!("{}. {}", index + 1, entry.title);
     match entry.seconds {
         Some(seconds) => format!("{words} · {}", edm_core::Span::clock(seconds as f64)),
@@ -505,7 +505,7 @@ mod clash_tests {
     /// A YouTube video, its address alone or with a playlist's `list=`, is hinted by its title,
     /// as the file is named (issue 137).
     #[test]
-    fn a_youtube_video_in_a_playlist_is_hinted_by_its_title() {
+    fn a_video_site_page_in_a_playlist_is_hinted_by_its_title() {
         let titled = t("The video’s own title");
         for url in [
             "https://www.youtube.com/watch?v=jNQXAC9IVRw",

@@ -3,6 +3,22 @@
 Decisions that shape EDM and are not obvious from the code, newest first. Each says what was decided and why, so a later change
 can see what it is undoing.
 
+## 2026-12-12: Video pages are read through a site provider, YouTube being the one provider
+
+At the maintainer's approval of 2026-12-12 (minimal, general-purpose EDM; no feature lost):
+
+- `videopage::provider::Provider` (matches a video page, matches a playlist page, names a site's own live playlist,
+  reads a page's formats, reads a playlist) over a static list `PROVIDERS`. A trait over a static list, not a registry or
+  a plug-in: the sites are compiled in, and a second one is one more entry.
+- Callers ask `videopage::provider` (`is_page`, `is_list`, `list_beside`, `for_page`, `for_list`) and take `Playlist` and
+  `PlaylistEntry` from `videopage`; none asks `youtube::video_id` or `youtube::is_list`. edm-core's download, gif and
+  videopage code, and edm-shell, edm-desktop-base and edm-gpui, were moved over.
+- What belongs to YouTube alone stays in `youtube`: player clients (`PlayerClient`, `set_player_clients`), kept players,
+  framed sessions, captions, premieres, the solver's answers. They are reached only by `engine_config`, the host's
+  served settings, the About page's unsolved-player note and the provider itself.
+- No behaviour changed: the YouTube suites pass unchanged. No UI word named YouTube; the code names (`youtube()` in the
+  details window) became `video_page`.
+
 ## 2026-12-06: Issues say where they are worked on (`mobile` or `pc`), never who is waited for
 
 At the maintainer's word ("remove all the tags like human needed, maintainer needed, contact; just put mobile or pc, so

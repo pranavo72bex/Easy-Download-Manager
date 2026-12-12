@@ -16,19 +16,18 @@ pub(super) async fn resolve(
     without_numbered: bool,
 ) -> Result<Read, Error> {
     let staging = &options.parts_dir;
-    let own = if without_numbered {
-        crate::download::or_stop(
-            &options.control,
-            crate::youtube::read_for_without_numbered(url, options, staging),
-        )
-        .await
-    } else {
-        crate::download::or_stop(
-            &options.control,
-            crate::youtube::read_for(url, options, staging),
-        )
-        .await
+    let Some(site) = super::super::provider::for_page(url) else {
+        return Err(Error::Internal(
+            "that is a web page; its video, if any, comes from the browser's \
+             Download video button when the page plays"
+                .into(),
+        ));
     };
+    let own = crate::download::or_stop(
+        &options.control,
+        site.read(url, options, staging, without_numbered),
+    )
+    .await;
     match own {
         Ok(text) => {
             let info: Info = serde_json::from_str(&text).map_err(|e| {

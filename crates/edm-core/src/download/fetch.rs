@@ -140,7 +140,7 @@ async fn paired_or_page(
     match (paired, page) {
         (Err(why), Some(page))
             if !matches!(why, Error::Paused | Error::Cancelled)
-                && crate::youtube::video_id(page).is_some() =>
+                && crate::videopage::provider::is_page(page) =>
         {
             crate::note!(
                 info,
@@ -231,7 +231,7 @@ async fn probe_file(
             refused @ Error::Refused {
                 status: 403 | 429, ..
             },
-        ) if !is_stream() && !names_a_document(url) && crate::youtube::video_id(url).is_some() => {
+        ) if !is_stream() && !names_a_document(url) && crate::videopage::provider::is_page(url) => {
             return match crate::videopage::download_page(client, url, options, report.clone()).await
             {
                 Ok(done) => Ok(ControlFlow::Break(done)),
@@ -279,7 +279,7 @@ fn elsewhere(url: &str, info: &Probe, options: &Options) -> Result<Option<Elsewh
     if options.span.is_some()
         && !is_stream()
         && !crate::videopage::is_page(info.content_type.as_deref())
-        && crate::youtube::video_id(url).is_none()
+        && !crate::videopage::provider::is_page(url)
         && stream::kind_of(url, info.content_type.as_deref()).is_none()
     {
         if plain::is_mp4(&info.filename, info.content_type.as_deref()) {
@@ -350,7 +350,7 @@ async fn page_answer(
          * document itself, so a non-YouTube page that looks like one falls
          * through to be fetched as the file it literally is. */
         let document = names_a_document(url);
-        let youtube = crate::youtube::video_id(url).is_some();
+        let youtube = crate::videopage::provider::is_page(url);
         if youtube {
             match crate::videopage::download_page(client, url, options, report.clone()).await {
                 Err(e)

@@ -242,11 +242,11 @@ impl Details {
         &self,
         look: &Look,
         first: &str,
-        youtube: bool,
+        video_page: bool,
         cx: &mut Context<Self>,
     ) -> Option<Vec<gpui::Div>> {
         let (theme, screen) = (look.theme, &look.screen);
-        (youtube || self.handed.quality.is_some() || self.part).then(|| {
+        (video_page || self.handed.quality.is_some() || self.part).then(|| {
             let starts = edm_core::youtube::start_of(first);
             let part = self.part;
             let gif_possible = edm_core::gif::possible_for(first);

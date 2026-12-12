@@ -53,7 +53,7 @@ pub async fn download_page(
     options: &Options,
     report: Option<tokio::sync::mpsc::Sender<Update>>,
 ) -> Result<Finished, Error> {
-    if crate::youtube::video_id(url).is_none() {
+    if !super::provider::is_page(url) {
         return Err(Error::Internal(
             "that is a web page; its video, if any, comes from the browser's \
              Download video button when the page plays"
@@ -78,7 +78,7 @@ pub async fn download_page(
             .single
             .url
             .as_deref()
-            .filter(|u| crate::youtube::playlist_address(u))
+            .filter(|u| super::provider::is_live_playlist(u))
             .filter(|_| read.info.single.protocol.as_deref() == Some("m3u8_native"))
         {
             return crate::download::once_more(client, live, options, report).await;

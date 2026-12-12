@@ -12,7 +12,7 @@
 //! (`edm_shell::app::follow`).
 
 use super::*;
-use edm_core::youtube::Playlist;
+use edm_core::videopage::Playlist;
 use edm_desktop_base::i18n::{t, tf, tn};
 use edm_shell::app::follow::{self, Follow};
 

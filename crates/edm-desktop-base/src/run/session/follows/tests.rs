@@ -10,7 +10,7 @@
 
 use super::super::tests::{backend, window};
 use super::*;
-use edm_core::youtube::PlaylistEntry;
+use edm_core::videopage::PlaylistEntry;
 
 /// A followed feed of one item.
 fn one_item() -> Playlist {

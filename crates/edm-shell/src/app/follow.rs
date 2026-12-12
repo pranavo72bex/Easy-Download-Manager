@@ -13,7 +13,7 @@
 
 use std::sync::Arc;
 
-use edm_core::youtube::Playlist;
+use edm_core::videopage::Playlist;
 use edm_core::Entry;
 use serde::{Deserialize, Serialize};
 

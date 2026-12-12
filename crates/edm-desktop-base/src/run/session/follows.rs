@@ -12,7 +12,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use edm_core::youtube::Playlist;
+use edm_core::videopage::Playlist;
 use edm_shell::app::backend::Backend;
 use edm_shell::app::follow::{self, Follow};
 

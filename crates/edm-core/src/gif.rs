@@ -19,7 +19,7 @@ pub fn possible_for(url: &str) -> bool {
     // Not on Android, which has no decoder EDM can read a video's pictures with.
     !cfg!(target_os = "android")
         && possible()
-        && (!cfg!(target_os = "linux") || crate::youtube::video_id(url).is_some())
+        && (!cfg!(target_os = "linux") || crate::videopage::provider::is_page(url))
 }
 
 /// The part of a video at `mp4` (an H.264 MP4) saved as a GIF at `target`

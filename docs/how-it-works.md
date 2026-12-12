@@ -624,6 +624,7 @@ crates/                   the app's crates, one folder each (the workspace is th
                           fetched by ranges; the muxer cuts the joined file to the second
     videopage.rs          a video page's streams fetched and joined (the module keeps its old
                           name)
+    videopage/provider.rs     the sites read as video pages (`Provider`; YouTube the one): callers ask here, not a site
     videopage/fetch.rs        a page's reading, its streams fetched by EDM's engine
     videopage/choices.rs      the panel's list of qualities, from the page's own data
     videopage/page_data.rs    a YouTube watch page's own player data, read as that list

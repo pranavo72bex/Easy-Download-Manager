@@ -24,7 +24,9 @@ mod choices;
 mod fetch;
 mod page_data;
 mod playlist;
+pub mod provider;
 
+pub use crate::youtube::{Playlist, PlaylistEntry};
 pub use choices::{choices, class_name, list_choices, list_choices_fast, with_mp3, Choice};
 pub use fetch::{download_page, waits_for_premiere};
 pub use playlist::{playlist_of, read_playlist};
