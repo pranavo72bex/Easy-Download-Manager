@@ -101,7 +101,10 @@ pub fn toolbar(
         .iter()
         .map(|&(command, words)| more::button_width(command, t(words), picture, worded))
         .collect();
-    let room = f32::from(window.viewport_size().width) / crate::window::zoom::factor();
+    // The search field stands at the end of the row (the reference's), so the buttons have less.
+    let search_room = crate::window::titlebar::search::BOX_OPEN + 2.0 * space::M;
+    let room =
+        f32::from(window.viewport_size().width) / crate::window::zoom::factor() - search_room;
     let mut buttons = buttons;
     let rest = buttons.split_off(more::fitting(
         &widths,
@@ -109,6 +112,7 @@ pub fn toolbar(
         more::more_width(picture, worded),
     ));
     let rest_after = rest_after(&buttons);
+    let focused = crate::window::titlebar::search::search_focused(view, window, cx);
     // More stands at the end, after the room, where the room is not already before it.
     let more = (!rest.is_empty()).then(|| {
         div()
@@ -158,6 +162,20 @@ pub fn toolbar(
                 }),
         )
         .children(more)
+        .child(
+            crate::window::titlebar::search::search_box(
+                view,
+                Some(crate::window::zoom::of(
+                    crate::window::titlebar::search::BOX_OPEN,
+                )),
+                false,
+                focused,
+                theme,
+                screen,
+                cx,
+            )
+            .ml_auto(),
+        )
 }
 
 /// One toolbar button, `at` its place among those drawn: its picture and word as the style has

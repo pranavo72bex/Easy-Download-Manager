@@ -35,8 +35,9 @@ use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 mod buttons;
-mod search;
+pub(crate) mod search;
 use buttons::window_buttons;
+use search::{search_box, search_focused};
 
 /// A dialog's bar head: the dialog's title with minimize, maximize (restore) and close,
 /// like the home screen's top bar. On Windows the system's title bar is transparent so
@@ -96,7 +97,6 @@ pub(crate) fn dialog_window_buttons(
 ) -> (Vec<gpui::AnyElement>, Vec<gpui::AnyElement>) {
     buttons::dialog_window_buttons(theme, layout, window, on_close)
 }
-use search::{search_box, search_focused, search_width, shut_look};
 
 /// Whether the top bar is always the window's title bar (macOS, Windows). On Linux it is
 /// where the desktop lets EDM draw the window's frame (`decorations::drawn_here`), and a
@@ -190,9 +190,6 @@ pub fn titlebar(
     // Finder's search (the maintainer, 2026-11-27: "make similar of Finder application
     // (animation + compact)"): a magnifier at the bar's trailing end, opened to a field while it
     // has the keys or holds words, shut again once it is left empty; its width glides between.
-    let focused = search_focused(view, window, cx);
-    let open = focused || !view.list.filter.read(cx).value().trim().is_empty();
-    let width = search_width(open, window, cx);
     let (leading, trailing) = window_buttons(theme, window, cx);
     div()
         .id("titlebar")
@@ -266,10 +263,6 @@ pub fn titlebar(
                 // The empty space before the search box moves the window; the controls take their own
                 // clicks.
                 .child(drag_space().flex_1())
-                .child(
-                    search_box(view, Some(width), !open, focused, theme, screen, cx)
-                        .when(!open, |b| shut_look(b, theme, cx)),
-                )
                 .child(drag_space().w(px(space::M)).flex_none()),
         )
         .children(trailing)
