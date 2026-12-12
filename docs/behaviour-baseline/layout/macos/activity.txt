@@ -42,7 +42,7 @@
 "· Speed limiter" 236 699.5 335 717.5
 
 [dialog "Activity from scripts" 480x420]
-"What scripts and assistants asked of EDM through its control port, the newest last." 20 20 460 56
+"What scripts asked of EDM through its control port, the newest last." 20 20 460 56
 "None yet." 20 64 460 82
 "Kept in memory only, and forgotten when EDM closes. Only the name of what was asked is kept, never what it was asked about." 20 90 460 126
 "?" 27 375 37 401

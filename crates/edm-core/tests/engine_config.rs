@@ -11,8 +11,6 @@
 
 mod common;
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Body;
@@ -43,16 +41,10 @@ async fn a_download(dir: &std::path::Path) -> State {
 #[tokio::test]
 async fn configure_puts_each_part_in_force_and_the_default_takes_it_back() {
     let dir = common::tempdir();
-    let waited = Arc::new(AtomicUsize::new(0));
-    let counts = Arc::clone(&waited);
     let config = EngineConfig {
         identify_as_dm: true,
         sound_language: "pt_BR".into(),
         prefer_h264: true,
-        connect_first: Some(Arc::new(move |_, _| {
-            counts.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        })),
         second_path: Some("edm-no-such-network0".into()),
         kept_players: Some(dir.path().join("players")),
         only_through: String::new(),
@@ -75,10 +67,6 @@ async fn configure_puts_each_part_in_force_and_the_default_takes_it_back() {
         Some(dir.path().join("players"))
     );
     assert_eq!(a_download(dir.path()).await, State::Completed);
-    assert!(
-        waited.load(Ordering::SeqCst) >= 1,
-        "the download did not wait on the connection configured"
-    );
 
     // With none chosen, the second network is no reason to say anything.
     let none = EngineConfig {
@@ -93,14 +81,8 @@ async fn configure_puts_each_part_in_force_and_the_default_takes_it_back() {
     assert_eq!(edm_core::sound_language::wanted(), None);
     assert!(!edm_core::prefer_h264::wanted());
     assert_eq!(edm_core::youtube::kept_players(), None);
-    let before = waited.load(Ordering::SeqCst);
     assert_eq!(
         a_download(&dir.path().join("again")).await,
         State::Completed
-    );
-    assert_eq!(
-        waited.load(Ordering::SeqCst),
-        before,
-        "a download waited on a connection after it was taken away"
     );
 }

@@ -251,7 +251,6 @@ impl Harness {
                     backend,
                     woken,
                     Some(asked),
-                    false,
                     Default::default(),
                     false,
                     window,
@@ -511,7 +510,6 @@ impl Harness {
         let (reply, answer) = mpsc::channel();
         self.asks
             .send(edm_desktop_base::control::Request {
-                via_mcp: false,
                 method: method.into(),
                 params,
                 reply,

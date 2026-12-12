@@ -8,17 +8,15 @@
 //! starts it), `headless` (EDM with no window at all), `session` (the
 //! application's tick, which the window and `headless` both drive),
 //! `control` (the control port's server) and `probe` (the window methods it asks, as a
-//! contract any window answers), `cli` (the command line, a client of the
-//! control port) and `mcp` (the MCP server an AI assistant talks to, over
-//! the control port too), and `wakes` (the one channel that wakes the window
+//! contract any window answers), `client` (a client of the
+//! control port), and `wakes` (the one channel that wakes the window
 //! or the loop with none). Each is reached from the crate's root as before
 //! (`edm_desktop_base::boot`).
 
 pub mod boot;
-pub mod cli;
+pub mod client;
 pub mod control;
 pub mod headless;
-pub mod mcp;
 pub mod modes;
 pub mod probe;
 pub mod session;

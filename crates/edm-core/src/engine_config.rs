@@ -13,8 +13,6 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::ConnectFirst;
-
 /// The engine's program-wide settings. The default is the engine as it starts: a browser's name
 /// first, each video's own sound, no connection to wait for, one network and cut players kept in
 /// memory only.
@@ -30,9 +28,6 @@ pub struct EngineConfig {
     /// A video's picture taken in H.264 where it has one within the quality asked, rather than
     /// a taller AV1 or VP9 one.
     pub prefer_h264: bool,
-    /// What every download waits on before it goes out (the dial-up or VPN connection a person
-    /// chose); `None` for nothing.
-    pub connect_first: Option<ConnectFirst>,
     /// The second network downloads may also go out on, by its interface's name; `None`, or an
     /// empty name, for none.
     pub second_path: Option<String>,
@@ -66,7 +61,6 @@ impl std::fmt::Debug for EngineConfig {
             .field("identify_as_dm", &self.identify_as_dm)
             .field("sound_language", &self.sound_language)
             .field("prefer_h264", &self.prefer_h264)
-            .field("connect_first", &self.connect_first.is_some())
             .field("second_path", &self.second_path)
             .field("kept_players", &self.kept_players)
             .field("only_through", &self.only_through)
@@ -88,7 +82,6 @@ pub fn configure(config: &EngineConfig) -> Result<(), String> {
     crate::agents::set_identify_as_dm(config.identify_as_dm);
     crate::sound_language::set_sound_language(&config.sound_language);
     crate::prefer_h264::set_prefer_h264(config.prefer_h264);
-    crate::connect_first::set_connect_first(config.connect_first.clone());
     crate::youtube::set_kept_players(config.kept_players.clone());
     // Downloads held to one network: no second one beside it (gaps row W12).
     let only = config.only_through.trim();

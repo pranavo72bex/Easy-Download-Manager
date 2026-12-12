@@ -204,7 +204,7 @@ def parts(base, origin, engine_dl, engine_home, worker):
     # written before the app first starts, at the first hand-off below.
     settings = engine_home / "settings.json"
     kept = json.loads(settings.read_text(encoding="utf-8"))
-    kept.update({"ask_panel_downloads": True, "allow_command_line": True})
+    kept.update({"ask_panel_downloads": True})
     settings.write_text(json.dumps(kept), encoding="utf-8")
     wanted = [a for a in sys.argv[1:] if a in PAGES] or list(PAGES)
     for name in wanted:

@@ -309,7 +309,6 @@ fn spoken_name(field: &str) -> Option<SharedString> {
             "priority" => "Priority",
             "category" => "Category",
             "delete-after" => "Delete file after",
-            "dialup-connection" => "Connection",
             "digits" => "Digits",
             "duplicate" => "When an address is already in the list",
             "follow-queue" | "links-queue" | "queue-limit" | "queue-start" => "Queue",

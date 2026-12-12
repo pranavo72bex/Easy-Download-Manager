@@ -439,7 +439,7 @@ fn a_rows_handed_over_sign_in_is_never_read_back_out() {
     })
     .unwrap();
     h.until("the row", |h| h.rows().len() == 1);
-    // What a script, or an AI client through MCP, reads of the list.
+    // What a script reads of the list.
     let listed = h.call("queue.list", serde_json::json!({})).unwrap();
     let text = listed.to_string();
     assert!(!text.contains(&session), "{text}");

@@ -40,8 +40,6 @@ pub mod signer;
 
 mod clip;
 
-pub(crate) use edm_net::connect_first;
-
 pub(crate) use edm_net::only_through;
 
 pub(crate) use edm_net::control;
@@ -219,12 +217,8 @@ pub use checksum::{digest, Algorithm, Checksum};
 
 pub use clip::Span;
 
-pub use connect_first::{ConnectFirst, Redial};
-
 // A test's own hook alone; the program's is put in force by `configure`.
 #[doc(hidden)]
-pub use connect_first::set_connect_first;
-
 // The one network downloads are held to (gaps row W12): a test's own adapter and list alone;
 // the program's is put in force by `configure`.
 #[doc(hidden)]

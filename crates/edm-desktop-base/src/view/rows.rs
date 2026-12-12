@@ -192,7 +192,7 @@ fn firewall_may_ask() -> bool {
 }
 
 /// What the Status column says, in English whatever the window's language: what the control
-/// protocol and MCP report, so a script or an agent reads the same words on
+/// protocol reports, so a script reads the same words on
 /// every machine.
 pub fn status_in_english(row: &Entry) -> String {
     status_in(row, |english| english)

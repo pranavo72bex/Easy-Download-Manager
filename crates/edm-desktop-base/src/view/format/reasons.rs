@@ -15,21 +15,14 @@
 /// system's and servers' own words, and the same rewording serves texts that carry no kind (a
 /// stalled row's why, a retry's cause, a file error). It chooses only the words shown, and the
 /// next step and button that go with them (gaps row A9).
-pub const REASONS: [(&[&str], &str); 38] = [
+pub const REASONS: [(&[&str], &str); 37] = [
     // First: the failure text of a row waiting for a fresh address also names
     // the refusal that expired it (`edm_core::LINK_EXPIRED`).
     (
         &["EDM is waiting for the browser to hand over a new one"],
         "this link has expired",
     ),
-    // Second: the dial-up or VPN connection a download waited for (edm-shell's `dialup.rs`),
-    // whose failure ends in Windows' own reason, which can read as any of those below.
-    // Reference A's row says "Cannot connect to the Internet." (2026-11-08).
-    (
-        &["did not come up"],
-        "the dial-up or VPN connection didn’t come up",
-    ),
-    // Third: a download waiting for the one network downloads are held to (edm-net's
+    // Second: a download waiting for the one network downloads are held to (edm-net's
     // `only_through`, gaps row W12), before any of the words below its adapter's name may hold.
     (
         &["that downloads go only through"],
@@ -266,14 +259,13 @@ pub fn retry_cause(raw: &str) -> Option<&'static str> {
         "the server refused the connection" => Some("Connection refused"),
         "the server took too long to answer" => Some("No answer"),
         "the server couldn’t be reached" => Some("Server unreachable"),
-        "the dial-up or VPN connection didn’t come up" => Some("Redialling"),
         "the network downloads go only through is not connected" => Some("Waiting for the network"),
         _ => None,
     }
 }
 
 /// Every word [`retry_cause`] can give, for the catalogs.
-pub const RETRY_CAUSES: [&str; 9] = [
+pub const RETRY_CAUSES: [&str; 8] = [
     "Server error",
     "Too many requests",
     "Connection dropped",
@@ -281,7 +273,6 @@ pub const RETRY_CAUSES: [&str; 9] = [
     "Connection refused",
     "No answer",
     "Server unreachable",
-    "Redialling",
     "Waiting for the network",
 ];
 
@@ -314,7 +305,7 @@ pub fn reason(raw: &str) -> Option<&'static str> {
 /// a failure was told in several shapes, what to do often in the row's own sentence). A
 /// failure with nothing to do but wait or look elsewhere (the disk's own words, a video's
 /// copy protection) has none here.
-pub const NEXT_STEPS: [(&str, &str); 30] = [
+pub const NEXT_STEPS: [(&str, &str); 29] = [
     (
         "the disk is full",
         "Free some space, or choose a folder on another drive (Options › Folders), then click Retry",
@@ -354,10 +345,6 @@ pub const NEXT_STEPS: [(&str, &str); 30] = [
     (
         "the site’s security certificate is from an issuer EDM doesn’t trust, so EDM didn’t connect",
         "A network that inspects traffic (at work or school) may be in between: try another network",
-    ),
-    (
-        "the dial-up or VPN connection didn’t come up",
-        "Choose another connection in Options › Advanced › Dial Up / VPN, or turn off Use Windows Dial Up / VPN Networking, then click Retry",
     ),
     (
         "this link has expired",
@@ -449,18 +436,15 @@ pub enum StepButton {
     OpenPage,
     /// Something of that name is there: Move/Rename.
     MoveRename,
-    /// The dial-up or VPN connection did not come up: Options, at that setting's tab.
-    Options,
 }
 
 impl StepButton {
     /// Every one, for the catalogs' check.
-    pub const ALL: [StepButton; 5] = [
+    pub const ALL: [StepButton; 4] = [
         StepButton::ChooseFolder,
         StepButton::UpdateLink,
         StepButton::OpenPage,
         StepButton::MoveRename,
-        StepButton::Options,
     ];
 
     /// Its words, in English (look them up with `t`), as the menus and bars name the same.
@@ -470,7 +454,6 @@ impl StepButton {
             StepButton::UpdateLink => "Update download link",
             StepButton::OpenPage => "Open the page",
             StepButton::MoveRename => "Move/Rename",
-            StepButton::Options => "Options",
         }
     }
 }
@@ -489,13 +472,12 @@ pub fn step_button(raw: &str) -> Option<StepButton> {
             StepButton::OpenPage
         }
         "something of that name is already there" => StepButton::MoveRename,
-        "the dial-up or VPN connection didn’t come up" => StepButton::Options,
         _ => return None,
     })
 }
 
 /// A next step as a phone says it: Retry is tapped there, not clicked. The steps
-/// that name no click, and Windows' dial-up one, are as the computer says them.
+/// that name no click are as the computer says them.
 const PHONE_STEPS: [(&str, &str); 4] = [
     ("Free some space, or choose a folder on another drive (Options › Folders), then click Retry",
      "Free some space, or choose a folder on another drive (Options › Folders), then tap Retry"),

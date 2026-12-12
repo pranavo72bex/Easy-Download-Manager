@@ -131,7 +131,7 @@ fn view_what_edm_connected_to_lists_the_servers_asked() {
     h.until("it to close", |h| !h.dialog_open("What EDM connected to"));
 }
 
-/// View › Activity from scripts… lists what scripts and assistants asked, by name, who and
+/// View › Activity from scripts… lists what scripts asked, by name and
 /// when, and Close closes it.
 #[test]
 fn view_activity_from_scripts_lists_what_was_asked() {
@@ -145,12 +145,10 @@ fn view_activity_from_scripts_lists_what_was_asked() {
                 Call {
                     at: now,
                     method: "queue.list".into(),
-                    assistant: false,
                 },
                 Call {
                     at: now,
                     method: "downloads.add".into(),
-                    assistant: true,
                 },
             ],
             cx,
@@ -159,7 +157,7 @@ fn view_activity_from_scripts_lists_what_was_asked() {
     h.until("the window", |h| h.dialog_open("Activity from scripts"));
     h.until("the request", |h| h.shows_in_dialog("queue.list"));
     assert!(h.shows_in_dialog("downloads.add"));
-    assert!(h.shows_in_dialog("Script") && h.shows_in_dialog("Assistant"));
+    assert!(h.shows_in_dialog("Script"));
     h.click("Close");
     h.until("it to close", |h| !h.dialog_open("Activity from scripts"));
 }

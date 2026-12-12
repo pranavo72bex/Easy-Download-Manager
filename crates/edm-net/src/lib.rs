@@ -29,8 +29,6 @@ pub mod body;
 pub mod clock;
 pub mod contacted;
 
-pub mod connect_first;
-
 pub mod control;
 
 pub mod cookies;

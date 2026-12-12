@@ -5,8 +5,7 @@
 
 //! The ways EDM runs with no window, for every window's `main`: the browser's
 //! host (framed JSON on stdin and stdout), the warm page reader behind the
-//! panel's list, `--version`, `--help`, the command-line client of a running
-//! EDM (`list`, `status`, `pause`, `resume`, `cancel`), the MCP server,
+//! panel's list, `--version`, `--help`,
 //! `--register` and `--unregister`, and a word that is no link, file or
 //! command. Each says and does the same under every window. What the
 //! command line asks for is one [`Mode`], these and `--headless` and the
@@ -39,10 +38,6 @@ Other commands:
   --headless         run with no window at all
   --register [ID]    connect EDM to the installed browsers (ID: an extension id)
   --unregister       disconnect EDM from the browsers and remove its login item
-  mcp                serve EDM's commands to an AI client (Model Context Protocol)
-  list [--json]      what EDM is downloading (EDM must run with --control 0)
-  status ID          one download
-  pause|resume|cancel ID…   act on downloads by their numbers from `list`
   --version          print EDM's version
   --help             print this
 
@@ -85,12 +80,6 @@ pub enum Mode {
     /// `--help`: how to use EDM from a command line, and nothing else. It
     /// opened the window.
     Help,
-    /// `list`, `status`, `pause`, `resume`, `cancel`: a client of the running
-    /// EDM's control protocol, like `mcp`. Takes no lock.
-    Command,
-    /// `mcp`: a Model Context Protocol server on stdin and stdout, relaying
-    /// to the running EDM's control protocol. Takes no lock: it is a client.
-    Mcp,
     /// `--register [id…]`: the browsers' host manifests written, and nothing
     /// else. No window, no lock.
     Register,
@@ -121,8 +110,6 @@ impl Mode {
         match first {
             Some("--version" | "-V") => return Mode::Version,
             Some("--help" | "-h" | "/?") => return Mode::Help,
-            Some(word) if crate::cli::is_command(word) => return Mode::Command,
-            Some("mcp") => return Mode::Mcp,
             Some("--register") => return Mode::Register,
             Some("--unregister") => return Mode::Unregister,
             _ => {}
@@ -169,11 +156,6 @@ impl Mode {
                 print!("{USAGE}");
                 Some(0)
             }
-            Mode::Command => {
-                attach_console();
-                Some(crate::cli::main(args, &settings::home()))
-            }
-            Mode::Mcp => Some(crate::mcp::main(&args[1..], &settings::home())),
             Mode::Register => {
                 attach_console();
                 edm_shell::register::from_args(args)

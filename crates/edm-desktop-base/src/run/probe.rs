@@ -7,7 +7,7 @@
 //! `command.run`) as a contract any window can answer: what each is asked,
 //! as typed requests read from its parameters, and what each answers, as
 //! types whose JSON the tests below fix (from what `scripts/human-qa.py` and
-//! the MCP server read). A window implements [`WindowProbe`]; [`input`] and
+//! the control protocol read). A window implements [`WindowProbe`]; [`input`] and
 //! [`view`] read a request, call it, and write its answer.
 //!
 //! Two doors, as the port has always had them: [`input`] for what acts as a

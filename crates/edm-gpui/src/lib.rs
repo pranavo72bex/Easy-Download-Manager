@@ -70,8 +70,7 @@ pub fn run_app(args: &[String], application: impl FnOnce() -> gpui::Application)
     }
     // What the command line asks for, read once (`edm_desktop_base::modes`).
     // Every way EDM runs with no window ends here: the browser's host, the
-    // warm page reader, --version, --help, the command-line client, MCP,
-    // --register and --unregister, a typo.
+    // warm page reader, --version, --help, the command-line client,     // --register and --unregister, a typo.
     let mode = Mode::parse(&args);
     if let Some(code) = mode.run(&args) {
         if code == 0 {
@@ -126,7 +125,6 @@ fn boot_and_run(
         runtime: _runtime,
         backend,
         control,
-        assistants_only,
         show_asked,
         hidden,
         login_item,
@@ -170,7 +168,7 @@ fn boot_and_run(
     // The control port, where asked for (`--control`, EDM_CONTROL, or the
     // person's setting); the list read on the port's own thread.
     let requests = control.and_then(|port| {
-        match port::open(port, Arc::clone(&wake), backend.clone(), assistants_only) {
+        match port::open(port, Arc::clone(&wake), backend.clone()) {
             Ok(requests) => {
                 // What it reads and clicks: the words as drawn.
                 window::screen::record();
@@ -195,7 +193,7 @@ fn boot_and_run(
         if let Some(item) = login_item {
             item.follow(&backend, Arc::clone(&wake));
         }
-        edm_desktop_base::headless::run(backend, requests, assistants_only, &woken);
+        edm_desktop_base::headless::run(backend, requests, &woken);
         return;
     }
 
@@ -223,7 +221,6 @@ fn boot_and_run(
             backend,
             woken,
             requests,
-            assistants_only,
             show_asked,
             hidden,
             mica,
@@ -286,8 +283,6 @@ struct Ready {
     woken: edm_desktop_base::wakes::Woken,
     /// The control port's requests, where it is open.
     requests: Option<std::sync::mpsc::Receiver<edm_desktop_base::control::Request>>,
-    /// The port answers AI assistants and nothing else.
-    assistants_only: bool,
     /// Set when another EDM or the browser asked for the window to be shown.
     show_asked: Arc<std::sync::atomic::AtomicBool>,
     /// Launched by the login item: into the tray, no window yet.
@@ -304,7 +299,6 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
         backend,
         woken,
         requests,
-        assistants_only,
         show_asked,
         hidden,
         mica,
@@ -377,14 +371,7 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
                 crate::window::screen::set_title(window, edm_desktop_base::taskbar::MAIN_TITLE, cx);
                 let view = cx.new(|cx| {
                     window::list::Downloads::new(
-                        backend,
-                        woken,
-                        requests,
-                        assistants_only,
-                        show_asked,
-                        hidden,
-                        window,
-                        cx,
+                        backend, woken, requests, show_asked, hidden, window, cx,
                     )
                 });
                 *made.borrow_mut() = Some(view.clone());

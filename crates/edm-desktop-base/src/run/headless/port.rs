@@ -20,20 +20,14 @@ use crate::control::Request;
 use crate::probe::{self, WindowProbe};
 
 impl Headless {
-    /// Answers what the control port asked, in order: who may ask as the
-    /// application says, then [`Self::answer`].
+    /// Answers what the control port asked, in order, with [`Self::answer`].
     pub(super) fn answer_requests(&mut self) {
         let asked: Vec<Request> = match &self.requests {
             Some(requests) => requests.try_iter().collect(),
             None => return,
         };
-        let allow_mcp = self.backend.settings().general.allow_mcp;
         for request in asked {
-            let answer =
-                match control_api::refused(request.via_mcp, self.assistants_only, allow_mcp) {
-                    Some(why) => Err(why),
-                    None => self.answer(&request.method, &request.params),
-                };
+            let answer = self.answer(&request.method, &request.params);
             let _ = request.reply.send(answer);
         }
     }

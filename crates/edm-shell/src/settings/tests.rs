@@ -1382,70 +1382,6 @@ fn a_certificate_chosen_to_trust_is_read_alone_at_start_and_checked_when_changed
     );
 }
 
-fn dialup_password() -> String {
-    crate::test_secrets::secret("dialup_password")
-}
-
-/// The dial-up connection's password is written nowhere unless "Save password" is on, as
-/// reference A's: kept for this run only. On, it goes where the proxy's goes.
-#[test]
-fn a_dial_up_password_is_kept_only_when_save_password_is_on() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("settings.json");
-    let store = edm_core::secretstore::MemoryStore::default();
-    let mut settings = Settings::default();
-    settings.advanced.dialup.enabled = true;
-    settings.advanced.dialup.connection = "Office VPN".into();
-    settings.advanced.dialup.password = dialup_password();
-
-    // Off: neither the file nor the store has it, with a store or without one.
-    for store in [
-        None,
-        Some(&store as &dyn edm_core::secretstore::SecretStore),
-    ] {
-        settings.save_with(&path, store).unwrap();
-        let text = std::fs::read_to_string(&path).unwrap();
-        assert!(
-            !text.contains(&dialup_password()),
-            "written with Save password off"
-        );
-        assert!(text.contains("Office VPN"), "the connection itself is kept");
-    }
-    assert_eq!(
-        settings.advanced.dialup.password,
-        dialup_password(),
-        "kept for this run"
-    );
-    let (mut read, _) = Settings::load_file(&path);
-    read.take_passwords_from(&store, &edm_core::secretstore::namespace(&path));
-    assert!(
-        read.advanced.dialup.password.is_empty(),
-        "the store kept it"
-    );
-
-    // On: into the store, the file keeping none, and read back from there.
-    settings.advanced.dialup.save_password = true;
-    settings.save_with(&path, Some(&store)).unwrap();
-    let text = std::fs::read_to_string(&path).unwrap();
-    assert!(
-        !text.contains(&dialup_password()),
-        "in the file beside the store"
-    );
-    let (mut read, _) = Settings::load_file(&path);
-    read.take_passwords_from(&store, &edm_core::secretstore::namespace(&path));
-    assert_eq!(read.advanced.dialup.password, dialup_password());
-
-    // Off again: what the store kept is forgotten at the next save.
-    read.advanced.dialup.save_password = false;
-    read.save_with(&path, Some(&store)).unwrap();
-    let (mut again, _) = Settings::load_file(&path);
-    again.take_passwords_from(&store, &edm_core::secretstore::namespace(&path));
-    assert!(
-        again.advanced.dialup.password.is_empty(),
-        "forgotten once Save password was turned off"
-    );
-}
-
 #[test]
 fn a_close_or_double_click_this_edm_does_not_know_takes_the_default() {
     let odd = Settings {
@@ -1836,8 +1772,6 @@ const A_FULL_FILE: &str = r#"{
 
     "watch_clipboard": true,
     "start_on_login": false,
-    "allow_command_line": true,
-    "allow_mcp": true,
     "check_updates": true,
     "language": "de",
     "show_progress": false,
@@ -1929,14 +1863,6 @@ fn a_full_file() -> serde_json::Map<String, serde_json::Value> {
             serde_json::to_value(edm_core::Proxy {
                 host: "proxy.example".into(),
                 port: 3128,
-                ..Default::default()
-            }),
-        ),
-        (
-            "dialup",
-            serde_json::to_value(crate::dialup::DialUp {
-                enabled: true,
-                connection: "Office VPN".into(),
                 ..Default::default()
             }),
         ),

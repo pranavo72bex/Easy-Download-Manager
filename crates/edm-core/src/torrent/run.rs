@@ -259,19 +259,25 @@ pub(super) async fn transfer(
                 }
                 _ => None,
             };
-            let _ = tx
-                .send(Update::Progress(Progress {
-                    downloaded: done,
-                    total,
-                    speed,
-                    eta,
-                    estimated: false,
-                }))
-                .await;
+            // The first check of a resumed torrent has no count of its own yet: reporting
+            // it would overwrite the row's saved progress with zero.
+            if last_done.is_some() || !matches!(stats.state, State::Initializing) {
+                let _ = tx
+                    .send(Update::Progress(Progress {
+                        downloaded: done,
+                        total,
+                        speed,
+                        eta,
+                        estimated: false,
+                    }))
+                    .await;
+            }
             let swarm = Swarm::of(&stats, last_sent, dt);
             let _ = tx.send(Update::Swarm(swarm)).await;
             last = now;
-            last_done = Some(done);
+            if last_done.is_some() || !matches!(stats.state, State::Initializing) {
+                last_done = Some(done);
+            }
             last_sent = Some(swarm.uploaded);
         }
 

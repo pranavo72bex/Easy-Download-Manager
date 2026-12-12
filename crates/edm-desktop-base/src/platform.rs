@@ -19,8 +19,7 @@
 //! Android app hands in for the phone's own services, gaps row N17). Each is reached
 //! from the crate's root as before (`edm_desktop_base::quiet`), but `opened` and `toast`, one
 //! system's alone, which are reached here (`edm_desktop_base::platform::toast`). For the crate
-//! itself: `console` (a Windows program's console), `dialup` (whether the modem can be hung
-//! up), `permissions` (a file kept to this account) and `tray_host` (whether something shows
+//! itself: `console` (a Windows program's console), `permissions` (a file kept to this account) and `tray_host` (whether something shows
 //! the tray item). A system's `cfg` is written in this module alone (gaps row A10).
 
 pub mod a11y_tree;
@@ -30,7 +29,6 @@ pub mod awake;
 pub(crate) mod console;
 pub mod contrast;
 pub mod desktop;
-pub(crate) mod dialup;
 pub mod drops;
 pub mod idle;
 pub mod jumplist;

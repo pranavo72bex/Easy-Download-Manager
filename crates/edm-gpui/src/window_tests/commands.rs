@@ -137,7 +137,6 @@ fn every_dialog_in_every_language_is_translated() {
             "File types",
             "Folders",
             "Downloads",
-            "Connection",
             "Sites",
             "Sounds",
             "Advanced",

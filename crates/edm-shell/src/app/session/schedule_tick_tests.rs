@@ -67,20 +67,18 @@ fn a_schedules_when_done_is_put_away_unused_unless_changed_since() {
 /// The end of the window, once what was waiting has gone: its program
 /// run (one that cannot start is said) and the hang-up it asks for.
 #[test]
-fn at_the_end_of_the_window_its_program_is_run_and_the_line_hung_up() {
+fn at_the_end_of_the_window_its_program_is_run() {
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let state = tempfile::tempdir().unwrap();
     let backend = crate::app::backend::testing::backend(&runtime, state.path());
     let mut settings = open_all_day("nothing");
     let program = state.path().join("no such program");
     settings.schedule.run_when_done = format!("\"{}\"", program.display());
-    settings.schedule.hang_up = true;
 
     let mut session = Session::default();
     let tick = session.schedule_tick(&backend, &settings, &[queued(1)], |_| true);
-    assert!(!tick.hang_up && tick.problems.is_empty(), "work is left");
+    assert!(tick.problems.is_empty(), "work is left");
     let tick = session.schedule_tick(&backend, &settings, &[], |_| true);
-    assert!(tick.hang_up);
     assert_eq!(tick.problems.len(), 1, "{:?}", tick.problems);
     assert!(
         tick.problems[0].contains("could not start"),
@@ -88,7 +86,7 @@ fn at_the_end_of_the_window_its_program_is_run_and_the_line_hung_up() {
         tick.problems
     );
     let tick = session.schedule_tick(&backend, &settings, &[], |_| true);
-    assert!(!tick.hang_up && tick.problems.is_empty(), "once a window");
+    assert!(tick.problems.is_empty(), "once a window");
 }
 
 /// What the rows were at the read before the latest.

@@ -1,6 +1,6 @@
 # Options › Advanced
 
-The network, sites with rules of their own, the proxy, Dial Up / VPN and
+The network, sites with rules of their own, the proxy and
 BitTorrent. See [Options](options.md) for how the window works.
 
 ## Network
@@ -114,25 +114,6 @@ if it needs one**, **Password**, **Not for these sites (fetched directly)**,
 downloads** (each with **Its host** and **Its port**), and the **Automatic
 configuration script address (it chooses each site's proxy, in place of the
 above)**: see [Proxies](proxies.md).
-
-## Dial Up / VPN (Windows)
-
-For a connection Windows dials, such as a VPN, that downloads need.
-
-- **Use Windows Dial Up / VPN Networking:** turns it on.
-- **Connection:** one of the dial-up and VPN connections Windows knows, or
-  **None**.
-- **User name** and **Password:** for that connection.
-- **Save password:** keeps the password after EDM closes.
-- **Redial attempts (zero if endlessly)** and **Time between redial attempts
-  (seconds)**: how often EDM tries to bring the connection up.
-- "A connection Windows knows (Settings › Network & internet › Dial-up or
-  VPN). A download waits while EDM connects it, and stops if it does not come
-  up. With no user name or password here, EDM uses the ones Windows keeps;
-  without Save password, the one typed is forgotten when EDM closes."
-
-The [Scheduler](scheduler.md) can hang this connection up when the scheduled
-downloads are done.
 
 ## BitTorrent
 

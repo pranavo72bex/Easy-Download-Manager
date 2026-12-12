@@ -30,19 +30,6 @@ pub struct GeneralSettings {
     /// with no window; Options › General turns it off.
     #[serde(default)]
     pub start_on_login: bool,
-    /// Open EDM's control port (loopback only, a token only this account can
-    /// read) at every start, so `edm-desktop list`, `pause`, `resume` and
-    /// `cancel` find the running EDM. Off unless turned on: otherwise EDM
-    /// listens on nothing, and the port exists only under `--control`.
-    #[serde(default)]
-    pub allow_command_line: bool,
-    /// Let an AI assistant use EDM over MCP (`edm-desktop mcp`): its requests
-    /// are answered only while this is on, and it opens the control port at
-    /// start as `allow_command_line` does. Off in a new install, by EDM's own
-    /// rule that nothing listens unless turned on; a settings
-    /// file that already says either keeps it.
-    #[serde(default)]
-    pub allow_mcp: bool,
     /// Look for a newer EDM about once a week. Off unless turned on: it asks
     /// GitHub, and EDM otherwise contacts nothing but what is downloaded.
     pub check_updates: bool,
@@ -106,8 +93,6 @@ impl Default for GeneralSettings {
         GeneralSettings {
             watch_clipboard: false,
             start_on_login: true,
-            allow_command_line: false,
-            allow_mcp: false,
             check_updates: false,
             language: String::new(),
             show_progress: true,
@@ -345,10 +330,6 @@ pub struct AdvancedSettings {
     /// Where downloads connect through.
     #[serde(deserialize_with = "super::lenient::proxy")]
     pub proxy: Proxy,
-    /// A dial-up or VPN connection every download waits for (Windows; Options › Advanced ›
-    /// Dial Up / VPN). Off unless the person turns it on.
-    #[serde(default)]
-    pub dialup: crate::dialup::DialUp,
     /// Seconds to wait between attempts after a failure; 0 lets EDM choose
     /// (quick at first, then half a minute apart).
     pub retry_wait: u64,
@@ -399,7 +380,6 @@ impl Default for AdvancedSettings {
                 kind: edm_core::ProxyKind::System,
                 ..Proxy::default()
             },
-            dialup: crate::dialup::DialUp::default(),
             retry_wait: 0,
             cookies_file: String::new(),
             trusted_root: String::new(),

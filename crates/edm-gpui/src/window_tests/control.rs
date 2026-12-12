@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The control port and the MCP bridge against the window: what a script, the command line
-//! or an AI assistant asks, and what it may not.
+//! The control port against the window: what a script, the command line
+//! asks, and what it may not.
 
 use edm_core::State;
 use edm_shell::app::power::WhenDone;
@@ -12,11 +12,6 @@ use serde_json::json;
 
 use crate::harness::world::world;
 use crate::harness::{settings_file, Harness};
-
-/// Options › General › Let AI assistants use EDM over MCP, set as Options' OK sets it.
-fn allow_mcp(h: &mut Harness, on: bool) {
-    h.apply(|s| s.general.allow_mcp = on);
-}
 
 /// Steps the window until `client`'s thread is done, as frames are drawn while a client
 /// waits for its answers; its result.
@@ -96,7 +91,7 @@ fn the_control_protocol_runs_commands_and_reads_the_window_back() {
     let world = world();
     let mut h = world.harness();
     let token = "f".repeat(64);
-    let port = h.open_port(&token, false);
+    let port = h.open_port(&token);
 
     let client = std::thread::spawn(move || {
         let stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -142,65 +137,7 @@ fn the_control_protocol_runs_commands_and_reads_the_window_back() {
     );
 }
 
-/// The MCP bridge, as an AI client would use it: tools listed, a download added and listed
-/// back, a wrong tool refused — through a real control connection to the window.
-#[test]
-fn the_mcp_bridge_gives_an_agent_edm_as_tools() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    allow_mcp(&mut h, true);
-    let token = "e".repeat(64);
-    let port = h.open_port(&token, false);
-    let url = world.url("file.zip");
-
-    let client = std::thread::spawn(move || {
-        let mut control = edm_desktop_base::mcp::Control::connect(port, &token).unwrap();
-        let script = [
-            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#.to_string(),
-            r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.to_string(),
-            r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#.to_string(),
-            format!(r#"{{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{{"name":"edm_add_downloads","arguments":{{"urls":["{url}"],"later":true}}}}}}"#),
-            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"edm_list_downloads","arguments":{}}}"#.to_string(),
-            r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"edm_nonsense"}}"#.to_string(),
-            "not json".to_string(),
-        ]
-        .join("\n");
-        let mut out = Vec::new();
-        edm_desktop_base::mcp::serve(std::io::Cursor::new(script), &mut out, &mut control).unwrap();
-        String::from_utf8(out).unwrap()
-    });
-    let out = served(&mut h, client);
-    let replies: Vec<serde_json::Value> = out
-        .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect();
-    assert_eq!(
-        replies.len(),
-        6,
-        "a notification was answered, or a request was not: {out}"
-    );
-    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "EDM");
-    let tools = replies[1]["result"]["tools"].as_array().unwrap();
-    assert!(tools.iter().any(|t| t["name"] == "edm_add_downloads"));
-    assert_eq!(
-        replies[2]["result"]["isError"],
-        serde_json::Value::Null,
-        "{}",
-        replies[2]
-    );
-    assert!(replies[3]["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("file.zip"));
-    assert_eq!(replies[4]["error"]["code"], -32602);
-    assert_eq!(replies[5]["error"]["code"], -32700);
-    h.until("the agent's download in the window", |h| {
-        h.rows().len() == 1
-    });
-}
-
-/// An address already listed is not added again over the control protocol (or MCP) unless
+/// An address already listed is not added again over the control protocol unless
 /// `again` says so, and the reply says which were skipped.
 #[test]
 fn the_control_protocol_does_not_add_an_address_twice_unless_asked() {
@@ -327,94 +264,6 @@ fn steps_waiting_for_frames_are_capped_and_refused_while_hidden() {
     assert!(!h.dialog_open("Add URL"), "the click went through");
     // And a method that is not a person's is none of its business.
     assert!(h.call("queue.list", json!({})).is_ok());
-}
-
-/// Options › General › Let AI assistants use EDM over MCP: off in a new install,
-/// asked afresh with every request, and said plainly when it refuses.
-#[test]
-fn ai_assistants_are_answered_only_while_the_setting_is_on() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    assert!(
-        !edm_shell::Settings::default().general.allow_mcp,
-        "off in a new install"
-    );
-    allow_mcp(&mut h, true);
-    let token = "f".repeat(64);
-    let port = h.open_port(&token, false);
-
-    let (ask, asked) = std::sync::mpsc::channel::<()>();
-    let (answer, answers) = std::sync::mpsc::channel::<Result<serde_json::Value, String>>();
-    let client = std::thread::spawn(move || {
-        let mut mcp = edm_desktop_base::mcp::Control::connect(port, &token).unwrap();
-        // A client that is not MCP: the command line's kind.
-        let mut plain = edm_desktop_base::mcp::Control::connect_as(port, &token, None).unwrap();
-        while asked.recv().is_ok() {
-            // The list, answered on the port's own thread, and a method the window answers.
-            for method in ["queue.list", "ui.inspect"] {
-                answer.send(mcp.call(method, json!({}))).unwrap();
-                answer.send(plain.call(method, json!({}))).unwrap();
-            }
-        }
-    });
-    let round = |h: &mut Harness| {
-        ask.send(()).unwrap();
-        let mut got = Vec::new();
-        h.until("the answers", |_| {
-            got.extend(answers.try_iter());
-            got.len() == 4
-        });
-        got
-    };
-    let on = round(&mut h);
-    assert!(on.iter().all(Result::is_ok), "refused while on: {on:?}");
-    allow_mcp(&mut h, false);
-    let off = round(&mut h);
-    for at in [0, 2] {
-        assert!(
-            matches!(&off[at], Err(why) if why.contains("turned off")),
-            "turning it off did not take hold on the open connection: {off:?}"
-        );
-        assert!(
-            off[at + 1].is_ok(),
-            "the command line's kind of client is not an AI assistant's: {off:?}"
-        );
-    }
-    allow_mcp(&mut h, true);
-    let on_again = round(&mut h);
-    assert!(
-        on_again.iter().all(Result::is_ok),
-        "refused after turning it back on: {on_again:?}"
-    );
-    drop(ask);
-    served(&mut h, client);
-}
-
-/// A port opened only because AI assistants are allowed answers assistants and nothing else:
-/// the command line is not handed over by that default.
-#[test]
-fn a_port_opened_for_assistants_alone_refuses_other_clients() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    // Assistants let in: off in a new install.
-    allow_mcp(&mut h, true);
-    let token = "9".repeat(64);
-    let port = h.open_port(&token, true);
-    let client = std::thread::spawn(move || {
-        let mut mcp = edm_desktop_base::mcp::Control::connect(port, &token).unwrap();
-        let mut plain = edm_desktop_base::mcp::Control::connect_as(port, &token, None).unwrap();
-        ["queue.list", "ui.inspect"]
-            .map(|method| (mcp.call(method, json!({})), plain.call(method, json!({}))))
-    });
-    for (assistant, other) in served(&mut h, client) {
-        assert!(assistant.is_ok(), "{assistant:?}");
-        assert!(
-            matches!(&other, Err(why) if why.contains("AI assistants only")),
-            "{other:?}"
-        );
-    }
 }
 
 /// A pause followed at once by a resume, before the window has read the list again: the resume

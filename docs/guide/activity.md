@@ -1,7 +1,7 @@
 # Activity from scripts
 
-**View › Activity from scripts…** opens a window that lists what scripts and
-AI assistants asked of EDM through its control port since it opened, the
+**View › Activity from scripts…** opens a window that lists what scripts
+asked of EDM through its control port since it opened, the
 newest last. It is there so you can see what has been driving your downloads.
 
 ## What it shows

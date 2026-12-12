@@ -418,52 +418,6 @@ fn the_speed_limiter_item_shows_whether_it_is_on() {
     assert_eq!(kept(&mut h).advanced.speed_limit, 0);
 }
 
-/// Reference A's "Hang up modem when done", in the Scheduler on Windows after the program to
-/// run: kept with the hours, and once the scheduled downloads are done (nothing left to run in
-/// them) the connection Options › Advanced › Dial Up / VPN sets is hung up; with none set
-/// there, the status line says so. Not offered where there are no dial-up connections.
-#[test]
-fn the_scheduler_hangs_up_the_dial_up_connection_when_its_downloads_are_done() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    h.command("downloads.scheduler");
-    h.until("the Scheduler", |h| h.dialog_open("Scheduler"));
-    // Start and stop the same: open all day.
-    h.click("Only download between set hours");
-    set_time(&mut h, "Start at", "00:00");
-    set_time(&mut h, "Stop at", "00:00");
-    let offered = h.shows("Hang up modem when done");
-    assert_eq!(offered, cfg!(windows), "offered on Windows alone");
-    if !cfg!(windows) {
-        h.click("Cancel");
-        return;
-    }
-    h.click("Hang up modem when done");
-    h.click("Save");
-    h.until("the Scheduler to close", |h| !h.dialog_open("Scheduler"));
-    assert!(kept(&mut h).schedule.hang_up);
-    h.command("downloads.scheduler");
-    h.until("the Scheduler", |h| h.dialog_open("Scheduler"));
-    assert!(
-        h.dialog(|s: &mut Scheduler, _, _| s.draft.schedule.hang_up),
-        "shown as kept when opened again"
-    );
-    h.click("Cancel");
-
-    // Something runs in the hours, then nothing is left to run: done.
-    h.add_url(&world.url("stalled.bin"), "Start now");
-    h.until("the download to run", |h| running(h) == 1);
-    h.command("downloads.stop_all");
-    h.until("the word that nothing was hung up", |h| {
-        h.view(|view| {
-            view.status.said.as_ref().is_some_and(|(said, _)| {
-                said == "Hang up modem when done: no connection is set in Options › Advanced › Dial Up / VPN."
-            })
-        })
-    });
-}
-
 /// The Scheduler's "Run this program when they are done (optional)" (B62): typed in and kept
 /// with the hours by a person's OK, while a script's OK keeps the one in force and says so; once
 /// something has run in the hours and nothing is left to run, the program is run, once (here

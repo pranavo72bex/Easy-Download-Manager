@@ -73,7 +73,7 @@ fn headless_with(
         Vec::new(),
         Arc::new(Nothing),
     );
-    Headless::new(backend, None, false)
+    Headless::new(backend, None)
 }
 
 /// An address on 127.0.0.1 whose server takes each connection and never answers, so that a
@@ -207,40 +207,6 @@ fn a_batch_reaches_the_view_but_not_a_step() {
     assert_eq!(steps[1]["ok"], json!(false), "{answered}");
 }
 
-/// Scheduler › Hang up modem when done is honoured with no window, as the window honours it
-///: what hanging up came to is said in English, a connection that was down is not
-/// said, and one Windows would not end is a problem.
-#[test]
-fn with_no_window_hang_up_when_done_is_carried_out_and_said() {
-    use edm_shell::dialup::HungUp;
-    let runtime = tokio::runtime::Runtime::new().unwrap();
-    let dir = tempfile::tempdir().unwrap();
-    let mut edm = headless(&runtime, dir.path());
-    *edm_core::lock(&edm.hung_up) = Some(HungUp::Done("Office VPN".into()));
-    edm.carry(Effect::Scheduled { hang_up: false });
-    assert_eq!(
-        edm.said,
-        "The scheduled downloads are done: Office VPN is hung up."
-    );
-    assert!(edm_core::lock(&edm.hung_up).is_none(), "said once");
-
-    edm.said.clear();
-    *edm_core::lock(&edm.hung_up) = Some(HungUp::WasDown("Office VPN".into()));
-    edm.carry(Effect::Scheduled { hang_up: false });
-    assert_eq!(edm.said, "");
-
-    *edm_core::lock(&edm.hung_up) = Some(HungUp::NoneSet);
-    edm.carry(Effect::Scheduled { hang_up: false });
-    assert!(edm.said.contains("Dial Up / VPN"), "{}", edm.said);
-
-    *edm_core::lock(&edm.hung_up) = Some(HungUp::Failed("Office VPN".into(), "busy".into()));
-    edm.carry(Effect::Scheduled { hang_up: false });
-    assert_eq!(
-        edm.problems.last().map(String::as_str),
-        Some("Office VPN was not hung up: busy")
-    );
-}
-
 /// gaps row W10: with no window, a followed one's reading is taken in as the window takes it:
 /// one no longer followed is let go with nothing added, and one that could not be read is a
 /// problem said in English. (What a reading adds saves what it has seen, which these tests,
@@ -346,7 +312,6 @@ fn answer_requests_processes_control_port_requests() {
             )
         },
         Some(rx),
-        false,
     );
 
     // No requests: nothing happens
@@ -356,7 +321,6 @@ fn answer_requests_processes_control_port_requests() {
     // A request that gets an answer
     let (reply_tx, reply_rx) = std::sync::mpsc::channel();
     tx.send(crate::control::Request {
-        via_mcp: false,
         method: "ui.texts".into(),
         params: Value::Null,
         reply: reply_tx,
@@ -370,7 +334,6 @@ fn answer_requests_processes_control_port_requests() {
     // A request for an unknown method
     let (reply_tx, reply_rx) = std::sync::mpsc::channel();
     tx.send(crate::control::Request {
-        via_mcp: false,
         method: "no.such.method".into(),
         params: Value::Null,
         reply: reply_tx,
@@ -380,102 +343,6 @@ fn answer_requests_processes_control_port_requests() {
     let answer = reply_rx.recv().unwrap();
     assert!(answer.is_err());
     assert!(answer.unwrap_err().contains("no method is called"));
-}
-
-/// `answer_requests` refuses non-MCP requests when the port is assistants-only.
-#[test]
-fn answer_requests_refuses_non_mcp_when_assistants_only() {
-    let runtime = tokio::runtime::Runtime::new().unwrap();
-    let dir = tempfile::tempdir().unwrap();
-    let (tx, rx) = std::sync::mpsc::channel();
-    let mut edm = Headless::new(
-        {
-            let settings = edm_shell::Settings {
-                folders: edm_shell::settings::FolderSettings {
-                    download_dir: dir.path().join("out"),
-                    ..Default::default()
-                },
-                ..Default::default()
-            };
-            let queue = edm_core::DownloadList::new(
-                edm_core::client(),
-                settings.options(dir.path().join("parts"), edm_core::Limiter::unlimited()),
-                settings.downloads.concurrency,
-            );
-            Backend::new(
-                runtime.handle().clone(),
-                queue,
-                settings,
-                Vec::new(),
-                Arc::new(Nothing),
-            )
-        },
-        Some(rx),
-        true, // assistants_only
-    );
-
-    let (reply_tx, reply_rx) = std::sync::mpsc::channel();
-    tx.send(crate::control::Request {
-        via_mcp: false, // non-MCP request
-        method: "ui.texts".into(),
-        params: Value::Null,
-        reply: reply_tx,
-    })
-    .unwrap();
-    edm.answer_requests();
-    let answer = reply_rx.recv().unwrap();
-    assert!(answer.is_err());
-    assert!(answer.unwrap_err().contains("AI assistants only"));
-}
-
-/// `answer_requests` refuses non-MCP requests when MCP is not allowed.
-#[test]
-fn answer_requests_refuses_non_mcp_when_mcp_not_allowed() {
-    let runtime = tokio::runtime::Runtime::new().unwrap();
-    let dir = tempfile::tempdir().unwrap();
-    let (tx, rx) = std::sync::mpsc::channel();
-    let mut edm = Headless::new(
-        {
-            let settings = edm_shell::Settings {
-                folders: edm_shell::settings::FolderSettings {
-                    download_dir: dir.path().join("out"),
-                    ..Default::default()
-                },
-                general: edm_shell::settings::GeneralSettings {
-                    allow_mcp: false,
-                    ..Default::default()
-                },
-                ..Default::default()
-            };
-            let queue = edm_core::DownloadList::new(
-                edm_core::client(),
-                settings.options(dir.path().join("parts"), edm_core::Limiter::unlimited()),
-                settings.downloads.concurrency,
-            );
-            Backend::new(
-                runtime.handle().clone(),
-                queue,
-                settings,
-                Vec::new(),
-                Arc::new(Nothing),
-            )
-        },
-        Some(rx),
-        false,
-    );
-
-    let (reply_tx, reply_rx) = std::sync::mpsc::channel();
-    tx.send(crate::control::Request {
-        via_mcp: true,
-        method: "ui.texts".into(),
-        params: Value::Null,
-        reply: reply_tx,
-    })
-    .unwrap();
-    edm.answer_requests();
-    let answer = reply_rx.recv().unwrap();
-    assert!(answer.is_err());
-    assert!(answer.unwrap_err().contains("AI assistants are turned off"));
 }
 
 /// `downloads.add` via `answer_inside` adds fresh URLs and reports already-listed ones.

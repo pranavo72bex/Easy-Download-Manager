@@ -101,8 +101,6 @@ pub struct Headless {
     said: String,
     problems: Vec<String>,
     requests: Option<mpsc::Receiver<Request>>,
-    /// The port was opened only for AI assistants.
-    assistants_only: bool,
     quit_asked: bool,
     /// The speed limit before the limiter was turned off, for turning it on.
     last_limit: u64,
@@ -113,9 +111,6 @@ pub struct Headless {
     searches_checked: Option<Instant>,
     /// The Recheck queue's counts, once a check of it is done.
     rechecked: Arc<Mutex<Option<(usize, usize)>>>,
-    /// What hanging up the dial-up connection came to (Hang up modem when done), off this
-    /// thread, until it is said.
-    hung_up: Arc<Mutex<Option<edm_shell::dialup::HungUp>>>,
 }
 
 /// Runs EDM with no window until it is asked to end (Exit over the port,
@@ -126,10 +121,9 @@ pub struct Headless {
 pub fn run(
     backend: Backend,
     requests: Option<mpsc::Receiver<Request>>,
-    assistants_only: bool,
     woken: &crate::wakes::Woken,
 ) {
-    let mut edm = Headless::new(backend, requests, assistants_only);
+    let mut edm = Headless::new(backend, requests);
     let mut idle_since: Option<Instant> = None;
     while !crate::signals::SIGNALLED.load(Ordering::SeqCst) {
         edm.tick();
@@ -168,13 +162,8 @@ pub fn run(
 }
 
 impl Headless {
-    /// EDM over `backend`, answering `requests` (only AI assistants', where
-    /// `assistants_only`).
-    pub fn new(
-        backend: Backend,
-        requests: Option<mpsc::Receiver<Request>>,
-        assistants_only: bool,
-    ) -> Headless {
+    /// EDM over `backend`, answering `requests`.
+    pub fn new(backend: Backend, requests: Option<mpsc::Receiver<Request>>) -> Headless {
         let mut edm = Headless {
             backend,
             session: Session::default(),
@@ -186,13 +175,11 @@ impl Headless {
             said: String::new(),
             problems: Vec::new(),
             requests,
-            assistants_only,
             quit_asked: false,
             last_limit: 0,
             found: Arc::default(),
             searches_checked: None,
             rechecked: Arc::default(),
-            hung_up: Arc::default(),
         };
         edm.last_limit = commands::remembered_limit(&edm.backend.settings());
         edm.read();
@@ -357,8 +344,6 @@ impl Headless {
                 );
             }
             Effect::Quit => self.quit_asked = true,
-            // Scheduler › Hang up modem when done, as the window does it.
-            Effect::Scheduled { hang_up } => self.hang_up(hang_up),
             // A window's: Add URL (`--new-download` asks for a window to add
             // in: there is none, and the order is not left for a later
             // launch), the progress and Download complete windows, a fresh
@@ -380,46 +365,6 @@ impl Headless {
             | Effect::Play(_)
             | Effect::Open(_)
             | Effect::Reveal(_) => {}
-        }
-    }
-
-    /// Scheduler › Hang up modem when done, where the schedules asked for it (`hang_up`): off
-    /// this thread, as Windows takes a moment to end a connection, as the window does it; what
-    /// it came to is said when it is known.
-    fn hang_up(&mut self, hang_up: bool) {
-        if hang_up && crate::platform::dialup::CAN_HANG_UP {
-            if let Some(hung) = edm_shell::dialup::hang_up_later(Arc::clone(&self.hung_up)) {
-                self.say_hung_up(hung);
-            }
-        }
-        let hung = edm_core::lock(&self.hung_up).take();
-        if let Some(hung) = hung {
-            self.say_hung_up(hung);
-        }
-    }
-
-    /// Says what hanging up came to, in English: a connection that was not up needs no word,
-    /// one Windows would not end is a problem.
-    fn say_hung_up(&mut self, hung: edm_shell::dialup::HungUp) {
-        use edm_shell::dialup::HungUp;
-        match hung {
-            HungUp::Done(name) => {
-                self.said = english(
-                    "The scheduled downloads are done: {} is hung up.",
-                    1,
-                    &[&name],
-                );
-            }
-            HungUp::WasDown(_) => {}
-            HungUp::NoneSet => {
-                self.said = "Hang up modem when done: no connection is set in Options › \
-                             Advanced › Dial Up / VPN."
-                    .into();
-            }
-            HungUp::Failed(name, why) => {
-                self.problems
-                    .push(english("{} was not hung up: {}", 1, &[&name, &why]))
-            }
         }
     }
 

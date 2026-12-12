@@ -42,11 +42,11 @@
 "Time left" 669 161.5 725 179.5
 "Transfer rate" 742 161.5 828 179.5
 "report.pdf" 236 188.5 314 209.5
-"Waiting for Start queue" 550 188.5 653 209.5
+"Waiting for Start queue" 550 188.5 730 209.5
 "holiday.mp4" 236 216.5 322 237.5
-"Waiting for Start queue" 550 216.5 653 237.5
+"Waiting for Start queue" 550 216.5 730 237.5
 "archive.zip" 236 244.5 322 265.5
-"Waiting for Start queue" 550 244.5 653 265.5
+"Waiting for Start queue" 550 244.5 730 265.5
 "3 downloads" 16 579.5 89 597.5
 "· Nothing downloading" 93 579.5 232 597.5
 "· 3 waiting for Start queue" 236 579.5 415 597.5

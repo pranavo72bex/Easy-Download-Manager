@@ -167,7 +167,7 @@ fn a_reading_is_answered_on_the_port_without_the_window() {
     let (to_window, from_net) = mpsc::channel();
     let woken = Arc::new(AtomicUsize::new(0));
     let reads: Reads =
-        Arc::new(|method, _, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
+        Arc::new(|method, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
     let port = {
         let woken = Arc::clone(&woken);
         listen_reading(
@@ -256,7 +256,6 @@ fn what_a_client_asked_is_kept_in_memory_and_can_be_read_back() {
     ask(json!({ "id": 2, "method": "some.activity_probe", "params": { "url": "http://secret/" } }));
     let reply = ask(json!({ "id": 3, "method": "control.activity" }));
     assert!(reply.contains("some.activity_probe"), "{reply}");
-    assert!(reply.contains("\"client\":\"script\""), "{reply}");
     assert!(!reply.contains("secret"), "a parameter was kept: {reply}");
 }
 
@@ -273,7 +272,7 @@ fn the_read_only_token_looks_and_does_not_touch() {
         }
     });
     let reads: Reads =
-        Arc::new(|method, _, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
+        Arc::new(|method, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
     let port = listen_reading(0, token, to_window, || {}, Some(reads)).unwrap();
     let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream
@@ -333,7 +332,7 @@ fn the_add_token_reads_and_adds_downloads_and_nothing_else() {
         }
     });
     let reads: Reads =
-        Arc::new(|method, _, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
+        Arc::new(|method, _| (method == "queue.list").then(|| Ok(json!([{ "id": 7 }]))));
     let port = listen_reading(0, token, to_window, || {}, Some(reads)).unwrap();
     let stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream

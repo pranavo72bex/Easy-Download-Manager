@@ -162,7 +162,6 @@ impl Downloads {
                 "The schedule has set what EDM does when the downloads are done: {}.",
                 &[&t(wanted.verb())],
             )),
-            Effect::Scheduled { hang_up } => self.hang_up(hang_up),
             Effect::Quit => self.quit(cx),
             Effect::AskMetered => self.ask_metered(cx),
             // A followed playlist's or feed's reading came back (gaps row W10).
@@ -200,33 +199,6 @@ impl Downloads {
             });
         });
         self.sheet(asked, None, None, answer, cx);
-    }
-
-    /// Scheduler › Hang up modem when done, where the schedules asked for it (`hang_up`): off
-    /// the window's thread, as Windows takes a moment to end a connection; what it came to is
-    /// said when it is known.
-    fn hang_up(&mut self, hang_up: bool) {
-        if hang_up && cfg!(windows) {
-            if let Some(hung) =
-                edm_shell::dialup::hang_up_later(std::sync::Arc::clone(&self.threads.hung_up))
-            {
-                self.say_hung_up(hung);
-            }
-        }
-        let hung = edm_core::lock(&self.threads.hung_up).take();
-        if let Some(hung) = hung {
-            self.say_hung_up(hung);
-        }
-    }
-
-    /// Says what hanging up came to: a connection that was not up needs no word, one
-    /// Windows would not end is a problem.
-    fn say_hung_up(&mut self, hung: edm_shell::dialup::HungUp) {
-        match hung_up_words(hung) {
-            Some(Ok(sentence)) => self.say(sentence),
-            Some(Err(problem)) => self.status.problems.push(problem),
-            None => {}
-        }
     }
 
     /// A very big download that has started: said once, ever, that the
@@ -393,45 +365,5 @@ impl Downloads {
         {
             let _ = self.add(links, Default::default(), cx);
         }
-    }
-}
-
-/// What hanging up came to, in words: a sentence for the status line, a problem, or nothing
-/// for a connection that was not up.
-fn hung_up_words(hung: edm_shell::dialup::HungUp) -> Option<Result<String, String>> {
-    use edm_shell::dialup::HungUp;
-    match hung {
-        HungUp::Done(name) => Some(Ok(tf(
-            "The scheduled downloads are done: {} is hung up.",
-            &[&name],
-        ))),
-        HungUp::WasDown(_) => None,
-        HungUp::NoneSet => Some(Ok(t(
-            "Hang up modem when done: no connection is set in Options › Advanced › Dial Up / VPN.",
-        )
-        .into())),
-        HungUp::Failed(name, why) => Some(Err(tf("{} was not hung up: {}", &[&name, &why]))),
-    }
-}
-
-#[cfg(test)]
-mod hang_up_tests {
-    use super::hung_up_words;
-    use edm_shell::dialup::HungUp;
-
-    /// What Scheduler › Hang up modem when done came to is said: hung up, no
-    /// connection set, or a problem; a connection that was down is not said.
-    #[test]
-    fn what_hanging_up_came_to_is_said() {
-        let done = hung_up_words(HungUp::Done("Office VPN".into()));
-        assert!(
-            matches!(done, Some(Ok(ref s)) if s.contains("Office VPN") && s.contains("hung up"))
-        );
-        assert_eq!(hung_up_words(HungUp::WasDown("Office VPN".into())), None);
-        assert!(
-            matches!(hung_up_words(HungUp::NoneSet), Some(Ok(ref s)) if s.contains("Dial Up / VPN"))
-        );
-        let failed = hung_up_words(HungUp::Failed("Office VPN".into(), "busy".into()));
-        assert!(matches!(failed, Some(Err(ref s)) if s.contains("busy")));
     }
 }

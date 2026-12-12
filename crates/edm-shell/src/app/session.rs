@@ -128,9 +128,6 @@ pub enum Fired {
 pub struct ScheduleTick {
     /// The schedule's choice, armed in this tick: to be said.
     pub armed: Option<WhenDone>,
-    /// The scheduled downloads are over and a schedule asks the dial-up
-    /// connection to be hung up (Windows).
-    pub hang_up: bool,
     /// Problems met (a program to run at the end that could not start).
     pub problems: Vec<String>,
 }
@@ -294,7 +291,7 @@ impl Session {
     /// session) or closing (putting an unused choice away); and, for the
     /// schedule for every queue and each queue's own, the end of its window:
     /// its failed downloads tried again for as many rounds as allowed, then
-    /// its program run and, where asked, the dial-up connection hung up.
+    /// its program run.
     /// It acts on the session's When done; `can_do` says whether
     /// this computer can carry out an action (the presentation knows).
     pub fn schedule_tick(
@@ -306,7 +303,6 @@ impl Session {
     ) -> ScheduleTick {
         let mut tick = ScheduleTick {
             armed: None,
-            hang_up: false,
             problems: Vec::new(),
         };
         // The slow hours' limit in, or out, as they begin or end.
@@ -524,9 +520,6 @@ fn end_of_window(
                 if let Err(why) = crate::shell::run_program(command) {
                     tick.problems.push(String::from(why));
                 }
-            }
-            if schedule.hang_up {
-                tick.hang_up = true;
             }
         }
         AtEnd::Nothing => {}

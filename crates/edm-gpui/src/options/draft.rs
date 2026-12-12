@@ -234,7 +234,7 @@ impl Options {
         true
     }
 
-    /// The proxy, each scheme's and the dial-up connection: whether `parts` named one of them.
+    /// The proxy and each scheme's: whether `parts` named one of them.
     fn put_proxy(&mut self, parts: &[&str], text: &str) -> bool {
         let n = |lo: u64, hi: u64| text.trim().parse::<u64>().ok().map(|n| n.clamp(lo, hi));
         let s = &mut self.draft;
@@ -259,23 +259,6 @@ impl Options {
                         entry.host = text.into();
                     } else if let Some(n) = n(1, 65535) {
                         entry.port = n as u16;
-                    }
-                }
-            }
-            ["dialup", field] => {
-                let d = &mut s.advanced.dialup;
-                match *field {
-                    "username" => d.username = text.into(),
-                    "password" => d.password = text.into(),
-                    "attempts" => {
-                        if let Some(n) = n(0, u64::from(edm_shell::dialup::MOST_ATTEMPTS)) {
-                            d.attempts = n as u32;
-                        }
-                    }
-                    _ => {
-                        if let Some(n) = n(0, edm_shell::dialup::MOST_WAIT_SECONDS) {
-                            d.wait_seconds = n;
-                        }
                     }
                 }
             }

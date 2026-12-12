@@ -238,10 +238,6 @@ it made of a finished archive:
   (`EDM_BENCH_CA`, for EDM's benchmark): the file named holds no certificate,
   holds one that cannot be a root, or came too late. EDM goes on with the
   public certificates alone. Nobody else sees these.
-- `the connection to dial could not be waited for: …`
-  EDM waits for the Windows dial-up or VPN connection set in **Options ›
-  Advanced** before a download, and the waiting itself failed. This should
-  not happen. Click **Retry**.
 - `the network … that downloads go only through is not connected`
   Shown on a waiting row as **Waiting for the network**: downloads are held
   to one network (**Options › Advanced › Network › Only through**), such as

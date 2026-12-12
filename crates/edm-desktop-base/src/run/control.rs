@@ -37,18 +37,14 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 /// What a window answers on the connection's own thread rather than its
-/// own (`listen_reading`): given the method, its parameters and whether the
-/// client is an AI assistant (`edm-desktop mcp`), the answer, or `None` to
+/// own (`listen_reading`): given the method and its parameters, the answer, or `None` to
 /// hand the request to the window as any other. For what only reads: a
 /// script asking ten times a second for the list woke the window and drew
 /// it each time, and waited behind whatever the window was drawing.
-pub type Reads = Arc<dyn Fn(&str, &Value, bool) -> Option<Result<Value, String>> + Send + Sync>;
+pub type Reads = Arc<dyn Fn(&str, &Value) -> Option<Result<Value, String>> + Send + Sync>;
 
 /// One request, handed to the window to answer on its own thread.
 pub struct Request {
-    /// Sent by `edm-desktop mcp` (it says so when it authenticates), so the
-    /// window can refuse it while Options says AI assistants are off.
-    pub via_mcp: bool,
     /// The command's name, as the control port received it.
     pub method: String,
     /// The command's arguments.
@@ -100,7 +96,7 @@ pub fn fresh_token(home: &Path) -> std::io::Result<String> {
     // A port file a crash left names a port anyone on this computer may now hold: gone before
     // the new token is written, so a client never reads the new token beside the old port and
     // hands it to whoever holds it (security audit). The port is written again once
-    // it is bound (`write_port`); a client reads the token first (`mcp::finder`). This EDM is the
+    // it is bound (`write_port`); a client reads the token first (`client::finder`). This EDM is the
     // only one (`edm_shell::instance`), so the file is no other's.
     match std::fs::remove_file(home.join(edm_core::paths::CONTROL_PORT)) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
@@ -187,7 +183,7 @@ fn add_token_of(token: &str) -> String {
 }
 
 /// `control.read.token` (look, touch nothing) and `control.add.token` (look and add downloads),
-/// for a script or an assistant that is to have less than all.
+/// for a script that is to have less than all.
 fn write_derived_tokens(home: &Path, token: &str) -> std::io::Result<()> {
     edm_core::write_atomic(
         &home.join(edm_core::paths::CONTROL_READ_TOKEN),
@@ -394,7 +390,6 @@ fn serve(
     let mut rights = Rights::Full;
     let read_token = read_token_of(token);
     let add_token = add_token_of(token);
-    let mut via_mcp = false;
     loop {
         let mut line = String::new();
         let limit = if authenticated {
@@ -450,7 +445,6 @@ fn serve(
                 } else {
                     Rights::Read
                 };
-                via_mcp = params.get("client").and_then(Value::as_str) == Some("mcp");
                 if !connection.authenticated() {
                     write_reply(
                         &mut out,
@@ -482,7 +476,7 @@ fn serve(
             write_reply(&mut out, &id, Err(rights.refusal().into()))?;
             continue;
         }
-        // What scripts and assistants did through this port, asked and answered here: kept in
+        // What scripts did through this port, asked and answered here: kept in
         // memory only, the newest last.
         if method == "control.activity" {
             write_reply(&mut out, &id, Ok(activity::recent()))?;
@@ -502,12 +496,9 @@ fn serve(
             write_reply(&mut out, &id, Ok(json!({ "hosts": hosts })))?;
             continue;
         }
-        activity::note(&method, via_mcp);
+        activity::note(&method);
         // What only reads, answered here: the window is not woken for it.
-        if let Some(answer) = window
-            .reads
-            .and_then(|reads| reads(&method, &params, via_mcp))
-        {
+        if let Some(answer) = window.reads.and_then(|reads| reads(&method, &params)) {
             write_reply(&mut out, &id, answer)?;
             continue;
         }
@@ -515,7 +506,6 @@ fn serve(
         if window
             .to_window
             .send(Request {
-                via_mcp,
                 method,
                 params,
                 reply,
@@ -577,14 +567,14 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 /// The port this EDM wrote to `control.port`, if it wrote one.
 static WRITTEN: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
 
-/// Says where the protocol is listening, for `EDM mcp` and scripts to find.
+/// Says where the protocol is listening, for the command line and scripts to find.
 pub fn write_port(home: &Path, port: u16) -> std::io::Result<()> {
     std::fs::write(home.join(edm_core::paths::CONTROL_PORT), port.to_string())?;
     WRITTEN.store(port, Ordering::Relaxed);
     Ok(())
 }
 
-/// Takes `control.port` away as EDM quits, so `EDM mcp` run later is not
+/// Takes `control.port` away as EDM quits, so the command line run later is not
 /// sent to a port nobody listens on — or that something else has since
 /// taken. Only the port this EDM wrote: one another EDM wrote since is its.
 pub fn forget_port(home: &Path) {
@@ -613,9 +603,9 @@ pub mod activity {
     /// How many are kept.
     const KEPT: usize = 100;
 
-    static LOG: Mutex<VecDeque<(u64, String, bool)>> = Mutex::new(VecDeque::new());
+    static LOG: Mutex<VecDeque<(u64, String)>> = Mutex::new(VecDeque::new());
 
-    pub(super) fn note(method: &str, via_mcp: bool) {
+    pub(super) fn note(method: &str) {
         let at = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
@@ -623,28 +613,25 @@ pub mod activity {
         if log.len() == KEPT {
             log.pop_front();
         }
-        log.push_back((at, method.to_string(), via_mcp));
+        log.push_back((at, method.to_string()));
     }
 
-    /// One request a script or an assistant made: when, and what it asked for by name.
+    /// One request a script made: when, and what it asked for by name.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Call {
         /// Seconds since 1970 (UTC).
         pub at: u64,
         /// The method's name; never its parameters.
         pub method: String,
-        /// An assistant (through MCP) rather than a script.
-        pub assistant: bool,
     }
 
     /// The requests kept, the newest last.
     pub fn calls() -> Vec<Call> {
         edm_core::lock(&LOG)
             .iter()
-            .map(|(at, method, assistant)| Call {
+            .map(|(at, method)| Call {
                 at: *at,
                 method: method.clone(),
-                assistant: *assistant,
             })
             .collect()
     }
@@ -653,11 +640,10 @@ pub mod activity {
         let log = edm_core::lock(&LOG);
         let rows: Vec<Value> = log
             .iter()
-            .map(|(at, method, mcp)| {
+            .map(|(at, method)| {
                 json!({
                     "at": at,
                     "method": method,
-                    "client": if *mcp { "assistant" } else { "script" },
                 })
             })
             .collect();

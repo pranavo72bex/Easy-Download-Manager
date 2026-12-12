@@ -20,8 +20,7 @@
 //! `control`, the control port's
 //! server, which hands each request to the window through a callback, and
 //! `probe`, the window methods it asks as a contract any window answers;
-//! `mcp` (the MCP server an AI assistant talks to, over the control port),
-//! `cli` (the command line, over the control port too) and `region` (how
+//! `client` (a client of the control port) and `region` (how
 //! the computer writes numbers and dates); `i18n` (the words in the
 //! language picked, and the catalogs), `format` (how a row's numbers are
 //! said) and `details` (the text Copy details puts on the clipboard).
@@ -52,7 +51,7 @@ pub use platform::{
     a11y_tree, accent, autostart, awake, contrast, desktop, drops, idle, jumplist, login, metered,
     mica, motion, phone, power, quiet, region, signals, system_theme, taskbar, wake,
 };
-pub use run::{boot, cli, control, headless, mcp, modes, probe, session, wakes};
+pub use run::{boot, client, control, headless, modes, probe, session, wakes};
 pub use view::{
     add_url, asks, columns, details, file_info, find, format, grabber, held, help, i18n,
     links_import, options, programs, progress, project, row_edits, rows, save_to, scheduler,

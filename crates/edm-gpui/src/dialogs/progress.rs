@@ -202,9 +202,6 @@ impl Progress {
                     view.open_path(&page);
                 }
             }
-            StepButton::Options => {
-                view.open_options_at(edm_desktop_base::options::Tab::Advanced, cx)
-            }
         });
     }
 

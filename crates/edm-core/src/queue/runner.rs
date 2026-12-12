@@ -304,30 +304,12 @@ impl DownloadList {
             let (tx, rx) = tokio::sync::mpsc::channel(32);
             let watcher = tokio::spawn(watch_run(queue.clone(), id, ran_with.clone(), staged, rx));
 
-            // A dial-up or VPN connection the person chose is up before the first request, and
-            // the download waits for it: never sent around it (`connect_first.rs`).
+            // The network downloads are held to has an address first, and the download waits
+            // for it, saying why (gaps row W12).
             let connected = if form_lost {
                 Ok(())
             } else {
-                let told = tx.clone();
-                sent(crate::connect_first::before_download(
-                    &options.control,
-                    move |redial| {
-                        let _ = told.try_send(crate::download::Update::Retrying {
-                            attempt: redial.attempt,
-                            of: redial.of,
-                            why: redial.why,
-                            wait: redial.wait,
-                        });
-                    },
-                ))
-                .await
-            };
-            // The network downloads are held to has an address first, and the download waits
-            // for it, saying why (gaps row W12).
-            let connected = match connected {
-                Ok(()) if !form_lost => sent(network_first(&options.control, tx.clone())).await,
-                other => other,
+                sent(network_first(&options.control, tx.clone())).await
             };
             // Taken once the network is there: built again where its address changed.
             let client = queue.client_now();

@@ -373,8 +373,6 @@ pub(crate) struct System {
 pub(crate) struct Port {
     /// The control port's requests, answered on this thread.
     pub(super) requests: Option<std::sync::mpsc::Receiver<edm_desktop_base::control::Request>>,
-    /// The port was opened only for AI assistants.
-    pub(crate) assistants_only: bool,
     /// When a control client last acted: a file is not run, nor the update
     /// installed, by a script's click a moment ago (gaps row 159 f).
     pub(crate) scripted: edm_shell::app::control_api::ScriptGuard,
@@ -401,8 +399,6 @@ pub(crate) struct Threads {
     /// An archive Extract here or Extract to found has a password none of the saved ones
     /// opens, from its thread: its password is asked for.
     pub(crate) password_asked: Arc<Mutex<Option<crate::dialogs::password::Asked>>>,
-    /// What Scheduler › Hang up modem when done came to, from its thread.
-    pub(crate) hung_up: Arc<Mutex<Option<edm_shell::dialup::HungUp>>>,
     /// What the update check has found.
     pub(crate) checked: crate::dialogs::about::Checked,
     /// EDM's update being downloaded, offered to install once verified.
@@ -421,7 +417,6 @@ impl Default for Threads {
             searches_checked: None,
             opener_said: Default::default(),
             password_asked: Default::default(),
-            hung_up: Default::default(),
             checked: Arc::new(Mutex::new(edm_shell::app::update::Update::NotAsked)),
             update_row: None,
             weekly_pending: false,

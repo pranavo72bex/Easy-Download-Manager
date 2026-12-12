@@ -1626,17 +1626,9 @@ def walk(edm, origin):
     # B57: the site-limit list is there with its Add button.
     check("B57", "Advanced has a site connection-limit list with Add a site limit",
           "Sites with their own connection limit" in words and "Add a site limit" in words, f"{words}")
-    # B43 since 2026-11-08: on Windows reference A's Dial Up / VPN section, below the proxy's
-    # (gaps row 93, G84); read further down the page, as a person scrolls on.
+    # B43 since 2026-12-12: no Dial Up / VPN section; read further down the page, as a person scrolls on.
     words += [w for w in edm.scrolled_texts(turns=12) if w not in words]
-    dialup = ("Dial Up / VPN", "Use Windows Dial Up / VPN Networking", "Connection", "User name",
-              "Save password", "Redial attempts (zero if endlessly)", "Time between redial attempts (seconds)")
-    if sys.platform == "win32":
-        check("B43", "On Windows, Advanced has reference A's Dial Up / VPN section in its words",
-              all(w in words for w in dialup), f"{[w for w in dialup if w not in words]} missing")
-    else:
-        check("B43", "Away from Windows, Advanced has no Dial Up / VPN section",
-              "Use Windows Dial Up / VPN Networking" not in words, f"{words}")
+    check("B43", "Advanced has no Dial Up / VPN section", "Dial Up / VPN" not in words, f"{words}")
     # B60: Site files has the switch for following links to other sites.
     edm.click("Cancel")
     pause(0.8)
@@ -1694,15 +1686,9 @@ def walk(edm, origin):
     check("B49", "the Scheduler asks what EDM does when the scheduled downloads are done, and how many tries again",
           "When the scheduled downloads are done" in sched
           and "Try a failed download again this many times (0 for none)" in sched, f"{sched}")
-    # B49 since 2026-11-08: on Windows reference A's "Hang up modem when done", below the
-    # program to run when they are done; read further down, as a person scrolls on.
+    # B49 since 2026-12-12: no Hang up modem when done; read further down, as a person scrolls on.
     sched += [w for w in edm.scrolled_texts(turns=8) if w not in sched]
-    if sys.platform == "win32":
-        check("B49", "On Windows, the Scheduler has reference A's Hang up modem when done",
-              "Hang up modem when done" in sched, f"{sched}")
-    else:
-        check("B49", "Away from Windows, the Scheduler has no Hang up modem when done",
-              "Hang up modem when done" not in sched, f"{sched}")
+    check("B49", "The Scheduler has no Hang up modem when done", "Hang up modem when done" not in sched, f"{sched}")
     # B65: the Scheduler lists the queues, each with hours of its own, a date to
     # start once, and Start now and Stop. Opened again while the list shows
     # another queue, it shows that queue's (the name is also in the tree, so it

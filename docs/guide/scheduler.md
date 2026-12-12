@@ -61,8 +61,6 @@ These two act straight away; they do not wait for **OK**.
 - **Run this program when they are done (optional):** a program, with any
   arguments, that EDM runs once the downloads are done, after the tries
   again.
-- **Hang up modem when done:** on Windows only. Hangs up the dial-up or VPN
-  connection set in **Options › Advanced** once the downloads are done.
 
 The note at the foot says "HH:MM, local time. A window ending before it
 starts runs overnight."

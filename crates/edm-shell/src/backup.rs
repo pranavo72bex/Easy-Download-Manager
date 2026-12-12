@@ -8,7 +8,7 @@
 //! saved searches among them) as `settings.json` holds them, and the list's rows as the queue
 //! file holds them.
 //!
-//! The sign-ins (Options › Sign-ins' passwords, the proxy's and the dial-up connection's, a
+//! The sign-ins (Options › Sign-ins' passwords, the proxy's, a
 //! login in a download's address, and the cookies and request headers the browser handed over
 //! with a download) are left out unless a passphrase is given; then they are sealed with it
 //! (`edm_core::secretstore::passphrase`) and opened only with it.
@@ -82,8 +82,6 @@ struct SignIns {
     logins: Vec<SiteLogin>,
     /// The proxy's password.
     proxy: String,
-    /// The dial-up connection's password.
-    dialup: String,
     /// The rows' own sign-ins.
     rows: Vec<RowSignIn>,
 }
@@ -184,7 +182,6 @@ fn split(settings: &Settings, rows: &[Entry]) -> (Settings, SignIns, Vec<Entry>)
         }
     }
     secret.proxy = std::mem::take(&mut plain.advanced.proxy.password);
-    secret.dialup = std::mem::take(&mut plain.advanced.dialup.password);
     // This computer's history, which a restore never takes (`Settings::restored`).
     plain.recent_urls.clear();
     plain.last_folders.clear();
@@ -325,9 +322,6 @@ impl Backup {
             }
             if !sign_ins.proxy.is_empty() {
                 wanted.advanced.proxy.password.clone_from(&sign_ins.proxy);
-            }
-            if !sign_ins.dialup.is_empty() {
-                wanted.advanced.dialup.password.clone_from(&sign_ins.dialup);
             }
         }
         let kept = wanted.keep_programs_of(mine);

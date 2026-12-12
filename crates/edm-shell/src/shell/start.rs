@@ -117,9 +117,6 @@ pub async fn start(orders: &Orders) -> Started {
 /// saved "Identify as EDM only", second network or dial-up connection is in force
 /// before Options' OK. What went wrong, in words.
 fn engine_wide(settings: &Settings) -> Option<String> {
-    // The dial-up connection in force and the engine's hook for it, as one turn.
-    #[cfg(test)]
-    let _turn = crate::dialup::turn();
     let network = edm_core::configure(&engine_config(settings))
         .err()
         .map(|why| format!("downloads use one network: {why}"));
@@ -140,8 +137,6 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         sound_language: settings.downloads.sound_language.clone(),
         // Options › Downloads › "Prefer H.264"; off takes the tallest picture.
         prefer_h264: settings.downloads.prefer_h264,
-        // A dial-up or VPN connection every download waits for (`dialup.rs`).
-        connect_first: crate::dialup::set(&settings.advanced.dialup),
         // The second network, where one is chosen and no proxy is on: through
         // a proxy every connection must go by it, and one that did not would
         // be seen by the site from this computer's own address.

@@ -194,58 +194,6 @@ fn ok_keeps_every_setting_of_the_advanced_page() {
     assert_eq!(saved["proxy"]["host"], "proxy.example");
 }
 
-/// Advanced's Dial Up / VPN section (Windows), reference A's last tab in its words and order:
-/// off as a new EDM starts, the sign-in and the redials once a connection is chosen, and OK
-/// keeping them. Saved with the switch off: on, the settings in force would
-/// hold every download in this program for the connection.
-#[cfg(windows)]
-#[test]
-fn advanced_has_the_dial_up_section_of_reference_a_on_windows() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    open_options(&mut h);
-    tab(&mut h, "Advanced");
-    for name in [
-        "Dial Up / VPN",
-        "Use Windows Dial Up / VPN Networking",
-        "User name",
-        "Save password",
-        "Redial attempts (zero if endlessly)",
-        "Time between redial attempts (seconds)",
-    ] {
-        h.reveal(name);
-    }
-    // Its fields wait for the switch and a connection, as a person finds them: switched on, a
-    // connection Windows knows chosen (as its pop-up gives it: this computer may know none),
-    // filled in, and switched off again, which keeps what was typed.
-    // Low on a page grown by its labels above their fields: brought up first.
-    h.reveal("Use Windows Dial Up / VPN Networking");
-    h.click("Use Windows Dial Up / VPN Networking");
-    h.dialog(|o: &mut Options, _, _| o.draft.advanced.dialup.connection = "Office VPN".into());
-    h.fill("User name", "me");
-    h.fill("Redial attempts (zero if endlessly)", "3");
-    h.fill("Time between redial attempts (seconds)", "10");
-    // Scrolled below it by the fields filled: brought up again.
-    h.reveal("Use Windows Dial Up / VPN Networking");
-    h.click("Use Windows Dial Up / VPN Networking");
-    ok(&mut h);
-    let s = kept(&mut h);
-    assert!(!s.advanced.dialup.enabled, "a new EDM dials nothing");
-    assert_eq!(
-        (
-            s.advanced.dialup.connection.as_str(),
-            s.advanced.dialup.username.as_str(),
-            s.advanced.dialup.attempts,
-            s.advanced.dialup.wait_seconds
-        ),
-        ("Office VPN", "me", 3, 10)
-    );
-    let saved = saved_settings();
-    assert_eq!(saved["dialup"]["connection"], "Office VPN");
-    assert_eq!(saved["dialup"]["attempts"], 3);
-}
-
 /// With a third network chosen, a fourth can be: its own speed limit, allowance and name are set
 /// under it, kept, and put in force beside the others. Not offered before a
 /// third is chosen.

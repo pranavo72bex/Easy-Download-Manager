@@ -96,7 +96,6 @@ mod tests {
             when_done: String::new(),
             retries: 0,
             run_when_done: String::new(),
-            hang_up: false,
             once_at: None,
             force: false,
         };

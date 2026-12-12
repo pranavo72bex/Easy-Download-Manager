@@ -131,7 +131,6 @@ fn a_finish_and_a_failure_are_told_in_order_with_their_sounds() {
             },
             Effect::Play(Sound::Chime),
             Effect::Play(Sound::Alert),
-            Effect::Scheduled { hang_up: false },
         ]
     );
     // Told once: the next tick has nothing to tell.
@@ -143,7 +142,6 @@ fn a_finish_and_a_failure_are_told_in_order_with_their_sounds() {
                 finished: vec![],
                 failures: vec![],
             },
-            Effect::Scheduled { hang_up: false },
         ]
     );
 }
@@ -335,7 +333,6 @@ fn only_what_is_the_same_for_every_driver_is_carried_on_the_platform() {
         Effect::NewDownload,
         Effect::CannotWhenDone,
         Effect::Problem("p".into()),
-        Effect::Scheduled { hang_up: true },
     ] {
         assert_eq!(own.on_platform(&backend), None, "{own:?}");
     }

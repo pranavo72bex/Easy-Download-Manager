@@ -183,7 +183,6 @@ impl Downloads {
         backend: Backend,
         woken: edm_desktop_base::wakes::Woken,
         requests: Option<std::sync::mpsc::Receiver<edm_desktop_base::control::Request>>,
-        assistants_only: bool,
         show_asked: std::sync::Arc<std::sync::atomic::AtomicBool>,
         hidden: bool,
         window: &mut Window,
@@ -228,7 +227,6 @@ impl Downloads {
             },
             port: state::Port {
                 requests,
-                assistants_only,
                 show_asked,
                 ..Default::default()
             },
@@ -322,20 +320,12 @@ impl Downloads {
         // Every row's name, as a script may read any row's (`ui.inspect`): those not named
         // before the first frame are named now, where it has not been drawn yet (gaps row S16).
         self.name_the_rest();
-        let allow_mcp = self.backend.settings().general.allow_mcp;
         // A frame only where a request may have changed what is shown: a script asking for the
         // rows ten or two hundred times a second (`bench/`, reference C's seven at a look every
         // 5 ms) drew the whole window as often, most of its CPU (gaps row C0c).
         let changes = asked.iter().any(|request| !reads_only(&request.method));
         for request in asked {
-            let answer = match edm_shell::app::control_api::refused(
-                request.via_mcp,
-                self.port.assistants_only,
-                allow_mcp,
-            ) {
-                Some(why) => Err(why),
-                None => crate::probe::answer(self, &request.method, &request.params, window, cx),
-            };
+            let answer = crate::probe::answer(self, &request.method, &request.params, window, cx);
             self.reply(&request.method, (request.reply, answer));
         }
         changes

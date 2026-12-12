@@ -286,33 +286,6 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
             &screen,
         ),
     );
-    // Other programs and an AI assistant on the same computer: a phone runs neither beside EDM.
-    if !crate::platform::ON_A_PHONE {
-        check(
-            p,
-            cx,
-            "allow-command-line",
-            t("Allow the command line to control EDM"),
-            s.general.allow_command_line,
-            true,
-            |s| s.general.allow_command_line = !s.general.allow_command_line,
-        );
-        p.hint(t(
-            "Lets other programs on this computer add and stop downloads.",
-        ));
-        check(
-            p,
-            cx,
-            "allow-mcp",
-            t("Allow AI assistants to control EDM (MCP)"),
-            s.general.allow_mcp,
-            true,
-            |s| s.general.allow_mcp = !s.general.allow_mcp,
-        );
-        p.hint(t(
-            "Lets an AI assistant you run on this computer add and manage downloads.",
-        ));
-    }
     // Not on a phone, whose app its store or its APK updates.
     if !crate::platform::ON_A_PHONE {
         check(

@@ -25,7 +25,6 @@ use crate::window::zoom::px;
 
 mod advanced;
 mod browser;
-mod dialup;
 mod downloads;
 mod folders;
 mod general;
@@ -561,13 +560,6 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.advanced.only_through = found.name.clone();
             }
         }
-        "dialup-connection" => {
-            if i == 0 {
-                s.advanced.dialup.connection.clear();
-            } else if let Some(found) = dialup::known_connections().get(i - 1) {
-                s.advanced.dialup.connection = found.clone();
-            }
-        }
         "proxy-kind" => {
             if let Some(kind) = proxy_kinds().get(i) {
                 let p = &mut s.advanced.proxy;
@@ -645,16 +637,4 @@ fn folder(
                 .child(browse),
         ),
     ));
-}
-
-#[cfg(test)]
-mod tests {
-    use super::dialup::known_connections;
-
-    #[test]
-    fn the_connections_known_are_read_again_only_after_a_while() {
-        // None here (a system without Windows' dial-up), read once and kept.
-        assert_eq!(known_connections(), edm_shell::dialup::connections());
-        assert_eq!(known_connections(), edm_shell::dialup::connections());
-    }
 }

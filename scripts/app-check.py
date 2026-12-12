@@ -762,39 +762,8 @@ def main():
                  lambda: [r for r in rows(home) if r["url"].endswith("/agent.zip") and r["state"]["kind"] == "completed"], 30)
         conn.close()
 
-        # The command line's verbs, as another client of the same port.
-        def cli(*args):
-            return subprocess.run([BINARY, *args], env=env, capture_output=True, timeout=30)
-        listed = cli("list", "--json")
-        table = json.loads(listed.stdout.decode() or "[]")
-        check("`list --json` shows the finished downloads", (listed.returncode, len(table) >= 2), (0, True))
-        first = table[0]["id"] if table else 0
-        check("and a row carries no cookie, referrer or note",
-              [k for k in table[0] if k in ("cookies", "referrer", "description")] if table else None, [])
-        check("`status` of a finished row says completed",
-              json.loads(cli("status", str(first), "--json").stdout.decode() or "[{}]")[0].get("state"), "completed")
-        paused = cli("pause", str(first))
-        check("pausing a settled row exits 1 and says why",
-              (paused.returncode, b"not running" in paused.stderr), (1, True))
-        check("a number that is not there exits 1", cli("status", "999999").returncode, 1)
-        check("misuse exits 2", cli("pause").returncode, 2)
-        typo = subprocess.run([str(BINARY), "lst"], env=env, capture_output=True, timeout=20)
-        check("a mistyped command exits 2 and says so, rather than opening EDM", (typo.returncode, b"not a link" in typo.stderr), (2, True))
-        check("list --help prints usage and exits 0", (cli("list", "--help").returncode, b"Usage" in cli("list", "--help").stdout), (0, True))
         stop(app, home)
-        gone = cli("list")
-        check("with no EDM running the command line exits 3", gone.returncode, 3)
 
-        # The setting that lets it find an EDM started in the ordinary way.
-        print("the command line, found by the setting and not by --control")
-        (home / "control.port").unlink(missing_ok=True)
-        settings_now = json.loads((home / "settings.json").read_text(encoding="utf-8"))
-        (home / "settings.json").write_text(json.dumps({**settings_now, "allow_command_line": True}), encoding="utf-8")
-        app = launch(env, "--headless")
-        wait_for("the port the setting opens", lambda: (home / "control.port").exists(), 30)
-        found = cli("list")
-        check("with allow_command_line on, an EDM started with no --control is listed", found.returncode, 0)
-        stop(app, home)
         # A link saved in the watched folder is added, and its file put aside.
         print("the watched folder")
         watched = home / "watched"

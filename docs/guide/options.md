@@ -14,7 +14,7 @@ its left (on a phone, a list of their own):
 - [Downloads](options-downloads.md): connections, how many files at once,
   video quality, queues and what happens when a download finishes.
 - [Advanced](options-advanced.md): the network (speed limit, attempts,
-  time-outs), sites with rules of their own, the proxy, Dial Up / VPN and
+  time-outs), sites with rules of their own, the proxy and
   BitTorrent.
 - [Sign-ins](options-sign-ins.md): a user and password for a site.
 
@@ -48,8 +48,8 @@ OK refuses, and says why on the page that holds the problem, when:
 - a category you made or renamed cannot be a folder's name. Leave out
   `/ \ : * ? " < > |`, names like CON, and a dot or space at the end.
 
-While a program was driving EDM's window a moment before (the command line or
-an AI assistant, see **Options › General**), OK does not change the command
+While a program was driving EDM's window a moment before (the command line,
+see **Options › General**), OK does not change the command
 run when a download finishes, the program run when the scheduled downloads
 are done, the proxy script, or the download folders: those are yours to set.
 EDM says which one was kept and asks you to set it again.

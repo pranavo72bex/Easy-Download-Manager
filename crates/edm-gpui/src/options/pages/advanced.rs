@@ -31,12 +31,6 @@ pub(super) fn advanced(
         // page's own name and summary (`pagelist::page_heading`), at every width.
         o.scroll.scroll_to_top_of_item(proxy_at + 1);
     }
-    // A dial-up or VPN connection every download waits for, in reference
-    // A's words and order (contract B43). Windows
-    // only: the connections are the ones Windows knows.
-    if cfg!(windows) {
-        dialup::dialup(o, p, window, cx);
-    }
     torrents::bittorrent(o, p, window, cx);
 }
 

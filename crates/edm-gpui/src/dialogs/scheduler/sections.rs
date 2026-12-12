@@ -396,22 +396,6 @@ impl Scheduler {
                     theme,
                 ))
         })
-        .when(cfg!(windows), |d| {
-            let hang = self.draft.schedule.hang_up;
-            d.child(
-                native::switch_inline(
-                    "hang-up",
-                    t("Hang up modem when done").into(),
-                    hang,
-                    theme,
-                    screen,
-                )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.draft.schedule.hang_up = !this.draft.schedule.hang_up;
-                    cx.notify();
-                })),
-            )
-        })
     }
 }
 

@@ -48,10 +48,6 @@ pub struct Schedule {
     /// are done. Empty is none. Never set by an imported settings file or by
     /// a script driving the window, as the command run after each download is not.
     pub run_when_done: String,
-    /// Hang up the dial-up or VPN connection that Options › Advanced › Dial Up /
-    /// VPN sets once the scheduled downloads are done (Windows; reference A's
-    /// "Hang up modem when done"). Off unless asked.
-    pub hang_up: bool,
     /// One run on a date instead of the weekly window: `YYYY-MM-DD HH:MM`,
     /// local. Closed until then, open from then to `to` (the next morning
     /// when `to` is not later than the start), after which the caller
@@ -73,7 +69,6 @@ impl Default for Schedule {
             when_done: String::new(),
             retries: 0,
             run_when_done: String::new(),
-            hang_up: false,
             once_at: None,
             force: false,
         }

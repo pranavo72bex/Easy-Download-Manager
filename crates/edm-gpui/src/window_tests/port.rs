@@ -14,12 +14,9 @@ use serde_json::{json, Value};
 use crate::harness::world::{world, World};
 use crate::harness::{settings_file, Harness};
 
-/// The window, as a person who lets AI assistants in has it: off in a new install (gaps row
-/// F7).
+/// The window, on the test's settings.
 fn harness(world: &World) -> Harness {
-    let mut settings = world.settings();
-    settings.general.allow_mcp = true;
-    world.harness_with(settings)
+    world.harness_with(world.settings())
 }
 
 /// `urls` added for later through the port.
@@ -416,7 +413,6 @@ fn a_download_the_schedule_holds_is_not_resumed_over_the_port() {
     let _file = settings_file();
     let world = world();
     let mut settings = world.settings();
-    settings.general.allow_mcp = true;
     // Closed until a day far off.
     settings.schedule = edm_core::Schedule {
         enabled: true,
@@ -554,92 +550,6 @@ fn the_port_sets_the_limit_adds_where_downloads_may_go_and_answers_a_batch() {
     assert_eq!(said[2]["result"], json!({ "selected": [] }));
 }
 
-/// AI assistants are answered only while Options lets them in; a port opened for assistants
-/// answers nobody else.
-#[test]
-fn assistants_are_answered_only_while_options_lets_them_and_a_port_for_them_alone_is_theirs() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = harness(&world);
-    assert_eq!(
-        h.call_as_assistant("queue.list", json!({})).unwrap(),
-        json!([])
-    );
-    h.settings_to(|s| s.general.allow_mcp = false);
-    let refused = h.call_as_assistant("queue.list", json!({})).unwrap_err();
-    assert!(refused.contains("turned off"), "{refused}");
-    assert!(h.call("queue.list", json!({})).is_ok());
-    h.settings_to(|s| s.general.allow_mcp = true);
-
-    h.assistants_only(true);
-    let refused = h.call("queue.list", json!({})).unwrap_err();
-    assert!(refused.contains("AI assistants only"), "{refused}");
-    let unknown = h.call_as_assistant("nonsense", json!({})).unwrap_err();
-    assert!(
-        unknown.contains("no method is called nonsense"),
-        "{unknown}"
-    );
-}
-
-/// The JSON-RPC line `EDM mcp` is sent for the tool `name`.
-fn tool(id: u64, name: &str, arguments: Value) -> Value {
-    json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call",
-            "params": { "name": name, "arguments": arguments } })
-}
-
-/// An assistant, through `EDM mcp` and a real control port over the window: adds a download,
-/// reads the screen, clicks, is refused what runs a file, and sees the dialog it opened.
-#[test]
-fn an_assistant_drives_the_window_through_its_tools() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = harness(&world);
-    let secret = "t".repeat(64);
-    let port = edm_desktop_base::control::listen(0, secret.clone(), h.requests(), || {}).unwrap();
-    let url = world.url("tooled.bin");
-    let client = std::thread::spawn(move || {
-        let mut control = edm_desktop_base::mcp::Control::connect(port, &secret).unwrap();
-        let lines = [
-            tool(
-                1,
-                "edm_add_downloads",
-                json!({ "urls": [url], "later": true }),
-            ),
-            tool(2, "edm_screen", json!({})),
-            tool(3, "edm_click", json!({ "text": "Add URL" })),
-            tool(4, "edm_click", json!({ "text": "Open" })),
-            tool(5, "edm_inspect", json!({})),
-        ];
-        let input: String = lines.iter().map(|l| format!("{l}\n")).collect();
-        let mut out = Vec::new();
-        edm_desktop_base::mcp::serve(std::io::Cursor::new(input), &mut out, &mut control).unwrap();
-        String::from_utf8(out)
-            .unwrap()
-            .lines()
-            .map(|l| serde_json::from_str::<Value>(l).unwrap())
-            .collect::<Vec<_>>()
-    });
-    h.until_within(
-        "the assistant's five tools",
-        std::time::Duration::from_secs(60),
-        &mut |_| client.is_finished(),
-    );
-    let said = client.join().unwrap();
-    let text = |n: usize| said[n]["result"]["content"][0]["text"].as_str().unwrap();
-    assert!(text(0).contains("\"added\":1"), "{}", said[0]);
-    assert!(text(1).contains("Add URL"), "{}", said[1]);
-    assert!(text(2).contains("\"clicked\":\"Add URL\""), "{}", said[2]);
-    assert_eq!(said[3]["result"]["isError"], true);
-    assert!(text(3).contains("runs a downloaded file"), "{}", said[3]);
-    assert!(
-        text(4).contains("Add URL"),
-        "the dialog is open: {}",
-        said[4]
-    );
-    h.until("Add URL", |h| h.dialog_open("Add URL"));
-    assert_eq!(h.rows().len(), 1);
-}
-
 /// Every file under `dir`, folders gone into.
 fn files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -665,7 +575,7 @@ fn the_control_token_is_in_no_file_but_its_own() {
     let world = world();
     let mut h = harness(&world);
     let backend = h.view(|view| view.backend.clone());
-    let requests = crate::port::open(0, std::sync::Arc::new(|_| {}), backend, false).unwrap();
+    let requests = crate::port::open(0, std::sync::Arc::new(|_| {}), backend).unwrap();
     let asks = h.requests();
     std::thread::spawn(move || {
         for request in requests {

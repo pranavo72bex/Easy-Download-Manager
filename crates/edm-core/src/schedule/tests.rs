@@ -20,7 +20,6 @@ fn the_next_start_is_the_window_or_a_queue_whichever_comes_first() {
         when_done: String::new(),
         retries: 0,
         run_when_done: String::new(),
-        hang_up: false,
         once_at: None,
         force: false,
     };
@@ -58,7 +57,6 @@ fn nightly() -> Schedule {
         when_done: String::new(),
         retries: 0,
         run_when_done: String::new(),
-        hang_up: false,
         once_at: None,
         force: false,
     }
@@ -220,15 +218,6 @@ fn two_schedules_answer_each_their_own_window() {
     };
     assert!(night.open_now((2026, 11, 3), 2, 2 * 60) && !day.open_now((2026, 11, 3), 2, 2 * 60));
     assert!(!night.open_now((2026, 11, 3), 2, 12 * 60) && day.open_now((2026, 11, 3), 2, 12 * 60));
-}
-
-#[test]
-fn a_schedule_written_before_hang_up_leaves_the_connection_up() {
-    let read: Schedule =
-        serde_json::from_str(r#"{"enabled": true, "run_when_done": "x"}"#).unwrap();
-    assert_eq!(read.run_when_done, "x");
-    assert!(!read.hang_up, "hung up only when asked");
-    assert!(!Schedule::default().hang_up);
 }
 
 #[test]

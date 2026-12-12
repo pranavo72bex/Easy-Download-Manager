@@ -222,11 +222,6 @@ impl Settings {
         store: Option<&dyn edm_core::secretstore::SecretStore>,
     ) -> std::io::Result<()> {
         let mut file = self.clone();
-        // A dial-up password not to be saved is written nowhere, store or no store: kept in
-        // memory for this run and forgotten when EDM closes, as reference A's (`dialup.rs`).
-        if !file.advanced.dialup.save_password {
-            file.advanced.dialup.password.clear();
-        }
         if let Some(store) = store {
             // A refusal leaves the password in the file, as before; the next read says so.
             let _ = file.move_passwords_to(store, &edm_core::secretstore::namespace(path));

@@ -71,10 +71,9 @@
 "Ask me" 770 379.5 817 400.5
 "When the same file is already here" 220 411.5 748 432.5
 "Ask me" 770 411.5 817 432.5
-"Allow the command line to control EDM" 220 444 820 465
-"Lets other programs on this computer add and stop downloads." 220 469 700 487
-"Allow AI assistants to control EDM (MCP)" 220 501 820 522
-"Lets an AI assistant you run on this computer add and manage downloads." 220 526 700 531
+"Check for updates once a week" 220 444 820 465
+"Sounds" 220 495 860 516
+"Play a sound when a download finishes" 220 522 820 531
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

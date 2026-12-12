@@ -144,7 +144,6 @@ Then click any download link: it lands in EDM.
 | **Videos from the page** | Play a video and click **Download video** in its corner, then pick a quality. YouTube needs nothing extra. |
 | **Queues, schedule and limits** | Queues, a scheduler, a speed limit for everything or for one site, and a folder per site. |
 | **Your downloads in the browser's toolbar** | The extension's popup lists what EDM is fetching, how far and how fast, and its last failure. |
-| **Driven from a terminal or an AI assistant** | `edm-desktop list`, `pause`, `resume`; or any MCP client, with no key and nothing sent off your computer. |
 | **Torrents** | Magnet links and `.torrent` files: peers found in seconds, the files you tick, sharing only when you turn it on. |
 | **Checked files** | Each download's SHA-256 in its Properties, and a box to check it against the one a site gives. |
 | **On your phone too** | The same app on Android 10 and newer: share a link to it from any app ([more](#on-your-phone-android)). |
@@ -532,62 +531,13 @@ It appears in EDM instead of in the browser, and downloads there.
 <details>
 <summary><strong>From a terminal</strong></summary>
 
-Turn on **Options › General › Allow the command line to control EDM** (off until you do), or start EDM with `--control 0` (also
-`--headless --control 0` for no window), and another terminal can see and
-steer its downloads:
-
 ```sh
-edm-desktop list                # what is downloading, one line each  (--json too)
-edm-desktop status 3            # one download, by the number `list` gives
-edm-desktop pause 3 4           # or: resume, cancel
 edm-desktop --later https://example.com/a.iso     # add a link (starts EDM if needed)
 edm-desktop --queue Nightly https://example.com/a.iso   # into the queue Nightly, not started
 edm-desktop --quiet https://example.com/a.iso     # start it with nothing asked
 edm-desktop --save-to ~/ISOs --name ubuntu.iso https://example.com/a.iso   # where and as what
 edm-desktop /d https://example.com/a.iso /p ~/ISOs /f ubuntu.iso /n        # reference A's switches, as your scripts may already use them
 ```
-
-It exits 0 when done, 1 when EDM refused or a number was not acted on, 2 for
-a wrong command and 3 when no EDM is running. It talks only to your own EDM
-over the loopback address with a token only your account can read, and
-prints no cookies or sign-ins. (The program is `edm-gpui` on macOS and Windows
-(`edm-desktop` in an older EDM), and `EDM` rather than `edm-desktop` on the
-Fedora, openSUSE, Arch and AppImage installs.)
-
-</details>
-
-<details>
-<summary><strong>From an AI assistant (MCP)</strong></summary>
-
-EDM can be driven by any AI client that speaks the Model Context Protocol
-(Claude Desktop and others), using the client's own account: EDM needs no key
-and sends nothing off your computer. It is **off until you turn it on**: tick
-**Options › General › Allow AI assistants to control EDM (MCP)**, and EDM opens a local
-control port at every start, reachable only from your own computer and only with a
-token that your account alone can read. Untick it and assistants are refused at once.
-Add EDM to the client's settings:
-
-```json
-{ "mcpServers": { "EDM": { "command": "/path/to/edm-desktop", "args": ["mcp"] } } }
-```
-
-Then ask in plain words, such as "download these three links, but slowly".
-The tools are `edm_add_downloads`, `edm_list_downloads`, `edm_pause`,
-`edm_resume`, `edm_cancel` (by number; the file is kept), `edm_move` (up or down
-the queue), `edm_queue` (start or stop the main queue), `edm_set_speed_limit`
-(exact KB/s, or low, medium, high, unlimited), `edm_list_commands`,
-`edm_run_command`, `edm_select`, `edm_inspect` and `edm_screenshot`.
-
-To use the window as a person does, with EDM started *with* its window (not
-`--headless`): `edm_screen` reads every word on screen, `edm_click` clicks a
-button, tab, menu item or checkbox by the words on it (right-click and
-double-click too), `edm_type` types into the focused field and `edm_press_key`
-presses a key (Escape closes a dialog, Enter presses its default button). An
-assistant can open Options, click through its tabs, add a link by typing it
-and check the result in `edm_screenshot`. Opening a
-downloaded file and deleting a download stay a person's click in the window.
-Untick the box and the assistant is refused at once, with a message that says why. If EDM is restarted, the assistant reconnects on
-its next request.
 
 </details>
 

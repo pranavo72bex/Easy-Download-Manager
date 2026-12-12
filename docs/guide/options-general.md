@@ -40,10 +40,6 @@ the window works.
   asks](questions.md); its **Remember my choice** sets this), **Show it**
   shows the one already here and downloads nothing, **Download again**
   downloads it beside it.
-- **Allow the command line to control EDM:** "Lets other programs on this
-  computer add and stop downloads."
-- **Allow AI assistants to control EDM (MCP):** "Lets an AI assistant you
-  run on this computer add and manage downloads."
 - **Check for updates once a week:** EDM asks the project's release page
   once a week whether there is a newer EDM (see [About EDM](about.md)).
 

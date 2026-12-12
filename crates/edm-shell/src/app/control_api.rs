@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The control port's methods that need no window: what a script, the command
-//! line or an AI client (MCP) asks of downloads, checked and answered the same
+//! line asks of downloads, checked and answered the same
 //! whichever presentation runs. The `ui.*` methods, which act like a person on
 //! a window, stay with that window; so does carrying out an add or a settings
 //! change, which goes through the presentation's own path. Who may ask
@@ -233,26 +233,6 @@ pub fn add_asked(
         listed,
         with,
     })
-}
-
-/// Why a request is refused before it is looked at, or `None` to answer it.
-/// `mcp_only`: the port was opened for AI assistants alone; `allow_mcp`: the
-/// person's Options › General › Allow AI assistants, asked afresh each
-/// request so turning it off takes hold at once.
-pub fn refused(via_mcp: bool, mcp_only: bool, allow_mcp: bool) -> Option<String> {
-    if mcp_only && !via_mcp {
-        return Some(
-            "this EDM's control port is open for AI assistants only: tick Options › General › Allow the command line to control EDM, or start EDM with --control"
-                .into(),
-        );
-    }
-    if via_mcp && !allow_mcp {
-        return Some(
-            "AI assistants are turned off in EDM: tick Options › General › Allow AI assistants to control EDM (MCP)"
-                .into(),
-        );
-    }
-    None
 }
 
 /// Commands done in the window by a person and never over the control port:

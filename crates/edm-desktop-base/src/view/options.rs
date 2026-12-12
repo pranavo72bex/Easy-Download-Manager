@@ -143,8 +143,6 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "language",
             "theme",
             "start_on_login",
-            "allow_command_line",
-            "allow_mcp",
             "check_updates",
             "sound_on_complete",
             "sound_on_failure",
@@ -196,7 +194,6 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
         Tab::Advanced => &[
             "attempts",
             "cookies_file",
-            "dialup",
             "host_limits",
             "proxy",
             "read_timeout",

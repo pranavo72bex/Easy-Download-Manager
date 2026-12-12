@@ -170,12 +170,6 @@ pub enum Effect {
     Problem(String),
     /// The schedule armed this When done: said.
     Armed(WhenDone),
-    /// The schedules were looked at.
-    Scheduled {
-        /// The scheduled downloads are over and a schedule asks for the dial-up connection to
-        /// be hung up.
-        hang_up: bool,
-    },
     /// A download's own "When this download is done" opens its file.
     Open(String),
     /// A download's own "When this download is done" opens its folder, the file chosen there.
@@ -374,9 +368,6 @@ impl Session {
             effects.push(Effect::Armed(wanted));
         }
         effects.extend(tick.problems.into_iter().map(Effect::Problem));
-        effects.push(Effect::Scheduled {
-            hang_up: tick.hang_up,
-        });
     }
 
     /// Each download whose own "When this download is done" is due: its file or

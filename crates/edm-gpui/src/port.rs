@@ -27,7 +27,6 @@ pub fn open(
     port: u16,
     wake: std::sync::Arc<dyn Fn(Wake) + Send + Sync>,
     backend: Backend,
-    assistants_only: bool,
 ) -> Result<mpsc::Receiver<Request>, Error> {
     let home = edm_shell::settings::home();
     let token = edm_desktop_base::control::fresh_token(&home).map_err(|e| e.to_string())?;
@@ -37,7 +36,7 @@ pub fn open(
         token,
         to_window,
         move || wake(Wake::Now),
-        Some(reads(backend, assistants_only)),
+        Some(reads(backend)),
     )
     .map_err(|e| e.to_string())?;
     edm_desktop_base::control::write_port(&home, port).map_err(|e| e.to_string())?;
@@ -47,12 +46,11 @@ pub fn open(
 /// `queue.list` answered from the queue as it stands, on the port's own
 /// thread: a script asking ten times a second for the list woke the window
 /// for each and drew it, and waited behind whatever it was drawing (gaps row
-/// 176). Answered as the window answers it: who may ask as the application
-/// says (`control_api::refused`), each finished row by its file's size on
+/// 176). Answered as the window answers it: each finished row by its file's size on
 /// disk (`SavedSizes`, as the window's read gives it).
-pub(crate) fn reads(backend: Backend, assistants_only: bool) -> Reads {
+pub(crate) fn reads(backend: Backend) -> Reads {
     let saved = Mutex::new(edm_shell::app::snapshot::SavedSizes::default());
-    Arc::new(move |method, params, via_mcp| {
+    Arc::new(move |method, params| {
         // How many times the main window has been drawn: what a test of
         // "a wake that changed nothing draws nothing" counts, asked here so
         // the asking draws nothing either.
@@ -65,12 +63,8 @@ pub(crate) fn reads(backend: Backend, assistants_only: bool) -> Reads {
             })));
         }
         // The next panel answered with a path (`services::choose_ahead`),
-        // here so that a panel already being opened is not waited for; not
-        // for an assistant, which is not given the disk to choose from.
+        // here so that a panel already being opened is not waited for.
         if method == "ui.choose" {
-            if via_mcp {
-                return Some(Err("ui.choose is for scripts on this computer".into()));
-            }
             return Some(
                 match params.get("path").and_then(serde_json::Value::as_str) {
                     Some(path) if !path.is_empty() => {
@@ -89,11 +83,6 @@ pub(crate) fn reads(backend: Backend, assistants_only: bool) -> Reads {
             "queue.list" | "downloads.pause" | "downloads.resume" | "downloads.cancel"
         ) {
             return None;
-        }
-        let allow_mcp = edm_core::lock(&backend.settings_handle()).general.allow_mcp;
-        if let Some(why) = edm_shell::app::control_api::refused(via_mcp, assistants_only, allow_mcp)
-        {
-            return Some(Err(why));
         }
         let mut rows = backend.list_shared();
         edm_core::lock(&saved).apply(&mut rows);

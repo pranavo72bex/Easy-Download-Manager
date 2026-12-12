@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The JSON each method answers, written out as `scripts/human-qa.py` and
-//! the MCP server read it: a window that answers otherwise breaks them.
+//! the control protocol read it: a window that answers otherwise breaks them.
 
 use super::*;
 use serde_json::json;

@@ -438,20 +438,6 @@ fn options_opens_at_its_top_wherever_it_was_left() {
     assert!(h.shows("Language"), "reopened scrolled");
 }
 
-#[test]
-fn the_command_line_setting_is_in_options_off_by_default_and_saved() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    assert!(!kept(&mut h).general.allow_command_line);
-    open_options(&mut h);
-    h.reveal("Allow the command line to control EDM");
-    h.click("Allow the command line to control EDM");
-    ok(&mut h);
-    assert!(kept(&mut h).general.allow_command_line);
-    assert_eq!(saved_settings()["allow_command_line"], true);
-}
-
 /// Appearance's text size (the slider's stops) is put in force at once and kept, as View ›
 /// Larger and Smaller are; the theme is a choice kept on OK. (GPUI's test platform draws no
 /// look of its own to read, so the look shown before OK is not checked here.)

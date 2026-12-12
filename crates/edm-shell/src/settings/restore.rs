@@ -37,13 +37,6 @@ impl Settings {
         } else {
             String::new()
         };
-        let (dialup, mine) = (&mut read.advanced.dialup, &self.advanced.dialup);
-        dialup.password =
-            if (&dialup.connection, &dialup.username) == (&mine.connection, &mine.username) {
-                mine.password.clone()
-            } else {
-                String::new()
-            };
         read.recent_urls.clone_from(&self.recent_urls);
         read.last_folders.clone_from(&self.last_folders);
         Ok((read, said))

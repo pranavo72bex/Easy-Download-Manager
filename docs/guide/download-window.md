@@ -82,8 +82,7 @@ Which buttons show depends on where the download stands:
 - A next-step button beside **Retry**, for some failures: **Choose another
   folder…** (the disk is full), **Update download link** (the link no
   longer works), **Open the page** (the site redirects in a loop),
-  **Move/Rename** (something of that name is already there) or **Options**
-  (the dial-up or VPN connection did not come up).
+  or **Move/Rename** (something of that name is already there).
 - **Retry:** after a failure.
 - **Resume:** after a stop. It reads **Start now** for a download the
   Scheduler stopped; starting it then asks **Start outside the schedule?**.

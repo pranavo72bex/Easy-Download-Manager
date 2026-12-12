@@ -87,9 +87,6 @@ pub struct Booted {
     /// The control port to open, if any (`--control <port>`, `EDM_CONTROL`,
     /// or the person's own setting, on a port the system picks).
     pub control: Option<u16>,
-    /// The port was opened only because AI assistants are allowed: it
-    /// answers them and nothing else.
-    pub assistants_only: bool,
     /// The settings EDM started with.
     pub started_with: edm_shell::Settings,
     /// The login item, to be put in step with the setting once the window
@@ -181,7 +178,7 @@ pub fn start(
         mut notices,
     } = runtime.block_on(shell::start(handed));
     let hidden = shell::launched_at_login(args);
-    let (control, assistants_only) = control_port(args, &saved);
+    let control = control_port(args);
     let login_item = login_item_at_launch(&mut saved, &mut notices);
 
     // Anything a browser handed over while the app was closed is waiting in
@@ -258,34 +255,21 @@ pub fn start(
         show_asked,
         hidden,
         control,
-        assistants_only,
         started_with,
         login_item,
     })
 }
 
-/// The control port to open, if any, and whether it is open only because AI assistants are
-/// allowed.
-fn control_port(args: &[String], saved: &edm_shell::Settings) -> (Option<u16>, bool) {
+/// The control port to open, if any.
+fn control_port(args: &[String]) -> Option<u16> {
     // `--control <port>`, or EDM_CONTROL: the control protocol, for tests and
     // agents to drive the running window. Off unless asked for.
-    let control: Option<u16> = args
-        .iter()
+    args.iter()
         .position(|a| a == "--control")
         .and_then(|i| args.get(i + 1))
         .cloned()
         .or_else(|| edm_core::env::get("EDM_CONTROL"))
         .and_then(|p| p.parse().ok())
-        // Or the person's own setting (Options › General): the command line.
-        .or_else(|| (saved.general.allow_command_line || saved.general.allow_mcp).then_some(0));
-    // Open only because AI assistants are allowed (not asked for by
-    // `--control`, `EDM_CONTROL` or the command-line setting): then the port
-    // answers assistants and nothing else, so the default does not hand the
-    // command line to people who never turned it on.
-    let assistants_only = !args.iter().any(|a| a == "--control")
-        && edm_core::env::get_os("EDM_CONTROL").is_none()
-        && !saved.general.allow_command_line;
-    (control, assistants_only)
 }
 
 /// The login item as EDM starts: `None` where EDM leaves it be, the setting (in `saved`) turned

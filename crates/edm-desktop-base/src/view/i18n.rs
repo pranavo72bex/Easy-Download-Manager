@@ -463,7 +463,7 @@ pub fn placeholders(template: &str) -> Vec<usize> {
 
 /// A sentence for the status line, kept in English with its values and put
 /// into the language in force only where it is shown: a person reads it in
-/// theirs, and the control protocol and MCP hand scripts and agents the same
+/// theirs, and the control protocol hands scripts the same
 /// English on every machine.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Said(Sentence);

@@ -47,7 +47,7 @@ impl Render for ActivityWindow {
         let mut body = native::body(theme)
             .font_features(native::figures())
             .child(native::note(
-                t("What scripts and assistants asked of EDM through its control port, the newest last."),
+                t("What scripts asked of EDM through its control port, the newest last."),
                 theme.muted,
                 &screen,
             ));
@@ -56,11 +56,7 @@ impl Render for ActivityWindow {
         }
         let body = body
             .children(self.calls.iter().map(|call| {
-                let who = if call.assistant {
-                    t("Assistant")
-                } else {
-                    t("Script")
-                };
+                let who = t("Script");
                 div()
                     .flex()
                     .items_center()

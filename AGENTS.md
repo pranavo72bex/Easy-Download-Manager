@@ -50,7 +50,7 @@ extension that hands it the browser's downloads.
   to a server that is not a download), so another window toolkit can drive
   the same app (`docs/architecture/`). `crates/edm-desktop-base` is what the
   desktop program does that is not drawing, with no window toolkit: `Desktop`
-  (the application's `Platform`), the login item, the control port, MCP, the
+  (the application's `Platform`), the login item, the control port, the
   command line, the words (`i18n`, its catalogs in `assets/i18n`: a string added to the
   window goes into every catalog, into `template/catalog.json` with an empty translation,
   and, translated without a native speaker, into each `unread/<code>.json`; `cargo xtask
@@ -173,7 +173,6 @@ python3 scripts/app-check.py               # drives the built binary (EDM_BINARY
 python3 scripts/readme-shots.py           # the README's pictures, of the GPUI window (macOS)
 ./target/debug/edm-gpui --control 0         # drive the running window, the one shipped: see edm-desktop-base control.rs
 ./target/debug/edm-gpui --headless --control 0   # no window, for scripts and agents
-./target/debug/edm-gpui mcp                 # MCP tools for an AI client, relayed to a running EDM
 ./target/debug/edm-gpui list | status N | pause N | resume N | cancel N   # the command line, against a running EDM
 cargo test -p edm-gpui window_tests   # the window, driven through the control port's methods
 cargo xtask scorecard | layers | privacy   # the scorecard, the crates' layers, nothing phones home

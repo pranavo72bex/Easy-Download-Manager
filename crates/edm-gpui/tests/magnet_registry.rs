@@ -21,7 +21,7 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use edm_desktop_base::mcp::{finder, Control};
+use edm_desktop_base::client::{finder, Control};
 use serde_json::json;
 
 /// A made-up torrent: the row appears before any peer is asked for it.

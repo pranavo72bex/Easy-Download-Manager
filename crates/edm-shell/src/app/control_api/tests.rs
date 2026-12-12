@@ -138,21 +138,6 @@ fn a_speed_limit_is_checked_and_keeps_the_one_it_replaces() {
 }
 
 #[test]
-fn who_may_ask_is_decided_afresh_each_request() {
-    assert_eq!(refused(false, false, false), None, "a script, port open");
-    assert_eq!(refused(true, false, true), None, "an assistant, allowed");
-    assert!(refused(false, true, true)
-        .unwrap()
-        .contains("for AI assistants only"));
-    assert!(refused(true, false, false)
-        .unwrap()
-        .contains("AI assistants are turned off"));
-    assert!(refused(true, true, false)
-        .unwrap()
-        .contains("AI assistants are turned off"));
-}
-
-#[test]
 fn opening_a_file_is_never_done_over_the_port() {
     for id in PERSON_ONLY {
         assert!(person_only(id)
