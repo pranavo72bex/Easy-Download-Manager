@@ -57,7 +57,7 @@ crc32fast = "1.5"
 # Benches' alone (gaps row 190): only ever a dev-dependency, run by hand with `cargo bench`
 # and never in CI (docs/testing.md, Benchmarks). Already in Cargo.lock through GPUI.
 criterion = "0.8"
-dirs = "6"
+dirs = "7"
 embed-resource = "3"
 flate2 = "1"
 # The extension's, for its browser build alone.
