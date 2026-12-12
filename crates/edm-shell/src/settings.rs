@@ -534,18 +534,23 @@ impl SlowHours {
     }
 }
 
-/// The toolbar's buttons a new EDM leaves off (`toolbar_hidden`): Delete completed and the
-/// Grabber, which Downloads and Tasks hold; and on macOS Options, which is the app menu's
+/// The toolbar's buttons a new EDM leaves off (`toolbar_hidden`): Delete completed, the
+/// Grabber and the Scheduler (issue 366: seldom used), which Downloads and Tasks hold; and on macOS Options, which is the app menu's
 /// Settings… there (⌘,), as a Mac program keeps its settings, not a toolbar button (the
 /// maintainer, 2026-11-27). View › Customize toolbar brings any back.
 pub const TOOLBAR_HIDDEN_AT_FIRST: &[&str] = if cfg!(target_os = "macos") {
     &[
         "downloads.clear_finished",
         "program.site_files",
+        "downloads.scheduler",
         "downloads.options",
     ]
 } else {
-    &["downloads.clear_finished", "program.site_files"]
+    &[
+        "downloads.clear_finished",
+        "program.site_files",
+        "downloads.scheduler",
+    ]
 };
 
 impl Default for Settings {
