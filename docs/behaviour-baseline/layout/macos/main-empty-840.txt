@@ -11,13 +11,13 @@
 "Stop all" 217.5 53.5 270.5 71.5
 "Start queue" 318.5 53.5 391.5 71.5
 "Stop queue" 463.5 53.5 529.5 71.5
-"Categories" 16 108 82 126
-"All" 40 133.5 64 154.5
-"Unfinished" 40 177.5 118 198.5
-"Finished" 40 205.5 103 226.5
-"Queues" 16 242 56 260
-"Main queue" 40 267.5 118 288.5
-"Recheck queue" 40 295.5 142 316.5
+"Categories" 16 144 82 162
+"All" 40 169.5 64 190.5
+"Unfinished" 40 213.5 118 234.5
+"Finished" 40 241.5 103 262.5
+"Queues" 16 278 56 296
+"Main queue" 40 303.5 118 324.5
+"Recheck queue" 40 331.5 142 352.5
 "Add EDM to your browser:" 256 95.5 444 116.5
 "Microsoft Edge" 467 95.5 577 116.5
 "Firefox" 615 95.5 670 116.5

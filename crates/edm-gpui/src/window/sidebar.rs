@@ -14,11 +14,13 @@
 
 use edm_core::Category;
 use edm_desktop_base::i18n::{name, t};
+use edm_shell::app::commands::Command;
 use edm_shell::app::places::Place;
 use edm_shell::settings::SIDEBAR_WIDTH;
 use gpui::{div, prelude::*, Context, Role, SharedString, Window};
 
 use crate::window::list::Downloads;
+use crate::window::menus::Run;
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
@@ -180,6 +182,8 @@ pub fn sidebar(
         .w(px(wide))
         .flex_none()
         .h_full()
+        .flex()
+        .flex_col()
         .bg(crate::window::theme::frame(theme.sidebar))
         // On the window's right where it is mirrored, its border and edge on its left (gaps
         // row U35).
@@ -212,12 +216,22 @@ pub fn sidebar(
             gpui::MouseButton::Left,
             cx.listener(|view, _, _, cx| view.finish_panel_resize(cx)),
         )
+        .child(panel_button(
+            "sidebar-new",
+            "Add URL",
+            Command::AddUrl,
+            true,
+            theme,
+            cx,
+        ))
         .child(
             div()
                 .id("sidebar")
                 .role(Role::List)
                 .aria_label(t("Places"))
-                .size_full()
+                .w_full()
+                .flex_1()
+                .min_h_0()
                 .overflow_y_scroll()
                 .track_scroll(&view.list.panel_scroll)
                 .py_2()
@@ -256,6 +270,14 @@ pub fn sidebar(
                 })
                 .children(projects(view, theme, screen, cx)),
         )
+        .child(panel_button(
+            "sidebar-options",
+            "Options",
+            Command::Options,
+            false,
+            theme,
+            cx,
+        ))
         // Its bar where places lie past its foot, inside its resizing edge: a place under the
         // status bar was found only where a row happened to show half (`docs/ui-design.md`
         // rule 7). Shown as the list's is, and always while there is more to scroll to.
@@ -303,6 +325,38 @@ pub fn sidebar(
                 })
                 .on_drag(ResizingPanel, |dragged, _, _, cx| cx.new(|_| *dragged)),
         )
+}
+
+/// A button across the panel's head ("+ New", the reference's, in the accent) or foot (Options,
+/// quiet), running `command` as the toolbar's does.
+fn panel_button(
+    id: &'static str,
+    words: &'static str,
+    command: Command,
+    main: bool,
+    theme: Theme,
+    cx: &mut Context<Downloads>,
+) -> impl IntoElement {
+    div()
+        .id(id)
+        .role(Role::Button)
+        .aria_label(t(words))
+        .flex_none()
+        .mx_2()
+        .my_1()
+        .h(px(28.0))
+        .px_2()
+        .flex()
+        .items_center()
+        .rounded(px(crate::widgets::native::RADIUS))
+        .text_size(px(crate::widgets::native::SMALL_TEXT))
+        .when(main, |b| b.bg(theme.accent).text_color(theme.on_accent))
+        .when(!main, |b| b.text_color(theme.muted))
+        .cursor_pointer()
+        .on_click(cx.listener(move |_, _, window, cx| {
+            window.dispatch_action(Box::new(Run(command)), cx);
+        }))
+        .child(t(words))
 }
 
 /// A group's heading: small, in the secondary colour, a little bolder, as a source list's

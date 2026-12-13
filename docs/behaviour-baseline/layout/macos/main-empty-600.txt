@@ -10,13 +10,13 @@
 "Add URL" 40 53.5 87 71.5
 "Stop all" 201.5 53.5 254.5 71.5
 "More" 302.5 53.5 329.5 71.5
-"Categories" 16 108 82 126
-"All" 40 133.5 64 154.5
-"Unfinished" 40 177.5 118 198.5
-"Finished" 40 205.5 103 226.5
-"Queues" 16 242 56 260
-"Main queue" 40 267.5 118 288.5
-"Recheck queue" 40 295.5 142 316.5
+"Categories" 16 144 82 162
+"All" 40 169.5 64 190.5
+"Unfinished" 40 213.5 118 234.5
+"Finished" 40 241.5 103 262.5
+"Queues" 16 278 56 296
+"Main queue" 40 303.5 118 324.5
+"Recheck queue" 40 331.5 142 352.5
 "Add EDM to your browser:" 256 94 444 115
 "Microsoft Edge" 271 124.5 381 145.5
 "Firefox" 419 124.5 474 145.5

@@ -157,6 +157,17 @@ pub fn toolbar(
         .py(px(space::S))
         .border_b_1()
         .border_color(theme.separator)
+        .when(!none_chosen, |bar| {
+            bar.child(
+                div()
+                    .text_sm()
+                    .text_color(theme.muted)
+                    .child(edm_desktop_base::i18n::tf(
+                        "{} selected",
+                        &[&view.list.selected.len()],
+                    )),
+            )
+        })
         .children(
             buttons
                 .into_iter()

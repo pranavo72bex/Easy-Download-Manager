@@ -80,12 +80,25 @@ catalogs to English. Each commit names the approval and edits its contract row.
 
 ## Next: the minimal reference design (rows D1 to D9, the maintainer, 2026-12-13)
 
-The maintainer, 2026-12-13, with `minimalist_download_manager_ui_reference_sheet.html` and
-the phone screenshots: restyle the existing GPUI window to the reference sheet. Approved in
-those words: each commit names it and edits its contract row and `docs/behaviour-baseline/`.
-The two Google Sites pages need a sign-in and were not read. The phone's cards, drill-down
-settings and tab bar already match the sheet; the rows are what differs. The system's own
-colours stay (decisions.md, native feel) unless D1 is taken.
+The maintainer, 2026-12-13, two reference sheets in the repository's root:
+
+* **Baseline: `minimalist_download_manager_ui_reference_sheet (2).html`.** Its colours
+  (warm-alabaster light, neutral-graphite dark, charcoal or off-white ink as the one accent, no
+  blue, desaturated red and green) and its home screen's layout apply to the whole app: 220px
+  sidebar (+ New, Categories with counts, Queues, Settings at the foot), top bar with title,
+  count, selection actions and search, whisper-quiet error strip, table of Name (with type badge),
+  Size, Status, Time and one inline action, 2px progress hairline on the row's foot, footer with
+  totals. Phone: 390px, pills, 3-tab bar, 2px progress.
+* **Other screens' layout: `minimalist_download_manager_ui_reference_sheet.html`** (screens 02 to
+  06 there): finishing pipeline, transfer inspector (metric strip, 8-segment map, URL),
+  queues and schedule, the settings split view (General, Browser, Folders, Downloads, Advanced,
+  Sign-ins, rows with name, hint and a right-aligned control, "saved automatically"), the dialogs
+  (Download details, Batch import, Delete, Reset), the phone's Queues and Places, drill-down
+  settings, bottom sheets and alert dialogs. Painted in the baseline's colours, not its three
+  themes (its Uber and Notion palettes are not taken).
+
+Approved in those words: each commit names it and edits its contract row and
+`docs/behaviour-baseline/`. The system's own colours stay only for High Contrast.
 
 | Row | What | State | Evidence and what is left |
 |---|---|---|---|
@@ -99,6 +112,13 @@ colours stay (decisions.md, native feel) unless D1 is taken.
 | D7 | Settings: split pane with sections and right-aligned controls, saved at once, no Cancel or Done; phone drill-down with "Find a setting" | PARTIAL · S | Done: on a phone, with changes already in force (`instant`), the footer has no Cancel or Done; Back leaves (`options.rs`; compiles, not run). The phone drill-down, search and the desktop split pane already exist. Left: the same on desktop, a "saved automatically" line (new catalog words), section headings as in the sheet |
 | D8 | Phone: filter pills, three tabs (Downloads, Queues, Settings), "N selected" badge in the app bar | PARTIAL · S | Done: three tabs All, Places, Options (`narrow/bottomnav.rs`; compiles, not run; Unfinished is reached under Places). Left: the tabs' words (Downloads, Queues, Settings need catalog entries), the pills strip, the badge |
 | D9 | The reference palette as a fixed theme | PARTIAL · S · approved 2026-12-13 ("exactly like the html") | Done: `theme.rs` `reference(dark)`, neutral greys and ink accent from the second sheet, used on every system (compiles; not run); sidebar default 220. Left: the system looks (`macos`, `windows`, `gnome`) are unused, delete or restore; goldens and the contrast tests (`theme/tests.rs`) need re-taking |
+| D10 | Home screen as the baseline: Name cell with a type badge (BIN, ZIP, PDF), one inline Pause / Resume / Retry / Open button in the last column, Time column, footer "N total transfers · free space · speed" | OPEN · M | `table/cells.rs`, `table.rs`, `statusbar.rs`; contract rows for the table; goldens |
+| D11 | Sidebar: "+ New" at its head, Settings at its foot | PARTIAL · S | Done: head "Add URL" and foot "Options" buttons (`sidebar.rs` `panel_button`; builds). Left: the reference's wording is catalog-bound, so "+ New" stays "Add URL"; Theme row dropped (system look is fixed); tests and goldens |
+| D12 | Settings screens follow the second sheet: nav of General, Browser, Folders, Downloads, Advanced, Sign-ins; "saved automatically" pill; rows of name, hint and a right-aligned control | OPEN · L | `options.rs` and its pages; compare the pages that exist before moving anything |
+| D13 | Transfer inspector: metric strip (downloaded, rate, ETA), 8-segment map, URL, Folder and Pause | OPEN · M | Progress window in `crates/edm-gpui`; the 8-segment map needs the engine's per-connection spans |
+| D14 | Finishing pipeline view (hash check, auto-extract) and Queues & Schedule card | OPEN · M | Finishing exists as a status in core; the card combines the Scheduler and queue pages |
+| D15 | Dialogs: Download details as the sheet's form (112px labels), Batch import with the speed cap, Delete and Reset as two-button confirmations | OPEN · M | Same row as D6 for the overlay |
+| D16 | Phone screens: Queues & Places list, drill-down settings, Add download bottom sheet, item action sheet, alert dialogs, in the baseline's colours | OPEN · L | `narrow/`; most exist, the rows differ |
 
 ## Next: what the 0.10.4 human QA on Linux found (rows Q2 to Q7, the maintainer, 2026-11-29)
 
