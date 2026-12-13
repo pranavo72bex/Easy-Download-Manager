@@ -30,7 +30,7 @@ use tokio::sync::mpsc::Sender;
 use tokio_util::sync::CancellationToken;
 
 use crate::download::{Finished, Options, Update};
-use crate::{category, Error, Progress};
+use crate::{category, Error};
 
 mod blocklist;
 mod chosen;
