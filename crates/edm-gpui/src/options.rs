@@ -474,7 +474,7 @@ impl Render for Options {
         // The page shown opens with its name and what it holds, beside the list and at a phone's
         // width alike: over a page a phone's had its name alone, smaller, under a line, from
         // another edge than the settings under it.
-        let heading = (!searching).then(|| {
+        let heading = (!searching && !narrow).then(|| {
             // The cards carry the section titles, so no line of them under the name (issue 366).
             let summary = String::new();
             crate::options::pagelist::page_heading(name_of(self.tab), summary, theme, &screen)
