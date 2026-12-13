@@ -718,6 +718,22 @@ impl Details {
     /// The foot (gaps row E10): Cancel, Add for later, then Start now, the one filled.
     pub(super) fn buttons(&self, look: &Look, cx: &mut Context<Self>) -> gpui::Div {
         let (theme, screen) = (look.theme, &look.screen);
+        // A phone's sheet cancels by its scrim: two equal buttons, as the reference sheet has.
+        if crate::platform::ON_A_PHONE {
+            return div()
+                .flex()
+                .gap(px(space::S))
+                .child(
+                    native::button("later", t("Add for later").into(), false, theme, screen)
+                        .flex_1()
+                        .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx))),
+                )
+                .child(
+                    native::button("start", t("Start now").into(), true, theme, screen)
+                        .flex_1()
+                        .on_click(cx.listener(|this, _, window, cx| this.add(false, window, cx))),
+                );
+        }
         native::buttons(
             // Its page of the guide (gaps row E11).
             vec![native::help_button("download-details", theme, screen).into_any_element()],
