@@ -538,7 +538,21 @@ impl Render for Options {
                 .children(list)
                 .children(page_view),
         )
-        .child(self.footer(theme, &screen, cx));
+        .child(self.footer(theme, &screen, cx))
+        .when(phone, |root| {
+            root.child(crate::window::narrow::bottomnav::nav(
+                [false, false, false, true],
+                theme,
+                &screen,
+                cx,
+                |this: &mut Self, tab, window, cx| {
+                    this.cancel(window);
+                    if let Some(view) = this.view.upgrade() {
+                        let _ = view.update(cx, |view, cx| view.go_to_tab(tab, cx));
+                    }
+                },
+            ))
+        });
         crate::window::safe::kept_clear(root, window)
     }
 }

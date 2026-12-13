@@ -22,7 +22,7 @@ use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-mod bottomnav;
+pub(crate) mod bottomnav;
 pub(crate) mod cards;
 pub(crate) mod sheet;
 

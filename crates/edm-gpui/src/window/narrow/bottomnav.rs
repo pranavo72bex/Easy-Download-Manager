@@ -32,13 +32,32 @@ const PILL: f32 = 30.0;
 
 /// What a tab does.
 #[derive(Clone)]
-enum Tab {
+pub(crate) enum Tab {
     /// Shows this place's rows.
     Place(Place),
     /// Opens the drawer of every place.
     Drawer,
     /// Opens Options, as the menu's Options does.
     Options,
+}
+
+impl Downloads {
+    /// A tab of the bar chosen from another window (Options): what the tap does at home.
+    pub(crate) fn go_to_tab(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        self.layout.narrow.sheet = None;
+        match tab {
+            Tab::Place(place) => {
+                self.layout.narrow.drawer = None;
+                self.choose(place);
+            }
+            Tab::Drawer => {
+                self.layout.narrow.drawer = None;
+                self.toggle_drawer(cx);
+            }
+            Tab::Options => {}
+        }
+        cx.notify();
+    }
 }
 
 /// The bottom navigation.
@@ -53,26 +72,61 @@ pub(super) fn bottom_nav(
     // Places is lit for a place no other tab is (Finished, a category, a queue) and while its
     // drawer is open.
     let elsewhere = !matches!(place, Place::All | Place::Unfinished);
+    let lit = [
+        *place == Place::All && !drawer_open,
+        *place == Place::Unfinished && !drawer_open,
+        elsewhere || drawer_open,
+        false,
+    ];
+    nav(
+        lit,
+        theme,
+        screen,
+        cx,
+        |view: &mut Downloads, tab, _, cx| {
+            match &tab {
+                Tab::Place(place) => {
+                    view.layout.narrow.drawer = None;
+                    view.layout.narrow.sheet = None;
+                    view.choose(place.clone());
+                }
+                Tab::Drawer => view.toggle_drawer(cx),
+                Tab::Options => {
+                    view.layout.narrow.drawer = None;
+                    view.layout.narrow.sheet = None;
+                    view.open_options(cx);
+                }
+            }
+            cx.notify();
+        },
+    )
+}
+
+/// The bar of four tabs, `lit` saying which is shown, for any screen of the phone's: a tap is
+/// handed to `act` with the tab (Options draws the same bar, as the reference's Settings does).
+pub(crate) fn nav<V: 'static>(
+    lit: [bool; 4],
+    theme: Theme,
+    screen: &Screen,
+    cx: &mut Context<V>,
+    act: impl Fn(&mut V, Tab, &mut gpui::Window, &mut Context<V>) + 'static,
+) -> Stateful<Div> {
+    let act = std::rc::Rc::new(act);
     let tabs = [
         (
             Tab::Place(Place::All),
             "icons/place-all.svg",
             t("All"),
-            *place == Place::All && !drawer_open,
+            lit[0],
         ),
         (
             Tab::Place(Place::Unfinished),
             "icons/place-unfinished.svg",
             t("Unfinished"),
-            *place == Place::Unfinished && !drawer_open,
+            lit[1],
         ),
-        (
-            Tab::Drawer,
-            "icons/sidebar.svg",
-            t("Places"),
-            elsewhere || drawer_open,
-        ),
-        (Tab::Options, "icons/options.svg", t("Options"), false),
+        (Tab::Drawer, "icons/sidebar.svg", t("Places"), lit[2]),
+        (Tab::Options, "icons/options.svg", t("Options"), lit[3]),
     ];
     div()
         .id("bottom-nav")
@@ -91,14 +145,14 @@ pub(super) fn bottom_nav(
             tabs.into_iter()
                 .enumerate()
                 .map(|(i, (tab, picture, words, lit))| {
-                    tab_drawn(i, tab, picture, words, lit, theme, screen, cx)
+                    tab_drawn(i, tab, picture, words, lit, theme, screen, cx, act.clone())
                 }),
         )
 }
 
 /// One tab: its picture in a pill lit where it is the one shown, its word under it.
 #[allow(clippy::too_many_arguments)]
-fn tab_drawn(
+fn tab_drawn<V: 'static>(
     i: usize,
     tab: Tab,
     picture: &'static str,
@@ -106,7 +160,8 @@ fn tab_drawn(
     lit: bool,
     theme: Theme,
     screen: &Screen,
-    cx: &mut Context<Downloads>,
+    cx: &mut Context<V>,
+    act: std::rc::Rc<dyn Fn(&mut V, Tab, &mut gpui::Window, &mut Context<V>)>,
 ) -> impl IntoElement {
     let colour = if lit { theme.text } else { theme.muted };
     div()
@@ -124,24 +179,7 @@ fn tab_drawn(
         .items_center()
         .justify_center()
         .gap(px(space::XS))
-        .on_click(cx.listener(move |view, _, _, cx| {
-            match &tab {
-                Tab::Place(place) => {
-                    view.layout.narrow.drawer = None;
-                    view.layout.narrow.sheet = None;
-                    view.choose(place.clone());
-                }
-                Tab::Drawer => {
-                    view.toggle_drawer(cx);
-                }
-                Tab::Options => {
-                    view.layout.narrow.drawer = None;
-                    view.layout.narrow.sheet = None;
-                    view.open_options(cx);
-                }
-            }
-            cx.notify();
-        }))
+        .on_click(cx.listener(move |view, _, window, cx| act(view, tab.clone(), window, cx)))
         // A finger's press anywhere on the tab, shown on its pill as it lands (gaps row V25).
         .map(|tab| crate::widgets::press::claims(tab, ("bottom-tab", i)))
         .child(
