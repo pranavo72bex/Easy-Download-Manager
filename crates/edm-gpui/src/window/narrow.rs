@@ -151,7 +151,10 @@ impl Downloads {
         root.child(crate::window::titlebar::narrow_titlebar(
             self, theme, screen, window, cx,
         ))
-        .child(self.narrow_list(theme, screen, shown, cx))
+        .child(page_changing(
+            format!("page-{:?}", self.list.place),
+            self.narrow_list(theme, screen, shown, cx),
+        ))
         // A phone says how the downloads go under the top bar's title: no second bar over the
         // bottom navigation.
         .when(!crate::platform::ON_A_PHONE, |root| {
@@ -399,6 +402,18 @@ fn entering(id: &'static str, from: Enter, layer: impl IntoElement) -> impl Into
                 }
             },
         )
+}
+
+/// `page` fading in and sliding a little from the side as the place changes (All, Unfinished,
+/// a place from the drawer): a new id per place restarts it. Drawn at once where the system
+/// asks for less motion.
+fn page_changing(id: String, page: Div) -> impl IntoElement {
+    use gpui::{Animation, AnimationExt};
+    page.with_animation(
+        gpui::SharedString::from(id),
+        Animation::new(std::time::Duration::from_millis(250)).with_easing(gpui::ease_out_quint()),
+        |page, delta| page.opacity(delta).left(px((1.0 - delta) * 24.0)),
+    )
 }
 
 fn over(cx: &mut Context<Downloads>, close: impl Fn(&mut Downloads) + 'static) -> Stateful<Div> {
