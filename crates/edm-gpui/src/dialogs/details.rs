@@ -116,6 +116,8 @@ pub struct Details {
     /// "Unpack when done" ticked for this download (gaps row W14).
     unpack: bool,
     replace: bool,
+    /// Phone: "More options" opened.
+    more: bool,
     /// "Keep no record" is ticked: the row goes once the file is whole (gaps row W17).
     pub(crate) keep_no_record: bool,
     /// A video's qualities with their sizes: asked once it is known to be
@@ -146,6 +148,11 @@ pub struct Details {
 const CLASH_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
 impl Details {
+    /// A phone's sheet shows the few fields first; the rest wait under "More options".
+    fn less(&self) -> bool {
+        crate::platform::ON_A_PHONE && !self.more
+    }
+
     /// The address the dialog is about (the first of several).
     fn first(&self) -> String {
         self.urls.first().cloned().unwrap_or_default()
@@ -600,8 +607,9 @@ impl Render for Details {
         let video = self.video();
         let video_page = self.video_page();
         let size = self.size_said(page, cx);
-        let quality_row = self.quality_row(&look, video, cx);
-        let part_rows = self.part_rows(&look, &first, video_page, cx);
+        let less = self.less();
+        let quality_row = self.quality_row(&look, video && !less, cx);
+        let part_rows = self.part_rows(&look, &first, video_page && !less, cx);
 
         // Figures of one width each.
         let body = self.address(
@@ -618,9 +626,15 @@ impl Render for Details {
         let body = self.facts(&look, single, video, size, problem, body);
         let body = self
             .warnings(&look, clash, cx, body)
-            .child(self.no_record_row(&look, cx));
-        let body = self.unpack_box(&look, cx, body);
-        let body = self.says_row(&look, body.child(self.queue_row(&look)));
+            .when(!less, |d| d.child(self.no_record_row(&look, cx)));
+        let body = self.more_toggle(&look, cx, body);
+        let body = if less {
+            body
+        } else {
+            self.unpack_box(&look, cx, body)
+                .child(self.queue_row(&look))
+        };
+        let body = self.says_row(&look, body);
         let foot = self.buttons(&look, cx);
 
         let phone = crate::platform::ON_A_PHONE;

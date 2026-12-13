@@ -1150,5 +1150,6 @@
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Niektóre strony z listami linków wysyłają je do menedżera pobierania nasłuchującego na porcie 9666 tego komputera. Gdy włączone, każda otwarta strona może w ten sposób dodawać pobrania do EDM, dlatego jest wyłączone, dopóki tego nie włączysz. Tylko ten komputer ma dostęp do portu.",
  "Take links that web pages send to this port": "Przyjmuj linki, które strony internetowe wysyłają na ten port",
  "Tell peers as little as possible about EDM": "Mów peerom o EDM jak najmniej",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Gdy serwer trzyma każde połączenie przy niskiej prędkości, EDM otwiera więcej niż liczba wyżej, dopóki każde dodane zwiększa prędkość. Strona z własnym limitem go zachowuje."
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Gdy serwer trzyma każde połączenie przy niskiej prędkości, EDM otwiera więcej niż liczba wyżej, dopóki każde dodane zwiększa prędkość. Strona z własnym limitem go zachowuje.",
+ "More options": "Więcej opcji"
 }

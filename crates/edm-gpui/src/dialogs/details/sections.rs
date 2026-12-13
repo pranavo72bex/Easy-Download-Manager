@@ -413,20 +413,23 @@ impl Details {
         let category_words = category_at
             .and_then(|i| categories.get(i).cloned())
             .unwrap_or(as_type);
-        body.child(
-            look.row(
-                "Category",
-                popup::button(
-                    "category",
-                    category_words,
-                    categories,
-                    category_at,
-                    theme,
-                    screen,
-                )
-                .into_any_element(),
-            ),
-        )
+        let less = self.less();
+        body.when(!less, |d| {
+            d.child(
+                look.row(
+                    "Category",
+                    popup::button(
+                        "category",
+                        category_words,
+                        categories,
+                        category_at,
+                        theme,
+                        screen,
+                    )
+                    .into_any_element(),
+                ),
+            )
+        })
         .child(
             look.row(
                 "Save to folder",
@@ -452,7 +455,7 @@ impl Details {
         )
         // A download the browser caught: the next ones can go
         // straight to their folder.
-        .when(self.handed.caught, |d| {
+        .when(self.handed.caught && !less, |d| {
             let on = self.always_here;
             d.child(
                 look.under(
@@ -501,6 +504,7 @@ impl Details {
             .iter()
             .position(|(_, s)| *s == self.delete_after)
             .unwrap_or(0);
+        let less = self.less();
         body.when(single, |d| {
             d.child(
                 look.row(
@@ -531,7 +535,7 @@ impl Details {
         })
         // How fast each network answered last, where there is more than one: the
         // progress window says it while the download runs; here, before it starts.
-        .when_some(self.networks_said(), |d, said| {
+        .when_some(self.networks_said().filter(|_| !less), |d, said| {
             d.child(
                 look.row(
                     "Networks",
@@ -542,37 +546,44 @@ impl Details {
                 ),
             )
         })
-        .child(
-            look.row(
-                "Note",
-                div()
-                    .flex_1()
-                    .child(native::field(&self.note, "Note", theme))
+        .when(!less, |d| {
+            d.child(
+                look.row(
+                    "Note",
+                    div()
+                        .flex_1()
+                        .child(native::field(&self.note, "Note", theme))
+                        .into_any_element(),
+                ),
+            )
+        })
+        .when(!less, |d| {
+            d.child(
+                look.row(
+                    "Delete file after",
+                    popup::button(
+                        "delete-after",
+                        times[time_at].0.into(),
+                        times.iter().map(|(w, _)| SharedString::from(*w)).collect(),
+                        Some(time_at),
+                        theme,
+                        screen,
+                    )
                     .into_any_element(),
-            ),
-        )
-        .child(
-            look.row(
-                "Delete file after",
-                popup::button(
-                    "delete-after",
-                    times[time_at].0.into(),
-                    times.iter().map(|(w, _)| SharedString::from(*w)).collect(),
-                    Some(time_at),
-                    theme,
-                    screen,
-                )
-                .into_any_element(),
-            ),
-        )
+                ),
+            )
+        })
         // The quality picked in the browser's panel, where the
         // dialog lists none of its own.
-        .when_some(self.label.clone().filter(|_| !video), |d, label| {
-            d.child(look.row(
-                "Quality",
-                div().child(screen.label(label)).into_any_element(),
-            ))
-        })
+        .when_some(
+            self.label.clone().filter(|_| !video && !less),
+            |d, label| {
+                d.child(look.row(
+                    "Quality",
+                    div().child(screen.label(label)).into_any_element(),
+                ))
+            },
+        )
     }
 
     /// What is said under the form: the name's clash, the server's problem, a word.
@@ -643,6 +654,39 @@ impl Details {
                 )
             }
         })
+    }
+
+    /// Phone: the "More options" line that opens the rest of the form.
+    pub(super) fn more_toggle(
+        &self,
+        look: &Look,
+        cx: &mut Context<Self>,
+        body: gpui::Div,
+    ) -> gpui::Div {
+        if !crate::platform::ON_A_PHONE {
+            return body;
+        }
+        let (theme, screen) = (look.theme, &look.screen);
+        let icon = if self.more {
+            "icons/chevron-up.svg"
+        } else {
+            "icons/chevron-down.svg"
+        };
+        body.child(
+            div()
+                .id("details-more")
+                .role(gpui::Role::Button)
+                .h(px(space::TOUCH))
+                .flex()
+                .items_center()
+                .gap(px(space::S))
+                .child(screen.label(t("More options")))
+                .child(native::icon(icon, 16.0, theme.muted))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.more = !this.more;
+                    cx.notify();
+                })),
+        )
     }
 
     /// What OK refused, said over the buttons it is about.

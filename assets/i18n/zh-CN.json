@@ -1150,5 +1150,6 @@
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "一些带有链接列表的网站会把链接发送给监听本机 9666 端口的下载管理器。开启后，您打开的任何页面都可以这样向 EDM 添加下载，因此在您开启之前它是关闭的。只有本机可以访问该端口。",
  "Take links that web pages send to this port": "接收网页发送到此端口的链接",
  "Tell peers as little as possible about EDM": "尽量少向对等端透露 EDM 的信息",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "当服务器把每个连接限制在低速时，只要每增加一个连接都能提高速度，EDM 就会打开比上面数字更多的连接。有自己限制的网站保持其限制。"
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "当服务器把每个连接限制在低速时，只要每增加一个连接都能提高速度，EDM 就会打开比上面数字更多的连接。有自己限制的网站保持其限制。",
+ "More options": "更多选项"
 }

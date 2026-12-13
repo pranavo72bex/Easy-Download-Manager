@@ -1150,5 +1150,6 @@
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "Bağlantı listeleri olan bazı siteler bunları bu bilgisayarın 9666 numaralı bağlantı noktasını dinleyen bir indirme yöneticisine gönderir. Açıkken açtığınız herhangi bir sayfa EDM’ye bu yolla indirme ekleyebilir, bu yüzden siz açana kadar kapalıdır. Bağlantı noktasına yalnızca bu bilgisayar ulaşabilir.",
  "Take links that web pages send to this port": "Web sayfalarının bu bağlantı noktasına gönderdiği bağlantıları al",
  "Tell peers as little as possible about EDM": "Eşlere EDM hakkında olabildiğince az şey söyle",
- "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Bir sunucu her bağlantıyı düşük hızda tuttuğunda, eklenen her biri hızı artırdıkça EDM yukarıdaki sayıdan fazlasını açar. Kendi sınırı olan bir site onu korur."
+ "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.": "Bir sunucu her bağlantıyı düşük hızda tuttuğunda, eklenen her biri hızı artırdıkça EDM yukarıdaki sayıdan fazlasını açar. Kendi sınırı olan bir site onu korur.",
+ "More options": "Daha fazla seçenek"
 }

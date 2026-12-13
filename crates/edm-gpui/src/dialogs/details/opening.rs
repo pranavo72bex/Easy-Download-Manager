@@ -284,6 +284,7 @@ fn open_now(
                     delete_after: None,
                     unpack: false,
                     replace: false,
+                    more: false,
                     keep_no_record: handed.keep_no_record,
                     choices: None,
                     choices_asked: false,
