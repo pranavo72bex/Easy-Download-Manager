@@ -179,6 +179,7 @@ pub(super) async fn transfer(
      * as a burst of speed nobody downloaded. */
     let mut last_done: Option<u64> = None;
     let mut last_sent: Option<u64> = None;
+    let mut meter = crate::progress::Meter::new(tiered_total, 0);
     // The network it started on: where the computer moves to another, it announces itself
     // again there (gaps row N8).
     let mut follow = Follow::new(options.parts_dir.clone());
@@ -246,31 +247,14 @@ pub(super) async fn transfer(
                 _ => stats.progress_bytes,
             };
             let done = high_water(last_done, have, total);
-            // Measured rather than read off the engine's own estimator, so the
-            // number is in the same units and computed the same way as every
-            // other row.
-            let speed = match last_done {
-                Some(before) if dt > 0.0 => done.saturating_sub(before) as f64 / dt,
-                _ => 0.0,
-            };
-            let eta = match total {
-                Some(total) if speed > 1.0 && total > done => {
-                    Some(Duration::from_secs_f64((total - done) as f64 / speed))
-                }
-                _ => None,
-            };
+            // Smoothed by the same meter as every other row: verified pieces arrive in
+            // bursts, so a raw per-sample rate read 0 B/s between them.
+            meter.set_total(total, false);
+            let progress = meter.sample(done, last_done.map_or(Duration::ZERO, |_| now - last));
             // The first check of a resumed torrent has no count of its own yet: reporting
             // it would overwrite the row's saved progress with zero.
             if last_done.is_some() || !matches!(stats.state, State::Initializing) {
-                let _ = tx
-                    .send(Update::Progress(Progress {
-                        downloaded: done,
-                        total,
-                        speed,
-                        eta,
-                        estimated: false,
-                    }))
-                    .await;
+                let _ = tx.send(Update::Progress(progress)).await;
             }
             let swarm = Swarm::of(&stats, last_sent, dt);
             let _ = tx.send(Update::Swarm(swarm)).await;
