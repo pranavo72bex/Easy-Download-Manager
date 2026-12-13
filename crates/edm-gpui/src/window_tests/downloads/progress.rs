@@ -216,7 +216,10 @@ fn time_left_says_calculating_until_there_is_a_rate() {
 #[test]
 fn a_finished_row_says_when_it_finished() {
     let world = world();
-    let mut h = world.harness();
+    let mut h = world.harness_with(Settings {
+        columns_hidden: vec![],
+        ..world.settings()
+    });
     h.add_url(&world.url("file.zip"), "Start now");
     h.until("it to finish", |h| completed(h) == 1);
     let finished = h.row("file.zip").finished_at;

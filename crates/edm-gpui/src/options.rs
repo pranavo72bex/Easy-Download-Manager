@@ -541,7 +541,7 @@ impl Render for Options {
         .child(self.footer(theme, &screen, cx))
         .when(phone, |root| {
             root.child(crate::window::narrow::bottomnav::nav(
-                [false, false, false, true],
+                [false, false, true],
                 theme,
                 &screen,
                 cx,
@@ -603,7 +603,10 @@ impl Options {
                     .into_any_element()
                 }))
                 .collect(),
-                if self.instant {
+                if self.instant && crate::platform::ON_A_PHONE {
+                    // Saved as each is changed; Back leaves (reference sheet, 2026-12-13).
+                    Vec::new()
+                } else if self.instant {
                     // Each change in force already: Done closes, saying first what does not
                     // pass (gaps row C21); Cancel puts back what Options opened with, so a
                     // Restore defaults or a Delete tapped by mistake is not for good.

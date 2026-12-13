@@ -614,9 +614,16 @@ impl Default for Settings {
             // sideways (the maintainer, 2026-11-26).
             // Queue too (the maintainer, 2026-11-27, a more minimal window): empty for most
             // downloads, the queues in the side panel; View › Columns shows it again.
-            columns_hidden: ["queue", "description", "referrer", "folder"]
-                .map(String::from)
-                .to_vec(),
+            columns_hidden: [
+                "queue",
+                "rate",
+                "last_try",
+                "description",
+                "referrer",
+                "folder",
+            ]
+            .map(String::from)
+            .to_vec(),
             sidebar_width: SIDEBAR_WIDTH.default,
             shut_groups: Vec::new(),
             sort_column: String::new(),

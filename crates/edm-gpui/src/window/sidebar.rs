@@ -745,12 +745,12 @@ mod tests {
     /// width; wider at a larger text size, and a wider count leaves less room.
     #[test]
     fn a_long_name_is_offered_whole_where_the_panel_cuts_it() {
-        // At 200 points and 100%: 200 - 64 - 1 (the edge line) - 7 (a figure) = 128 to draw in.
+        // At 220 points and 100%: 220 - 64 - 1 (the edge line) - 7 (a figure) = 148 to draw in.
         let count = 7.0;
-        assert!(!cut(120.0, count, SIDEBAR_WIDTH.default, 1.0));
-        assert!(!cut(126.9, count, SIDEBAR_WIDTH.default, 1.0));
+        assert!(!cut(140.0, count, SIDEBAR_WIDTH.default, 1.0));
+        assert!(!cut(146.9, count, SIDEBAR_WIDTH.default, 1.0));
         assert!(
-            cut(127.5, count, SIDEBAR_WIDTH.default, 1.0),
+            cut(147.5, count, SIDEBAR_WIDTH.default, 1.0),
             "within a pixel: offered"
         );
         assert!(cut(180.0, count, SIDEBAR_WIDTH.default, 1.0));
@@ -762,18 +762,18 @@ mod tests {
         assert!(!cut(120.0 * 1.2, count * 1.2, SIDEBAR_WIDTH.default, 1.2));
         // A count of more figures leaves less room for the same name.
         assert!(!cut(115.0, count, SIDEBAR_WIDTH.default, 1.0));
-        assert!(cut(115.0, 4.0 * count, SIDEBAR_WIDTH.default, 1.0));
+        assert!(cut(135.0, 4.0 * count, SIDEBAR_WIDTH.default, 1.0));
     }
 
-    /// The panel's bounds as the drag holds them: 150 to 400, whole points, today's 200 the
+    /// The panel's bounds as the drag holds them: 150 to 400, whole points, today's 220 the
     /// default.
     #[test]
     fn the_panels_edge_is_held_between_its_least_and_most() {
-        assert_eq!(SIDEBAR_WIDTH.default, 200.0, "the window as it always was");
+        assert_eq!(SIDEBAR_WIDTH.default, 220.0, "the window as it always was");
         assert_eq!(SIDEBAR_WIDTH.held(0.0), 150.0);
         assert_eq!(SIDEBAR_WIDTH.held(-40.0), 150.0);
         assert_eq!(SIDEBAR_WIDTH.held(260.4), 260.0);
         assert_eq!(SIDEBAR_WIDTH.held(9_000.0), 400.0);
-        assert_eq!(SIDEBAR_WIDTH.held(f32::NAN), 200.0);
+        assert_eq!(SIDEBAR_WIDTH.held(f32::NAN), 220.0);
     }
 }

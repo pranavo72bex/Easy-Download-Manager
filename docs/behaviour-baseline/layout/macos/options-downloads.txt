@@ -7,14 +7,10 @@
 "Downloads" 221 8 292 29
 "View" 308 8 340 29
 "Help" 356 8 388 29
-"Add URL" 16 63 63 81
-"Resume" 93 62.5 133 80.5
-"Stop" 163 63 190 81
-"Delete" 210 63 250 81
-"Stop all" 904 63 957 81
-"Scheduler" 977 63 1037 81
-"Start queue" 1057 63 1130 81
-"Stop queue" 1174 63 1240 81
+"Add URL" 40 53.5 87 71.5
+"Stop all" 437.5 53.5 490.5 71.5
+"Start queue" 538.5 53.5 611.5 71.5
+"Stop queue" 683.5 53.5 749.5 71.5
 "Categories" 16 108 82 126
 "All" 40 133.5 64 154.5
 "Unfinished" 40 177.5 118 198.5
@@ -22,21 +18,19 @@
 "Queues" 16 242 56 260
 "Main queue" 40 267.5 118 288.5
 "Recheck queue" 40 295.5 142 316.5
-"Add EDM to your browser:" 236 95.5 424 116.5
-"Microsoft Edge" 447 95.5 557 116.5
-"Firefox" 595 95.5 650 116.5
-"Chrome and others" 688 95.5 821 116.5
+"Add EDM to your browser:" 256 95.5 444 116.5
+"Microsoft Edge" 467 95.5 577 116.5
+"Firefox" 615 95.5 670 116.5
+"Chrome and others" 708 95.5 841 116.5
 "Not now" 1198 95.5 1253 116.5
-"File name" 212 129.5 272 147.5
-"Size" 703 129.5 730 147.5
-"Status" 746 129.5 786 147.5
-"Time left" 976 129.5 1036 147.5
-"Transfer rate" 1066 129.5 1152 147.5
-"Last try date" 1168 129.5 1254 147.5
-"Nothing queued" 672.5 235 807.5 261
-"Add URL, paste a link, or send one from your browser." 533 265 947 286
-"Add URL" 712.5 299.5 767.5 320.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 528.5 334 951.5 352
+"File name" 232 129.5 292 147.5
+"Size" 935 129.5 962 147.5
+"Status" 978 129.5 1018 147.5
+"Time left" 1208 129.5 1268 147.5
+"Nothing queued" 682.5 235 817.5 261
+"Add URL, paste a link, or send one from your browser." 543 265 957 286
+"Add URL" 722.5 299.5 777.5 320.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 538.5 334 961.5 352
 "0 downloads" 16 699.5 89 717.5
 "· Nothing downloading" 93 699.5 232 717.5
 "· Speed limiter" 236 699.5 335 717.5
@@ -48,28 +42,28 @@
 "Downloads" 40 137.5 111 158.5
 "Advanced" 40 180.5 103 201.5
 "Sign-ins" 40 210.5 103 231.5
-"Downloads" 220 16 860 45.5
-"Connections per file" 237 72 681 93
+"Downloads" 240 16 860 45.5
+"Connections per file" 257 72 681 93
 "1" 693 70.5 783 94.5
-"The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it." 237 92.5 717 128.5
-"Presets:" 237 150.5 290 168.5
-"Slow (2)" 306 150.5 359 168.5
-"Normal (8)" 385 150.5 451 168.5
-"Fast (16)" 477 150.5 537 168.5
-"Maximum (32)" 563 150.5 643 168.5
-"Files at once" 237 188 681 209
+"The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it." 257 92.5 737 128.5
+"Presets:" 257 150.5 310 168.5
+"Slow (2)" 326 150.5 379 168.5
+"Normal (8)" 405 150.5 471 168.5
+"Fast (16)" 497 150.5 557 168.5
+"Maximum (32)" 583 150.5 663 168.5
+"Files at once" 257 188 681 209
 "3" 693 186.5 783 210.5
-"How many files download at the same time." 237 208.5 717 226.5
-"Video quality" 237 249 685 270
+"How many files download at the same time." 257 208.5 737 226.5
+"Video quality" 257 249 685 270
 "Best available" 707 249 817 270
-"Sound language" 237 290 677 311
+"Sound language" 257 290 677 311
 "The video’s own" 699 290 817 311
-"Where a video has its sound in several languages, this one is taken; where none speaks it, the video’s own." 237 310.5 717 346.5
-"Start the Main queue when EDM opens" 237 369.5 803 390.5
-"Downloads waiting in the Main queue start without a click." 237 390.5 717 408.5
-"Embed subtitles in videos from player pages" 237 431.5 803 452.5
-"A video’s subtitles are saved inside its file, to turn on in your player." 237 452.5 717 488.5
-"Save streams that arrive as .ts as MP4" 237 511.5 803 531
+"Where a video has its sound in several languages, this one is taken; where none speaks it, the video’s own." 257 310.5 737 346.5
+"Start the Main queue when EDM opens" 257 369.5 803 390.5
+"Downloads waiting in the Main queue start without a click." 257 390.5 737 408.5
+"Embed subtitles in videos from player pages" 257 431.5 803 452.5
+"A video’s subtitles are saved inside its file, to turn on in your player." 257 452.5 737 488.5
+"Save streams that arrive as .ts as MP4" 257 511.5 803 531
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

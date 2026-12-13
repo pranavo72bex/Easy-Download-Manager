@@ -7,14 +7,10 @@
 "Downloads" 221 8 292 29
 "View" 308 8 340 29
 "Help" 356 8 388 29
-"Add URL" 16 63 63 81
-"Resume" 93 62.5 133 80.5
-"Stop" 163 63 190 81
-"Delete" 210 63 250 81
-"Stop all" 904 63 957 81
-"Scheduler" 977 63 1037 81
-"Start queue" 1057 63 1130 81
-"Stop queue" 1174 63 1240 81
+"Add URL" 40 53.5 87 71.5
+"Stop all" 437.5 53.5 490.5 71.5
+"Start queue" 538.5 53.5 611.5 71.5
+"Stop queue" 683.5 53.5 749.5 71.5
 "Categories" 16 108 82 126
 "All" 40 133.5 64 154.5
 "Unfinished" 40 177.5 118 198.5
@@ -22,21 +18,19 @@
 "Queues" 16 242 56 260
 "Main queue" 40 267.5 118 288.5
 "Recheck queue" 40 295.5 142 316.5
-"Add EDM to your browser:" 236 95.5 424 116.5
-"Microsoft Edge" 447 95.5 557 116.5
-"Firefox" 595 95.5 650 116.5
-"Chrome and others" 688 95.5 821 116.5
+"Add EDM to your browser:" 256 95.5 444 116.5
+"Microsoft Edge" 467 95.5 577 116.5
+"Firefox" 615 95.5 670 116.5
+"Chrome and others" 708 95.5 841 116.5
 "Not now" 1198 95.5 1253 116.5
-"File name" 212 129.5 272 147.5
-"Size" 703 129.5 730 147.5
-"Status" 746 129.5 786 147.5
-"Time left" 976 129.5 1036 147.5
-"Transfer rate" 1066 129.5 1152 147.5
-"Last try date" 1168 129.5 1254 147.5
-"Nothing queued" 672.5 235 807.5 261
-"Add URL, paste a link, or send one from your browser." 533 265 947 286
-"Add URL" 712.5 299.5 767.5 320.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 528.5 334 951.5 352
+"File name" 232 129.5 292 147.5
+"Size" 935 129.5 962 147.5
+"Status" 978 129.5 1018 147.5
+"Time left" 1208 129.5 1268 147.5
+"Nothing queued" 682.5 235 817.5 261
+"Add URL, paste a link, or send one from your browser." 543 265 957 286
+"Add URL" 722.5 299.5 777.5 320.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 538.5 334 961.5 352
 "0 downloads" 16 699.5 89 717.5
 "· Nothing downloading" 93 699.5 232 717.5
 "· Speed limiter" 236 699.5 335 717.5
@@ -48,25 +42,25 @@
 "Downloads" 40 137.5 111 158.5
 "Advanced" 40 180.5 103 201.5
 "Sign-ins" 40 210.5 103 231.5
-"Advanced" 220 16 860 45.5
-"Network" 237 74.5 843 95.5
-"Speed limit (KB/s, 0 for none)" 237 109 681 130
+"Advanced" 240 16 860 45.5
+"Network" 257 74.5 843 95.5
+"Speed limit (KB/s, 0 for none)" 257 109 681 130
 "0" 693 107.5 783 131.5
-"Keeps EDM from using all of your connection." 237 129.5 717 147.5
-"Only while I’m at the computer" 237 170.5 803 191.5
-"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 237 191.5 717 227.5
-"Attempts per connection (0 to keep trying)" 237 250 681 271
+"Keeps EDM from using all of your connection." 257 129.5 737 147.5
+"Only while I’m at the computer" 257 170.5 803 191.5
+"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 257 191.5 737 227.5
+"Attempts per connection (0 to keep trying)" 257 250 681 271
 "15" 693 248.5 783 272.5
-"How many times EDM tries again after a connection fails." 237 270.5 717 288.5
-"Wait between attempts (seconds, 0 for automatic)" 237 311 681 332
+"How many times EDM tries again after a connection fails." 257 270.5 737 288.5
+"Wait between attempts (seconds, 0 for automatic)" 257 311 681 332
 "0" 693 309.5 783 333.5
-"How long EDM waits before it tries again." 237 331.5 717 349.5
-"Time out a silent connection after (seconds)" 237 372 681 393
+"How long EDM waits before it tries again." 257 331.5 737 349.5
+"Time out a silent connection after (seconds)" 257 372 681 393
 "30" 693 370.5 783 394.5
-"How long a connection may say nothing before EDM gives up on it." 237 392.5 717 410.5
-"Only through" 237 433 709 454
+"How long a connection may say nothing before EDM gives up on it." 257 392.5 737 410.5
+"Only through" 257 433 709 454
 "Any network" 731 433 817 454
-"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used." 237 453.5 717 525.5
+"Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used." 257 453.5 737 525.5
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

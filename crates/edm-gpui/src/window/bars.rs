@@ -32,7 +32,11 @@ const BROWSER_HINT_HIDDEN: &str = edm_core::paths::BROWSER_HINT_HIDDEN;
 const BROWSER_LOOKED_FOR: Duration = Duration::from_secs(3);
 
 /// The room a bar's sentence asks for before its buttons go under it (`words`).
-const BAR_WORDS_BASIS: f32 = 300.0;
+const BAR_WORDS_BASIS: f32 = if crate::platform::ON_A_PHONE {
+    120.0
+} else {
+    300.0
+};
 
 /// The least width of the browser bar's sentence beside its browsers' buttons.
 const BAR_WORDS_MIN: f32 = 150.0;
@@ -297,15 +301,31 @@ impl Downloads {
         let retried = failed.clone();
         Some(
             body()
-                .child(words(screen.label(tn(
-                    "{} download didn’t finish||{} downloads didn’t finish",
-                    count as u64,
-                    &[&count],
-                ))))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(space::S))
+                        .child(
+                            div()
+                                .size(px(6.0))
+                                .flex_none()
+                                .rounded_full()
+                                .bg(theme.warning),
+                        )
+                        .child(words(screen.label(tn(
+                            "{} download didn’t finish||{} downloads didn’t finish",
+                            count as u64,
+                            &[&count],
+                        )))),
+                )
                 .child(
                     actions()
                         .child(
                             native::button("failed-hide", t("Hide").into(), false, theme, screen)
+                                .when(screen.width() < crate::window::narrow::NARROW_BELOW, |b| {
+                                    b.h(px(space::TOUCH))
+                                })
                                 .on_click(cx.listener(move |view, _, _, cx| {
                                     view.layout.bars.failed_hidden.clone_from(&failed);
                                     cx.notify();
@@ -319,6 +339,9 @@ impl Downloads {
                                 theme,
                                 screen,
                             )
+                            .when(screen.width() < crate::window::narrow::NARROW_BELOW, |b| {
+                                b.h(px(space::TOUCH))
+                            })
                             .on_click(cx.listener(
                                 move |view, _, _, cx| {
                                     // Off the window's thread, as the toolbar's Resume is.

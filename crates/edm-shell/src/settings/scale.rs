@@ -32,10 +32,10 @@ pub struct PanelWidths {
     pub most: f32,
 }
 
-/// The side panel's widths: 200 points by default, dragged between 150 and 400.
+/// The side panel's widths: 220 points by default, dragged between 150 and 400.
 pub const SIDEBAR_WIDTH: PanelWidths = PanelWidths {
     least: 150.0,
-    default: 200.0,
+    default: 220.0,
     most: 400.0,
 };
 

@@ -7,14 +7,9 @@
 "Downloads" 221 8 292 29
 "View" 308 8 340 29
 "Help" 356 8 388 29
-"Add URL" 16 63 63 81
-"Resume" 93 62.5 133 80.5
-"Stop" 163 63 190 81
-"Delete" 210 63 250 81
-"Stop all" 287 63 340 81
-"Scheduler" 360 63 420 81
-"Start queue" 440 63 513 81
-"More" 557 63 584 81
+"Add URL" 40 53.5 87 71.5
+"Stop all" 201.5 53.5 254.5 71.5
+"More" 302.5 53.5 329.5 71.5
 "Categories" 16 108 82 126
 "All" 40 133.5 64 154.5
 "Unfinished" 40 177.5 118 198.5
@@ -22,18 +17,17 @@
 "Queues" 16 242 56 260
 "Main queue" 40 267.5 118 288.5
 "Recheck queue" 40 295.5 142 316.5
-"Add EDM to your browser:" 236 95.5 424 116.5
-"Microsoft Edge" 447 95.5 557 116.5
-"Firefox" 251 127.5 306 148.5
-"Chrome and others" 344 127.5 477 148.5
-"Not now" 251 159.5 306 180.5
-"File name" 212 193.5 272 211.5
-"Size" 447.5 193.5 474.5 211.5
-"Status" 490.5 193.5 530.5 211.5
-"Nothing queued" 332.5 299 467.5 325
-"Add URL, paste a link, or send one from your browser." 220 329 580 371
-"Add URL" 372.5 384.5 427.5 405.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 220 419 580 455
+"Add EDM to your browser:" 256 94 444 115
+"Microsoft Edge" 271 124.5 381 145.5
+"Firefox" 419 124.5 474 145.5
+"Chrome and others" 271 156.5 404 177.5
+"Not now" 518 156.5 573 177.5
+"File name" 232 190.5 292 208.5
+"Status" 468 190.5 508 208.5
+"Nothing queued" 342.5 296 477.5 322
+"Add URL, paste a link, or send one from your browser." 240 326 580 368
+"Add URL" 382.5 381.5 437.5 402.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 240 416 580 452
 "0 downloads" 16 579.5 89 597.5
 "· Nothing downloading" 93 579.5 232 597.5
 "· Speed limiter" 236 579.5 335 597.5

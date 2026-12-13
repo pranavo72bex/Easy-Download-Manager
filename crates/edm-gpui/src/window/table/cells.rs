@@ -27,13 +27,12 @@ pub(crate) fn progress_track(id: u64, f: f64, told: bool, theme: Theme) -> AnyEl
     let target = f.clamp(0.0, 1.0) as f32;
     // The bar's own colour (`Theme::bar`), on a chosen row too, whose soft tint it reads on; the
     // chosen row's own colours (`Theme::chosen`) would draw it in the words' colour.
-    let fill = div().h_full().rounded_full().bg(theme.bar);
+    let fill = div().h_full().bg(theme.bar);
     let track = div()
         .mt(px(space::XXS))
         .w_full()
-        // Thick enough to read at a glance across the cell.
-        .h(px(4.0))
-        .rounded_full()
+        // A 2px hairline along the cell's foot (design reference, maintainer 2026-12-13).
+        .h(px(2.0))
         .bg(theme.separator)
         // Filled from the right where the window is mirrored (gaps row U35).
         .when(crate::window::mirror::rtl(), |track| {

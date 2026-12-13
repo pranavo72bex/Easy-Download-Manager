@@ -71,10 +71,9 @@ pub(super) fn bottom_nav(
     let drawer_open = view.layout.narrow.drawer.is_some();
     // Places is lit for a place no other tab is (Finished, a category, a queue) and while its
     // drawer is open.
-    let elsewhere = !matches!(place, Place::All | Place::Unfinished);
+    let elsewhere = *place != Place::All;
     let lit = [
         *place == Place::All && !drawer_open,
-        *place == Place::Unfinished && !drawer_open,
         elsewhere || drawer_open,
         false,
     ];
@@ -102,10 +101,10 @@ pub(super) fn bottom_nav(
     )
 }
 
-/// The bar of four tabs, `lit` saying which is shown, for any screen of the phone's: a tap is
+/// The bar of three tabs, `lit` saying which is shown, for any screen of the phone's: a tap is
 /// handed to `act` with the tab (Options draws the same bar, as the reference's Settings does).
 pub(crate) fn nav<V: 'static>(
-    lit: [bool; 4],
+    lit: [bool; 3],
     theme: Theme,
     screen: &Screen,
     cx: &mut Context<V>,
@@ -119,14 +118,8 @@ pub(crate) fn nav<V: 'static>(
             t("All"),
             lit[0],
         ),
-        (
-            Tab::Place(Place::Unfinished),
-            "icons/place-unfinished.svg",
-            t("Unfinished"),
-            lit[1],
-        ),
-        (Tab::Drawer, "icons/sidebar.svg", t("Places"), lit[2]),
-        (Tab::Options, "icons/options.svg", t("Options"), lit[3]),
+        (Tab::Drawer, "icons/sidebar.svg", t("Places"), lit[1]),
+        (Tab::Options, "icons/options.svg", t("Options"), lit[2]),
     ];
     div()
         .id("bottom-nav")
@@ -170,8 +163,8 @@ fn tab_drawn<V: 'static>(
         .aria_label(SharedString::from(words))
         .aria_selected(lit)
         .flex_1()
-        // Each a quarter of the bar whatever its word: at 200% "Options" ran past the screen's
-        // edge (better-layout review); a word too long for its quarter is cut with "…".
+        // Each a third of the bar whatever its word: at 200% "Options" ran past the screen's
+        // edge (better-layout review); a word too long for its third is cut with "…".
         .min_w_0()
         .h_full()
         .flex()

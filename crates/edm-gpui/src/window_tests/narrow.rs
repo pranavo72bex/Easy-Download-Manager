@@ -292,10 +292,16 @@ fn the_bottom_navigation_chooses_the_places_and_opens_options() {
     let world = world();
     let mut h = phone(&world);
     h.until_shown("Places");
-    for (words, place) in [("Unfinished", Place::Unfinished), ("All", Place::All)] {
-        h.person_click(edm_desktop_base::i18n::t(words), 1);
-        h.until(words, |h| h.view(|view| view.list.place == place));
-    }
+    h.person_click("Places", 1);
+    h.until("the drawer open", |h| {
+        h.view(|view| view.layout.narrow.drawer.is_some())
+    });
+    h.person_click(edm_desktop_base::i18n::t("Unfinished"), 1);
+    h.until("Unfinished", |h| {
+        h.view(|view| view.list.place == Place::Unfinished)
+    });
+    h.person_click(edm_desktop_base::i18n::t("All"), 1);
+    h.until("All", |h| h.view(|view| view.list.place == Place::All));
     h.person_click("Places", 1);
     h.until("the drawer open", |h| {
         h.view(|view| view.layout.narrow.drawer.is_some())
@@ -623,11 +629,11 @@ fn a_fingers_press_shows_as_it_lands_on_the_innermost_thing() {
     });
     h.person_click("Close", 1);
     h.until("the sheet slid away", |h| !h.shows("Copy link"));
-    // A bottom tab is pressed anywhere in its quarter of the bar (its pill shows it).
-    let (window, at) = h.finger_down("Unfinished");
+    // A bottom tab is pressed anywhere in its third of the bar (its pill shows it).
+    let (window, at) = h.finger_down("Places");
     let pressed = h.pressed(window).expect("no press on the tab");
     assert!(
-        (f32::from(pressed.size.width) - PHONE.0 / 4.0).abs() < 1.0,
+        (f32::from(pressed.size.width) - PHONE.0 / 3.0).abs() < 1.0,
         "{pressed:?}"
     );
     h.finger_up(window, at);

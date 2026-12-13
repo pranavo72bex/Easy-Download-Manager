@@ -115,23 +115,14 @@ impl Theme {
             appearance,
             WindowAppearance::Dark | WindowAppearance::VibrantDark
         );
-        let own = if cfg!(windows) {
-            windows(dark)
-        } else if cfg!(target_os = "macos") {
-            macos(dark)
-        } else {
-            gnome(dark)
-        };
-        match edm_desktop_base::accent::system() {
-            Some(accent) => own.with_accent(&accent, dark),
-            None => own,
-        }
+        reference(dark)
     }
 
     /// These colours with the system's accent where buttons and the selection take it, as the
     /// system's own programs draw them: in the light look its darker shade, in
     /// the dark look its lighter one. An accent that would leave the words on it hard to read
     /// (under 4.5 to 1) keeps EDM's own.
+    #[allow(dead_code)] // the system's accent, unused while the palette is fixed
     pub fn with_accent(self, accent: &edm_desktop_base::accent::Palette, dark: bool) -> Theme {
         let [r, g, b] = if dark { accent.light1 } else { accent.dark1 };
         let shade = rgb(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b));
@@ -224,6 +215,7 @@ pub const PRESSED: f32 = 0.16;
 pub const SCRIM: u32 = 0x00000052;
 
 /// WCAG's contrast of `words` laid over the opaque `back`.
+#[allow(dead_code)] // used by `with_accent`, unused while the palette is fixed
 fn words_on(words: Rgba, back: Rgba) -> f32 {
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     let on = |f: f32, b: f32| byte(f * words.a + b * (1.0 - words.a));
@@ -238,6 +230,7 @@ fn words_on(words: Rgba, back: Rgba) -> f32 {
 }
 
 /// macOS's: AppKit's colours, measured on its own windows.
+#[allow(dead_code)] // kept: the system looks, unused while the reference design is fixed
 fn macos(dark: bool) -> Theme {
     if dark {
         Theme {
@@ -311,6 +304,7 @@ fn macos(dark: bool) -> Theme {
 /// Windows 11's: WinUI's Fluent colours (Mica's grey under the window, a
 /// list on the layer above it, the default blue accent, text in black or
 /// white at Fluent's opacities).
+#[allow(dead_code)] // kept: the system looks, unused while the reference design is fixed
 fn windows(dark: bool) -> Theme {
     if dark {
         Theme {
@@ -400,6 +394,7 @@ fn high_contrast(p: &edm_desktop_base::contrast::Palette) -> Theme {
 
 /// GNOME's: libadwaita's colours (its window, sidebar and view colours,
 /// its blue accent, its destructive red and success green).
+#[allow(dead_code)] // kept: the system looks, unused while the reference design is fixed
 fn gnome(dark: bool) -> Theme {
     if dark {
         Theme {
@@ -490,3 +485,56 @@ fn asked(choice: &str) -> Option<WindowAppearance> {
 
 #[cfg(test)]
 mod tests;
+
+/// The minimal reference design's colours (`minimalist_download_manager_ui_reference_sheet.html`,
+/// the maintainer, 2026-12-13): neutral greys, no blue, charcoal (light) or off-white (dark) ink
+/// as the one accent. The same on every system; High Contrast still takes the system's own.
+fn reference(dark: bool) -> Theme {
+    if dark {
+        Theme {
+            background: rgb(0x161618),
+            text: rgb(0xededec),
+            muted: rgb(0x71717a),
+            stripe: rgb(0x1b1b1e),
+            separator: rgb(0x27272a),
+            sidebar: rgb(0x121214),
+            selection: rgb(0x1e1e21),
+            on_selection: rgb(0xededec),
+            menu: rgb(0x1e1e21),
+            warning: rgb(0xe57373),
+            control: rgb(0x202023),
+            control_border: rgb(0x27272a),
+            field: rgb(0x121214),
+            window: rgb(0x161618),
+            accent: rgb(0xededec),
+            on_accent: rgb(0x121214),
+            accent_text: rgb(0xededec),
+            bar: rgb(0xededec),
+            high_contrast: false,
+            success: rgb(0x6ee7b7),
+        }
+    } else {
+        Theme {
+            background: rgb(0xffffff),
+            text: rgb(0x171717),
+            muted: rgb(0x6f6f73),
+            stripe: rgb(0xf4f4f3),
+            separator: rgb(0xe5e5e4),
+            sidebar: rgb(0xf7f7f6),
+            selection: rgb(0xf3f3f2),
+            on_selection: rgb(0x171717),
+            menu: rgb(0xffffff),
+            warning: rgb(0xb91c1c),
+            control: rgb(0xefefed),
+            control_border: rgb(0xe5e5e4),
+            field: rgb(0xf7f7f6),
+            window: rgb(0xffffff),
+            accent: rgb(0x171717),
+            on_accent: rgb(0xffffff),
+            accent_text: rgb(0x171717),
+            bar: rgb(0x171717),
+            high_contrast: false,
+            success: rgb(0x15803d),
+        }
+    }
+}

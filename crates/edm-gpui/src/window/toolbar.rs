@@ -88,6 +88,18 @@ pub fn toolbar(
 ) -> impl IntoElement {
     let settings = &view.known.drawn;
     let buttons = edm_shell::app::commands::toolbar_shown(settings);
+    // Resume, Pause and Remove show only while a row is chosen (reference sheet, 2026-12-13).
+    let none_chosen = view.chosen().is_empty();
+    let buttons: Vec<_> = buttons
+        .into_iter()
+        .filter(|(c, _)| {
+            !(none_chosen
+                && matches!(
+                    c,
+                    Command::DownloadNow | Command::StopDownload | Command::Remove
+                ))
+        })
+        .collect();
     // View › Customize toolbar: a picture with its word, the picture alone
     // (its word on hover), or the word alone.
     let style = edm_desktop_base::toolbar::ToolStyle::named(&settings.toolbar_style);

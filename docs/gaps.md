@@ -78,6 +78,28 @@ catalogs to English. Each commit names the approval and edits its contract row.
 | MIN2 | A site-provider layer in `crates/edm-core/src/videopage/provider.rs` | DONE in the working tree 2026-12-12 (see docs/decisions.md); left: a second provider is the first real user of the seam | `cargo test --workspace` |
 | MIN3 | The rest of the trimming list of 2026-12-12 | IN PROGRESS · L · approved 2026-12-12 ("remove and modify above recomendation as well") | Done: dial-up / VPN, MMS, RTSP, Welcome, Gallery, geo, signer (unused). Kept by the maintainer: lookalike and disguise checks, Trusted root (already one setting in Advanced). Left, each its own commit with its contract row and goldens: zipinfo (the Contents list in Details and Properties, `app/files.rs`, `widgets/ziplist.rs`), signature (`.minisig` check, `signature.keys`), feed, filehost, sound language and prefer H.264, clip and GIF (`clip.rs`, `edm-media` gif and frames; `Span` stays for byte ranges only if still used), MP3 and Opus codecs, extraction down to ZIP, and the window merges (Statistics + Activity, Details/Properties/Progress, Links/Cliplinks/Listfile, Series + Playlist, the small Options pages) |
 
+## Next: the minimal reference design (rows D1 to D9, the maintainer, 2026-12-13)
+
+The maintainer, 2026-12-13, with `minimalist_download_manager_ui_reference_sheet.html` and
+the phone screenshots: restyle the existing GPUI window to the reference sheet. Approved in
+those words: each commit names it and edits its contract row and `docs/behaviour-baseline/`.
+The two Google Sites pages need a sign-in and were not read. The phone's cards, drill-down
+settings and tab bar already match the sheet; the rows are what differs. The system's own
+colours stay (decisions.md, native feel) unless D1 is taken.
+
+| Row | What | State | Evidence and what is left |
+|---|---|---|---|
+| D0 | The tests the D-rows moved (200px sidebar, Transfer rate and Last try columns, four tabs, toolbar buttons) now follow the new defaults; goldens rewritten | DONE except three word-cut tests (`the_main_window_keeps_its_words_*`, Row menu, Add URL and Not now cut at 360 to 412 wide) that already fail on a clean HEAD | `cargo test -p edm-gpui --lib` |
+| D1 | Progress bar is a 2px hairline | PARTIAL · S | Done: `table/cells.rs` `progress_track` 2px, square. Left: along the row's foot, not the status cell's (desktop and phone cards); `DM_GOLDEN=write` |
+| D2 | Contextual selection bar: Resume, Pause, Remove show only while a row is chosen, with "N selected" | PARTIAL · S | Done: `toolbar.rs` hides them with nothing chosen (compiles; not run). Left: the "N selected" label, the contract row, goldens |
+| D3 | Whisper-quiet error strip: 1px border, dot, "N downloads failed", Retry all, Dismiss | PARTIAL · S | Done: danger dot in `bars.rs` `failed_bar` (compiles; not run). Left: 1px border and quiet fill; "Hide" kept as is (catalog words) |
+| D4 | Desktop table: Name, Size, Status, Time with one inline action; footer | PARTIAL · M | Done: Transfer rate and Last try date hidden by default (`settings.rs`; View › Columns brings them back). Left: the inline Pause/Resume/Retry button, type badges, free disk in the footer |
+| D5 | Sidebar 220px: + New, Categories with counts, Queues, Theme and Settings at the foot | PARTIAL · S | Done: default width 220 (`edm-shell` `SIDEBAR_WIDTH`, its test; tested). Categories, counts and queues already exist in `sidebar.rs`. Left: + New in the panel, Theme and Settings at its foot |
+| D6 | Add URL: 480px centred dialog on desktop, bottom sheet on phone | OPEN · M | Add URL is its own 520 by 220 window (`widgets/native.rs` `WindowSize::AddUrl`), not an overlay with a backdrop; the sheet's fields (category, save path, note, delete timer, keep no record, queue) belong to Download details. Needs the dialog drawn as an in-window overlay: its own step |
+| D7 | Settings: split pane with sections and right-aligned controls, saved at once, no Cancel or Done; phone drill-down with "Find a setting" | PARTIAL · S | Done: on a phone, with changes already in force (`instant`), the footer has no Cancel or Done; Back leaves (`options.rs`; compiles, not run). The phone drill-down, search and the desktop split pane already exist. Left: the same on desktop, a "saved automatically" line (new catalog words), section headings as in the sheet |
+| D8 | Phone: filter pills, three tabs (Downloads, Queues, Settings), "N selected" badge in the app bar | PARTIAL · S | Done: three tabs All, Places, Options (`narrow/bottomnav.rs`; compiles, not run; Unfinished is reached under Places). Left: the tabs' words (Downloads, Queues, Settings need catalog entries), the pills strip, the badge |
+| D9 | The reference palette as a fixed theme | PARTIAL · S · approved 2026-12-13 ("exactly like the html") | Done: `theme.rs` `reference(dark)`, neutral greys and ink accent from the second sheet, used on every system (compiles; not run); sidebar default 220. Left: the system looks (`macos`, `windows`, `gnome`) are unused, delete or restore; goldens and the contrast tests (`theme/tests.rs`) need re-taking |
+
 ## Next: what the 0.10.4 human QA on Linux found (rows Q2 to Q7, the maintainer, 2026-11-29)
 
 `human-qa.py` from the `desktop-v0.10.4` tag, run in sight on Linux (CachyOS, COSMIC on Wayland)

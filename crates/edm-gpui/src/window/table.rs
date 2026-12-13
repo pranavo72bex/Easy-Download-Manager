@@ -601,7 +601,7 @@ pub fn empty(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> imp
                         crate::widgets::native::button(
                             "add-a-download",
                             t("Add URL").into(),
-                            false,
+                            crate::platform::ON_A_PHONE,
                             theme,
                             &screen,
                         )

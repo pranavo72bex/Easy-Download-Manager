@@ -61,7 +61,7 @@ fn view_language_puts_the_window_in_another_language_and_back() {
     let _file = settings_file();
     let world = world();
     let mut h = world.harness();
-    assert!(h.shows("Transfer rate"));
+    assert!(h.shows("Time left"));
     for item in ["View", "Language", "Deutsch"] {
         h.click(item);
     }
@@ -69,12 +69,12 @@ fn view_language_puts_the_window_in_another_language_and_back() {
         h.view(|view| view.backend.settings().general.language) == "de"
     });
     h.until("the list's headings in German", |h| {
-        h.shows("Übertragungsrate") && !h.shows("Transfer rate")
+        h.shows("Restzeit") && !h.shows("Time left")
     });
     for item in ["Ansicht", "Sprache", "English"] {
         h.click(item);
     }
-    h.until("not back in English", |h| h.shows("Transfer rate"));
+    h.until("not back in English", |h| h.shows("Time left"));
     assert_eq!(
         h.view(|view| view.backend.settings().general.language),
         "en"
@@ -160,7 +160,12 @@ fn a_language_read_right_to_left_mirrors_the_window_and_english_does_not() {
         let shown: Vec<&'static str> = h.view(|view| {
             edm_shell::app::commands::toolbar_shown(&view.backend.settings())
                 .into_iter()
-                .filter(|(command, _)| *command != Command::DownloadNow)
+                .filter(|(command, _)| {
+                    !matches!(
+                        command,
+                        Command::DownloadNow | Command::StopDownload | Command::Remove
+                    )
+                })
                 .map(|(_, words)| t(words))
                 .take(2)
                 .collect()
@@ -222,7 +227,7 @@ fn the_progress_window_and_the_scheduler_keep_their_words_inside_in_english_and_
 
 /// In German, where the list's headings are longest, no word of the main window is laid out
 /// past the edge of what shows it: a column's heading ends in "…" in its column, and did not
-/// begin outside it ("ertragungsrate" for "Übertragungsrate", gaps row E2).
+/// begin outside it ("estzeit" for "Restzeit", gaps row E2).
 #[test]
 fn no_word_of_the_main_window_is_cut_unseen_in_german() {
     // The language and the text size are the process's.
@@ -242,7 +247,7 @@ fn no_word_of_the_main_window_is_cut_unseen_in_german() {
             .iter()
             .any(|r| r.state == edm_core::State::Completed)
     });
-    h.until_shown("Übertragungsrate");
+    h.until_shown("Restzeit");
     let cut = h.words_cut_unseen();
     edm_desktop_base::i18n::set("en");
     assert!(cut.is_empty(), "{cut:#?}");

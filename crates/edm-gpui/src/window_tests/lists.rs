@@ -256,25 +256,33 @@ fn a_column_turned_off_is_gone_and_comes_back() {
     let mut h = world.harness();
     add_later(&mut h, &world, "x.bin");
     h.until("the row", |h| h.rows().len() == 1);
-    assert!(h.shows("Transfer rate"));
+    assert!(h.shows("Time left"));
     h.click("View");
     h.click("Columns");
-    h.click("Transfer rate");
-    h.until("the column gone", |h| !h.shows("Transfer rate"));
-    // Kept beside the four hidden at first, in order.
+    h.click("Time left");
+    h.until("the column gone", |h| !h.shows("Time left"));
+    // Kept beside the six hidden at first, in order.
     assert_eq!(
         kept(&mut h).columns_hidden,
-        ["description", "folder", "queue", "rate", "referrer"],
+        [
+            "description",
+            "folder",
+            "last_try",
+            "queue",
+            "rate",
+            "referrer",
+            "time_left"
+        ],
         "not kept for the next launch"
     );
     assert!(
-        !h.menu_item(&["View", "Columns", "Transfer rate"]).0,
+        !h.menu_item(&["View", "Columns", "Time left"]).0,
         "still ticked"
     );
     h.click("View");
     h.click("Columns");
-    h.click("Transfer rate");
-    h.until("the column back", |h| h.shows("Transfer rate"));
+    h.click("Time left");
+    h.until("the column back", |h| h.shows("Time left"));
 
     // Moved: Size after Status.
     assert!(left_of(&mut h, "Size") < left_of(&mut h, "Status"));
@@ -738,7 +746,7 @@ fn description_referrer_and_folder_wait_in_the_columns_menu_at_first() {
     let mut h = world.harness();
     add_later(&mut h, &world, "x.bin");
     h.until("the row", |h| h.rows().len() == 1);
-    h.until_shown("Last try date");
+    h.until_shown("Time left");
     for hidden in ["Description", "Referrer", "Folder"] {
         assert!(!h.shows(hidden), "{hidden} shown at first");
         assert!(

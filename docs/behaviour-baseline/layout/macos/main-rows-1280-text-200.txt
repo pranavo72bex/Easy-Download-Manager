@@ -7,41 +7,37 @@
 "Downloads" 363 16.5 504 58.5
 "View" 536 16.5 599 58.5
 "Help" 631 16.5 694 58.5
-"Add URL" 32 126.5 125 162
-"Resume" 184.5 125.5 264.5 161
-"Stop" 324 126.5 377 162
-"Delete" 417 126.5 497 162
-"Stop all" 656 126.5 762 162
-"Scheduler" 802 126.5 921 162
-"Start queue" 961 126.5 1107 162
-"More" 1195 126.5 1248 162
+"Add URL" 80 107.5 173 143
+"Stop all" 298 107.5 404 143
+"Start queue" 500 107.5 646 143
+"More" 790 107.5 843 143
 "Categories" 32 216 164 251.5
 "All" 80 266.5 127 308.5
-"3" 353 269.5 367 305
+"3" 393 269.5 407 305
 "Videos" 80 322.5 174 364.5
-"1" 353 325.5 367 361
+"1" 393 325.5 407 361
 "Documents" 80 378.5 221 420.5
-"1" 353 381.5 367 417
+"1" 393 381.5 407 417
 "Archives" 80 434.5 205 476.5
-"1" 353 437.5 367 473
+"1" 393 437.5 407 473
 "Unfinished" 80 522.5 236 564.5
-"3" 353 525.5 367 561
+"3" 393 525.5 407 561
 "Finished" 80 578.5 205 620.5
 "Queues" 32 651.5 112 672
-"Add EDM to your browser:" 472 191 847 233
-"Microsoft Edge" 892 191 1111 233
-"Firefox" 501 255 611 297
-"Chrome and others" 685 255 951 297
+"Add EDM to your browser:" 512 191 887 233
+"Microsoft Edge" 932 191 1151 233
+"Firefox" 541 255 651 297
+"Chrome and others" 725 255 991 297
 "Not now" 1117 255 1227 297
-"File name" 424 322.5 543 358
-"Size" 949.5 322.5 1002.5 358
-"Status" 1034.5 322.5 1114.5 358
-"report.pdf" 472 376 628 418
-"Waiting for Start queue" 1066.5 376 1256 418
-"holiday.mp4" 472 432 644 474
-"Waiting for Start queue" 1066.5 432 1256 474
-"archive.zip" 472 488 644 530
-"Waiting for Start queue" 1066.5 488 1256 530
+"File name" 464 322.5 583 358
+"Size" 963 322.5 1016 358
+"Status" 1048 322.5 1128 358
+"report.pdf" 512 376 668 418
+"Waiting for Start queue" 1080 376 1256 418
+"holiday.mp4" 512 432 684 474
+"Waiting for Start queue" 1080 432 1256 474
+"archive.zip" 512 488 684 530
+"Waiting for Start queue" 1080 488 1256 530
 "3 downloads" 32 678.5 178 714
 "· Nothing downloading" 186 678.5 464 714
 "· 3 waiting for Start queue" 472 678.5 829 714

@@ -7,46 +7,41 @@
 "Downloads" 221 8 292 29
 "View" 308 8 340 29
 "Help" 356 8 388 29
-"Add URL" 16 63 63 81
-"Resume" 93 62.5 133 80.5
-"Stop" 163 63 190 81
-"Delete" 210 63 250 81
-"Stop all" 464 63 517 81
-"Scheduler" 537 63 597 81
-"Start queue" 617 63 690 81
-"Stop queue" 734 63 800 81
+"Add URL" 40 53.5 87 71.5
+"Stop all" 217.5 53.5 270.5 71.5
+"Start queue" 318.5 53.5 391.5 71.5
+"Stop queue" 463.5 53.5 529.5 71.5
 "Categories" 16 108 82 126
 "All" 40 133.5 64 154.5
-"3" 176 135 183 153
+"3" 196 135 203 153
 "Videos" 40 161.5 87 182.5
-"1" 176 163 183 181
+"1" 196 163 203 181
 "Documents" 40 189.5 111 210.5
-"1" 176 191 183 209
+"1" 196 191 203 209
 "Archives" 40 217.5 103 238.5
-"1" 176 219 183 237
+"1" 196 219 203 237
 "Unfinished" 40 261.5 118 282.5
-"3" 176 263 183 281
+"3" 196 263 203 281
 "Finished" 40 289.5 103 310.5
 "Queues" 16 326 56 344
 "Main queue" 40 351.5 118 372.5
-"3" 176 353 183 371
+"3" 196 353 203 371
 "Recheck queue" 40 379.5 142 400.5
-"Add EDM to your browser:" 236 95.5 424 116.5
-"Microsoft Edge" 447 95.5 557 116.5
-"Firefox" 595 95.5 650 116.5
-"Chrome and others" 251 127.5 384 148.5
+"Add EDM to your browser:" 256 95.5 444 116.5
+"Microsoft Edge" 467 95.5 577 116.5
+"Firefox" 615 95.5 670 116.5
+"Chrome and others" 271 127.5 404 148.5
 "Not now" 758 127.5 813 148.5
-"File name" 212 161.5 272 179.5
-"Size" 491 161.5 518 179.5
-"Status" 534 161.5 574 179.5
-"Time left" 669 161.5 725 179.5
-"Transfer rate" 742 161.5 828 179.5
-"report.pdf" 236 188.5 314 209.5
-"Waiting for Start queue" 550 188.5 730 209.5
-"holiday.mp4" 236 216.5 322 237.5
-"Waiting for Start queue" 550 216.5 730 237.5
-"archive.zip" 236 244.5 322 265.5
-"Waiting for Start queue" 550 244.5 730 265.5
+"File name" 232 161.5 292 179.5
+"Size" 554.5 161.5 581.5 179.5
+"Status" 597.5 161.5 637.5 179.5
+"Time left" 768 161.5 828 179.5
+"report.pdf" 256 188.5 334 209.5
+"Waiting for Start queue" 613.5 188.5 793.5 209.5
+"holiday.mp4" 256 216.5 342 237.5
+"Waiting for Start queue" 613.5 216.5 793.5 237.5
+"archive.zip" 256 244.5 342 265.5
+"Waiting for Start queue" 613.5 244.5 793.5 265.5
 "3 downloads" 16 579.5 89 597.5
 "· Nothing downloading" 93 579.5 232 597.5
 "· 3 waiting for Start queue" 236 579.5 415 597.5
