@@ -742,12 +742,27 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                         .flex()
                         // The columns from the right where the window is mirrored (gaps row U35).
                         .map(crate::window::mirror::row)
-                        .when(chosen, |r| {
-                            r.relative()
-                                .bg(original.chosen_soft())
-                                .child(crate::window::sidebar::chosen_bar(original))
-                        })
-                        .when(!chosen && nth % 2 == 1, |r| r.bg(theme.stripe));
+                        // The row's fill is a rounded card a little inside its line, the columns
+                        // staying where the header puts them (issue 366).
+                        .when(chosen || nth % 2 == 1, |r| {
+                            r.relative().child(
+                                div()
+                                    .absolute()
+                                    .top(px(1.0))
+                                    .bottom(px(1.0))
+                                    .left(px(space::XS))
+                                    .right(px(space::XS))
+                                    .rounded(px(space::CORNER_L))
+                                    .bg(if chosen {
+                                        original.chosen_soft()
+                                    } else {
+                                        theme.stripe
+                                    })
+                                    .when(chosen, |c| {
+                                        c.child(crate::window::sidebar::chosen_bar(original))
+                                    }),
+                            )
+                        });
                     let element = pointer::row_handlers(drawn, id, dragged, reorders, original, cx)
                         .children(row_cells(
                             row,
