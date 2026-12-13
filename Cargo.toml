@@ -253,6 +253,13 @@ overflow-checks = true
 overflow-checks = true
 [profile.release.package.librqbit]
 overflow-checks = true
+# A torrent's every piece is hashed with SHA-1 and read through the engine's peer code: built
+# for size ("z") they were the phone's slow part (issue 362).
+opt-level = 3
+[profile.release.package.sha1]
+opt-level = 3
+[profile.release.package.librqbit-sha1-wrapper]
+opt-level = 3
 
 # The extension's WebAssembly (scripts/package.sh: `cargo build --profile extension --target
 # wasm32-unknown-unknown`), as crates/edm-catcher/ built it as a workspace of its own: for size, and a
