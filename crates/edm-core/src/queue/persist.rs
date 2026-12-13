@@ -426,13 +426,18 @@ impl DownloadList {
     /// restart does not hand the allowance back: at most every ten seconds,
     /// from the progress of a transfer, and off the runtime's threads, as
     /// each write of the queue file also writes it (`write_held`).
-    pub(super) async fn save_quota_now_and_then(&self) {
+    pub(super) async fn save_quota_now_and_then(&self, torrent: bool) {
         {
             let mut saved = crate::lock(&self.inner.quota_saved);
             if saved.is_some_and(|at| at.elapsed() < QUOTA_SAVE_EVERY) {
                 return;
             }
             *saved = Some(std::time::Instant::now());
+        }
+        // A torrent has no part file to resume from: its saved count is what a restart shows
+        // until the engine has checked the files again.
+        if torrent {
+            self.save().await;
         }
         let Some(path) = self.store_path() else {
             return;

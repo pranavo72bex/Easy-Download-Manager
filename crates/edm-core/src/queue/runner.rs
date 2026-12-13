@@ -521,8 +521,9 @@ async fn watch_run(
                 if slot.entry.state != State::Running {
                     slot.stopped_moving();
                 }
+                let torrent = crate::torrent::is_torrent(&slot.entry.url);
                 drop(slots);
-                queue.save_quota_now_and_then().await;
+                queue.save_quota_now_and_then(torrent).await;
                 continue;
             }
             crate::download::Update::Validator(validator) => {
