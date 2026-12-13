@@ -33,7 +33,7 @@ mod pointer;
 mod widths;
 use widths::{own_width, width};
 
-pub(crate) use cells::{finishing_bar, gone, leave, progress_track};
+pub(crate) use cells::{finishing_bar, gone, leave, progress_track, sheen};
 pub(crate) use heading::moved_onto;
 #[cfg(test)]
 use heading::{as_table, told_heading};

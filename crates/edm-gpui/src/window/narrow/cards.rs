@@ -678,14 +678,16 @@ fn card_bar(row: &Entry, card_theme: Theme) -> Option<gpui::AnyElement> {
         return Some(settling);
     }
     (row.state != State::Completed && !matches!(row.state, State::Failed(_))).then(|| {
+        let f = row.progress.fraction().unwrap_or(0.0);
         div()
+            .relative()
             .w_full()
             .child(crate::window::table::progress_track(
-                row.id,
-                row.progress.fraction().unwrap_or(0.0),
-                false,
-                card_theme,
+                row.id, f, false, card_theme,
             ))
+            .when(row.state == State::Running, |bar| {
+                bar.children(crate::window::table::sheen(f))
+            })
             .into_any_element()
     })
 }

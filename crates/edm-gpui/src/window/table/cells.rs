@@ -148,6 +148,78 @@ fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
         .into_any_element()
 }
 
+thread_local! {
+    /// Whether a frame for the sheen is asked for already: one for every running bar.
+    static SHEEN_FRAME_DUE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+struct SheenDue;
+
+impl Drop for SheenDue {
+    fn drop(&mut self) {
+        SHEEN_FRAME_DUE.set(false);
+    }
+}
+
+/// A soft highlight sweeping along a running bar's fill (`f` of the track), over the track
+/// that [`progress_track`] draws; the window is drawn again every 50 ms for it, 20 a second,
+/// where a display-rate animation would draw it at every refresh. None where the system asks
+/// for less motion or the window is mirrored.
+pub(crate) fn sheen(f: f64) -> Option<AnyElement> {
+    if STILL.load(std::sync::atomic::Ordering::Relaxed) || crate::window::mirror::rtl() {
+        return None;
+    }
+    const SWEEP_MS: u128 = 1400;
+    let phase = (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis())
+        % SWEEP_MS) as f32
+        / SWEEP_MS as f32;
+    Some(
+        div()
+            .absolute()
+            .top(px(space::XXS))
+            .left_0()
+            .h(px(4.0))
+            .w(relative(f.clamp(0.0, 1.0) as f32))
+            .rounded_full()
+            .overflow_hidden()
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .h_full()
+                    .w(relative(0.35))
+                    .left(relative(phase * 1.35 - 0.35))
+                    .bg(gpui::rgba(0xffffff55)),
+            )
+            .child(
+                gpui::canvas(
+                    |_, window, cx| {
+                        if SHEEN_FRAME_DUE.get() {
+                            return;
+                        }
+                        SHEEN_FRAME_DUE.set(true);
+                        let due = SheenDue;
+                        window
+                            .spawn(cx, async move |cx| {
+                                cx.background_executor()
+                                    .timer(std::time::Duration::from_millis(50))
+                                    .await;
+                                drop(due);
+                                let _ = cx.update(|window, _| window.refresh());
+                            })
+                            .detach();
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_0(),
+            )
+            .into_any_element(),
+    )
+}
+
 /// The ids the list held at its last read, and for each row added since, when the read that
 /// brought it was made.
 #[derive(Default)]
