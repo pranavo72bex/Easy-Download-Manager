@@ -148,13 +148,12 @@ impl Downloads {
             .sheet
             .as_ref()
             .map(|sheet| sheet::drawn(sheet, theme, screen, window, cx).into_any_element());
+        let place = self.list.place.clone();
+        let list = self.narrow_list(theme, screen, shown, cx);
         root.child(crate::window::titlebar::narrow_titlebar(
             self, theme, screen, window, cx,
         ))
-        .child(page_changing(
-            format!("page-{:?}", self.list.place),
-            self.narrow_list(theme, screen, shown, cx),
-        ))
+        .child(page_changing(&place, list))
         // A phone says how the downloads go under the top bar's title: no second bar over the
         // bottom navigation.
         .when(!crate::platform::ON_A_PHONE, |root| {
@@ -406,15 +405,37 @@ fn entering(id: &'static str, from: Enter, layer: impl IntoElement) -> impl Into
         )
 }
 
-/// `page` fading in and sliding a little from the side as the place changes (All, Unfinished,
-/// a place from the drawer): a new id per place restarts it. Drawn at once where the system
-/// asks for less motion.
-fn page_changing(id: String, page: Div) -> impl IntoElement {
+/// `page` as Android's shared-axis change: coming from a place further along (All, Unfinished,
+/// then any other) it slides in from the right, from a place before it, from the left, fading
+/// in; a new id per place restarts it. Drawn at once where the system asks for less motion.
+fn page_changing(place: &Place, page: Div) -> impl IntoElement {
     use gpui::{Animation, AnimationExt};
+    thread_local! {
+        static LAST: std::cell::RefCell<(Option<Place>, f32)> = const { std::cell::RefCell::new((None, 1.0)) };
+    }
+    let rank = |p: &Place| match p {
+        Place::All => 0,
+        Place::Unfinished => 1,
+        _ => 2,
+    };
+    let sign = LAST.with(|last| {
+        let mut last = last.borrow_mut();
+        if last.0.as_ref() != Some(place) {
+            if let Some(before) = last.0.as_ref() {
+                last.1 = if rank(place) >= rank(before) {
+                    1.0
+                } else {
+                    -1.0
+                };
+            }
+            last.0 = Some(place.clone());
+        }
+        last.1
+    });
     page.with_animation(
-        gpui::SharedString::from(id),
-        Animation::new(std::time::Duration::from_millis(250)).with_easing(gpui::ease_out_quint()),
-        |page, delta| page.opacity(delta).left(px((1.0 - delta) * 24.0)),
+        gpui::SharedString::from(format!("page-{place:?}")),
+        Animation::new(std::time::Duration::from_millis(300)).with_easing(gpui::ease_out_quint()),
+        move |page, delta| page.opacity(delta).left(px((1.0 - delta) * 40.0 * sign)),
     )
 }
 
