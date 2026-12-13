@@ -163,19 +163,21 @@ impl Downloads {
         .child(bottomnav::bottom_nav(self, theme, screen, cx))
         .when_some(drawer, |root, drawer| {
             root.child(
-                over(cx, |view| view.layout.narrow.drawer = None).child(entering(
-                    "drawer-enter",
-                    Enter::FromLeft,
-                    div()
-                        .id("drawer")
-                        .absolute()
-                        .top(safe.top + drawer_clear_of_the_bar())
-                        .bottom(safe.bottom)
-                        .left(safe.left)
-                        .flex()
-                        .occlude()
-                        .child(drawer),
-                )),
+                over(cx, |view| view.layout.narrow.drawer = None)
+                    .child(swipe_left_closes(cx))
+                    .child(entering(
+                        "drawer-enter",
+                        Enter::FromLeft,
+                        div()
+                            .id("drawer")
+                            .absolute()
+                            .top(safe.top + drawer_clear_of_the_bar())
+                            .bottom(safe.bottom)
+                            .left(safe.left)
+                            .flex()
+                            .occlude()
+                            .child(drawer),
+                    )),
             )
         })
         .when_some(sheet, |root, sheet| {
@@ -414,6 +416,34 @@ fn page_changing(id: String, page: Div) -> impl IntoElement {
         Animation::new(std::time::Duration::from_millis(250)).with_easing(gpui::ease_out_quint()),
         |page, delta| page.opacity(delta).left(px((1.0 - delta) * 24.0)),
     )
+}
+
+/// A finger dragged left across the drawer's layer by more than [`SWIPE_CLOSES`] closes it.
+const SWIPE_CLOSES: f32 = 60.0;
+
+fn swipe_left_closes(cx: &mut Context<Downloads>) -> impl IntoElement {
+    let view = cx.entity().downgrade();
+    gpui::canvas(
+        |_, _, _| (),
+        move |_, _, window, _| {
+            let view = view.clone();
+            window.on_mouse_event(move |event: &gpui::TouchDragEvent, phase, _, cx| {
+                if phase != gpui::DispatchPhase::Bubble || event.phase != gpui::TouchPhase::Ended {
+                    return;
+                }
+                let left = f32::from(event.start_position.x - event.position.x);
+                let across = f32::from((event.position.y - event.start_position.y).abs());
+                if left > SWIPE_CLOSES && left > across {
+                    let _ = view.update(cx, |view, cx| {
+                        view.layout.narrow.drawer = None;
+                        cx.notify();
+                    });
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_full()
 }
 
 fn over(cx: &mut Context<Downloads>, close: impl Fn(&mut Downloads) + 'static) -> Stateful<Div> {
