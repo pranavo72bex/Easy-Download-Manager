@@ -623,13 +623,24 @@ impl Render for Details {
         let body = self.says_row(&look, body.child(self.queue_row(&look)));
         let foot = self.buttons(&look, cx);
 
-        let root = crate::widgets::native::dialog(
-            "download-details",
-            t("Download details"),
-            theme,
-            cx,
-            window,
-        )
+        let phone = crate::platform::ON_A_PHONE;
+        let root = if phone {
+            crate::widgets::native::dialog_sheet(
+                "download-details",
+                t("Download details"),
+                theme,
+                cx,
+                window,
+            )
+        } else {
+            crate::widgets::native::dialog(
+                "download-details",
+                t("Download details"),
+                theme,
+                cx,
+                window,
+            )
+        }
         .track_focus(&self.focus)
         .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
         .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
@@ -638,8 +649,56 @@ impl Render for Details {
             {
                 this.add(false, window, cx);
             }
-        }))
-        .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
+        }));
+        let fitted = crate::widgets::fit::fitted_with_foot(body, foot, theme);
+        let root = if phone {
+            root.child(
+                div()
+                    .id("details-scrim")
+                    .flex_1()
+                    .min_h(px(space::XXL))
+                    .w_full()
+                    .bg(gpui::rgba(crate::window::theme::SCRIM))
+                    .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .max_h(gpui::relative(0.85))
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .bg(theme.window)
+                    .rounded_t(px(space::XL))
+                    .overflow_hidden()
+                    .child(
+                        div()
+                            .flex_none()
+                            .w_full()
+                            .h(px(crate::widgets::bottomsheet::HANDLE_STRIP))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                div()
+                                    .w(px(space::SECTION))
+                                    .h(px(4.0))
+                                    .rounded_full()
+                                    .bg(theme.separator),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .px(px(crate::widgets::native::MARGIN))
+                            .pb(px(space::S))
+                            .child(native::heading(t("Download details"), theme, &self.screen)),
+                    )
+                    .child(fitted),
+            )
+        } else {
+            root.child(fitted)
+        };
         crate::window::safe::kept_clear(root, window)
     }
 }

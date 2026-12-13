@@ -644,6 +644,29 @@ pub fn dialog_back<V: CloseButton>(
     cx: &gpui::Context<V>,
     window: &mut gpui::Window,
 ) -> Stateful<Div> {
+    dialog_with(id, label, back, true, theme, cx, window)
+}
+
+/// [`dialog`] drawn as a phone's bottom sheet: no top bar, the caller's content sits over a scrim.
+pub fn dialog_sheet<V: CloseButton>(
+    id: impl Into<gpui::ElementId>,
+    label: impl Into<SharedString>,
+    theme: Theme,
+    cx: &gpui::Context<V>,
+    window: &mut gpui::Window,
+) -> Stateful<Div> {
+    dialog_with(id, label, SharedString::default(), false, theme, cx, window)
+}
+
+fn dialog_with<V: CloseButton>(
+    id: impl Into<gpui::ElementId>,
+    label: impl Into<SharedString>,
+    back: impl Into<SharedString>,
+    bar: bool,
+    theme: Theme,
+    cx: &gpui::Context<V>,
+    window: &mut gpui::Window,
+) -> Stateful<Div> {
     let (label, back) = (label.into(), back.into());
     let mut root = div()
         .id(id)
@@ -685,6 +708,9 @@ pub fn dialog_back<V: CloseButton>(
     // A phone's dialog has no title bar of the system's: its own top bar names it, and its Back
     // does what the close button does. A column there, so what is under the bar scrolls.
     root = root.when(crate::platform::ON_A_PHONE, |root| {
+        if !bar {
+            return root.flex().flex_col();
+        }
         root.flex().flex_col().child(phone_bar(
             label,
             back,
