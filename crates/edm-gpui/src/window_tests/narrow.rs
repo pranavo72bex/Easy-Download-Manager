@@ -45,11 +45,18 @@ fn at_a_phones_width_the_rows_are_cards() {
     add_later(&mut h, &world, &["file.zip", "page.html"]);
     h.until_shown("file.zip");
     assert!(h.shows("page.html"), "{:?}", h.texts());
-    // The top bar: no menus' titles, no toolbar; search and the menu's button; the bottom
-    // navigation's Places; Add URL floating over the cards.
+    // The top bar: no menus' titles, no toolbar, no ⋯; its ☰ for the places and search; the
+    // bottom navigation's tabs; Add URL floating over the cards.
     assert!(!h.shows("Tasks"), "{:?}", h.texts());
     assert!(!h.shows("Stop all"), "{:?}", h.texts());
-    for button in ["Places", "Add URL", "Menu", "Filter"] {
+    for button in [
+        "Places",
+        "Add URL",
+        "Filter",
+        "Unfinished",
+        "Finished",
+        "Options",
+    ] {
         assert!(h.shows(button), "{button}: {:?}", h.texts());
     }
     // Each card says its state, as the table's Status does.
@@ -96,7 +103,8 @@ fn the_overflow_menu_runs_the_toolbars_and_the_menus_commands() {
     h.until("Stop all to be offered", |h| {
         h.enabled(edm_shell::app::commands::Command::StopAll)
     });
-    h.person_click("Menu", 1);
+    // Options' More options (`options/pagelist.rs`), the ⋯ the top bar no longer has.
+    h.act(|view, cx| view.open_overflow(cx));
     h.until_shown("Downloads");
     for menu in ["Tasks", "File", "View", "Help"] {
         assert!(h.shows(menu), "{menu}: {:?}", h.texts());
@@ -109,7 +117,7 @@ fn the_overflow_menu_runs_the_toolbars_and_the_menus_commands() {
         h.view(|view| view.layout.narrow.sheet.is_none()),
         "the sheet stayed open"
     );
-    h.person_click("Menu", 1);
+    h.act(|view, cx| view.open_overflow(cx));
     h.until_shown("Downloads");
     h.person_click("Downloads", 1);
     h.until_shown("Resume all");
@@ -119,7 +127,7 @@ fn the_overflow_menu_runs_the_toolbars_and_the_menus_commands() {
     });
 }
 
-/// The side panel is a drawer from the bottom navigation's Places: its categories and queues,
+/// The side panel is a drawer from the top bar's ☰ (Places): its categories and queues,
 /// and a place chosen in it shows its rows and closes it.
 #[test]
 fn the_drawer_shows_the_categories_and_queues() {
@@ -151,8 +159,7 @@ fn escape_closes_the_sheet_and_the_drawer_one_step_at_a_time() {
     let _file = settings_file();
     let world = world();
     let mut h = phone(&world);
-    h.until_shown("Menu");
-    h.person_click("Menu", 1);
+    h.act(|view, cx| view.open_overflow(cx));
     h.until_shown("Downloads");
     h.person_click("Downloads", 1);
     h.until_shown("Resume all");
@@ -208,7 +215,7 @@ fn search_at_a_phones_width_narrows_the_cards() {
     h.until("the search box open", |h| {
         h.view(|view| view.narrow_searching())
     });
-    h.until("the bar to give way to the box", |h| !h.shows("Menu"));
+    h.until("the bar to give way to the box", |h| !h.shows("Places"));
     h.type_text("page");
     h.until("the cards narrowed", |h| {
         h.view(|view| view.list.shown.len() == 1)
@@ -220,7 +227,7 @@ fn search_at_a_phones_width_narrows_the_cards() {
     h.until("every card again, the bar back", |h| {
         h.view(|view| view.list.shown.len() == 3 && !view.narrow_searching())
     });
-    h.until_shown("Menu");
+    h.until_shown("Places");
     assert!(
         h.view(|view| view.list.filter_text.is_empty()),
         "the words stayed"
@@ -283,9 +290,9 @@ fn the_card_at_the_top_holds_its_place_across_a_refresh() {
     assert_eq!(h.view(top), Some(was), "the list moved");
 }
 
-/// The bottom navigation shows All and Unfinished in a tap, each the side panel's own place,
-/// its Places opens the drawer of the rest (Finished among them), and its Options opens
-/// Options (the maintainer, 2026-11-23: Options in the bar, in Finished's place).
+/// The bottom navigation shows All, Unfinished and Finished in a tap, each the side panel's own
+/// place, and its Options opens Options; the top bar's ☰ opens the drawer of every place (the
+/// maintainer, 2026-12-14).
 #[test]
 fn the_bottom_navigation_chooses_the_places_and_opens_options() {
     let _file = settings_file();
@@ -296,20 +303,20 @@ fn the_bottom_navigation_chooses_the_places_and_opens_options() {
     h.until("the drawer open", |h| {
         h.view(|view| view.layout.narrow.drawer.is_some())
     });
+    h.key("escape", &[]);
+    h.until("the drawer closed", |h| {
+        h.view(|view| view.layout.narrow.drawer.is_none())
+    });
     h.person_click(edm_desktop_base::i18n::t("Unfinished"), 1);
     h.until("Unfinished", |h| {
         h.view(|view| view.list.place == Place::Unfinished)
     });
-    h.person_click(edm_desktop_base::i18n::t("All"), 1);
-    h.until("All", |h| h.view(|view| view.list.place == Place::All));
-    h.person_click("Places", 1);
-    h.until("the drawer open", |h| {
-        h.view(|view| view.layout.narrow.drawer.is_some())
-    });
     h.person_click(edm_desktop_base::i18n::t("Finished"), 1);
-    h.until("Finished, from the drawer", |h| {
+    h.until("Finished", |h| {
         h.view(|view| view.list.place == Place::Finished)
     });
+    h.person_click(edm_desktop_base::i18n::t("All"), 1);
+    h.until("All", |h| h.view(|view| view.list.place == Place::All));
     h.person_click(edm_desktop_base::i18n::t("Options"), 1);
     h.until("Options open", |h| h.dialog_open("Options"));
 }
@@ -553,8 +560,7 @@ fn an_opened_sheet_has_the_keys() {
     let _file = settings_file();
     let world = world();
     let mut h = phone(&world);
-    h.until_shown("Menu");
-    h.person_click("Menu", 1);
+    h.act(|view, cx| view.open_overflow(cx));
     h.until_shown("Downloads");
     let has_keys = |h: &mut Harness| {
         h.dialog(|view: &mut Downloads, window, _| {
@@ -629,11 +635,11 @@ fn a_fingers_press_shows_as_it_lands_on_the_innermost_thing() {
     });
     h.person_click("Close", 1);
     h.until("the sheet slid away", |h| !h.shows("Copy link"));
-    // A bottom tab is pressed anywhere in its third of the bar (its pill shows it).
-    let (window, at) = h.finger_down("Places");
+    // A bottom tab is pressed anywhere in its quarter of the bar (its pill shows it).
+    let (window, at) = h.finger_down("Finished");
     let pressed = h.pressed(window).expect("no press on the tab");
     assert!(
-        (f32::from(pressed.size.width) - PHONE.0 / 3.0).abs() < 1.0,
+        (f32::from(pressed.size.width) - PHONE.0 / 4.0).abs() < 1.0,
         "{pressed:?}"
     );
     h.finger_up(window, at);

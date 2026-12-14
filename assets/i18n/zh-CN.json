@@ -69,6 +69,7 @@
  "Put * where the number or letter changes, as in example.com/photo*.jpg": "在数字或字母变化处写 *，例如 example.com/photo*.jpg",
  "Apps": "应用",
  "Archives": "压缩包",
+ "Show menu bar": "显示菜单栏",
  "Auto": "自动",
  "Recheck every (hours, 0 for manual)": "复查间隔（小时，0 为手动）",
  "Ask where to save videos": "询问视频的保存位置",

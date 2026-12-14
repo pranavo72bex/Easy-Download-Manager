@@ -58,15 +58,16 @@
 "150%" 729.5 217.5 756.5 235.5
 "200%" 769.5 217.5 796.5 235.5
 "100%" 803 191 835 212
-"Starting and updating" 245 278 843 299
-"Open at sign-in" 245 313 803 334
-"On close" 245 354.5 607 375.5
-"Keep running in the tray" 629 354.5 817 375.5
-"Address already added" 245 395.5 731 416.5
-"Ask me" 753 395.5 800 416.5
-"File already exists" 245 436.5 731 457.5
-"Ask me" 753 436.5 800 457.5
-"Check for updates weekly" 245 478 803 499
+"Show menu bar" 245 251 803 272
+"Starting and updating" 245 320 843 341
+"Open at sign-in" 245 355 803 376
+"On close" 245 396.5 607 417.5
+"Keep running in the tray" 629 396.5 817 417.5
+"Address already added" 245 437.5 731 458.5
+"Ask me" 753 437.5 800 458.5
+"File already exists" 245 478.5 731 499.5
+"Ask me" 753 478.5 800 499.5
+"Check for updates weekly" 245 520 803 531
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

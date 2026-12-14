@@ -2,9 +2,9 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 360x720]
-"All downloads" 94 9 256 38
-"Filter" 272 11.5 296 35.5
-"Menu" 324 11.5 348 35.5
+"Places" 98 11.5 122 35.5
+"All downloads" 142 9 304 38
+"Filter" 320 11.5 344 35.5
 "Add EDM to your browser:" 68 54 256 75
 "Microsoft Edge" 83 84.5 193 105.5
 "Firefox" 231 84.5 286 105.5
@@ -27,6 +27,7 @@
 "· Nothing downloading" 93 633.5 232 651.5
 "· 3 waiting for Start queue" 236 633.5 300 651.5
 "· Speed limiter" 304 633.5 330 651.5
-"All" 49 697.5 71 717
-"Places" 158 697.5 202 717
-"Options" 274.5 697.5 325.5 717
+"All" 34 697.5 56 717
+"Unfinished" 99 697.5 171 717
+"Finished" 196 697.5 254 717
+"Options" 289.5 697.5 340.5 717

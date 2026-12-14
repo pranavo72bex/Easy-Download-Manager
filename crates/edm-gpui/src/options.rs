@@ -547,7 +547,7 @@ impl Render for Options {
         .child(self.footer(theme, &screen, cx))
         .when(phone, |root| {
             root.child(crate::window::narrow::bottomnav::nav(
-                [false, false, true],
+                [false, false, false, true],
                 theme,
                 &screen,
                 cx,

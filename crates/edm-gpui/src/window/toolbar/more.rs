@@ -140,7 +140,7 @@ pub(super) fn more_button(
                         .path(if worded {
                             "icons/more.svg"
                         } else {
-                            "icons/list-check.svg"
+                            "icons/menu.svg"
                         })
                         .size(px(crate::widgets::native::ICON_TOOL))
                         .text_color(theme.text),

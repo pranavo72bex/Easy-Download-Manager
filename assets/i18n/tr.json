@@ -69,6 +69,7 @@
  "Put * where the number or letter changes, as in example.com/photo*.jpg": "Sayının ya da harfin değiştiği yere * koyun, örneğin example.com/photo*.jpg",
  "Apps": "Uygulamalar",
  "Archives": "Arşivler",
+ "Show menu bar": "Menü çubuğunu göster",
  "Auto": "Otomatik",
  "Recheck every (hours, 0 for manual)": "Şu aralıkla yeniden denetle (saat, 0 elle)",
  "Ask where to save videos": "Videoların nereye kaydedileceğini sor",

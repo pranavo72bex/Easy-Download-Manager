@@ -385,5 +385,6 @@
  "Tell peers as little as possible about EDM",
  "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.",
  "Auto-saved",
- "Auto"
+ "Auto",
+ "Show menu bar"
 ]

@@ -433,6 +433,7 @@ impl Downloads {
             speed_limit: settings.advanced.speed_limit,
             sidebar: self.layout.show_sidebar,
             toolbar: self.layout.show_toolbar,
+            menus: settings.show_menus,
             details: self.layout.show_details,
             drop_target: settings.drop_target,
             column_order: settings.column_order.clone(),

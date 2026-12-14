@@ -177,9 +177,12 @@ const CONTROLS_AT: f32 = native::Each {
 }
 .here();
 
-/// Whether the menus' titles are drawn in the window: not on macOS, where the system's menu bar
-/// holds them, but in the window tests, which open menus by them on every system.
-const MENU_TITLES_IN_WINDOW: bool = !cfg!(target_os = "macos") || cfg!(test);
+/// Whether the menus' titles are drawn in the window: in the window tests, which open menus by
+/// them on every system; elsewhere not on macOS, where the system's menu bar holds them, and only
+/// while Options › General › Show menu bar is on (off at first, the maintainer, 2026-12-14).
+fn menu_titles_in_window(view: &Downloads) -> bool {
+    cfg!(test) || (!cfg!(target_os = "macos") && view.backend.settings().show_menus)
+}
 
 /// The top bar.
 pub fn titlebar(
@@ -193,6 +196,7 @@ pub fn titlebar(
     // (animation + compact)"): a magnifier at the bar's trailing end, opened to a field while it
     // has the keys or holds words, shut again once it is left empty; its width glides between.
     let (leading, trailing) = window_buttons(theme, window, cx);
+    let menu_titles = menu_titles_in_window(view);
     div()
         .id("titlebar")
         .role(Role::Group)
@@ -203,7 +207,7 @@ pub fn titlebar(
         .flex()
         // On macOS the place's name stands in the middle of the window, as Finder titles its
         // window with the folder shown (the maintainer's "Page title", 2026-11-26; issue 366).
-        .when(!MENU_TITLES_IN_WINDOW, |bar| {
+        .when(!menu_titles, |bar| {
             let name = crate::window::sidebar::place_name(view)
                 .unwrap_or_else(|| t("All downloads").into());
             bar.child(
@@ -253,7 +257,7 @@ pub fn titlebar(
                 // should show on windows and linux"). The window tests open menus by these titles, as a
                 // Windows or Linux person does, on every system: the macOS bar is built from the same
                 // menus (`menus::set`).
-                .when(MENU_TITLES_IN_WINDOW, |bar| {
+                .when(menu_titles, |bar| {
                     bar.child(
                         div()
                             .id("menu-titles")
@@ -322,6 +326,7 @@ pub fn narrow_titlebar(
     let button = |id: &'static str, words: &'static str| phone_button(id, words, theme);
     let icon = phone_icon;
     let menu = t("Menu");
+    let places = t("Places");
     let filter = t("Filter");
     let close = t("Close");
     let (leading, trailing) = window_buttons(theme, window, cx);
@@ -377,11 +382,27 @@ pub fn narrow_titlebar(
                     .or_else(|| crate::window::statusbar::parts(view).into_iter().next())
             })
             .flatten();
+        // Every place, the drawer, from the ☰ at the bar's leading end, as a phone's apps open
+        // their navigation drawer (the maintainer, 2026-12-14: "add the Places in top left on
+        // mobile view as hamburger menu"); the ⋯ it replaced is Options' More options.
+        let drawer_open = view.layout.narrow.drawer.is_some();
         bar.child(
+            button("places-button", places)
+                .ml(px(space::XS))
+                .aria_expanded(drawer_open)
+                .on_click(cx.listener(|view, _, window, cx| {
+                    // The keys to the list, so Back (Escape) closes the drawer: the button keeps
+                    // the press from the window, and a sheet just closed held them.
+                    window.focus(&view.focus, cx);
+                    view.toggle_drawer(cx);
+                }))
+                .child(screen.mark(places, icon("icons/menu.svg", theme.text))),
+        )
+        .child(
             drag_space()
                 .flex_1()
                 .min_w_0()
-                .pl(px(space::L))
+                .pl(px(space::XS))
                 .flex()
                 .flex_col()
                 .justify_center()
@@ -408,14 +429,9 @@ pub fn narrow_titlebar(
         )
         .child(
             button("search-button", filter)
+                .mr(px(space::XS))
                 .on_click(cx.listener(|view, _, window, cx| view.open_search(window, cx)))
                 .child(screen.mark(filter, icon("icons/search.svg", theme.text))),
-        )
-        .child(
-            button("overflow-button", menu)
-                .on_click(cx.listener(|view, _, _, cx| view.open_overflow(cx)))
-                // A drawn mark, not the font's "⋮".
-                .child(screen.mark(menu, icon("icons/more-vertical.svg", theme.text))),
         )
     };
     bar.children(trailing)

@@ -17,6 +17,19 @@ pub(super) fn general(
     let s = o.draft.clone();
     language(p, &s);
     appearance(o, p, window, cx, &s);
+    // The menus, off at first (the maintainer, 2026-12-14: "keep it minimilist interface by
+    // default"); a phone has none.
+    if !crate::platform::ON_A_PHONE {
+        check(
+            p,
+            cx,
+            "show-menus",
+            t("Show menu bar"),
+            s.show_menus,
+            true,
+            |s| s.show_menus = !s.show_menus,
+        );
+    }
     starting(p, cx, &s);
     // Not on a phone, whose notifications play its own sound and where EDM has no player of its
     // own for one.

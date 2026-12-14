@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A new EDM shows no menus: on macOS only the app menu, Edit and Window, on Windows and Linux no menus' titles; Options › General › Show menu bar brings them back. Every picture is redrawn in one thin rounded line, and the toolbar's list button is a ☰. On a phone the top bar's ☰ opens the places, the ⋯ is gone (its commands are Options' More options), and the bottom bar is All, Unfinished, Finished and Options (contract row B106).
 - Theme follows each choice at once again (it stayed the look the window opened with); "As the computer is" is now "Auto", and General's choices are said in fewer words (contract row B105).
 - A download's bar is a rounded bar under its name with a sweeping sheen while it runs, grey when stopped and amber when it failed; a running download's mark breathes; Options has a gear; the side panel's switch is back in the title bar on macOS; the More button's picture is drawn again (it was blank) (contract row B105).
 - The main window has a title bar naming the place shown, with the toolbar under it: search first, then Add URL and square picture buttons, Stop all and the queue's commands under a list button; Options' window can be resized; a phone's ⋯ menu is a grouped settings list without the commands it cannot use (contract rows B64, B104).

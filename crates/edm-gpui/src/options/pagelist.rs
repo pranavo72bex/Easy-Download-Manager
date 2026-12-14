@@ -67,6 +67,40 @@ impl Options {
                     .pb(px(space::M))
             })
             .children(entries)
+            .when(narrow, |l| l.child(self.more_row(theme, screen, cx)))
+    }
+
+    /// At a narrow width, under the pages: the commands a computer's toolbar and menus hold
+    /// (start a queue, the speed limiter, the scheduler, import and export), which the phone's
+    /// top bar held behind a ⋯ (the maintainer, 2026-12-14: "it can be done by settings").
+    fn more_row(&self, theme: Theme, screen: &Screen, cx: &mut Context<Self>) -> Stateful<Div> {
+        let words = t("More options");
+        let entry = gpui::div()
+            .id("more-options")
+            .role(Role::Button)
+            .aria_label(words)
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.cancel(window);
+                if let Some(view) = this.view.upgrade() {
+                    let _ = view.update(cx, |view, cx| view.open_overflow(cx));
+                }
+            }));
+        crate::window::sidebar::source_row(entry, false, "icons/list-check.svg", theme)
+            .h_auto()
+            .min_h(px(space::TOUCH))
+            .py(px(space::S))
+            .gap(px(space::L))
+            .mt(px(space::S))
+            .pt(px(space::S))
+            .border_t_1()
+            .border_color(theme.separator)
+            .active(move |s| s.bg(theme.stripe))
+            .child(div().flex_1().min_w_0().child(screen.label(words)))
+            .child(native::icon(
+                crate::window::mirror::forward(),
+                native::ICON_SMALL,
+                theme.muted,
+            ))
     }
 
     /// A page's entry in the list of pages, chosen by a click, Space or Return, the arrows

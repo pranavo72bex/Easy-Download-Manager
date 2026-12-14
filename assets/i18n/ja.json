@@ -69,6 +69,7 @@
  "Put * where the number or letter changes, as in example.com/photo*.jpg": "番号や文字が変わる部分に * を入れてください（例：example.com/photo*.jpg）",
  "Apps": "アプリ",
  "Archives": "圧縮ファイル",
+ "Show menu bar": "メニューバーを表示",
  "Auto": "自動",
  "Recheck every (hours, 0 for manual)": "再確認の間隔（時間、0 で手動）",
  "Ask where to save videos": "動画の保存先を確認する",

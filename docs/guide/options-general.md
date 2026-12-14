@@ -17,6 +17,11 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
   and **Smaller**, and Ctrl with + and −, step through the same sizes. Where the
   toolbar's buttons no longer fit across the window, those at its end go under
   **More** (three dots) at the right.
+- **Show menu bar** (on a computer): the menus Tasks, File, Downloads, View and Help in the
+  macOS menu bar, or across the top of the window on Windows and Linux. Off at first: the
+  toolbar, a download's right-click menu and Options hold what they hold, and every key works
+  without them. On a phone, the same commands are under **More options** at the foot of
+  Options' list of pages.
 
 ## Starting and updating
 

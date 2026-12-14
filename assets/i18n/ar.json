@@ -69,6 +69,7 @@
  "Put * where the number or letter changes, as in example.com/photo*.jpg": "ضع * حيث يتغير الرقم أو الحرف، كما في example.com/photo*.jpg",
  "Apps": "التطبيقات",
  "Archives": "الأرشيفات",
+ "Show menu bar": "إظهار شريط القوائم",
  "Auto": "تلقائي",
  "Recheck every (hours, 0 for manual)": "إعادة الفحص كل (ساعات، 0 للتشغيل اليدوي)",
  "Ask where to save videos": "السؤال عن مكان حفظ مقاطع الفيديو",

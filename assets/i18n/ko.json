@@ -69,6 +69,7 @@
  "Put * where the number or letter changes, as in example.com/photo*.jpg": "숫자나 문자가 바뀌는 곳에 *를 넣으세요. 예: example.com/photo*.jpg",
  "Apps": "앱",
  "Archives": "압축 파일",
+ "Show menu bar": "메뉴 막대 표시",
  "Auto": "자동",
  "Recheck every (hours, 0 for manual)": "재확인 간격(시간, 0은 수동)",
  "Ask where to save videos": "동영상 저장 위치 묻기",

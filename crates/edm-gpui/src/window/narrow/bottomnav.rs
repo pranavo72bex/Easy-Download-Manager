@@ -4,10 +4,10 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The bottom navigation at a phone's width, as a phone's download and torrent apps have one
-//! (the maintainer, 2026-11-21): All and Unfinished a thumb's tap away, Places, which opens the
-//! drawer of every place (Finished, the categories and queues), and Options (the maintainer,
-//! 2026-11-23: "add Options in navigation bar instead of Finished option"; it stays in the
-//! menu too). A place is the side panel's own, chosen as the side panel chooses it
+//! (the maintainer, 2026-11-21): All, Unfinished and Finished a thumb's tap away, and Options.
+//! Every other place (the categories and queues) is the drawer's, opened by the top bar's ☰ at
+//! its top left (the maintainer, 2026-12-14: "add the Places in top left on mobile view as
+//! hamburger menu"). A place is the side panel's own, chosen as the side panel chooses it
 //! (`Downloads::choose`).
 
 use edm_desktop_base::i18n::t;
@@ -35,8 +35,6 @@ const PILL: f32 = 30.0;
 pub(crate) enum Tab {
     /// Shows this place's rows.
     Place(Place),
-    /// Opens the drawer of every place.
-    Drawer,
     /// Opens Options, as the menu's Options does.
     Options,
 }
@@ -49,10 +47,6 @@ impl Downloads {
             Tab::Place(place) => {
                 self.layout.narrow.drawer = None;
                 self.choose(place);
-            }
-            Tab::Drawer => {
-                self.layout.narrow.drawer = None;
-                self.toggle_drawer(cx);
             }
             Tab::Options => {}
         }
@@ -68,13 +62,10 @@ pub(super) fn bottom_nav(
     cx: &mut Context<Downloads>,
 ) -> Stateful<Div> {
     let place = &view.list.place;
-    let drawer_open = view.layout.narrow.drawer.is_some();
-    // Places is lit for a place no other tab is (Finished, a category, a queue) and while its
-    // drawer is open.
-    let elsewhere = *place != Place::All;
     let lit = [
-        *place == Place::All && !drawer_open,
-        elsewhere || drawer_open,
+        *place == Place::All,
+        *place == Place::Unfinished,
+        *place == Place::Finished,
         false,
     ];
     nav(
@@ -89,7 +80,6 @@ pub(super) fn bottom_nav(
                     view.layout.narrow.sheet = None;
                     view.choose(place.clone());
                 }
-                Tab::Drawer => view.toggle_drawer(cx),
                 Tab::Options => {
                     view.layout.narrow.drawer = None;
                     view.layout.narrow.sheet = None;
@@ -101,10 +91,10 @@ pub(super) fn bottom_nav(
     )
 }
 
-/// The bar of three tabs, `lit` saying which is shown, for any screen of the phone's: a tap is
+/// The bar of four tabs, `lit` saying which is shown, for any screen of the phone's: a tap is
 /// handed to `act` with the tab (Options draws the same bar, as the reference's Settings does).
 pub(crate) fn nav<V: 'static>(
-    lit: [bool; 3],
+    lit: [bool; 4],
     theme: Theme,
     screen: &Screen,
     cx: &mut Context<V>,
@@ -118,8 +108,19 @@ pub(crate) fn nav<V: 'static>(
             t("All"),
             lit[0],
         ),
-        (Tab::Drawer, "icons/sidebar.svg", t("Places"), lit[1]),
-        (Tab::Options, "icons/options.svg", t("Options"), lit[2]),
+        (
+            Tab::Place(Place::Unfinished),
+            "icons/place-unfinished.svg",
+            t("Unfinished"),
+            lit[1],
+        ),
+        (
+            Tab::Place(Place::Finished),
+            "icons/place-finished.svg",
+            t("Finished"),
+            lit[2],
+        ),
+        (Tab::Options, "icons/options.svg", t("Options"), lit[3]),
     ];
     div()
         .id("bottom-nav")
@@ -163,8 +164,8 @@ fn tab_drawn<V: 'static>(
         .aria_label(SharedString::from(words))
         .aria_selected(lit)
         .flex_1()
-        // Each a third of the bar whatever its word: at 200% "Options" ran past the screen's
-        // edge (better-layout review); a word too long for its third is cut with "…".
+        // Each a quarter of the bar whatever its word: at 200% "Options" ran past the screen's
+        // edge (better-layout review); a word too long for its quarter is cut with "…".
         .min_w_0()
         .h_full()
         .flex()
@@ -225,7 +226,7 @@ fn filled_if(picture: &'static str, lit: bool) -> &'static str {
     match picture {
         "icons/place-all.svg" => "icons/place-all-filled.svg",
         "icons/place-unfinished.svg" => "icons/place-unfinished-filled.svg",
-        "icons/sidebar.svg" => "icons/sidebar-filled.svg",
+        "icons/place-finished.svg" => "icons/place-finished-filled.svg",
         "icons/options.svg" => "icons/options-filled.svg",
         other => other,
     }
@@ -239,7 +240,7 @@ mod tests {
         for picture in [
             "icons/place-all.svg",
             "icons/place-unfinished.svg",
-            "icons/sidebar.svg",
+            "icons/place-finished.svg",
             "icons/options.svg",
         ] {
             let filled = super::filled_if(picture, true);

@@ -37,6 +37,8 @@ pub struct Ticks {
     pub sidebar: bool,
     /// View › Toolbar.
     pub toolbar: bool,
+    /// Options › General › Show menu bar: the menus beside the app menu, Edit and Window.
+    pub menus: bool,
     /// View › Details (gaps row E8).
     pub details: bool,
     /// View › Drop target.
@@ -618,7 +620,7 @@ fn menu(title: &'static str, groups: &[&[Command]]) -> Menu {
 
 /// The menu bar.
 pub fn set(cx: &mut App, ticks: &Ticks) {
-    cx.set_menus(build(ticks));
+    cx.set_menus(bar_shown(ticks));
     // The Dock icon's menu on macOS, as Mail's and Music's have one: what is wanted without
     // the window in front (PLATFORM_GAP_ANALYSIS item 28). Windows' Jump List is EDM's own
     // (`jumplist.rs`), so not there.
@@ -713,6 +715,23 @@ fn build(ticks: &Ticks) -> Vec<Menu> {
         help,
     } = bar(ticks, crate::platform::ON_A_PHONE);
     vec![app, tasks, file, edit, downloads, view, window, help]
+}
+
+/// The menu bar as it is set: only the app menu, Edit and Window unless Options › General ›
+/// Show menu bar is on (the maintainer, 2026-12-14: "remove the global menu"). The keys work
+/// without the menus; the toolbar and Options hold what they held.
+fn bar_shown(ticks: &Ticks) -> Vec<Menu> {
+    let mut menus = build(ticks);
+    if !ticks.menus {
+        let keep = [t("Edit"), t("Window")];
+        menus = menus
+            .into_iter()
+            .enumerate()
+            .filter(|(i, menu)| *i == 0 || keep.iter().any(|k| menu.name.as_ref() == *k))
+            .map(|(_, menu)| menu)
+            .collect();
+    }
+    menus
 }
 
 /// Each of the menu bar's menus.

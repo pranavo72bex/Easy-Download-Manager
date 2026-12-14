@@ -69,6 +69,7 @@
  "Put * where the number or letter changes, as in example.com/photo*.jpg": "Поставьте * там, где меняется число или буква, например example.com/photo*.jpg",
  "Apps": "Приложения",
  "Archives": "Архивы",
+ "Show menu bar": "Показывать строку меню",
  "Auto": "Авто",
  "Recheck every (hours, 0 for manual)": "Перепроверять каждые (часов, 0 вручную)",
  "Ask where to save videos": "Спрашивать, куда сохранять видео",

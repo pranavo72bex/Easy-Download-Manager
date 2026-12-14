@@ -51,6 +51,7 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     "more",
     // The toolbar's list button: what is not on the bar (2026-12-14).
     "list-check",
+    "menu",
     // Options › General's page: sliders, the gear being Options' own and Advanced's.
     "sliders",
     // A phone's top bar's overflow menu, dots stood up as the system's.
@@ -100,6 +101,7 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     // (better-ui: outline is the default, fill marks the active state).
     "place-all-filled",
     "place-unfinished-filled",
+    "place-finished-filled",
     "sidebar-filled",
     "options-filled",
     // A phone's card menu: Copy link and Copy details (Copy link drew Update download link's

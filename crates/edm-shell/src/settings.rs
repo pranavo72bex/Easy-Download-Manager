@@ -204,6 +204,11 @@ pub struct Settings {
     /// View › Toolbar: the toolbar shown, kept for the next launch.
     #[serde(default = "yes")]
     pub show_toolbar: bool,
+    /// The menus (Tasks, File, Downloads, View, Help) in macOS's menu bar and in the window's top
+    /// bar elsewhere: off at first, the toolbar and Options holding what they hold (the
+    /// maintainer, 2026-12-14: "keep it minimilist interface by default").
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub show_menus: bool,
     /// View › Details: the chosen download's detail under the list (gaps row E8), off at first.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub show_details: bool,
@@ -636,6 +641,7 @@ impl Default for Settings {
             sort_ascending: true,
             show_categories: true,
             show_toolbar: true,
+            show_menus: false,
             show_details: false,
             // A lighter toolbar at first (the maintainer, 2026-11-26): View › Customize
             // toolbar brings either back.
