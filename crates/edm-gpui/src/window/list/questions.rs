@@ -424,7 +424,9 @@ impl Downloads {
     /// `kill`) ends EDM without asking, as before.
     pub fn ask_quit(&mut self, cx: &mut Context<Self>) {
         let (busy, waiting) = self.running_and_waiting();
-        if busy + waiting == 0 {
+        // Not asked unless Options asks for it: the downloads go on the next time EDM opens, so
+        // nothing is lost (the maintainer, 2026-12-14: "remove unwanted dialog box").
+        if busy + waiting == 0 || !self.backend.settings().ask_before_exit {
             self.quit(cx);
             return;
         }

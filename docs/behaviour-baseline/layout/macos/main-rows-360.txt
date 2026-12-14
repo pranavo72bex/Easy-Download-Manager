@@ -5,24 +5,24 @@
 "Places" 98 11.5 122 35.5
 "All downloads" 142 9 304 38
 "Filter" 320 11.5 344 35.5
-"Add EDM to your browser:" 68 54 256 75
-"Microsoft Edge" 83 84.5 193 105.5
-"Firefox" 231 84.5 286 105.5
-"Chrome and others" 83 116.5 216 137.5
-"Not now" 310 116.5 360 137.5
-"report.pdf" 96 155 276 181
-"Waiting for Start queue" 112 199 268 220
-"Resume download" 298 177.5 318 197.5
-"Row menu" 354 177.5 360 197.5
-"holiday.mp4" 96 239 276 265
-"Waiting for Start queue" 112 283 268 304
-"Resume download" 298 261.5 318 281.5
-"Row menu" 354 261.5 360 281.5
-"archive.zip" 96 323 276 349
-"Waiting for Start queue" 112 367 268 388
-"Resume download" 298 345.5 318 365.5
-"Row menu" 354 345.5 360 365.5
-"Add URL" 335 567 360 593
+"Add EDM to your browser:" 67.5 54 255.5 75
+"Microsoft Edge" 82.5 84.5 192.5 105.5
+"Firefox" 230.5 84.5 285.5 105.5
+"Chrome and others" 82.5 116.5 215.5 137.5
+"Not now" 309.5 116.5 360 137.5
+"report.pdf" 95.5 155 275.5 181
+"Waiting for Start queue" 111.5 199 267.5 220
+"Resume download" 297.5 177.5 317.5 197.5
+"Row menu" 353.5 177.5 360 197.5
+"holiday.mp4" 95.5 239 275.5 265
+"Waiting for Start queue" 111.5 283 267.5 304
+"Resume download" 297.5 261.5 317.5 281.5
+"Row menu" 353.5 261.5 360 281.5
+"archive.zip" 95.5 323 275.5 349
+"Waiting for Start queue" 111.5 367 267.5 388
+"Resume download" 297.5 345.5 317.5 365.5
+"Row menu" 353.5 345.5 360 365.5
+"Add URL" 334.5 567 360 593
 "3 downloads" 16 633.5 89 651.5
 "· Nothing downloading" 93 633.5 232 651.5
 "· 3 waiting for Start queue" 236 633.5 300 651.5

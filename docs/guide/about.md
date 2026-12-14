@@ -34,8 +34,7 @@ once. Asked for again while it is open, it comes to the front.
 Once the update is downloaded and checked, a bar above the list says "The
 EDM update is downloaded and checked." with **Later**, which puts the bar
 away, and **Install now**, which opens the installer and then exits EDM
-(asking **Exit EDM?** first while downloads run, see [Questions EDM
-asks](questions.md)). On Linux the
+(running downloads go on the next time EDM opens). On Linux the
 second button is **Open folder**, which shows the downloaded file.
 
 With **Options › General › Check for updates weekly** on, EDM checks by

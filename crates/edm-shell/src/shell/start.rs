@@ -310,11 +310,12 @@ mod tests {
             s.options(PathBuf::new(), edm_core::Limiter::unlimited())
                 .auto_connections
         };
+        // On at first (2026-12-14), off where turned off.
         let mut settings = Settings::default();
-        assert!(!engine(&settings) && !queue(&settings));
-        settings.downloads.prefer_h264 = true;
-        settings.downloads.connections_auto = true;
         assert!(engine(&settings) && queue(&settings));
+        settings.downloads.prefer_h264 = false;
+        settings.downloads.connections_auto = false;
+        assert!(!engine(&settings) && !queue(&settings));
     }
 }
 

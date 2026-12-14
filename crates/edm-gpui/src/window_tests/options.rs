@@ -243,8 +243,9 @@ fn a_sound_language_picked_in_options_is_kept() {
     assert_eq!(saved_settings()["sound_language"], "");
 }
 
-/// Options › Downloads › Prefer H.264: off on a new install, ticked and OK'd
-/// it is kept and written down, and the box shows ticked when Options opens again.
+/// Options › Downloads › Prefer H.264: on for a new install (2026-12-14), ticked off it is kept
+/// and written down, and the box shows it off when Options opens again; ticked on again it is
+/// kept on.
 #[test]
 fn prefer_h264_ticked_in_options_is_kept() {
     let _file = settings_file();
@@ -253,38 +254,39 @@ fn prefer_h264_ticked_in_options_is_kept() {
     open_options(&mut h);
     tab(&mut h, "Downloads");
     h.reveal("Prefer H.264");
-    assert!(!kept(&mut h).downloads.prefer_h264);
-    h.click("Prefer H.264");
-    ok(&mut h);
     assert!(kept(&mut h).downloads.prefer_h264);
-    assert_eq!(saved_settings()["prefer_h264"], true);
-    // Shown ticked when Options opens again, and ticked off again it is kept off.
-    open_options(&mut h);
-    tab(&mut h, "Downloads");
-    h.reveal("Prefer H.264");
-    assert!(h.dialog(|o: &mut Options, _, _| o.draft.downloads.prefer_h264));
     h.click("Prefer H.264");
     ok(&mut h);
     assert!(!kept(&mut h).downloads.prefer_h264);
     assert_eq!(saved_settings()["prefer_h264"], false);
+    open_options(&mut h);
+    tab(&mut h, "Downloads");
+    h.reveal("Prefer H.264");
+    assert!(h.dialog(|o: &mut Options, _, _| !o.draft.downloads.prefer_h264));
+    h.click("Prefer H.264");
+    ok(&mut h);
+    assert!(kept(&mut h).downloads.prefer_h264);
+    assert_eq!(saved_settings()["prefer_h264"], true);
 }
 
-/// Options › Downloads › More connections while each is slow (gaps row W26, B86): off on a new
-/// install, ticked and OK'd it is kept, written down and in force on the queue's options.
+/// Options › Downloads › More connections while each is slow (gaps row W26, B86): on for a new
+/// install (2026-12-14) and in force on the queue's options; ticked off it is kept and written
+/// down.
 #[test]
 fn more_connections_while_each_is_slow_ticked_in_options_is_kept() {
     let _file = settings_file();
     let world = world();
     let mut h = world.harness();
+    assert!(in_force(&mut h, &world).auto_connections);
     open_options(&mut h);
     tab(&mut h, "Downloads");
     h.reveal("More connections while each is slow (up to 32)");
-    assert!(!kept(&mut h).downloads.connections_auto);
+    assert!(kept(&mut h).downloads.connections_auto);
     h.click("More connections while each is slow (up to 32)");
     ok(&mut h);
-    assert!(kept(&mut h).downloads.connections_auto);
-    assert_eq!(saved_settings()["connections_auto"], true);
-    assert!(in_force(&mut h, &world).auto_connections);
+    assert!(!kept(&mut h).downloads.connections_auto);
+    assert_eq!(saved_settings()["connections_auto"], false);
+    assert!(!in_force(&mut h, &world).auto_connections);
 }
 
 /// A sound language `settings.json` has that the pop-up's list lacks is shown as itself, and

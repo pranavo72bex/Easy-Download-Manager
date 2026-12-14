@@ -58,24 +58,7 @@ pub(crate) fn ext_badge(name: &SharedString, theme: &Theme) -> impl IntoElement 
 
 /// The bar under a running row's status, `f` of the way along.
 pub(crate) fn progress_track(id: u64, f: f64, told: bool, theme: Theme) -> AnyElement {
-    let target = f.clamp(0.0, 1.0) as f32;
-    // The bar's own colour (`Theme::bar`), on a chosen row too, whose soft tint it reads on; the
-    // chosen row's own colours (`Theme::chosen`) would draw it in the words' colour.
-    let fill = div().h_full().rounded_full().bg(theme.bar);
-    let track = div()
-        .mt(px(space::XXS))
-        .w_full()
-        // A rounded 4-point bar, its fill gliding and a sheen sweeping it while it runs (the
-        // maintainer, 2026-12-14: "animation of download should be modern").
-        .h(px(BAR))
-        .rounded_full()
-        .overflow_hidden()
-        .bg(theme.separator)
-        // Filled from the right where the window is mirrored (gaps row U35).
-        .when(crate::window::mirror::rtl(), |track| {
-            track.flex().flex_row_reverse()
-        })
-        .child(glided(id, target, fill));
+    let track = track(id, f, theme).mt(px(space::XXS)).h(px(BAR));
     // How far it is, told to a screen reader as a bar's value.
     if told {
         track
@@ -85,6 +68,26 @@ pub(crate) fn progress_track(id: u64, f: f64, told: bool, theme: Theme) -> AnyEl
     } else {
         track.into_any_element()
     }
+}
+
+/// A bar's track and its gliding fill, `f` of the way along, as tall as it is put in.
+fn track(id: u64, f: f64, theme: Theme) -> gpui::Div {
+    let target = f.clamp(0.0, 1.0) as f32;
+    // The bar's own colour (`Theme::bar`), on a chosen row too, whose soft tint it reads on; the
+    // chosen row's own colours (`Theme::chosen`) would draw it in the words' colour.
+    let fill = div().h_full().rounded_full().bg(theme.bar);
+    div()
+        .w_full()
+        // A rounded 4-point bar, its fill gliding and a sheen sweeping it while it runs (the
+        // maintainer, 2026-12-14: "animation of download should be modern").
+        .rounded_full()
+        .overflow_hidden()
+        .bg(theme.separator)
+        // Filled from the right where the window is mirrored (gaps row U35).
+        .when(crate::window::mirror::rtl(), |track| {
+            track.flex().flex_row_reverse()
+        })
+        .child(glided(id, target, fill))
 }
 
 /// A progress bar's height, in points.
@@ -131,6 +134,11 @@ fn breath() -> f32 {
 /// Whether the system asked for less motion: bars move straight to their width.
 static STILL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Whether the system asked for less motion.
+pub(crate) fn still() -> bool {
+    STILL.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Set as the window starts, from the system's own setting.
 pub(crate) fn set_still(still: bool) {
     STILL.store(still, std::sync::atomic::Ordering::Relaxed);
@@ -144,16 +152,14 @@ thread_local! {
     > = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-/// How long a bar's glide takes: the list's tick while a download runs, so each glide ends as
-/// the next figure comes and the bar moves at one pace (gaps row E21: a 300 ms glide begun
-/// again every 250 ms sped up and slowed down four times a second).
-const GLIDE: std::time::Duration = crate::window::list::RUNNING;
+/// How long a bar's glide takes: 240 ms on a quick ease, the fill flowing to each new figure
+/// and resting there until the next (the maintainer's animation reference, 2026-12-14; it was
+/// linear over the whole tick, gaps row E21).
+const GLIDE: std::time::Duration = crate::widgets::motion::FILL;
 
-/// Where a glide from `from` to `to`, set out `elapsed` ago, stands now: linear, as continuous
-/// progress moves.
+/// Where a glide from `from` to `to`, set out `elapsed` ago, stands now.
 fn glide_at(from: f32, to: f32, elapsed: std::time::Duration) -> f32 {
-    let done = (elapsed.as_secs_f32() / GLIDE.as_secs_f32()).min(1.0);
-    from + (to - from) * done
+    from + (to - from) * crate::widgets::motion::OUT.after(elapsed, GLIDE)
 }
 
 /// How often a gliding bar is drawn again: 30 times a second. GPUI's own animation drew the
@@ -225,6 +231,10 @@ fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
         .into_any_element()
 }
 
+/// The sheen's bands, widest and faintest first, each a share of the bar: laid over each other
+/// they rise from clear to 65% white in the middle.
+const SHEEN_BANDS: [(f32, f32); 4] = [(0.4, 0.12), (0.28, 0.16), (0.16, 0.2), (0.06, 0.17)];
+
 thread_local! {
     /// Whether a frame for the sheen is asked for already: one for every running bar.
     static SHEEN_FRAME_DUE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -246,12 +256,14 @@ pub(crate) fn sheen(f: f64) -> Option<AnyElement> {
     if STILL.load(std::sync::atomic::Ordering::Relaxed) || crate::window::mirror::rtl() {
         return None;
     }
-    const SWEEP_MS: u128 = 1400;
-    let phase = (std::time::SystemTime::now()
+    let sweep_ms = crate::widgets::motion::SWEEP.as_millis();
+    let linear = (std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis())
-        % SWEEP_MS) as f32
-        / SWEEP_MS as f32;
+        % sweep_ms) as f32
+        / sweep_ms as f32;
+    // On the standard curve: quick across the middle, easing at the ends.
+    let phase = crate::widgets::motion::STANDARD.at(linear);
     Some(
         div()
             .absolute()
@@ -261,15 +273,23 @@ pub(crate) fn sheen(f: f64) -> Option<AnyElement> {
             .w(relative(f.clamp(0.0, 1.0) as f32))
             .rounded_full()
             .overflow_hidden()
-            .child(
+            // A soft-edged band, brightest in its middle (white at 65%), as a gradient from
+            // clear to white and back.
+            .children(SHEEN_BANDS.iter().map(|(width, alpha)| {
+                let left = phase * 1.4 - 0.4 + (0.4 - width) / 2.0;
                 div()
                     .absolute()
                     .top_0()
                     .h_full()
-                    .w(relative(0.35))
-                    .left(relative(phase * 1.35 - 0.35))
-                    .bg(gpui::rgba(0xffffff55)),
-            )
+                    .w(relative(*width))
+                    .left(relative(left))
+                    .bg(gpui::Rgba {
+                        r: 1.0,
+                        g: 1.0,
+                        b: 1.0,
+                        a: *alpha,
+                    })
+            }))
             .child(
                 gpui::canvas(
                     |_, window, cx| {
@@ -434,18 +454,29 @@ pub(crate) fn settled_track(id: u64, theme: Theme) -> AnyElement {
     use gpui::{Animation, AnimationExt};
     div()
         .w_full()
-        .child(progress_track(id, 1.0, false, theme))
-        .with_animation(
+        .h(px(BAR + space::XXS))
+        .flex()
+        .flex_col()
+        .justify_end()
+        .child(track(id, 1.0, theme).h(px(BAR)).with_animation(
             gpui::ElementId::Name(format!("settle-{id}").into()),
             Animation::new(SETTLE),
             |track, delta| {
-                track.opacity(if delta < 0.5 {
+                // A spring's pop as it locks full (the maintainer's animation reference), then
+                // the fade.
+                let elapsed = SETTLE.mul_f32(delta);
+                let pop = if STILL.load(std::sync::atomic::Ordering::Relaxed) {
+                    1.0
+                } else {
+                    crate::widgets::motion::pop(elapsed)
+                };
+                track.h(px(BAR * pop)).opacity(if delta < 0.5 {
                     1.0
                 } else {
                     2.0 * (1.0 - delta)
                 })
             },
-        )
+        ))
         .into_any_element()
 }
 

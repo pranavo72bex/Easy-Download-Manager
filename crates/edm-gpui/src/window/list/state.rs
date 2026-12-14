@@ -307,6 +307,8 @@ pub(crate) struct Menus {
 pub(crate) struct Layout {
     /// View › Categories: the side panel shown.
     pub(crate) show_sidebar: bool,
+    /// When the side panel last opened from its rail or shut to it, for its glide.
+    pub(crate) panel_toggled: Option<std::time::Instant>,
     /// View › Toolbar: the toolbar shown.
     pub(crate) show_toolbar: bool,
     /// View › Details: the chosen download's detail under the list (gaps row E8).

@@ -74,6 +74,10 @@ pub struct Settings {
     /// `"again"`, `"replace"`. Options › General undoes it.
     #[serde(default)]
     pub duplicate_choice: String,
+    /// "Exit EDM?" asked while downloads run: off at first, as they go on the next time EDM
+    /// opens (the maintainer, 2026-12-14).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ask_before_exit: bool,
     /// What to do when a download is the same file as one already here (its name, size and
     /// entity tag those of a finished download, or a file of its name and size in the folder),
     /// remembered from the question's tick: `""` asks, or `"show"`, `"again"` (gaps row W18).
@@ -594,8 +598,11 @@ impl Default for Settings {
             last_speed_limit: 0,
             slow_hours: SlowHours::default(),
             identify_as_dm: false,
-            duplicate_choice: String::new(),
-            same_file_choice: String::new(),
+            // A new EDM shows the download already there rather than asking (the maintainer,
+            // 2026-12-14: "remove unwanted dialog box"); Options › General can ask again.
+            duplicate_choice: "show".into(),
+            ask_before_exit: false,
+            same_file_choice: "show".into(),
             recent_urls: Vec::new(),
             last_folders: Default::default(),
             limit_mb: 0,

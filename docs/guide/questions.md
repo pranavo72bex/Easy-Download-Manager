@@ -192,19 +192,19 @@ On close** is **Ask me**: "Keep EDM in the tray and your
 downloads carry on, and your browser can still send it links. Or exit EDM
 now. You can change this later in Options."
 
-- **Exit:** exits EDM (asking **Exit EDM?** first while downloads run).
+- **Exit:** exits EDM; running downloads pause and go on the next time EDM opens.
 - **Keep running:** puts the window away in the tray; downloads go on.
 
 The answer is kept in **On close**, so it is not asked
 again. Return and Escape: **Keep running**. Where there is no tray to keep
-EDM in, closing the window exits EDM, asking **Exit EDM?** first while
-downloads run.
+EDM in, closing the window exits EDM; running downloads go on the next time it opens.
 
 ## Exit EDM?
 
-When you exit EDM (**Tasks › Exit**, Ctrl+Q or ⌘Q, the tray's **Exit EDM**)
-while downloads run or wait to start. With nothing running or waiting, EDM
-exits without asking. It says how many downloads are running and how many
+Not asked at first: EDM exits at once, and the downloads pick up where they
+left off the next time you open it. With `"ask_before_exit": true` in the
+settings file, EDM asks when you exit (**Tasks › Exit**, Ctrl+Q or ⌘Q, the
+tray's **Exit EDM**) while downloads run or wait to start. It says how many downloads are running and how many
 are waiting, and "Exiting pauses them. They pick up where they left off
 the next time you open EDM."
 

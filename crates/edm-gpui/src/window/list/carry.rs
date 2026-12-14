@@ -154,6 +154,7 @@ impl Downloads {
             }
             Command::ToggleCategories => {
                 self.layout.show_sidebar = !self.layout.show_sidebar;
+                self.layout.panel_toggled = Some(std::time::Instant::now());
                 self.keep_shown(cx);
                 cx.notify();
                 true

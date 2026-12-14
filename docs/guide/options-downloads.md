@@ -30,10 +30,10 @@ A site that allows fewer connections can be given its own number: see
   saved inside its file, to turn on in your player."
 - **Save streams that arrive as .ts as MP4:** "Streamed videos are saved as
   MP4 files, which more players open."
-- **Prefer H.264:** off at first. "Above 1080p a video often comes as AV1 or
+- **Prefer H.264:** on at first. "Above 1080p a video often comes as AV1 or
   VP9, which some players cannot open. With this on, the tallest H.264
   picture is taken instead."
-- **More connections while each is slow (up to 32):** off at first. "Where a
+- **More connections while each is slow (up to 32):** on at first. "Where a
   server holds each connection to a low speed, EDM opens more than the number
   above, while every one added raises the speed. A site with its own limit
   keeps it."

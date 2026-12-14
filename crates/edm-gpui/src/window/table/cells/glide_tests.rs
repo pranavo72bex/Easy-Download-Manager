@@ -25,12 +25,14 @@ fn a_bar_glides_from_its_last_width_to_its_new_one() {
     assert!((0.2..0.3).contains(&from) && to == 0.9, "{from} to {to}");
 }
 
-/// A glide moves at one pace and is done in one tick of a running list.
+/// A glide eases out quickly (most of the way in its first half) and is done in 240 ms, before
+/// the next tick of a running list.
 #[test]
-fn a_glide_is_linear_and_lasts_one_tick() {
+fn a_glide_eases_out_and_ends_before_the_next_tick() {
     use std::time::Duration;
     assert_eq!(glide_at(0.2, 0.6, Duration::ZERO), 0.2);
-    assert!((glide_at(0.2, 0.6, GLIDE / 2) - 0.4).abs() < 1e-4);
+    assert!(glide_at(0.2, 0.6, GLIDE / 2) > 0.5);
+    assert!(GLIDE < crate::window::list::RUNNING);
     assert_eq!(glide_at(0.2, 0.6, GLIDE), 0.6);
     assert_eq!(glide_at(0.2, 0.6, GLIDE * 3), 0.6);
     assert!(LEAVING_FOR < ARRIVING, "an exit is shorter than its enter");

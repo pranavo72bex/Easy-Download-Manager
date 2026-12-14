@@ -38,14 +38,15 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
   asks each time, **Keep running in the tray** keeps EDM downloading with its
   icon in the tray, **Exit EDM** quits.
 - **Address already added:** what happens when you add, or
-  the browser sends, an address that is in the list already. **Ask me**
+  the browser sends, an address that is in the list already: **Show it** at
+  first. **Ask me**
   asks (see [Questions EDM asks](questions.md); its **Remember my choice**
   sets this), **Show it** chooses the download that has it, **Download
   again** adds it as a new download, **Replace the old file** downloads it
   again and replaces the old file once the new one is whole.
 - **File already exists:** what happens when a download from
   another address is the same file as a finished download or a file in the
-  folder (its name and size). **Ask me** asks (see [Questions EDM
+  folder (its name and size): **Show it** at first. **Ask me** asks (see [Questions EDM
   asks](questions.md); its **Remember my choice** sets this), **Show it**
   shows the one already here and downloads nothing, **Download again**
   downloads it beside it.

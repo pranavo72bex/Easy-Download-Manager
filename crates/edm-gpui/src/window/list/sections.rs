@@ -367,9 +367,22 @@ impl Downloads {
             .map(crate::window::mirror::row)
             .flex_1()
             .min_h_0()
-            // Shut, the panel is a rail of the places' pictures (the maintainer, 2026-12-14).
+            // Shut, the panel is a rail of the places' pictures (the maintainer, 2026-12-14),
+            // gliding between the two as the switch is pressed.
             .map(|row| {
-                if self.layout.show_sidebar {
+                if let Some(wide) = self.panel_gliding() {
+                    row.child(
+                        div()
+                            .flex_none()
+                            .h_full()
+                            .w(crate::window::zoom::px(wide))
+                            .overflow_hidden()
+                            .child(crate::window::sidebar::sidebar(
+                                self, theme, screen, window, cx,
+                            ))
+                            .child(crate::widgets::motion::next_frame()),
+                    )
+                } else if self.layout.show_sidebar {
                     row.child(crate::window::sidebar::sidebar(
                         self, theme, screen, window, cx,
                     ))
@@ -545,5 +558,24 @@ impl Downloads {
             self.list.sideways_room = Some(room);
             cx.notify();
         }
+    }
+}
+
+impl Downloads {
+    /// The side panel's width as it glides between its rail and itself after the switch, in
+    /// points at 100%; none once it has (or where the system asks for less motion).
+    fn panel_gliding(&self) -> Option<f32> {
+        use crate::widgets::motion;
+        let elapsed = self.layout.panel_toggled?.elapsed();
+        if elapsed >= motion::PANEL || crate::window::table::still() {
+            return None;
+        }
+        let (rail, panel) = (crate::window::sidebar::RAIL, self.panel_width());
+        let (from, to) = if self.layout.show_sidebar {
+            (rail, panel)
+        } else {
+            (panel, rail)
+        };
+        Some(from + (to - from) * motion::OUT.after(elapsed, motion::PANEL))
     }
 }
