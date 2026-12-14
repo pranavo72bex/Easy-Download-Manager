@@ -2,31 +2,31 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 360x720]
-"All downloads" 94 9 256 38
-"Filter" 272 11.5 296 35.5
-"Menu" 324 11.5 348 35.5
-"Add EDM to your browser:" 68 54 256 75
-"Microsoft Edge" 83 84.5 193 105.5
-"Firefox" 231 84.5 286 105.5
-"Chrome and others" 83 116.5 216 137.5
-"Not now" 310 116.5 360 137.5
-"report.pdf" 96 156 276 182
-"Waiting for Start queue" 112 198 268 219
-"Resume download" 298 177.5 318 197.5
-"Row menu" 354 177.5 360 197.5
-"holiday.mp4" 96 240 276 266
-"Waiting for Start queue" 112 282 268 303
-"Resume download" 298 261.5 318 281.5
-"Row menu" 354 261.5 360 281.5
-"archive.zip" 96 324 276 350
-"Waiting for Start queue" 112 366 268 387
-"Resume download" 298 345.5 318 365.5
-"Row menu" 354 345.5 360 365.5
-"Add URL" 335 571 360 597
-"3 downloads" 16 631.5 89 649.5
-"· Nothing downloading" 93 631.5 232 649.5
-"· 3 waiting for Start queue" 236 631.5 300 649.5
-"· Speed limiter" 304 631.5 330 649.5
-"All" 49 693.5 71 713
-"Places" 158 693.5 202 713
-"Options" 274.5 693.5 325.5 713
+"All downloads" 94 11 256 40
+"Filter" 272 13.5 296 37.5
+"Menu" 324 13.5 348 37.5
+"Add EDM to your browser:" 68 58 256 79
+"Microsoft Edge" 83 88.5 193 109.5
+"Firefox" 231 88.5 286 109.5
+"Chrome and others" 83 120.5 216 141.5
+"Not now" 310 120.5 360 141.5
+"report.pdf" 96 160 276 186
+"Waiting for Start queue" 112 202 268 223
+"Resume download" 298 181.5 318 201.5
+"Row menu" 354 181.5 360 201.5
+"holiday.mp4" 96 244 276 270
+"Waiting for Start queue" 112 286 268 307
+"Resume download" 298 265.5 318 285.5
+"Row menu" 354 265.5 360 285.5
+"archive.zip" 96 328 276 354
+"Waiting for Start queue" 112 370 268 391
+"Resume download" 298 349.5 318 369.5
+"Row menu" 354 349.5 360 369.5
+"Add URL" 335 567 360 593
+"3 downloads" 16 633.5 89 651.5
+"· Nothing downloading" 93 633.5 232 651.5
+"· 3 waiting for Start queue" 236 633.5 300 651.5
+"· Speed limiter" 304 633.5 330 651.5
+"All" 49 697.5 71 717
+"Places" 158 697.5 202 717
+"Options" 274.5 697.5 325.5 717

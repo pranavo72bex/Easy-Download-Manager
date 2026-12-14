@@ -87,9 +87,9 @@ pub(crate) fn scrollbar_mode() -> gpui_base::ScrollbarMode {
     }
 }
 
-/// The rows' height, in points: 28, room around a row's words and its own buttons so a list
-/// reads at a glance (24 was close-set; the maintainer, 2026-11-26).
-pub(crate) const ROW_HEIGHT: f32 = 28.0;
+/// The rows' height, in points: 54, flat rows with room for a name and its progress hairline
+/// (the maintainer's design spec, 2026-12-14; it was 28).
+pub(crate) const ROW_HEIGHT: f32 = 54.0;
 
 /// How often a window with nothing moving wakes of its own accord.
 const IDLE: Duration = Duration::from_secs(30);
@@ -694,11 +694,6 @@ impl Render for Downloads {
             root.child(crate::window::titlebar::titlebar(
                 self, theme, &screen, window, cx,
             ))
-            .when(self.layout.show_toolbar, |root| {
-                root.child(crate::window::toolbar::toolbar(
-                    self, theme, &screen, window, cx,
-                ))
-            })
             .child(self.body(theme, &screen, shown, window, cx))
             .child(crate::window::statusbar::statusbar(
                 self, theme, &screen, cx,

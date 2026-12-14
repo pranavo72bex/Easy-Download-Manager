@@ -124,6 +124,10 @@ pub struct Details {
     /// a video; `None` until they are read.
     choices: Option<Vec<edm_core::videopage::Choice>>,
     choices_asked: bool,
+    /// The video's card over its qualities (title, site, length), once its page is read.
+    preview: Option<edm_core::videopage::Preview>,
+    /// The card's picture, once fetched and told to be one.
+    picture: Option<std::sync::Arc<gpui::Image>>,
     /// The quality picked, and its name.
     quality: Option<String>,
     label: Option<String>,
@@ -234,24 +238,44 @@ impl Details {
         self.choices_asked = true;
         let url = self.first();
         let (tell, told) = async_channel::bounded(1);
+        let (show, shown) = async_channel::bounded::<Vec<u8>>(1);
         edm_shell::app::lookups::list_choices_later(
             &self.backend,
             url.clone(),
             self.handed.page(),
             self.handed.sign_in(&self.settings, &url),
             self.video_page(),
-            move |listed, several| {
-                let _ = tell.try_send((listed, several));
+            move |listed, several, preview| {
+                let _ = tell.try_send((listed, several, preview));
+            },
+            move |bytes| {
+                let _ = show.try_send(bytes);
             },
         );
         cx.spawn_in(window, async move |this, cx| {
-            if let Ok((listed, several)) = told.recv().await {
+            if let Ok((listed, several, preview)) = told.recv().await {
                 let _ = this.update_in(cx, |this, window, cx| {
                     if let Some(playlist) = several {
                         this.becomes_playlist(playlist, window, cx);
                         return;
                     }
                     this.choices = Some(listed);
+                    this.preview = preview;
+                    cx.notify();
+                });
+            }
+            // The card's picture, where one comes: drawn as its first bytes say it is.
+            if let Ok(bytes) = shown.recv().await {
+                let format = match edm_core::videopage::picture_format(&bytes) {
+                    Some("png") => gpui::ImageFormat::Png,
+                    Some("jpeg") => gpui::ImageFormat::Jpeg,
+                    Some("webp") => gpui::ImageFormat::Webp,
+                    Some("gif") => gpui::ImageFormat::Gif,
+                    _ => return,
+                };
+                let image = std::sync::Arc::new(gpui::Image::from_bytes(format, bytes));
+                let _ = this.update(cx, |this, cx| {
+                    this.picture = Some(image);
                     cx.notify();
                 });
             }

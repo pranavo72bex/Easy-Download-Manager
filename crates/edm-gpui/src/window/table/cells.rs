@@ -9,6 +9,7 @@ use gpui::relative;
 
 use super::*;
 use crate::window::a11y::Told;
+use crate::window::theme::Theme;
 
 /// A row's name as drawn: one run of words cut in its middle where it must be, so its start
 /// and its extension both stay ("Ubuntu-24.04-de…amd64.iso"). It was two boxes, the stem cut
@@ -20,6 +21,39 @@ pub(crate) fn name_drawn(name: &SharedString, screen: &Screen) -> impl IntoEleme
         .whitespace_nowrap()
         .text_ellipsis_middle()
         .child(screen.label(name.clone()))
+}
+
+/// The file-type badge beside a name: the extension in monospace, as the reference sheet's
+/// Name cell (BIN, ZIP, PDF …). Empty where the file has no extension.
+pub(crate) fn ext_badge(name: &SharedString, theme: &Theme) -> impl IntoElement {
+    let ext = name
+        .rsplit('.')
+        .next()
+        .filter(|ext| !ext.is_empty() && ext.len() <= 6)
+        .map(|ext| ext.to_ascii_uppercase());
+    let Some(ext) = ext else {
+        return div().into_any_element();
+    };
+    div()
+        .flex_none()
+        .bg(theme.muted)
+        .border_1()
+        .border_color(theme.separator)
+        .rounded(px(crate::widgets::native::RADIUS - 2.0))
+        .px(px(crate::widgets::space::XS - 1.0))
+        .py(px(space::XXS - 1.0))
+        .text_size(px(crate::widgets::native::CAPTION_TEXT))
+        .font_family(if cfg!(target_os = "macos") {
+            "Menlo"
+        } else if cfg!(windows) {
+            "Consolas"
+        } else {
+            "monospace"
+        })
+        .font_weight(gpui::FontWeight::SEMIBOLD)
+        .text_color(theme.text)
+        .child(ext)
+        .into_any_element()
 }
 
 /// The bar under a running row's status, `f` of the way along.
@@ -484,17 +518,6 @@ pub(crate) fn state_mark(state: &edm_core::State, theme: Theme) -> Option<AnyEle
 #[cfg(test)]
 mod glide_tests;
 
-/// `bar` along a Status cell's foot, inside its margins (`px_2`).
-fn under_words(bar: AnyElement) -> AnyElement {
-    div()
-        .absolute()
-        .left(px(8.0))
-        .right(px(8.0))
-        .bottom(px(space::XXS))
-        .child(bar)
-        .into_any_element()
-}
-
 /// Whether a row in `state` lets its Status words run on over the empty cells after it: the
 /// states that say nothing in Time left and Transfer rate. A running row's cells are full and a
 /// finished row's words are short.
@@ -572,9 +595,6 @@ pub(super) fn status_cell(
     };
     // Its percentage in figures of one width, as the other figures are.
     let said = words(column, row, whens);
-    let fraction = (row.state == State::Running)
-        .then(|| row.progress.fraction())
-        .flatten();
     // The whole words on hover, and the engine's own where the row says them in
     // plainer ones: a cut failure could not be read.
     let whole = match edm_desktop_base::rows::failure_as_said(row) {
@@ -627,16 +647,27 @@ pub(super) fn status_cell(
                 .children(cells::state_mark(&row.state, theme))
                 .child(fitted(screen.label(said))),
         )
-        // The bar lies along the cell's foot, out of the words' flow, so a running row's words
-        // stand on the line the other rows' do: stacked, they sat 3 points higher (unslop review).
-        .relative()
-        .when_some(fraction, |c, f| {
-            c.child(under_words(cells::progress_track(row.id, f, told, theme)))
-        })
-        // A bar just finished fills and fades rather than vanishing.
-        .children(cells::finishing_bar(row, theme).map(under_words))
         .into_any_element()
 }
 
 #[cfg(test)]
 mod room_tests;
+
+/// The progress hairline along a running row's foot, full width (the design spec, 2026-12-14):
+/// the spec's 2-point line, its track the hairline colour and its fill the bar's blue, which
+/// reads at 3 to 1 on every surface (WCAG 1.4.11).
+pub(super) fn foot_hairline(fraction: f64, theme: Theme) -> gpui::Div {
+    div()
+        .absolute()
+        .bottom_0()
+        .left_0()
+        .right_0()
+        .h(px(crate::widgets::space::XXS))
+        .bg(theme.separator)
+        .child(
+            div()
+                .h_full()
+                .w(gpui::relative(fraction as f32))
+                .bg(theme.bar),
+        )
+}

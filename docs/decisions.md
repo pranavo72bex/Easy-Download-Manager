@@ -9917,3 +9917,14 @@ file` because the cached `xtask` binary had a deleted worktree's path baked in
   Android font scale and palette (Z33, Z38), the empty phone's Add (Z34, a golden moves), the
   dialog frame (Z23), the engine's and the phone seam's refactors (Z17, Z18, Z24 to Z28), the JS
   lint (Z3: a toolchain decision), the maintainer's decisions (Z5, Z20, Z21).
+- **The design spec's colours, but words at 4.5 to 1 (2026-12-14).** The maintainer's warm paper
+  spec gives #787774 for muted words, #2383E2 for accent words and #16A34A for success words;
+  on white they read 4.48, 3.88 and 3.30 to 1, under WCAG's 4.5 for small text. Graphics keep
+  the spec's own (bars, switches, dots, the chosen fill), and the words take the spec's
+  secondary ink #52525B, #1A6BC4 and #15803D. The default button is the spec's charcoal
+  #18181B, so `accent` is charcoal and the blue is `bar`; the chosen place's soft fill is the
+  bar's blue at 8% (#EFF6FF on white), no longer the accent's tint.
+- **Queue ▾ is a system menu (2026-12-14).** The spec's Queue dropdown holds Start queue and
+  Stop queue, drawn as More draws its menu; where the toolbar crowds under More it gives up its
+  room and its items join More. The window tests run its items as a menu's pick (`h.run`),
+  since the port cannot click a system menu.

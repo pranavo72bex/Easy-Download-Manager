@@ -583,12 +583,13 @@ fn every_toolbar_button_clicked_does_what_it_says() {
     .unwrap();
     // Each says what it did once the queue has answered, which on a slow runner is a step or
     // more after the click (macOS's CI run, 2026-11-26): waited for, not read at once.
-    h.click("Start queue");
+    // Queue ▾ opens a system menu, which the port cannot click: its item run as a pick of it.
+    h.run(edm_shell::app::commands::Command::StartQueue);
     h.until("Start queue said", |h| {
         let said = h.said();
         said.starts_with("Started") || said.starts_with("Nothing in")
     });
-    h.click("Stop queue");
+    h.run(edm_shell::app::commands::Command::StopQueue);
     h.until("Stop queue said", |h| h.said().starts_with("Stopped"));
     h.call("ui.place", serde_json::json!({ "place": "all" }))
         .unwrap();
@@ -746,7 +747,8 @@ fn the_queue_arrows_start_and_stop_the_queue_chosen() {
         h.said() == "Stopped 0 downloads in Night."
     });
     // The choice was for that one command: the button itself acts on the list's queue again.
-    h.click("Start queue");
+    // Queue ▾ opens a system menu, which the port cannot click: its item run as a pick of it.
+    h.run(Command::StartQueue);
     h.until("the button on the Main queue", |h| {
         h.said() == "Nothing in Main queue was waiting to start."
     });

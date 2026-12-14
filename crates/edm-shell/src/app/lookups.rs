@@ -302,24 +302,30 @@ pub fn read_playlist_later(
 }
 
 /// Reads the qualities a video page at `url` offers, in the background, and
-/// gives `done` them and, where another site's page has none (`video_page`
-/// false), the videos it lists when there are several (a channel, a
-/// showcase, an album). Each reading has [`CHOICES_WITHIN`].
+/// gives `done` them, the video's card where the same read names it (its title, site and
+/// length), and, where another site's page has none (`video_page` false), the videos it lists
+/// when there are several (a channel, a showcase, an album). Each reading has
+/// [`CHOICES_WITHIN`]. The card's picture is fetched after, so the qualities are not kept
+/// waiting for it, and given to `pictured` where it comes.
 pub fn list_choices_later(
     backend: &Backend,
     url: String,
     referrer: Option<String>,
     sign_in: Option<edm_core::cookies::SignIn>,
     video_page: bool,
-    done: impl FnOnce(Vec<edm_core::videopage::Choice>, Option<edm_core::videopage::Playlist>)
-        + Send
+    done: impl FnOnce(
+            Vec<edm_core::videopage::Choice>,
+            Option<edm_core::videopage::Playlist>,
+            Option<edm_core::videopage::Preview>,
+        ) + Send
         + 'static,
+    pictured: impl FnOnce(Vec<u8>) + Send + 'static,
 ) {
     let proxy = backend.settings().advanced.proxy.url_for_tools();
     backend.runtime.spawn(async move {
         let listed = tokio::time::timeout(
             CHOICES_WITHIN,
-            edm_core::videopage::list_choices(
+            edm_core::videopage::list_choices_previewed(
                 &url,
                 referrer.as_deref(),
                 proxy.as_deref(),
@@ -327,9 +333,9 @@ pub fn list_choices_later(
             ),
         )
         .await;
-        let listed = match listed {
-            Ok(Ok(list)) => list,
-            _ => Vec::new(),
+        let (listed, preview) = match listed {
+            Ok(Ok(both)) => both,
+            _ => (Vec::new(), None),
         };
         let mut several = None;
         if listed.is_empty() && !video_page {
@@ -345,7 +351,13 @@ pub fn list_choices_later(
                 }
             }
         }
-        done(listed, several);
+        let picture_at = preview.as_ref().and_then(|p| p.thumbnail.clone());
+        done(listed, several, preview);
+        if let Some(at) = picture_at {
+            if let Some(bytes) = edm_core::videopage::fetch_picture(&at, proxy.as_deref()).await {
+                pictured(bytes);
+            }
+        }
     });
 }
 

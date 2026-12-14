@@ -40,9 +40,9 @@ use heading::{as_table, told_heading};
 pub use heading::{header, told_table};
 use heading::{maybe_told, told_cell};
 
-/// The header's height, in points: the rows' own (28), as Finder's list heads its rows; at 24
-/// it broke the rhythm of the rows under it and of the side panel's beside it.
-pub const HEADER_HEIGHT: f32 = 28.0;
+/// The header's height, in points: 38, its words small capitals over the 54-point rows (the
+/// maintainer's design spec, 2026-12-14; it was the rows' own 28).
+pub const HEADER_HEIGHT: f32 = 38.0;
 
 /// How often a width being dragged, a column's or the side panel's, is kept in the settings
 /// while the drag goes on: a few times a second, so a drag let go anywhere is kept.
@@ -489,6 +489,7 @@ fn row_cells(
                             .flex_none()
                             .text_color(colour),
                     )
+                    .child(cells::ext_badge(&name, &theme))
                     .child(cells::name_drawn(&name, screen));
                 // Its picture and the gap after it.
                 let room = words_room(column, widths, name_room) - 24.0;
@@ -762,6 +763,10 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                                         c.child(crate::window::sidebar::chosen_bar(original))
                                     }),
                             )
+                        })
+                        .relative()
+                        .when_some(row.progress.fraction(), move |drawn, f| {
+                            drawn.child(cells::foot_hairline(f, theme))
                         });
                     let element = pointer::row_handlers(drawn, id, dragged, reorders, original, cx)
                         .children(row_cells(

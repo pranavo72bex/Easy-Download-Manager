@@ -22,9 +22,6 @@ use crate::window::zoom::px;
 
 mod more;
 
-/// The toolbar's height.
-pub const HEIGHT: f32 = 50.0;
-
 /// The picture on a toolbar command's button.
 pub fn icon(command: Command) -> &'static str {
     match command {
@@ -88,18 +85,7 @@ pub fn toolbar(
 ) -> impl IntoElement {
     let settings = &view.known.drawn;
     let buttons = edm_shell::app::commands::toolbar_shown(settings);
-    // Resume, Pause and Remove show only while a row is chosen (reference sheet, 2026-12-13).
     let none_chosen = view.chosen().is_empty();
-    let buttons: Vec<_> = buttons
-        .into_iter()
-        .filter(|(c, _)| {
-            !(none_chosen
-                && matches!(
-                    c,
-                    Command::DownloadNow | Command::StopDownload | Command::Remove
-                ))
-        })
-        .collect();
     // View › Customize toolbar: a picture with its word, the picture alone
     // (its word on hover), or the word alone.
     let style = edm_desktop_base::toolbar::ToolStyle::named(&settings.toolbar_style);
@@ -114,15 +100,29 @@ pub fn toolbar(
         .map(|&(command, words)| more::button_width(command, t(words), picture, worded))
         .collect();
     // The search field stands at the end of the row (the reference's), so the buttons have less.
-    let search_room = crate::window::titlebar::search::BOX_OPEN + 2.0 * space::M;
-    let room =
-        f32::from(window.viewport_size().width) / crate::window::zoom::factor() - search_room;
+    // Queue ▾ stands beside it: its word, its chevron and its padding.
+    let queue_room = more::button_width(Command::StartQueue, t("Queue"), false, true)
+        + crate::widgets::native::ICON_TOOL;
+    let search_room =
+        crate::window::titlebar::search::BOX_OPEN + 2.0 * space::M + queue_room + space::M;
+    // Inside the title bar, what it holds besides the buttons takes room too.
+    let room = f32::from(window.viewport_size().width) / crate::window::zoom::factor()
+        - search_room
+        - crate::window::titlebar::beside_toolbar();
     let mut buttons = buttons;
-    let rest = buttons.split_off(more::fitting(
+    let mut rest = buttons.split_off(more::fitting(
         &widths,
         room,
         more::more_width(picture, worded),
     ));
+    // Where the buttons crowd under More, Queue ▾ gives its room up and its items go there too.
+    let queue_shown = rest.is_empty();
+    if !queue_shown {
+        rest.extend([
+            (Command::StartQueue, "Start queue"),
+            (Command::StopQueue, "Stop queue"),
+        ]);
+    }
     let rest_after = rest_after(&buttons);
     let focused = crate::window::titlebar::search::search_focused(view, window, cx);
     // More stands at the end, after the room, where the room is not already before it.
@@ -138,25 +138,39 @@ pub fn toolbar(
                 screen,
             ))
     });
+    let (mut first, mut last) = (Vec::new(), Vec::new());
+    for (at, (command, words)) in buttons.into_iter().enumerate() {
+        let drawn = button(
+            view,
+            (at, command, words),
+            rest_after,
+            resume,
+            (picture, worded),
+            theme,
+            screen,
+            cx,
+        );
+        if command == Command::StopAll {
+            last.push(drawn);
+        } else {
+            first.push(drawn);
+        }
+    }
     div()
         .id("toolbar")
         .role(Role::Toolbar)
         .aria_label(t("Toolbar"))
-        // A row as tall as a button; where the buttons do not fit across the window (a narrow
-        // one, a larger text size), those at the end go under More (`more.rs`). Wrapped to a
-        // second row only where the measure falls short.
-        .min_h(px(HEIGHT))
-        .flex_none()
+        // One line inside the title bar (merged 2026-12-14): where the buttons do not fit
+        // across the window (a narrow one, a larger text size), those at the end go under More
+        // (`more.rs`).
+        .flex_1()
+        .min_w_0()
+        .h_full()
         .flex()
         // The buttons from the right where the window is mirrored (gaps row U35).
         .map(crate::window::mirror::row)
-        .flex_wrap()
         .items_center()
         .gap_2()
-        .px(px(space::M))
-        .py(px(space::S))
-        .border_b_1()
-        .border_color(theme.separator)
         .when(!none_chosen, |bar| {
             bar.child(
                 div()
@@ -168,38 +182,25 @@ pub fn toolbar(
                     )),
             )
         })
-        .children(
-            buttons
-                .into_iter()
-                .enumerate()
-                .map(|(at, (command, words))| {
-                    button(
-                        view,
-                        (at, command, words),
-                        rest_after,
-                        resume,
-                        (picture, worded),
-                        theme,
-                        screen,
-                        cx,
-                    )
-                }),
-        )
+        .children(first)
         .children(more)
-        .child(
-            crate::window::titlebar::search::search_box(
-                view,
-                Some(crate::window::zoom::of(
-                    crate::window::titlebar::search::BOX_OPEN,
-                )),
-                false,
-                focused,
-                theme,
-                screen,
-                cx,
-            )
-            .ml_auto(),
-        )
+        .child(crate::window::titlebar::drag_space().flex_1())
+        // Queue ▾ and Stop all stand beside the search, as the design spec has them (2026-12-14).
+        .when(queue_shown, |bar| {
+            bar.child(queue_menu(view, theme, screen))
+        })
+        .children(last)
+        .child(crate::window::titlebar::search::search_box(
+            view,
+            Some(crate::window::zoom::of(
+                crate::window::titlebar::search::BOX_OPEN,
+            )),
+            false,
+            focused,
+            theme,
+            screen,
+            cx,
+        ))
 }
 
 /// One toolbar button, `at` its place among those drawn: its picture and word as the style has
@@ -272,6 +273,13 @@ fn button(
         // A toolbar item's label: the system's small size.
         .text_size(px(crate::widgets::native::SMALL_TEXT))
         .when(main, |b| b.bg(theme.accent).text_color(theme.on_accent))
+        // Add URL is the spec's charcoal pill: 34 high, 16 either side, semibold.
+        .when(main && picture && worded, |b| {
+            b.rounded_full()
+                .h(px(space::PILL_HEIGHT))
+                .px(px(space::XL))
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+        })
         .when(!enabled, |b| b.opacity(0.4))
         .when(enabled, |b| {
             b.hover(move |s| s.bg(hovered(main, theme)))
@@ -435,4 +443,47 @@ impl Downloads {
         self.read();
         cx.notify();
     }
+}
+
+/// The Queue ▾ button (the design spec, 2026-12-14): a menu of Start queue and Stop queue for
+/// the queue chosen, each greyed where it cannot act now. Its picture-less words and chevron.
+fn queue_menu(view: &Downloads, theme: Theme, screen: &Screen) -> impl IntoElement {
+    let items: Vec<(Command, &'static str, bool)> = [
+        (Command::StartQueue, "Start queue"),
+        (Command::StopQueue, "Stop queue"),
+    ]
+    .into_iter()
+    .map(|(command, words)| (command, t(words), view.enabled(command)))
+    .collect();
+    let said = t("Queue");
+    div()
+        .id("toolbar-queue")
+        .role(Role::Button)
+        .aria_label(said)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(space::LINE))
+        .px_2()
+        .py_1()
+        .rounded(px(crate::widgets::native::RADIUS))
+        .text_size(px(crate::widgets::native::SMALL_TEXT))
+        .hover(move |s| s.bg(theme.pressed_soft()))
+        .active(move |s| s.bg(theme.pressed_soft()))
+        .child(screen.label(said))
+        .child(
+            svg()
+                .path("icons/chevron-down.svg")
+                .size(px(crate::widgets::native::ICON_TOOL))
+                .text_color(theme.text),
+        )
+        .on_click(move |event, window, cx| {
+            let menu = items.iter().fold(
+                gpui_component::native_menu::NativeMenu::new(),
+                |menu, &(command, words, enabled)| {
+                    menu.menu_with_disabled(words, !enabled, Box::new(Run(command)))
+                },
+            );
+            menu.show(event.position(), window, cx);
+        })
 }

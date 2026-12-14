@@ -2,47 +2,47 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 1280x720]
-"Aufgaben" 118 8 181 29
-"Datei" 197 8 236 29
-"Downloads" 252 8 323 29
-"Ansicht" 339 8 394 29
-"Hilfe" 410 8 449 29
-"URL hinzufügen" 40 53.5 133 71.5
-"Alle stoppen" 377.5 53.5 457.5 71.5
-"Warteschlange starten" 505.5 53.5 644.5 71.5
-"Warteschlange stoppen" 716.5 53.5 855.5 71.5
-"Kategorien" 16 108 82 126
-"Alle" 40 133.5 72 154.5
-"3" 196 135 203 153
-"Videos" 40 161.5 87 182.5
-"1" 196 163 203 181
-"Dokumente" 40 189.5 111 210.5
-"1" 196 191 203 209
-"Archive" 40 217.5 95 238.5
-"1" 196 219 203 237
-"Unvollständig" 40 261.5 142 282.5
-"3" 196 263 203 281
-"Abgeschlossen" 40 289.5 142 310.5
-"Warteschlangen" 16 326 109 344
-"Haupt-Warteschlange" 40 351.5 188 372.5
-"3" 196 353 203 371
-"Prüf-Warteschlange" 40 379.5 181 400.5
-"EDM zum Browser hinzufügen:" 256 95.5 467 116.5
-"Microsoft Edge" 490 95.5 600 116.5
-"Firefox" 638 95.5 693 116.5
-"Chrome und andere" 731 95.5 864 116.5
-"Nicht jetzt" 1167 95.5 1253 116.5
-"Dateiname" 232 129.5 292 147.5
-"Größe" 916 129.5 949 147.5
-"Status" 965 129.5 1005 147.5
-"Restzeit" 1215 129.5 1268 147.5
-"report.pdf" 256 156.5 334 177.5
-"Wartet auf »Warteschlange starten«" 981 156.5 1247 177.5
-"holiday.mp4" 256 184.5 342 205.5
-"Wartet auf »Warteschlange starten«" 981 184.5 1247 205.5
-"archive.zip" 256 212.5 342 233.5
-"Wartet auf »Warteschlange starten«" 981 212.5 1247 233.5
-"3 Downloads" 16 699.5 89 717.5
-"· Nichts wird heruntergeladen" 93 699.5 285 717.5
-"· 3 warten auf »Warteschlange starten«" 289 699.5 540 717.5
-"· Geschwindigkeitsbegrenzer" 544 699.5 723 717.5
+"Aufgaben" 118 15 181 36
+"Datei" 197 15 236 36
+"Downloads" 252 15 323 36
+"Ansicht" 339 15 394 36
+"Hilfe" 410 15 449 36
+"URL hinzufügen" 497 16.5 590 34.5
+"Fortsetzen" 646 16.5 732 34.5
+"Stopp" 780 16.5 813 34.5
+"Mehr" 861 16.5 888 34.5
+"Kategorien" 16 72 82 90
+"Alle" 40 97.5 72 118.5
+"3" 184 99 191 117
+"Videos" 40 125.5 87 146.5
+"1" 184 127 191 145
+"Dokumente" 40 153.5 111 174.5
+"1" 184 155 191 173
+"Archive" 40 181.5 95 202.5
+"1" 184 183 191 201
+"Unvollständig" 40 225.5 142 246.5
+"3" 184 227 191 245
+"Abgeschlossen" 40 253.5 142 274.5
+"Warteschlangen" 16 290 109 308
+"Haupt-Warteschlange" 40 315.5 176 336.5
+"3" 184 317 191 335
+"Prüf-Warteschlange" 40 343.5 181 364.5
+"EDM zum Browser hinzufügen:" 244 59.5 455 80.5
+"Microsoft Edge" 478 59.5 588 80.5
+"Firefox" 626 59.5 681 80.5
+"Chrome und andere" 719 59.5 852 80.5
+"Nicht jetzt" 1167 59.5 1253 80.5
+"Dateiname" 220 98.5 280 116.5
+"Größe" 916 98.5 949 116.5
+"Status" 965 98.5 1005 116.5
+"Restzeit" 1215 98.5 1268 116.5
+"report.pdf" 282 143.5 360 164.5
+"Wartet auf »Warteschlange starten«" 981 143.5 1247 164.5
+"holiday.mp4" 282 197.5 368 218.5
+"Wartet auf »Warteschlange starten«" 981 197.5 1247 218.5
+"archive.zip" 282 251.5 368 272.5
+"Wartet auf »Warteschlange starten«" 981 251.5 1247 272.5
+"3 Downloads" 16 693.5 89 711.5
+"· Nichts wird heruntergeladen" 93 693.5 285 711.5
+"· 3 warten auf »Warteschlange starten«" 289 693.5 540 711.5
+"· Geschwindigkeitsbegrenzer" 544 693.5 723 711.5

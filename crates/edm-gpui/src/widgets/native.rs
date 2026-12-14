@@ -227,7 +227,7 @@ pub fn button(
     theme: Theme,
     screen: &Screen,
 ) -> Stateful<Div> {
-    let face = if default { theme.accent } else { theme.control };
+    let face = if default { theme.accent } else { theme.window };
     div()
         .id(id)
         .role(Role::Button)
@@ -244,7 +244,8 @@ pub fn button(
         .flex_none()
         .items_center()
         .justify_center()
-        .rounded(px(RADIUS))
+        // A pill, as the design spec draws every push button (2026-12-14).
+        .rounded_full()
         .text_size(px(TEXT))
         .whitespace_nowrap()
         // A phone's: never wider than the screen, a long name cut with "…".
@@ -252,10 +253,9 @@ pub fn button(
             b.max_w_full().overflow_hidden().text_ellipsis()
         })
         .when(default, |b| b.bg(theme.accent).text_color(theme.on_accent))
+        // The others an outline on the surface, its edge the hairline (the spec's "Add for later").
         .when(!default, |b| {
-            b.bg(theme.control)
-                .border_1()
-                .border_color(theme.control_border)
+            b.bg(theme.window).border_1().border_color(theme.separator)
         })
         // Answering the pointer: lighter or darker under it, more so pressed (gaps row U2); a
         // finger's press drawn as it lands, which `.active()` never shows on a phone (V25).

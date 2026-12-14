@@ -543,6 +543,9 @@ pub const TOOLBAR_HIDDEN_AT_FIRST: &[&str] = if cfg!(target_os = "macos") {
         "downloads.clear_finished",
         "program.site_files",
         "downloads.scheduler",
+        // The queue buttons live in the Queue menu (the reference, 2026-12-14).
+        "downloads.start_queue",
+        "downloads.stop_queue",
         "downloads.options",
     ]
 } else {
@@ -550,6 +553,9 @@ pub const TOOLBAR_HIDDEN_AT_FIRST: &[&str] = if cfg!(target_os = "macos") {
         "downloads.clear_finished",
         "program.site_files",
         "downloads.scheduler",
+        // The queue buttons live in the Queue menu (the reference, 2026-12-14).
+        "downloads.start_queue",
+        "downloads.stop_queue",
     ]
 };
 

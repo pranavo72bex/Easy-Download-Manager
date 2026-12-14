@@ -10,6 +10,7 @@ use super::*;
 
 mod networks;
 mod no_record;
+mod preview;
 
 /// What each section is drawn with: the look in force, the screen its words
 /// are recorded on, and the labels' column.
@@ -123,50 +124,60 @@ impl Details {
                         .quality
                         .clone()
                         .or_else(|| file_info::default_choice(list, setting));
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(px(space::S))
-                        .children(list.iter().enumerate().map(|(i, choice)| {
+                    let chips = div().flex().flex_wrap().gap(px(space::M)).children(
+                        list.iter().enumerate().map(|(i, choice)| {
                             let on = picked.as_deref() == Some(choice.quality.as_str());
-                            let words = file_info::chip_words(choice);
-                            let (top, bottom) = words
-                                .split_once('\n')
-                                .map(|(a, b)| (a.to_string(), Some(b.to_string())))
-                                .unwrap_or((words.clone(), None));
+                            // One line, as the design draws it: "1080p MP4 · 64.2 MB".
+                            let words = file_info::chip_words(choice).replace('\n', " · ");
                             let picked_quality = choice.quality.clone();
                             let picked_label = choice.label.clone();
                             div()
                                 .id(("quality", i))
-                                .map(|c| native::faced(c, theme.control, on, theme))
                                 .role(Role::RadioButton)
-                                .aria_label(words.replace('\n', " "))
-                                .px(px(space::M_L))
-                                .py(px(space::XS))
+                                .aria_label(words.clone())
+                                .px(px(space::L))
+                                .py(px(space::S))
                                 // A finger's least on a phone.
                                 .when(crate::platform::ON_A_PHONE, |d| {
-                                    d.min_h(px(native::CONTROL)).justify_center()
+                                    d.min_h(px(native::CONTROL))
                                 })
-                                .min_w(px(84.0))
                                 .flex()
-                                .flex_col()
                                 .items_center()
-                                .rounded(px(native::RADIUS))
-                                .child(screen.label(top))
-                                .when_some(bottom, |d, b| {
-                                    d.child(
-                                        div()
-                                            .text_size(px(native::SMALL_TEXT))
-                                            .when(!on, |d| d.text_color(theme.muted))
-                                            .child(screen.label(b)),
-                                    )
+                                .gap(px(space::S))
+                                .rounded(px(space::CORNER_L))
+                                .border_1()
+                                // Picked: the accent's blue with white words and a tick; the
+                                // others outlined in the hairline.
+                                .when(on, |d| {
+                                    d.bg(theme.bar)
+                                        .border_color(theme.bar)
+                                        .text_color(gpui::white())
+                                        .child(
+                                            gpui::svg()
+                                                .path("icons/check.svg")
+                                                .size(px(native::ICON_SMALL))
+                                                .text_color(gpui::white()),
+                                        )
                                 })
+                                .when(!on, |d| {
+                                    d.bg(theme.window)
+                                        .border_color(theme.separator)
+                                        .hover(move |s| s.bg(theme.control))
+                                })
+                                .child(screen.label(words))
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.quality = Some(picked_quality.clone());
                                     this.label = Some(picked_label.clone());
                                     cx.notify();
                                 }))
-                        }))
+                        }),
+                    );
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(space::L))
+                        .when_some(self.preview_card(look), |d, card| d.child(card))
+                        .child(chips)
                         .into_any_element()
                 }
             };

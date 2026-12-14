@@ -1603,16 +1603,16 @@ fn the_text_size_is_one_of_its_stops_kept_and_stepped() {
     assert_eq!(TEXT_SIZE.index(1.0), 2);
 }
 
-/// The side panel's width: 220 for a new install and for a file from before it,
+/// The side panel's width: 208 for a new install and for a file from before it,
 /// so the window looks as it did; kept through a save and a load; a width dragged or typed past
 /// 150 or 400 held there, a fraction rounded to a whole point, and one that is no number read
 /// as the default with the rest of the file standing.
 #[test]
 fn the_side_panels_width_is_bounded_and_kept() {
-    assert_eq!(SIDEBAR_WIDTH.default, 220.0);
-    assert_eq!(Settings::default().sidebar_width, 220.0);
+    assert_eq!(SIDEBAR_WIDTH.default, 208.0);
+    assert_eq!(Settings::default().sidebar_width, 208.0);
     let old: Settings = serde_json::from_str("{}").unwrap();
-    assert_eq!(old.sidebar_width, 220.0, "a file from before it is 220");
+    assert_eq!(old.sidebar_width, 208.0, "a file from before it is 208");
 
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("settings.json");
@@ -1632,8 +1632,8 @@ fn the_side_panels_width_is_bounded_and_kept() {
         ("-5", 150.0),
         ("4000", 400.0),
         ("250.6", 251.0),
-        ("\"wide\"", 220.0),
-        ("null", 220.0),
+        ("\"wide\"", 208.0),
+        ("null", 208.0),
     ] {
         std::fs::write(
             &path,
@@ -1653,7 +1653,7 @@ fn the_side_panels_width_is_bounded_and_kept() {
             sidebar_width: odd,
             ..Settings::default()
         };
-        assert_eq!(odd.clamped().sidebar_width, 220.0);
+        assert_eq!(odd.clamped().sidebar_width, 208.0);
     }
     assert_eq!(SIDEBAR_WIDTH.held(149.4), 150.0);
     assert_eq!(SIDEBAR_WIDTH.held(400.4), 400.0);

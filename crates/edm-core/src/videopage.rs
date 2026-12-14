@@ -24,12 +24,15 @@ mod choices;
 mod fetch;
 mod page_data;
 mod playlist;
+mod preview;
 pub mod provider;
 
 pub use crate::youtube::{Playlist, PlaylistEntry};
+pub use choices::list_choices_previewed;
 pub use choices::{choices, class_name, list_choices, list_choices_fast, with_mp3, Choice};
 pub use fetch::{download_page, waits_for_premiere};
 pub use playlist::{playlist_of, read_playlist};
+pub use preview::{fetch_picture, picture_format, Preview};
 /// Whether `url` is a YouTube page whose own data lists its qualities
 /// (`list_choices_fast`).
 pub fn is_watch_page(url: &str) -> bool {

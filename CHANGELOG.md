@@ -5,6 +5,8 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Download details shows a YouTube video's card once its link is read: its picture with its length, its title, "YouTube · 3:42" and a Video tag, over one-line quality chips, the picked one blue with a tick (contract row B101).
+- The warm paper look (the maintainer's design spec, 2026-12-14): the spec's colours, pill buttons with a charcoal default, a 208-point side panel, a 52-point top bar, 54-point rows, a 36-point status bar and a 60-point phone tab bar; Start queue and Stop queue move into a Queue ▾ menu beside Stop all (contract rows B25, B64).
 - Finished downloads can be dragged out of the window into a folder, mail or chat on Windows (GPUI window, gaps G10): the vendored GPUI for Windows now uses the shell's `SHDoDragDrop` with shell items, so a finished row's file is offered to Explorer and other drop targets.
 - Follow a playlist, a channel's uploads or a feed (RSS, Atom, a podcast): in the Playlist dialog, "Check again every … hours" follows it, adds only new items to the chosen queue, and lists it under Grabber projects in the side panel with Check now and Stop following (gaps row W10, contract row B75).
 - A file name taken from an address keeps its "&" (`a&b.zip`, `a%26b.zip`): it was cut at the first one (row Z29, the maintainer's word of 2026-12-06).

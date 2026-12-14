@@ -2,35 +2,33 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 840x600]
-"Tasks" 118 8 157 29
-"File" 173 8 205 29
-"Downloads" 221 8 292 29
-"View" 308 8 340 29
-"Help" 356 8 388 29
-"Add URL" 40 53.5 87 71.5
-"Stop all" 217.5 53.5 270.5 71.5
-"Start queue" 318.5 53.5 391.5 71.5
-"Stop queue" 463.5 53.5 529.5 71.5
-"Categories" 16 144 82 162
-"All" 40 169.5 64 190.5
-"Unfinished" 40 213.5 118 234.5
-"Finished" 40 241.5 103 262.5
-"Queues" 16 278 56 296
-"Main queue" 40 303.5 118 324.5
-"Recheck queue" 40 331.5 142 352.5
-"Add EDM to your browser:" 256 95.5 444 116.5
-"Microsoft Edge" 467 95.5 577 116.5
-"Firefox" 615 95.5 670 116.5
-"Chrome and others" 271 127.5 404 148.5
-"Not now" 758 127.5 813 148.5
-"File name" 232 161.5 292 179.5
-"Size" 554.5 161.5 581.5 179.5
-"Status" 597.5 161.5 637.5 179.5
-"Time left" 768 161.5 828 179.5
-"Nothing queued" 462.5 267 597.5 293
-"Add URL, paste a link, or send one from your browser." 323 297 737 318
-"Add URL" 502.5 331.5 557.5 352.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 318.5 366 741.5 384
-"0 downloads" 16 579.5 89 597.5
-"· Nothing downloading" 93 579.5 232 597.5
-"· Speed limiter" 236 579.5 335 597.5
+"Tasks" 118 15 157 36
+"File" 173 15 205 36
+"Downloads" 221 15 292 36
+"View" 308 15 340 36
+"Help" 356 15 388 36
+"Add URL" 436 16.5 483 34.5
+"More" 539 16.5 566 34.5
+"Categories" 16 72 82 90
+"All" 40 97.5 64 118.5
+"Unfinished" 40 141.5 118 162.5
+"Finished" 40 169.5 103 190.5
+"Queues" 16 206 56 224
+"Main queue" 40 231.5 118 252.5
+"Recheck queue" 40 259.5 142 280.5
+"Add EDM to your browser:" 244 59.5 432 80.5
+"Microsoft Edge" 455 59.5 565 80.5
+"Firefox" 603 59.5 658 80.5
+"Chrome and others" 259 91.5 392 112.5
+"Not now" 758 91.5 813 112.5
+"File name" 220 130.5 280 148.5
+"Size" 550.5 130.5 577.5 148.5
+"Status" 593.5 130.5 633.5 148.5
+"Time left" 768 130.5 828 148.5
+"Nothing queued" 456.5 241 591.5 267
+"Add URL, paste a link, or send one from your browser." 317 271 731 292
+"Add URL" 496.5 305.5 551.5 326.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 312.5 340 735.5 358
+"0 downloads" 16 573.5 89 591.5
+"· Nothing downloading" 93 573.5 232 591.5
+"· Speed limiter" 236 573.5 335 591.5

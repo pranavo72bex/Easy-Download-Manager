@@ -233,7 +233,8 @@ fn download_later_waits_in_the_main_queue_until_start_queue() {
         h.view(|view| view.list.place.clone())
             == edm_shell::app::places::Place::Queue(edm_core::MAIN_QUEUE.into())
     });
-    h.click("Start queue");
+    // Queue ▾ opens a system menu, which the port cannot click: its item run as a pick of it.
+    h.run(edm_shell::app::commands::Command::StartQueue);
     h.until("the queue's download to complete", |h| completed(h) == 1);
 }
 

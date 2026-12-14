@@ -71,6 +71,16 @@ pub(super) async fn fetch_choices(
     proxy: Option<&str>,
     sign_in: Option<&crate::cookies::SignIn>,
 ) -> Option<Vec<Choice>> {
+    fetch_page(url, proxy, sign_in).await.map(|(list, _)| list)
+}
+
+/// The choices and the video's card ([`super::preview`]) from one read of its watch page:
+/// None where the page lists no choice.
+pub(super) async fn fetch_page(
+    url: &str,
+    proxy: Option<&str>,
+    sign_in: Option<&crate::cookies::SignIn>,
+) -> Option<(Vec<Choice>, Option<super::Preview>)> {
     // The client a download's reading asks with, given less time.
     let mut builder = crate::builder()
         .connect_timeout(PAGE_CONNECT_WITHIN)
@@ -87,7 +97,18 @@ pub(super) async fn fetch_choices(
         .await
         .ok()?;
     let list = choices_of_page(&page);
-    (!list.is_empty()).then_some(list)
+    (!list.is_empty()).then(|| (list, preview_of_page(&page)))
+}
+
+/// The video's card in a watch page's player data.
+fn preview_of_page(html: &str) -> Option<super::Preview> {
+    const MARK: &str = "ytInitialPlayerResponse = ";
+    let at = html.find(MARK)?;
+    let player = serde_json::Deserializer::from_str(&html[at + MARK.len()..])
+        .into_iter::<Value>()
+        .next()?
+        .ok()?;
+    super::preview::of_player(&player)
 }
 
 /// The choices in a watch page's HTML, in the same shape and order as

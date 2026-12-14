@@ -327,17 +327,32 @@ pub fn class_name(width: u32, height: u32) -> String {
 /// their video comes from the browser extension's caught player requests.
 pub async fn list_choices(
     url: &str,
-    _referrer: Option<&str>,
+    referrer: Option<&str>,
     proxy: Option<&str>,
     sign_in: Option<&crate::cookies::SignIn>,
 ) -> Result<Vec<Choice>, Error> {
-    if let Some(list) = list_choices_fast(url, proxy, sign_in).await {
-        return Ok(list);
+    list_choices_previewed(url, referrer, proxy, sign_in)
+        .await
+        .map(|(list, _)| list)
+}
+
+/// [`list_choices`] with the video's card (title, site, length, picture address) where the
+/// same read names it; the picture itself is fetched by [`super::fetch_picture`].
+pub async fn list_choices_previewed(
+    url: &str,
+    _referrer: Option<&str>,
+    proxy: Option<&str>,
+    sign_in: Option<&crate::cookies::SignIn>,
+) -> Result<(Vec<Choice>, Option<super::Preview>), Error> {
+    if let Some(watch) = page_data::watch_address(url) {
+        if let Some((list, preview)) = page_data::fetch_page(&watch, proxy, sign_in).await {
+            return Ok((with_mp3(list), preview));
+        }
     }
     if page_data::is_watch_page(url) {
         return Ok(list_from_reading(url, proxy, sign_in).await);
     }
-    Ok(Vec::new())
+    Ok((Vec::new(), None))
 }
 
 /// How long the list waits for EDM's own reading of a video whose page held none.
@@ -349,14 +364,14 @@ async fn list_from_reading(
     url: &str,
     proxy: Option<&str>,
     sign_in: Option<&crate::cookies::SignIn>,
-) -> Vec<Choice> {
+) -> (Vec<Choice>, Option<super::Preview>) {
     let client = match crate::proxy::route_for(proxy, url) {
         Some(proxy) => {
             let built =
                 reqwest::Proxy::all(proxy).and_then(|proxy| crate::builder().proxy(proxy).build());
             match built {
                 Ok(client) => client,
-                Err(_) => return Vec::new(),
+                Err(_) => return (Vec::new(), None),
             }
         }
         None => crate::client(),
@@ -373,12 +388,15 @@ async fn list_from_reading(
         &staging,
     );
     match tokio::time::timeout(READING_WITHIN, reading).await {
-        Ok(Ok(text)) => with_mp3(choices(&text)),
+        Ok(Ok(text)) => (
+            with_mp3(choices(&text)),
+            super::preview::of_described(&text),
+        ),
         Ok(Err(why)) => {
             crate::note!(warn, "EDM: {url}: its qualities could not be read: {why}");
-            Vec::new()
+            (Vec::new(), None)
         }
-        Err(_) => Vec::new(),
+        Err(_) => (Vec::new(), None),
     }
 }
 

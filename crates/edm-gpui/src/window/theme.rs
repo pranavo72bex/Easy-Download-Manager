@@ -161,9 +161,11 @@ impl Theme {
         if self.high_contrast {
             return self.selection;
         }
+        // The bar's blue at a tenth: the spec's soft blue chosen fill (#EFF6FF on white); the
+        // accent is now the charcoal of the default button.
         Rgba {
-            a: 0.16,
-            ..self.accent
+            a: 0.08,
+            ..self.bar
         }
     }
 
@@ -506,33 +508,38 @@ fn reference(dark: bool) -> Theme {
             control_border: rgb(0x27272a),
             field: rgb(0x121214),
             window: rgb(0x161618),
-            accent: rgb(0xededec),
-            on_accent: rgb(0x121214),
-            accent_text: rgb(0xededec),
-            bar: rgb(0xededec),
+            accent: rgb(0x2f7cf6),
+            on_accent: rgb(0xffffff),
+            accent_text: rgb(0x6ea8fe),
+            bar: rgb(0x3b82f6),
             high_contrast: false,
             success: rgb(0x6ee7b7),
         }
     } else {
+        // The warm paper palette (the maintainer's design spec, 2026-12-14): every value is the
+        // spec's hex, but for words that must read at 4.5 to 1. Secondary words take the spec's
+        // secondary ink (#52525B, not its muted #787774 at 4.48); the accent's and success's
+        // words their darker shades (#2383E2 read 3.88, #16A34A 3.30); bars, switches and dots
+        // keep the spec's own (`bar`).
         Theme {
             background: rgb(0xffffff),
-            text: rgb(0x171717),
-            muted: rgb(0x6f6f73),
-            stripe: rgb(0xf4f4f3),
-            separator: rgb(0xe5e5e4),
-            sidebar: rgb(0xf7f7f6),
-            selection: rgb(0xf3f3f2),
-            on_selection: rgb(0x171717),
+            text: rgb(0x18181b),
+            muted: rgb(0x52525b),
+            stripe: rgb(0xffffff),
+            separator: rgb(0xe8e7e4),
+            sidebar: rgb(0xfbfbfa),
+            selection: rgb(0xeff6ff),
+            on_selection: rgb(0x18181b),
             menu: rgb(0xffffff),
             warning: rgb(0xb91c1c),
             control: rgb(0xefefed),
-            control_border: rgb(0xe5e5e4),
-            field: rgb(0xf7f7f6),
+            control_border: rgb(0xdfdfdc),
+            field: rgb(0xf7f7f5),
             window: rgb(0xffffff),
-            accent: rgb(0x171717),
+            accent: rgb(0x18181b),
             on_accent: rgb(0xffffff),
-            accent_text: rgb(0x171717),
-            bar: rgb(0x171717),
+            accent_text: rgb(0x1a6bc4),
+            bar: rgb(0x2383e2),
             high_contrast: false,
             success: rgb(0x15803d),
         }

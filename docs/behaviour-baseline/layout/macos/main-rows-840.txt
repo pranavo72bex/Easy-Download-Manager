@@ -2,47 +2,45 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 840x600]
-"Tasks" 118 8 157 29
-"File" 173 8 205 29
-"Downloads" 221 8 292 29
-"View" 308 8 340 29
-"Help" 356 8 388 29
-"Add URL" 40 53.5 87 71.5
-"Stop all" 217.5 53.5 270.5 71.5
-"Start queue" 318.5 53.5 391.5 71.5
-"Stop queue" 463.5 53.5 529.5 71.5
-"Categories" 16 144 82 162
-"All" 40 169.5 64 190.5
-"3" 196 171 203 189
-"Videos" 40 197.5 87 218.5
-"1" 196 199 203 217
-"Documents" 40 225.5 111 246.5
-"1" 196 227 203 245
-"Archives" 40 253.5 103 274.5
-"1" 196 255 203 273
-"Unfinished" 40 297.5 118 318.5
-"3" 196 299 203 317
-"Finished" 40 325.5 103 346.5
-"Queues" 16 362 56 380
-"Main queue" 40 387.5 118 408.5
-"3" 196 389 203 407
-"Recheck queue" 40 415.5 142 436.5
-"Add EDM to your browser:" 256 95.5 444 116.5
-"Microsoft Edge" 467 95.5 577 116.5
-"Firefox" 615 95.5 670 116.5
-"Chrome and others" 271 127.5 404 148.5
-"Not now" 758 127.5 813 148.5
-"File name" 232 161.5 292 179.5
-"Size" 554.5 161.5 581.5 179.5
-"Status" 597.5 161.5 637.5 179.5
-"Time left" 768 161.5 828 179.5
-"report.pdf" 256 188.5 334 209.5
-"Waiting for Start queue" 613.5 188.5 793.5 209.5
-"holiday.mp4" 256 216.5 342 237.5
-"Waiting for Start queue" 613.5 216.5 793.5 237.5
-"archive.zip" 256 244.5 342 265.5
-"Waiting for Start queue" 613.5 244.5 793.5 265.5
-"3 downloads" 16 579.5 89 597.5
-"· Nothing downloading" 93 579.5 232 597.5
-"· 3 waiting for Start queue" 236 579.5 415 597.5
-"· Speed limiter" 419 579.5 518 597.5
+"Tasks" 118 15 157 36
+"File" 173 15 205 36
+"Downloads" 221 15 292 36
+"View" 308 15 340 36
+"Help" 356 15 388 36
+"Add URL" 436 16.5 483 34.5
+"More" 539 16.5 566 34.5
+"Categories" 16 72 82 90
+"All" 40 97.5 64 118.5
+"3" 184 99 191 117
+"Videos" 40 125.5 87 146.5
+"1" 184 127 191 145
+"Documents" 40 153.5 111 174.5
+"1" 184 155 191 173
+"Archives" 40 181.5 103 202.5
+"1" 184 183 191 201
+"Unfinished" 40 225.5 118 246.5
+"3" 184 227 191 245
+"Finished" 40 253.5 103 274.5
+"Queues" 16 290 56 308
+"Main queue" 40 315.5 118 336.5
+"3" 184 317 191 335
+"Recheck queue" 40 343.5 142 364.5
+"Add EDM to your browser:" 244 59.5 432 80.5
+"Microsoft Edge" 455 59.5 565 80.5
+"Firefox" 603 59.5 658 80.5
+"Chrome and others" 259 91.5 392 112.5
+"Not now" 758 91.5 813 112.5
+"File name" 220 130.5 280 148.5
+"Size" 550.5 130.5 577.5 148.5
+"Status" 593.5 130.5 633.5 148.5
+"Time left" 768 130.5 828 148.5
+"report.pdf" 282 175.5 360 196.5
+"Waiting for Start queue" 609.5 175.5 789.5 196.5
+"holiday.mp4" 282 229.5 368 250.5
+"Waiting for Start queue" 609.5 229.5 789.5 250.5
+"archive.zip" 282 283.5 368 304.5
+"Waiting for Start queue" 609.5 283.5 789.5 304.5
+"3 downloads" 16 573.5 89 591.5
+"· Nothing downloading" 93 573.5 232 591.5
+"· 3 waiting for Start queue" 236 573.5 415 591.5
+"· Speed limiter" 419 573.5 518 591.5

@@ -2,43 +2,40 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 1280x720]
-"Tasks" 158 16.5 236 58.5
-"File" 268 16.5 331 58.5
-"Downloads" 363 16.5 504 58.5
-"View" 536 16.5 599 58.5
-"Help" 631 16.5 694 58.5
-"Add URL" 80 107.5 173 143
-"Stop all" 298 107.5 404 143
-"Start queue" 500 107.5 646 143
-"More" 790 107.5 843 143
-"Categories" 32 216 164 251.5
-"All" 80 266.5 127 308.5
-"3" 393 269.5 407 305
-"Videos" 80 322.5 174 364.5
-"1" 393 325.5 407 361
-"Documents" 80 378.5 221 420.5
-"1" 393 381.5 407 417
-"Archives" 80 434.5 205 476.5
-"1" 393 437.5 407 473
-"Unfinished" 80 522.5 236 564.5
-"3" 393 525.5 407 561
-"Finished" 80 578.5 205 620.5
-"Queues" 32 651.5 112 672
-"Add EDM to your browser:" 512 191 887 233
-"Microsoft Edge" 932 191 1151 233
-"Firefox" 541 255 651 297
-"Chrome and others" 725 255 991 297
-"Not now" 1117 255 1227 297
-"File name" 464 322.5 583 358
-"Size" 963 322.5 1016 358
-"Status" 1048 322.5 1128 358
-"report.pdf" 512 376 668 418
-"Waiting for Start queue" 1080 376 1256 418
-"holiday.mp4" 512 432 684 474
-"Waiting for Start queue" 1080 432 1256 474
-"archive.zip" 512 488 684 530
-"Waiting for Start queue" 1080 488 1256 530
-"3 downloads" 32 678.5 178 714
-"· Nothing downloading" 186 678.5 464 714
-"· 3 waiting for Start queue" 472 678.5 829 714
-"· Speed limiter" 837 678.5 1035 714
+"Tasks" 158 30.5 236 72.5
+"File" 268 30.5 331 72.5
+"Downloads" 363 30.5 504 72.5
+"View" 536 30.5 599 72.5
+"Help" 631 30.5 694 72.5
+"Add URL" 790 33.5 883 69
+"More" 995 33.5 1048 69
+"Categories" 32 144 164 179.5
+"All" 80 194.5 127 236.5
+"3" 369 197.5 383 233
+"Videos" 80 250.5 174 292.5
+"1" 369 253.5 383 289
+"Documents" 80 306.5 221 348.5
+"1" 369 309.5 383 345
+"Archives" 80 362.5 205 404.5
+"1" 369 365.5 383 401
+"Unfinished" 80 450.5 236 492.5
+"3" 369 453.5 383 489
+"Finished" 80 506.5 205 548.5
+"Add EDM to your browser:" 488 119 863 161
+"Microsoft Edge" 908 119 1127 161
+"Firefox" 517 183 627 225
+"Chrome and others" 701 183 967 225
+"Not now" 1117 183 1227 225
+"File name" 440 260.5 559 296
+"Size" 955 260.5 1008 296
+"Status" 1040 260.5 1120 296
+"report.pdf" 562 350 718 392
+"Waiting for Start queue" 1072 350 1256 392
+"holiday.mp4" 562 458 734 500
+"Waiting for Start queue" 1072 458 1256 500
+"archive.zip" 562 566 734 608
+"Waiting for Start queue" 1072 566 1256 608
+"3 downloads" 32 666.5 178 702
+"· Nothing downloading" 186 666.5 464 702
+"· 3 waiting for Start queue" 472 666.5 829 702
+"· Speed limiter" 837 666.5 1035 702

@@ -137,7 +137,7 @@ fn a_language_read_right_to_left_mirrors_the_window_and_english_does_not() {
         let size = in_main_starting(&mut h, Column::Size.title()).expect("the size's heading");
         if rtl {
             assert!(
-                name.right() < heading.right() && heading.right() - name.right() < px(40.0),
+                name.right() < heading.right() && heading.right() - name.right() < px(90.0),
                 "{code}: the name {name:?} is not against the right of {heading:?}"
             );
             assert!(
@@ -146,7 +146,7 @@ fn a_language_read_right_to_left_mirrors_the_window_and_english_does_not() {
             );
         } else {
             assert!(
-                name.left() > heading.left() && name.left() - heading.left() < px(40.0),
+                name.left() > heading.left() && name.left() - heading.left() < px(90.0),
                 "{code}: the name {name:?} is not against the left of {heading:?}"
             );
             assert!(

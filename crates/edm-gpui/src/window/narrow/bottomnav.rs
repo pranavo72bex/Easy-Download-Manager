@@ -20,9 +20,9 @@ use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-/// The bar's height, as Material's navigation bar (80 dp) less the room a phone's own
-/// navigation bar already keeps under it.
-pub(crate) const HEIGHT: f32 = 68.0;
+/// The bar's height: 60, the design spec's (2026-12-14; it was 68), above the room a phone's
+/// own navigation bar keeps under it.
+pub(crate) const HEIGHT: f32 = 60.0;
 
 /// A tab's picture, as Material's: 24 points.
 const ICON: f32 = 24.0;

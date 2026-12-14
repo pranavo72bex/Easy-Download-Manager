@@ -23,8 +23,8 @@ use crate::window::zoom::px;
 /// How long a sentence stands in the status bar.
 pub(crate) const SAID_FOR: std::time::Duration = std::time::Duration::from_secs(12);
 
-/// The status bar's height, in points.
-pub const HEIGHT: f32 = 24.0;
+/// The status bar's height, in points: 36 (the design spec, 2026-12-14; it was 24).
+pub const HEIGHT: f32 = 36.0;
 
 /// The sentence EDM said a moment ago, while the status bar still shows it.
 pub fn fresh_said(view: &Downloads) -> Option<String> {

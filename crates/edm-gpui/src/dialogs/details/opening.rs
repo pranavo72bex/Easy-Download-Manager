@@ -288,6 +288,8 @@ fn open_now(
                     keep_no_record: handed.keep_no_record,
                     choices: None,
                     choices_asked: false,
+                    preview: None,
+                    picture: None,
                     part: part_on,
                     shape: None,
                     gif: false,

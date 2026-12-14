@@ -184,7 +184,7 @@ fn at_the_desktops_least_width_the_layout_is_the_desktops() {
     for width in [640.0, crate::window::narrow::NARROW_BELOW] {
         h.resize(width, 400.0);
         h.until_shown("Tasks");
-        assert!(h.shows("Stop all"), "{width}: {:?}", h.texts());
+        assert!(h.shows("Add URL"), "{width}: {:?}", h.texts());
         assert!(!h.shows("Places"), "{width}: {:?}", h.texts());
         assert!(!h.shows("Menu"), "{width}: {:?}", h.texts());
     }

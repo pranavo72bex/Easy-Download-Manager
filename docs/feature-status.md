@@ -49,6 +49,7 @@ in-browser downloader) was removed on 2026-10-12 and is in git history.
 - [x] The video bar below a fixed header and compact on narrow videos (`decide::visible_box`, `panel_size`, `show::bar_over_top`)
 - [x] Help menu with reference A's items and a Tip of the day dialog; a user guide (`docs/user-guide.md`)
 - [x] Start downloading while Download details is open (`Settings::start_while_asking`, `DownloadList::settle_early`)
+- [x] A YouTube video's card in Download details: picture, title, site and length over one-line quality chips (`videopage::Preview`, `videopage::fetch_picture`, `details/sections.rs` `preview_card`; tests in `videopage/preview.rs`)
 - [x] Edge checks for the seven magnet variants and a master playlist's line (`EDM_NO_SWARM` keeps the check's torrents off the network)
 - [x] Served site rules name a title element (`SiteProfile::title`, `Rules::title_for`, `content.js` `dmTitleRule`)
 - [x] "Download links" as reference A's: Save to column and choice, Hide images, Hide repeated files, Edit (`dialogs/links.rs`, `LinksImport::visible`, `SaveTo`)

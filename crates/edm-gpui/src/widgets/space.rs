@@ -42,6 +42,9 @@ pub const TOUCH: f32 = 48.0;
 /// A rule's or a border's thickness, and the gap that shows one between two parts.
 pub const LINE: f32 = 1.0;
 
+/// A pill button's height: the toolbar's Add URL and the phone's + Add (the design spec).
+pub const PILL_HEIGHT: f32 = 34.0;
+
 /// A small part's corners (a badge, a pill, a menu's row).
 pub const CORNER_S: f32 = 4.0;
 /// A popup's corners.
