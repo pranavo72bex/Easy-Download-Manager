@@ -177,6 +177,7 @@ fn automatic_connections_raise_the_ceiling_but_not_past_a_sites_limit() {
     let with = |auto: bool| Options {
         connections: 8,
         auto_connections: auto,
+        slices_by_size: false,
         host_limits: vec![HostLimit {
             host: "slow.example".into(),
             connections: 2,
@@ -215,6 +216,7 @@ fn options_in(dir: &Path) -> Options {
         attempts: 5,
         host_limits: Vec::new(),
         auto_connections: false,
+        slices_by_size: false,
         proxy_bypass: Vec::new(),
         subtitles: false,
         room: Default::default(),

@@ -156,6 +156,7 @@ async fn fetch_asking(
     let asked = edm_core::Options {
         connections,
         auto_connections: auto,
+        slices_by_size: false,
         ..options(dir.path())
     };
     let started = Instant::now();

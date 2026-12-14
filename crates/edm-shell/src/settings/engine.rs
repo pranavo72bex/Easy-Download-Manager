@@ -62,6 +62,7 @@ impl Settings {
             attempts: self.advanced.attempts,
             host_limits: self.advanced.host_limits.clone(),
             auto_connections: self.downloads.connections_auto,
+            slices_by_size: self.downloads.slices_auto,
             subtitles: self.downloads.subtitles,
             room: Default::default(),
             remux: self.downloads.remux_ts,

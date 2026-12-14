@@ -7,9 +7,11 @@ How EDM fetches, and what happens around a download. See
 
 - **Connections per file:** "The most parts of a file EDM fetches at once. It
   opens more only while they make it faster; some sites limit it."
-- **Presets:** **Slow (2)**, **Normal (8)**, **Fast (16)** and **Maximum
-  (32)** each set the number above; the one that matches it is marked. A new EDM
-  uses 16.
+- **Presets:** **Auto**, on at first, cuts each file by its size: 2 slices
+  under 20 MB, 8 up to 200 MB, 16 up to 1 GB and 32 past it. **Slow (2)**,
+  **Normal (8)**, **Fast (16)** and **Maximum (32)** each set the number above
+  and turn Auto off, as typing a number does; the one in force is marked. The
+  status bar's **Slices: Auto** pill steps through Auto, 2, 8, 16 and 32.
 - **Files at once:** "How many files download at the same time."
 
 A site that allows fewer connections can be given its own number: see

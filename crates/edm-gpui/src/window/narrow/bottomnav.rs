@@ -64,8 +64,8 @@ pub(super) fn bottom_nav(
     let place = &view.list.place;
     let lit = [
         *place == Place::All,
-        *place == Place::Unfinished,
-        *place == Place::Finished,
+        *place == Place::Kind(edm_core::Category::Videos),
+        *place == Place::Torrents,
         false,
     ];
     nav(
@@ -105,35 +105,39 @@ pub(crate) fn nav<V: 'static>(
         (
             Tab::Place(Place::All),
             "icons/place-all.svg",
-            t("All"),
+            t("Downloads"),
             lit[0],
         ),
         (
-            Tab::Place(Place::Unfinished),
-            "icons/place-unfinished.svg",
-            t("Unfinished"),
+            Tab::Place(Place::Kind(edm_core::Category::Videos)),
+            "icons/kind-videos.svg",
+            t("Videos"),
             lit[1],
         ),
         (
-            Tab::Place(Place::Finished),
-            "icons/place-finished.svg",
-            t("Finished"),
+            Tab::Place(Place::Torrents),
+            "icons/place-torrents.svg",
+            t("Torrents"),
             lit[2],
         ),
         (Tab::Options, "icons/options.svg", t("Options"), lit[3]),
     ];
-    div()
+    // A floating bar, a pill held off the screen's edges over the list's own colour (the
+    // maintainer, 2026-12-14: "show in floating bar instead bottom navigation bar").
+    let bar = div()
         .id("bottom-nav")
         .role(Role::TabList)
-        .flex_none()
+        .flex_1()
         .h(px(HEIGHT))
         .flex()
         .items_center()
+        .px(px(space::XS))
         // From the right where the window is mirrored: "All" stood at the left in Arabic and
         // Hebrew under a top bar read from the right (unslop review, references/rtl.md).
         .map(crate::window::mirror::row)
-        .bg(crate::window::theme::frame(theme.sidebar))
-        .border_t_1()
+        .bg(theme.sidebar)
+        .rounded_full()
+        .border_1()
         .border_color(theme.separator)
         .children(
             tabs.into_iter()
@@ -141,7 +145,16 @@ pub(crate) fn nav<V: 'static>(
                 .map(|(i, (tab, picture, words, lit))| {
                     tab_drawn(i, tab, picture, words, lit, theme, screen, cx, act.clone())
                 }),
-        )
+        );
+    div()
+        .id("bottom-nav-room")
+        .flex_none()
+        .flex()
+        .px(px(space::L))
+        .pt(px(space::XS))
+        .pb(px(space::S))
+        .bg(theme.background)
+        .child(bar)
 }
 
 /// One tab: its picture in a pill lit where it is the one shown, its word under it.

@@ -53,8 +53,9 @@ fn at_a_phones_width_the_rows_are_cards() {
         "Places",
         "Add URL",
         "Filter",
-        "Unfinished",
-        "Finished",
+        "Downloads",
+        "Videos",
+        "Torrents",
         "Options",
     ] {
         assert!(h.shows(button), "{button}: {:?}", h.texts());
@@ -148,7 +149,7 @@ fn the_drawer_shows_the_categories_and_queues() {
                 && view.layout.narrow.drawer.is_none()
         })
     });
-    assert!(!h.shows("Videos"), "{:?}", h.texts());
+    assert!(!h.shows("Recheck queue"), "{:?}", h.texts());
 }
 
 /// Escape (a phone's Back, gaps row N16) closes what the phone's layout holds over the
@@ -307,15 +308,15 @@ fn the_bottom_navigation_chooses_the_places_and_opens_options() {
     h.until("the drawer closed", |h| {
         h.view(|view| view.layout.narrow.drawer.is_none())
     });
-    h.person_click(edm_desktop_base::i18n::t("Unfinished"), 1);
-    h.until("Unfinished", |h| {
-        h.view(|view| view.list.place == Place::Unfinished)
+    h.person_click(edm_desktop_base::i18n::t("Videos"), 1);
+    h.until("Videos", |h| {
+        h.view(|view| view.list.place == Place::Kind(edm_core::Category::Videos))
     });
-    h.person_click(edm_desktop_base::i18n::t("Finished"), 1);
-    h.until("Finished", |h| {
-        h.view(|view| view.list.place == Place::Finished)
+    h.person_click(edm_desktop_base::i18n::t("Torrents"), 1);
+    h.until("Torrents", |h| {
+        h.view(|view| view.list.place == Place::Torrents)
     });
-    h.person_click(edm_desktop_base::i18n::t("All"), 1);
+    h.person_click(edm_desktop_base::i18n::t("Downloads"), 1);
     h.until("All", |h| h.view(|view| view.list.place == Place::All));
     h.person_click(edm_desktop_base::i18n::t("Options"), 1);
     h.until("Options open", |h| h.dialog_open("Options"));
@@ -635,11 +636,14 @@ fn a_fingers_press_shows_as_it_lands_on_the_innermost_thing() {
     });
     h.person_click("Close", 1);
     h.until("the sheet slid away", |h| !h.shows("Copy link"));
-    // A bottom tab is pressed anywhere in its quarter of the bar (its pill shows it).
-    let (window, at) = h.finger_down("Finished");
+    // A bottom tab is pressed anywhere in its quarter of the floating bar (its pill shows it):
+    // the bar held off the screen's edges, its own edge and inner margin inside that.
+    let (window, at) = h.finger_down("Torrents");
     let pressed = h.pressed(window).expect("no press on the tab");
+    let space = crate::widgets::space::L + crate::widgets::space::XS;
+    let bar = PHONE.0 - 2.0 * space - 2.0;
     assert!(
-        (f32::from(pressed.size.width) - PHONE.0 / 4.0).abs() < 1.0,
+        (f32::from(pressed.size.width) - bar / 4.0).abs() < 1.0,
         "{pressed:?}"
     );
     h.finger_up(window, at);

@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A phone's tabs float: Downloads, Videos, Torrents and Options; a Torrents place lists torrents and magnet links. A chosen colour reaches buttons, ticks and sliders, and Multicolor's swatch is round. Slices: Auto by file size (2, 8, 16 or 32), on at first, with a status bar pill and an Auto preset; smoother glides (contract row B110).
 - A download running in several ranges shows them as parallel slices in its bar, each filling as its bytes come, teal on the second network, with its bytes and share on hover (contract row B109).
 - Smoother motion: bars glide to each figure on a quick ease, the sheen sweeps on the standard curve, a finished bar springs, the side panel glides between rail and panel. Fewer questions: exiting asks nothing (downloads go on next time), an address or file already added shows the one there, and H.264 and more connections while slow are on at first (contract row B108).
 - The side panel is a rail of the places' pictures at first, the whole panel a click away; Options › General › Color picks the bars' and links' colour; Options' pages and a phone's cards show a scroll bar; the search box says "Search downloads" (contract row B107).

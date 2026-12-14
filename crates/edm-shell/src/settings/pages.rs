@@ -250,6 +250,10 @@ pub struct DownloadSettings {
     /// to the engine's most, never past a site's own limit (gaps row W26). On at first (2026-12-14).
     #[serde(default)]
     pub connections_auto: bool,
+    /// Range slices by the file's size (Auto), not `connections`: on at first (the
+    /// maintainer, 2026-12-14). `false` is written when a number is chosen.
+    #[serde(default = "crate::settings::yes")]
+    pub slices_auto: bool,
     /// Days after which a finished download leaves the list, its file left where it was saved
     /// (gaps row W17); 0, the default, keeps every one.
     #[serde(default)]
@@ -313,6 +317,7 @@ impl Default for DownloadSettings {
             // "work out of the box").
             prefer_h264: true,
             connections_auto: true,
+            slices_auto: true,
             forget_after_days: 0,
             on_metered: go_on(),
             battery_below: 0,

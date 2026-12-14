@@ -33,6 +33,8 @@ pub enum Place {
     Finished,
     /// The downloads in the queue of this name.
     Queue(String),
+    /// The torrents and magnet links (the maintainer, 2026-12-14: a phone's tab of its own).
+    Torrents,
 }
 
 impl Place {
@@ -49,6 +51,7 @@ impl Place {
             "all" => Place::All,
             "unfinished" => Place::Unfinished,
             "finished" => Place::Finished,
+            "torrents" => Place::Torrents,
             other => {
                 if let Some(name) = other.strip_prefix("queue:") {
                     if !queues.iter().any(|q| q == name) {
@@ -235,6 +238,7 @@ impl Places {
             Place::Unfinished => row.state != State::Completed,
             Place::Finished => row.state == State::Completed,
             Place::Queue(name) => &row.queue == name,
+            Place::Torrents => edm_core::is_torrent(&row.url),
         }
     }
 
@@ -294,7 +298,7 @@ pub fn place_menu(place: &Place) -> Vec<(&'static str, PlaceAction)> {
             ("Open folder", PlaceAction::OpenFolder),
             ("Add or edit categories…", PlaceAction::EditCategories),
         ],
-        Place::Unfinished => vec![
+        Place::Unfinished | Place::Torrents => vec![
             ("Resume all", PlaceAction::Run(Command::ResumeAll)),
             ("Stop all", PlaceAction::Run(Command::StopAll)),
         ],

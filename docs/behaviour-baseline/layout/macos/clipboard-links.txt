@@ -34,7 +34,8 @@
 "Drop a link, .torrent, .url, .webloc or text file of links here." 532.5 346 955.5 364
 "0 downloads" 16 693.5 89 711.5
 "· Nothing downloading" 93 693.5 232 711.5
-"· Speed limiter" 236 693.5 335 711.5
+"Slices: Auto" 243 693.5 323 711.5
+"· Speed limiter" 334 693.5 433 711.5
 
 [dialog "Links on the clipboard" 520x337]
 "Found 2 links; 2 ticked." 20 20 500 41

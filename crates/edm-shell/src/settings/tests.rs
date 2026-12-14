@@ -1811,6 +1811,7 @@ const A_FULL_FILE: &str = r#"{
     "sound_language": "es",
     "prefer_h264": true,
     "connections_auto": true,
+    "slices_auto": false,
     "forget_after_days": 30,
     "on_metered": "wait",
     "battery_below": 20,

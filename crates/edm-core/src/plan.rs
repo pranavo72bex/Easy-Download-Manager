@@ -70,6 +70,18 @@ pub const MIN_SEGMENT: u64 = 1024 * 1024;
 /// often answer by refusing all of them.
 pub const MAX_CONNECTIONS: usize = 32;
 
+/// The range slices a file of `size` bytes is cut into where its density is Auto: two under
+/// 20 MB, eight to 200 MB, sixteen to 1 GB, 32 past it.
+pub fn slices_for(size: u64) -> usize {
+    const MB: u64 = 1024 * 1024;
+    match size {
+        s if s < 20 * MB => 2,
+        s if s < 200 * MB => 8,
+        s if s < 1024 * MB => 16,
+        _ => 32,
+    }
+}
+
 /// Cuts a file of `size` bytes into at most `connections` ranges.
 ///
 /// A file that cannot be resumed is one range whatever the setting says: a
@@ -256,6 +268,15 @@ impl Recorded {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auto_slices_grow_with_the_file() {
+        const MB: u64 = 1024 * 1024;
+        assert_eq!(slices_for(5 * MB), 2);
+        assert_eq!(slices_for(100 * MB), 8);
+        assert_eq!(slices_for(500 * MB), 16);
+        assert_eq!(slices_for(4096 * MB), 32);
+    }
 
     #[test]
     fn a_recorded_plan_reads_back_as_it_was_written() {

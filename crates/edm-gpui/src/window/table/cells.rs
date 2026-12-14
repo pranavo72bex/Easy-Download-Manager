@@ -166,11 +166,11 @@ fn glide_at(from: f32, to: f32, elapsed: std::time::Duration) -> f32 {
     from + (to - from) * crate::widgets::motion::OUT.after(elapsed, GLIDE)
 }
 
-/// How often a gliding bar is drawn again: 30 times a second. GPUI's own animation drew the
-/// whole window at the display's every refresh (120 a second on a ProMotion screen) for as
-/// long as any download ran, each glide lasting a whole tick: most of the window's CPU while
-/// downloading (gaps row C0c). Seven or eight steps a tick still read as one movement.
-pub(crate) const GLIDE_FRAME: std::time::Duration = std::time::Duration::from_millis(33);
+/// How often a gliding bar is drawn again: 60 times a second, for the 240 ms of its glide and
+/// then not at all until the next figure (the maintainer, 2026-12-14: "animation needs
+/// refinement"; 30 a second left a 240 ms glide seven steps, seen as a stutter). GPUI's own
+/// animation drew the window at every refresh for as long as any download ran (gaps row C0c).
+pub(crate) const GLIDE_FRAME: std::time::Duration = std::time::Duration::from_millis(16);
 
 thread_local! {
     /// Whether a frame for the gliding bars is asked for already: one for them all.
@@ -237,7 +237,8 @@ pub(super) fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
 
 /// The sheen's bands, widest and faintest first, each a share of the bar: laid over each other
 /// they rise from clear to 65% white in the middle.
-const SHEEN_BANDS: [(f32, f32); 4] = [(0.4, 0.12), (0.28, 0.16), (0.16, 0.2), (0.06, 0.17)];
+pub(super) const SHEEN_BANDS: [(f32, f32); 4] =
+    [(0.4, 0.12), (0.28, 0.16), (0.16, 0.2), (0.06, 0.17)];
 
 thread_local! {
     /// Whether a frame for the sheen is asked for already: one for every running bar.
@@ -305,7 +306,7 @@ pub(crate) fn sheen(f: f64) -> Option<AnyElement> {
                         window
                             .spawn(cx, async move |cx| {
                                 cx.background_executor()
-                                    .timer(std::time::Duration::from_millis(50))
+                                    .timer(std::time::Duration::from_millis(33))
                                     .await;
                                 drop(due);
                                 let _ = cx.update(|window, _| window.refresh());

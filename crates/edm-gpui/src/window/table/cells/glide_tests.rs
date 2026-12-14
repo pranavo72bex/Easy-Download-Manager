@@ -141,14 +141,13 @@ fn settled_bars_leave_no_state() {
     assert!(!SETTLING.with(|s| s.borrow().contains_key(&(id + 1))));
 }
 
-/// A gliding bar is drawn where it stands at the moment, a few frames a tick and no more: not
-/// at the display's every refresh, which drew the whole window 120 times a second for as long
-/// as a download ran (gaps row C0c).
+/// A gliding bar is drawn where it stands at the moment, at 60 a second for its 240 ms and no
+/// more: not at the display's every refresh for as long as a download ran (gaps row C0c).
 #[test]
 fn a_glide_is_drawn_a_few_times_a_tick_not_at_every_refresh() {
     let frames = GLIDE.as_secs_f32() / GLIDE_FRAME.as_secs_f32();
     assert!(
-        (5.0..=10.0).contains(&frames),
+        (10.0..=20.0).contains(&frames),
         "{frames} frames a glide: too few read as jumps, more cost the window's CPU"
     );
     // Mid-glide, the bar is drawn on its way, and its glide is kept.

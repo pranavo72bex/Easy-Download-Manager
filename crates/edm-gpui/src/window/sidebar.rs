@@ -75,6 +75,7 @@ fn picture(place: &Place) -> &'static str {
         Place::Unfinished => "icons/place-unfinished.svg",
         Place::Finished => "icons/place-finished.svg",
         Place::Queue(_) => "icons/place-queue.svg",
+        Place::Torrents => "icons/place-torrents.svg",
     }
 }
 
@@ -120,6 +121,12 @@ fn places(view: &Downloads) -> Vec<(Option<&'static str>, Place, SharedString)> 
     }
     all.push((Some(""), Place::Unfinished, t("Unfinished").into()));
     all.push((None, Place::Finished, t("Finished").into()));
+    // Torrents, while there is one or it is the place shown, as the kinds come and go.
+    let torrents = Place::Torrents;
+    if view.list.place == torrents || view.list.places.count(&torrents, &view.rows, &categories) > 0
+    {
+        all.push((None, torrents, t("Torrents").into()));
+    }
     // As the last read found them, not from every row at each frame.
     for (i, queue) in view.known.queue_list.iter().cloned().enumerate() {
         let heading = (i == 0).then_some("Queues");

@@ -34,7 +34,8 @@
 "Drop a link, .torrent, .url, .webloc or text file of links here." 532.5 346 955.5 364
 "0 downloads" 16 693.5 89 711.5
 "· Nothing downloading" 93 693.5 232 711.5
-"· Speed limiter" 236 693.5 335 711.5
+"Slices: Auto" 243 693.5 323 711.5
+"· Speed limiter" 334 693.5 433 711.5
 
 [dialog "Options" 880x600]
 "General" 40 47.5 95 68.5
@@ -49,10 +50,11 @@
 "1" 693 70.5 783 94.5
 "The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it." 245 92.5 725 128.5
 "Presets:" 245 150.5 298 168.5
-"Slow (2)" 314 150.5 367 168.5
-"Normal (8)" 393 150.5 459 168.5
-"Fast (16)" 485 150.5 545 168.5
-"Maximum (32)" 571 150.5 651 168.5
+"Auto" 314 150.5 341 168.5
+"Slow (2)" 367 150.5 420 168.5
+"Normal (8)" 446 150.5 512 168.5
+"Fast (16)" 538 150.5 598 168.5
+"Maximum (32)" 624 150.5 704 168.5
 "Files at once" 245 188 681 209
 "3" 693 186.5 783 210.5
 "How many files download at the same time." 245 208.5 725 226.5

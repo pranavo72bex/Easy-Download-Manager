@@ -162,6 +162,45 @@ pub fn statusbar(
                 .text_color(theme.muted)
                 .group_hover("speed-limiter", |s| s.text_color(theme.accent_text)),
         );
+    // The range slices' density, a pill a click steps along (the maintainer, 2026-12-14):
+    // Auto, by the file's size, then 2, 8, 16 and 32.
+    let downloads = &view.known.drawn.downloads;
+    let density = if downloads.slices_auto {
+        t("Slices: Auto").to_string()
+    } else {
+        tf("Slices: {}", &[&downloads.connections])
+    };
+    let slices = div()
+        .id("slices")
+        .role(Role::Button)
+        .aria_label(density.clone())
+        .flex_none()
+        .px(px(crate::widgets::space::S))
+        .rounded_full()
+        .border_1()
+        .border_color(theme.separator)
+        .cursor_pointer()
+        .hover(|s| s.text_color(theme.accent_text))
+        .active(move |s| s.bg(theme.pressed_soft()))
+        .on_click(cx.listener(|view, _, _, cx| {
+            let mut settings = view.backend.settings();
+            let d = &mut settings.downloads;
+            let next = |n: usize| [2, 8, 16, 32].into_iter().find(|&m| m > n);
+            match (d.slices_auto, next(d.connections)) {
+                (true, _) => {
+                    d.slices_auto = false;
+                    d.connections = 2;
+                }
+                (false, Some(n)) => d.connections = n,
+                (false, None) => d.slices_auto = true,
+            }
+            match view.backend.set_settings(settings) {
+                Ok(now) => view.known.drawn = now.into(),
+                Err(e) => view.say(e),
+            }
+            cx.notify();
+        }))
+        .child(screen.label(density));
     // What finished or failed a moment ago, for a screen reader alone.
     let heard = view
         .status
@@ -218,6 +257,7 @@ pub fn statusbar(
                 .text_ellipsis()
                 .child(screen.label(part))
         }))
+        .child(slices)
         .child(limiter)
         .when(undo, |bar| {
             bar.child(

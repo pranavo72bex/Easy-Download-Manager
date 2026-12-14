@@ -39,5 +39,6 @@
 "Waiting for Start queue" 1072 642 1256 648
 "3 downloads" 32 666.5 178 702
 "· Nothing downloading" 186 666.5 464 702
-"· 3 waiting for Start queue" 472 666.5 829 702
-"· Speed limiter" 837 666.5 1035 702
+"· 3 waiting for Start queue" 472 666.5 824 702
+"Slices: Auto" 845 666.5 1004 702
+"· Speed limiter" 1025 666.5 1220 702

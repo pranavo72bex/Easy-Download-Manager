@@ -174,6 +174,7 @@ fn options(out: &Path) -> Options {
         attempts: 3,
         host_limits: Vec::new(),
         auto_connections: false,
+        slices_by_size: false,
         proxy_bypass: Vec::new(),
         subtitles: false,
         room: Default::default(),

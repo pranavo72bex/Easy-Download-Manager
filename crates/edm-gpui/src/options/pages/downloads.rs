@@ -47,9 +47,15 @@ fn connections(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Cont
     p.hint(t("The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it."));
     // The presets (B56): one sets the box; the one matching it is chosen.
     let now = o.draft.downloads.connections;
+    let auto = o.draft.downloads.slices_auto;
     let presets = options::CONNECTION_PRESETS.iter().map(|(words, count)| {
         let count = *count;
-        let on = now == count as usize;
+        // Auto (0) by the file's size; a number where Auto is off.
+        let on = if count == 0 {
+            auto
+        } else {
+            !auto && now == count as usize
+        };
         div()
             .id(SharedString::from(format!("preset-{count}")))
             .map(|c| crate::widgets::native::faced(c, theme.control, on, theme))
@@ -73,8 +79,11 @@ fn connections(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Cont
             .text_size(px(native::SMALL_TEXT))
             .child(screen.label(t(words)))
             .on_click(cx.listener(move |o, _, _, cx| {
-                o.draft.downloads.connections = count as usize;
-                o.forget_field("connections");
+                o.draft.downloads.slices_auto = count == 0;
+                if count > 0 {
+                    o.draft.downloads.connections = count as usize;
+                    o.forget_field("connections");
+                }
                 cx.notify();
             }))
     });

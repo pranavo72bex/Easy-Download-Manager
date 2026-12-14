@@ -50,7 +50,10 @@ pub const THEMES: [(&str, &str); 4] = [
 ];
 
 /// Options › Downloads' connection presets (B56): the words, and the count.
-pub const CONNECTION_PRESETS: [(&str, u32); 4] = [
+pub const CONNECTION_PRESETS: [(&str, u32); 5] = [
+    // By the file's size (0): two slices under 20 MB, eight to 200 MB, sixteen to 1 GB, 32
+    // past it (the maintainer, 2026-12-14).
+    ("Auto", 0),
     ("Slow (2)", 2),
     ("Normal (8)", 8),
     ("Fast (16)", 16),

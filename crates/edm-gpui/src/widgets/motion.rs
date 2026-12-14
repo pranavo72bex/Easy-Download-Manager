@@ -86,15 +86,20 @@ pub fn pop(elapsed: Duration) -> f32 {
     1.0 + POP_GROWTH * (std::f32::consts::PI * SPRING.after(elapsed, POP)).sin()
 }
 
-/// Asks for the window to be drawn again a frame from now, for as long as this is drawn: 30 a
-/// second, not the display's every refresh (gaps row C0c).
-pub fn next_frame() -> impl gpui::IntoElement {
+/// A short motion's frames (a glide, a pop): 60 a second, for its quarter second alone.
+pub const QUICK: Duration = Duration::from_millis(16);
+/// A motion that lasts while a download runs (a sheen): 30 a second, not the display's every
+/// refresh (gaps row C0c).
+pub const STEADY: Duration = Duration::from_millis(33);
+
+/// Asks for the window to be drawn again `every` from now, for as long as this is drawn.
+pub fn next_frame(every: Duration) -> impl gpui::IntoElement {
     use gpui::Styled;
     thread_local! {
         static DUE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     }
     gpui::canvas(
-        |_, window, cx| {
+        move |_, window, cx| {
             // One frame asked for however many things move.
             if DUE.get() {
                 return;
@@ -110,9 +115,7 @@ pub fn next_frame() -> impl gpui::IntoElement {
             let due = Due;
             window
                 .spawn(cx, async move |cx| {
-                    cx.background_executor()
-                        .timer(Duration::from_millis(33))
-                        .await;
+                    cx.background_executor().timer(every).await;
                     drop(due);
                     let _ = cx.update(|window, _| window.refresh());
                 })

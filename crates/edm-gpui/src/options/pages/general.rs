@@ -166,7 +166,7 @@ fn appearance(
                             ))
                             // EDM's own colours, as its switches and buttons have them: the
                             // component's theme drew a white bar and a black knob.
-                            .bg(theme.accent)
+                            .bg(theme.bar)
                             .text_color(theme.on_accent),
                     )
                     .child(
@@ -648,19 +648,18 @@ fn accent(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
                 let on = *name == chosen;
                 let name = name.to_string();
                 let face = if i == 0 {
-                    // Multicolor: four of the colours in its quarters.
+                    // Multicolor: four of the colours in its quarters, each rounded on its
+                    // own outer corner, so together they are a circle (a clip is square here).
+                    let quarter = |c: u32| div().size(px(SWATCH / 2.0)).bg(gpui::rgb(c));
+                    let r = px(SWATCH / 2.0);
                     div()
-                        .size_full()
-                        .rounded_full()
-                        .overflow_hidden()
+                        .size(px(SWATCH))
                         .flex()
                         .flex_wrap()
-                        .children([0xe5484d, 0xf5c400, 0x3fb950, 0x007aff].map(|c| {
-                            div()
-                                .w(px(SWATCH / 2.0))
-                                .h(px(SWATCH / 2.0))
-                                .bg(gpui::rgb(c))
-                        }))
+                        .child(quarter(0xe5484d).rounded_tl(r))
+                        .child(quarter(0xf5c400).rounded_tr(r))
+                        .child(quarter(0x007aff).rounded_bl(r))
+                        .child(quarter(0x3fb950).rounded_br(r))
                 } else {
                     div().size_full().rounded_full().bg(gpui::rgb(*colour))
                 };

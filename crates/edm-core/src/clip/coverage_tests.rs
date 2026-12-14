@@ -163,6 +163,7 @@ fn options(dir: &std::path::Path, attempts: u32) -> Options {
         attempts,
         host_limits: Vec::new(),
         auto_connections: false,
+        slices_by_size: false,
         proxy_bypass: Vec::new(),
         subtitles: false,
         room: Default::default(),

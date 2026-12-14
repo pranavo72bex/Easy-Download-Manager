@@ -79,6 +79,7 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     "place-unfinished",
     "place-finished",
     "place-queue",
+    "place-torrents",
     "place-folder",
     // Options' pages that no other picture stands for: Advanced and Sign-ins.
     "page-advanced",

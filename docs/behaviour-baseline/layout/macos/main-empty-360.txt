@@ -14,10 +14,10 @@
 "Add URL, paste a link, or send one from your browser." 59 258 360 300
 "Add URL" 191.5 313.5 246.5 334.5
 "Drop a link, .torrent, .url, .webloc or text file of links here." 59 348 360 384
-"0 downloads" 16 633.5 89 651.5
-"· Nothing downloading" 93 633.5 232 651.5
-"· Speed limiter" 236 633.5 330 651.5
-"All" 34 697.5 56 717
-"Unfinished" 99 697.5 171 717
-"Finished" 196 697.5 254 717
-"Options" 289.5 697.5 340.5 717
+"0 downloads" 16 623.5 89 641.5
+"· Nothing downloading" 93 623.5 232 641.5
+"Slices: Auto" 243 623.5 323 641.5
+"Downloads" 25 691 90 710.5
+"Videos" 117 691 161 710.5
+"Torrents" 191.5 691 249.5 710.5
+"Options" 276.5 691 327.5 710.5

@@ -380,7 +380,9 @@ impl Downloads {
                             .child(crate::window::sidebar::sidebar(
                                 self, theme, screen, window, cx,
                             ))
-                            .child(crate::widgets::motion::next_frame()),
+                            .child(crate::widgets::motion::next_frame(
+                                crate::widgets::motion::QUICK,
+                            )),
                     )
                 } else if self.layout.show_sidebar {
                     row.child(crate::window::sidebar::sidebar(

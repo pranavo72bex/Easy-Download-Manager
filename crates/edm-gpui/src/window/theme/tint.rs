@@ -53,9 +53,24 @@ pub(super) fn tinted(theme: Theme, dark: bool) -> Theme {
         .map(shade)
         .find(|words| reads(*words))
         .unwrap_or(theme.accent_text);
+    // The filled controls too (the default button, ticks, radios, the slider), as macOS's
+    // accent colours them: the first shade their words read on at 4.5 to 1, else EDM's own.
+    let holds = |words: Rgba| move |fill: &Rgba| words_on(words, *fill) >= 4.5;
+    let accent = steps
+        .into_iter()
+        .map(shade)
+        .find(holds(theme.on_accent))
+        .unwrap_or(theme.accent);
+    let selection = steps
+        .into_iter()
+        .map(shade)
+        .find(holds(theme.on_selection))
+        .unwrap_or(theme.selection);
     Theme {
         bar: shade(if dark { palette.light1 } else { palette.base }),
         accent_text,
+        accent,
+        selection,
         ..theme
     }
 }

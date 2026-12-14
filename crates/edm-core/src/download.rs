@@ -161,6 +161,10 @@ pub struct Options {
     /// each one added raises the rate (`ranged::grow`'s rule), never on a server that turned a
     /// request away, and never past a site's own limit (gaps row W26).
     pub auto_connections: bool,
+    /// Cut the file into as many range slices as its size wants, not `connections`: under
+    /// 20 MB two, to 200 MB eight, to 1 GB sixteen, past it 32 (the maintainer, 2026-12-14:
+    /// "Auto" slice density). A file of unknown size keeps `connections`.
+    pub slices_by_size: bool,
     /// Sites `proxy` is not used for; see `Proxy::bypass`. The client
     /// already knows them; the tools and the FTP client are told here.
     pub proxy_bypass: Vec<String>,

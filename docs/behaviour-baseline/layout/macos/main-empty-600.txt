@@ -33,4 +33,5 @@
 "Drop a link, .torrent, .url, .webloc or text file of links here." 228 431 580 467
 "0 downloads" 16 573.5 89 591.5
 "· Nothing downloading" 93 573.5 232 591.5
-"· Speed limiter" 236 573.5 335 591.5
+"Slices: Auto" 243 573.5 323 591.5
+"· Speed limiter" 334 573.5 433 591.5

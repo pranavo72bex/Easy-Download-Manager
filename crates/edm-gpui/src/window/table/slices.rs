@@ -153,7 +153,7 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
             .pr(px(gap * (count.saturating_sub(1)) as f32))
             .children(blocks)
             .when(moving && !super::cells::still(), |bar| {
-                bar.child(motion::next_frame())
+                bar.child(motion::next_frame(crate::widgets::motion::STEADY))
             })
             .into_any_element(),
     )
@@ -209,15 +209,22 @@ fn edge_sheen(f: f32) -> Option<AnyElement> {
             .h_full()
             .w(relative(f.clamp(0.0, 1.0)))
             .overflow_hidden()
-            .child(
+            // The bar's own soft bands, brightest in their middle.
+            .children(super::cells::SHEEN_BANDS.iter().map(|(width, alpha)| {
+                let left = phase * 1.4 - 0.4 + (0.4 - width) / 2.0;
                 div()
                     .absolute()
                     .top_0()
                     .h_full()
-                    .w(relative(0.5))
-                    .left(relative(phase * 1.5 - 0.5))
-                    .bg(gpui::rgba(0xffffff66)),
-            )
+                    .w(relative(*width))
+                    .left(relative(left))
+                    .bg(gpui::Rgba {
+                        r: 1.0,
+                        g: 1.0,
+                        b: 1.0,
+                        a: *alpha,
+                    })
+            }))
             .into_any_element(),
     )
 }

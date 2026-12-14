@@ -66,6 +66,10 @@ impl Options {
         match parts {
             ["connections"] => {
                 if let Some(n) = n(1, 32) {
+                    // A number typed is a choice of its own: Auto's slices by size step aside.
+                    if s.downloads.connections != n as usize {
+                        s.downloads.slices_auto = false;
+                    }
                     s.downloads.connections = n as usize;
                 }
             }
