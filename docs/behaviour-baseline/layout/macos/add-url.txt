@@ -37,9 +37,10 @@
 "· Nothing downloading" 93 693.5 232 711.5
 "· Speed limiter" 236 693.5 335 711.5
 
-[dialog "Add URL" 520x167]
-"Address" 37 21.5 92 42.5
-"Needs a sign-in" 140 54 258 75
-"?" 28 124.5 36 145.5
-"Cancel" 344.5 124.5 391.5 145.5
-"Next" 444 124.5 476 145.5
+[dialog "Add URL" 1280x720]
+"Add URL" 421 237 489 263
+"Address" 458 316 513 337
+"Needs a sign-in" 561 348.5 679 369.5
+"?" 428 459 438 485
+"Cancel" 703.5 461.5 750.5 482.5
+"Next" 803 461.5 835 482.5

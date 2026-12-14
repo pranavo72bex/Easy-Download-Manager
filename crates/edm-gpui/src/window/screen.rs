@@ -48,6 +48,18 @@ impl Screen {
         self.1.set(width);
     }
 
+    /// A new frame laid out `width` points wide: an overlay's card inside its window, which is
+    /// not the window's width.
+    pub fn begin_at(&self, width: f32) {
+        self.begin();
+        self.1.set(width);
+    }
+
+    /// Whether `other` is this same record (a clone of it), not one alike.
+    pub fn same(&self, other: &Screen) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
     /// The width of the window this frame is laid out in, in points of EDM's design; 0 where
     /// it was not said.
     pub fn width(&self) -> f32 {
@@ -133,6 +145,9 @@ pub struct Screens(
     Vec<(AnyWindowHandle, Screen, bool)>,
     Vec<(AnyWindowHandle, SharedString)>,
     Vec<(AnyWindowHandle, SharedString)>,
+    /// The dialogs drawn inside a window over its content (`window::overlay`), each with its
+    /// own words and title: the port lists them as dialogs, though they are no window.
+    Vec<(AnyWindowHandle, Screen, SharedString)>,
 );
 
 impl Global for Screens {}
@@ -211,6 +226,47 @@ impl Screens {
         }
     }
 
+    /// A dialog titled `title` is drawn inside `window` now, its words in `screen`.
+    pub fn overlay_open(
+        window: AnyWindowHandle,
+        screen: Screen,
+        title: SharedString,
+        cx: &mut App,
+    ) {
+        let screens = cx.default_global::<Screens>();
+        screens.3.retain(|(_, s, _)| !s.same(&screen));
+        screens.3.push((window, screen, title));
+    }
+
+    /// The dialog drawn with `screen` inside its window is gone.
+    pub fn overlay_closed(screen: &Screen, cx: &mut App) {
+        let screens = cx.default_global::<Screens>();
+        screens.3.retain(|(_, s, _)| !s.same(screen));
+    }
+
+    /// The dialogs drawn inside a window still open: its handle, their words and title, the
+    /// newest first. In front of every word of their window.
+    pub fn overlays(cx: &App) -> Vec<(AnyWindowHandle, Screen, SharedString)> {
+        let open = cx.windows();
+        cx.try_global::<Screens>()
+            .map(|s| s.3.clone())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|(w, _, _)| open.contains(w))
+            .rev()
+            .collect()
+    }
+
+    /// [`Self::all`] with the dialogs drawn inside a window first, each as a dialog of that
+    /// window: every word a person can see, nearest the front first.
+    pub fn with_overlays(cx: &App) -> Vec<(AnyWindowHandle, Screen, bool)> {
+        Self::overlays(cx)
+            .into_iter()
+            .map(|(handle, screen, _)| (handle, screen, true))
+            .chain(Self::all(cx))
+            .collect()
+    }
+
     /// Each window still open, its words, and whether it is a dialog's;
     /// dialogs first, as they stand in front, the newest first.
     pub fn all(cx: &App) -> Vec<(AnyWindowHandle, Screen, bool)> {
@@ -232,6 +288,14 @@ impl Screens {
 /// for again while it is open is the same one, what was typed in it kept, not a second beside
 /// it. Whether there was one.
 pub fn bring_named(name: &str, cx: &mut App) -> bool {
+    // One drawn inside a window: that window brought in front, the dialog over it.
+    if let Some((handle, _, _)) = Screens::overlays(cx)
+        .into_iter()
+        .find(|(_, _, title)| title.as_ref() == name)
+    {
+        let _ = handle.update(cx, |_, window, _| window.activate_window());
+        return true;
+    }
     let open = Screens::all(cx).into_iter().find(|(handle, _, dialog)| {
         *dialog && Screens::name_of(*handle, cx).is_some_and(|n| n.as_ref() == name)
     });

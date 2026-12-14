@@ -325,6 +325,18 @@ impl WindowProbe for Probe<'_, '_> {
                 });
             });
         }
+        // A dialog drawn inside the window: its frame the window's inside, which it covers.
+        for (_, _, title) in crate::window::screen::Screens::overlays(self.cx)
+            .into_iter()
+            .rev()
+        {
+            let (_, inner) = frames(self.window);
+            dialogs.push(probe::DialogWindow {
+                title: title.to_string(),
+                outer: Some(inner),
+                inner: Some(inner),
+            });
+        }
         Ok(probe::Windows {
             pixels_per_point,
             main,

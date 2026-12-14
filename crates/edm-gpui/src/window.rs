@@ -15,6 +15,7 @@ pub(crate) mod lock;
 pub(crate) mod menus;
 pub(crate) mod mirror;
 pub(crate) mod narrow;
+pub(crate) mod overlay;
 pub(crate) mod placemenu;
 pub(crate) mod reach;
 pub(crate) mod rowmenu;

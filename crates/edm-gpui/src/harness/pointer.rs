@@ -56,7 +56,7 @@ impl Harness {
     ) -> (gpui::AnyWindowHandle, gpui::Bounds<gpui::Pixels>) {
         self.step();
         let found = self.cx.update(|cx| {
-            crate::window::screen::Screens::all(cx)
+            crate::window::screen::Screens::with_overlays(cx)
                 .into_iter()
                 .flat_map(|(handle, screen, _)| {
                     screen
@@ -217,7 +217,7 @@ impl Harness {
     pub(crate) fn click_as_person(&mut self, text: &str, nth: usize) {
         use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, PlatformInput};
         let found = self.cx.update(|cx| {
-            crate::window::screen::Screens::all(cx)
+            crate::window::screen::Screens::with_overlays(cx)
                 .into_iter()
                 .flat_map(|(handle, screen, _)| {
                     screen.drawn().into_iter().rev().map(move |d| (handle, d))
@@ -263,7 +263,7 @@ impl Harness {
     pub(crate) fn click_beside(&mut self, label: &str) {
         use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, PlatformInput};
         let found = self.cx.update(|cx| {
-            crate::window::screen::Screens::all(cx)
+            crate::window::screen::Screens::with_overlays(cx)
                 .into_iter()
                 .flat_map(|(handle, screen, _)| {
                     screen.drawn().into_iter().rev().map(move |d| (handle, d))

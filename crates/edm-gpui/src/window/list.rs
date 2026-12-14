@@ -733,6 +733,13 @@ impl Render for Downloads {
                         ),
                 )
             });
+        // A dialog drawn over the window (Add URL) beside the list's root, not in it: the
+        // list's keys (Select all, Return, Escape) are not its keys.
+        let window_root = div()
+            .size_full()
+            .relative()
+            .child(window_root)
+            .children(self.overlay_layer(theme));
         crate::window::decorations::framed(window_root, theme, window)
     }
 }

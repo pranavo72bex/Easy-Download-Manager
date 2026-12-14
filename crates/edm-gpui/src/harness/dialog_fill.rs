@@ -41,7 +41,7 @@ impl Harness {
     /// The words of the dialog in front, where each was laid out, and its window.
     fn front_dialog(&mut self) -> (gpui::AnyWindowHandle, Vec<crate::window::screen::Drawn>) {
         self.cx.update(|cx| {
-            let dialogs: Vec<_> = crate::window::screen::Screens::all(cx)
+            let dialogs: Vec<_> = crate::window::screen::Screens::with_overlays(cx)
                 .into_iter()
                 .filter(|(_, _, dialog)| *dialog)
                 .collect();

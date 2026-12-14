@@ -24,6 +24,12 @@ use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
+/// The card's header and footer heights and its sides' padding, drawn over EDM's window (the
+/// design spec: 48, 56 and 20).
+const CARD_HEAD: f32 = 48.0;
+const CARD_FOOT: f32 = 56.0;
+const CARD_PAD: f32 = 20.0;
+
 /// The height kept for Add URL's warning, one line of it.
 const WARNING_LINE: f32 = 18.0;
 
@@ -42,6 +48,8 @@ pub struct AddUrl {
     /// Answered: a second Return in the same moment adds nothing.
     done: bool,
     screen: Screen,
+    /// Drawn over EDM's window (`window::overlay`), not a window of its own: the desktop's.
+    in_window: bool,
 }
 
 impl AddUrl {
@@ -54,7 +62,7 @@ impl AddUrl {
         let login = self.login.read(cx).value().to_string();
         let password = self.password.read(cx).value().to_string();
         let Some(view) = self.view.upgrade() else {
-            window.remove_window();
+            self.close(window, cx);
             return;
         };
         let (settings, rows) = {
@@ -74,16 +82,27 @@ impl AddUrl {
             return;
         }
         self.done = true;
-        window.remove_window();
+        self.close(window, cx);
         let _ = self
             .view
             .update(cx, |view, cx| view.after_add_url(decided, cx));
     }
 
     /// Cancel, Escape or the close button: nothing added.
-    fn cancel(&mut self, window: &mut Window) {
+    fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.done = true;
-        window.remove_window();
+        self.close(window, cx);
+    }
+
+    /// Add URL gone: its card from over EDM's window, or its own window.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.in_window {
+            let _ = self
+                .view
+                .update(cx, |view, cx| view.close_overlay(window, cx));
+        } else {
+            window.remove_window();
+        }
     }
 
     /// An address picked from Recent.
@@ -122,16 +141,101 @@ impl AddUrl {
     }
 }
 
-impl Render for AddUrl {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
-        self.screen.begin_in(window);
+impl AddUrl {
+    /// Add URL as a card over EDM's window: its title and ✕ over the form, the buttons in a
+    /// quiet footer under a hairline; Escape cancels and Return is Next, as in its window.
+    fn card(
+        &mut self,
+        body: gpui::Div,
+        foot: gpui::Div,
+        theme: Theme,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
         let screen = self.screen.clone();
-        let authorize = self.authorize;
-        // A form as macOS lays one out: the labels right-aligned in a
-        // column of their own, every control in a second.
-        let labels = [t("Address"), t("Recent"), t("User name"), t("Password")];
-        let width = native::label_width(&labels);
+        div()
+            .id("add-url")
+            .role(gpui::Role::Dialog)
+            .aria_label(t("Add URL"))
+            .map(crate::window::mirror::text)
+            .flex()
+            .flex_col()
+            .w_full()
+            .text_color(theme.text)
+            .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
+            // Escape and Return are the main window's actions there (Dismiss, Confirm), which
+            // pass through the card first on their way from the field that has the keys.
+            .on_action(
+                cx.listener(|this, _: &crate::window::menus::Dismiss, window, cx| {
+                    if !crate::widgets::popup::close_picking_in(window, cx) {
+                        this.cancel(window, cx);
+                    }
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &crate::window::menus::Confirm, window, cx| {
+                    // Return on a control of its own (a switch, Clear history) is that control's.
+                    if crate::widgets::native::return_is_default(window, None, cx) {
+                        this.ok(window, cx)
+                    }
+                }),
+            )
+            .child(
+                div()
+                    .h(px(CARD_HEAD))
+                    .px(px(CARD_PAD))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .border_b_1()
+                    .border_color(theme.separator)
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::BOLD)
+                            .child(screen.label(t("Add URL"))),
+                    )
+                    .child(
+                        div()
+                            .id("add-url-close")
+                            .role(gpui::Role::Button)
+                            .aria_label(t("Close"))
+                            .p(px(crate::widgets::space::XS))
+                            .rounded(px(crate::widgets::space::CORNER_S))
+                            .hover(move |s| s.bg(theme.control))
+                            .child(
+                                gpui::svg()
+                                    .path("icons/close.svg")
+                                    .size(px(native::ICON))
+                                    .text_color(theme.muted),
+                            )
+                            .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
+                    ),
+            )
+            .child(div().p(px(CARD_PAD)).child(body))
+            .child(
+                div()
+                    .h(px(CARD_FOOT))
+                    .px(px(CARD_PAD))
+                    .flex()
+                    .items_center()
+                    .bg(theme.sidebar)
+                    .border_t_1()
+                    .border_color(theme.separator)
+                    .child(div().w_full().child(foot)),
+            )
+    }
+}
+
+impl AddUrl {
+    /// The Recent row (addresses added before, and Clear history) and the Undo line after
+    /// Clear history, where there is one of each.
+    fn recent_rows(
+        &self,
+        width: f32,
+        theme: Theme,
+        screen: &Screen,
+        cx: &mut Context<Self>,
+    ) -> (Option<gpui::Div>, Option<gpui::Div>) {
+        let screen = screen.clone();
         let recent = (!self.recent.is_empty()).then(|| {
             let shown: Vec<SharedString> = self
                 .recent
@@ -174,6 +278,111 @@ impl Render for AddUrl {
                 cx.listener(|this, _, _, cx| this.unforget(cx)),
             )
         });
+        (recent, unforget)
+    }
+}
+
+impl Render for AddUrl {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = Theme::of(window.appearance());
+        if self.in_window {
+            self.screen
+                .begin_at(crate::window::overlay::CARD_WIDTH - 2.0 * CARD_PAD);
+        } else {
+            self.screen.begin_in(window);
+        }
+        let screen = self.screen.clone();
+        let authorize = self.authorize;
+        // A form as macOS lays one out: the labels right-aligned in a
+        // column of their own, every control in a second.
+        let labels = [t("Address"), t("Recent"), t("User name"), t("Password")];
+        let width = native::label_width(&labels);
+        let (recent, unforget) = self.recent_rows(width, theme, &screen, cx);
+        let body = native::body(theme)
+            .child(native::row(
+                Some(t("Address")),
+                width,
+                &screen,
+                native::field_kind(
+                    &self.address,
+                    "Address",
+                    true,
+                    native::kind::Kind::Address,
+                    theme,
+                ),
+            ))
+            .children(recent)
+            .children(unforget)
+            .child(native::row(
+                None,
+                width,
+                &screen,
+                native::switch_inline(
+                    "authorize",
+                    t("Needs a sign-in").into(),
+                    authorize,
+                    theme,
+                    &screen,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.authorize = !this.authorize;
+                    cx.notify();
+                })),
+            ))
+            .when(authorize, |d| {
+                d.child(native::row(
+                    Some(t("User name")),
+                    width,
+                    &screen,
+                    native::field(&self.login, "User name", theme),
+                ))
+                .child(native::row(
+                    Some(t("Password")),
+                    width,
+                    &screen,
+                    native::secret_field(&self.password, "Password", theme),
+                ))
+            })
+            // The warning's line kept whether or not it says anything, so OK stays under
+            // the pointer as a warning appears: it moved down a line.
+            .child(native::row(
+                None,
+                width,
+                &screen,
+                // Its line exactly the room kept: the font's own line was 1.5 points
+                // taller on Windows, and OK still moved by that.
+                div()
+                    .min_h(px(WARNING_LINE))
+                    .line_height(px(WARNING_LINE))
+                    .child(native::says(
+                        "addurl-says",
+                        self.says
+                            .clone()
+                            // A host that copies another in another alphabet's
+                            // letters, said as it is typed.
+                            .or_else(|| {
+                                lookalike_said(&self.address.read(cx).value()).map(Into::into)
+                            }),
+                        theme,
+                        &screen,
+                    )),
+            ));
+        // The default rightmost, Cancel beside it, as on a Mac.
+        let foot = native::buttons(
+            // Its page of the guide (gaps row E11).
+            vec![native::help_button("add-url", theme, &screen).into_any_element()],
+            vec![
+                native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                    .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx)))
+                    .into_any_element(),
+                native::button("ok", t("Next").into(), true, theme, &screen)
+                    .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                    .into_any_element(),
+            ],
+        );
+        if self.in_window {
+            return self.card(body, foot, theme, cx).into_any_element();
+        }
         let root = crate::widgets::native::dialog("add-url", t("Add URL"), theme, cx, window)
             .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
@@ -183,93 +392,8 @@ impl Render for AddUrl {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted_with_foot(
-                native::body(theme)
-                    .child(native::row(
-                        Some(t("Address")),
-                        width,
-                        &screen,
-                        native::field_kind(
-                            &self.address,
-                            "Address",
-                            true,
-                            native::kind::Kind::Address,
-                            theme,
-                        ),
-                    ))
-                    .children(recent)
-                    .children(unforget)
-                    .child(native::row(
-                        None,
-                        width,
-                        &screen,
-                        native::switch_inline(
-                            "authorize",
-                            t("Needs a sign-in").into(),
-                            authorize,
-                            theme,
-                            &screen,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.authorize = !this.authorize;
-                            cx.notify();
-                        })),
-                    ))
-                    .when(authorize, |d| {
-                        d.child(native::row(
-                            Some(t("User name")),
-                            width,
-                            &screen,
-                            native::field(&self.login, "User name", theme),
-                        ))
-                        .child(native::row(
-                            Some(t("Password")),
-                            width,
-                            &screen,
-                            native::secret_field(&self.password, "Password", theme),
-                        ))
-                    })
-                    // The warning's line kept whether or not it says anything, so OK stays under
-                    // the pointer as a warning appears: it moved down a line.
-                    .child(native::row(
-                        None,
-                        width,
-                        &screen,
-                        // Its line exactly the room kept: the font's own line was 1.5 points
-                        // taller on Windows, and OK still moved by that.
-                        div()
-                            .min_h(px(WARNING_LINE))
-                            .line_height(px(WARNING_LINE))
-                            .child(native::says(
-                                "addurl-says",
-                                self.says
-                                    .clone()
-                                    // A host that copies another in another alphabet's
-                                    // letters, said as it is typed.
-                                    .or_else(|| {
-                                        lookalike_said(&self.address.read(cx).value())
-                                            .map(Into::into)
-                                    }),
-                                theme,
-                                &screen,
-                            )),
-                    )),
-                // The default rightmost, Cancel beside it, as on a Mac.
-                native::buttons(
-                    // Its page of the guide (gaps row E11).
-                    vec![native::help_button("add-url", theme, &screen).into_any_element()],
-                    vec![
-                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                            .into_any_element(),
-                        native::button("ok", t("Next").into(), true, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                            .into_any_element(),
-                    ],
-                ),
-                theme,
-            ));
-        crate::window::safe::kept_clear(root, window)
+            .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
+        crate::window::safe::kept_clear(root, window).into_any_element()
     }
 }
 
@@ -314,6 +438,28 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
     let clipboard = clipboard
         .and_then(|text| edm_shell::app::links::looks_downloadable(&text))
         .unwrap_or_default();
+    // On a computer, a card over EDM's window (the design spec, gaps row D6).
+    if !crate::platform::ON_A_PHONE {
+        let main = downloads.read(cx).main_window();
+        let _ = main.update(cx, |_, window, cx| {
+            let opener = window.focused(cx);
+            let add = build(view.clone(), recent, clipboard, true, window, cx);
+            let screen = add.read(cx).screen.clone();
+            let _ = view.update(cx, |downloads, cx| {
+                downloads.open_overlay(
+                    crate::window::overlay::Overlay {
+                        view: add.into(),
+                        title: t("Add URL").into(),
+                        screen,
+                        opener,
+                    },
+                    window,
+                    cx,
+                )
+            });
+        });
+        return;
+    }
     let (width, height) = crate::widgets::native::WindowSize::AddUrl.here();
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
     let opened = crate::window::screen::open_window(
@@ -327,49 +473,7 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
             ..Default::default()
         },
         move |window, cx| {
-            let address = cx.new(|cx| {
-                let mut a = InputState::new(window, cx).placeholder("https://");
-                if !clipboard.is_empty() {
-                    a.set_value(clipboard.clone(), window, cx);
-                }
-                a
-            });
-            let login = cx.new(|cx| InputState::new(window, cx));
-            let password = cx.new(|cx| InputState::new(window, cx).masked(true));
-            // The link it was opened with is selected, so a link pasted or
-            // typed replaces it rather than joining it.
-            address.update(cx, |a, cx| {
-                a.focus(window, cx);
-                a.select_all(window, cx);
-            });
-            let screen = Screen::default();
-            Screens::register(window.window_handle(), screen.clone(), true, cx);
-            let add = cx.new(|cx| {
-                // Return in a field is OK; what was said of the last address
-                // goes when it is changed (the error stayed under a good one).
-                for input in [&address, &login, &password] {
-                    cx.subscribe_in(input, window, |this: &mut AddUrl, _, event, window, cx| {
-                        match event {
-                            InputEvent::PressEnter { .. } => this.ok(window, cx),
-                            InputEvent::Change if this.says.take().is_some() => cx.notify(),
-                            _ => {}
-                        }
-                    })
-                    .detach();
-                }
-                AddUrl {
-                    view,
-                    address: address.clone(),
-                    login,
-                    password,
-                    authorize: false,
-                    says: None,
-                    recent,
-                    forgotten: Vec::new(),
-                    done: false,
-                    screen,
-                }
-            });
+            let add = build(view, recent, clipboard, false, window, cx);
             crate::widgets::native::close_is_cancel(&add, window, cx);
             cx.new(|cx| gpui_component::Root::new(add, window, cx))
         },
@@ -379,8 +483,69 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
     }
 }
 
+/// Add URL's view and its fields, the clipboard's link put in and chosen, the address field
+/// given the keys; `in_window` drawn over EDM's window rather than in a window of its own,
+/// whose words it then records as its own window's.
+fn build(
+    view: WeakEntity<Downloads>,
+    recent: Vec<String>,
+    clipboard: String,
+    in_window: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<AddUrl> {
+    let address = cx.new(|cx| {
+        let mut a = InputState::new(window, cx).placeholder("https://");
+        if !clipboard.is_empty() {
+            a.set_value(clipboard.clone(), window, cx);
+        }
+        a
+    });
+    let login = cx.new(|cx| InputState::new(window, cx));
+    let password = cx.new(|cx| InputState::new(window, cx).masked(true));
+    // The link it was opened with is selected, so a link pasted or typed replaces it rather
+    // than joining it.
+    address.update(cx, |a, cx| {
+        a.focus(window, cx);
+        a.select_all(window, cx);
+    });
+    let screen = Screen::default();
+    if !in_window {
+        Screens::register(window.window_handle(), screen.clone(), true, cx);
+    }
+    cx.new(|cx| {
+        // Return in a field is OK; what was said of the last address goes when it is changed
+        // (the error stayed under a good one).
+        for input in [&address, &login, &password] {
+            cx.subscribe_in(
+                input,
+                window,
+                |this: &mut AddUrl, _, event, window, cx| match event {
+                    InputEvent::PressEnter { .. } => this.ok(window, cx),
+                    InputEvent::Change if this.says.take().is_some() => cx.notify(),
+                    _ => {}
+                },
+            )
+            .detach();
+        }
+        AddUrl {
+            view,
+            address: address.clone(),
+            login,
+            password,
+            authorize: false,
+            says: None,
+            recent,
+            forgotten: Vec::new(),
+            done: false,
+            screen,
+            in_window,
+        }
+    })
+}
+
 impl crate::widgets::native::CloseButton for AddUrl {
-    fn close_button(&mut self, window: &mut Window, _: &mut Context<Self>) {
-        self.cancel(window);
+    fn close_button(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.cancel(window, cx);
     }
 }

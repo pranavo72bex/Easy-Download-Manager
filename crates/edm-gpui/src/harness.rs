@@ -675,6 +675,13 @@ impl Harness {
     /// Every dialog's window closed, as its close button closes it, and a menu the port opened.
     pub(crate) fn close_dialogs(&mut self) {
         let _ = self.call("ui.key", serde_json::json!({ "key": "escape" }));
+        // A dialog drawn over the main window goes as its ✕ takes it.
+        self.view.update(&mut self.cx, |view, cx| {
+            if let Some(was) = view.layout.overlay.take() {
+                crate::window::screen::Screens::overlay_closed(&was.screen, cx);
+                cx.notify();
+            }
+        });
         let main = self.window;
         self.cx.update(|cx| {
             for window in cx.windows() {

@@ -171,11 +171,12 @@ impl Probe<'_, '_> {
     /// where one is open (it stands in front of EDM's window), else EDM's.
     fn in_front(&mut self, send: impl FnOnce(&mut Window, &mut gpui::App) + 'static) {
         // The dialog the system has in front, else the newest.
-        let dialogs: Vec<gpui::AnyWindowHandle> = crate::window::screen::Screens::all(self.cx)
-            .into_iter()
-            .filter(|(_, _, dialog)| *dialog)
-            .map(|(handle, _, _)| handle)
-            .collect();
+        let dialogs: Vec<gpui::AnyWindowHandle> =
+            crate::window::screen::Screens::with_overlays(self.cx)
+                .into_iter()
+                .filter(|(_, _, dialog)| *dialog)
+                .map(|(handle, _, _)| handle)
+                .collect();
         let front = self
             .cx
             .active_window()
@@ -197,7 +198,8 @@ impl Probe<'_, '_> {
     /// is a dialog's.
     fn everything(&self) -> Vec<(Drawn, gpui::AnyWindowHandle, bool)> {
         let mut all = Vec::new();
-        for (handle, screen, dialog) in crate::window::screen::Screens::all(self.cx) {
+        // A dialog drawn inside a window first: it stands in front of that window's words.
+        for (handle, screen, dialog) in crate::window::screen::Screens::with_overlays(self.cx) {
             all.extend(
                 screen
                     .drawn()
@@ -417,6 +419,14 @@ impl Probe<'_, '_> {
                     .map(|name| name.to_string())
                     .or_else(|| self.title_of(handle))
             })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .chain(
+                crate::window::screen::Screens::overlays(self.cx)
+                    .into_iter()
+                    .rev()
+                    .map(|(_, _, title)| title.to_string()),
+            )
             .collect()
     }
 

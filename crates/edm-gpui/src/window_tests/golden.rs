@@ -314,7 +314,7 @@ fn picture(h: &mut Harness, world: &World, scene: &Scene) -> String {
     // A frame drawn after the last change, so every word is where it rests.
     h.update(|_, cx| cx.notify());
     let windows = h.cx.update(|cx| {
-        crate::window::screen::Screens::all(cx)
+        let windows = crate::window::screen::Screens::all(cx)
             .into_iter()
             .map(|(handle, screen, dialog)| {
                 let name = crate::window::screen::Screens::name_of(handle, cx)
@@ -326,7 +326,19 @@ fn picture(h: &mut Harness, world: &World, scene: &Scene) -> String {
                     .unwrap_or_default();
                 (dialog, name, size, screen.drawn())
             })
-            .collect::<Vec<_>>()
+            .collect::<Vec<_>>();
+        // A dialog drawn over the main window (Add URL, gaps row D6), by its title, the size
+        // of the window it covers.
+        let overlays: Vec<_> = crate::window::screen::Screens::overlays(cx)
+            .into_iter()
+            .map(|(handle, screen, title)| {
+                let size = handle
+                    .update(cx, |_, window, _| window.viewport_size())
+                    .unwrap_or_default();
+                (true, title.to_string(), size, screen.drawn())
+            })
+            .collect();
+        windows.into_iter().chain(overlays).collect::<Vec<_>>()
     });
     let mut windows = windows;
     // The main window first, then the dialogs by name: the order they were opened in is not
