@@ -11,6 +11,9 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
 - **Language:** the language of EDM's window, from the languages EDM has.
 - **Theme:** **Auto** follows the computer's (or the phone's) light or dark
   setting as it changes; **Light** and **Dark** keep one.
+- **Color:** the colour of the progress bars, switches, the chosen place and links:
+  **Multicolor** (EDM's own blue), Blue, Purple, Pink, Red, Orange, Yellow, Green or
+  Graphite. Every window takes it at once.
 - **Text size:** how large everything in EDM's windows is drawn: 60%, 80%,
   100%, 120%, 150% or 200%. Drag the slider or click a percentage. It is used at once,
   in every window, and kept even if you then click Cancel. **View › Larger**

@@ -17,6 +17,7 @@ pub(super) fn general(
     let s = o.draft.clone();
     language(p, &s);
     appearance(o, p, window, cx, &s);
+    accent(p, cx, &s);
     // The menus, off at first (the maintainer, 2026-12-14: "keep it minimilist interface by
     // default"); a phone has none.
     if !crate::platform::ON_A_PHONE {
@@ -628,4 +629,110 @@ fn settings_file(p: &mut Page, cx: &mut Context<Options>) {
             .child(save)
             .child(load),
     );
+}
+
+/// A swatch's side, and the ring round the one chosen, in points.
+const SWATCH: f32 = 20.0;
+const SWATCH_RING: f32 = 2.0;
+
+/// Color: macOS's row of accent swatches (the maintainer, 2026-12-14: "add colors as well"),
+/// Multicolor first, EDM's own, drawn as four colours; the one chosen ringed and named under.
+fn accent(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
+    let theme = p.theme;
+    let chosen = s.general.accent.clone();
+    let swatches =
+        edm_shell::settings::ACCENTS
+            .iter()
+            .enumerate()
+            .map(|(i, (name, words, colour))| {
+                let on = *name == chosen;
+                let name = name.to_string();
+                let face = if i == 0 {
+                    // Multicolor: four of the colours in its quarters.
+                    div()
+                        .size_full()
+                        .rounded_full()
+                        .overflow_hidden()
+                        .flex()
+                        .flex_wrap()
+                        .children([0xe5484d, 0xf5c400, 0x3fb950, 0x007aff].map(|c| {
+                            div()
+                                .w(px(SWATCH / 2.0))
+                                .h(px(SWATCH / 2.0))
+                                .bg(gpui::rgb(c))
+                        }))
+                } else {
+                    div().size_full().rounded_full().bg(gpui::rgb(*colour))
+                };
+                div()
+                    .id(("accent", i))
+                    .role(gpui::Role::RadioButton)
+                    .aria_label(accent_word(words))
+                    .aria_selected(on)
+                    .flex_none()
+                    .size(px(SWATCH + 2.0 * (SWATCH_RING + SWATCH_RING)))
+                    .p(px(SWATCH_RING))
+                    .rounded_full()
+                    .border(px(SWATCH_RING))
+                    .border_color(if on {
+                        theme.bar
+                    } else {
+                        gpui::transparent_black().into()
+                    })
+                    .cursor_pointer()
+                    .tooltip({
+                        let words = accent_word(words);
+                        move |window, cx| {
+                            gpui_component::tooltip::Tooltip::new(words).build(window, cx)
+                        }
+                    })
+                    .on_click(cx.listener(move |o, _, _, cx| {
+                        o.draft.general.accent = name.clone();
+                        cx.notify();
+                    }))
+                    .child(face)
+            });
+    let words = edm_shell::settings::ACCENTS
+        .iter()
+        .find(|(name, _, _)| *name == chosen)
+        .map_or("Multicolor", |(_, words, _)| words);
+    let screen = p.screen.clone();
+    p.setting(
+        t("Color"),
+        true,
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(px(space::XXS))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(space::XXS))
+                    .children(swatches),
+            )
+            .child(
+                div()
+                    .text_size(px(native::SMALL_TEXT))
+                    .text_color(theme.muted)
+                    .child(screen.label(accent_word(words))),
+            ),
+    );
+}
+
+/// An accent's English words in the language shown, each written out so the catalogs' check
+/// finds it.
+fn accent_word(words: &str) -> &'static str {
+    match words {
+        "Blue" => t("Blue"),
+        "Purple" => t("Purple"),
+        "Pink" => t("Pink"),
+        "Red" => t("Red"),
+        "Orange" => t("Orange"),
+        "Yellow" => t("Yellow"),
+        "Green" => t("Green"),
+        "Graphite" => t("Graphite"),
+        _ => t("Multicolor"),
+    }
 }

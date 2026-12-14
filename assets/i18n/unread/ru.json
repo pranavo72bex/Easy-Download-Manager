@@ -386,5 +386,16 @@
  "Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it.",
  "Auto-saved",
  "Auto",
- "Show menu bar"
+ "Show menu bar",
+ "Search downloads",
+ "Color",
+ "Multicolor",
+ "Blue",
+ "Purple",
+ "Pink",
+ "Red",
+ "Orange",
+ "Yellow",
+ "Green",
+ "Graphite"
 ]

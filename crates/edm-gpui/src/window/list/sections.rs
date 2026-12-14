@@ -367,10 +367,15 @@ impl Downloads {
             .map(crate::window::mirror::row)
             .flex_1()
             .min_h_0()
-            .when(self.layout.show_sidebar, |row| {
-                row.child(crate::window::sidebar::sidebar(
-                    self, theme, screen, window, cx,
-                ))
+            // Shut, the panel is a rail of the places' pictures (the maintainer, 2026-12-14).
+            .map(|row| {
+                if self.layout.show_sidebar {
+                    row.child(crate::window::sidebar::sidebar(
+                        self, theme, screen, window, cx,
+                    ))
+                } else {
+                    row.child(crate::window::sidebar::rail(self, theme, cx))
+                }
             })
             .child(self.list_column(theme, screen, shown, cx))
     }

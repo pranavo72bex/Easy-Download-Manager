@@ -25,7 +25,7 @@ pub use pages::{
     AdvancedSettings, BrowserSettings, DownloadSettings, FolderSettings, GeneralSettings,
 };
 // What downloading does on a metered connection (gaps row W11).
-pub use pages::{METERED_ASK, METERED_GO, METERED_WAIT};
+pub use pages::{ACCENTS, METERED_ASK, METERED_GO, METERED_WAIT};
 pub use paths::{enter_portable, full_folder, full_path, home, home_short, portable_home_in};
 pub use paths::{PORTABLE_DATA, PORTABLE_MARKER};
 pub use scale::{PanelWidths, TextSizes, SIDEBAR_WIDTH, TEXT_SIZE};
@@ -198,8 +198,10 @@ pub struct Settings {
     /// Whether `sort_column` runs from the smallest up.
     #[serde(default = "yes")]
     pub sort_ascending: bool,
-    /// View › Categories: the side panel shown, kept for the next launch.
-    #[serde(default = "yes")]
+    /// View › Categories: the side panel shown whole, kept for the next launch. Off at first, the
+    /// panel a rail of its places' pictures (the maintainer, 2026-12-14: "Sidebar should show
+    /// icon by default").
+    #[serde(default)]
     pub show_categories: bool,
     /// View › Toolbar: the toolbar shown, kept for the next launch.
     #[serde(default = "yes")]
@@ -639,7 +641,7 @@ impl Default for Settings {
             shut_groups: Vec::new(),
             sort_column: String::new(),
             sort_ascending: true,
-            show_categories: true,
+            show_categories: false,
             show_toolbar: true,
             show_menus: false,
             show_details: false,

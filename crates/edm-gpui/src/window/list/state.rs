@@ -95,7 +95,7 @@ impl ListView {
             typed: (String::new(), None),
             filter: cx.new(|cx| {
                 gpui_component::input::InputState::new(window, cx)
-                    .placeholder(edm_desktop_base::i18n::t("Name, address or note"))
+                    .placeholder(edm_desktop_base::i18n::t("Search downloads"))
             }),
             filter_text: String::new(),
         }

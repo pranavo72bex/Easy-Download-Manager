@@ -489,7 +489,7 @@ impl Render for Options {
         let side =
             (!narrow).then(|| crate::options::pagelist::side_panel(search(), list.take(), theme));
         let page_view = (!list_only).then(|| {
-            div()
+            let page = div()
                 .id("page")
                 .flex_1()
                 .min_h_0()
@@ -506,7 +506,34 @@ impl Render for Options {
                 .flex_col()
                 .gap(px(native::ROW_GAP))
                 .children(heading)
-                .children(page)
+                .children(page);
+            // A bar at its side while there is more to scroll to (the maintainer, 2026-12-14:
+            // "side scroll bar in settings"), as the side panel has one.
+            let more = self.scroll.max_offset().y > gpui::px(0.0);
+            div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .min_w_0()
+                .flex()
+                .child(page)
+                .child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .bottom_0()
+                        .right_0()
+                        .w(gpui_base::Scrollbar::width())
+                        .child(
+                            gpui_base::Scrollbar::vertical(&self.scroll)
+                                .viewport_from_layout()
+                                .mode(if more {
+                                    gpui_base::ScrollbarMode::Always
+                                } else {
+                                    crate::window::list::scrollbar_mode()
+                                }),
+                        ),
+                )
         });
         // On a phone the bar names the screen: Settings over the list, the page's name, with "‹
         // Settings" to go back, over a page (issue 366).

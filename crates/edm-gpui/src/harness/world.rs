@@ -392,6 +392,9 @@ impl World {
             },
             // The hint that Details shows a download's progress taken as given.
             hinted_details: true,
+            // The side panel whole, as the tests click its places by name (a new install shows
+            // the rail of its pictures).
+            show_categories: true,
             // The browsers' bar, which a new install shows, out of the way.
             ..Settings::default()
         }

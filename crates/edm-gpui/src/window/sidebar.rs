@@ -26,6 +26,8 @@ use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 mod follows;
+mod rail;
+pub(crate) use rail::rail;
 
 /// How wide the strip at the panel's right edge is that a press there drags, in points.
 const EDGE: f32 = 5.0;

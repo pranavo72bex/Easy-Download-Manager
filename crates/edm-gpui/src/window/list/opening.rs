@@ -31,6 +31,7 @@ pub(super) fn first_settings(
     // The clipboard watched, and the look asked for, as Options says.
     this.watch_clipboard(settings.general.watch_clipboard);
     crate::window::theme::follow(&settings.general.theme, cx);
+    crate::window::theme::choose_accent(&settings.general.accent);
     window.focus(&this.focus, cx);
     // The tray, and the close button that keeps EDM in it.
     this.start_tray(window, cx);

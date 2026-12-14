@@ -57,6 +57,10 @@ pub struct GeneralSettings {
     /// The window's look: "system" (the modern look, light or dark as the
     /// computer is), "light", "dark", or "classic" (a classic Windows look).
     pub theme: String,
+    /// The colour of progress bars, switches, the chosen place and links: "" for EDM's own blue
+    /// (Multicolor), else one of `ACCENTS`' names (the maintainer, 2026-12-14: "add colors").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub accent: String,
     /// What a double-click on a row does: "properties", "open" (a finished
     /// file; Properties for one not finished) or "folder" (its folder).
     pub double_click: String,
@@ -101,6 +105,7 @@ impl Default for GeneralSettings {
             ask_panel_downloads: true,
             ask_caught_downloads: true,
             theme: "system".into(),
+            accent: String::new(),
             double_click: "open".into(),
             on_close: "tray".into(),
             server_dates: false,
@@ -411,3 +416,17 @@ fn default_folders() -> Vec<String> {
         .map(|c| c.folder().to_string())
         .collect()
 }
+
+/// The accent colours Options › General offers, by name, with their English words and colour:
+/// macOS's own set, Multicolor ("") keeping EDM's blue.
+pub const ACCENTS: [(&str, &str, u32); 9] = [
+    ("", "Multicolor", 0x2383e2),
+    ("blue", "Blue", 0x007aff),
+    ("purple", "Purple", 0x9a4dd0),
+    ("pink", "Pink", 0xe64a8f),
+    ("red", "Red", 0xe5484d),
+    ("orange", "Orange", 0xf17f2c),
+    ("yellow", "Yellow", 0xf5c400),
+    ("green", "Green", 0x3fb950),
+    ("graphite", "Graphite", 0x8e8e93),
+];

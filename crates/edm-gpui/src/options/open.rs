@@ -70,6 +70,10 @@ impl Downloads {
         if before.general.theme != now.general.theme {
             crate::window::theme::follow(&now.general.theme, cx);
         }
+        if before.general.accent != now.general.accent {
+            crate::window::theme::choose_accent(&now.general.accent);
+            cx.refresh_windows();
+        }
         // Every window at the text size chosen, at once; the View menu's
         // percentage with it.
         if crate::window::zoom::set(now.text_size, cx) {

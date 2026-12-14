@@ -115,7 +115,7 @@ impl Theme {
             appearance,
             WindowAppearance::Dark | WindowAppearance::VibrantDark
         );
-        reference(dark)
+        tint::tinted(reference(dark), dark)
     }
 
     /// These colours with the system's accent where buttons and the selection take it, as the
@@ -217,7 +217,6 @@ pub const PRESSED: f32 = 0.16;
 pub const SCRIM: u32 = 0x00000052;
 
 /// WCAG's contrast of `words` laid over the opaque `back`.
-#[allow(dead_code)] // used by `with_accent`, unused while the palette is fixed
 fn words_on(words: Rgba, back: Rgba) -> f32 {
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     let on = |f: f32, b: f32| byte(f * words.a + b * (1.0 - words.a));
@@ -492,6 +491,8 @@ fn asked(choice: &str) -> Option<WindowAppearance> {
 
 #[cfg(test)]
 mod tests;
+mod tint;
+pub use tint::choose as choose_accent;
 
 /// The minimal reference design's colours (`minimalist_download_manager_ui_reference_sheet.html`,
 /// the maintainer, 2026-12-13): neutral greys, no blue, charcoal (light) or off-white (dark) ink

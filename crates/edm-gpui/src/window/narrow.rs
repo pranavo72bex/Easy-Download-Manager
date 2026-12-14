@@ -218,6 +218,29 @@ impl Downloads {
             .bg(theme.background)
             .children(shown.bars)
             .when(!empty, |list| list.child(cards::cards(self, theme, cx)))
+            // A bar at the cards' side as they scroll, as a phone's lists show one (the
+            // maintainer, 2026-12-14: "make sure the download list card is also scrollable").
+            .when(!empty, |list| {
+                list.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .bottom_0()
+                        .map(|bar| {
+                            if crate::window::mirror::rtl() {
+                                bar.left_0()
+                            } else {
+                                bar.right_0()
+                            }
+                        })
+                        .w(gpui_base::Scrollbar::width())
+                        .child(
+                            gpui_base::Scrollbar::vertical(&self.list.scroll)
+                                .viewport_from_layout()
+                                .mode(gpui_base::ScrollbarMode::Scrolling),
+                        ),
+                )
+            })
             .when(empty, |list| {
                 list.child(crate::window::table::empty(self, theme, cx))
             })
