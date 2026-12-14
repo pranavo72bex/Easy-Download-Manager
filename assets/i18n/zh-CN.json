@@ -603,6 +603,7 @@
  "Put back {} download.||Put back {} downloads.": "已恢复 {} 个下载。",
  "Delete file": "删除文件",
  "Restore defaults": "恢复默认设置",
+ "Auto-saved": "已自动保存",
  "EDM looks at what you copy and offers to download any link.": "EDM 会留意你复制的内容，并提议下载其中的链接。",
  "Shows Download details before a video from a page starts.": "在页面中的视频开始前显示“下载详情”。",
  "Shows Download details before a download from your browser starts.": "在浏览器的下载开始前显示“下载详情”。",

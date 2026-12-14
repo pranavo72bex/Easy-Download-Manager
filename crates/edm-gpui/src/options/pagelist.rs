@@ -263,3 +263,45 @@ pub(super) fn side_panel(search: Div, list: Option<Stateful<Div>>, theme: Theme)
         )
         .children(list)
 }
+
+/// A page's name with "Auto-saved" at its trailing end where each change is in force as it
+/// is made (gaps row D12): a tick in the success colour and the words, small, in a pill.
+pub(super) fn with_saved(
+    heading: gpui::Div,
+    instant: bool,
+    theme: Theme,
+    screen: &Screen,
+) -> gpui::Div {
+    if !instant {
+        return heading;
+    }
+    let words = t("Auto-saved");
+    div()
+        .flex()
+        .map(crate::window::mirror::row)
+        .items_start()
+        .justify_between()
+        .gap(px(space::M))
+        .child(heading.flex_1().min_w_0())
+        .child(
+            div()
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap(px(space::XXS))
+                .px(px(space::S))
+                .py(px(space::XXS))
+                .rounded_full()
+                .border_1()
+                .border_color(theme.separator)
+                .bg(theme.field)
+                .text_size(px(native::SMALL_TEXT))
+                .text_color(theme.muted)
+                .child(native::icon(
+                    "icons/check.svg",
+                    native::ICON_SMALL,
+                    theme.success,
+                ))
+                .child(screen.label(words)),
+        )
+}

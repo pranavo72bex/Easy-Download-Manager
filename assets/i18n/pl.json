@@ -603,6 +603,7 @@
  "Put back {} download.||Put back {} downloads.": "Przywrócono {} pobieranie.||Przywrócono {} pobierania.||Przywrócono {} pobrań.",
  "Delete file": "Usuń plik",
  "Restore defaults": "Przywróć ustawienia domyślne",
+ "Auto-saved": "Zapisano automatycznie",
  "EDM looks at what you copy and offers to download any link.": "EDM patrzy, co kopiujesz, i proponuje pobranie każdego linku.",
  "Shows Download details before a video from a page starts.": "Pokazuje Szczegóły pobierania przed rozpoczęciem wideo ze strony.",
  "Shows Download details before a download from your browser starts.": "Pokazuje Szczegóły pobierania przed rozpoczęciem pobierania z przeglądarki.",

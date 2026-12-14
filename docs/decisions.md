@@ -9928,3 +9928,14 @@ file` because the cached `xtask` binary had a deleted worktree's path baked in
   Stop queue, drawn as More draws its menu; where the toolbar crowds under More it gives up its
   room and its items join More. The window tests run its items as a menu's pick (`h.run`),
   since the port cannot click a system menu.
+- **Settings in force as they change, on a computer too (2026-12-14).** The spec's "Auto-saved"
+  label is only true where nothing waits for OK, so Options is instant everywhere (the phone's
+  path since C21): Done replaces OK; Cancel, Escape and the window's close put back what Options
+  opened with, as Cancel always did, so a mistaken change is not for good. A phone's Back keeps
+  each change. The split view the spec draws is not built (the maintainer: "split is not needed").
+- **Cards over the window, sheets on a phone (2026-12-14).** Add URL and Speed limiter are drawn
+  in the main window (`window/overlay.rs`): a centred card on a computer, a sheet up from the
+  foot on a phone. The port sees them as dialogs (`Screens::overlay_open`); a card's text
+  fields record their words with the window's own, so the harness's `dialog_words` looks there
+  too. A question before a deletion stays a native sheet on macOS (a system dialog, restyled
+  only), as it is wired into every flow that asks.

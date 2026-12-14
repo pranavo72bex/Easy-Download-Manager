@@ -368,7 +368,7 @@ impl Options {
         }
     }
 
-    /// On a phone, where each change was put in force as it was made: the settings as Options
+    /// Where each change was put in force as it was made: the settings as Options
     /// opened with them, in force again; nothing where nothing was changed.
     fn put_back(&mut self, cx: &mut Context<Self>) {
         let changed = self
@@ -478,6 +478,12 @@ impl Render for Options {
             // The cards carry the section titles, so no line of them under the name (issue 366).
             let summary = String::new();
             crate::options::pagelist::page_heading(name_of(self.tab), summary, theme, &screen)
+                .map(|h| crate::options::pagelist::with_saved(h, self.instant, theme, &screen))
+        });
+        // At a phone's width the bar names the page: "Auto-saved" alone at the page's top.
+        let heading = heading.or_else(|| {
+            (narrow && !list_only && !searching)
+                .then(|| crate::options::pagelist::with_saved(div(), self.instant, theme, &screen))
         });
         // Beside a page, the list is the dialog's side panel, Find a setting at its top.
         let side =
@@ -645,6 +651,11 @@ impl crate::widgets::native::CloseButton for Options {
             self.pages_shown = true;
             cx.notify();
             return;
+        }
+        // On a computer Escape and the window's close are Cancel: what was changed put back.
+        // A phone's Back keeps each change, as its settings do.
+        if !crate::platform::ON_A_PHONE {
+            self.put_back(cx);
         }
         self.cancel(window);
     }

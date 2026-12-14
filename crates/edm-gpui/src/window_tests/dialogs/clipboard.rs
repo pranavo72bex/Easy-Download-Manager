@@ -83,7 +83,7 @@ fn the_clipboard_watcher_offers_only_new_links_and_only_when_on() {
     // takes (Windows' General has more above it).
     h.reveal(watch);
     h.click(watch);
-    h.click("OK");
+    h.click("Done");
     h.until("the watch on", |h| {
         h.view(|v| v.backend.settings().general.watch_clipboard)
     });

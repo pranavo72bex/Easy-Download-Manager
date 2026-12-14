@@ -739,7 +739,7 @@ impl Render for Downloads {
             .size_full()
             .relative()
             .child(window_root)
-            .children(self.overlay_layer(theme));
+            .children(self.overlay_layer(theme, window));
         crate::window::decorations::framed(window_root, theme, window)
     }
 }

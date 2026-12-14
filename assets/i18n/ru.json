@@ -603,6 +603,7 @@
  "Put back {} download.||Put back {} downloads.": "Восстановлена {} загрузка.||Восстановлено {} загрузки.||Восстановлено {} загрузок.",
  "Delete file": "Удалить файл",
  "Restore defaults": "Восстановить значения по умолчанию",
+ "Auto-saved": "Сохраняется автоматически",
  "EDM looks at what you copy and offers to download any link.": "EDM следит за тем, что вы копируете, и предлагает скачать любую ссылку.",
  "Shows Download details before a video from a page starts.": "Показывает «Сведения о загрузке» перед началом видео со страницы.",
  "Shows Download details before a download from your browser starts.": "Показывает «Сведения о загрузке» перед началом загрузки из браузера.",

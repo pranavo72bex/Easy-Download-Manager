@@ -603,6 +603,7 @@
  "Put back {} download.||Put back {} downloads.": "{} 件のダウンロードを元に戻しました。",
  "Delete file": "ファイルを削除",
  "Restore defaults": "既定値に戻す",
+ "Auto-saved": "自動保存",
  "EDM looks at what you copy and offers to download any link.": "コピーした内容を見て、リンクがあればダウンロードを提案します。",
  "Shows Download details before a video from a page starts.": "ページの動画を開始する前にダウンロードの詳細を表示します。",
  "Shows Download details before a download from your browser starts.": "ブラウザーからのダウンロードを開始する前にダウンロードの詳細を表示します。",

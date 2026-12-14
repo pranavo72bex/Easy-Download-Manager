@@ -15,6 +15,24 @@ impl Harness {
         act: impl FnOnce(&mut V, &mut gpui::Window, &mut gpui::Context<V>) -> R,
     ) -> R {
         let mut act = Some(act);
+        // A dialog drawn over the main window (`window::overlay`) first.
+        let overlay = self.view.read_with(&self.cx, |view, _| {
+            view.layout.overlay.as_ref().map(|o| o.view.clone())
+        });
+        if let Some(view) = overlay.and_then(|v| v.downcast::<V>().ok()) {
+            let main = self.window;
+            let act = act.take().unwrap();
+            let done = self
+                .cx
+                .update(|cx| {
+                    main.update(cx, |_, window, cx| {
+                        view.update(cx, |v, cx| act(v, window, cx))
+                    })
+                })
+                .unwrap();
+            self.step();
+            return done;
+        }
         let done = self.cx.update(|cx| {
             for handle in cx.windows() {
                 let Some(root) = handle.downcast::<gpui_component::Root>() else {
@@ -135,11 +153,23 @@ impl Harness {
 
     /// Where the words `words` are in the dialog in front, if they are on it.
     pub(crate) fn dialog_words(&mut self, words: &str) -> Option<gpui::Bounds<gpui::Pixels>> {
-        let (_, drawn) = self.front_dialog();
-        drawn
+        let (window, drawn) = self.front_dialog();
+        let found = drawn
             .iter()
             .find(|d| d.text.as_ref() == words)
-            .map(|d| d.bounds)
+            .map(|d| d.bounds);
+        if found.is_some() || window != self.window {
+            return found;
+        }
+        // A card over the main window: its fields' words are kept with the window's own.
+        self.cx.update(|cx| {
+            crate::window::screen::Screens::all(cx)
+                .into_iter()
+                .filter(|(w, _, _)| *w == window)
+                .flat_map(|(_, screen, _)| screen.drawn())
+                .find(|d| d.text.as_ref() == words)
+                .map(|d| d.bounds)
+        })
     }
 
     /// Scrolls the page of the dialog in front, as a wheel over it does, until `words` are on

@@ -461,7 +461,7 @@ fn a_number_box_says_when_what_was_typed_is_not_a_number() {
     // Where the screen is short (a CI runner's) the page scrolls, and the line under the box is
     // further down.
     h.until_in_sight(said);
-    h.click("OK");
+    h.click("Done");
     h.until("Options to close", |h| !h.dialog_open("Options"));
     assert_eq!(
         h.view(|v| v.backend.settings().advanced.read_timeout),

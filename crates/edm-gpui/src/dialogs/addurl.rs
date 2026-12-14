@@ -11,10 +11,7 @@
 
 use edm_desktop_base::add_url::{decide, Next};
 use edm_desktop_base::i18n::t;
-use gpui::{
-    div, prelude::*, size, App, Bounds, Context, Entity, KeyDownEvent, SharedString, WeakEntity,
-    Window, WindowBounds, WindowOptions,
-};
+use gpui::{div, prelude::*, App, Context, Entity, KeyDownEvent, SharedString, WeakEntity, Window};
 use gpui_component::input::{InputEvent, InputState};
 
 use crate::widgets::native;
@@ -23,12 +20,6 @@ use crate::window::list::Downloads;
 use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
-
-/// The card's header and footer heights and its sides' padding, drawn over EDM's window (the
-/// design spec: 48, 56 and 20).
-const CARD_HEAD: f32 = 48.0;
-const CARD_FOOT: f32 = 56.0;
-const CARD_PAD: f32 = 20.0;
 
 /// The height kept for Add URL's warning, one line of it.
 const WARNING_LINE: f32 = 18.0;
@@ -142,8 +133,8 @@ impl AddUrl {
 }
 
 impl AddUrl {
-    /// Add URL as a card over EDM's window: its title and ✕ over the form, the buttons in a
-    /// quiet footer under a hairline; Escape cancels and Return is Next, as in its window.
+    /// Add URL as a card over EDM's window (`overlay::card_frame`); Escape cancels and Return
+    /// is Next, as in its window.
     fn card(
         &mut self,
         body: gpui::Div,
@@ -152,76 +143,33 @@ impl AddUrl {
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let screen = self.screen.clone();
-        div()
-            .id("add-url")
-            .role(gpui::Role::Dialog)
-            .aria_label(t("Add URL"))
-            .map(crate::window::mirror::text)
-            .flex()
-            .flex_col()
-            .w_full()
-            .text_color(theme.text)
-            .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
-            // Escape and Return are the main window's actions there (Dismiss, Confirm), which
-            // pass through the card first on their way from the field that has the keys.
-            .on_action(
-                cx.listener(|this, _: &crate::window::menus::Dismiss, window, cx| {
-                    if !crate::widgets::popup::close_picking_in(window, cx) {
-                        this.cancel(window, cx);
-                    }
-                }),
-            )
-            .on_action(
-                cx.listener(|this, _: &crate::window::menus::Confirm, window, cx| {
-                    // Return on a control of its own (a switch, Clear history) is that control's.
-                    if crate::widgets::native::return_is_default(window, None, cx) {
-                        this.ok(window, cx)
-                    }
-                }),
-            )
-            .child(
-                div()
-                    .h(px(CARD_HEAD))
-                    .px(px(CARD_PAD))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .border_b_1()
-                    .border_color(theme.separator)
-                    .child(
-                        div()
-                            .font_weight(gpui::FontWeight::BOLD)
-                            .child(screen.label(t("Add URL"))),
-                    )
-                    .child(
-                        div()
-                            .id("add-url-close")
-                            .role(gpui::Role::Button)
-                            .aria_label(t("Close"))
-                            .p(px(crate::widgets::space::XS))
-                            .rounded(px(crate::widgets::space::CORNER_S))
-                            .hover(move |s| s.bg(theme.control))
-                            .child(
-                                gpui::svg()
-                                    .path("icons/close.svg")
-                                    .size(px(native::ICON))
-                                    .text_color(theme.muted),
-                            )
-                            .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
-                    ),
-            )
-            .child(div().p(px(CARD_PAD)).child(body))
-            .child(
-                div()
-                    .h(px(CARD_FOOT))
-                    .px(px(CARD_PAD))
-                    .flex()
-                    .items_center()
-                    .bg(theme.sidebar)
-                    .border_t_1()
-                    .border_color(theme.separator)
-                    .child(div().w_full().child(foot)),
-            )
+        crate::window::overlay::card_frame(
+            "add-url",
+            t("Add URL").into(),
+            body,
+            foot,
+            (theme, &screen),
+            cx,
+            |this: &mut Self, window, cx| this.cancel(window, cx),
+        )
+        .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
+        // Escape and Return are the main window's actions there (Dismiss, Confirm), which
+        // pass through the card first on their way from the field that has the keys.
+        .on_action(
+            cx.listener(|this, _: &crate::window::menus::Dismiss, window, cx| {
+                if !crate::widgets::popup::close_picking_in(window, cx) {
+                    this.cancel(window, cx);
+                }
+            }),
+        )
+        .on_action(
+            cx.listener(|this, _: &crate::window::menus::Confirm, window, cx| {
+                // Return on a control of its own (a switch, Clear history) is that control's.
+                if crate::widgets::native::return_is_default(window, None, cx) {
+                    this.ok(window, cx)
+                }
+            }),
+        )
     }
 }
 
@@ -286,8 +234,10 @@ impl Render for AddUrl {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(window.appearance());
         if self.in_window {
-            self.screen
-                .begin_at(crate::window::overlay::CARD_WIDTH - 2.0 * CARD_PAD);
+            self.screen.begin_at(crate::window::overlay::inside_width(
+                crate::window::overlay::CARD_WIDTH,
+                window,
+            ));
         } else {
             self.screen.begin_in(window);
         }
@@ -438,49 +388,16 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
     let clipboard = clipboard
         .and_then(|text| edm_shell::app::links::looks_downloadable(&text))
         .unwrap_or_default();
-    // On a computer, a card over EDM's window (the design spec, gaps row D6).
-    if !crate::platform::ON_A_PHONE {
-        let main = downloads.read(cx).main_window();
-        let _ = main.update(cx, |_, window, cx| {
-            let opener = window.focused(cx);
-            let add = build(view.clone(), recent, clipboard, true, window, cx);
-            let screen = add.read(cx).screen.clone();
-            let _ = view.update(cx, |downloads, cx| {
-                downloads.open_overlay(
-                    crate::window::overlay::Overlay {
-                        view: add.into(),
-                        title: t("Add URL").into(),
-                        screen,
-                        opener,
-                    },
-                    window,
-                    cx,
-                )
-            });
-        });
-        return;
-    }
-    let (width, height) = crate::widgets::native::WindowSize::AddUrl.here();
-    let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    // A card over EDM's window, on a phone a sheet up from its foot (the design spec, gaps
+    // rows D6, D16).
+    let width = crate::window::overlay::CARD_WIDTH;
+    crate::window::overlay::open_card(
+        view.clone(),
+        t("Add URL").into(),
+        width,
         cx,
-        WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(gpui::TitlebarOptions {
-                title: Some(t("Add URL").into()),
-                ..Default::default()
-            }),
-            ..Default::default()
-        },
-        move |window, cx| {
-            let add = build(view, recent, clipboard, false, window, cx);
-            crate::widgets::native::close_is_cancel(&add, window, cx);
-            cx.new(|cx| gpui_component::Root::new(add, window, cx))
-        },
+        move |screen, window, cx| build(view, recent, clipboard, Some(screen), window, cx),
     );
-    if let Err(e) = opened {
-        edm_core::note!(error, "edm-gpui: Add URL could not be opened: {e}");
-    }
 }
 
 /// Add URL's view and its fields, the clipboard's link put in and chosen, the address field
@@ -490,10 +407,11 @@ fn build(
     view: WeakEntity<Downloads>,
     recent: Vec<String>,
     clipboard: String,
-    in_window: bool,
+    drawn_in: Option<Screen>,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<AddUrl> {
+    let in_window = drawn_in.is_some();
     let address = cx.new(|cx| {
         let mut a = InputState::new(window, cx).placeholder("https://");
         if !clipboard.is_empty() {
@@ -509,7 +427,7 @@ fn build(
         a.focus(window, cx);
         a.select_all(window, cx);
     });
-    let screen = Screen::default();
+    let screen = drawn_in.unwrap_or_default();
     if !in_window {
         Screens::register(window.window_handle(), screen.clone(), true, cx);
     }

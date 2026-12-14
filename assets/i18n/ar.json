@@ -603,6 +603,7 @@
  "Put back {} download.||Put back {} downloads.": "تمت إعادة {} تنزيل.||تمت إعادة {} تنزيل.||تمت إعادة {} تنزيلين.||تمت إعادة {} تنزيلات.||تمت إعادة {} تنزيلًا.||تمت إعادة {} تنزيل.",
  "Delete file": "حذف الملف",
  "Restore defaults": "استعادة الإعدادات الافتراضية",
+ "Auto-saved": "حُفظ تلقائيًا",
  "EDM looks at what you copy and offers to download any link.": "يراقب EDM ما تنسخه ويعرض تنزيل أي رابط.",
  "Shows Download details before a video from a page starts.": "يعرض تفاصيل التنزيل قبل بدء تنزيل فيديو من صفحة.",
  "Shows Download details before a download from your browser starts.": "يعرض تفاصيل التنزيل قبل بدء تنزيل من متصفحك.",

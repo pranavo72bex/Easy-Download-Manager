@@ -127,14 +127,14 @@ fn options_refuses_a_category_that_is_not_one_folder_and_a_relative_download_fol
     h.click("Add a category");
     h.fill("Category", "Work/Docs");
     h.fill("Types", "pdf");
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     h.until("the refusal", |h| h.shows_part("can’t be a category"));
     assert_eq!(kept(&mut h).custom_categories, before.custom_categories);
 
     h.reveal("Delete category");
     h.click("Delete category");
     h.fill("Download folder", "Downloads/EDM");
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     h.until("the refusal", |h| h.shows_part("must be a full path"));
     assert_eq!(
         kept(&mut h).folders.download_dir,
@@ -182,7 +182,7 @@ fn options_holds_only_new_or_renamed_folders_to_every_computers_rules() {
     open_options(&mut h);
     tab(&mut h, "Folders");
     h.fill("Videos", "Clips|new");
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     h.until("the refusal", |h| {
         h.shows_part("because its name is also its folder")
     });
@@ -197,7 +197,7 @@ fn options_holds_only_new_or_renamed_folders_to_every_computers_rules() {
     // The new category's row, after the saved one's.
     h.fill_after("Delete category", "Category", "Notes?");
     h.fill_after("Delete category", "Types", "txt");
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     for _ in 0..5 {
         h.until("a wake", |_| true);
     }

@@ -92,14 +92,14 @@ fn options_refuses_a_proxy_with_no_host() {
     open_options(&mut h);
     tab(&mut h, "Advanced");
     own_proxy(&mut h);
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     h.until("the refusal", |h| h.shows_part("Enter the proxy’s host"));
     assert!(h.dialog_open("Options"), "OK took a proxy with no host");
     // Nothing was put in force: the proxy still follows the computer's settings.
     let untouched = |h: &mut Harness| kept(h).advanced.proxy.kind == edm_core::ProxyKind::System;
     assert!(untouched(&mut h));
     h.fill("Host", "http://proxy.example:3128");
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     h.until("the refusal", |h| h.shows_part("isn’t a valid proxy host"));
     assert!(untouched(&mut h));
     h.click("Cancel");
@@ -148,7 +148,7 @@ fn a_proxy_that_is_wrong_opens_advanced_at_the_proxy_section() {
     own_proxy(&mut h);
     // Another tab, as a person leaves the proxy for another page and presses OK.
     tab(&mut h, "Downloads");
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     h.until("Advanced at its proxy section", |h| {
         h.dialog(|o: &mut Options, _, _| o.tab == edm_desktop_base::options::Tab::Advanced)
             && h.shows("Connect through a proxy")
@@ -375,7 +375,7 @@ fn a_file_that_is_no_certificate_is_refused_as_one_to_trust() {
     h.reveal("Identify as EDM only");
     h.reveal("Also trust this certificate");
     h.fill("Also trust this certificate", &none.display().to_string());
-    h.click("OK");
+    h.click("Done");
     h.until("the refusal to be said", |h| h.shows_part("none.pem"));
     assert_eq!(kept(&mut h).advanced.trusted_root, "");
     h.fill("Also trust this certificate", "");

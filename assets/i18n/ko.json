@@ -603,6 +603,7 @@
  "Put back {} download.||Put back {} downloads.": "다운로드 {}개를 복원했습니다.",
  "Delete file": "파일 삭제",
  "Restore defaults": "기본값 복원",
+ "Auto-saved": "자동 저장됨",
  "EDM looks at what you copy and offers to download any link.": "EDM이 복사한 내용을 보고 링크를 다운로드할지 제안합니다.",
  "Shows Download details before a video from a page starts.": "페이지의 동영상이 시작되기 전에 다운로드 세부 정보를 표시합니다.",
  "Shows Download details before a download from your browser starts.": "브라우저의 다운로드가 시작되기 전에 다운로드 세부 정보를 표시합니다.",

@@ -603,6 +603,7 @@
  "Put back {} download.||Put back {} downloads.": "{} indirme geri alındı.",
  "Delete file": "Dosyayı sil",
  "Restore defaults": "Varsayılanları geri yükle",
+ "Auto-saved": "Otomatik kaydedildi",
  "EDM looks at what you copy and offers to download any link.": "EDM kopyaladıklarınıza bakar ve herhangi bir bağlantıyı indirmeyi önerir.",
  "Shows Download details before a video from a page starts.": "Bir sayfadaki video başlamadan önce İndirme ayrıntıları gösterir.",
  "Shows Download details before a download from your browser starts.": "Tarayıcınızdaki bir indirme başlamadan önce İndirme ayrıntıları gösterir.",

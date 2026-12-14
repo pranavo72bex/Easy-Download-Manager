@@ -138,7 +138,7 @@ fn options_has_the_duplicate_row_and_the_identity_switch() {
         h.texts()
     );
     h.click("Identify as EDM only");
-    h.click("OK");
+    h.click("Done");
     h.until("Options to close", |h| h.dialogs().is_empty());
     // Kept, and so put in force; the name the engine sends first is one for the whole process,
     // which the other tests' windows set as they run beside this one: what the switch does to

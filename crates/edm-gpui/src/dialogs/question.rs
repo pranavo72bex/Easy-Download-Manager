@@ -167,8 +167,12 @@ impl Render for Question {
                 theme,
                 &screen,
             )
+            // The button that destroys is the charcoal pill (the design spec's Delete), the
+            // others outlined; Return still presses the default, which loses nothing.
             .when(self.asked.destroys == Some(i) && i != default, |b| {
-                b.text_color(theme.warning)
+                b.bg(theme.accent)
+                    .text_color(theme.on_accent)
+                    .border_color(theme.accent)
             })
             // Its padding and border beside its widest words.
             .when_some(widest.get(i), |b, wide| {
@@ -258,14 +262,15 @@ impl Render for Question {
                     )
                     .when_some(self.asked.toggle.clone(), |d, toggle| {
                         d.child(
-                            native::switch_inline("toggle", toggle, ticked, theme, &screen)
-                                .on_click(cx.listener(|this, _, _, cx| {
+                            native::checkbox("toggle", toggle, ticked, theme, &screen).on_click(
+                                cx.listener(|this, _, _, cx| {
                                     this.ticked = !this.ticked;
                                     if let Some(reword) = &this.reword {
                                         this.asked = reword(this.ticked);
                                     }
                                     cx.notify();
-                                })),
+                                }),
+                            ),
                         )
                     }),
                 native::buttons(leading, trailing),

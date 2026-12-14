@@ -3,10 +3,12 @@
 How EDM looks, starts and talks to you. See [Options](options.md) for how
 the window works.
 
+Each change is used and kept as you make it: the page says **Auto-saved** beside its name.
+**Done** closes the window; **Cancel** puts back what the settings were when it opened.
+
+## Appearance & Language
+
 - **Language:** the language of EDM's window, from the languages EDM has.
-
-## Appearance
-
 - **Theme:** **As the computer is** follows the computer's light or dark
   setting; **Light** and **Dark** keep one. On a phone the first is called
   **As the phone is** and follows the phone's dark theme.

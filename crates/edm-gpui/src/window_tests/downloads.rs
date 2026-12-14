@@ -445,7 +445,7 @@ fn settings_are_saved_to_a_file_without_passwords_and_loaded_back() {
     for _ in 0..5 {
         h.until("a wake", |_| true);
     }
-    h.click("OK");
+    h.click("Done");
     h.until("Options to close", |h| !h.dialog_open("Options"));
     let now = h.view(|view| view.backend.settings());
     assert_eq!(now.downloads.connections, 5);

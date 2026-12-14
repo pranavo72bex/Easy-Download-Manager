@@ -34,9 +34,9 @@ pub(super) fn tab(h: &mut Harness, name: &str) {
     });
 }
 
-/// OK, and Options gone.
+/// Done, and Options gone.
 fn ok(h: &mut Harness) {
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     h.until("Options to close", |h| !h.dialog_open("Options"));
 }
 
@@ -356,7 +356,7 @@ fn an_option_that_cannot_be_applied_is_said_and_what_was_typed_is_kept() {
     h.click("Start EDM when I sign in");
     h.reveal("Play a sound when a download finishes");
     h.click("Play a sound when a download finishes");
-    h.click_as_person("OK", 0);
+    h.click_as_person("Done", 0);
     h.until("the reason", |h| {
         h.shows_part("could not change start-on-login")
     });
@@ -408,7 +408,7 @@ fn the_sort_survives_a_restart_and_options_keeps_its_place() {
     assert_eq!(kept(&mut h).sort_column, "");
 
     open_options(&mut h);
-    let ok_at = |h: &mut Harness| h.dialog_words("OK").expect("OK on screen");
+    let ok_at = |h: &mut Harness| h.dialog_words("Done").expect("Done on screen");
     let first = ok_at(&mut h);
     for name in [
         "Folders",
@@ -459,7 +459,7 @@ fn appearance_sets_the_theme_and_the_size_of_text_for_the_whole_window() {
     h.reveal("100%");
     h.click("100%");
     h.until("100%", |h| (kept(h).text_size - 1.0).abs() < 0.001);
-    // The theme, picked from its pop-up, shown on it, and kept on OK.
+    // The theme, picked from its pop-up, shown on it, and in force at once (gaps row D12).
     h.reveal("As the computer is");
     h.click("As the computer is");
     h.click("Light");
@@ -467,11 +467,7 @@ fn appearance_sets_the_theme_and_the_size_of_text_for_the_whole_window() {
     h.click("Light");
     h.click("Dark");
     h.until_shown("Dark");
-    assert_eq!(
-        kept(&mut h).general.theme,
-        "system",
-        "put in force before OK"
-    );
+    h.until("the theme in force", |h| kept(h).general.theme == "dark");
     ok(&mut h);
     assert_eq!(kept(&mut h).general.theme, "dark");
 }

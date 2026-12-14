@@ -141,7 +141,8 @@ fn open_window(
                 queues,
                 networks: Vec::new(),
                 phone: false,
-                instant: crate::platform::ON_A_PHONE,
+                // Each change in force as it is made, on a computer too (gaps row D12).
+                instant: true,
                 applied: None,
                 #[cfg(windows)]
                 handlers: None,

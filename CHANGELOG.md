@@ -5,6 +5,9 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Options puts each change in force as it is made on a computer too, saying "Auto-saved" beside the page's name; Done closes it, and Cancel or Escape put back what it opened with (gaps row D12, contract row B43).
+- On a phone, Add URL and Speed limiter rise as a sheet from the screen's foot (gaps row D16, contract row B103).
+- Speed limiter opens as a card over EDM's window, with its title, a close button and a grey footer; a question's Delete button is the charcoal default and its option a check box (gaps row D15, contract row B102).
 - Add URL opens as a 480-point card over EDM's window, the window dimmed behind it, instead of a window of its own (contract row B42, gaps row D6).
 - Download details shows a YouTube video's card once its link is read: its picture with its length, its title, "YouTube · 3:42" and a Video tag, over one-line quality chips, the picked one blue with a tick (contract row B101).
 - The warm paper look (the maintainer's design spec, 2026-12-14): the spec's colours, pill buttons with a charcoal default, a 208-point side panel, a 52-point top bar, 54-point rows, a 36-point status bar and a 60-point phone tab bar; Start queue and Stop queue move into a Queue ▾ menu beside Stop all (contract rows B25, B64).

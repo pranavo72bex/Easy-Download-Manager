@@ -10,8 +10,8 @@
 
 use edm_desktop_base::i18n::t;
 use gpui::{
-    div, prelude::*, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, SharedString,
-    WeakEntity, Window, WindowBounds, WindowOptions,
+    div, prelude::*, App, Context, Entity, FocusHandle, KeyDownEvent, SharedString, WeakEntity,
+    Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 
@@ -33,6 +33,8 @@ pub struct Limiter {
     done: bool,
     focus: FocusHandle,
     screen: Screen,
+    /// Drawn as a card over EDM's window (`window::overlay`), not a window of its own.
+    in_window: bool,
 }
 
 impl Limiter {
@@ -99,7 +101,7 @@ impl Limiter {
                     view.refresh_menus(cx);
                     cx.notify();
                 });
-                window.remove_window();
+                self.close(window, cx);
             }
             Err(e) => {
                 self.says = Some(e.into());
@@ -109,16 +111,71 @@ impl Limiter {
     }
 
     /// Cancel, Escape or the close button.
-    fn cancel(&mut self, window: &mut Window) {
+    fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.done = true;
-        window.remove_window();
+        self.close(window, cx);
+    }
+
+    /// The limiter gone: its card from over EDM's window, or its own window.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.in_window {
+            let _ = self
+                .view
+                .update(cx, |view, cx| view.close_overlay(window, cx));
+        } else {
+            window.remove_window();
+        }
+    }
+}
+
+impl Limiter {
+    /// The limiter as a card over EDM's window; Escape cancels and Return is Save.
+    fn card(
+        &mut self,
+        body: gpui::Div,
+        foot: gpui::Div,
+        theme: Theme,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let screen = self.screen.clone();
+        crate::window::overlay::card_frame(
+            "limiter",
+            t("Speed limiter").into(),
+            body,
+            foot,
+            (theme, &screen),
+            cx,
+            |this: &mut Self, window, cx| this.cancel(window, cx),
+        )
+        .on_action(
+            cx.listener(|this, pick: &crate::widgets::popup::Pick, _, cx| this.pick(pick, cx)),
+        )
+        .on_action(
+            cx.listener(|this, _: &crate::window::menus::Dismiss, window, cx| {
+                if !crate::widgets::popup::close_picking_in(window, cx) {
+                    this.cancel(window, cx);
+                }
+            }),
+        )
+        .on_action(
+            cx.listener(|this, _: &crate::window::menus::Confirm, window, cx| {
+                if crate::widgets::native::return_is_default(window, None, cx) {
+                    this.ok(window, cx)
+                }
+            }),
+        )
     }
 }
 
 impl Render for Limiter {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(window.appearance());
-        self.screen.begin_in(window);
+        if self.in_window {
+            self.screen
+                .begin_at(crate::window::overlay::inside_width(width(), window));
+        } else {
+            self.screen.begin_in(window);
+        }
         let screen = self.screen.clone();
         let slow_on = self.slow.enabled;
         let labels = labels();
@@ -128,6 +185,105 @@ impl Render for Limiter {
                 .w(px(crate::widgets::native::NUMBER_FIELD))
                 .child(native::field(input, name, theme))
         };
+        let body = native::body(theme)
+            .child(native::row_short(
+                Some(labels[0]),
+                width,
+                &screen,
+                number_field(&self.limit, "Speed limit (KB/s, 0 for none)"),
+            ))
+            // Download limits, for a link with a fair-use allowance:
+            // downloads are held once it is used and go on after.
+            .child(native::row_short(
+                Some(labels[1]),
+                width,
+                &screen,
+                number_field(&self.mb, "Data allowance (MB, 0 for none)"),
+            ))
+            .child(native::row_short(
+                Some(labels[2]),
+                width,
+                &screen,
+                number_field(&self.hours, "Allowance period (hours)"),
+            ))
+            // A lower limit for set hours of every day.
+            .child(native::row(
+                None,
+                width,
+                &screen,
+                native::switch_inline(
+                    "slow",
+                    t("Slower between set hours").into(),
+                    slow_on,
+                    theme,
+                    &screen,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.slow.enabled = !this.slow.enabled;
+                    cx.notify();
+                })),
+            ))
+            // The slower hours on the form's own label column, greyed
+            // and taking no clicks while they are off: a second column of labels
+            // nested in the first had them begin at two places.
+            .child(native::enabled(
+                slow_on,
+                native::row_short(
+                    Some(labels[3]),
+                    width,
+                    &screen,
+                    native::time_picker(
+                        ("slow-from-hour", "slow-from-minute"),
+                        &self.slow.from,
+                        theme,
+                        &screen,
+                    ),
+                ),
+            ))
+            .child(native::enabled(
+                slow_on,
+                native::row_short(
+                    Some(labels[4]),
+                    width,
+                    &screen,
+                    native::time_picker(
+                        ("slow-to-hour", "slow-to-minute"),
+                        &self.slow.to,
+                        theme,
+                        &screen,
+                    ),
+                ),
+            ))
+            .child(native::enabled(
+                slow_on,
+                native::row_short(
+                    Some(labels[5]),
+                    width,
+                    &screen,
+                    number_field(&self.slow_limit, "Speed limit in those hours (KB/s)"),
+                ),
+            ))
+            .child(native::says(
+                "limiter-says",
+                self.says.clone(),
+                theme,
+                &screen,
+            ));
+        let foot = native::buttons(
+            // Its page of the guide (gaps row E11).
+            vec![native::help_button("speed-limiter", theme, &screen).into_any_element()],
+            vec![
+                native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                    .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx)))
+                    .into_any_element(),
+                native::button("ok", t("Save").into(), true, theme, &screen)
+                    .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                    .into_any_element(),
+            ],
+        );
+        if self.in_window {
+            return self.card(body, foot, theme, cx).into_any_element();
+        }
         let root = crate::widgets::native::dialog("limiter", t("Speed limiter"), theme, cx, window)
             .on_action(
                 cx.listener(|this, pick: &crate::widgets::popup::Pick, _, cx| this.pick(pick, cx)),
@@ -140,106 +296,8 @@ impl Render for Limiter {
                     this.ok(window, cx);
                 }
             }))
-            .child(crate::widgets::fit::fitted_with_foot(
-                native::body(theme)
-                    .child(native::row_short(
-                        Some(labels[0]),
-                        width,
-                        &screen,
-                        number_field(&self.limit, "Speed limit (KB/s, 0 for none)"),
-                    ))
-                    // Download limits, for a link with a fair-use allowance:
-                    // downloads are held once it is used and go on after.
-                    .child(native::row_short(
-                        Some(labels[1]),
-                        width,
-                        &screen,
-                        number_field(&self.mb, "Data allowance (MB, 0 for none)"),
-                    ))
-                    .child(native::row_short(
-                        Some(labels[2]),
-                        width,
-                        &screen,
-                        number_field(&self.hours, "Allowance period (hours)"),
-                    ))
-                    // A lower limit for set hours of every day.
-                    .child(native::row(
-                        None,
-                        width,
-                        &screen,
-                        native::switch_inline(
-                            "slow",
-                            t("Slower between set hours").into(),
-                            slow_on,
-                            theme,
-                            &screen,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.slow.enabled = !this.slow.enabled;
-                            cx.notify();
-                        })),
-                    ))
-                    // The slower hours on the form's own label column, greyed
-                    // and taking no clicks while they are off: a second column of labels
-                    // nested in the first had them begin at two places.
-                    .child(native::enabled(
-                        slow_on,
-                        native::row_short(
-                            Some(labels[3]),
-                            width,
-                            &screen,
-                            native::time_picker(
-                                ("slow-from-hour", "slow-from-minute"),
-                                &self.slow.from,
-                                theme,
-                                &screen,
-                            ),
-                        ),
-                    ))
-                    .child(native::enabled(
-                        slow_on,
-                        native::row_short(
-                            Some(labels[4]),
-                            width,
-                            &screen,
-                            native::time_picker(
-                                ("slow-to-hour", "slow-to-minute"),
-                                &self.slow.to,
-                                theme,
-                                &screen,
-                            ),
-                        ),
-                    ))
-                    .child(native::enabled(
-                        slow_on,
-                        native::row_short(
-                            Some(labels[5]),
-                            width,
-                            &screen,
-                            number_field(&self.slow_limit, "Speed limit in those hours (KB/s)"),
-                        ),
-                    ))
-                    .child(native::says(
-                        "limiter-says",
-                        self.says.clone(),
-                        theme,
-                        &screen,
-                    )),
-                native::buttons(
-                    // Its page of the guide (gaps row E11).
-                    vec![native::help_button("speed-limiter", theme, &screen).into_any_element()],
-                    vec![
-                        native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, _| this.cancel(window)))
-                            .into_any_element(),
-                        native::button("ok", t("Save").into(), true, theme, &screen)
-                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                            .into_any_element(),
-                    ],
-                ),
-                theme,
-            ));
-        crate::window::safe::kept_clear(root, window)
+            .child(crate::widgets::fit::fitted_with_foot(body, foot, theme));
+        crate::window::safe::kept_clear(root, window).into_any_element()
     }
 }
 
@@ -290,73 +348,75 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
         return;
     };
     let settings = downloads.read(cx).backend.settings();
-    let bounds = Bounds::centered(None, size(px(width()), px(300.0)), cx);
-    let opened = crate::window::screen::open_window(
+    // A card over EDM's window, on a phone a sheet up from its foot (the design spec, gaps
+    // rows D15, D16).
+    crate::window::overlay::open_card(
+        view.clone(),
+        t("Speed limiter").into(),
+        width(),
         cx,
-        WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(gpui::TitlebarOptions {
-                title: Some(t("Speed limiter").into()),
-                ..Default::default()
-            }),
-            ..Default::default()
-        },
-        move |window, cx| {
-            let screen = Screen::default();
-            Screens::register(window.window_handle(), screen.clone(), true, cx);
-            let field = |value: String, window: &mut Window, cx: &mut App| {
-                cx.new(|cx| {
-                    let mut s = InputState::new(window, cx);
-                    s.set_value(value, window, cx);
-                    s
-                })
-            };
-            let limit = field(settings.advanced.speed_limit.to_string(), window, cx);
-            let mb = field(settings.limit_mb.to_string(), window, cx);
-            let hours = field(settings.limit_hours.to_string(), window, cx);
-            let slow_limit = field(settings.slow_hours.limit.to_string(), window, cx);
-            // The limit takes the keyboard as the dialog opens, selected.
-            limit.update(cx, |l, cx| {
-                l.focus(window, cx);
-                l.select_all(window, cx);
-            });
-            let limiter = cx.new(|cx| {
-                // Return in a field is OK.
-                for input in [&limit, &mb, &hours, &slow_limit] {
-                    cx.subscribe_in(input, window, |this: &mut Limiter, _, event, window, cx| {
-                        if let InputEvent::PressEnter { .. } = event {
-                            this.ok(window, cx);
-                        }
-                    })
-                    .detach();
-                }
-                Limiter {
-                    view,
-                    limit,
-                    mb,
-                    hours,
-                    slow: settings.slow_hours.clone(),
-                    slow_limit,
-                    says: None,
-                    done: false,
-                    focus: cx.focus_handle(),
-                    screen,
-                }
-            });
-            crate::widgets::native::close_is_cancel(&limiter, window, cx);
-            cx.new(|cx| gpui_component::Root::new(limiter, window, cx))
-        },
+        move |screen, window, cx| build(view, &settings, Some(screen), window, cx),
     );
-    if let Err(e) = opened {
-        edm_core::note!(
-            error,
-            "edm-gpui: the Speed limiter could not be opened: {e}"
-        );
+}
+
+/// The limiter's view and its fields, as the settings have them, the limit given the keys;
+/// `drawn_in` the record of its words where it is a card over EDM's window.
+fn build(
+    view: WeakEntity<Downloads>,
+    settings: &edm_shell::Settings,
+    drawn_in: Option<Screen>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<Limiter> {
+    let in_window = drawn_in.is_some();
+    let screen = drawn_in.unwrap_or_default();
+    if !in_window {
+        Screens::register(window.window_handle(), screen.clone(), true, cx);
     }
+    let field = |value: String, window: &mut Window, cx: &mut App| {
+        cx.new(|cx| {
+            let mut s = InputState::new(window, cx);
+            s.set_value(value, window, cx);
+            s
+        })
+    };
+    let limit = field(settings.advanced.speed_limit.to_string(), window, cx);
+    let mb = field(settings.limit_mb.to_string(), window, cx);
+    let hours = field(settings.limit_hours.to_string(), window, cx);
+    let slow_limit = field(settings.slow_hours.limit.to_string(), window, cx);
+    // The limit takes the keyboard as the dialog opens, selected.
+    limit.update(cx, |l, cx| {
+        l.focus(window, cx);
+        l.select_all(window, cx);
+    });
+    cx.new(|cx| {
+        // Return in a field is OK.
+        for input in [&limit, &mb, &hours, &slow_limit] {
+            cx.subscribe_in(input, window, |this: &mut Limiter, _, event, window, cx| {
+                if let InputEvent::PressEnter { .. } = event {
+                    this.ok(window, cx);
+                }
+            })
+            .detach();
+        }
+        Limiter {
+            view,
+            limit,
+            mb,
+            hours,
+            slow: settings.slow_hours.clone(),
+            slow_limit,
+            says: None,
+            done: false,
+            focus: cx.focus_handle(),
+            screen,
+            in_window,
+        }
+    })
 }
 
 impl crate::widgets::native::CloseButton for Limiter {
-    fn close_button(&mut self, window: &mut Window, _: &mut Context<Self>) {
-        self.cancel(window);
+    fn close_button(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.cancel(window, cx);
     }
 }
