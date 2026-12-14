@@ -166,7 +166,8 @@ fn the_toolbar_acts_on_the_selected_row() {
     h.until("Resume", |h| {
         matches!(state(h), State::Queued | State::Running)
     });
-    h.click("Stop all");
+    // Under the toolbar's list button, a system menu: run as its pick.
+    h.run(edm_shell::app::commands::Command::StopAll);
     h.until("Stop all", |h| state(h) == State::Paused);
     // Unfinished, so Delete asks first, in a window named for what it asks.
     h.click("Delete");

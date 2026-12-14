@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- The main window has a title bar naming the place shown, with the toolbar under it: search first, then Add URL and square picture buttons, Stop all and the queue's commands under a list button; Options' window can be resized; a phone's ⋯ menu is a grouped settings list without the commands it cannot use (contract rows B64, B104).
 - Options puts each change in force as it is made on a computer too, saying "Auto-saved" beside the page's name; Done closes it, and Cancel or Escape put back what it opened with (gaps row D12, contract row B43).
 - On a phone, Add URL and Speed limiter rise as a sheet from the screen's foot (gaps row D16, contract row B103).
 - Speed limiter opens as a card over EDM's window, with its title, a close button and a grey footer; a question's Delete button is the charcoal default and its option a check box (gaps row D15, contract row B102).

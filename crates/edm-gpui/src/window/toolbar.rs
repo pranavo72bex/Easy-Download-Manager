@@ -60,21 +60,8 @@ fn pressed(main: bool, theme: Theme) -> gpui::Rgba {
     }
 }
 
-/// Where the room before the rest of the toolbar goes (gaps row E3): after the leading run of
-/// Add URL and what acts on the chosen rows, then the rest stand at the end. Where a person
-/// moved the buttons, the run ends where they put another command.
-fn rest_after(buttons: &[(Command, &'static str)]) -> Option<usize> {
-    let leading = buttons
-        .iter()
-        .take_while(|(c, _)| {
-            matches!(
-                c,
-                Command::AddUrl | Command::DownloadNow | Command::StopDownload | Command::Remove
-            )
-        })
-        .count();
-    (leading > 0 && leading < buttons.len()).then_some(leading)
-}
+/// The toolbar's height at Medium, in points: the design spec's 52.
+pub const BAR_HEIGHT: f32 = 52.0;
 
 pub fn toolbar(
     view: &Downloads,
@@ -90,55 +77,60 @@ pub fn toolbar(
     // (its word on hover), or the word alone.
     let style = edm_desktop_base::toolbar::ToolStyle::named(&settings.toolbar_style);
     let picture = style != edm_desktop_base::toolbar::ToolStyle::Text;
-    let worded = style != edm_desktop_base::toolbar::ToolStyle::Icons;
+    // Add URL alone says its word; the others are square pictures, their words on hover (the
+    // maintainer's reference, 2026-12-14: "Make ours same like it"), unless only words are shown.
+    let worded = style == edm_desktop_base::toolbar::ToolStyle::Text;
     // Resume says what it will do for the rows chosen (Retry, Start now), as
     // the menus do.
     let resume = edm_desktop_base::rows::resume_word(&view.chosen());
     // As many as fit across the window; the rest under More (gaps row E3).
+    // Stop all, Start queue and Stop queue are kept under More, the bar holding the few
+    // a person reaches for (the reference: Add, Pause, Resume, Delete and More).
+    let (buttons, mut rest): (Vec<_>, Vec<_>) = buttons.into_iter().partition(|(c, _)| {
+        !matches!(
+            c,
+            Command::StopAll | Command::StartQueue | Command::StopQueue
+        )
+    });
+    rest.extend([
+        (Command::StopAll, "Stop all"),
+        (Command::StartQueue, "Start queue"),
+        (Command::StopQueue, "Stop queue"),
+    ]);
+    rest.dedup_by_key(|(c, _)| *c);
     let widths: Vec<f32> = buttons
         .iter()
-        .map(|&(command, words)| more::button_width(command, t(words), picture, worded))
+        .map(|&(command, words)| {
+            let main = command == Command::AddUrl;
+            more::button_width(command, t(words), picture, worded || main)
+        })
         .collect();
-    // The search field stands at the end of the row (the reference's), so the buttons have less.
-    // Queue ▾ stands beside it: its word, its chevron and its padding.
-    let queue_room = more::button_width(Command::StartQueue, t("Queue"), false, true)
-        + crate::widgets::native::ICON_TOOL;
-    let search_room =
-        crate::window::titlebar::search::BOX_OPEN + 2.0 * space::M + queue_room + space::M;
-    // Inside the title bar, what it holds besides the buttons takes room too.
+    // The search field stands at the start of the row (the reference's), so the buttons have less.
+    let search_room = crate::window::titlebar::search::BOX_OPEN + 2.0 * space::M;
+    // Across the window, less the bar's own padding.
     let room = f32::from(window.viewport_size().width) / crate::window::zoom::factor()
         - search_room
-        - crate::window::titlebar::beside_toolbar();
+        - 2.0 * space::M;
     let mut buttons = buttons;
-    let mut rest = buttons.split_off(more::fitting(
+    let crowded = buttons.split_off(more::fitting(
         &widths,
         room,
         more::more_width(picture, worded),
     ));
-    // Where the buttons crowd under More, Queue ▾ gives its room up and its items go there too.
-    let queue_shown = rest.is_empty();
-    if !queue_shown {
-        rest.extend([
-            (Command::StartQueue, "Start queue"),
-            (Command::StopQueue, "Stop queue"),
-        ]);
-    }
-    let rest_after = rest_after(&buttons);
+    rest.splice(0..0, crowded);
+    let rest_after = None;
     let focused = crate::window::titlebar::search::search_focused(view, window, cx);
     // More stands at the end, after the room, where the room is not already before it.
     let more = (!rest.is_empty()).then(|| {
-        div()
-            .flex()
-            .when(rest_after.is_none(), |d| d.ml_auto())
-            .child(more::more_button(
-                rest,
-                view,
-                theme,
-                (picture, worded),
-                screen,
-            ))
+        div().flex().child(more::more_button(
+            rest,
+            view,
+            theme,
+            (picture, worded),
+            screen,
+        ))
     });
-    let (mut first, mut last) = (Vec::new(), Vec::new());
+    let mut first = Vec::new();
     for (at, (command, words)) in buttons.into_iter().enumerate() {
         let drawn = button(
             view,
@@ -150,22 +142,23 @@ pub fn toolbar(
             screen,
             cx,
         );
-        if command == Command::StopAll {
-            last.push(drawn);
-        } else {
-            first.push(drawn);
-        }
+        first.push(drawn);
     }
     div()
         .id("toolbar")
         .role(Role::Toolbar)
         .aria_label(t("Toolbar"))
-        // One line inside the title bar (merged 2026-12-14): where the buttons do not fit
-        // across the window (a narrow one, a larger text size), those at the end go under More
-        // (`more.rs`).
-        .flex_1()
+        // A bar of its own under the title bar, the design spec's 52 points (the maintainer,
+        // 2026-12-14: "add appbar in homescreen"): where the buttons do not fit across the
+        // window (a narrow one, a larger text size), those at the end go under More (`more.rs`).
+        .w_full()
         .min_w_0()
-        .h_full()
+        .flex_none()
+        .min_h(px(BAR_HEIGHT))
+        .px(px(space::M))
+        .bg(theme.sidebar)
+        .border_b_1()
+        .border_color(theme.separator)
         .flex()
         // The buttons from the right where the window is mirrored (gaps row U35).
         .map(crate::window::mirror::row)
@@ -182,14 +175,7 @@ pub fn toolbar(
                     )),
             )
         })
-        .children(first)
-        .children(more)
-        .child(crate::window::titlebar::drag_space().flex_1())
-        // Queue ▾ and Stop all stand beside the search, as the design spec has them (2026-12-14).
-        .when(queue_shown, |bar| {
-            bar.child(queue_menu(view, theme, screen))
-        })
-        .children(last)
+        // The search at the start, then the room, then Add URL and the square buttons.
         .child(crate::window::titlebar::search::search_box(
             view,
             Some(crate::window::zoom::of(
@@ -201,7 +187,13 @@ pub fn toolbar(
             screen,
             cx,
         ))
+        .child(crate::window::titlebar::drag_space().flex_1())
+        .children(first)
+        .children(more)
 }
+
+/// A square toolbar button's side, in points: Add URL's pill's height.
+const SQUARE: f32 = space::PILL_HEIGHT;
 
 /// One toolbar button, `at` its place among those drawn: its picture and word as the style has
 /// them, greyed where it cannot act, dragged to a new place, and the room before it where the
@@ -259,9 +251,9 @@ fn button(
             view.move_toolbar_button(dragged.command, command, cx)
         }))
         .flex()
-        .when(!(picture && worded), |b| b.flex_col())
+        .when(!(picture && (worded || main)), |b| b.flex_col())
         .items_center()
-        .gap(px(if picture && worded {
+        .gap(px(if picture && (worded || main) {
             more::INLINE_GAP
         } else {
             space::LINE
@@ -269,12 +261,21 @@ fn button(
         .px_2()
         .py_1()
         .rounded(px(crate::widgets::native::RADIUS))
-        .when(!main, |b| b.bg(theme.stripe))
+        // The others square, outlined in the hairline, the picture alone in the middle.
+        .when(!main && !worded, |b| {
+            b.size(px(SQUARE))
+                .p_0()
+                .justify_center()
+                .rounded(px(space::CORNER_L))
+                .border_1()
+                .border_color(theme.separator)
+        })
+        .when(!main && worded, |b| b.bg(theme.stripe))
         // A toolbar item's label: the system's small size.
         .text_size(px(crate::widgets::native::SMALL_TEXT))
         .when(main, |b| b.bg(theme.accent).text_color(theme.on_accent))
         // Add URL is the spec's charcoal pill: 34 high, 16 either side, semibold.
-        .when(main && picture && worded, |b| {
+        .when(main && picture, |b| {
             b.rounded_full()
                 .h(px(space::PILL_HEIGHT))
                 .px(px(space::XL))
@@ -289,16 +290,20 @@ fn button(
                 }))
         })
         .when(picture, |b| {
-            b.child(
-                svg()
-                    .path(icon(command))
-                    .size(px(crate::widgets::native::ICON_TOOL))
-                    .text_color(if main { theme.on_accent } else { theme.text }),
-            )
+            let drawn = svg()
+                .path(icon(command))
+                .size(px(crate::widgets::native::ICON_TOOL))
+                .text_color(if main { theme.on_accent } else { theme.text });
+            // A picture alone stands for its word: the port and the tests find it by it.
+            if worded || main {
+                b.child(drawn)
+            } else {
+                b.child(screen.mark(words, drawn))
+            }
         })
         // The word, as wide as the widest of its words where it changes (Resume, Retry, Start
         // now), so the buttons after it stay put: the others take room under it, unseen.
-        .when(worded, |b| {
+        .when(worded || main, |b| {
             b.child(div().flex().flex_col().child(screen.label(words)).when(
                 command == edm_shell::app::commands::Command::DownloadNow,
                 |d| {
@@ -317,7 +322,7 @@ fn button(
         // Start queue and Stop queue name the queue they act on, the one shown or the Main
         // queue: the button's word alone left it to be guessed.
         .when(
-            !worded || why_off.is_some() || queues_named.is_some(),
+            !(worded || main) || why_off.is_some() || queues_named.is_some(),
             |b| {
                 let said = match (why_off, queues_named.clone()) {
                     (Some(why), _) => format!("{words}: {why}"),
@@ -443,47 +448,4 @@ impl Downloads {
         self.read();
         cx.notify();
     }
-}
-
-/// The Queue ▾ button (the design spec, 2026-12-14): a menu of Start queue and Stop queue for
-/// the queue chosen, each greyed where it cannot act now. Its picture-less words and chevron.
-fn queue_menu(view: &Downloads, theme: Theme, screen: &Screen) -> impl IntoElement {
-    let items: Vec<(Command, &'static str, bool)> = [
-        (Command::StartQueue, "Start queue"),
-        (Command::StopQueue, "Stop queue"),
-    ]
-    .into_iter()
-    .map(|(command, words)| (command, t(words), view.enabled(command)))
-    .collect();
-    let said = t("Queue");
-    div()
-        .id("toolbar-queue")
-        .role(Role::Button)
-        .aria_label(said)
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(space::LINE))
-        .px_2()
-        .py_1()
-        .rounded(px(crate::widgets::native::RADIUS))
-        .text_size(px(crate::widgets::native::SMALL_TEXT))
-        .hover(move |s| s.bg(theme.pressed_soft()))
-        .active(move |s| s.bg(theme.pressed_soft()))
-        .child(screen.label(said))
-        .child(
-            svg()
-                .path("icons/chevron-down.svg")
-                .size(px(crate::widgets::native::ICON_TOOL))
-                .text_color(theme.text),
-        )
-        .on_click(move |event, window, cx| {
-            let menu = items.iter().fold(
-                gpui_component::native_menu::NativeMenu::new(),
-                |menu, &(command, words, enabled)| {
-                    menu.menu_with_disabled(words, !enabled, Box::new(Run(command)))
-                },
-            );
-            menu.show(event.position(), window, cx);
-        })
 }

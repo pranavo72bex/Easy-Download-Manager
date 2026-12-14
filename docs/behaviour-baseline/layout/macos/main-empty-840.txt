@@ -2,33 +2,36 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 840x600]
-"Tasks" 118 15 157 36
-"File" 173 15 205 36
-"Downloads" 221 15 292 36
-"View" 308 15 340 36
-"Help" 356 15 388 36
-"Add URL" 436 16.5 483 34.5
-"More" 539 16.5 566 34.5
-"Categories" 16 72 82 90
-"All" 40 97.5 64 118.5
-"Unfinished" 40 141.5 118 162.5
-"Finished" 40 169.5 103 190.5
-"Queues" 16 206 56 224
-"Main queue" 40 231.5 118 252.5
-"Recheck queue" 40 259.5 142 280.5
-"Add EDM to your browser:" 244 59.5 432 80.5
-"Microsoft Edge" 455 59.5 565 80.5
-"Firefox" 603 59.5 658 80.5
-"Chrome and others" 259 91.5 392 112.5
-"Not now" 758 91.5 813 112.5
-"File name" 220 130.5 280 148.5
-"Size" 550.5 130.5 577.5 148.5
-"Status" 593.5 130.5 633.5 148.5
-"Time left" 768 130.5 828 148.5
-"Nothing queued" 456.5 241 591.5 267
-"Add URL, paste a link, or send one from your browser." 317 271 731 292
-"Add URL" 496.5 305.5 551.5 326.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 312.5 340 735.5 358
+"Tasks" 118 8 157 29
+"File" 173 8 205 29
+"Downloads" 221 8 292 29
+"View" 308 8 340 29
+"Help" 356 8 388 29
+"Add URL" 601 54.5 648 72.5
+"Resume" 680 54.5 698 72.5
+"Stop" 722 54.5 740 72.5
+"Delete" 764 54.5 782 72.5
+"More" 806 54.5 824 72.5
+"Categories" 16 110 82 128
+"All" 40 135.5 64 156.5
+"Unfinished" 40 179.5 118 200.5
+"Finished" 40 207.5 103 228.5
+"Queues" 16 244 56 262
+"Main queue" 40 269.5 118 290.5
+"Recheck queue" 40 297.5 142 318.5
+"Add EDM to your browser:" 244 97.5 432 118.5
+"Microsoft Edge" 455 97.5 565 118.5
+"Firefox" 603 97.5 658 118.5
+"Chrome and others" 259 129.5 392 150.5
+"Not now" 758 129.5 813 150.5
+"File name" 220 168.5 280 186.5
+"Size" 550.5 168.5 577.5 186.5
+"Status" 593.5 168.5 633.5 186.5
+"Time left" 768 168.5 828 186.5
+"Nothing queued" 456.5 279 591.5 305
+"Add URL, paste a link, or send one from your browser." 317 309 731 330
+"Add URL" 496.5 343.5 551.5 364.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 312.5 378 735.5 396
 "0 downloads" 16 573.5 89 591.5
 "· Nothing downloading" 93 573.5 232 591.5
 "· Speed limiter" 236 573.5 335 591.5

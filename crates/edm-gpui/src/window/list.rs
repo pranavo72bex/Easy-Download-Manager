@@ -694,6 +694,11 @@ impl Render for Downloads {
             root.child(crate::window::titlebar::titlebar(
                 self, theme, &screen, window, cx,
             ))
+            .when(self.layout.show_toolbar, |root| {
+                root.child(crate::window::toolbar::toolbar(
+                    self, theme, &screen, window, cx,
+                ))
+            })
             .child(self.body(theme, &screen, shown, window, cx))
             .child(crate::window::statusbar::statusbar(
                 self, theme, &screen, cx,

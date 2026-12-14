@@ -2,44 +2,47 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 840x600]
-"Tasks" 118 15 157 36
-"File" 173 15 205 36
-"Downloads" 221 15 292 36
-"View" 308 15 340 36
-"Help" 356 15 388 36
-"Add URL" 436 16.5 483 34.5
-"More" 539 16.5 566 34.5
-"Categories" 16 72 82 90
-"All" 40 97.5 64 118.5
-"3" 184 99 191 117
-"Videos" 40 125.5 87 146.5
-"1" 184 127 191 145
-"Documents" 40 153.5 111 174.5
-"1" 184 155 191 173
-"Archives" 40 181.5 103 202.5
-"1" 184 183 191 201
-"Unfinished" 40 225.5 118 246.5
-"3" 184 227 191 245
-"Finished" 40 253.5 103 274.5
-"Queues" 16 290 56 308
-"Main queue" 40 315.5 118 336.5
-"3" 184 317 191 335
-"Recheck queue" 40 343.5 142 364.5
-"Add EDM to your browser:" 244 59.5 432 80.5
-"Microsoft Edge" 455 59.5 565 80.5
-"Firefox" 603 59.5 658 80.5
-"Chrome and others" 259 91.5 392 112.5
-"Not now" 758 91.5 813 112.5
-"File name" 220 130.5 280 148.5
-"Size" 550.5 130.5 577.5 148.5
-"Status" 593.5 130.5 633.5 148.5
-"Time left" 768 130.5 828 148.5
-"report.pdf" 282 175.5 360 196.5
-"Waiting for Start queue" 609.5 175.5 789.5 196.5
-"holiday.mp4" 282 229.5 368 250.5
-"Waiting for Start queue" 609.5 229.5 789.5 250.5
-"archive.zip" 282 283.5 368 304.5
-"Waiting for Start queue" 609.5 283.5 789.5 304.5
+"Tasks" 118 8 157 29
+"File" 173 8 205 29
+"Downloads" 221 8 292 29
+"View" 308 8 340 29
+"Help" 356 8 388 29
+"Add URL" 601 54.5 648 72.5
+"Resume" 680 54.5 698 72.5
+"Stop" 722 54.5 740 72.5
+"Delete" 764 54.5 782 72.5
+"More" 806 54.5 824 72.5
+"Categories" 16 110 82 128
+"All" 40 135.5 64 156.5
+"3" 184 137 191 155
+"Videos" 40 163.5 87 184.5
+"1" 184 165 191 183
+"Documents" 40 191.5 111 212.5
+"1" 184 193 191 211
+"Archives" 40 219.5 103 240.5
+"1" 184 221 191 239
+"Unfinished" 40 263.5 118 284.5
+"3" 184 265 191 283
+"Finished" 40 291.5 103 312.5
+"Queues" 16 328 56 346
+"Main queue" 40 353.5 118 374.5
+"3" 184 355 191 373
+"Recheck queue" 40 381.5 142 402.5
+"Add EDM to your browser:" 244 97.5 432 118.5
+"Microsoft Edge" 455 97.5 565 118.5
+"Firefox" 603 97.5 658 118.5
+"Chrome and others" 259 129.5 392 150.5
+"Not now" 758 129.5 813 150.5
+"File name" 220 168.5 280 186.5
+"Size" 550.5 168.5 577.5 186.5
+"Status" 593.5 168.5 633.5 186.5
+"Time left" 768 168.5 828 186.5
+"report.pdf" 282 213.5 360 234.5
+"Waiting for Start queue" 609.5 213.5 789.5 234.5
+"holiday.mp4" 282 267.5 368 288.5
+"Waiting for Start queue" 609.5 267.5 789.5 288.5
+"archive.zip" 282 321.5 368 342.5
+"Waiting for Start queue" 609.5 321.5 789.5 342.5
 "3 downloads" 16 573.5 89 591.5
 "· Nothing downloading" 93 573.5 232 591.5
 "· 3 waiting for Start queue" 236 573.5 415 591.5

@@ -7,9 +7,10 @@
 
 #[allow(clippy::wildcard_imports)]
 use super::*;
-/// The search box's height, and its width open (Finder's toolbar field).
-const BOX_HEIGHT: f32 = 26.0;
-pub(crate) const BOX_OPEN: f32 = 180.0;
+/// The search box's height, as tall as the toolbar's buttons, and its width at the toolbar's
+/// start (the maintainer's reference, 2026-12-14).
+const BOX_HEIGHT: f32 = crate::widgets::space::PILL_HEIGHT;
+pub(crate) const BOX_OPEN: f32 = 280.0;
 /// Its corners (a bar button's, shut), its focus ring's distance outside it, and its clear
 /// button's target.
 const BOX_CORNER: f32 = BAR_CORNER;

@@ -105,7 +105,6 @@ fn in_main_starting(h: &mut Harness, words: &str) -> Option<Bounds<Pixels>> {
 #[test]
 fn a_language_read_right_to_left_mirrors_the_window_and_english_does_not() {
     use edm_desktop_base::i18n::{self, t};
-    use edm_shell::app::commands::Command;
     // The language is the process's.
     let _file = settings_file();
     let world = world();
@@ -157,19 +156,9 @@ fn a_language_read_right_to_left_mirrors_the_window_and_english_does_not() {
 
         // The toolbar: its first two buttons (Resume's word changes with the rows chosen, so
         // not that one) from the left in English, from the right in Arabic.
-        let shown: Vec<&'static str> = h.view(|view| {
-            edm_shell::app::commands::toolbar_shown(&view.backend.settings())
-                .into_iter()
-                .filter(|(command, _)| {
-                    !matches!(
-                        command,
-                        Command::DownloadNow | Command::StopDownload | Command::Remove
-                    )
-                })
-                .map(|(_, words)| t(words))
-                .take(2)
-                .collect()
-        });
+        // Add URL and the list button after it, always on the bar (the maintainer's reference,
+        // 2026-12-14).
+        let shown: Vec<&'static str> = vec![t("Add URL"), t("More")];
         assert_eq!(shown.len(), 2, "{code}: two toolbar buttons");
         let first = in_main(&mut h, shown[0]).expect("the first button");
         let second = in_main(&mut h, shown[1]).expect("the second button");

@@ -171,8 +171,21 @@ pub(crate) fn overflow_on(view: &Downloads, phone: bool) -> OwnedMenu {
     use crate::window::menus::Run;
     use edm_shell::app::commands::Command;
     let resume = edm_desktop_base::rows::resume_word(&view.chosen());
+    let none_chosen = view.chosen().is_empty();
     let mut items: Vec<gpui::MenuItem> = edm_shell::app::commands::toolbar_shown(&view.known.drawn)
         .into_iter()
+        // A phone's menu leaves out what stands elsewhere or cannot act (the maintainer,
+        // 2026-12-14: "it is opening models with clutter desing"): Add URL is the add button,
+        // and what acts on the chosen cards waits for a card to be chosen.
+        .filter(|(command, _)| {
+            !phone
+                || !(*command == Command::AddUrl
+                    || (none_chosen
+                        && matches!(
+                            command,
+                            Command::DownloadNow | Command::StopDownload | Command::Remove
+                        )))
+        })
         .map(|(command, words)| {
             let words =
                 if command == Command::DownloadNow && matches!(resume, "Retry" | "Start now") {
@@ -248,13 +261,37 @@ pub(super) fn drawn(
         } => *checked || picture_of(action.as_ref()).is_some(),
         _ => false,
     });
+    // As a phone's settings list: the items in rounded groups, a separator starting the next
+    // group, a hairline between the rows of one (the maintainer, 2026-12-14: "not like a proper
+    // mobile setting style").
+    let mut group: Vec<gpui::AnyElement> = Vec::new();
+    let mut groups: Vec<Vec<gpui::AnyElement>> = Vec::new();
+    for (i, item) in menu.items.iter().enumerate() {
+        // What the row above holds is not listed again.
+        if quick.contains(&i) || matches!(item, OwnedMenuItem::SystemMenu(_)) {
+            continue;
+        }
+        if matches!(item, OwnedMenuItem::Separator) {
+            groups.push(std::mem::take(&mut group));
+            continue;
+        }
+        group.push(item_drawn(
+            i,
+            item,
+            gutter,
+            sheet.key_of(i),
+            theme,
+            screen,
+            cx,
+        ));
+    }
+    groups.push(group);
     items.extend(
-        menu.items
-            .iter()
+        groups
+            .into_iter()
+            .filter(|g| !g.is_empty())
             .enumerate()
-            // What the row above holds is not listed again; nor a separator it leaves first.
-            .filter(|(i, _)| !quick.contains(i))
-            .map(|(i, item)| item_drawn(i, item, gutter, sheet.key_of(i), theme, screen, cx)),
+            .map(|(n, rows)| grouped(n, rows, theme)),
     );
     bottomsheet::sheet(
         "sheet",
@@ -268,6 +305,62 @@ pub(super) fn drawn(
         screen,
         window,
     )
+}
+
+/// The corners of a group of a sheet's rows.
+const GROUP_CORNER: f32 = space::CORNER_L * 1.5;
+
+/// A side of the tile a row's picture stands on.
+const TILE: f32 = 30.0;
+
+/// Rows of a sheet as one rounded group, a hairline between them from the words' edge.
+fn grouped(n: usize, rows: Vec<gpui::AnyElement>, theme: Theme) -> gpui::AnyElement {
+    let count = rows.len();
+    div()
+        .id(("sheet-group", n))
+        .flex_none()
+        .mx(px(space::L))
+        .mb(px(space::M))
+        .rounded(px(GROUP_CORNER))
+        .border_1()
+        .border_color(theme.separator)
+        .bg(theme.sidebar)
+        .overflow_hidden()
+        .flex()
+        .flex_col()
+        .children(rows.into_iter().enumerate().flat_map(move |(at, row)| {
+            let line = (at + 1 < count).then(|| {
+                div()
+                    .h(px(space::LINE))
+                    .ml(px(space::L + TILE + space::M))
+                    .bg(theme.separator)
+                    .into_any_element()
+            });
+            std::iter::once(row).chain(line)
+        }))
+        .into_any_element()
+}
+
+/// A row's picture on its tile, as a phone's settings list draws them.
+fn tile(picture: Option<&'static str>, colour: gpui::Rgba, theme: Theme) -> Div {
+    div()
+        .flex_none()
+        .size(px(TILE))
+        .rounded(px(space::CORNER_L))
+        .bg(theme.field)
+        .border_1()
+        .border_color(theme.separator)
+        .flex()
+        .items_center()
+        .justify_center()
+        .when_some(picture, |d, picture| {
+            d.child(
+                gpui::svg()
+                    .path(picture)
+                    .size(px(ICON - 4.0))
+                    .text_color(colour),
+            )
+        })
 }
 
 /// The big buttons above a card's menu: each item of `quick` as its picture over its words,
@@ -386,21 +479,7 @@ fn item_drawn(
                 cx.notify();
             }))
             .when(gutter, |l| {
-                l.child(
-                    div()
-                        .flex_none()
-                        .w(px(ICON))
-                        .flex()
-                        .justify_center()
-                        .when_some(menu_picture(&sub.name), |d, picture| {
-                            d.child(
-                                gpui::svg()
-                                    .path(picture)
-                                    .size(px(ICON))
-                                    .text_color(theme.muted),
-                            )
-                        }),
-                )
+                l.child(tile(menu_picture(&sub.name), theme.text, theme))
             })
             .child(
                 div()
@@ -438,27 +517,9 @@ fn item_drawn(
                     }))
                 })
                 .when(gutter, |l| {
-                    l.child(
-                        div()
-                            .flex_none()
-                            .w(px(ICON))
-                            .flex()
-                            .justify_center()
-                            .when_some(picture, |d, picture| {
-                                d.child(
-                                    gpui::svg().path(picture).size(px(ICON)).text_color(
-                                        if disabled { theme.muted } else { theme.text },
-                                    ),
-                                )
-                            })
-                            .when(*checked && picture.is_none(), |d| {
-                                d.child(crate::widgets::native::icon(
-                                    "icons/check.svg",
-                                    ICON,
-                                    theme.accent_text,
-                                ))
-                            }),
-                    )
+                    let colour = if disabled { theme.muted } else { theme.text };
+                    let shown = picture.or((*checked).then_some("icons/check.svg"));
+                    l.child(tile(shown, colour, theme))
                 })
                 .child(div().flex_1().min_w_0().child(screen.label(name.clone())))
                 // Where its picture has the tick's place, the tick at the line's end.

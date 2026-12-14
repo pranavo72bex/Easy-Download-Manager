@@ -116,17 +116,35 @@ pub(super) fn more_button(
         .px_2()
         .py_1()
         .rounded(px(crate::widgets::native::RADIUS))
-        .bg(theme.stripe)
+        // Square beside the others where they show pictures alone.
+        .when(picture && !worded, |b| {
+            b.size(px(crate::widgets::space::PILL_HEIGHT))
+                .p_0()
+                .justify_center()
+                .rounded(px(crate::widgets::space::CORNER_L))
+                .border_1()
+                .border_color(theme.separator)
+        })
+        .when(worded, |b| b.bg(theme.stripe))
         .text_size(px(crate::widgets::native::SMALL_TEXT))
         .hover(move |s| s.bg(theme.pressed_soft()))
         .active(move |s| s.bg(theme.pressed_soft()))
         // The dots where pictures are shown, and where only words are, its word alone.
         .when(picture || !worded, |b| {
             b.child(
-                svg()
-                    .path("icons/more.svg")
-                    .size(px(crate::widgets::native::ICON_TOOL))
-                    .text_color(theme.text),
+                screen.mark(
+                    said,
+                    svg()
+                        // The bar's list of the rest: lines with a tick (the maintainer's reference,
+                        // 2026-12-14: "add a proper icon for more button").
+                        .path(if worded {
+                            "icons/more.svg"
+                        } else {
+                            "icons/list-check.svg"
+                        })
+                        .size(px(crate::widgets::native::ICON_TOOL))
+                        .text_color(theme.text),
+                ),
             )
         })
         .when(worded, |b| b.child(screen.label(said)))

@@ -2,32 +2,35 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 600x600]
-"Tasks" 118 15 157 36
-"File" 173 15 205 36
-"Downloads" 221 15 292 36
-"View" 308 15 340 36
-"Help" 356 15 388 36
-"Add URL" 436 16.5 483 34.5
-"More" 539 16.5 566 34.5
-"Categories" 16 72 82 90
-"All" 40 97.5 64 118.5
-"Unfinished" 40 141.5 118 162.5
-"Finished" 40 169.5 103 190.5
-"Queues" 16 206 56 224
-"Main queue" 40 231.5 118 252.5
-"Recheck queue" 40 259.5 142 280.5
-"Add EDM to your browser:" 244 59.5 432 80.5
-"Microsoft Edge" 455 59.5 565 80.5
-"Firefox" 259 91.5 314 112.5
-"Chrome and others" 352 91.5 485 112.5
-"Not now" 259 123.5 314 144.5
-"File name" 220 162.5 280 180.5
-"Size" 450.5 162.5 477.5 180.5
-"Status" 493.5 162.5 533.5 180.5
-"Nothing queued" 336.5 273 471.5 299
-"Add URL, paste a link, or send one from your browser." 228 303 580 345
-"Add URL" 376.5 358.5 431.5 379.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 228 393 580 429
+"Tasks" 118 8 157 29
+"File" 173 8 205 29
+"Downloads" 221 8 292 29
+"View" 308 8 340 29
+"Help" 356 8 388 29
+"Add URL" 361 54.5 408 72.5
+"Resume" 440 54.5 458 72.5
+"Stop" 482 54.5 500 72.5
+"Delete" 524 54.5 542 72.5
+"More" 566 54.5 584 72.5
+"Categories" 16 110 82 128
+"All" 40 135.5 64 156.5
+"Unfinished" 40 179.5 118 200.5
+"Finished" 40 207.5 103 228.5
+"Queues" 16 244 56 262
+"Main queue" 40 269.5 118 290.5
+"Recheck queue" 40 297.5 142 318.5
+"Add EDM to your browser:" 244 97.5 432 118.5
+"Microsoft Edge" 455 97.5 565 118.5
+"Firefox" 259 129.5 314 150.5
+"Chrome and others" 352 129.5 485 150.5
+"Not now" 259 161.5 314 182.5
+"File name" 220 200.5 280 218.5
+"Size" 450.5 200.5 477.5 218.5
+"Status" 493.5 200.5 533.5 218.5
+"Nothing queued" 336.5 311 471.5 337
+"Add URL, paste a link, or send one from your browser." 228 341 580 383
+"Add URL" 376.5 396.5 431.5 417.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 228 431 580 467
 "0 downloads" 16 573.5 89 591.5
 "· Nothing downloading" 93 573.5 232 591.5
 "· Speed limiter" 236 573.5 335 591.5

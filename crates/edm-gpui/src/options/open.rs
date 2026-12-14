@@ -102,6 +102,11 @@ impl Downloads {
     }
 }
 
+/// The least Options is resized to, in points: a phone's width, and room for a page's top and
+/// its buttons.
+const MIN_WIDTH: f32 = 360.0;
+const MIN_HEIGHT: f32 = 420.0;
+
 /// Opens Options over `settings`.
 fn open_window(
     view: WeakEntity<Downloads>,
@@ -119,7 +124,10 @@ fn open_window(
                 title: Some(t("Options").into()),
                 ..Default::default()
             }),
-            is_resizable: false,
+            // Resizable as any settings window (the maintainer, 2026-12-14: "resizing is not
+            // working"); narrower than a page and its list, it shows one at a time.
+            is_resizable: true,
+            window_min_size: Some(size(px(MIN_WIDTH), px(MIN_HEIGHT))),
             ..Default::default()
         },
         move |window, cx| {

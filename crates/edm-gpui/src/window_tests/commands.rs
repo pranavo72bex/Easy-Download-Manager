@@ -571,7 +571,8 @@ fn every_toolbar_button_clicked_does_what_it_says() {
     h.until("Stop", |h| is(h, "stalled.bin", State::Paused));
     h.click("Resume");
     h.until("Resume", |h| !is(h, "stalled.bin", State::Paused));
-    h.click("Stop all");
+    // Under the toolbar's list button, a system menu: run as its pick.
+    h.run(edm_shell::app::commands::Command::StopAll);
     h.until("Stop all", |h| {
         h.rows().iter().all(|r| r.state != State::Running)
     });

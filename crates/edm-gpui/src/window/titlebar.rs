@@ -127,11 +127,13 @@ pub fn main_titlebar() -> gpui::TitlebarOptions {
     }
 }
 
-/// The top bar's height at Medium: the traffic lights centred in it.
-pub const HEIGHT: f32 = 52.0;
+/// The title bar's height at Medium: the traffic lights centred in it. The toolbar is a bar of
+/// its own under it (the maintainer, 2026-12-14: "add appbar in homescreen. just like in
+/// setting screen").
+pub const HEIGHT: f32 = 38.0;
 
 /// Where the system draws the traffic lights, in a bar of `HEIGHT`.
-const TRAFFIC_LIGHTS_AT: (f32, f32) = (14.0, 19.0);
+const TRAFFIC_LIGHTS_AT: (f32, f32) = (14.0, 12.0);
 
 /// The bar's height at the text size in force: taller with a larger size,
 /// as what it holds grows, but never shorter than the system's own traffic
@@ -179,23 +181,6 @@ const CONTROLS_AT: f32 = native::Each {
 /// holds them, but in the window tests, which open menus by them on every system.
 const MENU_TITLES_IN_WINDOW: bool = !cfg!(target_os = "macos") || cfg!(test);
 
-/// What the bar holds besides the toolbar's buttons and search, in points at 100%: the room
-/// before its controls, the side panel's switch and the menus' titles where drawn, and the
-/// window's own buttons (Windows, Linux).
-pub(crate) fn beside_toolbar() -> f32 {
-    let titles = if MENU_TITLES_IN_WINDOW {
-        28.0 + 5.0 * 64.0
-    } else {
-        0.0
-    };
-    let buttons = if cfg!(any(windows, target_os = "linux")) {
-        138.0
-    } else {
-        0.0
-    };
-    CONTROLS_AT + titles + buttons + space::M
-}
-
 /// The top bar.
 pub fn titlebar(
     view: &Downloads,
@@ -218,7 +203,7 @@ pub fn titlebar(
         .flex()
         // On macOS the place's name stands in the middle of the window, as Finder titles its
         // window with the folder shown (the maintainer's "Page title", 2026-11-26; issue 366).
-        .when(!MENU_TITLES_IN_WINDOW && !view.layout.show_toolbar, |bar| {
+        .when(!MENU_TITLES_IN_WINDOW, |bar| {
             let name = crate::window::sidebar::place_name(view)
                 .unwrap_or_else(|| t("All downloads").into());
             bar.child(
@@ -285,19 +270,8 @@ pub fn titlebar(
                             ),
                     )
                 })
-                // The empty space before the search box moves the window; the controls take their own
-                // clicks.
-                // The toolbar's buttons and search stand in this bar (merged 2026-12-14), the
-                // room between them moving the window; with the toolbar hidden the room is all
-                // empty.
-                .when(view.layout.show_toolbar, |bar| {
-                    bar.child(crate::window::toolbar::toolbar(
-                        view, theme, screen, window, cx,
-                    ))
-                })
-                .when(!view.layout.show_toolbar, |bar| {
-                    bar.child(drag_space().flex_1())
-                })
+                // The empty room moves the window; the toolbar is its own bar under this one.
+                .child(drag_space().flex_1())
                 .child(drag_space().w(px(space::M)).flex_none()),
         )
         .children(trailing)
