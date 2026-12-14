@@ -1,0 +1,270 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A running download's bar as its parallel range slices (the maintainer, 2026-12-14:
+//! "implement the parallel range slices progress bar"): one block per range the engine
+//! fetches at once, each as wide as its share of the file, filling as its bytes come. A slice
+//! waiting is the bare track; one fetching fills in the bar's colour (teal where it rides the
+//! second network) with a sheen at its leading edge; one done springs and locks solid. Read
+//! from the plan and ledgers on disk (`DownloadList::connections`), twice a second.
+
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
+
+use edm_core::{Connection, Entry, State};
+use gpui::{div, prelude::*, relative, AnyElement, Context};
+
+use crate::widgets::motion;
+use crate::window::list::Downloads;
+use crate::window::theme::Theme;
+use crate::window::zoom::px;
+
+/// A slice's colour on the second network: the reference's mirror stream.
+const SECOND: u32 = 0x0f766e;
+
+/// The slices' height, and the gap and corner between them, in points: 6 tall, 2 apart and
+/// round, 1 and 1.5 where there are 32 or more.
+const HEIGHT: f32 = 6.0;
+const GAP: f32 = 2.0;
+const GAP_MANY: f32 = 1.0;
+const CORNER: f32 = 2.0;
+const CORNER_MANY: f32 = 1.5;
+const MANY: usize = 32;
+
+/// How often the slices are read again.
+const READ_EVERY: Duration = Duration::from_millis(500);
+
+thread_local! {
+    /// Each running download's slices, as last read.
+    static SLICES: RefCell<HashMap<u64, Vec<Connection>>> = RefCell::new(HashMap::new());
+    /// When each slice was first seen whole, for its pop.
+    static LOCKED: RefCell<HashMap<(u64, usize), Instant>> = RefCell::new(HashMap::new());
+    /// When the slices were last asked for, and whether a read is under way.
+    static READ_AT: Cell<Option<Instant>> = const { Cell::new(None) };
+    static READING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// The running downloads' slices asked for again, at most twice a second, off the window's
+/// thread; those no longer running forgotten.
+pub(crate) fn refresh_slices(view: &Downloads, cx: &mut Context<Downloads>) {
+    let running: Vec<edm_core::Id> = view
+        .known
+        .busy
+        .values()
+        .filter(|r| r.state == State::Running)
+        .map(|r| r.id)
+        .collect();
+    if running.is_empty() {
+        SLICES.with(|s| s.borrow_mut().clear());
+        LOCKED.with(|l| l.borrow_mut().clear());
+        return;
+    }
+    if READING.get() || READ_AT.get().is_some_and(|at| at.elapsed() < READ_EVERY) {
+        return;
+    }
+    READING.set(true);
+    READ_AT.set(Some(Instant::now()));
+    let queue = view.backend.queue.clone();
+    let read = view.backend.on_runtime(async move {
+        let mut all = HashMap::new();
+        for id in running {
+            all.insert(id, queue.connections(id).await);
+        }
+        all
+    });
+    cx.spawn(async move |this, cx| {
+        let read = read.await;
+        READING.set(false);
+        if let Some(mut read) = read {
+            // In the file's order: a range split off is listed after the others.
+            for slices in read.values_mut() {
+                slices.sort_by_key(|c| c.start);
+            }
+            SLICES.with(|s| *s.borrow_mut() = read);
+            let _ = this.update(cx, |_, cx| cx.notify());
+        }
+    })
+    .detach();
+}
+
+/// The download's bar as its slices, where it runs in two or more; none otherwise (the plain
+/// bar then draws it).
+pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
+    if row.state != State::Running {
+        return None;
+    }
+    let slices = SLICES.with(|s| s.borrow().get(&row.id).cloned())?;
+    if slices.len() < 2 {
+        return None;
+    }
+    let whole: u64 = slices.iter().map(span).sum::<u64>().max(1);
+    let many = slices.len() >= MANY;
+    let (gap, corner) = if many {
+        (GAP_MANY, CORNER_MANY)
+    } else {
+        (GAP, CORNER)
+    };
+    let count = slices.len();
+    let mut moving = false;
+    let blocks = slices.iter().enumerate().map(|(i, slice)| {
+        let f = slice.done as f32 / span(slice) as f32;
+        let done = f >= 1.0;
+        let fetching = slice.started && !done;
+        moving |= fetching;
+        let colour = if slice.second {
+            gpui::rgb(SECOND)
+        } else {
+            theme.bar
+        };
+        let pop = if done { popped(row.id, i) } else { 1.0 };
+        let key = row.id.wrapping_mul(1 << 8) ^ i as u64;
+        let fill = div().h_full().bg(colour);
+        let tip = tip(i, count, slice);
+        div()
+            .id(("slice", key))
+            .relative()
+            .flex_none()
+            .w(relative(span(slice) as f32 / whole as f32))
+            .h(px(HEIGHT * pop))
+            .rounded(px(corner))
+            .overflow_hidden()
+            .bg(theme.separator)
+            .when(crate::window::mirror::rtl(), |s| {
+                s.flex().flex_row_reverse()
+            })
+            .child(super::cells::glided(key, f.min(1.0), fill))
+            .when(fetching, |s| s.children(edge_sheen(f)))
+            .tooltip(move |window, cx| {
+                gpui_component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+            })
+    });
+    Some(
+        div()
+            .mt(px(crate::widgets::space::XXS))
+            .w_full()
+            .h(px(HEIGHT * (1.0 + motion::POP_GROWTH)))
+            .flex()
+            .items_end()
+            .gap(px(gap))
+            // Room for the gaps: each block's share is of what they leave.
+            .pr(px(gap * (count.saturating_sub(1)) as f32))
+            .children(blocks)
+            .when(moving && !super::cells::still(), |bar| {
+                bar.child(motion::next_frame())
+            })
+            .into_any_element(),
+    )
+}
+
+/// A slice's span in bytes, at least one.
+fn span(slice: &Connection) -> u64 {
+    (slice.end - slice.start).saturating_add(1).max(1)
+}
+
+/// What the pointer over a slice is told: which it is, its bytes and how far it is.
+fn tip(i: usize, count: usize, slice: &Connection) -> gpui::SharedString {
+    use edm_desktop_base::format::bytes;
+    let percent = (slice.done as f64 * 100.0 / span(slice) as f64).floor() as u64;
+    format!(
+        "{:02} / {:02} · {} – {} · {}%",
+        i + 1,
+        count,
+        bytes(slice.start),
+        bytes(slice.end.saturating_add(1)),
+        percent.min(100),
+    )
+    .into()
+}
+
+/// A whole slice's height as a share of its own: its spring's pop from when it was first seen
+/// whole, then 1.
+fn popped(id: u64, i: usize) -> f32 {
+    if super::cells::still() {
+        return 1.0;
+    }
+    let at = LOCKED.with(|l| *l.borrow_mut().entry((id, i)).or_insert_with(Instant::now));
+    motion::pop(at.elapsed())
+}
+
+/// The light at a fetching slice's leading edge, crossing it in 1.4 s on the standard curve.
+fn edge_sheen(f: f32) -> Option<AnyElement> {
+    if crate::window::mirror::rtl() {
+        return None;
+    }
+    let sweep = motion::SWEEP.as_millis();
+    let linear = (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis())
+        % sweep) as f32
+        / sweep as f32;
+    let phase = motion::STANDARD.at(linear);
+    Some(
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .h_full()
+            .w(relative(f.clamp(0.0, 1.0)))
+            .overflow_hidden()
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .h_full()
+                    .w(relative(0.5))
+                    .left(relative(phase * 1.5 - 0.5))
+                    .bg(gpui::rgba(0xffffff66)),
+            )
+            .into_any_element(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn slice(start: u64, end: u64, done: u64) -> Connection {
+        Connection {
+            start,
+            end,
+            done,
+            started: true,
+            second: false,
+            network: 0,
+        }
+    }
+
+    /// A slice's tip says which it is of how many, its bytes and how far it is.
+    #[test]
+    fn a_slices_tip_names_it_its_bytes_and_its_share() {
+        let tip = tip(2, 8, &slice(0, 999, 640));
+        assert!(tip.starts_with("03 / 08 · "), "{tip}");
+        assert!(tip.ends_with(" · 64%"), "{tip}");
+    }
+
+    /// A download running in one range keeps the plain bar; in two or more, its slices.
+    #[test]
+    fn slices_are_drawn_for_two_ranges_or_more() {
+        let mut row: Entry = serde_json::from_value(serde_json::json!({
+            "id": 9_000_001,
+            "url": "http://e.com/f",
+            "state": serde_json::to_value(State::Running).unwrap(),
+            "progress": {"downloaded": 5, "total": 20, "speed": 1.0},
+            "filename": "f",
+        }))
+        .unwrap();
+        let theme = Theme::of(gpui::WindowAppearance::Light);
+        SLICES.with(|s| s.borrow_mut().insert(row.id, vec![slice(0, 9, 5)]));
+        assert!(slices_bar(&row, theme).is_none());
+        SLICES.with(|s| {
+            s.borrow_mut()
+                .insert(row.id, vec![slice(0, 9, 5), slice(10, 19, 0)])
+        });
+        assert!(slices_bar(&row, theme).is_some());
+        row.state = State::Paused;
+        assert!(slices_bar(&row, theme).is_none());
+    }
+}

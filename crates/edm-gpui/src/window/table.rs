@@ -27,7 +27,9 @@ use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 mod cells;
+mod slices;
 pub(crate) use cells::{arriving, list_known, list_read, set_still, state_mark, still};
+pub(crate) use slices::refresh_slices;
 mod heading;
 mod pointer;
 mod widths;

@@ -90,13 +90,30 @@ pub fn pop(elapsed: Duration) -> f32 {
 /// second, not the display's every refresh (gaps row C0c).
 pub fn next_frame() -> impl gpui::IntoElement {
     use gpui::Styled;
+    thread_local! {
+        static DUE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
     gpui::canvas(
         |_, window, cx| {
+            // One frame asked for however many things move.
+            if DUE.get() {
+                return;
+            }
+            DUE.set(true);
+            // Asked for again however this ends: a window closed before the frame drops it.
+            struct Due;
+            impl Drop for Due {
+                fn drop(&mut self) {
+                    DUE.set(false);
+                }
+            }
+            let due = Due;
             window
                 .spawn(cx, async move |cx| {
                     cx.background_executor()
                         .timer(Duration::from_millis(33))
                         .await;
+                    drop(due);
                     let _ = cx.update(|window, _| window.refresh());
                 })
                 .detach();

@@ -101,6 +101,10 @@ pub(crate) fn row_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
     if let Some(settling) = finishing_bar(row, theme) {
         return Some(settling);
     }
+    // Running in two or more ranges at once: its slices.
+    if let Some(slices) = super::slices::slices_bar(row, theme) {
+        return Some(slices);
+    }
     let f = row.progress.fraction().unwrap_or(0.0);
     let bar = match &row.state {
         State::Running => theme.bar,
@@ -185,7 +189,7 @@ impl Drop for FrameDue {
 /// A bar's fill at `target` of its track, gliding there from where it is drawn now rather than
 /// jumping at each tick: drawn where it stands at this moment, and while it moves
 /// the window is drawn again [`GLIDE_FRAME`] later. None where the system asks for less motion.
-fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
+pub(super) fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
     let now = std::time::Instant::now();
     let (from, to, set_out) = GLIDES.with(|g| {
         let mut g = g.borrow_mut();
