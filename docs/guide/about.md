@@ -38,7 +38,7 @@ away, and **Install now**, which opens the installer and then exits EDM
 asks](questions.md)). On Linux the
 second button is **Open folder**, which shows the downloaded file.
 
-With **Options › General › Check for updates once a week** on, EDM checks by
+With **Options › General › Check for updates weekly** on, EDM checks by
 itself once a week and opens About EDM when a newer version is out.
 
 **Escape** closes the window.

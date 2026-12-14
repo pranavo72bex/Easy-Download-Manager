@@ -70,12 +70,12 @@ fn appearance(
             .iter()
             .find(|(w, _)| *w == word)
             .map(|(_, words)| t(words))
-            .unwrap_or_else(|| t("As the computer is"))
+            .unwrap_or_else(|| t("Auto"))
     };
     // A phone's own words for following its dark theme.
     let theme_words = move |word: &str| {
         if crate::platform::ON_A_PHONE && word == "system" {
-            t("As the phone is")
+            t("Auto")
         } else {
             theme_words(word)
         }
@@ -213,7 +213,7 @@ fn desktop_starting(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         p,
         cx,
         "start-on-login",
-        t("Start EDM when I sign in"),
+        t("Open at sign-in"),
         s.general.start_on_login,
         true,
         |s| s.general.start_on_login = !s.general.start_on_login,
@@ -224,7 +224,7 @@ fn desktop_starting(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         .position(|w| *w == s.general.on_close)
         .unwrap_or(0);
     p.setting(
-        t("When I close the window"),
+        t("On close"),
         true,
         popup::button(
             "on-close",
@@ -253,7 +253,7 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         .position(|w| *w == s.duplicate_choice)
         .unwrap_or(0);
     p.setting(
-        t("When an address is already in the list"),
+        t("Address already added"),
         true,
         popup::button(
             "duplicate",
@@ -275,7 +275,7 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         .position(|w| *w == s.same_file_choice)
         .unwrap_or(0);
     p.setting(
-        t("When the same file is already here"),
+        t("File already exists"),
         true,
         popup::button(
             "same-file",
@@ -292,7 +292,7 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
             p,
             cx,
             "check-updates",
-            t("Check for updates once a week"),
+            t("Check for updates weekly"),
             s.general.check_updates,
             true,
             |s| s.general.check_updates = !s.general.check_updates,

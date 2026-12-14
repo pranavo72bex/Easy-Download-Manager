@@ -174,17 +174,16 @@ pub(crate) fn overflow_on(view: &Downloads, phone: bool) -> OwnedMenu {
     let none_chosen = view.chosen().is_empty();
     let mut items: Vec<gpui::MenuItem> = edm_shell::app::commands::toolbar_shown(&view.known.drawn)
         .into_iter()
-        // A phone's menu leaves out what stands elsewhere or cannot act (the maintainer,
+        // The narrow menu leaves out what stands elsewhere or cannot act (the maintainer,
         // 2026-12-14: "it is opening models with clutter desing"): Add URL is the add button,
         // and what acts on the chosen cards waits for a card to be chosen.
         .filter(|(command, _)| {
-            !phone
-                || !(*command == Command::AddUrl
-                    || (none_chosen
-                        && matches!(
-                            command,
-                            Command::DownloadNow | Command::StopDownload | Command::Remove
-                        )))
+            !(*command == Command::AddUrl
+                || (none_chosen
+                    && matches!(
+                        command,
+                        Command::DownloadNow | Command::StopDownload | Command::Remove
+                    )))
         })
         .map(|(command, words)| {
             let words =

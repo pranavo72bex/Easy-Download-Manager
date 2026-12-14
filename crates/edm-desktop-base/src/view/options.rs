@@ -43,7 +43,7 @@ pub const TABS: [(Tab, &str); 6] = [
 
 /// Options › General's looks: the setting's word, and what the choice says.
 pub const THEMES: [(&str, &str); 4] = [
-    ("system", "As the computer is"),
+    ("system", "Auto"),
     ("light", "Light"),
     ("dark", "Dark"),
     ("classic", "Classic"),

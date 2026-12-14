@@ -125,7 +125,7 @@ fn options_has_the_duplicate_row_and_the_identity_switch() {
     let world = world();
     let mut h = world.harness();
     h.run(Command::Options);
-    h.until_shown("When an address is already in the list");
+    h.until_shown("Address already added");
     h.click("Advanced");
     // The page's first section: "Second network" is below the fold where text is taller
     // (Linux, since W12 put "Only through" above it).

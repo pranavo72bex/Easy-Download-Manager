@@ -49,6 +49,10 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     "grabber",
     // The toolbar's More, where the buttons do not fit (gaps row E3).
     "more",
+    // The toolbar's list button: what is not on the bar (2026-12-14).
+    "list-check",
+    // Options › General's page: sliders, the gear being Options' own and Advanced's.
+    "sliders",
     // A phone's top bar's overflow menu, dots stood up as the system's.
     "more-vertical",
     // Each file kind's, before a row's name (B45).

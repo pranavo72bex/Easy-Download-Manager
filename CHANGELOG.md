@@ -5,6 +5,8 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Theme follows each choice at once again (it stayed the look the window opened with); "As the computer is" is now "Auto", and General's choices are said in fewer words (contract row B105).
+- A download's bar is a rounded bar under its name with a sweeping sheen while it runs, grey when stopped and amber when it failed; a running download's mark breathes; Options has a gear; the side panel's switch is back in the title bar on macOS; the More button's picture is drawn again (it was blank) (contract row B105).
 - The main window has a title bar naming the place shown, with the toolbar under it: search first, then Add URL and square picture buttons, Stop all and the queue's commands under a list button; Options' window can be resized; a phone's ⋯ menu is a grouped settings list without the commands it cannot use (contract rows B64, B104).
 - Options puts each change in force as it is made on a computer too, saying "Auto-saved" beside the page's name; Done closes it, and Cancel or Escape put back what it opened with (gaps row D12, contract row B43).
 - On a phone, Add URL and Speed limiter rise as a sheet from the screen's foot (gaps row D16, contract row B103).

@@ -188,14 +188,14 @@ Return: **Leave them to the browser**. Escape: **Keep handing them over**.
 ## Keep running in the tray?
 
 The first time you close EDM's main window while **Options › General ›
-When I close the window** is **Ask me**: "Keep EDM in the tray and your
+On close** is **Ask me**: "Keep EDM in the tray and your
 downloads carry on, and your browser can still send it links. Or exit EDM
 now. You can change this later in Options."
 
 - **Exit:** exits EDM (asking **Exit EDM?** first while downloads run).
 - **Keep running:** puts the window away in the tray; downloads go on.
 
-The answer is kept in **When I close the window**, so it is not asked
+The answer is kept in **On close**, so it is not asked
 again. Return and Escape: **Keep running**. Where there is no tray to keep
 EDM in, closing the window exits EDM, asking **Exit EDM?** first while
 downloads run.

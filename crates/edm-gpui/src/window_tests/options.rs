@@ -352,8 +352,8 @@ fn an_option_that_cannot_be_applied_is_said_and_what_was_typed_is_kept() {
     *world.fake.login_fails.lock().unwrap() = true;
     let mut h = world.harness();
     open_options(&mut h);
-    h.reveal("Start EDM when I sign in");
-    h.click("Start EDM when I sign in");
+    h.reveal("Open at sign-in");
+    h.click("Open at sign-in");
     h.reveal("Play a sound when a download finishes");
     h.click("Play a sound when a download finishes");
     h.click_as_person("Done", 0);
@@ -460,8 +460,8 @@ fn appearance_sets_the_theme_and_the_size_of_text_for_the_whole_window() {
     h.click("100%");
     h.until("100%", |h| (kept(h).text_size - 1.0).abs() < 0.001);
     // The theme, picked from its pop-up, shown on it, and in force at once (gaps row D12).
-    h.reveal("As the computer is");
-    h.click("As the computer is");
+    h.reveal("Auto");
+    h.click("Auto");
     h.click("Light");
     h.until_shown("Light");
     h.click("Light");

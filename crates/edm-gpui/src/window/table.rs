@@ -33,7 +33,7 @@ mod pointer;
 mod widths;
 use widths::{own_width, width};
 
-pub(crate) use cells::{finishing_bar, gone, leave, progress_track, sheen};
+pub(crate) use cells::{gone, leave, row_bar};
 pub(crate) use heading::moved_onto;
 #[cfg(test)]
 use heading::{as_table, told_heading};
@@ -490,7 +490,17 @@ fn row_cells(
                             .text_color(colour),
                     )
                     .child(cells::ext_badge(&name, &theme))
-                    .child(cells::name_drawn(&name, screen));
+                    // The name, and under it the download's bar while it is not done.
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .gap(px(space::XS))
+                            .child(cells::name_drawn(&name, screen))
+                            .children(cells::row_bar(row, theme)),
+                    );
                 // Its picture and the gap after it.
                 let room = words_room(column, widths, name_room) - 24.0;
                 let cut = cut(&name, room);
@@ -764,10 +774,7 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                                     }),
                             )
                         })
-                        .relative()
-                        .when_some(row.progress.fraction(), move |drawn, f| {
-                            drawn.child(cells::foot_hairline(f, theme))
-                        });
+                        .relative();
                     let element = pointer::row_handlers(drawn, id, dragged, reorders, original, cx)
                         .children(row_cells(
                             row,

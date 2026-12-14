@@ -48,8 +48,8 @@
 "Appearance & Language" 245 74.5 843 95.5
 "Language" 245 109 731 130
 "English" 753 109 808 130
-"Theme" 245 150 654 171
-"As the computer is" 676 150 817 171
+"Theme" 245 150 731 171
+"Auto" 753 150 785 171
 "Text size" 245 200 559 221
 "60%" 573 217.5 593 235.5
 "80%" 613 217.5 633 235.5
@@ -59,14 +59,14 @@
 "200%" 769.5 217.5 796.5 235.5
 "100%" 803 191 835 212
 "Starting and updating" 245 278 843 299
-"Start EDM when I sign in" 245 313 803 334
-"When I close the window" 245 354.5 607 375.5
+"Open at sign-in" 245 313 803 334
+"On close" 245 354.5 607 375.5
 "Keep running in the tray" 629 354.5 817 375.5
-"When an address is already in the list" 245 395.5 731 416.5
+"Address already added" 245 395.5 731 416.5
 "Ask me" 753 395.5 800 416.5
-"When the same file is already here" 245 436.5 731 457.5
+"File already exists" 245 436.5 731 457.5
 "Ask me" 753 436.5 800 457.5
-"Check for updates once a week" 245 478 803 499
+"Check for updates weekly" 245 478 803 499
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

@@ -473,7 +473,12 @@ pub fn frame(colour: Rgba) -> Rgba {
 /// drawn as the computer's). Every window follows, as the system's own
 /// setting would have it.
 pub fn follow(choice: &str, cx: &mut gpui::App) {
-    cx.set_window_appearance(asked(choice));
+    let asked = asked(choice);
+    // After the update in hand: macOS tells each window of its new look at once, and a window
+    // that is being updated (the main window as it opens, Options as a choice is put in force)
+    // could not take it, so its look stayed the one it opened with (the maintainer,
+    // 2026-12-14: "theme state is not chaging").
+    cx.defer(move |cx| cx.set_window_appearance(asked));
 }
 
 /// The appearance `choice` asks for: none for the computer's own.

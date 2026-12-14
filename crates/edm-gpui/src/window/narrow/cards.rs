@@ -674,20 +674,5 @@ fn time_left(row: &Entry, whens: &edm_desktop_base::format::Whens) -> String {
 /// just finished fills and fades rather than vanishing; nor on a failed one, an
 /// empty track under "This link no longer works" said nothing (unslop review, 2026-11-27).
 fn card_bar(row: &Entry, card_theme: Theme) -> Option<gpui::AnyElement> {
-    if let Some(settling) = crate::window::table::finishing_bar(row, card_theme) {
-        return Some(settling);
-    }
-    (row.state != State::Completed && !matches!(row.state, State::Failed(_))).then(|| {
-        let f = row.progress.fraction().unwrap_or(0.0);
-        div()
-            .relative()
-            .w_full()
-            .child(crate::window::table::progress_track(
-                row.id, f, false, card_theme,
-            ))
-            .when(row.state == State::Running, |bar| {
-                bar.children(crate::window::table::sheen(f))
-            })
-            .into_any_element()
-    })
+    crate::window::table::row_bar(row, card_theme)
 }

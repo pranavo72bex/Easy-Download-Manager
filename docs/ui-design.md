@@ -128,7 +128,7 @@ The words are part of the design: short words rank themselves.
   | category (a kind of file and its folder) | kind |
   | Theme (Options › General) | look |
   | "… (KB/s, 0 for none)" for a speed | "…, KB/s (0 for none)" |
-  | Start EDM when I sign in | start with the computer |
+  | Open at sign-in | start with the computer |
   | Download again (the command's own word in a menu is Redownload, a contract row's) | redownload, re-download |
   | Full speed | unlimited |
   | Note (a download's own words about it; the column is headed Description) | comment, remarks |
@@ -151,7 +151,7 @@ The words are part of the design: short words rank themselves.
 
 | Theme | Setting word | What it is |
 |---|---|---|
-| As the computer is | `system` | The default: light or dark as the system is set, followed as it changes |
+| Auto | `system` | The default: light or dark as the system is set, followed as it changes |
 | Light | `light` | The system's light colours |
 | Dark | `dark` | The system's dark colours |
 

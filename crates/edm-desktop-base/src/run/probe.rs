@@ -146,7 +146,7 @@ pub enum WindowTo {
     Minimized,
     /// Shown and in front.
     Shown,
-    /// As the window's close button does, Options › General's "When I close the window" carried
+    /// As the window's close button does, Options › General's "On close" carried
     /// out: kept running in the background (the default), asked, or quit.
     Closed,
 }

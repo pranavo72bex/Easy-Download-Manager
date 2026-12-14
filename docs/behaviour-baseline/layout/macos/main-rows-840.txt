@@ -37,11 +37,11 @@
 "Size" 550.5 168.5 577.5 186.5
 "Status" 593.5 168.5 633.5 186.5
 "Time left" 768 168.5 828 186.5
-"report.pdf" 282 213.5 360 234.5
+"report.pdf" 282 208.5 489.5 229.5
 "Waiting for Start queue" 609.5 213.5 789.5 234.5
-"holiday.mp4" 282 267.5 368 288.5
+"holiday.mp4" 282 262.5 489.5 283.5
 "Waiting for Start queue" 609.5 267.5 789.5 288.5
-"archive.zip" 282 321.5 368 342.5
+"archive.zip" 282 316.5 489.5 337.5
 "Waiting for Start queue" 609.5 321.5 789.5 342.5
 "3 downloads" 16 573.5 89 591.5
 "· Nothing downloading" 93 573.5 232 591.5

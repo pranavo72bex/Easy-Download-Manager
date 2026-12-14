@@ -134,7 +134,7 @@ fn fixture() -> Scratch {
     );
     write(
         OPTIONS,
-        "fn general() {\n    check(p, cx, \"start-on-login\", t(\"Start EDM when I sign in\"), on);\n    p.hint(t(\"Lets other programs add downloads.\"));\n    let k = t(\"key:Shift\");\n    let id = format!(\"browse-{key}\");\n    let pct = tf(\"{}%\", &[&n]);\n}\n",
+        "fn general() {\n    check(p, cx, \"start-on-login\", t(\"Open at sign-in\"), on);\n    p.hint(t(\"Lets other programs add downloads.\"));\n    let k = t(\"key:Shift\");\n    let id = format!(\"browse-{key}\");\n    let pct = tf(\"{}%\", &[&n]);\n}\n",
     );
     write(
         &format!("{OPTIONS_PAGES}/dialup.rs"),
@@ -161,7 +161,7 @@ fn the_sentences_are_read_from_the_notes_the_errors_the_engine_and_options() {
             "the page took too long",
             "{} did not answer",
             "the FTP server said {code}",
-            "Start EDM when I sign in",
+            "Open at sign-in",
             "Lets other programs add downloads.",
             "Shift",
             "Dial Up / VPN",

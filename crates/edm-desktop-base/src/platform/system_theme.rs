@@ -6,7 +6,7 @@
 //! Whether the desktop prefers dark, where the window library cannot say.
 //!
 //! On macOS and Windows the window is told the system's appearance. On
-//! Linux it is not, so "As the computer is" read as light on every dark
+//! Linux it is not, so "Auto" read as light on every dark
 //! desktop. Linux desktops publish the choice in a few places, asked in this
 //! order, the first that answers deciding:
 //!

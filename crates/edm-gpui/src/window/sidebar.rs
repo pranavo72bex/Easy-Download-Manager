@@ -340,7 +340,9 @@ fn panel_button(
         .px_2()
         .flex()
         .items_center()
+        .gap(px(crate::widgets::space::S))
         .rounded(px(crate::widgets::native::RADIUS))
+        .hover(move |b| b.bg(theme.control))
         .text_size(px(crate::widgets::native::SMALL_TEXT))
         .when(main, |b| b.bg(theme.accent).text_color(theme.on_accent))
         .when(!main, |b| b.text_color(theme.muted))
@@ -348,6 +350,12 @@ fn panel_button(
         .on_click(cx.listener(move |_, _, window, cx| {
             window.dispatch_action(Box::new(Run(command)), cx);
         }))
+        // Its command's picture before its words: a gear for Options (the maintainer, 2026-12-14).
+        .child(crate::widgets::native::icon(
+            crate::window::toolbar::icon(command),
+            crate::widgets::native::ICON,
+            if main { theme.on_accent } else { theme.muted },
+        ))
         .child(t(words))
 }
 

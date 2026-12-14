@@ -227,7 +227,7 @@ pub(super) fn page_heading(
 /// A page's picture beside its name in the list, as the side panel's places have one.
 fn picture(tab: Tab) -> &'static str {
     match tab {
-        Tab::General => "icons/options.svg",
+        Tab::General => "icons/sliders.svg",
         Tab::FileTypes => "icons/grabber.svg",
         Tab::SaveTo => "icons/place-folder.svg",
         Tab::Downloads => "icons/place-all.svg",

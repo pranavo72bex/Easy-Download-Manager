@@ -61,12 +61,15 @@ pub(crate) fn progress_track(id: u64, f: f64, told: bool, theme: Theme) -> AnyEl
     let target = f.clamp(0.0, 1.0) as f32;
     // The bar's own colour (`Theme::bar`), on a chosen row too, whose soft tint it reads on; the
     // chosen row's own colours (`Theme::chosen`) would draw it in the words' colour.
-    let fill = div().h_full().bg(theme.bar);
+    let fill = div().h_full().rounded_full().bg(theme.bar);
     let track = div()
         .mt(px(space::XXS))
         .w_full()
-        // A 2px hairline along the cell's foot (design reference, maintainer 2026-12-13).
-        .h(px(2.0))
+        // A rounded 4-point bar, its fill gliding and a sheen sweeping it while it runs (the
+        // maintainer, 2026-12-14: "animation of download should be modern").
+        .h(px(BAR))
+        .rounded_full()
+        .overflow_hidden()
         .bg(theme.separator)
         // Filled from the right where the window is mirrored (gaps row U35).
         .when(crate::window::mirror::rtl(), |track| {
@@ -82,6 +85,47 @@ pub(crate) fn progress_track(id: u64, f: f64, told: bool, theme: Theme) -> AnyEl
     } else {
         track.into_any_element()
     }
+}
+
+/// A progress bar's height, in points.
+pub(crate) const BAR: f32 = 4.0;
+
+/// A download's bar as its state draws it: blue while it runs, the sheen sweeping it; grey
+/// while it waits or is stopped; amber where it failed with some of it come; the fill and fade
+/// of one just finished. None for a finished, cancelled or never-begun failed one.
+pub(crate) fn row_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
+    use edm_core::State;
+    if let Some(settling) = finishing_bar(row, theme) {
+        return Some(settling);
+    }
+    let f = row.progress.fraction().unwrap_or(0.0);
+    let bar = match &row.state {
+        State::Running => theme.bar,
+        State::Failed(_) if f > 0.0 => gpui::rgb(0xd97706),
+        State::Paused | State::Queued => theme.muted,
+        _ => return None,
+    };
+    let running = row.state == State::Running;
+    Some(
+        div()
+            .relative()
+            .w_full()
+            .child(progress_track(row.id, f, false, Theme { bar, ..theme }))
+            .when(running, |d| d.children(sheen(f)))
+            .into_any_element(),
+    )
+}
+
+/// How bright a running download's dot is now, 0.35 to 1, breathing once in 1.6 s: drawn on
+/// the sheen's frames, not GPUI's display-rate animation (gaps row C0c).
+fn breath() -> f32 {
+    const PERIOD_MS: u128 = 1600;
+    let t = (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis())
+        % PERIOD_MS) as f32
+        / PERIOD_MS as f32;
+    0.35 + 0.65 * (0.5 - 0.5 * (t * std::f32::consts::TAU).cos())
 }
 
 /// Whether the system asked for less motion: bars move straight to their width.
@@ -491,7 +535,19 @@ pub(crate) fn state_mark(state: &edm_core::State, theme: Theme) -> Option<AnyEle
             .into_any_element()
     };
     match state {
-        State::Running => Some(picture("icons/resume.svg")),
+        // A breathing dot while it runs, still where the system asks for less motion.
+        State::Running => Some(
+            div()
+                .flex_none()
+                .size(px(8.0))
+                .mx(px(space::XXS))
+                .rounded_full()
+                .bg(colour)
+                .when(!STILL.load(std::sync::atomic::Ordering::Relaxed), |d| {
+                    d.opacity(breath())
+                })
+                .into_any_element(),
+        ),
         State::Paused => Some(picture("icons/stop.svg")),
         State::Queued => Some(picture("icons/place-unfinished.svg")),
         State::Completed => Some(picture("icons/place-finished.svg")),
@@ -652,22 +708,3 @@ pub(super) fn status_cell(
 
 #[cfg(test)]
 mod room_tests;
-
-/// The progress hairline along a running row's foot, full width (the design spec, 2026-12-14):
-/// the spec's 2-point line, its track the hairline colour and its fill the bar's blue, which
-/// reads at 3 to 1 on every surface (WCAG 1.4.11).
-pub(super) fn foot_hairline(fraction: f64, theme: Theme) -> gpui::Div {
-    div()
-        .absolute()
-        .bottom_0()
-        .left_0()
-        .right_0()
-        .h(px(crate::widgets::space::XXS))
-        .bg(theme.separator)
-        .child(
-            div()
-                .h_full()
-                .w(gpui::relative(fraction as f32))
-                .bg(theme.bar),
-        )
-}

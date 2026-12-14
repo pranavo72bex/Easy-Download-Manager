@@ -372,7 +372,7 @@ impl Downloads {
     }
 
     /// The close button: EDM kept running in the background (the default), ended, or asked
-    /// once which, as Options › General says ("When I close the window"). Always false: the
+    /// once which, as Options › General says ("On close"). Always false: the
     /// window is put away or EDM quits, never closed on its own.
     pub(crate) fn close_asked(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if crate::platform::syswindow::nowhere_to_hide(window) {

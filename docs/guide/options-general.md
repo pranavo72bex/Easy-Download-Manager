@@ -9,9 +9,8 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
 ## Appearance & Language
 
 - **Language:** the language of EDM's window, from the languages EDM has.
-- **Theme:** **As the computer is** follows the computer's light or dark
-  setting; **Light** and **Dark** keep one. On a phone the first is called
-  **As the phone is** and follows the phone's dark theme.
+- **Theme:** **Auto** follows the computer's (or the phone's) light or dark
+  setting as it changes; **Light** and **Dark** keep one.
 - **Text size:** how large everything in EDM's windows is drawn: 60%, 80%,
   100%, 120%, 150% or 200%. Drag the slider or click a percentage. It is used at once,
   in every window, and kept even if you then click Cancel. **View › Larger**
@@ -21,28 +20,28 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
 
 ## Starting and updating
 
-- **Start EDM when I sign in:** EDM starts when you sign in to the computer.
+- **Open at sign-in:** EDM starts when you sign in to the computer.
 - **Lock EDM** (on a phone): "EDM asks for your phone’s fingerprint, face,
   pattern or PIN when it opens, and shows nothing in the recent apps. A
   phone with no screen lock set leaves EDM open." Off at first. EDM is
   covered ("EDM is locked", with **Unlock**) when it opens and again when it
   has been out of sight for half a minute; downloads go on meanwhile.
-- **When I close the window:** what closing EDM's window does. **Ask me**
+- **On close:** what closing EDM's window does. **Ask me**
   asks each time, **Keep running in the tray** keeps EDM downloading with its
   icon in the tray, **Exit EDM** quits.
-- **When an address is already in the list:** what happens when you add, or
+- **Address already added:** what happens when you add, or
   the browser sends, an address that is in the list already. **Ask me**
   asks (see [Questions EDM asks](questions.md); its **Remember my choice**
   sets this), **Show it** chooses the download that has it, **Download
   again** adds it as a new download, **Replace the old file** downloads it
   again and replaces the old file once the new one is whole.
-- **When the same file is already here:** what happens when a download from
+- **File already exists:** what happens when a download from
   another address is the same file as a finished download or a file in the
   folder (its name and size). **Ask me** asks (see [Questions EDM
   asks](questions.md); its **Remember my choice** sets this), **Show it**
   shows the one already here and downloads nothing, **Download again**
   downloads it beside it.
-- **Check for updates once a week:** EDM asks the project's release page
+- **Check for updates weekly:** EDM asks the project's release page
   once a week whether there is a newer EDM (see [About EDM](about.md)).
 
 ## Sounds

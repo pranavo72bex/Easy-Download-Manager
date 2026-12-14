@@ -1647,7 +1647,7 @@ def walk(edm, origin):
     # is below the tab's first screen, as it is for a person.
     general = edm.dialog_texts() + edm.scrolled_texts("Theme")
     check("B50", "General has the row for what happens when an address is already in the list",
-          "When an address is already in the list" in general, f"{general}")
+          "Address already added" in general, f"{general}")
     edm.click("Cancel")
     pause(0.6)
     # B49: the Scheduler offers what to do when the scheduled downloads are done.
@@ -2187,7 +2187,7 @@ def same_file_again(edm, files):
     pause(0.8)
     general = edm.dialog_texts() + edm.scrolled_texts("Theme")
     check("B73", "Options › General has the row that undoes the remembered answer",
-          "When the same file is already here" in general, f"{general}")
+          "File already exists" in general, f"{general}")
     edm.click("Cancel")
     pause(0.6)
 

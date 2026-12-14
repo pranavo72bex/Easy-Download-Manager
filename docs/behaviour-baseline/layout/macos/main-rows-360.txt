@@ -10,16 +10,16 @@
 "Firefox" 231 84.5 286 105.5
 "Chrome and others" 83 116.5 216 137.5
 "Not now" 310 116.5 360 137.5
-"report.pdf" 96 156 276 182
-"Waiting for Start queue" 112 198 268 219
+"report.pdf" 96 155 276 181
+"Waiting for Start queue" 112 199 268 220
 "Resume download" 298 177.5 318 197.5
 "Row menu" 354 177.5 360 197.5
-"holiday.mp4" 96 240 276 266
-"Waiting for Start queue" 112 282 268 303
+"holiday.mp4" 96 239 276 265
+"Waiting for Start queue" 112 283 268 304
 "Resume download" 298 261.5 318 281.5
 "Row menu" 354 261.5 360 281.5
-"archive.zip" 96 324 276 350
-"Waiting for Start queue" 112 366 268 387
+"archive.zip" 96 323 276 349
+"Waiting for Start queue" 112 367 268 388
 "Resume download" 298 345.5 318 365.5
 "Row menu" 354 345.5 360 365.5
 "Add URL" 335 567 360 593
