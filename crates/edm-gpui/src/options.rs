@@ -113,11 +113,6 @@ pub struct Options {
     /// Whether the last frame showed the list of pages alone (narrow, no page over it): its
     /// footer then has no Restore defaults, which is a page's.
     list_only: bool,
-    /// The passwords tried on an archive that has one, as edited (gaps row C2): kept sealed in
-    /// EDM's home, apart from the settings, and written by OK where they changed.
-    pub(crate) archive_passwords: Vec<String>,
-    /// They, as Options opened with them.
-    archive_passwords_opened: Vec<String>,
 }
 
 /// Whether `text` is a number as a number box holds one.
@@ -347,16 +342,6 @@ impl Options {
             }
             Ok(wanted) => match view.update(cx, |view, cx| view.apply_settings(wanted, cx)) {
                 Ok(()) => {
-                    if self.archive_passwords != self.archive_passwords_opened {
-                        let home = edm_shell::settings::home();
-                        if let Err(e) =
-                            edm_core::extract::passwords::save(&home, &self.archive_passwords)
-                        {
-                            self.says = Some(e.to_string().into());
-                            cx.notify();
-                            return;
-                        }
-                    }
                     self.done = true;
                     window.remove_window();
                 }

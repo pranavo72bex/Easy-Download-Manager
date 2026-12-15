@@ -63,70 +63,9 @@ impl Downloads {
                     cx,
                 );
             }
-            Command::ExtractHere => self.extract(&row.path, &row.url, None),
-            Command::ExtractTo => {
-                let (path, url) = (row.path.clone(), row.url.clone());
-                crate::platform::services::ask_then(
-                    crate::platform::services::Asked::folder(),
-                    cx,
-                    move |view: &mut Self, folder, _| view.extract(&path, &url, Some(folder)),
-                );
-            }
             _ => {}
         }
         cx.notify();
-    }
-
-    /// Extracts a finished ZIP into a new folder beside it (or `into`), off
-    /// the window's thread; the answer is said as an opener's is. Nothing in
-    /// it is opened or run.
-    fn extract(&mut self, path: &str, url: &str, into: Option<std::path::PathBuf>) {
-        let said = self.opener_said();
-        self.say(t("Extracting…").into());
-        // The answer is worded on the extracting thread, which has no
-        // language of its own: it is given the window's.
-        let language = edm_desktop_base::i18n::code();
-        // An archive with a password is tried with each saved one (Options › Passwords), and the
-        // one that opens it goes to the top of the list.
-        let home = edm_shell::settings::home();
-        let passwords = edm_core::extract::passwords::load(&home);
-        // One none of them opens: its password is asked for.
-        let asks = self.threads.password_asked.clone();
-        let asked = crate::dialogs::password::Asked {
-            path: std::path::PathBuf::from(path),
-            url: url.to_string(),
-            into: into.clone(),
-        };
-        let started = edm_shell::app::files::extract_later_trying(
-            std::path::PathBuf::from(path),
-            url.to_string(),
-            into,
-            passwords,
-            move |answer, opened_with| {
-                edm_desktop_base::i18n::set(language);
-                if let Some(password) = opened_with {
-                    edm_core::extract::passwords::used(&home, &password);
-                }
-                use edm_core::extract::Error;
-                if let Err(Error::Encrypted(_) | Error::WrongPassword(_)) = answer {
-                    *edm_core::lock(&asks) = Some(asked);
-                    *edm_core::lock(&said) = Some(String::new());
-                    return;
-                }
-                let answer = match answer {
-                    Ok(done) => tn(
-                        "Extracted {} file to {}||Extracted {} files to {}",
-                        done.files as u64,
-                        &[&done.files, &done.folder.display()],
-                    ),
-                    Err(e) => tf("Not extracted: {}", &[&e]),
-                };
-                *edm_core::lock(&said) = Some(answer);
-            },
-        );
-        if let Err(e) = started {
-            self.say(tf("Not extracted: {}", &[&e]));
-        }
     }
 
     /// Select all: every row the list shows.

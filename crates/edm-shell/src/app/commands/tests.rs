@@ -147,7 +147,6 @@ fn row_commands_follow_the_chosen_rows_states() {
     assert!(!on(Command::MoveUp, &[&paused]));
     assert!(on(Command::MoveDown, &[&paused]));
     assert!(!on(Command::MoveDown, &[&done]));
-    assert!(on(Command::ExtractHere, &[&done]));
     assert!(on(Command::ResumeAll, &[]));
     assert!(on(Command::StopAll, &[]));
     assert!(on(Command::AddUrl, &[]));
@@ -163,7 +162,6 @@ fn what_the_presentation_sees_decides_the_rest() {
         ..PLAIN
     };
     assert!(!applies(Command::OpenFile, &[&done], &rows, false, &gone));
-    assert!(!applies(Command::ExtractTo, &[&done], &rows, false, &gone));
     // Open folder stays: it says the file is gone.
     assert!(applies(Command::OpenFolder, &[&done], &rows, false, &gone));
     let plays = Seen {
@@ -358,4 +356,12 @@ fn move_rename_applies_to_one_failed_download() {
     assert!(!on(&[&running]));
     // Several are moved together only once finished.
     assert!(!on(&[&failed, &paused]));
+}
+
+/// EDM downloads; it does not unpack archives (contract rows B71 and B78, 2026-12-15).
+#[test]
+fn no_command_unpacks_an_archive() {
+    for c in Command::ALL {
+        assert!(!c.label().to_lowercase().contains("extract"), "{c:?}");
+    }
 }

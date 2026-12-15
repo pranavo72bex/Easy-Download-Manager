@@ -130,25 +130,6 @@ fn a_premiere_waited_for_says_what_it_waits_for() {
     assert!(status_in_english(&stopped).ends_with(" · the premiere starts in 3 hours"));
 }
 
-/// An archive "Unpack when done" sent to the Trash is not a missing file: its row says what
-/// became of it (gaps row W14).
-#[test]
-fn an_archive_unpacked_and_trashed_is_said_so_not_missing() {
-    let dir = tempfile::tempdir().unwrap();
-    let mut done = row(State::Completed, false);
-    done.path = dir.path().join("pack.zip").display().to_string();
-    set_looked(look_for(vec![(1, done.path.clone())]));
-    assert!(gone(&done));
-    done.said = edm_core::UNPACKED_AND_TRASHED.into();
-    assert_eq!(
-        status_in_english(&done),
-        format!("Complete · {}", edm_core::UNPACKED_AND_TRASHED)
-    );
-    done.said = edm_core::UNPACKED.into();
-    assert!(status_in_english(&done).starts_with("File missing"));
-    LOOKED.with(|l| *l.borrow_mut() = None);
-}
-
 #[test]
 fn resume_says_retry_for_failures_and_start_now_for_held_rows() {
     let resume = edm_shell::app::commands::Command::DownloadNow.label();

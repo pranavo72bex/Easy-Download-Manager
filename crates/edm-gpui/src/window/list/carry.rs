@@ -52,12 +52,7 @@ impl Downloads {
                 cx.notify();
                 true
             }
-            Command::OpenFile
-            | Command::OpenWith
-            | Command::Preview
-            | Command::OpenFolder
-            | Command::ExtractHere
-            | Command::ExtractTo => {
+            Command::OpenFile | Command::OpenWith | Command::Preview | Command::OpenFolder => {
                 self.act_on_file(command, chosen, cx);
                 true
             }

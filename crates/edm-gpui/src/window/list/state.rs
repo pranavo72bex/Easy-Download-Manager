@@ -403,9 +403,6 @@ pub(crate) struct Threads {
     pub(crate) searches_checked: Option<Instant>,
     /// What an opener said went wrong, from its thread.
     pub(super) opener_said: Arc<Mutex<Option<String>>>,
-    /// An archive Extract here or Extract to found has a password none of the saved ones
-    /// opens, from its thread: its password is asked for.
-    pub(crate) password_asked: Arc<Mutex<Option<crate::dialogs::password::Asked>>>,
     /// What the update check has found.
     pub(crate) checked: crate::dialogs::about::Checked,
     /// EDM's update being downloaded, offered to install once verified.
@@ -423,7 +420,6 @@ impl Default for Threads {
             search_results: Default::default(),
             searches_checked: None,
             opener_said: Default::default(),
-            password_asked: Default::default(),
             checked: Arc::new(Mutex::new(edm_shell::app::update::Update::NotAsked)),
             update_row: None,
             weekly_pending: false,

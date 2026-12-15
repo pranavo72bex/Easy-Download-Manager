@@ -456,8 +456,6 @@ FILES = {
     "clip-a.bin": (1 * MiB, 0, "plain"),              # Links on the clipboard, to a new folder (B67)
     "clip-b.bin": (1 * MiB, 0, "plain"),
     "private.bin": (1 * MiB, 0, "plain"),             # Keep no record (B69)
-    "kind.zip": (len(PACK), 0, "plain"),          # unpacked when done for its kind (B71)
-    "own.zip": (len(PACK), 0, "plain"),           # unpacked when done for itself, then trashed (B71)
     "graph.bin": (48 * MiB, 512 * 1024, "plain"),     # running while its speed line is looked at (B74)
     "same.bin": (1 * MiB, 0, "plain"),            # the same file from a second address (B73)
     "ep1.mp3": (1 * MiB, 0, "plain"),             # a followed feed's items (B75)
@@ -472,7 +470,6 @@ FILES = {
 }
 DATA = {n: body(n, s) for n, (s, _, _) in FILES.items()}
 DATA["pack.zip"] = PACK
-DATA["kind.zip"] = DATA["own.zip"] = PACK
 LOG, LOCK, ACTIVE, CONNS = [], threading.Lock(), {}, [0]
 # B75's feed (`/files/podcast.rss`): the items it lists now, each an episode's file beside it.
 FEED = ["ep1"]
@@ -1299,8 +1296,12 @@ def walk(edm, origin):
     check("B44", "Download details for a .zip has no Contents line and no Take out button",
           "Download details" in edm.dialogs() and not any(t.strip() in ("Contents", "Take out") for t in edm.texts()),
           f"{edm.dialogs()}; {seen[:30]}")
+    check("B71", "Download details for a .zip has no Unpack when done",
+          not any("Unpack" in t for t in edm.texts()), f"{seen[:30]}")
     edm.click("Cancel")
     pause(0.8)
+    check("B78", "EDM has no Extract here or Extract to command",
+          not any(t.strip().startswith("Extract") for t in edm.texts()), f"{edm.texts()[:30]}")
 
     print("\nThe list, a running download's window, recent addresses and Find", flush=True)
     # B45: each row has a small picture of its file's kind, told apart by shape.
@@ -1911,7 +1912,6 @@ def walk(edm, origin):
     left = naming("private.bin")
     check("B69", "and none of EDM's own files names it, settings.json's Recent list included",
           same and not left, f"named in {left}")
-    unpack_when_done(edm, files)
     same_file_again(edm, files)
     follow_feed(edm, files)
     video_in_playlist(edm)
@@ -2040,100 +2040,6 @@ def clipboard_restore(held):
             pass
 
 
-def unpack_when_done(edm, files):
-    """B71 (gaps row W14): Unpack when done, ticked for the Archives kind in Options ›
-    Folders (the archive kept), then for one download in Download details with "Send the
-    archive to the Trash" chosen: each ZIP's files land in a new folder of its name beside it,
-    a folder already there is not replaced, and the row says what became of the archive."""
-    def folders_page():
-        edm.open_options()
-        for _ in range(40):
-            if "Options" in edm.dialogs():
-                break
-            time.sleep(0.1)
-        pause(0.8)
-        edm.click("Folders")
-        pause(0.8)
-        # Down to the page's foot, where the section is, as a person scrolls.
-        return edm.scrolled_texts("Download folder", turns=14)
-
-    def settled(name, within=60):
-        edm.wait(name, ("completed", "failed"), within)
-        end = time.time() + within
-        while time.time() < end and not (edm.row(name) or {}).get("said"):
-            time.sleep(0.25)
-        return edm.row(name) or {}
-
-    def status(row):
-        shown = edm.call("ui.inspect").get("result", {}).get("rows", [])
-        return next((x.get("status", "") for x in shown if x.get("id") == row.get("id")), "")
-
-    def holds(folder, name, data):
-        path = folder / name
-        return path.is_file() and path.read_bytes() == data
-
-    words = folders_page()
-    wanted = ("Unpack when done", "Once it is unpacked", "Keep the archive", "Send the archive to the Trash")
-    check("B71", "Options › Folders has Unpack when done: a box for each kind, then Keep the archive or Send it to the Trash",
-          all(w in words for w in wanted + ("Archives", "Videos", "Other")), f"{words}")
-    # The last "Archives" drawn is the kind's box, below the kind's folder of that name.
-    edm.click("Archives")
-    edm.click("OK")
-    pause(0.8)
-    edm.add(f"{files}/kind.zip")
-    r = settled("kind.zip")
-    if not r.get("path"):
-        check("B71", "a ZIP of the kind ticked finishes", False, f"{r}")
-        return
-    archive = pathlib.Path(r["path"])
-    kind = archive.with_name("kind")
-    shown = status(r)
-    check("B71", "a ZIP of the kind ticked is unpacked into a folder of its name beside it, the archive kept",
-          r.get("said") == "unpacked into a folder of its name" and archive.is_file()
-          and holds(kind / "docs", "readme.txt", b"a" * 1000) and holds(kind, "setup.exe", body("setup.exe", 6 * MiB))
-          and "unpacked into a folder of its name" in shown,
-          f"said {r.get('said')!r}; status {shown!r}; {kind}: {sorted(p.name for p in kind.glob('*')) if kind.is_dir() else 'none'}")
-
-    # One download, ticked in Download details, its kind no longer ticked, with the Trash chosen;
-    # a folder of its name is there already, with a file the archive also holds.
-    where = archive.parent
-    mine = where / "own" / "docs"
-    mine.mkdir(parents=True, exist_ok=True)
-    (mine / "readme.txt").write_bytes(b"mine")
-    folders_page()
-    edm.click("Archives")
-    edm.click("Send the archive to the Trash")
-    edm.click("OK")
-    pause(0.8)
-    edm.open_add_url()
-    edm.call("ui.type", text=f"{files}/own.zip")
-    pause(0.4)
-    edm.click("Next")
-    for _ in range(40):
-        if "Download details" in edm.dialogs():
-            break
-        time.sleep(0.25)
-    pause(1.0)
-    ticked = edm.click("Unpack when done")
-    edm.click("Start now")
-    r = settled("own.zip")
-    archive = pathlib.Path(r.get("path") or where / "own.zip")
-    shown = status(r)
-    own = where / "own (1)"
-    check("B71", "one download ticked in Download details is unpacked beside a folder of its name, which is not replaced",
-          ticked and holds(own / "docs", "readme.txt", b"a" * 1000) and holds(mine, "readme.txt", b"mine"),
-          f"box clicked {ticked}; {sorted(p.name for p in where.iterdir())}")
-    check("B71", "its archive is sent to the Trash and the row says so, not File missing",
-          r.get("said") == "unpacked into a folder of its name, and the archive sent to the Trash"
-          and not archive.is_file() and "File missing" not in shown and "the archive sent to the Trash" in shown,
-          f"said {r.get('said')!r}; status {shown!r}; archive there: {archive.is_file()}")
-    # Put back as a new install has it, for the checks that follow.
-    folders_page()
-    edm.click("Keep the archive")
-    edm.click("OK")
-    pause(0.8)
-
-
 def same_file_again(edm, files):
     """B73 (gaps row W18): the same file from a second address (the server's same bytes under
     the same name, the address another by its query), once the first is finished, is asked
@@ -2149,7 +2055,7 @@ def same_file_again(edm, files):
 
     edm.add(f"{files}/same.bin?mirror=2")
     # A question waits for EDM to be in front, as a person comes back to it: the walk before
-    # (B71's Trash) can leave another program in front (2026-11-28).
+    # can leave another program in front (2026-11-28).
     edm.call("ui.window", to="shown")
     said = answer(edm, title, "Show it")
     pause(1.5)
@@ -3234,69 +3140,6 @@ def metered_waits(origin):
             edm.proc.kill()
 
 
-def archive_password(origin):
-    """B78 (gaps row C2b): Extract here on an archive none of the saved passwords opens asks
-    for its password in "Archive password"; a wrong one is said there and the window stays
-    open, and the right one, with "Keep this password" on, extracts it and closes the window.
-    The archive is the AES ZIP of edm-core's fixtures, its password "dm secret"."""
-    home = WORK / "archive-password"
-    saved = home / "downloads"
-    saved.mkdir(parents=True)
-    locked = (ROOT / "crates" / "edm-core" / "tests" / "fixtures" / "archives" / "zip"
-              / "aes256.zip").read_bytes()
-    FILES["locked.zip"] = (len(locked), 0, "plain")
-    DATA["locked.zip"] = locked
-    (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(saved), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False}), encoding="utf-8")
-    edm = Dm(home)
-    edm.start()
-    try:
-        edm.call("ui.window", to="shown")
-        edm.call("downloads.add", urls=[f"{origin}/files/locked.zip"])
-        r = edm.wait("locked.zip", {"completed", "failed"}, 60) or {}
-        edm.call("ui.select", ids=[r.get("id")])
-        pause(0.6)
-        edm.call("command.run", id="file.extract_here")
-        asked = False
-        for _ in range(60):
-            if "Archive password" in edm.dialogs():
-                asked = True
-                break
-            time.sleep(0.25)
-        pause(0.8)
-        check("B78", "Extract here on a ZIP no saved password opens asks for it in \"Archive password\", with Password, Keep this password and Extract",
-              asked and all(w in edm.dialog_texts() for w in ("Password", "Keep this password", "Extract")),
-              f"dialogs {edm.dialogs()}, words {edm.dialog_texts()[:12]}")
-        edm.call("ui.type", text="wrong")
-        pause(0.4)
-        edm.click("Extract")
-        wrong = edm.wait_for_text("That password does not open it.", 15)
-        check("B78", "a wrong password is said in the window, which stays open",
-              wrong and "Archive password" in edm.dialogs(), f"dialogs {edm.dialogs()}")
-        edm.call("ui.type", text="dm secret")
-        pause(0.4)
-        edm.click("Keep this password")
-        edm.click("Extract")
-        folder = pathlib.Path(r.get("path", "")).with_suffix("")
-        end = time.time() + 30
-        while time.time() < end and not (folder / "docs" / "a.txt").is_file():
-            time.sleep(0.25)
-        pause(0.8)
-        check("B78", "the right password extracts it and the window closes",
-              (folder / "docs" / "a.txt").is_file() and "Archive password" not in edm.dialogs(),
-              f"folder {folder}, dialogs {edm.dialogs()}")
-    finally:
-        try:
-            edm.quit()
-        except Exception:
-            edm.proc.kill()
-
-
-# The main window's title while a download runs (gaps row U16).
-TITLED = re.compile(r"\d{1,3}% · .+/s — EDM")
-
-
 def closing_keeps_running():
     """B81, on a home of its own with no choice saved: the close button keeps EDM running in the
     background and asks nothing; opening EDM again brings the window back."""
@@ -3528,7 +3371,6 @@ def main():
     reading_right_to_left(origin)
     webdav_and_server_line(origin)
     metered_waits(origin)
-    archive_password(origin)
     told_and_titled(origin)
     closing_keeps_running()
     browser()

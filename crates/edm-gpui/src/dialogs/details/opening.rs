@@ -300,7 +300,6 @@ fn build(
                 queue: edm_core::MAIN_QUEUE.into(),
                 queues,
                 delete_after: None,
-                unpack: false,
                 slices: 0,
                 in_window,
                 replace: false,

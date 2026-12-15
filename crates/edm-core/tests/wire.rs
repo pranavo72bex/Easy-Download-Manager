@@ -73,7 +73,6 @@ fn entry(state: State) -> Entry {
         delete_after: None,
         keep_no_record: false,
         accept_same: false,
-        unpack: false,
     }
 }
 

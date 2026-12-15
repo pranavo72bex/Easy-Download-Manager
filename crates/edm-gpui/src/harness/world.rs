@@ -35,22 +35,9 @@ pub(crate) fn payload() -> Vec<u8> {
     (0..PAYLOAD).map(|i| (i * 7 % 251) as u8).collect()
 }
 
-/// A small ZIP, stored: a folder, a 1,000-byte file in it and a 5,000-byte one.
+/// The bytes served as `file.zip`: 6,000 of them; EDM only downloads it.
 pub(crate) fn tiny_zip() -> Vec<u8> {
-    use std::io::Write;
-    let mut buffer = std::io::Cursor::new(Vec::new());
-    {
-        let mut zip = zip::ZipWriter::new(&mut buffer);
-        let stored = zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Stored);
-        zip.add_directory("docs/", stored).unwrap();
-        zip.start_file("docs/readme.txt", stored).unwrap();
-        zip.write_all(&[b'a'; 1000]).unwrap();
-        zip.start_file("setup.exe", stored).unwrap();
-        zip.write_all(&[b'b'; 5000]).unwrap();
-        zip.finish().unwrap();
-    }
-    buffer.into_inner()
+    (0..6000).map(|i| (i % 97) as u8).collect()
 }
 
 /// `data` as a server that serves ranges answers for it.

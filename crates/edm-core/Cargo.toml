@@ -46,7 +46,7 @@ md-5.workspace = true
 # SHA-1 digests a person checks a file against (`checksum.rs`); already in the build through
 # the torrent engine, which names torrents by it.
 sha1.workspace = true
-# CRC-32 digests the same way; already in the build through flate2 and png.
+# CRC-32 digests the same way; already in the build through png.
 crc32fast.workspace = true
 # Unpredictable bytes: the secrets' file's key, a retry's jitter.
 getrandom.workspace = true
@@ -61,10 +61,6 @@ chacha20poly1305.workspace = true
 edm-torrent.workspace = true
 tokio-util.workspace = true
 dirs.workspace = true
-zip.workspace = true
-
-# A .tar.gz extracted (`extract/tar.rs`).
-flate2.workspace = true
 
 # Calls into the C library that std does not wrap. Already in the tree through tokio.
 [target.'cfg(unix)'.dependencies]
@@ -77,6 +73,8 @@ libc.workspace = true
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_LibraryLoader", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security_Authorization", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
+# A gzip body that unpacks to far more than it sent (`tests/download.rs`).
+flate2.workspace = true
 # The logins and secrets tests use (gaps row X10).
 edm-test-support.workspace = true
 # The small MP4 and WebM files edm-media makes for tests (`mp4mux::testing`).

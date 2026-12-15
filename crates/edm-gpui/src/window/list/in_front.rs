@@ -9,11 +9,6 @@
 use super::*;
 
 impl Downloads {
-    /// Where an opener says what went wrong, from its thread.
-    pub(crate) fn opener_said(&self) -> std::sync::Arc<std::sync::Mutex<Option<String>>> {
-        self.threads.opener_said.clone()
-    }
-
     /// Opens a file with its usual app, off the window's thread.
     pub fn open_path(&self, path: &str) {
         let said = self.threads.opener_said.clone();
@@ -75,15 +70,6 @@ impl Downloads {
         let said = edm_core::lock(&self.threads.opener_said).take();
         if let Some(why) = said {
             self.say(why);
-        }
-    }
-
-    /// An archive's password asked for, where Extract here or Extract to found none of the
-    /// saved ones opens it.
-    pub(crate) fn ask_archive_password(&mut self, cx: &mut gpui::Context<Self>) {
-        let asked = edm_core::lock(&self.threads.password_asked).take();
-        if let Some(asked) = asked {
-            crate::dialogs::password::open(cx.entity().downgrade(), asked, cx);
         }
     }
 

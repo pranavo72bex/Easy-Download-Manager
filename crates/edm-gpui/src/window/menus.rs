@@ -292,8 +292,6 @@ pub fn carried_out(command: Command) -> bool {
             | C::OpenWith
             | C::Preview
             | C::OpenFolder
-            | C::ExtractHere
-            | C::ExtractTo
             | C::SelectAll
             | C::Import
             | C::Export

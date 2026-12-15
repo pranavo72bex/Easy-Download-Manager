@@ -104,10 +104,6 @@ pub enum Command {
     Preview,
     /// Opens the folder the file is in.
     OpenFolder,
-    /// Extracts an archive into its own folder.
-    ExtractHere,
-    /// Extracts an archive into a folder the person picks.
-    ExtractTo,
     /// Moves or renames the finished file.
     MoveRename,
     /// Selects every row.
@@ -220,8 +216,6 @@ impl Command {
         Command::OpenWith,
         Command::Preview,
         Command::OpenFolder,
-        Command::ExtractHere,
-        Command::ExtractTo,
         Command::MoveRename,
         Command::SelectAll,
         Command::ResumeAll,
@@ -294,8 +288,6 @@ impl Command {
             Command::OpenWith => "file.open_with",
             Command::Preview => "file.preview",
             Command::OpenFolder => "file.open_folder",
-            Command::ExtractHere => "file.extract_here",
-            Command::ExtractTo => "file.extract_to",
             Command::MoveRename => "file.move_rename",
             Command::SelectAll => "file.select_all",
             Command::ResumeAll => "downloads.resume_all",
@@ -407,8 +399,6 @@ impl Command {
             Command::OpenWith => "Open with…",
             Command::Preview => "Preview",
             Command::OpenFolder => "Open folder",
-            Command::ExtractHere => "Extract here",
-            Command::ExtractTo => "Extract to…",
             Command::MoveRename => "Move/Rename",
             Command::SelectAll => "Select all",
             Command::ResumeAll => "Resume all",
@@ -579,12 +569,6 @@ pub fn applies(
             one && chosen[0].state != State::Completed
                 && chosen[0].progress.downloaded > 0
                 && looks.plays(chosen[0])
-        }
-        // A finished archive EDM unpacks (ZIP, tar, 7z, RAR) that is still on disk.
-        Command::ExtractHere | Command::ExtractTo => {
-            one && chosen[0].state == State::Completed
-                && edm_core::extract::is_archive(&chosen[0].path)
-                && !looks.gone(chosen[0])
         }
         Command::OpenFile | Command::OpenWith => {
             one && chosen[0].state == State::Completed

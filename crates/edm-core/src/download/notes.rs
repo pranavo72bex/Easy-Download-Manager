@@ -67,23 +67,6 @@ pub fn checked_beside_note(url: &str) -> &'static str {
 pub const PARTS_LEFT_OUT: &str =
     "{} parts of the stream in another format, such as an advert, were left out";
 
-/// "Unpack when done" unpacked the archive and kept it (gaps row W14).
-pub const UNPACKED: &str = "unpacked into a folder of its name";
-
-/// "Unpack when done" unpacked the archive and sent it to the Trash (gaps row W14).
-pub const UNPACKED_AND_TRASHED: &str =
-    "unpacked into a folder of its name, and the archive sent to the Trash";
-
-/// "Unpack when done" unpacked the archive, which could not be sent to the Trash (gaps row W14).
-pub const UNPACKED_NOT_TRASHED: &str =
-    "unpacked into a folder of its name, but the archive couldn’t be sent to the Trash";
-
-/// "Unpack when done" left an archive with a password packed (gaps row W14).
-pub const NOT_UNPACKED_PASSWORD: &str = "not unpacked: the archive has a password";
-
-/// "Unpack when done" left the archive packed for another reason (gaps row W14).
-pub const NOT_UNPACKED_REFUSED: &str = "not unpacked: Extract here on its menu says why";
-
 /// A premiere waited for starts in `{}` hours, two or more (gaps row Y5).
 pub const PREMIERE_IN_HOURS: &str = "the premiere starts in {} hours";
 
@@ -104,30 +87,14 @@ pub const PREMIERE_NOTES: [&str; 4] = [
     PREMIERE_NOT_BEGUN,
 ];
 
-/// What "Unpack when done" made of a finished archive (edm-shell's `app::unpack`): five of
-/// [`NOTES`] from the fifth, in its order.
-pub const UNPACK_NOTES: [&str; 5] = [
-    UNPACKED,
-    UNPACKED_AND_TRASHED,
-    UNPACKED_NOT_TRASHED,
-    NOT_UNPACKED_PASSWORD,
-    NOT_UNPACKED_REFUSED,
-];
-
 /// Every note a download may put on its row, so the window has each in every language; a note
-/// with a number says it as `{}`. From the sixth come [`UNPACK_NOTES`], then
-/// [`PREMIERE_NOTES`].
-pub const NOTES: [&str; 14] = [
+/// with a number says it as `{}`. From the sixth come [`PREMIERE_NOTES`].
+pub const NOTES: [&str; 9] = [
     PROTECTED_ABOVE,
     LIVE_PIECES_GONE,
     CHECKED_BESIDE,
     CHECKED_BESIDE_PLAIN,
     PARTS_LEFT_OUT,
-    UNPACKED,
-    UNPACKED_AND_TRASHED,
-    UNPACKED_NOT_TRASHED,
-    NOT_UNPACKED_PASSWORD,
-    NOT_UNPACKED_REFUSED,
     PREMIERE_IN_HOURS,
     PREMIERE_IN_MINUTES,
     PREMIERE_IN_A_MOMENT,
@@ -138,12 +105,10 @@ pub const NOTES: [&str; 14] = [
 mod tests {
     use super::*;
 
-    /// The unpack notes are five from the sixth, the premiere's the last four, and no two
-    /// notes say the same.
+    /// The premiere's notes are the last four, and no two notes say the same.
     #[test]
     fn the_notes_are_named_once_each_in_order() {
-        assert_eq!(NOTES[5..10], UNPACK_NOTES[..]);
-        assert_eq!(NOTES[10..], PREMIERE_NOTES[..]);
+        assert_eq!(NOTES[5..], PREMIERE_NOTES[..]);
         for (i, note) in NOTES.iter().enumerate() {
             assert!(!NOTES[i + 1..].contains(note), "{note}");
         }

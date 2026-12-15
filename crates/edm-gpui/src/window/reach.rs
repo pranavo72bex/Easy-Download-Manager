@@ -46,8 +46,6 @@ pub(crate) const FILE: &[&[Command]] = &[
         C::OpenWith,
         C::Preview,
         C::OpenFolder,
-        C::ExtractHere,
-        C::ExtractTo,
         C::Properties,
     ],
     &[
@@ -107,8 +105,6 @@ pub(crate) const ROW: &[&[Command]] = &[
         C::OpenWith,
         C::Preview,
         C::OpenFolder,
-        C::ExtractHere,
-        C::ExtractTo,
         C::MoveRename,
         C::Redownload,
     ],
@@ -308,8 +304,6 @@ const fn command_on_phone(command: Command) -> Phone {
         | C::OpenWith
         | C::Preview
         | C::OpenFolder
-        | C::ExtractHere
-        | C::ExtractTo
         | C::MoveRename
         | C::SelectAll
         | C::ResumeAll

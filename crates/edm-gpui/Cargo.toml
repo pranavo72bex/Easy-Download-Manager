@@ -230,8 +230,6 @@ gpui = { workspace = true, features = ["test-support"] }
 axum.workspace = true
 futures-util.workspace = true
 tokio = { workspace = true, features = ["full"] }
-# A real archive for the tests that extract one.
-zip.workspace = true
 
 # The Windows program's icon and version (build.rs).
 [build-dependencies]

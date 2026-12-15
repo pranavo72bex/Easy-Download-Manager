@@ -140,8 +140,6 @@ fn open_window(
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
             let search = cx.new(|cx| InputState::new(window, cx).placeholder(t("Find a setting")));
-            let archive_passwords =
-                edm_core::extract::passwords::load(&edm_shell::settings::home());
             let options = cx.new(|_| Options {
                 view,
                 tab,
@@ -172,8 +170,6 @@ fn open_window(
                 search: search.clone(),
                 pages_shown: true,
                 list_only: false,
-                archive_passwords: archive_passwords.clone(),
-                archive_passwords_opened: archive_passwords,
             });
             // Each letter typed into the search draws the settings it finds.
             cx.subscribe(&search, {

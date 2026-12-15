@@ -394,11 +394,8 @@ fn completed_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String 
     match &row.state {
         // Its file moved or deleted since: said so in Properties and to the
         // control protocol too, as the list says it (Properties
-        // said "Complete"). Not an archive "Unpack when done" sent to the Trash, as its note
-        // says (gaps row W14).
-        State::Completed if gone(row) && row.said != edm_core::UNPACKED_AND_TRASHED => {
-            words("File missing").into()
-        }
+        // said "Complete").
+        State::Completed if gone(row) => words("File missing").into(),
         // A program named as a picture or a document: said before anything else
         // of a finished file, as it is what to know before opening it.
         State::Completed if row.disguised.is_some() => crate::i18n::fill(
