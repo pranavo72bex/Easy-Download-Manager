@@ -489,6 +489,10 @@ impl Render for Options {
         // Beside a page, the list is the dialog's side panel, Find a setting at its top.
         let side =
             (!narrow).then(|| crate::options::pagelist::side_panel(search(), list.take(), theme));
+        let mut page = page;
+        if phone && !list_only {
+            page.push(self.phone_page_foot(theme, &screen, cx).into_any_element());
+        }
         let page_view = (!list_only).then(|| self.page_view(narrow, heading, page));
         // On a phone the bar names the screen: Settings over the list, the page's name, with "‹
         // Settings" to go back, over a page (issue 366).
@@ -528,7 +532,8 @@ impl Render for Options {
                 .children(page_view),
         )
         // Not under a phone's list of pages, where it held "?" alone.
-        .when(!(phone && list_only), |root| {
+        // A phone's page ends with its own Help and Restore defaults; the band is for a message.
+        .when(!phone || (!list_only && self.says.is_some()), |root| {
             root.child(self.footer(theme, &screen, cx))
         })
         .when(phone, |root| {
@@ -606,6 +611,47 @@ impl Options {
 
     /// Under the page: what went wrong, and the buttons, Restore defaults where the page has
     /// settings of its own.
+    /// A phone's page's last rows, scrolling with it (the maintainer, 2026-12-15): Help, and
+    /// Restore defaults in the warning's colour, each a whole row a finger's height, in a card.
+    fn phone_page_foot(&self, theme: Theme, screen: &Screen, cx: &Context<Self>) -> gpui::Div {
+        let restore = !options::tab_settings(self.tab).is_empty();
+        let row = |id: &'static str, words: &'static str, colour: gpui::Rgba| {
+            div()
+                .id(id)
+                .role(gpui::Role::Button)
+                .aria_label(gpui::SharedString::from(t(words)))
+                .min_h(px(space::TOUCH))
+                .px(px(space::L))
+                .flex()
+                .items_center()
+                .text_color(colour)
+                .cursor_pointer()
+                .map(|d| crate::widgets::press::first(d, 0.0, theme))
+                .child(screen.label(t(words)))
+        };
+        let page = help_page(self.tab);
+        div()
+            .mt(px(space::L))
+            .flex_none()
+            .flex()
+            .flex_col()
+            .rounded(px(space::CORNER_L * 2.0))
+            .border_1()
+            .border_color(theme.separator)
+            .bg(theme.stripe)
+            .overflow_hidden()
+            .child(
+                row("page-help", "Help", theme.accent_text)
+                    .on_click(move |_, _, cx| crate::widgets::native::open_help(page, cx)),
+            )
+            .when(restore, |card| {
+                card.child(div().h(px(1.0)).bg(theme.separator)).child(
+                    row("restore", "Restore defaults", theme.warning)
+                        .on_click(cx.listener(|this, _, _, cx| this.restore_defaults(cx))),
+                )
+            })
+    }
+
     fn footer(&self, theme: Theme, screen: &Screen, cx: &Context<Self>) -> gpui::Div {
         let restore = !self.list_only && !options::tab_settings(self.tab).is_empty();
         div()

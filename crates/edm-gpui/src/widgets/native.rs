@@ -708,7 +708,7 @@ pub mod metrics;
 pub use metrics::{Metrics, Pointer};
 mod keys;
 mod measure;
-pub use help::help_button;
+pub use help::{help_button, open_help};
 mod bar;
 pub use bar::bar;
 mod card;

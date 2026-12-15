@@ -132,12 +132,17 @@ fn appearance(
             .w(px(STOP_WIDTH))
             .flex()
             .justify_center()
+            .when(crate::platform::ON_A_PHONE, |c| {
+                c.h(px(crate::widgets::space::TOUCH))
+                    .items_center()
+                    .text_size(px(native::TEXT))
+            })
             .text_size(px(native::SMALL_TEXT))
             .text_color(if on { theme.text } else { theme.muted })
             .child(screen.label(edm_desktop_base::i18n::tf("{}%", &[&sizes.percent(stop)])))
             .on_click(cx.listener(move |o, _, _, cx| o.pick_scale(stop, cx)))
     });
-    p.setting(
+    p.wide_setting(
         t("Text size"),
         true,
         div()
@@ -172,7 +177,11 @@ fn appearance(
                     .child(
                         div()
                             .relative()
-                            .h(px(native::SMALL_TEXT * 1.5))
+                            .h(px(if crate::platform::ON_A_PHONE {
+                                crate::widgets::space::TOUCH
+                            } else {
+                                native::SMALL_TEXT * 1.5
+                            }))
                             .children(stops),
                     ),
             )
@@ -632,7 +641,11 @@ fn settings_file(p: &mut Page, cx: &mut Context<Options>) {
 }
 
 /// A swatch's side, and the ring round the one chosen, in points.
-const SWATCH: f32 = 20.0;
+const SWATCH: f32 = if crate::platform::ON_A_PHONE {
+    32.0
+} else {
+    20.0
+};
 const SWATCH_RING: f32 = 2.0;
 
 /// Color: macOS's row of accent swatches (the maintainer, 2026-12-14: "add colors as well"),
@@ -696,19 +709,30 @@ fn accent(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         .find(|(name, _, _)| *name == chosen)
         .map_or("Multicolor", |(_, words, _)| words);
     let screen = p.screen.clone();
-    p.setting(
+    p.wide_setting(
         t("Color"),
         true,
         div()
             .flex()
             .flex_col()
-            .items_end()
+            .map(|d| {
+                if crate::platform::ON_A_PHONE {
+                    d.items_center()
+                } else {
+                    d.items_end()
+                }
+            })
             .gap(px(space::XXS))
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_center()
-                    .gap(px(space::XXS))
+                    .gap(px(if crate::platform::ON_A_PHONE {
+                        space::XS
+                    } else {
+                        space::XXS
+                    }))
                     .children(swatches),
             )
             .child(

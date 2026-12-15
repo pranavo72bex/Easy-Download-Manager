@@ -35,10 +35,13 @@ pub fn help_button(page: &'static str, theme: Theme, screen: &Screen) -> Statefu
         .hover(|s| s.bg(theme.stripe))
         .cursor_pointer()
         .child(screen.label("?"))
-        .on_click(move |_, _, cx| {
-            let home = edm_shell::settings::home();
-            if let Ok(path) = edm_desktop_base::help::write_page(&home, page) {
-                cx.open_url(&format!("file://{}", path.to_string_lossy()));
-            }
-        })
+        .on_click(move |_, _, cx| open_help(page, cx))
+}
+
+/// Opens the guide's page `page` in the browser, written out first so it reads offline.
+pub fn open_help(page: &'static str, cx: &mut gpui::App) {
+    let home = edm_shell::settings::home();
+    if let Ok(path) = edm_desktop_base::help::write_page(&home, page) {
+        cx.open_url(&format!("file://{}", path.to_string_lossy()));
+    }
 }

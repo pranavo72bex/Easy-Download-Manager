@@ -41,8 +41,16 @@ const NUMBER: f32 = native::NUMBER_FIELD;
 const WIDE: f32 = 300.0;
 /// The scale slider's width, its stops' percentages under it, each in a
 /// box this wide.
-const SCALE_WIDTH: f32 = 200.0;
-const STOP_WIDTH: f32 = 40.0;
+const SCALE_WIDTH: f32 = if crate::platform::ON_A_PHONE {
+    250.0
+} else {
+    200.0
+};
+const STOP_WIDTH: f32 = if crate::platform::ON_A_PHONE {
+    48.0
+} else {
+    40.0
+};
 /// The slider's row, in rem: gpui-component's horizontal track (`h_6`).
 const SLIDER_ROW: f32 = 1.5;
 
@@ -246,6 +254,22 @@ impl Page {
         // it fitted and under it where not read as two layouts on one page (gaps rows N7, E31).
         let row = above(&self.screen, words, control);
         self.add(native::enabled(on, row));
+    }
+
+    /// A control too wide to share a phone's line with its words: on a phone they stand above
+    /// it, the control across the card; elsewhere a `setting`.
+    fn wide_setting(&mut self, words: &str, on: bool, control: impl IntoElement) {
+        if !crate::platform::ON_A_PHONE {
+            return self.setting(words, on, control);
+        }
+        self.says(words);
+        let col = div()
+            .flex()
+            .flex_col()
+            .gap(px(space::XS))
+            .child(self.screen.label(words.to_string()))
+            .child(div().flex().justify_center().child(control));
+        self.add(native::enabled(on, col));
     }
 }
 
