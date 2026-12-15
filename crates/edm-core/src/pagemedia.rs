@@ -477,6 +477,52 @@ fn cookies_set(headers: &reqwest::header::HeaderMap) -> String {
         .join("; ")
 }
 
+/// Another site's video card (gaps row D17): the title (`title_of`'s order), the site
+/// (`og:site_name`, else the host), the length (`og:video:duration`, `video:duration`) and the
+/// picture (`og:image`, `twitter:image`) a page at `page` names; None without a title.
+pub(crate) fn card_of(html: &str, page: &str) -> Option<crate::videopage::Preview> {
+    let title = title_of(html)?;
+    let base = url::Url::parse(page).ok();
+    let site = meta(html, &["og:site_name"])
+        .map(|s| unescaped(s.trim()))
+        .or_else(|| {
+            base.as_ref()
+                .and_then(|u| u.host_str())
+                .map(|h| h.trim_start_matches("www.").to_string())
+        })
+        .unwrap_or_default();
+    let seconds = meta(html, &["og:video:duration", "video:duration"])
+        .and_then(|d| d.trim().parse::<f64>().ok())
+        .filter(|d| d.is_finite() && *d > 0.0)
+        .map(|d| d.round() as u64);
+    let thumbnail =
+        meta(html, &["og:image:secure_url", "og:image", "twitter:image"]).and_then(|raw| {
+            let raw = unescaped(raw.trim());
+            let joined = match &base {
+                Some(base) => base.join(&raw).ok()?,
+                None => url::Url::parse(&raw).ok()?,
+            };
+            matches!(joined.scheme(), "https" | "http").then(|| joined.to_string())
+        });
+    Some(crate::videopage::Preview {
+        title,
+        site,
+        seconds,
+        thumbnail,
+        picture: None,
+    })
+}
+
+/// Another site's video card, its page read as a browser reads it (`card_of`); None where it
+/// gives none or does not answer as a page.
+pub(crate) async fn card_at(
+    client: &reqwest::Client,
+    url: &str,
+) -> Option<crate::videopage::Preview> {
+    let (html, _, page) = page_at(client, url).await.ok()??;
+    card_of(&html, &page)
+}
+
 /// The page at `url`, fetched as a browser fetches it: its HTML, the cookies set on the way,
 /// and the page's own address. `None` where it answers with no page (a file, a refusal).
 async fn page_at(

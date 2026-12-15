@@ -352,7 +352,18 @@ pub async fn list_choices_previewed(
     if page_data::is_watch_page(url) {
         return Ok(list_from_reading(url, proxy, sign_in).await);
     }
-    Ok((Vec::new(), None))
+    // Another site: no qualities from here, but the card its page names (gaps row D17).
+    let client = match crate::proxy::route_for(proxy, url) {
+        Some(proxy) => reqwest::Proxy::all(proxy)
+            .and_then(|proxy| crate::builder().proxy(proxy).build())
+            .ok(),
+        None => Some(crate::client()),
+    };
+    let card = match client {
+        Some(client) => crate::pagemedia::card_at(&client, url).await,
+        None => None,
+    };
+    Ok((Vec::new(), card))
 }
 
 /// How long the list waits for EDM's own reading of a video whose page held none.

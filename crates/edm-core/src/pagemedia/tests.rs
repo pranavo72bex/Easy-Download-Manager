@@ -108,3 +108,31 @@ fn the_cookies_set_make_a_cookie_header() {
     );
     assert_eq!(cookies_set(&headers), "token=abc; id=1%7Cx");
 }
+
+/// Another site's card from its Open Graph tags (gaps row D17): title, site, length and the
+/// picture made absolute; none without a title.
+#[test]
+fn a_pages_card_is_read_from_its_open_graph_tags() {
+    let html = r#"<html><head>
+        <meta property="og:title" content="Big Buck Bunny">
+        <meta property="og:site_name" content="Blender Studio">
+        <meta property="og:video:duration" content="596">
+        <meta property="og:image" content="/thumbs/bbb.jpg">
+        </head></html>"#;
+    let card = super::card_of(html, "https://studio.example/films/bbb").expect("a card");
+    assert_eq!(card.title, "Big Buck Bunny");
+    assert_eq!(card.site, "Blender Studio");
+    assert_eq!(card.seconds, Some(596));
+    assert_eq!(
+        card.thumbnail.as_deref(),
+        Some("https://studio.example/thumbs/bbb.jpg")
+    );
+    let bare = r#"<meta property="og:title" content="Sintel">"#;
+    assert_eq!(
+        super::card_of(bare, "https://www.films.example/s")
+            .unwrap()
+            .site,
+        "films.example"
+    );
+    assert!(super::card_of("<p>nothing</p>", "https://x.example/").is_none());
+}
