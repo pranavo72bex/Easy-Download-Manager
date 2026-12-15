@@ -9954,3 +9954,5 @@ of many rows with columns, filters and a folder each, resized to see them. A car
 is at most the window's size and does not resize, so they stay windows of their own. Add URL,
 Download details and Speed limiter, a few fields each, are cards.
 
+
+* 2026-12-15, MIN3: the publisher-signature check (`signature.rs`, `signature.keys`, gaps row H4) removed at the maintainer's trimming list of 2026-12-12; checksum files beside a download are still checked.
