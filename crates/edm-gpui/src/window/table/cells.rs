@@ -8,7 +8,6 @@
 use gpui::relative;
 
 use super::*;
-use crate::window::a11y::Told;
 use crate::window::theme::Theme;
 
 /// A row's name as drawn: one run of words cut in its middle where it must be, so its start
@@ -58,20 +57,6 @@ pub(crate) fn ext_badge(name: &SharedString, theme: &Theme) -> impl IntoElement 
         .into_any_element()
 }
 
-/// The bar under a running row's status, `f` of the way along.
-pub(crate) fn progress_track(id: u64, f: f64, told: bool, theme: Theme) -> AnyElement {
-    let track = track(id, f, theme).mt(px(space::XXS)).h(px(BAR));
-    // How far it is, told to a screen reader as a bar's value.
-    if told {
-        track
-            .id("bar")
-            .progress_bar(t("Progress"), f)
-            .into_any_element()
-    } else {
-        track.into_any_element()
-    }
-}
-
 /// A bar's track and its gliding fill, `f` of the way along, as tall as it is put in.
 fn track(id: u64, f: f64, theme: Theme) -> gpui::Div {
     let target = f.clamp(0.0, 1.0) as f32;
@@ -108,26 +93,21 @@ pub(crate) fn row_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
         return Some(slices);
     }
     let f = row.progress.fraction().unwrap_or(0.0);
-    let bar = match &row.state {
-        State::Running => theme.bar,
-        State::Failed(_) if f > 0.0 => gpui::rgb(0xd97706),
-        State::Paused | State::Queued => theme.muted,
+    let tint: Option<gpui::Hsla> = match &row.state {
+        State::Running => None,
+        State::Failed(_) if f > 0.0 => Some(gpui::rgb(0xd97706).into()),
+        State::Paused | State::Queued => Some(theme.muted.into()),
         _ => return None,
     };
     let running = row.state == State::Running;
-    Some(
-        div()
-            .relative()
-            .w_full()
-            .child(progress_track(row.id, f, false, Theme { bar, ..theme }))
-            .when(running, |d| d.children(sheen(f)))
-            .into_any_element(),
-    )
+    Some(super::slices::blocks_bar(
+        row.id, f as f32, tint, running, theme,
+    ))
 }
 
 /// How bright a running download's dot is now, 0.35 to 1, breathing once in 1.6 s: drawn on
 /// the sheen's frames, not GPUI's display-rate animation (gaps row C0c).
-fn breath() -> f32 {
+pub(super) fn breath() -> f32 {
     const PERIOD_MS: u128 = 1600;
     let t = (std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -235,93 +215,6 @@ pub(super) fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
             .size_0(),
         )
         .into_any_element()
-}
-
-/// The sheen's bands, widest and faintest first, each a share of the bar: laid over each other
-/// they rise from clear to 65% white in the middle.
-pub(super) const SHEEN_BANDS: [(f32, f32); 4] =
-    [(0.4, 0.12), (0.28, 0.16), (0.16, 0.2), (0.06, 0.17)];
-
-thread_local! {
-    /// Whether a frame for the sheen is asked for already: one for every running bar.
-    static SHEEN_FRAME_DUE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-struct SheenDue;
-
-impl Drop for SheenDue {
-    fn drop(&mut self) {
-        SHEEN_FRAME_DUE.set(false);
-    }
-}
-
-/// A soft highlight sweeping along a running bar's fill (`f` of the track), over the track
-/// that [`progress_track`] draws; the window is drawn again every 50 ms for it, 20 a second,
-/// where a display-rate animation would draw it at every refresh. None where the system asks
-/// for less motion or the window is mirrored.
-pub(crate) fn sheen(f: f64) -> Option<AnyElement> {
-    if STILL.load(std::sync::atomic::Ordering::Relaxed) || crate::window::mirror::rtl() {
-        return None;
-    }
-    let sweep_ms = crate::widgets::motion::SWEEP.as_millis();
-    let linear = (std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis())
-        % sweep_ms) as f32
-        / sweep_ms as f32;
-    // On the standard curve: quick across the middle, easing at the ends.
-    let phase = crate::widgets::motion::STANDARD.at(linear);
-    Some(
-        div()
-            .absolute()
-            .top(px(space::XXS))
-            .left_0()
-            .h(px(4.0))
-            .w(relative(f.clamp(0.0, 1.0) as f32))
-            .rounded_full()
-            .overflow_hidden()
-            // A soft-edged band, brightest in its middle (white at 65%), as a gradient from
-            // clear to white and back.
-            .children(SHEEN_BANDS.iter().map(|(width, alpha)| {
-                let left = phase * 1.4 - 0.4 + (0.4 - width) / 2.0;
-                div()
-                    .absolute()
-                    .top_0()
-                    .h_full()
-                    .w(relative(*width))
-                    .left(relative(left))
-                    .bg(gpui::Rgba {
-                        r: 1.0,
-                        g: 1.0,
-                        b: 1.0,
-                        a: *alpha,
-                    })
-            }))
-            .child(
-                gpui::canvas(
-                    |_, window, cx| {
-                        if SHEEN_FRAME_DUE.get() {
-                            return;
-                        }
-                        SHEEN_FRAME_DUE.set(true);
-                        let due = SheenDue;
-                        window
-                            .spawn(cx, async move |cx| {
-                                cx.background_executor()
-                                    .timer(std::time::Duration::from_millis(33))
-                                    .await;
-                                drop(due);
-                                let _ = cx.update(|window, _| window.refresh());
-                            })
-                            .detach();
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .size_0(),
-            )
-            .into_any_element(),
-    )
 }
 
 /// The ids the list held at its last read, and for each row added since, when the read that
@@ -746,3 +639,7 @@ pub(super) fn status_cell(
 
 #[cfg(test)]
 mod room_tests;
+/// The sheen's bands, widest and faintest first, each a share of the bar: laid over each other
+/// they rise from clear to 65% white in the middle.
+pub(super) const SHEEN_BANDS: [(f32, f32); 4] =
+    [(0.4, 0.12), (0.28, 0.16), (0.16, 0.2), (0.06, 0.17)];

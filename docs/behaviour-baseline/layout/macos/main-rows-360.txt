@@ -13,16 +13,16 @@
 "All" 25 165.5 49 186.5
 "Unfinished" 81 165.5 159 186.5
 "Finished" 191 165.5 254 186.5
-"report.pdf" 64 215 244 241
-"Waiting for Start queue" 80 259 236 280
+"report.pdf" 64 213 244 239
+"Waiting for Start queue" 80 261 236 282
 "Resume download" 266 237.5 286 257.5
 "Row menu" 322 237.5 342 257.5
-"holiday.mp4" 64 299 244 325
-"Waiting for Start queue" 80 343 236 364
+"holiday.mp4" 64 297 244 323
+"Waiting for Start queue" 80 345 236 366
 "Resume download" 266 321.5 286 341.5
 "Row menu" 322 321.5 342 341.5
-"archive.zip" 64 383 244 409
-"Waiting for Start queue" 80 427 236 448
+"archive.zip" 64 381 244 407
+"Waiting for Start queue" 80 429 236 450
 "Resume download" 266 405.5 286 425.5
 "Row menu" 322 405.5 342 425.5
 "Add URL" 303 603 329 629

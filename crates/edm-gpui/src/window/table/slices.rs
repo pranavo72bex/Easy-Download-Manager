@@ -23,11 +23,13 @@ use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 /// A slice's colour on the second network: the reference's mirror stream.
-const SECOND: u32 = 0x0f766e;
+const SECOND: u32 = 0x0f8a7a;
+/// A slice's colour on the first network: the reference's blue.
+const FIRST: u32 = 0x2b7fe0;
 
 /// The slices' height, and the gap and corner between them, in points: 6 tall, 2 apart and
 /// round, 1 and 1.5 where there are 32 or more.
-const HEIGHT: f32 = 6.0;
+const HEIGHT: f32 = 8.0;
 const GAP: f32 = 2.0;
 const GAP_MANY: f32 = 1.0;
 const CORNER: f32 = 2.0;
@@ -142,9 +144,14 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
         let (id, from) = (row.id, slice.start);
         moving |= fetching;
         let colour = if slice.second {
-            gpui::rgb(SECOND)
+            gpui::rgb(SECOND).into()
         } else {
-            theme.bar
+            block_colour(i, theme)
+        };
+        let colour = if done {
+            colour
+        } else {
+            colour.opacity(0.45 + 0.35 * super::cells::breath())
         };
         let pop = if done { popped(row.id, i) } else { 1.0 };
         let key = row.id.wrapping_mul(1 << 8) ^ i as u64;
@@ -261,6 +268,68 @@ fn edge_sheen(f: f32) -> Option<AnyElement> {
             }))
             .into_any_element(),
     )
+}
+
+/// How many even blocks a bar without slices is drawn as (the maintainer's picture,
+/// 2026-12-15).
+const BLOCKS: usize = 10;
+
+/// The blocks' colours in turn, blue and teal, as the maintainer's picture draws them.
+fn block_colour(i: usize, _theme: Theme) -> gpui::Hsla {
+    if matches!(i % 5, 1 | 4) {
+        gpui::rgb(SECOND).into()
+    } else {
+        gpui::rgb(FIRST).into()
+    }
+}
+
+/// A download's bar as [`BLOCKS`] even blocks filled in turn, `f` of the way: those whole in
+/// blue and teal, the one filling lighter with the sheen at its edge, the rest grey. Where `tint`
+/// is given (stopped, failed), every filled block is that colour.
+pub(crate) fn blocks_bar(
+    id: u64,
+    f: f32,
+    tint: Option<gpui::Hsla>,
+    moving: bool,
+    theme: Theme,
+) -> AnyElement {
+    let f = f.clamp(0.0, 1.0);
+    let blocks = (0..BLOCKS).map(|i| {
+        let part = (f * BLOCKS as f32 - i as f32).clamp(0.0, 1.0);
+        let whole = part >= 1.0;
+        let colour = tint.unwrap_or_else(|| block_colour(i, theme));
+        let colour = if whole {
+            colour
+        } else {
+            colour.opacity(0.45 + 0.35 * super::cells::breath())
+        };
+        let key = id.wrapping_mul(1 << 8) ^ (0x80 | i as u64);
+        div()
+            .relative()
+            .flex_1()
+            .h_full()
+            .rounded(px(CORNER))
+            .overflow_hidden()
+            .bg(theme.separator)
+            .when(crate::window::mirror::rtl(), |s| {
+                s.flex().flex_row_reverse()
+            })
+            .child(super::cells::glided(key, part, div().h_full().bg(colour)))
+            .when(moving && part > 0.0 && !whole, |s| {
+                s.children(edge_sheen(part))
+            })
+    });
+    div()
+        .mt(px(crate::widgets::space::XXS))
+        .w_full()
+        .h(px(HEIGHT))
+        .flex()
+        .gap(px(GAP))
+        .children(blocks)
+        .when(moving && !super::cells::still(), |bar| {
+            bar.child(motion::next_frame(crate::widgets::motion::STEADY))
+        })
+        .into_any_element()
 }
 
 #[cfg(test)]
