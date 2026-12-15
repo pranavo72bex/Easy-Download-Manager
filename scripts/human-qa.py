@@ -3140,6 +3140,10 @@ def metered_waits(origin):
             edm.proc.kill()
 
 
+# The main window's title while a download runs (gaps row U16).
+TITLED = re.compile(r"\d{1,3}% · .+/s — EDM")
+
+
 def closing_keeps_running():
     """B81, on a home of its own with no choice saved: the close button keeps EDM running in the
     background and asks nothing; opening EDM again brings the window back."""
