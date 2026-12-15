@@ -520,7 +520,7 @@ fn reference(dark: bool) -> Theme {
             accent: rgb(0x2563eb),
             on_accent: rgb(0xffffff),
             accent_text: rgb(0x6ea8fe),
-            bar: rgb(0x3b82f6),
+            bar: rgb(0x2b7fe0),
             high_contrast: false,
             success: rgb(0x6ee7b7),
         }
@@ -549,7 +549,7 @@ fn reference(dark: bool) -> Theme {
             accent: rgb(0x18181b),
             on_accent: rgb(0xffffff),
             accent_text: rgb(0x1a6bc4),
-            bar: rgb(0x2383e2),
+            bar: rgb(0x2b7fe0),
             high_contrast: false,
             success: rgb(0x15803d),
         }
