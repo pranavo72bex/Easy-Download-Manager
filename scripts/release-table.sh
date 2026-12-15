@@ -1,4 +1,9 @@
 #!/bin/sh
+# Copyright (C) 2026 pranavo72bex and the EDM contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+# with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
 # The release page's download table, from the files in a folder.
 # Usage: release-table.sh <folder> <tag> <owner/repo>  (markdown on stdout)
 set -eu
