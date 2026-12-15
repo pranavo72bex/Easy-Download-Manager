@@ -438,6 +438,10 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
     options.save_name = slot.entry.save_name.clone();
     options.title_hint = slot.entry.title_hint.clone();
     options.accept_page = slot.entry.accept_page;
+    if slot.entry.slices > 0 {
+        options.connections = slot.entry.slices as usize;
+        options.slices_by_size = false;
+    }
     // Its own limit as well as the one every download shares.
     options.limiter = options.limiter.chained(&slot.own_limit);
     // Sent as Referer where the row carries one, which is the

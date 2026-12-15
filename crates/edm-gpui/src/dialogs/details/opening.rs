@@ -283,6 +283,7 @@ fn open_now(
                     queues,
                     delete_after: None,
                     unpack: false,
+                    slices: 0,
                     replace: false,
                     more: false,
                     keep_no_record: handed.keep_no_record,

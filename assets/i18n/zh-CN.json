@@ -83,6 +83,7 @@
  "Torrents": "种子",
  "Slices: Auto": "分段：自动",
  "Slices: {}": "分段：{}",
+ "Slices": "分段",
  "Auto": "自动",
  "Recheck every (hours, 0 for manual)": "复查间隔（小时，0 为手动）",
  "Ask where to save videos": "询问视频的保存位置",

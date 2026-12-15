@@ -52,6 +52,7 @@ fn entry(state: State) -> Entry {
         headers: Vec::new(),
         replaces: None,
         speed_limit: 0,
+        slices: 0,
         stalled: String::new(),
         fresh_link: false,
         title_hint: None,

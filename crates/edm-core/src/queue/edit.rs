@@ -146,6 +146,7 @@ impl DownloadList {
                 slot.entry_mut().speed_limit = with.speed_limit;
                 own_limit = Some(slot.own_limit.clone());
             }
+            slot.entry_mut().slices = with.slices;
             slot.entry_mut().description = with.description;
             slot.entry_mut().queue = with.queue;
             slot.entry_mut().save_dir = with.save_dir.filter(|d| !d.trim().is_empty());

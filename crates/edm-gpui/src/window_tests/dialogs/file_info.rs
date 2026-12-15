@@ -379,3 +379,24 @@ fn keep_no_record_is_ticked_in_download_details_and_goes_with_the_download() {
         !h.dialog_open("Download details")
     });
 }
+
+/// Download details' Slices sets the slices for that download alone (gaps row D22).
+#[test]
+fn download_details_slices_are_kept_with_the_row() {
+    let world = world();
+    let mut h = world.harness();
+    details(&mut h, vec![world.url("file.zip")]);
+    named(&mut h, "file.zip");
+    assert!(h.shows_in_dialog("Auto"));
+    h.dialog(|d: &mut crate::dialogs::details::Details, window, cx| {
+        let pick = crate::widgets::popup::Pick {
+            field: "slices",
+            item: 0,
+            index: 2,
+        };
+        d.pick(&pick, window, cx);
+    });
+    h.click("Add for later");
+    h.until("the row", |h| h.rows().len() == 1);
+    assert_eq!(h.rows()[0].slices, 8);
+}

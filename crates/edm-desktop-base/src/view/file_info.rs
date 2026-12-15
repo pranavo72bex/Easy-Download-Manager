@@ -249,6 +249,8 @@ pub struct Form {
     /// "Keep no record": the row goes once the file is whole, with its address, page and
     /// sign-in (gaps row W17).
     pub keep_no_record: bool,
+    /// Slices for this download alone (gaps row D22); zero is the setting's.
+    pub slices: u64,
 }
 
 /// What Start now (`later` false) or Add for later adds, with the name the
@@ -294,6 +296,7 @@ pub fn options(
         post: form.post.clone(),
         checksum: None,
         speed_limit: 0,
+        slices: form.slices,
         // Added from Download details, by a person: not a hand-over that
         // may take a waiting row's place.
         fresh_link_ok: false,

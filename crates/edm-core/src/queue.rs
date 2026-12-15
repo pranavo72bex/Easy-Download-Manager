@@ -258,6 +258,10 @@ pub struct Entry {
     /// download shares; zero for none.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub speed_limit: u64,
+    /// The range slices picked for this download alone (Download details' Slices, gaps row
+    /// D22); zero is the setting's.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub slices: u64,
     /// Why a paused row stopped by itself: its disk filled, or its folder's
     /// drive went. Empty for any other pause. It goes on, from the parts it
     /// has, once there is room, or from another folder (`relocate`).
@@ -475,6 +479,8 @@ pub struct AddOptions {
     pub checksum: Option<crate::checksum::Checksum>,
     /// This download's own speed limit, in KB/s; zero for none.
     pub speed_limit: u64,
+    /// Its own range slices (`Entry::slices`); zero is the setting's.
+    pub slices: u64,
     /// Handed over by the browser: it may take the place of a row waiting
     /// for a fresh address for the same file (`DownloadList::adopt_fresh_link`)
     /// instead of being added as another row.

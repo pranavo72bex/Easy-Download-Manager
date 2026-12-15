@@ -50,6 +50,7 @@ fn row(state: State, downloaded: u64, total: Option<u64>, finished_at: Option<u6
         headers: Vec::new(),
         replaces: None,
         speed_limit: 0,
+        slices: 0,
         stalled: String::new(),
         fresh_link: false,
         title_hint: None,

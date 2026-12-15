@@ -115,6 +115,8 @@ pub struct Details {
     delete_after: Option<u64>,
     /// "Unpack when done" ticked for this download (gaps row W14).
     unpack: bool,
+    /// Slices for this download alone (gaps row D22); zero is Options'.
+    slices: u64,
     replace: bool,
     /// Phone: "More options" opened.
     more: bool,
@@ -407,6 +409,7 @@ impl Details {
             post: self.handed.post.clone(),
             replace: self.replace && matches!(clash, Some(Clash::OnDisk { .. })),
             keep_no_record: self.keep_no_record,
+            slices: self.slices,
         };
         let with = file_info::options(&form, later, server_name.as_deref(), clash.as_ref());
         // Where this kind of file was put, for next time; the kind's own
@@ -561,7 +564,7 @@ impl Details {
     }
 
     /// A choice from one of the pop-ups.
-    fn pick(&mut self, pick: &Pick, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn pick(&mut self, pick: &Pick, window: &mut Window, cx: &mut Context<Self>) {
         match pick.field {
             "category" => {
                 let folder = match pick.index {
@@ -579,6 +582,7 @@ impl Details {
                     self.delete_after = *seconds;
                 }
             }
+            "slices" => self.slices = SLICES.get(pick.index).copied().unwrap_or(0),
             "queue" => {
                 if let Some(queue) = self.queues.get(pick.index) {
                     self.queue.clone_from(queue);
@@ -589,6 +593,9 @@ impl Details {
         cx.notify();
     }
 }
+
+/// Slices' choices: Options' own, then the status bar's presets.
+pub(super) const SLICES: [u64; 5] = [0, 2, 8, 16, 32];
 
 /// A segmented choice, as the system's segmented control: each choice a
 /// segment, the chosen one in the accent colour.
@@ -657,6 +664,7 @@ impl Render for Details {
         } else {
             self.unpack_box(&look, cx, body)
                 .child(self.queue_row(&look))
+                .child(self.slices_row(&look))
         };
         let body = self.says_row(&look, body);
         let foot = self.buttons(&look, cx);

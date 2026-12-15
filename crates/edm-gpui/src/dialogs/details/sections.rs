@@ -726,6 +726,30 @@ impl Details {
         )
     }
 
+    /// Slices for this download alone (gaps row D22): Options' choice, or 2, 8, 16 or 32.
+    pub(super) fn slices_row(&self, look: &Look) -> gpui::Div {
+        let words = |n: u64| -> SharedString {
+            match n {
+                0 => t("Auto").into(),
+                n => n.to_string().into(),
+            }
+        };
+        let choices = super::SLICES.iter().map(|&n| words(n)).collect();
+        let at = super::SLICES.iter().position(|&n| n == self.slices);
+        look.row(
+            "Slices",
+            popup::button(
+                "slices",
+                words(self.slices),
+                choices,
+                at,
+                look.theme,
+                &look.screen,
+            )
+            .into_any_element(),
+        )
+    }
+
     /// The foot (gaps row E10): Cancel, Add for later, then Start now, the one filled.
     pub(super) fn buttons(&self, look: &Look, cx: &mut Context<Self>) -> gpui::Div {
         let (theme, screen) = (look.theme, &look.screen);
