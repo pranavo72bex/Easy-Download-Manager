@@ -23,13 +23,15 @@ use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 /// A slice's colour on the second network: the reference's mirror stream.
-const SECOND: u32 = 0x0f8a7a;
+const SECOND: u32 = 0x6366f1;
 /// A slice's colour on the first network: the reference's blue.
 const FIRST: u32 = 0x2b7fe0;
 
 /// The slices' height, and the gap and corner between them, in points: 6 tall, 2 apart and
 /// round, 1 and 1.5 where there are 32 or more.
 const HEIGHT: f32 = 8.0;
+/// A block's width: twice its height, the maintainer's picture's shape (2026-12-15).
+const BLOCK_W: f32 = 16.0;
 const GAP: f32 = 2.0;
 const GAP_MANY: f32 = 1.0;
 const CORNER: f32 = 2.0;
@@ -186,6 +188,7 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
         div()
             .mt(px(crate::widgets::space::XXS))
             .w_full()
+            .max_w(px((BLOCK_W + gap) * count as f32))
             .h(px(HEIGHT * (1.0 + motion::POP_GROWTH)))
             .flex()
             .items_end()
@@ -306,7 +309,7 @@ pub(crate) fn blocks_bar(
         let key = id.wrapping_mul(1 << 8) ^ (0x80 | i as u64);
         div()
             .relative()
-            .flex_1()
+            .w(px(BLOCK_W))
             .h_full()
             .rounded(px(CORNER))
             .overflow_hidden()
@@ -321,7 +324,6 @@ pub(crate) fn blocks_bar(
     });
     div()
         .mt(px(crate::widgets::space::XXS))
-        .w_full()
         .h(px(HEIGHT))
         .flex()
         .gap(px(GAP))
