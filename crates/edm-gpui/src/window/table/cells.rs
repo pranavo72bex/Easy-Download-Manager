@@ -36,7 +36,9 @@ pub(crate) fn ext_badge(name: &SharedString, theme: &Theme) -> impl IntoElement 
     };
     div()
         .flex_none()
-        .bg(theme.muted)
+        // A control's face, not the muted words' colour: on a chosen row muted is the words'
+        // own, and the letters vanished into it.
+        .bg(theme.control)
         .border_1()
         .border_color(theme.separator)
         .rounded(px(crate::widgets::native::RADIUS - 2.0))
