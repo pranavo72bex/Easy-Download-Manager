@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A phone's tabs are a bottom navigation bar across the screen's foot, and a phone has no status bar (contract row B117).
 - Download details shows any site's video card (title, site, length, picture) from its page's Open Graph tags.
 - Download details is a card over the window, as Add URL is (contract row B116).
 - A phone's Downloads tab has All, Unfinished and Finished pills (contract row B115).

@@ -34,6 +34,8 @@ use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
+mod card;
+pub(crate) use card::DETAILS_CARD;
 mod opening;
 mod sections;
 
@@ -767,55 +769,6 @@ impl Render for Details {
             root.child(fitted)
         };
         crate::window::safe::kept_clear(root, window).into_any_element()
-    }
-}
-
-/// Download details' card's width over EDM's window (gaps row D15).
-pub(crate) const DETAILS_CARD: f32 = 600.0;
-
-impl Details {
-    /// The dialog as a card over EDM's window (the design spec, gaps row D15): its fields
-    /// scrolling under its heading where the window is short, its buttons in the card's foot.
-    fn card(
-        &mut self,
-        body: gpui::Div,
-        foot: gpui::Div,
-        theme: Theme,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> gpui::Stateful<gpui::Div> {
-        let screen = self.screen.clone();
-        let tall = f32::from(window.viewport_size().height) / crate::window::zoom::factor();
-        let body = div()
-            .id("details-fields")
-            .max_h(px((tall - 200.0).max(160.0)))
-            .overflow_y_scroll()
-            .child(body);
-        crate::window::overlay::card_frame(
-            "download-details",
-            t("Download details").into(),
-            body,
-            foot,
-            (theme, &screen),
-            cx,
-            |this: &mut Self, window, cx| this.cancel(window, cx),
-        )
-        .track_focus(&self.focus)
-        .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
-        .on_action(
-            cx.listener(|this, _: &crate::window::menus::Dismiss, window, cx| {
-                if !crate::widgets::popup::close_picking_in(window, cx) {
-                    this.cancel(window, cx);
-                }
-            }),
-        )
-        .on_action(
-            cx.listener(|this, _: &crate::window::menus::Confirm, window, cx| {
-                if crate::widgets::native::return_is_default(window, Some(&this.focus), cx) {
-                    this.add(false, window, cx);
-                }
-            }),
-        )
     }
 }
 

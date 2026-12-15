@@ -17,11 +17,7 @@
 "Add URL, paste a link, or send one from your browser." 20 318 340 360
 "Add URL" 152.5 373.5 207.5 394.5
 "Drop a link, .torrent, .url, .webloc or text file of links here." 20 408 340 444
-"0 downloads" 16 623.5 89 641.5
-"· Nothing downloading" 93 623.5 232 641.5
-"Slices: Auto" 243 623.5 280.5 641.5
-"· Speed limiter" 291.5 623.5 330 641.5
-"Downloads" 25 691 90 710.5
-"Videos" 117 691 161 710.5
-"Torrents" 191.5 691 249.5 710.5
-"Options" 276.5 691 327.5 710.5
+"Downloads" 15.5 697.5 80.5 717
+"Videos" 114 697.5 158 717
+"Torrents" 195 697.5 253 717
+"Options" 286.5 697.5 337.5 717

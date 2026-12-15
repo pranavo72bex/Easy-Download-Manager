@@ -636,12 +636,11 @@ fn a_fingers_press_shows_as_it_lands_on_the_innermost_thing() {
     });
     h.person_click("Close", 1);
     h.until("the sheet slid away", |h| !h.shows("Copy link"));
-    // A bottom tab is pressed anywhere in its quarter of the floating bar (its pill shows it):
-    // the bar held off the screen's edges, its own edge and inner margin inside that.
+    // A bottom tab is pressed anywhere in its quarter of the docked bar (its pill shows it):
+    // the bar across the screen, its inner margin inside that.
     let (window, at) = h.finger_down("Torrents");
     let pressed = h.pressed(window).expect("no press on the tab");
-    let space = crate::widgets::space::L + crate::widgets::space::XS;
-    let bar = PHONE.0 - 2.0 * space - 2.0;
+    let bar = PHONE.0 - 2.0 * crate::widgets::space::XS;
     assert!(
         (f32::from(pressed.size.width) - bar / 4.0).abs() < 1.0,
         "{pressed:?}"

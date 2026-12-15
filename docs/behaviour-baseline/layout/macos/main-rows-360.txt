@@ -25,13 +25,8 @@
 "Waiting for Start queue" 80 427 236 448
 "Resume download" 266 405.5 286 425.5
 "Row menu" 322 405.5 342 425.5
-"Add URL" 303 557 329 583
-"3 downloads" 16 623.5 89 641.5
-"· Nothing downloading" 93 623.5 232 641.5
-"· 3 waiting for Start queue" 236 623.5 277.5 641.5
-"Slices: Auto" 288.5 623.5 307 641.5
-"· Speed limiter" 318 623.5 330 641.5
-"Downloads" 25 691 90 710.5
-"Videos" 117 691 161 710.5
-"Torrents" 191.5 691 249.5 710.5
-"Options" 276.5 691 327.5 710.5
+"Add URL" 303 603 329 629
+"Downloads" 15.5 697.5 80.5 717
+"Videos" 114 697.5 158 717
+"Torrents" 195 697.5 253 717
+"Options" 286.5 697.5 337.5 717

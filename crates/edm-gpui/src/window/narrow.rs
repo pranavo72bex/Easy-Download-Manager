@@ -154,11 +154,8 @@ impl Downloads {
             self, theme, screen, window, cx,
         ))
         .child(page_changing(&place, list))
-        // A phone says how the downloads go under the top bar's title: no second bar over the
-        // bottom navigation.
-        .when(!crate::platform::ON_A_PHONE, |root| {
-            root.child(crate::window::statusbar::statusbar(self, theme, screen, cx))
-        })
+        // No status bar at a phone's width (the maintainer, 2026-12-15: "hide the status bar on
+        // phones"): its parts were cut to "…" over the bottom navigation.
         .child(bottomnav::bottom_nav(self, theme, screen, cx))
         .when_some(drawer, |root, drawer| {
             root.child(

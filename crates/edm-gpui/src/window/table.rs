@@ -26,6 +26,7 @@ use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
+mod action;
 mod cells;
 mod slices;
 pub(crate) use cells::{arriving, list_known, list_read, set_still, state_mark, still};
@@ -702,7 +703,7 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                             theme,
                             &screen,
                         ))
-                        .child(cells::row_action(row, theme, &screen, cx))
+                        .child(action::row_action(row, theme, &screen, cx))
                         // A row just added fades in, one taken off fades out.
                         .map(|row| cells::arriving(id, row))
                         .into_any_element();
