@@ -867,6 +867,7 @@
  "Don’t download": "Nie pobieraj",
  "When this download is done": "Po zakończeniu tego pobierania",
  "{} · {} free": "{} · {} wolne",
+ "· {} free": "· {} wolne",
  "+{} message||+{} messages": "+{} wiadomość||+{} wiadomości||+{} wiadomości",
  "Reading… {} pages, {} files found": "Czytanie… stron: {}, znalezione pliki: {}",
  "Open the page": "Otwórz stronę",

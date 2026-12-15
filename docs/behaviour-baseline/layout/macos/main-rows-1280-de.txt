@@ -34,15 +34,18 @@
 "Chrome und andere" 719 97.5 852 118.5
 "Nicht jetzt" 1167 97.5 1253 118.5
 "Dateiname" 220 136.5 280 154.5
-"Größe" 916 136.5 949 154.5
-"Status" 965 136.5 1005 154.5
-"Restzeit" 1215 136.5 1268 154.5
-"report.pdf" 282 176.5 861 197.5
-"Wartet auf »Warteschlange starten«" 981 181.5 1247 202.5
-"holiday.mp4" 282 230.5 861 251.5
-"Wartet auf »Warteschlange starten«" 981 235.5 1247 256.5
-"archive.zip" 282 284.5 861 305.5
-"Wartet auf »Warteschlange starten«" 981 289.5 1247 310.5
+"Größe" 884 136.5 917 154.5
+"Status" 933 136.5 973 154.5
+"Restzeit" 1183 136.5 1236 154.5
+"report.pdf" 282 176.5 829 197.5
+"Wartet auf »Warteschlange starten«" 949 181.5 1215 202.5
+"Download fortsetzen" 1254 186 1266 198
+"holiday.mp4" 282 230.5 829 251.5
+"Wartet auf »Warteschlange starten«" 949 235.5 1215 256.5
+"Download fortsetzen" 1254 240 1266 252
+"archive.zip" 282 284.5 829 305.5
+"Wartet auf »Warteschlange starten«" 949 289.5 1215 310.5
+"Download fortsetzen" 1254 294 1266 306
 "3 Downloads" 16 693.5 89 711.5
 "· Nichts wird heruntergeladen" 93 693.5 285 711.5
 "· 3 warten auf »Warteschlange starten«" 289 693.5 540 711.5

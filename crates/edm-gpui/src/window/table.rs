@@ -49,6 +49,8 @@ use heading::{maybe_told, told_cell};
 /// The header's height, in points: 38, its words small capitals over the 54-point rows (the
 /// maintainer's design spec, 2026-12-14; it was the rows' own 28).
 pub const HEADER_HEIGHT: f32 = 38.0;
+/// The room at a row's end for its one action button (gaps row D10).
+pub(crate) const ROW_ACTION: f32 = 32.0;
 
 /// How often a width being dragged, a column's or the side panel's, is kept in the settings
 /// while the drag goes on: a few times a second, so a drag let go anywhere is kept.
@@ -99,6 +101,7 @@ pub fn columns(view: &Downloads) -> Vec<Column> {
             .map(|&column| width_of(column, &widths).unwrap_or(NAME_AT_LEAST))
             .sum::<f32>()
             + 8.0
+            + ROW_ACTION
     };
     while needed(&shown) > room {
         let Some(last) = shown
@@ -159,6 +162,7 @@ pub fn least_width(view: &Downloads) -> f32 {
         .map(|column| width_of(column, &widths).unwrap_or(NAME_AT_LEAST))
         .sum::<f32>()
         + 8.0
+        + ROW_ACTION
 }
 
 /// `words` in a cell, able to be narrower than they are: cut at the cell's end with an
@@ -289,7 +293,8 @@ impl Downloads {
             .filter_map(|&column| width_of(column, widths))
             .sum();
         // The row's own margins (`px_1` each side), as `least_width` counts them.
-        let free = (seen.max(least_width(self)) - others - 8.0 - NAME_AT_LEAST).max(0.0);
+        let free =
+            (seen.max(least_width(self)) - others - 8.0 - ROW_ACTION - NAME_AT_LEAST).max(0.0);
         NAME_AT_LEAST + free - status_growth(columns, widths, free)
     }
 
@@ -330,7 +335,8 @@ impl Downloads {
             .into_iter()
             .map(|column| width_of(column, &whole).unwrap_or(NAME_AT_LEAST))
             .sum::<f32>()
-            + 8.0;
+            + 8.0
+            + ROW_ACTION;
         if room > 0.0 && needed > room {
             own(false)
         } else {
@@ -696,6 +702,7 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                             theme,
                             &screen,
                         ))
+                        .child(cells::row_action(row, theme, &screen, cx))
                         // A row just added fades in, one taken off fades out.
                         .map(|row| cells::arriving(id, row))
                         .into_any_element();

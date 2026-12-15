@@ -99,6 +99,9 @@ pub fn parts(view: &Downloads) -> Vec<String> {
             },
         );
     }
+    if let Some(free) = free_in(&settings.folders.download_dir) {
+        parts.push(tf("· {} free", &[&edm_desktop_base::format::bytes(free)]));
+    }
     let limit = view.known.drawn.advanced.speed_limit;
     parts.push(if limit > 0 {
         tf("· limited to {} KB/s", &[&limit])
@@ -106,6 +109,26 @@ pub fn parts(view: &Downloads) -> Vec<String> {
         format!("· {}", t("Speed limiter"))
     });
     parts
+}
+
+/// The free space where downloads go (gaps row D10), read again every few seconds: the bar is
+/// drawn many times a second.
+fn free_in(folder: &std::path::Path) -> Option<u64> {
+    use std::cell::RefCell;
+    use std::time::{Duration, Instant};
+    thread_local! {
+        static READ: RefCell<Option<(std::path::PathBuf, Instant, Option<u64>)>> = const { RefCell::new(None) };
+    }
+    READ.with_borrow_mut(|read| {
+        let fresh = read
+            .as_ref()
+            .is_some_and(|(f, at, _)| f == folder && at.elapsed() < Duration::from_secs(5));
+        if !fresh {
+            let free = edm_core::free_space(folder);
+            *read = Some((folder.to_path_buf(), Instant::now(), free));
+        }
+        read.as_ref().and_then(|(_, _, free)| *free)
+    })
 }
 
 /// The status bar.

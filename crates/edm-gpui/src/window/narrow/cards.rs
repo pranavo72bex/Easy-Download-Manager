@@ -41,7 +41,7 @@ const QUICK: f32 = 40.0;
 
 /// What a card's round button does.
 #[derive(Clone)]
-enum Quick {
+pub(crate) enum Quick {
     /// Runs this command on the card.
     Run(edm_shell::app::commands::Command),
     /// Stops sharing the whole torrent whose files are here.
@@ -107,7 +107,7 @@ fn size_words(row: &Entry) -> String {
 
 /// What a card's round button does, with its picture and words: Stop while it runs or waits,
 /// Resume while stopped or failed, Stop sharing for a whole torrent still shared; none else.
-fn quick_of(row: &Entry) -> Option<(Quick, &'static str, &'static str)> {
+pub(crate) fn quick_of(row: &Entry) -> Option<(Quick, &'static str, &'static str)> {
     match row.state {
         State::Running | State::Queued => Some((
             Quick::Run(edm_shell::app::commands::Command::StopDownload),

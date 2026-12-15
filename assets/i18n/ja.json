@@ -867,6 +867,7 @@
  "Don’t download": "ダウンロードしない",
  "When this download is done": "このダウンロードが終わったら",
  "{} · {} free": "{} · 空き {}",
+ "· {} free": "· 空き {}",
  "+{} message||+{} messages": "+{} 件のメッセージ",
  "Reading… {} pages, {} files found": "読み込み中… {} ページ、{} 件のファイル",
  "Open the page": "ページを開く",

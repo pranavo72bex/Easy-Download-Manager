@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Each row ends with its one action (Stop, Resume, Open), and the status bar says the free disk space (contract row B113).
 - A waiting slice clicked is fetched next (contract row B112).
 - Download details has Slices: a download's own number of range slices, or Auto as in Options (contract row B111).
 - A phone's tabs float: Downloads, Videos, Torrents and Options; a Torrents place lists torrents and magnet links. A chosen colour reaches buttons, ticks and sliders, and Multicolor's swatch is round. Slices: Auto by file size (2, 8, 16 or 32), on at first, with a status bar pill and an Auto preset; smoother glides (contract row B110).

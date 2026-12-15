@@ -95,6 +95,9 @@ pub fn header(
         // The headings from the right where the window is mirrored (gaps row U35).
         .map(crate::window::mirror::row)
         .px_1()
+        // Over the rows' action buttons (gaps row D10): nothing, so the headings stay over
+        // their cells.
+        .pr(px(4.0 + super::ROW_ACTION))
         .border_b_1()
         .border_color(theme.separator)
         .text_size(px(crate::widgets::native::SMALL_TEXT))
