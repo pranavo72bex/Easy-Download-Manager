@@ -82,7 +82,7 @@ impl Options {
             .on_click(cx.listener(|this, _, window, cx| {
                 this.cancel(window);
                 if let Some(view) = this.view.upgrade() {
-                    let _ = view.update(cx, |view, cx| view.open_overflow(cx));
+                    view.update(cx, |view, cx| view.open_overflow(cx));
                 }
             }));
         crate::window::sidebar::source_row(entry, false, "icons/list-check.svg", theme)

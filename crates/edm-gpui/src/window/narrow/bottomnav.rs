@@ -149,6 +149,9 @@ pub(crate) fn nav<V: 'static>(
         )
 }
 
+/// What a tab's press does to the view drawing the bar.
+type Act<V> = std::rc::Rc<dyn Fn(&mut V, Tab, &mut gpui::Window, &mut Context<V>)>;
+
 /// One tab: its picture in a pill lit where it is the one shown, its word under it.
 #[allow(clippy::too_many_arguments)]
 fn tab_drawn<V: 'static>(
@@ -160,7 +163,7 @@ fn tab_drawn<V: 'static>(
     theme: Theme,
     screen: &Screen,
     cx: &mut Context<V>,
-    act: std::rc::Rc<dyn Fn(&mut V, Tab, &mut gpui::Window, &mut Context<V>)>,
+    act: Act<V>,
 ) -> impl IntoElement {
     let colour = if lit { theme.text } else { theme.muted };
     div()

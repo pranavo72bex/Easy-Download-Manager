@@ -577,32 +577,6 @@ fn snackbar(n: usize, theme: Theme, screen: &Screen, cx: &mut Context<Downloads>
         )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Every width a desktop window could have had is laid out as before; a phone's is not.
-    #[test]
-    fn the_desktops_widths_stay_the_desktops() {
-        assert!(WidthClass::Compact != width_class_at(640.0));
-        assert!(WidthClass::Compact != width_class_at(NARROW_BELOW));
-        assert!(WidthClass::Compact == width_class_at(412.0));
-        assert!(WidthClass::Compact == width_class_at(LEAST_WIDTH));
-        const { assert!(LEAST_WIDTH < NARROW_BELOW && NARROW_BELOW < 640.0) };
-    }
-
-    /// Three classes by width alone, their edges in the wider class.
-    #[test]
-    fn the_width_alone_gives_three_classes() {
-        assert_eq!(width_class_at(LEAST_WIDTH), WidthClass::Compact);
-        assert_eq!(width_class_at(NARROW_BELOW - 0.5), WidthClass::Compact);
-        assert_eq!(width_class_at(NARROW_BELOW), WidthClass::Medium);
-        assert_eq!(width_class_at(EXPANDED_FROM - 0.5), WidthClass::Medium);
-        assert_eq!(width_class_at(EXPANDED_FROM), WidthClass::Expanded);
-        assert_eq!(width_class_at(1920.0), WidthClass::Expanded);
-    }
-}
-
 /// The Downloads tab's filter pills (gaps row D8): All, Unfinished, Finished, the one shown lit;
 /// none on another place.
 fn pills(place: &Place, theme: Theme, screen: &Screen, cx: &mut Context<Downloads>) -> Option<Div> {
@@ -644,4 +618,30 @@ fn pills(place: &Place, theme: Theme, screen: &Screen, cx: &mut Context<Download
             }))
             .child(screen.label(words))
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every width a desktop window could have had is laid out as before; a phone's is not.
+    #[test]
+    fn the_desktops_widths_stay_the_desktops() {
+        assert!(WidthClass::Compact != width_class_at(640.0));
+        assert!(WidthClass::Compact != width_class_at(NARROW_BELOW));
+        assert!(WidthClass::Compact == width_class_at(412.0));
+        assert!(WidthClass::Compact == width_class_at(LEAST_WIDTH));
+        const { assert!(LEAST_WIDTH < NARROW_BELOW && NARROW_BELOW < 640.0) };
+    }
+
+    /// Three classes by width alone, their edges in the wider class.
+    #[test]
+    fn the_width_alone_gives_three_classes() {
+        assert_eq!(width_class_at(LEAST_WIDTH), WidthClass::Compact);
+        assert_eq!(width_class_at(NARROW_BELOW - 0.5), WidthClass::Compact);
+        assert_eq!(width_class_at(NARROW_BELOW), WidthClass::Medium);
+        assert_eq!(width_class_at(EXPANDED_FROM - 0.5), WidthClass::Medium);
+        assert_eq!(width_class_at(EXPANDED_FROM), WidthClass::Expanded);
+        assert_eq!(width_class_at(1920.0), WidthClass::Expanded);
+    }
 }

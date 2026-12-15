@@ -539,7 +539,7 @@ impl Render for Options {
                 |this: &mut Self, tab, window, cx| {
                     this.cancel(window);
                     if let Some(view) = this.view.upgrade() {
-                        let _ = view.update(cx, |view, cx| view.go_to_tab(tab, cx));
+                        view.update(cx, |view, cx| view.go_to_tab(tab, cx));
                     }
                 },
             ))
