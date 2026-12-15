@@ -102,7 +102,6 @@ Approved in those words: each commit names it and edits its contract row and
 
 | Row | What | State | Evidence and what is left |
 |---|---|---|---|
-| D1 | Progress bar is a 2px hairline | PARTIAL · S | Done: `table/cells.rs` `progress_track` 2px; a running row's hairline along its foot (`table.rs`); macOS goldens written 2026-12-14. Left: the phone's cards |
 | D3 | Whisper-quiet error strip | PARTIAL · S | Done: the 7px amber dot; Hide and Retry all as underlined links (`bars.rs` `quiet_link`, test `the_failure_strip_is_one_quiet_line`). Left: with "+N messages" shown (ui-shot's window) the strip is about 58 points and its mark stands above the words' line; the spec's 40 |
 | D7 | Settings: split pane with sections and right-aligned controls, saved at once, no Cancel or Done; phone drill-down with "Find a setting" | PARTIAL · S | Done: on a phone, with changes already in force (`instant`), the footer has no Cancel or Done; Back leaves (`options.rs`; compiles, not run). The phone drill-down, search and the desktop split pane already exist. Left: the same on desktop, a "saved automatically" line (new catalog words), section headings as in the sheet |
 | D8 | Phone: filter pills and an "N selected" badge in the app bar | PARTIAL · S | Done: floating tabs Downloads, Videos, Torrents, Options (contract B110). Left: the pills strip, the badge |
