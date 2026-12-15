@@ -714,3 +714,18 @@ fn a_stopped_cards_percentage_is_not_cut() {
         "{status:?} cut: {drawn:?} of {whole:?}"
     );
 }
+
+/// A phone's Downloads tab has All, Unfinished and Finished pills; one tapped shows that place
+/// and the tab stays lit (gaps row D8).
+#[test]
+fn the_downloads_tab_has_filter_pills() {
+    let world = crate::harness::world::world();
+    let mut h = world.harness();
+    h.resize(412.0, 900.0);
+    h.until_shown("Unfinished");
+    h.click("Finished");
+    h.until("the place", |h| {
+        h.view(|v| v.list.place == edm_shell::app::places::Place::Finished)
+    });
+    assert!(h.shows("All"));
+}

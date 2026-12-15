@@ -63,7 +63,8 @@ pub(super) fn bottom_nav(
 ) -> Stateful<Div> {
     let place = &view.list.place;
     let lit = [
-        *place == Place::All,
+        // The Downloads tab holds its pills' places too (gaps row D8).
+        matches!(place, Place::All | Place::Unfinished | Place::Finished),
         *place == Place::Kind(edm_core::Category::Videos),
         *place == Place::Torrents,
         false,

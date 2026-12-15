@@ -217,6 +217,7 @@ impl Downloads {
             .min_w_0()
             .bg(theme.background)
             .children(shown.bars)
+            .children(pills(&self.list.place, theme, screen, cx))
             .when(!empty, |list| list.child(cards::cards(self, theme, cx)))
             // A bar at the cards' side as they scroll, as a phone's lists show one (the
             // maintainer, 2026-12-14: "make sure the download list card is also scrollable").
@@ -603,4 +604,47 @@ mod tests {
         assert_eq!(width_class_at(EXPANDED_FROM), WidthClass::Expanded);
         assert_eq!(width_class_at(1920.0), WidthClass::Expanded);
     }
+}
+
+/// The Downloads tab's filter pills (gaps row D8): All, Unfinished, Finished, the one shown lit;
+/// none on another place.
+fn pills(place: &Place, theme: Theme, screen: &Screen, cx: &mut Context<Downloads>) -> Option<Div> {
+    const PILLS: [(Place, &str); 3] = [
+        (Place::All, "All"),
+        (Place::Unfinished, "Unfinished"),
+        (Place::Finished, "Finished"),
+    ];
+    if !PILLS.iter().any(|(p, _)| p == place) {
+        return None;
+    }
+    let row = div()
+        .flex()
+        .gap(px(crate::widgets::space::S))
+        .px(px(crate::widgets::space::L))
+        .py(px(crate::widgets::space::S));
+    Some(row.children(PILLS.into_iter().map(|(p, words)| {
+        let lit = *place == p;
+        let words = edm_desktop_base::i18n::t(words);
+        div()
+            .id(words)
+            .role(gpui::Role::Tab)
+            .aria_label(gpui::SharedString::from(words))
+            .aria_selected(lit)
+            .h(px(crate::widgets::space::TOUCH))
+            .px(px(crate::widgets::space::L))
+            .flex()
+            .items_center()
+            .rounded_full()
+            .border_1()
+            .border_color(theme.separator)
+            .when(lit, |pill| {
+                pill.bg(theme.chosen_soft()).text_color(theme.accent_text)
+            })
+            .cursor_pointer()
+            .on_click(cx.listener(move |view, _, _, cx| {
+                view.choose(p.clone());
+                cx.notify();
+            }))
+            .child(screen.label(words))
+    })))
 }

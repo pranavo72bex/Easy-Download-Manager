@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A phone's Downloads tab has All, Unfinished and Finished pills (contract row B115).
 - The progress window says the folder a download goes to.
 - Each row ends with its one action (Stop, Resume, Open), and the status bar says the free disk space (contract row B113).
 - A waiting slice clicked is fetched next (contract row B112).
