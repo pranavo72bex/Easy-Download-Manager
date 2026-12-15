@@ -125,28 +125,18 @@ impl Hands {
         now: Instant,
     ) -> Route {
         // A caught download by its own setting, the panel's and menus' by
-        // theirs. A part typed on the panel's "Part" line opens Download
-        // details whatever they say, its ends filled in (contract row B59):
-        // added at once, it was the whole video.
-        let (caught, part, quiet) =
-            edm_core::lock(&backend.handed)
-                .front()
-                .map_or((false, false, false), |r| {
-                    (
-                        r.caught,
-                        !(r.from.trim().is_empty() && r.to.trim().is_empty()),
-                        r.quiet,
-                    )
-                });
+        // theirs.
+        let (caught, quiet) = edm_core::lock(&backend.handed)
+            .front()
+            .map_or((false, false), |r| (r.caught, r.quiet));
         // `--quiet` on the command line asks nothing.
         let ask = asking != Asking::Nobody
             && !quiet
-            && (part
-                || if caught {
-                    settings.general.ask_caught_downloads
-                } else {
-                    settings.general.ask_panel_downloads
-                });
+            && if caught {
+                settings.general.ask_caught_downloads
+            } else {
+                settings.general.ask_panel_downloads
+            };
         if ask && asking == Asking::Busy {
             return Route::Nothing;
         }

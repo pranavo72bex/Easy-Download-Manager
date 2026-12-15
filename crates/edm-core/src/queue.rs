@@ -202,13 +202,6 @@ pub struct Entry {
     /// player that fetched them apart; both are fetched and joined.
     #[serde(default)]
     pub sound: Option<String>,
-    /// A part of the video rather than the whole, from one second to
-    /// another; `None` is the whole.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub span: Option<crate::clip::Span>,
-    /// The part made vertical or square (`crate::shape`); `None` as it is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shape: Option<crate::shape::Shape>,
     /// Its sound saved as MP3 when it finishes (`crate::mp3`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub mp3: bool,
@@ -444,11 +437,6 @@ pub struct AddOptions {
     pub quality: Option<String>,
     /// See `Entry::sound`.
     pub sound: Option<String>,
-    /// A part of the video rather than the whole, from one second to
-    /// another (`crate::clip::Span`).
-    pub span: Option<crate::clip::Span>,
-    /// The part made vertical or square (`crate::shape`).
-    pub shape: Option<crate::shape::Shape>,
     /// Its sound saved as MP3 when it finishes.
     pub mp3: bool,
     /// "Delete file after", for the row it adds.

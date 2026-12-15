@@ -298,7 +298,7 @@ pub fn join_with_text(
     texts: &[crate::subtitles::Subtitle],
     out: &Path,
 ) -> Result<u64, String> {
-    join_cut(inputs, texts, out, None, None)
+    join_cut(inputs, texts, out, None)
 }
 
 /// [`join_with_text`], cut to a part: `cut` is where the part starts and
@@ -310,9 +310,8 @@ pub fn join_cut(
     texts: &[crate::subtitles::Subtitle],
     out: &Path,
     cut: Option<(u64, u64)>,
-    shape: Option<crate::shape::Shape>,
 ) -> Result<u64, String> {
-    join_cut_tagged(inputs, texts, out, cut, shape, &Tags::default())
+    join_cut_tagged(inputs, texts, out, cut, &Tags::default())
 }
 
 /// [`join_cut`], with the file's own words about itself written into it.
@@ -321,10 +320,9 @@ pub fn join_cut_tagged(
     texts: &[crate::subtitles::Subtitle],
     out: &Path,
     cut: Option<(u64, u64)>,
-    shape: Option<crate::shape::Shape>,
     tags: &Tags,
 ) -> Result<u64, String> {
-    let (tracks, files) = read_inputs(inputs, shape)?;
+    let (tracks, files) = read_inputs(inputs)?;
     write_with_text(tracks, files, texts, out, cut, None, tags).map_err(String::from)
 }
 
@@ -337,12 +335,11 @@ pub fn join_cut_placed<F>(
     place: F,
     out: &Path,
     cut: Option<(u64, u64)>,
-    shape: Option<crate::shape::Shape>,
 ) -> Result<u64, String>
 where
     F: FnOnce(i64) -> Vec<crate::subtitles::Subtitle>,
 {
-    let (tracks, files) = read_inputs(inputs, shape)?;
+    let (tracks, files) = read_inputs(inputs)?;
     let starts = || {
         tracks
             .iter()
@@ -369,12 +366,8 @@ where
     .map_err(String::from)
 }
 
-/// Every track of `inputs` that has samples, each input's file open, reshaped where `shape`
-/// says.
-fn read_inputs(
-    inputs: &[PathBuf],
-    shape: Option<crate::shape::Shape>,
-) -> Result<(Vec<Track>, Vec<File>), Error> {
+/// Every track of `inputs` that has samples, each input's file open.
+fn read_inputs(inputs: &[PathBuf]) -> Result<(Vec<Track>, Vec<File>), Error> {
     let mut tracks = Vec::new();
     let mut files = Vec::new();
     for (index, path) in inputs.iter().enumerate() {
@@ -399,12 +392,6 @@ fn read_inputs(
     }
     if tracks.is_empty() {
         return Err("there is nothing to join".into());
-    }
-    // Vertical or square: the picture's crop, rewritten (`shape`).
-    if let Some(shape) = shape {
-        for track in &mut tracks {
-            crate::shape::apply(track, shape)?;
-        }
     }
     Ok((tracks, files))
 }
@@ -474,7 +461,6 @@ pub(crate) fn write_with_text_from(
 
 mod cenc;
 mod in_place;
-mod part;
 mod read;
 mod runs;
 mod text;
@@ -482,7 +468,6 @@ mod write;
 
 pub use cenc::clear_cbcs;
 pub use in_place::{join_in_place, joining_mark, InPlace, NotInPlace};
-pub use part::{plan_plain_part, write_plain_part, PlainPart};
 use read::*;
 pub(crate) use read::{boxes, child};
 use text::*;

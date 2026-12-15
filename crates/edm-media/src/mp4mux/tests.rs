@@ -73,15 +73,7 @@ fn a_joined_file_carries_its_title_and_artist() {
         chapters: vec![(0, "Intro".into()), (61_500, "Élephants".into())],
     };
     let out = dir.path().join("tagged.mp4");
-    join_cut_tagged(
-        &[video.clone(), audio.clone()],
-        &[],
-        &out,
-        None,
-        None,
-        &tags,
-    )
-    .unwrap();
+    join_cut_tagged(&[video.clone(), audio.clone()], &[], &out, None, &tags).unwrap();
     let data = std::fs::read(&out).unwrap();
     let moov = read::child(&data, b"moov").unwrap();
     let meta = read::child(read::child(moov, b"udta").unwrap(), b"meta").unwrap();
@@ -110,7 +102,7 @@ fn a_joined_file_carries_its_title_and_artist() {
         }
     );
     let plain_out = dir.path().join("plain.mp4");
-    join_cut(&[video, audio], &[], &plain_out, None, None).unwrap();
+    join_cut(&[video, audio], &[], &plain_out, None).unwrap();
     let data = std::fs::read(&plain_out).unwrap();
     assert!(read::child(read::child(&data, b"moov").unwrap(), b"udta").is_none());
 }
@@ -126,7 +118,7 @@ fn a_cut_plays_the_part_alone_by_each_tracks_edit_list() {
     let (video, pictures) = fragmented(dir.path(), "v.mp4", 4);
     let (audio, _) = plain(dir.path(), "a.m4a", 7, 200);
     let out = dir.path().join("part.mp4");
-    join_cut(&[video, audio], &[], &out, Some((150, 350)), None).unwrap();
+    join_cut(&[video, audio], &[], &out, Some((150, 350))).unwrap();
     let data = std::fs::read(&out).unwrap();
     let moov = read::child(&data, b"moov").unwrap();
     let edits: Vec<Vec<Edit>> = read::boxes(moov)
@@ -155,7 +147,7 @@ fn a_cut_plays_the_part_alone_by_each_tracks_edit_list() {
     // the picture's fragments say they start at 0.2 s (tfdt).
     let (late, _) = fragmented_from(dir.path(), "late.mp4", 4, 18000);
     let out = dir.path().join("late.mp4.part");
-    join_cut(&[late], &[], &out, Some((100, 400)), None).unwrap();
+    join_cut(&[late], &[], &out, Some((100, 400))).unwrap();
     let data = std::fs::read(&out).unwrap();
     let moov = read::child(&data, b"moov").unwrap();
     let trak = read::child(moov, b"trak").unwrap();

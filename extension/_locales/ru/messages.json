@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "Скачать всё"
   },
-  "panelPart": {
-    "message": "Часть"
-  },
-  "panelPartTo": {
-    "message": "по"
-  },
-  "panelPartStart": {
-    "message": "Начало части"
-  },
-  "panelPartEnd": {
-    "message": "Конец части"
-  },
   "panelFileQuality": {
     "message": "Файл $KIND$, качество $QUALITY$",
     "placeholders": {

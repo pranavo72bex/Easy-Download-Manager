@@ -61,7 +61,6 @@ pub async fn download_page(
         ));
     }
     let staging = &options.parts_dir;
-    let part = options.span.is_some();
     tokio::fs::create_dir_all(staging)
         .await
         .map_err(Error::Disk)?;
@@ -72,7 +71,7 @@ pub async fn download_page(
     let read = premiere::waited(url, options, report.as_ref(), read).await?;
     // A live stream (YouTube's own HLS playlist of it): recorded by the engine's live HLS
     // recording, as a stream's address is, from now until it ends or is stopped (gaps row Y5).
-    if read.info.is_live == Some(true) && !part {
+    if read.info.is_live == Some(true) {
         if let Some(live) = read
             .info
             .single
@@ -89,12 +88,6 @@ pub async fn download_page(
         }
     }
     let Some(plan) = read.plan(staging) else {
-        if part {
-            return Err(Error::Internal(
-                "this video's streams are not plain files with an index, so a part of it cannot be cut"
-                    .into(),
-            ));
-        }
         return Err(Error::Internal(
             "this video's streams cannot be fetched by EDM's own engine".into(),
         ));
@@ -624,53 +617,6 @@ impl Read {
             produced,
             framed,
         })
-    }
-}
-
-impl Plan {
-    /// The plan for a part of the video: the file and each stream's part
-    /// named for the span ("Talk [id] (4m10s-4m45s).mp4"), so a part's
-    /// bytes never pass for the whole's, and the whole's parts are left
-    /// alone.
-    fn for_part(&self, span: crate::clip::Span) -> Plan {
-        let stem = self
-            .produced
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let ext = self
-            .produced
-            .extension()
-            .map(|e| e.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "mp4".into());
-        let stem = format!("{stem} ({})", span.words());
-        let produced = self.produced.with_file_name(format!("{stem}.{ext}"));
-        let joined = self.streams.len() > 1;
-        let streams = self
-            .streams
-            .iter()
-            .map(|stream| {
-                let target = if joined {
-                    let ext = stream
-                        .target
-                        .extension()
-                        .map(|e| e.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| "mp4".into());
-                    produced.with_file_name(format!("{stem}.f{}.{ext}", stream.id))
-                } else {
-                    produced.clone()
-                };
-                Stream {
-                    target,
-                    ..stream.clone()
-                }
-            })
-            .collect();
-        Plan {
-            streams,
-            produced,
-            framed: self.framed.clone(),
-        }
     }
 }
 

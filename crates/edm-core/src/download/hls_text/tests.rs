@@ -56,13 +56,11 @@ fn a_segment_with_no_map_is_timed_from_the_streams_start_and_a_wrap_is_crossed()
             language: "en".into(),
             segments: vec![unmapped],
         }],
-        skipped: 0,
-    }
-    .skipping(4.0);
-    // The stream starts at 10 s of its clock; the file, 4 s into it.
-    let read = texts.timed(900_000 + 4 * 90_000);
+    };
+    // The stream starts at 10 s of its clock, and the file with it.
+    let read = texts.timed(900_000);
     assert_eq!(read.len(), 1);
-    assert_eq!(read[0].cues, [cue(500, 1000, "four and a half")]);
+    assert_eq!(read[0].cues, [cue(4500, 5000, "four and a half")]);
     // The file starts a second before the clock wraps; the segment, a second after.
     let wrapped = mapped(90_000, 0, vec![cue(0, 1000, "a")]);
     assert_eq!(timed(&[wrapped], 0, WRAP - 90_000), [cue(2000, 3000, "a")]);
@@ -208,7 +206,6 @@ fn a_segment_after_a_discontinuity_is_moved_as_the_pictures_stretch_was() {
             language: "en".into(),
             segments: vec![mapped(0, 0, vec![cue(100, 200, "one")]), second],
         }],
-        skipped: 0,
     };
     let clock = |moved: Vec<i64>| crate::tsmux::Clock { zero: 0, moved };
     let moved = texts.timed_on(clock(vec![0, 90_000 - 5_000_000]));
@@ -218,11 +215,6 @@ fn a_segment_after_a_discontinuity_is_moved_as_the_pictures_stretch_was() {
     );
     let as_before = [cue(100, 200, "one"), cue(55_555, 56_055, "two")];
     assert_eq!(texts.timed_on(clock(vec![0, 1, 2]))[0].cues, as_before);
-    let part = texts.clone().skipping(1.0);
-    assert_eq!(
-        part.timed_on(clock(vec![0, 90_000 - 5_000_000]))[0].cues,
-        as_before
-    );
     assert_eq!(
         texts.timed(0)[0].cues,
         as_before,

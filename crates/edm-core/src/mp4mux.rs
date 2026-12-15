@@ -10,7 +10,6 @@ use std::path::PathBuf;
 
 pub use edm_media::mp4mux::*;
 
-use crate::shape::Shape;
 use crate::subtitles::Subtitle;
 
 /// [`join_cut`], off the async runtime.
@@ -19,9 +18,8 @@ pub async fn join_cut_async(
     texts: Vec<Subtitle>,
     out: PathBuf,
     cut: Option<(u64, u64)>,
-    shape: Option<Shape>,
 ) -> Result<u64, String> {
-    join_cut_tagged_async(inputs, texts, out, cut, shape, Tags::default()).await
+    join_cut_tagged_async(inputs, texts, out, cut, Tags::default()).await
 }
 
 /// [`join_cut_placed`], off the async runtime: `place` times the subtitles from when the
@@ -31,12 +29,11 @@ pub async fn join_cut_placed_async<F>(
     place: F,
     out: PathBuf,
     cut: Option<(u64, u64)>,
-    shape: Option<Shape>,
 ) -> Result<u64, String>
 where
     F: FnOnce(i64) -> Vec<Subtitle> + Send + 'static,
 {
-    tokio::task::spawn_blocking(move || join_cut_placed(&inputs, place, &out, cut, shape))
+    tokio::task::spawn_blocking(move || join_cut_placed(&inputs, place, &out, cut))
         .await
         .map_err(|e| format!("joining stopped: {e}"))?
 }
@@ -47,10 +44,9 @@ pub async fn join_cut_tagged_async(
     texts: Vec<Subtitle>,
     out: PathBuf,
     cut: Option<(u64, u64)>,
-    shape: Option<Shape>,
     tags: Tags,
 ) -> Result<u64, String> {
-    tokio::task::spawn_blocking(move || join_cut_tagged(&inputs, &texts, &out, cut, shape, &tags))
+    tokio::task::spawn_blocking(move || join_cut_tagged(&inputs, &texts, &out, cut, &tags))
         .await
         .map_err(|e| format!("joining stopped: {e}"))?
 }

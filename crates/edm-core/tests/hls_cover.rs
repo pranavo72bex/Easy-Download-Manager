@@ -22,7 +22,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::Response;
 use cbc::cipher::{block_padding::Pkcs7, BlockModeEncrypt, InnerIvInit, KeyInit};
-use edm_core::{client, download, download_reporting, Error, Options, Span, Update};
+use edm_core::{client, download, download_reporting, Error, Options, Update};
 
 mod common;
 use common::tempdir;
@@ -706,102 +706,6 @@ async fn a_live_stream_with_its_sound_apart_is_recorded_with_its_sound() {
         })
         .unwrap_or_default();
     assert!(parts.is_empty(), "left behind: {parts:?}");
-}
-
-#[tokio::test]
-async fn a_part_outside_the_stream_is_refused_before_anything_is_fetched() {
-    let site = site_of(&vod_site(3));
-    let addr = site.serve().await;
-    let dir = tempdir();
-    let asked = Options {
-        span: Span::new(100.0, 110.0),
-        ..options(dir.path())
-    };
-    let why = internal(download(&client(), &format!("http://{addr}/v/show.m3u8"), &asked).await);
-    assert_eq!(why, "that part is outside the stream's length");
-    assert!(!site.asked().iter().any(|(p, _)| p.contains("/seg")));
-}
-
-/// A part of a transport stream is joined whole at the segments around it,
-/// named for the part, and the name is told as soon as it is known.
-#[tokio::test]
-async fn a_part_of_a_transport_stream_is_its_segments_named_for_the_part() {
-    let site = site_of(&vod_site(5));
-    let addr = site.serve().await;
-    let dir = tempdir();
-    let asked = Options {
-        span: Span::new(4.5, 9.0),
-        ..options(dir.path())
-    };
-    let (tx, mut rx) = tokio::sync::mpsc::channel(64);
-    let done = download_reporting(
-        &client(),
-        &format!("http://{addr}/v/show.m3u8"),
-        &asked,
-        Some(tx),
-    )
-    .await
-    .unwrap();
-    let name = done.path.file_name().unwrap().to_string_lossy().to_string();
-    assert!(
-        name.starts_with("show (") && name.ends_with(").ts"),
-        "{name}"
-    );
-    assert_eq!(std::fs::read(&done.path).unwrap(), segments(1..3));
-    let mut named = Vec::new();
-    while let Ok(update) = rx.try_recv() {
-        if let Update::Named { name, .. } = update {
-            named.push(name);
-        }
-    }
-    assert_eq!(named.last(), Some(&name), "{named:?}");
-    // Only the segments the part needs.
-    let fetched: Vec<String> = site
-        .asked()
-        .into_iter()
-        .filter(|(p, range)| p.contains("/seg") && !range)
-        .map(|(p, _)| p)
-        .collect();
-    assert_eq!(fetched.len(), 2, "{fetched:?}");
-}
-
-/// A part of a fragmented MP4 stream is cut by the muxer's edit lists: here
-/// a real fragmented file served as an initialisation segment and two
-/// fragments.
-#[tokio::test]
-async fn a_part_of_a_fragmented_stream_is_cut_by_the_muxer() {
-    let whole = std::fs::read(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures/media/mp4mux/picture.f137.mp4"),
-    )
-    .unwrap();
-    let site = Site::new(&[
-        (
-            "/f/show.m3u8",
-            b"#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:1\n\
-              #EXT-X-MAP:URI=\"init.mp4\"\n\
-              #EXTINF:1.0,\nf0.m4s\n#EXTINF:1.0,\nf1.m4s\n#EXT-X-ENDLIST\n"
-                .to_vec(),
-        ),
-        ("/f/init.mp4", whole[..765].to_vec()),
-        ("/f/f0.m4s", whole[829..8072].to_vec()),
-        ("/f/f1.m4s", whole[8072..15945].to_vec()),
-    ]);
-    let addr = site.serve().await;
-    let dir = tempdir();
-    let asked = Options {
-        span: Span::new(0.0, 0.5),
-        ..options(dir.path())
-    };
-    let done = download(&client(), &format!("http://{addr}/f/show.m3u8"), &asked).await;
-    let done = done.expect("the part");
-    let name = done.path.file_name().unwrap().to_string_lossy().to_string();
-    assert!(name.ends_with(".mp4") && name.contains('('), "{name}");
-    let cut = std::fs::read(&done.path).unwrap();
-    assert_eq!(&cut[4..8], b"ftyp", "not an MP4");
-    assert!(cut.len() < whole.len(), "the part is the whole stream");
-    // The muxer's working files are gone with the parts.
-    assert!(!dir.path().join("parts/cut-input.mp4").exists());
 }
 
 #[tokio::test]

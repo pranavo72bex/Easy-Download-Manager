@@ -172,10 +172,6 @@ pub struct PanelClick {
     pub label: Option<String>,
     /// A sound the player fetched apart from the picture at `src`.
     pub sound: Option<String>,
-    /// The panel's "Part" line: where the part starts, as typed.
-    pub from: Option<String>,
-    /// Where the part ends, as typed.
-    pub to: Option<String>,
     /// The page's title, to name a file whose own name says nothing.
     pub title: Option<String>,
 }
@@ -213,21 +209,6 @@ pub const MEDIA_SEEN_MESSAGE: &str = "dm.media-seen";
 
 /// The page script asking what qualities a player's video comes in.
 pub const FORMATS_MESSAGE: &str = "dm.formats";
-
-/// What the panel's "Part" line was typed as, ready to hand over: only a
-/// short run of digits, colons, dots and the letters h, m, s ("1:30",
-/// "90", "1m30s") is kept, so nothing else a page might have put in the box
-/// travels to the app.
-pub fn part_text(typed: &str) -> String {
-    typed
-        .trim()
-        .chars()
-        .filter(|c| {
-            c.is_ascii_digit() || matches!(c, ':' | '.' | 'h' | 'm' | 's' | 'H' | 'M' | 'S')
-        })
-        .take(16)
-        .collect()
-}
 
 /// The most of a video's title a list line carries before "…".
 pub const LINE_TITLE_MOST: usize = 40;

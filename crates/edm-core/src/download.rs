@@ -47,7 +47,6 @@ mod mirrors;
 mod notes;
 mod page_stream;
 mod per_site;
-mod plain;
 mod ranged;
 pub(crate) mod same;
 mod sidecar;
@@ -111,13 +110,6 @@ pub struct Options {
     /// own address, which a player fetched apart from it: both are fetched at
     /// once and joined (`dash::download_media_pair`).
     pub sound: Option<String>,
-    /// A part of the video rather than the whole: from one second to
-    /// another, cut from the streams EDM fetches itself (`crate::clip`).
-    /// A video that cannot be cut that way fails and says so; nothing
-    /// fetches the whole instead.
-    pub span: Option<crate::clip::Span>,
-    /// Vertical or square for a part of a video (`shape`); `None` as it is.
-    pub shape: Option<crate::shape::Shape>,
     /// The finished sound saved as MP3 (`crate::mp3`).
     pub mp3: bool,
     /// Media was asked for (a player's video, from the browser's panel or

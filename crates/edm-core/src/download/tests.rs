@@ -205,8 +205,6 @@ fn options_in(dir: &Path) -> Options {
         checksum: None,
         quality: Quality::Best,
         sound: None,
-        span: None,
-        shape: None,
         mp3: false,
         media: false,
         referrer: None,
@@ -353,24 +351,6 @@ async fn serve_one(kind: &'static str, body: &'static [u8]) -> std::net::SocketA
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     addr
-}
-
-#[tokio::test]
-async fn a_part_of_a_file_that_is_no_video_is_refused_and_nothing_is_fetched_into_place() {
-    let addr = serve_one("application/zip", b"PK\x03\x04 not really").await;
-    let dir = tempfile::tempdir().unwrap();
-    let mut options = options_in(dir.path());
-    options.span = crate::clip::Span::new(1.0, 2.0);
-    let why = download(
-        &crate::reqwest_defaults(),
-        &format!("http://{addr}/files/pack.zip"),
-        &options,
-    )
-    .await
-    .unwrap_err()
-    .to_string();
-    assert!(why.contains("a part can be cut only"), "{why}");
-    assert!(!options.dest_dir.join("pack.zip").exists());
 }
 
 #[tokio::test]

@@ -12,7 +12,7 @@ mod steps;
 
 use live::{join_live, media_stem, record_live};
 use segments::{cut_fragments, cut_fragments_with, fetch_segments};
-pub(super) use segments::{fetch_segment_range, fetch_segment_to, join_parts_copy, named_for_span};
+pub(super) use segments::{fetch_segment_range, fetch_segment_to, join_parts_copy};
 pub(super) use steps::fetch_keys;
 
 /// Fetches an adaptive stream as one file.
@@ -52,22 +52,7 @@ pub(super) async fn download_stream(
         }
     };
 
-    /* A part of the stream: only the segments whose cumulative lengths
-     * (EXTINF) overlap the span are fetched. A fragmented MP4 is then trimmed
-     * exactly, by the muxer's edit lists; a transport stream is joined whole
-     * at the nearest segments, as it has no frame index to trim by here. */
-    let mut rendition = rendition;
-    // Where in the stream the segments taken start, which subtitles with no map of their own
-    // are timed from (gaps row Y20).
-    let mut skipped = 0.0;
-    if let Some(span) = options.span {
-        let (covered, starts, _) = stream::cover(&listed, span.from, span.to).ok_or_else(|| {
-            Error::Internal("that part is outside the stream's length".to_string())
-        })?;
-        skipped = starts;
-        rendition = format!("{rendition}|{}", span.words());
-        listed = covered;
-    }
+    let rendition = rendition;
 
     fs::create_dir_all(&options.parts_dir).await?;
     keep_only_parts_of(&options.parts_dir, &rendition).await?;
@@ -79,12 +64,7 @@ pub(super) async fn download_stream(
         options.title_hint.as_deref(),
         options.save_name.as_deref(),
     );
-    // Trimmed exactly only where the muxer can: a fragmented MP4.
     let fragmented = listed.container == "mp4" || listed.container == "m4a";
-    let cut = options
-        .span
-        .filter(|_| fragmented)
-        .map(|span| span.millis());
     /* An initialisation segment that changes part-way (an advert break) makes runs joined as one
      * MP4 by the muxer, each with its own set-up; samples scrambled by SAMPLE-AES are put in the
      * clear once the segments are joined (gaps row Y16). */
@@ -93,9 +73,6 @@ pub(super) async fn download_stream(
         .parts
         .iter()
         .any(|p| p.key.as_ref().is_some_and(|k| k.sample));
-    if let Some(span) = options.span {
-        listed.filename = named_for_span(&listed.filename, span);
-    }
 
     if let Some(tx) = &report {
         let _ = tx
@@ -119,10 +96,8 @@ pub(super) async fn download_stream(
         return Ok(done);
     }
 
-    let texts = steps::carried_texts(
-        client, &listed, &subtitles, remuxing, sealed, skipped, options,
-    )
-    .await?;
+    let texts =
+        steps::carried_texts(client, &listed, &subtitles, remuxing, sealed, options).await?;
 
     let parts =
         steps::gathered_or_fetched(client, &listed, &keys, gathered, options, report).await?;
@@ -137,7 +112,7 @@ pub(super) async fn download_stream(
             None => (parts, listed.filename.clone()),
         }
     };
-    let parts = steps::cut_or_joined(parts, cut, runs, fragmented, &texts, options).await?;
+    let parts = steps::cut_or_joined(parts, runs, fragmented, &texts, options).await?;
     let (path, bytes, category) = finish(&filename, None, &parts, options).await?;
 
     Ok(Finished {

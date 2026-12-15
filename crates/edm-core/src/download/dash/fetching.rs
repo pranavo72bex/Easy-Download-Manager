@@ -42,10 +42,10 @@ pub(super) async fn fetch_tracks(
 }
 
 /// `track` as ranged pieces of [`ONE_FILE_PIECE`] where it is one whole file a server serves
-/// by ranges; as it was otherwise. A part of one (`options.span`) is the index's to cut.
+/// by ranges; as it was otherwise.
 async fn whole_file_in_pieces(client: &reqwest::Client, track: &Track, options: &Options) -> Track {
     let whole = match track.pieces.as_slice() {
-        [only] if only.range.is_none() && only.lock.is_none() && options.span.is_none() => only,
+        [only] if only.range.is_none() && only.lock.is_none() => only,
         _ => return track.clone(),
     };
     match total_of(client, &whole.url, options).await {
@@ -80,34 +80,6 @@ async fn fetch_track(
     // Gathered before a stop: its pieces were freed as they were
     // consumed, and the file is named only when whole.
     if fs::metadata(&gathered).await.is_ok_and(|m| m.len() > 0) {
-        return Ok(gathered);
-    }
-    // One file with an index of its own, for a part of it: the index says
-    // which bytes, and only those are asked for.
-    if let (Some(indexed), Some(span), Some(first_piece)) =
-        (track.indexed, options.span, track.pieces.first())
-    {
-        let url = first_piece.url.clone();
-        let mut pairs = Vec::new();
-        let cookies = crate::cookies::header_with(options.sign_in.as_ref(), &url);
-        if let Some(cookies) = &cookies {
-            pairs.push(("cookie", cookies.as_str()));
-        }
-        if let Some(referrer) = options.referrer.as_deref() {
-            pairs.push(("referer", referrer));
-        }
-        let source = crate::clip::Source {
-            agent: Some(crate::agent_for(&url).to_string()),
-            url,
-            init: indexed.init,
-            index: indexed.index,
-            headers: Headers::of(pairs),
-            chunk: None,
-            target: options.parts_dir.join(format!("track{n}.partial")),
-        };
-        let part = crate::clip::fetch_part(client, &source, span, options, None).await?;
-        downloaded.fetch_add(part.bytes, Ordering::Relaxed);
-        fs::rename(&source.target, &gathered).await?;
         return Ok(gathered);
     }
     // As many at once as there are connections, each taking the next piece as

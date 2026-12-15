@@ -329,22 +329,6 @@
     "message": "Download all",
     "description": "The list's first line: every quality at once."
   },
-  "panelPart": {
-    "message": "Part",
-    "description": "The list's \"Part\" line, before its start."
-  },
-  "panelPartTo": {
-    "message": "to",
-    "description": "The \"Part\" line, before its end."
-  },
-  "panelPartStart": {
-    "message": "Part start",
-    "description": "The name of the part's start box."
-  },
-  "panelPartEnd": {
-    "message": "Part end",
-    "description": "The name of the part's end box."
-  },
   "panelFileQuality": {
     "message": "$KIND$ file, quality $QUALITY$",
     "description": "A quality line for a height the player named: \"MP4 file, quality 1080p HD\".",

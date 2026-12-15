@@ -453,48 +453,6 @@ fn downloads_add_validates_folder_inside_download_dir() {
     assert_eq!(result.unwrap()["added"], json!(1));
 }
 
-/// `downloads.add` with a video part requires both from and to.
-#[test]
-fn downloads_add_video_part_requires_both_ends() {
-    let runtime = tokio::runtime::Runtime::new().unwrap();
-    let dir = tempfile::tempdir().unwrap();
-    let mut edm = headless(&runtime, dir.path());
-
-    // Only from is an error
-    let result = edm.answer(
-        "downloads.add",
-        &json!({
-            "urls": ["https://example.com/video.mp4"],
-            "from": "1:00"
-        }),
-    );
-    assert!(result.is_err());
-    assert!(result.unwrap_err().contains("give both `from` and `to`"));
-
-    // Only to is an error
-    let result = edm.answer(
-        "downloads.add",
-        &json!({
-            "urls": ["https://example.com/video.mp4"],
-            "to": "2:00"
-        }),
-    );
-    assert!(result.is_err());
-    assert!(result.unwrap_err().contains("give both `from` and `to`"));
-
-    // Both from and to is accepted
-    let result = edm.answer(
-        "downloads.add",
-        &json!({
-            "urls": ["https://example.com/video.mp4"],
-            "from": "1:00",
-            "to": "2:00"
-        }),
-    );
-    assert!(result.is_ok());
-    assert_eq!(result.unwrap()["added"], json!(1));
-}
-
 /// `downloads.speed_limit` via `answer_inside` sets the limit and keeps the previous one.
 #[test]
 fn downloads_speed_limit_via_answer_inside_sets_and_keeps_previous() {

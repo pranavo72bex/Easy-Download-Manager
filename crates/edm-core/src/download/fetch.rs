@@ -66,10 +66,7 @@ pub(super) async fn fetch_reporting(
         ControlFlow::Continue(found) => found,
     };
 
-    match elsewhere(url, &info, options)? {
-        Some(Elsewhere::Mp4Part) => {
-            return plain::download_mp4_part(client, url, &info, options, report).await;
-        }
+    match elsewhere(url, &info) {
         Some(Elsewhere::Dash) => return dash::download_dash(client, url, options, report).await,
         Some(Elsewhere::Stream) => return download_stream(client, url, options, report).await,
         None => {}
@@ -261,35 +258,14 @@ async fn probe_file(
 
 /// A path of its own a probed file takes rather than ranges.
 enum Elsewhere {
-    /// A part cut from a plain MP4 by its sample tables.
-    Mp4Part,
     /// A DASH manifest's picture and sound, fetched and joined.
     Dash,
     /// An HLS stream's segments.
     Stream,
 }
 
-/// Whether the probed file goes by a path of its own ([`Elsewhere`]); refused where a part
-/// of it was asked for and it is no kind of file a part can be cut from.
-fn elsewhere(url: &str, info: &Probe, options: &Options) -> Result<Option<Elsewhere>, Error> {
-    // A part of a video is cut from a video page's streams (`clip`), from an
-    // HLS or DASH stream's segments, or from a plain MP4 by its sample
-    // tables (`plain`); any other file is not fetched whole in its place
-    // without a word.
-    if options.span.is_some()
-        && !is_stream()
-        && !crate::videopage::is_page(info.content_type.as_deref())
-        && !crate::videopage::provider::is_page(url)
-        && stream::kind_of(url, info.content_type.as_deref()).is_none()
-    {
-        if plain::is_mp4(&info.filename, info.content_type.as_deref()) {
-            return Ok(Some(Elsewhere::Mp4Part));
-        }
-        return Err(Error::Internal(
-            "a part can be cut only from a video page, an HLS or DASH stream or an MP4 file;              this address is another kind of file"
-                .into(),
-        ));
-    }
+/// Whether the probed file goes by a path of its own ([`Elsewhere`]).
+fn elsewhere(url: &str, info: &Probe) -> Option<Elsewhere> {
     /* A manifest is not a file. It lists segments that concatenate into one,
      * with no length to split into ranges and no position to resume from, so
      * it takes a path of its own rather than being fetched as the few
@@ -301,9 +277,9 @@ fn elsewhere(url: &str, info: &Probe, options: &Options) -> Result<Option<Elsewh
      * from a URL that does not end in `.mpd` is DASH just the same. */
     let kind = stream::kind_of(url, info.content_type.as_deref());
     match kind {
-        Some(stream::Kind::Dash) => Ok(Some(Elsewhere::Dash)),
-        Some(stream::Kind::Hls) => Ok(Some(Elsewhere::Stream)),
-        None => Ok(None),
+        Some(stream::Kind::Dash) => Some(Elsewhere::Dash),
+        Some(stream::Kind::Hls) => Some(Elsewhere::Stream),
+        None => None,
     }
 }
 

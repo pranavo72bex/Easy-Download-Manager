@@ -21,8 +21,6 @@ pub(super) fn options(dir: &Path) -> Options {
         checksum: None,
         quality: crate::stream::Quality::Best,
         sound: None,
-        span: None,
-        shape: None,
         mp3: false,
         media: false,
         referrer: None,
@@ -89,26 +87,4 @@ async fn segments_that_cannot_be_gathered_are_left_for_the_ordinary_join() {
         ..options.clone()
     };
     assert_eq!(remux_ts("show.ts", &[part], &off).await.unwrap(), None);
-}
-
-#[test]
-fn a_part_of_a_file_with_no_extension_is_named_after_the_whole_name() {
-    let span = crate::clip::Span::new(90.0, 125.0).unwrap();
-    let words = span.words();
-    assert_eq!(named_for_span("stream", span), format!("stream ({words})"));
-    // A leading dot is no extension, nor is a long tail after a dot.
-    assert_eq!(
-        named_for_span(".hidden", span),
-        format!(".hidden ({words})")
-    );
-    assert_eq!(
-        named_for_span("show.episode", span),
-        format!("show.episode ({words})")
-    );
-    assert_eq!(
-        named_for_span("show.mp4", span),
-        format!("show ({words}).mp4")
-    );
-    assert_eq!(ts_stem("Show.TS"), "Show");
-    assert_eq!(ts_stem("show.mp4"), "show.mp4");
 }

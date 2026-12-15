@@ -24,7 +24,6 @@ fn job(inputs: Vec<PathBuf>, watch: Option<Box<dyn FnMut() + Send>>) -> InPlace 
     InPlace {
         inputs,
         cut: None,
-        shape: None,
         tags: Tags::default(),
         placed: false,
         watch,

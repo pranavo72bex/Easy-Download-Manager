@@ -1358,7 +1358,7 @@ async fn a_caption_line_reads_its_track_from_the_page() {
 /// `read_for` reads with a download's options: through the proxy they
 /// name, as a part (MP4 only), at their quality.
 #[tokio::test]
-async fn a_download_reads_through_its_proxy_and_as_a_part() {
+async fn a_download_reads_through_its_proxy() {
     let _env = ENV.read().await;
     let origin = stand_in().origin.clone();
     let dir = tempdir();
@@ -1379,27 +1379,18 @@ async fn a_download_reads_through_its_proxy_and_as_a_part() {
         watch[0].uri
     );
 
-    let mut part = options(dir.path());
-    part.container = Some("webm".into());
-    part.span = edm_core::Span::new(1.0, 2.0);
-    let read: Value = serde_json::from_str(
-        &youtube::read_for(&page("plainVideo1"), &part, dir.path())
-            .await
-            .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(itags(&read), ["137", "140"], "a part is cut from MP4");
-
     let mut broken = options(dir.path());
     broken.proxy = Some("http://[::1".into());
     assert!(youtube::read_for(&page("plainVideo1"), &broken, dir.path())
         .await
         .is_err());
-    assert!(youtube::read_for("https://example.com/", &part, dir.path())
-        .await
-        .unwrap_err()
-        .to_string()
-        .contains("not a YouTube video address"));
+    assert!(
+        youtube::read_for("https://example.com/", &options(dir.path()), dir.path())
+            .await
+            .unwrap_err()
+            .to_string()
+            .contains("not a YouTube video address")
+    );
 }
 
 // ---- The engine ----
@@ -1688,34 +1679,6 @@ async fn webm_streams_are_joined_as_webm() {
     assert_eq!(&data[..4], &[0x1a, 0x45, 0xdf, 0xa3], "a Matroska file");
 }
 
-/// A part of the sound alone: its pieces in the span, cut, under a name of
-/// the span's own.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_part_of_the_sound_alone_is_cut() {
-    let _env = ENV.read().await;
-    stand_in();
-    let dir = tempdir();
-    let mut part = options(dir.path());
-    part.quality = Quality::Audio;
-    part.span = edm_core::Span::new(2.0, 4.0);
-    let done = videopage::download_page(&edm_core::client(), &page("dlSoundPart"), &part, None)
-        .await
-        .unwrap();
-    assert_eq!(
-        done.path.file_name().unwrap().to_string_lossy(),
-        "Talk [dlSoundPart] (0m02s-0m04s).m4a"
-    );
-    let data = std::fs::read(&done.path).unwrap();
-    assert_eq!(data.windows(4).filter(|w| *w == b"trak").count(), 1);
-    assert_eq!(data.windows(4).filter(|w| *w == b"elst").count(), 1);
-    assert!(
-        media_asked("dlSoundPart")
-            .iter()
-            .all(|u| u.starts_with("/media/sound")),
-        "no picture for the sound alone"
-    );
-}
-
 /// An address that has run out (410, its `expire` passed) is read again
 /// and the same streams fetched from the fresh addresses.
 #[tokio::test(flavor = "multi_thread")]
@@ -1838,12 +1801,6 @@ async fn what_cannot_be_fetched_is_said() {
         why(videopage::download_page(&client, &page("ftpStreams1"), &opts, None).await)
             .contains("cannot be fetched by EDM's own engine")
     );
-    let mut part = options(dir.path());
-    part.span = edm_core::Span::new(1.0, 2.0);
-    assert!(
-        why(videopage::download_page(&client, &page("ftpStreams1"), &part, None).await)
-            .contains("a part of it cannot be cut")
-    );
     assert!(
         why(videopage::download_page(&client, &page("notPlayabl1"), &opts, None).await)
             .contains("YouTube says: Video unavailable")
@@ -1855,27 +1812,6 @@ async fn what_cannot_be_fetched_is_said() {
         videopage::download_page(&client, &page("dlWhole0002"), &blocked, None).await,
         Err(Error::Disk(_))
     ));
-}
-
-/// A part of the picture and sound: each stream's pieces in the span, under
-/// names of the span's own, joined and cut by edit lists.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_part_of_picture_and_sound_is_joined_and_cut() {
-    let _env = ENV.read().await;
-    stand_in();
-    let dir = tempdir();
-    let mut part = options(dir.path());
-    part.span = edm_core::Span::new(2.0, 4.0);
-    let done = videopage::download_page(&edm_core::client(), &page("dlPart00001"), &part, None)
-        .await
-        .unwrap();
-    assert_eq!(
-        done.path.file_name().unwrap().to_string_lossy(),
-        "Talk [dlPart00001] (0m02s-0m04s).mp4"
-    );
-    let data = std::fs::read(&done.path).unwrap();
-    assert_eq!(data.windows(4).filter(|w| *w == b"trak").count(), 2);
-    assert_eq!(data.windows(4).filter(|w| *w == b"elst").count(), 2);
 }
 
 /// A run cancelled before it starts reads nothing at all.

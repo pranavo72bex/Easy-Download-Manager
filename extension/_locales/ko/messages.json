@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "모두 다운로드"
   },
-  "panelPart": {
-    "message": "일부"
-  },
-  "panelPartTo": {
-    "message": "끝"
-  },
-  "panelPartStart": {
-    "message": "일부 시작"
-  },
-  "panelPartEnd": {
-    "message": "일부 끝"
-  },
   "panelFileQuality": {
     "message": "$KIND$ 파일, 화질 $QUALITY$",
     "placeholders": {

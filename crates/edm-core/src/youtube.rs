@@ -105,6 +105,61 @@ const WITHIN: std::time::Duration = std::time::Duration::from_secs(60);
 /// How long the program that answers the player's checks may run.
 const SOLVING: std::time::Duration = std::time::Duration::from_secs(30);
 
+/// Seconds from a person's words: "90", "1:30", "1:02:03", "1m30s",
+/// "90s", "2h", "1h2m3s", with a fraction allowed in the seconds
+/// ("4.5", "1:30.5"). `None` for anything else.
+pub(crate) fn seconds(text: &str) -> Option<f64> {
+    let text = text.trim().to_ascii_lowercase();
+    if text.is_empty() {
+        return None;
+    }
+    if text.contains(':') {
+        let parts: Vec<&str> = text.split(':').collect();
+        if parts.len() > 3 {
+            return None;
+        }
+        let mut total = 0.0;
+        for part in parts {
+            let value: f64 = part.trim().parse().ok()?;
+            if !value.is_finite() || value < 0.0 {
+                return None;
+            }
+            total = total * 60.0 + value;
+        }
+        return Some(total);
+    }
+    if text.chars().any(|c| matches!(c, 'h' | 'm' | 's')) {
+        let mut total = 0.0;
+        let mut number = String::new();
+        let mut any = false;
+        for c in text.chars() {
+            match c {
+                '0'..='9' | '.' => number.push(c),
+                'h' | 'm' | 's' => {
+                    let value: f64 = number.parse().ok()?;
+                    number.clear();
+                    total += value
+                        * match c {
+                            'h' => 3600.0,
+                            'm' => 60.0,
+                            _ => 1.0,
+                        };
+                    any = true;
+                }
+                ' ' => {}
+                _ => return None,
+            }
+        }
+        if !number.is_empty() {
+            total += number.parse::<f64>().ok()?;
+        }
+        return (any && total.is_finite()).then_some(total);
+    }
+    text.parse::<f64>()
+        .ok()
+        .filter(|s| s.is_finite() && *s >= 0.0)
+}
+
 /// The moment a video address starts at, in whole seconds: `t=` or
 /// `start=` in its query or its `#t=` fragment, as YouTube writes them
 /// ("34", "34s", "1m30s", "1h2m3s"). `None` without one, or at 0.
@@ -119,7 +174,7 @@ pub fn start_of(url: &str) -> Option<u64> {
         .find(|(k, _)| k == "t" || k == "start")
         .map(|(_, v)| v.into_owned())
         .or(from_fragment)?;
-    let seconds = crate::clip::Span::seconds(&given)?;
+    let seconds = seconds(&given)?;
     (seconds >= 1.0 && seconds.is_finite()).then_some(seconds as u64)
 }
 
@@ -469,14 +524,7 @@ pub async fn read_for(
             .build()?,
         None => crate::client(),
     };
-    // A part is cut from MP4 streams, whose pieces are indexed; a WebM
-    // line picked in the panel gives way to the MP4 at that height.
-    let part = options.span.is_some();
-    let container = if part {
-        Some("mp4")
-    } else {
-        options.container.as_deref()
-    };
+    let container = options.container.as_deref();
     let (quality, codec) = (options.quality, None::<&str>);
     let reading = read_at(
         &client,
@@ -485,7 +533,7 @@ pub async fn read_for(
         container,
         options.frame_rate,
         options.caption.clone(),
-        part,
+        false,
         codec,
         options.sign_in.as_ref(),
         staging,

@@ -50,8 +50,6 @@ impl Settings {
             },
             quality: self.quality(),
             sound: None,
-            span: None,
-            shape: None,
             mp3: false,
             media: false,
             referrer: None,

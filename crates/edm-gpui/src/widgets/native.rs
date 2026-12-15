@@ -175,9 +175,6 @@ pub const SUBTITLE_TEXT: f32 = 16.0;
 pub const TITLE_TEXT: f32 = 20.0;
 /// A number's box: one width for every count, size and limit (was 48 to 110).
 pub const NUMBER_FIELD: f32 = 90.0;
-/// A time's box (minutes and seconds, "4:45"): narrower, so a part's From and to stay on one
-/// line in Windows' wider type, where at a number's width they wrapped.
-pub const TIME_FIELD: f32 = 64.0;
 /// A regular control's height: a text field, a push button, a pop-up.
 pub const CONTROL: f32 = Metrics::built().control;
 // A phone's control a finger's least, held where the phone's build is made.

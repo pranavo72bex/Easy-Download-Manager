@@ -48,18 +48,7 @@ pub(super) async fn hand_target(
     store: Option<String>,
     tab: Option<i64>,
 ) -> Result<String, String> {
-    hand_chosen(
-        target,
-        store,
-        tab,
-        None,
-        None,
-        None,
-        false,
-        (None, None),
-        None,
-    )
-    .await
+    hand_chosen(target, store, tab, None, None, None, false, None).await
 }
 
 /// Hands one download over, with the quality picked from the panel's list
@@ -77,7 +66,6 @@ pub(super) async fn hand_chosen(
     label: Option<String>,
     sound: Option<String>,
     ask: bool,
-    part: (Option<String>, Option<String>),
     title: Option<String>,
 ) -> Result<String, String> {
     let (app, port) = app().await;
@@ -130,9 +118,6 @@ pub(super) async fn hand_chosen(
         label,
         sound: sound.filter(|s| s.starts_with("https://") || s.starts_with("http://")),
         ask,
-        // The panel's "Part" line; the app checks what was typed.
-        from: part.0.map(|s| decide::part_text(&s)).unwrap_or_default(),
-        to: part.1.map(|s| decide::part_text(&s)).unwrap_or_default(),
         title: title
             .map(|t| decide::clean_title(&t, &target.referrer))
             .unwrap_or_default(),
@@ -330,7 +315,6 @@ pub async fn on_page_message(message: JsValue, sender: JsValue) -> JsValue {
         click.label,
         click.sound,
         true,
-        (click.from, click.to),
         click.title,
     )
     .await

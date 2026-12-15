@@ -51,23 +51,14 @@ pub(super) async fn fetch(
     options: &Options,
     report: Option<tokio::sync::mpsc::Sender<Update>>,
 ) -> Result<Finished, Error> {
-    // A part of the video: each stream's part, cut by its index, under
-    // names of their own.
-    let part = options.span.map(|span| plan.for_part(span));
-    let plan = part.as_ref().unwrap_or(plan);
     // A join in place into or from a stream cut short: that stream is fetched again (gaps row Y21).
     for stream in &plan.streams {
         crate::download::drop_spoiled(&stream.target).await;
     }
     say_named(&report, plan).await;
     // The framed stream's formats, fetched at once from the one address (gaps row Y2), to the
-    // files each stream would have been put in; a part is cut by an index, which they lack.
+    // files each stream would have been put in.
     if let Some(framed) = &plan.framed {
-        if options.span.is_some() {
-            return Err(Error::Internal(
-                "this video's streams have no index, so a part of it cannot be cut".into(),
-            ));
-        }
         let wanted = framed_wanted(plan);
         crate::youtube::framed::fetch(client, framed, &wanted, options, report).await?;
         return join_and_place(client, plan, read, options).await;
@@ -77,12 +68,7 @@ pub(super) async fn fetch(
         .streams
         .iter()
         .zip(senders)
-        .map(|(stream, tx)| async move {
-            match options.span {
-                Some(span) => fetch_part(client, stream, span, options, tx).await,
-                None => fetch_stream(client, stream, options, tx).await,
-            }
-        });
+        .map(|(stream, tx)| async move { fetch_stream(client, stream, options, tx).await });
     let fetched = futures_util::future::try_join_all(fetching).await;
     if let Some(merging) = merging {
         let _ = merging.await;
@@ -207,36 +193,6 @@ async fn fetch_stream(
     tokio::fs::rename(&done.path, &stream.target).await?;
     let _ = tokio::fs::remove_dir_all(&own).await;
     Ok(())
-}
-
-/// The part of one stream within the span, cut by the stream's own index
-/// (`crate::clip`), to where the whole stream would have gone.
-async fn fetch_part(
-    client: &reqwest::Client,
-    stream: &Stream,
-    span: crate::clip::Span,
-    options: &Options,
-    report: Option<tokio::sync::mpsc::Sender<Update>>,
-) -> Result<(), Error> {
-    // EDM's reading of a part leaves numbered pieces out: they have no index to cut by.
-    if stream.numbered {
-        return Err(Error::Internal(
-            "this video's streams are numbered pieces with no index, so a part of it cannot be cut"
-                .into(),
-        ));
-    }
-    let source = crate::clip::Source {
-        url: stream.url.clone(),
-        init: stream.init,
-        index: stream.index,
-        agent: stream.agent.clone(),
-        headers: stream.headers.clone(),
-        chunk: stream.chunk,
-        target: stream.target.clone(),
-    };
-    crate::clip::fetch_part(client, &source, span, options, report)
-        .await
-        .map(|_| ())
 }
 
 /// A day as a reading writes it (`20050423`) as tags write one (`2005-04-23`); anything else

@@ -442,7 +442,6 @@ fn no_word_a_person_reads_is_written_in_the_code() {
         "row off",
         // Selectors.
         "video, audio",
-        ".part .{class}",
         // The console's, for a developer.
         "EDM: the panel's message was not delivered:",
         // How the background's own reason starts, compared with and not shown here.

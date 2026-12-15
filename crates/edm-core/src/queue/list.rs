@@ -156,8 +156,6 @@ impl DownloadList {
                 validator: None,
                 quality: None,
                 sound: None,
-                span: None,
-                shape: None,
                 mp3: false,
                 delete_after: None,
                 parts_dir: String::new(),

@@ -390,7 +390,7 @@ pub(super) fn gather(data: &Value, entries: &mut Vec<PlaylistEntry>) -> Option<S
                                 .get("text")
                                 .and_then(Value::as_str)
                                 .filter(|t| t.contains(':'))
-                                .and_then(crate::clip::Span::seconds);
+                                .and_then(super::seconds);
                         }
                     });
                 }

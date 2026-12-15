@@ -548,28 +548,6 @@ fn a_picture_and_the_sound_that_goes_with_it_reach_the_app_together() {
     assert_eq!(options.sound.as_deref(), Some("https://cdn.example/sound"));
 }
 
-/// A part the browser panel's "Part" line asked for goes with a download no Download details asks
-/// about (it was dropped, and the whole video fetched): an end alone starts at 0:00, as the dialog
-/// takes it; a start alone or no span is the whole video.
-#[test]
-fn a_part_handed_over_goes_with_a_download_no_dialog_asks_about() {
-    let with = |from: &str, to: &str| {
-        crate::shell::add_options(&Request {
-            url: "https://cdn.example/v.mp4".into(),
-            from: from.into(),
-            to: to.into(),
-            ..Default::default()
-        })
-        .span
-        .map(|s| (s.from, s.to))
-    };
-    assert_eq!(with("1:30", "2:00"), Some((90.0, 120.0)));
-    assert_eq!(with("", "45"), Some((0.0, 45.0)));
-    assert_eq!(with("1:30", ""), None);
-    assert_eq!(with("2:00", "1:30"), None);
-    assert_eq!(with("", ""), None);
-}
-
 fn ask(
     home: &Path,
     frame: serde_json::Value,
@@ -1395,8 +1373,10 @@ fn each_browser_is_kept_with_when_it_was_last_heard() {
     assert_eq!(browsers_seen(home.path()), ["Microsoft Edge"]);
 }
 
+/// EDM downloads whole files: a "Part" an older extension still sends is not filed with the
+/// download (removed 2026-12-15, the maintainer: "I do not want non download manager features").
 #[test]
-fn the_part_asked_for_in_the_panel_reaches_the_app_and_a_caught_download_has_none() {
+fn a_part_from_an_older_extension_is_not_filed() {
     let dir = tempfile::tempdir().unwrap();
     let frame = Asked::Start(Start {
         id: "part-1".into(),
@@ -1408,27 +1388,8 @@ fn the_part_asked_for_in_the_panel_reaches_the_app_and_a_caught_download_has_non
     })
     .to_frame();
     let (_, _) = ask(dir.path(), frame, true, Ok(()));
-    let filed: Request = serde_json::from_str(
-        &std::fs::read_to_string(inbox(dir.path()).join("part-1.json")).unwrap(),
-    )
-    .unwrap();
-    assert_eq!((filed.from.as_str(), filed.to.as_str()), ("1:30", "2:00"));
-    // None asked for: nothing is written, and an older file reads as none.
-    let frame = Asked::Start(Start {
-        id: "part-2".into(),
-        url: "https://video.example/b.mp4".into(),
-        ask: true,
-        ..Start::default()
-    })
-    .to_frame();
-    let (_, _) = ask(dir.path(), frame, true, Ok(()));
-    let text = std::fs::read_to_string(inbox(dir.path()).join("part-2.json")).unwrap();
-    assert!(
-        !text.contains("\"from\"") && !text.contains("\"to\""),
-        "{text}"
-    );
-    let old: Request = serde_json::from_str(r#"{"url":"https://e.com/a"}"#).unwrap();
-    assert!(old.from.is_empty() && old.to.is_empty());
+    let text = std::fs::read_to_string(inbox(dir.path()).join("part-1.json")).unwrap();
+    assert!(!text.contains("1:30") && !text.contains("2:00"), "{text}");
 }
 
 /// A caught download that is a form's answer is taken without asking its

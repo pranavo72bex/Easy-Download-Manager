@@ -527,52 +527,6 @@ pub fn media_playlist(
     })
 }
 
-/// The part of `stream` that plays between `from` and `to` seconds: its
-/// initialisation segments, then every segment whose playing time overlaps
-/// the span, in order. With the second where the first segment taken
-/// begins and the second where the last ends (a segment is taken whole, so
-/// a part is cut at the nearest pieces unless the container can be trimmed
-/// afterwards). `None` where no segment overlaps, or the playlist gave no
-/// lengths (`#EXTINF`) to place them by.
-pub fn cover(stream: &Stream, from: f64, to: f64) -> Option<(Stream, f64, f64)> {
-    let mut parts: Vec<Part> = Vec::new();
-    let (mut at, mut starts, mut ends, mut any) = (0.0f64, 0.0f64, 0.0f64, false);
-    // The initialisation segment of the segments that follow it, put in before the first of
-    // them taken: where it changes part-way, each run keeps its own (gaps row Y16).
-    let mut init: Option<&Part> = None;
-    for part in &stream.parts {
-        if part.init {
-            init = Some(part);
-            continue;
-        }
-        let end = at + part.duration;
-        if part.duration > 0.0 && at < to && end > from {
-            if !any {
-                starts = at;
-                any = true;
-            }
-            ends = end;
-            if let Some(init) = init.take() {
-                parts.push(init.clone());
-            }
-            parts.push(part.clone());
-        }
-        at = end;
-    }
-    any.then(|| {
-        (
-            Stream {
-                parts,
-                key: stream.key.clone(),
-                container: stream.container.clone(),
-                filename: stream.filename.clone(),
-            },
-            starts,
-            ends,
-        )
-    })
-}
-
 /// What a stream's segments are, from the first bytes of one: a transport
 /// stream, fragmented MP4, or packed ADTS audio (bare, or behind the ID3
 /// tag that carries its timestamp). `None` where the bytes say none of

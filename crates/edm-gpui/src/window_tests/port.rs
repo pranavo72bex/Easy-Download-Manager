@@ -520,18 +520,10 @@ fn the_port_sets_the_limit_adds_where_downloads_may_go_and_answers_a_batch() {
     let said = h
         .call(
             "downloads.add",
-            json!({ "urls": [world.url("clip.mp4")], "later": true, "from": "0:10", "to": "75" }),
+            json!({ "urls": [world.url("clip.mp4")], "later": true }),
         )
         .unwrap();
     assert_eq!(said["added"], 1);
-    let clip = id_of(&mut h, "clip.mp4");
-    assert!(
-        h.view(|view| view.backend.row(clip))
-            .unwrap()
-            .span
-            .is_some(),
-        "the part was not kept"
-    );
 
     let said = h
         .call(

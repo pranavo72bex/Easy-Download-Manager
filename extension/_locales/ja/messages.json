@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "すべてダウンロード"
   },
-  "panelPart": {
-    "message": "一部"
-  },
-  "panelPartTo": {
-    "message": "終了"
-  },
-  "panelPartStart": {
-    "message": "一部の開始"
-  },
-  "panelPartEnd": {
-    "message": "一部の終了"
-  },
   "panelFileQuality": {
     "message": "$KIND$ ファイル、画質 $QUALITY$",
     "placeholders": {

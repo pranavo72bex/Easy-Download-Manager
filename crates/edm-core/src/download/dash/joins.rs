@@ -57,7 +57,7 @@ pub(super) async fn join_beside(
         .parts_dir
         .join(format!("joined.partial.{extension}"));
     let _ = fs::remove_file(&partial).await;
-    if let Err(why) = join_files(files, texts, &partial, matroska, options).await {
+    if let Err(why) = join_files(files, texts, &partial, matroska).await {
         let _ = fs::remove_file(&partial).await;
         return Err(Error::Internal(format!(
             "the picture and sound could not be joined: {why}"
@@ -82,7 +82,6 @@ pub(super) async fn join_files(
     texts: Texts,
     partial: &Path,
     matroska: bool,
-    options: &Options,
 ) -> Result<u64, String> {
     if matroska {
         join_mkv(files.to_vec(), texts, partial.to_path_buf()).await
@@ -148,9 +147,9 @@ pub(super) async fn join_files(
                 }
             }
         } else {
-            join_mp4(files.to_vec(), texts, partial.to_path_buf(), options).await
+            join_mp4(files.to_vec(), texts, partial.to_path_buf()).await
         }
     } else {
-        join_mp4(files.to_vec(), texts, partial.to_path_buf(), options).await
+        join_mp4(files.to_vec(), texts, partial.to_path_buf()).await
     }
 }

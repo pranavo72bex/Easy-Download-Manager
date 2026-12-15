@@ -38,8 +38,6 @@ pub mod mp4mux;
 
 pub(crate) mod opus;
 
-pub mod shape;
-
 pub mod sealed;
 
 pub mod subtitles;

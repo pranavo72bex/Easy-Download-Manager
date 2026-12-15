@@ -187,15 +187,6 @@ pub fn add_asked(
             .into());
         }
     }
-    // A part of a video: both ends, as "4:10" or seconds.
-    let span = match (text("from"), text("to")) {
-        (None, None) => None,
-        (Some(from), Some(to)) => Some(
-            edm_core::Span::parse(&from, &to)
-                .ok_or("`from` and `to` are times such as 1:30 or 90, the end after the start")?,
-        ),
-        _ => return Err("give both `from` and `to` for a part of a video".into()),
-    };
     let with = edm_core::AddOptions {
         later,
         queue: if later {
@@ -206,7 +197,6 @@ pub fn add_asked(
         save_dir: text("folder"),
         save_name: text("name"),
         description: text("description").unwrap_or_default(),
-        span,
         // Nobody is asked whether it is the same file as one already here: a script settles
         // the address question itself, and is not stopped by the file's (gaps row W18).
         accept_same: true,

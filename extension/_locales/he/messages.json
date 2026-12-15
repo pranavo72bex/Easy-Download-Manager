@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "הורדת הכול"
   },
-  "panelPart": {
-    "message": "חלק"
-  },
-  "panelPartTo": {
-    "message": "עד"
-  },
-  "panelPartStart": {
-    "message": "תחילת הקטע"
-  },
-  "panelPartEnd": {
-    "message": "סוף הקטע"
-  },
   "panelFileQuality": {
     "message": "קובץ $KIND$, איכות $QUALITY$",
     "placeholders": {

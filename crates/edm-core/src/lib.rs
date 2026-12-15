@@ -33,8 +33,6 @@ pub use edm_net::contacted;
 mod checksum;
 pub mod sandbox;
 
-mod clip;
-
 pub(crate) use edm_net::only_through;
 
 pub(crate) use edm_net::control;
@@ -146,8 +144,6 @@ pub(crate) use edm_net::second_path;
 
 pub mod secretstore;
 
-pub use edm_media::shape;
-
 pub mod prefer_h264;
 pub mod sound_language;
 
@@ -198,8 +194,6 @@ pub use category::{
 };
 
 pub use checksum::{digest, Algorithm, Checksum};
-
-pub use clip::Span;
 
 // A test's own hook alone; the program's is put in force by `configure`.
 #[doc(hidden)]

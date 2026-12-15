@@ -75,30 +75,6 @@ fn a_hand_off_is_added_with_nobody_to_ask_and_the_same_click_dropped() {
 }
 
 #[test]
-fn a_part_typed_on_the_panel_is_asked_about_whatever_the_settings_say() {
-    let runtime = tokio::runtime::Runtime::new().unwrap();
-    let state = tempfile::tempdir().unwrap();
-    let backend = crate::app::backend::testing::backend(&runtime, state.path());
-    let mut hands = Hands::default();
-    let now = Instant::now();
-    let part = || Request {
-        to: "0:30".into(),
-        ..request("http://127.0.0.1:9/v.mp4", false)
-    };
-    hand(&backend, part());
-    assert!(matches!(
-        hands.next(&backend, &settings(false), &[], Asking::Free, now),
-        Route::Ask(_)
-    ));
-    // With no window it is added, its part kept (`shell::add_options`).
-    hand(&backend, part());
-    assert!(matches!(
-        hands.next(&backend, &settings(false), &[], Asking::Nobody, now),
-        Route::Added(Ok(_))
-    ));
-}
-
-#[test]
 fn a_window_asks_or_waits_for_its_open_dialog() {
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let state = tempfile::tempdir().unwrap();

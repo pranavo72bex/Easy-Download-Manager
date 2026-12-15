@@ -90,12 +90,6 @@ fn an_add_is_checked_and_a_listed_address_is_not_added_twice() {
         &json!({"url": "https://h.example/b", "folder": "/etc"})
     )
     .is_err());
-    assert!(add_asked(
-        &rows,
-        &applied,
-        &json!({"url": "https://h.example/b", "from": "1:00"})
-    )
-    .is_err());
     let asked = add_asked(
         &rows,
         &applied,

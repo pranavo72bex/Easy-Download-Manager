@@ -193,17 +193,6 @@ pub fn name_hint(url: &str, titled: bool, remux: bool) -> String {
     }
 }
 
-/// The part's ends as typed, where "Only a part of the video" is ticked: a
-/// pair that is not a span is said, and keeps the dialog.
-pub fn span_of(part: bool, from: &str, to: &str) -> Result<Option<edm_core::Span>, &'static str> {
-    if !part {
-        return Ok(None);
-    }
-    edm_core::Span::parse(from, to).map(Some).ok_or_else(|| {
-        t("Enter the start and end as minutes and seconds, such as 4:10 and 4:45. The end comes after the start.")
-    })
-}
-
 /// What the dialog holds when Start now or Add for later is pressed.
 #[derive(Debug, Clone, Default)]
 pub struct Form {
@@ -216,10 +205,6 @@ pub struct Form {
     pub quality: Option<String>,
     /// A separate sound track, fetched and joined with it.
     pub sound: Option<String>,
-    /// The part of the video, where one was asked for.
-    pub span: Option<edm_core::Span>,
-    /// The part made vertical or square.
-    pub shape: Option<edm_core::shape::Shape>,
     /// "Delete file after", in seconds.
     pub delete_after: Option<u64>,
     /// The folder, as typed.
@@ -275,8 +260,6 @@ pub fn options(
         referrer: form.referrer.clone(),
         quality: form.quality.clone(),
         sound: form.sound.clone(),
-        span: form.span,
-        shape: form.shape.filter(|_| form.span.is_some()),
         // An MP3 is asked for by its quality ("audio/mp3").
         mp3: false,
         delete_after: form.delete_after,
@@ -444,7 +427,13 @@ pub fn playlist_count_words(list: &edm_core::videopage::Playlist) -> String {
 pub fn playlist_entry_words(index: usize, entry: &edm_core::videopage::PlaylistEntry) -> String {
     let words = format!("{}. {}", index + 1, entry.title);
     match entry.seconds {
-        Some(seconds) => format!("{words} · {}", edm_core::Span::clock(seconds as f64)),
+        Some(seconds) => {
+            let (h, m, s) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
+            match h {
+                0 => format!("{words} · {m}:{s:02}"),
+                _ => format!("{words} · {h}:{m:02}:{s:02}"),
+            }
+        }
         None => words,
     }
 }

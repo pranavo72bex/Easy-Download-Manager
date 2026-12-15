@@ -215,14 +215,6 @@ pub(super) async fn download_pair(
         options.title_hint.as_deref(),
         options.save_name.as_deref(),
     );
-    // A part starts at the picture's first piece that overlaps it, which subtitles with no map
-    // of their own are timed from.
-    let texts = match options.span {
-        Some(span) => texts.skipping(
-            stream::cover(picture, span.from, span.to).map_or(0.0, |(_, starts, _)| starts),
-        ),
-        None => texts,
-    };
     join_tracks(
         client,
         &refs,
@@ -549,40 +541,7 @@ async fn join_tracks(
     report: Option<tokio::sync::mpsc::Sender<Update>>,
 ) -> Result<Finished, Error> {
     let mut filename = filename.to_string();
-    let mut signature = signature.to_string();
-    /* A part of the stream: each track reduced to the pieces that overlap the
-     * span (a one-file track is cut by its own index when it is fetched), and
-     * the joined file trimmed exactly by the muxer's edit lists. */
-    let cut_tracks: Vec<Track>;
-    let tracks: Vec<&Track> = match options.span {
-        Some(span) => {
-            let mut reduced = Vec::new();
-            for track in tracks {
-                if track.indexed.is_some() {
-                    reduced.push((*track).clone());
-                } else {
-                    let (cut, _, _) = dash::cut(track, span.from, span.to).ok_or_else(|| {
-                        Error::Internal(
-                            "that part is outside the stream, or the stream does not say how                              long its pieces are"
-                                .to_string(),
-                        )
-                    })?;
-                    reduced.push(cut);
-                }
-            }
-            cut_tracks = reduced;
-            signature = format!(
-                "{signature}
-{}",
-                span.words()
-            );
-            filename = hls::named_for_span(&filename, span);
-            cut_tracks.iter().collect()
-        }
-        None => tracks.to_vec(),
-    };
-    let tracks = tracks.as_slice();
-    let signature = signature.as_str();
+    let tracks = tracks;
     fs::create_dir_all(&options.parts_dir).await?;
     hls::keep_only_parts_of(&options.parts_dir, signature).await?;
 
@@ -617,8 +576,6 @@ async fn join_tracks(
             .iter()
             .any(|f| crate::tsmux::is_transport_stream(f) || crate::tsmux::is_packed_aac(f));
         let mkv = extension == "mp4"
-            && options.span.is_none()
-            && options.shape.is_none()
             && !streams
             && (options.container.as_deref() == Some("mkv")
                 || crate::mkvmux::needs_matroska(&files));
@@ -657,31 +614,14 @@ async fn join_tracks(
     })
 }
 
-/// The tracks joined into one MP4 with `texts` as its subtitles, cut to the span where there is
-/// one. An HLS stream's are timed from where the tracks start (`tfdt`, gaps row Y20).
-async fn join_mp4(
-    files: Vec<PathBuf>,
-    texts: Texts,
-    out: PathBuf,
-    options: &Options,
-) -> Result<u64, String> {
-    let texts = match texts {
-        Texts::Timed(texts) => texts,
+/// The tracks joined into one MP4 with `texts` as its subtitles. An HLS stream's are timed from where the tracks start (`tfdt`, gaps row Y20).
+async fn join_mp4(files: Vec<PathBuf>, texts: Texts, out: PathBuf) -> Result<u64, String> {
+    match texts {
+        Texts::Timed(texts) => crate::mp4mux::join_with_text_async(files, texts, out).await,
         Texts::Hls(texts) => {
-            let (cut, shape) = match options.span {
-                Some(span) => (Some(span.millis()), options.shape),
-                None => (None, None),
-            };
             let place = move |zero| texts.timed(zero);
-            return crate::mp4mux::join_cut_placed_async(files, place, out, cut, shape).await;
+            crate::mp4mux::join_cut_placed_async(files, place, out, None).await
         }
-    };
-    match options.span {
-        Some(span) => {
-            crate::mp4mux::join_cut_async(files, texts, out, Some(span.millis()), options.shape)
-                .await
-        }
-        None => crate::mp4mux::join_with_text_async(files, texts, out).await,
     }
 }
 

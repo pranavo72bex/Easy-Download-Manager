@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "Tümünü indir"
   },
-  "panelPart": {
-    "message": "Bölüm"
-  },
-  "panelPartTo": {
-    "message": "bitiş"
-  },
-  "panelPartStart": {
-    "message": "Bölüm başlangıcı"
-  },
-  "panelPartEnd": {
-    "message": "Bölüm bitişi"
-  },
   "panelFileQuality": {
     "message": "$KIND$ dosyası, kalite $QUALITY$",
     "placeholders": {

@@ -498,15 +498,6 @@ fn chapter_list(chapters: &[(u64, String)]) -> Option<Vec<u8>> {
     Some(full(b"chpl", 1, 0, &body))
 }
 
-pub(crate) fn write_output(
-    tracks: &[Track],
-    files: &mut [File],
-    out: &Path,
-    cut: Option<(u64, u64)>,
-) -> Result<u64, Error> {
-    write_output_tagged(tracks, files, out, cut, &super::Tags::default())
-}
-
 /// [`write_output`], with the file's own words about itself (`Tags`), the samples read from any
 /// source read in order (`Source`).
 pub(crate) fn write_output_tagged<S: Read + Seek>(

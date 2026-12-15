@@ -133,12 +133,12 @@ fn hear_server(
 /// in one).
 pub fn open(view: WeakEntity<Downloads>, urls: Vec<String>, cx: &mut App) {
     // After the update that asked: the main window's view is read.
-    cx.defer(move |cx| open_now(view, urls, Handed::default(), None, cx));
+    cx.defer(move |cx| open_now(view, urls, Handed::default(), cx));
 }
 
 /// Opens Download details for a download the browser handed over, with
 /// what the browser sent: the page, the sign-in, the quality picked in its
-/// panel and its "Part" line, the browser's name.
+/// panel, the browser's name.
 pub fn open_handed(view: WeakEntity<Downloads>, request: edm_shell::host::Request, cx: &mut App) {
     // The form for the address it was sent to, before that is moved below.
     let post = edm_shell::shell::posted(&request.url, request.post.as_ref());
@@ -157,26 +157,11 @@ pub fn open_handed(view: WeakEntity<Downloads>, request: edm_shell::host::Reques
         caught: request.caught,
         keep_no_record: request.keep_no_record,
     };
-    // The panel's "Part" line: the dialog opens with the part on.
-    let part = (!(request.from.is_empty() && request.to.is_empty())).then(|| {
-        let from = if request.from.is_empty() && !request.to.is_empty() {
-            "0:00".to_string()
-        } else {
-            request.from
-        };
-        (from, request.to, request.save_name.unwrap_or_default())
-    });
     let urls = vec![request.url];
-    cx.defer(move |cx| open_now(view, urls, handed, part, cx));
+    cx.defer(move |cx| open_now(view, urls, handed, cx));
 }
 
-fn open_now(
-    view: WeakEntity<Downloads>,
-    urls: Vec<String>,
-    handed: Handed,
-    part: Option<(String, String, String)>,
-    cx: &mut App,
-) {
+fn open_now(view: WeakEntity<Downloads>, urls: Vec<String>, handed: Handed, cx: &mut App) {
     let Some(downloads) = view.upgrade() else {
         return;
     };
@@ -201,7 +186,6 @@ fn open_now(
             queues,
             urls,
             handed,
-            part,
             early,
             told,
             drawn_in,
@@ -230,7 +214,6 @@ fn build(
     queues: Vec<String>,
     urls: Vec<String>,
     handed: Handed,
-    part: Option<(String, String, String)>,
     early: Option<edm_core::Id>,
     told: Option<async_channel::Receiver<Probed>>,
     drawn_in: Option<Screen>,
@@ -246,17 +229,6 @@ fn build(
         InputState::new(window, cx).placeholder(file_info::name_hint(&first, titled, remux))
     });
     let note = cx.new(|cx| InputState::new(window, cx));
-    let part_from = cx.new(|cx| InputState::new(window, cx).placeholder(t("m:ss")));
-    let part_to = cx.new(|cx| InputState::new(window, cx).placeholder(t("m:ss")));
-    let mut part_on = false;
-    if let Some((from, to, save_name)) = &part {
-        part_on = true;
-        part_from.update(cx, |f, cx| f.set_value(from.clone(), window, cx));
-        part_to.update(cx, |f, cx| f.set_value(to.clone(), window, cx));
-        if !save_name.is_empty() {
-            name.update(cx, |n, cx| n.set_value(save_name.clone(), window, cx));
-        }
-    }
     let in_window = drawn_in.is_some();
     let screen = drawn_in.unwrap_or_default();
     if !in_window {
@@ -267,7 +239,7 @@ fn build(
             let focus = cx.focus_handle();
             // Return in a field is Start now; what is typed is weighed
             // again (the name's clash).
-            for input in [&folder, &name, &note, &part_from, &part_to] {
+            for input in [&folder, &name, &note] {
                 cx.subscribe_in(input, window, |this: &mut Details, _, event, window, cx| {
                     match event {
                         InputEvent::PressEnter { .. } => this.add(false, window, cx),
@@ -291,8 +263,6 @@ fn build(
                 folder: folder.clone(),
                 name: name.clone(),
                 note,
-                part_from,
-                part_to,
                 probed: None,
                 free: None,
                 folder_offered: false,
@@ -309,8 +279,6 @@ fn build(
                 choices_asked: false,
                 preview: None,
                 picture: None,
-                part: part_on,
-                shape: None,
                 early,
                 clash_seen: None,
                 clash_looking: false,

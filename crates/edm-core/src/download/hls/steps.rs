@@ -84,7 +84,6 @@ pub(super) async fn carried_texts(
     subtitles: &[stream::SubtitleRendition],
     remuxing: bool,
     sealed: bool,
-    skipped: f64,
     options: &Options,
 ) -> Result<HlsTexts, Error> {
     let carried = match listed.container.as_str() {
@@ -94,9 +93,7 @@ pub(super) async fn carried_texts(
     };
     let pictured = options.quality != Quality::Audio && carried;
     let texts = if options.subtitles && pictured && !subtitles.is_empty() {
-        hls_text::fetch(client, subtitles, options)
-            .await?
-            .skipping(skipped)
+        hls_text::fetch(client, subtitles, options).await?
     } else {
         HlsTexts::default()
     };
@@ -142,33 +139,28 @@ pub(super) async fn gathered_or_fetched(
     Ok(parts)
 }
 
-/// The pieces made one MP4 where they must be: a part of the stream trimmed (`cut`), runs
-/// with their own set-ups, or subtitles to carry in fragments.
+/// The pieces made one MP4 where they must be: runs with their own set-ups, or subtitles to
+/// carry in fragments.
 pub(super) async fn cut_or_joined(
     parts: Vec<PathBuf>,
-    cut: Option<(u64, u64)>,
     runs: bool,
     fragmented: bool,
     texts: &HlsTexts,
     options: &Options,
 ) -> Result<Vec<PathBuf>, Error> {
-    let parts = match cut {
-        Some(window) => vec![cut_fragments_with(&parts, Some(window), texts, options).await?],
+    let parts = if runs && fragmented {
         // Runs, each with its set-up, as one MP4 (gaps row Y16).
-        None if runs && fragmented => {
-            vec![cut_fragments_with(&parts, None, texts, options).await?]
-        }
+        vec![cut_fragments_with(&parts, None, texts, options).await?]
+    } else if fragmented && !texts.is_empty() {
         // Subtitles to carry: the fragments made one MP4 with them; kept as they came where EDM
         // cannot make one, which is still the stream (gaps row Y20).
-        None if fragmented && !texts.is_empty() => {
-            let made = cut_fragments_with(&parts, None, texts, options).await;
-            match made {
-                Ok(joined) => vec![joined],
-                Err(stop @ (Error::Paused | Error::Cancelled)) => return Err(stop),
-                Err(_) => parts,
-            }
+        match cut_fragments_with(&parts, None, texts, options).await {
+            Ok(joined) => vec![joined],
+            Err(stop @ (Error::Paused | Error::Cancelled)) => return Err(stop),
+            Err(_) => parts,
         }
-        None => parts,
+    } else {
+        parts
     };
     Ok(parts)
 }

@@ -36,14 +36,9 @@ pub(super) async fn tracks_in_place(
     joined: &Path,
     options: &Options,
 ) -> Result<bool, Error> {
-    let (cut, shape) = match options.span {
-        Some(span) => (Some(span.millis()), options.shape),
-        None => (None, None),
-    };
     let job = |placed| InPlace {
         inputs: files.to_vec(),
-        cut,
-        shape,
+        cut: None,
         tags: crate::mp4mux::Tags::default(),
         placed,
         watch: None,
@@ -69,8 +64,7 @@ pub(crate) async fn parts_in_place(
 ) -> Result<bool, Error> {
     let job = InPlace {
         inputs: parts.to_vec(),
-        cut: options.span.map(|span| span.millis()),
-        shape: options.shape,
+        cut: None,
         tags,
         placed: false,
         watch: None,

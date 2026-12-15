@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "Unduh semua"
   },
-  "panelPart": {
-    "message": "Bagian"
-  },
-  "panelPartTo": {
-    "message": "sampai"
-  },
-  "panelPartStart": {
-    "message": "Awal bagian"
-  },
-  "panelPartEnd": {
-    "message": "Akhir bagian"
-  },
   "panelFileQuality": {
     "message": "Berkas $KIND$, kualitas $QUALITY$",
     "placeholders": {

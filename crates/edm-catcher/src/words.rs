@@ -529,30 +529,6 @@ pub const PANEL_DOWNLOAD_ALL: Word = Word {
     en: "Download all",
     places: NONE,
 };
-/// The list's "Part" line, before its start.
-pub const PANEL_PART: Word = Word {
-    key: "panelPart",
-    en: "Part",
-    places: NONE,
-};
-/// The "Part" line, before its end.
-pub const PANEL_PART_TO: Word = Word {
-    key: "panelPartTo",
-    en: "to",
-    places: NONE,
-};
-/// The name of the part's start box.
-pub const PANEL_PART_START: Word = Word {
-    key: "panelPartStart",
-    en: "Part start",
-    places: NONE,
-};
-/// The name of the part's end box.
-pub const PANEL_PART_END: Word = Word {
-    key: "panelPartEnd",
-    en: "Part end",
-    places: NONE,
-};
 /// A quality line for a height the player named: "MP4 file, quality 1080p HD".
 pub const PANEL_FILE_QUALITY: Word = Word {
     key: "panelFileQuality",
@@ -676,10 +652,6 @@ pub const ALL: &[Word] = &[
     PANEL_SENT,
     PANEL_IN_BROWSER,
     PANEL_DOWNLOAD_ALL,
-    PANEL_PART,
-    PANEL_PART_TO,
-    PANEL_PART_START,
-    PANEL_PART_END,
     PANEL_FILE_QUALITY,
     PANEL_APP_READING,
     PANEL_APP_HAS,

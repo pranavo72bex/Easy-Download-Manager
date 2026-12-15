@@ -98,9 +98,6 @@ async fn finish_edm_tagged(
     options: &Options,
 ) -> Result<Finished, Error> {
     let produced = produced.to_path_buf();
-    // A part of the video: the pieces fetched hold a little around it, and
-    // the joined file's edit lists play the part alone (`clip`).
-    let cut = options.span.map(|span| span.millis());
     if !produced.is_file() {
         let parts = parts_of(&produced).await;
         if !parts.is_empty() {
@@ -111,18 +108,10 @@ async fn finish_edm_tagged(
                     p.extension()
                         .is_some_and(|e| e.eq_ignore_ascii_case("webm"))
                 });
-            if webm && cut.is_some() {
-                return Err(Error::Internal(
-                    "a part is cut from MP4 streams only, not WebM".into(),
-                ));
-            }
             // Matroska where it was asked for, or where the picture and
             // sound are a pair no MP4 holds (VP8 or Vorbis beside an MP4's
-            // samples), rather than refused. A part or a reshaped picture
-            // is made by the MP4 writer alone, as before.
+            // samples), rather than refused.
             let mkv = !webm
-                && cut.is_none()
-                && options.shape.is_none()
                 && (options.container.as_deref() == Some("mkv")
                     || crate::mkvmux::needs_matroska(&parts));
             let joined = produced.with_extension(if webm {
@@ -152,8 +141,7 @@ async fn finish_edm_tagged(
                     parts.clone(),
                     texts,
                     joined.clone(),
-                    cut,
-                    options.shape,
+                    None,
                     tags,
                 )
                 .await
@@ -166,27 +154,6 @@ async fn finish_edm_tagged(
             }
             return place(&joined, options).await;
         }
-    } else if let Some(cut) = cut {
-        // One stream's part alone (the sound): rewritten with the cut.
-        let ext = produced
-            .extension()
-            .map(|e| e.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "mp4".into());
-        let cut_file = produced.with_extension(format!("edm-cut.{ext}"));
-        crate::mp4mux::join_cut_tagged_async(
-            vec![produced.clone()],
-            texts,
-            cut_file.clone(),
-            Some(cut),
-            options.shape,
-            tags,
-        )
-        .await
-        .map_err(|why| Error::Internal(format!("the part could not be cut: {why}")))?;
-        tokio::fs::rename(&cut_file, &produced)
-            .await
-            .map_err(Error::Disk)?;
-        return place(&produced, options).await;
     }
     /* An HLS site's video, fetched by a stream downloader, is the
      * stream's transport stream under an `.mp4` name: EDM puts it right. */
@@ -222,7 +189,6 @@ async fn finish_edm_tagged(
                 vec![produced.clone()],
                 texts,
                 with.clone(),
-                None,
                 None,
                 tags,
             )

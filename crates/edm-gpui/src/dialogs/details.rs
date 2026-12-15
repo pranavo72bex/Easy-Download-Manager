@@ -101,8 +101,6 @@ pub struct Details {
     folder: Entity<InputState>,
     name: Entity<InputState>,
     note: Entity<InputState>,
-    part_from: Entity<InputState>,
-    part_to: Entity<InputState>,
     /// What the server said, once it has; `None` while it is asked.
     probed: Option<Probed>,
     /// The folder last asked how much it has free, and its answer: asked again only when the
@@ -135,9 +133,6 @@ pub struct Details {
     /// The quality picked, and its name.
     quality: Option<String>,
     label: Option<String>,
-    /// "Only a part of the video" and its shape.
-    part: bool,
-    shape: Option<edm_core::shape::Shape>,
     /// The row begun at once while the dialog asks.
     early: Option<Id>,
     /// Where the name is taken, as last worked out off the window's thread
@@ -372,20 +367,6 @@ impl Details {
         if self.done {
             return;
         }
-        // The part's ends, where one was asked for; a pair that is not a
-        // span keeps the dialog, with the shape they take.
-        let span = match file_info::span_of(
-            self.part,
-            &self.part_from.read(cx).value(),
-            &self.part_to.read(cx).value(),
-        ) {
-            Ok(span) => span,
-            Err(words) => {
-                self.says = Some(words.into());
-                cx.notify();
-                return;
-            }
-        };
         let clash = self.clash(cx);
         let name = self.name.read(cx).value().to_string();
         let server_name = self.server_name().map(str::to_string);
@@ -394,8 +375,6 @@ impl Details {
             title: self.handed.title.clone(),
             quality: self.quality.clone(),
             sound: self.handed.sound.clone(),
-            span,
-            shape: self.shape,
             folder: self.folder.read(cx).value().to_string(),
             name_typed: !name.trim().is_empty() && server_name.as_deref() != Some(name.trim()),
             name: name.clone(),
@@ -601,33 +580,6 @@ impl Details {
 /// Slices' choices: Options' own, then the status bar's presets.
 pub(super) const SLICES: [u64; 5] = [0, 2, 8, 16, 32];
 
-/// A segmented choice, as the system's segmented control: each choice a
-/// segment, the chosen one in the accent colour.
-fn segment(
-    id: impl Into<gpui::ElementId>,
-    words: SharedString,
-    on: bool,
-    theme: Theme,
-    screen: &Screen,
-) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .map(|c| crate::widgets::native::faced(c, theme.control, on, theme))
-        .role(Role::RadioButton)
-        .aria_label(words.clone())
-        .aria_toggled(if on {
-            gpui::Toggled::True
-        } else {
-            gpui::Toggled::False
-        })
-        .h(px(native::CONTROL))
-        .px(px(space::L))
-        .flex()
-        .items_center()
-        .rounded(px(native::RADIUS))
-        .child(screen.label(words))
-}
-
 impl Render for Details {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(window.appearance());
@@ -645,11 +597,9 @@ impl Render for Details {
         let page = self.probed.as_ref().is_some_and(|p| p.page);
         let problem = self.probed.as_ref().and_then(|p| p.problem.clone());
         let video = self.video();
-        let video_page = self.video_page();
         let size = self.size_said(page, cx);
         let less = self.less();
         let quality_row = self.quality_row(&look, video && !less, cx);
-        let part_rows = self.part_rows(&look, &first, video_page && !less, cx);
 
         // Figures of one width each.
         let body = self.address(
@@ -659,8 +609,7 @@ impl Render for Details {
         );
         let body = self
             .place(&look, &folder, single, window, cx, body)
-            .children(quality_row)
-            .children(part_rows.into_iter().flatten());
+            .children(quality_row);
         // A note stands under what it is about: the link's problem under its size, a name
         // already taken after the name's fields, before the switches below them.
         let body = self.facts(&look, single, video, size, problem, body);

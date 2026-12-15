@@ -36,29 +36,18 @@ pub(super) async fn fetch(
             Ok(None) | Err(_) => {}
         }
     }
-    Ok(timed(renditions, plan, options))
+    Ok(timed(renditions))
 }
 
 /// `renditions` as `join_tracks` carries them: with no piece mapped, each language's cues as
-/// they are, joined; else every one timed by the writer. A part asked for starts at the
-/// picture's first piece that overlaps it, so a piece with no map is timed from the period's
-/// start, that far before the file's.
-fn timed(renditions: Vec<Rendition>, plan: &crate::dash::Plan, options: &Options) -> Texts {
+/// they are, joined; else every one timed by the writer.
+fn timed(renditions: Vec<Rendition>) -> Texts {
     let mapped = renditions
         .iter()
         .any(|r| r.segments.iter().any(|s| s.map.is_some()));
     if mapped {
-        let starts = match (options.span, &plan.video) {
-            (Some(span), Some(video)) => {
-                crate::dash::cut(video, span.from, span.to).map_or(0.0, |(_, starts, _)| starts)
-            }
-            _ => 0.0,
-        };
-        let texts = HlsTexts {
-            renditions,
-            skipped: 0,
-        };
-        return Texts::of_hls(texts.skipping(starts));
+        let texts = HlsTexts { renditions };
+        return Texts::of_hls(texts);
     }
     let joined = renditions
         .into_iter()

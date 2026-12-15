@@ -66,8 +66,6 @@ fn entry(state: State) -> Entry {
         posted: false,
         fail_kind: None,
         sound: None,
-        span: None,
-        shape: None,
         mp3: false,
         delete_after: None,
         keep_no_record: false,

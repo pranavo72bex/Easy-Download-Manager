@@ -131,8 +131,9 @@ fn take(home: &Path, start: Start, world: &mut dyn World) -> Reply {
         sound,
         label,
         ask,
-        from,
-        to,
+        // The extension's old "Part" line: EDM no longer cuts parts of a video.
+        from: _,
+        to: _,
         cookies,
         cookies_once,
         headers,
@@ -206,17 +207,6 @@ fn take(home: &Path, start: Start, world: &mut dyn World) -> Reply {
                     .filter(|s| !s.is_empty()),
                 label,
                 ask: asks,
-                // Only a video asked for from the panel has a part.
-                from: if caught {
-                    String::new()
-                } else {
-                    from.trim().to_string()
-                },
-                to: if caught {
-                    String::new()
-                } else {
-                    to.trim().to_string()
-                },
                 caught,
                 cookies: cookies.trim().to_string(),
                 cookies_once: cookies_once && (!cookies.trim().is_empty() || !headers.is_empty()),

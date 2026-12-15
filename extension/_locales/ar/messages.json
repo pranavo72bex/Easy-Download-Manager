@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "تنزيل الكل"
   },
-  "panelPart": {
-    "message": "الجزء"
-  },
-  "panelPartTo": {
-    "message": "إلى"
-  },
-  "panelPartStart": {
-    "message": "بداية الجزء"
-  },
-  "panelPartEnd": {
-    "message": "نهاية الجزء"
-  },
   "panelFileQuality": {
     "message": "ملف $KIND$، الجودة $QUALITY$",
     "placeholders": {

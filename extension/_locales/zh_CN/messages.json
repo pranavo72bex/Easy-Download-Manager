@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "全部下载"
   },
-  "panelPart": {
-    "message": "部分"
-  },
-  "panelPartTo": {
-    "message": "到"
-  },
-  "panelPartStart": {
-    "message": "部分开始"
-  },
-  "panelPartEnd": {
-    "message": "部分结束"
-  },
   "panelFileQuality": {
     "message": "$KIND$ 文件，画质 $QUALITY$",
     "placeholders": {

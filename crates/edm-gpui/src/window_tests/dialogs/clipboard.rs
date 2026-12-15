@@ -221,23 +221,6 @@ fn at_a_phones_width_the_clipboard_bar_shows_the_link_with_its_buttons_under_it(
     );
 }
 
-/// A video link copied at a moment (`&t=34`) offers that moment as the part's start in
-/// Download details; one click ticks the part and fills it.
-#[test]
-fn a_link_copied_at_a_moment_offers_that_moment_as_the_part() {
-    let world = world();
-    let mut h = world.harness();
-    details(
-        &mut h,
-        vec!["https://www.youtube.com/watch?v=jNQXAC9IVRw&t=34".into()],
-    );
-    h.until_shown("This link starts at 0:34.");
-    h.click("From 0:34");
-    h.until("the part filled in", |h| h.shows("0:34"));
-    assert!(!h.shows("This link starts at 0:34."));
-    h.click("Cancel");
-}
-
 /// With "Take a copied link at once" on, a link copied opens its Download details with no bar
 /// first, as reference A's switch does; off, it is offered as before.
 #[test]

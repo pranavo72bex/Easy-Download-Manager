@@ -220,49 +220,6 @@ async fn a_stream_of_sound_alone_is_saved_as_an_m4a() {
 }
 
 #[tokio::test]
-async fn a_part_of_a_listed_stream_fetches_only_the_pieces_it_needs() {
-    let idle = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let (url, dir, hits) = serve_listed(false, false, idle).await;
-    let client = crate::reqwest_defaults();
-    let whole = crate::download::download(&client, &url, &options(dir.path()))
-        .await
-        .unwrap();
-    let whole_hits = hits.swap(0, Ordering::SeqCst);
-    let mut cut = options(dir.path());
-    cut.span = crate::clip::Span::new(0.1, 0.2);
-    let part = crate::download::download(&client, &url, &cut)
-        .await
-        .unwrap();
-    let name = part
-        .path
-        .file_name()
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
-    assert!(
-        name.starts_with("show (") && name.ends_with(").mp4"),
-        "{name}"
-    );
-    assert!(
-        hits.load(Ordering::SeqCst) < whole_hits,
-        "{} pieces for a part, {whole_hits} for the whole",
-        hits.load(Ordering::SeqCst)
-    );
-    let data = std::fs::read(&part.path).unwrap();
-    assert_eq!(&data[4..8], b"ftyp");
-    assert!(data.len() < std::fs::read(&whole.path).unwrap().len());
-
-    // A span past the end of the stream is said to be outside it.
-    let mut outside = options(dir.path());
-    outside.span = crate::clip::Span::new(50.0, 60.0);
-    let why = crate::download::download(&client, &url, &outside)
-        .await
-        .unwrap_err()
-        .to_string();
-    assert!(why.contains("outside the stream"), "{why}");
-}
-
-#[tokio::test]
 async fn a_stream_whose_sound_failed_is_resumed_without_fetching_the_picture_again() {
     let failing = Arc::new(std::sync::atomic::AtomicBool::new(true));
     let (url, dir, hits) = serve_listed(true, false, failing.clone()).await;

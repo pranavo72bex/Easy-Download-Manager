@@ -28,8 +28,6 @@ pub struct InPlace {
     pub inputs: Vec<PathBuf>,
     /// Where the part starts and ends, as `join_cut` takes it.
     pub cut: Option<(u64, u64)>,
-    /// Vertical or square, as `join_cut` takes it.
-    pub shape: Option<crate::shape::Shape>,
     /// The file's own words about itself.
     pub tags: Tags,
     /// Whether the subtitles start where the tracks do (an HLS stream's, as `join_cut_placed`
@@ -108,7 +106,7 @@ where
         .get(host)
         .cloned()
         .ok_or_else(|| untouched("an input went missing".into()))?;
-    let (mut tracks, files) = read_inputs(&job.inputs, job.shape).map_err(untouched)?;
+    let (mut tracks, files) = read_inputs(&job.inputs).map_err(untouched)?;
     let length = std::fs::metadata(&host_path)
         .map_err(|e| untouched(Error::from(e.to_string())))?
         .len();

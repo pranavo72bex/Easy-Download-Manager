@@ -176,8 +176,6 @@ async fn a_torrent_is_fetched_from_a_real_swarm() {
         checksum: None,
         quality: edm_core::Quality::Best,
         sound: None,
-        span: None,
-        shape: None,
         mp3: false,
         media: false,
         referrer: None,

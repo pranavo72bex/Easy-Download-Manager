@@ -225,17 +225,6 @@ async fn read_segment(
     Ok(length)
 }
 
-/// A file name with the span it holds before its extension:
-/// "show.mp4" -> "show (1m30s-2m05s).mp4".
-pub(in crate::download) fn named_for_span(name: &str, span: crate::clip::Span) -> String {
-    match name.rsplit_once('.') {
-        Some((stem, ext)) if !stem.is_empty() && ext.len() <= 5 => {
-            format!("{stem} ({}).{ext}", span.words())
-        }
-        _ => format!("{name} ({})", span.words()),
-    }
-}
-
 /// The fetched fragments of a fragmented MP4 (its initialisation segment
 /// first) joined, then cut to `window` (milliseconds) by the muxer's edit
 /// lists, into one file in the parts directory. With no window, the whole: a stream whose
@@ -268,26 +257,15 @@ pub(super) async fn cut_fragments_with(
     let _ = fs::remove_file(&out).await;
     join_parts_copy(parts, &whole).await?;
     if texts.is_empty() {
-        crate::mp4mux::join_cut_async(
-            vec![whole.clone()],
-            Vec::new(),
-            out.clone(),
-            window,
-            options.shape,
-        )
-        .await
-        .map_err(Error::Internal)?;
+        crate::mp4mux::join_cut_async(vec![whole.clone()], Vec::new(), out.clone(), window)
+            .await
+            .map_err(Error::Internal)?;
     } else {
         let texts = texts.clone();
         let place = move |zero| texts.timed(zero);
-        let made = crate::mp4mux::join_cut_placed_async(
-            vec![whole.clone()],
-            place,
-            out.clone(),
-            window,
-            options.shape,
-        )
-        .await;
+        let made =
+            crate::mp4mux::join_cut_placed_async(vec![whole.clone()], place, out.clone(), window)
+                .await;
         if let Err(why) = made {
             let _ = fs::remove_file(&whole).await;
             let _ = fs::remove_file(&out).await;

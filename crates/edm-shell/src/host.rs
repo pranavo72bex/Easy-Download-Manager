@@ -65,13 +65,6 @@ pub struct Request {
     /// video from the browser's panel.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ask: bool,
-    /// The part of a video the panel's "Part" line asked for: its start and
-    /// end as typed, either empty. "Download details" opens with them filled.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub from: String,
-    /// Where that part ends, as typed; see `from`.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub to: String,
     /// Caught by the browser extension, rather than asked for from its
     /// panel or menu: which of Options' two "ask" settings governs it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

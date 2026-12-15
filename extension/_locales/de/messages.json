@@ -265,18 +265,6 @@
   "panelDownloadAll": {
     "message": "Alle herunterladen"
   },
-  "panelPart": {
-    "message": "Teil"
-  },
-  "panelPartTo": {
-    "message": "bis"
-  },
-  "panelPartStart": {
-    "message": "Anfang des Teils"
-  },
-  "panelPartEnd": {
-    "message": "Ende des Teils"
-  },
   "panelFileQuality": {
     "message": "$KIND$-Datei, Qualität $QUALITY$",
     "placeholders": {

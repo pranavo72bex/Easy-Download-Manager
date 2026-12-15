@@ -18,8 +18,6 @@ fn options(dir: &Path) -> Options {
         checksum: None,
         quality: crate::stream::Quality::Best,
         sound: None,
-        span: None,
-        shape: None,
         mp3: false,
         media: false,
         referrer: None,
@@ -66,31 +64,6 @@ fn hello() -> Vec<crate::subtitles::Subtitle> {
 
 fn has(data: &[u8], what: &[u8]) -> bool {
     data.windows(what.len()).any(|w| w == what)
-}
-
-/// A part is cut from MP4 streams only: WebM ones asked to be joined as
-/// WebM with a span are refused in words.
-#[tokio::test]
-async fn a_part_of_webm_streams_is_refused() {
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::write(
-        dir.path().join("v.f247.webm"),
-        fixture("webm/picture.f247.webm"),
-    )
-    .unwrap();
-    std::fs::write(
-        dir.path().join("v.f251.webm"),
-        fixture("webm/sound.f251.webm"),
-    )
-    .unwrap();
-    let mut opts = options(dir.path());
-    opts.container = Some("webm".into());
-    opts.span = crate::clip::Span::new(0.0, 0.5);
-    let why = finish_dm(&dir.path().join("v.mp4"), Vec::new(), &opts)
-        .await
-        .unwrap_err()
-        .to_string();
-    assert!(why.contains("a part is cut from MP4 streams only"), "{why}");
 }
 
 /// A VP8 picture beside an MP4's sound, which no MP4 holds, is saved as
@@ -183,7 +156,7 @@ async fn with_no_room_beside_them_the_parts_are_joined_into_the_picture() {
 /// Streams that are not media, joined or cut, fail in words rather than
 /// leaving a broken file placed as the download.
 #[tokio::test]
-async fn streams_that_cannot_be_joined_or_cut_fail_in_words() {
+async fn streams_that_cannot_be_joined_fail_in_words() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("v.f137.mp4"), b"not a picture").unwrap();
     std::fs::write(dir.path().join("v.f140.m4a"), b"not a sound").unwrap();
@@ -204,16 +177,6 @@ async fn streams_that_cannot_be_joined_or_cut_fail_in_words() {
         why.contains("the picture and sound could not be joined"),
         "{why}"
     );
-
-    let single = dir.path().join("s.m4a");
-    std::fs::write(&single, b"not a sound either").unwrap();
-    let mut cut = options(dir.path());
-    cut.span = crate::clip::Span::new(0.0, 0.5);
-    let why = finish_dm(&single, Vec::new(), &cut)
-        .await
-        .unwrap_err()
-        .to_string();
-    assert!(why.contains("the part could not be cut"), "{why}");
 }
 
 /// A transport stream under an `.mp4` name is put into an MP4; one that

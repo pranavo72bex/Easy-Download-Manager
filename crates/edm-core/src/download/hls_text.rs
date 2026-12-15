@@ -60,28 +60,12 @@ pub(super) struct Rendition {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct HlsTexts {
     pub(super) renditions: Vec<Rendition>,
-    /// How much of the stream (milliseconds) plays before the file's first segment: a part
-    /// asked for starts there. A segment with no map is timed from the stream's start.
-    pub(super) skipped: u64,
 }
 
 impl HlsTexts {
     /// Nothing to carry.
     pub(super) fn is_empty(&self) -> bool {
         self.renditions.is_empty()
-    }
-
-    /// The same, for a file whose first segment starts `seconds` into the stream.
-    pub(super) fn skipping(self, seconds: f64) -> HlsTexts {
-        let millis = if seconds.is_finite() && seconds > 0.0 {
-            (seconds * 1000.0).round() as u64
-        } else {
-            0
-        };
-        HlsTexts {
-            skipped: millis,
-            ..self
-        }
     }
 
     /// Each language's cues timed for a file that starts at `zero` on the picture's 90 kHz
@@ -96,17 +80,15 @@ impl HlsTexts {
     /// [`HlsTexts::timed`], for an MP4 a transport stream's remux makes, which says how far it
     /// moved the picture's clock at each discontinuity: a segment after its playlist's k-th
     /// discontinuity is moved as the picture's stretch after its k-th was. Where the two count
-    /// their stretches apart (one the other does not show), or a part was asked for (whose
-    /// first segment is not the stream's), none is moved, as before.
+    /// their stretches apart (one the other does not show), none is moved, as before.
     pub(super) fn timed_on(&self, clock: crate::tsmux::Clock) -> Vec<Subtitle> {
         let zero = clock.zero;
-        let skipped = i64::try_from(self.skipped).unwrap_or(i64::MAX);
-        let start = zero.saturating_sub(skipped.saturating_mul(TICKS_PER_MS));
+        let start = zero;
         let mut out = Vec::new();
         for rendition in &self.renditions {
             let stretches = rendition.segments.iter().map(|s| s.stretch).max();
             let moved: &[i64] = match stretches {
-                Some(last) if self.skipped == 0 && clock.moved.len() == last + 1 => &clock.moved,
+                Some(last) if clock.moved.len() == last + 1 => &clock.moved,
                 _ => &[],
             };
             let cues = timed_across(&rendition.segments, start, zero, moved);
@@ -272,10 +254,7 @@ pub(super) async fn fetch(
             Ok(None) | Err(_) => {}
         }
     }
-    Ok(HlsTexts {
-        renditions,
-        skipped: 0,
-    })
+    Ok(HlsTexts { renditions })
 }
 
 /// One subtitle rendition fetched: its media playlist, then its segments, a few at a time.

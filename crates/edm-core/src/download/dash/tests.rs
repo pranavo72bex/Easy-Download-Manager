@@ -92,8 +92,6 @@ pub(in crate::download) fn options(dir: &Path) -> Options {
         checksum: None,
         quality: Quality::Best,
         sound: None,
-        span: None,
-        shape: None,
         mp3: false,
         media: false,
         referrer: None,
