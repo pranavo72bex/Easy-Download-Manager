@@ -482,7 +482,8 @@ impl Render for Options {
         });
         // At a phone's width the bar names the page: "Auto-saved" alone at the page's top.
         let heading = heading.or_else(|| {
-            (narrow && !list_only && !searching)
+            // Not on a phone, whose list of pages says it under its cards.
+            (narrow && !phone && !list_only && !searching)
                 .then(|| crate::options::pagelist::with_saved(div(), self.instant, theme, &screen))
         });
         // Beside a page, the list is the dialog's side panel, Find a setting at its top.

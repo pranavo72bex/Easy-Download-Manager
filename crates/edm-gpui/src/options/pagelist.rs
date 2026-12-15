@@ -28,6 +28,9 @@ impl Options {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
+        if narrow {
+            return self.phone_list(tabs, theme, screen, window, cx);
+        }
         let entries: Vec<_> = tabs
             .iter()
             .map(|(tab, words)| {
@@ -70,6 +73,82 @@ impl Options {
             .when(narrow, |l| l.child(self.more_row(theme, screen, cx)))
     }
 
+    /// A phone's list of pages (the maintainer, 2026-12-15: EDM's own look, a phone's layout and touch): grouped cards,
+    /// the pages, then Advanced and Sign-ins, then More options, and under them a line saying
+    /// changes are kept at once.
+    fn phone_list(
+        &mut self,
+        tabs: &[(Tab, &'static str)],
+        theme: Theme,
+        screen: &Screen,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let group = |rows: Vec<gpui::AnyElement>| {
+            div()
+                .flex()
+                .flex_col()
+                .rounded(px(space::CORNER_L * 2.0))
+                .bg(theme.stripe)
+                .border_1()
+                .border_color(theme.separator)
+                .overflow_hidden()
+                .children(rows.into_iter().enumerate().map(|(i, row)| {
+                    div()
+                        .when(i > 0, |d| {
+                            // From the words' edge, as a grouped list's hairline is.
+                            d.child(div().ml(px(PHONE_TEXT_AT)).h(px(1.0)).bg(theme.separator))
+                        })
+                        .child(row)
+                }))
+        };
+        let (mut first, mut second) = (Vec::new(), Vec::new());
+        for (tab, words) in tabs {
+            let summary = crate::options::pages::summary(self, *tab, theme, window, cx);
+            let row = self
+                .page_tab(*tab, words, summary, true, theme, screen, cx)
+                .into_any_element();
+            if matches!(tab, Tab::Advanced | Tab::SiteLogins) {
+                second.push(row);
+            } else {
+                first.push(row);
+            }
+        }
+        let saved = div()
+            .flex()
+            .justify_center()
+            .items_center()
+            .gap(px(space::XS))
+            .py(px(space::S))
+            .text_size(px(native::SMALL_TEXT))
+            .text_color(theme.muted)
+            .child(native::icon(
+                "icons/check.svg",
+                native::ICON_SMALL,
+                theme.muted,
+            ))
+            .child(screen.label(t("Auto-saved")));
+        div()
+            .id("pages")
+            .role(Role::TabList)
+            .flex()
+            .flex_col()
+            .overflow_y_scroll()
+            .flex_1()
+            .min_h_0()
+            .w_full()
+            .gap(px(space::L))
+            .px(px(space::L))
+            .pt(px(space::XS))
+            .pb(px(space::L))
+            .child(group(first))
+            .when(!second.is_empty(), |l| l.child(group(second)))
+            .child(group(vec![self
+                .more_row(theme, screen, cx)
+                .into_any_element()]))
+            .child(saved)
+    }
+
     /// At a narrow width, under the pages: the commands a computer's toolbar and menus hold
     /// (start a queue, the speed limiter, the scheduler, import and export), which the phone's
     /// top bar held behind a ⋯ (the maintainer, 2026-12-14: "it can be done by settings").
@@ -85,22 +164,12 @@ impl Options {
                     view.update(cx, |view, cx| view.open_overflow(cx));
                 }
             }));
-        crate::window::sidebar::source_row(entry, false, "icons/list-check.svg", theme)
-            .h_auto()
-            .min_h(px(space::TOUCH))
-            .py(px(space::S))
-            .gap(px(space::L))
-            .mt(px(space::S))
-            .pt(px(space::S))
-            .border_t_1()
-            .border_color(theme.separator)
-            .active(move |s| s.bg(theme.stripe))
-            .child(div().flex_1().min_w_0().child(screen.label(words)))
-            .child(native::icon(
-                crate::window::mirror::forward(),
-                native::ICON_SMALL,
-                theme.muted,
-            ))
+        phone_entry(
+            entry,
+            "icons/list-check.svg",
+            screen.label(words).into_any_element(),
+            theme,
+        )
     }
 
     /// A page's entry in the list of pages, chosen by a click, Space or Return, the arrows
@@ -192,38 +261,66 @@ impl Options {
         theme: Theme,
         screen: &Screen,
     ) -> gpui::Stateful<gpui::Div> {
-        crate::window::sidebar::source_row(entry, false, picture(tab), theme)
-            .h_auto()
-            .min_h(px(space::TOUCH))
-            .py(px(space::S))
-            .gap(px(space::L))
-            // A finger's press answered where there is no pointer to hover.
-            .active(move |s| s.bg(theme.stripe))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(space::XXS))
-                    .child(screen.label(t(words)))
-                    .when(!summary.is_empty(), |d| {
-                        d.child(
-                            div()
-                                .text_size(px(native::SMALL_TEXT))
-                                .text_color(theme.muted)
-                                .line_clamp(2)
-                                .text_ellipsis()
-                                .child(screen.label(summary)),
-                        )
-                    }),
-            )
-            .child(native::icon(
-                crate::window::mirror::forward(),
-                native::ICON_SMALL,
-                theme.muted,
-            ))
+        let words = div()
+            .flex()
+            .flex_col()
+            .gap(px(space::XXS))
+            .child(div().text_color(theme.text).child(screen.label(t(words))))
+            .when(!summary.is_empty(), |d| {
+                d.child(
+                    div()
+                        .text_size(px(native::SMALL_TEXT))
+                        .text_color(theme.muted)
+                        .line_clamp(2)
+                        .text_ellipsis()
+                        .child(screen.label(summary)),
+                )
+            });
+        phone_entry(entry, picture(tab), words.into_any_element(), theme)
     }
+}
+
+/// Where a phone row's words start: its margin, the picture's round and the gap after it.
+const PHONE_TEXT_AT: f32 = space::L + PHONE_ROUND + space::L;
+/// The round a phone row's picture sits in.
+const PHONE_ROUND: f32 = 40.0;
+
+/// A phone's row in a grouped list: its picture in a round, its words, an arrow on; a
+/// finger's press shown as it lands.
+fn phone_entry(
+    entry: Stateful<Div>,
+    picture: &'static str,
+    words: gpui::AnyElement,
+    theme: Theme,
+) -> Stateful<Div> {
+    entry
+        .flex()
+        .map(crate::window::mirror::row)
+        .items_center()
+        .gap(px(space::L))
+        .px(px(space::L))
+        .py(px(space::M))
+        .min_h(px(space::TOUCH + space::M))
+        .cursor_pointer()
+        .map(|d| crate::widgets::press::first(d, 0.0, theme))
+        .active(move |s| s.bg(theme.pressed_soft()))
+        .child(
+            div()
+                .size(px(PHONE_ROUND))
+                .flex_none()
+                .rounded_full()
+                .bg(theme.control)
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(native::icon(picture, native::ICON, theme.text)),
+        )
+        .child(div().flex_1().min_w_0().child(words))
+        .child(native::icon(
+            crate::window::mirror::forward(),
+            native::ICON_SMALL,
+            theme.muted,
+        ))
 }
 
 /// The page shown, at its top beside the list and over it at a phone's width: its name and what
