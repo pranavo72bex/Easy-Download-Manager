@@ -330,6 +330,9 @@ pub(crate) struct Layout {
     pub(crate) lock: edm_desktop_base::phone::lock::Lock,
     /// A dialog drawn over the window, not a window of its own (`overlay.rs`).
     pub(crate) overlay: Option<crate::window::overlay::Overlay>,
+    /// The dialogs drawn over the window under the one in front, given back as it closes: Add
+    /// URL over Download details.
+    pub(crate) overlays_under: Vec<crate::window::overlay::Overlay>,
 }
 
 /// What the window tells a person: the status bar's sentence, what a

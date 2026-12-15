@@ -43,7 +43,7 @@ fn download_details_offers_the_folder_last_used_for_that_kind() {
     let shown = folder.display().to_string();
     details(&mut h, vec![world.url("file.zip")]);
     named(&mut h, "file.zip");
-    assert!(!h.shows_in_dialog(&shown));
+    assert!(!h.shows(&shown));
     h.type_into("Save to folder", &shown);
     h.click("Add for later");
     h.until("the folder kept for archives", |h| {
@@ -53,15 +53,12 @@ fn download_details_offers_the_folder_last_used_for_that_kind() {
     // A document is not an archive.
     details(&mut h, vec![world.url("other.pdf")]);
     named(&mut h, "other.pdf");
-    assert!(
-        !h.shows_in_dialog(&shown),
-        "an archive's folder offered for a PDF"
-    );
+    assert!(!h.shows(&shown), "an archive's folder offered for a PDF");
     h.click("Cancel");
     // The next archive is offered it.
     details(&mut h, vec![world.url("file.zip")]);
     named(&mut h, "file.zip");
-    h.until("the folder offered", |h| h.shows_in_dialog(&shown));
+    h.until("the folder offered", |h| h.shows(&shown));
     // Its own folder chosen again: forgotten.
     h.type_into("Save to folder", "");
     h.click("Add for later");

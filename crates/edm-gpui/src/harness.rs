@@ -677,7 +677,8 @@ impl Harness {
         let _ = self.call("ui.key", serde_json::json!({ "key": "escape" }));
         // A dialog drawn over the main window goes as its ✕ takes it.
         self.view.update(&mut self.cx, |view, cx| {
-            if let Some(was) = view.layout.overlay.take() {
+            let under = std::mem::take(&mut view.layout.overlays_under);
+            for was in view.layout.overlay.take().into_iter().chain(under) {
                 crate::window::screen::Screens::overlay_closed(&was.screen, cx);
                 cx.notify();
             }

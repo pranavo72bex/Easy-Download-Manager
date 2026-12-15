@@ -45,8 +45,9 @@ impl Downloads {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // One already open waits under it, its words still on record.
         if let Some(was) = self.layout.overlay.take() {
-            Screens::overlay_closed(&was.screen, cx);
+            self.layout.overlays_under.push(was);
         }
         window.activate_window();
         Screens::overlay_open(
@@ -65,6 +66,7 @@ impl Downloads {
             Screens::overlay_closed(&was.screen, cx);
             was.opener
         });
+        self.layout.overlay = self.layout.overlays_under.pop();
         window.focus(opener.as_ref().unwrap_or(&self.focus), cx);
         cx.notify();
     }

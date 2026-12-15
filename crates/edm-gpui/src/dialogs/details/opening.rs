@@ -212,7 +212,37 @@ fn open_now(
     // before the window is made; the dialog hears the answer once it is.
     let remux = settings.downloads.remux_ts;
     let told = opening::ask_server(&backend, &first, urls.len(), remux, &handed);
-    let height = if urls.len() == 1 { 360.0 } else { 300.0 };
+    let urls_len = urls.len();
+    // A card over EDM's window on a computer (the design spec, gaps row D15); a phone's own
+    // screen, drawn as a sheet, there.
+    let built = move |drawn_in: Option<Screen>, window: &mut Window, cx: &mut App| {
+        build(
+            view.clone(),
+            backend,
+            settings,
+            queues,
+            urls,
+            handed,
+            part,
+            early,
+            told,
+            drawn_in,
+            window,
+            cx,
+        )
+    };
+    if !crate::platform::ON_A_PHONE {
+        crate::window::overlay::open_card(
+            gone_view,
+            t("Download details").into(),
+            super::DETAILS_CARD,
+            cx,
+            move |screen, window, cx| built(Some(screen), window, cx),
+        );
+        let _ = (gone_with, was_handed);
+        return;
+    }
+    let height = if urls_len == 1 { 360.0 } else { 300.0 };
     let bounds = Bounds::centered(None, size(px(600.0), px(height)), cx);
     let opened = crate::window::screen::open_window(
         cx,
@@ -225,85 +255,7 @@ fn open_now(
             ..Default::default()
         },
         move |window, cx| {
-            let hint = file_info::default_folder_words(&settings);
-            let titled = handed.quality.is_some();
-            let folder = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
-            let name = cx.new(|cx| {
-                InputState::new(window, cx).placeholder(file_info::name_hint(&first, titled, remux))
-            });
-            let note = cx.new(|cx| InputState::new(window, cx));
-            let part_from = cx.new(|cx| InputState::new(window, cx).placeholder(t("m:ss")));
-            let part_to = cx.new(|cx| InputState::new(window, cx).placeholder(t("m:ss")));
-            let mut part_on = false;
-            if let Some((from, to, save_name)) = &part {
-                part_on = true;
-                part_from.update(cx, |f, cx| f.set_value(from.clone(), window, cx));
-                part_to.update(cx, |f, cx| f.set_value(to.clone(), window, cx));
-                if !save_name.is_empty() {
-                    name.update(cx, |n, cx| n.set_value(save_name.clone(), window, cx));
-                }
-            }
-            let screen = Screen::default();
-            Screens::register(window.window_handle(), screen.clone(), true, cx);
-            let details = cx.new(|cx| {
-                let focus = cx.focus_handle();
-                // Return in a field is Start now; what is typed is weighed
-                // again (the name's clash).
-                for input in [&folder, &name, &note, &part_from, &part_to] {
-                    cx.subscribe_in(input, window, |this: &mut Details, _, event, window, cx| {
-                        match event {
-                            InputEvent::PressEnter { .. } => this.add(false, window, cx),
-                            InputEvent::Change => {
-                                this.offer_folder(window, cx);
-                                cx.notify();
-                            }
-                            _ => {}
-                        }
-                    })
-                    .detach();
-                }
-                Details {
-                    view: view.clone(),
-                    backend: backend.clone(),
-                    settings: settings.clone(),
-                    urls: urls.clone(),
-                    quality: handed.quality.clone(),
-                    label: handed.label.clone(),
-                    handed: handed.clone(),
-                    folder: folder.clone(),
-                    name: name.clone(),
-                    note,
-                    part_from,
-                    part_to,
-                    probed: None,
-                    free: None,
-                    folder_offered: false,
-                    always_here: false,
-                    queue: edm_core::MAIN_QUEUE.into(),
-                    queues,
-                    delete_after: None,
-                    unpack: false,
-                    slices: 0,
-                    replace: false,
-                    more: false,
-                    keep_no_record: handed.keep_no_record,
-                    choices: None,
-                    choices_asked: false,
-                    preview: None,
-                    picture: None,
-                    part: part_on,
-                    shape: None,
-                    gif: false,
-                    early,
-                    clash_seen: None,
-                    clash_looking: false,
-                    says: None,
-                    done: false,
-                    focus,
-                    screen,
-                }
-            });
-            opening::first_moves(&details, &view, told, early, window, cx);
+            let details = built(None, window, cx);
             crate::widgets::native::close_is_cancel(&details, window, cx);
             cx.new(|cx| gpui_component::Root::new(details, window, cx))
         },
@@ -312,4 +264,110 @@ fn open_now(
         edm_core::note!(error, "edm-gpui: Download details could not be opened: {e}");
         opening::never_opened(early, &gone_with, &gone_view, was_handed, cx);
     }
+}
+
+/// Download details' view and its fields; `drawn_in` where it is a card over EDM's window,
+/// whose words it then records as its own.
+#[allow(clippy::too_many_arguments)]
+fn build(
+    view: WeakEntity<Downloads>,
+    backend: edm_shell::app::backend::Backend,
+    settings: edm_shell::settings::Settings,
+    queues: Vec<String>,
+    urls: Vec<String>,
+    handed: Handed,
+    part: Option<(String, String, String)>,
+    early: Option<edm_core::Id>,
+    told: Option<async_channel::Receiver<Probed>>,
+    drawn_in: Option<Screen>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<Details> {
+    let remux = settings.downloads.remux_ts;
+    let first = urls.first().cloned().unwrap_or_default();
+    let hint = file_info::default_folder_words(&settings);
+    let titled = handed.quality.is_some();
+    let folder = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
+    let name = cx.new(|cx| {
+        InputState::new(window, cx).placeholder(file_info::name_hint(&first, titled, remux))
+    });
+    let note = cx.new(|cx| InputState::new(window, cx));
+    let part_from = cx.new(|cx| InputState::new(window, cx).placeholder(t("m:ss")));
+    let part_to = cx.new(|cx| InputState::new(window, cx).placeholder(t("m:ss")));
+    let mut part_on = false;
+    if let Some((from, to, save_name)) = &part {
+        part_on = true;
+        part_from.update(cx, |f, cx| f.set_value(from.clone(), window, cx));
+        part_to.update(cx, |f, cx| f.set_value(to.clone(), window, cx));
+        if !save_name.is_empty() {
+            name.update(cx, |n, cx| n.set_value(save_name.clone(), window, cx));
+        }
+    }
+    let in_window = drawn_in.is_some();
+    let screen = drawn_in.unwrap_or_default();
+    if !in_window {
+        Screens::register(window.window_handle(), screen.clone(), true, cx);
+    }
+    let details =
+        cx.new(|cx| {
+            let focus = cx.focus_handle();
+            // Return in a field is Start now; what is typed is weighed
+            // again (the name's clash).
+            for input in [&folder, &name, &note, &part_from, &part_to] {
+                cx.subscribe_in(input, window, |this: &mut Details, _, event, window, cx| {
+                    match event {
+                        InputEvent::PressEnter { .. } => this.add(false, window, cx),
+                        InputEvent::Change => {
+                            this.offer_folder(window, cx);
+                            cx.notify();
+                        }
+                        _ => {}
+                    }
+                })
+                .detach();
+            }
+            Details {
+                view: view.clone(),
+                backend: backend.clone(),
+                settings: settings.clone(),
+                urls: urls.clone(),
+                quality: handed.quality.clone(),
+                label: handed.label.clone(),
+                handed: handed.clone(),
+                folder: folder.clone(),
+                name: name.clone(),
+                note,
+                part_from,
+                part_to,
+                probed: None,
+                free: None,
+                folder_offered: false,
+                always_here: false,
+                queue: edm_core::MAIN_QUEUE.into(),
+                queues,
+                delete_after: None,
+                unpack: false,
+                slices: 0,
+                in_window,
+                replace: false,
+                more: false,
+                keep_no_record: handed.keep_no_record,
+                choices: None,
+                choices_asked: false,
+                preview: None,
+                picture: None,
+                part: part_on,
+                shape: None,
+                gif: false,
+                early,
+                clash_seen: None,
+                clash_looking: false,
+                says: None,
+                done: false,
+                focus,
+                screen,
+            }
+        });
+    opening::first_moves(&details, &view, told, early, window, cx);
+    details
 }

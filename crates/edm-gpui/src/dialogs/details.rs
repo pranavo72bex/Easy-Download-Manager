@@ -117,6 +117,8 @@ pub struct Details {
     unpack: bool,
     /// Slices for this download alone (gaps row D22); zero is Options'.
     slices: u64,
+    /// Drawn as a card over EDM's window (gaps row D15), not in a window of its own.
+    pub(crate) in_window: bool,
     replace: bool,
     /// Phone: "More options" opened.
     more: bool,
@@ -302,7 +304,7 @@ impl Details {
         let view = self.view.clone();
         crate::dialogs::playlist::open(view.clone(), url, Some(playlist), cx);
         let _ = view.update(cx, |view, _| view.handed_closed());
-        window.remove_window();
+        self.close(window, cx);
     }
 
     /// Where the name is taken already, as the dialog stands.
@@ -504,12 +506,23 @@ impl Details {
                     }
                     cx.notify();
                 });
-                window.remove_window();
+                self.close(window, cx);
             }
             Err(e) => {
                 self.says = Some(e.into());
                 cx.notify();
             }
+        }
+    }
+
+    /// Download details gone: its card from over EDM's window, or its own window.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.in_window {
+            let _ = self
+                .view
+                .update(cx, |view, cx| view.close_overlay(window, cx));
+        } else {
+            window.remove_window();
         }
     }
 
@@ -540,7 +553,7 @@ impl Details {
             view.read();
             cx.notify();
         });
-        window.remove_window();
+        self.close(window, cx);
     }
 
     /// Browse…: the system's own folder panel (`services::ask`, as every
@@ -627,7 +640,12 @@ fn segment(
 impl Render for Details {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(window.appearance());
-        self.screen.begin_in(window);
+        if self.in_window {
+            self.screen
+                .begin_at(crate::window::overlay::inside_width(DETAILS_CARD, window));
+        } else {
+            self.screen.begin_in(window);
+        }
         let look = Look::new(theme, self.screen.clone());
         let first = self.first();
         let single = self.urls.len() == 1;
@@ -668,6 +686,9 @@ impl Render for Details {
         };
         let body = self.says_row(&look, body);
         let foot = self.buttons(&look, cx);
+        if self.in_window {
+            return self.card(body, foot, theme, window, cx).into_any_element();
+        }
 
         let phone = crate::platform::ON_A_PHONE;
         let root = if phone {
@@ -745,7 +766,56 @@ impl Render for Details {
         } else {
             root.child(fitted)
         };
-        crate::window::safe::kept_clear(root, window)
+        crate::window::safe::kept_clear(root, window).into_any_element()
+    }
+}
+
+/// Download details' card's width over EDM's window (gaps row D15).
+pub(crate) const DETAILS_CARD: f32 = 600.0;
+
+impl Details {
+    /// The dialog as a card over EDM's window (the design spec, gaps row D15): its fields
+    /// scrolling under its heading where the window is short, its buttons in the card's foot.
+    fn card(
+        &mut self,
+        body: gpui::Div,
+        foot: gpui::Div,
+        theme: Theme,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let screen = self.screen.clone();
+        let tall = f32::from(window.viewport_size().height) / crate::window::zoom::factor();
+        let body = div()
+            .id("details-fields")
+            .max_h(px((tall - 200.0).max(160.0)))
+            .overflow_y_scroll()
+            .child(body);
+        crate::window::overlay::card_frame(
+            "download-details",
+            t("Download details").into(),
+            body,
+            foot,
+            (theme, &screen),
+            cx,
+            |this: &mut Self, window, cx| this.cancel(window, cx),
+        )
+        .track_focus(&self.focus)
+        .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
+        .on_action(
+            cx.listener(|this, _: &crate::window::menus::Dismiss, window, cx| {
+                if !crate::widgets::popup::close_picking_in(window, cx) {
+                    this.cancel(window, cx);
+                }
+            }),
+        )
+        .on_action(
+            cx.listener(|this, _: &crate::window::menus::Confirm, window, cx| {
+                if crate::widgets::native::return_is_default(window, Some(&this.focus), cx) {
+                    this.add(false, window, cx);
+                }
+            }),
+        )
     }
 }
 
