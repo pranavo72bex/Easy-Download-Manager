@@ -488,53 +488,7 @@ impl Render for Options {
         // Beside a page, the list is the dialog's side panel, Find a setting at its top.
         let side =
             (!narrow).then(|| crate::options::pagelist::side_panel(search(), list.take(), theme));
-        let page_view = (!list_only).then(|| {
-            let page = div()
-                .id("page")
-                .flex_1()
-                .min_h_0()
-                // Its long lines wrap within it rather than widening it past the window.
-                .min_w_0()
-                .overflow_y_scroll()
-                .track_scroll(&self.scroll)
-                // The settings its own children, so the page scrolls to one by its place
-                // (Advanced to its proxy section, where a proxy was refused).
-                .p(px(space::XL))
-                // At a phone's width from the margin the search field and the footer keep.
-                .px(px(if narrow { native::MARGIN } else { space::XXL }))
-                .flex()
-                .flex_col()
-                .gap(px(native::ROW_GAP))
-                .children(heading)
-                .children(page);
-            // A bar at its side while there is more to scroll to (the maintainer, 2026-12-14:
-            // "side scroll bar in settings"), as the side panel has one.
-            let more = self.scroll.max_offset().y > gpui::px(0.0);
-            div()
-                .relative()
-                .flex_1()
-                .min_h_0()
-                .min_w_0()
-                .flex()
-                .child(page)
-                .child(
-                    div()
-                        .absolute()
-                        .top_0()
-                        .bottom_0()
-                        .right_0()
-                        .w(gpui_base::Scrollbar::width())
-                        .child(
-                            gpui_base::Scrollbar::vertical(&self.scroll)
-                                .viewport_from_layout()
-                                .mode(if more {
-                                    gpui_base::ScrollbarMode::Always
-                                } else {
-                                    crate::window::list::scrollbar_mode()
-                                }),
-                        ),
-                )
-        });
+        let page_view = (!list_only).then(|| self.page_view(narrow, heading, page));
         // On a phone the bar names the screen: Settings over the list, the page's name, with "‹
         // Settings" to go back, over a page (issue 366).
         let (bar_title, back_words) = if narrow && !list_only && !searching {
@@ -591,6 +545,60 @@ impl Render for Options {
 }
 
 impl Options {
+    /// The page shown, scrolling, with a bar at its side while there is more to scroll to.
+    fn page_view(
+        &self,
+        narrow: bool,
+        heading: Option<gpui::Div>,
+        page: Vec<gpui::AnyElement>,
+    ) -> gpui::Div {
+        let page = div()
+            .id("page")
+            .flex_1()
+            .min_h_0()
+            // Its long lines wrap within it rather than widening it past the window.
+            .min_w_0()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            // The settings its own children, so the page scrolls to one by its place
+            // (Advanced to its proxy section, where a proxy was refused).
+            .p(px(space::XL))
+            // At a phone's width from the margin the search field and the footer keep.
+            .px(px(if narrow { native::MARGIN } else { space::XXL }))
+            .flex()
+            .flex_col()
+            .gap(px(native::ROW_GAP))
+            .children(heading)
+            .children(page);
+        // A bar at its side while there is more to scroll to (the maintainer, 2026-12-14:
+        // "side scroll bar in settings"), as the side panel has one.
+        let more = self.scroll.max_offset().y > gpui::px(0.0);
+        div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .min_w_0()
+            .flex()
+            .child(page)
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .right_0()
+                    .w(gpui_base::Scrollbar::width())
+                    .child(
+                        gpui_base::Scrollbar::vertical(&self.scroll)
+                            .viewport_from_layout()
+                            .mode(if more {
+                                gpui_base::ScrollbarMode::Always
+                            } else {
+                                crate::window::list::scrollbar_mode()
+                            }),
+                    ),
+            )
+    }
+
     /// Under the page: what went wrong, and the buttons, Restore defaults where the page has
     /// settings of its own.
     fn footer(&self, theme: Theme, screen: &Screen, cx: &Context<Self>) -> gpui::Div {

@@ -27,7 +27,9 @@ use crate::window::zoom::px;
 
 mod follows;
 mod rail;
+mod width;
 pub(crate) use rail::{rail, RAIL};
+pub use width::ResizingPanel;
 
 /// How wide the strip at the panel's right edge is that a press there drags, in points.
 const EDGE: f32 = 5.0;
@@ -238,37 +240,7 @@ pub fn sidebar(
                 .py_2()
                 .flex()
                 .flex_col()
-                .children({
-                    // A group shut from its heading shows its heading alone.
-                    let mut group = "";
-                    let mut rows = Vec::new();
-                    for (i, (heading, place, label)) in places(view).into_iter().enumerate() {
-                        if let Some(h) = heading {
-                            group = h;
-                        }
-                        let shut = view.group_shut(group);
-                        if shut && heading.is_none() {
-                            continue;
-                        }
-                        rows.push(
-                            place_row(
-                                view,
-                                theme,
-                                screen,
-                                window,
-                                cx,
-                                &categories,
-                                i,
-                                heading,
-                                place,
-                                label,
-                                shut,
-                            )
-                            .into_any_element(),
-                        );
-                    }
-                    rows
-                })
+                .children(place_rows(view, theme, screen, window, cx, &categories))
                 .children(projects(view, theme, screen, cx)),
         )
         .child(panel_button(
@@ -326,6 +298,35 @@ pub fn sidebar(
                 })
                 .on_drag(ResizingPanel, |dragged, _, _, cx| cx.new(|_| *dragged)),
         )
+}
+
+/// The places' rows; a group shut from its heading shows its heading alone.
+fn place_rows(
+    view: &Downloads,
+    theme: Theme,
+    screen: &Screen,
+    window: &mut Window,
+    cx: &mut Context<Downloads>,
+    categories: &edm_core::Categories,
+) -> Vec<gpui::AnyElement> {
+    let mut group = "";
+    let mut rows = Vec::new();
+    for (i, (heading, place, label)) in places(view).into_iter().enumerate() {
+        if let Some(h) = heading {
+            group = h;
+        }
+        let shut = view.group_shut(group);
+        if shut && heading.is_none() {
+            continue;
+        }
+        rows.push(
+            place_row(
+                view, theme, screen, window, cx, categories, i, heading, place, label, shut,
+            )
+            .into_any_element(),
+        );
+    }
+    rows
 }
 
 /// A button across the panel's head ("+ New", the reference's, in the accent) or foot (Options,
@@ -694,102 +695,6 @@ pub(crate) fn row_words(words: impl IntoElement) -> gpui::Div {
         .whitespace_nowrap()
         .text_ellipsis()
         .child(words)
-}
-
-/// The panel's edge being dragged. Nothing is drawn under the pointer but the panel itself;
-/// the left-right cursor stays on while it is, wherever the pointer goes.
-#[derive(Clone, Copy)]
-pub struct ResizingPanel;
-
-impl Render for ResizingPanel {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        gpui::canvas(
-            |_, _, _| (),
-            |_, _, window, _| window.set_window_cursor_style(gpui::CursorStyle::ResizeLeftRight),
-        )
-    }
-}
-
-impl Downloads {
-    /// The side panel's width as drawn, in points at 100%: the one being dragged, else the one
-    /// kept.
-    pub(crate) fn panel_width(&self) -> f32 {
-        if crate::platform::ON_A_PHONE {
-            return PHONE_DRAWER;
-        }
-        SIDEBAR_WIDTH.held(
-            self.layout
-                .panel_resizing
-                .unwrap_or(self.known.drawn.sidebar_width),
-        )
-    }
-
-    /// The panel's edge dragged to `wide` points (at 100%): drawn at once, kept a few times a
-    /// second meanwhile and when let go, as a column's edge is (`table.rs`).
-    pub(crate) fn resize_panel(&mut self, wide: f32, cx: &mut Context<Self>) {
-        let wide = SIDEBAR_WIDTH.held(wide);
-        if self.layout.panel_resizing == Some(wide) {
-            return;
-        }
-        self.layout.panel_resizing = Some(wide);
-        let due = self
-            .layout
-            .resize_kept
-            .is_none_or(|at| at.elapsed() >= crate::window::table::RESIZE_KEPT_EVERY);
-        if due {
-            self.layout.resize_kept = Some(std::time::Instant::now());
-            self.keep_panel_width(wide);
-        }
-        cx.notify();
-    }
-
-    /// The drag let go: its last width kept, and drawn from the settings again.
-    pub(crate) fn finish_panel_resize(&mut self, cx: &mut Context<Self>) {
-        let Some(wide) = self.layout.panel_resizing.take() else {
-            return;
-        };
-        self.keep_panel_width(wide);
-        self.layout.resize_kept = None;
-        self.read();
-        cx.notify();
-    }
-
-    fn keep_panel_width(&self, wide: f32) {
-        self.backend
-            .keep_look(|settings| settings.sidebar_width = wide);
-    }
-
-    /// Whether the side panel's group under `heading` is shut.
-    pub(crate) fn group_shut(&self, heading: &str) -> bool {
-        // Shut under its old heading, "All downloads", it stays shut as "Categories".
-        let old = (heading == CATEGORIES).then_some(OLD_CATEGORIES);
-        // Kept by its heading's English, matched whatever its case: a group shut as "All
-        // Downloads" stays shut now that its heading reads "All downloads".
-        !heading.is_empty()
-            && self
-                .known
-                .drawn
-                .shut_groups
-                .iter()
-                .any(|g| g.eq_ignore_ascii_case(heading) || old.is_some_and(|o| g == o))
-    }
-
-    /// The group under `heading` shut, or opened again, and kept for the next launch.
-    pub(crate) fn toggle_group(&mut self, heading: &str) {
-        let shut = self.group_shut(heading);
-        let heading = heading.to_string();
-        self.backend.keep_look(move |settings| {
-            if shut {
-                settings.shut_groups.retain(|g| {
-                    !g.eq_ignore_ascii_case(&heading)
-                        && !(heading == CATEGORIES && g == OLD_CATEGORIES)
-                });
-            } else if !settings.shut_groups.contains(&heading) {
-                settings.shut_groups.push(heading);
-            }
-        });
-        self.read();
-    }
 }
 
 /// A place, a group's heading or a saved search reached by Tab and pressed by Space or Return,

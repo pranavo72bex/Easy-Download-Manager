@@ -463,14 +463,8 @@ async fn fetch_found(
     fs::create_dir_all(&options.parts_dir).await?;
     fs::create_dir_all(&options.dest_dir).await?;
 
-    // Where the address led on to another server, that one's limit as found in this run of EDM.
-    let connections = match info.size {
-        Some(size) if options.slices_by_size => crate::plan::slices_for(size),
-        _ => options.connections,
-    };
     let options = &Options {
-        connections: connections
-            .min(crate::agents::ceiling_for(&info.final_url).unwrap_or(usize::MAX)),
+        connections: crate::plan::connections_for(info.size, &info.final_url, options),
         ..options.clone()
     };
     let (job, planned) = new_job(url, &info, options, sources, &report).await?;

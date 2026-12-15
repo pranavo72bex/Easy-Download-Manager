@@ -265,6 +265,16 @@ impl Recorded {
     }
 }
 
+/// How many connections a download opens: by its size where slices are by size, under the
+/// limit found for the server the address led on to in this run of EDM.
+pub(crate) fn connections_for(size: Option<u64>, url: &str, options: &crate::Options) -> usize {
+    let wanted = match size {
+        Some(size) if options.slices_by_size => slices_for(size),
+        _ => options.connections,
+    };
+    wanted.min(crate::agents::ceiling_for(url).unwrap_or(usize::MAX))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
