@@ -431,10 +431,10 @@ fn entering(id: &'static str, from: Enter, layer: impl IntoElement) -> impl Into
 /// `page` as Android's shared-axis change: coming from a place further along (All, Unfinished,
 /// then any other) it slides in from the right, from a place before it, from the left, fading
 /// in; a new id per place restarts it. Drawn at once where the system asks for less motion.
-fn page_changing(place: &Place, page: Div) -> impl IntoElement {
+fn page_changing(place: &Place, page: Div) -> gpui::AnyElement {
     use gpui::{Animation, AnimationExt};
     thread_local! {
-        static LAST: std::cell::RefCell<(Option<Place>, f32)> = const { std::cell::RefCell::new((None, 1.0)) };
+        static LAST: std::cell::RefCell<(Option<Place>, f32)> = const { std::cell::RefCell::new((None, 0.0)) };
     }
     let rank = |p: &Place| match p {
         Place::All => 0,
@@ -455,11 +455,17 @@ fn page_changing(place: &Place, page: Div) -> impl IntoElement {
         }
         last.1
     });
+    // No slide until a place is changed to (gaps row D18): a window's first frames were drawn
+    // part-way through it, 10 points off to the side.
+    if sign == 0.0 {
+        return page.into_any_element();
+    }
     page.with_animation(
         gpui::SharedString::from(format!("page-{place:?}")),
         Animation::new(std::time::Duration::from_millis(300)).with_easing(gpui::ease_out_quint()),
         move |page, delta| page.opacity(delta).left(px((1.0 - delta) * 40.0 * sign)),
     )
+    .into_any_element()
 }
 
 /// A finger dragged left across the drawer's layer by more than [`SWIPE_CLOSES`] closes it.

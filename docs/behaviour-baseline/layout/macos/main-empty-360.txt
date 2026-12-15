@@ -5,18 +5,19 @@
 "Places" 98 11.5 122 35.5
 "All downloads" 142 9 304 38
 "Filter" 320 11.5 344 35.5
-"Add EDM to your browser:" 75 54 263 75
-"Microsoft Edge" 90 84.5 200 105.5
-"Firefox" 238 84.5 293 105.5
-"Chrome and others" 90 116.5 223 137.5
-"Not now" 317 116.5 360 137.5
-"Nothing queued" 151.5 228 286.5 254
-"Add URL, paste a link, or send one from your browser." 59 258 360 300
-"Add URL" 191.5 313.5 246.5 334.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 59 348 360 384
+"Add EDM to your browser:" 36 54 224 75
+"Microsoft Edge" 51 84.5 161 105.5
+"Firefox" 199 84.5 254 105.5
+"Chrome and others" 51 116.5 184 137.5
+"Not now" 278 116.5 333 137.5
+"Nothing queued" 112.5 228 247.5 254
+"Add URL, paste a link, or send one from your browser." 20 258 340 300
+"Add URL" 152.5 313.5 207.5 334.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 20 348 340 384
 "0 downloads" 16 623.5 89 641.5
 "· Nothing downloading" 93 623.5 232 641.5
-"Slices: Auto" 243 623.5 323 641.5
+"Slices: Auto" 243 623.5 280.5 641.5
+"· Speed limiter" 291.5 623.5 330 641.5
 "Downloads" 25 691 90 710.5
 "Videos" 117 691 161 710.5
 "Torrents" 191.5 691 249.5 710.5

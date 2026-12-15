@@ -174,7 +174,11 @@ pub fn statusbar(
         .id("slices")
         .role(Role::Button)
         .aria_label(density.clone())
-        .flex_none()
+        // Cut with "…" in a narrow bar, as the parts before it are (German at 360 points).
+        .min_w_0()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .text_ellipsis()
         .px(px(crate::widgets::space::S))
         .rounded_full()
         .border_1()
