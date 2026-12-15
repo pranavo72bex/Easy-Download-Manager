@@ -65,7 +65,6 @@ pub use edm_media::fmp4;
 
 pub mod finish_trace;
 // A feed (RSS, Atom) read as a playlist, to be followed.
-pub mod feed;
 // Where a person's files and the system's folders are.
 pub mod clicknload;
 pub mod folders;

@@ -81,20 +81,15 @@ fn a_channel_and_a_music_playlist_open_the_playlist_dialog() {
     );
 }
 
-/// A feed's address (a podcast's RSS) opens the Playlist dialog, its items listed
-/// and offered to be followed; a sitemap is a file.
+/// A feed's address (a podcast's RSS) is a file like any other: following a feed was removed
+/// (B75), so it opens Download details, not the Playlist dialog.
 #[test]
-fn a_feed_opens_the_playlist_dialog() {
+fn a_feed_is_a_file() {
     let settings = Settings::default();
     let feed = "https://pod.example/show/feed.rss";
     assert_eq!(
         decide(feed, false, "", "", &settings, &[]).next,
-        Next::Playlist(feed.into())
-    );
-    let sitemap = "https://pod.example/sitemap.xml";
-    assert_eq!(
-        decide(sitemap, false, "", "", &settings, &[]).next,
-        Next::Details(vec![sitemap.into()])
+        Next::Details(vec![feed.into()])
     );
 }
 

@@ -286,10 +286,6 @@ pub fn read_playlist_later(
             site.playlist(&client, &url, None)
                 .await
                 .map_err(|e| e.to_string())
-        } else if edm_core::feed::looks_like_feed(&url) {
-            edm_core::feed::read_feed(&client, &url)
-                .await
-                .map_err(|e| e.to_string())
         } else {
             match edm_core::videopage::read_playlist(&url, None, proxy.as_deref(), None).await {
                 Ok(Some(list)) => Ok(list),

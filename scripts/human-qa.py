@@ -457,8 +457,6 @@ FILES = {
     "private.bin": (1 * MiB, 0, "plain"),             # Keep no record (B69)
     "graph.bin": (48 * MiB, 512 * 1024, "plain"),     # running while its speed line is looked at (B74)
     "same.bin": (1 * MiB, 0, "plain"),            # the same file from a second address (B73)
-    "ep1.mp3": (1 * MiB, 0, "plain"),             # a followed feed's items (B75)
-    "ep2.mp3": (1 * MiB, 0, "plain"),
     "only.bin": (2 * MiB, 0, "plain"),            # held to one network (B77)
     "cnl.bin": (1 * MiB, 0, "plain"),             # handed over by a Click'n'Load page (B92)
     # Running while the main window's title and what a screen reader is given are read: about 48 s
@@ -2098,92 +2096,23 @@ def same_file_again(edm, files):
 
 
 def follow_feed(edm, files):
-    """B75: a feed's address in Add URL opens the Playlist dialog, its item
-    listed; "Check again every" ticked with Add for later follows it, listed under Grabber
-    projects; the feed gains an item, and its row's Check now adds only that one, to the queue
-    chosen (the Main queue); Stop following forgets it."""
-    def follows():
-        try:
-            saved = json.loads((edm.home / "settings.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
-        return saved.get("follows")
-
-    def waited(part, within=30):
-        end = time.time() + within
-        while time.time() < end:
-            r = edm.row(part)
-            if r:
-                return r
-            time.sleep(0.25)
-        return None
-
-    def asked(title, within=20):
-        end = time.time() + within
-        while time.time() < end:
-            if title in edm.dialogs():
-                pause(0.5)
-                return True
-            time.sleep(0.25)
-        return False
-
-    def side_panel_down():
-        # Grabber projects are listed under the queues: past the side panel's foot in a
-        # small window, scrolled to as a person does.
-        edm.call("ui.scroll", text="Recheck queue", lines=12)
-        pause(0.5)
-        return edm.texts()
-
-    FEED[:] = ["ep1"]
+    """B75: EDM reads no feeds (removed 2026-12-15): a feed's address in Add URL is a file like
+    any other, so Download details opens for it, not the Playlist dialog."""
     address = f"{files}/podcast.rss"
     edm.open_add_url()
     edm.call("ui.type", text=address)
     pause(0.4)
     edm.click("Next")
-    opened = asked("Playlist")
-    words, end = [], time.time() + 30
+    end, dialogs = time.time() + 20, []
     while time.time() < end:
-        words = edm.dialog_texts()
-        if any("Episode 1" in w for w in words):
+        dialogs = edm.dialogs()
+        if "Download details" in dialogs or "Playlist" in dialogs:
             break
         time.sleep(0.25)
-    check("B75", "a feed's address opens the Playlist dialog, its item listed, with Check again every … hours",
-          opened and any("Episode 1" in w for w in words) and "Check again every" in words
-          and "hours, adding what is new to" in words, f"{edm.dialogs()} {words}")
-    edm.click("Check again every")
-    edm.click("Add for later")
-    first = waited("/ep1.mp3")
-    kept = follows() or []
-    one = kept[0] if len(kept) == 1 else {}
-    shown = side_panel_down()
-    check("B75", "Add for later adds the item and follows the feed: every 24 hours, to the Main queue, "
-          "listed under Grabber projects",
-          bool(first) and one.get("address") == address and one.get("every_hours") == 24
-          and one.get("queue") == "Main queue" and any(u.endswith("/ep1.mp3") for u in one.get("seen", []))
-          and "Stand-in podcast" in shown and "Grabber projects" in shown,
-          f"row {bool(first)}; follows {kept}; side panel has it {'Stand-in podcast' in shown}")
-
-    FEED.append("ep2")
-    side_panel_down()
-    edm.click("Stand-in podcast")
-    followed = asked("Followed")
-    said = edm.dialog_texts()
-    edm.click("Check now")
-    second = waited("/ep2.mp3")
-    pause(1.0)
-    ones = [r for r in edm.rows() if r.get("url", "").endswith("/ep1.mp3")]
-    check("B75", "the feed gains an item: Check now adds only that one, for later, to the queue chosen",
-          followed and any("Checked again every 24 hours" in w for w in said) and bool(second)
-          and (second or {}).get("queue") == "Main queue" and len(ones) == 1,
-          f"asked {followed} {said}; new row {second}; the first {len(ones)} times")
-
-    side_panel_down()
-    edm.click("Stand-in podcast")
-    asked("Followed")
-    edm.click("Stop following")
-    pause(1.0)
-    check("B75", "Stop following forgets it, its rows kept", follows() == [] and bool(edm.row("/ep2.mp3")),
-          f"follows {follows()}")
+    check("B75", "a feed's address opens Download details, not the Playlist dialog",
+          "Download details" in dialogs and "Playlist" not in dialogs, f"{dialogs}")
+    edm.click("Cancel")
+    pause(0.8)
 
 
 def video_in_playlist(edm):

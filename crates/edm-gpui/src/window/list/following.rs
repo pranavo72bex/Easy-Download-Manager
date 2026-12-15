@@ -111,7 +111,7 @@ impl Downloads {
     /// Check now, Stop following or Close.
     pub fn follow_asked(&mut self, follow: Follow, cx: &mut Context<Self>) {
         let queue = edm_desktop_base::i18n::name(follow.queue_or_main());
-        let mut lines: Vec<gpui::SharedString> = vec![
+        let lines: Vec<gpui::SharedString> = vec![
             follow.address.clone().into(),
             tf(
                 "Checked again every {} hours; what is new goes to {}.",
@@ -119,17 +119,6 @@ impl Downloads {
             )
             .into(),
         ];
-        // A torrent feed's word filter, where it has one.
-        let words = follow.words.trim();
-        if !words.is_empty() {
-            lines.push(
-                tf(
-                    "Only items whose titles have the words {} are added.",
-                    &[&words],
-                )
-                .into(),
-            );
-        }
         let asked = crate::dialogs::question::Asked {
             title: t("Followed").into(),
             lines,

@@ -92,7 +92,7 @@ impl Downloads {
         let [link] = links else {
             return false;
         };
-        if edm_core::videopage::provider::is_list(link) || edm_core::feed::looks_like_feed(link) {
+        if edm_core::videopage::provider::is_list(link) {
             crate::dialogs::playlist::open(cx.entity().downgrade(), link.clone(), None, cx);
         } else if let Some(list) = edm_core::videopage::provider::list_beside(link) {
             self.ask_video_in_list(link.clone(), list, cx);

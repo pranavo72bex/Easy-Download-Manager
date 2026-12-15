@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A playlist, a channel's uploads or a feed (RSS, a podcast) followed: kept in the settings beside
+//! A playlist or a channel's uploads followed: kept in the settings beside
 //! the Grabber's saved searches, read
 //! again every so many hours on the same minute's look, and only the videos
 //! or files it did not list before (in neither the list nor what it has
@@ -20,12 +20,12 @@ use serde::{Deserialize, Serialize};
 use crate::app::search::{listed, remembered, sort_finds};
 use crate::lists::{bare, MOST_HOURS};
 
-/// A playlist or feed followed: where it is, how often it is read again,
+/// A playlist followed: where it is, how often it is read again,
 /// the queue its new items go to, and what it has listed before.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Follow {
-    /// The playlist's or feed's address, without a login.
+    /// The playlist's address, without a login.
     pub address: String,
     /// Its title, as it was read: what the side panel shows.
     pub title: String,
@@ -41,10 +41,6 @@ pub struct Follow {
     /// The items it has listed before, by their bare address: not added
     /// again after the list is cleared.
     pub seen: Vec<String>,
-    /// A torrent feed's word filter: only new items whose
-    /// titles have every one of these words, in any case, are added; empty
-    /// adds every new item.
-    pub words: String,
 }
 
 impl Follow {
@@ -69,15 +65,6 @@ impl Follow {
         }
     }
 
-    /// Whether an item called `title` passes its word filter: every word,
-    /// in any case, somewhere in the title.
-    pub fn wants(&self, title: &str) -> bool {
-        let title = title.to_lowercase();
-        self.words
-            .split_whitespace()
-            .all(|word| title.contains(&word.to_lowercase()))
-    }
-
     /// The queue its items go to.
     pub fn queue_or_main(&self) -> &str {
         if self.queue.is_empty() {
@@ -86,12 +73,6 @@ impl Follow {
             &self.queue
         }
     }
-}
-
-/// Whether `list` holds a torrent: a `.torrent` file's address or a magnet
-/// link, as a torrent feed's items are.
-pub fn has_torrents(list: &Playlist) -> bool {
-    list.entries.iter().any(|e| edm_core::is_torrent(&e.url()))
 }
 
 /// Every item's address in `list`, in its order.
@@ -118,7 +99,6 @@ pub fn following(
         quality: quality.to_string(),
         last_run: now,
         seen: remembered(&[], items(list).iter().map(|u| bare(u))),
-        words: String::new(),
     }
 }
 
@@ -181,12 +161,7 @@ pub fn new_items(
         referrer: follow.address.clone(),
         ..Default::default()
     };
-    let wanted: Vec<String> = list
-        .entries
-        .iter()
-        .filter(|e| follow.wants(&e.title))
-        .map(|e| e.url())
-        .collect();
+    let wanted: Vec<String> = list.entries.iter().map(|e| e.url()).collect();
     sort_finds(&wanted, rows, &follow.seen)
         .new
         .into_iter()

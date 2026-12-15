@@ -7,13 +7,9 @@
 //! another site's, read by EDM itself as it opens; its videos listed with a
 //! tick each (only the rows in view drawn), Select all, one Video quality,
 //! and Start now or Add for later. What it adds is EDM's
-//! (`edm_desktop_base::file_info::playlist_adds`). A feed (RSS, Atom, a
-//! podcast) is listed the same way, its items for videos; and "Check again
-//! every … hours" follows the playlist or feed once its videos are added,
-//! what it gains added to the queue chosen (`edm_shell::app::follow`). A torrent feed's (`.torrent`
-//! files, magnet
-//! links) also asks for words: only new items whose titles have them are
-//! added.
+//! (`edm_desktop_base::file_info::playlist_adds`). "Check again every … hours" follows the
+//! playlist once its videos are added, what it gains added to the queue chosen
+//! (`edm_shell::app::follow`).
 
 use edm_core::videopage::Playlist;
 use edm_desktop_base::file_info;
@@ -57,8 +53,6 @@ pub struct PlaylistWindow {
     follow: bool,
     /// The hours between its checks, as typed.
     every: Entity<InputState>,
-    /// A torrent feed's word filter, as typed.
-    words: Entity<InputState>,
     /// The queues what it gains can go to, and the one chosen.
     queues: Vec<String>,
     queue: String,
@@ -141,12 +135,6 @@ impl PlaylistWindow {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
         let follow = edm_shell::app::follow::Follow {
-            // Only a torrent feed's row is shown, so only its words are kept.
-            words: if edm_shell::app::follow::has_torrents(list) {
-                self.words.read(cx).value().trim().to_string()
-            } else {
-                String::new()
-            },
             ..edm_shell::app::follow::following(
                 list,
                 &self.url,
@@ -370,9 +358,6 @@ impl PlaylistWindow {
                     ),
             )
             .child(self.follow_row(theme, screen, cx))
-            .when(edm_shell::app::follow::has_torrents(list), |d| {
-                d.child(self.words_row(theme, screen))
-            })
             .into_any_element()
     }
 
@@ -426,22 +411,6 @@ impl PlaylistWindow {
                 screen,
             ))
     }
-
-    /// A torrent feed's "Only add new items whose titles have the words [ ]", taken while it
-    /// is followed.
-    fn words_row(&self, theme: Theme, screen: &Screen) -> gpui::Div {
-        div()
-            .flex()
-            .items_center()
-            .gap(px(native::LABEL_GAP))
-            .child(screen.label(t("Only add new items whose titles have the words")))
-            .child(div().flex_1().child(native::field_if(
-                &self.words,
-                "Only add new items whose titles have the words",
-                self.follow,
-                theme,
-            )))
-    }
 }
 
 /// Opens "Playlist" for `url`, read by EDM as it opens, or already read
@@ -480,7 +449,6 @@ fn open_now(view: WeakEntity<Downloads>, url: String, read: Option<Playlist>, cx
                 s.set_value(DEFAULT_HOURS.to_string(), window, cx);
                 s
             });
-            let words = cx.new(|cx| InputState::new(window, cx));
             let playlist = cx.new(|cx| {
                 let focus = cx.focus_handle();
                 let mut this = PlaylistWindow {
@@ -493,7 +461,6 @@ fn open_now(view: WeakEntity<Downloads>, url: String, read: Option<Playlist>, cx
                     done: false,
                     follow: false,
                     every,
-                    words,
                     queues,
                     queue: edm_core::MAIN_QUEUE.to_string(),
                     focus,
