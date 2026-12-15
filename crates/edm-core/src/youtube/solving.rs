@@ -10,11 +10,12 @@ use super::*;
 
 /// The few entities a page's title carries, read back.
 pub(super) fn unescaped(text: &str) -> String {
-    text.replace("&amp;", "&")
-        .replace("&quot;", "\"")
+    // `&amp;` last, so `&amp;lt;` becomes `&lt;` and is not decoded twice.
+    text.replace("&quot;", "\"")
         .replace("&#39;", "'")
         .replace("&lt;", "<")
         .replace("&gt;", ">")
+        .replace("&amp;", "&")
 }
 
 /// Whether an address carries an `n` value to solve.
@@ -265,4 +266,18 @@ pub(super) fn reading_json(
         }
     }
     reading
+}
+
+#[cfg(test)]
+mod unescaped_tests {
+    use super::unescaped;
+
+    #[test]
+    fn an_escaped_ampersand_is_decoded_once() {
+        assert_eq!(unescaped("&amp;lt;b&amp;gt;"), "&lt;b&gt;");
+        assert_eq!(
+            unescaped("Tom &amp; Jerry &lt;3 &quot;hi&quot; it&#39;s"),
+            "Tom & Jerry <3 \"hi\" it's"
+        );
+    }
 }
