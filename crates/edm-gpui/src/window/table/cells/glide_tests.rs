@@ -30,11 +30,11 @@ fn a_bar_glides_from_its_last_width_to_its_new_one() {
 #[test]
 fn a_glide_eases_out_and_ends_before_the_next_tick() {
     use std::time::Duration;
-    assert_eq!(glide_at(0.2, 0.6, Duration::ZERO), 0.2);
-    assert!(glide_at(0.2, 0.6, GLIDE / 2) > 0.5);
+    assert_eq!(glide_at(0.2, 0.6, Duration::ZERO, GLIDE), 0.2);
+    assert!(glide_at(0.2, 0.6, GLIDE / 2, GLIDE) > 0.5);
     assert!(GLIDE < crate::window::list::RUNNING);
-    assert_eq!(glide_at(0.2, 0.6, GLIDE), 0.6);
-    assert_eq!(glide_at(0.2, 0.6, GLIDE * 3), 0.6);
+    assert_eq!(glide_at(0.2, 0.6, GLIDE, GLIDE), 0.6);
+    assert_eq!(glide_at(0.2, 0.6, GLIDE * 3, GLIDE), 0.6);
     assert!(LEAVING_FOR < ARRIVING, "an exit is shorter than its enter");
 }
 
@@ -157,11 +157,11 @@ fn a_glide_is_drawn_a_few_times_a_tick_not_at_every_refresh() {
     std::thread::sleep(GLIDE / 2);
     let _ = glided(id, 0.9, gpui::div());
     let (from, to, set_out) = GLIDES.with(|g| g.borrow()[&id]);
-    let here = glide_at(from, to, set_out.elapsed());
+    let here = glide_at(from, to, set_out.elapsed(), GLIDE);
     assert!(here > 0.1 && here <= 0.9, "{here}");
     std::thread::sleep(GLIDE);
     assert_eq!(
-        glide_at(from, to, set_out.elapsed()),
+        glide_at(from, to, set_out.elapsed(), GLIDE),
         0.9,
         "done within its tick"
     );

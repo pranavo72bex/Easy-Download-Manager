@@ -144,8 +144,8 @@ thread_local! {
 const GLIDE: std::time::Duration = crate::widgets::motion::FILL;
 
 /// Where a glide from `from` to `to`, set out `elapsed` ago, stands now.
-fn glide_at(from: f32, to: f32, elapsed: std::time::Duration) -> f32 {
-    from + (to - from) * crate::widgets::motion::OUT.after(elapsed, GLIDE)
+fn glide_at(from: f32, to: f32, elapsed: std::time::Duration, over: std::time::Duration) -> f32 {
+    from + (to - from) * crate::widgets::motion::OUT.after(elapsed, over)
 }
 
 /// How often a gliding bar is drawn again: 60 times a second, for the 240 ms of its glide and
@@ -172,13 +172,24 @@ impl Drop for FrameDue {
 /// jumping at each tick: drawn where it stands at this moment, and while it moves
 /// the window is drawn again [`GLIDE_FRAME`] later. None where the system asks for less motion.
 pub(super) fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
+    glided_over(id, target, fill, GLIDE)
+}
+
+/// As [`glided`], the glide taking `over`: a slice read twice a second glides the whole half
+/// second, so it never stands still between reads.
+pub(super) fn glided_over(
+    id: u64,
+    target: f32,
+    fill: gpui::Div,
+    over: std::time::Duration,
+) -> AnyElement {
     let now = std::time::Instant::now();
     let (from, to, set_out) = GLIDES.with(|g| {
         let mut g = g.borrow_mut();
         let entry = g.entry(id).or_insert((target, target, now));
         if (entry.1 - target).abs() > 0.0005 {
             // From where the bar stands, not from the last figure: no jump back at a tick.
-            let here = glide_at(entry.0, entry.1, now - entry.2);
+            let here = glide_at(entry.0, entry.1, now - entry.2, over);
             *entry = (here, target, now);
         }
         *entry
@@ -186,11 +197,11 @@ pub(super) fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
     let elapsed = now - set_out;
     if STILL.load(std::sync::atomic::Ordering::Relaxed)
         || (to - from).abs() < 0.0005
-        || elapsed >= GLIDE
+        || elapsed >= over
     {
         return fill.w(relative(to)).into_any_element();
     }
-    fill.w(relative(glide_at(from, to, elapsed)))
+    fill.w(relative(glide_at(from, to, elapsed, over)))
         .child(
             gpui::canvas(
                 |_, window, cx| {

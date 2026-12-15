@@ -27,16 +27,13 @@ const SECOND: u32 = 0x6366f1;
 /// A slice's colour on the first network: the reference's blue.
 const FIRST: u32 = 0x2b7fe0;
 
-/// The slices' height, and the gap and corner between them, in points: 6 tall, 2 apart and
-/// round, 1 and 1.5 where there are 32 or more.
+/// The blocks' height, and the gap and corner between them, in points: 8 tall, 2 apart and
+/// round, however many there are.
 const HEIGHT: f32 = 8.0;
 /// A block's width: twice its height, the maintainer's picture's shape (2026-12-15).
 const BLOCK_W: f32 = 16.0;
 const GAP: f32 = 2.0;
-const GAP_MANY: f32 = 1.0;
 const CORNER: f32 = 2.0;
-const CORNER_MANY: f32 = 1.5;
-const MANY: usize = 32;
 
 /// How often the slices are read again.
 const READ_EVERY: Duration = Duration::from_millis(500);
@@ -129,13 +126,9 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
     if slices.len() < 2 {
         return None;
     }
-    let whole: u64 = slices.iter().map(span).sum::<u64>().max(1);
-    let many = slices.len() >= MANY;
-    let (gap, corner) = if many {
-        (GAP_MANY, CORNER_MANY)
-    } else {
-        (GAP, CORNER)
-    };
+    // Every block its full size however many (the maintainer, 2026-12-15: "the square got so
+    // small in 32 connections"); a row too narrow wraps them.
+    let (gap, corner) = (GAP, CORNER);
     let count = slices.len();
     let mut moving = false;
     let blocks = slices.iter().enumerate().map(|(i, slice)| {
@@ -163,7 +156,7 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
             .id(("slice", key))
             .relative()
             .flex_none()
-            .w(relative(span(slice) as f32 / whole as f32))
+            .w(px(BLOCK_W))
             .h(px(HEIGHT * pop))
             .rounded(px(corner))
             .overflow_hidden()
@@ -171,7 +164,7 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
             .when(crate::window::mirror::rtl(), |s| {
                 s.flex().flex_row_reverse()
             })
-            .child(super::cells::glided(key, f.min(1.0), fill))
+            .child(super::cells::glided_over(key, f.min(1.0), fill, READ_EVERY))
             .when(fetching, |s| s.children(edge_sheen(f)))
             // A waiting slice clicked is fetched next (gaps row D22).
             .when(waiting, |s| {
@@ -188,13 +181,10 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
         div()
             .mt(px(crate::widgets::space::XXS))
             .w_full()
-            .max_w(px((BLOCK_W + gap) * count as f32))
-            .h(px(HEIGHT * (1.0 + motion::POP_GROWTH)))
             .flex()
+            .flex_wrap()
             .items_end()
             .gap(px(gap))
-            // Room for the gaps: each block's share is of what they leave.
-            .pr(px(gap * (count.saturating_sub(1)) as f32))
             .children(blocks)
             .when(moving && !super::cells::still(), |bar| {
                 bar.child(motion::next_frame(crate::widgets::motion::STEADY))
