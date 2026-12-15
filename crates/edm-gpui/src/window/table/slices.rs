@@ -146,7 +146,7 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
         let colour = if done {
             colour
         } else {
-            colour.opacity(0.45 + 0.35 * super::cells::breath())
+            colour.opacity(0.85 + 0.15 * super::cells::breath())
         };
         let pop = if done { popped(row.id, i) } else { 1.0 };
         let key = row.id.wrapping_mul(1 << 8) ^ i as u64;
@@ -258,7 +258,7 @@ fn edge_sheen(f: f32) -> Option<AnyElement> {
                         r: 1.0,
                         g: 1.0,
                         b: 1.0,
-                        a: *alpha,
+                        a: *alpha * 0.5, // half the plain bar's: the fill reads as solid colour
                     })
             }))
             .into_any_element(),
@@ -296,7 +296,7 @@ pub(crate) fn blocks_bar(
         let colour = if whole {
             colour
         } else {
-            colour.opacity(0.45 + 0.35 * super::cells::breath())
+            colour.opacity(0.85 + 0.15 * super::cells::breath())
         };
         let key = id.wrapping_mul(1 << 8) ^ (0x80 | i as u64);
         div()
