@@ -189,8 +189,9 @@ impl Connection {
         }
         // Preview asked for the file's start first: the first piece nobody has taken, in file
         // order, before any given up on or any halving (gaps row W13).
-        if self.job.control.in_file_order() {
-            if let Some(index) = (0..self.planned).find(|&index| take(&self.job, index)) {
+        // A clicked slice (gaps row D22): from the range holding that byte onwards, then the rest.
+        if let Some(from) = self.job.control.first_byte() {
+            if let Some(index) = first_from(&self.job, self.planned, from) {
                 return Ok(ControlFlow::Continue(index));
             }
         }

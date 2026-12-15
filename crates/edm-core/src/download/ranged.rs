@@ -538,6 +538,19 @@ fn take(job: &Job, index: usize) -> bool {
     !std::mem::replace(&mut l.taken, true)
 }
 
+/// Takes the first waiting range of the `planned` that ends at or past byte `from`, nearest it,
+/// else the first waiting in file order.
+pub(in crate::download) fn first_from(job: &Job, planned: usize, from: u64) -> Option<usize> {
+    let mut order: Vec<(bool, u64, usize)> = (0..planned)
+        .map(|i| {
+            let l = crate::lock(&job.live[i]);
+            (l.end < from, l.start, i)
+        })
+        .collect();
+    order.sort_unstable();
+    order.into_iter().map(|(_, _, i)| i).find(|&i| take(job, i))
+}
+
 /// Gives range `index` back for another connection to take.
 fn give_back(job: &Job, orphans: &std::sync::Mutex<Vec<usize>>, index: usize) {
     crate::lock(&job.live[index]).taken = false;

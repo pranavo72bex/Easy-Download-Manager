@@ -12,7 +12,7 @@
 //! there is no state here beyond a single flag: everything else is already
 //! on disk.
 
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 
 const RUN: u8 = 0;
@@ -43,11 +43,21 @@ pub enum Wanted {
 pub struct Control(Arc<Shared>);
 
 /// What a [`Control`]'s handles share: what the download was asked to do, and whether its
-/// pieces are fetched in file order from now on ([`Control::fetch_in_file_order`]).
-#[derive(Debug, Default)]
+/// pieces are fetched from a byte onwards from now on ([`Control::fetch_from`]).
+#[derive(Debug)]
 struct Shared {
     wanted: AtomicU8,
-    in_file_order: AtomicBool,
+    /// The byte to fetch from first; `u64::MAX` for none.
+    from: AtomicU64,
+}
+
+impl Default for Shared {
+    fn default() -> Self {
+        Shared {
+            wanted: AtomicU8::default(),
+            from: AtomicU64::new(u64::MAX),
+        }
+    }
 }
 
 impl Control {
@@ -107,13 +117,25 @@ impl Control {
     /// its start. Pieces are otherwise taken from the file's end backwards after the first,
     /// which suits a server that limits connections and leaves the file's middle to the last.
     pub fn fetch_in_file_order(&self) {
-        self.0.in_file_order.store(true, Ordering::Relaxed);
+        self.fetch_from(0);
     }
 
-    /// Whether [`Control::fetch_in_file_order`] was asked.
+    /// Asks the download to fetch the range holding byte `from`, and those after it, before the
+    /// rest (gaps row D22: a waiting slice clicked). The latest ask wins.
+    pub fn fetch_from(&self, from: u64) {
+        self.0.from.store(from.min(u64::MAX - 1), Ordering::Relaxed);
+    }
+
+    /// The byte [`Control::fetch_from`] asked to fetch from first, if any.
+    #[must_use]
+    pub fn first_byte(&self) -> Option<u64> {
+        Some(self.0.from.load(Ordering::Relaxed)).filter(|&b| b != u64::MAX)
+    }
+
+    /// Whether [`Control::fetch_in_file_order`] or [`Control::fetch_from`] was asked.
     #[must_use]
     pub fn in_file_order(&self) -> bool {
-        self.0.in_file_order.load(Ordering::Relaxed)
+        self.first_byte().is_some()
     }
 
     /// Stops here if stopping is what was asked for.

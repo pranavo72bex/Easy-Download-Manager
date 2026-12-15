@@ -61,6 +61,14 @@ impl DownloadList {
             .map_err(|e| e.to_string())?
     }
 
+    /// Fetches the range holding byte `from` of a running download, and those after it, next
+    /// (gaps row D22: a waiting slice clicked). Nothing for a download not running.
+    pub async fn fetch_from(&self, id: Id, from: u64) {
+        if let Some(slot) = self.inner.slots.lock().await.get(&id) {
+            slot.control.fetch_from(from);
+        }
+    }
+
     /// Whether the server said it serves ranges — "Can resume".
     /// `None` until the download has been planned.
     pub async fn resumable(&self, id: Id) -> Option<bool> {

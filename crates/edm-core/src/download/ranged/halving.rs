@@ -23,10 +23,10 @@ pub(super) enum Halving {
 fn first_to_halve(
     chosen: (usize, u64, f64),
     candidate: (usize, u64, f64),
-    start_first: bool,
+    first_byte: Option<u64>,
 ) -> bool {
-    if start_first {
-        candidate.1 < chosen.1
+    if let Some(from) = first_byte {
+        candidate.1.abs_diff(from) < chosen.1.abs_diff(from)
     } else {
         candidate.2 > chosen.2
     }
@@ -56,7 +56,7 @@ pub(super) async fn split_largest(job: &Job, judging: bool) -> Halving {
     let (now, worth) = (tokio::time::Instant::now(), job.split_worth().as_secs_f64());
     // Preview asked for the file's start first (gaps row W13): the range worth halving nearest
     // the file's start, not the slowest, so the free connections fill the start a player reads.
-    let start_first = job.control.in_file_order();
+    let start_first = job.control.first_byte();
     let mut halvable = false;
     let mut slowest: Option<(usize, u64, f64)> = None;
     for i in 0..index {
@@ -151,9 +151,11 @@ mod tests {
     fn the_slowest_is_halved_first_or_in_file_order_the_nearest_the_start() {
         let near_and_quick = (1, 2 << 20, 0.8);
         let far_and_slow = (7, 14 << 20, 9.0);
-        assert!(first_to_halve(near_and_quick, far_and_slow, false));
-        assert!(!first_to_halve(far_and_slow, near_and_quick, false));
-        assert!(first_to_halve(far_and_slow, near_and_quick, true));
-        assert!(!first_to_halve(near_and_quick, far_and_slow, true));
+        assert!(first_to_halve(near_and_quick, far_and_slow, None));
+        assert!(!first_to_halve(far_and_slow, near_and_quick, None));
+        assert!(first_to_halve(far_and_slow, near_and_quick, Some(0)));
+        assert!(!first_to_halve(near_and_quick, far_and_slow, Some(0)));
+        // From a clicked slice's byte: the range nearest it.
+        assert!(first_to_halve(near_and_quick, far_and_slow, Some(13 << 20)));
     }
 }

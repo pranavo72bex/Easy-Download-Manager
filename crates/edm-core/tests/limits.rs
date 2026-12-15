@@ -62,6 +62,8 @@ struct Busy {
     data: Vec<u8>,
     now: AtomicUsize,
     most: AtomicUsize,
+    /// Where each ranged request served began.
+    served: std::sync::Mutex<Vec<usize>>,
 }
 
 async fn counted(State(b): State<Arc<Busy>>, headers: HeaderMap) -> Response {
@@ -80,6 +82,7 @@ async fn a_site_with_a_limit_of_its_own_is_fetched_on_that_many_connections() {
         data: body(8 * 1024 * 1024),
         now: AtomicUsize::new(0),
         most: AtomicUsize::new(0),
+        served: Default::default(),
     });
     let app = axum::Router::new()
         .route("/big.bin", get(counted))
@@ -296,6 +299,14 @@ async fn two_at_a_time(State(b): State<Arc<Busy>>, headers: HeaderMap) -> Respon
             .body(Body::from("too many connections"))
             .unwrap();
     }
+    if let Some((a, _)) = headers
+        .get("range")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("bytes="))
+        .and_then(|v| v.split_once('-'))
+    {
+        b.served.lock().unwrap().push(a.parse().unwrap());
+    }
     // Each served at about 2 MB/s, as a real server's connection is: the
     // two it serves are busy for a while, as on a large file.
     let res = ranged(&b.data, &headers);
@@ -342,6 +353,7 @@ async fn connections_a_server_turns_away_step_aside_at_once() {
         now: AtomicUsize::new(0),
         // Here: how many requests were turned away.
         most: AtomicUsize::new(0),
+        served: Default::default(),
     });
     let app = axum::Router::new()
         .route("/big.bin", get(two_at_a_time))
@@ -705,4 +717,42 @@ async fn read_on_into_the_fourth_range() -> bool {
             .as_deref()
             .is_some_and(|r| r.starts_with("bytes=8388608-"))
     })
+}
+
+/// A waiting slice clicked (gaps row D22): on a server that serves two at a time, the range
+/// holding that byte is served before the others still waiting, and the file comes whole.
+#[tokio::test]
+async fn a_clicked_range_is_fetched_next() {
+    let busy = Arc::new(Busy {
+        data: body(4 * 1024 * 1024),
+        now: AtomicUsize::new(0),
+        most: AtomicUsize::new(0),
+        served: Default::default(),
+    });
+    let app = axum::Router::new()
+        .route("/big.bin", get(two_at_a_time))
+        .with_state(Arc::clone(&busy));
+    let addr = serve(app).await;
+    let dir = tempdir();
+    let url = format!("http://127.0.0.1:{}/big.bin", addr.port());
+    let opts = Options {
+        connections: 8,
+        ..options(dir.path())
+    };
+    let wanted = 2 * 1024 * 1024 + 7;
+    opts.control.fetch_from(wanted as u64);
+    let done = download(&client(), &url, &opts).await.expect("download");
+    assert_eq!(
+        std::fs::read(&done.path).unwrap(),
+        busy.data,
+        "bytes differ"
+    );
+    let served = busy.served.lock().unwrap().clone();
+    let at = |byte: usize| served.iter().position(|&a| a.abs_diff(byte) < 4096);
+    let clicked = at(wanted - 7).expect("the clicked range never asked for");
+    let before = at(1024 * 1024 + 512 * 1024).unwrap_or(usize::MAX);
+    assert!(
+        clicked < before,
+        "the clicked range came after one before it: {served:?}"
+    );
 }

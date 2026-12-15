@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A waiting slice clicked is fetched next (contract row B112).
 - Download details has Slices: a download's own number of range slices, or Auto as in Options (contract row B111).
 - A phone's tabs float: Downloads, Videos, Torrents and Options; a Torrents place lists torrents and magnet links. A chosen colour reaches buttons, ticks and sliders, and Multicolor's swatch is round. Slices: Auto by file size (2, 8, 16 or 32), on at first, with a status bar pill and an Auto preset; smoother glides (contract row B110).
 - A download running in several ranges shows them as parallel slices in its bar, each filling as its bytes come, teal on the second network, with its bytes and share on hover (contract row B109).

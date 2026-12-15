@@ -372,6 +372,12 @@ fn runs_of(seen: &[Seen]) -> Vec<Run> {
 pub(in crate::download) async fn pick_limited(job: &Job, judging: bool) -> Halving {
     let mut segments = job.segments.lock().await;
     let count = segments.len();
+    // A clicked slice (gaps row D22): its range, waiting, before any other.
+    if let Some(from) = job.control.first_byte() {
+        if let Some(index) = super::first_from(job, count, from) {
+            return Halving::Range(index);
+        }
+    }
     let mut seen: Vec<Seen> = (0..count)
         .map(|index| Seen {
             index,

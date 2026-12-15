@@ -45,11 +45,20 @@ thread_local! {
     /// When the slices were last asked for, and whether a read is under way.
     static READ_AT: Cell<Option<Instant>> = const { Cell::new(None) };
     static READING: Cell<bool> = const { Cell::new(false) };
+    /// A waiting slice clicked, to be fetched next: its download and first byte.
+    static CLICKED: Cell<Option<(u64, u64)>> = const { Cell::new(None) };
 }
 
 /// The running downloads' slices asked for again, at most twice a second, off the window's
 /// thread; those no longer running forgotten.
 pub(crate) fn refresh_slices(view: &Downloads, cx: &mut Context<Downloads>) {
+    if let Some((id, from)) = CLICKED.take() {
+        let queue = view.backend.queue.clone();
+        drop(
+            view.backend
+                .on_runtime(async move { queue.fetch_from(id, from).await }),
+        );
+    }
     let running: Vec<edm_core::Id> = view
         .known
         .busy
@@ -113,6 +122,8 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
         let f = slice.done as f32 / span(slice) as f32;
         let done = f >= 1.0;
         let fetching = slice.started && !done;
+        let waiting = !slice.started && slice.done == 0;
+        let (id, from) = (row.id, slice.start);
         moving |= fetching;
         let colour = if slice.second {
             gpui::rgb(SECOND)
@@ -137,6 +148,13 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
             })
             .child(super::cells::glided(key, f.min(1.0), fill))
             .when(fetching, |s| s.children(edge_sheen(f)))
+            // A waiting slice clicked is fetched next (gaps row D22).
+            .when(waiting, |s| {
+                s.cursor_pointer().on_click(move |_, window, _| {
+                    CLICKED.set(Some((id, from)));
+                    window.refresh();
+                })
+            })
             .tooltip(move |window, cx| {
                 gpui_component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
             })
