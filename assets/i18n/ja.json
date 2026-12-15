@@ -681,7 +681,6 @@
  "As it is": "そのまま",
  "Vertical 9:16": "縦長 9:16",
  "Square 1:1": "正方形 1:1",
- "Part as": "部分の形式",
  "Video": "動画",
  "Name sent by the server": "サーバーから送られた名前",
  "The name to save the file was {}, but the server sent {}. Save the file with the name received from the server?": "ファイルの保存名は {} でしたが、サーバーは {} を送ってきました。サーバーから受け取った名前でファイルを保存しますか?",

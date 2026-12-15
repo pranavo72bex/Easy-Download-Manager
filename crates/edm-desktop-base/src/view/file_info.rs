@@ -220,8 +220,6 @@ pub struct Form {
     pub span: Option<edm_core::Span>,
     /// The part made vertical or square.
     pub shape: Option<edm_core::shape::Shape>,
-    /// The part saved as a GIF.
-    pub gif: bool,
     /// "Delete file after", in seconds.
     pub delete_after: Option<u64>,
     /// The folder, as typed.
@@ -281,7 +279,6 @@ pub fn options(
         shape: form.shape.filter(|_| form.span.is_some()),
         // An MP3 is asked for by its quality ("audio/mp3").
         mp3: false,
-        gif: form.gif && form.span.is_some(),
         delete_after: form.delete_after,
         cookies: form.cookies.clone(),
         cookies_once: form.cookies_once,

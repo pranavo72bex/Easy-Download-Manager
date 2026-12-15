@@ -120,8 +120,6 @@ pub struct Options {
     pub shape: Option<crate::shape::Shape>,
     /// The finished sound saved as MP3 (`crate::mp3`).
     pub mp3: bool,
-    /// The finished part saved as a GIF (`crate::gif`).
-    pub gif: bool,
     /// Media was asked for (a player's video, from the browser's panel or
     /// media menu): a non-YouTube page fails, rather than being fetched as
     /// the document its address ends like.
@@ -579,26 +577,11 @@ pub async fn download_reporting(
     // Its sound as an MP3, where that was asked for: an M4A (or an MP4's
     // sound), or a WebM's Opus where the system decodes Opus, read by the
     // system's decoder and encoded by EDM (`mp3::takes`), at 192 kbit/s.
-    let ext = done
-        .path
-        .extension()
-        .map(|e| e.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
     if options.mp3 && crate::mp3::takes(&done.path) {
         let target = done.path.with_extension("mp3");
         let bytes = crate::mp3::convert_async(done.path.clone(), target.clone(), None)
             .await
             .map_err(|why| Error::Internal(format!("the MP3 could not be made: {why}")))?;
-        let _ = tokio::fs::remove_file(&done.path).await;
-        done.path = target;
-        done.bytes = bytes;
-    }
-    // A part as a GIF: its pictures decoded by the system, written by EDM.
-    if options.gif && options.span.is_some() && ext == "mp4" {
-        let target = done.path.with_extension("gif");
-        let bytes = crate::gif::from_video_async(done.path.clone(), target.clone())
-            .await
-            .map_err(|why| Error::Internal(format!("the GIF could not be made: {why}")))?;
         let _ = tokio::fs::remove_file(&done.path).await;
         done.path = target;
         done.bytes = bytes;

@@ -477,19 +477,7 @@ pub async fn read_for(
     } else {
         options.container.as_deref()
     };
-    // A part saved as GIF on Linux is made from the AV1 stream, which EDM
-    // decodes itself (`frames/av1.rs`); no taller than 720, as a GIF is 480
-    // across and a decoder without the system's help is slow on more.
-    let av1_gif = part && options.gif && cfg!(target_os = "linux");
-    let (quality, codec) = if av1_gif {
-        let at_most = match options.quality {
-            Quality::UpTo(height) => Quality::UpTo(height.min(720)),
-            _ => Quality::UpTo(720),
-        };
-        (at_most, Some("av01"))
-    } else {
-        (options.quality, None)
-    };
+    let (quality, codec) = (options.quality, None::<&str>);
     let reading = read_at(
         &client,
         url,

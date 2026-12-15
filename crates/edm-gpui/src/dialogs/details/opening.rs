@@ -311,7 +311,6 @@ fn build(
                 picture: None,
                 part: part_on,
                 shape: None,
-                gif: false,
                 early,
                 clash_seen: None,
                 clash_looking: false,

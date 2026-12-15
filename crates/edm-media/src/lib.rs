@@ -6,11 +6,11 @@
 //! EDM's own media code, taken out of the engine (gaps row A6).
 //!
 //! Files in, files out: the MP4, Matroska and transport-stream writers that join a video's
-//! picture and sound, the MP3 and GIF encoders, the AAC and AV1 readers, the Opus decoder and
+//! picture and sound, the MP3 encoder, the AAC and AV1 readers, the Opus decoder and
 //! the subtitles. It opens no connection, runs no async runtime and uses none of EDM's other
 //! crates; edm-core calls it, off its runtime, and keeps the same paths
 //! (`edm_core::mp4mux::join` and the rest).
-//! What these modules need from the engine is handed in: the MP3 and the GIF come back as
+//! What these modules need from the engine is handed in: the MP3 comes back as
 //! bytes, which edm-core writes.
 
 // Never crash on what comes from outside: no unwrap, expect or panic in
@@ -26,10 +26,6 @@ mod error;
 pub use error::Error;
 
 pub mod fmp4;
-
-pub mod frames;
-
-pub mod gif;
 
 #[cfg(windows)]
 pub(crate) mod mf;

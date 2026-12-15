@@ -68,8 +68,6 @@ pub mod pagemedia;
 
 pub use edm_media::fmp4;
 
-pub use edm_media::frames;
-
 pub mod finish_trace;
 // A feed (RSS, Atom) read as a playlist, to be followed (gaps row W10).
 pub mod feed;
@@ -78,8 +76,6 @@ pub mod clicknload;
 pub mod folders;
 pub mod ftp;
 pub mod webdav;
-
-pub mod gif;
 
 pub mod heavy;
 

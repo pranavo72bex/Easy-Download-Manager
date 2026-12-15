@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A part of a video: its shape, a GIF, and where it is asked for.
+//! A part of a video: its shape, and where it is asked for.
 
 use super::*;
 
@@ -34,34 +34,6 @@ fn a_part_can_be_made_vertical_or_square() {
     });
     let row = h.rows().last().cloned().unwrap();
     assert_eq!(row.shape, Some(edm_core::shape::Shape::Vertical));
-    assert!(row.span.is_some());
-}
-
-/// A part can be saved as a GIF where EDM can make one: the choice shows with the part, and
-/// goes with it to its row.
-#[cfg(target_os = "macos")]
-#[test]
-fn a_part_can_be_saved_as_a_gif() {
-    let world = world();
-    let mut h = world.harness();
-    details(
-        &mut h,
-        vec!["https://www.youtube.com/watch?v=jNQXAC9IVRw&t=4".into()],
-    );
-    h.until_shown("From 0:04");
-    assert!(!h.shows("GIF"));
-    h.click("From 0:04");
-    h.until_shown("GIF");
-    // The part's "to" (the foot's "to" its queue is a Queue line of the form since gaps E10).
-    h.type_into_nth("to", 0, "0:09");
-    h.until_shown("0:09");
-    h.click("GIF");
-    h.click("Add for later");
-    h.until("the row with its span and GIF", |h| {
-        h.rows().last().is_some_and(|r| r.span.is_some() && r.gif)
-    });
-    let row = h.rows().last().cloned().unwrap();
-    assert!(row.gif, "the row does not carry the GIF");
     assert!(row.span.is_some());
 }
 

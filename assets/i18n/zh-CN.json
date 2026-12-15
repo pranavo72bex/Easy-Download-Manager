@@ -681,7 +681,6 @@
  "As it is": "保持原样",
  "Vertical 9:16": "竖屏 9:16",
  "Square 1:1": "正方形 1:1",
- "Part as": "片段格式",
  "Video": "视频",
  "Name sent by the server": "服务器发送的名称",
  "The name to save the file was {}, but the server sent {}. Save the file with the name received from the server?": "文件原定的保存名称是 {},但服务器发送的是 {}。要用服务器发送的名称保存文件吗?",

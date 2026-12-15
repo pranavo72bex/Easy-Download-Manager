@@ -1390,15 +1390,6 @@ async fn a_download_reads_through_its_proxy_and_as_a_part() {
     .unwrap();
     assert_eq!(itags(&read), ["137", "140"], "a part is cut from MP4");
 
-    // A GIF of a part is made from the AV1 stream on Linux alone.
-    part.gif = true;
-    let gif = youtube::read_for(&page("plainVideo1"), &part, dir.path()).await;
-    if cfg!(target_os = "linux") {
-        assert!(gif.unwrap_err().to_string().contains("no AV1 stream"));
-    } else {
-        assert!(gif.is_ok());
-    }
-
     let mut broken = options(dir.path());
     broken.proxy = Some("http://[::1".into());
     assert!(youtube::read_for(&page("plainVideo1"), &broken, dir.path())

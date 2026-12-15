@@ -31,10 +31,7 @@ const PAGES: &str = "docs/guide";
 /// The file that holds `edm_core::NOTES`.
 const NOTES: &str = "crates/edm-core/src/download/notes.rs";
 /// The files whose error types' `#[error("…")]` a person reads.
-const ERROR_TYPES: [&str; 2] = [
-    "crates/edm-net/src/error.rs",
-    "crates/edm-core/src/extract.rs",
-];
+const ERROR_TYPES: [&str; 1] = ["crates/edm-net/src/error.rs"];
 /// The file whose functions put a failure in plain words, and those functions.
 const PLAIN_WORDS: (&str, [&str; 2]) = (
     "crates/edm-net/src/error.rs",

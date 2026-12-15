@@ -117,10 +117,6 @@ fn fixture() -> Scratch {
         "pub enum Error {\n    #[error(\"the server answered {} for {url}\", x)]\n    Refused,\n    #[error(\"{0}\")]\n    Internal(String),\n}\n\nfn network(e: &E) -> String {\n    let plain = if all.contains(\"dns error\") {\n        \"the name was not found\"\n    } else {\n        return format!(\"network: {}\", e);\n    };\n    plain.into()\n}\n\npub fn file_error(e: &E) -> String {\n    match e {\n        NotFound => \"it is not there\".into(),\n        _ => said[..at].to_string(),\n    }\n}\n",
     );
     write(
-        ERROR_TYPES[1],
-        "pub enum Error {\n    #[error(\"the archive was stopped\")]\n    Cancelled,\n}\n",
-    );
-    write(
         "crates/edm-core/src/a.rs",
         "fn f() {\n    Err(Error::Internal(\"the page took too long\".into()))?;\n    Err(Error::Internal(\n        format!(\"{} did not answer\", host),\n    ))?;\n    Err(Error::Connection(format!(\"the FTP server said {code}\")))?;\n    Err(Error::Internal(why))?;\n    log(\"not raised\");\n}\n#[cfg(test)]\nmod tests { fn t() { Error::Internal(\"a test's\".into()); } }\n",
     );
@@ -154,7 +150,6 @@ fn the_sentences_are_read_from_the_notes_the_errors_the_engine_and_options() {
             "a note",
             "{} pieces were gone",
             "the server answered {} for {url}",
-            "the archive was stopped",
             "the name was not found",
             "network: {}",
             "it is not there",
@@ -169,7 +164,7 @@ fn the_sentences_are_read_from_the_notes_the_errors_the_engine_and_options() {
     );
     // Where each is written, to find it from the failure.
     assert_eq!(found[0].at, format!("{NOTES}:3"));
-    assert_eq!(found[8].at, "crates/edm-core/src/a.rs:4");
+    assert_eq!(found[7].at, "crates/edm-core/src/a.rs:4");
 }
 
 #[test]
@@ -179,7 +174,7 @@ fn the_check_names_each_sentence_the_help_lacks_and_passes_once_it_has_them() {
     std::fs::create_dir_all(root.join(PAGES)).unwrap();
     std::fs::write(root.join(GUIDE), "# Using EDM\n\n`a note`\n").unwrap();
     let why = run(root).unwrap_err();
-    assert!(why.contains("13 sentences"), "{why}");
+    assert!(why.contains("12 sentences"), "{why}");
     assert!(
         why.contains("the page took too long  (crates/edm-core/src/a.rs:2)"),
         "{why}"
@@ -194,11 +189,7 @@ fn the_check_names_each_sentence_the_help_lacks_and_passes_once_it_has_them() {
         .replace("{code}", "…");
     std::fs::write(root.join(PAGES).join("failures.md"), all).unwrap();
     // A page that is not Markdown is not the help.
-    std::fs::write(
-        root.join(PAGES).join("notes.txt"),
-        "the archive was stopped",
-    )
-    .unwrap();
+    std::fs::write(root.join(PAGES).join("notes.txt"), "the name was not found").unwrap();
     assert!(run(root).is_ok(), "{:?}", run(root));
 }
 

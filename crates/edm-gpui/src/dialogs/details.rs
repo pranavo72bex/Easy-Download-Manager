@@ -135,10 +135,9 @@ pub struct Details {
     /// The quality picked, and its name.
     quality: Option<String>,
     label: Option<String>,
-    /// "Only a part of the video", its shape, and as a GIF.
+    /// "Only a part of the video" and its shape.
     part: bool,
     shape: Option<edm_core::shape::Shape>,
-    gif: bool,
     /// The row begun at once while the dialog asks.
     early: Option<Id>,
     /// Where the name is taken, as last worked out off the window's thread
@@ -397,7 +396,6 @@ impl Details {
             sound: self.handed.sound.clone(),
             span,
             shape: self.shape,
-            gif: self.gif,
             folder: self.folder.read(cx).value().to_string(),
             name_typed: !name.trim().is_empty() && server_name.as_deref() != Some(name.trim()),
             name: name.clone(),

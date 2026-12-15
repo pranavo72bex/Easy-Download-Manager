@@ -40,7 +40,6 @@ fn row(state: State, downloaded: u64, total: Option<u64>, finished_at: Option<u6
         span: None,
         shape: None,
         mp3: false,
-        gif: false,
         delete_after: None,
         parts_dir: String::new(),
         began_in: String::new(),

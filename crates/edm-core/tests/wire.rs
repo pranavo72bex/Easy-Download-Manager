@@ -69,7 +69,6 @@ fn entry(state: State) -> Entry {
         span: None,
         shape: None,
         mp3: false,
-        gif: false,
         delete_after: None,
         keep_no_record: false,
         accept_same: false,

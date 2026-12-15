@@ -155,7 +155,6 @@ fn options(dir: &std::path::Path, attempts: u32) -> Options {
         span: None,
         shape: None,
         mp3: false,
-        gif: false,
         media: false,
         referrer: None,
         proxy: None,

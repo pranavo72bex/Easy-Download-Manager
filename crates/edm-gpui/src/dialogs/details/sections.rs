@@ -199,7 +199,6 @@ impl Details {
         (video_page || self.handed.quality.is_some() || self.part).then(|| {
             let starts = edm_core::youtube::start_of(first);
             let part = self.part;
-            let gif_possible = edm_core::gif::possible_for(first);
             let mut rows = vec![look.row(
                 "Part",
                 div()
@@ -273,20 +272,14 @@ impl Details {
                     .into_any_element(),
             )];
             if part {
-                self.shape_rows(look, gif_possible, &mut rows, cx);
+                self.shape_rows(look, &mut rows, cx);
             }
             rows
         })
     }
 
-    // The part's Shape row, and Part as where it can be a GIF.
-    fn shape_rows(
-        &self,
-        look: &Look,
-        gif_possible: bool,
-        rows: &mut Vec<gpui::Div>,
-        cx: &mut Context<Self>,
-    ) {
+    // The part's Shape row.
+    fn shape_rows(&self, look: &Look, rows: &mut Vec<gpui::Div>, cx: &mut Context<Self>) {
         let (theme, screen) = (look.theme, &look.screen);
         // The part's shape: as it is, or the middle of the picture
         // made vertical or square, nothing re-encoded.
@@ -317,35 +310,6 @@ impl Details {
                     .into_any_element(),
             ),
         );
-        // As a GIF: moving pictures with no sound.
-        if gif_possible {
-            let gif = self.gif;
-            rows.push(
-                look.row(
-                    "Part as",
-                    div()
-                        .flex()
-                        .gap(px(space::XS))
-                        .child(
-                            segment("as-video", t("Video").into(), !gif, theme, screen).on_click(
-                                cx.listener(|this, _, _, cx| {
-                                    this.gif = false;
-                                    cx.notify();
-                                }),
-                            ),
-                        )
-                        .child(
-                            segment("as-gif", "GIF".into(), gif, theme, screen).on_click(
-                                cx.listener(|this, _, _, cx| {
-                                    this.gif = true;
-                                    cx.notify();
-                                }),
-                            ),
-                        )
-                        .into_any_element(),
-                ),
-            );
-        }
     }
 
     /// The address, where a handed-over download came from, and the line under them.

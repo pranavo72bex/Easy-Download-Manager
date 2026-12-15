@@ -4,8 +4,8 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Windows Media Foundation, the system's own decoders, as far as a video's
-//! sound saved as MP3 (`mp3/decode/win.rs`: AAC, and Opus in a WebM) and a
-//! part saved as GIF (`frames/win.rs`) need them: COM and Media Foundation
+//! sound saved as MP3 (`mp3/decode/win.rs`: AAC, and Opus in a WebM) needs
+//! them: COM and Media Foundation
 //! started for the length of one call and undone when it ends, a source
 //! reader over a sound file, and the system's H.264 decoder. A Windows "N" edition has neither
 //! the AAC nor the H.264 decoder until the Media Feature Pack is added; the
