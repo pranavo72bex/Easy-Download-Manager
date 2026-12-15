@@ -265,11 +265,17 @@ impl Page {
             .gap(px(space::L))
             .child(
                 div()
-                    .flex_1()
+                    .when(!crate::platform::ON_A_PHONE, |d| d.flex_1())
                     .min_w_0()
                     .child(self.screen.label(words.to_string())),
             )
-            .child(div().flex_none().child(control));
+            // On a phone the control takes the rest of the line, so a choice opens from a
+            // finger anywhere right of its words.
+            .child(if crate::platform::ON_A_PHONE {
+                div().flex_1().flex().justify_end().child(control)
+            } else {
+                div().flex_none().child(control)
+            });
         self.add(native::enabled(on, row));
     }
 }

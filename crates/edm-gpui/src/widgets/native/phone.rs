@@ -137,11 +137,13 @@ pub fn row_short(
         .gap(px(space::L))
         .child(
             div()
-                .flex_1()
+                .flex_shrink(1.0)
                 .min_w_0()
                 .when_some(label.map(str::to_string), |d, label| {
                     d.child(screen.label(label))
                 }),
         )
-        .child(div().flex_none().child(control))
+        // The rest of the line, its control at the end: a choice fills it, so a finger right
+        // of the label opens it.
+        .child(div().flex_1().flex().justify_end().child(control))
 }

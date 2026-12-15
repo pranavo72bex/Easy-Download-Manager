@@ -207,12 +207,26 @@ pub fn button_of(
         .justify_between()
         .gap(px(space::M))
         .rounded(px(RADIUS))
-        .border_1()
-        .border_color(theme.control_border)
-        .bg(theme.control)
-        // Answering the pointer and a press as a push button does.
-        .hover(move |s| s.bg(theme.answering(theme.control, crate::window::theme::HOVERED)))
-        .active(move |s| s.bg(theme.answering(theme.control, crate::window::theme::PRESSED)))
+        // A phone's settings row says its choice in words with a chevron after, no box (the
+        // maintainer, 2026-12-15: "touch and feel like a mobile application").
+        .when(!crate::platform::ON_A_PHONE, |b| {
+            b.border_1()
+                .border_color(theme.control_border)
+                .bg(theme.control)
+                // Answering the pointer and a press as a push button does.
+                .hover(move |s| s.bg(theme.answering(theme.control, crate::window::theme::HOVERED)))
+                .active(move |s| {
+                    s.bg(theme.answering(theme.control, crate::window::theme::PRESSED))
+                })
+        })
+        .when(crate::platform::ON_A_PHONE, |b| {
+            // The row's free width, so a finger anywhere right of its label opens it.
+            b.h(px(crate::widgets::space::TOUCH))
+                .min_w(px(0.0))
+                .flex_1()
+                .justify_end()
+                .text_color(theme.muted)
+        })
         .text_size(px(TEXT))
         .whitespace_nowrap()
         // A finger's press, which `.active()` never shows on a phone (gaps row V25).
@@ -221,7 +235,11 @@ pub fn button_of(
         // The system's up-and-down chevrons, at the trailing end.
         .child(
             gpui::svg()
-                .path("icons/chevron-up-down.svg")
+                .path(if crate::platform::ON_A_PHONE {
+                    crate::window::mirror::forward()
+                } else {
+                    "icons/chevron-up-down.svg"
+                })
                 .size(px(crate::widgets::native::ICON_SMALL))
                 .flex_none()
                 .text_color(theme.muted),
