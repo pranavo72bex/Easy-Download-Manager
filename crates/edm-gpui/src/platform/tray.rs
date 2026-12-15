@@ -419,7 +419,7 @@ impl Downloads {
                 let mut wanted = view.backend.settings();
                 wanted.general.on_close = if keep { "tray" } else { "exit" }.into();
                 if let Err(e) = view.backend.set_settings(wanted) {
-                    view.say(e);
+                    view.say_failed(e);
                 }
                 if keep {
                     view.hide_main(cx);

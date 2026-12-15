@@ -142,7 +142,7 @@ impl Downloads {
     /// what could not be is said.
     fn keep_view(&mut self, wanted: edm_shell::Settings, cx: &mut Context<Self>) {
         if let Err(e) = self.apply_settings(wanted, cx) {
-            self.say(e);
+            self.say_failed(e);
         }
         cx.notify();
     }

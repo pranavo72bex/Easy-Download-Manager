@@ -58,7 +58,7 @@ impl Downloads {
                         Err(e) if e.starts_with("nothing") => {
                             view.say(t("Nothing of it is on disk to preview yet.").into())
                         }
-                        Err(e) => view.say(e),
+                        Err(e) => view.say_failed(e),
                     },
                     cx,
                 );

@@ -623,6 +623,12 @@ impl Downloads {
         self.status.said = Some((sentence, now));
         self.status.said_schedule_wait = false;
     }
+
+    /// A failed action as a bar above the list, kept until dismissed, and said aloud (row Z35).
+    pub fn say_failed(&mut self, why: String) {
+        self.status.heard = Some((why.clone(), std::time::Instant::now()));
+        self.status.problems.push(why);
+    }
 }
 
 impl Render for Downloads {

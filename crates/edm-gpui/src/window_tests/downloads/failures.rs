@@ -256,3 +256,26 @@ fn what_the_window_says_is_also_said_aloud() {
     assert_eq!(said.as_deref(), Some("this computer could not open it"));
     assert_eq!(heard, said);
 }
+
+#[test]
+fn a_failed_action_stays_as_a_bar_until_dismissed_and_is_said_aloud() {
+    let world = world();
+    let mut h = world.harness();
+    h.view(|view| view.say_failed("this computer could not open it".into()));
+    let (problems, heard, said) = h.view(|view| {
+        (
+            view.status.problems.clone(),
+            view.status.heard.as_ref().map(|(s, _)| s.clone()),
+            view.status.said.clone(),
+        )
+    });
+    assert_eq!(
+        problems,
+        vec!["this computer could not open it".to_string()]
+    );
+    assert_eq!(heard.as_deref(), Some("this computer could not open it"));
+    assert!(
+        said.is_none(),
+        "a failure is not also the status line's note"
+    );
+}
