@@ -169,7 +169,7 @@ Then click any download link: it lands in EDM.
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/phone.png" width="260" alt="EDM on an Android phone: five downloads as cards, two large ones downloading and three complete">
+      <img src="docs/phone.png" width="260" alt="EDM on an Android phone: three downloads in a list with filter pills above and a bottom navigation bar">
       <br><sub><strong>On a phone</strong>: the same app, each download a card</sub>
     </td>
     <td align="center" width="50%">
