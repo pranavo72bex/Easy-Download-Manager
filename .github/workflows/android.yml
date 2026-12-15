@@ -346,15 +346,12 @@ jobs:
         with:
           subject-path: dist/*.apk
 
-      - name: Publish
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          files: |
-            dist/*.apk
-            dist/*.apk.sha256
-          draft: true
-          make_latest: false
-          body: |
+      # The same download table as the desktop release's, then the APK's own notes.
+      - name: Write the release page
+        run: |
+          sh scripts/release-table.sh dist "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/body.md"
+          cat >> "$RUNNER_TEMP/body.md" <<'NOTES'
+
             EDM for Android ${{ env.VERSION }}: one APK for arm64-v8a, armeabi-v7a and x86_64,
             Android 10 (API 29) and up. Check it with
             `sha256sum -c edm-${{ env.VERSION }}.apk.sha256`, then open it on the phone and allow
@@ -366,3 +363,14 @@ jobs:
 
             An APK named `-unsigned` is not signed with EDM's key yet; Android will not install
             it as it is.
+          NOTES
+
+      - name: Publish
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: |
+            dist/*.apk
+            dist/*.apk.sha256
+          draft: true
+          make_latest: false
+          body_path: ${{ runner.temp }}/body.md

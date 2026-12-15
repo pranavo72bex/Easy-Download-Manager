@@ -10,8 +10,8 @@ row() { # platform, kind, machine, file
   return 0
 }
 
-printf '## ⬇ Download EDM %s\n\n' "${tag#desktop-v}"
-printf 'Not sure which one? Windows: **Installer · x64**. Mac: the **.dmg** for your chip (Apple menu › About This Mac). Linux: **AppImage** runs anywhere.\n\n'
+printf '## ⬇ Download EDM %s\n\n' "${tag#*-v}"
+ls "$dir"/*.apk >/dev/null 2>&1 || printf 'Not sure which one? Windows: **Installer · x64**. Mac: the **.dmg** for your chip (Apple menu › About This Mac). Linux: **AppImage** runs anywhere.\n\n'
 printf '| Platform | Package | Your computer | Download |\n|---|---|---|---|\n'
 for f in $(ls "$dir" | sort); do
   case $f in
@@ -31,4 +31,5 @@ for f in $(ls "$dir" | sort); do
     *.apk)                row '🤖 Android' 'APK (Android 10+)' 'Any phone' "$f" ;;
   esac
 done | sort
-printf '\nCheck a download: `sha256sum -c SHA256SUMS` · [Code signing policy](https://github.com/%s#code-signing-policy)\n' "$repo"
+[ -f "$dir/SHA256SUMS" ] && printf '\nCheck a download: `sha256sum -c SHA256SUMS` · [Code signing policy](https://github.com/%s#code-signing-policy)\n' "$repo"
+exit 0

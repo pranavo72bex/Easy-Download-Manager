@@ -516,3 +516,55 @@ async fn a_torrent_behind_a_socks5_proxy_reaches_its_tracker_and_peer_only_throu
         relayed(peer)
     );
 }
+
+/// Issue 360: a torrent stopped half way (a force-close) and started again counts the pieces
+/// already on disk at once, with no peer to fetch from, rather than starting from zero.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_torrent_started_again_counts_what_is_on_disk() {
+    let payload: Vec<u8> = (0..256 * 1024).map(|i| (i * 7 % 251) as u8).collect();
+    let seed_dir = tempdir();
+    std::fs::write(seed_dir.path().join("payload.bin"), &payload).unwrap();
+    let torrent = librqbit::create_torrent(
+        seed_dir.path(),
+        CreateTorrentOptions {
+            name: Some("payload"),
+            trackers: vec!["http://127.0.0.1:9/announce".into()],
+            piece_length: Some(32 * 1024),
+        },
+        &BlockingSpawner::new(1),
+    )
+    .await
+    .unwrap();
+    let here = tempdir();
+    let file = here.path().join("payload.torrent");
+    std::fs::write(&file, torrent.as_bytes().unwrap()).unwrap();
+    let url = edm_core::file_url(&file).unwrap();
+
+    let dir = tempdir();
+    let options = common::options(dir.path());
+    // Half of it written by the run that was killed: the first four pieces, the rest zeros.
+    let mut half = payload.clone();
+    half[128 * 1024..].fill(0);
+    std::fs::create_dir_all(&options.parts_dir).unwrap();
+    std::fs::write(options.parts_dir.join("payload.bin"), &half).unwrap();
+
+    let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+    let control = options.control.clone();
+    let run =
+        tokio::spawn(async move { download_torrent(&client(), &url, &options, Some(tx)).await });
+    let counted = tokio::time::timeout(Duration::from_secs(15), async {
+        while let Some(update) = rx.recv().await {
+            if let edm_core::Update::Progress(p) = update {
+                if p.downloaded >= 128 * 1024 {
+                    return p.downloaded;
+                }
+            }
+        }
+        0
+    })
+    .await
+    .unwrap_or(0);
+    control.pause();
+    let _ = tokio::time::timeout(Duration::from_secs(5), run).await;
+    assert_eq!(counted, 128 * 1024, "the half on disk was not counted");
+}
