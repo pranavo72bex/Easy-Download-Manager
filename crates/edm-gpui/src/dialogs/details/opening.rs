@@ -176,7 +176,7 @@ fn open_now(view: WeakEntity<Downloads>, urls: Vec<String>, handed: Handed, cx: 
     // before the window is made; the dialog hears the answer once it is.
     let remux = settings.downloads.remux_ts;
     let told = opening::ask_server(&backend, &first, urls.len(), remux, &handed);
-    // A card over EDM's window on a computer (the design spec, gaps row D15); a phone's own
+    // A card over EDM's window on a computer (the design spec); a phone's own
     // screen, drawn as a sheet, there.
     let built = move |drawn_in: Option<Screen>, window: &mut Window, cx: &mut App| {
         build(
@@ -194,7 +194,7 @@ fn open_now(view: WeakEntity<Downloads>, urls: Vec<String>, handed: Handed, cx: 
         )
     };
     // A card over EDM's window, which a phone draws as a sheet rising from the screen's foot
-    // with its heading and ✕, as Add URL's (gaps rows D15, D16).
+    // with its heading and ✕, as Add URL's.
     crate::window::overlay::open_card(
         gone_view,
         t("Download details").into(),

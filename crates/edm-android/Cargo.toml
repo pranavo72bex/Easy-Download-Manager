@@ -7,7 +7,7 @@ edition = "2021"
 # Never published: its paths to the other crates are this repository's
 # (deny.toml).
 publish = false
-description = "EDM on Android, all in Rust: edm-gpui's own window on gpui-android, with the phone's services (notifications, opening a file, the clipboard, the wake lock, a share) reached through JNI (gaps rows N1, N3, N5, N6, N16)"
+description = "EDM on Android, all in Rust: edm-gpui's own window on gpui-android, with the phone's services (notifications, opening a file, the clipboard, the wake lock, a share) reached through JNI"
 
 [lib]
 name = "edm_android"
@@ -17,19 +17,19 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
-# A sealed secret's file: the Keystore's IV and ciphertext as text (`sealed.rs`, gaps row N11).
+# A sealed secret's file: the Keystore's IV and ciphertext as text (`sealed.rs`).
 base64.workspace = true
 edm-core.workspace = true
-# The seam the phone's services are handed to (`edm_desktop_base::phone`, gaps row N17).
+# The seam the phone's services are handed to (`edm_desktop_base::phone`).
 edm-desktop-base.workspace = true
 
-# On the phone: edm-gpui's window (the desktop's own, gaps row N17) on GPUI's Android platform
-# (EDM's copy of gpui-mobile's, gaps row N16), the NativeActivity glue it runs on, and JNI for
+# On the phone: edm-gpui's window (the desktop's own) on GPUI's Android platform
+# (EDM's copy of gpui-mobile's), the NativeActivity glue it runs on, and JNI for
 # what only Android has (the shared link, notifications, the wake lock, the clipboard).
 [target.'cfg(target_os = "android")'.dependencies]
 android-activity.workspace = true
 edm-gpui.workspace = true
-# The running EDM's inbox, which a notification's Retry and Stop All are left in (gaps row N6).
+# The running EDM's inbox, which a notification's Retry and Stop All are left in.
 edm-shell.workspace = true
 gpui.workspace = true
 gpui-android.workspace = true

@@ -392,7 +392,7 @@ fn the_real_world_lists_qualities_from_a_reading_kept_or_none_for_a_site_without
 }
 
 /// The formats cache stays a bare list, read in either shape, and the extension's file carries
-/// its format number (gaps row A8).
+/// its format number.
 #[test]
 fn the_formats_cache_stays_a_list_and_the_extension_file_carries_its_format() {
     let home = tempfile::tempdir().unwrap();
@@ -483,7 +483,7 @@ fn watch_page_stand_in() -> String {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());
     // Each stream with its own address, as YouTube's are: one with neither an address nor a
-    // cipher is a framed stream's (gaps row Y2), dropped where the answer names none.
+    // cipher is a framed stream's, dropped where the answer names none.
     let video = format!("{origin}/video.mp4");
     let audio = format!("{origin}/audio.m4a");
     std::thread::spawn(move || {

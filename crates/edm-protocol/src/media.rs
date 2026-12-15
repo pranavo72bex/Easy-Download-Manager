@@ -9,7 +9,7 @@
 //! ([`Stream`]); which of them the panel offers, joined, ordered and named, is
 //! [`panel_list`]. It is written here so that the app, which a person updates
 //! more often than a store lets the extension be, makes the list
-//! (`media.streams`, gaps row A22 d) with its own, newer copy, and an extension
+//! (`media.streams`) with its own, newer copy, and an extension
 //! talking to an older app makes it with the copy it was built with.
 
 use serde::{Deserialize, Serialize};
@@ -57,7 +57,7 @@ pub struct Stream {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub length: Option<u64>,
     /// A whole MP4 file a player fetched in byte ranges asked for in its `Range` header, not
-    /// in its address (Bilibili's picture and sound, gaps row 155): picture or sound by its
+    /// in its address (Bilibili's picture and sound): picture or sound by its
     /// type until its first bytes are read (the extension's `mp4_track`), as such a server may call both
     /// `video/mp4`; and not a line beside a playlist or manifest, whose own files it may be.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -156,7 +156,7 @@ pub fn panel_list(list: Vec<Stream>) -> Vec<Stream> {
     list.retain(|s| !matches!(s.kind, StreamKind::Picture | StreamKind::Sound));
     // A file found by its byte ranges that has no partner is a whole file on its own; so is a
     // social site's picture with no sound, as its player fetches a post's sound whenever it has
-    // one, muted or not: a silent reel ("Video has no audio", gaps row 220's site watch).
+    // one, muted or not: a silent reel ("Video has no audio", seen in the site watch).
     let alone = match (&picture, &sound) {
         (Some(p), None) if p.label.ends_with(RANGED_PICTURE) || social_cdn(&p.url) => {
             Some(p.clone())

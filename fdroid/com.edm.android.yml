@@ -1,5 +1,5 @@
 # A draft of EDM's build recipe for F-Droid (fdroiddata's metadata/com.edm.android.yml), written
-# for whoever submits it (gaps row N14, docs/android.md "F-Droid"). Not run: F-Droid's own
+# for whoever submits it (docs/android.md "F-Droid"). Not run: F-Droid's own
 # `fdroid build` on its servers is the test. The store text and pictures are in
 # fastlane/metadata/android/en-US/.
 

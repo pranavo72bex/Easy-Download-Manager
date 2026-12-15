@@ -9,7 +9,7 @@
     python3 scripts/contract-coverage.py              # measure and hold to the floor
     python3 scripts/contract-coverage.py --floor 97   # another floor, for trying one
 
-The extension does the bare minimum and the app decides (gaps row A22): an app update must
+The extension does the bare minimum and the app decides: an app update must
 never stop an extension a store has not yet updated, and the other way round. What carries
 that promise is three parts, each measured with its own tests and each held, file by file,
 to the floor in docs/contract-coverage-floor.txt (95% of lines, the maintainer's, 2026-11-15):
@@ -28,7 +28,7 @@ Standard library only.
 """
 import json, os, pathlib, subprocess, sys
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -57,7 +57,7 @@ def floor():
 def cleared(cwd):
     """What `cargo llvm-cov` kept from earlier runs in `cwd`'s workspace, cleared: a first run
     after a change once read edm-protocol's lib.rs at 49.87% on an earlier build's data and
-    99.74% when run again (gaps row 207)."""
+    99.74% when run again."""
     subprocess.run(["cargo", "llvm-cov", "clean", "--workspace"], cwd=cwd,
                    capture_output=True, text=True, check=False, encoding="utf-8", errors="replace")
 

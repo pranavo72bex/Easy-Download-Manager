@@ -64,3 +64,4 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
+| MIN3 | Non-download features still in the code: following a feed (`feed.rs`, `feed/`, contract row B75), file-host share links (`filehost/`), RTMP recording (`rtmp.rs`, `rtmp/`); MP3 conversion removed 2026-12-15 (sound alone saved as the site serves it) | IN PROGRESS · M · person · approved 2026-12-15 ("I do not want non download manager features") | Each its own commit with its contract row, QA check and docs; done when the code, settings and words are gone, `cargo test --workspace` and `human-qa.py` pass |

@@ -61,8 +61,8 @@ fn a_finished_row_takes_its_files_size_on_disk_read_once_a_path() {
 }
 
 /// A read costs each finished row once, not once per row of the list:
-/// ten thousand finished rows were about 10^8 comparisons a read (gaps
-/// row 181), seconds in a debug build; now a few milliseconds.
+/// ten thousand finished rows were about 10^8 comparisons a read, seconds in a debug build; now a
+/// few milliseconds.
 #[test]
 fn ten_thousand_finished_rows_are_read_in_linear_time() {
     let dir = tempfile::tempdir().unwrap();

@@ -69,7 +69,7 @@ pub(super) fn unlocked(format: &Format, solved: &Solved) -> Result<String, Error
 }
 
 /// `address` with its `n` value replaced by the solver's answer, where it carries one: the
-/// framed stream's address (gaps row Y2).
+/// framed stream's address.
 pub(super) fn n_solved(address: &str, solved: &Solved) -> Result<String, Error> {
     let mut url = parsed(address)?;
     let pairs: Vec<(String, String)> = url
@@ -204,7 +204,7 @@ pub(super) fn reading_json(
             "format_id": f.itag.to_string(),
             "url": f.url,
             // Numbered pieces (`&sq=N`), fetched by the DASH piece fetcher; else one file.
-            // Or neither address nor cipher: the framed stream's alone (gaps row Y2).
+            // Or neither address nor cipher: the framed stream's alone.
             "protocol": if f.framed {
                 framed::PROTOCOL
             } else if f.numbered {

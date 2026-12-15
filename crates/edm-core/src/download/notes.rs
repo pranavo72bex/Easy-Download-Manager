@@ -10,8 +10,7 @@
 pub const PROTECTED_ABOVE: &str =
     "higher qualities are copy-protected, so the best one that is not was taken";
 
-/// Pieces of a live stream the playlist moved past before EDM fetched them, `{}` how many (gaps
-/// row Y23).
+/// Pieces of a live stream the playlist moved past before EDM fetched them, `{}` how many.
 pub const LIVE_PIECES_GONE: &str =
     "{} pieces of the live stream were gone before EDM could fetch them";
 
@@ -67,16 +66,16 @@ pub fn checked_beside_note(url: &str) -> &'static str {
 pub const PARTS_LEFT_OUT: &str =
     "{} parts of the stream in another format, such as an advert, were left out";
 
-/// A premiere waited for starts in `{}` hours, two or more (gaps row Y5).
+/// A premiere waited for starts in `{}` hours, two or more.
 pub const PREMIERE_IN_HOURS: &str = "the premiere starts in {} hours";
 
-/// A premiere waited for starts in `{}` minutes, two or more (gaps row Y5).
+/// A premiere waited for starts in `{}` minutes, two or more.
 pub const PREMIERE_IN_MINUTES: &str = "the premiere starts in {} minutes";
 
-/// A premiere waited for starts in under two minutes (gaps row Y5).
+/// A premiere waited for starts in under two minutes.
 pub const PREMIERE_IN_A_MOMENT: &str = "the premiere starts in a moment";
 
-/// A premiere's time has come and its stream is not there yet (gaps row Y5).
+/// A premiere's time has come and its stream is not there yet.
 pub const PREMIERE_NOT_BEGUN: &str = "the premiere has not begun yet";
 
 /// What a premiere's wait says on its row, nearest last (`videopage::waits_for_premiere`).

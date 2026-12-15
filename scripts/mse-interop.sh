@@ -4,8 +4,8 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-# EDM against another implementation of encrypted peer connections (gaps row
-# 150): builds a libtorrent peer's image (scripts/mse/), then runs the tests
+# EDM against another implementation of encrypted peer connections: builds a libtorrent peer's image
+# (scripts/mse/), then runs the tests
 # that download from it and seed to it, each side taking only encrypted
 # connections (crates/edm-core/tests/mse_interop.rs). Needs Docker.
 # Everything stays on this computer: a container's port is published on

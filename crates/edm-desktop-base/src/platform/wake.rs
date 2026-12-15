@@ -9,7 +9,7 @@
 //! by default); macOS and Linux keep that to the administrator, so there
 //! this does nothing and the Scheduler does not offer it. On a phone the
 //! next start is handed to the app (`phone::next_start`), which sets an
-//! alarm for it (gaps row N12).
+//! alarm for it.
 
 /// Keeps a wake timer set for the next start `next` says (minutes from
 /// now), looked at again every minute so a change in the Scheduler is
@@ -40,7 +40,7 @@ pub fn possible() -> bool {
 }
 
 /// Whether the schedule's next start is watched whatever Scheduler › Wake from sleep says:
-/// on a phone always, since Android stops an app left idle (its alarm, gaps row N12).
+/// on a phone always, since Android stops an app left idle (its alarm).
 pub(crate) const ALWAYS_WATCHED: bool = cfg!(target_os = "android");
 
 #[cfg(windows)]

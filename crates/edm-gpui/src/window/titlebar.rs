@@ -14,7 +14,7 @@
 //! that narrows the list as one types (its name, address or note), how
 //! many rows it leaves and a way to clear
 //! it. On Windows the bar ends with the window's own buttons; on Linux too, where EDM draws
-//! the window's frame (gaps row E52: one bar, as a code editor's on Linux, the buttons on the
+//! the window's frame (one bar, as a code editor's on Linux, the buttons on the
 //! search's line, on the side and in the order the desktop sets). The bar's empty space moves
 //! the window; a double-click on it does what the system's settings say (zoom or minimize; on
 //! Linux, maximize or restore), and on Linux a right-click opens the desktop's window menu.
@@ -112,10 +112,10 @@ pub fn main_decorations() -> Option<gpui::WindowDecorations> {
 }
 
 /// The main window's title bar options: where the top bar is the title bar (`DRAWN_BY_DM`) the
-/// system's own is drawn clear, so there is one bar, not two (gaps row E52: on Windows GPUI then
+/// system's own is drawn clear, so there is one bar, not two (on Windows GPUI then
 /// leaves the window no caption, only the frame to resize by, and the top bar ends with the
 /// window's own buttons). Titled "EDM"; while downloads run, how far and how fast before it on
-/// macOS (`Downloads::taskbar_follow`, gaps row U16).
+/// macOS (`Downloads::taskbar_follow`).
 pub fn main_titlebar() -> gpui::TitlebarOptions {
     gpui::TitlebarOptions {
         title: Some(edm_desktop_base::taskbar::MAIN_TITLE.into()),
@@ -142,7 +142,7 @@ pub fn height() -> f32 {
     HEIGHT.max(crate::window::zoom::of(HEIGHT))
 }
 
-/// The bar's height at a phone's width (gaps row N7): tall enough for a finger's target
+/// The bar's height at a phone's width: tall enough for a finger's target
 /// ([`space::TOUCH`]), else as [`height`].
 pub fn narrow_height() -> f32 {
     // A phone's: room for the title and the line under it that says how the downloads go.
@@ -234,7 +234,7 @@ pub fn titlebar(
         .child(
             // Between the system's own buttons, the bar's: the side panel's switch, the title or
             // the menus' titles, and the search, read from the right in Arabic and Hebrew (they
-            // stood from the left, gaps row U35), the traffic lights and Windows' own buttons
+            // stood from the left), the traffic lights and Windows' own buttons
             // where the system puts them.
             div()
                 .flex_1()
@@ -309,7 +309,7 @@ fn phone_icon(path: &'static str, colour: gpui::Rgba) -> gpui::Svg {
 /// A phone's top bar's pictures' size, in points.
 const PHONE_ICON: f32 = 24.0;
 
-/// The top bar at a phone's width (gaps row N7), in place of the menus' titles, the search
+/// The top bar at a phone's width, in place of the menus' titles, the search
 /// box and the toolbar: the place chosen's name ("All downloads" at All) as its title, search, and the
 /// overflow menu holding the toolbar's commands and the menus (`narrow.rs`). Search
 /// opens the desktop's own search box across the bar, the same words narrowing the same list,
@@ -375,7 +375,7 @@ pub fn narrow_titlebar(
         // as the status bar would show it: a phone has no status bar, and said nothing.
         let summary = crate::platform::ON_A_PHONE
             .then(|| {
-                // Not where the Undo bar over the list says it already (gaps row N23).
+                // Not where the Undo bar over the list says it already.
                 (!view.status.undo.is_kept())
                     .then(|| crate::window::statusbar::fresh_said(view))
                     .flatten()
@@ -437,7 +437,7 @@ pub fn narrow_titlebar(
     bar.children(trailing)
 }
 
-/// The top bar while several cards are being chosen (gaps row N23): how many, and what can be
+/// The top bar while several cards are being chosen: how many, and what can be
 /// done to them all.
 fn choosing_bar(
     bar: gpui::Stateful<gpui::Div>,
@@ -455,7 +455,7 @@ fn choosing_bar(
     let share = t("Share");
     let delete = t("Delete");
     let count = edm_desktop_base::i18n::tf("{} selected", &[&view.list.selected.len()]);
-    // Finished files go to another app, one or several together (gaps row N23): Share where
+    // Finished files go to another app, one or several together: Share where
     // every download chosen is one.
     let chosen = view.chosen();
     let one_file = !chosen.is_empty()
@@ -699,7 +699,7 @@ mod tests {
 
     /// The main window has one bar: where EDM's top bar is the title bar (macOS and Windows
     /// always; Linux where the desktop lets EDM draw the frame) the system's is drawn clear or
-    /// not drawn, never next to it (gaps row E52).
+    /// not drawn, never next to it.
     #[test]
     fn the_main_window_has_one_bar() {
         let options = main_titlebar();

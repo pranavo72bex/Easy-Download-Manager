@@ -6,7 +6,7 @@
 #![no_main]
 
 //! An archive unpacked by EDM's own readers: the first byte picks ZIP, 7z, RAR or tar, the
-//! rest is the file (gaps row H11). Written to a folder of its own and unpacked under the
+//! rest is the file. Written to a folder of its own and unpacked under the
 //! default limits, as Extract here does.
 use std::sync::atomic::AtomicBool;
 

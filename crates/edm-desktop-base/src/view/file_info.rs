@@ -199,7 +199,7 @@ pub struct Form {
     /// The page a handed-over video came from, sent as Referer.
     pub referrer: String,
     /// The title of that page, as the browser sent it: names a file whose own name says nothing
-    /// (a stream's playlist folder, gaps row 214).
+    /// (a stream's playlist folder).
     pub title: String,
     /// The quality picked.
     pub quality: Option<String>,
@@ -228,9 +228,9 @@ pub struct Form {
     /// Replace the file of its name once this one is whole.
     pub replace: bool,
     /// "Keep no record": the row goes once the file is whole, with its address, page and
-    /// sign-in (gaps row W17).
+    /// sign-in.
     pub keep_no_record: bool,
-    /// Slices for this download alone (gaps row D22); zero is the setting's.
+    /// Slices for this download alone; zero is the setting's.
     pub slices: u64,
 }
 
@@ -260,14 +260,12 @@ pub fn options(
         referrer: form.referrer.clone(),
         quality: form.quality.clone(),
         sound: form.sound.clone(),
-        // An MP3 is asked for by its quality ("audio/mp3").
-        mp3: false,
         delete_after: form.delete_after,
         cookies: form.cookies.clone(),
         cookies_once: form.cookies_once,
         headers: form.headers.clone(),
         keep_no_record: form.keep_no_record,
-        // A person adding it is asked if the same file is already here (gaps row W18).
+        // A person adding it is asked if the same file is already here.
         accept_same: false,
         // The form for the first address alone, which is the one it was sent to.
         post: form.post.clone(),
@@ -331,7 +329,7 @@ pub fn default_choice(
 /// A quality's chip: its height and container over its size ("1080p MP4"
 /// over "275.0 MB"), the sound alone said so.
 pub fn chip_words(choice: &edm_core::videopage::Choice) -> String {
-    // Without the format number a picture line carries (gaps row Y9), as it read before.
+    // Without the format number a picture line carries, as it read before.
     let word = edm_core::Quality::without_format(&choice.quality);
     let (head, ext) = word.split_once('/').unwrap_or((word, ""));
     let top = if head == "audio" {
@@ -578,7 +576,7 @@ mod choice_tests {
         assert!(chip.starts_with("1080p"), "{chip}");
         assert!(chip.contains("MP4\n"), "{chip}");
         assert!(chip.ends_with(&crate::format::bytes(2048)), "{chip}");
-        // The format number a line carries (gaps row Y9) is not shown.
+        // The format number a line carries is not shown.
         let numbered = chip_words(&choice("1080/mp4/f137", "MP4 1920×1080", Some(2048)));
         assert_eq!(numbered, chip);
         let sound = chip_words(&choice("audio/m4a", "M4A audio", None));
@@ -650,7 +648,7 @@ mod title_tests {
 
     #[test]
     fn the_pages_title_goes_with_what_download_details_adds() {
-        // gaps row 214: Download details dropped it, so a stream kept its playlist folder's name.
+        // Download details dropped it, so a stream kept its playlist folder's name.
         let form = Form {
             title: " A film ".into(),
             name: "A film.mp4".into(),

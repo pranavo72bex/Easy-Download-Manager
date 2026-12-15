@@ -14,7 +14,7 @@ echo "== what EDM needs, as make doctor sees it"
 make doctor || true
 
 echo
-echo "== EDM's own JavaScript (edm-js, gaps row F15)"
+echo "== EDM's own JavaScript (edm-js)"
 cargo test -p edm-js
 
 echo

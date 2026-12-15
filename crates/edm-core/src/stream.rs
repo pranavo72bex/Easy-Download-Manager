@@ -62,7 +62,7 @@ pub struct Key {
     /// The playlist's own IV, where it declared one. Hex, `0x` optional.
     pub iv: Option<String>,
     /// SAMPLE-AES: the samples inside the segment are scrambled, not the segment, and are put
-    /// in the clear once it is joined (`edm_media::sealed`, gaps row Y16).
+    /// in the clear once it is joined (`edm_media::sealed`).
     pub sample: bool,
 }
 
@@ -83,7 +83,7 @@ pub struct Part {
     /// says; 0 for an initialisation segment or where it said nothing.
     pub duration: f64,
     /// The key it is decrypted with: the playlist's last `#EXT-X-KEY` before it, which may
-    /// change part-way (gaps row Y16); none for one in the clear.
+    /// change part-way; none for one in the clear.
     pub key: Option<Key>,
 }
 
@@ -123,7 +123,7 @@ pub struct Variant {
 }
 
 /// A subtitle rendition a master playlist lists (`#EXT-X-MEDIA:TYPE=SUBTITLES`):
-/// a media playlist of WebVTT segments (gaps row Y20).
+/// a media playlist of WebVTT segments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SubtitleRendition {
     /// Its language (`LANGUAGE`), as a file's name could carry it; `und` where
@@ -194,7 +194,7 @@ impl Quality {
 
     /// The format number a panel's picture line names, after its container and frame rate
     /// ("1080/mp4/f137" and "720/mp4/60/f298" name 137 and 298): the picture the list was
-    /// built from, which the download takes where its own reading has it (gaps row Y9).
+    /// built from, which the download takes where its own reading has it.
     pub fn format_of(word: &str) -> Option<u64> {
         let mut parts = word.trim().split('/');
         parts.next()?;
@@ -308,7 +308,7 @@ pub fn beyond_dm(
     _media_url: &str,
 ) -> Option<&'static str> {
     // A key that changes part-way is each segment's own (`Part::key`), fetched once each, as
-    // a player does (gaps row Y16): refused before. So is an initialisation segment that
+    // a player does: refused before. So is an initialisation segment that
     // changes part-way (an advert break): each starts a run of its own, decoded with its own
     // (`media_playlist`, `mp4mux`'s runs), in a pair too; a live pair refuses it (`changes_map`).
     /* An initialisation segment listed under an AES-128 key is encrypted with it;
@@ -340,7 +340,7 @@ pub fn beyond_dm(
 /// belongs to the segments after it. Restated unchanged it is still one, however it is written:
 /// compared as the addresses they resolve to, so `URI="i.mp4"` and `URI="./i.mp4"`, or the same
 /// line with its attributes in another order, are one segment. A playlist is joined run by run,
-/// alone or in a pair (gaps row Y16); a live pair's recording is not, and is refused.
+/// alone or in a pair; a live pair's recording is not, and is refused.
 pub fn changes_map(media: &str, media_url: &str) -> bool {
     let maps: std::collections::BTreeSet<String> = lines(media)
         .iter()
@@ -355,7 +355,7 @@ pub fn changes_map(media: &str, media_url: &str) -> bool {
 }
 
 /// Whether a media playlist's samples are scrambled by SAMPLE-AES: put in the clear once its
-/// segments are joined, alone or in a pair (gaps row Y16), which a live recording does not do,
+/// segments are joined, alone or in a pair, which a live recording does not do,
 /// and refuses.
 pub fn sample_scrambled(media: &str) -> bool {
     lines(media).iter().any(|l| {
@@ -395,7 +395,7 @@ pub fn media_playlist(
 ) -> Result<Stream, Error> {
     let mut parts: Vec<Part> = Vec::new();
     // The initialisation segment in force, and whether it has been put before a segment yet:
-    // each one leads the segments after it, until the next (gaps row Y16).
+    // each one leads the segments after it, until the next.
     let mut init: Option<Part> = None;
     let mut init_placed = false;
     // Media segments so far: what numbers them, initialisation segments not counted.
@@ -516,7 +516,7 @@ pub fn media_playlist(
     container = tags::container_of(&parts, container, quality);
 
     // The stream's key, where one is: its first encrypted segment's; each segment keeps its
-    // own, as the key may change part-way (gaps row Y16).
+    // own, as the key may change part-way.
     let _ = key;
     let key = parts.iter().find_map(|p| p.key.clone());
     Ok(Stream {
@@ -624,8 +624,8 @@ pub(crate) fn name_for(url: &str, container: &str) -> String {
     format!("{stem}.{container}")
 }
 
-/// A stream's file name with the page's title in place of the one its address gave (gaps row
-/// 214): the address names a playlist (`playlist.m3u8`, `HLSPlaylist.m3u8`) or the folder above
+/// A stream's file name with the page's title in place of the one its address gave: the address
+/// names a playlist (`playlist.m3u8`, `HLSPlaylist.m3u8`) or the folder above
 /// it (`…/cXNyPTE/playlist.m3u8`), never the video, so a title the page gave wins, with the
 /// container `named` ends in. A name a person typed (`save_name`) is placed by `finish` and wins
 /// over both; without a title `named` is kept.

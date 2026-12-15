@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A fragmented MP4 whose samples are scrambled by Common Encryption's `cbcs` scheme, which is
-//! HLS's SAMPLE-AES for fragmented MP4 (gaps row Y16), put in the clear where it lies.
+//! HLS's SAMPLE-AES for fragmented MP4, put in the clear where it lies.
 //!
 //! Each track's protection is read from its sample entry (`encv` or `enca`, whose `sinf` names
 //! the original format, the scheme and, in `tenc`, the pattern and the vector); each fragment's

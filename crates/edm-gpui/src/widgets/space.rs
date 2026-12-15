@@ -35,7 +35,7 @@ pub const SECTION: f32 = 40.0;
 /// drawn smaller than its room, such as the toolbar's queue arrows.
 pub const TARGET: f32 = 24.0;
 
-/// Forty-eight points: a finger's least target at a phone's width (gaps row N7), as phones'
+/// Forty-eight points: a finger's least target at a phone's width, as phones'
 /// own guidelines ask (44 to 48).
 pub const TOUCH: f32 = 48.0;
 

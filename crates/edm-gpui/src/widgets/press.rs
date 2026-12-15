@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A finger's press shown the moment it lands (gaps row V25). GPUI makes a tap a mouse press
+//! A finger's press shown the moment it lands. GPUI makes a tap a mouse press
 //! and its release together, when the finger lifts, so `.active()` never drew on a phone: a
 //! tapped button, card or tab gave no sign it was touched. [`layer`], the first child of
 //! something tapped, paints its pressed face from the touch's start (GPUI's `TouchDragEvent`,

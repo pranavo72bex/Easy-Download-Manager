@@ -10,8 +10,8 @@
 //! (`edm_desktop_base::file_info::playlist_adds`). A feed (RSS, Atom, a
 //! podcast) is listed the same way, its items for videos; and "Check again
 //! every … hours" follows the playlist or feed once its videos are added,
-//! what it gains added to the queue chosen (gaps row W10,
-//! `edm_shell::app::follow`). A torrent feed's (`.torrent` files, magnet
+//! what it gains added to the queue chosen (`edm_shell::app::follow`). A torrent feed's (`.torrent`
+//! files, magnet
 //! links) also asks for words: only new items whose titles have them are
 //! added.
 
@@ -53,7 +53,7 @@ pub struct PlaylistWindow {
     says: Option<SharedString>,
     /// Answered: a second Return in the same moment adds nothing.
     done: bool,
-    /// "Check again every": followed once its videos are added (gaps row W10).
+    /// "Check again every": followed once its videos are added.
     follow: bool,
     /// The hours between its checks, as typed.
     every: Entity<InputState>,
@@ -199,7 +199,7 @@ impl Render for PlaylistWindow {
             let greyed = !ready && id != "cancel";
             native::button(id, t(words).into(), default, theme, &screen)
                 .when(greyed, |b| b.opacity(0.5))
-                // Told off to a screen reader too (gaps row U23).
+                // Told off to a screen reader too.
                 .off_if(greyed)
         };
         let root = crate::widgets::native::dialog("playlist", t("Playlist"), theme, cx, window)
@@ -376,7 +376,7 @@ impl PlaylistWindow {
             .into_any_element()
     }
 
-    /// "Check again every [24] hours, adding what is new to [queue]" (gaps row W10).
+    /// "Check again every [24] hours, adding what is new to [queue]".
     fn follow_row(&self, theme: Theme, screen: &Screen, cx: &Context<Self>) -> gpui::Div {
         let queues: Vec<SharedString> = self
             .queues

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The media a stand-in for YouTube's framed stream serves (gaps row Y2): a fixture's first
+//! The media a stand-in for YouTube's framed stream serves: a fixture's first
 //! boxes and its one piece, numbered and timed as the stream's pieces are, as many as asked.
 
 #![allow(dead_code)] // each test binary uses a different part of this

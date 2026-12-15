@@ -8,8 +8,7 @@
 use crate::harness::world::world;
 
 /// A saved Grabber search is listed under Grabber projects in the side panel, as reference A
-/// keeps its projects there; clicking it opens the Grabber with it filled in (gaps rows U40,
-/// U41).
+/// keeps its projects there; clicking it opens the Grabber with it filled in.
 #[test]
 fn a_saved_grabber_search_is_a_project_in_the_side_panel() {
     let _file = crate::harness::settings_file();

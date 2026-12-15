@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! "The same file is already here" (contract row B73, gaps row W18): a download whose server
+//! "The same file is already here" (contract row B73): a download whose server
 //! gave the name, size and entity tag of a finished download, or of a file in its folder, is
 //! stopped before its body; asked here as "Already in the list" is, with "Remember my choice"
 //! kept apart from that question's.

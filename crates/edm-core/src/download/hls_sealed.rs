@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! An HLS stream whose samples are scrambled by SAMPLE-AES with a clear key: its segments are
-//! fetched as they come, joined, and the samples put in the clear (gaps row Y16).
+//! fetched as they come, joined, and the samples put in the clear.
 //!
 //! The key is the playlist's own, an address any player may fetch it from (a key a rights system
 //! keeps is refused before this: `stream::protected_key`). A transport stream's H.264 and AAC are
@@ -58,7 +58,7 @@ pub(super) async fn clear(
     let stopped = |e: tokio::task::JoinError| Error::Internal(format!("clearing stopped: {e}"));
     match listed.container.as_str() {
         // Read from the segments where they lie, with no joined copy of them beside the MP4
-        // (gaps row Y21); they stay until the stream is placed.
+        //; they stay until the stream is placed.
         "ts" => {
             let out = options.parts_dir.join(CLEARED);
             let (from, into) = (parts.to_vec(), out.clone());

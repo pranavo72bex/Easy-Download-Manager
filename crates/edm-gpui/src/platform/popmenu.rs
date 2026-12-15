@@ -5,7 +5,7 @@
 
 //! The row menu on macOS: an `NSMenu` EDM builds itself from the row menu's items, so that each
 //! item shows the key bound to its action at its right, as the menu bar's items show theirs
-//! (gaps row U27). gpui-component's `NativeMenu`, which the title menus and the row menu on
+//!. gpui-component's `NativeMenu`, which the title menus and the row menu on
 //! Windows and Linux go through, cannot give an item a key on macOS; otherwise this does what it
 //! does: the same words, greyed items, separators, submenu and tick, popped up at the same place
 //! in the window's content view, and the item chosen dispatched to the window once the menu has

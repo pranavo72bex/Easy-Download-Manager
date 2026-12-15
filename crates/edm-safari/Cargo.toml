@@ -12,7 +12,7 @@ description = "EDM's Safari extension's program: hands each message of the exten
 # EDM.app/Contents/PlugIns). Safari sends an extension's native messages to that program, not
 # to a native messaging host, so it starts EDM's own host (`EDM --native-host`) for each and
 # gives Safari its answer. Nothing of EDM's is linked into it: it stays small, and what the
-# host says is the host's alone (docs/decisions.md, 2026-11-18).
+# host says is the host's alone (2026-11-18).
 [[bin]]
 name = "edm-safari"
 path = "src/main.rs"

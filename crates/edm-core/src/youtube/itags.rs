@@ -92,7 +92,7 @@ pub(super) fn describe(itag: u64) -> Option<Itag> {
         313 => video(2160, 30, "vp9"),
         315 => video(2160, 60, "vp9"),
         272 => video(4320, 30, "vp9"),
-        // VP9 HDR (VP9.2), every one at 60 frames (gaps row Y14).
+        // VP9 HDR (VP9.2), every one at 60 frames.
         330 => video(144, 60, "vp9"),
         331 => video(240, 60, "vp9"),
         332 => video(360, 60, "vp9"),
@@ -111,7 +111,7 @@ pub(super) fn describe(itag: u64) -> Option<Itag> {
         400 => video(1440, 30, "av01"),
         401 => video(2160, 30, "av01"),
         571 => video(4320, 30, "av01"),
-        // AV1 HDR and high frame rate, at 60 frames (gaps row Y14).
+        // AV1 HDR and high frame rate, at 60 frames.
         694 => video(144, 60, "av01"),
         695 => video(240, 60, "av01"),
         696 => video(360, 60, "av01"),

@@ -13,7 +13,7 @@ console message about the extension's address.
 """
 import base64, http.server, json, os, pathlib, shutil, socket, socketserver, struct, subprocess, sys, threading, time, urllib.request, hashlib
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")

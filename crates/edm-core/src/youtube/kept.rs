@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! YouTube's player scripts and their cut programs, kept: for the session, and the cut programs
-//! on the disk between sessions (gaps row Y13), so a playlist's videos, and the next day's
+//! on the disk between sessions, so a playlist's videos, and the next day's
 //! first video, do not fetch and cut the same player again.
 
 use std::path::Path;
@@ -15,7 +15,7 @@ use super::player;
 /// before it, a few megabytes each.
 const PLAYERS_KEPT: usize = 2;
 
-/// Player scripts fetched this session, by their address, newest last (gaps row Y13).
+/// Player scripts fetched this session, by their address, newest last.
 static SCRIPTS: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
 
 /// The cut programs of player scripts this session, by the script's own hash, newest last.
@@ -39,7 +39,7 @@ pub(super) fn keep_script(url: &str, text: &str) {
 /// `player_js` cut down to what answers YouTube's checks (`player::program`), cut once for
 /// each player rather than for every video: kept for the session, and on the disk where EDM
 /// says where ([`set_kept_players`]), so the next session's first video does not cut it again
-/// (gaps row Y13).
+///.
 pub(super) fn cut_program(player_js: &str) -> Result<String, String> {
     let key = key_of(player_js);
     if let Some((_, program)) = crate::lock(&PROGRAMS).iter().find(|(k, _)| *k == key) {
@@ -155,7 +155,7 @@ mod tests {
     static FOLDER: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// A player cut in an earlier session is read from the disk, not cut again; the folder keeps
-    /// the newest four (gaps row Y13).
+    /// the newest four.
     #[test]
     fn a_cut_player_is_kept_on_the_disk_between_sessions() {
         let _turn = FOLDER

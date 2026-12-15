@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Whether the connection is metered and whether the computer runs on its battery (gaps row
-//! W11), read by direct calls to each system, and what Options › Downloads makes of them: go
+//! Whether the connection is metered and whether the computer runs on its battery, read by direct
+//! calls to each system, and what Options › Downloads makes of them: go
 //! on, or every download waits ([`edm_core::Hold`]).
 //!
 //! Each system's reading is one function behind [`Source`], so the tests stand a fake in for
@@ -52,7 +52,7 @@ pub trait Source: Send {
     /// What the state is now. Called every few seconds, and only while Options asks for it.
     fn read(&self) -> Reading;
 
-    /// What a phone says of its connection and battery, for its own rules (gaps row N10);
+    /// What a phone says of its connection and battery, for its own rules;
     /// nothing, by default.
     fn phone(&self) -> crate::phone::PhoneNetwork {
         crate::phone::PhoneNetwork::default()
@@ -127,7 +127,7 @@ fn metered_now() -> Option<bool> {
     on_linux::metered()
 }
 
-/// Whether the connection is metered, as the phone says (gaps row N10).
+/// Whether the connection is metered, as the phone says.
 #[cfg(target_os = "android")]
 fn metered_now() -> Option<bool> {
     phone::metered_now()
@@ -157,7 +157,7 @@ fn battery_now() -> Option<Battery> {
     on_macos::battery()
 }
 
-/// The battery, as the phone says (gaps row N10).
+/// The battery, as the phone says.
 #[cfg(target_os = "android")]
 fn battery_now() -> Option<Battery> {
     phone::battery_now()

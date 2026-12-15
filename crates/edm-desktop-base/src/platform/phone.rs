@@ -49,14 +49,14 @@ pub trait PhoneServices: Send + Sync {
 
     /// EDM wrote the file at `path` (Export's list, Back up EDM's file): the phone's own index is
     /// told, so its file picker and Files app show it. A file written in EDM's own folder, which
-    /// no other app reads (Android 10 and up), is put in the shared Download folder (gaps row
-    /// N9), and the answer is where it now is; `None` where it stayed.
+    /// no other app reads (Android 10 and up), is put in the shared Download folder, and the answer
+    /// is where it now is; `None` where it stayed.
     fn wrote(&self, path: &Path) -> Option<PathBuf> {
         let _ = path;
         None
     }
 
-    /// The phone's feel of a long press, as its own apps give one (gaps row C22).
+    /// The phone's feel of a long press, as its own apps give one.
     fn felt(&self) {}
 
     /// Whether EDM's window is in front of the person (the phone's lock asks only then).
@@ -64,8 +64,8 @@ pub trait PhoneServices: Send + Sync {
         true
     }
 
-    /// Keeps EDM's window out of the recent-apps picture and of screenshots while `on` (gaps row
-    /// H19, "Lock EDM").
+    /// Keeps EDM's window out of the recent-apps picture and of screenshots while `on` ("Lock
+    /// EDM").
     fn secure(&self, on: bool) {
         let _ = on;
     }
@@ -103,7 +103,7 @@ pub trait PhoneServices: Send + Sync {
         let _ = on;
     }
 
-    /// What keeps EDM busy (gaps row N6), each time the queue changes and once a second while
+    /// What keeps EDM busy, each time the queue changes and once a second while
     /// anything does: `Some` while a row runs, a queued row is due or a finished torrent is
     /// shared, `None` once nothing is. The phone keeps its wake lock and its ongoing
     /// notification (saying [`Busy::words`]) for as long as it is `Some`. Only Android's
@@ -113,7 +113,7 @@ pub trait PhoneServices: Send + Sync {
     }
 
     /// The schedule's next start, `minutes` from now (`None`: none), so the phone wakes EDM for
-    /// it (an alarm; gaps row N12). Told every minute by the wake watch (`wake`).
+    /// it (an alarm). Told every minute by the wake watch (`wake`).
     fn next_start(&self, minutes: Option<u32>) {
         let _ = minutes;
     }
@@ -131,7 +131,7 @@ pub trait PhoneServices: Send + Sync {
         Err(NOT_YET.into())
     }
 
-    /// Offers the files at `paths` to another app together (gaps row N23); one alone as
+    /// Offers the files at `paths` to another app together; one alone as
     /// [`PhoneServices::share`] offers it.
     fn share_many(&self, paths: &[String]) -> Result<(), String> {
         match paths {
@@ -148,7 +148,7 @@ pub trait PhoneServices: Send + Sync {
     }
 
     /// Puts the file a download has just finished at `path` where the phone's other apps see
-    /// it (gaps row N9: on Android 10 and up EDM downloads into its own folder and the phone
+    /// it (on Android 10 and up EDM downloads into its own folder and the phone
     /// hands each finished file to the shared Download folder): where it now is, `None` where
     /// it is left where it is, or why it could not be, the file then kept. Asked by the engine
     /// as a run finishes, before the row says Completed, on one of its blocking threads
@@ -159,7 +159,7 @@ pub trait PhoneServices: Send + Sync {
         Ok(None)
     }
 
-    /// The folders EDM can download into by their path on this phone (gaps row N9): EDM's own
+    /// The folders EDM can download into by their path on this phone: EDM's own
     /// folder alone (each finished file is then published to the shared `Download/EDM`,
     /// [`PhoneServices::publish`]). A folder of the storage picker's is an address, not a path.
     /// What Browse… offers on a phone.
@@ -174,14 +174,14 @@ pub trait PhoneServices: Send + Sync {
         Err(NO_SAVE.into())
     }
 
-    /// The phone's connection and battery now, for its rules (gaps row N10); all unknown by
+    /// The phone's connection and battery now, for its rules; all unknown by
     /// default, which holds nothing.
     fn network(&self) -> PhoneNetwork {
         PhoneNetwork::default()
     }
 
     /// Whether the phone's screen is on (`PowerManager.isInteractive`), for "Only while I'm at
-    /// the computer" (gaps row C5e); `None` where the phone does not say.
+    /// the computer"; `None` where the phone does not say.
     fn screen_on(&self) -> Option<bool> {
         None
     }
@@ -191,7 +191,7 @@ pub trait PhoneServices: Send + Sync {
 /// time EDM calls someone away after.
 pub const SCREEN_OFF_IDLE_SECONDS: u64 = 24 * 60 * 60;
 
-/// How long nobody has used the phone, as "Only while I'm at the computer" asks (gaps row C5e):
+/// How long nobody has used the phone, as "Only while I'm at the computer" asks:
 /// none while its screen is on, a long time while it is off, unknown where the phone does not
 /// say.
 #[must_use]
@@ -204,7 +204,7 @@ pub fn idle_seconds() -> Option<u64> {
     idle_of_screen(phone()?.screen_on())
 }
 
-/// What keeps EDM busy on a phone, for its wake lock and its ongoing notification (gaps row N6).
+/// What keeps EDM busy on a phone, for its wake lock and its ongoing notification.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Busy {
     /// Rows running and still fetching.
@@ -307,7 +307,7 @@ pub fn set_phone(services: Box<dyn PhoneServices>) {
         Ok(mut phone) => *phone = Some(services),
         Err(poisoned) => *poisoned.into_inner() = Some(services),
     }
-    // The engine asks the phone where each finished file goes (gaps row N9).
+    // The engine asks the phone where each finished file goes.
     #[cfg(target_os = "android")]
     edm_core::folders::set_publisher(std::sync::Arc::new(publish));
 }
@@ -348,7 +348,7 @@ pub fn share(path: &str) -> Result<(), String> {
     phone().map_or_else(|| Err(NOT_YET.into()), |phone| phone.share(path))
 }
 
-/// Offers the files at `paths` to another app together, or says it cannot (gaps row N23).
+/// Offers the files at `paths` to another app together, or says it cannot.
 pub fn share_many(paths: &[String]) -> Result<(), String> {
     phone().map_or_else(|| Err(NOT_YET.into()), |phone| phone.share_many(paths))
 }
@@ -369,7 +369,7 @@ pub fn in_front() -> bool {
     phone().is_none_or(|phone| phone.in_front())
 }
 
-/// Keeps the window out of the recent-apps picture while `on` (gaps row H19).
+/// Keeps the window out of the recent-apps picture while `on`.
 pub fn secure(on: bool) {
     if let Some(phone) = phone() {
         phone.secure(on);
@@ -388,7 +388,7 @@ pub fn is_phone() -> bool {
 }
 
 /// Tells the phone EDM wrote the file at `path`, and says where it is now: `path`, but where the
-/// phone put it in the shared Download folder (gaps row N9); `path` itself on a desktop.
+/// phone put it in the shared Download folder; `path` itself on a desktop.
 pub fn wrote(path: &Path) -> PathBuf {
     phone()
         .and_then(|phone| phone.wrote(path))

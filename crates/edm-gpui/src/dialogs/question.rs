@@ -4,8 +4,8 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A question, asked as macOS's own programs ask one: a sheet on the EDM
-//! window, which holds that window until it is answered (`docs/decisions.md`,
-//! 2026-11-10), begun and ended by EDM so that EDM works on while it slides
+//! window, which holds that window until it is answered (2026-11-10), begun and ended by EDM so
+//! that EDM works on while it slides
 //! (`sheets`); GPUI's `WindowKind::Dialog` on Windows. Its words are EDM's
 //! (`edm_desktop_base::asks`); the buttons stand as macOS sets an alert's
 //! (the first rightmost), and the default is Return's.
@@ -292,7 +292,7 @@ pub const KIND: WindowKind = if cfg!(any(target_os = "macos", windows)) {
 };
 
 /// The kind of window [`ask`] makes. On macOS a `Floating` one, unshown,
-/// which EDM makes a sheet itself (`sheets`, gaps row 194): GPUI's `Dialog`
+/// which EDM makes a sheet itself (`sheets`): GPUI's `Dialog`
 /// begins its sheet as it makes the window, inside GPUI, where AppKit's slide
 /// held every window and the control port about 0.26 s, opening and again
 /// closing. `sheets::begin` gives it a `Dialog`'s level back.

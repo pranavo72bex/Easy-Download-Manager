@@ -194,7 +194,7 @@ fn the_hosts_a_tab_reached_are_kept_per_tab() {
 /// The cookies a tab's requests carried to a host are kept by name, every request's
 /// together, for that tab alone: what the browser itself chose to send there. A request
 /// that carried none, as a page's own `fetch` of another site carries none of a `SameSite`
-/// sign-in, adds nothing (gaps row 159 c).
+/// sign-in, adds nothing.
 #[test]
 fn the_cookies_the_browser_sent_a_host_from_a_tab_are_kept_by_name() {
     let mut kept = RequestHeaders::default();

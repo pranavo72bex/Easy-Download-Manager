@@ -34,7 +34,7 @@ state change ──► DownloadList::save ──► on_change ──► changes:
 - **Clear before reading.** `changes::take` (the window: `QUEUE_CHANGED`) is
   cleared before the queue is read, so a change made during the read is still
   owed a read afterwards. Reversing the order loses changes (a resumed download
-  stayed "Stopped" until it finished, decisions.md).
+  stayed "Stopped" until it finished).
 - **Progress is polled.** Byte counts change hundreds of times a second and
   raise no signal. While anything is running or queued the window reads every
   250 ms; idle, only when told. One read per quarter-second keeps a window with
@@ -47,7 +47,7 @@ state change ──► DownloadList::save ──► on_change ──► changes:
   is answered on the connection's own thread from a snapshot of its own, the
   window neither woken nor drawn for it; anything else a script asks is the
   window's, a whole look, as before. A script asking ten times a second drew
-  the window ten times a second (gaps row 176).
+  the window ten times a second.
 
 ## Typed events (`edm_shell::app::events`)
 
@@ -100,7 +100,7 @@ Earlier, for the window as a whole:
 Measured: a window with 5,060 rows and 60 active downloads answered a call in
 a median 3 ms, worst 19 ms (Linux, `stress-check.py window`); 20,000 listed
 links slow small downloads to about 10 files a second, the cost of rewriting
-the queue file (decisions.md 2026-10-27). Per read the window does about five
+the queue file (2026-10-27). Per read the window does about five
 passes over the rows, all O(n) except an "added again" check that is O(new ×
 n). The control port's `ui.inspect` grows with the square of the list (about
 7 s at 5,000 rows): a tool for checks, not a path a person waits on.

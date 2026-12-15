@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What the engine is told for the whole program rather than for one queue, in one place (gaps
-//! row A11): the name EDM gives itself, the language of a dubbed video's sound, the connection
+//! What the engine is told for the whole program rather than for one queue, in one place: the name
+//! EDM gives itself, the language of a dubbed video's sound, the connection
 //! every download waits for, the second network, the folder YouTube's cut players are kept in
 //! and the one network downloads are held to. [`configure`] is the one place each of them is
 //! put in force; the setters it calls are left public, hidden, for the tests that set one part
@@ -23,7 +23,7 @@ pub struct EngineConfig {
     /// with the others.
     pub identify_as_dm: bool,
     /// The language a dubbed video's sound is taken in, as Options keeps it (`es`, `pt-BR`);
-    /// empty, or `original`, for each video's own sound (gaps row Y10).
+    /// empty, or `original`, for each video's own sound.
     pub sound_language: String,
     /// A video's picture taken in H.264 where it has one within the quality asked, rather than
     /// a taller AV1 or VP9 one.
@@ -31,7 +31,7 @@ pub struct EngineConfig {
     /// The second network downloads may also go out on, by its interface's name; `None`, or an
     /// empty name, for none.
     pub second_path: Option<String>,
-    /// A third network beside the second, by its interface's name (gaps row K3).
+    /// A third network beside the second, by its interface's name.
     pub third_path: Option<String>,
     /// More networks beyond the third, by name, in order.
     pub more_paths: Vec<String>,
@@ -46,11 +46,11 @@ pub struct EngineConfig {
     /// one
     /// of no bytes, or none given, is none.
     pub network_allowances: Vec<crate::quota::Allowance>,
-    /// The folder YouTube's cut players are kept in between sessions (gaps row Y13); `None` keeps
+    /// The folder YouTube's cut players are kept in between sessions; `None` keeps
     /// them in memory only.
     pub kept_players: Option<PathBuf>,
-    /// The one network every download is held to (Options › Advanced › Network › Only through,
-    /// gaps row W12), by its adapter's name; empty for any. Chosen, the second network is off:
+    /// The one network every download is held to (Options › Advanced › Network › Only through), by
+    /// its adapter's name; empty for any. Chosen, the second network is off:
     /// a connection on it would leave by another network.
     pub only_through: String,
 }
@@ -83,7 +83,7 @@ pub fn configure(config: &EngineConfig) -> Result<(), String> {
     crate::sound_language::set_sound_language(&config.sound_language);
     crate::prefer_h264::set_prefer_h264(config.prefer_h264);
     crate::youtube::set_kept_players(config.kept_players.clone());
-    // Downloads held to one network: no second one beside it (gaps row W12).
+    // Downloads held to one network: no second one beside it.
     let only = config.only_through.trim();
     crate::only_through::set_only_through(Some(only));
     let second = config.second_path.as_deref().filter(|_| only.is_empty());

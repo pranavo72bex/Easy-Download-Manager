@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The same file from another address (gaps row W18): where a window asks, a download whose
+//! The same file from another address: where a window asks, a download whose
 //! server gives the name, size and entity tag of a finished row's file stops before its body,
 //! failed as `FailKind::SameFile`, for the person to be asked; Download again lets it through.
 //! Where nobody is asked (headless, the control port), it is fetched as before.

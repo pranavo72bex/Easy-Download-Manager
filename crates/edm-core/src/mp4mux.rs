@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Joins a video's picture and sound into one MP4: `edm_media::mp4mux` (gaps row A6), with the
+//! Joins a video's picture and sound into one MP4: `edm_media::mp4mux`, with the
 //! engine's calls of it off the async runtime.
 
 use std::path::PathBuf;
@@ -23,7 +23,7 @@ pub async fn join_cut_async(
 }
 
 /// [`join_cut_placed`], off the async runtime: `place` times the subtitles from when the
-/// output starts on the inputs' own timeline, in 90 kHz ticks (gaps row Y20).
+/// output starts on the inputs' own timeline, in 90 kHz ticks.
 pub async fn join_cut_placed_async<F>(
     inputs: Vec<PathBuf>,
     place: F,

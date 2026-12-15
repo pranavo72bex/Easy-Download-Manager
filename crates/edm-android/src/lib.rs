@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! EDM on Android, all in Rust: the desktop's own window, edm-gpui's
-//! (`edm_gpui::run_app`), on GPUI's Android platform (gpui-android, gaps row N16). edm-gpui's
+//! (`edm_gpui::run_app`), on GPUI's Android platform (gpui-android). edm-gpui's
 //! start brings up the engine and the application's rules as on a computer, so nothing a
 //! download does is written here: a feature works on the phone as it does on the desktop, and a
 //! fix to it is made once.

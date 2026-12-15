@@ -50,7 +50,7 @@ use heading::{maybe_told, told_cell};
 /// The header's height, in points: 38, its words small capitals over the 54-point rows (the
 /// maintainer's design spec, 2026-12-14; it was the rows' own 28).
 pub const HEADER_HEIGHT: f32 = 38.0;
-/// The room at a row's end for its one action button (gaps row D10).
+/// The room at a row's end for its one action button.
 pub(crate) const ROW_ACTION: f32 = 32.0;
 
 /// How often a width being dragged, a column's or the side panel's, is kept in the settings
@@ -71,7 +71,7 @@ fn chosen(view: &Downloads) -> Vec<Column> {
         .collect()
 }
 
-/// A column's place when the list is short of room, the first kept longest (gaps row V10).
+/// A column's place when the list is short of room, the first kept longest.
 fn priority(column: Column) -> u8 {
     match column {
         Column::Name => 0,
@@ -88,7 +88,7 @@ fn priority(column: Column) -> u8 {
 }
 
 /// The columns shown: the chosen ones, less the lowest in `priority` until the rest fit the
-/// list's width as last laid out, so the list never scrolls sideways (gaps row V10).
+/// list's width as last laid out, so the list never scrolls sideways.
 pub fn columns(view: &Downloads) -> Vec<Column> {
     let mut shown = chosen(view);
     let room = f32::from(view.list.sideways.bounds().size.width) / crate::window::zoom::factor();
@@ -168,7 +168,7 @@ pub fn least_width(view: &Downloads) -> f32 {
 
 /// `words` in a cell, able to be narrower than they are: cut at the cell's end with an
 /// ellipsis where the column is narrower. As a flex item of their own width a right-aligned
-/// column's words began outside it ("ertragungsrate" for "Übertragungsrate", gaps row E2).
+/// column's words began outside it ("ertragungsrate" for "Übertragungsrate").
 pub(crate) fn fitted(words: impl IntoElement) -> gpui::Div {
     div()
         .min_w_0()
@@ -223,7 +223,7 @@ fn cell(column: Column, widths: &Widths) -> gpui::Div {
     let cell = div()
         .h_full()
         .flex()
-        // Its contents from the right where the window is mirrored (gaps row U35).
+        // Its contents from the right where the window is mirrored.
         .map(crate::window::mirror::row)
         .items_center()
         .px_2()
@@ -485,8 +485,7 @@ fn row_cells(
                 // what is chosen and what goes in (`docs/ui-design.md` rule 2), and a column of
                 // accent pictures beside every name outshone the one row running (the
                 // maintainer's /unslop, 2026-11-29: "make overall better"). On a chosen row the
-                // row's words' colour: the secondary read 1.02 to 1 on macOS's selection (gaps
-                // row U22).
+                // row's words' colour: the secondary read 1.02 to 1 on macOS's selection.
                 let colour = if theme.is_chosen() {
                     theme.text
                 } else {
@@ -595,7 +594,7 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
             // part of the frame all the same (`costs::drawing`).
             let _drawing = edm_shell::app::costs::drawing();
             // Each cell a node of its own only while a screen reader reads
-            // the window: nothing else asks for them (gaps row U23).
+            // the window: nothing else asks for them.
             let told = window.is_a11y_active();
             this.laid_out(range.clone(), cx);
             let categories = this.known.drawn.categories();
@@ -665,7 +664,7 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                         .h(px(ROW_HEIGHT))
                         .px_1()
                         .flex()
-                        // The columns from the right where the window is mirrored (gaps row U35).
+                        // The columns from the right where the window is mirrored.
                         .map(crate::window::mirror::row)
                         // The row's fill is a rounded card a little inside its line, the columns
                         // staying where the header puts them (issue 366).

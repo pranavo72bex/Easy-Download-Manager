@@ -5,7 +5,7 @@
 
 //! One stream in runs, each read against an index of its own: an HLS stream whose
 //! initialisation segment changes part-way (`EXT-X-MAP`, an advert break and back), its
-//! segments joined as they came (gaps row Y16).
+//! segments joined as they came.
 //!
 //! Each run's tracks join the stream's track of the same kind (the first picture with the first
 //! picture, the first sound with the first sound), in the first run's timescale, and each run's

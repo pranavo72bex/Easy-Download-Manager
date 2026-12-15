@@ -122,8 +122,8 @@ pub(crate) async fn download_video_stream_with(
 /// numbered pieces. Never shown: a fallback is always taken on it.
 pub(crate) const NUMBERED_UNREAD: &str = "the stream's numbered pieces could not be read";
 
-/// [`download_video_stream_with`] for a stream served only as numbered pieces (`&sq=N`, gaps
-/// row Y14): fetched piece by piece by the DASH piece fetcher, and gathered into one file.
+/// [`download_video_stream_with`] for a stream served only as numbered pieces (`&sq=N`): fetched
+/// piece by piece by the DASH piece fetcher, and gathered into one file.
 pub(crate) async fn download_numbered_stream_with(
     client: &reqwest::Client,
     url: &str,

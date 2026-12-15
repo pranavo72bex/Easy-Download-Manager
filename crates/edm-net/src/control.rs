@@ -113,7 +113,7 @@ impl Control {
     }
 
     /// Asks the download to fetch what is left of it from its start onwards, in file order
-    /// (gaps row W13): Preview asked for a video or sound file a player is about to read from
+    ///: Preview asked for a video or sound file a player is about to read from
     /// its start. Pieces are otherwise taken from the file's end backwards after the first,
     /// which suits a server that limits connections and leaves the file's middle to the last.
     pub fn fetch_in_file_order(&self) {
@@ -121,7 +121,7 @@ impl Control {
     }
 
     /// Asks the download to fetch the range holding byte `from`, and those after it, before the
-    /// rest (gaps row D22: a waiting slice clicked). The latest ask wins.
+    /// rest (a waiting slice clicked). The latest ask wins.
     pub fn fetch_from(&self, from: u64) {
         self.0.from.store(from.min(u64::MAX - 1), Ordering::Relaxed);
     }

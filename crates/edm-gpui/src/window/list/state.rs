@@ -27,19 +27,19 @@ use super::Downloads;
 pub(crate) struct ListView {
     /// Where the list is scrolled, and where it is on screen.
     pub(crate) scroll: UniformListScrollHandle,
-    /// Where the list stands sideways, for its sideways bar (gaps row U43).
+    /// Where the list stands sideways, for its sideways bar.
     pub(crate) sideways: gpui::ScrollHandle,
     /// Where the side panel is scrolled, for its bar.
     pub(crate) panel_scroll: gpui::ScrollHandle,
     /// Where the window is mirrored, how far the list could be moved sideways when last laid
-    /// out: it stands that far from its left, at its right end, the file name's (gaps row U35).
+    /// out: it stands that far from its left, at its right end, the file name's.
     pub(crate) sideways_room: Option<Pixels>,
     /// The window's width when the list was last drawn, and before that: a change means the
-    /// room to move sideways the last layout measured is stale (gaps row V15).
+    /// room to move sideways the last layout measured is stale.
     pub(crate) drawn_width: (Pixels, Pixels),
     /// Where the window is mirrored, how far a person moved the list from its right end, and
     /// the offset last set from it: an offset other than that one, the width and the room
-    /// unchanged, is a person's move; one a resize left is not (gaps row V15).
+    /// unchanged, is a person's move; one a resize left is not.
     pub(crate) sideways_from_right: (Pixels, Pixels),
     /// The rows on screen, as the list last laid them out.
     pub(crate) visible: std::ops::Range<usize>,
@@ -133,7 +133,7 @@ pub(crate) struct Known {
     /// When the names and places were last worked out (`read`).
     pub(super) named_at: Option<Instant>,
     /// Some rows are not named yet: before the first frame only the rows it shows are, the
-    /// rest once it is drawn (`name_the_rest`, gaps row S16).
+    /// rest once it is drawn (`name_the_rest`).
     pub(super) names_owed: bool,
     /// The next read works everything out again (the settings changed).
     pub(crate) read_all: bool,
@@ -146,8 +146,7 @@ pub(crate) struct Known {
     pub(crate) deleting: usize,
     /// The rows running, paused or failed, by id, kept by the read from the
     /// rows that changed: the tick's own looks (the taskbar's, the clock's,
-    /// the hints', the speeds') go over them, not over every row (gaps row
-    /// 181).
+    /// the hints', the speeds') go over them, not over every row.
     pub(crate) busy: std::collections::BTreeMap<edm_core::Id, std::sync::Arc<edm_core::Entry>>,
     /// How many times the window was built: a wake that changed nothing
     /// builds it no more.
@@ -242,9 +241,9 @@ pub(crate) struct OpenWindows {
     pub(crate) options_window: Option<AnyWindowHandle>,
     /// The floating drop target, while shown (`droptarget.rs`).
     pub(crate) drop_window: Option<AnyWindowHandle>,
-    /// View › Statistics, while open (gaps row W15).
+    /// View › Statistics, while open.
     pub(crate) statistics_window: Option<AnyWindowHandle>,
-    /// View › What EDM connected to…, while open (gaps row H25).
+    /// View › What EDM connected to…, while open.
     pub(crate) connections_window: Option<AnyWindowHandle>,
     /// View › Activity from scripts…, while open.
     pub(crate) activity_window: Option<AnyWindowHandle>,
@@ -285,8 +284,8 @@ pub(crate) struct Menus {
     pub(crate) row_menu_opened: Option<Point<Pixels>>,
     /// A place's right-click menu, open where it was asked for (`placemenu`).
     pub(crate) place_menu: Option<(Place, Point<Pixels>)>,
-    /// What had the keys as the place menu opened: given them back as it closes (gaps row
-    /// E45), so a keyboard user goes on from there rather than from nowhere.
+    /// What had the keys as the place menu opened: given them back as it closes, so a keyboard user
+    /// goes on from there rather than from nowhere.
     pub(crate) place_menu_opener: Option<gpui::FocusHandle>,
     /// Each of the open place menu's items' keys, in order: the first given them as it opens,
     /// the arrows and Tab moving among them and never out of the menu.
@@ -311,7 +310,7 @@ pub(crate) struct Layout {
     pub(crate) panel_toggled: Option<std::time::Instant>,
     /// View › Toolbar: the toolbar shown.
     pub(crate) show_toolbar: bool,
-    /// View › Details: the chosen download's detail under the list (gaps row E8).
+    /// View › Details: the chosen download's detail under the list.
     pub(crate) show_details: bool,
     /// What the bars above the list remember (`bars.rs`).
     pub(crate) bars: crate::window::bars::Bars,
@@ -346,14 +345,14 @@ pub(crate) struct Status {
     /// twice (`statusbar::parts`).
     pub(crate) said_schedule_wait: bool,
     /// What finished or failed last, said aloud to a screen reader from the status bar and not
-    /// drawn (`a11y::heard`, gaps row U23), and when.
+    /// drawn (`a11y::heard`), and when.
     pub(crate) heard: Option<(String, Instant)>,
     /// Problems to show above the list, each until dismissed.
     pub(crate) problems: Vec<String>,
     /// Finished rows Remove took off, kept a moment for Undo.
     pub(crate) undo: edm_shell::app::backend::Undo,
     /// The downloads' speeds together since EDM opened, for View › Statistics's average and
-    /// best (gaps row W15): in memory only.
+    /// best: in memory only.
     pub(crate) speeds: edm_desktop_base::statistics::SpeedsSeen,
 }
 
@@ -381,7 +380,7 @@ pub(crate) struct Port {
     /// The control port's requests, answered on this thread.
     pub(super) requests: Option<std::sync::mpsc::Receiver<edm_desktop_base::control::Request>>,
     /// When a control client last acted: a file is not run, nor the update
-    /// installed, by a script's click a moment ago (gaps row 159 f).
+    /// installed, by a script's click a moment ago.
     pub(crate) scripted: edm_shell::app::control_api::ScriptGuard,
     /// Set when a second launch, the browser or the Dock asks for the window.
     pub(super) show_asked: Arc<AtomicBool>,

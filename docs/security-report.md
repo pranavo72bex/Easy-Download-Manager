@@ -13,7 +13,7 @@ of scope. What was done about each finding is noted under it.
 redirects itself, `redirects.rs`; across hosts `Referer` goes as its origin
 alone and the ranges that follow carry the same; tested end to end), L1 (a
 row's login and cookies kept in `secrets.json` beside the queue file, never
-in it; tested; the keychain is gaps.md row 39), and L3 as defence in depth
+in it; tested; with the keychain), and L3 as defence in depth
 (the host answers only the extension ids built in or allowed by a manifest
 EDM wrote, `shell::launcher_known`; tested). The browser's own check remains
 the one that counts for L3.
@@ -264,7 +264,7 @@ account's to change (its owner can always rewrite the list).
 
 ## Review of `desktop-v0.8.7..HEAD`, 2026-11-07 (source, on macOS)
 
-A source review of the changes since 0.8.7 (gaps row 157), in three parts
+A source review of the changes since 0.8.7, in three parts
 read independently: the secret store and how a row's sign-in travels; the
 desktop's local surface (control port and MCP, watched folder, native host,
 renewed addresses, site rules, torrents); and the browser extension. Every

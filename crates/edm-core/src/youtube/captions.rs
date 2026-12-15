@@ -13,7 +13,7 @@ const CAPTIONS_MOST: usize = 8;
 
 /// The caption tracks the player names, as the fetch step takes them (`requested_subtitles`:
 /// each language's WebVTT address): those a person wrote, else the speech-recognised one, on
-/// YouTube's own address alone (gaps row Y6).
+/// YouTube's own address alone.
 pub(super) fn captions_named(player: &Value) -> serde_json::Map<String, Value> {
     let mut named = serde_json::Map::new();
     for track in captions_chosen(player) {
@@ -58,7 +58,7 @@ fn captions_chosen(player: &Value) -> Vec<&Value> {
 /// WebVTT address and name), listed only, never fetched: the first chosen track YouTube can
 /// translate (`isTranslatable`), in each language the player's `translationLanguages` names
 /// that no chosen track is already in, as YouTube's own `tlang`; at most 8, on YouTube's own
-/// address alone (gaps row Y6).
+/// address alone.
 pub(super) fn translations_named(player: &Value) -> serde_json::Map<String, Value> {
     let chosen = captions_chosen(player);
     let mut named = serde_json::Map::new();

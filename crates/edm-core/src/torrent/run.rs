@@ -70,8 +70,8 @@ pub(super) async fn source_of(
     Ok(add)
 }
 
-/// Tells the row the magnet link of what the torrent is added from, for Copy magnet link (gaps
-/// row C6b): a magnet as it came, a `.torrent`'s own.
+/// Tells the row the magnet link of what the torrent is added from, for Copy magnet link: a magnet
+/// as it came, a `.torrent`'s own.
 pub(super) async fn tell_magnet(report: Option<&Sender<Update>>, add: &Source) {
     let Some(report) = report else { return };
     let magnet = match add {
@@ -181,7 +181,7 @@ pub(super) async fn transfer(
     let mut last_sent: Option<u64> = None;
     let mut meter = crate::progress::Meter::new(tiered_total, 0);
     // The network it started on: where the computer moves to another, it announces itself
-    // again there (gaps row N8).
+    // again there.
     let mut follow = Follow::new(options.parts_dir.clone());
 
     loop {

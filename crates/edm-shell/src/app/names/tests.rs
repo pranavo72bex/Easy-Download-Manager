@@ -170,7 +170,7 @@ fn a_kinds_folder_is_its_categorys_and_another_word_a_folder_of_that_name() {
     );
 }
 
-/// gaps row 181: the counts of earlier rows of the same name are those of
+/// The counts of earlier rows of the same name are those of
 /// `earlier_of_the_same_name`, and the rows alike are those not yet placed bound for the same
 /// folder under one of the names asked about, in the list's order, found in the same pass.
 #[test]
@@ -198,7 +198,7 @@ fn the_rows_alike_are_found_beside_the_counts_in_one_pass() {
 
 /// An address's name is read as the engine reads it (`probe::decode`) when the server sends none:
 /// percent escapes undone and nothing else, so a `&` in a path stays in the name (it cut "a&b.zip" to "a"),
-/// and a `+` stays a plus (gaps row Z29, the maintainer's word of 2026-12-06).
+/// and a `+` stays a plus (the maintainer's word of 2026-12-06).
 #[test]
 fn a_name_from_an_address_keeps_an_ampersand_and_a_plus() {
     for (url, name) in [

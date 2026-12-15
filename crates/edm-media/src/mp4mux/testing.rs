@@ -187,7 +187,7 @@ pub fn samples_in(path: &Path) -> (Vec<Vec<u8>>, Vec<u32>) {
     (bytes, lengths)
 }
 
-/// One track of an MP4 as a test reads it back (gaps row Y16): its handler, timescale, each
+/// One track of an MP4 as a test reads it back: its handler, timescale, each
 /// sample description whole, each sample's bytes, length and description (from 1), and when its
 /// first sample plays where its fragments say.
 #[derive(Debug)]

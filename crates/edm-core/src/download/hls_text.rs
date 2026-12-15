@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! An HLS stream's subtitles, carried inside the saved file where Options › Downloads › Embed
-//! subtitles says so (gaps row Y20).
+//! subtitles says so.
 //!
 //! A master playlist lists them as renditions of the chosen variant's `SUBTITLES` group
 //! (`stream::subtitle_renditions`), each a media playlist of WebVTT segments. Each segment's

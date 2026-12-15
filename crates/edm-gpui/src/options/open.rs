@@ -151,7 +151,7 @@ fn open_window(
                 queues,
                 networks: Vec::new(),
                 phone: false,
-                // Each change in force as it is made, on a computer too (gaps row D12).
+                // Each change in force as it is made, on a computer too.
                 instant: true,
                 applied: None,
                 #[cfg(windows)]

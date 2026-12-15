@@ -62,7 +62,7 @@ pub(super) fn read_input(file: &mut File, length: u64, input: usize) -> Result<V
     let mut at = 0u64;
     /* Each index with the fragments after it: one, in a file as any writer makes it; more where
      * an HLS stream's initialisation segment changes part-way (an advert break) and its runs
-     * were joined as they came (gaps row Y16), each read against its own index. */
+     * were joined as they came, each read against its own index. */
     let mut runs: Vec<Run> = Vec::new();
     while at + 8 <= length {
         let mut header = [0u8; 16];
@@ -141,8 +141,7 @@ pub(super) fn movie_timescale(moov: &[u8]) -> u32 {
 
 pub(super) fn tracks_of(moov: &[u8], input: usize) -> Result<Vec<Track>, Error> {
     // Every track's samples together within the cap, read before any track's table is made:
-    // 64 tracks each of one size and 16M samples asked for gigabytes from a few KB (gaps row
-    // H35a).
+    // 64 tracks each of one size and 16M samples asked for gigabytes from a few KB.
     if claimed_samples(moov) > MOST_SAMPLES {
         return Err("the file's tracks claim too many samples together".into());
     }
@@ -432,8 +431,8 @@ pub(super) fn read_fragment(
         if flags & 0x20 != 0 {
             d.flags = u32_at(tfhd, at).ok_or_else(short)?;
         }
-        // The other tracks' samples, which this one's are bounded together with (gaps row
-        // H35b): bounded alone, each of many tracks could claim 16M.
+        // The other tracks' samples, which this one's are bounded together with: bounded alone,
+        // each of many tracks could claim 16M.
         let others: usize = tracks
             .iter()
             .filter(|t| t.id != id)
@@ -443,7 +442,7 @@ pub(super) fn read_fragment(
             continue;
         };
         // Which of its sample descriptions the samples of this fragment use, where it is not the
-        // first (gaps row Y16).
+        // first.
         let description = d.description.max(1);
         if track.descriptions.last().map_or(1, |(_, d)| *d) != description {
             track.descriptions.push((track.samples.len(), description));
@@ -485,7 +484,7 @@ pub(super) fn read_fragment(
             }
             // With no per-sample fields nothing in the box bounds the count; and a track's
             // runs together are bounded as one box is: many runs of 16M samples each asked
-            // for tens of GB from a few KB of file (gaps rows H10, H35); and every track's
+            // for tens of GB from a few KB of file; and every track's
             // together (H35b).
             if (width == 0 && count > MOST_SAMPLES)
                 || others

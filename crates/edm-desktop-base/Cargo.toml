@@ -20,9 +20,9 @@ path = "src/lib.rs"
 edm-core.workspace = true
 sha2.workspace = true
 edm-shell.workspace = true
-# The browser popup's asks (gaps row C12), as the protocol names them.
+# The browser popup's asks, as the protocol names them.
 edm-protocol.workspace = true
-# Its files that are not code: assets/ (gaps row X9).
+# Its files that are not code: assets/.
 edm-assets.workspace = true
 serde_json.workspace = true
 # The control port's window answers, as typed shapes (probe.rs).
@@ -44,7 +44,7 @@ tokio = { workspace = true, features = ["rt-multi-thread", "signal", "time"] }
 async-channel.workspace = true
 
 # Neither builds for Android, which has no login item and no Trash: there
-# `login.rs` and `desktop.rs` say so (gaps row N17).
+# `login.rs` and `desktop.rs` say so.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 # The login item on macOS and Windows (login.rs): a launch agent, the Run key.
 auto-launch.workspace = true
@@ -76,7 +76,7 @@ windows = { workspace = true, features = [
   "Foundation",
   "Data_Xml_Dom",
   "UI_Notifications",
-  # Whether the connection is metered: its cost (metered.rs, gaps row W11).
+  # Whether the connection is metered: its cost (metered.rs).
   "Networking_Connectivity",
 ] }
 windows-sys = { workspace = true, features = [

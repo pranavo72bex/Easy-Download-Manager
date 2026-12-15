@@ -17,7 +17,7 @@ struct Crate {
     name: String,
     deps: Vec<String>,
     /// Dependencies of any kind (tests' and the build's too) whose version or path the crate
-    /// writes itself rather than taking the workspace's (`x.workspace = true`, gaps row X8).
+    /// writes itself rather than taking the workspace's (`x.workspace = true`).
     own_versions: Vec<String>,
 }
 
@@ -93,7 +93,7 @@ const GUI: &[&str] = &[
     "gpui_platform",
     "gpui-component",
     "gpui-base",
-    // GPUI's Android platform, EDM's copy of gpui-mobile's (edm-android alone, gaps row N16).
+    // GPUI's Android platform, EDM's copy of gpui-mobile's (edm-android alone).
     "gpui-android",
 ];
 const SOCKETS: &[&str] = &["tokio", "reqwest", "librqbit", "hyper"];
@@ -106,12 +106,12 @@ pub(crate) fn layers() -> Result<(), String> {
     // changed again (`sizes.rs`): `dialogs/`, `app/`, `download/` and `queue/`
     // were each one file of thousands of lines.
     wrong.extend(sizes::check(&root)?);
-    // A crate built in more than one version only becomes rarer (gaps row A18, `doubles.rs`):
+    // A crate built in more than one version only becomes rarer (`doubles.rs`):
     // no new double in Cargo.lock, and none in more versions than its baseline lists.
     wrong.extend(doubles::check(&root)?);
     wrong.extend(path_rules(&root));
     wrong.extend(migration_rules(&root));
-    // Every `EDM_` switch is read through `edm_core::env`'s table (gaps row A11).
+    // Every `EDM_` switch is read through `edm_core::env`'s table.
     wrong.extend(env_check::problems(&root));
     // Every `EDM(<tag>):` change in vendor/ is a row of its README's table (A17, X5).
     wrong.extend(vendor_marks::problems(&root));
@@ -132,7 +132,7 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
 
     let mut wrong = Vec::new();
     // Every version once, at the workspace's root: a crate of the desktop
-    // workspace (the extension's too, gaps row A15) names a dependency with `x.workspace = true`
+    // workspace (the extension's too) names a dependency with `x.workspace = true`
     // and adds only its own features.
     for member in workspace::crates_and_tooling(root)
         .iter()
@@ -159,13 +159,13 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             "edm-assets" => (&[], true, true),
             // EDM's own JavaScript: the language alone, no window and no sockets.
             "edm-js" => (&[], true, true),
-            // EDM's own media code (gaps row A6): files in, files out; nothing of EDM's, no window,
+            // EDM's own media code: files in, files out; nothing of EDM's, no window,
             // no sockets and no async runtime.
             "edm-media" => (&[], true, true),
-            // BitTorrent's engine behind EDM's words (gaps rows A6, P3): the one crate that names
+            // BitTorrent's engine behind EDM's words: the one crate that names
             // librqbit; its sockets are the swarm's, and nothing of EDM's.
             "edm-torrent" => (&[], true, false),
-            // EDM's network (gaps row A6): how a server is reached, whatever is fetched; edm-js
+            // EDM's network: how a server is reached, whatever is fetched; edm-js
             // runs the proxy script. No window.
             "edm-net" => (&["edm-js"], true, false),
             // What the tests share: nothing of EDM's, and no crate may ship it, as
@@ -209,7 +209,7 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             ),
             // The extension: only the protocol, and no sockets of its own.
             "edm-catcher" => (&["edm-protocol"], true, true),
-            // Safari's extension's program (gaps row R4): it starts EDM's host for each message
+            // Safari's extension's program: it starts EDM's host for each message
             // and links nothing of EDM's, no window and no sockets.
             "edm-safari" => (&[], true, true),
             other => {
@@ -229,7 +229,7 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             if no_sockets && SOCKETS.contains(&d.as_str()) {
                 wrong.push(format!("{} may not open connections ({d})", c.name));
             }
-            // BitTorrent's engine is named in one crate (gaps rows A6, P3); a test may still
+            // BitTorrent's engine is named in one crate; a test may still
             // run a peer of its own with it.
             if d == "librqbit" && c.name != "edm-torrent" {
                 wrong.push(format!(
@@ -275,7 +275,7 @@ fn source_rules(root: &Path) -> Vec<String> {
                 for (line, written) in spacing_literals(&text) {
                     wrong.push(format!(
                         "{shown}:{line} writes {written}: a gap, padding or margin on the scale is \
-                         named in edm-gpui's widgets/space.rs (gaps row A19)"
+                         named in edm-gpui's widgets/space.rs"
                     ));
                 }
             }
@@ -284,7 +284,7 @@ fn source_rules(root: &Path) -> Vec<String> {
                 for (line, what) in folder_reads(&text) {
                     wrong.push(format!(
                         "{shown}:{line} reads {what}: where a person's files live is \
-                         `edm_core::folders`'s to say (gaps row X1)"
+                         `edm_core::folders`'s to say"
                     ));
                 }
             }
@@ -310,7 +310,7 @@ fn path_rules(root: &Path) -> Vec<String> {
                     let shown = file.strip_prefix(root).unwrap_or(&file).display();
                     wrong.push(format!(
                         "{shown}:{line} includes {target} by `#[path]` from outside {krate}: \
-                         put what is shared in `edm-test-support` (gaps row X10)"
+                         put what is shared in `edm-test-support`"
                     ));
                 }
             }
@@ -461,7 +461,7 @@ fn is_folders_module(file: &Path) -> bool {
         || shown.contains("edm-core/src/folders/")
         // Safari's extension's program reads no folder: it gives the host it starts the
         // person's own `HOME`, which the extension's sandbox replaced, and the host then asks
-        // `edm_core::folders` as it always does (gaps row R4).
+        // `edm_core::folders` as it always does.
         || shown.ends_with("edm-safari/src/relay.rs")
 }
 

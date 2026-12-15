@@ -42,7 +42,7 @@ fn the_language_chosen_is_in_force_before_the_window_opens() {
 
 /// The login item is put in step once the window is made, not before it:
 /// asked of the system first, it held back the first frame of every
-/// launch (gaps row S16).
+/// launch.
 #[test]
 fn the_login_item_follows_the_setting_after_the_window_is_made() {
     let source = include_str!("lib.rs");

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A dialog's help page, one click from it and offline (gaps row E11): the pages of
+//! A dialog's help page, one click from it and offline: the pages of
 //! `docs/guide/` are built into EDM, and the one asked for is written as a plain web page into
 //! EDM's home and opened in the browser. EDM's own small reader of the Markdown the guide uses
 //! (headings, paragraphs, lists, bold, code, links); nothing is fetched.
@@ -309,7 +309,7 @@ fn plain(line: &str) -> String {
 
 /// The lines of the guide's pages that hold every word of `query` (any case), a heading's line
 /// before another's, at most five from a page and forty in all: how a person finds a setting or
-/// a failure sentence by typing (gaps row W9). An empty query finds nothing.
+/// a failure sentence by typing. An empty query finds nothing.
 pub fn search(query: &str) -> Vec<Hit> {
     let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
     if words.is_empty() {
@@ -391,7 +391,7 @@ mod search_tests {
     use super::*;
 
     /// The search finds a setting or a failure sentence by typing, and an empty query nothing
-    /// (gaps row W9).
+    ///.
     #[test]
     fn a_search_finds_lines_of_the_guide_by_every_word_typed() {
         assert!(search("   ").is_empty());

@@ -1,4 +1,4 @@
-// EDM's APK (docs/android.md, gaps row N14): one module, `app`, which packs the
+// EDM's APK (docs/android.md): one module, `app`, which packs the
 // libedm_android.so cargo-ndk builds with the few Java classes the activity needs
 // (../java). No Kotlin sources; Kotlin DSL for the build files only.
 

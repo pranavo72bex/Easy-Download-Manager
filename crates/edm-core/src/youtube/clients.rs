@@ -139,7 +139,7 @@ async fn ask_player_as(
 }
 
 /// The player's answer for video `id`, asked as `asked_as`, whatever it says of playing: with
-/// the browser's `session` where one is given (gaps row Y4).
+/// the browser's `session` where one is given.
 pub(super) async fn player_answer(
     client: &reqwest::Client,
     origin: &str,
@@ -218,7 +218,7 @@ pub(super) fn plays(player: Value) -> Result<Value, Error> {
 }
 
 /// Whether the player refuses for want of a sign-in: an age check, a private video, a
-/// members-only one, or a plain "sign in" (gaps row Y4).
+/// members-only one, or a plain "sign in".
 pub(super) fn wants_sign_in(player: &Value) -> bool {
     let said = |at: &str| {
         player
@@ -258,7 +258,7 @@ fn unix_now() -> u64 {
 }
 
 /// The clients a video that wants a sign-in is asked as again with the browser's session: EDM's
-/// own TV client, then the web client at the version the watch page names (gaps row Y4).
+/// own TV client, then the web client at the version the watch page names.
 pub(super) fn signed_in_clients(page: &str) -> Vec<PlayerClient> {
     let web = PlayerClient {
         name: "WEB".into(),

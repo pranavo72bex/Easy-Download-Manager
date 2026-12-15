@@ -36,7 +36,7 @@ import time
 import urllib.parse
 import http.server
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -1146,7 +1146,7 @@ def p_fulldisk(ctx):
         subprocess.run(["hdiutil", "detach", "-force", str(mount)], capture_output=True)
 
 def p_detach(ctx):
-    """A drive pulled mid-download (macOS; gaps row 187): the download folder a disk image, detached by force while a 100 MB file arrives into it; it must end paused with why, EDM must keep answering, and with the drive back it lands whole."""
+    """A drive pulled mid-download (macOS): the download folder a disk image, detached by force while a 100 MB file arrives into it; it must end paused with why, EDM must keep answering, and with the drive back it lands whole."""
     if sys.platform != "darwin":
         # On Linux a loop device does this, and needs root: owed to the final Linux pass.
         finding("low", "detach", "needs hdiutil (macOS); not run")

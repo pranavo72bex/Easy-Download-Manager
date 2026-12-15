@@ -132,7 +132,7 @@ pub(super) async fn record_live(
     }
     steps::kept_or_cleared(ended, recorded, &picture_at, &sound_file).await?;
     flushed?;
-    // Samples scrambled by SAMPLE-AES are put in the clear once the recording ends (gaps row Y16).
+    // Samples scrambled by SAMPLE-AES are put in the clear once the recording ends.
     if locks.iter().any(Locks::any) {
         let recording = live_sealed::Recorded {
             picture: picture_at,
@@ -166,7 +166,7 @@ struct LiveTrack {
     written: Option<u64>,
     /// The initialisation segment last written (its address and bytes), and whether one that
     /// changed was written after another: an advert break, made one MP4 when the recording
-    /// ends (gaps row Y16).
+    /// ends.
     init_written: Option<(String, Option<(u64, u64)>)>,
     remapped: bool,
     /// Each key fetched once, by its address.
@@ -286,7 +286,7 @@ impl LiveTrack {
                     let iv = stream::iv_for(declared, part.sequence);
                     if declared.sample {
                         // Written as it came; its samples are put in the clear when the
-                        // recording ends, by where it starts in the file (gaps row Y16).
+                        // recording ends, by where it starts in the file.
                         let key: [u8; 16] = key
                             .try_into()
                             .map_err(|_| Error::Internal("a stream key must be 16 bytes".into()))?;

@@ -73,7 +73,7 @@ pub(super) async fn download_dash(
         options.save_name.as_deref(),
     );
     let signature = format!("{url}\n{}", plan.signature());
-    // Carried inside the file where Options says so (gaps row Y20); an `.m4a` has no picture to
+    // Carried inside the file where Options says so; an `.m4a` has no picture to
     // show them over.
     let texts = if options.subtitles && plan.video.is_some() {
         text::fetch(client, &plan, options).await?
@@ -167,7 +167,7 @@ async fn check_seams(
 
 /// An HLS picture and sound kept in playlists of their own (fragmented MP4 on
 /// both sides, or a transport-stream picture), fetched and joined as the two tracks of a
-/// DASH stream are. `texts` are the stream's subtitles, carried inside (gaps row Y20).
+/// DASH stream are. `texts` are the stream's subtitles, carried inside.
 pub(super) async fn download_pair(
     client: &reqwest::Client,
     picture: &stream::Stream,
@@ -180,7 +180,7 @@ pub(super) async fn download_pair(
     /* Each key once, by its address, and each segment given its own with the vector its own
      * number makes: a key may change part-way, as may the initialisation segment, which leads
      * the segments after it (each run read with its own, `mp4mux`'s runs). Samples scrambled by
-     * SAMPLE-AES are put in the clear track by track (`sealed`, gaps row Y16). */
+     * SAMPLE-AES are put in the clear track by track (`sealed`). */
     let (picture_keys, sound_keys) = tokio::try_join!(
         hls::fetch_keys(client, picture, options),
         hls::fetch_keys(client, sound, options)
@@ -296,7 +296,7 @@ pub(super) async fn download_media_pair(
 }
 
 /// A stream served only as numbered pieces, as YouTube serves some of a video's formats
-/// (`FORMAT_STREAM_TYPE_OTF`, gaps row Y14): `&sq=0` is its first boxes and says how many
+/// (`FORMAT_STREAM_TYPE_OTF`): `&sq=0` is its first boxes and says how many
 /// pieces follow it (`Segment-Count: N`), and `&sq=1` to `&sq=N` are those pieces. Every piece
 /// is fetched as a DASH track's are, on as many connections as are set, kept when whole across
 /// a stop, and gathered in order into one file, placed under `options.save_name` (its
@@ -527,7 +527,7 @@ const TRACK_MOST: u64 = 1 << 40;
 /// named `filename`, placed where downloads go. `signature` says what is
 /// being fetched: parts staged for something else are not adopted. `texts`
 /// are carried as subtitle tracks where an MP4 or a Matroska file is made;
-/// an HLS stream's (gaps row Y20) by the joins of transport streams too.
+/// an HLS stream's by the joins of transport streams too.
 #[allow(clippy::too_many_arguments)]
 async fn join_tracks(
     client: &reqwest::Client,
@@ -583,7 +583,7 @@ async fn join_tracks(
             joined = matroska.clone();
         }
         // No room for the join beside its tracks: an MP4 is written into the largest of them
-        // (gaps row Y21); anything else is refused in the words of the check before fetching,
+        //; anything else is refused in the words of the check before fetching,
         // the tracks kept for when there is room.
         if let Err(no_room) = room_to_join(&files, &options.parts_dir, options) {
             if webm || mkv || streams || !tracks_in_place(&files, texts, &joined, options).await? {
@@ -614,7 +614,8 @@ async fn join_tracks(
     })
 }
 
-/// The tracks joined into one MP4 with `texts` as its subtitles. An HLS stream's are timed from where the tracks start (`tfdt`, gaps row Y20).
+/// The tracks joined into one MP4 with `texts` as its subtitles. An HLS stream's are timed from
+/// where the tracks start (`tfdt`).
 async fn join_mp4(files: Vec<PathBuf>, texts: Texts, out: PathBuf) -> Result<u64, String> {
     match texts {
         Texts::Timed(texts) => crate::mp4mux::join_with_text_async(files, texts, out).await,
@@ -626,8 +627,7 @@ async fn join_mp4(files: Vec<PathBuf>, texts: Texts, out: PathBuf) -> Result<u64
 }
 
 /// The tracks joined into one Matroska or WebM file with `texts` as its subtitles; an HLS
-/// stream's timed from where the tracks start (`tfdt`), as [`join_mp4`] times them (gaps row
-/// Y20).
+/// stream's timed from where the tracks start (`tfdt`), as [`join_mp4`] times them.
 async fn join_mkv(files: Vec<PathBuf>, texts: Texts, out: PathBuf) -> Result<u64, String> {
     match texts {
         Texts::Timed(texts) => crate::mkvmux::join_with_text_async(files, texts, out).await,

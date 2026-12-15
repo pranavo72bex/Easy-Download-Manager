@@ -38,12 +38,12 @@ static SECOND: RwLock<Option<reqwest::Client>> = RwLock::new(None);
 /// connection on the second path, in this run: what the progress window
 /// shows each path's share from.
 /// Each download's ranges last fetched over another network than the system's route, by the
-/// network (1 the second, 2 the third; gaps row K3).
+/// network (1 the second, 2 the third).
 static ON_SECOND: std::sync::Mutex<Option<HashMap<PathBuf, HashMap<usize, u8>>>> =
     std::sync::Mutex::new(None);
 
 /// The networks chosen beyond the second, in order: the first of them network 2 (the third),
-/// the next 3, and so on (gaps rows K3, K3c).
+/// the next 3, and so on.
 static MORE: RwLock<Vec<reqwest::Client>> = RwLock::new(Vec::new());
 
 /// Each network's answer time (0 the system's route): how long a range's request took to be
@@ -108,7 +108,7 @@ fn is_off_at(network: u8, now: std::time::Instant) -> bool {
 }
 
 /// Range `index` of the download staged in `parts` was taken by a connection on network
-/// `network`: 0 the system's route, 1 the second, 2 the third (gaps row K3).
+/// `network`: 0 the system's route, 1 the second, 2 the third.
 pub fn fetched_by(parts: &Path, index: usize, network: u8) {
     let mut held = crate::lock(&ON_SECOND);
     let all = held.get_or_insert_with(HashMap::new);
@@ -131,8 +131,7 @@ pub fn client_for_piece(first: &reqwest::Client, parts: &Path, index: usize) -> 
 }
 
 /// The networks downloads go out on, beyond the system's route: each its number (1 the second,
-/// 2 the third) and its client, those chosen and connected alone, and none marked off (gaps rows
-/// K3, K3a).
+/// 2 the third) and its client, those chosen and connected alone, and none marked off.
 pub fn extra_networks() -> Vec<(u8, reqwest::Client)> {
     let mut found = Vec::new();
     if let Some(second) = second_client() {
@@ -158,7 +157,7 @@ pub fn network_for(first: &reqwest::Client, ordinal: usize) -> (u8, reqwest::Cli
     }
 }
 
-/// Downloads' third network, as [`set_second_path`] sets the second (gaps row K3): the only
+/// Downloads' third network, as [`set_second_path`] sets the second: the only
 /// network beyond the second, or none.
 #[doc(hidden)]
 pub fn set_third_path(name: Option<&str>) -> Result<(), String> {
@@ -372,8 +371,8 @@ mod tests {
 }
 
 tokio::task_local! {
-    /// Whether the connection running in this task goes out over the second network (gaps row
-    /// K5): its reads then take from that network's own limit too.
+    /// Whether the connection running in this task goes out over the second network: its reads then
+    /// take from that network's own limit too.
     pub static ON_SECOND_TASK: std::cell::Cell<u8>;
 }
 
@@ -424,7 +423,7 @@ pub fn task_network() -> u8 {
 
 /// This task's connection now goes out over `network`: its reads take from that network's own
 /// limit and are counted to its allowance (a connection gone on over the system's route when
-/// its network failed, gaps row K3b).
+/// its network failed).
 pub fn set_task_network(network: u8) {
     let _ = ON_SECOND_TASK.try_with(|on| on.set(network));
 }
@@ -539,7 +538,7 @@ mod network_tests {
     }
 
     /// With a second and a third network chosen, connections and pieces go out over the
-    /// system's route and each in turn; without them, all over the system's route (gaps row K3).
+    /// system's route and each in turn; without them, all over the system's route.
     #[test]
     fn connections_are_spread_over_every_network_chosen() {
         let _one = crate::lock(&ONE_AT_A_TIME);

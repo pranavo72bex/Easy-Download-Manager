@@ -188,7 +188,7 @@ pub fn page_for_file() -> DownloadAsk {
 
 /// B73: the server's file `name` is one already here, by its name, size and entity tag: a
 /// finished download in the list (`listed`), or a file in the folder. "Show it" (the default,
-/// which fetches nothing) shows that one; "Download again" fetches it beside it (gaps row W18).
+/// which fetches nothing) shows that one; "Download again" fetches it beside it.
 pub fn same_file(name: &str, listed: bool) -> DownloadAsk {
     DownloadAsk {
         title_english: "The same file is already here",

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A join whose subtitles are timed once its inputs are read (gaps row Y20): an HLS stream's
+//! A join whose subtitles are timed once its inputs are read: an HLS stream's
 //! WebVTT segments say where their cues sit on the picture's 90 kHz clock, and the file starts
 //! where its earliest input does on that clock, which only the reading finds (`line_up`), as
 //! the MP4 writer's `join_cut_placed` finds it.

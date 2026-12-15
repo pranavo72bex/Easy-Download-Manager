@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! `cargo xtask layers`' check of the crates dm builds with a change of its own (gaps rows A17
-//! and X5): each change in `vendor/` is marked `dm(<tag>):` in its code, and each tag is
+//! `cargo xtask layers`' check of the crates dm builds with a change of its own: each change in
+//! `vendor/` is marked `dm(<tag>):` in its code, and each tag is
 //! a row of the one table in `vendor/README.md` (the change, its copy, why the other
 //! systems do not need it, whether upstream has been told). A mark with no tag (`dm:`), a tag
 //! with no row and a row no mark names are each a problem. A text scan of the copies' Rust and
@@ -29,9 +29,7 @@ pub(crate) fn problems(root: &Path) -> Vec<String> {
     let table = std::fs::read_to_string(&table_path).unwrap_or_default();
     let rows = table_tags(&table);
     if rows.is_empty() {
-        wrong.push(format!(
-            "{TABLE} has no table of dm's changes (gaps rows A17, X5)"
-        ));
+        wrong.push(format!("{TABLE} has no table of dm's changes"));
     }
     let mut named = BTreeSet::new();
     for file in files(&root.join(VENDOR)) {
@@ -46,13 +44,13 @@ pub(crate) fn problems(root: &Path) -> Vec<String> {
             match tag {
                 None => wrong.push(format!(
                     "{shown}:{line} has a `dm:` mark with no tag: write `dm(<tag>):`, the tag \
-                     its change's row in {TABLE} (gaps rows A17, X5)"
+                     its change's row in {TABLE}"
                 )),
                 Some(tag) => {
                     if !rows.contains(&tag) {
                         wrong.push(format!(
                             "{shown}:{line} is marked `dm({tag})`, which no row of {TABLE}'s \
-                             table names: add the change's row (gaps rows A17, X5)"
+                             table names: add the change's row"
                         ));
                     }
                     named.insert(tag);
@@ -63,7 +61,7 @@ pub(crate) fn problems(root: &Path) -> Vec<String> {
     for tag in rows.difference(&named) {
         wrong.push(format!(
             "{TABLE}: the row `{tag}` names a change no `dm({tag}):` mark is on: mark it or \
-             remove the row (gaps rows A17, X5)"
+             remove the row"
         ));
     }
     wrong

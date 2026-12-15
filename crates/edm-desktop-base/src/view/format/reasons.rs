@@ -14,7 +14,7 @@
 /// Words, not a row's `FailKind`: what is reworded is mostly the network library's, the
 /// system's and servers' own words, and the same rewording serves texts that carry no kind (a
 /// stalled row's why, a retry's cause, a file error). It chooses only the words shown, and the
-/// next step and button that go with them (gaps row A9).
+/// next step and button that go with them.
 pub const REASONS: [(&[&str], &str); 37] = [
     // First: the failure text of a row waiting for a fresh address also names
     // the refusal that expired it (`edm_core::LINK_EXPIRED`).
@@ -23,7 +23,7 @@ pub const REASONS: [(&[&str], &str); 37] = [
         "this link has expired",
     ),
     // Second: a download waiting for the one network downloads are held to (edm-net's
-    // `only_through`, gaps row W12), before any of the words below its adapter's name may hold.
+    // `only_through`), before any of the words below its adapter's name may hold.
     (
         &["that downloads go only through"],
         "the network downloads go only through is not connected",
@@ -301,8 +301,8 @@ pub fn reason(raw: &str) -> Option<&'static str> {
 }
 
 /// What a person can do about a failure, keyed by its plain words (`REASONS`): the row says
-/// what happened in a few words, the details what to do, in one sentence or two (gaps row V4:
-/// a failure was told in several shapes, what to do often in the row's own sentence). A
+/// what happened in a few words, the details what to do, in one sentence or two (a failure was told
+/// in several shapes, what to do often in the row's own sentence). A
 /// failure with nothing to do but wait or look elsewhere (the disk's own words, a video's
 /// copy protection) has none here.
 pub const NEXT_STEPS: [(&str, &str); 29] = [

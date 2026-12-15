@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A backup of EDM (File › Back up EDM… and Restore…, gaps row W16): one file, `.dmbackup`, of
+//! A backup of EDM (File › Back up EDM… and Restore…): one file, `.dmbackup`, of
 //! the settings (the queues' limits, starts and schedules, the site rules and the Grabber's
 //! saved searches among them) as `settings.json` holds them, and the list's rows as the queue
 //! file holds them.
@@ -186,7 +186,7 @@ fn split(settings: &Settings, rows: &[Entry]) -> (Settings, SignIns, Vec<Entry>)
     plain.recent_urls.clear();
     plain.last_folders.clear();
     let mut kept = Vec::with_capacity(rows.len());
-    // A row marked "Keep no record" (gaps row W17) is named in no file of EDM's.
+    // A row marked "Keep no record" is named in no file of EDM's.
     for row in rows.iter().filter(|r| !r.keep_no_record) {
         let at = kept.len();
         let mut row = row.clone();

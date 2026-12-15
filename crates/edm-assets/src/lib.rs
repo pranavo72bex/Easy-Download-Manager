@@ -47,7 +47,7 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     "start-queue",
     "stop-queue",
     "grabber",
-    // The toolbar's More, where the buttons do not fit (gaps row E3).
+    // The toolbar's More, where the buttons do not fit.
     "more",
     // The toolbar's list button: what is not on the bar (2026-12-14).
     "list-check",
@@ -115,7 +115,7 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     "chevron-right",
     "chevron-left",
     // The window's own minimize, maximize (restore while maximized) and close, drawn in EDM's
-    // top bar where it is the window's title bar on Linux (gaps row E52).
+    // top bar where it is the window's title bar on Linux.
     "window-minimize",
     "window-maximize",
     "window-restore",

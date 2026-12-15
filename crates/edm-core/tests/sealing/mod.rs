@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What the HLS shape tests make their streams with (gaps row Y16): a server of files by path,
+//! What the HLS shape tests make their streams with: a server of files by path,
 //! MP4 boxes, a fragmented MP4 cut as a packager cuts it, and samples scrambled as SAMPLE-AES
 //! (`ts`, a transport stream's) and Common Encryption's `cbcs` scramble them, with the keys they
 //! are scrambled by.

@@ -343,7 +343,7 @@ fn a_count_takes_the_form_its_language_gives_it() {
     assert_eq!(form("en", 7), 1);
 }
 
-/// Arabic and Hebrew read right to left, and the window with them (gaps row U35); every other
+/// Arabic and Hebrew read right to left, and the window with them; every other
 /// language, and an unknown one, left to right. Each takes its own forms for a count: Arabic
 /// six (zero, one, two, few, many, other), Hebrew three (one, two, other).
 #[test]
@@ -468,7 +468,7 @@ fn every_language_but_english_has_a_catalog() {
 
 /* ---------------------------------------------------------- one word per thing */
 
-/// One name for each thing (gaps row U20, `docs/ui-design.md` "Words"): a string that says a
+/// One name for each thing (`docs/ui-design.md` "Words"): a string that says a
 /// thing by its second name fails. The strings that already did, before the list was held, are
 /// the baseline: the command "Redownload" (a contract row's word, `docs/behaviour-contract.md`)
 /// and the three that say "login"; a new string says "Download again", "sign-in" and "Full

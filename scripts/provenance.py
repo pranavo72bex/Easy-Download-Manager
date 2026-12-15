@@ -5,7 +5,7 @@
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 """What produced a measurement, for the results files of ui-bench.py and memory-check.py
-(gaps row 188; bench/bench.mjs's meta() records the same in JavaScript).
+(bench/bench.mjs's meta() records the same in JavaScript).
 
     python3 scripts/provenance.py [BINARY]      # prints it, as JSON
 
@@ -26,7 +26,7 @@ import shutil
 import subprocess
 import sys
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")

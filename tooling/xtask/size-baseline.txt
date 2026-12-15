@@ -1,4 +1,4 @@
-# The size gate's file baseline (gaps row A12; `cargo xtask layers`, xtask/src/sizes.rs).
+# The size gate's file baseline (`cargo xtask layers`, xtask/src/sizes.rs).
 # Each product file that was over 800 lines when the gate came in, with its lines then:
 # `<path> <lines>`. A file named here may not grow past its entry, any other may not pass
 # 800 lines, and none may pass 2,500. An entry is only ever lowered or removed:

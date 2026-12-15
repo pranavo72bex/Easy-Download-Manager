@@ -70,7 +70,7 @@ pub async fn on_response_started(details: JsValue) {
 
 /// A whole MP4 file a player fetched by ranges (`decide::whole_by_ranges`): its first bytes
 /// read once, with the browser's own session, for whether it is a picture or a sound, which
-/// its server's type may not say (Bilibili calls both `video/mp4`; gaps row 155). A failure
+/// its server's type may not say (Bilibili calls both `video/mp4`). A failure
 /// leaves it as its type said.
 async fn read_track(tab: i64, url: &str, requester: &str) {
     if !STREAMS.with(|s| s.borrow_mut().wants_track_read(tab, url)) {
@@ -251,8 +251,8 @@ pub(super) async fn store_handed() {
     }
 }
 
-/// A newer signed address for a stream handed to EDM, as the page's player asked for it (gaps row
-/// 121), offered to an app that says it takes them: a row whose address ran out goes on with it,
+/// A newer signed address for a stream handed to EDM, as the page's player asked for it, offered to
+/// an app that says it takes them: a row whose address ran out goes on with it,
 /// and the app drops it otherwise. Looked for at most every [`LOOK_EVERY_MS`].
 fn offer_renewals() {
     let at = now();

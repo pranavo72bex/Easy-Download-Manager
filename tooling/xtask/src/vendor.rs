@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! `cargo xtask vendor [--version <version>] [<crate>…]` (gaps rows P3, A17, X5 and N16): makes
+//! `cargo xtask vendor [--version <version>] [<crate>…]`: makes
 //! the crates in `vendor/` again, the eight of [`CRATES`] or those named. Each is the
 //! crate published on crates.io, or for one crates.io has not (gpui-android, from gpui-mobile)
 //! GitHub's archive of a commit, fetched with `curl` (Windows 10 and later have it), checked
@@ -81,7 +81,7 @@ const LIBRQBIT_REMOVE: &[&str] = &[
 /// Removed from the GPUI crates: their own lock file and cargo's marks.
 const GPUI_REMOVE: &[&str] = &["Cargo.lock", ".cargo_vcs_info.json", ".cargo-ok"];
 
-/// Removed from gpui-mobile for gpui-android (gaps row N16): all but its Android platform. Its
+/// Removed from gpui-mobile for gpui-android: all but its Android platform. Its
 /// iOS platform, components, packages (and their no-op features), platform views and the
 /// host-driven entry, the example app and its screenshots, the iOS frame demand and the target
 /// list, its CI, notes and README (`Cargo.toml` and `src/lib.rs` say where it came from).
@@ -158,7 +158,7 @@ pub(crate) const CRATES: [Vendored; 8] = [
         remove: LIBRQBIT_REMOVE,
         source: Source::CratesIo,
     },
-    // The trackers' client: a least interval and a cap on an answer's size (gaps rows H33c-e).
+    // The trackers' client: a least interval and a cap on an answer's size.
     Vendored {
         name: "librqbit-tracker-comms",
         version: LIBRQBIT_VERSION,

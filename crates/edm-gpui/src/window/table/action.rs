@@ -7,7 +7,7 @@
 
 use super::*;
 
-/// A row's one action at its end (gaps row D10): Stop, Resume or Stop sharing as a phone's card
+/// A row's one action at its end: Stop, Resume or Stop sharing as a phone's card
 /// has it (`quick_of`), Open for a finished file; a picture button, its words told.
 pub(crate) fn row_action(
     row: &Entry,

@@ -561,8 +561,7 @@ fn a_finished_rows_size_is_its_files() {
     let path = h.rows()[0].path.clone();
     std::fs::write(&path, vec![0u8; 1000]).unwrap();
     // The sizes read once from the disk, read again: forgotten, and every row taken at the next
-    // read, as a read of everything does (a read otherwise takes only the rows that changed,
-    // gaps row 181).
+    // read, as a read of everything does (a read otherwise takes only the rows that changed).
     h.view(|view| {
         view.known.saved = Default::default();
         view.known.read_all = true;

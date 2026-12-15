@@ -93,7 +93,7 @@ pub const FOLDER: &str = "folder";
 
 /// As [`show`], for a finished file: a button with `button`'s words under
 /// it, and `on_click` told what was clicked, [`FOLDER`] for the button and
-/// nothing for the toast itself (gaps row U15).
+/// nothing for the toast itself.
 pub fn show_file<F>(title: &str, body: &str, button: &str, on_click: F) -> windows::core::Result<()>
 where
     F: Fn(&str) + Send + 'static,

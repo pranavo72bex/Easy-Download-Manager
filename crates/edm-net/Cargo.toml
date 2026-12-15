@@ -7,12 +7,12 @@ edition = "2021"
 # (deny.toml).
 publish = false
 
-# EDM's network, out of the engine (gaps row A6): the HTTP client and its TLS, proxies and the
+# EDM's network, out of the engine: the HTTP client and its TLS, proxies and the
 # proxy script, names and redirects, sign-ins (Basic, Digest, NTLM) and cookies, the speed
 # ceiling, a body's decoding, the second network path, the stop flag and EDM's error. What a
 # download is stays in edm-core; edm-js runs the proxy script.
 [dependencies]
-# EDM's own JavaScript interpreter, for a proxy configuration script (gaps row F15).
+# EDM's own JavaScript interpreter, for a proxy configuration script.
 edm-js.workspace = true
 bytes.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "fs", "io-util", "sync", "time", "process", "net"] }
@@ -52,7 +52,7 @@ libc.workspace = true
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_System_Threading", "Win32_System_Time"] }
 
 [dev-dependencies]
-# The logins and secrets tests use (gaps row X10).
+# The logins and secrets tests use.
 edm-test-support.workspace = true
 tokio = { workspace = true, features = ["full"] }
 axum.workspace = true

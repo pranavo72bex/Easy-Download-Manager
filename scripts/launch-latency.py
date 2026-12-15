@@ -33,7 +33,7 @@ import tempfile
 import threading
 import time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -76,7 +76,7 @@ class Server(http.server.BaseHTTPRequestHandler):
 
 def ring(home):
     """Rings EDM's inbox bell, as EDM's own writers do: it looks at once, not at its next look,
-    seconds away (gaps row S18)."""
+    seconds away."""
     import socket
     try:
         port = int((pathlib.Path(home) / "inbox" / "bell").read_text(encoding="utf-8").strip())

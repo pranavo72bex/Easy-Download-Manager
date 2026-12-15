@@ -29,7 +29,7 @@ pub mod provider;
 
 pub use crate::youtube::{Playlist, PlaylistEntry};
 pub use choices::list_choices_previewed;
-pub use choices::{choices, class_name, list_choices, list_choices_fast, with_mp3, Choice};
+pub use choices::{choices, class_name, list_choices, list_choices_fast, Choice};
 pub use fetch::{download_page, waits_for_premiere};
 pub use playlist::{playlist_of, read_playlist};
 pub use preview::{fetch_picture, picture_format, Preview};
@@ -89,8 +89,7 @@ async fn finish_dm(
     finish_edm_tagged(produced, texts, crate::mp4mux::Tags::default(), options).await
 }
 
-/// [`finish_dm`], the joined MP4 carrying the video's title, channel, date and page (gaps row
-/// Y11).
+/// [`finish_dm`], the joined MP4 carrying the video's title, channel, date and page.
 async fn finish_edm_tagged(
     produced: &Path,
     texts: Vec<crate::subtitles::Subtitle>,
@@ -122,7 +121,7 @@ async fn finish_edm_tagged(
                 "mp4"
             });
             // No room for the join beside the parts: an MP4 is written into the larger part, which
-            // needs little more; else said before the join, the parts kept (gaps row Y21).
+            // needs little more; else said before the join, the parts kept.
             let into = joined.parent().unwrap_or(options.parts_dir.as_path());
             if let Err(no_room) = crate::download::room_to_join(&parts, into, options) {
                 let mp4 = !(webm || mkv);
@@ -176,7 +175,7 @@ async fn finish_edm_tagged(
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
     // An MP4, M4A or WebM of one stream is written again with the video's words in it too (its
-    // title and channel, gaps rows Y11 and Y25), as a joined one is.
+    // title and channel), as a joined one is.
     let tagged = tags != crate::mp4mux::Tags::default()
         && ["mp4", "m4v", "m4a", "webm", "mkv"].contains(&kind.as_str());
     if (!texts.is_empty() && ["mp4", "m4v", "webm", "mkv"].contains(&kind.as_str())) || tagged {

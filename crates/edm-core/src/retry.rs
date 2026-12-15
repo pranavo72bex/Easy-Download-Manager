@@ -58,7 +58,7 @@ pub fn transient(error: &Error) -> bool {
 /// beyond any limit, a malformed status line or header): asking again gets the
 /// same bytes, so waiting between tries only held a failure back for minutes.
 /// Read from the HTTP library's own words: they come from outside EDM, and the library gives
-/// these failures no kind of their own to match on (gaps row A9).
+/// these failures no kind of their own to match on.
 fn unreadable_response(error: &reqwest::Error) -> bool {
     let mut source: Option<&(dyn std::error::Error + 'static)> = Some(error);
     while let Some(e) = source {
@@ -461,7 +461,7 @@ fn phase(within: Duration) -> Duration {
 /// at most two seconds apart: reference A was back on every connection
 /// within 0.04 s of a cut and within 0.01 s of a forty-second outage
 /// ending, where `backoff` left EDM 1.2 s and 22 s behind
-/// (`docs/reference-behavior.md`, measured 2026-10-31). Its own pace there,
+/// (measured 2026-10-31). Its own pace there,
 /// about 205 attempts a second, is not copied. The quick attempts are not
 /// what is counted against the person's number of tries: `attempt` is
 /// how far into `backoff`'s schedule the failing has run, so "attempt 5 of
@@ -661,7 +661,7 @@ async fn wait(control: &Control, total: Duration) -> Result<(), Error> {
     }
 }
 
-/// The `Retry-After` a refusal carried (edm-net's, gaps row A6).
+/// The `Retry-After` a refusal carried (edm-net's).
 pub use edm_net::retry_after;
 
 #[cfg(test)]

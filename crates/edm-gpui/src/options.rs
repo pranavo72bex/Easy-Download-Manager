@@ -13,7 +13,7 @@
 
 /// What is typed in its fields put into the draft.
 mod draft;
-/// A phone's Options in force as it changes, and each page's help (gaps rows C21, E11).
+/// A phone's Options in force as it changes, and each page's help.
 mod instant;
 pub(crate) use instant::help_page;
 /// Opening Options from the main window, and putting what it keeps in force there.
@@ -48,7 +48,7 @@ use crate::window::zoom::px;
 /// scrolls. Smaller on Windows, where 600 points stood nearly the height of
 /// a laptop's screen.
 const WIDTH: f32 = crate::widgets::native::WindowSize::Options.here().0;
-/// The list of pages beside a page at a computer's width (gaps row C21): the main window's side
+/// The list of pages beside a page at a computer's width: the main window's side
 /// panel's width.
 const PAGES_WIDTH: f32 = edm_shell::settings::SIDEBAR_WIDTH.default;
 const HEIGHT: f32 = crate::widgets::native::WindowSize::Options.here().1;
@@ -77,7 +77,7 @@ pub struct Options {
     /// "How to use your phone" is open.
     pub(crate) phone: bool,
     /// Each change in force as it is made, as a phone's own settings are, with Done in place
-    /// of OK and Cancel (gaps row C21): on a phone.
+    /// of OK and Cancel: on a phone.
     pub(crate) instant: bool,
     /// The settings last put in force by an instant change, as text, so a frame with nothing
     /// changed puts nothing in force again.
@@ -108,7 +108,7 @@ pub struct Options {
     /// place of the page.
     pub(crate) search: Entity<InputState>,
     /// At a narrow width (a phone's, or a window narrowed to one), whether the list of pages
-    /// is shown, not a page: a page opens over it, with a bar back to it (gaps row C21).
+    /// is shown, not a page: a page opens over it, with a bar back to it.
     pub(crate) pages_shown: bool,
     /// Whether the last frame showed the list of pages alone (narrow, no page over it): its
     /// footer then has no Restore defaults, which is a page's.
@@ -375,7 +375,7 @@ impl Options {
     }
 
     /// The page `by` places after the one shown (before it where negative), round the end,
-    /// as Ctrl+Tab and Ctrl+Shift+Tab and the arrows on the pages' strip move (gaps row U2).
+    /// as Ctrl+Tab and Ctrl+Shift+Tab and the arrows on the pages' strip move.
     pub(crate) fn step_page(&mut self, by: isize, cx: &mut Context<Self>) {
         let count = options::TABS.len() as isize;
         let at = options::TABS
@@ -401,14 +401,14 @@ impl Options {
 
 impl Render for Options {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // On a phone, the last change put in force before the frame is drawn (gaps row C21).
+        // On a phone, the last change put in force before the frame is drawn.
         self.apply_now(cx);
         let theme = Theme::of(window.appearance());
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let wanted = self.search.read(cx).value().to_string();
         let searching = !wanted.trim().is_empty();
-        // One layout for the phone and the computer, by the window's width (gaps row C21):
+        // One layout for the phone and the computer, by the window's width:
         // narrow, the list of pages and a page are screens of their own; wide, side by side.
         let narrow = crate::widgets::layout::is_narrow(window);
         let list_only = narrow && self.pages_shown && !searching;
@@ -664,7 +664,7 @@ impl Options {
                 screen,
             ))
             .child(native::buttons(
-                // The page's own page of the guide (gaps row E11), then Restore defaults.
+                // The page's own page of the guide, then Restore defaults.
                 std::iter::once(
                     native::help_button(help_page(self.tab), theme, screen).into_any_element(),
                 )
@@ -685,7 +685,7 @@ impl Options {
                     Vec::new()
                 } else if self.instant {
                     // Each change in force already: Done closes, saying first what does not
-                    // pass (gaps row C21); Cancel puts back what Options opened with, so a
+                    // pass; Cancel puts back what Options opened with, so a
                     // Restore defaults or a Delete tapped by mistake is not for good.
                     vec![
                         native::button("cancel", t("Cancel").into(), false, theme, screen)
@@ -714,7 +714,7 @@ impl Options {
 
 impl crate::widgets::native::CloseButton for Options {
     /// Back, Escape, the title bar's arrow or the window's close: at a narrow width over a page,
-    /// back to the list of pages, as a phone's settings step back (gaps row C21); else Cancel.
+    /// back to the list of pages, as a phone's settings step back; else Cancel.
     fn close_button(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let narrow = crate::widgets::layout::is_narrow(window);
         let searching = !self.search.read(cx).value().trim().is_empty();

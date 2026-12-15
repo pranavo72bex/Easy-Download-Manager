@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What of a window the system covers, kept clear of EDM's controls (gaps row N16). On a phone
+//! What of a window the system covers, kept clear of EDM's controls. On a phone
 //! every window is drawn over the whole screen, under the status bar, the navigation bar and
 //! a camera's cut-out, and the platform tells what they cover as GPUI's insets
 //! (`Window::insets`; the soft keyboard's part with them where the platform tells it). A

@@ -176,8 +176,8 @@ fn read_cluster(
                 blocks.push(Block {
                     input,
                     track,
-                    // A timecode near `i64::MAX` from the file overflowed (gaps rows H10,
-                    // H35): held at the end of the line, a block past it is as late as any.
+                    // A timecode near `i64::MAX` from the file overflowed: held at the end of the
+                    // line, a block past it is as late as any.
                     ticks: cluster_time.saturating_add(offset),
                     decode: cluster_time.saturating_add(offset),
                     key: flags & 0x80 != 0,

@@ -152,7 +152,7 @@ pub(super) async fn tunnel(target: &Target) -> Result<Box<dyn Io>, Error> {
 }
 
 /// What a tunnel request that was not sent says: a name a public page led to that the resolver
-/// found inside alone in an inward redirect's words (`dns::LedInside`, gaps row 200), not as a
+/// found inside alone in an inward redirect's words (`dns::LedInside`), not as a
 /// request that failed; anything else as reqwest says it.
 fn tunnel_failure(error: reqwest::Error) -> String {
     if edm_net::dns::refused_inside(&error) {

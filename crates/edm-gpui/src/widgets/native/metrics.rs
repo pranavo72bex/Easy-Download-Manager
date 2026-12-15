@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A control's sizes in one table, keyed by the pointer (a finger or a mouse) and the width
-//! class (gaps row V17). The constants of `native` (`CONTROL`, `TEXT`, `MARGIN` and the rest)
+//! class. The constants of `native` (`CONTROL`, `TEXT`, `MARGIN` and the rest)
 //! are read from it at the build's pointer, so there is one place a size is set and a test
 //! holds the others to it; a control that must follow the pointer or the width while the
 //! window runs asks [`Metrics::of`] with what it sees (a window's width, `last_input_was_touch`)

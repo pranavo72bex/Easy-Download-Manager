@@ -6,7 +6,7 @@
 //! edm-shell's one error type: what went wrong, in the sentence a person is shown.
 //!
 //! edm-shell's failures are told apart by no caller, only said, so the type holds that sentence
-//! and nothing else (gaps row A9). It is shown exactly as written, and reads as text where the
+//! and nothing else. It is shown exactly as written, and reads as text where the
 //! window and the tests read it (`contains`, `==` against a sentence, `?` into a `String`), so
 //! the sentence a person sees is the one it held as a `String`.
 

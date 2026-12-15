@@ -111,7 +111,7 @@ fn window_sizes_are_as_they_were() {
 }
 
 /// The measured words stop at their cap: a thousand rows of distinct names, again and again, do
-/// not grow the cache past it (gaps row Z40).
+/// not grow the cache past it.
 #[test]
 fn the_measured_words_stop_at_their_cap() {
     use super::measure::{keep_measured, MEASURED_KEPT};

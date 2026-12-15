@@ -152,7 +152,7 @@ impl Scheduler {
         let times_label = native::text_width(t("Start at")).max(native::text_width(t("Stop at")));
         let d = div().flex().flex_col().gap(px(native::ROW_GAP)).child(
             // Each time with its words, Stop at under Start at where a line has no room for
-            // both (a phone, gaps row N31).
+            // both (a phone).
             div()
                 .flex()
                 .flex_wrap()
@@ -194,7 +194,7 @@ impl Scheduler {
                         )),
                 ),
         );
-        // The hint directly under the hours it explains (gaps row E10), not at the foot.
+        // The hint directly under the hours it explains, not at the foot.
         let d = d.child(native::hint(
             t("Local time. Hours that end before they start run overnight."),
             theme,

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The one place a screen asks how wide its window is (gaps row V9). A screen that measured
+//! The one place a screen asks how wide its window is. A screen that measured
 //! the width itself could forget the text size, and then lay out unlike the rest of the window.
 
 use gpui::Window;
@@ -12,7 +12,7 @@ pub use crate::window::narrow::WidthClass;
 
 /// The class of `window`: its width in points of EDM's design, at the text size in force. At
 /// 200% a window 600 points wide holds what 300 would at 100%, so it takes the phone's layout
-/// rather than a list squeezed beside the side panel (gaps row V15).
+/// rather than a list squeezed beside the side panel.
 pub fn width_class(window: &Window) -> WidthClass {
     crate::window::narrow::width_class_at(
         f32::from(window.viewport_size().width) / crate::window::zoom::factor(),

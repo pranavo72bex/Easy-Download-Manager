@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The codec filter over sample manifests (gaps row Y20).
+//! The codec filter over sample manifests.
 
 use super::*;
 use crate::dash::plan;

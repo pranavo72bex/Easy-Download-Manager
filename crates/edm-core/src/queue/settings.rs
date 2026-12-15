@@ -153,7 +153,7 @@ impl DownloadList {
     }
 
     /// Whether the schedule and the download limit both let downloads run, and nothing of the
-    /// computer's state holds them (`hold_for`, gaps row W11).
+    /// computer's state holds them (`hold_for`).
     pub fn may_run(&self) -> bool {
         self.window_open() && self.allowance_spent().is_none() && self.held_by().is_none()
     }
@@ -191,7 +191,7 @@ impl DownloadList {
 
     /// Says what the client handed to `new` was built with: the proxy, the read timeout and
     /// the network generation (`network_generation`) at the time, so it is built again the
-    /// same way where downloads are held to another network since (gaps row W12).
+    /// same way where downloads are held to another network since.
     pub fn client_built_with(
         &self,
         proxy: &crate::proxy::Proxy,
@@ -202,7 +202,7 @@ impl DownloadList {
     }
 
     /// The client a download starting now goes out with: built again first where the network
-    /// downloads are held to has changed since it was built (gaps row W12), with the proxy and
+    /// downloads are held to has changed since it was built, with the proxy and
     /// read timeout it was built with, or EDM's own client for one handed in at the start.
     pub(super) fn client_now(&self) -> reqwest::Client {
         let now = crate::only_through::generation();
@@ -224,7 +224,7 @@ impl DownloadList {
     }
 
     /// Stops what runs and puts it back in line where the network downloads are held to was
-    /// chosen anew or found gone since the last look (`only_through::restarts`, gaps row W12):
+    /// chosen anew or found gone since the last look (`only_through::restarts`):
     /// started again, each goes out bound to it, or waits for it saying why.
     pub(super) async fn restart_for_network(&self) {
         // Looked for again, at most every few seconds.

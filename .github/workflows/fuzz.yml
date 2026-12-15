@@ -3,8 +3,8 @@ name: Deep fuzz
 # The fuzz tests run a few hundred cases in every ordinary test run; this is
 # the deep hunt: hundreds of thousands of
 # random and hostile inputs to every reader of outside data, weekly and on
-# request; and each night, libFuzzer guided by coverage over each reader (gaps
-# row H11, `fuzz/`). GitHub's free runners only — nothing to pay for.
+# request; and each night, libFuzzer guided by coverage over each reader (`fuzz/`). GitHub's free
+# runners only — nothing to pay for.
 on:
   schedule:
     # Each night: the coverage-guided targets; on Mondays the property hunts too.

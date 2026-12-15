@@ -11,7 +11,7 @@ use crate::download::hls_text::{self, HlsTexts};
 
 /// Each key once, not once per segment: a playlist of a thousand segments would otherwise
 /// be a thousand requests for the same sixteen bytes. A key that changes part-way is
-/// several (gaps row Y16); a pair of playlists has each its own (`dash::download_pair`).
+/// several; a pair of playlists has each its own (`dash::download_pair`).
 pub(in crate::download) async fn fetch_keys(
     client: &reqwest::Client,
     listed: &stream::Stream,
@@ -55,7 +55,7 @@ pub(super) async fn remuxed_before(
         let stem = ts_stem(&listed.filename);
         let (path, bytes, category) =
             finish(&format!("{stem}.mp4"), None, &[remuxed], options).await?;
-        // Segments the remux had not yet removed when it was stopped (gaps row Y21).
+        // Segments the remux had not yet removed when it was stopped.
         for i in 0..listed.parts.len() {
             let _ = fs::remove_file(part_path(&options.parts_dir, i)).await;
         }
@@ -74,7 +74,7 @@ pub(super) async fn remuxed_before(
 }
 
 /// The subtitle renditions the master lists for this rendition, carried inside the file
-/// where Options says so and there is a picture to show them over (gaps row Y20): fetched
+/// where Options says so and there is a picture to show them over: fetched
 /// before the segments, so a stop while they come is a stop, not a file without them. A
 /// transport stream carries them only where it is put into an MP4 (not one kept as `.ts`,
 /// nor one scrambled by SAMPLE-AES, whose remux takes none).
@@ -149,11 +149,11 @@ pub(super) async fn cut_or_joined(
     options: &Options,
 ) -> Result<Vec<PathBuf>, Error> {
     let parts = if runs && fragmented {
-        // Runs, each with its set-up, as one MP4 (gaps row Y16).
+        // Runs, each with its set-up, as one MP4.
         vec![cut_fragments_with(&parts, None, texts, options).await?]
     } else if fragmented && !texts.is_empty() {
         // Subtitles to carry: the fragments made one MP4 with them; kept as they came where EDM
-        // cannot make one, which is still the stream (gaps row Y20).
+        // cannot make one, which is still the stream.
         match cut_fragments_with(&parts, None, texts, options).await {
             Ok(joined) => vec![joined],
             Err(stop @ (Error::Paused | Error::Cancelled)) => return Err(stop),
@@ -218,7 +218,7 @@ pub(super) async fn place_live(
     };
     let (parts, filename) = match joined {
         Some((mp4, name)) => (vec![mp4], name),
-        // Runs of a fragmented recording, each with its own set-up, as one MP4 (gaps row Y16).
+        // Runs of a fragmented recording, each with its own set-up, as one MP4.
         None if remapped && !crate::tsmux::is_transport_stream(&picture_at) => {
             let flat = cut_fragments(std::slice::from_ref(&picture_at), None, &placing).await?;
             (vec![flat], format!("{}.mp4", media_stem(&filename)))

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The name of every file and folder EDM keeps in its home (gaps row A8), each written once.
+//! The name of every file and folder EDM keeps in its home, each written once.
 //! Where the home is comes from `edm_shell::settings::home` (or `EDM_HOME`); what is in it is
 //! named here, so a file is renamed in one place and a reader and its writer cannot disagree.
 //! These are names on disk: changing one strands what an EDM before it wrote.
@@ -78,11 +78,11 @@ pub const GOING: &str = "going.json";
 pub const RULES: &str = "rules.json";
 
 /// The DHT nodes a torrent session last knew, one `address:port` a line: the next session
-/// starts its search from them as well as the routers, rather than from nothing (gaps row N33).
+/// starts its search from them as well as the routers, rather than from nothing.
 pub const DHT_NODES: &str = "dht-nodes.txt";
 
-/// The passwords tried on a finished archive that has one, sealed as the sign-ins are (gaps row
-/// C2): one a line, the one that last opened an archive first.
+/// The passwords tried on a finished archive that has one, sealed as the sign-ins are: one a line,
+/// the one that last opened an archive first.
 pub const ARCHIVE_PASSWORDS: &str = "archive-passwords";
 
 /// A page's video formats, kept a while so a second look asks the site nothing.
@@ -122,7 +122,7 @@ pub const INBOX_NEW_DOWNLOAD: &str = "new-download";
 pub const INBOX_RETRY_PREFIX: &str = "retry-";
 
 /// In the inbox: asks a running EDM to stop every download (a phone's notification's Stop
-/// All, gaps row N6).
+/// All).
 pub const INBOX_STOP_ALL: &str = "stop-all";
 
 /// The file whose lock says EDM is running.
@@ -146,10 +146,10 @@ pub const CONTROL_PORT: &str = "control.port";
 /// The control port's token, readable by this account alone.
 pub const CONTROL_TOKEN: &str = "control.token";
 /// The token that may only read (`queue.list`, `control.activity`): derived from the control
-/// token, written beside it at each start (gaps row H27).
+/// token, written beside it at each start.
 pub const CONTROL_READ_TOKEN: &str = "control.read.token";
 /// The token that may read and add downloads, and do nothing else: derived like the read token
-/// (gaps row H27).
+///.
 pub const CONTROL_ADD_TOKEN: &str = "control.add.token";
 
 /// The folder the control port's pictures of the window are put in.

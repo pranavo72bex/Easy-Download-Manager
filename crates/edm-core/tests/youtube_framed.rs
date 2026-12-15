@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A YouTube video whose formats carry neither an address nor a cipher, served only by the
-//! framed stream its player's answer names (gaps row Y2), against a stand-in for YouTube: its
+//! framed stream its player's answer names, against a stand-in for YouTube: its
 //! watch page, its player API and the framed stream are a local server's. The stream answers
 //! each POST with a framed answer of the shape YouTube's has (UMP parts: a format's first word,
 //! a media header, its media in two parts, its end, the policy for the next request, a

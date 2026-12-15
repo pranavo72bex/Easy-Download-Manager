@@ -232,7 +232,7 @@ impl Headless {
         crate::rows::set_swarms(read.snapshot.swarms);
         crate::rows::set_limit_holds(read.snapshot.allowance_spent);
         crate::rows::set_hold_times(self.backend.allowance_spent(), &settings.schedule);
-        // What of the computer's state holds the rows: their reason (gaps row W11).
+        // What of the computer's state holds the rows: their reason.
         crate::rows::set_held_by(self.backend.held_by());
         self.rows = read.snapshot.rows;
         // Once per read, as the window notes it: a read between ticks (a command over the port,
@@ -353,11 +353,10 @@ impl Headless {
             | Effect::StartedElsewhere(_)
             | Effect::Finished(_)
             | Effect::Told { .. } => {}
-            // Never asked with no window: "ask" waits, its reason said on the rows (gaps row
-            // W11).
+            // Never asked with no window: "ask" waits, its reason said on the rows.
             Effect::AskMetered => {}
             // A followed playlist's or feed's reading came back: what is new added, as the
-            // window adds it (gaps row W10).
+            // window adds it.
             Effect::Followed { address, read } => self.take_followed(&address, read),
             // Carried on the platform, above.
             Effect::Notify { .. }

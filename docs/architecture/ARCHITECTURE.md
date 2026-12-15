@@ -4,7 +4,7 @@ EDM is layered so that the window is one presentation of an application that
 does not know about it: the GPUI window (`edm-gpui`) is the one built and
 shipped on macOS, Windows and Linux, and changes neither the engine nor the
 application's rules. (The older egui window, `edm-desktop`, drove the same
-application until gaps row G9 removed it on 2026-11-13.) This page says what the layers
+application until it was removed on 2026-11-13.) This page says what the layers
 are, where they live, and how far the code has moved towards them. The audit
 behind it is [audit.md](audit.md); the rules for each module are in
 [MODULE_BOUNDARIES.md](MODULE_BOUNDARIES.md); how a change reaches the screen is
@@ -133,7 +133,7 @@ cost at 10,000 rows are in [EVENT_FLOW.md](EVENT_FLOW.md).
   `Error::Network` wraps `reqwest::Error`. A presentation never needs to name
   them; the shell does, and the window does not (the update check and a ZIP's
   listing moved to `edm_shell::app`, step 17; `pub use reqwest` kept,
-  decisions.md 2026-11-09).
+  2026-11-09).
 - `Entry` carries a row's secrets (cookies, headers, a form's body), which
   its own server needs. A reader that shows or sends rows takes
   `Entry::redacted()` (the control port's `queue.list` does).

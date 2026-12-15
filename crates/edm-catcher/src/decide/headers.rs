@@ -206,7 +206,7 @@ impl RequestHeaders {
     /// The names of the cookies the browser itself sent `url`'s host from `tab`: none where it
     /// sent none (a `SameSite` sign-in to another site's page, third-party cookies blocked) or
     /// the tab's requests never went there. A page can make its tab reach any host, so reaching
-    /// it says nothing of its sign-in; what the browser sent there does (gaps row 159 c).
+    /// it says nothing of its sign-in; what the browser sent there does.
     pub fn sent_cookies(&self, tab: Option<i64>, url: &str) -> Vec<String> {
         let (Some(tab), Some(host)) = (tab, super::site_of(url)) else {
             return Vec::new();

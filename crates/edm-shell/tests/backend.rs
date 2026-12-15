@@ -286,7 +286,7 @@ fn files_under(dir: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
 /// A password in an address, a cookie and a header handed with downloads that are refused and
 /// fail reach no file EDM writes but the one kept for them, `secrets.json` (sealed by the
 /// system's store where there is one; this test runs without one, so it is in clear and is the
-/// only file let hold them), and no row's words (gaps row H15).
+/// only file let hold them), and no row's words.
 #[test]
 fn a_sign_in_cookie_and_header_reach_no_file_but_the_secrets_one() {
     let _one = one_at_a_time();
@@ -368,7 +368,7 @@ fn a_sign_in_cookie_and_header_reach_no_file_but_the_secrets_one() {
 
 /// A download placed by Download details' Start now when the queue's runner has stopped (it was
 /// paused, nothing else running) starts and finishes under the name chosen: the runner is
-/// started again, not only woken (gaps row N33; it stood "Queued" with nothing downloading).
+/// started again, not only woken (it stood "Queued" with nothing downloading).
 #[test]
 fn a_download_settled_after_the_runner_stopped_still_starts() {
     let _one = one_at_a_time();

@@ -18,7 +18,7 @@ echo "== cargo test --workspace"
 echo "== build edm-gpui (release)"
 cargo build --release -p edm-gpui 2>&1 | tail -2
 export EDM_BINARY=/target/release/edm-gpui
-# Xvfb's clipboard here is no one's: the clipboard phase may write it (gaps row 20).
+# Xvfb's clipboard here is no one's: the clipboard phase may write it.
 export EDM_SCRATCH_CLIPBOARD=1
 for phase in ${EDM_ONLY:-throughput many_small concurrency flaky crash pause_storm names hostile control bigqueue \
              expired urls limits outage speedlimit hls leak lossy manifests scheduler watch mirrors \

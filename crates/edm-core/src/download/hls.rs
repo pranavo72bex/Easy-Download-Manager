@@ -31,7 +31,7 @@ pub(super) async fn download_stream(
     let (mut listed, rendition, subtitles) = match resolve_stream(client, url, options).await? {
         Resolved::Own(listed, rendition, subtitles) => (listed, rendition, subtitles),
         Resolved::Pair(picture, sound, rendition, subtitles) => {
-            // Carried inside the file where Options says so (gaps row Y20).
+            // Carried inside the file where Options says so.
             let texts = if options.subtitles && options.quality != Quality::Audio {
                 super::hls_text::fetch(client, &subtitles, options).await?
             } else {
@@ -67,7 +67,7 @@ pub(super) async fn download_stream(
     let fragmented = listed.container == "mp4" || listed.container == "m4a";
     /* An initialisation segment that changes part-way (an advert break) makes runs joined as one
      * MP4 by the muxer, each with its own set-up; samples scrambled by SAMPLE-AES are put in the
-     * clear once the segments are joined (gaps row Y16). */
+     * clear once the segments are joined. */
     let runs = listed.parts.iter().filter(|p| p.init).count() > 1;
     let sealed = listed
         .parts
@@ -306,7 +306,7 @@ pub(super) async fn remux_ts(
 }
 
 /// [`remux_ts`], with an HLS stream's subtitles carried inside the MP4, timed from where it
-/// starts (gaps row Y20); none where `texts` is empty, as before.
+/// starts; none where `texts` is empty, as before.
 pub(super) async fn remux_ts_with(
     name: &str,
     parts: &[PathBuf],
@@ -316,7 +316,7 @@ pub(super) async fn remux_ts_with(
     if !remux_wanted(name, options) || options.control.check().is_err() {
         return Ok(None);
     }
-    /* Put into the MP4 from the segments where they lie (gaps row Y21): no gathered `.ts`,
+    /* Put into the MP4 from the segments where they lie: no gathered `.ts`,
      * and no scratch file of each track's samples, which the stream, its samples and the MP4
      * side by side made near three times the file. The segments stay until the MP4 is whole
      * and named, so a remux cut short (EDM quit, the computer off) has lost none of them and is
@@ -385,8 +385,8 @@ async fn kept_as_ts(name: &str, parts: &[PathBuf], options: &Options) -> Option<
     Some((joined, name.to_string()))
 }
 
-/// Room to put a stream into an MP4 while freeing each segment once read into it (gaps row
-/// Y21): what the MP4 holds beyond the segments freed, its index and the few segments between
+/// Room to put a stream into an MP4 while freeing each segment once read into it: what the MP4
+/// holds beyond the segments freed, its index and the few segments between
 /// where its picture and its sound are read, put at a sixteenth of the stream and three of its
 /// largest segments.
 fn room_to_free(parts: &[PathBuf], options: &Options) -> bool {
@@ -488,7 +488,7 @@ pub(super) async fn resolve_stream(
             // One naming no group whose codecs say its segments are silent plays with the
             // master's sound all the same, as a browser plays it.
             .or_else(|| stream::ungrouped_audio_playlist(&text, &chosen, &landed));
-        // Its subtitles, which a pair or a stream of its own carries (gaps row Y20).
+        // Its subtitles, which a pair or a stream of its own carries.
         let subtitles = chosen
             .subtitles
             .as_deref()
@@ -540,7 +540,7 @@ pub(super) async fn resolve_stream(
 /// Why a live pair's playlist (picture and sound apart) is not EDM's to record, where it is not:
 /// an initialisation segment that changes part-way or samples scrambled by SAMPLE-AES, which a
 /// recording of a pair does not handle (one playlist's is cleared as it ends, `live_sealed`). A pair that has ended is joined track by track, each
-/// segment with its own key and set-up (`dash::download_pair`, gaps row Y16).
+/// segment with its own key and set-up (`dash::download_pair`).
 fn live_pair_beyond(media: &str, landed: &str) -> Option<&'static str> {
     if stream::changes_map(media, landed) {
         return Some("this stream changes its initialisation segment part-way through");
@@ -551,7 +551,7 @@ fn live_pair_beyond(media: &str, landed: &str) -> Option<&'static str> {
 /// Why a pair whose samples are scrambled by SAMPLE-AES is not EDM's to join, where it is not:
 /// sound in packed audio (`.aac` segments), scrambled itself or beside a scrambled picture,
 /// which EDM does not put in the clear yet. Fragmented MP4 on both sides, and transport streams
-/// on both, are put in the clear track by track (gaps row Y16).
+/// on both, are put in the clear track by track.
 fn sealed_pair_beyond(picture: &stream::Stream, sound: &stream::Stream) -> Option<&'static str> {
     let sealed = |s: &stream::Stream| {
         s.parts
@@ -616,7 +616,7 @@ async fn resolve_pair(
 /// beyond.
 fn joinable(picture: &stream::Stream, sound: &stream::Stream) -> bool {
     let fragmented = |s: &stream::Stream| s.container == "mp4";
-    // Packed AAC, or a transport stream of its own (gaps row Y16).
+    // Packed AAC, or a transport stream of its own.
     let transport = picture.container == "ts" && matches!(sound.container.as_str(), "aac" | "ts");
     (fragmented(picture) && fragmented(sound)) || transport
 }
@@ -714,7 +714,7 @@ pub(super) async fn keep_only_parts_of(parts_dir: &Path, rendition: &str) -> Res
 /// The keys a stream's segments are decrypted with, by their address.
 pub(super) type Keys = std::collections::HashMap<String, Vec<u8>>;
 
-/// The remux from a stream's segments where they lie, by the room the disk has (gaps row Y21).
+/// The remux from a stream's segments where they lie, by the room the disk has.
 #[cfg(test)]
 mod remux_tests;
 

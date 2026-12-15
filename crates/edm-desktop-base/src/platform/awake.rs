@@ -7,11 +7,11 @@
 //! machine set to sleep after ten minutes would otherwise stop at the first
 //! idle spell, every socket dropped. Windows is asked not to sleep for as
 //! long as a row is Running, and told it may again when none is; a phone
-//! is held by a wake lock the app takes (`phone::keep_awake`, gaps row
-//! N17); a Mac holds a user-initiated activity (`NSProcessInfo`), which also
+//! is held by a wake lock the app takes (`phone::keep_awake`); a Mac holds a user-initiated
+//! activity (`NSProcessInfo`), which also
 //! keeps App Nap off: an EDM with no window shown (`--headless`, a hidden or
 //! covered window) was napped, its timers stretched, and fetched `capped` in
-//! 6.3 to 10.5 s where its window's took 5.6 (gaps row C0c). Linux leaves
+//! 6.3 to 10.5 s where its window's took 5.6. Linux leaves
 //! sleep to its own power settings, so there this does nothing.
 
 /// What the queue's busyness last asked of the system, so the system is
@@ -33,8 +33,8 @@ impl Keeper {
 }
 
 /// Holds the system awake while `busy` says a download is running. Looked at on a thread of
-/// its own each time the queue changes (`changes::subscribe`), not every few seconds (gaps row
-/// S18): the setting belongs to the thread that made it and lasts as long as the thread does.
+/// its own each time the queue changes (`changes::subscribe`), not every few seconds: the setting
+/// belongs to the thread that made it and lasts as long as the thread does.
 pub fn watch(busy: impl Fn() -> bool + Send + 'static) {
     #[cfg(any(windows, target_os = "android", target_os = "macos"))]
     {
@@ -76,7 +76,7 @@ pub fn retire_phone_watch() {
 /// On a phone: tells it what keeps EDM busy (`phone::busy`), each time the queue changes and
 /// once a second while anything does, so its ongoing notification follows the count and the
 /// speed and its wake lock is held while a row runs, a queued one is due or a finished torrent
-/// is shared (gaps row N6). `summary` reads the queue; the phone decides what to show and
+/// is shared. `summary` reads the queue; the phone decides what to show and
 /// when. Its own thread, as `watch`'s.
 pub fn watch_phone(summary: impl Fn() -> Option<crate::phone::Busy> + Send + 'static) {
     // The newest watch alone speaks for EDM: a phone's EDM that goes on without its window boots
@@ -146,8 +146,8 @@ impl PhoneQueue {
     }
 
     /// The phone kept awake, its ongoing notification up, for as long as anything keeps EDM
-    /// busy: a row running, one queued and due, a finished torrent shared (gaps row N6;
-    /// [`watch_phone`]), in the language of `backend`'s settings.
+    /// busy: a row running, one queued and due, a finished torrent shared ([`watch_phone`]), in the
+    /// language of `backend`'s settings.
     pub(crate) fn watch(
         self,
         backend: &edm_shell::app::backend::Backend,

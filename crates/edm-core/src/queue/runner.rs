@@ -84,7 +84,7 @@ impl DownloadList {
         // The same for a download limit whose allowance is spent: held until
         // the period rolls over, then put back as the schedule's are.
         // So for the computer's own state, a metered connection or a low battery, where Options
-        // says to wait for it to end (gaps row W11): every row, whatever its queue.
+        // says to wait for it to end: every row, whatever its queue.
         let spent = self.allowance_spent().is_some() || self.held_by().is_some();
         // Every queue on the one schedule: closed, nothing more to look at. With queues on
         // schedules of their own each row is held or put back by its own queue's window.
@@ -198,7 +198,7 @@ impl DownloadList {
     pub(super) async fn hold_for_schedule(&self) {
         // All of it where the one schedule (or the download limit) says stop; only the rows of
         // queues whose own window is closed where queues have schedules of their own.
-        // And all of it while the computer's state holds the queue (gaps row W11).
+        // And all of it while the computer's state holds the queue.
         let all = self.allowance_spent().is_some()
             || self.held_by().is_some()
             || !self.has_queue_schedules();
@@ -291,7 +291,7 @@ impl DownloadList {
                 if let Some(slot) = slots.get_mut(&id) {
                     form_lost = options_from_row(slot, &mut options, &own_parts);
                 }
-                // Compared before its body with what is already here (gaps row W18).
+                // Compared before its body with what is already here.
                 let asks = inner.asks_same.load(Ordering::SeqCst);
                 options.same_files = same_files_for(asks, &slots, id);
             }
@@ -305,7 +305,7 @@ impl DownloadList {
             let watcher = tokio::spawn(watch_run(queue.clone(), id, ran_with.clone(), staged, rx));
 
             // The network downloads are held to has an address first, and the download waits
-            // for it, saying why (gaps row W12).
+            // for it, saying why.
             let connected = if form_lost {
                 Ok(())
             } else {
@@ -336,7 +336,7 @@ impl DownloadList {
             if !sent(queue.finish_run(id, &url, &options, &ran_with, outcome, reported)).await {
                 return;
             }
-            // Whole, a row that keeps no record goes (gaps row W17); its file stays.
+            // Whole, a row that keeps no record goes; its file stays.
             sent(queue.forget_if_no_record(id)).await;
             // This download's place is free: the next in line starts now,
             // not at the next tick. A small file is over in a few
@@ -355,7 +355,7 @@ impl DownloadList {
     }
 }
 
-/// What a run of row `id` is compared with before its body is fetched (gaps row W18): every
+/// What a run of row `id` is compared with before its body is fetched: every
 /// finished row's file but those of its own address, which "Already in the list" asks about
 /// (their paths passed over in the folder). `None` where nobody is asked, a person let it
 /// through, it has bytes already, or it is to take a file's place.
@@ -416,7 +416,7 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
      * that checked it (`Update::Note`): a run fetching the file again, which may
      * check a typed digest instead or fail its check, does not carry an earlier
      * run's word; nor a premiere's wait it was stopped in
-     * (gaps row Y5). */
+     *. */
     if slot.entry.said == crate::download::CHECKED_BESIDE
         || slot.entry.said == crate::download::CHECKED_BESIDE_PLAIN
         || crate::videopage::waits_for_premiere(&slot.entry.said)
@@ -448,23 +448,21 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
     // For categories a person limited to sites.
     options.categories.site = crate::category::host_of(&slot.entry.url);
     options.sound = slot.entry.sound.clone();
-    options.mp3 = slot.entry.mp3;
     // The quality picked in the browser's panel, over the setting.
     if let Some(quality) = &slot.entry.quality {
         options.quality = crate::stream::Quality::named(quality);
         options.container = crate::stream::Quality::container_of(quality);
         options.frame_rate = crate::stream::Quality::frame_rate_of(quality);
-        // The picture the line was listed from, by its format number (gaps row Y9).
+        // The picture the line was listed from, by its format number.
         options.format = crate::stream::Quality::format_of(quality);
         // A caption line: the caption file alone, in no container.
         options.caption = crate::stream::Quality::caption_of(quality);
         if options.caption.is_some() {
             options.container = None;
         }
-        // MP3: the M4A sound fetched, then made an MP3 by EDM.
+        // An MP3 asked for before EDM stopped converting: the sound as the site serves it.
         if options.container.as_deref() == Some("mp3") {
             options.container = Some("m4a".into());
-            options.mp3 = true;
         }
         // Media was asked for, from the panel or the media
         // menu: never the page's own HTML instead.
@@ -604,7 +602,7 @@ async fn network_first(
 /// meeting what it did not expect: a torrent library's divide by zero on a piece length of 0)
 /// turned into a failure of that download. Unguarded, the panic ended the spawned task before
 /// its outcome was recorded, and the row stayed "running" for good, holding its place in the
-/// queue (gaps row H10, the audit of 2026-11-24).
+/// queue (the audit of 2026-11-24).
 async fn guarded(
     run: impl std::future::Future<Output = Result<crate::download::Finished, Error>>,
 ) -> Result<crate::download::Finished, Error> {

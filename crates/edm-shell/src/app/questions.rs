@@ -30,7 +30,7 @@ pub enum Question {
     },
     /// A web page answered for a file: save the page, or not.
     Page(Id),
-    /// The same file as one already here, stopped before its body (gaps row W18): show that
+    /// The same file as one already here, stopped before its body: show that
     /// one, or download it again.
     SameFile(Id),
 }

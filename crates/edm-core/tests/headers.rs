@@ -223,7 +223,7 @@ fn agent_only(
     )
 }
 
-/// gaps row F1: a `User-Agent` and a header of the person's own (Properties, or a site's rule)
+/// A `User-Agent` and a header of the person's own (Properties, or a site's rule)
 /// go on every request of the download, on every connection, in place of the names EDM would
 /// otherwise try; and one set on a row after it failed is used when it is tried again.
 #[tokio::test]

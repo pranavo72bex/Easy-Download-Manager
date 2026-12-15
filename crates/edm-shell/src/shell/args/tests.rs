@@ -7,7 +7,7 @@ use super::*;
 
 /// What kind of address a string is is asked in several places, each with its own list of
 /// schemes. This table records what each says today for every scheme, so a change to one list is
-/// seen against the others (gaps row Z19): one row per scheme, one column per asker. A cell that
+/// seen against the others: one row per scheme, one column per asker. A cell that
 /// differs from its neighbours is one to look at, not a mistake the test hides. `ftps://` and the
 /// WebDAV schemes were taken by the command line and the engine but not by Add URL, the clipboard
 /// or pasted text, until the maintainer's word of 2026-12-06 put them in `links::SCHEMES`.

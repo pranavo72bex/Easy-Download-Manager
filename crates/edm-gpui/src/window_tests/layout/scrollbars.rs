@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The list's up-and-down scroll bar dragged (gaps row U43). The sideways one along its foot has
+//! The list's up-and-down scroll bar dragged. The sideways one along its foot has
 //! nothing to move since V10: the columns left out until the rest fit, the list is never wider
 //! than its window.
 

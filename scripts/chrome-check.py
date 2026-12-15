@@ -43,7 +43,7 @@ What it proves, against a local server and nothing else on the network:
      by default and in CI, its rows printed as SKIP): a local page that
      embeds a YouTube player by iframe, from youtube-nocookie.com and from
      youtube.com, gets the panel inside the frame, and its click lists the
-     video's qualities, read by EDM from the video's watch page (gaps row Y12)
+     video's qualities, read by EDM from the video's watch page
 
 Everything lives in temporary directories: a profile, the browser's download
 folder, and EDM_HOME for the app, whose settings, queue, inbox and lock are
@@ -58,7 +58,7 @@ import base64, hashlib, http.server, json, os, pathlib, platform, re, shutil, si
 import socketserver, struct, subprocess, sys, tempfile, threading, time, urllib.parse
 import urllib.request
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -126,7 +126,7 @@ def stop_on_signals():
 
 
 # The extension's worker, once it is found: a failed check says what the
-# extension last said (gaps row 141), so a failure that does not come again
+# extension last said, so a failure that does not come again
 # leaves its reason behind.
 WATCHED = []
 MARK = [0]
@@ -395,7 +395,7 @@ PANEL_PAGES = {
         'fetch("/files/stream.m3u8");</script>',
         None),
     # A page whose player loads a master playlist: the stream's line is named
-    # from what the playlist lists (gaps row 64).
+    # from what the playlist lists.
     "/master.html": (
         '<!doctype html><title>a master playlist</title><div style="position:relative;margin:40px">'
         '<video id="v" width="640" height="360"></video>' + OVERLAY + '</div>'
@@ -435,7 +435,7 @@ PANEL_PAGES = {
     # A video on another site (`localhost`, which has a session cookie of its own), named by a page
     # on 127.0.0.1: never fetched by the browser from this tab, and fetched at once (preloaded).
     # A panel choice carries that site's session only where the tab's own requests went
-    # (gaps row 159 c).
+    #.
     "/cross.html": (
         '<!doctype html><title>another site\'s file</title><div style="position:relative;margin:40px">'
         '<video id="v" src="{OTHER}/files/cross-a.mp4" width="640" height="360" preload="none"></video>'
@@ -462,7 +462,7 @@ PANEL_PAGES = {
         "default-src 'none'; media-src 'self'; style-src 'none'; script-src 'none'"),
 }
 
-# Pages for the request checks (gaps rows 116 to 119 and 123): a file guarded by a request header, the
+# Pages for the request checks: a file guarded by a request header, the
 # seven ways a page reads an answer, a player that fetches picture and sound in ranges, a feed whose
 # players are told apart by React-like props, and a page with more links than `<a>`.
 REQUEST_PAGES = {
@@ -541,7 +541,7 @@ REQUEST_PAGES = {
         '<script>var u = "{ORIGIN}/files/more-script.bin";</script>', None),
 }
 PANEL_PAGES.update(REQUEST_PAGES)
-# Which player the panel goes on, and where (gaps row 125): one page for each rule.
+# Which player the panel goes on, and where: one page for each rule.
 PLACEMENT_PAGES = {
     # A dialog over the whole page, as a site's sign-in lies over its reel: the
     # player under it is not offered.
@@ -569,7 +569,8 @@ PLACEMENT_PAGES = {
 }
 PANEL_PAGES.update(PLACEMENT_PAGES)
 # An article that embeds a YouTube player by iframe, from YouTube's no-cookie host or its own
-# (gaps row Y12): "Caminandes 3: Llamigos" (Blender, CC-BY), as youtube-check.py plays. The one case here that goes to the
+#: "Caminandes 3: Llamigos" (Blender, CC-BY), as youtube-check.py plays. The one case here that goes
+#to the
 # network, so it is run only with EDM_CHROME_YOUTUBE=1 (`embed_checks`).
 EMBED_VIDEO = "SkVqJ1SGeL0"
 # Whether the frame holds EDM's panel, out of the f-string that reports it: a backslash inside
@@ -594,7 +595,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        # A file given only as the answer to its form (gaps row 128): an export
+        # A file given only as the answer to its form: an export
         # button's kind, which a GET of the same address does not get.
         path = urllib.parse.urlparse(self.path).path
         agent = self.headers.get("User-Agent", "")
@@ -633,8 +634,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "port": self.client_address[1]}
         requests.append(seen)
         if path == "/magnets.html":
-            # The seven ways a torrent site's button opens a magnet link (gaps
-            # row 108, spec T6); the hashes are made up.
+            # The seven ways a torrent site's button opens a magnet link (spec T6); the hashes are
+            # made up.
             page = (
                 '<!doctype html><title>magnets</title>'
                 '<p><a id="m1" href="magnet:?xt=urn:btih:0000000000000000000000000000000000abc00a&dn=plain">1</a></p>'
@@ -657,7 +658,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(page)
             return
         if path == "/newtab.html":
-            # A download link that opens a tab of its own (gaps row 130).
+            # A download link that opens a tab of its own.
             page = ('<!doctype html><title>a new tab</title>'
                     '<p><a id="go" target="_blank" href="/files/newtab.bin">newtab.bin</a></p>').encode()
             self.send_response(200)
@@ -749,7 +750,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == "/privatevideo.html":
                 self.send_header("Set-Cookie", "session=1; Path=/")
                 # On `localhost`, which a page on 127.0.0.1 is another site to, also one the
-                # browser may send across sites (gaps row 159 c).
+                # browser may send across sites.
                 if self.headers.get("Host", "").startswith("localhost"):
                     self.send_header("Set-Cookie", "share=1; Path=/; SameSite=None; Secure")
             self.send_header("Content-Length", str(len(page)))
@@ -1247,7 +1248,7 @@ def answer_rule_checks(origin, worker, tab_id):
 
 
 def placement_checks(base, origin):
-    """Which player the panel goes on and where, one page for each rule (gaps row 125)."""
+    """Which player the panel goes on and where, one page for each rule."""
     def raised(path):
         tab = panel_page(base, origin, path)
         video = wait_for(lambda: tab.evaluate("document.getElementById('v') ? 1 : 0") and tab.evaluate(VIDEO_RECT), 15)
@@ -1286,7 +1287,7 @@ SIZED_LINE = re.compile(r" — [\d.]+ (?:B|KB|MB|GB|TB)\b")
 
 def embed_checks(base, origin):
     """A YouTube player another site embeds by iframe, from YouTube's no-cookie host and from its
-    own (gaps row Y12): the panel is offered over it, inside its frame, and its click lists the
+    own: the panel is offered over it, inside its frame, and its click lists the
     video's qualities, read by EDM from the video's watch page. It goes to youtube.com, so it runs
     only with EDM_CHROME_YOUTUBE=1; otherwise each row is printed as SKIP, and counts for nothing."""
     for host in EMBED_HOSTS:
@@ -1507,7 +1508,7 @@ def panel_checks(base, origin, engine_dl, engine_home, worker):
           stream.get("state", {}).get("kind") == "completed"
           and any(r["path"] == "/files/seg-1.ts" and is_dm(r["agent"]) for r in requests),
           # Not finished: where the row was, what else EDM was busy with, and
-          # which pieces it asked for (gaps row 141, "the slow part is in the app").
+          # which pieces it asked for ("the slow part is in the app").
           str(stream.get("state")) if stream else
           f"rows: {[(r.get('url', '').rsplit('/', 1)[-1], r['state'].get('kind'), r.get('queue')) for r in queue_rows(engine_home)][-8:]}; "
           f"EDM asked for: {[r['path'] for r in requests if is_dm(r['agent']) and ('seg-' in r['path'] or 'stream' in r['path'])]}")
@@ -1526,7 +1527,7 @@ def panel_checks(base, origin, engine_dl, engine_home, worker):
           str(both.get("state")))
 
     # A master playlist the page loaded: read by the extension in the browser,
-    # its line named by the best picture it lists (gaps row 64).
+    # its line named by the best picture it lists.
     tab = panel_page(base, origin, "/master.html")
     wait_for(lambda: any(r["path"] == "/files/master.m3u8" for r in requests), 10)
     kept = wait_for(lambda: (lambda all_: "720p HLS stream" in all_ and all_)(
@@ -1558,7 +1559,7 @@ def panel_checks(base, origin, engine_dl, engine_home, worker):
           "; ".join(errors)[:300])
     # The page cannot borrow a person's click: with the plain panel's holder made see-through by
     # the page, a click on its × does nothing (the panel is not as EDM drew it); as drawn, the same
-    # click hides it (gaps row 159 c, the full panel's `as_drawn`).
+    # click hides it (the full panel's `as_drawn`).
     lite_shown = "(() => { const h = document.querySelector('edm-panel-lite'); return !!h && h.style.display !== 'none'; })()"
     restyled = drawn = None
     if lite:
@@ -1614,7 +1615,7 @@ def panel_checks(base, origin, engine_dl, engine_home, worker):
           not (engine_dl.parent / "browser-downloads" / "private-clip.mp4").exists())
 
     # Another site's file named by the page: a panel choice carries only the cookies the browser
-    # itself sent that site from this tab (gaps row 159 c). `localhost` gets cookies of its own
+    # itself sent that site from this tab. `localhost` gets cookies of its own
     # first, in a tab of its own: a session (Lax, which the browser sends no page of another
     # site's) and one it may send across sites.
     other = origin.replace("127.0.0.1", "localhost")
@@ -1799,7 +1800,7 @@ def main():
         # A file name the app serves as never caught, though its type is one the app catches.
         "exclude": {"tracker_files": ["served-beacon.bin"]},
         "sites": [{"host": "127.0.0.1",
-                   # A request whose JSON answer names the stream (gaps row 69).
+                   # A request whose JSON answer names the stream.
                    "answers": [{"url_contains": "/api/early", "keys": ["stream"]}],
                    "finders": [
             {"player": "div.vp-video",
@@ -1807,7 +1808,7 @@ def main():
     }), encoding="utf-8")
     if sys.platform == "win32":
         shim = engine_home / "host.bat"
-        # A file of its own for each start's stderr (gaps row 141): while one host
+        # A file of its own for each start's stderr: while one host
         # held a shared host-stderr.txt open, cmd.exe could not open it for the
         # next ("being used by another process") and never started EDM, so that
         # hand-over found no app and the browser kept the file, now and then.
@@ -2050,7 +2051,7 @@ def main():
         check("every listener is registered on the first turn", missing == [],
               f"{len(names) - len(missing)} of {len(names)}" + (f"; not registered: {missing}" if missing else ""))
 
-        # The host is asked for a hello before the first click (gaps row 141): in
+        # The host is asked for a hello before the first click: in
         # `human-qa.py`'s second pass the first click once found no app (the host,
         # a fresh copy each pass, ended at once with nothing on its stderr) and the
         # browser kept the file, which read as a failed hand-over. A host that cannot
@@ -2091,7 +2092,7 @@ def main():
               f"after {time.monotonic() - caught_at:.1f} s")
         check("the app answered", "present" in (worker.evaluate("dmReady.then(m => m.app_status())") or ""),
               worker.evaluate("dmReady.then(m => m.app_status())"))
-        # The app drives the extension (gaps row A22): the right-click menu is the one its hello
+        # The app drives the extension: the right-click menu is the one its hello
         # served, kept for the worker's next start, each item naming what it does.
         served = worker.evaluate("chrome.storage.local.get('dm.menus').then(g => g['dm.menus'])") or []
         check("the right-click menu is the one the app served",
@@ -2178,7 +2179,7 @@ def main():
         # to about one.
         # Timed from the press, as a person watches it: the tab this check opens and loads first
         # (a third of a second in Edge on Windows) is the check's, not EDM's, and it was counted
-        # until 2026-11-09 (gaps row 165). One connection alone takes over three seconds, so the
+        # until 2026-11-09. One connection alone takes over three seconds, so the
         # limit still says the helpers came. Its parts are told too: the page, the press to EDM's
         # first request, that to its last, the last byte sent, and the file whole in EDM's
         # folder, looked at every 20 ms here rather than wait_for's quarter second.
@@ -2277,7 +2278,7 @@ def main():
               taken and not (browser_dl / "resumed.bin").exists())
 
         # 4b. A file that is a form's answer: EDM sends the same form once and
-        # has the file; the browser keeps nothing (gaps row 128).
+        # has the file; the browser keeps nothing.
         tab = open_tab(base, f"{origin}/form.html")
         loaded(tab, "/form.html", "#go")
         tab.evaluate("document.getElementById('go').click()", gesture=True)
@@ -2293,7 +2294,7 @@ def main():
               f"EDM sent: {[(r.get('body'), r.get('headers')) for r in posts]}")
 
         # 4c. A download link that opens a tab of its own: EDM takes it, and no
-        # empty tab is left behind (gaps row 130).
+        # empty tab is left behind.
         tab = open_tab(base, f"{origin}/newtab.html")
         loaded(tab, "/newtab.html", "#go")
         before_tabs = {t["id"] for t in targets(base) if t.get("type") == "page"}
@@ -2305,8 +2306,8 @@ def main():
         check("a download link that opens a new tab goes to EDM and leaves no empty tab behind",
               taken and not left and not (browser_dl / "newtab.bin").exists(), f"tabs left: {left}")
 
-        # 4d. The seven ways a page opens a magnet link each reach EDM (gaps row
-        # 108). EDM's torrent engine is held off the network in this run
+        # 4d. The seven ways a page opens a magnet link each reach EDM. EDM's torrent engine is held
+        # off the network in this run
         # (EDM_NO_SWARM), so each row fails at once rather than going to the DHT
         # and raising Windows' firewall question for this run's copy of EDM.
         tab = open_tab(base, f"{origin}/magnets.html")
@@ -2354,7 +2355,7 @@ def main():
         loaded(tab, "/page.html")
         wait_for(lambda: tab.evaluate("!!document.querySelector('edm-panel')"), 15)
         # A person's click with Alt held, through the browser's own input: a click a page
-        # makes up is not trusted, and the extension leaves it alone (gaps row H10).
+        # makes up is not trusted, and the extension leaves it alone.
         at = tab.evaluate("(() => { const r = document.getElementById('alt.bin')"
                           ".getBoundingClientRect(); return [r.left + 4, r.top + r.height / 2]; })()")
         for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
@@ -2377,7 +2378,7 @@ def main():
         # on Windows, an edge:// page the links reader may not enter.
         tab_id = worker.evaluate(
             f"chrome.tabs.query({{url: '{origin}/page.html*'}}).then(t => t[t.length - 1].id)")
-        # A link's `download` attribute names its file (gaps row 123): set in
+        # A link's `download` attribute names its file: set in
         # the tab whose links are read.
         worker.evaluate(
             f"chrome.scripting.executeScript({{target: {{tabId: {tab_id}}}, func: () => "
@@ -2392,8 +2393,8 @@ def main():
         got = wait_for(lambda: len(queued_main()) - before >= on_page and len(queued_main()) - before, 20)
         check("'Download all links with EDM' hands every link on the page to EDM's queue",
               got == on_page, f"{len(queued_main()) - before} queued of {on_page} links")
-        # Each link's words on the page go with it as its description (gaps
-        # row 94): on this page a link's words are its file's name.
+        # Each link's words on the page go with it as its description: on this page a link's words
+        # are its file's name.
         words = {r.get("url", "").rsplit("/", 1)[-1]: r.get("description", "") for r in queued_main()}
         check("each link's words on the page go with it to EDM as its description",
               words.get("notes.txt") == "notes.txt" and words.get("kept.zip") == "kept.zip",
@@ -2441,7 +2442,7 @@ def main():
         popup = open_tab(base, f"chrome-extension://{ext_id}/popup.html")
         loaded(popup, "/popup.html", "#catching")
         # The switch is in the page before the popup's script is: clicked before the script has
-        # loaded, the click is never stored and catching stays on (gaps row Q3, a slow release
+        # loaded, the click is never stored and catching stays on (a slow release
         # build on Linux). The status line is the script's own, its switch handled by then.
         wait_for(lambda: (popup.evaluate(status_of) or "").startswith("Connected"), 20)
         catching = lambda: worker.evaluate("chrome.storage.local.get('dm.catching').then(r => String(r['dm.catching']))")
@@ -2489,7 +2490,7 @@ def main():
               f"asked first: {alive}; {len(queued_main()) - before} queued of {len(ARRIVING)} links")
         stale.call("Page.navigate", url="about:blank")
 
-        # The popup lists what EDM is fetching (gaps row U18): the host reads what the window
+        # The popup lists what EDM is fetching: the host reads what the window
         # wrote (`going.json`), and a line a download comes of it.
         going = {"at_ms": int(time.time() * 1000), "running": 1,
                  "downloads": [{"name": "check-going.iso", "percent": 42, "speed": 2 * 1024 * 1024}]}
@@ -2514,7 +2515,7 @@ def main():
               kept and not (engine_dl / "absent.bin").exists(), status)
 
         # The popup with no app: one line, two steps, and the fix folded under them; the
-        # toolbar icon says "!" (gaps row U18).
+        # toolbar icon says "!".
         popup = open_tab(base, f"chrome-extension://{ext_id}/popup.html")
         loaded(popup, "/popup.html", "#status")
         steps_shown = ("!document.getElementById('steps').hidden"
@@ -2540,7 +2541,7 @@ def main():
         errors = worker.logged("error")
         check("the worker logged no errors", not errors, "; ".join(errors)[:500])
 
-        # 10. A YouTube player another site embeds lists its qualities (gaps row Y12). Last, and
+        # 10. A YouTube player another site embeds lists its qualities. Last, and
         # after the worker's errors are read: it is the one case that goes to the network.
         embed_checks(base, origin)
         print("\nwhat the worker said:")

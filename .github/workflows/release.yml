@@ -16,7 +16,7 @@ on:
 
 permissions:
   contents: write
-  # Build attestations (gaps row H29).
+  # Build attestations.
   id-token: write
   attestations: write
 
@@ -75,7 +75,7 @@ jobs:
       # compiled, so the source it came from goes up beside it for review.
       # Not allowed to stop the release: the GitHub release with both store
       # zips is what people install from. On 2026-10-30 Mozilla refused the
-      # 3.2.0 upload as an "unsupported file type" (gaps.md row 51): web-ext
+      # 3.2.0 upload as an "unsupported file type": web-ext
       # 8.3.0 gave its upload a stand-in for a File, which the runner's Node
       # sends named "blob"; web-ext from 8.4 sends Node's own File, named as
       # the zip is (it needs Node 20 or later, which the runner has).
@@ -95,7 +95,7 @@ jobs:
           for x in dist/signed/*.xpi; do mv "$x" "dist/signed/edm-firefox-${GITHUB_REF_NAME#v}.xpi"; done
           ls dist/signed
 
-      # A signed record of which commit and workflow built each file (gaps row H29), kept by
+      # A signed record of which commit and workflow built each file, kept by
       # GitHub: `gh attestation verify <file> --repo pranavo72bex/Easy-Download-Manager`
       # (docs/RELEASING.md).
       - name: Attest how each file was built

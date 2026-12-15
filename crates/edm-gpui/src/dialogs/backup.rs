@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! File › Back up EDM… and Restore… (gaps row W16): the small dialog each opens, and the
+//! File › Back up EDM… and Restore…: the small dialog each opens, and the
 //! window's part in making and putting back a backup (`edm_shell::backup`).
 //!
 //! Back up EDM says what a backup holds, and that the sign-ins go in only with a passphrase,

@@ -23,7 +23,7 @@ use super::watch::Watched;
 use crate::Settings;
 
 /// How long without a key or a mouse movement before nobody counts as at the computer
-/// ("Only while I'm at the computer", gaps row C5).
+/// ("Only while I'm at the computer").
 pub const AWAY_AFTER: Duration = Duration::from_secs(5 * 60);
 
 pub use this_done::ThisDone;
@@ -67,7 +67,7 @@ pub struct Session {
     pub events: super::events::Events,
     /// Rows being added off the presentation's thread (`Self::adding`).
     adds: Arc<Mutex<Adds>>,
-    /// What is running, written for the browser's toolbar popup (`going.json`, gaps row U18).
+    /// What is running, written for the browser's toolbar popup (`going.json`).
     going: super::going::Publisher,
 }
 

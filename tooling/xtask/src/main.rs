@@ -26,7 +26,7 @@
 //!   has read yet (`i18n.rs`, `docs/guide/translating.md`); `i18n --issue <code>` writes the
 //!   issue a reader of that language takes.
 //! - `crates-list`, `sign-release` and `verify-release` say what a release is built from and
-//!   sign the digest of each of its files, so anyone can check one (`release.rs`, gaps row W21).
+//!   sign the digest of each of its files, so anyone can check one (`release.rs`).
 //! - `help-check` fails where a sentence a person can see (a row's note, a failure the engine
 //!   says, a word of Options) has no entry in the help (`help.rs`, `docs/guide/`).
 //! - `package` makes this system's installers with cargo-packager, run where its settings are
@@ -34,7 +34,7 @@
 //!   (`.cargo/config.toml` there).
 //! - `build`, `test` and `qa` build EDM and its extension, run the tests and run
 //!   `scripts/human-qa.py`, the same on every system, as `package` makes the installers
-//!   (`tasks.rs`, gaps row X7).
+//!   (`tasks.rs`).
 
 mod android_manifest;
 #[cfg(test)]
@@ -168,7 +168,7 @@ mod tests {
     use super::*;
 
     /// The app's and the extension's tables of YouTube's picture formats name the same formats
-    /// at the same heights (gaps row Y14): the panel's label and the download agree.
+    /// at the same heights: the panel's label and the download agree.
     #[test]
     fn the_youtube_format_tables_agree() {
         use std::collections::BTreeMap;

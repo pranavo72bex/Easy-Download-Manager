@@ -102,7 +102,7 @@ pub(crate) enum WindowSize {
     Properties,
     /// The scheduler.
     Scheduler,
-    /// View › Statistics (gaps row W15).
+    /// View › Statistics.
     Statistics,
 }
 impl WindowSize {
@@ -117,7 +117,7 @@ impl WindowSize {
                 windows: (840.0, 520.0),
                 gnome: (900.0, 600.0),
             },
-            // The list of pages beside the page (gaps row C21): 200 wider than the page was.
+            // The list of pages beside the page: 200 wider than the page was.
             Self::Options => Each {
                 macos: (880.0, 600.0),
                 windows: (820.0, 520.0),
@@ -159,8 +159,8 @@ pub const TEXT: f32 = Metrics::built().text;
 /// informative text (macOS's `smallSystemFontSize`, WinUI's caption).
 pub const SMALL_TEXT: f32 = Metrics::built().small_text;
 /// A figure that leads its window (the progress window's), and a phone's dialog's and sheet's
-/// title: 1.4 times the body's (rule 4 asks 1.3 at least), the one size above the ranks (gaps
-/// row E34); made by sums at each call, they were three.
+/// title: 1.4 times the body's (rule 4 asks 1.3 at least), the one size above the ranks; made by
+/// sums at each call, they were three.
 pub const FIGURE_TEXT: f32 = TEXT * 1.4;
 /// A check box's tick.
 pub const TICK_TEXT: f32 = Metrics::built().tick_text;
@@ -228,9 +228,9 @@ pub fn button(
         .id(id)
         .role(Role::Button)
         .aria_label(words.clone())
-        // Told off to a screen reader where it is greyed (gaps row U23).
+        // Told off to a screen reader where it is greyed.
         .off_where_greyed()
-        // Reached by Tab, pressed by Space or Return, its place ringed (gaps row U2).
+        // Reached by Tab, pressed by Space or Return, its place ringed.
         .tab_index(0)
         .focus_visible(move |s| s.border_2().border_color(theme.ring(default)))
         .h(px(CONTROL))
@@ -253,7 +253,7 @@ pub fn button(
         .when(!default, |b| {
             b.bg(theme.window).border_1().border_color(theme.separator)
         })
-        // Answering the pointer: lighter or darker under it, more so pressed (gaps row U2); a
+        // Answering the pointer: lighter or darker under it, more so pressed; a
         // finger's press drawn as it lands, which `.active()` never shows on a phone (V25).
         .hover(move |s| s.bg(theme.answering(face, crate::window::theme::HOVERED)))
         .active(move |s| s.bg(theme.answering(face, crate::window::theme::PRESSED)))
@@ -275,7 +275,7 @@ pub fn checkbox(
         .role(Role::CheckBox)
         .aria_label(words.clone())
         .off_where_greyed()
-        // Reached by Tab, ticked by Space, its place ringed (gaps row U2).
+        // Reached by Tab, ticked by Space, its place ringed.
         .map(|c| ringed(c, theme))
         .aria_toggled(if ticked {
             gpui::Toggled::True
@@ -330,7 +330,7 @@ pub fn tick_box(ticked: bool, theme: Theme) -> Div {
 pub fn buttons(leading: Vec<gpui::AnyElement>, trailing: Vec<gpui::AnyElement>) -> Div {
     // A phone's dialogs still wrap their buttons onto another line at the end, as they did: the
     // stacked bar of `buttons_in` moves every phone picture (the goldens), which a person
-    // retakes before a dialog opts in (gaps row V24).
+    // retakes before a dialog opts in.
     if crate::platform::ON_A_PHONE {
         return div()
             .mt(px(FOOTER_GAP - ROW_GAP))
@@ -346,8 +346,8 @@ pub fn buttons(leading: Vec<gpui::AnyElement>, trailing: Vec<gpui::AnyElement>) 
     buttons_in(false, leading, trailing)
 }
 
-/// [`buttons`] for a bar that is `compact` or not: the one button bar of every dialog (gaps row
-/// V24). Wide, a row at the trailing end; compact, full-width buttons one above the other, the
+/// [`buttons`] for a bar that is `compact` or not: the one button bar of every dialog. Wide, a row
+/// at the trailing end; compact, full-width buttons one above the other, the
 /// answer that goes on lowest, under the thumb, the others above it in their order. A
 /// destructive action is drawn by [`destructive`] in the error colour in either.
 pub fn buttons_in(
@@ -431,7 +431,7 @@ pub fn radio(
         .role(Role::RadioButton)
         .aria_label(words.clone())
         .off_where_greyed()
-        // Reached by Tab, chosen by Space, its place ringed (gaps row U2); the arrows move
+        // Reached by Tab, chosen by Space, its place ringed; the arrows move
         // to the radio before or after it, as in the system's groups of them.
         .map(|c| ringed(c, theme))
         .on_key_down(|event: &gpui::KeyDownEvent, window, cx| {
@@ -483,7 +483,7 @@ pub fn radio(
 /// check box still turned). The wheel still scrolls the page it is on:
 /// occluded whole, a greyed control stopped Options' Advanced page short of
 /// its end for a pointer resting on it. Each of EDM's controls in it is told
-/// off to a screen reader too (`a11y::Greyed`, gaps row U23).
+/// off to a screen reader too (`a11y::Greyed`).
 pub fn enabled<E: IntoElement>(on: bool, element: E) -> Div {
     div()
         .relative()

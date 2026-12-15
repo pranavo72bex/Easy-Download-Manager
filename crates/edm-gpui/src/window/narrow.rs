@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The window laid out for a phone's width (gaps row N7, the maintainer, 2026-11-20: "like we
+//! The window laid out for a phone's width (the maintainer, 2026-11-20: "like we
 //! minimize the desktop it becomes mobile view. so that we do not need separate UI"): below
 //! [`NARROW_BELOW`] the menu bar and the toolbar become one top bar (the places' button, the
 //! title, Add, and an overflow menu), the table a list of cards (`cards.rs`), the side panel a
@@ -48,11 +48,11 @@ const LONG_PRESS: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// The width, in logical points, from which the window is expanded (a desktop's): between
 /// [`NARROW_BELOW`] and this it is medium (a tablet, a phone on its side, a small desktop
-/// window; gaps row V8).
+/// window).
 pub const EXPANDED_FROM: f32 = 840.0;
 
 /// What a window's width alone says of its layout: the one answer to "how wide is this", asked
-/// of nothing but the width (gaps row V8).
+/// of nothing but the width.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WidthClass {
     /// Under [`NARROW_BELOW`]: a phone's layout.
@@ -87,9 +87,9 @@ pub(crate) struct Narrow {
     /// Where the press began: a finger that moves from it is scrolling, not holding.
     pub(crate) pressed_from: Option<gpui::Point<gpui::Pixels>>,
     /// The card whose menu a long press opened while the finger was still down: its lift is
-    /// not a tap (gaps row C22).
+    /// not a tap.
     pub(crate) held_open: Option<Id>,
-    /// Several cards being chosen (a card menu's Select, gaps row N23): a tap ticks or unticks
+    /// Several cards being chosen (a card menu's Select): a tap ticks or unticks
     /// a card, and the top bar acts on those ticked.
     pub(crate) choosing: bool,
     /// The search box opened across the top bar by its search button (or Find).
@@ -137,7 +137,7 @@ impl Downloads {
             crate::window::sidebar::sidebar(self, theme, screen, window, cx).into_any_element()
         });
         // The layers below lie over the whole window, the bars a phone draws over it included
-        // (gaps row N16): the drawer keeps clear of them itself.
+        //: the drawer keeps clear of them itself.
         let safe = crate::window::safe::edges(window);
         if let Some(sheet) = self.layout.narrow.sheet.as_mut() {
             sheet.focus_first(window, cx);
@@ -198,7 +198,7 @@ impl Downloads {
         let empty = shown.empty;
         let add = edm_desktop_base::i18n::t(edm_shell::app::commands::Command::AddUrl.label());
         // Undo after Remove, where a phone's apps offer it: a bar over the list's foot for as
-        // long as the status bar's Undo would show (gaps row N23).
+        // long as the status bar's Undo would show.
         let undo = self.status.undo.live().then(|| self.status.undo.count());
         let lifted = if undo.is_some() {
             space::XL + space::TOUCH + space::S
@@ -312,8 +312,8 @@ impl Downloads {
         window.focus(&self.focus, cx);
     }
 
-    /// Escape in the phone's layout (a phone's Back is Escape given to the window on top, gaps
-    /// row N16): a submenu walked into in the sheet goes back to the menu it opened from, else
+    /// Escape in the phone's layout (a phone's Back is Escape given to the window on top): a
+    /// submenu walked into in the sheet goes back to the menu it opened from, else
     /// the sheet closes, else the drawer. True where one of them did.
     pub(crate) fn narrow_back(&mut self) -> bool {
         let narrow = &mut self.layout.narrow;
@@ -361,8 +361,7 @@ impl Downloads {
         self.list.cursor = Some(id);
         self.layout.narrow.drawer = None;
         let menu = crate::window::rowmenu::card_menu(self).owned();
-        // Its Open, Share, Delete, Pause or Resume and Select as big buttons at its top (gaps
-        // rows C22, N23).
+        // Its Open, Share, Delete, Pause or Resume and Select as big buttons at its top.
         self.layout.narrow.sheet = Some(Sheet::with_quick(menu, |item| {
             use edm_shell::app::commands::Command as C;
             let gpui::OwnedMenuItem::Action { action, .. } = item else {
@@ -453,7 +452,7 @@ fn page_changing(place: &Place, page: Div) -> gpui::AnyElement {
         }
         last.1
     });
-    // No slide until a place is changed to (gaps row D18): a window's first frames were drawn
+    // No slide until a place is changed to: a window's first frames were drawn
     // part-way through it, 10 points off to the side.
     if sign == 0.0 {
         return page.into_any_element();
@@ -577,7 +576,7 @@ fn snackbar(n: usize, theme: Theme, screen: &Screen, cx: &mut Context<Downloads>
         )
 }
 
-/// The Downloads tab's filter pills (gaps row D8): All, Unfinished, Finished, the one shown lit;
+/// The Downloads tab's filter pills: All, Unfinished, Finished, the one shown lit;
 /// none on another place.
 fn pills(place: &Place, theme: Theme, screen: &Screen, cx: &mut Context<Downloads>) -> Option<Div> {
     const PILLS: [(Place, &str); 3] = [

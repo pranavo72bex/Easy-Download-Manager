@@ -250,7 +250,7 @@ pub(super) fn preview_of(parts: &std::path::Path, filename: &str) -> Result<Path
     .into_iter()
     .find(|p| std::fs::metadata(p).is_ok_and(|m| m.len() > 0))
     // A torrent's files are under its own names: the largest, which its pieces fetched first
-    // and last then in order make playable from its start as it comes (gaps row C1).
+    // and last then in order make playable from its start as it comes.
     .or_else(|| torrent_file_in(parts))
     .ok_or("nothing of it is on disk to preview yet")?;
     // The file's own ending where it has one (a torrent's), else the row's.

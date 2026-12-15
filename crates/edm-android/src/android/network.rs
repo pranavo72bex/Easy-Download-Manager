@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The phone's connection and battery, for its rules (gaps row N10), read through JNI with no
+//! The phone's connection and battery, for its rules, read through JNI with no
 //! Java of EDM's own: `ConnectivityManager`'s active network and its capabilities (metered,
 //! roaming, Wi-Fi or a cable), its `getRestrictBackgroundStatus` (Data Saver), and the
 //! battery's sticky `ACTION_BATTERY_CHANGED` broadcast, taken by `registerReceiver(null,

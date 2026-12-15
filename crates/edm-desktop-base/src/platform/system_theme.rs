@@ -19,7 +19,7 @@
 //!
 //! Read once when first asked; then, where the portal is on the session bus,
 //! heard again each time it says the choice changed (its `SettingChanged`
-//! signal, gaps row S18), and elsewhere read again every few seconds on a
+//! signal), and elsewhere read again every few seconds on a
 //! thread of its own, so switching the desktop to dark turns EDM dark too, and
 //! the window never waits on a program it runs.
 

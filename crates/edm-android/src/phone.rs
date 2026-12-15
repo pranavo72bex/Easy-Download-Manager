@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The phone's services as EDM's window asks for them (`edm_desktop_base::phone::PhoneServices`,
-//! gaps rows N3, N6, N9, N10, N12, N17), made of the calls into Android that `android/java.rs`
+//! The phone's services as EDM's window asks for them (`edm_desktop_base::phone::PhoneServices`),
+//! made of the calls into Android that `android/java.rs`
 //! makes through JNI ([`Java`]). What each service does with those calls is decided here, where
 //! the host's tests reach it: a finished file indexed before its notification, a failure's with
 //! Retry, the wake lock and the ongoing notification together for as long as EDM is busy, its
@@ -42,7 +42,7 @@ pub trait Java: Send + Sync + 'static {
         let _ = path;
         Err("this phone cannot share files from EDM".into())
     }
-    /// Offers the files at `paths` to another app together (`SEND_MULTIPLE`, gaps row N23).
+    /// Offers the files at `paths` to another app together (`SEND_MULTIPLE`).
     fn share_many(&self, paths: &[String]) -> Result<(), String> {
         let _ = paths;
         Err("this phone cannot share files from EDM".into())
@@ -54,10 +54,9 @@ pub trait Java: Send + Sync + 'static {
     /// Whether EDM's window is in front: Android 10 and up let only the app in front read the
     /// clipboard, and answer the others as if it were empty.
     fn in_front(&self) -> bool;
-    /// The activity's own haptic feedback for a long press (gaps row C22).
+    /// The activity's own haptic feedback for a long press.
     fn feel(&self) {}
-    /// Keeps EDM's window out of the recent-apps picture and of screenshots while `on` (Lock EDM,
-    /// gaps row H19).
+    /// Keeps EDM's window out of the recent-apps picture and of screenshots while `on` (Lock EDM).
     fn secure(&self, on: bool) {
         let _ = on;
     }
@@ -81,14 +80,14 @@ pub trait Java: Send + Sync + 'static {
     /// Holds the processor awake while `on` (a partial wake lock), and lets it sleep after.
     fn stay_awake(&self, on: bool) -> Result<(), String>;
     /// Puts the finished file at `path` in the shared `Download/EDM` where it is in one of EDM's
-    /// own folders (gaps row N9): where it now is, `None` where it is left, or why it could not
+    /// own folders: where it now is, `None` where it is left, or why it could not
     /// be, the file then kept. Asked on one of the engine's blocking threads.
     fn publish(&self, path: &Path) -> Result<Option<PathBuf>, String>;
-    /// The phone's connection and battery now, for its rules (gaps row N10); what a call could
+    /// The phone's connection and battery now, for its rules; what a call could
     /// not read is unknown, which holds nothing.
     fn network(&self) -> PhoneNetwork;
     /// Whether the screen is on (`PowerManager.isInteractive`); `None` where it could not be read
-    /// (gaps row C5e).
+    ///.
     fn screen_on(&self) -> Option<bool> {
         None
     }
@@ -184,7 +183,7 @@ fn ongoing_words(busy: &Busy) -> (String, String) {
     (title, more.unwrap_or_else(|| ONGOING_BODY.to_owned()))
 }
 
-/// The folders of the phone's storage EDM writes by their path (gaps row N9), worked out once as
+/// The folders of the phone's storage EDM writes by their path, worked out once as
 /// EDM starts (`android/storage.rs`, decided in `storage::places`): on Android 10 and up a
 /// folder of the storage picker's is an address only that picker's permission opens, not a
 /// path the engine can resume a segmented download in, so these are what Browse… offers and
@@ -360,7 +359,7 @@ impl<J: Java> PhoneServices for Phone<J> {
 
     fn wrote(&self, path: &Path) -> Option<PathBuf> {
         // Written in EDM's own folder, which no other app reads, the file is put in the shared
-        // Download folder as a finished download is (gaps row N9: Export and Back up on Android
+        // Download folder as a finished download is (Export and Back up on Android
         // 10); a file anywhere else is left (`Ok(None)`), and so is one that could not be
         // published, whole where it was.
         if let Ok(Some(now)) = self.java.publish(path) {
@@ -380,7 +379,7 @@ impl<J: Java> PhoneServices for Phone<J> {
         let now = self.java.network();
         let before = edm_core::lock(&self.seen_network).replace(now);
         // Wi-Fi to mobile data or back: a torrent's swarm is asked again on the new network at
-        // once, rather than at the engine's next look at the addresses (gaps rows N8, N10).
+        // once, rather than at the engine's next look at the addresses.
         if network_moved(before, now) {
             edm_core::network_changed();
         }

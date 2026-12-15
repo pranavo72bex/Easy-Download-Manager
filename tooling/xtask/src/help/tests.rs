@@ -194,7 +194,7 @@ fn the_check_names_each_sentence_the_help_lacks_and_passes_once_it_has_them() {
 }
 
 /// The real help, read by `cargo test` and so by `cargo xtask check`: every sentence a person
-/// can see that the help should explain has its entry there (gaps row W9).
+/// can see that the help should explain has its entry there.
 #[test]
 fn every_sentence_a_person_can_see_has_an_entry_in_the_help() {
     if let Err(why) = run(&crate::root()) {

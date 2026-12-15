@@ -1,7 +1,7 @@
 name: Contract on Linux
 
 # The behaviour contract's rows (docs/behaviour-contract.md) on CI's Linux runner, as
-# scripts/linux-human-qa.sh runs them in Docker on any machine (gaps row R5): a build of the
+# scripts/linux-human-qa.sh runs them in Docker on any machine: a build of the
 # checkout installed in a Debian 12 container, human-qa.py driving EDM's real window on an X
 # display, Chromium in Edge's place, the screen pictured every ten seconds. Its words, its record
 # and the pictures are the run's artifact, and scripts/human-qa-report.py writes the rows held,

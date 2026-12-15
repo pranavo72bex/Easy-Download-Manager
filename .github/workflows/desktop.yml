@@ -92,7 +92,7 @@ jobs:
       # nextest runs the test binaries side by side (cargo test runs them
       # one after another) and fails a test that hangs; doctests, which it
       # does not run, follow, in the same step: `cargo xtask test`, as
-      # anyone runs the tests on any system (gaps row X7).
+      # anyone runs the tests on any system.
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-nextest
@@ -107,7 +107,7 @@ jobs:
         run: cargo xtask test --profile ci
 
       # The phone's layout, built on Linux as Android's build takes Linux's branches: its
-      # words held to docs/behaviour-baseline/layout/android (gaps row Q1).
+      # words held to docs/behaviour-baseline/layout/android.
       - name: The phone's layout against its goldens
         if: runner.os == 'Linux'
         run: cargo test -p edm-gpui --locked --features phone-layout golden
@@ -132,7 +132,7 @@ jobs:
   coverage:
     # Line coverage of the desktop workspace, held to a floor that is only ever raised (the
     # maintainer, 2026-11-08: over 90%; Linux measures 89.23%, so the floor is 89 until tests
-    # raise it, docs/decisions.md 2026-11-24). The run fails below it, so tests that are taken
+    # raise it, 2026-11-24). The run fails below it, so tests that are taken
     # away or code added untested shows here rather than in a later bug.
     name: Coverage (Linux)
     runs-on: ubuntu-latest
@@ -219,7 +219,7 @@ jobs:
             artifact: macos
             # The GPUI window.
             crate: edm-gpui
-          # Intel Macs (gaps row R3): built for x86_64 on the same Apple
+          # Intel Macs: built for x86_64 on the same Apple
           # silicon runner, a .dmg of its own (edm_<version>_x64.dmg), which
           # the update check offers an Intel Mac (`update::installer_in`).
           - name: macOS Intel (app, dmg)
@@ -229,7 +229,7 @@ jobs:
             crate: edm-gpui
             target: x86_64-apple-darwin
             size-key: macos-x86_64
-          # Windows on Arm (gaps row R3): built on GitHub's Arm Windows
+          # Windows on Arm: built on GitHub's Arm Windows
           # runner, as Linux arm64 is on its Arm runner, an installer of its
           # own (edm_<version>_arm64-setup.exe) and a portable zip
           # (edm_<version>_arm64-portable.zip). The update check offers that
@@ -251,7 +251,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       # The toolchain step below needs rustup already there on Windows; the
       # Arm Windows runner's image may come without it, so its Arm build is
-      # put there first (gaps row R3). Nothing is done where it is present.
+      # put there first. Nothing is done where it is present.
       - name: rustup, on Windows on Arm
         if: runner.os == 'Windows' && runner.arch == 'ARM64'
         shell: pwsh
@@ -356,7 +356,7 @@ jobs:
           SECRET_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
       # EDM's Safari extension into EDM.app, and that EDM.app into the .dmg in
-      # place of the packager's (gaps row R4): cargo-packager makes both in
+      # place of the packager's: cargo-packager makes both in
       # one run, so the .dmg is opened again (scripts/safari-extension.sh
       # --dmg). Built for the job's target, as EDM.app is.
       - name: The Safari extension, in EDM.app and the dmg
@@ -397,7 +397,7 @@ jobs:
           set -o pipefail
           "$py" scripts/binary-size.py "$binary" ${{ matrix.size-key && format('--as={0}', matrix.size-key) || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # The system's protections, read from the binary's own headers (gaps row H13):
+      # The system's protections, read from the binary's own headers:
       # position-independent, read-only relocations, nothing writable and runnable,
       # Control Flow Guard on Windows, the hardened runtime where macOS signs by identity.
       - name: The binary's protections
@@ -481,7 +481,7 @@ jobs:
           # `machine`: the PE machine type the installed edm-gpui.exe must
           # be, x64 (8664) or ARM64 (AA64): the Arm runner runs an x64
           # program too, under emulation, so passing smoke.py alone would not
-          # say the Arm build is Arm's (gaps row R3).
+          # say the Arm build is Arm's.
           - { os: windows-latest, artifact: windows, machine: '8664' }
           - { os: windows-11-arm, artifact: windows-arm64, machine: AA64 }
           - { os: macos-latest, artifact: macos }
@@ -556,8 +556,7 @@ jobs:
           if ($machine -ne '${{ matrix.machine }}') { throw "edm-gpui.exe is for machine 0x$machine, not 0x${{ matrix.machine }}" }
           # The runner has no graphics driver: GPUI draws through Direct3D 11
           # on Windows' own software adapter (WARP), with nothing beside the
-          # program, as a computer with no GPU does (docs/decisions.md,
-          # 2026-11-11).
+          # program, as a computer with no GPU does (2026-11-11).
           python scripts/smoke.py $exe.FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $uninstall = Get-ChildItem $exe.DirectoryName -Filter 'uninstall*.exe' | Select-Object -First 1
@@ -597,7 +596,7 @@ jobs:
           if [ "${{ matrix.rosetta }}" = true ]; then
             test "$(lipo -archs "$RUNNER_TEMP/EDM.app/Contents/MacOS/edm-gpui")" = x86_64
           fi
-          # The Safari extension came with it, for the same machine (gaps row R4).
+          # The Safari extension came with it, for the same machine.
           appex="$RUNNER_TEMP/EDM.app/Contents/PlugIns/EDM Safari Extension.appex"
           test -f "$appex/Contents/Resources/manifest.json"
           test "$(lipo -archs "$appex/Contents/MacOS/edm-safari")" = "$(lipo -archs "$RUNNER_TEMP/EDM.app/Contents/MacOS/edm-gpui")"
@@ -634,7 +633,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/desktop-v')
     permissions:
       contents: write
-      # Build attestations (gaps row H29).
+      # Build attestations.
       id-token: write
       attestations: write
     runs-on: ubuntu-latest
@@ -683,7 +682,7 @@ jobs:
             > installers/latest.json
           cat installers/latest.json
 
-      # The package managers' manifests for this release (gaps row C18): a Homebrew cask,
+      # The package managers' manifests for this release: a Homebrew cask,
       # a Scoop manifest, winget's three files and a Flatpak manifest, written from the
       # latest.json above, so each names this release's files and digests. Zipped onto the
       # release page for the maintainer to submit (docs/RELEASING.md › Package managers);
@@ -697,7 +696,7 @@ jobs:
           unzip -l "installers/edm_${version}_package-managers.zip"
 
       # EDM believes a manifest only with the project's signature beside it,
-      # `latest.json.sig` (gaps row F6; edm-shell's app/update.rs). The private
+      # `latest.json.sig` (edm-shell's app/update.rs). The private
       # key is the repository secret EDM_UPDATE_SIGNING_KEY, made by
       # `cargo xtask update-key` (docs/RELEASING.md); the signer refuses a key
       # that is not the one EDM carries. Without the secret the release is still
@@ -718,7 +717,7 @@ jobs:
           cargo xtask sign-manifest installers/latest.json
 
       # What the release is built from and that its files are the ones published
-      # (gaps row W21): `crates.txt`, every crate and version in the app and the
+      #: `crates.txt`, every crate and version in the app and the
       # extension, from Cargo.lock; `SHA256SUMS`, the digest of every file here
       # (latest.json, its signature and the crate list too), and `SHA256SUMS.sig`,
       # its signature by the same key as latest.json's. Checked against the key EDM
@@ -743,7 +742,7 @@ jobs:
           cargo xtask sign-release installers
           cargo xtask verify-release installers
 
-      # A signed record of which commit and workflow built each file (gaps row H29), kept by
+      # A signed record of which commit and workflow built each file, kept by
       # GitHub: `gh attestation verify <file> --repo pranavo72bex/Easy-Download-Manager`
       # (docs/RELEASING.md).
       - name: Attest how each file was built
@@ -763,7 +762,7 @@ jobs:
           body_path: ${{ runner.temp }}/body.md
           files: installers/*
 
-      # The draft read back from GitHub and held to what was built (gaps row Q2: desktop-v0.10.4's
+      # The draft read back from GitHub and held to what was built (desktop-v0.10.4's
       # draft carried an extension that was not the one SHA256SUMS names, and nothing noticed).
       # `diff -rq` names a file the draft lacks, one an earlier run left in it and one whose bytes
       # differ; then each is checked against the list as anyone checks a download.

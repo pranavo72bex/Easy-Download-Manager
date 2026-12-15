@@ -103,8 +103,8 @@ pub struct Backend {
     errands: Arc<crate::app::errands::Errands>,
     /// Held while the system's login item is changed and the setting that
     /// says it is put in force (`set_settings`), and while it is put in
-    /// step at launch from a thread of its own (`login_item_follows_setting`,
-    /// gaps row S16): one cannot slip between the other's two steps and
+    /// step at launch from a thread of its own (`login_item_follows_setting`): one cannot slip
+    /// between the other's two steps and
     /// leave the item on beside a setting saying off.
     login: Arc<Mutex<()>>,
 }
@@ -133,8 +133,8 @@ impl Backend {
     /// Puts the system's login item in step with the setting in force: as
     /// the setting says when this runs, not as it said at launch, so a
     /// change made in Options meanwhile is the one that stands. EDM's start
-    /// does this off the window's thread once the window is up (gaps row
-    /// S16); what the system refuses comes back in its words.
+    /// does this off the window's thread once the window is up; what the system refuses comes back
+    /// in its words.
     pub fn login_item_follows_setting(&self) -> Result<(), String> {
         let _changing = edm_core::lock(&self.login);
         let wanted = self.settings().general.start_on_login;
@@ -143,8 +143,8 @@ impl Backend {
 
     /// Does `work` off the caller's thread, after the work asked for before
     /// it (`errands`): what a window's handler would otherwise wait for, a
-    /// file copied to another disk or a command on ten thousand rows (gaps
-    /// row 183). Its answer is awaited where it is to be shown.
+    /// file copied to another disk or a command on ten thousand rows. Its answer is awaited where
+    /// it is to be shown.
     pub fn later<R: Send + 'static>(
         &self,
         work: impl FnOnce(&Backend) -> R + Send + 'static,
@@ -184,7 +184,7 @@ impl Backend {
                 .await;
             // Put back in line, the queue's runner is started: the pause that let it be placed
             // may have left nothing to run, and the runner then ended; without this the row
-            // stood "Queued" with nothing downloading (gaps row N33, seen under load).
+            // stood "Queued" with nothing downloading (seen under load).
             shell::wake(&self.queue);
             settled
         })
@@ -319,7 +319,7 @@ impl Backend {
         self.retry(id);
     }
 
-    /// A person said Download again to the same file as one already here (gaps row W18): the
+    /// A person said Download again to the same file as one already here: the
     /// row is tried again, not asked about again.
     pub fn accept_same(&self, id: Id) {
         self.block_on(self.queue.accept_same(id));

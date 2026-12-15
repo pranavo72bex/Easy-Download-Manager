@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The settings each page of Options edits, a struct a page (gaps row A8): what
+//! The settings each page of Options edits, a struct a page: what
 //! `edm_desktop_base::options::tab_settings` names for the page is the page's struct here.
 //! [`Settings`](super::Settings) holds each with `#[serde(flatten)]`, so `settings.json` keeps
 //! every key where it was, beside the settings no page edits: a file an older EDM wrote reads
@@ -86,8 +86,8 @@ pub struct GeneralSettings {
     #[serde(default = "super::yes")]
     pub offer_new_link: bool,
     /// On a phone, EDM opens behind the phone's own screen lock (fingerprint, face, pattern or
-    /// PIN), and its window is kept out of the recent-apps picture and of screenshots (gaps row
-    /// H19). Off by default; a computer's Options do not show it and nothing there reads it.
+    /// PIN), and its window is kept out of the recent-apps picture and of screenshots. Off by
+    /// default; a computer's Options do not show it and nothing there reads it.
     #[serde(default)]
     pub lock_edm: bool,
 }
@@ -128,7 +128,7 @@ pub struct BrowserSettings {
     #[serde(default)]
     pub catch: edm_protocol::CatchRules,
     /// Listen on `127.0.0.1:9666` for the links a web page hands to a download manager
-    /// (Click'n'Load; gaps row C14). Off: it opens a port every page the person visits can
+    /// (Click'n'Load). Off: it opens a port every page the person visits can
     /// send to, so it is the person's to turn on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub click_n_load: bool,
@@ -229,16 +229,16 @@ pub struct DownloadSettings {
     pub remux_ts: bool,
     /// The language a video's sound is taken in where it offers several (a
     /// dub): a language tag (`es`, `pt-BR`); empty, the default, takes each
-    /// video's own (gaps row Y10). Read by YouTube, HLS and DASH alike.
+    /// video's own. Read by YouTube, HLS and DASH alike.
     #[serde(default)]
     pub sound_language: String,
-    /// Take a video's picture in H.264 where it has one, even where AV1 or VP9 is taller (gaps
-    /// row Y8d): the file then opens in the system's own player. Off, the default, takes
+    /// Take a video's picture in H.264 where it has one, even where AV1 or VP9 is taller: the file
+    /// then opens in the system's own player. Off, the default, takes
     /// the tallest picture. On at first (2026-12-14).
     #[serde(default)]
     pub prefer_h264: bool,
     /// Open more connections than `connections` says while each one added raises the rate, up
-    /// to the engine's most, never past a site's own limit (gaps row W26). On at first (2026-12-14).
+    /// to the engine's most, never past a site's own limit. On at first (2026-12-14).
     #[serde(default)]
     pub connections_auto: bool,
     /// Range slices by the file's size (Auto), not `connections`: on at first (the
@@ -246,26 +246,26 @@ pub struct DownloadSettings {
     #[serde(default = "crate::settings::yes")]
     pub slices_auto: bool,
     /// Days after which a finished download leaves the list, its file left where it was saved
-    /// (gaps row W17); 0, the default, keeps every one.
+    ///; 0, the default, keeps every one.
     #[serde(default)]
     pub forget_after_days: u32,
     /// What downloading does on a metered connection (a phone's hotspot, a capped plan), as the
-    /// system says (gaps row W11): `go` on, the default; `ask` once each time the connection
+    /// system says: `go` on, the default; `ask` once each time the connection
     /// becomes metered; or `wait` until it is not. Any other word is read as `go`.
     #[serde(default = "go_on")]
     pub on_metered: String,
     /// On its battery below this percent, the computer's downloads wait until it charges or is
-    /// above it again (gaps row W11); 0, the default, never waits.
+    /// above it again; 0, the default, never waits.
     #[serde(default)]
     pub battery_below: u32,
-    /// On a phone, every download waits off Wi-Fi and a cable: on mobile data (gaps row N10).
+    /// On a phone, every download waits off Wi-Fi and a cable: on mobile data.
     /// Off by default; a computer's Options do not show it and nothing there reads it.
     #[serde(default)]
     pub wifi_only: bool,
-    /// On a phone, every download waits while the phone is roaming (gaps row N10).
+    /// On a phone, every download waits while the phone is roaming.
     #[serde(default)]
     pub not_roaming: bool,
-    /// On a phone, every download waits while the system's Data Saver is on (gaps row N10).
+    /// On a phone, every download waits while the system's Data Saver is on.
     #[serde(default)]
     pub data_saver_waits: bool,
     /// On a phone, downloads and torrents (a torrent's sharing included) go on when EDM is
@@ -341,7 +341,7 @@ pub struct AdvancedSettings {
     #[serde(default)]
     pub cookies_file: String,
     /// A PEM file of certificates to trust beside the public roots, for a company's proxy
-    /// (Options › Advanced › Network, gaps row H18). In force when EDM starts, since its TLS
+    /// (Options › Advanced › Network). In force when EDM starts, since its TLS
     /// is set up once. Empty for none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub trusted_root: String,
@@ -361,7 +361,7 @@ pub struct AdvancedSettings {
     #[serde(default, deserialize_with = "super::lenient::site_rules")]
     pub site_rules: Vec<SiteRule>,
     /// The one network every download is held to (Options › Advanced › Network › Only
-    /// through, gaps row W12), by its adapter's name (`edm_core::interfaces`); empty for any.
+    /// through), by its adapter's name (`edm_core::interfaces`); empty for any.
     /// Chosen, the second network is not used.
     #[serde(default)]
     pub only_through: String,
@@ -376,8 +376,7 @@ impl Default for AdvancedSettings {
         AdvancedSettings {
             speed_limit: 0,
             // The computer’s proxy settings, as a browser takes them: with none set it goes
-            // direct; behind one, a new EDM works where the browser does
-            // (docs/decisions.md, 2026-11-06, in place of gaps row 80).
+            // direct; behind one, a new EDM works where the browser does (2026-11-06).
             proxy: Proxy {
                 enabled: true,
                 kind: edm_core::ProxyKind::System,

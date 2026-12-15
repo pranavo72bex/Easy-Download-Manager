@@ -464,8 +464,7 @@ pub fn popup_start() {
     in_browser_language();
     let ext = extension();
     // The app, asked through the background, which owns the connection; asked again every two
-    // seconds until it answers, so opening EDM connects the popup without reopening it (gaps row
-    // U18).
+    // seconds until it answers, so opening EDM connects the popup without reopening it.
     // Once it answers, what it is fetching is listed, and kept up to date while the popup is open.
     let asked = ext.clone();
     wasm_bindgen_futures::spawn_local(async move {

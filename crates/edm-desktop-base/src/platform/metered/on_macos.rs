@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! IOKit's word on the battery (gaps row W11): its power sources, each a dictionary of
+//! IOKit's word on the battery: its power sources, each a dictionary of
 //! Core Foundation values. Whether the connection is metered is not read here (the module's
 //! own words say why).
 

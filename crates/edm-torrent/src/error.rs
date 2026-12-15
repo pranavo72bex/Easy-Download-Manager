@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The crate's one error type (gaps row A9): the engine's own sentence, kept word for word.
+//! The crate's one error type: the engine's own sentence, kept word for word.
 
 use std::fmt;
 

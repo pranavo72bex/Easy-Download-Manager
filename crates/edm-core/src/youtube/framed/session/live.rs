@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A live broadcast's framed stream recorded (gaps row Y2), where its player names no HLS
+//! A live broadcast's framed stream recorded, where its player names no HLS
 //! playlist: the requests a video's fetch posts ([`super::fetch`]), each format's pieces added
 //! to its file as they come, asked for as the broadcast goes on rather than up to a last piece.
 //!

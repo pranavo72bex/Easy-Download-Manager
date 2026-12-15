@@ -10,7 +10,7 @@ import android.content.Intent;
 import android.os.IBinder;
 
 /**
- * EDM's foreground service (gaps row N6, type dataSync): while it runs Android keeps EDM's
+ * EDM's foreground service (type dataSync): while it runs Android keeps EDM's
  * process, so downloads go on with EDM in the background or the screen off. Rust starts it when
  * EDM becomes busy and stops it when not; each event here is handed to Rust
  * ({@code src/android/service.rs}), which puts up the ongoing notification with

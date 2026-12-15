@@ -11,7 +11,7 @@
 //! `ytInitialPlayerResponse`: one request of under a second. Only the list
 //! is read this way. The addresses are not there (the player streams by
 //! SABR), so what is downloaded is still the full reading of the page, and each
-//! picture line carries its format number for that reading to take (gaps row Y9).
+//! picture line carries its format number for that reading to take.
 //! Where the data is missing or says anything but "playable", nothing is returned
 //! and the list is EDM's own reading's.
 
@@ -92,7 +92,7 @@ pub(super) async fn fetch_page(
     let client = builder.build().ok()?;
     // The page asked as a download's reading asks it (its address, agent and cookies), which
     // keeps it a moment: the download of a line picked here reads it from there, not from
-    // YouTube again (gaps row Y13).
+    // YouTube again.
     let page = crate::youtube::watch_page_of(&client, url, sign_in)
         .await
         .ok()?;
@@ -242,7 +242,7 @@ fn choices_of_player(player: &Value) -> Vec<Choice> {
             quality: format!("audio/{ext}"),
             size: audio_size,
         });
-        // The WebM (Opus) sound beside an M4A one is a line too, saved as it comes (gaps row W20).
+        // The WebM (Opus) sound beside an M4A one is a line too, saved as it comes.
         if ext == "m4a" {
             let webm = formats
                 .iter()

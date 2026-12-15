@@ -90,7 +90,7 @@ struct Reading<'a> {
     /// What came past the range's end, where the answer goes on.
     onward: Option<bytes::Bytes>,
     /// How much the attempt has taken off its answer, with what it was handed to write first
-    /// (`carry`): what it does not write by its end is counted (`unwritten`, gaps row 186).
+    /// (`carry`): what it does not write by its end is counted (`unwritten`).
     received: u64,
     /// How much has been taken since a pause of what had already come (`DRAIN_MOST`).
     drained: u64,
@@ -172,7 +172,7 @@ pub(in crate::download) async fn attempt_segment(
      * the 16 to 64 KiB a held-down server sends at a time: at 16 KiB nearly
      * every piece went past the buffer as a write of its own, each a trip to
      * a blocking thread and a system call, which were most of the engine's
-     * time over eight connections held to 1 MiB/s (gaps row 176). Tokio's
+     * time over eight connections held to 1 MiB/s. Tokio's
      * copy already grows to the 64 KiB such a server sends at most. */
     let mut file = tokio::io::BufWriter::with_capacity(WRITE_BUFFER, file);
     // At this range's own place in the staged file, or in its own file.

@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Every download held while the connection is metered or the battery low, as Options ›
-//! Downloads says (gaps row W11): the state read every few seconds while Options asks for it,
+//! Downloads says: the state read every few seconds while Options asks for it,
 //! the queue told what holds it (`Backend::hold_for`), and "ask" asked once each time the
 //! connection becomes metered. With no window nobody is asked, and "ask" waits.
 
@@ -30,7 +30,7 @@ pub(super) struct Waits {
     read_at: Option<Instant>,
     /// What it said then.
     reading: Reading,
-    /// What a phone said then, for its own rules (gaps row N10).
+    /// What a phone said then, for its own rules.
     phone: crate::phone::PhoneNetwork,
     /// The person's answer for this metered period: go on (`true`) or wait.
     answer: Option<bool>,

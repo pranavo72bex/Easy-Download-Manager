@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! A RAR archive on its own (gaps row H11): EDM's RAR reader and decompressors reached past the
+//! A RAR archive on its own: EDM's RAR reader and decompressors reached past the
 //! magic number at once, as `archives` has to find it by chance. The first byte picks RAR 5's
 //! signature, the older formats' or none (a file named `.rar` that is not one).
 use std::sync::atomic::AtomicBool;

@@ -31,7 +31,7 @@ impl Downloads {
             return;
         };
         // Open, Open with… and Preview run the file: a person's click does,
-        // a script's a moment ago does not (gaps row 159 f).
+        // a script's a moment ago does not.
         if matches!(
             command,
             Command::OpenFile | Command::OpenWith | Command::Preview
@@ -85,7 +85,7 @@ impl Downloads {
     /// is a download, not a list); where some of its addresses are listed
     /// already, asked first whether to skip them or add them again. Where
     /// the desktop has no file chooser, the path is typed instead
-    /// (`listfile`, gaps row U41).
+    /// (`listfile`).
     pub(crate) fn import(&mut self, cx: &mut Context<Self>) {
         if self.typed_list_path(false, cx) {
             return;
@@ -248,7 +248,7 @@ impl Downloads {
         // A list is not a run of progress windows: its rows are the
         // window's own, held unjudged by the reads made while it is added
         // and marked so once their ids are known
-        // (`docs/decisions.md`, 2026-11-12).
+        // (2026-11-12).
         let adding = self.session.adding();
         self.later(
             move |backend| {

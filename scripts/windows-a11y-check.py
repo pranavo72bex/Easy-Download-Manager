@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-"""What a screen reader finds in EDM's dialogs and its list on Windows (gaps rows 160, U23):
+"""What a screen reader finds in EDM's dialogs and its list on Windows:
 
     python scripts/windows-a11y-check.py
 
@@ -16,7 +16,7 @@ protocol, and asks Windows' UI Automation (what Narrator and other screen
 readers read) for the buttons inside that dialog's own window. The buttons
 listed for each dialog below have to be drawn by EDM and found there by name.
 
-Then the main window's list (gaps row U23), with downloads from a server of
+Then the main window's list, with downloads from a server of
 its own: a table named Downloads, a row for each download under the headings'
 row and each cell named; a greyed button told off (Delete with nothing
 chosen); a running download's bar valued from 0 to 100; "X finished." and "X
@@ -45,7 +45,7 @@ import tempfile
 import threading
 import time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -91,8 +91,8 @@ if ($dialog) {
 """
 
 # Asks UI Automation what a window of the process tells of its table, buttons, bars and status
-# region (gaps row U23): the main window, known by its title ("EDM", or how far and how fast the
-# downloads are before " — EDM", gaps row U16), or with -Like the first window whose title is
+# region: the main window, known by its title ("EDM", or how far and how fast the
+# downloads are before " — EDM"), or with -Like the first window whose title is
 # like that pattern. A row is a data item with data items (its cells) inside; a heading is a
 # cell of the first row. The dash is written as its number: Windows PowerShell reads a script
 # without a byte-order mark in the computer's own code page.
@@ -267,7 +267,7 @@ def the_list(call, dialogs, read, failures):
     rows = lambda: call("queue.list").get("result") or []
     state = lambda name: next((r["state"]["kind"] for r in rows() if r.get("url", "").endswith("/" + name)), None)
     named = lambda told, name: [b for b in as_list(told.get("buttons")) if b.get("name") == name]
-    print("\nthe main window's list (gaps row U23)")
+    print("\nthe main window's list")
     try:
         call("downloads.add", urls=[url(SLOW)])
         soon(lambda: state(SLOW) == "running", 20)

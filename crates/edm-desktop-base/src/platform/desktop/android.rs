@@ -24,7 +24,7 @@ pub(super) fn reveal_in_folder(path: &str) -> Result<(), String> {
 }
 
 /// Open with…: the phone's own chooser of the apps that open the file (no app is picked
-/// beforehand on a phone, gaps row N22).
+/// beforehand on a phone).
 pub(super) fn open_with(path: &str, _app: &Path) -> Result<(), String> {
     crate::phone::open_with(path)
 }

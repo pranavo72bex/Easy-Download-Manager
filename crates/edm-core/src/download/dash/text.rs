@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A DASH manifest's WebVTT subtitles fetched and read (gaps row Y20): one file a language, or
+//! A DASH manifest's WebVTT subtitles fetched and read: one file a language, or
 //! its pieces joined, a cue two pieces both write kept once.
 //!
 //! A piece's cue times are on the period's timeline, which the joined picture starts at (the

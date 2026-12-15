@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Right-to-left words that wrap, in reading order (gaps row E52). GPUI breaks a wrapped line
+//! Right-to-left words that wrap, in reading order. GPUI breaks a wrapped line
 //! by walking its glyphs from the left of the screen (`LineLayout::compute_wrap_boundaries`),
 //! which for Arabic or Hebrew is the sentence's end: its first line held the last words and
 //! the sentence began on the last line (Options' hints at 400 points). [`Paragraph`] breaks

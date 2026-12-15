@@ -15,7 +15,7 @@
 //!
 //! Only scripts the window draws correctly are offered: Latin, Cyrillic,
 //! Chinese, Japanese and Korean, and Arabic and Hebrew (shaped and laid out
-//! right to left by the system's text, gaps row U35), in the computer's own
+//! right to left by the system's text), in the computer's own
 //! fonts. A right-to-left language mirrors the window ([`direction`]). The
 //! list to pick from is drawn by the window (Options › General).
 
@@ -45,7 +45,7 @@ pub const LANGUAGES: [(&str, &str); 16] = [
     ("he", "עברית"),
 ];
 
-/// The catalogs, as written (`assets/i18n/`, gaps row X9).
+/// The catalogs, as written (`assets/i18n/`).
 pub const CATALOGS: [(&str, &str); 15] = edm_assets::CATALOGS;
 
 /// English to translation. Held in a static, so what it holds is `'static`
@@ -115,7 +115,7 @@ pub fn code() -> &'static str {
 }
 
 /// Which way a language reads, and so which way the window is laid out
-/// (gaps row U35): from the left, or mirrored from the right.
+///: from the left, or mirrored from the right.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Direction {
     /// Laid out from the left, as the window always was.

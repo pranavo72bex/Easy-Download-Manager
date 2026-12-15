@@ -108,7 +108,7 @@ fn an_item_that_does_not_apply_now_is_greyed() {
 }
 
 /// The Dock's menu offers adding a download, resuming or stopping them
-/// all, and the download folder (gaps row U16).
+/// all, and the download folder.
 #[test]
 fn the_dock_menu_adds_resumes_and_stops() {
     let names: Vec<String> = dock_menu()

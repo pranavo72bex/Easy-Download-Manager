@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A failure's kind in `queue.json` (gaps row A9): kept beside the state, whose sentence keeps
+//! A failure's kind in `queue.json`: kept beside the state, whose sentence keeps
 //! the shape every EDM reads, so a queue saved now still opens in an older EDM; a queue saved
 //! before kinds gives each failure its kind from its sentence, once, as it is read.
 

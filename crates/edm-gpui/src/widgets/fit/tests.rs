@@ -6,7 +6,7 @@
 use super::*;
 
 /// On a 768-point screen a dialog is cut down to what the screen has under its top, and
-/// never to less than [`LEAST`] (gaps row Q10).
+/// never to less than [`LEAST`].
 #[test]
 fn a_dialog_is_never_taller_than_the_screen_has_room_for() {
     let screen = px(768.0);
@@ -57,7 +57,7 @@ impl gpui::Render for TallBody {
 }
 
 /// On a 768-point screen a dialog is cut down to what the screen has under its top, and
-/// its foot's button stays in sight above the bottom edge (gaps row Q10).
+/// its foot's button stays in sight above the bottom edge.
 #[test]
 fn a_tall_body_scrolls_above_a_visible_foot_on_a_768_point_display() {
     let _display = test_display_height(768.0);

@@ -76,7 +76,7 @@ pub(crate) fn line(id: impl Into<gpui::ElementId>, theme: Theme) -> Stateful<Div
         .map(|l| native::ringed(l, theme))
         .rounded_none()
         .hover(move |l| l.bg(theme.answering(theme.menu, crate::window::theme::HOVERED)))
-        // A finger's press shown as it lands (gaps row V25).
+        // A finger's press shown as it lands.
         .map(|l| crate::widgets::press::first(l, 0.0, theme))
 }
 

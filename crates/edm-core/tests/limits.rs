@@ -383,8 +383,8 @@ async fn connections_a_server_turns_away_step_aside_at_once() {
      * second. The refusals waited out took sixteen; the connections turned
      * away ending for good, and a wait after each refusal for the next
      * request though the server took one the moment another ended, 1.5 to
-     * 4.3 (gaps row 197). */
-    // Allowing for a loaded machine, which stretched it on its own (gaps row N33).
+     * 4.3. */
+    // Allowing for a loaded machine, which stretched it on its own.
     // The base is 0.95 of one connection's time (4 MiB at 64 KiB per 30 ms, about 1.9 s): two
     // connections must beat one, and the refusals waited out (16 s) are far above it (row T1).
     let one_connection = Duration::from_millis(30 * (4 * 1024 / 64));
@@ -633,8 +633,8 @@ async fn a_mirror_that_limits_connections_and_requests_is_fetched_faster_than_on
     // Two connections at once take half as long as one; refusals and the answers' 100 ms
     // allowed for, about 0.6 of it alone, and up to 0.65 beside a whole workspace's tests (4.85
     // to 5.2 s of 8 in four runs beside four copies of the queue tests, 2026-11-12): held to 0.7.
-    // Without what gaps row 197 changed, it takes 1.6 times one connection's.
-    // Stretched by the runner's load as the stillness above is (gaps row 221: CI's runners at
+    // Without the fix of 2026-11, it takes 1.6 times one connection's.
+    // Stretched by the runner's load as the stillness above is (CI's runners at
     // 5.65 to 5.68 s of 5.6, twice since), but never to one connection's time: under 0.95 of it
     // is still faster than one connection, and the 1.6 times before row 197 still fails.
     // Held to 0.75, not 0.7, since CI's runners landed at 5.65 to 5.68 s of 5.6 a third time
@@ -719,7 +719,7 @@ async fn read_on_into_the_fourth_range() -> bool {
     })
 }
 
-/// A waiting slice clicked (gaps row D22): on a server that serves two at a time, the range
+/// A waiting slice clicked: on a server that serves two at a time, the range
 /// holding that byte is served before the others still waiting, and the file comes whole.
 #[tokio::test]
 async fn a_clicked_range_is_fetched_next() {

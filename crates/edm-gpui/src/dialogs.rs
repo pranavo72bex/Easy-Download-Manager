@@ -8,7 +8,7 @@
 pub(crate) mod about;
 pub(crate) mod activity;
 pub(crate) mod addurl;
-// File › Back up EDM… and Restore… (gaps row W16).
+// File › Back up EDM… and Restore….
 pub(crate) mod addtrackers;
 pub(crate) mod backup;
 pub(crate) mod cliplinks;

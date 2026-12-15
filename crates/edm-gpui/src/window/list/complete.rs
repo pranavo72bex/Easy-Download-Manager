@@ -56,8 +56,7 @@ impl Downloads {
         let show = self.backend.settings().general.show_complete && !crate::platform::ON_A_PHONE;
         for id in ids {
             // Its progress window open: that window becomes Download complete itself, with
-            // Open and Open folder, rather than a second window opening over it (gaps row U11,
-            // B63).
+            // Open and Open folder, rather than a second window opening over it.
             if show && self.windows.progress_windows.contains_key(id) {
                 continue;
             }

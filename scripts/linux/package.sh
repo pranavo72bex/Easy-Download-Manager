@@ -85,7 +85,7 @@ INSTALLED=$(dpkg -L "$(dpkg-deb -f "$DEB" Package)" | grep -E '/bin/edm-gpui$' |
 EDM_BINARY="$INSTALLED" xvfb-run -a -s "-screen 0 1280x800x24" python3 scripts/app-check.py
 
 echo
-echo "== the installed binary keeps its secrets in the Secret Service (gaps row 39)"
+echo "== the installed binary keeps its secrets in the Secret Service"
 # The keyring a desktop session runs, unlocked as a sign-in unlocks it (with a password made up
 # for this run alone). Only the daemon is
 # added here: secret-tool, which EDM reaches it through, must come with the package.

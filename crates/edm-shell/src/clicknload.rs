@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Click'n'Load's listener (gaps row C14): where a web page hands EDM a list of links, on
+//! Click'n'Load's listener: where a web page hands EDM a list of links, on
 //! `127.0.0.1:9666`. Off unless the person turns it on (Options › Browser): it opens a port any
 //! page the person visits can send to, so it listens on loopback alone, answers only a request
 //! whose `Host` is loopback's own (a name that points there is refused, as DNS rebinding's),

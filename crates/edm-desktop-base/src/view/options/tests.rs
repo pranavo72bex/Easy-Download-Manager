@@ -138,7 +138,7 @@ fn a_kinds_usual_port_follows_the_kind_and_a_typed_one_stays() {
     assert_eq!(port_for_kind(Kind::System, Kind::Http, 0), 8080);
 }
 
-/// The sound language's pop-up (gaps row Y10): the video's own first, each language after it,
+/// The sound language's pop-up: the video's own first, each language after it,
 /// and a value the list lacks at no place, so it is shown as itself and kept.
 #[test]
 fn a_sound_language_has_its_place_in_the_pop_up_and_back() {
@@ -153,7 +153,7 @@ fn a_sound_language_has_its_place_in_the_pop_up_and_back() {
     assert_eq!(sound_language_of(SOUND_LANGUAGES.len() + 1), None);
 }
 
-/// The metered connection's pop-up (gaps row W11): go on, ask and wait in turn, and a word
+/// The metered connection's pop-up: go on, ask and wait in turn, and a word
 /// `settings.json` has that is none of them at go on's place.
 #[test]
 fn on_a_metered_connection_has_its_place_in_the_pop_up() {

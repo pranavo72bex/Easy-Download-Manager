@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A name under `.test` asked of a DNS server the benchmark names, in place of the system (its
-//! `slowname` case, gaps row W2): the harness answers `*.bench.test` after a delay, so a lookup
+//! `slowname` case): the harness answers `*.bench.test` after a delay, so a lookup
 //! costs what a slow resolver costs, and how often EDM asks is counted at the server. edm-core
 //! reads the switch (`EDM_BENCH_DNS`) and hands the server here ([`ask_test_names_of`]) before
 //! the first client; with none given, every name goes to the system as before.

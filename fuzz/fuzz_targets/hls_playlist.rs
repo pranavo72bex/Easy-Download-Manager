@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! An HLS playlist a server sends, master or media (gaps row H11).
+//! An HLS playlist a server sends, master or media.
 use edm_core::{kind_of, media_playlist, pick_quality, stream_variants, Quality};
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {

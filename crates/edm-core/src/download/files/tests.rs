@@ -48,8 +48,7 @@ fn a_staged_file_takes_its_room_only_as_bytes_land() {
 }
 
 /// A resume goes on in the layout its bytes are in, whatever the disks: an earlier run's staged
-/// file or part files keep the one staged file, and its range files keep a file a range (gaps row
-/// 166).
+/// file or part files keep the one staged file, and its range files keep a file a range.
 #[test]
 fn a_resume_keeps_the_layout_its_bytes_are_in() {
     let dir = tempfile::tempdir().unwrap();

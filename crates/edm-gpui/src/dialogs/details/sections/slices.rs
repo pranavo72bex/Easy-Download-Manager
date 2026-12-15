@@ -3,12 +3,12 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Download details' Slices (gaps row D22).
+//! Download details' Slices.
 
 use super::*;
 
 impl Details {
-    /// Slices for this download alone (gaps row D22): Options' choice, or 2, 8, 16 or 32.
+    /// Slices for this download alone: Options' choice, or 2, 8, 16 or 32.
     pub(in crate::dialogs::details) fn slices_row(&self, look: &Look) -> gpui::Div {
         let words = |n: u64| -> SharedString {
             match n {

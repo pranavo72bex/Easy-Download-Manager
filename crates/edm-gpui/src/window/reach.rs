@@ -57,7 +57,7 @@ pub(crate) const FILE: &[&[Command]] = &[
     ],
 ];
 
-/// File's group before Close: Back up EDM… and Restore… (gaps row W16).
+/// File's group before Close: Back up EDM… and Restore….
 pub(crate) const FILE_LAST: &[Command] = &[C::BackUp, C::Restore];
 
 /// Downloads, its groups before the queues' submenus (Options last, in the window's own menus).
@@ -223,7 +223,7 @@ pub(crate) enum Phone {
     Shown,
     /// Drawn there greyed, as on a computer that cannot do it: why.
     Greyed(&'static str),
-    /// Left out there: why (`docs/decisions.md` 2026-11-22).
+    /// Left out there: why (2026-11-22).
     Left(&'static str),
     /// Drawn on a phone alone: why a computer has it otherwise.
     PhoneOnly(&'static str),

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The format number each JSON object EDM saves carries (gaps row A8): `"format": N`, beside what
+//! The format number each JSON object EDM saves carries: `"format": N`, beside what
 //! the file holds, so a later EDM can tell which shape it is reading. Each file has its own
 //! number, from 1, raised when the file's shape changes in a way its fields alone do not say.
 //!

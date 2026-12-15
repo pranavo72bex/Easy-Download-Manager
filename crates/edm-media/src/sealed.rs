@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! HLS's SAMPLE-AES with a clear key: the samples of a stream, not its segments, scrambled
-//! with AES-128-CBC (gaps row Y16).
+//! with AES-128-CBC.
 //!
 //! A transport stream's H.264 pictures and ADTS AAC frames are scrambled as Apple's "MPEG-2
 //! Stream Encryption Format for HTTP Live Streaming" describes (`tsmux`); a fragmented MP4's

@@ -312,8 +312,8 @@ fn refused_here(url: &str, options: &Options) -> Result<(), Error> {
     if let Some(why) = options.no_route_through_system_proxy(url, "a torrent") {
         return Err(Error::Internal(why));
     }
-    // Held to one network (gaps row W12), a torrent's every socket is bound to its adapter
-    // (`held_to`, gaps row H23); on Windows the library cannot bind to an adapter, so a
+    // Held to one network, a torrent's every socket is bound to its adapter
+    // (`held_to`); on Windows the library cannot bind to an adapter, so a
     // torrent is not started there rather than sent around it.
     if let Some(name) = crate::only_through::only_through().filter(|_| cfg!(windows)) {
         return Err(Error::Internal(crate::only_through::refused_words(
@@ -324,8 +324,8 @@ fn refused_here(url: &str, options: &Options) -> Result<(), Error> {
     Ok(())
 }
 
-/// The adapter a torrent's sockets are bound to: Only through's, where one is chosen (gaps rows
-/// W12, H23). On Windows none (`refused_here` keeps the torrent off the network there).
+/// The adapter a torrent's sockets are bound to: Only through's, where one is chosen. On Windows
+/// none (`refused_here` keeps the torrent off the network there).
 fn held_to() -> Option<String> {
     crate::only_through::only_through().filter(|_| !cfg!(windows))
 }
@@ -388,8 +388,8 @@ pub async fn download_torrent(
         output: output.clone(),
         private,
         // Reachable by peers while it downloads, as phone torrent apps are: only the peers EDM
-        // dialled were used, and seeders behind a router of their own never reached it (gaps
-        // row N34). Not behind a proxy, which would show the real address.
+        // dialled were used, and seeders behind a router of their own never reached it. Not behind
+        // a proxy, which would show the real address.
         listen: !proxied,
         // The router asked to forward that port (UPnP), on the public network alone.
         upnp: !private && !options.torrent.privacy.no_upnp,

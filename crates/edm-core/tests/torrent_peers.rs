@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's torrent engine against a made-up peer (`common/peer.rs`, gaps row H32a): what it sends,
+//! EDM's torrent engine against a made-up peer (`common/peer.rs`): what it sends,
 //! and later what it does with wrong messages.
 
 use std::net::SocketAddr;
@@ -146,8 +146,8 @@ async fn known_after(known: &std::sync::atomic::AtomicU32, at_least: u32) -> u32
 }
 
 /// A peer sending PEX messages of 1,000 new addresses without end cannot grow the peers a
-/// torrent knows past 5,000, and the addresses it says it dropped are never added (gaps rows
-/// H10, H33, H33a): the attack refused is PEX growing the peer table until memory runs out.
+/// torrent knows past 5,000, and the addresses it says it dropped are never added: the attack
+/// refused is PEX growing the peer table until memory runs out.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_peer_sending_endless_pex_cannot_grow_the_known_peers_past_the_cap() {
     use sha1::Digest;

@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! A Metalink a server sends in a file's place (gaps row H11).
+//! A Metalink a server sends in a file's place.
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let _ = edm_core::parse_metalink(&String::from_utf8_lossy(data));
 });

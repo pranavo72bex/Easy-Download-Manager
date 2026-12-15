@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! A page's JavaScript, as EDM's own interpreter reads a player's (gaps row H11): held to a
+//! A page's JavaScript, as EDM's own interpreter reads a player's: held to a
 //! short time, as EDM holds it.
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let program = String::from_utf8_lossy(data);

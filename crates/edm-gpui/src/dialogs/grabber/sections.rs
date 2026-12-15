@@ -296,7 +296,7 @@ impl Grabber {
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         native::buttons(
-            // Its page of the guide (gaps row E11).
+            // Its page of the guide.
             vec![native::help_button("grabber", theme, screen).into_any_element()],
             std::iter::once(
                 native::button("close", t("Close").into(), false, theme, screen)
@@ -308,8 +308,7 @@ impl Grabber {
                     .on_click(cx.listener(|this, _, window, cx| this.add(true, window, cx)))
                     .into_any_element()
             }))
-            // Started at once, where Add for later needed Start Queue after it (gaps
-            // row U25).
+            // Started at once, where Add for later needed Start Queue after it.
             .chain(found_any.then(|| {
                 native::button("start-now", t("Start now").into(), true, theme, screen)
                     .on_click(cx.listener(|this, _, window, cx| this.add(false, window, cx)))
@@ -334,7 +333,7 @@ impl Grabber {
             width,
             screen,
             // Shrinking to the room beside the label column, so a long language's words wrap
-            // there rather than run past the window (gaps row V15: German's two ticks).
+            // there rather than run past the window (German's two ticks).
             div()
                 .flex()
                 .flex_col()
@@ -371,7 +370,7 @@ impl Grabber {
 }
 
 /// A switch as a phone's settings have it, its words at the left and the switch at the
-/// row's end; a computer's at the start of its words, as before (gaps row N31).
+/// row's end; a computer's at the start of its words, as before.
 fn phone_switch(
     id: &'static str,
     words: gpui::SharedString,

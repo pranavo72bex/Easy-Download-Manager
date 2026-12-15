@@ -5,7 +5,7 @@
 
 //! The window's own buttons in the top bar: Windows' minimize, maximize and close in the
 //! system's glyphs, and on Linux, where EDM draws the frame, those the desktop shows, on the
-//! side and in the order it sets (gaps row E52).
+//! side and in the order it sets.
 
 use edm_desktop_base::i18n::t;
 use gpui::{div, prelude::*, svg, Context, MouseButton, Role, Window, WindowControlArea};
@@ -313,7 +313,7 @@ mod tests {
     use gpui::WindowButton::{Close, Maximize, Minimize};
 
     /// On Linux the main window asks to draw its own frame, so its top bar is the title bar
-    /// and holds the window's buttons on the search's line (gaps row E52): minimize, maximize
+    /// and holds the window's buttons on the search's line: minimize, maximize
     /// and close at its right unless the desktop orders them otherwise, on the side it sets;
     /// none where the desktop keeps its own title bar.
     #[test]

@@ -77,7 +77,7 @@ pub fn measure_with(cx: &gpui::App) {
 /// the interface font, and a point over for what rounding gives back; guessed where nothing is
 /// kept yet (`measure_with`). Shaped rather than read from the font's advances: macOS sets its
 /// system font with tracking at small sizes the advances leave out, and labels came out a
-/// twentieth wider than measured ("Delete file after" stood out of its column, gaps row E10).
+/// twentieth wider than measured ("Delete file after" stood out of its column).
 /// Kept once measured, as a form's labels are measured at each frame.
 fn words_width(words: &str, size: f32) -> f32 {
     let guess = || words.chars().count() as f32 * size * 0.6;

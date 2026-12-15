@@ -32,7 +32,7 @@ fn systems() -> Vec<(String, Theme)> {
         all.push((format!("Windows, dark {dark}"), windows(dark)));
         all.push((format!("GNOME, dark {dark}"), gnome(dark)));
         all.push((format!("macOS, dark {dark}"), macos(dark)));
-        // The design spec's palette, the window's look at first (gaps row D9).
+        // The design spec's palette, the window's look at first.
         all.push((format!("reference, dark {dark}"), reference(dark)));
     }
     all
@@ -133,7 +133,7 @@ fn hover_can_be_seen_on_every_surface() {
 }
 
 /// A destructive button's words (`warning`) on its own face, at rest and under the pointer, in a
-/// dialog, where those buttons are drawn: 4.5 to 1 on every palette (gaps row Z36).
+/// dialog, where those buttons are drawn: 4.5 to 1 on every palette.
 #[test]
 fn a_destructive_buttons_words_read_on_its_face() {
     for (look, t) in systems() {
@@ -149,7 +149,7 @@ fn a_destructive_buttons_words_read_on_its_face() {
 }
 
 /// A progress bar's fill and a switch's ON track are a graphic: 3 to 1 against every surface
-/// they sit on, and the chosen row keeps the bar's colour (gaps row Z37).
+/// they sit on, and the chosen row keeps the bar's colour.
 #[test]
 fn a_bar_and_a_switch_track_hold_three_to_one() {
     for (look, t) in every_look() {
@@ -167,7 +167,7 @@ fn a_bar_and_a_switch_track_hold_three_to_one() {
 }
 
 /// Under High Contrast a chosen row is the opaque highlight with its own text, and under the
-/// system's looks it is still the soft tint (gaps row Z39).
+/// system's looks it is still the soft tint.
 #[test]
 fn high_contrast_chooses_with_the_highlight_not_a_tint() {
     use edm_desktop_base::contrast::Palette;
@@ -191,7 +191,7 @@ fn high_contrast_chooses_with_the_highlight_not_a_tint() {
 }
 
 /// The phone's snackbar is a menu's surface with the text's colour and the accent's words for
-/// Undo: that pair holds 4.5 to 1 on every palette (gaps row Z32).
+/// Undo: that pair holds 4.5 to 1 on every palette.
 #[test]
 fn undo_reads_on_the_snackbar_in_every_look() {
     for (look, t) in every_look() {
@@ -204,7 +204,7 @@ fn undo_reads_on_the_snackbar_in_every_look() {
 
 /// A control answers the pointer and a press on every palette, on each surface it sits on:
 /// hover is at least 1.05 to 1 from rest and a press differs from hover, for a face that is a
-/// tint of the text's colour as for an opaque one (gaps row Z31).
+/// tint of the text's colour as for an opaque one.
 #[test]
 fn hover_and_press_are_seen_on_every_palette() {
     for (look, t) in systems() {

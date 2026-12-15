@@ -3,8 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! NetworkManager's word on the connection's cost, and the kernel's on the battery (gaps row
-//! W11).
+//! NetworkManager's word on the connection's cost, and the kernel's on the battery.
 
 use std::path::Path;
 use std::sync::OnceLock;

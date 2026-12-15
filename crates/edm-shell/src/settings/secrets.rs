@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The Sign-ins' and the proxy's passwords, kept in the operating system's store instead of
-//! `settings.json` where the store works (`edm_core::secretstore`; gaps row 39).
+//! `settings.json` where the store works (`edm_core::secretstore`).
 //!
 //! In memory the settings keep their passwords as they always did, so nothing else changes. On
 //! the way to the file each password goes to the store under a name of its own and the file keeps

@@ -67,7 +67,7 @@ pub fn empty(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> imp
                 .child(
                     div().pt(px(space::M)).child(
                         // Plain, and named as the toolbar's Add URL is, the command it runs: the
-                        // window's one filled button is that one (rule 1, gaps row E15).
+                        // window's one filled button is that one (rule 1).
                         crate::widgets::native::button(
                             "add-a-download",
                             t("Add URL").into(),

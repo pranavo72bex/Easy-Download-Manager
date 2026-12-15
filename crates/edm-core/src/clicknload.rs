@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Click'n'Load (gaps row C14): the links a web page hands to a download manager listening on
+//! Click'n'Load: the links a web page hands to a download manager listening on
 //! `127.0.0.1:9666`, as a plain list (`/flash/add`) or encrypted (`/flash/addcrypted2`). This
 //! module reads what such a page sent; the listening is `edm_shell::clicknload`.
 //!

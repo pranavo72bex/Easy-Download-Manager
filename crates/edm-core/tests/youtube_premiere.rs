@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A YouTube premiere waited for (gaps row Y5), against a stand-in for YouTube: its player
+//! A YouTube premiere waited for, against a stand-in for YouTube: its player
 //! first answers that the video is offline, set to start a second later, then that it is live
 //! with an HLS playlist of it, which the stand-in serves as a live stream that ends after a
 //! few asks. The download waits, its row saying so, reads the video again past the start, and

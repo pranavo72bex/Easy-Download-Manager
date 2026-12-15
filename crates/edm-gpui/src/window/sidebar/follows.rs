@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The playlists and feeds followed, in the side panel under Grabber projects (gaps row W10):
+//! The playlists and feeds followed, in the side panel under Grabber projects:
 //! each by its title, its address on hover; a click asks Check now, Stop following or Close
 //! (`Downloads::follow_asked`).
 

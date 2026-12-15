@@ -111,7 +111,7 @@ pub fn parts(view: &Downloads) -> Vec<String> {
     parts
 }
 
-/// The free space where downloads go (gaps row D10), read again every few seconds: the bar is
+/// The free space where downloads go, read again every few seconds: the bar is
 /// drawn many times a second.
 fn free_in(folder: &std::path::Path) -> Option<u64> {
     use std::cell::RefCell;
@@ -199,7 +199,7 @@ pub fn statusbar(
         .aria_label(whole)
         .relative()
         // Said aloud as it changes, and drawn nowhere: a point of its own,
-        // not the bar, whose speeds change every second (gaps row U23).
+        // not the bar, whose speeds change every second.
         .when_some(heard, |bar, sentence| {
             bar.child(
                 div()
@@ -216,7 +216,7 @@ pub fn statusbar(
         .h(px(HEIGHT))
         .flex_none()
         .flex()
-        // Its parts from the right where the window is mirrored (gaps row U35).
+        // Its parts from the right where the window is mirrored.
         .map(crate::window::mirror::row)
         .items_center()
         .gap_1()
@@ -229,7 +229,7 @@ pub fn statusbar(
         .text_color(theme.muted)
         .font_features(crate::widgets::native::figures())
         // Each part cut with "…" where the bar is narrower than they are, never cut off unseen
-        // at its edge (gaps row V15). The count and what is running keep their words whole: the
+        // at its edge. The count and what is running keep their words whole: the
         // parts after them (a sentence said a moment ago, what waits, the speed limiter) give up
         // their room. Shrunk alike, a phone's bar at 200% read "6 downlo… · 1 downloading at 307… ·
         // Tap a download to watch its pr… · Speed li…" (unslop review).

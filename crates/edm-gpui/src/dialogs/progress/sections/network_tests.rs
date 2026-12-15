@@ -63,7 +63,7 @@ fn each_networks_speed_and_share_are_said() {
         ),
         None
     );
-    // A third network beside the second, each by its own name and share (gaps row K3).
+    // A third network beside the second, each by its own name and share.
     let three = [connection(500, 0), connection(300, 1), connection(200, 2)];
     let said = networks_words(
         &three,

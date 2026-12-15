@@ -211,8 +211,7 @@ pub fn earlier_and_alike(
 ) -> (HashMap<Id, usize>, Vec<usize>) {
     // Only the rows not yet placed, sorted only where the list is not already in the order
     // they were added, and each folder and name borrowed from its row: at 10,000 waiting rows
-    // every row was sorted and its folder and name copied at each change of the list (gaps
-    // row 210).
+    // every row was sorted and its folder and name copied at each change of the list.
     let mut order: Vec<(usize, &Entry)> = rows
         .iter()
         .enumerate()

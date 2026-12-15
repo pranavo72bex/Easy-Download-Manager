@@ -5,8 +5,7 @@
 
 //! What EDM's own YouTube reader makes of each address, with no sign-in: how
 //! many formats it found and the best height, or its words where it failed.
-//! For gaps row 122, which waits on a measurement before reading more from
-//! the page:
+//! For a measurement before reading more from the page:
 //!
 //!     cargo run -p edm-core --example youtube_read -- <watch-url>...
 //!     EDM_CODEC=av01 cargo run -p edm-core --example youtube_read -- <watch-url>...

@@ -221,7 +221,7 @@ failure is silent. Install to `/Applications` and register that;
 
 | | |
 |---|---|
-| **Archives** | A finished `.zip`, `.tar`, `.tar.gz`, `.tgz` or `.7z` is extracted from its row menu: **Extract here** (a new folder beside it) or **Extract to…** (a new folder inside one the person picks). `edm-core`'s `extract.rs` judges every entry before it writes any: a path that leaves the folder (`..`, absolute, drive, backslash), a symlink or device file, a password, a repeated name (also in another case) or totals of entries, bytes and compression ratio past its limits fail the whole archive; the bytes actually written are counted against the sizes the header claims; the folder is always new, so nothing is replaced; the archive is kept and nothing extracted is opened or run. Only Deflate and Stored entries — the `zip` crate is built without its C-backed codecs. A tar is read by EDM's own `extract/tar.rs`; a 7z by `extract/sevenz.rs` (its header, `sevenz/header.rs`) with EDM's own LZMA and LZMA2 decoders (`sevenz/lzma.rs`), solid archives included, every file's CRC32 checked as it is written; BCJ filters, PPMd, BZip2, AES passwords and split archives are refused by name before anything is written. **Unpack when done** (gaps row W14): `edm_shell::app::unpack`, called by `Session::read` for the rows a read found finished, unpacks one whose own box (`Entry::unpack`, from Download details) or whose kind (`FolderSettings::unpack_kinds`, Options › Folders) is ticked through `files::extract_later_with` under the same rules, then keeps the archive or sends it to the Trash (`Platform::trash`, `unpack_trash`) and says on the row what became of it (`edm_core::NOTES[4..]`, set by `DownloadList::set_said`); a run of the row again clears that note |
+| **Archives** | A finished `.zip`, `.tar`, `.tar.gz`, `.tgz` or `.7z` is extracted from its row menu: **Extract here** (a new folder beside it) or **Extract to…** (a new folder inside one the person picks). `edm-core`'s `extract.rs` judges every entry before it writes any: a path that leaves the folder (`..`, absolute, drive, backslash), a symlink or device file, a password, a repeated name (also in another case) or totals of entries, bytes and compression ratio past its limits fail the whole archive; the bytes actually written are counted against the sizes the header claims; the folder is always new, so nothing is replaced; the archive is kept and nothing extracted is opened or run. Only Deflate and Stored entries — the `zip` crate is built without its C-backed codecs. A tar is read by EDM's own `extract/tar.rs`; a 7z by `extract/sevenz.rs` (its header, `sevenz/header.rs`) with EDM's own LZMA and LZMA2 decoders (`sevenz/lzma.rs`), solid archives included, every file's CRC32 checked as it is written; BCJ filters, PPMd, BZip2, AES passwords and split archives are refused by name before anything is written. **Unpack when done**: `edm_shell::app::unpack`, called by `Session::read` for the rows a read found finished, unpacks one whose own box (`Entry::unpack`, from Download details) or whose kind (`FolderSettings::unpack_kinds`, Options › Folders) is ticked through `files::extract_later_with` under the same rules, then keeps the archive or sends it to the Trash (`Platform::trash`, `unpack_trash`) and says on the row what became of it (`edm_core::NOTES[4..]`, set by `DownloadList::set_said`); a run of the row again clears that note |
 | **Live streams** | RTMP is recorded as they come (`live.rs`). Options › Downloads › *Stop recording a live stream after, minutes* ends a recording the way Stop does — the file closed first — and keeps and places what was recorded; 0 records until the stream ends or Stop |
 | **Watched folder** | `app/watch.rs`: every five seconds a folder named in Options is read for links saved as `.url`, `.webloc`, text or `.torrent`, read as a drop is read; handled files move to its `done` folder |
 | **Site rules** | `Settings::with_site_rule` gives a site's downloads a folder and a speed of their own at the moment a row is added, whatever the way in; what a person chose for one download stands |
@@ -260,7 +260,7 @@ registered with `--register`.
 ### The system's programs
 
 The few programs of the system's own that EDM starts, each behind one named function in its
-crate's `platform` module (gaps row P8), and why each is a program and not a call. EDM itself (the
+crate's `platform` module, and why each is a program and not a call. EDM itself (the
 native host starting the window, Safari's relay starting the host), a program a person names (run
 when the queue is done or on a finished file, Open with's application) and a test's stand-in are
 not in this list.
@@ -284,7 +284,7 @@ not in this list.
 ### On Android
 
 The phone app is in development: coded, not yet run on a phone
-([android.md](android.md), gaps rows N1 to N17). It is the same window, not
+([android.md](android.md)). It is the same window, not
 a second one. `crates/edm-android` holds only what a phone adds.
 
 - **Start.** `android_main` (`src/android.rs`) opens the Java side (`jvm.rs`),
@@ -405,7 +405,7 @@ EDM's home), the app's says what it can do (`features`), and a new ability is a 
 `edm_protocol::feature`, not a new version. What each released extension sends is frozen in
 `crates/edm-protocol/tests/wire/`, and the tests hold every later app to answering it.
 
-**The extension does the bare minimum; the app decides (gaps row A22).** The extension keeps
+**The extension does the bare minimum; the app decides.** The extension keeps
 only what needs the browser: it catches the browser's downloads and holds them, sees what the
 app cannot (cookies, request headers, the page's links, the responses a player gets), draws the
 browser's own surfaces (the right-click menu, the toolbar popup, the panel over a player) and
@@ -449,7 +449,7 @@ at once rather than at the next half-second poll), answers, and exits with
 the port the browser owns. It is one-way past `download.started`: the app's
 window is where the download is.
 
-**Safari** (macOS, gaps row R4) loads a web extension only from inside an app, and sends its
+**Safari** (macOS) loads a web extension only from inside an app, and sends its
 native messages to that app's extension program rather than to a host. `scripts/safari-extension.sh`
 (`make build-safari`) puts `EDM Safari Extension.appex` into EDM.app/Contents/PlugIns: its
 Resources are `dist/safari` (`extension/manifest.safari.json`), and its program is Rust
@@ -466,7 +466,7 @@ Allow Unsigned Extensions. cargo-packager makes EDM.app and the .dmg in one run,
 extension" step): its EDM.app replaced by the one with the extension, compressed and signed again
 as the packager left it. With a Developer ID (R1) the extension must go in before notarisation.
 
-The toolbar popup lists what EDM is fetching (`downloads.list`, gaps row U18). The host is a
+The toolbar popup lists what EDM is fetching (`downloads.list`). The host is a
 process per message with no line to the window, and the control port is open only where a person
 asked for it, so the window writes what runs into `going.json` in EDM's home as it reads the queue
 (`app::going`): at most once a second while anything runs, once as the last stops, at once when a
@@ -474,7 +474,7 @@ download fails, and only once a browser's extension has talked to this EDM. The 
 the popup asks and says nothing runs where it is over five seconds old or no EDM runs. The popup
 asks every two seconds while it is open, which also connects it by itself once EDM can be reached.
 
-The same file lists the ten downloads stopped or finished last (gaps row C12): the stopped first,
+The same file lists the ten downloads stopped or finished last: the stopped first,
 then the latest to end. An app whose hello says `acts-on-downloads` gives each its row's id, and
 the popup shows Stop beside a running one, a "Recent" section under them with Open and Open folder
 (finished), Resume (stopped) or Retry (failed), and Clear finished. A button sends
@@ -633,7 +633,7 @@ crates/                   the app's crates, one folder each (the workspace is th
     ftp.rs                FTP (ftp/: transport, target, reply, session, listing, transfer)
     (the HTTP client, proxies and the proxy script, sign-ins, cookies, the stop flag and
     `Error` are edm-net's, re-exported under their old paths: `edm_core::client`, `edm_core::pac`)
-  edm-media/               EDM's own media code (gaps row A6): files in, files out; no sockets, no
+  edm-media/               EDM's own media code: files in, files out; no sockets, no
                           async runtime, none of EDM's other crates
     mp4mux.rs, mkvmux.rs  picture and sound joined into one MP4, WebM or MKV (mp4mux/: read, write,
                           text, part; mkvmux/from_mp4.rs: an MP4's samples as Matroska blocks, for a
@@ -646,7 +646,7 @@ crates/                   the app's crates, one folder each (the workspace is th
                           and Windows, Media Foundation in mf.rs; AV1 by rav1d on Linux), each
                           system's in a file of its own (frames/, mp3/decode/: macos, win, linux)
     shape.rs, subtitles.rs     a picture cropped to a shape; subtitles read and written
-  edm-net/                 EDM's network (gaps row A6): how a server is reached, whatever is fetched
+  edm-net/                 EDM's network: how a server is reached, whatever is fetched
     http_client.rs        the client builder, its TLS (`tls_config`, shared with RTMP and
                           FTPS), `Retry-After`
     trust.rs              certificates trusted beside the public roots, given before the TLS
@@ -662,7 +662,7 @@ crates/                   the app's crates, one folder each (the workspace is th
     only_through.rs       the one network every download is held to (a VPN's): each client bound
                           to its address, FTP's sockets too; downloads wait while it is gone
     control.rs, error.rs  the stop flag a row's work checks; EDM's `Error`
-  edm-torrent/             BitTorrent's engine behind EDM's words (gaps rows A6, P3): the one crate
+  edm-torrent/             BitTorrent's engine behind EDM's words: the one crate
                           that names librqbit; a session, a torrent added to it, its stats and
                           files, a .torrent's trackers. What a download means to EDM stays in
                           edm-core's torrent.rs

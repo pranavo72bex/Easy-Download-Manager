@@ -5,7 +5,7 @@
 
 //! The commands, as the menus, the toolbar, a row's menu, the keys and the control port reach
 //! them: each does what it says. Not checked here: that every control has a name (the
-//! window's names are `a11y.rs`'s and the accessibility checks', gaps row U23), and that each
+//! window's names are `a11y.rs`'s and the accessibility checks'), and that each
 //! dialog keeps its title and buttons in view at a large text size (a GPUI dialog is a window
 //! of its own, sized to what it holds, and the text size is one for the whole process, so a
 //! test of it would scale every test's window beside it).
@@ -757,7 +757,7 @@ fn the_queue_arrows_start_and_stop_the_queue_chosen() {
 
 /// At the window's smallest usual size (960 by 660), with every column turned on, the lowest
 /// in priority are left out until the rest fit: every heading drawn is in the window, so
-/// nothing is reached by scrolling sideways (gaps row V10).
+/// nothing is reached by scrolling sideways.
 #[test]
 fn every_column_is_reached_at_the_default_window_size() {
     let world = world();

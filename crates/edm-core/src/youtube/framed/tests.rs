@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The framed stream's readers and writers on bytes built here, and which formats are kept for
-//! it (gaps row Y2).
+//! it.
 
 use super::context::{policy, streamer, update, Contexts, SendingPolicy, Update};
 use super::messages::{self, kind, Ask, FormatStart, Head, Held, MediaHeader, NextAsk};

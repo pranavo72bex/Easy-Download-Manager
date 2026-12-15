@@ -45,7 +45,7 @@ pub enum Next {
     /// A YouTube playlist, or a feed: its videos or items listed to be ticked.
     Playlist(String),
     /// A YouTube video watched in a playlist: asked whether this video or the whole playlist
-    /// (gaps row Y7, contract B82).
+    /// (contract B82).
     VideoInList {
         /// The address typed, the video's.
         video: String,
@@ -183,7 +183,7 @@ pub fn decide(
     {
         // A playlist, or a channel's uploads, is its videos, each a download: listed to be
         // ticked. A feed (RSS, Atom, a podcast) is its items, listed the same way, and can be
-        // followed from there (gaps row W10).
+        // followed from there.
         Next::Playlist(address)
     } else if let Some(list) = edm_core::videopage::provider::list_beside(&address) {
         // A video copied from a playlist names both: which was meant is asked.

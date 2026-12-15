@@ -1122,8 +1122,8 @@ async fn the_download_a_process_is_ended_in_the_middle_of() {
 async fn a_process_ended_in_the_middle_of_a_download_has_written_down_nearly_all_it_had() {
     /* What a range had on disk past its ledger is fetched again after a crash. Each range's
      * ledger is written every 512 KiB or quarter second: at every 4 MiB or second, killed at
-     * 40% of a 120 MiB file, EDM fetched 16.5 MB again, where reference A fetched 3.2 MB (gaps
-     * row 65). Here the process downloading is ended outright, as a
+     * 40% of a 120 MiB file, EDM fetched 16.5 MB again, where reference A fetched 3.2 MB. Here the
+     * process downloading is ended outright, as a
      * crash ends it, about two seconds into two connections at some 800 KB/s each: what its
      * ledgers say trails what the server sent by well under a second of both (by a second of
      * each, about 1.4 MB, at every 4 MiB or second). */

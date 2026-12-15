@@ -210,7 +210,6 @@ fn options(dir: &Path) -> Options {
         checksum: None,
         quality: edm_core::Quality::Best,
         sound: None,
-        mp3: false,
         media: false,
         referrer: None,
         proxy: None,

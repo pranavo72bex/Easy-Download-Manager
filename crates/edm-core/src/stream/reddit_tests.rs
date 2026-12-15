@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Reddit's master playlists (`v.redd.it/<id>/HLSPlaylist.m3u8`), as gaps row 205 describes
+//! Reddit's master playlists (`v.redd.it/<id>/HLSPlaylist.m3u8`), as Reddit serves
 //! them: each rendition the picture alone (its `CODECS` a picture's), the sound a rendition of
 //! its own listed after them, its address first, marked AUTOSELECT and not DEFAULT.
 

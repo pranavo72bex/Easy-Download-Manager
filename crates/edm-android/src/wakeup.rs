@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! When the schedule's alarm goes off, and what the phone's start does for EDM (gaps row N12),
+//! When the schedule's alarm goes off, and what the phone's start does for EDM,
 //! decided here, where the host's tests reach it; `android/receivers.rs` makes the calls.
 //!
 //! The alarm is set for the next start EDM's schedule has (`edm_core::minutes_until_next_start`,
@@ -106,7 +106,7 @@ pub const SCHEDULE_TITLE: &str = "EDM's schedule is starting";
 /// Its second line.
 pub const SCHEDULE_BODY: &str = "Tap to see the downloads";
 
-/// The file in EDM's home whose presence says EDM has asked for exact alarms once (gaps row N12).
+/// The file in EDM's home whose presence says EDM has asked for exact alarms once.
 pub const EXACT_ASKED: &str = "exact-alarm-asked";
 
 /// The notification that asks, once, for Android's "Alarms & reminders" (Android 12 and up),

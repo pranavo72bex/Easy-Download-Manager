@@ -35,25 +35,9 @@ pub(crate) fn is_webm(path: &Path) -> bool {
         && u32::from_be_bytes(head) == EBML
 }
 
-/// The codec of the first sound track of the WebM (or Matroska) file at `path`, as Matroska
-/// names it ("A_OPUS", "A_VORBIS"): `None` where it is not one or has no sound. What a video's
-/// sound saved as MP3 is read from (`mp3::takes`).
-pub(crate) fn sound_codec(path: &Path) -> Option<String> {
-    if !is_webm(path) {
-        return None;
-    }
-    read_webm(path, 0, true)
-        .ok()?
-        .tracks
-        .into_iter()
-        .find(|t| t.kind == 2)
-        .map(|t| t.codec)
-}
-
 /// A WebM's own words, as EDM writes them (`tags_element`) and other writers do: the title in
 /// its Info (or a TITLE tag), and its ARTIST, DATE_RELEASED and URL tags, read before its first
-/// cluster. Empty where it says none or cannot be read. What its sound saved as MP3 carries in
-/// its ID3 header (`mp3::id3`, gaps row Y25).
+/// cluster. Empty where it says none or cannot be read.
 pub(crate) fn tags(path: &Path) -> crate::mp4mux::Tags {
     let mut tags = crate::mp4mux::Tags::default();
     let _ = read_tags(path, &mut tags);

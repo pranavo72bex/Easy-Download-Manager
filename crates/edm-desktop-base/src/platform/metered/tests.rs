@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What Options › Downloads makes of the connection and the battery (gaps row W11).
+//! What Options › Downloads makes of the connection and the battery.
 
 use super::*;
 use edm_shell::settings::{METERED_ASK, METERED_GO, METERED_WAIT};

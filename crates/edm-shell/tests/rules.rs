@@ -33,7 +33,6 @@ async fn a_held_download_goes_on_when_the_limit_lets_it() {
             checksum: None,
             quality: edm_core::Quality::Best,
             sound: None,
-            mp3: false,
             media: false,
             referrer: None,
             proxy: None,

@@ -305,8 +305,8 @@ fn card(
         .aria_row_index(i + 1)
         .w_full()
         .h(px(CARD_HEIGHT))
-        // Its tile at the right, its buttons at the left, where the window is mirrored (gaps
-        // row E19): the phone's layout was not mirrored.
+        // Its tile at the right, its buttons at the left, where the window is mirrored: the phone's
+        // layout was not mirrored.
         .map(|card| {
             if crate::window::mirror::rtl() {
                 card.pr(px(space::L)).pl(px(space::XS))
@@ -350,9 +350,9 @@ fn card(
             view.card_tapped(id, event.click_count(), cx);
         }))
         .relative()
-        // A finger's press shown as it lands (gaps row V25).
+        // A finger's press shown as it lands.
         .map(|card| crate::widgets::press::first(card, 0.0, theme))
-        // A finger held on it: GPUI's own long press, claimed so it is no tap (gaps row C22).
+        // A finger held on it: GPUI's own long press, claimed so it is no tap.
         .child(long_press_layer(id, cx))
         .child(tile(kind, choosing && chosen, card_theme))
         // Its name and time left, its bar, and a line of its state and figures.
@@ -463,7 +463,7 @@ fn quick_button(
     cx: &mut Context<Downloads>,
 ) -> gpui::Stateful<gpui::Div> {
     let card_theme = if chosen { theme.chosen() } else { theme };
-    // A finger's 48 points to hit, its 40-point ring drawn inside (gaps row E22: the ring was
+    // A finger's 48 points to hit, its 40-point ring drawn inside (the ring was
     // the whole of what could be hit).
     round(("card-quick", id as usize), words.into(), theme)
         .on_click(cx.listener(move |view, _, _, cx| {
@@ -496,7 +496,7 @@ fn quick_button(
                     screen.mark(
                         words,
                         // In the words' colour: the accent is for a fill, the chosen and progress,
-                        // not a button's picture (`docs/ui-design.md` rule 2, gaps row E17).
+                        // not a button's picture (`docs/ui-design.md` rule 2).
                         gpui::svg()
                             .path(picture)
                             .size(px(crate::widgets::native::ICON_LARGE))
@@ -538,7 +538,7 @@ pub(crate) fn held_layer(
                     return;
                 }
                 window.prevent_default();
-                // Felt, as a phone's own long press is (gaps row C22).
+                // Felt, as a phone's own long press is.
                 edm_desktop_base::phone::felt();
                 cx.stop_propagation();
                 let _ = view.update(cx, |view, cx| on_hold(view, cx));
@@ -599,7 +599,7 @@ impl Downloads {
     }
 
     /// A finger down on card `id` at `from`: held there for `LONG_PRESS`, the card's menu opens
-    /// while it is still down, as a phone's long press does (gaps row C22).
+    /// while it is still down, as a phone's long press does.
     pub(crate) fn card_pressed(
         &mut self,
         id: edm_core::Id,
@@ -660,7 +660,7 @@ fn time_left(row: &Entry, whens: &edm_desktop_base::format::Whens) -> String {
     if row.state == State::Running && row.progress.eta.is_none() {
         String::new()
     } else {
-        // The card's room is short: the largest unit alone (gaps row V5, `format::Form`).
+        // The card's room is short: the largest unit alone (`format::Form`).
         match row.progress.eta {
             Some(eta) if row.state == State::Running => {
                 edm_desktop_base::format::span_in(eta, edm_desktop_base::format::Form::Short)

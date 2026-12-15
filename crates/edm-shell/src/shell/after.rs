@@ -10,7 +10,7 @@ use super::*;
 /// The words of a command line, as this system's shell would split them: spaces apart, except
 /// inside single or double quotes; outside single quotes a backslash escapes the next character
 /// on macOS and Linux, and on Windows is a backslash, the folder separator
-/// (`C:\Tools\scan.exe` was read as `C:Toolsscan.exe`, gaps row H39).
+/// (`C:\Tools\scan.exe` was read as `C:Toolsscan.exe`).
 pub fn words(command: &str) -> Vec<String> {
     words_with(command, !cfg!(windows))
 }
@@ -83,8 +83,8 @@ const INTERPRETED: &[char] = &[
 ];
 
 /// Whether `program` is a command interpreter that would read `file`'s name as commands: `cmd`,
-/// `powershell` or `pwsh`, given a name a server chose with `&`, `;` and the rest in it (gaps
-/// row H39). Then the file is in `EDM_FILE` alone, which `%EDM_FILE%` and `$env:EDM_FILE` read.
+/// `powershell` or `pwsh`, given a name a server chose with `&`, `;` and the rest in it. Then the
+/// file is in `EDM_FILE` alone, which `%EDM_FILE%` and `$env:EDM_FILE` read.
 fn interpreter_would_run(program: &str, file: &Path) -> bool {
     // The last part after either separator, whatever system reads it.
     let name = program.rsplit(['/', '\\']).next().unwrap_or(program);
@@ -131,8 +131,8 @@ pub fn run_after(command: &str, file: &Path) -> Result<(), crate::Error> {
 mod tests {
     use super::*;
 
-    /// A Windows path keeps its backslashes, where they are the folder separator (gaps row
-    /// H39); elsewhere a backslash escapes as a shell's does.
+    /// A Windows path keeps its backslashes, where they are the folder separator; elsewhere a
+    /// backslash escapes as a shell's does.
     #[test]
     fn a_windows_path_keeps_its_backslashes() {
         assert_eq!(

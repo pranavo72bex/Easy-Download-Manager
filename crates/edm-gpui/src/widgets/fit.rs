@@ -35,7 +35,7 @@ pub(crate) fn test_display_height(height: f32) -> TestDisplayHeight {
 /// `content` at its own height, the window made that tall once it is laid
 /// out (on the next frame, where it differs by more than a point).
 /// On a phone, whose dialog fills the screen and cannot grow, `content` scrolls in the room
-/// under its top bar instead, so its foot and buttons stay in reach (gaps row N31).
+/// under its top bar instead, so its foot and buttons stay in reach.
 pub fn fitted(content: impl IntoElement) -> gpui::AnyElement {
     if crate::platform::ON_A_PHONE {
         return div()
@@ -49,7 +49,7 @@ pub fn fitted(content: impl IntoElement) -> gpui::AnyElement {
     }
     // The window grows to the content, but not past the screen: past that the content scrolls
     // in the window, and a screen of 768 points does not put a dialog's buttons below its edge
-    // (gaps row Q10).
+    //.
     div()
         .id("fitted")
         .size_full()

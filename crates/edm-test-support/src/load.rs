@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A wall-clock limit that allows for how loaded the machine is now (gaps rows N33, 221): a test
+//! A wall-clock limit that allows for how loaded the machine is now: a test
 //! that says "within 300 ms" failed when other builds held the processors, though EDM did nothing
 //! wrong. The machine's load is read as `bench/` reads a runner's speed, by measuring it: how
 //! late a thread asked to sleep 2 ms is woken, which is about on time on an idle machine and

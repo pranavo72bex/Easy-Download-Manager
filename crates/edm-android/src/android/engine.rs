@@ -32,7 +32,7 @@ use super::jvm;
 /// `std::process::exit` here: that runs the C exit handlers, which free the Java runtime's
 /// statics while its own threads (the JIT's, SharedPreferences') still use them, and the
 /// process then dies of a SIGSEGV (seen in 2 of 4 reopens from the notification on a phone,
-/// 2026-11-22, gaps row N19). Everything EDM keeps has been saved before this is called.
+/// 2026-11-22). Everything EDM keeps has been saved before this is called.
 pub(crate) fn end_process(code: i32) -> ! {
     // SAFETY: `_exit` takes any status and does not return; it runs no handlers, so nothing
     // of this process is used after it.

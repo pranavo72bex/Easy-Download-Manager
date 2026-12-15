@@ -85,7 +85,7 @@ val dmSdkDir: String = run {
         ?: ""
 }
 
-// EDM's release key (gaps row N14), given by CI's release job from the repository's secrets
+// EDM's release key, given by CI's release job from the repository's secrets
 // (.github/workflows/android.yml): the keystore's path and its passwords. Without them a
 // release build comes out unsigned (app-release-unsigned.apk), as F-Droid wants it to sign
 // itself, and a debug build is signed with the debug key Gradle makes, as before.
@@ -120,7 +120,7 @@ android {
         }
     }
 
-    // A release's APKs for GitHub (gaps row N14): one for each processor built, small to
+    // A release's APKs for GitHub: one for each processor built, small to
     // download (a phone takes arm64-v8a), and a universal one for any phone. Only for a release
     // build, so Android Studio's Run installs its one debug APK as before.
     splits {
@@ -152,8 +152,7 @@ android {
     // The Java classes live beside the crate (crates/edm-android/java), all of it
     // compiled: gpui-mobile's GpuiInputActivity and GpuiPathPicker (dev/gpui/mobile), which
     // gpui-android calls by name, and EDM's own (com/edm/android: EdmActivity, EdmService,
-    // EdmActionReceiver, EdmBootReceiver, EdmFileProvider), each handing its events to Rust (gaps rows
-    // N5, N6, N12, N23c).
+    // EdmActionReceiver, EdmBootReceiver, EdmFileProvider), each handing its events to Rust.
     // The library: src/main/jniLibs when it is built outside Gradle (CI, edm.skipCargo), and
     // the build type's own folder that cargoNdkDebug / cargoNdkRelease fill, which wins over
     // main. A folder per build type, so a build of both (`gradle assemble`) never packs one

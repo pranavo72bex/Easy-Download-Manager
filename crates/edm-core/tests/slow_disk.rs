@@ -36,7 +36,7 @@ const PACE: Duration = Duration::from_millis(10);
 /// guarantee is that memory does not grow without bound as data is downloaded — over six
 /// seconds at disk pace only a few megabytes are written, so any cap far above that still
 /// catches a runaway allocation. Pre-existing flake on `main`, not caused by any window
-/// change; see `docs/optimization-audit.md` for the memory budget.
+/// change.
 const MEMORY_GROWTH_ALLOWANCE_KB: i64 = 30 * 1024;
 
 async fn server() -> String {

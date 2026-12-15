@@ -22,7 +22,7 @@ import android.view.WindowManager;
 import dev.gpui.mobile.GpuiInputActivity;
 
 /**
- * EDM's activity: gpui-mobile's, with a new intent handed to Rust (gaps row N5) and the system
+ * EDM's activity: gpui-mobile's, with a new intent handed to Rust and the system
  * bars told to Rust (the phone's layout). A link shared while EDM is open comes to the running
  * activity (singleTask) as {@code onNewIntent}, which NativeActivity keeps from native code;
  * here it becomes the activity's intent and Rust reads it as it reads the first one
@@ -59,7 +59,7 @@ public class EdmActivity extends GpuiInputActivity {
     }
 
     /**
-     * The phone's own feel of a long press (gaps row C22), on the UI thread where a view's
+     * The phone's own feel of a long press, on the UI thread where a view's
      * methods belong; called from Rust's thread. It needs no permission, and follows the
      * phone's own setting for touch feedback.
      */
@@ -69,7 +69,7 @@ public class EdmActivity extends GpuiInputActivity {
     }
 
     /**
-     * Lock EDM (gaps row H19): while {@code on}, EDM's window is kept out of the recent-apps
+     * Lock EDM: while {@code on}, EDM's window is kept out of the recent-apps
      * picture and of screenshots ({@code FLAG_SECURE}). Called from Rust's thread.
      */
     public void secure(boolean on) {

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The layout swept without a person looking (gaps row V15): the main window at 360, 600, 840
+//! The layout swept without a person looking: the main window at 360, 600, 840
 //! and 1280 points wide, and each dialog, at the normal text size and at 200%; any word cut
 //! off with no "…" to say so, or laid past its window's edge, fails.
 
@@ -47,7 +47,7 @@ fn the_main_window_keeps_its_words_at_every_width_and_size() {
                 .any(|r| r.state == edm_core::State::Completed)
         });
         // Not under the least width at this size: at 200% a window 360 points wide holds what
-        // 180 would, narrower than any phone held upright (large text on a phone: gaps row V14).
+        // 180 would, narrower than any phone held upright (large text on a phone).
         for width in WIDTHS
             .into_iter()
             .filter(|w| *w >= crate::window::narrow::LEAST_WIDTH * size)
@@ -97,7 +97,7 @@ fn every_dialog_keeps_its_words_inside_at_each_size() {
 }
 
 /// No word of a dialog is laid past its window's edge in German, whose words run longest, nor
-/// in Hebrew, read right to left (gaps row V15).
+/// in Hebrew, read right to left.
 #[test]
 fn every_dialog_keeps_its_words_inside_in_german_and_hebrew() {
     use edm_desktop_base::i18n::t;
@@ -167,7 +167,7 @@ fn the_main_window_keeps_its_words_in_german_and_hebrew() {
 }
 
 /// Where the window is mirrored, the list's columns fit it, so a sideways wheel moves nothing
-/// and holds no column out of sight (gaps rows U35, V15; since V10 the lowest columns are left
+/// and holds no column out of sight (since V10 the lowest columns are left
 /// out rather than scrolled to).
 #[test]
 fn a_mirrored_list_has_nothing_to_scroll_sideways() {
@@ -197,7 +197,7 @@ fn a_mirrored_list_has_nothing_to_scroll_sideways() {
 
 /// A window 975 points wide shows every default column, and the list has nothing to scroll
 /// sideways: its sideways bar is drawn "always" where the columns run past the list, and was seen
-/// on Linux with every column in sight (gaps row E54). At 1366 points likewise.
+/// on Linux with every column in sight. At 1366 points likewise.
 #[test]
 fn the_default_columns_at_975_points_scroll_nothing_sideways() {
     let world = world();
@@ -226,7 +226,7 @@ fn the_default_columns_at_975_points_scroll_nothing_sideways() {
 }
 
 /// The dialogs of a download, Properties and its progress window, keep their words inside at
-/// 100% and 200% text and in German and Hebrew (gaps row V15).
+/// 100% and 200% text and in German and Hebrew.
 #[test]
 fn a_downloads_dialogs_keep_their_words_inside() {
     use edm_desktop_base::i18n::t;
@@ -390,8 +390,8 @@ fn a_narrow_options_foot_wraps_and_keeps_ok_in_the_window() {
 }
 
 /// At every window width from 700 to 1500 points, at 100% to 150% text, the list's columns fit
-/// it (the lowest in priority are left out, gaps row V10), so the sideways bar never shows
-/// (gaps row E54: found on a Linux desktop's fonts at 975 points, not reproduced with these).
+/// it (the lowest in priority are left out), so the sideways bar never shows
+/// (found on a Linux desktop's fonts at 975 points, not reproduced with these).
 #[test]
 fn the_list_scrolls_nothing_sideways_at_any_width_or_text_size() {
     let _file = settings_file();
@@ -444,7 +444,7 @@ fn front_dialog(h: &Harness) -> gpui::AnyWindowHandle {
 }
 
 /// Checks that `window` stays within the 768-point display and `button` is
-/// shown in the dialog, closing it when `close` is set (gaps row Q10).
+/// shown in the dialog, closing it when `close` is set.
 fn assert_footer_button_on_768_display(h: &mut Harness, name: &str, button: &str, close: bool) {
     // Let `fit`'s next-frame resize settle.
     for _ in 0..4 {
@@ -474,7 +474,7 @@ fn assert_footer_button_on_768_display(h: &mut Harness, name: &str, button: &str
 }
 
 /// Command-opened dialogs on a 768-point display: each keeps its default button
-/// visible even at 200% text (gaps row Q10).
+/// visible even at 200% text.
 fn check_standalone_dialogs_on_768(h: &mut Harness) {
     for (name, command, button) in [
         ("AddUrl", "program.add_url", "Next"),
@@ -493,7 +493,7 @@ fn check_standalone_dialogs_on_768(h: &mut Harness) {
 }
 
 /// Every dialog with buttons at its foot keeps its window within a 768-point
-/// display and its default button visible, even at 200% text (gaps row Q10).
+/// display and its default button visible, even at 200% text.
 #[test]
 fn every_dialog_keeps_its_default_button_on_a_768_point_display() {
     let _file = settings_file();

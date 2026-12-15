@@ -1,7 +1,7 @@
 name: Next GPUI
 
-# Whether EDM's patched GPUI copies (vendor/gpui-pre-linux and gpui-pre-windows, gaps rows
-# A17 and X5) carry over to the next gpui-pre snapshot. Weekly, crates.io is asked for the newest
+# Whether EDM's patched GPUI copies (vendor/gpui-pre-linux and gpui-pre-windows) carry over to the
+# next gpui-pre snapshot. Weekly, crates.io is asked for the newest
 # gpui-pre; where it is newer than the one Cargo.toml pins, `cargo xtask vendor --version`
 # makes both copies from it with EDM's patches (no SHA-256 is held for a new version, and the
 # command says so), the pin is moved to it in this run's checkout alone, and edm-gpui is checked on

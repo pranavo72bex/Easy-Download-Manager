@@ -51,12 +51,12 @@ pub(super) async fn fetch(
     options: &Options,
     report: Option<tokio::sync::mpsc::Sender<Update>>,
 ) -> Result<Finished, Error> {
-    // A join in place into or from a stream cut short: that stream is fetched again (gaps row Y21).
+    // A join in place into or from a stream cut short: that stream is fetched again.
     for stream in &plan.streams {
         crate::download::drop_spoiled(&stream.target).await;
     }
     say_named(&report, plan).await;
-    // The framed stream's formats, fetched at once from the one address (gaps row Y2), to the
+    // The framed stream's formats, fetched at once from the one address, to the
     // files each stream would have been put in.
     if let Some(framed) = &plan.framed {
         let wanted = framed_wanted(plan);
@@ -95,7 +95,7 @@ pub(super) async fn say_named(report: &Option<tokio::sync::mpsc::Sender<Update>>
         .await;
 }
 
-/// The formats `plan` fetches from its framed stream (gaps row Y2), each with the file its
+/// The formats `plan` fetches from its framed stream, each with the file its
 /// stream would have been put in.
 pub(super) fn framed_wanted(plan: &Plan) -> Vec<crate::youtube::framed::Wanted> {
     plan.streams

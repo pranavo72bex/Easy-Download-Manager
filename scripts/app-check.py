@@ -18,7 +18,7 @@ macOS and Linux; it opens the real window, so it wants a display.
 """
 import json, os, pathlib, re, shutil, socket, struct, subprocess, sys, tempfile, threading, time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -230,7 +230,7 @@ def unchecked(what, why):
 
 def is_main_title(title):
     """EDM's main window by its title: "EDM", or while downloads run how far and how fast before
-    " — EDM", "37% · 4.1 MB/s — EDM" (gaps row U16; `edm_desktop_base::taskbar::is_main_title`).
+    " — EDM", "37% · 4.1 MB/s — EDM" (`edm_desktop_base::taskbar::is_main_title`).
     No dialog's title ends so: "About EDM" has no dash."""
     return title == "EDM" or title.endswith(" — EDM")
 
@@ -676,7 +676,7 @@ def main():
                     "Save to", "Each file to the folder of its category", "Every file to this category",
                     "Every file to this folder", "Browse…"))))
                 # Below the download folder: a folder typed while a script
-                # drives the window is held there (gaps row 199).
+                # drives the window is held there.
                 picked = downloads / "picked"
                 picked.mkdir(parents=True)
                 human("ui.click", text="Every file to this folder")
@@ -713,7 +713,7 @@ def main():
         human("ui.click", text="Tasks")
         check("a menu opens and lists its items", soon(lambda: "Add numbered series…" in on_screen()))
         human("ui.key", key="Escape")
-        # A place's right-click menu (gaps row U12): a queue's, then a category's, whose Add or
+        # A place's right-click menu: a queue's, then a category's, whose Add or
         # edit categories… opens Options at Folders.
         human("ui.click", text="Main queue", button="right")
         check("a queue's right-click menu offers Start Queue, Stop Queue and Scheduler…",

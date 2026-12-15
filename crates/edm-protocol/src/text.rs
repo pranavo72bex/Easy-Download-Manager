@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Two small readers of text the extension and the app both need, written once (gaps row Z29):
+//! Two small readers of text the extension and the app both need, written once:
 //! an address's percent escapes, and a page's character references.
 
 /// `text` with its `%XX` escapes read, the bytes taken as UTF-8 where they make it (anything else

@@ -96,7 +96,7 @@ pub struct Booted {
 }
 
 /// The login item, left to be put in step with the saved setting after the
-/// window is shown, on a thread of its own (gaps row S16): it asks the system
+/// window is shown, on a thread of its own: it asks the system
 /// (a launch agent written, the registry, an autostart file), and done before
 /// the window it held the first frame back on every launch.
 #[must_use = "the login item follows the setting only once `follow` is called"]
@@ -167,7 +167,7 @@ pub fn start(
     // One client for the engine's one-off requests, on this one runtime.
     edm_core::share_one_client();
     // YouTube's cut players are kept under EDM's home from `shell::start` on, with the rest of
-    // what the engine is told for the whole program (`edm_core::configure`, gaps row A11).
+    // what the engine is told for the whole program (`edm_core::configure`).
     crate::signals::on_signal(&runtime, {
         let wake = Arc::clone(&wake);
         move || wake(Wake::Now)
@@ -231,10 +231,10 @@ pub fn start(
     let phone_queue = crate::platform::awake::PhoneQueue::of(&queue);
     let mut backend = Backend::new(runtime.handle().clone(), queue, saved, notices, platform);
     // The phone kept awake, its ongoing notification up, for as long as anything keeps EDM
-    // busy: a row running, one queued and due, a finished torrent shared (gaps row N6).
+    // busy: a row running, one queued and due, a finished torrent shared.
     phone_queue.watch(&backend, &runtime);
     // A sleeping computer woken for the schedule, where the Scheduler says; a phone always,
-    // since Android stops an app left idle (its alarm, gaps row N12).
+    // since Android stops an app left idle (its alarm).
     {
         let settings = backend.settings_handle();
         crate::wake::watch(move || {

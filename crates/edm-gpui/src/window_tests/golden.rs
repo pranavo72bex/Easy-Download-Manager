@@ -327,7 +327,7 @@ fn picture(h: &mut Harness, world: &World, scene: &Scene) -> String {
                 (dialog, name, size, screen.drawn())
             })
             .collect::<Vec<_>>();
-        // A dialog drawn over the main window (Add URL, gaps row D6), by its title, the size
+        // A dialog drawn over the main window (Add URL), by its title, the size
         // of the window it covers.
         let overlays: Vec<_> = crate::window::screen::Screens::overlays(cx)
             .into_iter()

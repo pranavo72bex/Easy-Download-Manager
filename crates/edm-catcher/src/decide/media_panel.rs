@@ -190,7 +190,7 @@ pub const STREAMS_PATIENCE_MS: f64 = 8_000.0;
 /// make: only when they offer a choice by themselves. One line is no choice:
 /// a click answered with it alone hands that one over at once, at whatever
 /// quality the player happened to fetch, while the qualities the app was
-/// still reading go unseen (YouTube on macOS, gaps row 178).
+/// still reading go unseen (YouTube on macOS).
 pub fn cut_reading_short(stream_lines: usize) -> bool {
     stream_lines >= 2
 }
@@ -224,7 +224,7 @@ pub fn reference_line(number: usize, title: &str, line: &str) -> String {
         Some((head, size)) => (head, format!(" — {size}")),
         None => (line, String::new()),
     };
-    // A codec word EDM's list adds ("1080p MP4 · H.264", "4K MP4 · AV1 HDR", gaps row Y8b)
+    // A codec word EDM's list adds ("1080p MP4 · H.264", "4K MP4 · AV1 HDR")
     // stays after the quality, before the size.
     let (head, look) = match head.split_once(" · ") {
         Some((head, look)) => (head, format!(" · {look}")),

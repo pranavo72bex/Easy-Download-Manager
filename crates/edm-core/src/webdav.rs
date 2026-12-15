@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! WebDAV addresses (gaps row F12). A file on a WebDAV server is fetched with a plain `GET`, so
+//! WebDAV addresses. A file on a WebDAV server is fetched with a plain `GET`, so
 //! the address a person copies from a file manager, `davs://host/share/file.zip` (or `dav://`,
 //! `webdav://`, `webdavs://`), is the same address over `https://` (or `http://`). EDM takes
 //! them as such, once, where an address is added; a login in the address (`user:pass@host`) goes

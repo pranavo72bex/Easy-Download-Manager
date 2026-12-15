@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The GPUI window's notifier (`edm_desktop_base::desktop::WindowServices`
-//! takes a window's own, `docs/decisions.md` 2026-11-10): a notification
+//! takes a window's own, 2026-11-10): a notification
 //! posted to the system's own notification centre (macOS's, a Linux
 //! desktop's), "Download finished", "Download failed". On Windows EDM posts
 //! its own toasts (`edm_desktop_base::platform::toast`), so this is not used there.
@@ -24,8 +24,8 @@ pub fn claim() {
 ///
 /// The click is heard by waiting on the notification in step, on its own
 /// thread: Linux's notification servers answer so, and macOS's centre does
-/// too while the program's main run loop runs, which GPUI's does (gaps row
-/// U15: before, a click on macOS only brought EDM forward).
+/// too while the program's main run loop runs, which GPUI's does (before, a click on macOS only
+/// brought EDM forward).
 pub fn say(note: Note) {
     let Note {
         title,
@@ -112,7 +112,7 @@ fn buttons() -> Vec<(&'static str, &'static str)> {
 /// A failed download's notification, with a Retry button that tries the
 /// row again through the running EDM's inbox (`shell::ask_running_to_retry`):
 /// the click is heard on a thread of its own, which has no queue to ask
-/// (gaps row U15). Waited on as a finished file's is, within the same few.
+///. Waited on as a finished file's is, within the same few.
 fn say_failed(title: String, body: String, id: u64) {
     let words = edm_desktop_base::i18n::t("Retry");
     std::thread::spawn(move || {

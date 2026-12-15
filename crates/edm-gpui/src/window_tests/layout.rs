@@ -684,7 +684,7 @@ fn the_sort_and_what_is_shown_come_back_after_a_restart() {
         .is_empty());
 }
 
-/// View › Details shows the chosen download's detail under the list (gaps row E8): off at
+/// View › Details shows the chosen download's detail under the list: off at
 /// first; on, its figure, where it will be saved (one not started yet) and where it came from,
 /// for one row chosen alone.
 #[test]
@@ -712,7 +712,7 @@ fn view_details_shows_the_chosen_downloads_detail_under_the_list() {
     h.run(edm_shell::app::commands::Command::ToggleDetails);
 }
 
-/// The failure strip is one quiet line (gaps row D3): its words and its links on one line, the
+/// The failure strip is one quiet line: its words and its links on one line, the
 /// table's heading close under it.
 #[test]
 fn the_failure_strip_is_one_quiet_line() {

@@ -41,7 +41,7 @@ use super::*;
 /// its range (an attempt that ended past where a split later cut it), which are the next range's.
 /// Each part is held to its span as it is joined, a rename's by a cut of the file it became and a
 /// copy's by copying no further, where each range's file was opened and cut on its own first
-/// (gaps row S5).
+///.
 pub(super) async fn join_parts(
     parts: &[PathBuf],
     spans: Option<&[u64]>,
@@ -116,7 +116,7 @@ pub(super) async fn join_parts(
 /// waiting for it, so the row says Completed as soon as the system holds the whole file, as
 /// reference A's does. Waited for, a file copied to a hard disk on another drive than EDM's home
 /// spent most of its finish on the flush: 512 MiB took 10 to 12.7 s where reference A took 5.7 to
-/// 6.4 s (the maintainer's choices, `docs/decisions.md` 2026-11-10).
+/// 6.4 s (the maintainer's choices, 2026-11-10).
 /// What it gives up: a power cut in the seconds after Completed can leave the file's last blocks
 /// unwritten, which a sync before Completed would rule out. Called once nothing more is
 /// done to the file (after the queue's renames and the mark of where it came from).
@@ -343,7 +343,7 @@ pub(super) async fn assemble(
             .map(|&i| (range_path(&job.parts, i), segments[i].span()))
             .collect();
         drop(segments);
-        // Each held to its span by the join itself, as it is copied (gaps row S5).
+        // Each held to its span by the join itself, as it is copied.
         let (parts, spans): (Vec<PathBuf>, Vec<u64>) = ranges.into_iter().unzip();
         return finish_held(
             &name,
@@ -493,7 +493,7 @@ mod tests {
 
     /// Each range's file held to its span by the join itself: the bytes an attempt wrote past
     /// where a split later cut its range are left out, whether the first part is renamed into
-    /// place or every part is copied (gaps row S5).
+    /// place or every part is copied.
     #[tokio::test]
     async fn each_part_is_joined_no_further_than_its_span() {
         let dir = std::env::temp_dir().join(format!("edm-join-spans-{}", std::process::id()));

@@ -93,7 +93,7 @@ pub fn system() -> Option<&'static dyn SecretStore> {
             .get_or_init(tools::present)
             .then_some(&STORE as &dyn SecretStore)
     }
-    // The app's store over the Keystore, once it has handed it in (`android.rs`, gaps row N11).
+    // The app's store over the Keystore, once it has handed it in (`android.rs`).
     #[cfg(target_os = "android")]
     {
         android::store()
@@ -112,8 +112,8 @@ pub fn system() -> Option<&'static dyn SecretStore> {
 /// The macOS Keychain (`security`) and the Linux Secret Service (`secret-tool`), reached through
 /// their command-line tools, kept small on purpose. Proved against a real store on each system by
 /// the tests below (`EDM_SECRET_STORE_TEST=1`; on macOS a keychain of the test's own, never the
-/// person's login keychain); the installed app's own use is checked at the final QA (gaps row
-/// 39). A value is kept as base64
+/// person's login keychain); the installed app's own use is checked at the final QA. A value is
+/// kept as base64
 /// text, because both tools keep text. A tool that is absent means no store (`present`); one that
 /// fails (a locked keychain, no Secret Service running) is an error, which the callers answer by
 /// keeping the file as before and saying so.
@@ -286,8 +286,7 @@ pub fn sealed(plain: Vec<u8>) -> Vec<u8> {
 pub fn opened(bytes: &[u8]) -> Opened {
     match system() {
         Some(store) => open_with(store, bytes),
-        // This system's store by name, not Windows' on macOS and Linux (security review,
-        // gaps row 159 f).
+        // This system's store by name, not Windows' on macOS and Linux (security review).
         None if is_sealed(bytes) => Opened::Failed(format!(
             "the secrets are sealed under a key in {STORE_NAME}, which is not available here"
         )),

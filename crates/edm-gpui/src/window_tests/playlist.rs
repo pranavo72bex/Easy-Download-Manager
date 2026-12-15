@@ -144,7 +144,7 @@ fn enter_starts_a_playlist_and_a_refusal_is_said_in_it() {
     assert!(h.rows().is_empty());
 }
 
-/// gaps row W10: "Check again every" ticked follows the playlist once its videos are added,
+/// "Check again every" ticked follows the playlist once its videos are added,
 /// every 24 hours at first, to the Main queue, every video it lists seen; it is listed under
 /// Grabber projects, and its row's Stop following forgets it.
 #[test]

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The choices of gaps row 67 (contract rows B49 to B51): what the Scheduler does when it is
+//! The choices of contract rows B49 to B51: what the Scheduler does when it is
 //! done, the question about a listed address and its remembered answer, and how EDM identifies
 //! itself.
 

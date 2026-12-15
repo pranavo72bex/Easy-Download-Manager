@@ -168,11 +168,11 @@ impl Downloads {
                 this.tip_of_the_day(cx)
             }),
         )
-        // View › Statistics (gaps row W15).
+        // View › Statistics.
         .on_action(cx.listener(
             |this, _: &crate::dialogs::statistics::ShowStatistics, _, cx| this.open_statistics(cx),
         ))
-        // View › What EDM connected to… (gaps row H25).
+        // View › What EDM connected to….
         .on_action(cx.listener(
             |this, _: &crate::dialogs::connections::ShowConnections, _, cx| {
                 this.open_connections(cx)
@@ -292,7 +292,7 @@ impl Downloads {
         )
         .on_action(
             cx.listener(|this, _: &crate::window::menus::Dismiss, window, cx| {
-                // The phone's layout: its sheet or drawer closes first (gaps row N16: a
+                // The phone's layout: its sheet or drawer closes first (a
                 // phone's Back is Escape given to the window on top).
                 if crate::widgets::layout::is_narrow(window) && this.narrow_back() {
                     cx.notify();
@@ -368,7 +368,7 @@ impl Downloads {
     ) -> Div {
         div()
             .flex()
-            // The side panel on the right where the window is mirrored (gaps row U35).
+            // The side panel on the right where the window is mirrored.
             .map(crate::window::mirror::row)
             .flex_1()
             .min_h_0()
@@ -435,7 +435,7 @@ impl Downloads {
             .when(empty, |list| {
                 list.child(crate::window::table::empty(self, theme, cx))
             })
-            // The chosen download's detail under the list (View › Details, gaps row E8).
+            // The chosen download's detail under the list (View › Details).
             .children(self.detail_pane(theme, screen, cx))
     }
 
@@ -482,7 +482,7 @@ impl Downloads {
                             // The rows end above the sideways bar
                             // where it is always shown: over them, it
                             // hid the last row's foot and took a click
-                            // on it (Linux, gaps row Q1).
+                            // on it (Linux).
                             .when(
                                 !empty && sideways_mode == gpui_base::ScrollbarMode::Always,
                                 |list| list.pb(gpui_base::Scrollbar::width()),
@@ -497,7 +497,7 @@ impl Downloads {
                             }),
                     ),
             )
-            // The list's bars, each dragged (gaps row U43): the up-and-down
+            // The list's bars, each dragged: the up-and-down
             // one at the list's visible right edge, however far the columns
             // run past it; the sideways one along its foot.
             .when(!empty, |frame| {
@@ -506,7 +506,7 @@ impl Downloads {
                         div()
                             .absolute()
                             .top(crate::window::zoom::px(crate::window::table::HEADER_HEIGHT))
-                            // At the left edge where the window is mirrored (gaps row U35).
+                            // At the left edge where the window is mirrored.
                             .map(|bar| {
                                 if crate::window::mirror::rtl() {
                                     bar.left_0()
@@ -541,7 +541,7 @@ impl Downloads {
 
 impl Downloads {
     /// Where the window is mirrored, the columns run from the right and the file name's is at
-    /// the right end of what scrolls sideways, which starts at its left (gaps row U35): the list
+    /// the right end of what scrolls sideways, which starts at its left: the list
     /// is kept as far from its right end as a person moved it, none at first, so the name is in
     /// sight. The room to move is the last layout's; where it changed, the list is drawn again.
     fn keep_sideways_from_right(&mut self, cx: &mut Context<Self>) {

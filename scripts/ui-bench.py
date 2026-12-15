@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-"""What EDM's window costs, measured through the control port only (gaps rows G5, 187, 188).
+"""What EDM's window costs, measured through the control port only.
 
     python3 scripts/ui-bench.py [--rows 100,10000] [--runs 3] [--idle 60]
                                 [--only start,idle,list,busy,many,transfer]
@@ -38,7 +38,7 @@ group by group (`--only` picks groups; all of them by default):
                   again with 60 downloads at 1 MB/s running at once
   idle     idle_frames: how many times the window was drawn in the idle spell (GPUI's
                   `ui.frames`), none where nothing changed; list_frames: drawn over 100
-                  `queue.list` asks, none (they are answered on the port's thread, gaps row S1)
+                  `queue.list` asks, none (they are answered on the port's thread)
   many     300 downloads added at once at 256 KB/s each, 1 MB apiece, 10 at a time (EDM's
            most): many_answer and many_worst, the window's answer to `ui.texts` over 20 asks
            while the queue turns over; many_cpu over 15 s; how many finished meanwhile
@@ -79,7 +79,7 @@ import sys
 import tempfile
 import time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -436,12 +436,11 @@ def run_once(root, base, home, rows, idle, run, groups):
             drawn_before = frames(edm)
             time.sleep(idle)
             took["idle"] = 100 * (cpu_seconds(edm.proc.pid) - before) / idle
-            # Nothing changed, so nothing is drawn (the window counts its frames, gaps
-            # row 181).
+            # Nothing changed, so nothing is drawn (the window counts its frames).
             drawn_after = frames(edm)
             if drawn_before is not None and drawn_after is not None:
                 took["idle_frames"] = drawn_after - drawn_before
-                # A script asking for the list draws nothing (gaps row S1).
+                # A script asking for the list draws nothing.
                 for _ in range(100):
                     edm.call("queue.list")
                 listed = frames(edm)
@@ -476,7 +475,7 @@ def run_once(root, base, home, rows, idle, run, groups):
         finish(edm)
 
     if "busy" in groups and "list" in groups:
-        # Paged through while 60 downloads update at once (gaps row 182).
+        # Paged through while 60 downloads update at once.
         edm = fresh(root, home, f"busy60-{rows}-{run}", {"concurrency": 60})
         try:
             first_frame(edm)

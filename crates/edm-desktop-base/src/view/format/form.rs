@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! One formatter for a row's times in two forms (gaps row V5): the full form a wide list
+//! One formatter for a row's times in two forms: the full form a wide list
 //! and the progress window show ("3m 4s", "3 Mar"), and the short form a card on a phone has
 //! room for ("3m", "Yesterday"). A caller picks the form by the room its text has, never by
 //! the system; both forms are made from the same words, so a language needs no more strings.

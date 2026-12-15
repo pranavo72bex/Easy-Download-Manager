@@ -348,11 +348,11 @@ impl Properties {
         let path = row.path.clone();
         let row_for_details = row.clone();
         native::buttons(
-            // Its page of the guide first (gaps row E11).
+            // Its page of the guide first.
             vec![native::help_button("properties", theme, screen).into_any_element()]
                 .into_iter()
                 // Open once the file is there: greyed before, it said nothing of why, and a greyed
-                // button takes no pointer to say it on (the ui-skills rule, gaps row E50).
+                // button takes no pointer to say it on (the ui-skills rule).
                 .chain(finished.then(|| {
                     native::button("open", t("Open").into(), false, theme, screen)
                         .on_click(

@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The layout swept over the shapes a phone's window takes besides upright (gaps rows V14, V11,
-//! N31): on its side, in split screen, a tablet either way up, a folded phone's two screens;
+//! The layout swept over the shapes a phone's window takes besides upright: on its side, in split
+//! screen, a tablet either way up, a folded phone's two screens;
 //! and each dialog at a phone's width, where it opens at a desktop's.
 
 use super::*;

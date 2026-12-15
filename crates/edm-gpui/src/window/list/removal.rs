@@ -109,7 +109,7 @@ impl Downloads {
     /// The rows `ids` taken off the list, their finished `files` with them
     /// to the Trash where `delete`; the choice goes to the row after them.
     /// The Trash and the queue's change are made off the window's thread
-    /// (each file is a round trip to the Finder on macOS: gaps row 183),
+    /// (each file is a round trip to the Finder on macOS),
     /// and the choice moved and a failure said once they are done.
     pub(super) fn removed(
         &mut self,

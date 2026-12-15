@@ -50,7 +50,7 @@ import threading
 import time
 import urllib.parse
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -153,7 +153,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.small(403, b"no session")
             return self.file(rest[-1], self.q())
         if head == "bearer" and rest:
-            # A file a site guards with a request header (gaps row 116): the
+            # A file a site guards with a request header: the
             # browser's own request carried it, so the hand-off must too.
             if self.headers.get("Authorization") != "Bearer t":
                 return self.small(403, b"no token")

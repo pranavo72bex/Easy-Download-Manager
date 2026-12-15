@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's own media code, taken out of the engine (gaps row A6).
+//! EDM's own media code, taken out of the engine.
 //!
 //! Files in, files out: the MP4, Matroska and transport-stream writers that join a video's
 //! picture and sound, the MP3 encoder, the AAC and AV1 readers, the Opus decoder and
@@ -20,23 +20,14 @@
     deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)
 )]
 
-pub mod aac;
-
 mod error;
 pub use error::Error;
 
 pub mod fmp4;
 
-#[cfg(windows)]
-pub(crate) mod mf;
-
 pub mod mkvmux;
 
-pub mod mp3;
-
 pub mod mp4mux;
-
-pub(crate) mod opus;
 
 pub mod sealed;
 

@@ -51,7 +51,7 @@ impl DownloadList {
             return Err("it has finished: open it instead".into());
         }
         // What is left is fetched from the file's start onwards, so the player reading the
-        // preview finds more of it as it plays (gaps row W13).
+        // preview finds more of it as it plays.
         if let Some(slot) = self.inner.slots.lock().await.get(&id) {
             slot.control.fetch_in_file_order();
         }
@@ -62,7 +62,7 @@ impl DownloadList {
     }
 
     /// Fetches the range holding byte `from` of a running download, and those after it, next
-    /// (gaps row D22: a waiting slice clicked). Nothing for a download not running.
+    /// (a waiting slice clicked). Nothing for a download not running.
     pub async fn fetch_from(&self, id: Id, from: u64) {
         if let Some(slot) = self.inner.slots.lock().await.get(&id) {
             slot.control.fetch_from(from);

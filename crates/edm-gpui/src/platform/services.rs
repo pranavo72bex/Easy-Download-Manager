@@ -15,14 +15,14 @@
 //! GPUI's clipboard needs the window's thread, and the watch reads off it
 //! every second, where GPUI's Windows clipboard would copy a
 //! picture on it too. On Linux under Wayland EDM's copies go through GPUI's
-//! clipboard instead (`copy`, gaps row 218): `arboard` is built without
+//! clipboard instead (`copy`): `arboard` is built without
 //! Wayland, and with no XWayland they went nowhere; copies are made on the
 //! window's thread. GPUI's prompts are not used: they take no kind of file
 //! and no starting folder. The text fields' own Copy and Paste are
 //! gpui-component's, on GPUI's clipboard.
 //!
 //! On a phone the clipboard and notifications are the app's
-//! (`phone.rs`), and so are the choosers (gaps row N9, `phone::ask`): GPUI's
+//! (`phone.rs`), and so are the choosers (`phone::ask`): GPUI's
 //! file prompt for a file to read, which gpui-android answers with the
 //! system's document picker; the phone's save folder for a file to write;
 //! the folders EDM can download into, offered in GPUI's prompt, for a folder.
@@ -164,8 +164,7 @@ impl Asked {
 }
 
 impl Asked {
-    /// A backup of EDM to open, or a name to save one under (File › Back up EDM… and Restore…,
-    /// gaps row W16).
+    /// A backup of EDM to open, or a name to save one under (File › Back up EDM… and Restore…).
     pub fn backup(save: bool) -> Asked {
         Asked {
             save,

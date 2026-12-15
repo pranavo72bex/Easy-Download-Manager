@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A YouTube live broadcast whose player names no HLS playlist, recorded through its framed
-//! stream (gaps row Y2), against a stand-in for YouTube: its watch page, its player API and the
+//! stream, against a stand-in for YouTube: its watch page, its player API and the
 //! framed stream are a local server's. The stand-in's broadcast moves its head one piece on
 //! with each request; each answer says where the head is (`LiveMetadata`) before its pieces,
 //! then, for each format, the piece after the last one the request holds, or, where it holds

@@ -9,7 +9,7 @@ use super::*;
 
 /* ------------------------------------------- as a screen reader is told */
 
-/// The list as a screen reader is told it (gaps row U23): a table named Downloads, of the
+/// The list as a screen reader is told it: a table named Downloads, of the
 /// header and the rows of the place chosen, in the columns shown. It said a flat list.
 pub fn told_table(table: Stateful<Div>, view: &Downloads) -> Stateful<Div> {
     as_table(table, view.list.shown.len(), columns(view).len())
@@ -60,7 +60,7 @@ pub(super) fn told_cell(
 }
 
 /// `cell`, told to a screen reader as one where `told` (one is reading the window), under
-/// `id`; else as drawn alone, with no node of its own to keep (gaps row 180's cost).
+/// `id`; else as drawn alone, with no node of its own to keep.
 pub(super) fn maybe_told(
     cell: Div,
     told: bool,
@@ -87,15 +87,15 @@ pub fn header(
     div()
         .id("header")
         .role(Role::Row)
-        // The table's first row (gaps row U23).
+        // The table's first row.
         .aria_row_index(0)
         .h(px(HEADER_HEIGHT))
         .flex_none()
         .flex()
-        // The headings from the right where the window is mirrored (gaps row U35).
+        // The headings from the right where the window is mirrored.
         .map(crate::window::mirror::row)
         .px_1()
-        // Over the rows' action buttons (gaps row D10): nothing, so the headings stay over
+        // Over the rows' action buttons: nothing, so the headings stay over
         // their cells.
         .pr(px(4.0 + super::ROW_ACTION))
         .border_b_1()
@@ -169,7 +169,7 @@ pub fn header(
                                         return;
                                     }
                                     // From its right edge where the window is mirrored,
-                                    // its edge being its left one (gaps row U35).
+                                    // its edge being its left one.
                                     let wide = if crate::window::mirror::rtl() {
                                         f32::from(event.bounds.right() - event.event.position.x)
                                     } else {

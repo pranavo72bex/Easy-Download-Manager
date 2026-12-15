@@ -41,7 +41,7 @@ with docs/behaviour-baseline/gpui/linux, drawn in that container.
 """
 import hashlib, json, os, pathlib, re, shutil, signal, socket, struct, subprocess, sys, threading, time, traceback, zlib
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -76,7 +76,7 @@ PACE = float(os.environ.get("EDM_QA_PACE", "1.0"))   # how long each step stays 
 SAVE_BASELINE = "--save-baseline" in sys.argv
 MiB = 1024 * 1024
 # The engine's first look at a file: on several connections it asks for the first 8 MiB
-# alone (gaps row S9, edm-core probe::FIRST_ASK).
+# alone (edm-core probe::FIRST_ASK).
 PROBES = ("bytes=0-0", "bytes=0-", "bytes=0-8388607")
 # Resolved: on Windows "/tmp/..." has no drive, so it is not absolute and EDM
 # refused it as the download folder, saving into the real Downloads folder.
@@ -122,7 +122,7 @@ def screen_region(x, y, w, h, target):
         subprocess.run(["screencapture", "-x", f"-R{x},{y},{w},{h}", str(target)], capture_output=True)
     elif wayland():
         # A Wayland desktop gives a program no picture of the screen: grim where the compositor
-        # offers it, else the desktop portal's screenshot (gaps row Q5). The portal's is the
+        # offers it, else the desktop portal's screenshot. The portal's is the
         # whole screen, not the region: Wayland gives a program no place on it either.
         return wayland_picture(target, (x, y, w, h))
     elif os.environ.get("DISPLAY") and shutil.which("import"):
@@ -134,7 +134,7 @@ def screen_region(x, y, w, h, target):
     return target.is_file()
 
 
-# ----------------------------------------------- Linux's pictures and clipboard (gaps rows Q5, Q6)
+# ----------------------------------------------- Linux's pictures and clipboard
 
 def wayland():
     """Whether this is a Wayland desktop's session (EDM may still run under XWayland in it)."""
@@ -252,8 +252,7 @@ def clipboard_text():
 
 def tools_report():
     """Says at the start which tools this run uses, and returns what is missing, so the run can
-    stop with what to install instead of failing the rows that need it one by one (gaps rows
-    Q5, Q6): (the lines said, the missing)."""
+    stop with what to install instead of failing the rows that need it one by one: (the lines said, the missing)."""
     lines, missing = [], []
     if sys.platform == "linux":
         session = "Wayland" if wayland() else ("X11" if os.environ.get("DISPLAY") else "no display")
@@ -292,7 +291,7 @@ $o
 
 
 # Put before a PowerShell command whose output is read: it writes UTF-8, as it is read here,
-# not the console's OEM code page (gaps row X4).
+# not the console's OEM code page.
 PS_UTF8 = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
 
 
@@ -356,7 +355,7 @@ $o''' % pid
 
 def is_main_title(title):
     """EDM's main window by its title: "EDM", or while downloads run how far and how fast before
-    " — EDM", "37% · 4.1 MB/s — EDM" (gaps row U16; `edm_desktop_base::taskbar::is_main_title`).
+    " — EDM", "37% · 4.1 MB/s — EDM" (`edm_desktop_base::taskbar::is_main_title`).
     No dialog's title ends so: "About EDM" has no dash."""
     return title == "EDM" or title.endswith(" — EDM")
 
@@ -462,8 +461,8 @@ FILES = {
     "ep2.mp3": (1 * MiB, 0, "plain"),
     "only.bin": (2 * MiB, 0, "plain"),            # held to one network (B77)
     "cnl.bin": (1 * MiB, 0, "plain"),             # handed over by a Click'n'Load page (B92)
-    # Running while the main window's title and what a screen reader is given are read (gaps
-    # rows U16, U23): about 48 s on eight connections; one that finishes at once beside it.
+    # Running while the main window's title and what a screen reader is given are read: about 48 s
+    # on eight connections; one that finishes at once beside it.
     "told.bin": (48 * MiB, 128 * 1024, "plain"),
     "told-done.bin": (1 * MiB, 0, "plain"),
     **{f"q{i}.bin": (8 * MiB, 256 * 1024, "plain") for i in range(1, 6)},
@@ -761,7 +760,7 @@ class Dm:
             return target
         if wayland():
             # Wayland gives a program no picture of its own window: the screen's, through grim or
-            # the desktop portal, with EDM's window in it (gaps row Q5).
+            # the desktop portal, with EDM's window in it.
             target.parent.mkdir(exist_ok=True)
             if wayland_picture(target):
                 return target
@@ -921,7 +920,7 @@ def png_size(path):
 
 def baseline_for(name, now):
     """The baseline picture to compare `now` with: the one of the screen's size, `name-WxH.png`
-    first, else `name.png` where it is the same size; None where there is none (gaps row Q5)."""
+    first, else `name.png` where it is the same size; None where there is none."""
     if not pathlib.Path(now).exists():
         return None
     size = png_size(now)
@@ -1003,7 +1002,7 @@ def walk(edm, origin):
           "Type or paste the address of what to download." in shown and not edm.rows(),
           f"{len(edm.rows())} rows")
     if sys.platform == "darwin":
-        # What VoiceOver is given of the refusal (gaps row E24): the note is a live region,
+        # What VoiceOver is given of the refusal: the note is a live region,
         # always there, named by what it says once it says something. Read through
         # NSAccessibility as B42's buttons are; that VoiceOver speaks it is a person's to hear.
         refusal = "Type or paste the address of what to download."
@@ -1324,7 +1323,7 @@ def walk(edm, origin):
     titles = [w.get("title", "") for w in (edm.windows().get("dialogs") or [])]
     first = next((t for t in titles if "ui.bin" in t), "")
     # What it was and where the click went, for a failure on one system alone
-    # (Linux, gaps row Q1).
+    # (Linux).
     check("B46", "a double-click on a running download opens its progress window",
           bool(first) and "File properties" not in titles,
           f"{titles}; the row was {before}; the click: {clicked}; "
@@ -1448,7 +1447,7 @@ def walk(edm, origin):
     # From the Downloads menu: a new EDM's toolbar has no Delete completed (2026-11-26).
     edm.menu("Downloads", "Delete completed")
     # Its own line, not the one before it ("Put back 1 download." from the
-    # Undo above), which a fixed pause sometimes read (gaps row 56).
+    # Undo above), which a fixed pause sometimes read.
     said = ""
     for _ in range(25):
         pause(0.2)
@@ -1472,7 +1471,7 @@ def walk(edm, origin):
           len(shown) == 1 and shown[0]["title"] == "Add URL" and over and "Next" in words,
           f"EDM {main}, dialog {box}, words {words[:6]}")
     if sys.platform == "darwin":
-        # What VoiceOver is given of the dialog's own window (gaps row 160), read by EDM itself
+        # What VoiceOver is given of the dialog's own window, read by EDM itself
         # through NSAccessibility: AccessKit builds a window's tree only once it is first asked,
         # so it is asked until its buttons are there. Linux's is read over AT-SPI
         # (linux-gui-check.sh) and Windows' over UI Automation (windows-a11y-check.py).
@@ -1733,7 +1732,7 @@ def walk(edm, origin):
           all(w in words for w in ("Text size", "60%", "80%", "100%", "120%")) and picked == 0.8
           and 0 < smaller < medium, f"{words[:12]} / {picked} / {smaller}")
 
-    # B68 (gaps row Y10): Options › Downloads has a Sound language pop-up under
+    # B68: Options › Downloads has a Sound language pop-up under
     # Video quality, the video's own at first, with its note; Español picked
     # there is kept with OK as "es" in settings.json and shown on the pop-up
     # when Options opens again, then the video's own is put back. Which track
@@ -1790,7 +1789,7 @@ def walk(edm, origin):
     check("B68", "Español picked is kept with OK as \"es\", shown when Options opens again; the video's own puts back \"\"",
           picked == "es" and shown and back == "", f"kept {picked!r}, shown {shown}, back {back!r}")
 
-    # B85 (gaps row Y8d) and B86 (gaps row W26): the two switches at the end of Options ›
+    # B85 and B86: the two switches at the end of Options ›
     # Downloads, off at first; ticked and OK'd each is kept in settings.json.
     def download_switch(key):
         try:
@@ -1847,7 +1846,7 @@ def walk(edm, origin):
     try:
         # xclip stays on to serve the clipboard: kept off this script's
         # output, or the Linux session's tee waited on it for ever and the
-        # pictures never came back (gaps row Q2).
+        # pictures never came back.
         copied = subprocess.run(put, input=links.encode(), timeout=10,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     except (OSError, subprocess.SubprocessError):
@@ -1879,7 +1878,7 @@ def walk(edm, origin):
     except (OSError, subprocess.SubprocessError):
         pass
 
-    # B69 (gaps row W17): Download details' "Keep no record", ticked: once the
+    # B69: Download details' "Keep no record", ticked: once the
     # file is whole its row goes, and the file stays. Nothing of its address is
     # left in EDM's own files: the queue, its journal, the secrets, and Add
     # URL's Recent list in settings.json (Add URL put it there as it was typed).
@@ -2041,7 +2040,7 @@ def clipboard_restore(held):
 
 
 def same_file_again(edm, files):
-    """B73 (gaps row W18): the same file from a second address (the server's same bytes under
+    """B73: the same file from a second address (the server's same bytes under
     the same name, the address another by its query), once the first is finished, is asked
     about before it is fetched: Show it takes the new row off and fetches nothing; Download
     again, with Remember my choice ticked, fetches it beside the first and keeps the answer in
@@ -2099,7 +2098,7 @@ def same_file_again(edm, files):
 
 
 def follow_feed(edm, files):
-    """B75 (gaps row W10): a feed's address in Add URL opens the Playlist dialog, its item
+    """B75: a feed's address in Add URL opens the Playlist dialog, its item
     listed; "Check again every" ticked with Add for later follows it, listed under Grabber
     projects; the feed gains an item, and its row's Check now adds only that one, to the queue
     chosen (the Main queue); Stop following forgets it."""
@@ -2188,7 +2187,7 @@ def follow_feed(edm, files):
 
 
 def video_in_playlist(edm):
-    """B82 (gaps row Y7): a YouTube video's address with its playlist beside it, typed in Add
+    """B82: a YouTube video's address with its playlist beside it, typed in Add
     URL as a person pastes it from the address bar, asks "This video is in a playlist": This
     video goes on to Download details with the address; The whole playlist opens the Playlist
     dialog; Cancel adds nothing; a mix's video is not asked about."""
@@ -2255,7 +2254,7 @@ def video_in_playlist(edm):
 
 
 def only_through(edm, files):
-    """B77 (gaps row W12): Options › Advanced › Network has "Only through", a pop-up of the
+    """B77: Options › Advanced › Network has "Only through", a pop-up of the
     computer's networks with Any network first; one chosen and kept with OK, a download from
     this computer's own server still completes, every connection coming from that network's
     address rather than the loopback's; Any network puts it back."""
@@ -2328,7 +2327,7 @@ def only_through(edm, files):
 
 
 def options_lines_added_2026_12_05(edm):
-    """B91 (gaps row H26) and B93 (H18): the lines Options › Advanced gained, read as
+    """B91 and B93 (H18): the lines Options › Advanced gained, read as
     a person reads the page, scrolled to; the settings they keep are the unit and window tests'."""
     edm.open_options()
     for _ in range(40):
@@ -2352,7 +2351,7 @@ def options_lines_added_2026_12_05(edm):
 
 
 def click_n_load(edm, files):
-    """B92 (gaps row C14): Options › Browser has Click'n'Load, off; turned on and kept with OK,
+    """B92: Options › Browser has Click'n'Load, off; turned on and kept with OK,
     EDM listens on port 9666 of this computer, a page's form posted to /flash/add adds its link
     (the file is fetched whole), a request with another Host is refused, and turned off again the
     port is closed."""
@@ -2477,7 +2476,7 @@ def clipboard_text():
 
 
 def torrent_row_commands():
-    """B88 (gaps rows C6b to C6e): a torrent row's File menu has Copy magnet link, Announce
+    """B88: a torrent row's File menu has Copy magnet link, Announce
     again and Add trackers; Add trackers keeps the addresses typed on the row, and Copy magnet
     link puts the row's magnet on the clipboard."""
     home = WORK / "torrent-commands"
@@ -2532,7 +2531,7 @@ def torrent_row_commands():
 
 
 def speed_limit_while_present():
-    """B87 (gaps row C5): Options › Advanced has "Only while I\u2019m at the computer"
+    """B87: Options › Advanced has "Only while I\u2019m at the computer"
     under the speed limit, with its note."""
     home = WORK / "speed-present"
     home.mkdir(parents=True)
@@ -2567,7 +2566,7 @@ def speed_limit_while_present():
 
 
 def fourth_network():
-    """B89 (gaps rows K3d, K5f): with a second and a third network chosen, Options › Advanced
+    """B89: with a second and a third network chosen, Options › Advanced
     offers a Fourth network, with a speed limit of its own; with no third it does not."""
     seen = {}
     for name, third in (("with-third", "edm-qa1"), ("no-third", "")):
@@ -2607,7 +2606,7 @@ def fourth_network():
 
 
 def forgetting():
-    """B70 (gaps row W17): Options › Downloads has "Forget finished downloads
+    """B70: Options › Downloads has "Forget finished downloads
     after (days, 0 for never)"; with it set, EDM opened forgets a finished
     download older than that, keeps a newer one, and leaves both files."""
     home = WORK / "forgetting"
@@ -2659,7 +2658,7 @@ def forgetting():
 
 
 def backing_up():
-    """B72 (gaps row W16): File › Back up EDM… writes one .dmbackup of the settings and the
+    """B72: File › Back up EDM… writes one .dmbackup of the settings and the
     list, the sign-ins sealed with the passphrase typed twice; File › Restore… in another EDM
     refuses a wrong passphrase in its window, restoring nothing, then with the right one puts
     the settings in force and adds the downloads, one already listed not twice, the sign-ins
@@ -2796,7 +2795,7 @@ def backing_up():
 
 
 def what_edm_connected_to(origin):
-    """B83 (gaps row H25): View › What EDM connected to… lists the web servers EDM asked since
+    """B83: View › What EDM connected to… lists the web servers EDM asked since
     it opened, each with how many times; nothing of it is written in EDM's folder."""
     home = WORK / "connected"
     home.mkdir(parents=True)
@@ -2834,7 +2833,7 @@ def what_edm_connected_to(origin):
 
 
 def webdav_and_server_line(origin):
-    """B96 (gaps row F12): a dav:// address is added as the http:// one it is, and fetched.
+    """B96: a dav:// address is added as the http:// one it is, and fetched.
     (B95, the progress window's Server line, was retired 2026-12-12 with the country table.)"""
     home = WORK / "webdav"
     home.mkdir(parents=True)
@@ -2861,7 +2860,7 @@ def webdav_and_server_line(origin):
 
 
 def activity_from_scripts(origin):
-    """B90 (gaps row H28): View › Activity from scripts… lists what scripts asked of EDM through
+    """B90: View › Activity from scripts… lists what scripts asked of EDM through
     its control port, by name; nothing of it is written in EDM's folder."""
     home = WORK / "activity"
     home.mkdir(parents=True)
@@ -2897,7 +2896,7 @@ def activity_from_scripts(origin):
 
 
 def checking_links(origin):
-    """B84 (gaps row C4): in the Grabber's found files, Check links says beside each whether
+    """B84: in the Grabber's found files, Check links says beside each whether
     its server has it: Online with its size, or Offline for one the server answers 404 to."""
     home = WORK / "checked-links"
     home.mkdir(parents=True)
@@ -2948,7 +2947,7 @@ def checking_links(origin):
 
 
 def reading_right_to_left(origin):
-    """B94 (gaps row U35): in Arabic, a language read right to left, the window is mirrored: the
+    """B94: in Arabic, a language read right to left, the window is mirrored: the
     side panel is at the right of the list and the Size column is left of the file's name; in
     English neither is."""
     catalog = json.loads((ROOT / "assets" / "i18n" / "ar.json").read_text(encoding="utf-8"))
@@ -2988,7 +2987,7 @@ def reading_right_to_left(origin):
 
 
 def statistics(origin):
-    """B74 (gaps row W15): a running download's progress window draws its speed
+    """B74: a running download's progress window draws its speed
     over the last five minutes, and View › Statistics opens with what has
     finished, by day, by site and by category, and the speeds seen since EDM
     opened; nothing new is written."""
@@ -3053,7 +3052,7 @@ def statistics(origin):
 
 
 def metered_waits(origin):
-    """B76 (gaps row W11): with Options › Downloads' "On a metered connection" at Wait and "On
+    """B76: with Options › Downloads' "On a metered connection" at Wait and "On
     battery: wait below" at 30, a download waits while the connection is metered, saying why on
     its row, then while the battery is below 30 %, then goes on by itself once neither holds; the
     two lines are in Options with their notes and the choices kept. The state is a stand-in a
@@ -3140,7 +3139,7 @@ def metered_waits(origin):
             edm.proc.kill()
 
 
-# The main window's title while a download runs (gaps row U16).
+# The main window's title while a download runs.
 TITLED = re.compile(r"\d{1,3}% · .+/s — EDM")
 
 
@@ -3196,7 +3195,7 @@ def told_and_titled(origin):
         edm.wait("told.bin", ("running",), 20)
         shown = ""
         if sys.platform != "darwin":
-            # Linux and Windows (gaps row E53, the maintainer, 2026-11-29): "EDM" alone, no
+            # Linux and Windows (the maintainer, 2026-11-29): "EDM" alone, no
             # percentage and no speed, while a download runs.
             time.sleep(2)
             shown = main_title()
@@ -3336,7 +3335,7 @@ def main():
     origin = start_server()
     print(f"EDM: {BINARY}\nthe contract: {len(rows)} rows\nserver: {origin}", flush=True)
     # The desktop's tools, said before anything runs: a missing one stopped nothing and failed
-    # the rows that need it one by one (gaps rows Q5, Q6).
+    # the rows that need it one by one.
     _, missing = tools_report()
     if missing:
         sys.exit("\nSTOPPED, nothing checked: this computer lacks what the run needs:\n  " + "\n  ".join(missing))

@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A join written into the largest of its inputs, for a disk without room for the joined file
-//! beside them (gaps row Y21).
+//! beside them.
 //!
 //! The usual join writes a new file while its inputs are all still there: at its end the disk
 //! holds the video twice. Here the largest input, an MP4 (fragmented or plain), becomes the

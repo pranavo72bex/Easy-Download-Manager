@@ -79,13 +79,13 @@ pub const RETRY_PREFIX: &str = edm_core::paths::INBOX_RETRY_PREFIX;
 
 /// Asks the running EDM to try row `id` again, through its inbox: a
 /// notification's Retry, whose click is heard on a thread that has no queue
-/// to ask (gaps row U15).
+/// to ask.
 pub fn ask_running_to_retry(home: &Path, id: u64) {
     let _ = leave(home, &format!("{RETRY_PREFIX}{id}"), b"");
 }
 
 /// Asks the running EDM to stop every download, as Stop All does, through its inbox: a phone's
-/// notification's Stop All, heard by a receiver that has no queue to ask (gaps row N6).
+/// notification's Stop All, heard by a receiver that has no queue to ask.
 pub fn ask_running_to_stop_all(home: &Path) -> std::io::Result<()> {
     leave(home, edm_core::paths::INBOX_STOP_ALL, b"")
 }
@@ -317,7 +317,7 @@ pub async fn take_from_browser(
 const INBOX_POLL: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// How often it is looked at anyway with a bell: every writer rings it (`leave`, `host::deposit`'s
-/// callers), so this is for a file left by hand or by an older EDM (gaps row S18: twice a second
+/// callers), so this is for a file left by hand or by an older EDM (twice a second
 /// for the life of the process before).
 const INBOX_POLL_RUNG: std::time::Duration = std::time::Duration::from_secs(5);
 

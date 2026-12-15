@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! `cargo xtask build`, `test` and `qa` (and `package`, `package.rs`): one command for each, the
-//! same on Windows, macOS and Linux, from the repository's root or `desktop/` (gaps row X7).
+//! same on Windows, macOS and Linux, from the repository's root or `desktop/`.
 //! Before them macOS and Linux had the Makefile, written for `uname`, and Windows had cargo and
 //! PowerShell typed by hand; the Makefile's `test` and `qa` and its installers call these now.
 //!

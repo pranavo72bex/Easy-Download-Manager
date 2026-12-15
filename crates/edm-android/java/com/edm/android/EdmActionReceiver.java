@@ -10,7 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * A notification's button or the schedule's alarm (gaps rows N6, N12), not exported: EDM's own
+ * A notification's button or the schedule's alarm, not exported: EDM's own
  * PendingIntents alone reach it. The action ({@code com.edm.android.RETRY}, {@code STOP_ALL},
  * {@code OPEN}, {@code SCHEDULE}), the row and the notification are handed to Rust
  * ({@code src/android/receivers.rs}), which runs what the window runs.

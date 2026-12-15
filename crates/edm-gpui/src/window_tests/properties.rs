@@ -85,7 +85,7 @@ fn properties_refuse_an_address_edm_cannot_fetch_and_close_with_their_row() {
     });
 }
 
-/// gaps row F1: a download's own `User-Agent` and request headers are typed in Properties and
+/// A download's own `User-Agent` and request headers are typed in Properties and
 /// kept with the row on OK; shown again when Properties opens once more.
 #[test]
 fn properties_keep_a_downloads_own_user_agent_and_headers() {

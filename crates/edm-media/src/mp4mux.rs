@@ -70,7 +70,7 @@ pub(crate) struct Track {
     pub(crate) start: Option<u64>,
     /// Which entry of `stsd` (from 1) its samples use, from the sample each run of them starts
     /// at; empty where every sample uses the first. A stream whose initialisation segment
-    /// changes part-way has one entry for each (gaps row Y16).
+    /// changes part-way has one entry for each.
     pub(crate) descriptions: Vec<(usize, u32)>,
 }
 
@@ -327,7 +327,7 @@ pub fn join_cut_tagged(
 }
 
 /// [`join_cut`], with subtitles timed once the inputs are read (an HLS stream's WebVTT
-/// segments, gaps row Y20): `place` is given when the output starts on the inputs' own
+/// segments): `place` is given when the output starts on the inputs' own
 /// timeline, in 90 kHz ticks (its earliest track's first time, `tfdt`; 0 where none says), and
 /// gives back the subtitles timed from there.
 pub fn join_cut_placed<F>(
@@ -418,8 +418,7 @@ pub(crate) fn write_with_text(
 }
 
 /// What a track's samples are read from as the file is written: a file, or bytes made as they
-/// are read, in order (a transport stream's samples made again from its segments, `tsmux`, gaps
-/// row Y21).
+/// are read, in order (a transport stream's samples made again from its segments, `tsmux`).
 pub(crate) trait Source: Read + Seek {}
 
 impl<T: Read + Seek> Source for T {}

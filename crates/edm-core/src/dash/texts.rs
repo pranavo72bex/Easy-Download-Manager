@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A manifest's WebVTT subtitles, listed to be put inside the file where Options › Downloads ›
-//! Embed subtitles says so (gaps row Y20): one file a language (a `BaseURL`), or its pieces (a
+//! Embed subtitles says so: one file a language (a `BaseURL`), or its pieces (a
 //! `SegmentTemplate` or `SegmentList`), listed as the picture's are (`pieces_of`). The download
 //! fetches and reads them (`download::dash`).
 

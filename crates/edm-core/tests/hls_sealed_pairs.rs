@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! HLS pairs that were refused (gaps row Y16): a picture and its sound kept in playlists of
+//! HLS pairs that were refused: a picture and its sound kept in playlists of
 //! their own (a master's audio rendition), each scrambled by SAMPLE-AES with a clear key of its
 //! own, the picture's key changing part-way; transport streams on both sides scrambled so; and
 //! a picture whose initialisation segment changes part-way (an advert break and back); and a
@@ -230,13 +230,13 @@ async fn a_cbcs_pair_is_put_in_the_clear(picture_keys: &[[u8; 16]]) {
 }
 
 /// A picture and a sound in playlists of their own, each scrambled by `cbcs` with a key of its
-/// own (gaps row Y16): refused before.
+/// own: refused before.
 #[tokio::test]
 async fn a_cbcs_picture_and_sound_each_with_its_own_key_are_put_in_the_clear() {
     a_cbcs_pair_is_put_in_the_clear(&[KEY_ONE]).await;
 }
 
-/// The same, the picture's key changing between its two segments (gaps row Y16).
+/// The same, the picture's key changing between its two segments.
 #[tokio::test]
 async fn a_cbcs_pair_whose_picture_key_changes_part_way_is_put_in_the_clear() {
     a_cbcs_pair_is_put_in_the_clear(&[KEY_ONE, KEY_TWO]).await;
@@ -285,7 +285,7 @@ fn sealed_segments(
 /// A picture and its sound as transport streams in playlists of their own, each scrambled by
 /// SAMPLE-AES with its own keys, the picture's changing between its two segments: the MP4 holds
 /// the picture of the one and the sound of the other, every sample as it was before it was
-/// scrambled, as the stream in the clear makes them (gaps row Y16): refused before.
+/// scrambled, as the stream in the clear makes them: refused before.
 #[tokio::test]
 async fn a_sample_aes_transport_stream_pair_is_cleared_into_one_mp4() {
     let fixture = concat!(
@@ -392,7 +392,7 @@ fn sound_run(seconds: u64) -> (Vec<u8>, Vec<Vec<u8>>, Vec<Vec<u8>>) {
 /// A picture whose initialisation segment changes to an advert's (another size, another
 /// timescale, its clock started afresh) and back, beside a sound of one: the MP4 holds every
 /// picture once, in order, each decoded with its own run's set-up, and the sound whole, both
-/// as long as each other (gaps row Y16): refused before.
+/// as long as each other: refused before.
 #[tokio::test]
 async fn a_pair_whose_picture_changes_its_initialisation_segment_is_one_mp4() {
     let main = || {
@@ -479,7 +479,7 @@ async fn a_pair_whose_picture_changes_its_initialisation_segment_is_one_mp4() {
 
 /// A picture scrambled whole by AES-128, its key changing between its two segments, beside a
 /// sound in the clear, in playlists of their own: each segment is decrypted with its own key
-/// (gaps row Y16), where a pair took its first key for every segment before.
+///, where a pair took its first key for every segment before.
 #[tokio::test]
 async fn a_pair_whose_aes_key_changes_part_way_decrypts_each_segment_with_its_own() {
     use cbc::cipher::{block_padding::Pkcs7, BlockModeEncrypt, InnerIvInit, KeyInit};
@@ -544,7 +544,7 @@ async fn a_pair_whose_aes_key_changes_part_way_decrypts_each_segment_with_its_ow
 
 /// A live transport stream scrambled by SAMPLE-AES, its key changing between its two segments,
 /// its playlist listing the first alone for its first asks and then both, ended: the recording
-/// is put into an MP4 whose samples are those of the stream in the clear (gaps row Y16):
+/// is put into an MP4 whose samples are those of the stream in the clear:
 /// refused before, as a recording was never joined whole to clear it.
 #[tokio::test]
 async fn a_live_sample_aes_transport_stream_is_recorded_in_the_clear() {

@@ -99,7 +99,7 @@ fn in_main_starting(h: &mut Harness, words: &str) -> Option<Bounds<Pixels>> {
     })
 }
 
-/// Arabic, read right to left, mirrors the window (gaps row U35): the side panel on the right,
+/// Arabic, read right to left, mirrors the window: the side panel on the right,
 /// a row's name against the right of its column (the columns from the right, Size left of the
 /// name), and the toolbar's buttons from the right. English keeps each where it always was.
 #[test]
@@ -174,8 +174,8 @@ fn a_language_read_right_to_left_mirrors_the_window_and_english_does_not() {
 }
 
 /// No word of the progress window or the Scheduler starts outside its window's left edge or
-/// runs past its right one, in English and in German, at the size each opens at (gaps row E2:
-/// "When this download is done" began outside the left edge, the Scheduler's "Stop at" minutes
+/// runs past its right one, in English and in German, at the size each opens at ("When this
+/// download is done" began outside the left edge, the Scheduler's "Stop at" minutes
 /// ran past the right one).
 #[test]
 fn the_progress_window_and_the_scheduler_keep_their_words_inside_in_english_and_german() {
@@ -216,7 +216,7 @@ fn the_progress_window_and_the_scheduler_keep_their_words_inside_in_english_and_
 
 /// In German, where the list's headings are longest, no word of the main window is laid out
 /// past the edge of what shows it: a column's heading ends in "…" in its column, and did not
-/// begin outside it ("estzeit" for "Restzeit", gaps row E2).
+/// begin outside it ("estzeit" for "Restzeit").
 #[test]
 fn no_word_of_the_main_window_is_cut_unseen_in_german() {
     // The language and the text size are the process's.

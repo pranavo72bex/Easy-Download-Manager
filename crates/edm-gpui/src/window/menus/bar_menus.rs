@@ -25,7 +25,7 @@ pub(super) fn file_menu(ticks: &Ticks) -> Menu {
         MenuItem::action(t(resume), Run(C::DownloadNow))
             .disabled(!carried_out(C::DownloadNow) || ticks.off.contains(&C::DownloadNow)),
     );
-    // Back up EDM… and Restore… (gaps row W16), before Close.
+    // Back up EDM… and Restore…, before Close.
     file.items.push(MenuItem::separator());
     file.items.extend(items(reach::FILE_LAST));
     file.items.extend([
@@ -162,8 +162,8 @@ pub(super) fn view_menu(ticks: &Ticks, phone: bool) -> Menu {
             .map(|c| item(c).checked(ticks.sorted_by == Some(c))),
     );
     // On a phone, none of what draws a computer's window: its side panel, toolbar, floating drop
-    // target and the table's columns, which the cards and the narrow bar read nothing of (gaps
-    // row N24, `reach::on_phone`).
+    // target and the table's columns, which the cards and the narrow bar read nothing of
+    // (`reach::on_phone`).
     let mut items: Vec<MenuItem> = reach::VIEW_SHOWN
         .into_iter()
         .zip([
@@ -191,10 +191,10 @@ pub(super) fn view_menu(ticks: &Ticks, phone: bool) -> Menu {
         MenuItem::submenu(text_size),
         MenuItem::submenu(language),
         MenuItem::submenu(sort),
-        // What EDM has done, in figures (gaps row W15).
+        // What EDM has done, in figures.
         MenuItem::separator(),
         MenuItem::action(t("Statistics…"), crate::dialogs::statistics::ShowStatistics),
-        // What EDM asked this run, for a person to see for themselves (gaps row H25).
+        // What EDM asked this run, for a person to see for themselves.
         MenuItem::action(
             t("What EDM connected to…"),
             crate::dialogs::connections::ShowConnections,
@@ -255,7 +255,7 @@ pub(super) fn help_menu(phone: bool) -> Menu {
         ),
     ]);
     // The phone's app is updated by its store or by its APK, which the check knows nothing of
-    // (it offers a `.dmg`, a `-setup.exe` or an `.AppImage`; gaps row N24).
+    // (it offers a `.dmg`, a `-setup.exe` or an `.AppImage`).
     if reach::drawn(reach::Act::Run(C::CheckForUpdates), phone) {
         help.items
             .extend([MenuItem::separator(), item(C::CheckForUpdates)]);

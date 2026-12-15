@@ -107,7 +107,7 @@ fn appearance(
         ),
     );
     // The window's scale, a slider of stops (60, 80, 100 and 120 percent, the
-    // maintainer's word; 150 and 200 for a person who needs them, gaps row E12), the one View › Larger
+    // maintainer's word; 150 and 200 for a person who needs them), the one View › Larger
     // and Smaller and Ctrl (⌘) with + and − also step: it shows the scale in
     // force, a choice takes effect at once in every window, and it is kept
     // whatever OK or Cancel. Each stop's
@@ -212,7 +212,7 @@ fn starting(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     starting_rest(p, cx, s);
 }
 
-/// Lock EDM, on a phone (gaps row H19): its window asks for the phone's own screen lock on
+/// Lock EDM, on a phone: its window asks for the phone's own screen lock on
 /// opening, and is blank in the recent apps.
 fn phone_lock(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     check(
@@ -290,8 +290,8 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
             &screen,
         ),
     );
-    // The same file as one already here, from another address or in the folder (gaps row
-    // W18): asked, and remembered from the question's tick; undone here.
+    // The same file as one already here, from another address or in the folder: asked, and
+    // remembered from the question's tick; undone here.
     let same_words = [t("Ask me"), t("Show it"), t("Download again")];
     let same_at = SAME_FILE
         .iter()
@@ -417,7 +417,7 @@ fn sounds(
 fn backdrop(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     // Offered only where it can be drawn: Windows 11 22H2 and later. From
     // EDM's next start, as the window is made see-through when it opens
-    // (gaps row G11).
+    //.
     if edm_desktop_base::mica::possible() {
         check(
             p,
@@ -464,7 +464,7 @@ fn pop_up_windows(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
 fn pop_ups(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     p.section(t("Pop-ups"));
     // A phone shows a download's progress in its notification, and never opens these two
-    // windows (`list/adding.rs`, `list/complete.rs`; gaps row N24).
+    // windows (`list/adding.rs`, `list/complete.rs`).
     if !crate::platform::ON_A_PHONE {
         pop_up_windows(p, cx, s);
     }

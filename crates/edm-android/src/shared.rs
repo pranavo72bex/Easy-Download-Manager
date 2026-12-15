@@ -72,7 +72,7 @@ fn own_provider(content: &str) -> bool {
 /// Keeps a shared `.torrent`'s `bytes` in `torrents` under `name`, or `name (1)` and on where
 /// that is taken, never over a file already there: a row reads its `.torrent` again from its
 /// path each time it starts, so another app sharing one of the same name had that row fetch,
-/// and share, the other's torrent (gaps row H10, audit of the Android app).
+/// and share, the other's torrent (audit of the Android app).
 pub(crate) fn keep_torrent(
     torrents: &std::path::Path,
     name: &str,
@@ -131,7 +131,7 @@ pub(crate) fn torrent_name(display: Option<&str>, last_part: Option<&str>) -> St
 }
 
 /// `work` on a thread of its own, waited for up to `wait`: past it the work is left to its
-/// thread and `gave_up` is the answer (gaps rows H37, H37a). A sharing app's `content://` copy
+/// thread and `gave_up` is the answer. A sharing app's `content://` copy
 /// whose stream never ends held the share lock for good, and every later share waited behind
 /// it; built for the host too, so it is tested.
 pub(crate) fn within<T: Send + 'static>(

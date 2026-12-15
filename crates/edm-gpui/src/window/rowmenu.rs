@@ -10,8 +10,7 @@
 //! applies is left out, and each item's key is shown beside it where the window has one: after
 //! a tab on Windows, as its own menus write it; on Linux the drawn menu shows the key bound to
 //! each item's action itself; on macOS, where `NativeMenu` cannot give an item a key, EDM builds
-//! the `NSMenu` itself with each item's key as its key equivalent (`platform::popmenu`, gaps row
-//! U27).
+//! the `NSMenu` itself with each item's key as its key equivalent (`platform::popmenu`).
 
 use edm_desktop_base::i18n::t;
 use edm_shell::app::commands::{Chord, Command, Key};
@@ -64,7 +63,7 @@ pub struct DeleteAfter {
 #[action(namespace = edm, no_json)]
 pub struct ShareFile;
 
-/// A phone card menu's Select: several cards chosen with taps from this one on (gaps row N23).
+/// A phone card menu's Select: several cards chosen with taps from this one on.
 #[derive(Clone, PartialEq, Action)]
 #[action(namespace = edm, no_json)]
 pub struct ChooseSeveral;
@@ -108,7 +107,7 @@ pub(crate) fn card_menu_on(view: &Downloads, phone: bool) -> Menu {
     while matches!(items.last(), Some(MenuItem::Separator)) {
         items.pop();
     }
-    // Choosing several, from this card on, where the cards are a phone's (gaps row N23).
+    // Choosing several, from this card on, where the cards are a phone's.
     if phone || view.layout.narrow.laid_out {
         items.push(MenuItem::action(t("Select"), ChooseSeveral));
     }
@@ -157,8 +156,8 @@ fn has_file(state: &edm_core::State) -> bool {
 }
 
 /// The key that runs `command` over the list, as Windows' menus write it ("Ctrl+R", "Del"): its
-/// first chord; Copy link's is Copy's, Ctrl+C, which copies the chosen rows' links (gaps row
-/// U9). `None` where it has none.
+/// first chord; Copy link's is Copy's, Ctrl+C, which copies the chosen rows' links. `None` where it
+/// has none.
 pub(crate) fn hint(command: Command) -> Option<String> {
     if command == Command::CopyLink {
         return Some("Ctrl+C".to_string());

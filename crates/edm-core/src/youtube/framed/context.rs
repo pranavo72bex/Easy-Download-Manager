@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The contexts YouTube's framed stream hands its player to send back (gaps row Y2). A context
+//! The contexts YouTube's framed stream hands its player to send back. A context
 //! update ([`kind::SABR_CONTEXT_UPDATE`]) gives one by its type: a value kept as it came,
 //! over the one held or not as its write policy says, and sent from then on where it is to be
 //! sent by default. A sending policy ([`kind::SABR_CONTEXT_SENDING_POLICY`]) starts, stops or

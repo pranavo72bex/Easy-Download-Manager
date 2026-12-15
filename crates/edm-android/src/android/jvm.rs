@@ -22,7 +22,7 @@ static VM: OnceLock<JavaVM> = OnceLock::new();
 
 /// The `Context` every call is made with: EDM's activity once it has started (`init`), else the
 /// application's, kept by a receiver or the service started without the activity (`adopt`:
-/// the phone's start, the schedule's alarm, gaps rows N6, N12).
+/// the phone's start, the schedule's alarm).
 static CONTEXT: RwLock<Option<Arc<Global<JObject<'static>>>>> = RwLock::new(None);
 
 /// Keeps the Java machine and the activity android-activity gives (`AndroidApp::vm_as_ptr`,

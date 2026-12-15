@@ -37,7 +37,7 @@ use std::sync::Arc;
 
 /// On macOS a large block goes back to the system when it is freed: the
 /// system's allocator kept a download's buffers long after it ended
-/// (`edm_core::memory`, gaps row 175).
+/// (`edm_core::memory`).
 #[cfg(target_os = "macos")]
 #[global_allocator]
 static ALLOCATOR: edm_core::memory::Allocator = edm_core::memory::Allocator;
@@ -46,7 +46,7 @@ use edm_desktop_base::boot::{self, Wake};
 use edm_desktop_base::{i18n, modes::Mode};
 use gpui::{prelude::*, px, size, App, Bounds, WindowBounds, WindowOptions};
 
-/// The keyboard a phone shows for a text field (gaps row V19).
+/// The keyboard a phone shows for a text field.
 pub use widgets::native::kind::Keyboard;
 
 /// Sets what shows a phone's keyboard of a kind: called with the keyboard a field that has the
@@ -150,7 +150,7 @@ fn boot_and_run(
     i18n::set(i18n::chosen(&backend.settings().general.language));
 
     // Mica behind the window where it was chosen and Windows 11 can draw it
-    // (Options › General, from this start: gaps row G11).
+    // (Options › General, from this start).
     let mica = edm_desktop_base::mica::use_it(backend.settings().general.mica);
 
     // What EDM's own drop targets take wakes the window to read it.
@@ -227,7 +227,7 @@ fn boot_and_run(
 
 /// EDM's start (`boot::start`) and, with a window, GPUI's: the application, its platform and its
 /// text system are made on this thread while EDM boots on another, where one had waited for the
-/// other (gaps row S16). The window itself is still made once the queue is read: it shows the
+/// other. The window itself is still made once the queue is read: it shows the
 /// list from its first frame.
 fn boot_beside_gpui(
     args: &[String],
@@ -299,7 +299,7 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
         login_item,
     } = ready;
 
-    // The login item, put in step once the window is up (gaps row S16):
+    // The login item, put in step once the window is up:
     // asked of the system before it, it held the first frame back.
     let login_item = login_item.map(|item| (item, backend.clone(), Arc::clone(wake)));
 
@@ -347,10 +347,10 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
                 // traffic lights), on Windows (ending with the window's
                 // buttons) and on Linux where the desktop lets EDM draw the
                 // frame (its buttons as the desktop orders them), as a code
-                // editor's is (`titlebar.rs`, gaps row E52).
+                // editor's is (`titlebar.rs`).
                 titlebar: Some(window::titlebar::main_titlebar()),
                 // On Linux EDM draws the frame, so its top bar is the title bar, one bar
-                // as on macOS and Windows (gaps row E52); the desktop may keep its own.
+                // as on macOS and Windows; the desktop may keep its own.
                 window_decorations: window::titlebar::main_decorations(),
                 // Under Mica the frame is drawn clear and the backdrop is
                 // its colour (`window::theme::frame`); the list stays solid.
@@ -411,8 +411,8 @@ fn where_it_opens(
     WindowBounds,
     Option<gpui::DisplayId>,
 ) {
-    // As narrow as a phone held upright, so a narrowed window shows the phone's layout (gaps
-    // row N7, the maintainer's word of 2026-11-20); as short as before.
+    // As narrow as a phone held upright, so a narrowed window shows the phone's layout (the
+    // maintainer's word of 2026-11-20); as short as before.
     let least = size(px(window::narrow::LEAST_WIDTH), px(400.0));
     let displays: Vec<(u64, Bounds<gpui::Pixels>)> = cx
         .displays()

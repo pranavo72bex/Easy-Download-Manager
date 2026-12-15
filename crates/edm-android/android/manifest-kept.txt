@@ -1,4 +1,4 @@
-# What EDM's Android app asks for and opens to other apps (gaps row H17). `cargo xtask
+# What EDM's Android app asks for and opens to other apps. `cargo xtask
 # android-manifest` (tooling/xtask/src/android_manifest.rs) reads the manifest, and in CI's
 # release job the release build's merged one, and fails on any line here missing or any line
 # there not here.

@@ -4,10 +4,10 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A live broadcast read: played from YouTube's own HLS playlist of it where the player names
-//! one, by the engine's live HLS recording (gaps row Y5); else, where the player names its
+//! one, by the engine's live HLS recording; else, where the player names its
 //! framed stream and formats served by that alone, those formats read and chosen as a video's
 //! are and the reading marked live, recorded through the framed stream
-//! (`framed::record_live`, gaps row Y2). Refused, as before, where it names neither.
+//! (`framed::record_live`). Refused, as before, where it names neither.
 
 use super::*;
 

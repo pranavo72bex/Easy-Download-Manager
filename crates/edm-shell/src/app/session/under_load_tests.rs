@@ -145,7 +145,7 @@ fn large_queue_under_load() {
             costs.shift, costs.pause_resume, costs.read, costs.snapshot, costs.detect
         );
         assert!(costs.read < Duration::from_millis(50), "{:?}", costs.read);
-        // Gaps row 210, at 10,000 rows in a debug build on the 4-core
+        // At 10,000 rows in a debug build on the 4-core
         // Windows laptop: the snapshot was three walks of the queue (about
         // 7 to 12 ms), now one (about 5 to 7 ms); the detector 33 ms, now
         // about 5 to 9 ms, the read 40 to 66 ms, now about 25 ms.

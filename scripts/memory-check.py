@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-"""EDM's memory and threads at rest, against a budget (gaps row 137).
+"""EDM's memory and threads at rest, against a budget.
 
     python scripts/memory-check.py            # the release build
     EDM_BINARY=path\\to\\edm-gpui.exe python scripts/memory-check.py
@@ -20,7 +20,7 @@ and the handles the open files (`lsof`).
 
 What produced the numbers (the commit, rustc, the target, the profile, the GPU and the
 display scale: `provenance.py`) is printed with them, and with `EDM_MEMORY_JSON=FILE` the
-samples and it are written there as JSON (gaps row 188).
+samples and it are written there as JSON.
 """
 import importlib.util
 import json
@@ -32,7 +32,7 @@ import sys
 import tempfile
 import time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")

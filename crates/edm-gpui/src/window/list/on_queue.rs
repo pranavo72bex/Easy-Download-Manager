@@ -79,7 +79,7 @@ impl Downloads {
         use edm_shell::app::commands::Command;
         self.read();
         if let Some(edm_shell::app::commands::Ran::Cleared(n)) = ran {
-            // Undo puts them back, as it does what Remove took off (B24, gaps row U14).
+            // Undo puts them back, as it does what Remove took off (B24).
             if n > 0 && self.status.undo.keep(kept.unwrap_or_default()) > 0 {
                 self.undo_expires(cx);
             }
@@ -117,8 +117,7 @@ impl Downloads {
         queue: &str,
         cx: &mut Context<Self>,
     ) {
-        // Off the window's thread, as the commands on rows are (gaps row
-        // 183), and said once done.
+        // Off the window's thread, as the commands on rows are, and said once done.
         let asked = queue.to_string();
         let queue = queue.to_string();
         self.later(

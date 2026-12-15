@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 #
-# Makes EDM's Android release key once (gaps row N14), and prints the four repository secrets
+# Makes EDM's Android release key once, and prints the four repository secrets
 # .github/workflows/android.yml signs the release APKs with. Without them a release goes out
 # unsigned, which Android does not install.
 #

@@ -137,7 +137,7 @@ const READ_ONLY: [&str; 4] = [
     "ui.frames",
 ];
 
-/// What a token may do (gaps row H27): the full token everything, the add token the reads and
+/// What a token may do: the full token everything, the add token the reads and
 /// adding a download, the read token the reads alone.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Rights {
@@ -164,7 +164,7 @@ impl Rights {
 }
 
 /// A token derived from the full one under a name: a hash of it, so it needs no state of its own
-/// and opens nothing the full token does not (gaps row H27).
+/// and opens nothing the full token does not.
 fn derived_token(token: &str, name: &str) -> String {
     use sha2::{Digest, Sha256};
     let mut hash = Sha256::new();
@@ -319,7 +319,7 @@ pub fn listen_reading(
                     reads: reads.as_ref(),
                 };
                 let _ = serve(stream, &token, window, connection);
-                // This connection's own copy of the token, written over as it ends (gaps row H15).
+                // This connection's own copy of the token, written over as it ends.
                 edm_core::wipe::string(&mut token);
             });
         }
@@ -482,7 +482,7 @@ fn serve(
             write_reply(&mut out, &id, Ok(activity::recent()))?;
             continue;
         }
-        // The web hosts EDM asked this run, from memory (gaps row H25).
+        // The web hosts EDM asked this run, from memory.
         if method == "connections.recent" {
             let hosts: Vec<Value> = edm_core::contacted::recent()
                 .into_iter()

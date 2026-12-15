@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Work that reads hostile input, held to the files it was handed (gaps row H9).
+//! Work that reads hostile input, held to the files it was handed.
 //!
 //! On Linux the kernel's Landlock confines one thread: it may read the folders it is told to
 //! read, write the ones it is told to write, and open no TCP connection, whatever the code on it

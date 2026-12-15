@@ -59,7 +59,7 @@ fn the_list_offers_mp4_where_there_is_one_as_youtube_lists_webm_bigger() {
     );
     assert_eq!(list[1].quality, "1080/mp4");
     assert_eq!(list[1].size, Some(10_000), "joined with the M4A sound");
-    // The Opus sound beside the M4A one is a line of its own, by the engine's word (gaps row W20).
+    // The Opus sound beside the M4A one is a line of its own, by the engine's word.
     assert_eq!(
         (list[3].quality.as_str(), list[3].size),
         ("audio/webm", Some(1_100))
@@ -93,7 +93,7 @@ fn a_pages_formats_become_one_choice_per_height_and_the_sound_alone() {
             "WEBM audio"
         ]
     );
-    // The picture's format number, for the download to take that very one (gaps row Y9).
+    // The picture's format number, for the download to take that very one.
     assert_eq!(list[0].quality, "720/mp4/f136");
     assert_eq!(Quality::format_of(&list[0].quality), Some(136));
     assert_eq!(

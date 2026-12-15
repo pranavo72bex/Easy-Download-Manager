@@ -319,7 +319,7 @@ pub(super) async fn run(
     let first_wave = Arc::new(std::sync::atomic::AtomicUsize::new(workers.max(1)));
     let (wave_over, wave_over_seen) = tokio::sync::watch::channel(false);
     let started = tokio::time::Instant::now();
-    // The networks chosen beside the system's route (a second, a third; gaps rows 47, K3):
+    // The networks chosen beside the system's route (a second, a third):
     // the connections are spread over them in turn (`second_path::network_for`). The ranges
     // are taken as connections free up, so a faster network fetches more of them.
     /* The connections past `OPENED_AT_ONCE` wait to be let in by `grow`, which lets them in
@@ -337,11 +337,11 @@ pub(super) async fn run(
             wave_over_seen.clone(),
         ))
     });
-    // Fewer writing at once where the disk cannot keep up with them (gaps row K2).
+    // Fewer writing at once where the disk cannot keep up with them.
     let governor = (workers.max(1) + helpers > 1)
         .then(|| tokio::spawn(disk::govern(Arc::clone(job), Arc::clone(&active))));
     /* The checks whole ranges hand on, asked beside the ranges on the places of the connections
-     * done with them, so a range's connection takes its next work at once (gaps row S4). */
+     * done with them, so a range's connection takes its next work at once. */
     job.handed.begin(workers.max(1) + helpers);
     running.spawn({
         let (client, job) = (client.clone(), Arc::clone(job));
@@ -353,8 +353,7 @@ pub(super) async fn run(
         let grown_as = ordinal.checked_sub(grown_from);
         let first = client.clone();
         let (network, client) = crate::second_path::network_for(client, ordinal);
-        // Its reads take from the second network's own limit where it goes out over it (gaps
-        // row K5).
+        // Its reads take from the second network's own limit where it goes out over it.
         running.spawn(
             crate::second_path::ON_SECOND_TASK.scope(
                 std::cell::Cell::new(network),
@@ -415,7 +414,7 @@ pub(super) async fn run(
      * that limits requests, checked now that no range is being asked for; where it limits, one
      * at a time: a check sent beside a range's request took the request the server would have
      * taken. A refused check proves nothing, and once one is refused the rest are not asked
-     * (gaps row 197). */
+     *. */
     let limited = job.limits.limited();
     if ask_left(client, job, limited).await {
         for index in job.limits.take_due() {

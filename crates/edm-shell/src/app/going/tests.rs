@@ -138,7 +138,7 @@ fn the_host_reads_what_was_written_and_nothing_running_once_stale_or_edm_is_gone
     assert!(!file(home.path()).with_extension("json.new").exists());
 }
 
-/// Gaps row C12: the stopped first, the latest added first; then the finished and failed, the
+/// The stopped first, the latest added first; then the finished and failed, the
 /// latest to end first; none waiting, running or cancelled; ten at most.
 #[test]
 fn the_recent_are_the_stopped_then_the_latest_to_end() {

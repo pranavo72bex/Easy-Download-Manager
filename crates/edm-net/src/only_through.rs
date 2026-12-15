@@ -3,15 +3,15 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Downloads held to one network (Options › Advanced › Network › Only through, gaps row
-//! W12): a VPN's adapter, say, so that when the VPN drops a download does not go on over the
+//! Downloads held to one network (Options › Advanced › Network › Only through): a VPN's adapter,
+//! say, so that when the VPN drops a download does not go on over the
 //! plain line.
 //!
 //! Every client EDM builds while it is chosen is bound to the adapter's address
 //! ([`crate::with_tls`], which every client is built through, asks [`bind`]), as the second
 //! path's client is (`second_path.rs`), and the sockets EDM opens itself for FTP connect from
 //! it ([`connect_tcp`]); a torrent's sockets are bound to the adapter by name (librqbit's
-//! `bind_device_name`, gaps row H23) on macOS, Linux and Android, and on Windows, where the
+//! `bind_device_name`) on macOS, Linux and Android, and on Windows, where the
 //! library cannot, a torrent refuses to start while it is chosen (edm-core's `torrent`; RTMP's
 //! sockets connect through [`connect_tcp`], RTMPT's through a bound client). Where the adapter
 //! has no address (the VPN is down) a client is still bound to the last address it had, or
@@ -190,7 +190,7 @@ pub fn watch_sleep() {
     });
 }
 
-/// Changes each time the computer's network does (gaps row N8): an adapter's address came,
+/// Changes each time the computer's network does: an adapter's address came,
 /// went or changed (looked at, at most every [`LOOK_EVERY`]), the system said so
 /// ([`network_changed`]), or the adapter downloads are held to was chosen anew or has a new
 /// address ([`generation`]). What keeps sockets of its own, a torrent's session, announces
@@ -298,8 +298,7 @@ pub async fn before_download(
 
 /// A TCP connection to `host:port` from the adapter downloads are held to, where they are;
 /// otherwise from any. For the sockets EDM opens itself (FTP's and a proxy's for FTP, RTMP's),
-/// the name looked up and judged as an HTTP client's is (`dns::addresses`, gaps row
-/// H38).
+/// the name looked up and judged as an HTTP client's is (`dns::addresses`).
 pub async fn connect_tcp(host: &str, port: u16) -> std::io::Result<tokio::net::TcpStream> {
     let to = crate::dns::addresses(host, port).await?;
     let Some(from) = bound_to() else {

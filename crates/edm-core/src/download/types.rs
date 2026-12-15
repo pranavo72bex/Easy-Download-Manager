@@ -42,7 +42,7 @@ pub struct Finished {
     /// removed after it was copied across disks.
     pub left_behind: Option<String>,
     /// What the file is where its name says otherwise: a program named as a picture or a
-    /// document (`disguise`, gaps row H2). Read once the file is in place.
+    /// document (`disguise`). Read once the file is in place.
     pub disguised: Option<&'static str>,
 }
 

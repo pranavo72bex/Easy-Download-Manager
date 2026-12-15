@@ -233,7 +233,7 @@ impl DownloadList {
             .flatten();
         }
         // On a phone, a file finished in the app's own folder is put in the shared Download
-        // folder (gaps row N9), before the row says Completed, so the row names it there.
+        // folder, before the row says Completed, so the row names it there.
         #[cfg(target_os = "android")]
         let outcome = self.publish_finished(outcome, url).await;
         if let Ok(finished) = &outcome {

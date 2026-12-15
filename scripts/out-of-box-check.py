@@ -34,7 +34,7 @@ import sys
 import tempfile
 import time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -64,7 +64,7 @@ failures = []
 
 def ring(home):
     """Rings EDM's inbox bell, as EDM's own writers do: it looks at once, not at its next look,
-    seconds away (gaps row S18)."""
+    seconds away."""
     import socket
     try:
         port = int((pathlib.Path(home) / "inbox" / "bell").read_text(encoding="utf-8").strip())
@@ -141,7 +141,7 @@ def main():
                 break
             time.sleep(3)
         listed = rows(home)
-        # Nothing fetched to run (gaps row P1): EDM keeps no tools folder at all.
+        # Nothing fetched to run: EDM keeps no tools folder at all.
         check("EDM fetched no program for itself", not (home / "tools").exists(),
               sorted(p.name for p in (home / "tools").iterdir()) if (home / "tools").exists() else [])
         for n, (name, url, quality, (container, height)) in enumerate(CASES):

@@ -28,7 +28,7 @@ pub(in crate::download) const SEAM_WINDOW: u64 = 512;
 ///
 /// The spans are handed on to the download's checks (`ask_handed`), not asked on the range's own
 /// connection: that connection takes its next work at once, a range to halve or to fetch, rather
-/// than waiting out a round trip or two of its checks first (gaps row S4). The checks go out
+/// than waiting out a round trip or two of its checks first. The checks go out
 /// on the places of the connections that are done with ranges, as many at once as there are such
 /// places, so the server is never asked more at once than the download's connections asked of it,
 /// and a site limited to so many connections sees no more (`Options::host_limits`). At the end,
@@ -340,7 +340,7 @@ async fn span_agrees(
         crate::finish_trace::mark(&format!(
             "seam {low}-{high} of range {index}: differs from byte {at:?} of the span"
         ));
-        /* What was compared, for the trace alone (gaps row 206: a refetch of the whole file
+        /* What was compared, for the trace alone (a refetch of the whole file
          * seen once in 31 `fast` runs, with no trace of it): the ranges under the span as they
          * stood when it was claimed, how the bytes differ, and the disk read again a moment
          * later, which tells bytes not yet written when it was read (the server's by then) from

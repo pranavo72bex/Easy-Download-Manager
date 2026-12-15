@@ -69,7 +69,7 @@ fn backend(
 
 /// The login item put in step at launch follows the setting as it is
 /// when that runs, and what the system refuses comes back to be said
-/// (gaps row S16: done off the window's thread once it is up).
+/// (done off the window's thread once it is up).
 #[test]
 fn the_login_item_follows_the_setting_in_force_and_a_refusal_comes_back() {
     let runtime = tokio::runtime::Runtime::new().unwrap();

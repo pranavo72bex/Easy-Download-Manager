@@ -60,7 +60,7 @@ pub struct Catchable {
     /// whose cookies are its sign-in; `None` is the browser's default.
     pub store: Option<String>,
     /// Started in a private window, handed over as such (`Start::private_window`) for the app
-    /// to keep no record of it (gaps row W17). False while [`first_look`] leaves a private
+    /// to keep no record of it. False while [`first_look`] leaves a private
     /// window's downloads with the browser (contract row B37).
     pub private: bool,
 }

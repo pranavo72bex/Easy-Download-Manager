@@ -40,7 +40,7 @@ fn first_to_halve(
 /// The plan beside the parts is written again before the new range fetches
 /// a byte, so a resume puts every part at the offset it was fetched for.
 pub(super) async fn split_largest(job: &Job, judging: bool) -> Halving {
-    /* Held across the plan's write below, on purpose (gaps row 184): from the
+    /* Held across the plan's write below, on purpose: from the
      * moment the range is shortened until the plan is on disk. A range that
      * reaches the end it had been given reads that end under this lock, and
      * a split whose plan could not be written gives the range its end back
@@ -54,7 +54,7 @@ pub(super) async fn split_largest(job: &Job, judging: bool) -> Halving {
         return Halving::Nothing;
     }
     let (now, worth) = (tokio::time::Instant::now(), job.split_worth().as_secs_f64());
-    // Preview asked for the file's start first (gaps row W13): the range worth halving nearest
+    // Preview asked for the file's start first: the range worth halving nearest
     // the file's start, not the slowest, so the free connections fill the start a player reads.
     let start_first = job.control.first_byte();
     let mut halvable = false;
@@ -145,7 +145,7 @@ pub(super) async fn split_largest(job: &Job, judging: bool) -> Halving {
 mod tests {
     use super::first_to_halve;
 
-    /// The slower of two ranges is halved first; in file order (Preview, gaps row W13), the one
+    /// The slower of two ranges is halved first; in file order (Preview), the one
     /// nearer the file's start, however fast it goes.
     #[test]
     fn the_slowest_is_halved_first_or_in_file_order_the_nearest_the_start() {

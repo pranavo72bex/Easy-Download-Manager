@@ -6,7 +6,7 @@
 //! A video that wants a sign-in, read by EDM's own YouTube reader (`edm_core::youtube`) against a
 //! stand-in for YouTube whose player answers "sign in" to a request without the browser's
 //! session and plays for one that carries its cookies and the `SAPISIDHASH` YouTube's web
-//! clients make from them (gaps row Y4). Without a session the refusal is today's, in
+//! clients make from them. Without a session the refusal is today's, in
 //! YouTube's words; with one the video is read and fetched, and nothing of the session is
 //! left in any file EDM wrote.
 //!

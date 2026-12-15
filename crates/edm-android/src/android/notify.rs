@@ -207,7 +207,7 @@ pub(crate) fn post_failed(title: &str, body: &str, row: u64) -> Result<(), Strin
     })
 }
 
-/// The ongoing notification (gaps row N6): put up, or changed in place, while anything
+/// The ongoing notification: put up, or changed in place, while anything
 /// keeps EDM busy; a tap brings EDM to the front. While the foreground service runs it is the
 /// service's own (the same number), changed in place here.
 pub(crate) fn ongoing(title: &str, body: &str) -> Result<(), String> {
@@ -277,7 +277,7 @@ static WAKE_LOCK: Mutex<Option<Global<JObject<'static>>>> = Mutex::new(None);
 
 /// Holds the processor awake while `wanted` (anything downloads), and lets it sleep after.
 /// The screen still goes off; Android may yet stop a process left in the background, which
-/// only a foreground service prevents (gaps row N6).
+/// only a foreground service prevents.
 pub(crate) fn stay_awake(wanted: bool) -> Result<(), String> {
     let mut held = edm_core::lock(&WAKE_LOCK);
     if wanted == held.is_some() {

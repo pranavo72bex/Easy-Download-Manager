@@ -5,7 +5,7 @@ license = "GPL-3.0-or-later"
 edition = "2021"
 description = "EDM's browser extension: catches downloads and hands them to the app"
 publish = false
-# A member of the one workspace, at the repository's root (gaps row A15): its lock file, target
+# A member of the one workspace, at the repository's root: its lock file, target
 # folder, dependency versions and the `extension` profile it is built with are there.
 
 [lib]
@@ -41,6 +41,6 @@ web-sys = { workspace = true, features = [
 
 # The decisions fed random and hostile input on the host (tests/fuzz.rs).
 [dev-dependencies]
-# The logins and secrets tests use (gaps row X10).
+# The logins and secrets tests use.
 edm-test-support.workspace = true
 proptest.workspace = true

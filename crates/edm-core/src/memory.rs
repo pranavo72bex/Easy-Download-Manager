@@ -13,7 +13,7 @@
 //! blocks are of that kind: each connection's read buffer, which hyper grows
 //! a step at a time up to 408 KiB, and each range's write buffers, all freed
 //! as its ranges end. After one fast download of 512 MiB EDM kept 18 to 22 MiB
-//! it no longer used, and kept it (`docs/decisions.md`, 2026-11-12).
+//! it no longer used, and kept it (2026-11-12).
 //!
 //! So [`Allocator`] maps a block of [`APART`] or more on its own and unmaps it
 //! as soon as it is freed; the rest stays with the system's allocator. Few

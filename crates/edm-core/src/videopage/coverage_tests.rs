@@ -18,7 +18,6 @@ fn options(dir: &Path) -> Options {
         checksum: None,
         quality: crate::stream::Quality::Best,
         sound: None,
-        mp3: false,
         media: false,
         referrer: None,
         proxy: None,
@@ -107,7 +106,7 @@ async fn a_pair_no_mp4_holds_is_saved_as_an_mkv() {
 }
 
 /// With no room for the join beside the picture and sound, they are joined into the larger
-/// (gaps row Y21): the same samples and subtitles as the usual join, the parts gone.
+///: the same samples and subtitles as the usual join, the parts gone.
 #[tokio::test]
 async fn with_no_room_beside_them_the_parts_are_joined_into_the_picture() {
     let staged = |dir: &Path| {

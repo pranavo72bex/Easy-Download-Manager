@@ -26,12 +26,12 @@ impl Downloads {
     /// window's thread.
     pub(crate) fn tick(&mut self, cx: &mut Context<Self>) {
         // At rest, the heap's freed pages back to the system. The running
-        // rows are among those the reads keep for the tick (`Known::busy`, gaps row 181).
+        // rows are among those the reads keep for the tick (`Known::busy`).
         if !self.running_any() {
             edm_core::heap::give_back();
         }
-        // The downloads' speed together, for View › Statistics's average and best (gaps row
-        // W15): held in memory, never written.
+        // The downloads' speed together, for View › Statistics's average and best: held in memory,
+        // never written.
         let speed: f64 = self
             .known
             .busy
@@ -69,7 +69,7 @@ impl Downloads {
         // What a platform held back while the person was busy (a
         // fullscreen app) is said once they are not.
         self.backend.platform.tick();
-        // Lock EDM (gaps row H19): covered at a phone's start and after EDM was out of sight.
+        // Lock EDM: covered at a phone's start and after EDM was out of sight.
         self.lock_tick(cx);
         self.big_download_hint();
         self.details_hint();
@@ -152,7 +152,7 @@ impl Downloads {
             )),
             Effect::Finished(ids) => self.finished(&ids, cx),
             // Said aloud from the status bar, not by the system's notification
-            // alone, which a screen reader may not read (gaps row U23).
+            // alone, which a screen reader may not read.
             Effect::Told { finished, failures } => {
                 if let Some(sentence) = crate::window::a11y::heard(&finished, &failures) {
                     self.status.heard = Some((sentence, Instant::now()));
@@ -165,7 +165,7 @@ impl Downloads {
             )),
             Effect::Quit => self.quit(cx),
             Effect::AskMetered => self.ask_metered(cx),
-            // A followed playlist's or feed's reading came back (gaps row W10).
+            // A followed playlist's or feed's reading came back.
             Effect::Followed { address, read } => self.take_followed(&address, read, cx),
             // Carried on the platform, above.
             Effect::Notify { .. }
@@ -176,7 +176,7 @@ impl Downloads {
         }
     }
 
-    /// The connection has become metered and Options › Downloads says to ask (gaps row W11):
+    /// The connection has become metered and Options › Downloads says to ask:
     /// every download waits meanwhile; Download anyway lets them go on until the connection is
     /// no longer metered, Wait (the default, which costs nothing) keeps them waiting until then.
     fn ask_metered(&mut self, cx: &mut Context<Self>) {

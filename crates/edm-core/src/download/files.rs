@@ -37,7 +37,7 @@ pub(crate) const RANGE: &str = "range-";
 /// order at the end (reference A's layout). The finish there is a copy whichever way the bytes are
 /// staged, and on Windows one sparse staged file wrote and copied slower than plain files: in a
 /// probe of eight threads writing 16 KiB at a time, 512 MiB took 1.8 to 1.95 s into one sparse file
-/// against 0.42 s into eight plain ones, and 1.6 s against 1.1 s to copy (gaps row 166; the
+/// against 0.42 s into eight plain ones, and 1.6 s against 1.1 s to copy (the
 /// maintainer's choice). On one disk the staged file stays, finished by a rename.
 pub(crate) fn range_path(parts_dir: &Path, index: usize) -> PathBuf {
     parts_dir.join(format!("{RANGE}{index:04}"))
@@ -105,7 +105,7 @@ static SLOW_DISK: std::sync::LazyLock<crate::limit::Limiter> =
     std::sync::LazyLock::new(crate::limit::Limiter::unlimited);
 
 /// Holds every write of a part to `bytes_per_second`, all connections together, as a slow disk
-/// takes them; zero lets them go. For tests (gaps row 185: a slow disk slows the download and
+/// takes them; zero lets them go. For tests (a slow disk slows the download and
 /// does not grow its memory).
 #[doc(hidden)]
 pub async fn slow_part_writes_to(bytes_per_second: u64) {
@@ -122,7 +122,7 @@ static THRASHING_PEAK: AtomicUsize = AtomicUsize::new(0);
 
 /// Makes every write of a part take as a spinning disk takes it: with `n` writes at once each
 /// takes `n` to the power of 1.5 times as long, so the whole rate falls as the square root of
-/// the writers. Zero lets them go. For tests (gaps row K2).
+/// the writers. Zero lets them go. For tests.
 #[doc(hidden)]
 pub fn thrashing_part_writes_at(bytes_per_second_for_one: u64) {
     THRASHING_DISK.store(bytes_per_second_for_one, Ordering::SeqCst);
@@ -373,8 +373,8 @@ pub fn nth_free_name(dir: &Path, name: &str, nth: usize) -> String {
 
 /// [`nth_free_name`], asking the disk about a name only where `may_be_taken` says something of
 /// that name may be there: a caller that listed the folder once answers the rest itself, where
-/// a look at the disk for each of thousands of names cost most of a second on Windows (gaps
-/// row 210). `may_be_taken` must not say no of a name the disk has.
+/// a look at the disk for each of thousands of names cost most of a second on Windows.
+/// `may_be_taken` must not say no of a name the disk has.
 pub fn nth_free_name_with(
     dir: &Path,
     name: &str,

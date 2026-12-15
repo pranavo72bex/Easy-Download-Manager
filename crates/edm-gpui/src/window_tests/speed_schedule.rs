@@ -652,7 +652,7 @@ fn the_speed_limiter_keeps_slower_hours_and_puts_them_in_force() {
 }
 
 /// The Scheduler's "?" opens its page of the guide, built into EDM and written for the browser
-/// offline (gaps row E11).
+/// offline.
 #[test]
 fn the_schedulers_help_opens_its_page_of_the_guide() {
     let world = world();

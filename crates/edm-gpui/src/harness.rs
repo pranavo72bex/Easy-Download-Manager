@@ -115,8 +115,7 @@ pub(crate) struct Fake {
     pub(crate) opened: std::sync::Mutex<Vec<String>>,
     /// The desktop has no file chooser (a Linux desktop with no portal for one, nor zenity).
     pub(crate) no_chooser: std::sync::Mutex<bool>,
-    /// EDM's own copies go through the window's clipboard, as on Linux under Wayland (gaps row
-    /// 218).
+    /// EDM's own copies go through the window's clipboard, as on Linux under Wayland.
     pub(crate) copies_through_window: std::sync::Mutex<bool>,
 }
 
@@ -496,8 +495,8 @@ impl Harness {
 
     /// One wake of the window, as the queue or its clock wakes it, run until it parks, with no
     /// frame asked for beyond what the wake itself asks (`step` draws every window again, as a
-    /// display's refresh does): how many times the main window was built for it (gaps row
-    /// 181). The test platform draws a window as soon as it is told it changed.
+    /// display's refresh does): how many times the main window was built for it. The test platform
+    /// draws a window as soon as it is told it changed.
     pub(crate) fn wake_counting_renders(&mut self) -> u64 {
         let before = self.view(|view| view.known.renders);
         self.wakes.send(Wake::Now);
@@ -610,7 +609,7 @@ impl Harness {
         );
         self.press_at(window, beside, 1);
         // A field under its words where none is beside them (a label wider than 40% of its
-        // window stands above its field, gaps row E32).
+        // window stands above its field).
         let in_a_field = |cx: &mut TestAppContext| {
             cx.update(|cx| {
                 window

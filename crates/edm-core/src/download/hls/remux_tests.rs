@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! An HLS stream put into an MP4 from its segments where they lie, by the room the disk has
-//! (gaps row Y21): with room for the stream and its MP4, the segments go once the MP4 is whole;
+//!: with room for the stream and its MP4, the segments go once the MP4 is whole;
 //! with room for little more than the stream, each goes as it is read into the MP4; with less,
 //! the stream is kept as its `.ts`, gathered as before.
 

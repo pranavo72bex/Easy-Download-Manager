@@ -8,12 +8,12 @@ description = "EDM's own checks: the scorecard, the layering of the crates, and 
 
 [dependencies]
 toml.workspace = true
-# `update-key` and `sign-manifest`: the update manifest's Ed25519 key and signature (gaps row F6).
+# `update-key` and `sign-manifest`: the update manifest's Ed25519 key and signature.
 ring.workspace = true
 base64.workspace = true
-# `crates-list`: what a release is built from, read from `cargo metadata` (gaps row W21).
+# `crates-list`: what a release is built from, read from `cargo metadata`.
 serde_json.workspace = true
 
 [dev-dependencies]
-# The logins and secrets tests use (gaps row X10).
+# The logins and secrets tests use.
 edm-test-support.workspace = true

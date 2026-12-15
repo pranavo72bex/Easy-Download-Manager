@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The phone's network and battery as its rules read them (gaps row N10): metered, roaming,
+//! The phone's network and battery as its rules read them: metered, roaming,
 //! on Wi-Fi, Data Saver, and the battery. `edm-android` reads them through JNI from
 //! `ConnectivityManager` and the battery's sticky broadcast, and turns Android's raw values
 //! into a [`PhoneNetwork`] here ([`PhoneNetwork::of_android`]), where the host's tests reach

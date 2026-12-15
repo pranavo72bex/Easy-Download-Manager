@@ -53,7 +53,7 @@ pub enum Command {
     /// Writes the list of downloads to a file.
     Export,
     /// Writes EDM's settings, queues and list to one file, the sign-ins sealed with a passphrase
-    /// where one is given (gaps row W16).
+    /// where one is given.
     BackUp,
     /// Puts back what such a file holds.
     Restore,
@@ -156,7 +156,7 @@ pub enum Command {
     ToggleCategories,
     /// Shows or hides the toolbar.
     ToggleToolbar,
-    /// Shows or hides the chosen download's detail under the list (gaps row E8).
+    /// Shows or hides the chosen download's detail under the list.
     ToggleDetails,
     /// Shows or hides the drop target.
     ToggleDropTarget,
@@ -601,7 +601,7 @@ pub const TOOLBAR: [(Command, &str); 11] = [
     (Command::AddUrl, "Add URL"),
     (Command::DownloadNow, "Resume"),
     (Command::StopDownload, "Stop"),
-    // What acts on the chosen rows together, then the rest (gaps row E3, the maintainer's word
+    // What acts on the chosen rows together, then the rest (the maintainer's word
     // of 2026-11-24): Delete beside Stop, Stop All after them.
     (Command::Remove, "Delete"),
     (Command::StopAll, "Stop all"),

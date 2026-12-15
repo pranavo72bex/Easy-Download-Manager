@@ -9,8 +9,8 @@
 //! logoff and shutdown events never reach a process that has the window
 //! system loaded, as EDM has, and `--headless` has no window of GPUI's to
 //! hear it: EDM keeps a hidden window of its own, on a thread of its own,
-//! that does what Exit does to the downloads before it answers (gaps row
-//! 186). It is never shown, and it never holds the session up.
+//! that does what Exit does to the downloads before it answers. It is never shown, and it never
+//! holds the session up.
 
 use std::cell::RefCell;
 use std::sync::{mpsc, Arc, Once};

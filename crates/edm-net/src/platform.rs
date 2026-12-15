@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What edm-net asks of the system it runs on: `programs` (the system's own programs it runs,
-//! macOS's `scutil` and `networksetup`, gaps row P8). A system's code sits here, chosen in this
-//! module (gaps row A10).
+//! macOS's `scutil` and `networksetup`). A system's code sits here, chosen in this
+//! module.
 
 pub(crate) mod programs;

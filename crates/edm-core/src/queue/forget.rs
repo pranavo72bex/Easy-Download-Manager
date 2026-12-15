@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What the list forgets of its own accord (gaps row W17): a row that keeps no record, once its
+//! What the list forgets of its own accord: a row that keeps no record, once its
 //! file is whole, and the finished downloads older than Options › Downloads' "Forget finished
 //! downloads after … days". Only rows go: the files stay where they were saved.
 

@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The main window mirrored for a language read right to left, Arabic and Hebrew (gaps row
-//! U35): the side panel on the right, the toolbar's buttons, the table's columns and the status
+//! The main window mirrored for a language read right to left, Arabic and Hebrew: the side panel on
+//! the right, the toolbar's buttons, the table's columns and the status
 //! bar's parts from the right, text against the right. The one question the layout asks is
 //! [`rtl`], the direction of the language in force (`i18n::direction`); every change it makes
 //! is under it, so a window in a left-to-right language is laid out as it always was. The
@@ -31,7 +31,7 @@ pub fn row<E: Styled>(row: E) -> E {
 
 /// `root`'s words against its right edge where the window is mirrored: GPUI lays words from
 /// the left whatever the language, so a window's root sets it once and its words take it (the
-/// main window's root, gaps row U35; each dialog's, as `native::dialog`). A setting's words in a
+/// main window's root; each dialog's, as `native::dialog`). A setting's words in a
 /// wide box stood at its left, beside the control on the left, a page's headings too.
 pub fn text<E: Styled>(root: E) -> E {
     if rtl() {

@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A feed (RSS 2.0 or Atom): a podcast's episodes, a channel's uploads, a
-//! site's new files, read as a playlist is (gaps row W10). Each item is a
+//! site's new files, read as a playlist is. Each item is a
 //! download: its enclosure (the episode's file) where it has one, else its
 //! link. The Playlist dialog lists them, and a feed followed is read again
 //! every so many hours for the items it did not list before. A torrent feed's

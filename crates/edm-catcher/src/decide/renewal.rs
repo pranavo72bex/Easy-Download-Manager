@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Streams handed to EDM whose signed address the page's player has since asked for anew (gaps
-//! row 121). A download whose address runs out (403 or 410) waits in the app for the browser's
+//! Streams handed to EDM whose signed address the page's player has since asked for anew. A
+//! download whose address runs out (403 or 410) waits in the app for the browser's
 //! next address of the same file; the page's player keeps asking with fresh signatures while the
 //! tab is open, so the newest is offered to the app, marked as a renewal only: the app gives it
 //! to a row that waits and drops it otherwise. Offered at most every [`RENEW_EVERY_MS`] and

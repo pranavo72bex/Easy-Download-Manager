@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What EDM has done, in figures (gaps row W15): View › Statistics's bytes by day, by site and
+//! What EDM has done, in figures: View › Statistics's bytes by day, by site and
 //! by category, worked out from the finished rows of the list EDM already keeps, and the average
 //! and best speed seen while EDM is open ([`SpeedsSeen`]); and a progress window's speed line
 //! over the last minutes ([`SpeedLine`]). Nothing here is written anywhere: the speeds are held

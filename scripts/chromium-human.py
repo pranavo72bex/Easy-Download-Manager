@@ -40,7 +40,7 @@ import subprocess, sys, tempfile, threading, time, urllib.parse
 
 import drawn  # scripts/drawn.py: where EDM says it drew words
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -299,7 +299,7 @@ def geometry(window):
 
 
 def edm_window():
-    # Titled "EDM", or while downloads run how far and how fast before " — EDM" (gaps row U16).
+    # Titled "EDM", or while downloads run how far and how fast before " — EDM".
     found = windows("--name", "^(EDM|.* — EDM)$")
     return found[0] if found else None
 

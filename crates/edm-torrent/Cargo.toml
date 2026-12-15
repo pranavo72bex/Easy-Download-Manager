@@ -7,7 +7,7 @@ edition = "2021"
 # (deny.toml).
 publish = false
 
-# BitTorrent's engine behind EDM's own words (gaps rows A6, P3): the one crate that names
+# BitTorrent's engine behind EDM's own words: the one crate that names
 # librqbit, so edm-core speaks of a session, a torrent and its stats, and the library can be
 # replaced piece by piece behind them. None of EDM's other crates.
 [dependencies]
@@ -15,7 +15,7 @@ publish = false
 # vendored copy `rust-tls` means ring and the pure-Rust SHA-1, so no second crypto library
 # (aws-lc, built in C with cmake) and no axum come with it (vendor/README.md).
 librqbit.workspace = true
-# What a peer sends, read as the library reads it (`read_peer_message`, gaps row H11a).
+# What a peer sends, read as the library reads it (`read_peer_message`).
 librqbit-peer-protocol.workspace = true
 # A .torrent's bytes, handed to the library without a copy.
 bytes.workspace = true
@@ -27,7 +27,7 @@ url.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "macros"] }
 
 [dev-dependencies]
-# A session's folder in a test (gaps row H23).
+# A session's folder in a test.
 tempfile.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 

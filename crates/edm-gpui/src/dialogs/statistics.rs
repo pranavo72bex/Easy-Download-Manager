@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! View › Statistics (gaps row W15): how many downloads finished and their bytes; by day over
+//! View › Statistics: how many downloads finished and their bytes; by day over
 //! the last 30 days, by site (the 10 largest) and by category, each as bars; and the average
 //! and best speed since EDM opened. Worked out as it opens from the list EDM already keeps
 //! (`edm_desktop_base::statistics`); nothing new is written.
@@ -221,7 +221,7 @@ impl Render for StatisticsWindow {
                     .border_color(theme.separator)
             })
             .child(native::buttons(
-                // Its page of the guide, as every dialog's foot has (gaps row E11).
+                // Its page of the guide, as every dialog's foot has.
                 vec![native::help_button("statistics", theme, &screen).into_any_element()],
                 vec![
                     native::button("close", t("Close").into(), false, theme, &screen)

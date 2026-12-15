@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Secrets overwritten before their memory is let go (gaps row H15): a sign-in's cookie and
+//! Secrets overwritten before their memory is let go: a sign-in's cookie and
 //! header values, a row's own copy of them. Freed memory is handed to the next allocation as it
 //! is, so a cookie dropped plainly stayed readable in the process (a crash report, a swap file,
 //! a debugger) until something happened to write over it. EDM's own wipe, not a crate's (the

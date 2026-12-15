@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A finished file handed to the phone's shared storage (gaps row N9). Android 10 and up let
+//! A finished file handed to the phone's shared storage. Android 10 and up let
 //! no app write the shared Download folder by path, so on a phone EDM downloads into the app's
 //! own folder on the shared storage, where segmented writes, resume and every file the engine
 //! handles work by path as on a desktop, and the app hands in a [`Publisher`] that puts each

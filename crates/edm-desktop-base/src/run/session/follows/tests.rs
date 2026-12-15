@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The followed ones in the tick every driver runs (gaps row W10): a reading that came back
+//! The followed ones in the tick every driver runs: a reading that came back
 //! is handed on once, and Check now's reading comes back with a later tick. Nothing here is
 //! due by the clock, so nothing is saved: outside edm-shell's own tests the settings are the
 //! real home's.

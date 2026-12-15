@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-# EDM's APK on a booted Android emulator (gaps row N13; .github/workflows/android.yml's
+# EDM's APK on a booted Android emulator (.github/workflows/android.yml's
 # emulator job, docs/android.md):
 #
 #   bash scripts/android-emulator-check.sh app-debug.apk out/

@@ -38,7 +38,7 @@ const FN_BASELINE: &str = "tooling/xtask/fn-baseline.txt";
 
 /// What heads [`FILE_BASELINE`]: what it is and how it changes.
 const FILE_HEADER: &str = "\
-# The size gate's file baseline (gaps row A12; `cargo xtask layers`, xtask/src/sizes.rs).
+# The size gate's file baseline (`cargo xtask layers`, xtask/src/sizes.rs).
 # Each product file that was over 800 lines when the gate came in, with its lines then:
 # `<path> <lines>`. A file named here may not grow past its entry, any other may not pass
 # 800 lines, and none may pass 2,500. An entry is only ever lowered or removed:
@@ -47,7 +47,7 @@ const FILE_HEADER: &str = "\
 
 /// What heads [`FN_BASELINE`]: what it is and how it changes.
 const FN_HEADER: &str = "\
-# The size gate's function baseline (gaps row A12; `cargo xtask layers`, xtask/src/sizes.rs).
+# The size gate's function baseline (`cargo xtask layers`, xtask/src/sizes.rs).
 # Each product function that was over 150 lines when the gate came in, from the line of its
 # `fn` to the line of its closing brace, with its lines then: `<path> <name> <lines>`. A
 # function named here may not grow past its entry, any other may not pass 150 lines. An

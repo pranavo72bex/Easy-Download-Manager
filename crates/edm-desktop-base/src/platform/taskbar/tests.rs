@@ -37,7 +37,6 @@ fn row(state: State, downloaded: u64, total: Option<u64>, finished_at: Option<u6
         validator: None,
         quality: None,
         sound: None,
-        mp3: false,
         delete_after: None,
         parts_dir: String::new(),
         began_in: String::new(),
@@ -65,7 +64,7 @@ fn row(state: State, downloaded: u64, total: Option<u64>, finished_at: Option<u6
 }
 
 /// The Dock and a launcher show a bar in whole hundredths while sized
-/// downloads run, and the count of those running (gaps row U16).
+/// downloads run, and the count of those running.
 #[test]
 fn outside_the_window_a_bar_in_hundredths_and_a_count() {
     let rows = [
@@ -144,7 +143,7 @@ fn a_failure_is_red_for_a_minute_only() {
 }
 
 /// The main window's title says how far and how fast the downloads go, before " — EDM"; "EDM"
-/// while nothing runs (gaps row U16).
+/// while nothing runs.
 #[test]
 fn the_title_says_how_far_and_how_fast() {
     let said = |r: f64| format!("{r} B/s");

@@ -120,7 +120,7 @@ pub fn set_limit_holds(now: bool) {
 
 thread_local! {
     /// What of the computer's state holds every row (a metered connection, a low battery), as
-    /// the last refresh found it (gaps row W11).
+    /// the last refresh found it.
     static HELD_BY: std::cell::Cell<Option<edm_core::Hold>> = const { std::cell::Cell::new(None) };
 }
 
@@ -204,7 +204,7 @@ pub fn status_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String
     let state = state_in(row, words);
     // What the download said of itself (`Entry::said`), after its state.
     // A premiere waited for says what for in its state's place: "Starting…" read as stuck
-    // (gaps row Y5).
+    //.
     let premiere =
         matches!(row.state, State::Running) && edm_core::videopage::waits_for_premiere(&row.said);
     match note_in(&row.said, words) {
@@ -331,7 +331,7 @@ fn running_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
 fn paused_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
     match &row.state {
         // Held for the computer's state, said first: it is what holds every row now, whatever
-        // the schedule (gaps row W11).
+        // the schedule.
         State::Paused if row.paused_by_schedule && held_now().is_some() => {
             let why = held_now().map_or("", edm_core::Hold::said);
             crate::i18n::fill(words("Waiting: {}"), &[&words(why)])
@@ -596,7 +596,7 @@ impl edm_shell::app::commands::Looks for Looks {
             Some(edm_core::Category::Videos | edm_core::Category::Audio)
         )
             // A torrent's row is named after it, not its files: its largest file is
-            // previewed while it downloads, in order (gaps row C1).
+            // previewed while it downloads, in order.
             || edm_core::is_torrent(&row.url)
     }
 }

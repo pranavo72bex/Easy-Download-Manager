@@ -43,8 +43,8 @@ pub(super) fn command(name: &str, transaction: f64, args: &[Arg]) -> Vec<u8> {
     out
 }
 
-/// The most bytes of unfinished messages held across every chunk stream together (gaps row
-/// H34a): a server opening many streams, each starting a 16 MiB message it never finishes, could
+/// The most bytes of unfinished messages held across every chunk stream together: a server opening
+/// many streams, each starting a 16 MiB message it never finishes, could
 /// make EDM hold 65,599 of them.
 pub(super) const MOST_HELD: usize = 32 << 20;
 

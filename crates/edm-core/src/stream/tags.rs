@@ -18,7 +18,7 @@ pub(super) fn key_of(row: &str, url: &str) -> Result<Option<Key>, Error> {
         return Ok(None);
     }
     // SAMPLE-AES with a clear key: the samples are put in the clear once the segments
-    // are joined (gaps row Y16).
+    // are joined.
     if method != "AES-128" && method != "SAMPLE-AES" {
         return Err(Error::Internal(format!(
             "this stream uses {method} encryption, which EDM cannot decrypt"

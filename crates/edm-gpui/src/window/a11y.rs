@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What a screen reader is told beyond an element's role and name (gaps row U23): that a
+//! What a screen reader is told beyond an element's role and name: that a
 //! greyed control is off, how far a bar has come, and a sentence said aloud once in the status
 //! bar. None of it changes what is drawn: GPUI writes it into the accessibility tree only while
 //! a screen reader is reading the window.

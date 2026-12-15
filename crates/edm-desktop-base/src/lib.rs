@@ -29,7 +29,7 @@
 //! services), `view` (what the windows and dialogs say and decide) and `run`
 //! (the ways EDM runs). Every module is reached from the crate's root, as
 //! `edm_desktop_base::rows`, wherever its folder is. What goes wrong is said
-//! in the crate's one error type, [`Error`] (gaps row A9).
+//! in the crate's one error type, [`Error`].
 
 // Never crash on what comes from outside: no unwrap, expect or panic in
 // shipped code (tests may), checked by clippy in CI.
@@ -46,7 +46,7 @@ mod view;
 pub use error::Error;
 
 // One system's alone (`platform::opened` on macOS, `platform::toast` on Windows) are reached
-// through `platform` (gaps row A10).
+// through `platform`.
 pub use platform::{
     a11y_tree, accent, autostart, awake, contrast, desktop, drops, idle, jumplist, login, metered,
     mica, motion, phone, power, quiet, region, signals, system_theme, taskbar, wake,
@@ -57,5 +57,5 @@ pub use view::{
     links_import, options, programs, progress, project, row_edits, rows, save_to, scheduler,
     selection, toolbar, tray,
 };
-// View › Statistics and a progress window's speed line (gaps row W15).
+// View › Statistics and a progress window's speed line.
 pub use view::statistics;

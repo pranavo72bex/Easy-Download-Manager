@@ -4,8 +4,8 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The dialogs: what each offers, and that what a person chooses in it is what is done. Find
-//! has no Close button to test: Find is the top bar's search box (`docs/decisions.md`
-//! 2026-11-10), with no dialog to close. Waiting on the GPUI window: a saved Grabber search
+//! has no Close button to test: Find is the top bar's search box (2026-11-10), with no dialog to
+//! close. Waiting on the GPUI window: a saved Grabber search
 //! under Grabber projects in the side panel.
 
 use edm_core::State;
@@ -81,7 +81,7 @@ fn folder_in(world: &World, name: &str) -> std::path::PathBuf {
 /// A downloaded file is run by a person's click: a moment after a script pressed a key in the
 /// window, Download complete's Open and Properties' Open run nothing and say
 /// why, as File › Open does; once that moment has passed, a click runs it
-/// (`docs/security-report.md`, gaps row 159 f). A script's click on Open is refused outright
+/// (`docs/security-report.md`). A script's click on Open is refused outright
 /// (`probe::is_run_a_file`), so the clicks here are a person's pointer.
 #[test]
 fn a_dialogs_open_runs_nothing_a_moment_after_a_script_pressed_a_key() {

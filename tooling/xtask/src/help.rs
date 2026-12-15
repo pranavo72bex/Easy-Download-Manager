@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! `cargo xtask help-check`: every sentence a person can see that the help should explain has
-//! an entry in it (gaps row W9). The help is `docs/user-guide.md` and the pages of
+//! an entry in it. The help is `docs/user-guide.md` and the pages of
 //! `docs/guide/`; a sentence has its entry where it is written there word for word, with `…`
 //! where the window puts a name or a number.
 //!

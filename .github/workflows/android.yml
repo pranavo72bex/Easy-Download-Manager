@@ -1,6 +1,6 @@
 name: Android, the engine built
 
-# EDM on Android, all in Rust (gaps rows N1, N2, N14, N16): crates/edm-android is the
+# EDM on Android, all in Rust: crates/edm-android is the
 # desktop's engine and its rules (edm-core, edm-net, edm-media, edm-torrent, edm-shell) under a GPUI
 # window on gpui-android (vendor/gpui-android, EDM's copy of gpui-mobile's Android
 # platform), with the phone's services through JNI. This keeps it building for the phone's two
@@ -64,7 +64,7 @@ jobs:
           test -d "$ANDROID_NDK_LATEST_HOME"
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
           echo "EDM_NDK_VERSION=$(sed -n 's/^Pkg.Revision *= *//p' "$ANDROID_NDK_LATEST_HOME/source.properties")" >> "$GITHUB_ENV"
-      # Android 10 (API 29) and up (the maintainer, 2026-11-22; docs/decisions.md).
+      # Android 10 (API 29) and up (the maintainer, 2026-11-22).
       - name: Check for the phone and the emulator
         run: cargo ndk --platform 29 -t arm64-v8a -t x86_64 check -p edm-android --locked
       # Clippy for the phone, warnings as errors (row N17). One lint allowed on Android alone:
@@ -204,7 +204,7 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: write
-      # Build attestations (gaps row H29).
+      # Build attestations.
       id-token: write
       attestations: write
     env:
@@ -262,7 +262,7 @@ jobs:
         run: |
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/EDM --remap-path-prefix=$HOME/.cargo=/cargo"
           cargo ndk --platform 29 -t arm64-v8a -t armeabi-v7a -t x86_64 -o crates/edm-android/android/app/src/main/jniLibs build -p edm-android --lib --release --locked
-      # Each library with the system's protections, read from its headers (gaps row H13).
+      # Each library with the system's protections, read from its headers.
       - name: The libraries' protections
         run: cargo xtask hardening-check crates/edm-android/android/app/src/main/jniLibs/*/libedm_android.so
       - name: Android 15's platform and build tools
@@ -301,7 +301,7 @@ jobs:
         working-directory: crates/edm-android/android
         run: gradle --no-daemon assembleRelease -Pedm.skipCargo=true "-Pedm.ndkVersion=$EDM_NDK_VERSION" "-Pedm.abis=arm64-v8a,armeabi-v7a,x86_64"
       # The release's merged manifest asks for and opens nothing the kept list does not say,
-      # and is not debuggable (gaps row H17, tooling/xtask/src/android_manifest.rs).
+      # and is not debuggable (tooling/xtask/src/android_manifest.rs).
       - name: The release manifest is the kept one
         run: cargo xtask android-manifest crates/edm-android/android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
       # Signed, apksigner checks the signature and prints the key's digest, the one people
@@ -321,7 +321,7 @@ jobs:
               *-unsigned.apk) name="edm-$VERSION-$abi-unsigned.apk" ;;
               *)
                 apksigner verify --verbose --print-certs "$apk"
-                # EDM's key and no other (gaps row H22): the digest the README gives people.
+                # EDM's key and no other: the digest the README gives people.
                 digest="$(apksigner verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
                 if ! grep -q "$digest" "$GITHUB_WORKSPACE/README.md" || [ -z "$digest" ]; then
                   echo "::error::$apk is signed by a certificate whose SHA-256 ($digest) is not the README's"
@@ -338,7 +338,7 @@ jobs:
             sha256sum "$apk" > "$apk.sha256"
             cat "$apk.sha256"
           done
-      # A signed record of which commit and workflow built each file (gaps row H29), kept by
+      # A signed record of which commit and workflow built each file, kept by
       # GitHub: `gh attestation verify <file> --repo pranavo72bex/Easy-Download-Manager`
       # (docs/RELEASING.md).
       - name: Attest how each file was built

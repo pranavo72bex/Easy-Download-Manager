@@ -25,7 +25,7 @@ pub(super) fn say_on_windows(note: Note) {
     std::thread::spawn(move || {
         match path.filter(|p| !p.is_empty()) {
             // A click opens the file, its Open folder shows it in Explorer
-            // (gaps row U15).
+            //.
             Some(path) => {
                 let _ = crate::platform::toast::show_file(&title, &body, button, move |what| {
                     let _ = if what == crate::platform::toast::FOLDER {

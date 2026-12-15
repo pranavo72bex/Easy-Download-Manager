@@ -33,7 +33,7 @@ fn kind_of(kind: u8, locks: &crate::sealed::Locks) -> Result<(u8, bool), Error> 
 }
 
 /// [`read_ts`], each PES of a scrambled stream (SAMPLE-AES) put in the clear with the lock of
-/// the segment where it starts (gaps row Y16).
+/// the segment where it starts.
 pub(super) fn read_ts_locked(
     input: &Path,
     scratch: &dyn Fn(&str) -> PathBuf,

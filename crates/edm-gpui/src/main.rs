@@ -13,7 +13,7 @@
 
 #[cfg(not(target_os = "android"))]
 fn main() {
-    // The start's stages, where EDM_FINISH_TRACE names a file (gaps row S16).
+    // The start's stages, where EDM_FINISH_TRACE names a file.
     edm_core::finish_trace::mark("start: main");
     // A portable copy's home, before any thread starts.
     edm_shell::settings::enter_portable();

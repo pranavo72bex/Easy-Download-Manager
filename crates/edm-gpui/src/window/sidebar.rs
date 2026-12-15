@@ -138,7 +138,7 @@ fn places(view: &Downloads) -> Vec<(Option<&'static str>, Place, SharedString)> 
     all
 }
 
-/// The place chosen's name as the panel lists it, for the phone's top bar (gaps row N7); none
+/// The place chosen's name as the panel lists it, for the phone's top bar; none
 /// for All, every download, where the bar says "All downloads".
 pub(crate) fn place_name(view: &Downloads) -> Option<SharedString> {
     if view.list.place == Place::All {
@@ -196,8 +196,7 @@ pub fn sidebar(
         .flex()
         .flex_col()
         .bg(crate::window::theme::frame(theme.sidebar))
-        // On the window's right where it is mirrored, its border and edge on its left (gaps
-        // row U35).
+        // On the window's right where it is mirrored, its border and edge on its left.
         .map(|panel| {
             if crate::window::mirror::rtl() {
                 panel.border_l_1()
@@ -422,7 +421,7 @@ fn group_heading(
 
 /// The Grabber's saved searches, under their heading: a click opens the Grabber filled in
 /// with one. The playlists and feeds followed are listed after them
-/// (gaps row W10, `follows`).
+/// (`follows`).
 fn projects(
     view: &Downloads,
     theme: Theme,
@@ -537,17 +536,17 @@ fn place_row(
             .rounded(px(crate::widgets::native::RADIUS))
             .flex()
             // Its picture and name on the right, its count on the left, where the window is
-            // mirrored (gaps row U35).
+            // mirrored.
             .map(crate::window::mirror::row)
             .items_center()
             .justify_between()
             // Between a long name's ellipsis and the count; unseen while the name fits.
             .gap_2()
             .text_size(px(crate::widgets::native::TEXT))
-            // A finger's press shown as it lands, in the phone's drawer (gaps row V25).
+            // A finger's press shown as it lands, in the phone's drawer.
             .map(|d| crate::widgets::press::first(d, crate::widgets::native::RADIUS, theme))
             // The chosen place a soft fill with the accent's bar at its edge, quieter than the
-            // chosen row of the list (gaps row E6).
+            // chosen row of the list.
             .when(chosen, |d| {
                 d.relative()
                     .bg(theme.chosen_soft())
@@ -570,7 +569,7 @@ fn place_row(
                     cx.notify();
                 })
             })
-            // Its menu as a sheet, held on a phone (gaps row N23).
+            // Its menu as a sheet, held on a phone.
             .when(view.layout.narrow.laid_out, |row| {
                 let place = place.clone();
                 row.relative()
@@ -624,7 +623,7 @@ fn place_row(
                     // On the chosen place's soft fill, in the text's colour: the secondary
                     // one read under 4.5 to 1 there (`the_soft_choice_keeps_its_words_readable`).
                     .text_color(if chosen { theme.text } else { theme.muted })
-                    // No number beside an empty place (gaps row E6).
+                    // No number beside an empty place.
                     .when(count > 0, |d| d.child(screen.label(count.to_string()))),
             ),
     )
@@ -668,7 +667,7 @@ pub(crate) fn source_row(
         .items_center()
         .gap(px(crate::widgets::space::M))
         .cursor_pointer()
-        // A finger's press shown as it lands (gaps row V25).
+        // A finger's press shown as it lands.
         .map(|d| crate::widgets::press::first(d, crate::widgets::native::RADIUS, theme))
         .when(chosen, |d| {
             d.bg(theme.chosen_soft()).child(chosen_bar(theme))

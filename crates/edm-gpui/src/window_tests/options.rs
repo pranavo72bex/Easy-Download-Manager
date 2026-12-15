@@ -52,7 +52,7 @@ fn in_force(h: &mut Harness, world: &crate::harness::world::World) -> edm_core::
 }
 
 /// A proxy of the person's own. A new EDM has the proxy on, following the computer's settings
-/// (docs/decisions.md, 2026-11-06), so its kind is picked from the pop-up, as a person does.
+/// (2026-11-06), so its kind is picked from the pop-up, as a person does.
 fn own_proxy(h: &mut Harness) {
     h.reveal("Proxy type");
     h.click("The computer’s proxy settings");
@@ -76,7 +76,7 @@ fn options_are_put_into_force_on_ok_and_written_down() {
 }
 
 /// On a phone each change is in force as it is made, as a phone's own settings are, and Done
-/// stands where OK was, Cancel beside it putting back what was changed (gaps row C21). Here as
+/// stands where OK was, Cancel beside it putting back what was changed. Here as
 /// a phone's Options is made.
 #[test]
 fn on_a_phone_a_change_is_in_force_at_once_and_done_closes() {
@@ -213,7 +213,7 @@ fn the_recording_limit_is_set_in_options_and_reaches_the_queue() {
     assert_eq!(saved_settings()["record_minutes"], 90);
 }
 
-/// Options › Downloads › Sound language (gaps row Y10, B68): a language picked from its pop-up
+/// Options › Downloads › Sound language: a language picked from its pop-up
 /// is kept on OK and written down, and the video's own picked again is the empty value.
 #[test]
 fn a_sound_language_picked_in_options_is_kept() {
@@ -269,7 +269,7 @@ fn prefer_h264_ticked_in_options_is_kept() {
     assert_eq!(saved_settings()["prefer_h264"], true);
 }
 
-/// Options › Downloads › More connections while each is slow (gaps row W26, B86): on for a new
+/// Options › Downloads › More connections while each is slow: on for a new
 /// install (2026-12-14) and in force on the queue's options; ticked off it is kept and written
 /// down.
 #[test]
@@ -290,7 +290,7 @@ fn more_connections_while_each_is_slow_ticked_in_options_is_kept() {
 }
 
 /// A sound language `settings.json` has that the pop-up's list lacks is shown as itself, and
-/// kept through an OK that changed something else (gaps row Y10).
+/// kept through an OK that changed something else.
 #[test]
 fn a_sound_language_the_list_lacks_is_shown_as_itself_and_kept() {
     let _file = settings_file();
@@ -461,7 +461,7 @@ fn appearance_sets_the_theme_and_the_size_of_text_for_the_whole_window() {
     h.reveal("100%");
     h.click("100%");
     h.until("100%", |h| (kept(h).text_size - 1.0).abs() < 0.001);
-    // The theme, picked from its pop-up, shown on it, and in force at once (gaps row D12).
+    // The theme, picked from its pop-up, shown on it, and in force at once.
     h.reveal("Auto");
     h.click("Auto");
     h.click("Light");
@@ -574,8 +574,8 @@ fn keeping_a_finished_torrent_shared_is_set_in_options() {
     assert!(!kept(&mut h).torrent_share);
 }
 
-/// Options › Advanced › BitTorrent holds what a torrent tells peers and the router (gaps row
-/// H26): as before in a new EDM (the router asked, the client named), each turned the other
+/// Options › Advanced › BitTorrent holds what a torrent tells peers and the router: as before in a
+/// new EDM (the router asked, the client named), each turned the other
 /// way by its switch.
 #[test]
 fn what_a_torrent_tells_peers_is_set_in_options() {
@@ -658,7 +658,7 @@ fn options_search_finds_a_setting_on_any_page() {
 
 /// "Forget finished downloads after … days" is set on Options › Downloads, put in force and
 /// written down, and Options opened again holds it; 0, the default, forgets nothing (contract row
-/// B70, gaps row W17).
+/// B70).
 #[test]
 fn forgetting_finished_downloads_after_some_days_is_set_in_options() {
     let _file = settings_file();
@@ -684,8 +684,7 @@ fn forgetting_finished_downloads_after_some_days_is_set_in_options() {
 }
 
 /// "On a metered connection" and "On battery: wait below" are set on Options › Downloads, kept
-/// on OK and written down: Go on and 0 at first, which hold nothing (contract row B76, gaps row
-/// W11).
+/// on OK and written down: Go on and 0 at first, which hold nothing (contract row B76).
 #[test]
 fn waiting_on_a_metered_connection_or_a_low_battery_is_set_in_options() {
     let _file = settings_file();
@@ -711,7 +710,7 @@ fn waiting_on_a_metered_connection_or_a_low_battery_is_set_in_options() {
 }
 
 /// At a phone's width Options is a list of pages, each with what it holds; a page opens over it
-/// with a way back, and back is the list again (gaps row C21). The same window and code as at a
+/// with a way back, and back is the list again. The same window and code as at a
 /// computer's width, where the list stands beside the page.
 #[test]
 fn a_narrow_options_is_a_list_of_pages_then_a_page() {

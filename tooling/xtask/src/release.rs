@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What a release says about itself, so a person can check it (gaps row W21).
+//! What a release says about itself, so a person can check it.
 //!
 //! - `cargo xtask crates-list <file>` writes every crate the release's programs are built
 //!   from: the app (`edm-gpui`) and the browser extension (`edm-catcher`), every system's

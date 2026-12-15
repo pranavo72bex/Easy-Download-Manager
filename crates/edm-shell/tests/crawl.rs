@@ -395,7 +395,7 @@ async fn a_search_stopped_keeps_what_it_found_and_counts_as_it_goes() {
     assert_eq!(counted, (1, 1));
 }
 
-/// A three-page site for "Save pages for offline reading" (gaps row F2): the start page in
+/// A three-page site for "Save pages for offline reading": the start page in
 /// windows-1252, said only by the server, with a stylesheet (which imports another and names a
 /// picture), a picture, links to the two other pages and one to a page on another host; a page
 /// further in with a `<base href>`. The other host counts what it is asked for.
@@ -493,7 +493,7 @@ fn files_under(folder: &std::path::Path) -> Vec<std::path::PathBuf> {
     files
 }
 
-/// Gaps row F2's close: a three-page site saved, whose saved index names no outside address.
+/// A three-page site saved, whose saved index names no outside address.
 #[tokio::test]
 async fn pages_saved_for_offline_reading_link_to_each_other_and_name_no_outside_address() {
     let (base, away, asked) = three_pages().await;

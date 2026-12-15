@@ -26,7 +26,7 @@ pub fn join_packed(ts: &Path, aac: &Path, out: &Path) -> Result<u64, String> {
 }
 
 /// [`join_packed`], with subtitles timed once the streams are read, as
-/// [`to_mp4_with_text`](super::to_mp4_with_text) times them (gaps row Y20).
+/// [`to_mp4_with_text`](super::to_mp4_with_text) times them.
 pub fn join_packed_with_text<F>(ts: &Path, aac: &Path, out: &Path, place: F) -> Result<u64, String>
 where
     F: FnOnce(Clock) -> Vec<crate::subtitles::Subtitle>,
@@ -59,7 +59,7 @@ where
 
 /// Puts the picture of the transport stream at `picture` and the sound of the one at `sound`
 /// into one MP4 at `out`: an HLS master whose sound is a playlist of transport-stream segments
-/// of its own (gaps row Y16). Both are stamped by the same 90 kHz clock, so they keep the
+/// of its own. Both are stamped by the same 90 kHz clock, so they keep the
 /// distance apart they were served with. Sound inside the picture's stream, and a picture inside
 /// the sound's, are dropped. Scratch files beside `out` are gone when it returns; returns its
 /// length.
@@ -68,7 +68,7 @@ pub fn join_ts(picture: &Path, sound: &Path, out: &Path) -> Result<u64, String> 
 }
 
 /// [`join_ts`], with subtitles timed once the streams are read, as
-/// [`to_mp4_with_text`](super::to_mp4_with_text) times them (gaps row Y20).
+/// [`to_mp4_with_text`](super::to_mp4_with_text) times them.
 pub fn join_ts_with_text<F>(
     picture: &Path,
     sound: &Path,
@@ -82,7 +82,7 @@ where
     join_ts_clear_with_text(picture, sound, out, [&clear, &clear], place)
 }
 
-/// [`join_ts_with_text`] of a picture and a sound scrambled by HLS's SAMPLE-AES (gaps row Y16),
+/// [`join_ts_with_text`] of a picture and a sound scrambled by HLS's SAMPLE-AES,
 /// each put in the clear as it is read with the locks of its own stream's segments (`locks`,
 /// the picture's then the sound's, by where each segment starts in its file), as
 /// [`to_mp4_clear`](super::to_mp4_clear) clears one stream. A stream in the clear takes no locks.

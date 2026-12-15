@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! How long reading back a saved list of 10,000 rows takes at the start (gaps row S16). By
+//! How long reading back a saved list of 10,000 rows takes at the start. By
 //! hand: `cargo test --release -p edm-core --test start_timing -- --ignored --nocapture`.
 
 mod common;

@@ -105,7 +105,7 @@ fn common_failures_have_plain_reasons() {
         let cause = retry_cause(raw).unwrap_or_else(|| panic!("{raw}"));
         assert!(RETRY_CAUSES.contains(&cause), "{cause}");
     }
-    // A download waiting for the one network downloads are held to (gaps row W12), whatever
+    // A download waiting for the one network downloads are held to, whatever
     // its adapter is called.
     assert_eq!(
         retry_cause(

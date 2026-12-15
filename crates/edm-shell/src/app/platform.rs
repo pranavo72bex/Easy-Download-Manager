@@ -37,8 +37,8 @@ pub trait Platform: Send + Sync {
     fn set_clipboard(&self, _text: &str) {}
     /// Whether EDM's own copies go through the window's clipboard rather
     /// than [`Platform::set_clipboard`]: on Linux under Wayland, which the
-    /// window speaks and the system's clipboard crate here does not (gaps
-    /// row 218). A test's stand-in says no, so it takes the copy itself.
+    /// window speaks and the system's clipboard crate here does not. A test's stand-in says no, so
+    /// it takes the copy itself.
     fn copies_through_window(&self) -> bool {
         false
     }

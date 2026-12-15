@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-"""What a run of human-qa.py said, row by row, as a table (gaps row R5).
+"""What a run of human-qa.py said, row by row, as a table.
 
     python3 scripts/human-qa-report.py human-shots/linux-qa/human-qa.txt
     python3 scripts/human-qa-report.py <human-qa.txt> --summary "$GITHUB_STEP_SUMMARY" --annotate
@@ -27,7 +27,7 @@ imported.
 """
 import argparse, pathlib, re, sys
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")

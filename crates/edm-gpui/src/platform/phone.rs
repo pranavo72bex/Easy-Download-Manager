@@ -44,7 +44,7 @@ pub fn set_clipboard(text: &str) {
 
 /* ------------------------------------------------------------- choosers */
 
-/// What the phone's folder choice says under its question (gaps row N9): why only these.
+/// What the phone's folder choice says under its question: why only these.
 const ONLY_THESE: &str = "On a phone EDM downloads only into these folders.";
 
 /// A file EDM writes for the person (Export, Back up EDM, Save settings to a file), asked of

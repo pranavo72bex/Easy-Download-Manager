@@ -3,8 +3,7 @@
 The maintainer's list (2026-11-05) of popular sites where reference A works: EDM should work on
 each as reference A does. Reference A keeps no list of sites; it takes downloads and media from any
 server through its browser extension, and so does EDM. These are the sites a person checks in the
-final human QA, with both apps in Microsoft Edge on Windows, as `docs/reference-behavior.md`
-describes (`EDM_KEEP_OTHER_EXTENSIONS=1`, `SITES_HOLD`, `scripts/sites-check.py` for the video
+final human QA, with both apps in Microsoft Edge on Windows (`EDM_KEEP_OTHER_EXTENSIONS=1`, `SITES_HOLD`, `scripts/sites-check.py` for the video
 sites it knows).
 
 **For each site:** open a public page, do what the "Try" column says in Edge with reference A's
@@ -14,7 +13,7 @@ difference is a row in `docs/gaps.md`.
 
 **The rules of the run:**
 
-* Nobody's account is used but the maintainer's, signed in by the maintainer (gaps rows 62, 63).
+* Nobody's account is used but the maintainer's, signed in by the maintainer.
 * Only what the person running it may download: a public file, a Creative Commons or public-domain
   video, the person's own upload.
 * A stream protected by a DRM system (Widevine, PlayReady, FairPlay; most paid course platforms
@@ -43,7 +42,7 @@ site, the row says which.
 | X (Twitter) | a post with a video | no | panel | run 2026-11-04 (row 142) | whole (row 142) |
 | Reddit | a post with a video | maintainer | panel (plain-JavaScript panel: Reddit forbids WebAssembly) | run 2026-11-04 (row 142) | whole with sound (rows 63, 142) |
 | Rumble | a public video | no | panel | not yet | 2026-11-07: Rumble answered the automated Edge with Cloudflare's "Just a moment…" check; not judged |
-| Bilibili | a public video | no | panel (picture and sound as two whole MP4 files the player fetches in ranges, joined by EDM) | not yet | 2026-11-07, Edge on macOS, signed out: a whole 480p video with sound, 65.9 s (gaps row 155, closed: the panel tells the two files apart by their first bytes, `decide::mp4_track`) |
+| Bilibili | a public video | no | panel (picture and sound as two whole MP4 files the player fetches in ranges, joined by EDM) | not yet | 2026-11-07, Edge on macOS, signed out: a whole 480p video with sound, 65.9 s (closed: the panel tells the two files apart by their first bytes, `decide::mp4_track`) |
 | Metacafe | a video | no | panel | not yet; check the site is still running | not yet |
 | Veoh | a video | no | panel | not yet; check the site is still running | not yet |
 | Break | a video | no | panel | not yet; check the site is still running | not yet |
@@ -163,7 +162,7 @@ and arriving, and the browser kept nothing:
 | code.visualstudio.com (`?dv=`) | started by the page's script, redirect to Microsoft's CDN | arriving |
 | libreoffice.org | the page's script opens the link in a new tab and sends the page to its donate page; a redirect to a mirror | whole (2026-11-11, Chrome for Testing on macOS) |
 
-LibreOffice failed until 2026-11-11 (gaps row 173) because the check's click missed the link: the
+LibreOffice failed until 2026-11-11 because the check's click missed the link: the
 page's menu bar grows back by 63 pixels when the page is scrolled near its top, after the check
 had measured where the link was, so the click landed on the heading above. The check now
 measures the link where it rests after one scroll. The whole check, 2026-11-11 on macOS: 68 of 68,

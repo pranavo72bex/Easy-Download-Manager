@@ -8,7 +8,7 @@
 
     python3 scripts/handover-check.py [site ...]     # every site below, or those named
 
-The other half of docs/site-list.md (gaps row 152) beside `sites-check.py`'s videos:
+The other half of docs/site-list.md beside `sites-check.py`'s videos:
 does the extension take a download a real page starts, out of the box, whatever way the
 page starts it? A plain link, a button that runs a script, a page that counts down and
 then starts it, a redirect to a mirror or to a signed address on another host. Like
@@ -30,7 +30,7 @@ import sys
 import time
 import urllib.parse
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -131,7 +131,7 @@ def one(base, name, site, engine_home, worker):
         # LibreOffice's menu bar, which stays at the top and is made shorter once the page is
         # scrolled, grows back by 63 pixels when the page is scrolled near its top, so the link
         # was measured before it moved and the click landed on the heading above it, which
-        # does nothing (gaps row 173). A person clicks what they see, so the click waits for
+        # does nothing. A person clicks what they see, so the click waits for
         # the link to be in the same place twice running with nothing drawn over it, measured
         # without another scroll (which would move it again).
         last = [None]

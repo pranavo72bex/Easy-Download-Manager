@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A transport stream's PES packets read out, scrambled as Apple's sample encryption of H.264
-//! and AAC scrambles them (SAMPLE-AES), and written again as a segment (gaps row Y16).
+//! and AAC scrambles them (SAMPLE-AES), and written again as a segment.
 
 use std::collections::HashMap;
 

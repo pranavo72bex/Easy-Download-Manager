@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A playlist, a channel's uploads or a feed (RSS, a podcast) followed (gaps
-//! row W10): kept in the settings beside the Grabber's saved searches, read
+//! A playlist, a channel's uploads or a feed (RSS, a podcast) followed: kept in the settings beside
+//! the Grabber's saved searches, read
 //! again every so many hours on the same minute's look, and only the videos
 //! or files it did not list before (in neither the list nor what it has
 //! seen) added for later to the queue chosen. Reading it is

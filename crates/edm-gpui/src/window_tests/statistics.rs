@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What EDM has done, in figures (gaps row W15): View › Statistics, and a progress window's
+//! What EDM has done, in figures: View › Statistics, and a progress window's
 //! speed line.
 
 use edm_core::State;
@@ -63,7 +63,7 @@ fn a_progress_window_has_its_speed_line() {
     h.until_shown("Speed over the last 5 minutes");
 }
 
-/// The progress window's "?" opens its page of the guide (gaps row E11).
+/// The progress window's "?" opens its page of the guide.
 #[test]
 fn the_progress_windows_help_opens_its_page_of_the_guide() {
     let world = world();
@@ -108,7 +108,7 @@ fn ui_menu_chooses_an_item_by_its_path() {
 }
 
 /// View › What EDM connected to… lists the servers asked, each with its count, and Close
-/// closes it (gaps row H25).
+/// closes it.
 #[test]
 fn view_what_edm_connected_to_lists_the_servers_asked() {
     let world = world();

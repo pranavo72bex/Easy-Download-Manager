@@ -46,7 +46,7 @@ fn queue(dir: &std::path::Path) -> DownloadList {
     )
 }
 
-/// `persist_to`, and its first write waited for: it is made in the background (gaps row S16),
+/// `persist_to`, and its first write waited for: it is made in the background,
 /// so a test that counts saves would otherwise count it, or find it had already written the
 /// change the test is about.
 async fn persisted(q: &DownloadList, path: std::path::PathBuf) {

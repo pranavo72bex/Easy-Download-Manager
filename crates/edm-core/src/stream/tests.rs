@@ -45,7 +45,7 @@ fn segments_are_told_apart_by_their_first_bytes() {
 
 #[test]
 fn a_second_initialisation_segment_leads_the_segments_after_it() {
-    // An advert break and back: each run keeps its own (gaps row Y16), where it was refused.
+    // An advert break and back: each run keeps its own, where it was refused.
     let remapped = "#EXTM3U\n#EXT-X-MAP:URI=\"i1.mp4\"\n#EXTINF:4,\na.m4s\n\
                     #EXT-X-MAP:URI=\"i2.mp4\"\n#EXTINF:4,\nb.m4s\n\
                     #EXT-X-MAP:URI=\"i1.mp4\"\n#EXTINF:4,\nc.m4s\n#EXT-X-ENDLIST\n";
@@ -96,7 +96,7 @@ fn streams_edm_cannot_assemble_itself_are_named() {
     let fmp4 = "#EXTM3U\n#EXT-X-MAP:URI=\"i.mp4\"\n#EXTINF:4,\na.m4s\n#EXT-X-ENDLIST\n";
     assert_eq!(beyond_dm(None, None, fmp4, "http://h/v/i.m3u8"), None);
     let remapped = "#EXTM3U\n#EXT-X-MAP:URI=\"i1.mp4\"\na.m4s\n#EXT-X-MAP:URI=\"i2.mp4\"\nb.m4s\n#EXT-X-ENDLIST\n";
-    // Joined run by run, alone or in a pair (gaps row Y16); refused by a live pair (`changes_map`).
+    // Joined run by run, alone or in a pair; refused by a live pair (`changes_map`).
     assert_eq!(beyond_dm(None, None, remapped, "http://h/v/i.m3u8"), None);
     assert!(changes_map(remapped, "http://h/v/i.m3u8"));
     let restated_map = "#EXTM3U\n#EXT-X-MAP:URI=\"i.mp4\"\na.m4s\n#EXT-X-MAP:URI=\"i.mp4\"\nb.m4s\n#EXT-X-ENDLIST\n";
@@ -128,7 +128,7 @@ fn streams_edm_cannot_assemble_itself_are_named() {
     assert!(is_live(live));
     assert!(!is_live(vod) && !is_live(plain));
     let rotated = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"k1\"\na.ts\n#EXT-X-KEY:METHOD=NONE\nb.ts\n#EXT-X-ENDLIST\n";
-    // A key that changes part-way is each segment's own, not beyond EDM (gaps row Y16).
+    // A key that changes part-way is each segment's own, not beyond EDM.
     assert_eq!(beyond_dm(None, None, rotated, "http://h/v/i.m3u8"), None);
     let sealed_init = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXT-X-MAP:URI=\"i.mp4\"\na.m4s\n#EXT-X-ENDLIST\n";
     assert!(beyond_dm(None, None, sealed_init, "http://h/v/i.m3u8").is_some());
@@ -535,14 +535,14 @@ fn a_key_is_followed_switched_off_or_refused_by_its_method() {
     let clear = "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXT-X-KEY:METHOD=AES-128,URI=\"k.bin\"\n#EXTINF:4,\na.ts\n#EXT-X-KEY:METHOD=NONE\n#EXTINF:4,\nb.ts\n#EXT-X-ENDLIST\n";
     let read = media_playlist(clear, url, url, Quality::Best).unwrap();
     assert_eq!(read.parts.len(), 2);
-    // Each segment keeps its own: the first scrambled, the second in the clear (gaps row Y16).
+    // Each segment keeps its own: the first scrambled, the second in the clear.
     assert!(read.parts[0].key.is_some() && read.parts[1].key.is_none());
     assert!(
         read.key.is_some(),
         "the stream's is its first scrambled segment's"
     );
-    // SAMPLE-AES with a clear key is read, its samples put in the clear once joined (gaps row
-    // Y16); a method EDM has no way to undo is refused.
+    // SAMPLE-AES with a clear key is read, its samples put in the clear once joined; a method EDM
+    // has no way to undo is refused.
     let sample = clear.replace("AES-128,", "SAMPLE-AES,");
     let read = media_playlist(&sample, url, url, Quality::Best).unwrap();
     assert!(read.parts[0].key.as_ref().is_some_and(|k| k.sample));
@@ -623,7 +623,7 @@ fn a_key_of_the_wrong_length_is_refused() {
 }
 
 /// A master playlist with its sound in three languages, the Spanish twice (one describing the
-/// picture), as a broadcaster's stream lists them (gaps row Y10).
+/// picture), as a broadcaster's stream lists them.
 const DUBBED_MASTER: &str = "#EXTM3U
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aac\",NAME=\"English\",LANGUAGE=\"en\",DEFAULT=YES,AUTOSELECT=YES,URI=\"en.m3u8\"
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aac\",NAME=\"Español (AD)\",LANGUAGE=\"es-419\",CHARACTERISTICS=\"public.accessibility.describes-video\",URI=\"es-ad.m3u8\"
@@ -650,7 +650,7 @@ fn a_sound_language_asked_for_picks_its_rendition_or_else_the_default() {
 }
 
 /// A master's subtitle renditions for a variant's group: one a language, the first of each, a
-/// forced one only where no plain one of its language is listed (gaps row Y20).
+/// forced one only where no plain one of its language is listed.
 #[test]
 fn a_variants_subtitle_group_lists_one_rendition_a_language() {
     let row = |group: &str, rest: &str| {

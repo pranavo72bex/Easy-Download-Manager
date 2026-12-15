@@ -176,7 +176,6 @@ async fn a_torrent_is_fetched_from_a_real_swarm() {
         checksum: None,
         quality: edm_core::Quality::Best,
         sound: None,
-        mp3: false,
         media: false,
         referrer: None,
         proxy: None,
@@ -336,8 +335,8 @@ async fn failed_with(bytes: &[u8]) -> String {
     }
 }
 
-/// What a torrent's info says is refused before the torrent library works from it (gaps rows
-/// H10, H32): a piece length of 0 divided by zero (the row then stayed "running" for good),
+/// What a torrent's info says is refused before the torrent library works from it: a piece length
+/// of 0 divided by zero (the row then stayed "running" for good),
 /// and a 200-byte file claiming 4 GiB of one-byte pieces asked for some 34 GB of locks.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_torrent_whose_info_cannot_be_true_fails_its_row_with_why() {

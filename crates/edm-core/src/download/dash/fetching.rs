@@ -75,7 +75,7 @@ async fn fetch_track(
         (Medium::Audio, false) => "m4a",
     };
     let gathered = options.parts_dir.join(format!("track{n}.{kind}"));
-    // A join in place into or from it cut short: fetched again (gaps row Y21).
+    // A join in place into or from it cut short: fetched again.
     drop_spoiled(&gathered).await;
     // Gathered before a stop: its pieces were freed as they were
     // consumed, and the file is named only when whole.
@@ -100,7 +100,7 @@ async fn fetch_track(
         .map(|i| part_path(&options.parts_dir, i))
         .collect();
     // Where each piece starts once gathered, read before the pieces are freed into it, for
-    // samples scrambled by SAMPLE-AES (gaps row Y16).
+    // samples scrambled by SAMPLE-AES.
     let sealed = super::sealed::sealed_locks(track, first, &options.parts_dir).await?;
     let partial = options.parts_dir.join(format!("track{n}.partial"));
     join_parts(&parts, None, &partial, &options.control).await?;
@@ -128,7 +128,7 @@ async fn fetch_piece(
     let staging = done.with_extension("partial");
     let client = &crate::second_path::client_for_piece(client, &options.parts_dir, index);
     // One in the clear is written as it comes, not held whole first; so is one
-    // whose samples are scrambled (SAMPLE-AES), put in the clear once gathered (gaps row Y16).
+    // whose samples are scrambled (SAMPLE-AES), put in the clear once gathered.
     let lock = piece.lock.as_ref().filter(|l| !l.sample);
     if lock.is_none() {
         let written = retry::run_up_to(&options.control, options.tries(), || {

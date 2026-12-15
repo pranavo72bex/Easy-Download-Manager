@@ -6,7 +6,7 @@
 //! EDM on the phone: `android_main`, which the activity (`com.edm.android.EdmActivity`, over
 //! gpui-mobile's `GpuiInputActivity`, a NativeActivity, in `java/`) starts through
 //! android-activity. It hands EDM's window the phone's services (`crate::phone`, over `java`),
-//! sets EDM's folders, and runs edm-gpui's own window (`edm_gpui::run_app`, gaps rows N3, N17) on
+//! sets EDM's folders, and runs edm-gpui's own window (`edm_gpui::run_app`) on
 //! GPUI's Android platform (gpui-android, N16). What only a phone has is reached through JNI:
 //! the link another app hands over (`intent`), notifications and the wake lock (`notify`),
 //! opening a file (`open`), where downloads land, the folders EDM writes by path and where a
@@ -41,7 +41,7 @@ const LOOK: Duration = Duration::from_millis(500);
 /// Where EDM's activity hands over (android-activity finds it by this name), on its own thread
 /// once the activity is made; its window comes later, on the activity's InitWindow, inside
 /// GPUI's run. In order: EDM's home and the phone's storage (where downloads land, what Browse…
-/// offers and how a finished one is published, gaps row N9), the phone's services handed to EDM
+/// offers and how a finished one is published), the phone's services handed to EDM
 /// (before anything of EDM's runs), EDM's folders and its secrets' store, EDM said to run in this
 /// process (for the receivers and a new intent), then edm-gpui's start of EDM (its engine, its
 /// settings, the queue) and its window in GPUI's application on gpui-android, until the
@@ -64,7 +64,7 @@ fn android_main(app: AndroidApp) {
             engine::end_process(1);
         }
     };
-    // The phone's storage, worked out once (gaps row N9): the first start's download folder,
+    // The phone's storage, worked out once: the first start's download folder,
     // the folders Browse… offers and Export writes to (`Places`), and the publisher the engine
     // asks as each download finishes (`PhoneServices::publish`).
     let storage = storage::Storage::new(&app, &home);
@@ -89,7 +89,7 @@ fn android_main(app: AndroidApp) {
     }
     let platform = gpui_jni::init_platform(&app);
     watch(Arc::clone(platform), home.join("torrents"));
-    // A field that holds a number or an address shows that keyboard (gaps row V19).
+    // A field that holds a number or an address shows that keyboard.
     edm_gpui::set_keyboard_requester(show_keyboard);
     edm_gpui::run_app(&[], || {
         gpui::Application::with_platform(SharedPlatform::new(Arc::clone(platform)).into_rc())
@@ -126,8 +126,8 @@ fn home(app: &AndroidApp) -> Result<PathBuf, String> {
 }
 
 /// EDM's folders, set before edm-gpui's start reads any of them: its `home` as `EDM_HOME`, the
-/// folder it stages files in as `TMPDIR`, EDM's secrets sealed by the Android Keystore (gaps row
-/// N11), and the phone's folders for `edm_core::folders`, so the download folder
+/// folder it stages files in as `TMPDIR`, EDM's secrets sealed by the Android Keystore, and the
+/// phone's folders for `edm_core::folders`, so the download folder
 /// of a first start is `downloads`, the phone's.
 fn folders(home: &Path, downloads: PathBuf) {
     // Set here, before EDM's threads exist, so nothing reads the environment while it changes.
@@ -159,7 +159,7 @@ fn watch(platform: Arc<AndroidPlatform>, torrents: PathBuf) {
     }
 }
 
-/// Shows the keyboard a field that has just taken the keys asks for (gaps row V19).
+/// Shows the keyboard a field that has just taken the keys asks for.
 fn show_keyboard(wanted: edm_gpui::Keyboard) {
     use crate::keyboard::{to_ask, Ask, Wanted};
     use std::sync::atomic::{AtomicBool, Ordering};

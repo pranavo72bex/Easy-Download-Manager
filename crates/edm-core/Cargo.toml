@@ -8,9 +8,9 @@ edition = "2021"
 publish = false
 
 [dependencies]
-# EDM's own media code: the muxers, the MP3 and GIF encoders, the decoders (gaps row A6).
+# EDM's own media code: the muxers, the MP3 and GIF encoders, the decoders.
 edm-media.workspace = true
-# EDM's network: the HTTP client, proxies, sign-ins, cookies, the stop flag, `Error` (gaps row A6).
+# EDM's network: the HTTP client, proxies, sign-ins, cookies, the stop flag, `Error`.
 edm-net.workspace = true
 # Already in the tree through reqwest; named for its chunk type.
 bytes.workspace = true
@@ -57,7 +57,7 @@ cbc.workspace = true
 # Seals the file of a row's secrets under a key the operating system's store keeps (`secretstore.rs`).
 chacha20poly1305.workspace = true
 # BitTorrent, the one kind of download the browser side cannot do at all: an
-# extension has no sockets. Its engine (librqbit) behind EDM's own words (gaps rows A6, P3).
+# extension has no sockets. Its engine (librqbit) behind EDM's own words.
 edm-torrent.workspace = true
 tokio-util.workspace = true
 dirs.workspace = true
@@ -75,7 +75,7 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Securit
 [dev-dependencies]
 # A gzip body that unpacks to far more than it sent (`tests/download.rs`).
 flate2.workspace = true
-# The logins and secrets tests use (gaps row X10).
+# The logins and secrets tests use.
 edm-test-support.workspace = true
 # The small MP4 and WebM files edm-media makes for tests (`mp4mux::testing`).
 edm-media = { workspace = true, features = ["testing"] }
@@ -101,11 +101,11 @@ aes.workspace = true
 cbc.workspace = true
 # A certificate for the test servers.
 rcgen.workspace = true
-# The benches (benches/), run by hand and never in CI (gaps row 190).
+# The benches (benches/), run by hand and never in CI.
 criterion.workspace = true
 
 # Run by hand (`cargo bench -p edm-core --bench <name>`), never by `cargo test` or CI: criterion's
-# own main, not the test harness (docs/testing.md, Benchmarks; gaps row 190).
+# own main, not the test harness (docs/testing.md, Benchmarks).
 [[bench]]
 name = "plan"
 harness = false

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A download notes the host it asked, for View › What EDM connected to… (gaps row H25): the
+//! A download notes the host it asked, for View › What EDM connected to…: the
 //! name alone and how many times, never the address or the path.
 
 mod common;

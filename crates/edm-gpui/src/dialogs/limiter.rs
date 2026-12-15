@@ -270,7 +270,7 @@ impl Render for Limiter {
                 &screen,
             ));
         let foot = native::buttons(
-            // Its page of the guide (gaps row E11).
+            // Its page of the guide.
             vec![native::help_button("speed-limiter", theme, &screen).into_any_element()],
             vec![
                 native::button("cancel", t("Cancel").into(), false, theme, &screen)
@@ -320,7 +320,7 @@ fn labels() -> [&'static str; 6] {
 /// those hours out of sight.
 fn width() -> f32 {
     // Measured as the system sets them, as the labels' column is: a guess at 0.55 of the size
-    // a letter fell short, and the speed in those hours ran past the right edge (gaps row V15).
+    // a letter fell short, and the speed in those hours ran past the right edge.
     let words = native::text_width;
     let gap = native::LABEL_GAP;
     // Every row's control beside the one column of labels: a time, a number, the switch.
@@ -348,8 +348,7 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
         return;
     };
     let settings = downloads.read(cx).backend.settings();
-    // A card over EDM's window, on a phone a sheet up from its foot (the design spec, gaps
-    // rows D15, D16).
+    // A card over EDM's window, on a phone a sheet up from its foot (the design spec).
     crate::window::overlay::open_card(
         view.clone(),
         t("Speed limiter").into(),

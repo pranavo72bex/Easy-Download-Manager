@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The main window's frame on Linux, where EDM draws it (gaps row E52, the maintainer,
+//! The main window's frame on Linux, where EDM draws it (the maintainer,
 //! 2026-11-29: "minimize close icon is not in same line as search icon just like in vscode"):
 //! EDM's top bar is the window's title bar, as on macOS and Windows, so the desktop draws no
 //! bar of its own over it. The desktop then expects the program to draw what its own frame

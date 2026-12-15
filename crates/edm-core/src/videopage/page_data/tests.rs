@@ -82,7 +82,7 @@ fn a_pages_own_data_gives_the_list() {
             ("1080p MP4 · H.264", "1080/mp4/f137", Some(8500)),
             ("720p MP4 · H.264", "720/mp4/f136", Some(2500)),
             ("M4A audio", "audio/m4a", Some(500)),
-            // The Opus sound beside the M4A one is a line too (gaps row W20).
+            // The Opus sound beside the M4A one is a line too.
             ("WEBM audio", "audio/webm", Some(400)),
         ]
     );

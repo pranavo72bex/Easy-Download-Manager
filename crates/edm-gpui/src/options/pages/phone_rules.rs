@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A phone's own lines on Options' Downloads page (gaps row N10): Wi-Fi only, not while
+//! A phone's own lines on Options' Downloads page: Wi-Fi only, not while
 //! roaming, and Data Saver, under W11's metered connection and battery. Built for Android
 //! alone: a computer's Options never show them (the behaviour contract), and their wording
 //! waits for the maintainer's word (docs/gaps.md, N10). Each holds every download as W11's

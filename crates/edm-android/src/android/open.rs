@@ -120,8 +120,8 @@ pub(crate) fn choose<'local>(
 }
 
 /// The system's share sheet for the file at `path`: `ACTION_SEND` with the file as its stream
-/// (by EdmFileProvider's address, so the sheet and the app picked see its own name, gaps row
-/// N23c), in the system's chooser.
+/// (by EdmFileProvider's address, so the sheet and the app picked see its own name), in the
+/// system's chooser.
 pub(crate) fn share<'local>(
     env: &mut Env<'local>,
     _context: &JObject<'_>,
@@ -158,7 +158,7 @@ pub(crate) fn share<'local>(
     Ok(chooser)
 }
 
-/// The share sheet for the files at `paths` together (`ACTION_SEND_MULTIPLE`, gaps row N23):
+/// The share sheet for the files at `paths` together (`ACTION_SEND_MULTIPLE`):
 /// each by EdmFileProvider's address, the type theirs where all have one, else
 /// any; read permission given to the app picked.
 pub(crate) fn share_many<'local>(
@@ -291,7 +291,7 @@ fn indexed<'local>(
 }
 
 /// `uris` as `send`'s clip data, so the read grant reaches the share sheet itself and it shows
-/// each file's name and preview from EdmFileProvider (gaps row N23d).
+/// each file's name and preview from EdmFileProvider.
 fn clip(env: &mut Env<'_>, send: &JObject<'_>, uris: &[JObject<'_>]) -> jni::errors::Result<()> {
     let Some((first, rest)) = uris.split_first() else {
         return Ok(());

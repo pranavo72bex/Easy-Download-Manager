@@ -133,7 +133,7 @@ impl Downloads {
                 self.export(cx);
                 true
             }
-            // File › Back up EDM… and Restore… (gaps row W16).
+            // File › Back up EDM… and Restore….
             Command::BackUp => {
                 self.back_up_dm(cx);
                 true
@@ -279,7 +279,7 @@ impl Downloads {
     /// A phone card menu's Share: the first finished file chosen offered to the phone's other
     /// apps through its share sheet, or why it could not be said.
     pub(crate) fn share_chosen(&mut self, cx: &mut Context<Self>) {
-        // Every finished file chosen, together (gaps row N23).
+        // Every finished file chosen, together.
         let paths: Vec<String> = self
             .chosen()
             .iter()

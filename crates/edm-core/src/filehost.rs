@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The public share address of a file-storage service, turned into the file's own address
-//! (gaps row W7).
+//!.
 //!
 //! A share link ("anyone with the link") is a page about the file: given to Add URL as it is,
 //! its HTML was what came. Each service here was looked at signed out (2026-11-18) and answers

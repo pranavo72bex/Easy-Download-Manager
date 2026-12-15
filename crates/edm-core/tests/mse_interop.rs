@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM against another implementation of encrypted peer connections (gaps
-//! row 150): a libtorrent peer, in a container, set to make and take only
+//! EDM against another implementation of encrypted peer connections: a libtorrent peer, in a
+//! container, set to make and take only
 //! encrypted connections (MSE, RC4). libtorrent is the library most BitTorrent
 //! clients are built on. Needs Docker and the image `scripts/mse-interop.sh`
 //! builds, so it runs only when asked:

@@ -6,7 +6,7 @@
 //! The SOCKS handshakes FTP goes through (RFC 1928 and 1929 for version 5,
 //! the "SOCKS 4" and "4a" notes for version 4): a few bytes each way on a
 //! socket already open to the proxy, after which the stream is the server's
-//! own (gaps row P4: EDM's own, in place of a package). The words of a
+//! own (EDM's own, in place of a package). The words of a
 //! refusal are those a proxy's answer has always been shown in.
 
 use std::net::Ipv4Addr;

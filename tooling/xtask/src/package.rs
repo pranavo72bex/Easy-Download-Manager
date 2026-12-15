@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! `cargo xtask package`: this system's installers, from any folder of the checkout, the
-//! repository's root included (gaps row X4).
+//! repository's root included.
 //!
 //! cargo-packager reads its settings from `[package.metadata.packager]` in the window's
 //! `Cargo.toml`, and its `beforePackagingCommand`, icons and out folder are written for that
@@ -18,7 +18,7 @@
 //!
 //! On Linux alone the .rpm follows, made from the same build by `scripts/linux/nfpm.sh` as CI's
 //! and the Makefile's are, when no `--formats` or `--target` was named; elsewhere a line says it
-//! was not made. A failed program ends xtask with its exit code (gaps row X7).
+//! was not made. A failed program ends xtask with its exit code.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

@@ -250,7 +250,7 @@ const PRIORITIES: [TorrentPriority; 3] = [
 fn line(label: &str, width: f32, screen: &Screen, value: impl IntoElement) -> gpui::Div {
     // A phone's details: each name small and grey over its value at the line's width, as the
     // phone's own details screens are; a right-aligned column of names beside the values left
-    // both ragged at a phone's width (gaps row N31).
+    // both ragged at a phone's width.
     if crate::platform::ON_A_PHONE {
         return div()
             .flex()
@@ -527,7 +527,7 @@ fn open_now(view: WeakEntity<Downloads>, id: Id, cx: &mut App) {
                 _ => &note,
             };
             // On a phone, focus brings up the keyboard over half the dialog: given only where a
-            // sign-in is to be filled in (gaps row N31). A failed download's address took it too,
+            // sign-in is to be filled in. A failed download's address took it too,
             // and the keyboard hid the reason and its next step, which a tap on the card is
             // for (unslop review on the emulator); a tap on the field brings it up.
             if !crate::platform::ON_A_PHONE || (editable && wants_login) {

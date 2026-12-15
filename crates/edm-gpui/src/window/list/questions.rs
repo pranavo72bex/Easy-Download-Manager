@@ -346,7 +346,7 @@ impl Downloads {
                 ..
             } => asks::name_sent(address_name, server_name),
             Question::Page(_) => asks::page_for_file(),
-            // With "Remember my choice", as "Already in the list" is (gaps row W18).
+            // With "Remember my choice", as "Already in the list" is.
             Question::SameFile(id) => return self.ask_same_file(*id, cx),
         };
         let asked = crate::dialogs::question::Asked {

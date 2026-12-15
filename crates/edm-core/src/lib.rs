@@ -16,11 +16,8 @@
     not(test),
     deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)
 )]
-// EDM's own media code is edm-media's (gaps row A6); the engine's paths to it stay.
-pub use edm_media::aac;
-
-// The network, sign-ins, the stop flag and the proxy script's interpreter are edm-net's (gaps
-// row A6); the engine's paths to them stay.
+// The network, sign-ins, the stop flag and the proxy script's interpreter are edm-net's; the
+// engine's paths to them stay.
 pub use edm_net::auth;
 
 mod category;
@@ -52,13 +49,13 @@ pub(crate) use edm_net::decode;
 mod download;
 pub mod lookalike;
 
-// What the engine is told for the whole program, put in force in one place (gaps row A11).
+// What the engine is told for the whole program, put in force in one place.
 mod engine_config;
 
-// Every `EDM_` switch of the environment, in one table, and the one way to read one (gaps row A11).
+// Every `EDM_` switch of the environment, in one table, and the one way to read one.
 pub mod env;
 
-// A file-storage service's share address, turned into the file's (gaps row W7).
+// A file-storage service's share address, turned into the file's.
 mod filehost;
 
 // The video a web page carries, read from the page, for any site (the maintainer, 2026-11-21).
@@ -67,7 +64,7 @@ pub mod pagemedia;
 pub use edm_media::fmp4;
 
 pub mod finish_trace;
-// A feed (RSS, Atom) read as a playlist, to be followed (gaps row W10).
+// A feed (RSS, Atom) read as a playlist, to be followed.
 pub mod feed;
 // Where a person's files and the system's folders are.
 pub mod clicknload;
@@ -100,8 +97,6 @@ pub mod mkvmux;
 pub mod disguise;
 pub mod motw;
 
-pub mod mp3;
-
 pub mod mp4mux;
 
 pub mod naming;
@@ -110,7 +105,7 @@ pub use edm_net::ntlm;
 
 pub use edm_net::pac;
 
-// The name of every file EDM keeps in its home (gaps row A8).
+// The name of every file EDM keeps in its home.
 pub mod paths;
 
 mod plan;
@@ -133,7 +128,7 @@ pub mod retry;
 
 pub mod rtmp;
 
-// The format number in each file EDM saves (gaps row A8).
+// The format number in each file EDM saves.
 pub mod saved;
 
 mod schedule;
@@ -197,7 +192,7 @@ pub use checksum::{digest, Algorithm, Checksum};
 
 // A test's own hook alone; the program's is put in force by `configure`.
 #[doc(hidden)]
-// The one network downloads are held to (gaps row W12): a test's own adapter and list alone;
+// The one network downloads are held to: a test's own adapter and list alone;
 // the program's is put in force by `configure`.
 #[doc(hidden)]
 pub use only_through::{set_lister as set_adapter_lister, set_only_through};
@@ -206,7 +201,7 @@ pub use only_through::{set_lister as set_adapter_lister, set_only_through};
 // at another is built again (`DownloadList::client_built_with`).
 pub use only_through::generation as network_generation;
 
-// The computer's network changed (gaps row N8): said by whoever drives EDM where its system
+// The computer's network changed: said by whoever drives EDM where its system
 // tells it first (a phone's), and looked for by running torrents, which announce themselves
 // again on the new network.
 pub use only_through::{moves as network_moves, network_changed, woke};

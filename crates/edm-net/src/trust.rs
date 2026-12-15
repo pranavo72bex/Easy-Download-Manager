@@ -62,7 +62,7 @@ pub(crate) fn sealed_roots() -> Vec<CertificateDer<'static>> {
 }
 
 /// Whether `pem` holds certificates EDM could trust beside the public roots (`trust_also`),
-/// said in words where it does not; nothing is added (gaps row H18: Options checks a file
+/// said in words where it does not; nothing is added (Options checks a file
 /// before it is kept).
 pub fn check_pem(pem: &[u8]) -> Result<(), crate::Error> {
     certificates(pem).map(|_| ())

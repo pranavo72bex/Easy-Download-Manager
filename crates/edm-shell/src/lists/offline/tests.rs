@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The link rewriting and the names of "Save pages for offline reading" (gaps row F2).
+//! The link rewriting and the names of "Save pages for offline reading".
 
 use url::Url;
 

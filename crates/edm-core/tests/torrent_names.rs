@@ -6,7 +6,7 @@
 //! A torrent whose file is named with a drive (`C:x`) on Windows: the torrent
 //! library joined the name onto the download folder with `PathBuf::push`, which
 //! starts again on that drive, and made the empty file there before EDM's own
-//! check refused the torrent (gaps row 159 b). Nothing may be made outside the
+//! check refused the torrent. Nothing may be made outside the
 //! folder.
 
 #![cfg(windows)]

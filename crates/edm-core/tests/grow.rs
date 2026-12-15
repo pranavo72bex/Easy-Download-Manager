@@ -197,7 +197,7 @@ async fn a_server_that_shares_one_rate_keeps_eight() {
     assert!(most <= 9, "{most} connections at once");
 }
 
-/// "More connections while each is slow" (gaps row W26): at a setting of 8, a server that holds
+/// "More connections while each is slow": at a setting of 8, a server that holds
 /// each connection down gets more than eight, where without it eight is the most.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn automatic_connections_go_past_the_setting_where_each_is_held_down() {

@@ -35,8 +35,7 @@ pub struct Probe {
     /// finished file to carry that date where asked.
     pub modified: Option<String>,
     /// The digest the answer's headers give for the whole file (`Repr-Digest`, `Digest`,
-    /// `Content-MD5`), which a finished file is checked against as a checksum file's is (gaps
-    /// row W19).
+    /// `Content-MD5`), which a finished file is checked against as a checksum file's is.
     pub digest: Option<crate::Checksum>,
 }
 
@@ -53,7 +52,7 @@ pub async fn probe(
     sign_in: Option<&crate::cookies::SignIn>,
 ) -> Result<Probe, Error> {
     // A file host's share address is asked about as its file is, as the download fetches it
-    // (gaps row W7); every other address as it is.
+    //; every other address as it is.
     let shared = crate::filehost::file_address(client, url).await?;
     let url = shared.as_deref().unwrap_or(url);
     let ProbeWithBody {

@@ -47,7 +47,7 @@ import time
 import traceback
 import urllib.parse
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -819,7 +819,7 @@ def p_flaky(ctx):
         for k, (u, _) in cases.items():
             edm.add([u])
         # 429 and 503 with Retry-After: the wait grows to 60 s (retry.rs `backoff`,
-        # decisions.md 2026-11-04), so ten retries take about 250 s before the row fails.
+        # 2026-11-04), so ten retries take about 250 s before the row fails.
         wait_for(lambda: len(edm.rows()) >= len(cases) and all(r["state"]["kind"] in ("completed", "failed", "cancelled") for r in edm.rows()), 420, every=2)
         rows = edm.rows()
         by = {}
@@ -947,7 +947,7 @@ def ended_running(edm, phase_name, n, mode):
 @phase
 def p_quit(ctx):
     """SIGTERM (on Windows, the session's end) in the middle of 20 downloads, 10 running (EDM's
-    most at once), the rest waiting (gaps row 186): EDM stops them as a pause does and exits 0
+    most at once), the rest waiting: EDM stops them as a pause does and exits 0
     within 2 s; a restart puts them back in line and finishes them byte-exact. On Windows the
     restarted `--headless` EDM is ended the same way, and a third start finishes them."""
     base, root = ctx["base"], ctx["root"]
@@ -2036,7 +2036,7 @@ def settled_stats(pid, most=90):
     The runtime keeps a thread that ran blocking work (a file's write) for ten seconds after its
     last, then lets them go one by one, and each holds a handle on Windows. Read three seconds
     after a wave, a debug build on four cores had 120 to 170 threads more than a minute later,
-    when threads and handles were back where they started (2026-11-07, gaps row 156): the leak
+    when threads and handles were back where they started (2026-11-07): the leak
     phase called that a leak. Read from twelve seconds on, until the threads stop falling."""
     deadline = time.time() + most
     time.sleep(12)
@@ -2092,7 +2092,7 @@ def p_leak(ctx):
 @phase
 def p_sleep(ctx):
     """The computer sleeps in the middle of downloads and wakes: EDM frozen while its connections are dropped, or left silent, then woken; every file finishes byte-exact."""
-    # A real sleep would sleep the computer running the check (gaps row 20). What a download
+    # A real sleep would sleep the computer running the check. What a download
     # meets across one is made here instead: EDM's process frozen (SIGSTOP, as the system stops
     # it), the network gone meanwhile, and the process woken (SIGCONT) to connections that were
     # reset, or that a peer gone away without a word left silent, which only EDM's own silence
@@ -2154,7 +2154,7 @@ def p_clipboard(ctx):
     base, root = ctx["base"], ctx["root"]
     # Only where the clipboard is no one's: an X server of the check's own (the Linux container's
     # Xvfb, which `stress-inside.sh` says so for). Anywhere else a copy would overwrite the
-    # person's own clipboard (gaps row 20).
+    # person's own clipboard.
     if not (sys.platform.startswith("linux") and os.environ.get("EDM_SCRATCH_CLIPBOARD") == "1"
             and shutil.which("xclip") and os.environ.get("DISPLAY")):
         finding("info", "clipboard", "skipped: it runs only on a clipboard that is no one's (the Linux container's Xvfb, EDM_SCRATCH_CLIPBOARD=1, xclip)")
@@ -2255,7 +2255,7 @@ def p_clipboard(ctx):
 
 class Answers:
     """`ui.texts` asked over a connection of its own every 20 ms while a slow handler runs on
-    the window's thread: how long each answer took (gaps row 183). An answer waits behind
+    the window's thread: how long each answer took. An answer waits behind
     whatever the window's thread is doing, so the worst is what a person waits for a frame."""
 
     def __init__(self, edm):
@@ -2488,8 +2488,8 @@ def p_import(ctx):
               bool(asked) and bool(skipped) and len(edm.rows()) == count, f"{said(edm)}; {len(edm.rows())} rows")
         # What the list costs is how soon it asks: counting 10,000 links against 10,000 rows held
         # the window a minute when it was done there. The question is a sheet, whose slide in and
-        # out held the window's thread about 0.27 s each when GPUI began and ended it (gaps row
-        # 194); EDM slides it now with the window working on (`sheets.rs`).
+        # out held the window's thread about 0.27 s each when GPUI began and ended it; EDM slides it
+        # now with the window working on (`sheets.rs`).
         check("import", "the same list again is read and counted off the window's thread: asked within a second",
               bool(asked) and took_ask < 1.0, f"asked in {took_ask:.1f} s")
         held("the same list again, its question opening and closing", answers)

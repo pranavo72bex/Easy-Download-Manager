@@ -70,7 +70,7 @@ async fn fetch_one_segment(
     let staging = done.with_extension("partial");
     let client = &crate::second_path::client_for_piece(client, &options.parts_dir, index);
     // One in the clear is written as it comes, not held whole first; so is one
-    // whose samples are scrambled (SAMPLE-AES), put in the clear once joined (gaps row Y16).
+    // whose samples are scrambled (SAMPLE-AES), put in the clear once joined.
     let key = part.key.as_ref().filter(|k| !part.init && !k.sample);
     if key.is_none() {
         let written = retry::run_up_to(&options.control, options.tries(), || {
@@ -228,7 +228,7 @@ async fn read_segment(
 /// The fetched fragments of a fragmented MP4 (its initialisation segment
 /// first) joined, then cut to `window` (milliseconds) by the muxer's edit
 /// lists, into one file in the parts directory. With no window, the whole: a stream whose
-/// initialisation segment changes part-way is made one MP4 of its runs (gaps row Y16).
+/// initialisation segment changes part-way is made one MP4 of its runs.
 pub(super) async fn cut_fragments(
     parts: &[PathBuf],
     window: Option<(u64, u64)>,
@@ -244,7 +244,7 @@ pub(super) async fn cut_fragments(
 }
 
 /// [`cut_fragments`], with an HLS stream's subtitles carried inside, timed from where the
-/// fragments start (`tfdt`, gaps row Y20); none where `texts` is empty, as before.
+/// fragments start (`tfdt`); none where `texts` is empty, as before.
 pub(super) async fn cut_fragments_with(
     parts: &[PathBuf],
     window: Option<(u64, u64)>,

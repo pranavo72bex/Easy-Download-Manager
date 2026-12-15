@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! HLS shapes that were refused (gaps row Y16), each fetched from a stream made here and served
+//! HLS shapes that were refused, each fetched from a stream made here and served
 //! on loopback, and its finished MP4 read back whole: an initialisation segment that changes
 //! part-way (an advert break and back, its clock started afresh), in a stream that has ended and
 //! in a live recording, and SAMPLE-AES with a clear key, in a transport stream (Apple's sample
@@ -184,7 +184,7 @@ fn assert_in_step(path: &Path, runs: &[Run]) {
 /// An advert break and back: the stream's initialisation segment changes to the advert's (another
 /// picture size, another timescale, another sound rate) and back, and each run's clock starts
 /// again at nought. The MP4 holds every sample once, in order, each decoded with its own run's
-/// set-up, picture and sound starting each run together (gaps row Y16): refused before.
+/// set-up, picture and sound starting each run together: refused before.
 #[tokio::test]
 async fn an_advert_break_with_its_own_initialisation_segment_is_one_mp4_in_step() {
     let runs = advert_break();
@@ -223,7 +223,7 @@ async fn an_advert_break_with_its_own_initialisation_segment_is_one_mp4_in_step(
 /// one more out at each ask, stating the initialisation segment of the first it lists and of each
 /// run after it, and ended once all are out. The recording writes each changed initialisation
 /// segment before its segments, as they come, and is made one MP4 of its runs, as the stream that
-/// had ended is (gaps row Y16).
+/// had ended is.
 #[tokio::test]
 async fn a_live_recordings_advert_break_is_one_mp4_in_step() {
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -302,7 +302,7 @@ async fn a_live_recordings_advert_break_is_one_mp4_in_step() {
 
 /// A transport stream whose H.264 slices and AAC frames are scrambled by SAMPLE-AES, its key
 /// changing between its two segments, is put into an MP4 whose pictures and sound are, byte for
-/// byte and stamp for stamp, those of the stream before it was scrambled (gaps row Y16): refused
+/// byte and stamp for stamp, those of the stream before it was scrambled: refused
 /// before.
 #[tokio::test]
 async fn a_sample_aes_transport_stream_is_cleared_into_the_mp4_of_the_stream_in_the_clear() {
@@ -458,7 +458,7 @@ fn cbcs_fragment(
 /// A fragmented MP4 whose samples are scrambled by `cbcs` (SAMPLE-AES for fragmented MP4): the
 /// picture one block in ten past its subsample's clear bytes, the sound every whole block, a
 /// constant vector, the key changing between the two segments. Its samples come out byte for
-/// byte as they were before, and its sample entries named for what they hold (gaps row Y16).
+/// byte as they were before, and its sample entries named for what they hold.
 #[tokio::test]
 async fn a_cbcs_scrambled_fragmented_stream_is_put_in_the_clear() {
     let picture = picture_spec(

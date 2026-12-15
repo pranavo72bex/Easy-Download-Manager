@@ -5,8 +5,8 @@
 
 //! Range planning (`edm_core::plan`): a file cut into the ranges its connections fetch at once,
 //! over file sizes from one below the smallest range to a terabyte and from one connection to
-//! more than the most allowed. Run by hand, never in CI (docs/testing.md, Benchmarks; gaps
-//! row 190): `cargo bench -p edm-core --bench plan`.
+//! more than the most allowed. Run by hand, never in CI (docs/testing.md, Benchmarks): `cargo bench
+//! -p edm-core --bench plan`.
 
 use std::hint::black_box;
 

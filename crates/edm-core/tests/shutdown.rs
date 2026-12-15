@@ -154,7 +154,7 @@ async fn quitting_with_twenty_downloads_running_stops_them_within_two_seconds_an
         left, 0,
         "{left} runs were still going at the deadline, after {took:?}: {at_deadline:?}"
     );
-    // Allowing for a loaded machine (gaps row N33).
+    // Allowing for a loaded machine.
     let allowed = edm_test_support::allowing_for_load(Duration::from_secs(2));
     assert!(
         took < allowed,

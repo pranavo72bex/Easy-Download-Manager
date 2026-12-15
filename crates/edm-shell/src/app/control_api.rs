@@ -198,7 +198,7 @@ pub fn add_asked(
         save_name: text("name"),
         description: text("description").unwrap_or_default(),
         // Nobody is asked whether it is the same file as one already here: a script settles
-        // the address question itself, and is not stopped by the file's (gaps row W18).
+        // the address question itself, and is not stopped by the file's.
         accept_same: true,
         ..edm_core::AddOptions::default()
     };
@@ -307,12 +307,12 @@ pub const SCRIPT_ACTS_FOR: std::time::Duration = std::time::Duration::from_secs(
 /// file, and the commands EDM runs when a download finishes, are refused for
 /// a moment after: words on a button are no proof of what it does, so the
 /// refusal is made where the file would be run, not only where the click is
-/// aimed (security review, gaps row 159 f).
+/// aimed (security review).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ScriptGuard(Option<std::time::Instant>);
 
 /// When a control client last acted on any window, for what no window holds itself: a download
-/// added or moved into a folder of a script's typing (`folder_refused`, gaps row 199).
+/// added or moved into a folder of a script's typing (`folder_refused`).
 static LAST_ACTED: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
 
 /// Why a download may not be put in `folder` now, or `None`: while a script drives the window
@@ -320,7 +320,7 @@ static LAST_ACTED: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mut
 /// Move/Rename is held to the download folder or below it, as the port's own `downloads.add` is
 /// (`add_asked`) and Options' folders are (`Settings::keep_places_of`): a script that typed
 /// `~/Library/LaunchAgents` there would put a file of a page's choosing where it runs at login
-/// (security audit, gaps row 199).
+/// (security audit).
 pub fn folder_refused(folder: &std::path::Path, download_dir: &std::path::Path) -> Option<String> {
     let acting = edm_core::lock(&LAST_ACTED).is_some_and(|at| at.elapsed() < SCRIPT_ACTS_FOR);
     folder_refused_while(acting, folder, download_dir)

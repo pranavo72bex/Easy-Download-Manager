@@ -28,11 +28,11 @@ cd crates/edm-catcher && cargo test                     # the extension's decisi
   `src/window_tests/`, grouped by what they check: `cargo test -p edm-gpui
   window_tests`), and driven whole by `scripts/human-qa.py` and
   `scripts/app-check.py`. The older egui window's tests were ported to it,
-  file by file, before that window was removed (gaps row G9).
+  file by file, before that window was removed.
 - Every reader of outside input (names, headers, playlists, archives, the
   control protocol) has a property test in `tests/fuzz.rs`; `PROPTEST_CASES=200000
   cargo test --release -p edm-core --test fuzz` hunts deeper.
-- Coverage-guided fuzzing (gaps row H11): `fuzz/` holds a libFuzzer target per reader
+- Coverage-guided fuzzing: `fuzz/` holds a libFuzzer target per reader
   (torrent files, HLS, DASH, Metalink, archives, a ZIP's list, MP4, YouTube's framed stream,
   the JavaScript interpreter). `cd fuzz && cargo +nightly fuzz run archives` runs one;
   `.github/workflows/fuzz.yml` runs each for ten minutes every night, its corpus kept from
@@ -85,7 +85,7 @@ row fails or was not checked, and `--save-baseline` records the window's
 pictures once a change to them is approved. This is what "QA" means here.
 On Windows, start it from PowerShell, not Git Bash (next section).
 
-**Twenty everyday tasks, counted** (gaps row W3). `python -X utf8 scripts/task-steps.py`
+**Twenty everyday tasks, counted**. `python -X utf8 scripts/task-steps.py`
 does each task of [tasks.md](tasks.md) marked "driven" in EDM's real window, through the
 control port as a person would, each in an EDM of its own as a new install has it, counts its
 clicks, keys, typed fields and windows, and checks the task was done; the browser's tasks are
@@ -93,7 +93,7 @@ counted by hand from their path. With reference A's counts filled in by a person
 task where EDM takes more, a row to propose in gaps.md. It is a measure, not part of QA: in sight,
 from PowerShell on Windows, like `human-qa.py`.
 
-**On CI, reported and not gating** (`.github/workflows/contract-linux.yml`, gaps row R5). On
+**On CI, reported and not gating** (`.github/workflows/contract-linux.yml`). On
 each pull request, each push to main and by hand, CI's Linux runner runs `sh
 scripts/linux-human-qa.sh` exactly as it runs on a machine with Docker: a build of the checkout in
 a Debian 12 container, `human-qa.py` on an X display nobody watches, Chromium in Edge's place.
@@ -108,7 +108,7 @@ checks the counting.
 ## On Windows: what goes wrong, and what to do
 
 What a Windows computer does differently, met on the maintainer's laptop and
-written here so the next person need not meet it again (gaps row X4):
+written here so the next person need not meet it again:
 
 - **UTF-8 is set by each script.** Every Python script under `scripts/` and
   `qa/` sets UTF-8 for its own output, for the files it reads and writes, and
@@ -168,7 +168,7 @@ runs EDM's release build on Windows, macOS or Linux (and reference A as well, on
 has it), and `node bench/compare.mjs` judges each parameter. It exits 0 only when EDM is better in
 all of them. A parameter where EDM is worse is a row in `gaps.md`.
 
-**Weekly on CI, against EDM's own last numbers** (`.github/workflows/bench.yml`, gaps row R5).
+**Weekly on CI, against EDM's own last numbers** (`.github/workflows/bench.yml`).
 Every Tuesday and by hand, a Linux runner builds EDM's release, runs `bench.mjs`'s scenarios (all
 but `inet`, `BENCH_REPS=3`) with EDM alone under Xvfb, and `node bench/against-last.mjs <now>
 <last>` compares each parameter's median with the last passing run of the workflow on the same
@@ -260,7 +260,7 @@ What a release binary is made of: `cargo bloat --release -p edm-gpui --crates` w
 
 ## Benchmarks (criterion)
 
-Microbenchmarks, with the `criterion` crate, of the code a large list leans on (gaps row 190).
+Microbenchmarks, with the `criterion` crate, of the code a large list leans on.
 They are run by hand, on a quiet machine, to compare two builds on that machine; **they never
 gate CI**, and no CI job runs them, as shared runners are too noisy for them. `cargo test`
 neither builds nor runs them (it would only with `--benches`). From the repository's root:
@@ -319,7 +319,7 @@ test and the release gate. `--phases engine` runs one phase; `--list` prints eve
 |---|---|---|
 | `scripts/app-check.py` | The real binary as a process: the one-instance lock, a browser hand-off, downloads sorted, HLS, a player page that is not YouTube's refused with a reason, a proxy not gone around, a speed limit, a schedule, the login launch in the tray, the command line (`list`, `status`, `pause`…, exit codes), the control protocol, headless and MCP | `python3 scripts/app-check.py` (`EDM_BINARY=` for a packaged one) |
 | `scripts/smoke.py` | An *installed* EDM starts, answers as the browsers' native host, opens a window, runs headless and downloads byte-exact. The same on Linux, Windows and macOS | `python3 scripts/smoke.py /path/to/edm-gpui` |
-| `scripts/chrome-check.py` | The extension in Chrome for Testing handing off to a real EDM: byte-exact files, the browser's copy gone, cookie-gated files left to the browser, no host. With `EDM_CHROME_YOUTUBE=1`, last, the one case that goes to the network (its rows print as SKIP without it): a local page embedding a YouTube player by iframe, from youtube-nocookie.com and youtube.com, gets the panel in the frame and its click lists the qualities EDM read from the watch page (gaps row Y12) | `sh scripts/package.sh` then `python3 scripts/chrome-check.py` (`EDM_CHROME_YOUTUBE=1` for the embedded player) |
+| `scripts/chrome-check.py` | The extension in Chrome for Testing handing off to a real EDM: byte-exact files, the browser's copy gone, cookie-gated files left to the browser, no host. With `EDM_CHROME_YOUTUBE=1`, last, the one case that goes to the network (its rows print as SKIP without it): a local page embedding a YouTube player by iframe, from youtube-nocookie.com and youtube.com, gets the panel in the frame and its click lists the qualities EDM read from the watch page | `sh scripts/package.sh` then `python3 scripts/chrome-check.py` (`EDM_CHROME_YOUTUBE=1` for the embedded player) |
 | `scripts/firefox-check.py` | The same in a real Firefox | `python3 scripts/firefox-check.py native` |
 | `scripts/chrome-check.py` with `CHROME_PATH` set to Microsoft Edge | The same 69 checks in Edge itself (catching, helping connections, PDF in a tab, Alt, paused sites, popup, no-host); Edge's and Chrome's host registrations are set aside for the run and put back | `CHROME_PATH="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" EDM_CHROME_HEADLESS=1 python3 scripts/chrome-check.py` |
 | `scripts/panel-check.py` | The "Download video" panel's hard cases in Chromium | `python3 scripts/panel-check.py` |
@@ -331,7 +331,7 @@ By hand only (they reach real sites, so no change's CI runs them):
 `scripts/youtube-check.py`, `scripts/live-panel-check.py`,
 `scripts/real-sites.py`, `scripts/out-of-box-check.py`, `scripts/video-sites-check.py`.
 
-**The daily site watch** (`.github/workflows/sites.yml`, gaps row W6) runs two of them each day
+**The daily site watch** (`.github/workflows/sites.yml`) runs two of them each day
 on Linux under Xvfb, with a release EDM in a new browser profile signed in nowhere and
 `EDM_SKIP_LOCAL=1`: `youtube-check.py --json` and `sites-check.py --public --json` (the sites
 `docs/site-list.md` says need no sign-in). `scripts/site-table.py` turns their JSON into the
@@ -353,7 +353,7 @@ named volume (`edm-linux-target`); later runs take minutes.
 | Script | What it proves |
 |---|---|
 | `sh scripts/linux-check.sh` | `app-check.py` against the Linux binary under Xvfb |
-| `sh scripts/linux-gui-check.sh` | Real mouse and keys on EDM's window and tray (xdotool, openbox, a StatusNotifier watcher and host): Add URL, Stop and Resume, Options, closing into the tray and bringing it back, Start on login started by `dex` as a session does, extracting a downloaded zip from its row menu, the command line against the live window, every tab of Options clicked and a value set and saved, a finished file's SHA-256 and a pasted digest checked in Properties, several files renamed by a pattern after a Ctrl-click, and a watched folder set in Options that picks up a saved link; and, over AT-SPI as Orca reads it, the list as a screen reader is told it (a table of rows and cells, a greyed button, a running bar's value, what finished or failed said in the status region; gaps row U23). EDM's main window is found by its title, "EDM" or one ending " — EDM" while downloads run (gaps row U16). Window positions come from `xwininfo`, not `xdotool`, which is one title bar out under some window managers. `EDM_ORCA=1` adds Orca, a real screen reader |
+| `sh scripts/linux-gui-check.sh` | Real mouse and keys on EDM's window and tray (xdotool, openbox, a StatusNotifier watcher and host): Add URL, Stop and Resume, Options, closing into the tray and bringing it back, Start on login started by `dex` as a session does, extracting a downloaded zip from its row menu, the command line against the live window, every tab of Options clicked and a value set and saved, a finished file's SHA-256 and a pasted digest checked in Properties, several files renamed by a pattern after a Ctrl-click, and a watched folder set in Options that picks up a saved link; and, over AT-SPI as Orca reads it, the list as a screen reader is told it (a table of rows and cells, a greyed button, a running bar's value, what finished or failed said in the status region). EDM's main window is found by its title, "EDM" or one ending " — EDM" while downloads run. Window positions come from `xwininfo`, not `xdotool`, which is one title bar out under some window managers. `EDM_ORCA=1` adds Orca, a real screen reader |
 | `sh scripts/linux-wayland-close-check.sh` | Closing the window under sway (headless Wayland) with a tray present: EDM stays up, answers and is not marked hidden |
 | `sh scripts/linux-kde-close-check.sh` | The same under **KWin 6** (KDE's compositor, Arch image `scripts/linux/Dockerfile.kde`): closing minimizes the window, a download started meanwhile completes, and restoring it shows it again. This is the reported ghost-window bug |
 | `sh scripts/linux-wayland-drag-check.sh`, `linux-drag-check.sh` | A link dragged onto the window under Wayland (sway) and X11 (real Firefox), and a finished file dragged out |

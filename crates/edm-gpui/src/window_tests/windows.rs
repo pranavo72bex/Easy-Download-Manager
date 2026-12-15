@@ -95,8 +95,7 @@ fn properties_of_two_downloads_open_in_windows_of_their_own() {
 }
 
 /// While a download runs, the main window's title says how far the downloads are (and how fast,
-/// once measured) before " — EDM", as the port reads it; "EDM" again once nothing runs (gaps row
-/// U16).
+/// once measured) before " — EDM", as the port reads it; "EDM" again once nothing runs.
 #[test]
 fn the_main_windows_title_says_how_far_the_downloads_are() {
     let world = world();
@@ -138,9 +137,9 @@ fn the_main_windows_title_says_how_far_the_downloads_are() {
     h.until("the title EDM once nothing runs", |h| title(h) == "EDM");
 }
 
-/// Fifty windows opened and closed, About and Add URL alternately (gaps row G6): About opens as
+/// Fifty windows opened and closed, About and Add URL alternately: About opens as
 /// a window of its own and closes with its close button, Add URL as a card over EDM's window
-/// (gaps row D6) closed with its Cancel, and none is left behind. Open files and
+/// closed with its Cancel, and none is left behind. Open files and
 /// threads are not counted here: this process's tests run side by side, so the count would move
 /// with them; what the churn costs a desktop is for a person to read in the real window.
 #[test]

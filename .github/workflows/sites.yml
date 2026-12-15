@@ -1,6 +1,6 @@
 name: Sites, daily
 
-# The site watch (gaps row W6). Video sites change their pages and players without notice, and
+# The site watch. Video sites change their pages and players without notice, and
 # until this ran a break was found by a user (rows 204, 205 and 209 were found late). Every day,
 # and by hand, a release EDM and its extension are put in a new browser profile, signed in
 # nowhere, under a virtual display, and the real sites are checked as a person uses them: a

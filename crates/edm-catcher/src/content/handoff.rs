@@ -222,7 +222,7 @@ pub(super) fn clicked() {
             // the panel still saying it reads the qualities) rather than
             // the page handed over unasked or the click given back, as a
             // first click that comes before the player has a list would
-            // hand the page over (macOS, gaps row 178).
+            // hand the page over (macOS).
             // Listed by the player meanwhile, or the panel no longer
             // reading (a new player under it): nothing more to do here.
             let _ = heights_listed(player).await;

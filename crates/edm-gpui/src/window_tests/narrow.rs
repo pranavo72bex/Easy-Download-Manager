@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The window at a phone's width (gaps row N7): the top bar, the cards, the overflow menu
+//! The window at a phone's width: the top bar, the cards, the overflow menu
 //! and the drawer, each the desktop's own views and commands; and the desktop's layout kept
 //! at every width a desktop window had.
 
@@ -152,7 +152,7 @@ fn the_drawer_shows_the_categories_and_queues() {
     assert!(!h.shows("Recheck queue"), "{:?}", h.texts());
 }
 
-/// Escape (a phone's Back, gaps row N16) closes what the phone's layout holds over the
+/// Escape (a phone's Back) closes what the phone's layout holds over the
 /// cards: a submenu walked into goes back to the overflow menu, then the sheet closes, then
 /// the drawer; with nothing open the cards stay as they are.
 #[test]
@@ -323,8 +323,8 @@ fn the_bottom_navigation_chooses_the_places_and_opens_options() {
 }
 
 /// A card held: its menu opens while the finger is still down, Delete and Resume as big buttons
-/// at its top, and the lift that follows neither opens the download nor closes the menu (gaps
-/// row C22). A finger that moves first is scrolling, and opens nothing.
+/// at its top, and the lift that follows neither opens the download nor closes the menu. A finger
+/// that moves first is scrolling, and opens nothing.
 #[test]
 fn a_card_held_opens_its_menu_with_its_main_actions_at_the_top() {
     let _file = settings_file();
@@ -367,7 +367,7 @@ fn a_card_held_opens_its_menu_with_its_main_actions_at_the_top() {
 }
 
 /// A card menu's Select: from then on a tap ticks or unticks a card, the top bar counts them and
-/// deletes them all; Back, or the last card unticked, ends the choosing (gaps row N23).
+/// deletes them all; Back, or the last card unticked, ends the choosing.
 #[test]
 fn select_in_a_cards_menu_chooses_several_with_taps() {
     let _file = settings_file();
@@ -427,7 +427,7 @@ fn select_in_a_cards_menu_chooses_several_with_taps() {
 }
 
 /// A finished download removed on the phone: a bar over the list's foot says so and offers
-/// Undo, which puts it back, the bar gone (gaps row N23).
+/// Undo, which puts it back, the bar gone.
 #[test]
 fn removing_on_the_phone_offers_undo_in_a_bar() {
     let _file = settings_file();
@@ -458,7 +458,7 @@ fn removing_on_the_phone_offers_undo_in_a_bar() {
 }
 
 /// A place held in the drawer: the place is chosen, the drawer closes, and its menu opens as a
-/// sheet whose items do what the right-click menu's do (gaps row N23).
+/// sheet whose items do what the right-click menu's do.
 #[test]
 fn a_place_held_opens_its_menu_as_a_sheet() {
     let _file = settings_file();
@@ -483,7 +483,7 @@ fn a_place_held_opens_its_menu_as_a_sheet() {
 }
 
 /// A finger held on a card opens its menu while it is still down, and the press is felt, as a
-/// phone's own long press is (gaps row C22): the phone's haptic feedback is asked for.
+/// phone's own long press is: the phone's haptic feedback is asked for.
 #[test]
 fn a_long_press_on_a_card_opens_its_menu_and_is_felt() {
     use std::sync::atomic::Ordering;
@@ -503,7 +503,7 @@ fn a_long_press_on_a_card_opens_its_menu_and_is_felt() {
 }
 
 /// Several finished files chosen go to another app together: the choosing bar offers Share
-/// for any number of them, and not while a download chosen has no file yet (gaps row N23).
+/// for any number of them, and not while a download chosen has no file yet.
 #[test]
 fn share_is_offered_for_several_finished_files_chosen() {
     let _file = settings_file();
@@ -554,8 +554,8 @@ fn share_is_offered_for_several_finished_files_chosen() {
     });
 }
 
-/// A sheet opened gives its first line the keys, and each of its lines is a tab stop (gaps row
-/// E25): the keys stayed on the window behind it.
+/// A sheet opened gives its first line the keys, and each of its lines is a tab stop: the keys
+/// stayed on the window behind it.
 #[test]
 fn an_opened_sheet_has_the_keys() {
     let _file = settings_file();
@@ -598,7 +598,7 @@ fn an_opened_sheet_has_the_keys() {
 }
 
 /// A finger's press shows the moment it lands, as `.active()` never did on a phone, where a tap
-/// is a press and release together at the lift (gaps row V25): on the card under it, or on the
+/// is a press and release together at the lift: on the card under it, or on the
 /// card's ⋮ alone where it lands on that; the lift ends it and is the tap.
 #[test]
 fn a_fingers_press_shows_as_it_lands_on_the_innermost_thing() {
@@ -715,7 +715,7 @@ fn a_stopped_cards_percentage_is_not_cut() {
 }
 
 /// A phone's Downloads tab has All, Unfinished and Finished pills; one tapped shows that place
-/// and the tab stays lit (gaps row D8).
+/// and the tab stays lit.
 #[test]
 fn the_downloads_tab_has_filter_pills() {
     let world = crate::harness::world::world();

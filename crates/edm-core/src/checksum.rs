@@ -210,8 +210,8 @@ pub(crate) const LISTS: [(&str, Algorithm); 2] = [
     ("SHA512SUMS", Algorithm::Sha512),
 ];
 
-/// The digest a server's answer gives for the whole file it sends, where it gives one (gaps row
-/// W19): `Repr-Digest` (`sha-256=:…:`), the older `Digest` (`SHA-256=…`) and `Content-MD5`, each
+/// The digest a server's answer gives for the whole file it sends, where it gives one:
+/// `Repr-Digest` (`sha-256=:…:`), the older `Digest` (`SHA-256=…`) and `Content-MD5`, each
 /// in base64. The strongest hash offered is taken, a `Repr-Digest` before the others at the same
 /// strength; a hash EDM does not know, or a value of the wrong length for its hash, is passed over.
 ///

@@ -9,7 +9,7 @@
 //! same name (`names::earlier_of_the_same_name`). The queue is a real one, as
 //! `session/under_load_tests.rs` builds it: 10,000 rows added for later and four running
 //! against a loopback server that never answers. EDM's home is a temporary folder
-//! (`EDM_HOME`). Run by hand, never in CI (docs/testing.md, Benchmarks; gaps row 190):
+//! (`EDM_HOME`). Run by hand, never in CI (docs/testing.md, Benchmarks):
 //! `cargo bench -p edm-shell --bench large_list`.
 
 use std::hint::black_box;

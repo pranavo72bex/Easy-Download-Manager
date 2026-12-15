@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! A `.torrent` file from a page or another app (gaps row H11).
+//! A `.torrent` file from a page or another app.
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let _ = edm_torrent::metainfo(data);
 });

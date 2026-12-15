@@ -34,14 +34,14 @@ impl Backend {
         self.queue.allowance_spent()
     }
 
-    /// What of the computer's state holds every download now (gaps row W11: a metered
+    /// What of the computer's state holds every download now (a metered
     /// connection, a low battery); `None` while nothing does.
     #[must_use]
     pub fn held_by(&self) -> Option<edm_core::Hold> {
         self.queue.held_by()
     }
 
-    /// Every download held for `hold`, or let go on with `None` (gaps row W11): told by the
+    /// Every download held for `hold`, or let go on with `None`: told by the
     /// application's tick, which reads the computer's state as Options › Downloads asks.
     pub fn hold_for(&self, hold: Option<edm_core::Hold>) {
         self.queue.hold_for(hold);

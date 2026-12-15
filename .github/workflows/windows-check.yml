@@ -31,7 +31,7 @@ jobs:
       - name: EDM
         # The runner has no graphics driver: GPUI draws through Direct3D 11
         # on Windows' own software adapter (WARP), which needs nothing beside
-        # the program (docs/decisions.md, 2026-11-11).
+        # the program (2026-11-11).
         run: cargo build --release -p edm-gpui --locked
       - name: app-check
         env:
@@ -39,7 +39,7 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/app-check.py
       - name: YouTube read by EDM's own JavaScript alone
-        # edm-js (gaps row F15), with Windows' own Chakra kept out (EDM_JS_ONLY): live
+        # edm-js, with Windows' own Chakra kept out (EDM_JS_ONLY): live
         # videos read and the first kilobyte of each chosen stream asked for, as a download
         # asks it.
         env:

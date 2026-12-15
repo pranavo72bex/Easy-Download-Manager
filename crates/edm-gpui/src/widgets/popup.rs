@@ -56,8 +56,7 @@ struct Picking {
     /// the sheet opens, the arrows and Tab moving among them round and never out
     /// of the sheet.
     keys: Vec<gpui::FocusHandle>,
-    /// What had the keys as it opened (the pop-up button): given them back as it closes (gaps
-    /// row E46).
+    /// What had the keys as it opened (the pop-up button): given them back as it closes.
     opener: Option<gpui::FocusHandle>,
     /// The search box of a list with more than [`SEARCH_FROM`] choices, and what it holds;
     /// the subscription that follows its typing lives as long as the sheet.
@@ -183,11 +182,11 @@ pub fn button_of(
         .id((field, item))
         .when_some(picker, |button, picker| button.child(picker))
         .role(Role::ComboBox)
-        // Says whether its choices are open, as the side panel and Advanced do (gaps row E47).
+        // Says whether its choices are open, as the side panel and Advanced do.
         .aria_expanded(expanded)
-        // Told off to a screen reader where it is greyed (gaps row U23).
+        // Told off to a screen reader where it is greyed.
         .off_where_greyed()
-        // Reached by Tab, opened by Space or Return (gaps row U2).
+        // Reached by Tab, opened by Space or Return.
         .tab_index(0)
         .focus_visible(move |s| s.border_2().border_color(theme.accent_text))
         // Named by what it sets, its choice as its value: named by its choice alone, a screen
@@ -229,7 +228,7 @@ pub fn button_of(
         })
         .text_size(px(TEXT))
         .whitespace_nowrap()
-        // A finger's press, which `.active()` never shows on a phone (gaps row V25).
+        // A finger's press, which `.active()` never shows on a phone.
         .map(|b| crate::widgets::press::first(b, RADIUS, theme))
         .child(screen.label(words))
         // The system's up-and-down chevrons, at the trailing end.

@@ -197,7 +197,7 @@ impl<W: WindowServices> Platform for Desktop<W> {
     }
 
     /// As `notify`, with a Retry button where the system draws one: Linux's
-    /// servers, macOS's centre and Windows' toasts (gaps row U15).
+    /// servers, macOS's centre and Windows' toasts.
     fn notify_failure(&self, title: &str, body: &str, id: u64) {
         let note = Note {
             title: title.to_string(),
@@ -288,7 +288,7 @@ impl<W: WindowServices> Platform for Desktop<W> {
 
     /// On Linux the chooser is the desktop portal's, else zenity's; with
     /// neither, the window's panel answers as if cancelled. On a phone the
-    /// window's own (gaps row N9): the system's document picker for a file,
+    /// window's own: the system's document picker for a file,
     /// the folders EDM can download into for a folder. Elsewhere the system
     /// has one.
     fn can_choose_folder(&self) -> bool {

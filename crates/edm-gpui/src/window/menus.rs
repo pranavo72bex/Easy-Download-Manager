@@ -39,7 +39,7 @@ pub struct Ticks {
     pub toolbar: bool,
     /// Options › General › Show menu bar: the menus beside the app menu, Edit and Window.
     pub menus: bool,
-    /// View › Details (gaps row E8).
+    /// View › Details.
     pub details: bool,
     /// View › Drop target.
     pub drop_target: bool,
@@ -146,7 +146,7 @@ pub struct Confirm;
 #[action(namespace = edm, no_json)]
 pub struct Dismiss;
 
-/// Tab: the keyboard to the next control of the window in front (gaps row U2).
+/// Tab: the keyboard to the next control of the window in front.
 #[derive(Clone, PartialEq, Default, Action)]
 #[action(namespace = edm, no_json)]
 pub struct FocusNext;
@@ -161,7 +161,7 @@ pub struct FocusPrevious;
 #[action(namespace = edm, no_json)]
 pub struct RowMenuByKey;
 
-/// Ctrl+Tab: Options' next page (gaps row U2).
+/// Ctrl+Tab: Options' next page.
 #[derive(Clone, PartialEq, Default, Action)]
 #[action(namespace = edm, no_json)]
 pub struct NextPage;
@@ -196,7 +196,7 @@ pub struct OpenGuide {
 }
 
 /// The Dock menu's "Open download folder": the folder Options › Save to
-/// names, in Finder, whether or not EDM's window is showing (gaps row U16).
+/// names, in Finder, whether or not EDM's window is showing.
 #[derive(Clone, PartialEq, Action)]
 #[action(namespace = edm, no_json)]
 pub struct OpenDownloadFolder;
@@ -468,7 +468,7 @@ pub fn bind_keys(cx: &mut App) {
     // A tab view's next and previous page, on every system (Options).
     bindings.push(KeyBinding::new("ctrl-tab", NextPage, None));
     bindings.push(KeyBinding::new("ctrl-shift-tab", PreviousPage, None));
-    // Tab and Shift+Tab walk a window's controls (gaps row U2), from a text field too: its own
+    // Tab and Shift+Tab walk a window's controls, from a text field too: its own
     // indenting, bound in its context, is for a code editor, not a form, and this binding of the
     // same context, made after it, comes first.
     for context in [None, Some("Input")] {
@@ -572,8 +572,7 @@ fn shown(command: Command) -> String {
 /// Downloads › Speed limiter's items, top to bottom (`None` a separator),
 /// each with whether it is ticked at a limit of `speed_limit` KB/s: Limit
 /// speed while a limit is in force, and the preset that is, as the tray
-/// ticks them. The status bar's Speed limiter pops up the same (gaps row
-/// U29).
+/// ticks them. The status bar's Speed limiter pops up the same.
 pub(crate) fn speed_limiter(speed_limit: u64) -> Vec<Option<(Command, bool)>> {
     use edm_desktop_base::tray::{ticked, PRESETS};
     let mut choices = vec![Some((Command::SpeedLimiterToggle, speed_limit > 0)), None];

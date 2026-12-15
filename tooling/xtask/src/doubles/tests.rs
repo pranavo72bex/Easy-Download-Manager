@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The doubles ratchet's count of `Cargo.lock`, its baseline and its verdicts (gaps row A18).
+//! The doubles ratchet's count of `Cargo.lock`, its baseline and its verdicts.
 
 use super::*;
 

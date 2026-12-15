@@ -45,7 +45,7 @@ pub fn tiny_webm_at(path: &Path, codec: &str, kind: u64, frames: usize, start_ms
     std::fs::write(path, [header, segment].concat()).unwrap();
 }
 
-/// A WebM of Opus sound (gaps row Y25): `packets`, each `frame_ms` long and a block of its own,
+/// A WebM of Opus sound: `packets`, each `frame_ms` long and a block of its own,
 /// after the `OpusHead` that names `channels` and the decoder's `pre_skip` samples at 48 kHz.
 pub fn opus_webm(path: &Path, channels: u8, pre_skip: u16, frame_ms: u16, packets: &[Vec<u8>]) {
     let header = element(EBML, &element(0x4282, b"webm"));

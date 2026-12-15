@@ -23,13 +23,13 @@ silent Reddit post's does; the result says "picture only expected".
     python3 scripts/sites-check.py --json out.json   # also each site's result as JSON (site-table.py)
     python3 scripts/sites-check.py --file-hosts      # dropbox google-drive mediafire (below)
 
-The file-storage services (gaps row W7) are checked without a browser: each one's public share
+The file-storage services are checked without a browser: each one's public share
 address is given to EDM as Add URL gives it (the control protocol's `downloads.add`, EDM started
 headless on a throwaway home), and the file itself must land under the service's own name, not
 the share page's HTML. A large file is not fetched whole: it passes once its row has the
 service's name and size and bytes are arriving, and is then cancelled.
 
-`--public` is what the daily site watch runs (.github/workflows/sites.yml, gaps row W6),
+`--public` is what the daily site watch runs (.github/workflows/sites.yml),
 with YouTube left to youtube-check.py.
 
 No credentials are used and nobody is signed in: a site that puts a login wall
@@ -59,7 +59,7 @@ import time
 import urllib.parse
 import urllib.request
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -136,7 +136,7 @@ SITES = {
     "reddit-videos": {"listing": "https://www.reddit.com/r/nextfuckinglevel/top/?t=week", "discover": REDDIT_JS,
                       "signin_url": "https://www.reddit.com/login/", "signed_in": REDDIT_SIGNED_IN},
     # Its posts often have no sound: a file without one passes when the stream EDM was given lists
-    # none (`stream_sound`, gaps row 205), and fails when it lists one.
+    # none (`stream_sound`), and fails when it lists one.
     "reddit": {"listing": "https://www.reddit.com/r/oddlysatisfying/top/?t=week", "discover": REDDIT_JS,
                "signin_url": "https://www.reddit.com/login/", "signed_in": REDDIT_SIGNED_IN},
     # Its login form's box is named "password", not Facebook's "pass": the shared test took the
@@ -155,8 +155,8 @@ SITES = {
 PUBLIC = ("vimeo", "tiktok", "x", "x2", "instagram", "dailymotion", "rumble", "twitch", "twitch-clip",
           "bilibili", "peertube")
 
-# File-storage services' public share addresses ("anyone with the link"), signed out (gaps row
-# W7). None of these files is the service's own: each is a public file linked from a project's
+# File-storage services' public share addresses ("anyone with the link"), signed out. None of these
+# files is the service's own: each is a public file linked from a project's
 # public page, looked at on 2026-11-18. A file that goes is replaced by another public one
 # (SITES_URL_<NAME> names one for a run). `name` is what the service's own Content-Disposition
 # calls it; `size`, where given, is a file not fetched whole (`enough` bytes, then cancelled).
@@ -199,7 +199,7 @@ RECT = """(() => { const allVideos = () => { const out = []; const promoted = v 
   if (!v) return null; v.scrollIntoView({block: 'center'}); const r = v.getBoundingClientRect();
   return { x: r.left, y: r.top, w: r.width, h: r.height, paused: v.paused, src: (v.currentSrc || v.src || '').slice(0, 120) }; })()"""
 CONSENT = """(() => { const words = /^(accept all|accept|allow all|allow all cookies|agree|i agree|ok|got it|accept cookies|decline optional cookies|continue)$/i;
-  // A sign-up box's own "Continue" (Dailymotion's "Join Dailymotion", gaps row 170) is not a
+  // A sign-up box's own "Continue" (Dailymotion's "Join Dailymotion") is not a
   // consent: a box that asks for an address or a password is a wall, left for WALL to say.
   const asks = b => { const box = b.closest('[role=dialog], [aria-modal=true], form');
     return !!box && !!box.querySelector('input[type=email], input[type=password], input[name*=mail i]'); };
@@ -518,7 +518,7 @@ def one(base, name, site, engine_dl, worker=None):
     # SITES_CARET=1: the small arrow beside the button, which opens the list of
     # qualities, rather than the button, which sends the best at once.
     # On a narrow video the panel is compact (the download mark and the close mark only, 72
-    # wide, gaps row 76): its mark is clicked, not 60 across, which is the close mark there.
+    # wide): its mark is clicked, not 60 across, which is the close mark there.
     compact = state["w"] < 240
     across = state["w"] - 22 if os.environ.get("SITES_CARET") and not compact else (18 if compact else 60)
     shot("2-panel")
@@ -566,7 +566,7 @@ def one(base, name, site, engine_dl, worker=None):
         if os.environ.get("SITES_EVAL_AFTER"):
             out["eval_after"] = tab.evaluate(pathlib.Path(os.environ["SITES_EVAL_AFTER"]).read_text(encoding="utf-8"))
         # A sign-in or sign-up box that would not close sits over the page, so the panel's
-        # click reached the box, not EDM (Dailymotion's "Join Dailymotion", gaps row 170).
+        # click reached the box, not EDM (Dailymotion's "Join Dailymotion").
         if (out.get("wall") or "").startswith("login wall"):
             out["result"] = (f"a login wall covers the player ({out['wall']}), "
                              "so EDM's panel cannot be used under it")
@@ -586,7 +586,7 @@ def one(base, name, site, engine_dl, worker=None):
         return out
     out["file"] = got[0].name
     out["size"] = got[0].stat().st_size
-    # What the page's title gave the name (gaps row 75): the row's hint beside the name it got.
+    # What the page's title gave the name: the row's hint beside the name it got.
     row = next((r for r in cc.queue_rows(engine_dl.parent / "edm-home") if r.get("path") == str(got[0])), {})
     out["title_hint"] = row.get("title_hint")
     out["media"] = inspect(got[0])
@@ -596,7 +596,7 @@ def one(base, name, site, engine_dl, worker=None):
     if whole_picture and not sound:
         # Many posts have no sound at all (a silent Reddit post's master lists no audio
         # rendition): the stream EDM was given is read, as the page reads it, before the file is
-        # called short of one (gaps row 205).
+        # called short of one.
         out["sound_listed"], out["stream_read"] = stream_sound(tab, row.get("url") or "", url)
         # Or the player said so itself: Instagram's sound button reads "Video has no audio".
         if out["sound_listed"] is None and "no audio" in (out.get("sound_on") or "").lower():
@@ -678,7 +678,7 @@ def sites(base, origin, engine_dl, engine_home, worker):
     # The real sites are read with the rules the app ships (Vimeo's player config, Facebook's
     # finders ...), not the test page's that chrome-check's own checks put in EDM's home
     # (revision 999, for 127.0.0.1 alone): written over them under a higher revision, and the
-    # extension made to ask the app again, which serves them in its hello (gaps row 204).
+    # extension made to ask the app again, which serves them in its hello.
     # The test page's rules go back afterwards, higher again: chrome-check's own checks that
     # follow these (rows 69, 118, 125) read them, and failed with the shipped ones left there.
     rules = engine_home / "rules.json"

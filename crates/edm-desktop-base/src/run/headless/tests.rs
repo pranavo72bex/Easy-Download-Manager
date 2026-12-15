@@ -207,7 +207,7 @@ fn a_batch_reaches_the_view_but_not_a_step() {
     assert_eq!(steps[1]["ok"], json!(false), "{answered}");
 }
 
-/// gaps row W10: with no window, a followed one's reading is taken in as the window takes it:
+/// With no window, a followed one's reading is taken in as the window takes it:
 /// one no longer followed is let go with nothing added, and one that could not be read is a
 /// problem said in English. (What a reading adds saves what it has seen, which these tests,
 /// on the real home, do not: the window's test adds.)

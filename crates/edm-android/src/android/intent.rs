@@ -122,7 +122,7 @@ const COPY_WITHIN: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// [`copy`] on a thread of its own, waited for up to [`COPY_WITHIN`]: a sharing app whose
 /// stream never ends held the share lock for good, and every later share waited behind it
-/// (gaps row H37). Past the time the copy is left to its thread and the share is refused.
+///. Past the time the copy is left to its thread and the share is refused.
 fn copy_within(uri: String, torrents: std::path::PathBuf) -> Result<std::path::PathBuf, String> {
     crate::shared::within(
         COPY_WITHIN,

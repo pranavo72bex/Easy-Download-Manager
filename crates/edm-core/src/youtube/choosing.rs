@@ -10,8 +10,8 @@ use super::*;
 
 /// Sets every sound track but the video's own aside: the original where one
 /// is named, else the one the player would play. Where that would leave no
-/// sound at all, nothing is set aside. With a language `want`ed (Options, gaps
-/// row Y10) the tracks speaking it are kept instead (the original before a
+/// sound at all, nothing is set aside. With a language `want`ed (Options) the tracks speaking it
+/// are kept instead (the original before a
 /// dub, a plain one before a described one), where any does; where none does,
 /// the video's own as above.
 pub(super) fn set_dubs_aside(formats: &mut [Format], want: Option<&str>) {
@@ -124,7 +124,7 @@ pub(super) fn xtags(url: Option<&str>, cipher: Option<&str>) -> Vec<(String, Str
 impl Format {
     pub(super) fn of(f: &Value) -> Option<Format> {
         // A locked (DRM) stream, a live one. One served only as numbered pieces is read, and
-        // fetched piece by piece (gaps row Y14): it was left out, and a video served that way
+        // fetched piece by piece: it was left out, and a video served that way
         // lost its higher qualities.
         if f.get("drmFamilies").is_some() || f.get("targetDurationSec").is_some() {
             return None;
@@ -153,7 +153,7 @@ impl Format {
             .or_else(|| f.get("cipher"))
             .and_then(Value::as_str)
             .map(str::to_string);
-        // Neither: kept, marked, for the framed stream the answer may name (gaps row Y2); its
+        // Neither: kept, marked, for the framed stream the answer may name; its
         // `xtags` are then the answer's own, written as the stream writes them.
         let framed = url.is_none() && cipher.is_none();
         let tags_written = f.get("xtags").and_then(Value::as_str).map(str::to_string);
@@ -375,7 +375,7 @@ pub(super) fn choose_with(
     Some(vec![(*picture).clone(), sound])
 }
 
-/// [`choose`], the picture a list line was built from first (gaps row Y9): the list is read
+/// [`choose`], the picture a list line was built from first: the list is read
 /// from the watch page's own data and the download from a client's answer, which can lack that
 /// format or hold another at its height. Taken by its format number where the answer has it,
 /// with the sound [`choose`] would join it with; else as [`choose`] takes the line's height,

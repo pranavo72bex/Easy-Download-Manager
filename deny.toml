@@ -1,6 +1,6 @@
 # `cargo deny check`, run in CI (.github/workflows/audit.yml) for desktop/ and
 # crates/edm-catcher/: the licences of what EDM is built from, where it comes from, and the
-# advisories against it (gaps row 190).
+# advisories against it.
 
 [graph]
 # Every system EDM ships for, so that a crate pulled in only on one of them is
@@ -36,7 +36,7 @@ ignore = [
     "RUSTSEC-2025-0134",
     "RUSTSEC-2026-0206",
     "RUSTSEC-2026-0192",
-    # chrono "unmaintained" (.cargo/audit.toml says why; gaps row 215).
+    # chrono "unmaintained" (.cargo/audit.toml says why).
     "RUSTSEC-2026-0543",
 ]
 
@@ -79,7 +79,7 @@ ignore = true
 # Two versions of one crate cost size and build time, but come from upstream
 # crates moving at different speeds: said, not refused. Their list only shrinks:
 # `cargo xtask layers` refuses a crate in more versions than
-# tooling/xtask/doubles-baseline.txt lists (gaps row A18, xtask/src/doubles.rs).
+# tooling/xtask/doubles-baseline.txt lists (xtask/src/doubles.rs).
 multiple-versions = "warn"
 wildcards = "deny"
 # EDM's crates (none published) and the copies in vendor are paths,

@@ -180,7 +180,7 @@ pub fn stream_seen(seen: &Seen) -> Option<Stream> {
     // `application/vnd.apple.mpegurl`, `audio/x-mpegurl` and the `application/octet-stream-m3u8`
     // some servers send.
     // An answer that is a document, not a playlist (an ad list in XML: Dailymotion's VMAP at an
-    // address ending `.m3u8`, gaps row 222), is no stream whatever its address ends in.
+    // address ending `.m3u8`), is no stream whatever its address ends in.
     let document = mime.ends_with("xml") || mime.ends_with("json") || mime == "text/html";
     if mime.contains("mpegurl") || mime.contains("m3u8") || (ext == "m3u8" && !document) {
         return Some(Stream {
@@ -210,7 +210,7 @@ pub fn stream_seen(seen: &Seen) -> Option<Stream> {
 
     let media = mime.starts_with("video/") || mime.starts_with("audio/");
     // HDS (Adobe's old Flash streaming: a `.f4m` manifest and `Seg1-Frag1` fragments) is not
-    // read: neither is a file, and offering them would save a few bytes of XML (docs/decisions.md).
+    // read: neither is a file, and offering them would save a few bytes of XML.
     let segment = matches!(ext.as_str(), "ts" | "m4s" | "m4f" | "cmfv" | "cmfa" | "f4m" | "f4f")
         || mime == "video/f4m"
         || mime == "video/f4f"
@@ -222,7 +222,7 @@ pub fn stream_seen(seen: &Seen) -> Option<Stream> {
         || seen.url.contains("range=")
         || seen.url.contains("&rn=");
     // What is dropped here may still be a whole file fetched by ranges its request's header
-    // asked for (an `.m4s` that is a picture or a sound whole, gaps row 155).
+    // asked for (an `.m4s` that is a picture or a sound whole).
     let by_ranges = || whole_by_ranges(&seen.url, &mime, seen.status_code, header("content-range"));
     if !media || segment {
         return by_ranges();
@@ -277,7 +277,7 @@ pub fn stream_seen(seen: &Seen) -> Option<Stream> {
 fn itag_height(itag: u32) -> Option<u32> {
     Some(match itag {
         // The same formats as the app's own table (`edm-core`'s `youtube/itags.rs`): H.264, VP9,
-        // AV1, their 60-frame, HDR and 8K ones (gaps row Y14).
+        // AV1, their 60-frame, HDR and 8K ones.
         160 | 278 | 394 | 330 | 694 => 144,
         133 | 242 | 395 | 331 | 695 => 240,
         134 | 243 | 396 | 332 | 696 => 360,

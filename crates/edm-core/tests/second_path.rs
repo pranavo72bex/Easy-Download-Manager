@@ -127,8 +127,8 @@ async fn a_download_goes_out_on_both_paths_and_is_whole() {
     );
 }
 
-/// An HLS stream's segments alternate onto the second path (`second_path::client_for_piece`,
-/// gaps row 47): the server sees both source addresses, and the stream is whole.
+/// An HLS stream's segments alternate onto the second path (`second_path::client_for_piece`): the
+/// server sees both source addresses, and the stream is whole.
 #[tokio::test]
 async fn a_streams_pieces_alternate_onto_the_second_path() {
     let _one = ONE.lock().await;
@@ -229,8 +229,7 @@ async fn a_streams_pieces_alternate_onto_the_second_path() {
 }
 
 /// A second network that fails mid-download, as one unplugged does: its connections go on over
-/// the system's route, the file is whole, and that network is passed over for a while (gaps
-/// row K3b).
+/// the system's route, the file is whole, and that network is passed over for a while.
 #[tokio::test]
 async fn a_download_goes_on_over_the_system_route_when_the_second_network_goes() {
     let _one = ONE.lock().await;

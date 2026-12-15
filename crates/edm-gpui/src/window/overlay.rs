@@ -4,11 +4,11 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A dialog drawn inside EDM's window over its content, not as a window of its own: a card
-//! centred over a dimmed window (the maintainer's design spec, 2026-12-14; Add URL first, gaps
-//! row D6). The window behind takes no click while it is open; Escape and the card's own
+//! centred over a dimmed window (the maintainer's design spec, 2026-12-14; Add URL first). The
+//! window behind takes no click while it is open; Escape and the card's own
 //! buttons close it. The port reads and clicks its words as a dialog's
 //! (`Screens::overlay_open`). On a phone the card is a bottom sheet instead: across the screen's
-//! foot, its top corners rounded and a handle over its title (gaps row D16).
+//! foot, its top corners rounded and a handle over its title.
 
 use gpui::{div, prelude::*, AnyView, App, Context, Entity, SharedString, WeakEntity, Window};
 

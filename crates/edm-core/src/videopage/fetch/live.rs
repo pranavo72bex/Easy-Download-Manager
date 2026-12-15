@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A live broadcast recorded through YouTube's framed stream (gaps row Y2), where its player
+//! A live broadcast recorded through YouTube's framed stream, where its player
 //! names that and no HLS playlist: each format's pieces added to the file a video's stream is
 //! fetched to, from where the broadcast is until it ends or the person stops it
 //! (`youtube::framed::record_live`), then joined and placed as a video's picture and sound are.

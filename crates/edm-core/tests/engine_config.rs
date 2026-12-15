@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! `configure` puts every part of the engine's program-wide settings in force, each read back
-//! where the engine reads it (gaps row A11), and the default puts the engine back as it starts.
+//! where the engine reads it, and the default puts the engine back as it starts.
 //!
 //! One test, a program of its own: what it sets is the whole program's, and tests beside it
 //! would see it.

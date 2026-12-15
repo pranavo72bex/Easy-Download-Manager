@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Secrets sealed with a passphrase a person gives, rather than with a key a store keeps: how a
-//! backup of EDM carries its sign-ins (gaps row W16).
+//! backup of EDM carries its sign-ins.
 //!
 //! The key is made from the passphrase and a random salt by PBKDF2 over HMAC-SHA256 (RFC 8018),
 //! written here over the SHA-256 EDM already builds, as the archives' PBKDF2 over HMAC-SHA1 is

@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A dialog's "?": its page of the guide, built into EDM and opened in the browser offline
-//! (gaps row E11, `edm_desktop_base::help`).
+//! (`edm_desktop_base::help`).
 
 use gpui::{div, prelude::*, Div, Role, Stateful};
 

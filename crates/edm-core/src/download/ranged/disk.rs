@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Fewer connections writing at once where the disk cannot keep up (gaps row K2). The number of
+//! Fewer connections writing at once where the disk cannot keep up. The number of
 //! connections is a ceiling (`helping::grow` lets more in only while they raise the rate), but
 //! a disk whose writes slow with more of them at once (a spinning disk, a USB hard disk) is
 //! slowed by the connections it is given, not helped. Each write of a part goes through

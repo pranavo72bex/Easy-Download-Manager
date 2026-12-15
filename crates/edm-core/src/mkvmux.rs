@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Joins a video's picture and sound into one WebM or Matroska file: `edm_media::mkvmux` (gaps
-//! row A6), with the engine's calls of it off the async runtime.
+//! Joins a video's picture and sound into one WebM or Matroska file: `edm_media::mkvmux`, with the
+//! engine's calls of it off the async runtime.
 
 use std::path::PathBuf;
 
@@ -40,7 +40,7 @@ pub async fn join_tagged_async(
 }
 
 /// [`join_placed`], off the async runtime: `place` times the subtitles from when the output
-/// starts on the inputs' own timeline, in 90 kHz ticks (gaps row Y20).
+/// starts on the inputs' own timeline, in 90 kHz ticks.
 pub async fn join_placed_async<F>(
     inputs: Vec<PathBuf>,
     place: F,

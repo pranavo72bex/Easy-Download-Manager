@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A stream joined into its picture where the disk has no room for the join beside its tracks
-//! (gaps row Y21).
+//!.
 
 use super::*;
 

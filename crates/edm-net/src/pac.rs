@@ -217,8 +217,8 @@ static KEPT: std::sync::LazyLock<std::sync::Mutex<Kept>> =
 
 /// One lock for each script and site, held while the script is fetched or run for that site, so
 /// a site is asked about once however many requests to it start together. One lock for them all
-/// held every other site's first request behind a slow script or a slow server of one (gaps row
-/// 184); each is kept for the session, as the answer it guards is.
+/// held every other site's first request behind a slow script or a slow server of one; each is kept
+/// for the session, as the answer it guards is.
 static ASKING: std::sync::LazyLock<std::sync::Mutex<SiteLocks>> =
     std::sync::LazyLock::new(Default::default);
 

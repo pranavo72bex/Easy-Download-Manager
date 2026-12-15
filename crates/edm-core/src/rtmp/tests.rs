@@ -651,8 +651,8 @@ proptest::proptest! {
 }
 
 /// A server opening many chunk streams, each starting a large message it never finishes, is
-/// refused once what they hold together passes `MOST_HELD`, before EDM reads more of it (gaps row
-/// H34a): each stream alone stays under the 16 MiB a message may be.
+/// refused once what they hold together passes `MOST_HELD`, before EDM reads more of it: each
+/// stream alone stays under the 16 MiB a message may be.
 #[tokio::test]
 async fn many_chunk_streams_each_holding_part_of_a_large_message_are_refused() {
     let chunk = 4 << 20;

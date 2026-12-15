@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What a read works out from the rows beside their figures (gaps rows 181 and S16): the
+//! What a read works out from the rows beside their figures: the
 //! queues they name, the name each file will get and each row's place. Every row's, where
 //! rows came, went or moved; where the same rows stand in the same order and a few changed in
 //! place (a download started, stopped or finished, a row renamed or moved to another queue),
@@ -21,7 +21,7 @@ use edm_shell::app::names::name_of;
 use super::Downloads;
 
 /// How many rows are named before the first frame where the list holds more: more than the
-/// tallest screen shows at the smallest text size (gaps row S16).
+/// tallest screen shows at the smallest text size.
 const FIRST_NAMED: usize = 200;
 
 impl Downloads {
@@ -29,7 +29,7 @@ impl Downloads {
     /// still listed: the rows came, went or moved, or the settings changed. Before the first
     /// frame, a long list's rows are named once the rows it shows are known
     /// (`name_first_screenful`), the rest after it (`name_the_rest`): at 10,000 rows, naming
-    /// every one held the first frame back 35 ms (gaps row S16).
+    /// every one held the first frame back 35 ms.
     pub(super) fn place_every_row(&mut self, settings: &edm_shell::Settings) {
         self.known.named_at = Some(Instant::now());
         // The queues the rows name, for Start queue's and Stop queue's
@@ -181,7 +181,7 @@ mod tests {
         .unwrap()
     }
 
-    /// gaps row 181: a download started or stopped leaves the other rows' names as they were;
+    /// A download started or stopped leaves the other rows' names as they were;
     /// one that finished, was placed or renamed may change them.
     #[test]
     fn only_a_row_settled_placed_or_renamed_moves_the_others_names() {

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The codec filter (gaps row Y20): a picture and a sound are taken only as a pair EDM can join
+//! The codec filter: a picture and a sound are taken only as a pair EDM can join
 //! into the file it makes of them, where the manifest lists one.
 //!
 //! EDM writes an MP4 (`mp4mux`, which copies an MP4's samples whatever they hold, and takes a

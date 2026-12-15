@@ -6,7 +6,7 @@
 //! A YouTube watch page read by EDM itself, with no video helper.
 //!
 //! What a browser-like client does for such a page, watched request by request
-//! (`docs/decisions.md`, "How YouTube is got today"): the watch page as a
+//! ("How YouTube is got today"): the watch page as a
 //! browser, for the visitor id, the player script's address and its
 //! signature timestamp; the player API as a TV client, which answers with
 //! plain `https` addresses for every picture and sound; the player script;
@@ -95,7 +95,7 @@ const PAGE_AGENT: &str =
 /// The web client's version where the page names none (a stand-in's).
 const WEB_CLIENT_VERSION: &str = "2.20261020.00.00";
 /// Where YouTube's web clients say they ask from: a signed-in request's `Origin` and the
-/// origin its `SAPISIDHASH` is made with (gaps row Y4).
+/// origin its `SAPISIDHASH` is made with.
 const WEB_ORIGIN: &str = "https://www.youtube.com";
 /// The most one request for a stream asks for, as a player does for
 /// these addresses (`http_chunk_size`): the server slows a response past it.
@@ -279,7 +279,7 @@ pub fn video_id(url: &str) -> Option<String> {
 
 /// The browser's session for a signed-in ask of the player: the cookies the page handed over
 /// (or the cookies file holds) for YouTube, with the `SAPISID` its hash is made from. Held in
-/// memory for the one read it is for; never written to a file or a log (gaps row Y4).
+/// memory for the one read it is for; never written to a file or a log.
 struct Session {
     cookie: String,
     sapisid: String,
@@ -425,7 +425,7 @@ struct Format {
     /// Which of the video's sound tracks this is, where it has more than one.
     voice: Voice,
     /// The language a sound track speaks (`xtags`' `lang`, else its track id's `es-US` of
-    /// `es-US.4`), where it names one; for a sound-language choice (gaps row Y10).
+    /// `es-US.4`), where it names one; for a sound-language choice.
     lang: Option<String>,
     /// A described track (`acont=descriptive`), taken in its language only where no plain one is.
     described: bool,
@@ -434,11 +434,11 @@ struct Format {
     init: Option<(u64, u64)>,
     index: Option<(u64, u64)>,
     /// Served only as numbered pieces (`FORMAT_STREAM_TYPE_OTF`: `&sq=0` its first boxes, then
-    /// `&sq=1` on), not as one file of byte ranges: fetched by the DASH piece fetcher (gaps row
-    /// Y14), and never cut into a part, having no index.
+    /// `&sq=1` on), not as one file of byte ranges: fetched by the DASH piece fetcher, and never
+    /// cut into a part, having no index.
     numbered: bool,
     /// Carries neither an address nor a cipher: served only by the framed stream the answer
-    /// names (`framed`, gaps row Y2), and never cut into a part.
+    /// names (`framed`), and never cut into a part.
     framed: bool,
     /// Its last-modified time (`lastModified`) and its `xtags` as the answer wrote them, which
     /// the framed stream's requests name it by.
@@ -491,14 +491,14 @@ tokio::task_local! {
     /// the framed stream, left out ([`read_for_without_numbered`]).
     static WITHOUT_NUMBERED: ();
     /// The format number of the picture a list line was built from, while a download reads its
-    /// video ([`read_for`], `Options::format`; gaps row Y9).
+    /// video ([`read_for`], `Options::format`).
     static FORMAT_ASKED: u64;
 }
 
 /// [`read_for`] with the formats served only as numbered pieces left out, as they were before
-/// EDM fetched them (gaps row Y14): what a download falls back to where their first piece does
+/// EDM fetched them: what a download falls back to where their first piece does
 /// not say how many follow, or none of them could be fetched. Those served only by the framed
-/// stream are left out too (gaps row Y2), for a download whose framed stream failed.
+/// stream are left out too, for a download whose framed stream failed.
 pub async fn read_for_without_numbered(
     url: &str,
     options: &crate::download::Options,
@@ -516,8 +516,8 @@ pub async fn read_for(
     options: &crate::download::Options,
     staging: &Path,
 ) -> Result<String, Error> {
-    // Through the proxy named, a client of its own; else the program's shared one (gaps row
-    // S14), not a new one for every video read.
+    // Through the proxy named, a client of its own; else the program's shared one, not a new one
+    // for every video read.
     let client = match options.proxy_for(url) {
         Some(proxy) => crate::builder()
             .proxy(reqwest::Proxy::all(proxy)?)
@@ -588,7 +588,7 @@ pub async fn read_at(
         Err(_) => Err(Error::Internal("the page took too long to read".into())),
     };
     // A page that could not be read is asked afresh next time, not read again from where it
-    // was kept (gaps row Y13).
+    // was kept.
     if read.is_err() {
         forget_pages(&watch_address_of(&origin(), &id));
     }
@@ -629,7 +629,7 @@ async fn read_within(
     // stops serving, or whose addresses this player's checks could not be answered for,
     // is passed over for the next.
     // A video that wants a sign-in is asked again, with the browser's session where the page
-    // handed one over (gaps row Y4); without one, the refusal stands as YouTube words it.
+    // handed one over; without one, the refusal stands as YouTube words it.
     let session = Session::for_player(sign_in, &origin);
     let mut asks: Vec<(PlayerClient, bool)> =
         player_clients().into_iter().map(|c| (c, false)).collect();
@@ -645,7 +645,7 @@ async fn read_within(
                 asks.extend(signed_in_clients(&page).into_iter().map(|c| (c, true)));
             }
             // A premiere, or a live stream not begun: read as the time it is set to start, which
-            // the download waits for before it reads the video again (gaps row Y5). Its page is
+            // the download waits for before it reads the video again. Its page is
             // not kept, so that reading asks afresh.
             if let Some(at) = scheduled_start(refused) {
                 forget_pages(&watch_address_of(&origin, id));
@@ -664,8 +664,8 @@ async fn read_within(
             .and_then(Value::as_bool)
             .unwrap_or(false)
         {
-            // Recorded from its HLS playlist (gaps row Y5) or through its framed stream (gaps row
-            // Y2); refused, as before, where the player names neither (`broadcast`).
+            // Recorded from its HLS playlist or through its framed stream; refused, as before,
+            // where the player names neither (`broadcast`).
             let live = broadcast::reading(
                 client,
                 id,
@@ -690,7 +690,7 @@ async fn read_within(
         if formats.is_empty() {
             // A stream that has just ended, while YouTube makes the video of it: its streams are
             // still listed as a live one's, so none is read, and its HLS playlist plays it
-            // (gaps row Y5). Fetched whole where the playlist says it has ended, recorded as
+            //. Fetched whole where the playlist says it has ended, recorded as
             // it goes where it does not, as a live one is.
             if let Some(playlist) = ended_stream_playlist(&player) {
                 return Ok(played_from_playlist(id, &player, playlist, staging));
@@ -702,7 +702,7 @@ async fn read_within(
         }
 
         // The framed stream the answer names, for the formats with neither address nor cipher
-        // (gaps row Y2).
+        //.
         let mut stream = framed::session_of(&player, &asked_as);
         if let Err(e) = unlock(client, &js_urls, &mut script, &mut formats, &mut stream).await? {
             // Not answered for this client's addresses: the player's id noted (the window
@@ -713,7 +713,7 @@ async fn read_within(
             continue;
         }
         // An answer whose every stream is the framed stream's is kept for the end: another
-        // client's addresses are taken first (gaps row Y2).
+        // client's addresses are taken first.
         if formats.iter().all(|f| f.framed) {
             if framed_only.is_none() {
                 framed_only = Some((player, formats, muxed, stream));

@@ -6,8 +6,8 @@
 //! Naming, at 100, 1,000 and 10,000 names: a server's name made safe (`sanitize_name`), the
 //! name a response gives a file (`filename_for`), and the free name each waiting download will
 //! get in a folder where half the names are taken, asking the disk for each
-//! (`nth_free_name`) and with the folder listed once (`nth_free_name_with`, gaps row 210).
-//! Run by hand, never in CI (docs/testing.md, Benchmarks; gaps row 190):
+//! (`nth_free_name`) and with the folder listed once (`nth_free_name_with`).
+//! Run by hand, never in CI (docs/testing.md, Benchmarks):
 //! `cargo bench -p edm-core --bench naming`.
 
 use std::collections::HashSet;

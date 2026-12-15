@@ -9,7 +9,7 @@
 //! mid-transfer to install a fix would be worse than the bug. The release's
 //! own `latest.json` says what is current and where each installer is, so
 //! there is no server to run; it is believed only with the project's
-//! signature beside it ([`SIGNING_KEY`], gaps row F6). When a newer one is
+//! signature beside it ([`SIGNING_KEY`]). When a newer one is
 //! out, a presentation offers to download the installer for this machine, as
 //! any other download in its own queue; the person opens it when they choose. Reading the manifest,
 //! the version, the installer and its digest, and the rules are the
@@ -41,7 +41,7 @@ pub const ENDPOINT: &str =
     "https://github.com/pranavo72bex/Easy-Download-Manager/releases/latest/download/latest.json";
 
 /// The Ed25519 public key (base64 of its 32 bytes) a release's `latest.json` must be signed by
-/// (gaps row F6). The private half is the maintainer's alone, kept as the release job's
+///. The private half is the maintainer's alone, kept as the release job's
 /// secret `EDM_UPDATE_SIGNING_KEY` and never in this repository; `cargo xtask update-key` makes
 /// a pair and `cargo xtask sign-manifest` signs with it, refusing a key that is not this one.
 /// A digest in a manifest proves nothing when whoever can change the release can change both,
@@ -365,7 +365,7 @@ pub fn check(
     let client = backend.client();
     backend.runtime.spawn(async move {
         let outcome = async {
-            // Believed only with the project's signature (gaps row F6).
+            // Believed only with the project's signature.
             let Some(text) = fetch_manifest(&client, ENDPOINT, SIGNING_KEY).await? else {
                 return Ok(Update::NoRelease);
             };

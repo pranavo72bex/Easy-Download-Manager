@@ -113,7 +113,7 @@ Languages EDM lacks that many people speak: Hindi, Vietnamese and Ukrainian.
 ## Right to left
 
 Arabic and Hebrew read right to left, and the window with them: its side panel,
-toolbar, columns and status bar laid out from the right (gaps row U35). Their
+toolbar, columns and status bar laid out from the right. Their
 translations were written without a native speaker, so every string of them is
 in their unread lists. Persian and Urdu would read the same way: a new
 right-to-left language is added to `Direction::of` in

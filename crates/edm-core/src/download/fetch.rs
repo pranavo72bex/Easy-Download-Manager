@@ -45,7 +45,7 @@ pub(super) async fn fetch_reporting(
     /* A file-storage service's share address (Dropbox, Google Drive, MediaFire) is a page
      * about the file: what its Download button fetches is fetched in its place, under the
      * name the service gives the file, a large Drive file's "can't scan for viruses" question
-     * answered (gaps row W7). Found again at each start, as the address a service gives for
+     * answered. Found again at each start, as the address a service gives for
      * the file may not last. Every other address is fetched as it is. */
     let found = crate::filehost::file_address(client, url);
     let shared = or_stop(&options.control, found).await?;
@@ -77,7 +77,7 @@ pub(super) async fn fetch_reporting(
     }
 
     // The same file as one finished or in the folder: stopped before its body, named, for the
-    // window to ask about (gaps row W18). A Metalink's name is the list's, not the file's.
+    // window to ask about. A Metalink's name is the list's, not the file's.
     if !metalink::is_metalink(url, info.content_type.as_deref()) {
         if let Err(same) = same::already_here(&info, options).await {
             announce(&report, &info).await;
@@ -182,8 +182,8 @@ async fn probe_file(
     /* On several connections the first request asks for the file's first part only
      * (`probe::FIRST_ASK`): where range 0 is longer, the answer ends inside it and range 0's
      * connection asks for the rest of its range on. An answer running to the file's end went on
-     * past range 0's end until EDM let go of it, megabytes sent for nothing on a fast link (gaps
-     * row S9). On one connection range 0 is the whole file, and the first answer runs to its end
+     * past range 0's end until EDM let go of it, megabytes sent for nothing on a fast link. On one
+     * connection range 0 is the whole file, and the first answer runs to its end
      * as ever. Nor under a cap (`Job::chunk`): the answer is not read there, and a server that
      * caps each request is not asked for more than its cap in one. */
     let capped = HINTS.try_with(|hints| hints.chunk).ok().flatten().is_some();
@@ -352,13 +352,13 @@ async fn page_answer(
             }
         }
         if !youtube && !document && options.media {
-            /* A page the browser's panel handed over for its video (gaps row 155): EDM reads
+            /* A page the browser's panel handed over for its video: EDM reads
              * YouTube's pages only, and this site's video comes from its player's own files,
              * which the browser had not seen. Not an expired link, and not a page to save. */
             return Err(Error::Internal(crate::PAGE_NOT_READ.into()));
         } else if !youtube && !document {
             /* Asked about in the window as an address that ends like a file is (contract row
-             * B40, gaps row 136): a person who typed a page may want it, and Yes saves it as
+             * B40): a person who typed a page may want it, and Yes saves it as
              * HTML. The words say the asking's phrase, and where a video comes from. */
             if options.accept_page {
                 info.filename = html_name(&info.filename);

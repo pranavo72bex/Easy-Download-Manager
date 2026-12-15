@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A picture and its sound joined into the larger of the two where the disk has no room for the
-//! joined file beside them (gaps row Y21): `mp4mux::join_in_place`, for a DASH stream's tracks
+//! joined file beside them: `mp4mux::join_in_place`, for a DASH stream's tracks
 //! (and an HLS stream's or a player's pair, joined as they are) and a video page's two parts.
 //! The disk then holds the video and little more where the usual join held it twice; the file's
 //! index is at its end and its sound is not interleaved with its picture. Where there is room,

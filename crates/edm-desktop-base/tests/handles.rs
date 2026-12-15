@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A finished download's toast gives Windows' handles back (gaps row 156,
-//! BUGLOG BUG-012). notify-rust's toasts each kept two semaphores and an
+//! A finished download's toast gives Windows' handles back (BUGLOG BUG-012). notify-rust's toasts
+//! each kept two semaphores and an
 //! event for as long as EDM ran, so a long session grew by about three
 //! handles a finished download. The toasts here go straight to the Action
 //! Center, with no banner, and are taken out of it again: nothing is shown.

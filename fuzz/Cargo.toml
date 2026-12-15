@@ -3,10 +3,10 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-# Coverage-guided fuzzing of every reader of outside input (gaps row H11): `cargo fuzz run
+# Coverage-guided fuzzing of every reader of outside input: `cargo fuzz run
 # <target>` on nightly, from this folder, as `.github/workflows/fuzz.yml` runs each nightly.
 # Not a member of the workspace and never shipped: libFuzzer is a test's tool, as cargo-audit
-# is (docs/decisions.md, 2026-11-24).
+# is (2026-11-24).
 [package]
 name = "edm-fuzz"
 version = "0.0.0"

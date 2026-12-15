@@ -63,7 +63,7 @@ pub(super) fn bottom_nav(
 ) -> Stateful<Div> {
     let place = &view.list.place;
     let lit = [
-        // The Downloads tab holds its pills' places too (gaps row D8).
+        // The Downloads tab holds its pills' places too.
         matches!(place, Place::All | Place::Unfinished | Place::Finished),
         *place == Place::Kind(edm_core::Category::Videos),
         *place == Place::Torrents,
@@ -182,7 +182,7 @@ fn tab_drawn<V: 'static>(
         .justify_center()
         .gap(px(space::XS))
         .on_click(cx.listener(move |view, _, window, cx| act(view, tab.clone(), window, cx)))
-        // A finger's press anywhere on the tab, shown on its pill as it lands (gaps row V25).
+        // A finger's press anywhere on the tab, shown on its pill as it lands.
         .map(|tab| crate::widgets::press::claims(tab, ("bottom-tab", i)))
         .child(
             div()

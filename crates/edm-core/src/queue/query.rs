@@ -30,7 +30,7 @@ fn moved_to(entry: &Entry, moved: &[(PathBuf, PathBuf)]) -> Option<String> {
 
 impl DownloadList {
     /// Points the rows of torrents whose files were put in the phone's Download folder when their
-    /// sharing ended at where they are now (gaps row N9): the row's file is then the one a
+    /// sharing ended at where they are now: the row's file is then the one a
     /// person can open, and Remove with file takes. A look at an empty list of moves, on a
     /// desktop always, costs a lock.
     pub async fn follow_republished(&self) {
@@ -155,7 +155,7 @@ mod tests {
     }
 
     /// A finished torrent's row whose files were put in the phone's Download folder when its
-    /// sharing ended is pointed at them (gaps row N9); another row, or one not finished, is not.
+    /// sharing ended is pointed at them; another row, or one not finished, is not.
     #[test]
     fn a_finished_row_follows_its_files_to_where_the_phone_put_them() {
         let moved = [(

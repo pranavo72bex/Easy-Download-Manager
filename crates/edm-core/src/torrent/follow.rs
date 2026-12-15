@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A running torrent following the computer's network, and a finished one's sharing held with
-//! the downloads (gaps row N8). A laptop or a phone moves between networks and comes back with
+//! the downloads. A laptop or a phone moves between networks and comes back with
 //! another address: the peers it had cannot reach it there, and its trackers and the DHT name
 //! the old one, so a torrent announces itself again on the new one. A hold on the downloads
 //! (`DownloadList::hold_for`: a metered connection, a low battery) holds the sharing too, which
@@ -33,7 +33,7 @@ pub(super) fn sharing_held() -> bool {
     SHARING_HELD.load(Ordering::SeqCst)
 }
 
-/// The parts folders of torrents a person asked to announce again (Announce again, gaps row C6d):
+/// The parts folders of torrents a person asked to announce again (Announce again):
 /// each torrent takes its own at its next look and announces once.
 static ASKED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
@@ -95,7 +95,7 @@ const LOOK: Duration = Duration::from_secs(1);
 /// DHT) again from the start each time `moves()` says the network changed while it waited: the
 /// lookup it began asked from an address the computer no longer has, and with no peer answering
 /// it waits with no end. The attempt dropped, its half-made lookup goes with it, and the new
-/// one asks from the address now. A result, good or bad, ends it (gaps row N8).
+/// one asks from the address now. A result, good or bad, ends it.
 pub(super) async fn retried_on_move<T, F, Fut>(
     moves: impl Fn() -> u64,
     look: Duration,

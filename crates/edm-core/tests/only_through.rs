@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Downloads held to one network (Options › Advanced › Network › Only through, gaps row W12),
+//! Downloads held to one network (Options › Advanced › Network › Only through),
 //! with a made-up adapter list standing for the computer's: a client goes out from the
 //! adapter's address alone, and from one the computer lacks it reaches nothing; the adapter
 //! taken away, a running download stops and waits saying why, and goes on by itself once it
@@ -262,8 +262,8 @@ async fn woken_from_sleep_a_running_download_reconnects_at_once() {
 
 /// Held to an adapter, an RTMP stream is recorded from it, as its sockets are EDM's own and
 /// bound (`only_through::connect_tcp`); with the adapter's address taken away, a second try
-/// reaches the server not once, so a stream cannot slip past a VPN that dropped (gaps row
-/// H23a). It was refused outright.
+/// reaches the server not once, so a stream cannot slip past a VPN that dropped. It was refused
+/// outright.
 #[tokio::test(flavor = "multi_thread")]
 async fn held_to_an_adapter_an_rtmp_stream_goes_out_from_it_and_with_no_address_reaches_nothing() {
     let _turn = TURN.lock().await;
@@ -319,7 +319,7 @@ async fn held_to_an_adapter_an_rtmp_stream_goes_out_from_it_and_with_no_address_
 /// Held to a network that has no address, no kind of download reaches the site another way: a
 /// plain file, an HLS and a DASH stream, a Metalink, a page and an archive, each through
 /// `download` with a client built after the hold, and the site is asked nothing, neither for
-/// the file nor for a checksum beside it (gaps row H24a, the "Only through" twin of the proxy
+/// the file nor for a checksum beside it (the "Only through" twin of the proxy
 /// test).
 #[tokio::test(flavor = "multi_thread")]
 async fn held_to_a_network_no_kind_of_download_reaches_the_site_another_way() {

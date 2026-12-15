@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A shared torrent's files put in the phone's Download folder once its sharing ends (gaps row
-//! N9). While a finished torrent is shared its files stay in EDM's own folder, where its session
+//! A shared torrent's files put in the phone's Download folder once its sharing ends. While a
+//! finished torrent is shared its files stay in EDM's own folder, where its session
 //! reads them (`queue/runner/finish.rs`); when the sharing ends by itself (the ratio reached or
 //! the time up) nothing reads them any more, so they go where the phone's other apps see them,
 //! as an unshared torrent's did from the start, and the row is pointed at them

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Every download held for the computer's own state (gaps row W11): while a metered connection
+//! Every download held for the computer's own state: while a metered connection
 //! or a low battery holds the queue nothing starts and what runs is paused, as the schedule's,
 //! its parts kept; once the state ends the rows it held go on by themselves.
 
@@ -154,7 +154,7 @@ async fn a_persons_pause_is_not_undone_when_the_hold_ends() {
 fn each_hold_says_why() {
     assert_eq!(Hold::Metered.said(), "the connection is metered");
     assert_eq!(Hold::Battery.said(), "the battery is low");
-    // A phone's own rules (gaps row N10).
+    // A phone's own rules.
     assert_eq!(Hold::NotWifi.said(), "the phone is not on Wi-Fi");
     assert_eq!(Hold::Roaming.said(), "the phone is roaming");
     assert_eq!(Hold::DataSaver.said(), "Data Saver is on");

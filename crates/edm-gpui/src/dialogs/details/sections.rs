@@ -548,7 +548,7 @@ impl Details {
         }
     }
 
-    /// The queue Add for later puts it in, a line of the form (gaps row E10): it was a word
+    /// The queue Add for later puts it in, a line of the form: it was a word
     /// "to" and a pop-up among the buttons.
     pub(super) fn queue_row(&self, look: &Look) -> gpui::Div {
         let (theme, screen) = (look.theme, &look.screen);
@@ -565,7 +565,7 @@ impl Details {
         )
     }
 
-    /// The foot (gaps row E10): Cancel, Add for later, then Start now, the one filled.
+    /// The foot: Cancel, Add for later, then Start now, the one filled.
     pub(super) fn buttons(&self, look: &Look, cx: &mut Context<Self>) -> gpui::Div {
         let (theme, screen) = (look.theme, &look.screen);
         // A phone's sheet cancels by its scrim: two equal buttons, as the reference sheet has.
@@ -585,7 +585,7 @@ impl Details {
                 );
         }
         native::buttons(
-            // Its page of the guide (gaps row E11).
+            // Its page of the guide.
             vec![native::help_button("download-details", theme, screen).into_any_element()],
             vec![
                 native::button("cancel", t("Cancel").into(), false, theme, screen)

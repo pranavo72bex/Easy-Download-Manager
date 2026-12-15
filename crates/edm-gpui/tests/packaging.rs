@@ -64,7 +64,7 @@ fn the_binary_is_named_what_the_installer_looks_for() {
     assert!(makefile.contains("\nWINDOW := edm-gpui\n"));
 }
 
-/// The Flatpak's sandbox (gaps row H31): the person's home and the whole disk are never
+/// The Flatpak's sandbox: the person's home and the whole disk are never
 /// granted, the Download folder is, and the files that name the app agree with its id.
 #[test]
 fn the_flatpak_keeps_to_the_download_folder_and_its_files_agree() {

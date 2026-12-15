@@ -44,7 +44,7 @@ fn a_manifests_size_is_exact_from_its_ranges_else_about() {
 }
 
 /// A stream of numbered pieces: each asked for by its number, the rest of the address as
-/// it came, and how many there are read from its first (gaps row Y14).
+/// it came, and how many there are read from its first.
 #[test]
 fn numbered_pieces_are_asked_by_number_and_counted_from_the_first() {
     assert_eq!(
@@ -92,7 +92,6 @@ pub(in crate::download) fn options(dir: &Path) -> Options {
         checksum: None,
         quality: Quality::Best,
         sound: None,
-        mp3: false,
         media: false,
         referrer: None,
         proxy: None,
@@ -205,7 +204,7 @@ async fn serve(honours: bool) -> (String, tempfile::TempDir, usize) {
 }
 
 /// [`serve`], with an English subtitle file listed beside the picture and sound where
-/// `texts` (gaps row Y20).
+/// `texts`.
 async fn serve_with(honours: bool, texts: bool) -> (String, tempfile::TempDir, usize) {
     let dir = tempfile::tempdir().unwrap();
     let (video, _) = fragmented(dir.path(), "v.mp4", 4);

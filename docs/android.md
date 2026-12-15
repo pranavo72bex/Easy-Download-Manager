@@ -122,7 +122,7 @@ of the app as a whole is under `adb logcat -b crash`. The same from a terminal:
 
 ### What to try
 
-Each line is a gaps row; what it says is owed is what this tries for the first time.
+Each line is something not yet run on a phone; this tries it for the first time.
 
 - [ ] **EDM starts (N3, N16, N17).** EDM's own window comes up, not a black screen, on API 35 and
       on API 29. Turn the emulator sideways and back: the window is laid out again, EDM does not
@@ -194,13 +194,13 @@ Each line is a gaps row; what it says is owed is what this tries for the first t
       `unplug`).
 - [ ] **Nothing crashed.** `adb logcat -b crash` holds nothing of `com.edm.android`.
 
-Note what broke, with the Logcat lines around it; each finding is a gaps row's next step.
+Note what broke, with the Logcat lines around it; each finding becomes a row in `docs/gaps.md`.
 
 EDM's phone app is Rust (2026-11-20, "EDM on Android with GPUI"): the
 desktop's own window, edm-gpui's (`edm_gpui::run_app`), which starts the desktop's engine and
 `edm-shell`'s `Backend` as on a computer, run from `crates/edm-android`. GPUI has no Android platform of its makers', so EDM carries one:
 `vendor/gpui-android`, gpui-mobile's Android platform at a pinned commit, moved to EDM's
-`gpui-pre` 0.3.12 (gaps row N16, `vendor/README.md`). What only a phone has is reached
+`gpui-pre` 0.3.12 (`vendor/README.md`). What only a phone has is reached
 through JNI. The activity is gpui-mobile's NativeActivity with two small Java classes of
 gpui-mobile's (below), packed by a minimal Gradle project; there is no Kotlin.
 
@@ -212,9 +212,9 @@ gpui-mobile's (below), packed by a minimal Gradle project; there is no Kotlin.
 | `src/phone.rs` | `Phone`, EDM's `PhoneServices` over the calls into Android (`Java`): a finished file indexed before its notification (a tap opens it), a failure's with Retry, the wake lock and the ongoing notification together while EDM is busy (`busy`, its words at most once a second; the foreground service starts and stops with the notification), the schedule's alarm set when its time changes (`next_start`), open, reveal, the clipboard (readable only while EDM is in front, `clipboard_readable`), a finished file published to `Download/EDM` (`publish`), the folders EDM downloads and saves into (`Places`: Browse…'s choices, Export's folder), the connection and battery for the phone's rules (`network`), the Trash refused. Tested on the host |
 | `src/wakeup.rs` | When the schedule's alarm goes off (a minute early, as the desktop's wake timer) and what the phone's start does (tested on the host) |
 | `src/shared.rs` | What a shared intent hands over (tested on the host) |
-| `src/storage.rs`, `src/android/storage.rs` | The phone's storage, worked out once at start (gaps row N9): the shared Download folder looked up once, the folders EDM writes by path, each probed with a file (`phone::Places`: the default download folder, what Browse… offers, where Export writes), where downloads land (EDM's own folder) and each finished file put in `Download/EDM` through the media store; the decisions tested on the host |
+| `src/storage.rs`, `src/android/storage.rs` | The phone's storage, worked out once at start: the shared Download folder looked up once, the folders EDM writes by path, each probed with a file (`phone::Places`: the default download folder, what Browse… offers, where Export writes), where downloads land (EDM's own folder) and each finished file put in `Download/EDM` through the media store; the decisions tested on the host |
 | `src/android/java.rs` | `Java` over JNI: notifications, the media index, opening a file (by its media index address, else `file://`), the system's Downloads, the clipboard and whether EDM is in front (`in_front`, gpui-android's `is_active`), the ongoing notification (the foreground service's), the wake lock, the schedule's alarm, publishing a finished file (`storage`), the connection and battery (`network`) |
-| `src/android/network.rs` | The connection and the battery for the phone's rules (gaps row N10): `ConnectivityManager`'s active network (metered, roaming, Wi-Fi or a cable), Data Saver, the battery's sticky broadcast; what they mean decided in `edm_desktop_base::phone::network` |
+| `src/android/network.rs` | The connection and the battery for the phone's rules: `ConnectivityManager`'s active network (metered, roaming, Wi-Fi or a cable), Data Saver, the battery's sticky broadcast; what they mean decided in `edm_desktop_base::phone::network` |
 | `src/android/intent.rs` | The activity's intent, read once EDM's window is up (a thread waiting for gpui-android's `is_active` the first time) and for each new one (`EdmActivity.onNewIntent`), one read at a time: SEND text and VIEW magnet or web address go to `edm_desktop_base::phone::shared`, a `.torrent` is copied into `files/EDM/torrents` and goes to `phone::shared_file`; the window adds both as it adds a dropped link |
 | `src/android/notify.rs` | Notification channels and messages, a failure's Retry and the ongoing notification's Stop All (broadcasts to `EdmActionReceiver`), the ongoing notification, the partial wake lock, the permissions asked for once the window is up |
 | `src/android/service.rs` | The foreground service (`EdmService`, dataSync): started when EDM becomes busy (the ongoing notification is its `startForeground` notification), stopped when not; Android 15's `onTimeout` stops it cleanly |
@@ -271,7 +271,7 @@ An EDM that is not running takes them at its next start.
 ### Lock EDM
 
 Options › General › Starting and updating › "Lock EDM" (phone only, off by default;
-`general.lock_edm`; gaps row H19; coded, host-tested, never run on a phone). The decision is
+`general.lock_edm`; coded, host-tested, never run on a phone). The decision is
 `edm_desktop_base::phone::lock` (30 seconds out of sight lock it again), the cover is the main
 window's (`window/lock.rs`), and the phone's side is `EdmActivity.secure` (`FLAG_SECURE`) and
 `askUnlock` (`KeyguardManager.createConfirmDeviceCredentialIntent`, request code 9011, answered
@@ -403,8 +403,7 @@ is N5's `onNewIntent`, on the checklist below). The artifact holds `screen.png`,
 
 ### Checked by hand on a phone or the emulator
 
-The script does not reach these; each needs a run with its result written in gaps rows N5, N6
-and N12:
+The script does not reach these; each needs a run with its result written down:
 
 - [x] A link shared while EDM is open (`am start -a android.intent.action.SEND -t text/plain
   --es android.intent.extra.TEXT <url>` with EDM in front) reaches the window's Add at once,
@@ -491,7 +490,7 @@ submitted. What it needs, and where EDM stands:
 
 ## Which certificates EDM trusts
 
-One rule for every connection EDM makes, on the phone as on a computer (gaps row H18): a server's
+One rule for every connection EDM makes, on the phone as on a computer: a server's
 certificate must chain to one of the public roots EDM is built with (`webpki-roots`, the list
 Mozilla keeps), and to nothing else. The system's store is never read: a root a person, a
 company's device profile or another app added to the phone vouches for no server to EDM, and

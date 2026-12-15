@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Fewer connections write at once where the disk slows with more of them (gaps row K2): a
+//! Fewer connections write at once where the disk slows with more of them: a
 //! disk that takes eight writers' writes each eight to the power of 1.5 times as long (the whole
 //! rate falling as the square root of the writers), eight connections to a server that sends
 //! as fast as it is asked. EDM looks at how long the writes take, halves the writers let in

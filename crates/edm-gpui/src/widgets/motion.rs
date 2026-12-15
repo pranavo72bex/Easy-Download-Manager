@@ -89,7 +89,7 @@ pub fn pop(elapsed: Duration) -> f32 {
 /// A short motion's frames (a glide, a pop): 60 a second, for its quarter second alone.
 pub const QUICK: Duration = Duration::from_millis(16);
 /// A motion that lasts while a download runs (a sheen): 30 a second, not the display's every
-/// refresh (gaps row C0c).
+/// refresh.
 pub const STEADY: Duration = Duration::from_millis(33);
 
 /// Asks for the window to be drawn again `every` from now, for as long as this is drawn.

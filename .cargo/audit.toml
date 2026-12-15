@@ -14,8 +14,8 @@ ignore = [
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
     "RUSTSEC-2026-0372",
-    # paste "unmaintained" (through rav1d, the AV1 decoder of a Linux GIF, gaps
-    # row 54): a macro that joins names while rav1d is compiled, so none of it is
+    # paste "unmaintained" (through rav1d, the AV1 decoder of a Linux GIF): a macro that joins names
+    # while rav1d is compiled, so none of it is
     # in EDM's binary, and no fault is known in it. The line goes when rav1d
     # moves off it.
     "RUSTSEC-2024-0436",
@@ -30,8 +30,8 @@ ignore = [
     "RUSTSEC-2026-0206",
     "RUSTSEC-2026-0192",
     # chrono "unmaintained" (RUSTSEC-2026-0543, published 2026-11-17; no fault known, no
-    # version past it). EDM's own crates no longer use it (their dates are `edm_net::clock`,
-    # gaps row 215), but GPUI, librqbit-dht, serde_with and trash pull it in; the line goes
+    # version past it). EDM's own crates no longer use it (their dates are `edm_net::clock`), but
+    # GPUI, librqbit-dht, serde_with and trash pull it in; the line goes
     # when none of them needs it.
     "RUSTSEC-2026-0543",
 ]

@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-# The main window's one top bar on Linux (gaps row E52), in the Linux container:
+# The main window's one top bar on Linux, in the Linux container:
 #
 #   sh scripts/linux-titlebar-check.sh
 #

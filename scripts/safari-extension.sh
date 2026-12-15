@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-# Puts EDM's Safari extension into an EDM.app, on a Mac (gaps row R4).
+# Puts EDM's Safari extension into an EDM.app, on a Mac.
 #
 #   sh scripts/safari-extension.sh path/to/EDM.app           the extension's program built for release
 #   sh scripts/safari-extension.sh path/to/EDM.app --debug   built for debugging (quicker)

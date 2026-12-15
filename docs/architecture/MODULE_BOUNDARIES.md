@@ -16,7 +16,7 @@ enforced by `cargo xtask layers` (`tooling/xtask/src/layers.rs`, run by
 | `edm-catcher` (crates/edm-catcher/) | `edm-protocol` | a window toolkit, sockets | the extension's decisions, compiled to WebAssembly |
 
 `edm-gpui` took the older egui window's (`edm-desktop`'s) place as the program
-people install, and that crate was removed on 2026-11-13 (gaps row G9).
+people install, and that crate was removed on 2026-11-13.
 
 ## Inside the application layer, `edm_shell::app`
 
@@ -56,6 +56,5 @@ makes sense with a screen.
   which asks the engine.
 - State has one owner: the queue owns rows; `Settings` (behind `Backend`) owns
   settings; the window owns only its view state (the rules `EdmApp` kept moved
-  under `docs/gaps.md` row G3, 2026-11-10; what stays and why is in
-  `docs/decisions.md`).
+  out on 2026-11-10).
 - Moves keep the old path working with a `pub use` until every caller is moved.

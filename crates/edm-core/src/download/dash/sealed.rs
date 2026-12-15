@@ -6,7 +6,7 @@
 //! An HLS picture and sound kept in playlists of their own, each segment with its own key
 //! (`Part::key`, which may change part-way) and its own initialisation segment (which may change
 //! part-way too), and samples scrambled by SAMPLE-AES with a clear key put in the clear track by
-//! track before the two are joined (gaps row Y16).
+//! track before the two are joined.
 //!
 //! A piece scrambled whole (AES-128) is decrypted as it is fetched, as before. One whose samples
 //! are scrambled is kept as it comes; once its track is gathered, a fragmented MP4's samples

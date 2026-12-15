@@ -1170,7 +1170,7 @@ async fn what_youtube_refuses_is_said_in_words() {
 }
 
 /// A live video whose player names YouTube's HLS playlist of it is read as that live stream,
-/// for the engine's live recording (gaps row Y5); one that names none is refused as before.
+/// for the engine's live recording; one that names none is refused as before.
 #[tokio::test]
 async fn a_live_video_is_read_as_its_live_playlist() {
     let _env = ENV.read().await;
@@ -1431,7 +1431,7 @@ async fn playlist(list: &str) -> Result<youtube::Playlist, Error> {
     .await
 }
 
-/// gaps row Y7: a channel's address, or any of its tabs, is read as the list of its uploads,
+/// A channel's address, or any of its tabs, is read as the list of its uploads,
 /// its id from the address or from its page; YouTube Music's playlist address as YouTube's.
 #[tokio::test]
 async fn a_channels_uploads_and_a_music_playlist_are_read_as_playlists() {

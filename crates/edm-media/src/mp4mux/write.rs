@@ -358,7 +358,7 @@ pub(super) fn moov(
 
 /// [`moov`], each track's chunks starting where its `offsets` say, each holding as many samples
 /// as its `per_chunk` says: a join written into one of its inputs lays them out itself
-/// (`in_place`, gaps row Y21).
+/// (`in_place`).
 pub(super) fn moov_tables(
     tracks: &[Track],
     offsets: &[Vec<u64>],

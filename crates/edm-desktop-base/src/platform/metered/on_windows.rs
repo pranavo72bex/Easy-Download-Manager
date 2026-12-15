@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Windows' word on the connection's cost and the battery (gaps row W11).
+//! Windows' word on the connection's cost and the battery.
 
 use windows::Networking::Connectivity::{NetworkCostType, NetworkInformation};
 use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};

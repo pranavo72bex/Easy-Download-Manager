@@ -15,8 +15,8 @@ use super::*;
 /// removes it once the copy is whole.
 ///
 /// By the system's own copy (`CopyFileEx`, as `std::fs::copy` makes it), which hands the bytes
-/// over in its own large blocks: its speed across drives was measured worth having (gaps row
-/// 166). Its progress routine, which the system calls between blocks, is where it looks.
+/// over in its own large blocks: its speed across drives was measured worth having. Its progress
+/// routine, which the system calls between blocks, is where it looks.
 #[cfg(windows)]
 pub(super) fn copy_across(
     from: &Path,

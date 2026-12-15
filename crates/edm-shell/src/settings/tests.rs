@@ -835,7 +835,7 @@ fn a_site_rule_gives_its_sites_downloads_a_folder_and_a_speed_unless_chosen_othe
     assert!(other.save_dir.is_none() && other.speed_limit == 0);
 }
 
-/// gaps row F1: a site's rule names the `User-Agent` and headers its downloads go with; a
+/// A site's rule names the `User-Agent` and headers its downloads go with; a
 /// header the browser (or the person) already gave stands over the rule's.
 #[test]
 fn a_site_rules_agent_and_headers_join_a_downloads_own() {
@@ -893,7 +893,7 @@ fn the_new_link_offer_is_on_for_an_old_file_and_kept_when_turned_off() {
     assert!(!back.general.offer_new_link);
 }
 
-/// Lock EDM (gaps row H19) is off for a new install and an old file, and kept when turned on.
+/// Lock EDM is off for a new install and an old file, and kept when turned on.
 #[test]
 fn lock_edm_is_off_unless_turned_on() {
     let old: Settings = serde_json::from_str("{}").unwrap();
@@ -1660,8 +1660,8 @@ fn the_side_panels_width_is_bounded_and_kept() {
     assert_eq!(SIDEBAR_WIDTH.held(222.2), 222.0);
 }
 
-/// The home folder is written as `~` where EDM fills a folder in, and read back whole (gaps row
-/// U17); a folder elsewhere, or one only beginning with the home's letters, is left as it is.
+/// The home folder is written as `~` where EDM fills a folder in, and read back whole; a folder
+/// elsewhere, or one only beginning with the home's letters, is left as it is.
 #[cfg(not(windows))]
 #[test]
 fn a_folder_in_home_is_written_with_a_tilde_and_read_back() {
@@ -1678,7 +1678,7 @@ fn a_folder_in_home_is_written_with_a_tilde_and_read_back() {
     assert_eq!(home_short("/tmp/x"), "/tmp/x");
 }
 
-/// The settings file carries its format number (gaps row A8); one from before the numbers, and
+/// The settings file carries its format number; one from before the numbers, and
 /// one from a later EDM with a higher number and a field this one does not know, read the same.
 #[test]
 fn the_settings_file_carries_its_format_and_reads_the_same_without_it() {
@@ -1727,7 +1727,7 @@ fn the_settings_file_carries_its_format_and_reads_the_same_without_it() {
 }
 
 /// Every key a `settings.json` has, as EDM wrote it before each page of Options had a struct
-/// (gaps row A8): the settings no page edits, then General's, Browser's, Folders',
+///: the settings no page edits, then General's, Browser's, Folders',
 /// Downloads' and Advanced's. The nested values are added by the test.
 const A_FULL_FILE: &str = r#"{
     "last_speed_limit": 300,
@@ -1892,7 +1892,7 @@ fn a_full_settings_file_reads_into_the_pages_and_is_written_back_the_same() {
         ),
         ("wait", 20)
     );
-    // A phone's Options lines (gaps row N10) and the one network (W12).
+    // A phone's Options lines and the one network (W12).
     let phone = &read.downloads;
     assert!(phone.wifi_only && phone.not_roaming && phone.data_saver_waits);
     assert!(phone.keep_after_close);

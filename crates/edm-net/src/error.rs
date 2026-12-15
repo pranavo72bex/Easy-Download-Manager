@@ -108,7 +108,7 @@ pub enum Error {
 
     /// A sentence written for the person reading the row, as [`Error::Internal`] is, for a
     /// failure of a kind EDM acts on: what is done about it is decided by its [`FailKind`],
-    /// never by its words (gaps row A9).
+    /// never by its words.
     #[error("{said}")]
     Known {
         /// What kind of failure it is.
@@ -139,7 +139,7 @@ pub enum FailKind {
     NoRoom,
     /// The same file, by its name, size and (where both have one) entity tag or digest, is a
     /// finished download in the list or a file already in the folder: asked about before its
-    /// body is fetched (gaps row W18).
+    /// body is fetched.
     SameFile,
 }
 

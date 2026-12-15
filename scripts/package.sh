@@ -101,10 +101,10 @@ pathlib.Path(sys.argv[2]).write_text(
 PY
 rm -rf "$panel"
 # The background and the popup, started by two scripts written here: the extension has no
-# JavaScript of its own for them (gaps row 169). The background's WebAssembly is written into its
+# JavaScript of its own for them. The background's WebAssembly is written into its
 # script and started at once (initSync), so the listeners Rust registers (web/listen.rs) are there
 # on the worker's first turn, as Manifest V3 requires; and a rebuild in place cannot pair this glue
-# with another build's WebAssembly, which the background once fetched apart from it (gaps row 114).
+# with another build's WebAssembly, which the background once fetched apart from it.
 "$py" - "$pkg" <<'PY'
 import base64, pathlib, sys
 pkg = pathlib.Path(sys.argv[1])

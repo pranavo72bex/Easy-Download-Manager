@@ -16,8 +16,8 @@ use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 /// An on/off setting as the systems draw one now: its words across the row and a switch at the
-/// row's end, its knob at the right and its track in the accent colour when on (gaps row C20,
-/// the maintainer, 2026-11-23: "toggle button is better than checkbox"). Reached by Tab and
+/// row's end, its knob at the right and its track in the accent colour when on (the maintainer,
+/// 2026-11-23: "toggle button is better than checkbox"). Reached by Tab and
 /// flipped by Space or a click, as a check box is; a screen reader hears a switch, on or off.
 pub fn switch(
     id: impl Into<gpui::ElementId>,
@@ -81,7 +81,7 @@ pub fn switch_inline(
         .cursor_pointer()
         .map(|row| {
             // A phone's: its words across the line and the switch at the end, as every setting
-            // there (Options' switches; gaps row N31). A computer's: the switch first.
+            // there (Options' switches). A computer's: the switch first.
             if crate::platform::ON_A_PHONE {
                 row.w_full()
                     .min_h(px(space::TOUCH))

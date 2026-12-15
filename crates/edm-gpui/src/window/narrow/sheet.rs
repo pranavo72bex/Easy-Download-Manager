@@ -29,7 +29,7 @@ pub(crate) struct Sheet {
     /// Where a finger has dragged it.
     drag: bottomsheet::Drag,
     /// Items of the first menu drawn as big buttons in a row above the others, and left out of
-    /// the list (a card's Open, Share, Delete and Pause or Resume, gaps row C22).
+    /// the list (a card's Open, Share, Delete and Pause or Resume).
     quick: Vec<usize>,
     /// The keys' place on each line that can be picked, by the item's place in the menu shown:
     /// the first given them as it opens and as a submenu is walked into, the

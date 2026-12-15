@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! "Lock EDM" in the window (gaps row H19): with Options' switch on, a phone's EDM opens behind
+//! "Lock EDM" in the window: with Options' switch on, a phone's EDM opens behind
 //! the phone's own screen lock. The decision is `edm_desktop_base::phone::lock`; this carries it
 //! out on each wake: the cover over the whole window (the downloads are not drawn under it),
 //! the window kept out of the recent-apps picture, and the phone asked for its fingerprint,

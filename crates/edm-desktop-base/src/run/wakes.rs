@@ -7,8 +7,8 @@
 //! threads tell the presentation to look again: the window, on its
 //! executor (`Woken::recv`), or the loop with no window (`headless`), on
 //! the runtime with its clock beside it. Sent from any thread through
-//! `boot::start`'s `wake`; at most one of each kind waits to be read (gaps
-//! row 181). A wake says only "look again", so a second of the same kind
+//! `boot::start`'s `wake`; at most one of each kind waits to be read. A wake says only "look
+//! again", so a second of the same kind
 //! before the first is read adds nothing; the channel they went through had
 //! no bound, and a burst of queue changes while the window was busy queued
 //! one each.

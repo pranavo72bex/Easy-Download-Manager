@@ -80,7 +80,7 @@ pub fn phone_bar(
 
 /// A dialog's `root` that closes as its window does, on a phone: a column under its own top
 /// bar, `title` and Back (which closes it), so what follows can fill and scroll the rest. As
-/// it was on a computer (gaps row N31).
+/// it was on a computer.
 pub fn phone_framed(
     root: gpui::Stateful<Div>,
     title: impl Into<SharedString>,
@@ -99,7 +99,7 @@ pub fn phone_framed(
 
 /// A form's row whose control is a wide field (an address, a list of words): on a phone its
 /// words above it and the field the line's whole width, so neither is cut; elsewhere
-/// [`super::row`] (gaps row N31).
+/// [`super::row`].
 pub fn row_wide(
     label: Option<&str>,
     label_width: f32,
@@ -121,7 +121,7 @@ pub fn row_wide(
 
 /// A form's row whose control is small (a number's box, a choice): on a phone its words at
 /// the left, wrapping where long, and the control at the right edge, as a phone's settings
-/// are; elsewhere [`super::row`] (gaps row N31).
+/// are; elsewhere [`super::row`].
 pub fn row_short(
     label: Option<&str>,
     label_width: f32,

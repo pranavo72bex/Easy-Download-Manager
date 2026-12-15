@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The remux from a stream's segments where they lie (gaps row Y21): the MP4 it makes is the one
+//! The remux from a stream's segments where they lie: the MP4 it makes is the one
 //! made through scratch files before, and with the segments freed as it goes, the disk holds
 //! little more than the stream at any time.
 
@@ -199,7 +199,7 @@ fn segments_freed_as_they_are_read_keep_the_disk_near_the_stream() {
 /// A stream whose clock starts afresh part-way, as after an HLS discontinuity (the same two
 /// seconds served twice): the picture's second stretch is moved on to follow its first, a frame
 /// at 30 a second after its last picture (2.06 s, from its 0.1 s), and the subtitles are told
-/// how far (gaps row Y20).
+/// how far.
 #[test]
 fn the_subtitles_are_told_how_far_each_stretch_after_a_discontinuity_was_moved() {
     let dir = tempfile::tempdir().unwrap();

@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The native methods of EDM's five Java classes (`java/com/edm/android`, gaps rows N5, N6,
-//! N12), each class small and doing nothing but hand its event here. They are found by their
+//! The native methods of EDM's five Java classes (`java/com/edm/android`), each class small and
+//! doing nothing but hand its event here. They are found by their
 //! exported names, `Java_com_edm_android_<Class>_<method>`, as gpui-android's own are
 //! (`Java_dev_gpui_mobile_GpuiInputActivity_nativeIme`): each class loads `libedm_android.so`
 //! with `System.loadLibrary` (the activity through gpui-mobile's `onCreate`), so they resolve
@@ -68,7 +68,7 @@ pub extern "system" fn Java_com_edm_android_EdmActivity_newIntent<'caller>(
     }
 }
 
-/// `EdmActivity.onActivityResult` for the phone's screen lock (gaps row H19): whether it was the
+/// `EdmActivity.onActivityResult` for the phone's screen lock: whether it was the
 /// person, kept for the window's next wake (`edm_desktop_base::phone::lock::answered`).
 #[no_mangle]
 pub extern "system" fn Java_com_edm_android_EdmActivity_unlockResult<'caller>(

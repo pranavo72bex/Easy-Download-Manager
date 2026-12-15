@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The settings a backup holds, read in place of these (File › Restore…, gaps row W16).
+//! The settings a backup holds, read in place of these (File › Restore…).
 
 use super::Settings;
 

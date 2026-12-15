@@ -28,7 +28,7 @@ pub fn row(
 }
 
 /// The least a field is drawn beside its label: two numbers' boxes. Under it the field goes
-/// under its label, as on a phone, whatever the system (gaps row V11).
+/// under its label, as on a phone, whatever the system.
 const FIELD_LEAST: f32 = 2.0 * super::NUMBER_FIELD;
 
 /// Whether a window `width` points wide (0 where not said) leaves a field beside a labels'
@@ -64,7 +64,7 @@ fn row_beside(
     // line, a field as wide as the line, a small control at its own size (`row_short` puts
     // one at the right of its words). Beside one another the controls began at as many
     // places as there were label widths, and a long label left a field a sliver (gaps N31).
-    // And a computer's where `long` (rule 6, gaps row E32): beside its field a long label left
+    // And a computer's where `long` (rule 6): beside its field a long label left
     // the field a sliver.
     if crate::platform::ON_A_PHONE || long {
         return div()

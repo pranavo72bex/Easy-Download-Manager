@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! When a live recording reads its video again (gaps row Y2): the broadcast standing still a few
+//! When a live recording reads its video again: the broadcast standing still a few
 //! pieces' length, the head moving on counted as news, and half a minute between readings.
 
 use super::*;

@@ -49,7 +49,7 @@ fn an_address_goes_to_download_details_and_is_remembered_without_its_secret() {
     );
 }
 
-/// gaps row Y7: a channel's address and a YouTube Music playlist open the Playlist dialog,
+/// A channel's address and a YouTube Music playlist open the Playlist dialog,
 /// as a playlist's does; a video with a list beside it asks which was meant (B82), and a video
 /// in a mix is that video.
 #[test]
@@ -81,7 +81,7 @@ fn a_channel_and_a_music_playlist_open_the_playlist_dialog() {
     );
 }
 
-/// gaps row W10: a feed's address (a podcast's RSS) opens the Playlist dialog, its items listed
+/// A feed's address (a podcast's RSS) opens the Playlist dialog, its items listed
 /// and offered to be followed; a sitemap is a file.
 #[test]
 fn a_feed_opens_the_playlist_dialog() {

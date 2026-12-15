@@ -109,7 +109,7 @@ pub struct Request {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub renews: bool,
     /// "Keep no record": from a private browser window (`Start::private_window`), the row goes
-    /// once its file is whole (`Entry::keep_no_record`, gaps row W17).
+    /// once its file is whole (`Entry::keep_no_record`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_no_record: bool,
 }

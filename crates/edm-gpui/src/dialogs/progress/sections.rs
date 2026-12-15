@@ -203,7 +203,7 @@ pub(super) fn facts(
         ),
     )
     .child(look.line("Downloaded", format::bytes(p.downloaded)))
-    // Where it goes (gaps row D13); nothing before it is known.
+    // Where it goes; nothing before it is known.
     .when_some(
         Some(edm_desktop_base::rows::folder_of(row)).filter(|f| !f.is_empty()),
         |d, folder| d.child(look.line("Folder", folder)),
@@ -226,7 +226,7 @@ pub(super) fn figure_line(look: &Look, row: &edm_core::Entry, joining: bool) -> 
 
 /// The figure's words: how far, how fast, how long ("7% · 380 KB/s · 2 min left"); the
 /// status where it is not running or its parts are being joined. The one wording the progress
-/// window, View › Details and a phone's detail all lead with (gaps row E8).
+/// window, View › Details and a phone's detail all lead with.
 pub(crate) fn figure_words(row: &edm_core::Entry, joining: bool) -> String {
     let p = &row.progress;
     let mut parts: Vec<String> = Vec::new();
@@ -270,7 +270,7 @@ pub(super) fn networks_line(
 
 /// [`networks_line`]'s words: each network's speed and share, the second and third by their
 /// names `named`; none where no connection went over another network than the system's route
-/// (gaps rows K3, K4).
+///.
 pub(super) fn networks_words(
     connections: &[edm_core::Connection],
     speeds: &[f64],
@@ -327,7 +327,7 @@ pub(super) fn networks_words(
 /// How many bars the speed line is drawn as: one for each five seconds of its five minutes.
 const LINE_BARS: usize = 60;
 
-/// The speed over the last five minutes (gaps row W15): a bar for each five seconds, as tall
+/// The speed over the last five minutes: a bar for each five seconds, as tall
 /// as it is against the fastest, the latest at the right.
 pub(super) fn speed_line(look: &Look, line: &edm_desktop_base::statistics::SpeedLine) -> gpui::Div {
     let theme = look.theme;
@@ -412,7 +412,7 @@ fn opener(
         .map(|c| crate::widgets::native::ringed(c, theme))
         .role(Role::Button)
         .aria_label(t(label))
-        // Open or shut, as its arrow shows (gaps row U23).
+        // Open or shut, as its arrow shows.
         .aria_expanded(open)
         .flex()
         // From the right where the language reads right to left: its arrow first there too.
@@ -592,7 +592,7 @@ impl Progress {
         };
         let settled = row.state.settled();
         native::buttons(
-            // Its page of the guide, at the leading end as each dialog's (gaps row E11).
+            // Its page of the guide, at the leading end as each dialog's.
             vec![native::help_button("download-window", theme, screen).into_any_element()],
             [
                 matches!(row.state, State::Running | State::Queued).then(|| {

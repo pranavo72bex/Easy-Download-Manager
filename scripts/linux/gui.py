@@ -21,7 +21,7 @@ What macOS will not let this shell do:
   Stop and Resume clicked where they are on screen, and the file checked;
 - read the window the way a Linux screen reader (Orca) does, over AT-SPI: its buttons, and the
   list as a table of rows and cells with what a greyed button, a bar and the status region say
-  (gaps row U23).
+.
 
 Each is a real X11 event to the real binary; nothing is called directly.
 """
@@ -34,7 +34,7 @@ import sys
 import tempfile
 import time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -130,7 +130,7 @@ def wait_for(probe, seconds):
 
 def is_main_title(title):
     """EDM's main window by its title: "EDM", or while downloads run how far and how fast before
-    " — EDM", "37% · 4.1 MB/s — EDM" (gaps row U16; `edm_desktop_base::taskbar::is_main_title`).
+    " — EDM", "37% · 4.1 MB/s — EDM" (`edm_desktop_base::taskbar::is_main_title`).
     No dialog's title ends so: "About EDM" has no dash."""
     return title == "EDM" or title.endswith(" — EDM")
 
@@ -461,7 +461,7 @@ class SlowFiles:
                 self.do_GET(head=True)
 
             def do_GET(self, head=False):
-                # Not there at all: failed at once, said aloud with its reason (gaps row U23).
+                # Not there at all: failed at once, said aloud with its reason.
                 if self.path.startswith("/missing"):
                     self.send_response(404)
                     self.send_header("Content-Length", "0")
@@ -889,7 +889,7 @@ def human_session(home, env, app):
         check("the Add URL button, clicked, opens New download",
               click("push button", "Add URL") and click_field("Address"))
         # Read as a screen reader reads it (Orca reads AT-SPI): the dialog is a window of its
-        # own, given its own AccessKit adapter by EDM's eframe (gaps row 160), so its buttons are
+        # own, given its own AccessKit adapter by EDM's eframe, so its buttons are
         # there, not only the main window's.
         def read_in_dialog():
             inner = drawn.dialog(ORACLE)[1]
@@ -1136,7 +1136,7 @@ def end_panel(parts):
         part.wait(10)
 
 
-# What a screen reader is told of the main window's list (gaps row U23), in a process of its own
+# What a screen reader is told of the main window's list, in a process of its own
 # as SPOKEN is: the tables, how many rows, the headings' and cells' names, each push button and
 # whether it can be used, each progress bar's value and what each status bar says.
 TOLD = r"""
@@ -1197,7 +1197,7 @@ def table_as_read():
     Not read here: a heading's place and sort and Connections' open or shut state, which
     AccessKit's AT-SPI adapter does not give. Returns the EDM, still running."""
     global ORACLE
-    print("\nwhat a screen reader is told of the list (gaps row U23), over AT-SPI")
+    print("\nwhat a screen reader is told of the list, over AT-SPI")
     home = pathlib.Path(tempfile.mkdtemp(prefix="edm-told-"))
     (home / "downloads").mkdir()
     (home / "settings.json").write_text(json.dumps({

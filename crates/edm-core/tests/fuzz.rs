@@ -243,7 +243,7 @@ proptest! {
     }
 }
 
-// The dates servers and people write (`edm_core::clock`, gaps row 215).
+// The dates servers and people write (`edm_core::clock`).
 proptest! {
     #[test]
     fn a_date_of_anything_is_read_or_refused(text in prop_oneof![
@@ -273,7 +273,7 @@ proptest! {
     }
 }
 
-// YouTube's framed answers and the messages inside them (`edm_core::youtube::framed`, gaps row Y2).
+// YouTube's framed answers and the messages inside them (`edm_core::youtube::framed`).
 proptest! {
     #[test]
     fn a_framed_answer_of_anything_is_read_or_refused(

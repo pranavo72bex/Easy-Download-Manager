@@ -477,7 +477,7 @@ fn cookies_set(headers: &reqwest::header::HeaderMap) -> String {
         .join("; ")
 }
 
-/// Another site's video card (gaps row D17): the title (`title_of`'s order), the site
+/// Another site's video card: the title (`title_of`'s order), the site
 /// (`og:site_name`, else the host), the length (`og:video:duration`, `video:duration`) and the
 /// picture (`og:image`, `twitter:image`) a page at `page` names; None without a title.
 pub(crate) fn card_of(html: &str, page: &str) -> Option<crate::videopage::Preview> {

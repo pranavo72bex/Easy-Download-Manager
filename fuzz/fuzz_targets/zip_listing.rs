@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! A ZIP's list of files, read from its end as Download details reads it (gaps row H11).
+//! A ZIP's list of files, read from its end as Download details reads it.
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let Ok(dir) = tempfile::tempdir() else {
         return;

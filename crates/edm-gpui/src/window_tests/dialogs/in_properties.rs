@@ -244,7 +244,7 @@ fn a_torrents_file_is_given_a_priority_in_properties() {
 }
 
 /// Every label of Properties' form, and of the speed limiter's, ends at one edge, the column's:
-/// none longer than measured pushes its field along (gaps row E10: "Request headers" and
+/// none longer than measured pushes its field along ("Request headers" and
 /// "Delete file after" stood out of the column, and the limiter's "Download at most…").
 #[test]
 fn the_labels_of_properties_and_the_limiter_end_at_one_edge() {

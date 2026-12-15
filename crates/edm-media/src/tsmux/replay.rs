@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A stream put into an MP4 straight from its segments, with nothing between them and the MP4
-//! on the disk (gaps row Y21).
+//! on the disk.
 //!
 //! The MP4 is written with its index first, so every sample's size and time must be known
 //! before the first is copied. That took a scratch file of each track's samples beside the MP4,

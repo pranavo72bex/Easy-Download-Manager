@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What EDM knows about the chosen download, in a pane under the list of a wide window (View ›
-//! Details, off at first; gaps row E8): its figure line and bar, where it is, where it came
+//! Details, off at first): its figure line and bar, where it is, where it came
 //! from, and why it failed with what to do. A phone opens a card's detail itself.
 
 use edm_core::{Entry, State};
@@ -55,7 +55,7 @@ impl Downloads {
     }
 }
 
-/// How far, how fast, how long: the progress window's own figure (gaps rows E8, E9), the
+/// How far, how fast, how long: the progress window's own figure, the
 /// status while its parts are joined.
 fn figure(row: &Entry) -> String {
     let joining = row.state == State::Running && edm_shell::app::rules::fetched_all(row);
@@ -126,7 +126,7 @@ fn pane(row: &Entry, place: String, theme: Theme, screen: &Screen) -> gpui::Stat
                 .text_ellipsis()
                 .child(screen.label(SharedString::from(figure(row)))),
         )
-        // The progress window's bar, drawn by the same hand (gaps row E8): mirrored and told.
+        // The progress window's bar, drawn by the same hand: mirrored and told.
         .child(
             div()
                 .flex()

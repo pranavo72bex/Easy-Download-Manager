@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What the window asks of the system beside drawing: its own window calls, the tray, notifications, the clipboard, drags and drops, and the desktop's services.
-//! On a phone the notifier and the clipboard are the app's (`phone.rs`, gaps row N17), and there is no tray.
+//! On a phone the notifier and the clipboard are the app's (`phone.rs`), and there is no tray.
 
 /// Whether EDM runs on a phone: no browser extension reaches it there, and what only a
 /// computer has (the browser's bar) is not offered. `phone-layout` builds the phone's layout

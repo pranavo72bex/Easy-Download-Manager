@@ -106,13 +106,13 @@ baseline's `harness` and `scenarios`.
 | `wan` | 32 MiB over an 80 ms line, 20 Mbit/s in all, over TLS | the line | 13.4 s; no baseline yet |
 | `lossy` | 32 MiB over the same line (plain HTTP), 1% of 16 KiB pieces stalled 250 ms | the line | 13.4 s; no baseline yet |
 | `slowname` | 64 MiB, each connection 1 MiB/s and cut after 1 to 4 MiB, under a name each lookup of which takes 300 ms | the caps and the name | 8.3 s; no baseline yet |
-| `tailstall` | 64 MiB, each connection 2 MiB/s; once 90% is served, one answer under way sends nothing for 20 s, its connection left open (gaps row K1) | the caps, and how soon the stall is seen | 4 s on 8 connections; no baseline yet. EDM on the M1, 2026-11-24: 23.5 s before K1, 5.0 s after |
+| `tailstall` | 64 MiB, each connection 2 MiB/s; once 90% is served, one answer under way sends nothing for 20 s, its connection left open | the caps, and how soon the stall is seen | 4 s on 8 connections; no baseline yet. EDM on the M1, 2026-11-24: 23.5 s before K1, 5.0 s after |
 
 ## The line cases: `wan` and `lossy`
 
 Every scenario above is a loopback server, so what a person's own connection adds is not
 measured by them: a round trip for each new connection and another for its TLS, a cap shared by
-every connection, a line that loses packets (gaps row W2). `wan` and `lossy` put a line between
+every connection, a line that loses packets. `wan` and `lossy` put a line between
 the app and the same server. They were added after the baseline was frozen: reference A has no
 numbers on them yet, so `compare.mjs` shows EDM's as "no baseline yet" (and, in a run beside
 reference A, whether EDM's median was better than reference A's that run) and judges nothing.
@@ -180,7 +180,7 @@ node bench/shaper.mjs --self-test               # its delay, its count, a refusa
   from one run helps the next.
 - **EDM** is started with `EDM_BENCH_DNS=127.0.0.1:<port>`, a test switch (`edm_core::use_bench_dns`,
   before the first client). It then asks that server for names under `.test` alone, in place of
-  the system (`edm_net::dns`, which keeps each name's answer for a minute: gaps row S19), and asks
+  the system (`edm_net::dns`, which keeps each name's answer for a minute), and asks
   the system for every other name as before. No administrator, and the hosts file is not touched.
 - **Reference A** looks names up through the system, which cannot be pointed at the harness's
   server without changing the computer's DNS settings. Until a person does, the case runs for EDM
@@ -230,7 +230,7 @@ The other groups are `connections16` (both apps at 16 connections: `per_conn` 7.
 8.753 s, `fast` 8.468 s), `allSsd` and `allSsdConnections16` (everything on the SSD, `fast`
 only). `batch` has no floor: reference A finished 3 and 4 of the 24 files in the 300 s allowed
 when its queue was started from its command line, which says more about the harness than about
-reference A (`docs/gaps.md` row 172). Until a fair run of it is frozen, EDM's batch is judged
+reference A. Until a fair run of it is frozen, EDM's batch is judged
 against its ideal.
 
 ## Where EDM stood when it was frozen

@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A join written into its picture holds the disk under 1.3 times the file, where the usual join
-//! holds it twice over; the same samples, timing and set-up (gaps row Y21).
+//! holds it twice over; the same samples, timing and set-up.
 
 use std::sync::{Arc, Mutex};
 

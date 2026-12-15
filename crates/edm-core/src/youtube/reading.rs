@@ -16,7 +16,7 @@ pub(super) fn watch_address_of(origin: &str, id: &str) -> String {
 
 /// The watch page of video `id`, asked as every read of it asks, the panel's list too
 /// ([`watch_page_of`]), and kept a moment for the next ask of the same, so the download of a
-/// line the list showed does not fetch the page again (gaps row Y13).
+/// line the list showed does not fetch the page again.
 pub(super) async fn watch_page(
     client: &reqwest::Client,
     origin: &str,
@@ -88,7 +88,7 @@ pub(super) async fn fetch_script(
     client: &reqwest::Client,
     js_urls: &[String],
 ) -> Result<String, Error> {
-    // Fetched once a session for every video it plays (gaps row Y13): a playlist's videos
+    // Fetched once a session for every video it plays: a playlist's videos
     // share one player.
     if let Some(kept) = js_urls.iter().find_map(|url| kept_script(url)) {
         return Ok(kept);
@@ -134,7 +134,7 @@ pub(super) fn formats_of(player: &Value) -> (Vec<Format>, bool) {
     };
     let mut formats = streams_at("/streamingData/adaptiveFormats");
     // Those with neither an address nor a cipher kept where the answer names a framed stream
-    // to fetch them from (gaps row Y2); never among the formats with both in one file.
+    // to fetch them from; never among the formats with both in one file.
     framed::keep_framed(&mut formats, framed::named(player));
     let muxed = formats.is_empty();
     if muxed {
@@ -185,7 +185,7 @@ pub(super) fn chosen_of(
     container: Option<&str>,
     frame_rate: Option<u32>,
 ) -> Result<Vec<Format>, Error> {
-    // The picture the list line was built from, by its format number (gaps row Y9).
+    // The picture the list line was built from, by its format number.
     let asked = FORMAT_ASKED.try_with(|format| *format).ok();
     let chosen = if muxed {
         choose_named(cuttable, asked, quality, container, frame_rate).map(|mut pair| {
@@ -261,7 +261,7 @@ pub(super) fn reading_of(
                 .collect(),
         );
     }
-    // The video's captions, for Options' "carry subtitles" to put inside it (gaps row Y6).
+    // The video's captions, for Options' "carry subtitles" to put inside it.
     let captions = captions_named(player);
     if !captions.is_empty() {
         reading["requested_subtitles"] = Value::Object(captions);

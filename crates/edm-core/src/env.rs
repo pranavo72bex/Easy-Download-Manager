@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Every `EDM_` switch EDM reads from its environment, in one table (gaps row A11): its name, what
+//! Every `EDM_` switch EDM reads from its environment, in one table: its name, what
 //! it is for, and whether only a test or a check sets it. A switch is read with [`get`] or
 //! [`get_os`], which every crate above this one calls. `cargo xtask layers` refuses a `EDM_`
 //! variable read anywhere else in the crates' code, and a `EDM_` name there that [`SWITCHES`] does
@@ -46,7 +46,7 @@ pub const SWITCHES: &[Switch] = &[
     Switch {
         name: "EDM_FILE",
         purpose: "Set by EDM, not read: the finished file's path, handed to the command Options \
-                  › Downloads runs after a download (gaps row H39), for `%EDM_FILE%` in cmd.",
+                  › Downloads runs after a download, for `%EDM_FILE%` in cmd.",
         test_only: false,
     },
     Switch {
@@ -191,8 +191,7 @@ pub const SWITCHES: &[Switch] = &[
     Switch {
         name: "EDM_STATE_FILE",
         purpose: "A file a check writes the computer's state in (`metered`, `battery <percent>`, \
-                  a line each), which a debug build reads in place of the system's (gaps row \
-                  W11).",
+                  a line each), which a debug build reads in place of the system's.",
         test_only: true,
     },
     Switch {

@@ -8,8 +8,8 @@
 //! paused, red for a minute after one failed. Only Windows has such a
 //! button; elsewhere [`Taskbar::show`] does nothing.
 //!
-//! The same, where the other systems show it ([`Taskbar::show_outside`],
-//! gaps row U16): on macOS a bar over EDM's picture in the Dock and a badge
+//! The same, where the other systems show it ([`Taskbar::show_outside`]): on macOS a bar over EDM's
+//! picture in the Dock and a badge
 //! of how many download; on Linux the launcher's progress and count (the
 //! dock or panel that shows EDM's launcher: GNOME's Dash to Dock, KDE's task
 //! manager, Plank), asked through the session bus as every program asks it. And everywhere,
@@ -126,13 +126,13 @@ pub fn is_main_title(title: &str) -> bool {
     title == MAIN_TITLE || title.ends_with(MAIN_TITLE_END)
 }
 
-/// The main window's title (gaps row U16), so a taskbar's button, the window list and the
+/// The main window's title, so a taskbar's button, the window list and the
 /// window menu say how the downloads go while the window is out of sight: [`MAIN_TITLE`]
 /// while nothing runs; while downloads run, how far they are together and how fast before
 /// [`MAIN_TITLE_END`], "37% · 4.1 MB/s — EDM", in the numbers the list says them in. No
 /// percentage while a size is unknown, as a progress window's title has none (B46), and no
 /// speed before one is measured. `mode` is [`mode_of`] the rows, `per_second` [`rate_of`] them.
-/// On Linux and Windows the title is [`MAIN_TITLE`] alone (gaps row E53, the maintainer,
+/// On Linux and Windows the title is [`MAIN_TITLE`] alone (the maintainer,
 /// 2026-11-29: "top bar is showing speed of download in linux which is not needed"): a
 /// desktop's title bar shows it at the window's top, and the status bar and the list already
 /// say how fast; the taskbar's and the launcher's own progress stay.

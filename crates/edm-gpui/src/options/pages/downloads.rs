@@ -24,7 +24,7 @@ pub(super) fn downloads(
     watching_and_after(o, p, window, cx);
     forgetting(o, p, window, cx);
     metered_and_battery(o, p, window, cx);
-    // A phone's own lines (gaps row N10): never on a computer's Options.
+    // A phone's own lines: never on a computer's Options.
     #[cfg(target_os = "android")]
     phone_rules::phone_rules(p, cx, &s);
 }
@@ -147,7 +147,7 @@ fn files_and_quality(
     );
 }
 
-/// The language a video's sound is taken in, under its quality (gaps row Y10): the video's own
+/// The language a video's sound is taken in, under its quality: the video's own
 /// first, then each language by its own name. A value `settings.json` has that the list lacks
 /// is shown as itself, and kept until another is picked.
 fn sound_language(o: &Options, p: &mut Page) {
@@ -460,7 +460,7 @@ fn watching_and_after(
     p.labelled(t("Command"), true, command);
 }
 
-/// Finished downloads forgotten once they are so many days old, their files kept (gaps row W17).
+/// Finished downloads forgotten once they are so many days old, their files kept.
 fn forgetting(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<Options>) {
     let days = input(
         o,
@@ -481,7 +481,7 @@ fn forgetting(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Conte
     p.hint(t("A finished download leaves the list once it is that many days old. Its file stays where it was saved."));
 }
 
-/// Every download waits on a metered connection or a low battery, as chosen here (gaps row W11):
+/// Every download waits on a metered connection or a low battery, as chosen here:
 /// go on, ask or wait on a metered connection, and the battery's level to wait below.
 fn metered_and_battery(
     o: &mut Options,

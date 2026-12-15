@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A file-storage service's public share address lands the file itself, under the name the
-//! service gives it (gaps row W7), against a stand-in shaped like each service's answers as
+//! service gives it, against a stand-in shaped like each service's answers as
 //! they were looked at signed out on 2026-11-18: Dropbox's `dl=0` page and `dl=1` redirect,
 //! Google Drive's download address and its "can't scan this file for viruses" question for a
 //! large file, and MediaFire's file page with its Download button. Every other address is

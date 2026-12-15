@@ -21,7 +21,6 @@ pub(super) fn options(dir: &Path) -> Options {
         checksum: None,
         quality: crate::stream::Quality::Best,
         sound: None,
-        mp3: false,
         media: false,
         referrer: None,
         proxy: None,

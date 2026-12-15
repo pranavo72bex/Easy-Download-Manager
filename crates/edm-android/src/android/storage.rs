@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Where downloads land on the phone and where a finished one goes (gaps row N9; the decisions
+//! Where downloads land on the phone and where a finished one goes (the decisions
 //! in `crate::storage`, tested on the host): on Android 10 and up EDM downloads into its own
 //! folder on the shared storage and hands each finished file to the media store's Downloads
 //! (`Download/EDM`), through the publisher the engine asks as a run finishes

@@ -6,7 +6,7 @@
 //! A YouTube video whose best picture is served only as numbered pieces
 //! (`FORMAT_STREAM_TYPE_OTF`: `&sq=0` its first boxes, saying how many pieces
 //! follow, then `&sq=1` on), read by EDM itself and fetched by the DASH piece
-//! fetcher (gaps row Y14), against a stand-in for YouTube: its watch page, its
+//! fetcher, against a stand-in for YouTube: its watch page, its
 //! player API and the streams are all a local server's. That picture was left
 //! out, and a video served that way lost its higher qualities.
 //!

@@ -375,8 +375,8 @@ endif
 	@ls $(BUILD)/linux | sed 's|^|  $(BUILD)/linux/|'
 
 # The window's release build compiles its Direct3D shaders with the Windows
-# SDK's fxc.exe, which only a build on Windows has (docs/decisions.md,
-# 2026-11-11), so no other computer makes it, in Docker or not.
+# SDK's fxc.exe, which only a build on Windows has (2026-11-11), so no other computer makes it, in
+# Docker or not.
 build-windows:
 	@echo "the Windows installer and portable .zip are built on Windows: CI's desktop"
 	@echo "workflow, or on a Windows computer with cargo-packager, from the checkout's root:"

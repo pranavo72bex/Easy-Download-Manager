@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The language a video's sound is wanted in, where a video offers it in several (gaps row
-//! Y10): a dub, or the original of a video whose player marks a dub to play. Unset, a video's
+//! The language a video's sound is wanted in, where a video offers it in several: a dub, or the
+//! original of a video whose player marks a dub to play. Unset, a video's
 //! own sound is taken, as before: YouTube's original (`youtube::set_dubs_aside`), HLS's default
 //! rendition (`stream::audio_playlist`) and DASH's main one (`dash::choose`). Set, the first
 //! track speaking that language is taken in each, a described one only where no plain one does,

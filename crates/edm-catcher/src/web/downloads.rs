@@ -134,7 +134,7 @@ async fn verdict_on(found: &Catchable, forced: bool, id: &JsValue) -> Option<(bo
     let mut paused = early && pause(id).await;
 
     let (app, mut port) = app().await;
-    // An app that judges by its own rules as they are now is asked (gaps row A22 b): a rule
+    // An app that judges by its own rules as they are now is asked: a rule
     // added to it works with this extension as released. One that does not answer in time is
     // judged by the rules it last sent, with this extension's own reading of them.
     let asked = match &app {
@@ -229,7 +229,7 @@ async fn start_for(found: &Catchable) -> Start {
         // A form's answer: the form, for EDM to send again. Its type goes
         // with the browser's own request headers above.
         post: FORMS.with(|f| f.borrow_mut().take(&found.asked_url, &found.url, now())),
-        // From a private window: the app keeps no record of it once whole (gaps row W17).
+        // From a private window: the app keeps no record of it once whole.
         private_window: found.private,
         ..Start::default()
     };

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! `cargo xtask layers`' check of EDM's `EDM_` switches (gaps row A11): each is read through
+//! `cargo xtask layers`' check of EDM's `EDM_` switches: each is read through
 //! `edm_core::env`, whose table names it and says what it is for. A text scan of the crates'
 //! sources: no `EDM_` variable read with `std::env` (or `env!`) outside that module, and no `EDM_`
 //! name written in a product file that the table does not hold.
@@ -42,7 +42,7 @@ pub(crate) fn problems(root: &Path) -> Vec<String> {
     let table = std::fs::read_to_string(root.join(TABLE)).unwrap_or_default();
     let names = table_names(&table);
     if names.is_empty() {
-        wrong.push(format!("{TABLE} lists no `EDM_` switch (gaps row A11)"));
+        wrong.push(format!("{TABLE} lists no `EDM_` switch"));
     }
     let dirs = crate::workspace::sources(root)
         .into_iter()
@@ -58,7 +58,7 @@ pub(crate) fn problems(root: &Path) -> Vec<String> {
             for (line, what) in direct_reads(&text) {
                 wrong.push(format!(
                     "{shown}:{line} reads a `EDM_` variable itself ({what}…): read it with \
-                     `edm_core::env::get` or `get_os` (gaps row A11)"
+                     `edm_core::env::get` or `get_os`"
                 ));
             }
             if is_test(relative) {
@@ -68,7 +68,7 @@ pub(crate) fn problems(root: &Path) -> Vec<String> {
                 if !names.contains(&name) {
                     wrong.push(format!(
                         "{shown}:{line} names {name}, which `edm_core::env::SWITCHES` does not \
-                         list: add it there with what it is for (gaps row A11)"
+                         list: add it there with what it is for"
                     ));
                 }
             }

@@ -6,8 +6,8 @@
 //! What a screen reader is given of each of EDM's windows on macOS, read in EDM itself: each
 //! window's accessibility children, walked through the NSAccessibility protocol, which is where
 //! VoiceOver's requests end up (AccessKit answers them for the window's widgets). Read from inside, as
-//! another program would need the Accessibility permission to read it from outside (gaps row
-//! 160). Behind the control protocol's `ui.accessibility`.
+//! another program would need the Accessibility permission to read it from outside. Behind the
+//! control protocol's `ui.accessibility`.
 
 use serde_json::Value;
 

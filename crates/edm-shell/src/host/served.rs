@@ -11,7 +11,7 @@ use std::path::Path;
 
 use edm_protocol::Rules;
 
-/// The document shipped inside the app (`assets/rules/`, gaps row X9).
+/// The document shipped inside the app (`assets/rules/`).
 const SHIPPED: &str = edm_assets::RULES;
 
 /// The file a newer document is put in, in EDM's home folder.

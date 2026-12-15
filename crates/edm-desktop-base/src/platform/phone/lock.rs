@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! "Lock EDM" (gaps row H19): with it on, EDM opens behind the phone's own screen lock (its
+//! "Lock EDM": with it on, EDM opens behind the phone's own screen lock (its
 //! fingerprint, face, pattern or PIN), and its window is kept out of the recent-apps picture and
 //! of screenshots. Anyone holding the unlocked phone then sees no download until they pass the
 //! lock the phone itself has.

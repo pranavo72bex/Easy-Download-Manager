@@ -72,7 +72,7 @@ pub(super) async fn published_beside(
 
     /* In order, `at_once` at a time, the first in order that names the file kept: one after
      * another, each a round trip after the file's last byte, the look cost 0.9 s over a 150 ms
-     * line (`bench` latency, gaps row C0b). Never more at once than the connections the
+     * line (`bench` latency). Never more at once than the connections the
      * download itself used, now idle (`at_once`), so a server's connection limit, or one a
      * person set for it, is not overrun for a file already fetched. */
     let looked = tokio::time::timeout(WAIT, async {
@@ -192,7 +192,7 @@ pub(super) async fn checksum_beside(
     at_once: usize,
 ) -> (Option<Checksum>, bool) {
     /* Nothing typed and no Metalink's: a checksum file the server publishes beside the file
-     * (`EDM.zip.sha256`, `SHA256SUMS`) is the digest, checked as a typed one is (gaps row F5).
+     * (`EDM.zip.sha256`, `SHA256SUMS`) is the digest, checked as a typed one is.
      * Not for a video caught from a page or a web page saved as one, which no release
      * vouches for. */
     let beside = checksum.is_none()
@@ -202,7 +202,7 @@ pub(super) async fn checksum_beside(
         && !options.accept_page;
     /* The server's own word for the file's digest, where its answer gave one (`Repr-Digest`,
      * `Digest`, `Content-MD5`), is taken first under the same rules: it costs no request, and no
-     * checksum file is then asked for (gaps row W19). A mismatch fails the file as a checksum
+     * checksum file is then asked for. A mismatch fails the file as a checksum
      * file's does; the row says nothing more of a match than a typed digest's. */
     let from_header = beside && info.digest.is_some();
     if from_header {

@@ -307,7 +307,7 @@ async fn first_halved(in_file_order: bool) -> usize {
     start
 }
 
-/// Preview asks for a download's pieces in file order (gaps row W13): a connection with no
+/// Preview asks for a download's pieces in file order: a connection with no
 /// range of its own halves the range nearest the file's start, where a player reads on, before
 /// a slower one further on, and the file comes whole. (Which of two slow ranges the default
 /// halves first depends on which shows its pace first: `halving::tests` holds the choice.)

@@ -15,12 +15,12 @@
 //! button (`taskbar`'s progress, `jumplist`), `drops` (what the system's
 //! drop target takes), `opened` (links and files macOS opens with EDM) and
 //! `a11y_tree` (what VoiceOver is given of each window); `metered` (whether the
-//! connection is metered and the computer on its battery, gaps row W11); `phone` (what the
-//! Android app hands in for the phone's own services, gaps row N17). Each is reached
+//! connection is metered and the computer on its battery); `phone` (what the
+//! Android app hands in for the phone's own services). Each is reached
 //! from the crate's root as before (`edm_desktop_base::quiet`), but `opened` and `toast`, one
 //! system's alone, which are reached here (`edm_desktop_base::platform::toast`). For the crate
 //! itself: `console` (a Windows program's console), `permissions` (a file kept to this account) and `tray_host` (whether something shows
-//! the tray item). A system's `cfg` is written in this module alone (gaps row A10).
+//! the tray item). A system's `cfg` is written in this module alone.
 
 pub mod a11y_tree;
 pub mod accent;

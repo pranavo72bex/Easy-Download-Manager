@@ -209,7 +209,7 @@ const BY_RANGES_FLOOR: u64 = 64 * 1024;
 
 /// A picture or a sound some players fetch as one whole MP4 file in byte ranges that the
 /// request's `Range` header asks for, the address naming no range (Bilibili's `…-1-100022.m4s`
-/// and `…-1-30216.m4s`, both answered `206 video/mp4`; gaps row 155): a partial answer with
+/// and `…-1-30216.m4s`, both answered `206 video/mp4`): a partial answer with
 /// the file's whole length after the slash of its `Content-Range`, of an MP4 type, at an
 /// address that ends as an MP4 file or a DASH segment does. What it is, picture or sound, is
 /// its type for now, and is read from its first bytes later ([`Stream::by_ranges`]).

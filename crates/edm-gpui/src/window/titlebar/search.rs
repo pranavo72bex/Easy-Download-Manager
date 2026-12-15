@@ -40,7 +40,7 @@ pub(crate) fn search_box(
         // the list.
         .on_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
             if event.keystroke.key == "escape" {
-                // At a phone's width, the box closed as well (gaps row N7).
+                // At a phone's width, the box closed as well.
                 view.layout.narrow.searching = false;
                 view.clear_filter(window, cx);
                 window.focus(&view.focus, cx);

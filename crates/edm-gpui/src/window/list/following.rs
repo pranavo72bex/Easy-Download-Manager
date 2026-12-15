@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Playlists, channels' uploads and feeds followed (gaps row W10): kept from
+//! Playlists, channels' uploads and feeds followed: kept from
 //! the Playlist dialog's "Check again every", read again on the minute's
 //! look of the application's tick (`edm_desktop_base::session`, which EDM with
 //! no window runs too), what each gained added for later to its queue, and

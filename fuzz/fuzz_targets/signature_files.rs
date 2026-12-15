@@ -5,8 +5,8 @@
 
 #![no_main]
 
-//! The text a server publishes as a signature, and the keys file the person keeps (gaps rows
-//! H4, H11): read as text, an error or nothing for anything malformed, never a panic; and a
+//! The text a server publishes as a signature, and the keys file the person keeps: read as text, an
+//! error or nothing for anything malformed, never a panic; and a
 //! signature that does read is checked against a file and a key that read, without one.
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let text = String::from_utf8_lossy(data);

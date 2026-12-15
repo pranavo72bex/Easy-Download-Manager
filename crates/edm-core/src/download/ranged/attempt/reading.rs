@@ -84,7 +84,7 @@ impl Reading<'_> {
         /* Paused: what has already come, in the connection's buffers and the
          * system's, is taken and written before the range lets go, without
          * waiting for more. Dropped, it was fetched again at the resume: on a
-         * fast link most of what a stop cost twice (gaps row 186). */
+         * fast link most of what a stop cost twice. */
         if self.carry.is_none() {
             if let Some(stopped) = self.draining.take() {
                 let ready = (self.drained < DRAIN_MOST)
@@ -396,7 +396,7 @@ impl Reading<'_> {
     }
 
     /// Counts what the attempt read and did not write, less what it hands on to the range after
-    /// it (`handed_on`), which that range writes (`unwritten`, gaps row 186).
+    /// it (`handed_on`), which that range writes (`unwritten`).
     pub(super) fn count_unwritten(&self, plan: &Plan, handed_on: u64) {
         let written = self.written.saturating_sub(plan.already);
         let left = crate::download::unwritten::left_unwritten(self.received, written, handed_on);

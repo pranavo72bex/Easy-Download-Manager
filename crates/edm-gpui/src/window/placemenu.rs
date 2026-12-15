@@ -65,7 +65,7 @@ impl Downloads {
     }
 
     /// A place's menu as a phone shows it, a sheet from the bottom, the place chosen (a long
-    /// press on it in the drawer, gaps row N23).
+    /// press on it in the drawer).
     pub(crate) fn open_place_sheet(&mut self, place: Place, cx: &mut Context<Self>) {
         self.choose(place.clone());
         self.layout.narrow.drawer = None;
@@ -165,8 +165,8 @@ pub fn menu(
                     item.track_focus(key)
                         .focus(move |s| s.bg(theme.selection).text_color(theme.on_selection))
                         // Its keys stay inside the menu: the arrows and Tab move among its
-                        // items, round from the last to the first; Escape closes it (gaps row
-                        // E50). Their actions, on each item, as the focused one is first to
+                        // items, round from the last to the first; Escape closes it. Their actions,
+                        // on each item, as the focused one is first to
                         // hear them: the list's own arrows and Tab came first otherwise.
                         .on_action(cx.listener(
                             |view, _: &crate::window::menus::SelectNext, window, cx| {

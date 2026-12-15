@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! A DASH manifest a server sends (gaps row H11).
+//! A DASH manifest a server sends.
 use edm_core::Quality;
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {

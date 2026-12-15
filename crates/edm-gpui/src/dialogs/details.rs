@@ -73,7 +73,7 @@ pub struct Handed {
     /// Caught by the browser extension (not asked for from its panel or a
     /// menu): offered "Always save here without asking".
     pub caught: bool,
-    /// From a private browser window: "Keep no record" opens ticked (gaps row W17).
+    /// From a private browser window: "Keep no record" opens ticked.
     pub keep_no_record: bool,
 }
 
@@ -113,14 +113,14 @@ pub struct Details {
     queue: String,
     queues: Vec<String>,
     delete_after: Option<u64>,
-    /// Slices for this download alone (gaps row D22); zero is Options'.
+    /// Slices for this download alone; zero is Options'.
     slices: u64,
-    /// Drawn as a card over EDM's window (gaps row D15), not in a window of its own.
+    /// Drawn as a card over EDM's window, not in a window of its own.
     pub(crate) in_window: bool,
     replace: bool,
     /// Phone: "More options" opened.
     more: bool,
-    /// "Keep no record" is ticked: the row goes once the file is whole (gaps row W17).
+    /// "Keep no record" is ticked: the row goes once the file is whole.
     pub(crate) keep_no_record: bool,
     /// A video's qualities with their sizes: asked once it is known to be
     /// a video; `None` until they are read.

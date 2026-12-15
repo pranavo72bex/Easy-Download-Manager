@@ -3,15 +3,15 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Download details as a card over EDM's window (gaps row D15).
+//! Download details as a card over EDM's window.
 
 use super::*;
 
-/// Download details' card's width over EDM's window (gaps row D15).
+/// Download details' card's width over EDM's window.
 pub(crate) const DETAILS_CARD: f32 = 600.0;
 
 impl Details {
-    /// The dialog as a card over EDM's window (the design spec, gaps row D15): its fields
+    /// The dialog as a card over EDM's window (the design spec): its fields
     /// scrolling under its heading where the window is short, its buttons in the card's foot.
     pub(super) fn card(
         &mut self,

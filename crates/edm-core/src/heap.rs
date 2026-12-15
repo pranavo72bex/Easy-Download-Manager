@@ -8,7 +8,7 @@
 
 /// Gives the heap's freed pages back to the system, at most every [`GIVE_BACK_EVERY`]: the
 /// allocator keeps what is freed for its next use, and at rest EDM held about 16 MB of heap
-/// where about 6 MB was in use (macOS, 2026-11-13, gaps row 175). Called by the window while
+/// where about 6 MB was in use (macOS, 2026-11-13). Called by the window while
 /// nothing downloads, so no download pays for it. macOS: `malloc_zone_pressure_relief`; Linux
 /// (glibc): `malloc_trim`; elsewhere nothing.
 pub fn give_back() {

@@ -7,7 +7,7 @@
 
 /// The window's scale (Options › General › Appearance's slider, View ›
 /// Larger and Smaller): 60, 80, 100 and 120 percent, 100 the default (the
-/// maintainer's word, docs/decisions.md 2026-11-11), and 150 and 200 for a
+/// maintainer's word, 2026-11-11), and 150 and 200 for a
 /// person who needs them (the maintainer's word of 2026-11-24).
 pub struct TextSizes {
     /// The window as it is designed.

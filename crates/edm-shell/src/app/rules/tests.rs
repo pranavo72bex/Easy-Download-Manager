@@ -146,7 +146,7 @@ fn the_status_bar_counts_fetching_finishing_and_waiting_rows() {
     );
 }
 
-/// "Show it" for a download stopped as the same file (gaps row W18): the finished row of its
+/// "Show it" for a download stopped as the same file: the finished row of its
 /// name whose file is there, else the file of its name in the folder it began in, else nothing.
 #[test]
 fn the_same_file_is_a_finished_row_or_a_file_in_the_folder() {

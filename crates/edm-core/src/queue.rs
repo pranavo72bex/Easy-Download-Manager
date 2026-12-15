@@ -44,7 +44,7 @@ pub use queues::queue_names;
 mod recheck;
 mod runner;
 mod settings;
-// Rows from a backup taken in (gaps row W16).
+// Rows from a backup taken in.
 mod adopt;
 mod waits;
 pub use waits::Hold;
@@ -138,11 +138,11 @@ pub struct Entry {
     #[serde(default)]
     pub verified: bool,
     /// What the finished file really is where its name says otherwise ("a Windows program"
-    /// for a `.jpg` that is one, gaps row H2); `None` where they agree.
+    /// for a `.jpg` that is one); `None` where they agree.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disguised: Option<String>,
-    /// The finished file's SHA-256 as it was when it finished, worked out just after (gaps row
-    /// H5): what a later check compares with, so years later EDM can say whether it changed.
+    /// The finished file's SHA-256 as it was when it finished, worked out just after: what a later
+    /// check compares with, so years later EDM can say whether it changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kept_sha256: Option<String>,
     /// How many mirrors the bytes came from. More than one only where a
@@ -202,9 +202,6 @@ pub struct Entry {
     /// player that fetched them apart; both are fetched and joined.
     #[serde(default)]
     pub sound: Option<String>,
-    /// Its sound saved as MP3 when it finishes (`crate::mp3`).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub mp3: bool,
     /// Seconds after it finishes that its file goes to the Trash and the
     /// row with it ("Delete file after"); `None` keeps it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -244,8 +241,8 @@ pub struct Entry {
     /// download shares; zero for none.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub speed_limit: u64,
-    /// The range slices picked for this download alone (Download details' Slices, gaps row
-    /// D22); zero is the setting's.
+    /// The range slices picked for this download alone (Download details' Slices); zero is the
+    /// setting's.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub slices: u64,
     /// Why a paused row stopped by itself: its disk filled, or its folder's
@@ -270,11 +267,11 @@ pub struct Entry {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub said: String,
     /// A torrent's magnet link: the one it was added from, or the one its `.torrent` makes
-    /// (`download::Update::Magnet`, gaps row C6b), for Copy magnet link.
+    /// (`download::Update::Magnet`), for Copy magnet link.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub magnet: Option<String>,
     /// The address the server answered from, and the shortest milliseconds its answers took to
-    /// begin (`download::Update::Server`, gaps row C11d). Held in memory only.
+    /// begin (`download::Update::Server`). Held in memory only.
     #[serde(skip)]
     pub server: Option<std::net::IpAddr>,
     /// Milliseconds the shortest of its answers took to begin; 0 where none was seen.
@@ -299,13 +296,13 @@ pub struct Entry {
     /// field over; one saved before it is worked out from the sentence once, as it is read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fail_kind: Option<crate::FailKind>,
-    /// "Keep no record" (gaps row W17): once the file is whole the row goes, and its address,
+    /// "Keep no record": once the file is whole the row goes, and its address,
     /// page and sign-in with it, the queue file written whole so no journal line keeps them; the
     /// file stays. Ticked in Download details, and by itself for a hand-over from a private
     /// browser window. Left out of the queue file when false, so an older EDM reads it as before.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_no_record: bool,
-    /// The same file as one already here was let through (gaps row W18): a person answered
+    /// The same file as one already here was let through: a person answered
     /// Download again, or it was added where nobody is asked (the control port). Not asked about
     /// again; left out of the queue file when false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -335,7 +332,7 @@ pub struct Connection {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub second: bool,
     /// The network it was last fetched over: 0 the system's route, 1 the second, 2 the third
-    /// (gaps row K3).
+    ///.
     #[serde(default, skip_serializing_if = "is_zero_network")]
     pub network: u8,
 }
@@ -400,7 +397,7 @@ impl Entry {
 
 /// A download's address as a window shows it: a password in it is replaced
 /// by dots, and a host that copies another in letters of another alphabet
-/// shown in its `xn--` form (`lookalike`, gaps row H7); the rest kept.
+/// shown in its `xn--` form (`lookalike`); the rest kept.
 pub fn shown_url(url: &str) -> String {
     match url::Url::parse(url) {
         Ok(mut parsed) if parsed.password().is_some() => {
@@ -437,8 +434,6 @@ pub struct AddOptions {
     pub quality: Option<String>,
     /// See `Entry::sound`.
     pub sound: Option<String>,
-    /// Its sound saved as MP3 when it finishes.
-    pub mp3: bool,
     /// "Delete file after", for the row it adds.
     pub delete_after: Option<u64>,
     /// The browser's cookies for this download's site, as a `Cookie`
@@ -619,7 +614,7 @@ struct Inner {
     /// Set as EDM ends (`DownloadList::shut_down`): nothing starts after it.
     closing: AtomicBool,
     /// Whether a download of the same file as one already here stops before its body for a
-    /// person to be asked (gaps row W18): set by a window, never where nobody is asked.
+    /// person to be asked: set by a window, never where nobody is asked.
     asks_same: AtomicBool,
     /// Wakes a scheduler between its ticks, so a download added while
     /// others run starts now rather than at the next tick.
@@ -658,7 +653,7 @@ struct Inner {
     /// The proxy and read timeout `client` was last built with (`set_client`), and the
     /// network generation it was built at (`only_through::generation`): where downloads are
     /// held to one network and its address changed since, it is built again on the new one
-    /// before the next download starts (gaps row W12).
+    /// before the next download starts.
     client_made: std::sync::Mutex<(Option<(crate::proxy::Proxy, Duration)>, u64)>,
     /// `only_through::restarts` as the scheduler last saw it: a change stops what runs and
     /// puts it back in line, to go out bound to the network chosen or wait for it.
@@ -687,7 +682,7 @@ struct Inner {
     /// The next write is of the whole list, the journal gone with it: a row that keeps no
     /// record went since, and the journal's lines still name it (`forget`).
     whole_next: AtomicBool,
-    /// What of the computer's state holds every download (gaps row W11: a metered connection, a
+    /// What of the computer's state holds every download (a metered connection, a
     /// low battery), as whoever drives EDM last said (`hold_for`); a leaf lock.
     held_by: std::sync::Mutex<Option<Hold>>,
 }

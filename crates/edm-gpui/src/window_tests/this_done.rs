@@ -63,8 +63,7 @@ fn when_this_download_is_done_opens_it() {
 }
 
 /// A download that finishes with its progress window open turns that window into Download
-/// complete, with Open and Open folder, where a second window opened over it (gaps row U11,
-/// B63).
+/// complete, with Open and Open folder, where a second window opened over it.
 #[test]
 fn a_progress_window_becomes_download_complete() {
     let world = world();

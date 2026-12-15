@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A torrent following the computer's network (gaps row N8): a finished torrent kept shared
+//! A torrent following the computer's network: a finished torrent kept shared
 //! announces itself to its tracker again when the computer's addresses change and when the
 //! system says the network changed, and its sharing is held with the downloads (a metered
 //! connection) and announced afresh when the hold ends. On loopback, against a tracker that
@@ -25,7 +25,7 @@ mod common;
 use common::{serve, tempdir};
 
 /// One test at a time: the adapter list the first test changes is the process's, and a change
-/// makes a magnet still finding its metadata ask again (gaps row N8), which the other two count.
+/// makes a magnet still finding its metadata ask again, which the other two count.
 static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// The port of every announce the tracker was sent, in order.

@@ -156,8 +156,8 @@ pub mod kind {
 }
 
 /// What the extension asks.
-// `Start` outgrew the rest once it carried the page's request headers (gaps
-// row 116). A request is one message, read and dropped, never kept in bulk,
+// `Start` outgrew the rest once it carried the page's request headers. A request is one message,
+// read and dropped, never kept in bulk,
 // so its size costs nothing; boxing it would change every place, in the
 // app and the extension, that builds or reads one.
 #[allow(clippy::large_enum_variant)]
@@ -668,7 +668,7 @@ pub struct Start {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub renews: bool,
     /// Started in a private browser window: the app keeps no record of it once its file is
-    /// whole, its row, address, page and sign-in gone (gaps row W17). Sent only when set, at
+    /// whole, its row, address, page and sign-in gone. Sent only when set, at
     /// version 1: an older app passes the key over, as it does every key it does not know, and
     /// keeps the row as any other, so the extension sends one only to an app whose hello says
     /// [`feature::KEEPS_NO_RECORD`]. Absent from an older extension: kept as before.

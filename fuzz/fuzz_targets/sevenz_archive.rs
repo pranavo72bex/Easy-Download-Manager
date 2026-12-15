@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! A 7z archive on its own (gaps row H11): EDM's 7z reader and its LZMA and filter decoders
+//! A 7z archive on its own: EDM's 7z reader and its LZMA and filter decoders
 //! reached past the signature at once, and opened a second time with a password, which an
 //! encrypted archive's header and key derivation read differently.
 use std::sync::atomic::AtomicBool;

@@ -100,7 +100,7 @@ fn a_404_opens_no_window() {
     assert!(h.dialogs().is_empty(), "{:?}", h.dialogs());
 }
 
-/// The same file from a second address (contract row B73, gaps row W18): asked about before it
+/// The same file from a second address (contract row B73): asked about before it
 /// is fetched. Show it takes the new row off, the finished one chosen; Download again, with
 /// Remember my choice ticked, fetches it beside the first and keeps the answer.
 #[test]

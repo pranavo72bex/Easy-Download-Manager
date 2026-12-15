@@ -1946,7 +1946,7 @@ fn the_popups_ask_is_left_for_the_window() {
     assert!(!crate::app::going::window_asked(dir.path()));
 }
 
-/// A hand-over from a private window is filed keeping no record, and added so (gaps row W17); one
+/// A hand-over from a private window is filed keeping no record, and added so; one
 /// from an ordinary window, as every released extension sends, keeps its row as before.
 #[test]
 fn a_private_windows_hand_over_is_filed_keeping_no_record() {

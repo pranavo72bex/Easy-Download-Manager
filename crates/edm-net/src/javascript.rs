@@ -6,7 +6,7 @@
 //! The JavaScript EDM runs: the program that answers YouTube's player checks
 //! (`youtube::player`), and a proxy configuration script (`pac::evaluate_here`).
 //!
-//! EDM's own interpreter runs it (`edm_js`, gaps row F15): Rust, in EDM's own process, with
+//! EDM's own interpreter runs it (`edm_js`): Rust, in EDM's own process, with
 //! nothing of the computer in its reach (no files, programs, network, clock or page) and a time
 //! limit, on a thread of its own. Nothing of the computer's is used for it, not the computer's
 //! own engine (Chakra on Windows, JavaScriptCore on macOS and Linux) in a process of its own

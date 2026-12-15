@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-"""The release binary's size against the last one recorded for this system (gaps row 188).
+"""The release binary's size against the last one recorded for this system.
 
     python3 scripts/binary-size.py BINARY            # compare, and say so
     python3 scripts/binary-size.py BINARY --record   # make BINARY's size the recorded one
@@ -22,7 +22,7 @@ import pathlib
 import platform
 import sys
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")

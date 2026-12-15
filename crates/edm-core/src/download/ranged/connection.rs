@@ -16,8 +16,7 @@ use super::*;
 pub(super) struct Connection {
     /// Its client: the second network path's, where it goes out on that.
     pub(super) client: reqwest::Client,
-    /// The system's route's client: what it goes on over where its own network fails (gaps
-    /// row K3b).
+    /// The system's route's client: what it goes on over where its own network fails.
     pub(super) first: reqwest::Client,
     pub(super) job: Arc<Job>,
     /// The probe's answer, for whichever connection takes range 0.
@@ -43,8 +42,7 @@ pub(super) struct Connection {
     pub(super) helper: bool,
     /// Which of the connections `grow` lets in this one is.
     pub(super) grown_as: Option<usize>,
-    /// The network it goes out on: 0 the system's route, 1 the second, 2 the third (gaps row
-    /// K3).
+    /// The network it goes out on: 0 the system's route, 1 the second, 2 the third.
     pub(super) network: u8,
     /// Counted among the connections at work (`active`): one with a range of its own from
     /// the start, a helper from when it takes one, and neither while it waits as one a
@@ -188,8 +186,8 @@ impl Connection {
             });
         }
         // Preview asked for the file's start first: the first piece nobody has taken, in file
-        // order, before any given up on or any halving (gaps row W13).
-        // A clicked slice (gaps row D22): from the range holding that byte onwards, then the rest.
+        // order, before any given up on or any halving.
+        // A clicked slice: from the range holding that byte onwards, then the rest.
         if let Some(from) = self.job.control.first_byte() {
             if let Some(index) = first_from(&self.job, self.planned, from) {
                 return Ok(ControlFlow::Continue(index));
@@ -215,7 +213,7 @@ impl Connection {
          * there is nothing for a helper either. The last helper
          * to finish its range otherwise watched out its whole
          * window after the file was in, and the download waited
-         * for it: 80 ms of every small slow file (gaps row 165). */
+         * for it: 80 ms of every small slow file. */
         // One `grow` let in has been judged worth it already.
         if self.helper
             && (self.job.limits.limited()
@@ -302,8 +300,7 @@ impl Connection {
             Ok(()) => Ok(ControlFlow::Continue(())),
             /* Its network failed, as one unplugged mid-download does: that network is passed
              * over for a while, and this connection goes on over the system's route with the
-             * same range, rather than asking again over the network that is gone (gaps row
-             * K3b). */
+             * same range, rather than asking again over the network that is gone. */
             Err(e) if crate::retry::transient(&e) && self.network != 0 => {
                 crate::second_path::set_off(self.network, true);
                 give_back(&self.job, &self.orphans, index);
@@ -329,7 +326,7 @@ impl Connection {
                  * place among those at work; within it, for the server's pace,
                  * and looks for work again. Ending, it never came back: from the
                  * twelfth request on, a two-at-once server's file was fetched on
-                 * one connection (gaps row 197). */
+                 * one connection. */
                 if self.active.load(Ordering::SeqCst) > self.job.together.most().max(1) {
                     self.counted = false;
                     self.active.fetch_sub(1, Ordering::SeqCst);

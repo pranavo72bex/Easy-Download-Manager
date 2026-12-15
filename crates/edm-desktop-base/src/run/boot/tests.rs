@@ -39,7 +39,7 @@ impl Platform for Refusing {
 
 /// Done on a thread of its own, the login item's refusal still reaches the
 /// banner in the words it had when the start waited for it, and the window
-/// is woken to read it (gaps row S16).
+/// is woken to read it.
 #[test]
 fn a_login_item_refused_after_the_window_is_up_is_said_and_wakes_the_window() {
     let runtime = tokio::runtime::Runtime::new().unwrap();

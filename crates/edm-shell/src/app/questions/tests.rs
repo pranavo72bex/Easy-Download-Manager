@@ -151,7 +151,7 @@ fn a_batch_a_copy_number_and_a_gone_row_raise_no_question() {
     assert_eq!(questions.next(|id| id != 4), None, "its row is gone");
 }
 
-/// A download stopped as the same file as one already here (gaps row W18) is asked about once,
+/// A download stopped as the same file as one already here is asked about once,
 /// and only that: its name, given for the question, raises no "Name sent by the server"; one a
 /// person let through is not asked about again.
 #[test]

@@ -924,7 +924,7 @@ fn plain_files_join_the_same_way() {
     check(false);
 }
 
-/// A transport-stream picture with its sound in a transport stream of its own (gaps row Y16):
+/// A transport-stream picture with its sound in a transport stream of its own:
 /// the picture of one and the sound of the other, here the same stream twice, held to the stream
 /// as `to_mp4` is, and no scratch file left.
 #[test]
@@ -1004,7 +1004,7 @@ fn restamped(ts: &[u8], by: i64) -> Vec<u8> {
 
 /// A transport stream whose clock starts afresh part-way (an HLS `EXT-X-DISCONTINUITY`: an
 /// advert, another encoder) goes on in time across the reset: every picture after the one
-/// before it, the whole as long as its pictures play, the sound beside it (gaps row Y16).
+/// before it, the whole as long as its pictures play, the sound beside it.
 #[test]
 fn a_stream_whose_clock_starts_again_part_way_plays_on_in_order() {
     let dir = tempfile::tempdir().unwrap();

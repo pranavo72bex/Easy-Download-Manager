@@ -72,7 +72,7 @@ impl Theme {
     /// and the state colours did not, every look. It was the solid selection, words all white.
     pub fn chosen(self) -> Theme {
         // Under High Contrast the row is the opaque highlight, so its words are the highlight's
-        // own text, not the window's (gaps row Z39).
+        // own text, not the window's.
         let words = if self.high_contrast {
             self.on_selection
         } else {
@@ -155,7 +155,7 @@ impl Theme {
     }
 
     /// A source list's chosen entry, the side panel's place and Options' page: the accent, soft,
-    /// under the entry's own words, quieter than the list's chosen row (gaps row E6) and never
+    /// under the entry's own words, quieter than the list's chosen row and never
     /// the filled accent of the one default button (`docs/ui-design.md` rule 2).
     pub fn chosen_soft(self) -> Rgba {
         if self.high_contrast {
@@ -182,9 +182,9 @@ impl Theme {
 
     /// A control's face under the pointer (`amount` 0.08) or pressed (0.16): the text's colour
     /// laid over it at that strength, so lighter on a dark window and darker on a light one, as
-    /// the system's buttons answer (gaps row U2). Laid over, not mixed toward, so a face that is
+    /// the system's buttons answer. Laid over, not mixed toward, so a face that is
     /// itself the text's colour at some strength (white at 8% on a dark window) answers too:
-    /// mixing its red, green and blue toward the text left it as it was (gaps row Z31).
+    /// mixing its red, green and blue toward the text left it as it was.
     pub fn answering(self, face: Rgba, amount: f32) -> Rgba {
         let a = amount + face.a * (1.0 - amount);
         let lay = |text: f32, under: f32| (text * amount + under * face.a * (1.0 - amount)) / a;
@@ -198,7 +198,7 @@ impl Theme {
 
     /// A quiet control pressed (a toolbar button, a place, a column's heading): the stripe it
     /// shows under the pointer, a step further toward the text, as a push button's press is a
-    /// step past its hover (gaps row V25).
+    /// step past its hover.
     pub fn pressed_soft(self) -> Rgba {
         self.answering(self.stripe, 2.0 * HOVERED)
     }
@@ -212,8 +212,8 @@ pub const HOVERED: f32 = 0.08;
 /// Pressed.
 pub const PRESSED: f32 = 0.16;
 
-/// The shade over the window behind a sheet or a drawer: one for every one of them (gaps row
-/// E23: two, 25% and 32% black, said the same thing).
+/// The shade over the window behind a sheet or a drawer: one for every one of them (two, 25% and
+/// 32% black, said the same thing).
 pub const SCRIM: u32 = 0x00000052;
 
 /// WCAG's contrast of `words` laid over the opaque `back`.
@@ -248,7 +248,7 @@ fn macos(dark: bool) -> Theme {
             menu: rgb(0x2c2c2c),
             // NSColor.systemRed, dark, as macOS draws it with Increase contrast (0xff6961, which
             // read 4.0 to 1 on a dialog), lifted so a destructive button's words hold 4.5 to 1 on
-            // its face under the pointer too (gaps row Z36).
+            // its face under the pointer too.
             warning: rgb(0xffa8a3),
             // Measured on macOS's own dialog, dark: a push button is
             // white at 8% over the window, with no edge; a text field
@@ -290,7 +290,7 @@ fn macos(dark: bool) -> Theme {
             window: rgb(0xececec),
             // The selection's blue: white words on the system blue (0x007aff) read 4.0 to 1.
             accent: rgb(0x0064e1),
-            // Darker than NSColor.systemGreen (1.9 to 1 on a dialog, gaps row U22).
+            // Darker than NSColor.systemGreen (1.9 to 1 on a dialog).
             success: rgb(0x1d7a34),
             on_accent: rgb(0xffffff),
             // Words drawn in the accent on the list, a dialog or the side panel: its text shade,
@@ -435,7 +435,7 @@ fn gnome(dark: bool) -> Theme {
             selection: rgb(0x1c71d8),
             on_selection: rgb(0xffffff),
             menu: rgb(0xffffff),
-            // Darkened from 0xc01c28 for the same reason (gaps row Z36).
+            // Darkened from 0xc01c28 for the same reason.
             warning: rgb(0xad1924),
             control: rgba(0x0000001a),
             control_border: rgba(0x00000000),
@@ -449,7 +449,7 @@ fn gnome(dark: bool) -> Theme {
             accent_text: rgb(0x1866c2),
             bar: rgb(0x1866c2),
             high_contrast: false,
-            // Darker than the GNOME palette's (3.9 to 1 on the side panel, gaps row U22).
+            // Darker than the GNOME palette's (3.9 to 1 on the side panel).
             success: rgb(0x17733a),
         }
     }
@@ -458,7 +458,7 @@ fn gnome(dark: bool) -> Theme {
 /// A colour of the main window's frame (its title bar, toolbar, side panel
 /// and status bar): clear under Mica, so the backdrop shows through it, as
 /// Windows' own apps draw theirs; the colour itself everywhere else. The
-/// list, dialogs and fields stay solid to be read on (gaps row G11).
+/// list, dialogs and fields stay solid to be read on.
 pub fn frame(colour: Rgba) -> Rgba {
     if edm_desktop_base::mica::in_force() {
         gpui::transparent_black().into()
@@ -502,7 +502,7 @@ fn reference(dark: bool) -> Theme {
         Theme {
             background: rgb(0x161618),
             text: rgb(0xededec),
-            // Lighter than the spec's #71717A, which read 3.7 on the list (gaps row D9).
+            // Lighter than the spec's #71717A, which read 3.7 on the list.
             muted: rgb(0x8a8a93),
             stripe: rgb(0x1b1b1e),
             separator: rgb(0x27272a),
@@ -510,13 +510,13 @@ fn reference(dark: bool) -> Theme {
             selection: rgb(0x1e1e21),
             on_selection: rgb(0xededec),
             menu: rgb(0x1e1e21),
-            // Lighter than the spec's #E57373, which read 4.40 on a hovered button (gaps row D9).
+            // Lighter than the spec's #E57373, which read 4.40 on a hovered button.
             warning: rgb(0xf08585),
             control: rgb(0x202023),
             control_border: rgb(0x27272a),
             field: rgb(0x121214),
             window: rgb(0x161618),
-            // Darker than the spec's #2F7CF6, under which white read 3.9 to 1 (gaps row D9).
+            // Darker than the spec's #2F7CF6, under which white read 3.9 to 1.
             accent: rgb(0x2563eb),
             on_accent: rgb(0xffffff),
             accent_text: rgb(0x6ea8fe),
@@ -534,7 +534,7 @@ fn reference(dark: bool) -> Theme {
             background: rgb(0xffffff),
             text: rgb(0x18181b),
             muted: rgb(0x52525b),
-            // A hair off the white list, or a row under the pointer showed nothing (gaps row D9).
+            // A hair off the white list, or a row under the pointer showed nothing.
             stripe: rgb(0xfafaf9),
             separator: rgb(0xe8e7e4),
             sidebar: rgb(0xfbfbfa),

@@ -22,7 +22,7 @@ import sys
 import tempfile
 import time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -44,7 +44,7 @@ def tree():
 
 def window(app):
     """The rectangle of the window whose title is `app`; "EDM" is EDM's main window, whatever its
-    title says now ("37% · 4.1 MB/s — EDM" while downloads run, gaps row U16)."""
+    title says now ("37% · 4.1 MB/s — EDM" while downloads run)."""
     def named(name):
         return name == app or (app == "EDM" and (name or "").endswith(" — EDM"))
 

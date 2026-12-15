@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The same file from another address (gaps row W18): once the server has said the file's
+//! The same file from another address: once the server has said the file's
 //! name and size (and its entity tag or digest, where it gives one), and before its body is
 //! read, a finished download of that file in the list, or a file of that name and size in the
 //! folder it would be saved in, stops it, so the window can ask whether to fetch it again.
@@ -15,8 +15,8 @@ use crate::{category, Error, FailKind};
 
 use super::Options;
 
-/// What a stopped download says, where it was the same file as one already here (gaps row
-/// W18). The window asks about it in words of its own.
+/// What a stopped download says, where it was the same file as one already here. The window asks
+/// about it in words of its own.
 pub const SAME_FILE: &str = "a file of the same name and size is already in the list or in the \
                              folder, so it was not fetched again";
 

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Lock EDM (gaps row H19): on a phone with the setting on, the window is covered at its start
+//! Lock EDM: on a phone with the setting on, the window is covered at its start
 //! and the phone is asked for its screen lock; a computer is never covered. The phone is played
 //! by `window::lock::TEST_PHONE`: the window takes itself for one and counts the asks.
 

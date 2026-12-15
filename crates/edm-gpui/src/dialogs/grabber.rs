@@ -264,7 +264,7 @@ impl Grabber {
         cx.notify();
     }
 
-    /// Add for later, or Start now (`later` false, gaps row U25): the files ticked, in the Main
+    /// Add for later, or Start now (`later` false): the files ticked, in the Main
     /// queue (in folders that mirror the site's, where that is asked for).
     fn add(&mut self, later: bool, window: &mut Window, cx: &mut Context<Self>) {
         let chosen: Vec<String> = match &*edm_core::lock(&self.d.state) {
@@ -329,7 +329,7 @@ impl Render for Grabber {
         ];
         let width = native::label_width(&labels);
         // On a phone a field under its words at the whole width, a number or a choice at the
-        // right of them (gaps row N31); a computer's form as it was.
+        // right of them; a computer's form as it was.
         let row = |i: usize, control: gpui::AnyElement| {
             native::row_wide(Some(labels[i]), width, &screen, control)
         };
@@ -413,7 +413,7 @@ impl Render for Grabber {
                     .bg(theme.separator),
             );
         let body = self.saving(theme, &screen, &saved, width, body, cx);
-        // The buttons stay in sight above a scrolling body on a short screen (gaps row Q10).
+        // The buttons stay in sight above a scrolling body on a short screen.
         let foot = div()
             .child(
                 div()

@@ -53,7 +53,7 @@ async fn a_range_file_is_counted_by_its_ledger_alone() {
 }
 
 /// A torrent's files are under its own names in its folder: the largest is previewed, under its
-/// own ending, while it downloads (gaps row C1); EDM's own files beside it are not.
+/// own ending, while it downloads; EDM's own files beside it are not.
 #[test]
 fn the_preview_of_a_torrent_is_its_largest_file_under_its_own_ending() {
     let dir = tempfile::tempdir().unwrap();

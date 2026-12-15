@@ -470,8 +470,8 @@ async fn serve_paced(size: usize, check_late: std::time::Duration) -> (String, A
     (format!("http://127.0.0.1:{}/f.bin", addr.port()), p)
 }
 
-/// The range whole first takes its next work at once, not after its checks are answered (gaps
-/// row S4). Two connections: the last range, served fast, is whole long before range 0, served
+/// The range whole first takes its next work at once, not after its checks are answered. Two
+/// connections: the last range, served fast, is whole long before range 0, served
 /// slowly from the probe, and its connection halves range 0. The check of the file's end that
 /// range asks is answered 1.5 s late here; asked on its own connection before the range's took
 /// more work, the halving came only once it was answered, when range 0 was nearly whole and no
@@ -543,7 +543,7 @@ fn most_at_once(log: &[PacedAsk]) -> usize {
 
 /// The checks go out beside the ranges on the connections the download has, never on more: a
 /// site limited to three connections never serves four requests at once, with every check
-/// answered late so that it overlaps the ranges still being fetched (gaps row S4).
+/// answered late so that it overlaps the ranges still being fetched.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn checks_beside_the_ranges_never_ask_more_than_a_sites_limit_of_connections() {
     let (size, late) = (6 * MB, std::time::Duration::from_millis(300));

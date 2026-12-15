@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Playlists, channels' uploads and feeds followed, with no window (gaps row W10): the
+//! Playlists, channels' uploads and feeds followed, with no window: the
 //! application's tick reads each again when its time comes (`Session::check_follow`), and what
 //! a reading brought is taken in here as the window takes it in, said in English.
 

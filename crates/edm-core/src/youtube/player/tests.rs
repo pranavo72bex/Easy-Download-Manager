@@ -409,8 +409,8 @@ document.body.appendChild(null);})(_yt_player);
     assert!(why.contains("no answer for sig xyz"), "{why}");
 }
 /// The live player (a file named by `EDM_JS_PLAYER`, YouTube's `base.js`) answers both
-/// checks in EDM's own interpreter: each `n` and signature given back changed (gaps row F15,
-/// which found its answers the same as JavaScriptCore's).
+/// checks in EDM's own interpreter: each `n` and signature given back changed (which found its
+/// answers the same as JavaScriptCore's).
 #[tokio::test]
 async fn the_live_player_answers_in_edm_js() {
     let Some(path) = crate::env::get_os("EDM_JS_PLAYER") else {

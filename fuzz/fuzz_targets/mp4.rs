@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! An MP4's boxes, as joining a picture and its sound reads them (gaps row H11).
+//! An MP4's boxes, as joining a picture and its sound reads them.
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let _ = edm_media::mp4mux::init_shape(data);
     let _ = edm_media::mp4mux::picture_kind(data);

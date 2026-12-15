@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! YouTube's framed stream (gaps row Y2): the formats a player's answer lists with neither an
+//! YouTube's framed stream: the formats a player's answer lists with neither an
 //! address nor a cipher, served only by posting to the one address the answer names
 //! (`streamingData.serverAbrStreamingUrl`) a Protocol Buffers message of the formats wanted and
 //! what is held of each, and reading a framed answer of their pieces (UMP) back. Asked again
@@ -15,7 +15,7 @@
 //! format with an address is written to (`name.f137.mp4`), so the join is the same.
 //!
 //! A stream that wants a proof-of-origin token is refused in words: EDM mints none (minting one
-//! is a decision of its own, `docs/decisions.md`).
+//! is a decision of its own).
 
 use serde_json::{json, Value};
 

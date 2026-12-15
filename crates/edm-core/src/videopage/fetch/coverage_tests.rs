@@ -18,7 +18,6 @@ fn options(dir: &Path) -> Options {
         checksum: None,
         quality: crate::stream::Quality::Best,
         sound: None,
-        mp3: false,
         media: false,
         referrer: None,
         proxy: None,
@@ -302,7 +301,7 @@ fn the_table_of_agents_is_bounded() {
 }
 
 /// Numbered pieces (`http_dash_segments`) are fetched by the DASH piece fetcher where EDM's own
-/// reading says so (gaps row Y14); any other reading's are not EDM's to fetch as files.
+/// reading says so; any other reading's are not EDM's to fetch as files.
 #[test]
 fn numbered_pieces_are_planned_from_dms_own_reading_alone() {
     let reading = |by: &str| {

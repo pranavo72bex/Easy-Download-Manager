@@ -50,7 +50,6 @@ impl Settings {
             },
             quality: self.quality(),
             sound: None,
-            mp3: false,
             media: false,
             referrer: None,
             // For the tools EDM runs; the client has its own copy.
@@ -237,8 +236,7 @@ impl Settings {
     }
 
     /// [`Self::speed_limit_bytes_at`], where `present` says whether someone is at the
-    /// computer: with "Only while I'm at the computer" on and nobody there, no limit (gaps row
-    /// C5).
+    /// computer: with "Only while I'm at the computer" on and nobody there, no limit.
     pub fn speed_limit_bytes_for(&self, weekday: u8, minute: u32, present: bool) -> u64 {
         if self.advanced.limit_only_present && !present {
             return 0;

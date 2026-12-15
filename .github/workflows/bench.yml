@@ -1,6 +1,6 @@
 name: Benchmark, weekly
 
-# EDM's side of the benchmark (bench/, gaps row R5) on a Linux runner, every week and by hand:
+# EDM's side of the benchmark (bench/) on a Linux runner, every week and by hand:
 # EDM's release build, alone, through bench/bench.mjs's scenarios under a virtual display, then
 # judged by bench/against-last.mjs against EDM's own numbers from the last run of this workflow
 # on the same branch that passed (its `bench-EDM` artifact). A parameter worse than the last run by

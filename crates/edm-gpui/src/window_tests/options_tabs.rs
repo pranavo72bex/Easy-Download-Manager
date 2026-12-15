@@ -127,7 +127,7 @@ fn sign_ins_add_and_delete_a_login() {
 }
 
 /// Ctrl+Tab and Ctrl+Shift+Tab move through Options' pages, round the end, as a tab view's
-/// keys do (gaps row U2).
+/// keys do.
 #[test]
 fn ctrl_tab_moves_from_page_to_page() {
     let world = world();
@@ -201,7 +201,7 @@ fn every_page_says_what_it_holds() {
 
 /// Every page in the list of pages is in view at the smallest size Options opens at,
 /// Windows' 820 by 520: with two-line summaries Sign-ins fell below the list's edge there and
-/// could only be reached by scrolling the list (gaps row E35's two lines, main's Windows run).
+/// could only be reached by scrolling the list.
 #[test]
 fn every_page_is_in_view_at_the_smallest_options() {
     let world = world();

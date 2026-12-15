@@ -5,7 +5,7 @@
 
 #![no_main]
 
-//! YouTube's framed stream, part by part (gaps row H11).
+//! YouTube's framed stream, part by part.
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let mut rest = data;
     while let Ok(Some((_, _, taken))) = edm_core::youtube::framed::ump::part(rest) {

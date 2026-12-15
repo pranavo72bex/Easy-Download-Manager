@@ -690,7 +690,7 @@ fn a_long_path_goes_to_the_shell_in_a_form_it_takes() {
 }
 
 /// A notification's Retry is a file in the inbox named for the row, which
-/// the inbox reads back as that row (gaps row U15).
+/// the inbox reads back as that row.
 #[test]
 fn a_notifications_retry_is_asked_through_the_inbox() {
     let home = tempfile::tempdir().unwrap();

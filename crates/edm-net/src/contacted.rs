@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Which hosts EDM's web requests went to this run, so a person can see for themselves that it
-//! asked nobody but the sites they downloaded from (gaps row H25). In memory only, nothing
+//! asked nobody but the sites they downloaded from. In memory only, nothing
 //! written, no address or path kept: the host and how many times alone. Torrent peers and
 //! trackers are not web requests and are not listed here.
 

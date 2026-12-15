@@ -313,7 +313,7 @@ fn a_finished_file_is_published_where_the_phone_says() {
 }
 
 /// Export's list and Back up's file written in EDM's own folder are put in the shared Download
-/// folder and said to be there (gaps row N9); one written elsewhere stays and is only indexed.
+/// folder and said to be there; one written elsewhere stays and is only indexed.
 #[test]
 fn a_file_written_in_dms_own_folder_is_published_and_one_elsewhere_is_indexed() {
     let (phone, recorded) = phone();
@@ -361,7 +361,7 @@ fn a_move_between_wifi_and_mobile_data_is_told_to_the_engine_and_the_first_read_
 }
 
 /// The phone's screen state reaches EDM's services as the Java side says it, and as idle time
-/// the schedule reads (gaps row C5e).
+/// the schedule reads.
 #[test]
 fn a_phone_with_its_screen_off_counts_as_away() {
     let (phone, recorded) = phone();

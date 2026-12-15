@@ -258,8 +258,7 @@ fn download_details_says_the_name_it_will_get_and_a_server_refusal() {
 }
 
 /// With Options' "Start downloading while Download details is open", a plain file starts at
-/// once and Start now places it under the name chosen; Cancel removes what was begun (gaps row
-/// 85).
+/// once and Start now places it under the name chosen; Cancel removes what was begun.
 #[test]
 fn a_file_starts_while_download_details_asks_and_lands_where_chosen() {
     let world = world();
@@ -342,7 +341,7 @@ fn a_file_begun_while_asked_is_chosen_and_shown_on_start() {
     });
 }
 
-/// Download details' "Keep no record" goes with the download (contract row B69, gaps row W17):
+/// Download details' "Keep no record" goes with the download (contract row B69):
 /// unticked for an address typed in, ticked it adds the row keeping no record; a download the
 /// browser handed over from a private window opens with it ticked.
 #[test]
@@ -377,7 +376,7 @@ fn keep_no_record_is_ticked_in_download_details_and_goes_with_the_download() {
     });
 }
 
-/// Download details' Slices sets the slices for that download alone (gaps row D22).
+/// Download details' Slices sets the slices for that download alone.
 #[test]
 fn download_details_slices_are_kept_with_the_row() {
     let world = world();

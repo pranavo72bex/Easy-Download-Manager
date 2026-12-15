@@ -24,7 +24,7 @@ use std::path::PathBuf;
 pub use pages::{
     AdvancedSettings, BrowserSettings, DownloadSettings, FolderSettings, GeneralSettings,
 };
-// What downloading does on a metered connection (gaps row W11).
+// What downloading does on a metered connection.
 pub use pages::{ACCENTS, METERED_ASK, METERED_GO, METERED_WAIT};
 pub use paths::{enter_portable, full_folder, full_path, home, home_short, portable_home_in};
 pub use paths::{PORTABLE_DATA, PORTABLE_MARKER};
@@ -80,7 +80,7 @@ pub struct Settings {
     pub ask_before_exit: bool,
     /// What to do when a download is the same file as one already here (its name, size and
     /// entity tag those of a finished download, or a file of its name and size in the folder),
-    /// remembered from the question's tick: `""` asks, or `"show"`, `"again"` (gaps row W18).
+    /// remembered from the question's tick: `""` asks, or `"show"`, `"again"`.
     /// Options › General undoes it. Left out of the file while it asks.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub same_file_choice: String,
@@ -147,7 +147,7 @@ pub struct Settings {
     /// and name, no version. Off: the library's name and version, as before.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub torrent_hide_identity: bool,
-    /// The router is not asked to forward a torrent's listening port (UPnP; gaps row H26).
+    /// The router is not asked to forward a torrent's listening port (UPnP).
     /// Off: it is asked on the public network, as before.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub torrent_no_upnp: bool,
@@ -215,7 +215,7 @@ pub struct Settings {
     /// maintainer, 2026-12-14: "keep it minimilist interface by default").
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub show_menus: bool,
-    /// View › Details: the chosen download's detail under the list (gaps row E8), off at first.
+    /// View › Details: the chosen download's detail under the list, off at first.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub show_details: bool,
     /// Toolbar buttons taken off, by command id: at first Delete completed and the Grabber,
@@ -230,7 +230,7 @@ pub struct Settings {
     /// empty for none. Not used while a proxy is on: the proxy is the path.
     #[serde(default)]
     pub second_path: String,
-    /// A third network beside the second, by name; empty for none (gaps row K3). Its
+    /// A third network beside the second, by name; empty for none. Its
     /// connections are a share of every download's as the second's are.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub third_path: String,
@@ -282,7 +282,7 @@ pub struct Settings {
     #[serde(default)]
     pub site_searches: Vec<crate::lists::Search>,
     /// Playlists, channels' uploads and feeds followed: read again every so
-    /// many hours, their new items added to a queue (gaps row W10).
+    /// many hours, their new items added to a queue.
     #[serde(default)]
     pub follows: Vec<crate::app::follow::Follow>,
     /// The floating drop target: a small window over every other, which
@@ -339,7 +339,7 @@ fn yes() -> bool {
 /// The edition of the pop-up defaults now. 1: the progress and finished
 /// windows off. 2: the progress and finished windows on, and Download
 /// details before a caught or a panel download, as reference A does them
-/// (`docs/decisions.md`, "EDM works exactly like reference A").
+/// ("EDM works exactly like reference A").
 pub const POPUPS_VERSION: u32 = 2;
 
 /// The settings file's format number (`edm_core::saved`), written beside its fields. 0, before
@@ -672,7 +672,7 @@ mod paths;
 mod scale;
 mod secrets;
 mod sites;
-// A backup's settings read in place of these (gaps row W16).
+// A backup's settings read in place of these.
 mod restore;
 
 #[cfg(test)]

@@ -11,7 +11,7 @@
 //!
 //! One test in this binary: the stand-in is named by environment variables,
 //! which are the process's. The stand-in also serves the video's captions, which go into the
-//! finished MP4 as a text track with Options' subtitles on (gaps row Y6).
+//! finished MP4 as a text track with Options' subtitles on.
 
 mod common;
 

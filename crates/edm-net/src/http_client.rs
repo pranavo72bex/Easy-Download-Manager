@@ -21,7 +21,7 @@ pub fn builder() -> reqwest::ClientBuilder {
 /// client is built through this: reqwest is built without a TLS provider of
 /// its own, so one without it could not reach an `https://` address. So every
 /// client goes out from the one network downloads are held to, where they are
-/// (`only_through`, gaps row W12).
+/// (`only_through`).
 pub fn with_tls(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
     let builder = crate::only_through::bind(builder);
     match tls_config() {
@@ -101,7 +101,7 @@ pub fn builder_with(
          * read that stalls this long is a dead connection, and the retry
          * policy already knows what to do with one of those. */
         .connect_timeout(CONNECT_TIMEOUT)
-        // A name looked up once a minute, not once a connection (`dns`, gaps row S19).
+        // A name looked up once a minute, not once a connection (`dns`).
         .dns_resolver(crate::dns::resolver())
         // An idle connection, its buffers grown by a download, kept ten seconds
         // for the next request to the same server rather than reqwest's ninety
@@ -112,8 +112,8 @@ pub fn builder_with(
         .user_agent(USER_AGENT)
 }
 
-/// A client that speaks HTTP/2 from its first byte, for a server that refuses HTTP/1.1 (gaps
-/// row F9): every other server keeps HTTP/1.1, whose ranges are connections of their own
+/// A client that speaks HTTP/2 from its first byte, for a server that refuses HTTP/1.1: every other
+/// server keeps HTTP/1.1, whose ranges are connections of their own
 /// ([`builder_with`]'s pin). Over it a download's ranges share one connection, which is all
 /// such a server offers.
 // As `client`: only a build without a TLS backend fails here.
@@ -160,7 +160,7 @@ pub fn refuses_http1(why: &str) -> bool {
 /// rather than each building its own; else a new one.
 ///
 /// The shared one is made again where the network downloads are held to has changed since
-/// (`only_through::generation`, gaps row W12): bound to an address the adapter no longer
+/// (`only_through::generation`): bound to an address the adapter no longer
 /// has, it could reach nothing.
 pub fn client() -> reqwest::Client {
     let now = crate::only_through::generation();

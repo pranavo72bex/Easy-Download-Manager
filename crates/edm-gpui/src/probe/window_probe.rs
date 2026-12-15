@@ -298,7 +298,7 @@ impl WindowProbe for Probe<'_, '_> {
             (rect_of(outer), rect_of(inner))
         };
         let main = Some(frames(self.window).0);
-        // Its title as it stands (gaps row U16): what the system says, else what EDM last set.
+        // Its title as it stands: what the system says, else what EDM last set.
         let main_title = Some(self.window.window_title())
             .filter(|title| !title.is_empty())
             .or_else(|| {
@@ -522,7 +522,7 @@ impl WindowProbe for Probe<'_, '_> {
                 self.cx.notify();
             }
             // Exit asks a person, but nothing over the port can answer: a script's exits at
-            // once (docs/decisions.md, "Exit asks; scripts do not").
+            // once ("Exit asks; scripts do not").
             Command::Quit => self.view.quit(self.cx),
             _ => self.view.run(command, self.cx),
         }

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A premiere, or a live stream not yet begun, waited for (gaps row Y5): YouTube's player names
+//! A premiere, or a live stream not yet begun, waited for: YouTube's player names
 //! the time it is set to start and no stream yet (`youtube::premiere`). The download waits, its
 //! row saying for what ("Waiting: the premiere starts in 40 minutes"), until a moment past that
 //! time; then it reads the video again, every half minute while it has not begun, for up to six
@@ -40,7 +40,7 @@ const FAILED_READS_MOST: u32 = 3;
 
 /// Whether `said` is the note of a premiere, or a live stream not begun, that its download
 /// waits for: one of `edm_core::PREMIERE_NOTES`, a number in it where its template has
-/// `{}`. The row says it after "Waiting: " rather than after its state (gaps row Y5).
+/// `{}`. The row says it after "Waiting: " rather than after its state.
 #[must_use]
 pub fn waits_for_premiere(said: &str) -> bool {
     crate::download::PREMIERE_NOTES

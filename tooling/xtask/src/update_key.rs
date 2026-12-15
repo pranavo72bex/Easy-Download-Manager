@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The update manifest's key and signature (gaps row F6).
+//! The update manifest's key and signature.
 //!
 //! `cargo xtask update-key` makes a new Ed25519 pair: the public half is pasted into EDM
 //! (`SIGNING_KEY` in `edm-shell/src/app/update.rs`), the private half becomes the repository
@@ -11,7 +11,7 @@
 //! `cargo xtask sign-manifest <latest.json>` signs a manifest with the key in that variable,
 //! writing `latest.json.sig` beside it, and refuses a key that is not the one EDM carries: a
 //! release signed by any other key is a release every EDM would refuse.
-//! The same key signs a release's list of digests (`release.rs`, gaps row W21).
+//! The same key signs a release's list of digests (`release.rs`).
 
 use base64::Engine as _;
 use ring::signature::{Ed25519KeyPair, KeyPair};
@@ -83,7 +83,7 @@ pub fn sign(private: &str, carried: &str, manifest: &[u8]) -> Result<String, Str
 
 /// Whether `signature` (base64) is `key`'s (base64, 32 bytes) Ed25519 signature of exactly
 /// `message`: the check EDM makes (`edm-shell`'s `update::signed_by`), here for
-/// `verify-release` (gaps row W21).
+/// `verify-release`.
 pub fn signed_by(key: &str, message: &[u8], signature: &str) -> bool {
     let (Ok(key), Ok(signature)) = (b64().decode(key.trim()), b64().decode(signature.trim()))
     else {

@@ -88,7 +88,7 @@
   // where the rules for the site name that request). Only from this page.
   try {
     ext.runtime.sendMessage({ type: 'dm.page-rules' }).then((answer) => {
-      // The element the site's rule says holds a video's title (gaps row 124), for the panel
+      // The element the site's rule says holds a video's title, for the panel
       // and for the name a download is given.
       if (answer?.ok && typeof answer.title === 'string' && answer.title.length < 300) {
         globalThis.dmTitleRule = answer.title;
@@ -225,7 +225,7 @@
     }
     // Both keys held to isTrusted: in Firefox the keep key makes the
     // extension download the link itself, so a click a page made up could
-    // download any address in the person's name (gaps row H10, audit F1).
+    // download any address in the person's name (audit F1).
     const keep = event.isTrusted && held(event, keys.keep);
     const take = !keep && !privateTab && keys.take !== '' && event.isTrusted && held(event, keys.take);
     if (!keep && !take) return;
@@ -482,7 +482,7 @@
       parts.list.hidden = true;
       said(t('panelSending', 'Sending to EDM…'));
       let reply;
-      // The page's title, else its og:title, as reference A names a video (gaps row 124).
+      // The page's title, else its og:title, as reference A names a video.
       let ruled = '';
       try {
         if (globalThis.dmTitleRule) ruled = (document.querySelector(globalThis.dmTitleRule)?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 300);

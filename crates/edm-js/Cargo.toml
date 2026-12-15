@@ -8,7 +8,7 @@ edition = "2021"
 publish = false
 description = "EDM's own JavaScript interpreter: the little JavaScript EDM runs (YouTube's player checks, a proxy configuration script), with nothing of the computer in reach"
 
-# Nothing: the language, its objects and its patterns are EDM's own (gaps row F15), so
+# Nothing: the language, its objects and its patterns are EDM's own, so
 # no engine of the system or of anyone else runs what a web page sent.
 [dependencies]
 

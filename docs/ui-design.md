@@ -4,8 +4,7 @@ How EDM's window is drawn, and the rules a window is checked against. The window
 one (`crates/edm-gpui`), one code for desktop and phone. Its colours are in
 `crates/edm-gpui/src/window/theme.rs`, its sizes in `crates/edm-gpui/src/widgets/native.rs` and
 `widgets/space.rs`, and its look is held by the pictures in `docs/behaviour-baseline/gpui/`
-(contract row B25). A rule below that the window does not yet follow names the gaps row that
-brings it there.
+(contract row B25). A rule below that the window does not yet follow is a row in `docs/gaps.md`.
 
 An AI agent working on the window starts from the `edm-design` skill
 (`.claude/skills/edm-design/SKILL.md`): it maps the general interface skills beside it
@@ -25,7 +24,7 @@ The eye must have somewhere to start. Every window is checked against these, at 
    (`accent_text`). Nothing else is drawn in it: not a heading, not a count, not a picture,
    with one exception: the side panel's place pictures, all in the accent's text shade as a
    source list's are (the maintainer: "monocolor", 2026-11-12; kept at the review of
-   2026-11-24, gaps row E17), and Options' page pictures, drawn as those are (the
+   2026-11-24), and Options' page pictures, drawn as those are (the
    maintainer, 2026-11-26). A button's picture is in its words' colour, and the list's file
    pictures beside each name are in the secondary text's (`muted`; the maintainer's /unslop,
    2026-11-29). A source list's
@@ -119,7 +118,7 @@ The words are part of the design: short words rank themselves.
   sign-in"); what to do, in the details ("Check the user name and password in Properties").
   *(V4.)*
 - **One word per thing.** One name for each thing across the window, the menus and the docs
-  (gaps rows U20, E38):
+:
 
   | Say | Not |
   |---|---|

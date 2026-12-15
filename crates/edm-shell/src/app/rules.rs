@@ -215,7 +215,7 @@ pub fn tally(rows: &[Arc<Entry>]) -> Tally {
     tally
 }
 
-/// What a download stopped as the same file as one already here (gaps row W18) is the same
+/// What a download stopped as the same file as one already here is the same
 /// as, for "Show it": a finished row, or a file in the folder it would have gone to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SameAs {

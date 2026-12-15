@@ -21,7 +21,7 @@ pub fn looks_downloadable(text: &str) -> Option<String> {
 /// The starts of the addresses EDM takes: the web and FTP (`ftps://` too), WebDAV, magnets, and
 /// the stream servers' protocols EDM records (`edm_core::live`). The clipboard, a drop, pasted
 /// text and Add URL all read this one list (`ftps://` and the four WebDAV schemes were taken by
-/// the command line and the engine but not found here, gaps row Z19).
+/// the command line and the engine but not found here).
 pub const SCHEMES: [&str; 13] = [
     "http://",
     "https://",
@@ -320,8 +320,8 @@ impl Clipboard {
     }
 
     /// Turns the watch on or off where the clipboard cannot be read now: on
-    /// a phone, Android 10 and up let only the app in front read it (gaps
-    /// row N5). Turned on, the first look that can read it seeds the watch,
+    /// a phone, Android 10 and up let only the app in front read it. Turned on, the first look that
+    /// can read it seeds the watch,
     /// as [`Clipboard::turn`] does, so a link copied before is still not
     /// offered.
     pub fn turn_unread(&mut self, on: bool) {

@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A live HLS recording whose samples are scrambled by SAMPLE-AES with a clear key, put in the
-//! clear as it ends (gaps row Y16). Each segment was written as it came, its key and vector kept
+//! clear as it ends. Each segment was written as it came, its key and vector kept
 //! by where it starts in the recording (`LiveTrack::locks`). A fragmented MP4's samples are
 //! cleared where they lie (`mp4mux::clear_cbcs`) and the recording placed as any is; a transport
 //! stream's as it is put into an MP4 (`tsmux::to_mp4_clear`), with its sound where that was

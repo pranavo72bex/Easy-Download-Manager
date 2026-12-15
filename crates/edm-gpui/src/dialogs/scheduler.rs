@@ -217,7 +217,7 @@ impl Render for Scheduler {
         let hours = self.hours(theme, &screen, cx);
 
         // Also where the window is narrowed to a phone's width, as a person or split screen can
-        // (gaps rows V11, N31).
+        //.
         let stacked = crate::widgets::layout::is_narrow(window);
         let root = crate::widgets::native::dialog("scheduler", t("Scheduler"), theme, cx, window)
             .on_action(
@@ -234,7 +234,7 @@ impl Render for Scheduler {
             .child(crate::widgets::fit::fitted_with_foot(
                 native::body(theme)
                     // On a phone or a narrow window the queues above the hours, each the screen's width: side by
-                    // side the hours ran off its edge (gaps row N31).
+                    // side the hours ran off its edge.
                     .child(if crate::platform::ON_A_PHONE || stacked {
                         div()
                             .flex()
@@ -259,9 +259,9 @@ impl Render for Scheduler {
                         ))
                     }),
                 // The buttons stay in sight on a short screen, the hours scrolling above them
-                // (gaps row Q10).
+                //.
                 native::buttons(
-                    // Its page of the guide (gaps row E11).
+                    // Its page of the guide.
                     vec![native::help_button("scheduler", theme, &screen).into_any_element()],
                     vec![
                         native::button("cancel", t("Cancel").into(), false, theme, &screen)

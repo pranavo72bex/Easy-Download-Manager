@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The toolbar's "More" (gaps row E3): where the buttons do not fit across the window, those
+//! The toolbar's "More": where the buttons do not fit across the window, those
 //! at the end go under it, in their order, rather than on to a second row.
 
 use edm_desktop_base::i18n::t;
@@ -170,7 +170,7 @@ mod tests {
     use super::*;
 
     /// All the buttons where they fit; otherwise as many as fit beside More, and at least
-    /// one (gaps row E3).
+    /// one.
     #[test]
     fn the_buttons_that_do_not_fit_go_under_more() {
         let (widths, more) = ([60.0; 10], 34.0);

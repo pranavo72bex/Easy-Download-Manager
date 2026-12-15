@@ -50,7 +50,7 @@ fn hovered(main: bool, theme: Theme) -> gpui::Rgba {
     }
 }
 
-/// A toolbar button's face pressed (gaps row V25): the filled one's as a push button's, the
+/// A toolbar button's face pressed: the filled one's as a push button's, the
 /// rest a step past their hover.
 fn pressed(main: bool, theme: Theme) -> gpui::Rgba {
     if main {
@@ -83,7 +83,7 @@ pub fn toolbar(
     // Resume says what it will do for the rows chosen (Retry, Start now), as
     // the menus do.
     let resume = edm_desktop_base::rows::resume_word(&view.chosen());
-    // As many as fit across the window; the rest under More (gaps row E3).
+    // As many as fit across the window; the rest under More.
     // Stop all, Start queue and Stop queue are kept under More, the bar holding the few
     // a person reaches for (the reference: Add, Pause, Resume, Delete and More).
     let (buttons, mut rest): (Vec<_>, Vec<_>) = buttons.into_iter().partition(|(c, _)| {
@@ -160,7 +160,7 @@ pub fn toolbar(
         .border_b_1()
         .border_color(theme.separator)
         .flex()
-        // The buttons from the right where the window is mirrored (gaps row U35).
+        // The buttons from the right where the window is mirrored.
         .map(crate::window::mirror::row)
         .items_center()
         .gap_2()
@@ -233,7 +233,7 @@ fn button(
         .id(command.id())
         .role(Role::Button)
         .aria_label(words)
-        // Greyed, told off to a screen reader too (gaps row U23).
+        // Greyed, told off to a screen reader too.
         .off_if(!enabled)
         // Dragged onto another button, it takes that one's place, as
         // a column's heading does (View › Customize toolbar shows or
@@ -340,7 +340,7 @@ fn button(
         .map(crate::window::mirror::row)
         // The queues' arrow as tall as its button, one split button (it floated beside it).
         .items_stretch()
-        // Room before the rest, which stand at the end (gaps row E3).
+        // Room before the rest, which stand at the end.
         .when(rest_after == Some(at), |d| d.ml_auto())
         .child(button)
         .children(arrow)

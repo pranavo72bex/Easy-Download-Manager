@@ -121,7 +121,7 @@ impl Writer {
             return Ok(());
         };
         // In milliseconds, to compare across timescales: in 128 bits, as a stream whose
-        // timestamps jump made `dts * 1000` overflow (gaps rows H10, H34).
+        // timestamps jump made `dts * 1000` overflow.
         let ms = millis(dts, state.spec.timescale);
         self.origin = Some(self.origin.map_or(ms, |o| o.min(ms)));
         state.pending.push(Pending {
@@ -148,7 +148,7 @@ impl Writer {
             }
         });
         // And whatever the frames say, once a fragment's worth is held: a stream with no key
-        // frame, or one timestamp for all, was held in memory whole (gaps rows H10, H34).
+        // frame, or one timestamp for all, was held in memory whole.
         let held: usize = self
             .tracks
             .iter()
@@ -428,7 +428,7 @@ mod held_tests {
 
     /// A picture that never has a key frame, and timestamps that leap, still go out in
     /// fragments as they come, a few MiB at a time: held whole, a live stream filled memory,
-    /// and `dts * 1000` overflowed (gaps rows H10, H34).
+    /// and `dts * 1000` overflowed.
     #[test]
     fn a_stream_with_no_key_frame_is_written_as_it_comes() {
         let dir = tempfile::tempdir().unwrap();

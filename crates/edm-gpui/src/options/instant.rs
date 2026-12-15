@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! On a phone, Options in force as it changes (gaps row C21); and the guide's page for each of
-//! Options' pages (gaps row E11).
+//! On a phone, Options in force as it changes; and the guide's page for each of
+//! Options' pages.
 
 use edm_desktop_base::options::{self, Tab};
 use gpui::Context;
@@ -14,7 +14,7 @@ use super::Options;
 impl Options {
     /// On a phone, what the draft says put in force now, where it passes OK's checks and
     /// differs from what was last put in force; a change that does not pass yet (a number half
-    /// typed, a proxy with no address) waits, and Done says why (gaps row C21).
+    /// typed, a proxy with no address) waits, and Done says why.
     pub(crate) fn apply_now(&mut self, cx: &mut Context<Self>) {
         if !self.instant || self.done {
             return;
@@ -44,7 +44,7 @@ impl Options {
     }
 }
 
-/// The guide's page for Options' page `tab` (gaps row E11).
+/// The guide's page for Options' page `tab`.
 pub(crate) fn help_page(tab: Tab) -> &'static str {
     match tab {
         Tab::General => "options-general",

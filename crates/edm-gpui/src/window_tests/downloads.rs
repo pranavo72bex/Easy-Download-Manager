@@ -222,7 +222,7 @@ fn download_later_waits_in_the_main_queue_until_start_queue() {
     let row = h.rows()[0].clone();
     assert_eq!(row.state, State::Paused);
     assert_eq!(row.queue, edm_core::MAIN_QUEUE);
-    // The side panel's place (the row's Queue cell says the name too, gaps row E7).
+    // The side panel's place (the row's Queue cell says the name too).
     h.update(|view, cx| {
         view.choose(edm_shell::app::places::Place::Queue(
             edm_core::MAIN_QUEUE.into(),
@@ -319,7 +319,7 @@ fn copy_link_copies_the_address_without_its_sign_in() {
 }
 
 /// Where copies go through the window's clipboard (Linux under Wayland, where the system's
-/// clipboard crate here speaks nothing, gaps row 218), Copy link puts the address on GPUI's
+/// clipboard crate here speaks nothing), Copy link puts the address on GPUI's
 /// clipboard and leaves the system's alone.
 #[test]
 fn copy_link_goes_through_the_window_where_the_platform_says_so() {
@@ -592,7 +592,7 @@ fn a_very_big_download_is_told_about_the_scheduler_once() {
         !h.view(|view| view.backend.settings()).hinted_big,
         "said for a small file"
     );
-    // The hint reads the running rows the reads keep (`Known::busy`, gaps row 181), not the
+    // The hint reads the running rows the reads keep (`Known::busy`), not the
     // list's: the size is told to those.
     h.view(|view| {
         assert!(!view.known.busy.is_empty(), "no running row kept");

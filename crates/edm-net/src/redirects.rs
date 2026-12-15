@@ -232,7 +232,7 @@ pub(crate) fn inward(to: &Url, previous: &[Url]) -> bool {
     };
     let from_public = !previous.is_empty() && !previous.iter().any(reached_inside);
     // A name a public address leads to, which looks public: the resolver holds it to public
-    // addresses, so it cannot be pointed inside once judged here (DNS rebinding, gaps row 200).
+    // addresses, so it cannot be pointed inside once judged here (DNS rebinding).
     if from_public && !inside(to) {
         if let Some(url::Host::Domain(name)) = to.host() {
             // Where it cannot be held, it is not let through unheld.

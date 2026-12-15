@@ -649,8 +649,7 @@ fn a_live_timeline_runs_to_its_last_whole_piece_and_a_period_not_begun_is_not_li
     assert!(read.periods[0].audio.is_some());
 }
 
-/// A film's sound in its own English and two Spanish dubs, one describing the picture (gaps row
-/// Y10).
+/// A film's sound in its own English and two Spanish dubs, one describing the picture.
 const DUBBED: &str = r#"<Period>
   <AdaptationSet contentType="video" mimeType="video/mp4">
     <SegmentTemplate timescale="1000" duration="4000" initialization="v/init.mp4" media="v/$Number$.m4s"/>
@@ -715,7 +714,7 @@ fn a_sound_language_asked_for_picks_its_dub_or_else_the_main_sound() {
 }
 
 /// WebVTT files and WebVTT in pieces (a template's, a list's) are listed, the first of each
-/// language (gaps row Y20); text in MP4 pieces is not.
+/// language; text in MP4 pieces is not.
 #[test]
 fn webvtt_files_and_pieces_are_listed_once_a_language() {
     let body = r#"<Period>

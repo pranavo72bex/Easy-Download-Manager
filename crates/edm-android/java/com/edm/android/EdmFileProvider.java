@@ -15,7 +15,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * A file EDM shares, under its own name (gaps rows N23a, N23c), not exported: only an app
+ * A file EDM shares, under its own name, not exported: only an app
  * granted one address by the share reaches it, for that file alone. Which file an address
  * names and what a query answers are Rust's ({@code src/provided.rs}); this reads nothing else.
  */

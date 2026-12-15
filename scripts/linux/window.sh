@@ -6,8 +6,7 @@
 
 # Sourced by the Linux checks (scripts/linux-*.sh) from the repository's top:
 # the window they build and drive. Sets `binary` to edm-gpui, EDM's window. The
-# older egui window (EDM_WINDOW=egui) is gone from the tree (docs/decisions.md,
-# 2026-11-12), so EDM_WINDOW, if set, can only name this one.
+# older egui window (EDM_WINDOW=egui) is gone from the tree (2026-11-12), so EDM_WINDOW, if set, can only name this one.
 case "${EDM_WINDOW:-gpui}" in
   gpui) binary=edm-gpui ;;
   *) echo "EDM_WINDOW is gpui (the egui window was removed), not $EDM_WINDOW"; exit 1 ;;

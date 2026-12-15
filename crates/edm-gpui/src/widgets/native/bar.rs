@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A download's bar as the progress window and the details pane draw it: one drawing for both
-//! (gaps row E8), each drawing its own, one mirrored and told to a screen reader, one not.
+//!, each drawing its own, one mirrored and told to a screen reader, one not.
 
 use edm_desktop_base::i18n::t;
 use gpui::{div, prelude::*, Stateful};
@@ -14,7 +14,7 @@ use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 /// A bar `height` points tall, `fraction` of it filled in the accent's colour on the stripe's
-/// track; filled from the right where the window is mirrored (gaps row U35), and told to a
+/// track; filled from the right where the window is mirrored, and told to a
 /// screen reader as a bar's value.
 pub fn bar(
     id: impl Into<gpui::ElementId>,

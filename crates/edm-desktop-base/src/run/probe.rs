@@ -182,8 +182,8 @@ pub struct Windows {
     /// The main window, where known.
     pub main: Option<Rect>,
     /// The main window's title as it stands, where there is a window: "EDM", or while downloads
-    /// run how far and how fast before " — EDM" (gaps row U16;
-    /// [`crate::taskbar::window_title`]). A script finds the main window by
+    /// run how far and how fast before " — EDM" ([`crate::taskbar::window_title`]). A script finds
+    /// the main window by
     /// [`crate::taskbar::is_main_title`], not by "EDM" alone.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub main_title: Option<String>,

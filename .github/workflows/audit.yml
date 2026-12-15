@@ -5,7 +5,7 @@ name: Audit
 # against a lockfile nobody has touched. Advisories looked at and found
 # unreachable are listed, each with its reason, in .cargo/audit.toml.
 # `cargo deny` holds the same advisories, and the licences and sources of
-# every crate, to deny.toml (gaps row 190).
+# every crate, to deny.toml.
 on:
   push:
     branches: [main]
@@ -48,7 +48,7 @@ jobs:
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-deny
-      # One workspace, the extension in it (gaps row A15), and one set of rules: deny.toml.
+      # One workspace, the extension in it, and one set of rules: deny.toml.
       - name: cargo deny
         working-directory: ${{ matrix.dir }}
         run: cargo deny --locked --config ${{ github.workspace }}/deny.toml check

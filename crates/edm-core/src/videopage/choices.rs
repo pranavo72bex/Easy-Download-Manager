@@ -182,7 +182,7 @@ fn audio_choices(
         size: audio_size,
     });
     // Where the video's sound comes in M4A and in WebM (Opus), the WebM sound is a line too,
-    // saved as it comes and tagged as the M4A is (gaps row W20); `audio/webm` is the
+    // saved as it comes and tagged as the M4A is; `audio/webm` is the
     // engine's own word for it.
     if is(audio, "m4a") {
         let webm = formats
@@ -270,7 +270,7 @@ pub(super) type Slot = (
 
 /// A picture line's quality word with the format number of the picture it was listed from
 /// ("1080/mp4/f137"), so the download takes that very picture where its own reading has it
-/// (`Quality::format_of`, gaps row Y9).
+/// (`Quality::format_of`).
 pub(super) fn with_format(word: String, itag: Option<u64>) -> String {
     match itag {
         Some(itag) => format!("{word}/f{itag}"),
@@ -323,7 +323,7 @@ pub fn class_name(width: u32, height: u32) -> String {
 /// What a page offers, for the panel's list. A YouTube watch page is read
 /// from its own player data ([`list_choices_fast`], under a second), and
 /// where that holds no list, from EDM's own reading of the video, the one a
-/// download makes (gaps row Y9). Non-YouTube sites have no quality list:
+/// download makes. Non-YouTube sites have no quality list:
 /// their video comes from the browser extension's caught player requests.
 pub async fn list_choices(
     url: &str,
@@ -346,13 +346,13 @@ pub async fn list_choices_previewed(
 ) -> Result<(Vec<Choice>, Option<super::Preview>), Error> {
     if let Some(watch) = page_data::watch_address(url) {
         if let Some((list, preview)) = page_data::fetch_page(&watch, proxy, sign_in).await {
-            return Ok((with_mp3(list), preview));
+            return Ok((list, preview));
         }
     }
     if page_data::is_watch_page(url) {
         return Ok(list_from_reading(url, proxy, sign_in).await);
     }
-    // Another site: no qualities from here, but the card its page names (gaps row D17).
+    // Another site: no qualities from here, but the card its page names.
     let client = match crate::proxy::route_for(proxy, url) {
         Some(proxy) => reqwest::Proxy::all(proxy)
             .and_then(|proxy| crate::builder().proxy(proxy).build())
@@ -399,27 +399,13 @@ async fn list_from_reading(
         &staging,
     );
     match tokio::time::timeout(READING_WITHIN, reading).await {
-        Ok(Ok(text)) => (
-            with_mp3(choices(&text)),
-            super::preview::of_described(&text),
-        ),
+        Ok(Ok(text)) => (choices(&text), super::preview::of_described(&text)),
         Ok(Err(why)) => {
             crate::note!(warn, "EDM: {url}: its qualities could not be read: {why}");
             (Vec::new(), None)
         }
         Err(_) => (Vec::new(), None),
     }
-}
-
-/// `list` with the sound as MP3 offered after its M4A sound, where EDM can
-/// make one (`crate::mp3::choice_after`).
-pub fn with_mp3(mut list: Vec<Choice>) -> Vec<Choice> {
-    if let Some(at) = list.iter().position(|c| c.quality == "audio/m4a") {
-        if let Some(mp3) = crate::mp3::choice_after(list[at].size) {
-            list.insert(at + 1, mp3);
-        }
-    }
-    list
 }
 
 /// The panel's list from a YouTube watch page's own player data, with no
@@ -430,56 +416,5 @@ pub async fn list_choices_fast(
     sign_in: Option<&crate::cookies::SignIn>,
 ) -> Option<Vec<Choice>> {
     let watch = page_data::watch_address(url)?;
-    page_data::fetch_choices(&watch, proxy, sign_in)
-        .await
-        .map(with_mp3)
-}
-
-#[cfg(test)]
-mod mp3_tests {
-    use super::*;
-
-    #[test]
-    fn the_sound_as_mp3_follows_the_m4a_where_edm_can_make_one() {
-        let list = vec![
-            Choice {
-                label: "MP4 1280×720".into(),
-                quality: "720/mp4".into(),
-                size: Some(9),
-            },
-            Choice {
-                label: "M4A audio".into(),
-                quality: "audio/m4a".into(),
-                size: Some(100),
-            },
-        ];
-        let with = with_mp3(list.clone());
-        if crate::mp3::possible() {
-            assert_eq!(with.len(), 3);
-            assert_eq!(with[2].quality, "audio/mp3");
-            assert_eq!(with[2].size, Some(150));
-        } else {
-            assert_eq!(with, list);
-        }
-        // No M4A sound, no MP3 line.
-        let only = vec![list[0].clone()];
-        assert_eq!(with_mp3(only.clone()), only);
-    }
-
-    #[test]
-    fn a_picture_is_named_by_its_class_whatever_its_shape() {
-        assert_eq!(class_name(3840, 2026), "4K");
-        assert_eq!(class_name(2560, 1350), "1440p");
-        assert_eq!(class_name(1920, 1014), "1080p");
-        assert_eq!(class_name(1920, 1080), "1080p");
-        assert_eq!(class_name(720, 1280), "720p");
-        assert_eq!(class_name(426, 224), "240p");
-        assert_eq!(class_name(7680, 4320), "8K");
-        assert_eq!(class_name(0, 720), "720p");
-        // Nothing near a class: its own lines.
-        assert_eq!(class_name(1000, 900), "900p");
-        // A page's numbers out of all proportion: named, not a panic.
-        assert_eq!(class_name(0, u32::MAX), format!("{}p", u32::MAX));
-        assert_eq!(class_name(u32::MAX, u32::MAX), format!("{}p", u32::MAX));
-    }
+    page_data::fetch_choices(&watch, proxy, sign_in).await
 }

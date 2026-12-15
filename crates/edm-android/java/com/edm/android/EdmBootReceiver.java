@@ -10,7 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * The phone has started (gaps row N12): handed to Rust ({@code src/android/receivers.rs}),
+ * The phone has started: handed to Rust ({@code src/android/receivers.rs}),
  * which sets the schedule's alarm again and says when EDM has downloads to go on with.
  */
 public class EdmBootReceiver extends BroadcastReceiver {

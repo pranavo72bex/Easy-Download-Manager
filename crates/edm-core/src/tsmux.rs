@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A transport stream put into an MP4: `edm_media::tsmux` (gaps row A6), with the engine's
+//! A transport stream put into an MP4: `edm_media::tsmux`, with the engine's
 //! calls of it off the async runtime.
 
 use std::path::PathBuf;
@@ -20,7 +20,7 @@ pub async fn to_mp4_async(input: PathBuf, out: PathBuf) -> Result<u64, String> {
 }
 
 /// [`to_mp4_from_with_text`], off the async runtime: a stream put into an MP4 from its segments
-/// where they lie (gaps row Y21), `place` timing its subtitles as [`to_mp4_with_text_async`]'s
+/// where they lie, `place` timing its subtitles as [`to_mp4_with_text_async`]'s
 /// does.
 pub async fn to_mp4_from_async<F>(
     inputs: Vec<PathBuf>,
@@ -38,7 +38,7 @@ where
 
 /// [`to_mp4_with_text`], off the async runtime: `place` times the subtitles from when the MP4
 /// starts on the stream's 90 kHz clock, and how its picture's clock was moved at each
-/// discontinuity ([`Clock`], gaps row Y20).
+/// discontinuity ([`Clock`]).
 pub async fn to_mp4_with_text_async<F>(
     input: PathBuf,
     out: PathBuf,
@@ -83,7 +83,7 @@ where
 }
 
 /// [`join_ts_clear_with_text`], off the async runtime: a picture and a sound scrambled by
-/// SAMPLE-AES, each cleared with its own stream's locks (gaps row Y16).
+/// SAMPLE-AES, each cleared with its own stream's locks.
 pub async fn join_ts_clear_with_text_async<F>(
     picture: PathBuf,
     sound: PathBuf,

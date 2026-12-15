@@ -78,7 +78,7 @@ fn clock(running: bool, ticking: bool) -> Duration {
 }
 
 /// When the list's bars show, as each system's own lists show theirs: always on Windows and
-/// Linux, under the pointer on macOS (gaps row U43).
+/// Linux, under the pointer on macOS.
 pub(crate) fn scrollbar_mode() -> gpui_base::ScrollbarMode {
     if cfg!(target_os = "macos") {
         gpui_base::ScrollbarMode::Hover
@@ -233,7 +233,7 @@ impl Downloads {
             threads: Default::default(),
         };
         // A window asks about the same file as one already here before its body is fetched
-        // (gaps row W18); without one, nobody is asked and it is fetched as before.
+        //; without one, nobody is asked and it is fetched as before.
         this.backend.queue.ask_about_same_files(true);
         opening::first_settings(&mut this, window, cx);
         opening::listen(&this, hidden, window, cx);
@@ -268,14 +268,14 @@ impl Downloads {
     /// window still says it: green while they
     /// run, yellow paused, red a minute after one failed (Windows); a bar
     /// and a count on the Dock (macOS) and the launcher (Linux); and in the
-    /// window's title everywhere, "37% · 4.1 MB/s — EDM" (gaps row U16).
+    /// window's title everywhere, "37% · 4.1 MB/s — EDM".
     fn taskbar_follow(&mut self, window: &mut Window, cx: &mut gpui::App) {
         use edm_desktop_base::taskbar;
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
-        // Over the rows running, paused or failed alone, which are all it shows (gaps row
-        // 181): not a pass over every row at every wake.
+        // Over the rows running, paused or failed alone, which are all it shows: not a pass over
+        // every row at every wake.
         let busy: Vec<&Entry> = self.known.busy.values().map(|r| &**r).collect();
         let mode = taskbar::mode_of(&busy, now);
         #[cfg(windows)]
@@ -296,7 +296,7 @@ impl Downloads {
     /// (the engine reports them that often;
     /// read once a second, they moved in jumps); a second for When done's
     /// countdown and the clipboard, and while a metered connection or a low battery holds
-    /// the downloads, which go on within moments of its end (gaps row W11); else 30 seconds.
+    /// the downloads, which go on within moments of its end; else 30 seconds.
     fn clock_every(&self) -> Duration {
         clock(
             self.running_any(),
@@ -318,11 +318,11 @@ impl Downloads {
             return false;
         }
         // Every row's name, as a script may read any row's (`ui.inspect`): those not named
-        // before the first frame are named now, where it has not been drawn yet (gaps row S16).
+        // before the first frame are named now, where it has not been drawn yet.
         self.name_the_rest();
         // A frame only where a request may have changed what is shown: a script asking for the
         // rows ten or two hundred times a second (`bench/`, reference C's seven at a look every
-        // 5 ms) drew the whole window as often, most of its CPU (gaps row C0c).
+        // 5 ms) drew the whole window as often, most of its CPU.
         let changes = asked.iter().any(|request| !reads_only(&request.method));
         for request in asked {
             let answer = crate::probe::answer(self, &request.method, &request.params, window, cx);
@@ -388,7 +388,7 @@ impl Downloads {
     /// Find (⌘F): the keyboard to the top bar's search box, its words
     /// chosen, as a code editor's ⌘P puts it in its command centre.
     pub fn find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // At a phone's width the box is opened across the top bar (gaps row N7).
+        // At a phone's width the box is opened across the top bar.
         if self.layout.narrow.laid_out {
             self.layout.narrow.searching = true;
         }
@@ -615,8 +615,7 @@ impl Downloads {
     }
 
     /// Says `sentence` in the status bar, and aloud to a screen reader (`status.heard`, a live
-    /// region): a failed Open or a setting not kept was only written in the muted line (gaps
-    /// row Z35).
+    /// region): a failed Open or a setting not kept was only written in the muted line.
     pub fn say(&mut self, sentence: String) {
         let now = std::time::Instant::now();
         self.status.heard = Some((sentence.clone(), now));
@@ -637,7 +636,7 @@ impl Render for Downloads {
         if crate::port::FRAMES.fetch_add(1, Ordering::Relaxed) == 0 {
             edm_core::finish_trace::mark("start: first frame drawn");
             // The rows the first frame does not show are named once it is out, not before it
-            // (gaps row S16).
+            //.
             cx.on_next_frame(window, |this, _, _| this.name_the_rest());
         }
         // Its waits, copies and disk calls, counted in a debug build (row 180).
@@ -684,14 +683,14 @@ impl Render for Downloads {
             // below stays solid.
             .bg(crate::window::theme::frame(theme.background))
             .text_color(theme.text)
-            // Mirrored for a language read right to left: text against the right (gaps row U35).
+            // Mirrored for a language read right to left: text against the right.
             .when(crate::window::mirror::rtl(), |root| root.text_right())
             // The system's size for a list's rows and every control.
             .text_size(crate::window::zoom::px(crate::widgets::native::TEXT));
-        // Clear of a phone's status and navigation bars, its background drawn under them (gaps
-        // row N16); nothing on a desktop.
+        // Clear of a phone's status and navigation bars, its background drawn under them; nothing
+        // on a desktop.
         let root = crate::window::safe::kept_clear(root, window);
-        // At a phone's width, the phone's layout of the same views (gaps row N7).
+        // At a phone's width, the phone's layout of the same views.
         let narrow = crate::widgets::layout::is_narrow(window);
         let width = window.viewport_size().width;
         self.list.drawn_width = (width, self.list.drawn_width.0);
@@ -716,14 +715,14 @@ impl Render for Downloads {
         let keys = self.menus.place_menu_keys.clone();
         let locked = self.locked();
         // On Linux, where EDM draws the window's frame, its edges, shadow and resize handles
-        // round the window (gaps row E52); elsewhere the window as it is.
+        // round the window; elsewhere the window as it is.
         let window_root = root
             .when_some(self.menus.place_menu.clone(), |root, (place, at)| {
                 root.child(crate::window::placemenu::menu(
                     &place, at, keys, theme, &screen, cx,
                 ))
             })
-            // Locked (Lock EDM, gaps row H19): nothing of the list is drawn.
+            // Locked (Lock EDM): nothing of the list is drawn.
             .when(locked, |root| {
                 root.child(crate::window::lock::cover(theme, &screen, cx))
             })
@@ -773,7 +772,7 @@ fn reads_only(method: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    /// Reading the rows or the screen draws no frame; anything that acts does (gaps row C0c).
+    /// Reading the rows or the screen draws no frame; anything that acts does.
     #[test]
     fn only_a_request_that_acts_draws_a_frame() {
         assert!(super::reads_only("queue.list"));

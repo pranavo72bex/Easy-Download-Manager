@@ -8,7 +8,7 @@
 
 Every other check runs against servers on loopback; this one goes to
 youtube.com, so it is in no CI run a change starts: it runs when someone asks it to, and
-each day in the site watch (.github/workflows/sites.yml, gaps row W6, with EDM_SKIP_LOCAL=1
+each day in the site watch (.github/workflows/sites.yml, with EDM_SKIP_LOCAL=1
 for the YouTube page alone and `--json` for scripts/site-table.py). In a window rather than with
 EDM_CHROME_HEADLESS=1, a pointer resting over the browser can fail its
 pointer checks (the panel hid, or a drag ended at the pointer): the browser
@@ -36,7 +36,7 @@ import sys
 import time
 import urllib.parse
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -347,7 +347,7 @@ def steps(tab, engine_dl, engine_home):
     cc.check("YouTube: its click is taken by the app", bool(said), str(cc.panel(tab)))
     got = cc.wait_for(lambda: [p for p in engine_dl.rglob("*")
                                if p.is_file() and p.suffix in (".mp4", ".webm", ".mkv")], 240)
-    # Where it did not land, EDM's own rows say how far it got (Linux, gaps row Q3).
+    # Where it did not land, EDM's own rows say how far it got (Linux).
     rows = [] if got else [(r.get("url", "")[:90], r.get("state"), r.get("path"))
                            for r in cc.queue_rows(engine_home)
                            if "youtube" in r.get("url", "") or "googlevideo" in r.get("url", "")]

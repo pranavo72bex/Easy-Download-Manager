@@ -121,7 +121,7 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
             .position(|n| n.name == second)
             .map(|i| i + 1)
     };
-    // Not beside the one network downloads are held to: greyed while one is (gaps row W12).
+    // Not beside the one network downloads are held to: greyed while one is.
     p.setting(
         t("Second network"),
         o.draft.advanced.only_through.is_empty(),
@@ -141,7 +141,7 @@ fn second_network(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut C
     );
     p.hint(t("Use a second connection too, such as your phone over USB or its hotspot. Half of each download’s connections go over it. Not used while a proxy is on."));
     network_allowance::name_field(o, p, window, cx, &second, "Second network’s name");
-    // A third beside it, once a second is chosen (gaps row K3).
+    // A third beside it, once a second is chosen.
     if !second.is_empty() {
         let third = o.draft.third_path.clone();
         let third_at = if third.is_empty() {
@@ -279,7 +279,7 @@ fn phone_steps(
     }
 }
 
-/// The one network every download is held to, such as a VPN's (gaps row W12): the computer's
+/// The one network every download is held to, such as a VPN's: the computer's
 /// networks in a pop-up, as the second network's, "Any network" first.
 fn only_through(o: &mut Options, p: &mut Page) {
     let (theme, screen) = (p.theme, p.screen.clone());

@@ -157,7 +157,6 @@ impl DownloadList {
                 .sound
                 .map(|s| s.trim().to_string())
                 .filter(|s| s.starts_with("https://") || s.starts_with("http://"));
-            slot.entry_mut().mp3 = with.mp3;
             slot.entry_mut().delete_after = with.delete_after.filter(|s| *s > 0);
             slot.entry_mut().cookies = with.cookies.trim().to_string();
             slot.entry_mut().headers = crate::cookies::kept_headers(&with.headers);
@@ -232,7 +231,7 @@ impl DownloadList {
     }
 
     /// What a finished row says of itself beside its state (`Entry::said`), one of
-    /// [`crate::NOTES`] in English: what "Unpack when done" made of its archive (gaps row W14).
+    /// [`crate::NOTES`] in English: what "Unpack when done" made of its archive.
     /// False if there is no such row, or it says that already.
     pub async fn set_said(&self, id: Id, said: &str) -> bool {
         self.edit(id, |slot| {
@@ -308,8 +307,8 @@ impl DownloadList {
         }
     }
 
-    /// A torrent's magnet link (`Entry::magnet`), as `download::Update::Magnet` keeps it (gaps
-    /// row C6b). False if there is no such row, or it has that already.
+    /// A torrent's magnet link (`Entry::magnet`), as `download::Update::Magnet` keeps it. False if
+    /// there is no such row, or it has that already.
     pub async fn set_magnet(&self, id: Id, magnet: &str) -> bool {
         self.edit(id, |slot| {
             if slot.entry.magnet.as_deref() == Some(magnet) {

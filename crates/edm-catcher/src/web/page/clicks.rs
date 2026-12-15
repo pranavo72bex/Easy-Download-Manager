@@ -279,7 +279,7 @@ pub(super) async fn skip_click(
             // (it did nothing at all). In the tab's own private window and
             // container, as the browser's own download would be: without them
             // a private tab's download went out with the normal session's
-            // cookies and into its history (gaps row H10, audit F1).
+            // cookies and into its history (audit F1).
             if is_firefox() {
                 let mut wanted = serde_json::json!({ "url": url, "incognito": private });
                 if let Some(store) = tab_store(sender, "tab") {

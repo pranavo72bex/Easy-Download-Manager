@@ -23,7 +23,7 @@ fn row(state: State, speed: f64, eta: Option<u64>) -> edm_core::Entry {
 
 /// The one figure the progress window and View › Details lead with: how far, how fast and
 /// how long while it runs; its status while its parts are joined or it is not running
-/// (gaps rows E8, E9).
+///.
 #[test]
 fn the_figure_says_how_far_how_fast_and_how_long() {
     let running = row(State::Running, 389_120.0, Some(120));

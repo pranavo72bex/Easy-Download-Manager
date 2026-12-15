@@ -43,10 +43,10 @@ pub struct Session {
     /// Options › Downloads said then ([`Session::forget_old`]).
     forgot: Option<(Instant, u32)>,
     /// The connection and the battery as last read, and this metered period's question
-    /// ([`Session::answer_metered`], gaps row W11).
+    /// ([`Session::answer_metered`]).
     waits: waits::Waits,
     /// The followed playlists' and feeds' readings come back, and when they were last looked
-    /// at for one that is due ([`Session::check_follow`], gaps row W10).
+    /// at for one that is due ([`Session::check_follow`]).
     follows: follows::Follows,
 }
 
@@ -176,12 +176,12 @@ pub enum Effect {
     Reveal(String),
     /// EDM ends now; the tick asks nothing after it.
     Quit,
-    /// The connection has become metered and Options › Downloads says to ask (gaps row W11):
+    /// The connection has become metered and Options › Downloads says to ask:
     /// every download waits until the person answers, go on or wait
     /// ([`Session::answer_metered`]). Asked once each time it becomes metered; never with no
     /// window, where the downloads wait.
     AskMetered,
-    /// A followed playlist's, channel's or feed's reading has come back (gaps row W10): what it
+    /// A followed playlist's, channel's or feed's reading has come back: what it
     /// lists that is new is added to its queue and said, and what it has seen kept, by the
     /// driver ([`Session::check_follow`]).
     Followed {
@@ -265,7 +265,7 @@ impl Session {
         self.forget_old(backend);
         self.waits(backend, driver, &mut effects);
         // What the followed ones brought, and those due read again: by every driver, the
-        // window's and EDM's with no window alike (gaps row W10).
+        // window's and EDM's with no window alike.
         self.follows(backend, &mut effects);
         if self.queue_dry(backend, driver, &mut effects) {
             effects.push(Effect::Quit);
@@ -285,7 +285,7 @@ impl Session {
         effects.push(Effect::Telling { expired });
         let mut finished: Vec<(String, String)> = Vec::new();
         let mut finished_ids: Vec<Id> = Vec::new();
-        // Each failure's name and why, said aloud too (gaps row U23).
+        // Each failure's name and why, said aloud too.
         let mut failures: Vec<(String, String)> = Vec::new();
         for read in detected {
             // The rows gone through only for a read that found a download finished or failed:
@@ -389,7 +389,7 @@ impl Session {
     }
 
     /// The finished downloads older than Options › Downloads' "Forget finished downloads after
-    /// … days" taken off the list, their files left (gaps row W17): at the first tick, once a
+    /// … days" taken off the list, their files left: at the first tick, once a
     /// day after it, and at once when the days are changed. 0 days forgets nothing.
     fn forget_old(&mut self, backend: &Backend) {
         let days = backend.settings().downloads.forget_after_days;

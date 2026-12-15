@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The keyboard a text field asks for (gaps row V19): the digits' pad for a number, the address
+//! The keyboard a text field asks for: the digits' pad for a number, the address
 //! keys for an address. The letters' keyboard is what GPUI shows as a field takes the keys, so
 //! it is asked for only to take another one back. What to ask is worked out here, apart from
 //! the phone's calls, so a computer's tests hold it.

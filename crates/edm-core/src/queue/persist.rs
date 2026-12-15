@@ -27,7 +27,7 @@ impl DownloadList {
         if let Err(problem) = self.restore(&path).await {
             self.note(problem.to_string());
         }
-        // Whole when EDM stopped, a row that keeps no record goes now (gaps row W17).
+        // Whole when EDM stopped, a row that keeps no record goes now.
         self.forget_whole_no_record().await;
         *crate::lock(&self.inner.store) = Some(path.clone());
         // What the download limit had used, and when the recheck queue last
@@ -49,7 +49,7 @@ impl DownloadList {
         }
         // Written in the background, not waited for: the list was just read from that very file,
         // so nothing is lost if EDM stops before it is written again, and a long list cost the
-        // window 45 ms of its start (10,000 rows, gaps row S16). Saves take turns
+        // window 45 ms of its start (10,000 rows). Saves take turns
         // (`saving`), so a change made meanwhile is written after it.
         // Owed from now, so a `flush` made before the background write starts still writes it.
         self.inner.unwritten.store(true, Ordering::SeqCst);
@@ -107,7 +107,7 @@ impl DownloadList {
         // every read of the list waits for.
         let entries = tokio::task::spawn_blocking(move || {
             // The parts folder listed once: asked row by row, 10,000 rows that never started (and
-            // so recorded no folder) were 10,000 looks at the disk at every start (gaps row S16).
+            // so recorded no folder) were 10,000 looks at the disk at every start.
             let listed: std::collections::HashSet<String> = std::fs::read_dir(&parts_base)
                 .map(|dir| {
                     dir.flatten()
@@ -377,7 +377,7 @@ impl DownloadList {
             }
             crate::secretstore::Opened::Opened(mut plain) => {
                 let text = String::from_utf8_lossy(&plain).into_owned();
-                // The opened bytes are not kept: written over once read (gaps row H15).
+                // The opened bytes are not kept: written over once read.
                 crate::wipe::bytes(&mut plain);
                 (text, false)
             }
@@ -591,7 +591,7 @@ pub(super) fn secrets_file(queue_file: &std::path::Path) -> PathBuf {
 
 /// The rows saved at `path` (the queue file, with the journal written over it replayed), as
 /// they were saved, without a queue to load them into: what a phone's start reads to know
-/// whether EDM has downloads to go on with (gaps row N12). None where the file is missing or
+/// whether EDM has downloads to go on with. None where the file is missing or
 /// cannot be read.
 pub fn saved_rows(path: &std::path::Path) -> Vec<Entry> {
     let Ok(text) = std::fs::read(path) else {

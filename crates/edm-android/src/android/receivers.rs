@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What EDM's receivers hand to Rust (gaps rows N6, N12; the Java is `EdmActionReceiver` and
+//! What EDM's receivers hand to Rust (the Java is `EdmActionReceiver` and
 //! `EdmBootReceiver`, each a native call and nothing more, `natives`).
 //!
 //! A notification's button runs what the window runs, through the path every other thread
@@ -253,7 +253,7 @@ pub(crate) fn arm(at: Option<i64>) -> Result<(), String> {
 }
 
 /// Where the alarm could only be inexact, asks once, in a notification with its reason, for
-/// Android's "Alarms & reminders" (gaps row N12). Its refusal costs only the asking.
+/// Android's "Alarms & reminders". Its refusal costs only the asking.
 fn ask_for_exact(exact: bool) {
     let Ok(asked) = home().map(|home| home.join(wakeup::EXACT_ASKED)) else {
         return;

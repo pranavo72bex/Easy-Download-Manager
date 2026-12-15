@@ -110,8 +110,6 @@ pub struct Options {
     /// own address, which a player fetched apart from it: both are fetched at
     /// once and joined (`dash::download_media_pair`).
     pub sound: Option<String>,
-    /// The finished sound saved as MP3 (`crate::mp3`).
-    pub mp3: bool,
     /// Media was asked for (a player's video, from the browser's panel or
     /// media menu): a non-YouTube page fails, rather than being fetched as
     /// the document its address ends like.
@@ -138,7 +136,7 @@ pub struct Options {
     pub caption: Option<(String, bool)>,
     /// The format number (YouTube's `itag`) of the picture a list line was built from
     /// (`Quality::format_of`): taken where the download's own reading has it, else the
-    /// nearest by `quality`, `container` and `frame_rate` (gaps row Y9).
+    /// nearest by `quality`, `container` and `frame_rate`.
     pub format: Option<u64>,
     /// How many times one connection tries a range (or the probe) before
     /// the download fails, where the failure is the kind waiting can fix.
@@ -149,7 +147,7 @@ pub struct Options {
     pub host_limits: Vec<HostLimit>,
     /// Open more connections than `connections` says, up to [`crate::MAX_CONNECTIONS`], while
     /// each one added raises the rate (`ranged::grow`'s rule), never on a server that turned a
-    /// request away, and never past a site's own limit (gaps row W26).
+    /// request away, and never past a site's own limit.
     pub auto_connections: bool,
     /// Cut the file into as many range slices as its size wants, not `connections`: under
     /// 20 MB two, to 200 MB eight, to 1 GB sixteen, past it 32 (the maintainer, 2026-12-14:
@@ -193,8 +191,8 @@ pub struct Options {
     /// it and keeps what it has, as it does when the server ends the stream;
     /// `None` records until the server ends it or the person stops it.
     pub record_limit: Option<std::time::Duration>,
-    /// The finished files the same file is asked about before its body is fetched (gaps row
-    /// W18, `same::already_here`); `None` asks nothing.
+    /// The finished files the same file is asked about before its body is fetched
+    /// (`same::already_here`); `None` asks nothing.
     pub same_files: Option<Arc<same::SameFiles>>,
 }
 
@@ -301,8 +299,7 @@ struct Job {
     /// What the server has shown of a limit on the requests it serves at once or takes a second,
     /// and how the connections keep to it (`ranged::limits`).
     limits: Limits,
-    /// How many connections write at once, kept to what the disk keeps up with (`ranged::disk`,
-    /// gaps row K2).
+    /// How many connections write at once, kept to what the disk keeps up with (`ranged::disk`).
     disk: ranged::Disk,
 }
 
@@ -416,7 +413,7 @@ const MAX_RANGES: usize = 256;
 /// A range is halved only if each half would be at least this. 16 KB:
 /// reference A halved a 100 KB file from a slow server into four, pieces
 /// down to about 14 KB, where 128 KB left EDM on one connection for it
-/// (`docs/reference-behavior.md`, measured 2026-10-31); 256 KB had left a
+/// (measured 2026-10-31); 256 KB had left a
 /// 1.5 MB file on a connection-capped server a third slower. A fast server
 /// never sees the halving of a small file: the helpers that do it wait
 /// first (`HELP_AFTER`).
@@ -428,8 +425,7 @@ const MIN_SPLIT: u64 = 16 * 1024;
 /// connection carries on, and the halving drops that connection's answer short, so whatever the
 /// server had sent past the new end comes again. Halved however soon it would end, the end of a
 /// fast file was a cascade: nine halvings of its last range in 5 ms, 38 to 60 requests for 8
-/// ranges, and 4 to 9% of 512 MiB fetched twice (`bench` fast, macOS, 2026-11-11; gaps rows 171
-/// and 177).
+/// ranges, and 4 to 9% of 512 MiB fetched twice (`bench` fast, macOS, 2026-11-11).
 const SPLIT_WORTH: Duration = Duration::from_millis(100);
 
 /// How long a range may wait for its answer, or go without bytes, before it counts as stuck and
@@ -556,7 +552,7 @@ pub async fn download_reporting(
     options: &Options,
     report: Option<tokio::sync::mpsc::Sender<Update>>,
 ) -> Result<Finished, Error> {
-    let mut done = match fetched(client, url, options, report.clone()).await {
+    let done = match fetched(client, url, options, report.clone()).await {
         // A server that refuses HTTP/1.1 is asked again over HTTP/2, the whole download over
         // it; every other one keeps HTTP/1.1, a connection per range.
         Err(why)
@@ -566,18 +562,6 @@ pub async fn download_reporting(
         }
         other => other?,
     };
-    // Its sound as an MP3, where that was asked for: an M4A (or an MP4's
-    // sound), or a WebM's Opus where the system decodes Opus, read by the
-    // system's decoder and encoded by EDM (`mp3::takes`), at 192 kbit/s.
-    if options.mp3 && crate::mp3::takes(&done.path) {
-        let target = done.path.with_extension("mp3");
-        let bytes = crate::mp3::convert_async(done.path.clone(), target.clone(), None)
-            .await
-            .map_err(|why| Error::Internal(format!("the MP3 could not be made: {why}")))?;
-        let _ = tokio::fs::remove_file(&done.path).await;
-        done.path = target;
-        done.bytes = bytes;
-    }
     Ok(done)
 }
 

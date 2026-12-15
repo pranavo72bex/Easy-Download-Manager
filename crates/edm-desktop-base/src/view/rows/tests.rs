@@ -110,7 +110,7 @@ fn a_downloads_note_follows_its_state() {
 }
 
 /// A premiere waited for says what it waits for in its state's place, and a stopped one's note
-/// follows its state as any does (gaps row Y5).
+/// follows its state as any does.
 #[test]
 fn a_premiere_waited_for_says_what_it_waits_for() {
     let mut waiting = row(State::Running, false);
@@ -298,7 +298,7 @@ fn a_full_disk_says_which_folder() {
     assert_eq!(status_in_english(&row), "The disk is full");
 }
 
-/// A row held for the computer's state says why (gaps row W11), before the schedule's words;
+/// A row held for the computer's state says why, before the schedule's words;
 /// once nothing holds it, the schedule's words as before. A row a person paused says Stopped.
 #[test]
 fn a_row_held_for_a_metered_connection_or_a_low_battery_says_why() {

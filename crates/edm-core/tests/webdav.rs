@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! WebDAV addresses (gaps row F12): a `dav://` or `webdav://` address is added as the `http://`
+//! WebDAV addresses: a `dav://` or `webdav://` address is added as the `http://`
 //! one it is, and fetched with a plain GET, its login (`user:pass@`) sent as for any address.
 
 mod common;

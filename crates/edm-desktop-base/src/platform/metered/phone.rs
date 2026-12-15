@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A phone's rules (gaps row N10), on W11's holds: what the phone says of its connection and
+//! A phone's rules, on W11's holds: what the phone says of its connection and
 //! battery ([`PhoneNetwork`], read by `edm-android` through JNI) is the computer's state on a
 //! phone, so mobile data is W11's metered connection and a low battery W11's battery, each
 //! as Options › Downloads says. The phone's own lines (Wi-Fi only, not while roaming, wait

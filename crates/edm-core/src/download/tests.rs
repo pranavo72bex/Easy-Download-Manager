@@ -170,7 +170,7 @@ async fn a_folder_already_there_is_not_moved_onto() {
 }
 
 /// Automatic connections raise the ceiling to the engine's most, except where a site has a limit
-/// of its own (gaps row W26).
+/// of its own.
 #[test]
 fn automatic_connections_raise_the_ceiling_but_not_past_a_sites_limit() {
     let dir = std::env::temp_dir();
@@ -205,7 +205,6 @@ fn options_in(dir: &Path) -> Options {
         checksum: None,
         quality: Quality::Best,
         sound: None,
-        mp3: false,
         media: false,
         referrer: None,
         proxy: None,
@@ -282,8 +281,8 @@ async fn a_part_taken_away_fails_the_join_rather_than_shortening_the_file() {
     assert!(!into.exists(), "a short file was left under the name");
 }
 
-/// A Cancel stops the join of a file's parts part-way and leaves no file under the name (gaps
-/// row 185). The parts are sparse: only what the join wrote before it stopped is on the disk.
+/// A Cancel stops the join of a file's parts part-way and leaves no file under the name. The parts
+/// are sparse: only what the join wrote before it stopped is on the disk.
 /// Part-way is told by the parts the join never reached, still there: a bound in time broke
 /// under the load of the whole workspace's run, where one 32 MiB piece took over a second.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

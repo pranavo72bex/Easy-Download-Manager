@@ -83,7 +83,7 @@ impl Route {
 /// A connection to `host:port`: direct, or through the proxy, after which
 /// it is a plain stream either way — the SOCKS handshake and the HTTP
 /// `CONNECT` both end with the bytes going straight through. Every socket goes
-/// out from the network downloads are held to, where they are (gaps row W12).
+/// out from the network downloads are held to, where they are.
 pub(super) async fn connect(
     route: Option<&Route>,
     host: &str,

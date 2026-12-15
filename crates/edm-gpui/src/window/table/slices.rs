@@ -166,7 +166,7 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
             })
             .child(super::cells::glided_over(key, f.min(1.0), fill, READ_EVERY))
             .when(fetching, |s| s.children(edge_sheen(f)))
-            // A waiting slice clicked is fetched next (gaps row D22).
+            // A waiting slice clicked is fetched next.
             .when(waiting, |s| {
                 s.cursor_pointer().on_click(move |_, window, _| {
                     CLICKED.set(Some((id, from)));

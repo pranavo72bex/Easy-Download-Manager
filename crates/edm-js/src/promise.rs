@@ -3,8 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A promise's state. Its jobs run when the program's own code has run (stage 3 of gaps
-//! row F15).
+//! A promise's state. Its jobs run when the program's own code has run.
 
 use crate::object::Obj;
 use crate::value::Value;

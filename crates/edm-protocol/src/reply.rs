@@ -127,8 +127,7 @@ pub struct Hello {
     /// from an app that serves none.
     /// Rules this side cannot read (a later format, a field of another type) are taken as none,
     /// and the extension keeps the tables it was built with: the rest of the hello still
-    /// stands, so the app is not taken for absent and downloads go on being handed over (gaps
-    /// row 219).
+    /// stands, so the app is not taken for absent and downloads go on being handed over.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

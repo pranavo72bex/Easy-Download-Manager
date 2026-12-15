@@ -271,7 +271,7 @@ fn the_app_judges_a_caught_download_by_its_rules() {
     );
 }
 
-/// A hand-over from a private window says so (gaps row W17): the flag goes out at version 1,
+/// A hand-over from a private window says so: the flag goes out at version 1,
 /// which every app reads, and reads back; a frame without it, as every released extension sends,
 /// reads as one from an ordinary window; and the app that keeps no record of one says so by name.
 #[test]

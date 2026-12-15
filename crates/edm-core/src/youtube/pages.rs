@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Watch pages, kept a moment (gaps row Y13): the page the panel's list was read from is the
+//! Watch pages, kept a moment: the page the panel's list was read from is the
 //! page a download of the line picked reads first, asked the same way (`reading::watch_page`),
 //! so it is not fetched a second time. Kept by the address asked and the cookies sent with it,
 //! the cookies as a digest alone: a page fetched with one session is never read for another.
@@ -128,7 +128,7 @@ mod tests {
     }
 
     /// A page asked without a session is not read for a signed-in ask, nor one asked with
-    /// one session for another (gaps row Y4).
+    /// one session for another.
     #[test]
     fn a_page_asked_with_other_cookies_is_not_read() {
         let mut pages = pages();

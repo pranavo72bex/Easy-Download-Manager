@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A premiere, or a live stream that has not begun (gaps row Y5): the player answers that it
+//! A premiere, or a live stream that has not begun: the player answers that it
 //! is offline (`LIVE_STREAM_OFFLINE`, or `isUpcoming`), names the time it is set to start, and
 //! lists no streams yet. Read as that time alone (`premiere_at`), which
 //! `videopage::download_page` waits for before it reads the video again.

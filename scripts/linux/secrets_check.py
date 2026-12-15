@@ -3,7 +3,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-"""The installed EDM keeps its secrets in the session's Secret Service (gaps row 39, Linux).
+"""The installed EDM keeps its secrets in the session's Secret Service (Linux).
 
 Run by `package.sh` with the installed binary (EDM_BINARY), inside a D-Bus session with an
 unlocked gnome-keyring: what a person's desktop gives EDM. Checks, against a local server that
@@ -34,7 +34,7 @@ import tempfile
 import threading
 import time
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")

@@ -23,12 +23,12 @@ test-home = []
 base64.workspace = true
 edm-core.workspace = true
 edm-protocol.workspace = true
-# Its files that are not code: assets/ (gaps row X9).
+# Its files that are not code: assets/.
 edm-assets.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 sha2.workspace = true
-# The update manifest's Ed25519 signature (gaps row F6); already rustls's provider.
+# The update manifest's Ed25519 signature; already rustls's provider.
 ring.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "fs", "time", "sync", "net"] }
 url.workspace = true
@@ -41,17 +41,17 @@ futures-util.workspace = true
 libc.workspace = true
 
 [dev-dependencies]
-# The logins and secrets tests use (gaps row X10).
+# The logins and secrets tests use.
 edm-test-support.workspace = true
 proptest.workspace = true
 tokio = { workspace = true, features = ["full"] }
 tempfile.workspace = true
 axum.workspace = true
-# The benches (benches/), run by hand and never in CI (gaps row 190).
+# The benches (benches/), run by hand and never in CI.
 criterion.workspace = true
 
 # Run by hand (`cargo bench -p edm-shell --bench large_list`), never by `cargo test` or CI:
-# criterion's own main, not the test harness (docs/testing.md, Benchmarks; gaps row 190).
+# criterion's own main, not the test harness (docs/testing.md, Benchmarks).
 [[bench]]
 name = "large_list"
 harness = false

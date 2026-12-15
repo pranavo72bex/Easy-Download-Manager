@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! "Save pages for offline reading" (gaps row F2): the Grabber's pages, read within its own
+//! "Save pages for offline reading": the Grabber's pages, read within its own
 //! scope (the depth, the start page's site unless other sites are asked for, the paths left
 //! out, a hundred pages, the time given and Stop), saved with what they need to be drawn
 //! (stylesheets and what they import, scripts, pictures, fonts) in folders that mirror the

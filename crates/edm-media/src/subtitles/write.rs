@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Subtitles written out as files of their own: SRT and WebVTT, from the cues EDM read
-//! (gaps row Y6). Each cue is written with its own times, in start order, overlapping ones
+//!. Each cue is written with its own times, in start order, overlapping ones
 //! too (both formats allow it); one with no text, or that ends before it starts, is left out.
 
 use std::path::{Path, PathBuf};

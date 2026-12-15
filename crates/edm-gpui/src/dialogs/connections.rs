@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! View › What EDM connected to… (gaps row H25): the web servers EDM asked since it opened and
+//! View › What EDM connected to…: the web servers EDM asked since it opened and
 //! how many times each, so a person can see for themselves that it asked nobody but the sites
 //! they downloaded from. Read from memory as it opens (`edm_core::contacted`); nothing is
 //! written, and the list is forgotten when EDM closes.

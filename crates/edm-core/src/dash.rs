@@ -56,7 +56,7 @@ pub struct Lock {
     /// The initialisation vector, 16 bytes.
     pub iv: [u8; 16],
     /// SAMPLE-AES: the samples inside the piece are scrambled, not the piece, which is kept as
-    /// it comes; they are put in the clear once the track is gathered (gaps row Y16).
+    /// it comes; they are put in the clear once the track is gathered.
     pub sample: bool,
 }
 
@@ -123,13 +123,13 @@ pub struct Plan {
     /// The sound track to fetch, where it is listed apart from the picture.
     pub audio: Option<Track>,
     /// Whether a taller picture than the one taken for the best was listed copy-protected, and
-    /// passed over: the row says so (`download::NOTES`, gaps row Y19).
+    /// passed over: the row says so (`download::NOTES`).
     pub protected_above: bool,
     /// How many of the manifest's periods are not in the plan, as their picture or sound is
     /// not like the rest's (an advert in another format): the row says so.
     pub left_out: usize,
     /// The subtitles listed as WebVTT, one file or pieces, one a language (`texts::texts_of`):
-    /// put inside the file where Options says so (gaps row Y20).
+    /// put inside the file where Options says so.
     pub texts: Vec<Text>,
 }
 
@@ -449,7 +449,7 @@ pub fn cut(track: &Track, from: f64, to: f64) -> Option<(Track, f64, f64)> {
     let mut pieces: Vec<Piece> = Vec::new();
     let (mut at, mut starts, mut ends, mut any) = (0.0f64, 0.0f64, 0.0f64, false);
     // An initialisation piece met once the part has begun (an HLS stream's that changes
-    // part-way, gaps row Y16) leads the next piece taken, which is read with it.
+    // part-way) leads the next piece taken, which is read with it.
     let mut held: Option<&Piece> = None;
     for piece in &track.pieces {
         if piece.millis == 0 {
@@ -532,7 +532,7 @@ struct Candidate {
     /// A main-role (or role-less) sound is preferred over a commentary.
     main: bool,
     /// The language its sound speaks (`lang`), where it names one: for a sound language asked
-    /// for (gaps row Y10).
+    /// for.
     lang: Option<String>,
     /// A sound describing the picture (`Role` `description`, or the TV-Anytime purpose `1`):
     /// taken in its language only where no plain track speaks it.
@@ -544,7 +544,7 @@ struct Candidate {
     shape: Option<String>,
     /// Whether `track.pieces` leads with its initialisation piece.
     init: bool,
-    /// Which files EDM writes its codec can go into (`codecs`, gaps row Y20).
+    /// Which files EDM writes its codec can go into (`codecs`).
     fits: codecs::Fits,
 }
 
@@ -640,7 +640,7 @@ fn candidates(root: &Node, period: &periods::PeriodAt, url: &str) -> Result<Vec<
             .children("AdaptationSet")
             .any(|s| s.child("ContentProtection").is_some());
         return Err(Error::Internal(
-            // The same words as HLS's (`stream::PROTECTED`, gaps row Y19).
+            // The same words as HLS's (`stream::PROTECTED`).
             if protected {
                 crate::stream::PROTECTED
             } else {
@@ -677,7 +677,7 @@ fn pick_video(
         .max_by_key(|c| (c.track.height, c.track.webm == want_webm, c.track.bandwidth))
 }
 
-/// The sound to take: one speaking the language `want`ed (Options, gaps row Y10) where any
+/// The sound to take: one speaking the language `want`ed (Options) where any
 /// does, a plain one before one describing the picture; then a main track's, in the picture's
 /// container where there is one, the best bandwidth.
 fn pick_audio(audios: Vec<Candidate>, with_webm: bool, want: Option<&str>) -> Option<Candidate> {

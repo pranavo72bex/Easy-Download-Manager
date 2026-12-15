@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-"""The daily site watch's results, as the README's site table (gaps row W6).
+"""The daily site watch's results, as the README's site table.
 
 youtube-check.py and sites-check.py, given `--json <file>`, write what each site
 did there (this file's `write_result`, which they load). This turns one run's
@@ -39,7 +39,7 @@ import re
 import sys
 import tempfile
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")

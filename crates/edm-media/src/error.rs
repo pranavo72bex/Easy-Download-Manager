@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The crate's one error type (gaps row A9): why a file could not be read, joined or made, in
+//! The crate's one error type: why a file could not be read, joined or made, in
 //! the sentence a person sees, kept word for word.
 
 use std::fmt;

@@ -70,7 +70,7 @@ fn track(id: u64, f: f64, theme: Theme) -> gpui::Div {
         .rounded_full()
         .overflow_hidden()
         .bg(theme.separator)
-        // Filled from the right where the window is mirrored (gaps row U35).
+        // Filled from the right where the window is mirrored.
         .when(crate::window::mirror::rtl(), |track| {
             track.flex().flex_row_reverse()
         })
@@ -106,7 +106,7 @@ pub(crate) fn row_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
 }
 
 /// How bright a running download's dot is now, 0.35 to 1, breathing once in 1.6 s: drawn on
-/// the sheen's frames, not GPUI's display-rate animation (gaps row C0c).
+/// the sheen's frames, not GPUI's display-rate animation.
 pub(super) fn breath() -> f32 {
     const PERIOD_MS: u128 = 1600;
     let t = (std::time::SystemTime::now()
@@ -140,7 +140,7 @@ thread_local! {
 
 /// How long a bar's glide takes: 240 ms on a quick ease, the fill flowing to each new figure
 /// and resting there until the next (the maintainer's animation reference, 2026-12-14; it was
-/// linear over the whole tick, gaps row E21).
+/// linear over the whole tick).
 const GLIDE: std::time::Duration = crate::widgets::motion::FILL;
 
 /// Where a glide from `from` to `to`, set out `elapsed` ago, stands now.
@@ -151,7 +151,7 @@ fn glide_at(from: f32, to: f32, elapsed: std::time::Duration, over: std::time::D
 /// How often a gliding bar is drawn again: 60 times a second, for the 240 ms of its glide and
 /// then not at all until the next figure (the maintainer, 2026-12-14: "animation needs
 /// refinement"; 30 a second left a 240 ms glide seven steps, seen as a stutter). GPUI's own
-/// animation drew the window at every refresh for as long as any download ran (gaps row C0c).
+/// animation drew the window at every refresh for as long as any download ran.
 pub(crate) const GLIDE_FRAME: std::time::Duration = std::time::Duration::from_millis(16);
 
 thread_local! {
@@ -321,8 +321,8 @@ const SETTLE: std::time::Duration = std::time::Duration::from_millis(600);
 /// its bar fills and fades rather than vanishing at once. Told each drawing whether it runs and
 /// whether it is finished; none where the system asks for less motion.
 pub(crate) fn settling(id: u64, running: bool, finished: bool) -> bool {
-    // A bar that does not run does not glide: its glide's state goes with it (gaps row E49,
-    // the maps kept an entry for every download ever drawn).
+    // A bar that does not run does not glide: its glide's state goes with it (the maps kept an
+    // entry for every download ever drawn).
     if !running {
         GLIDES.with(|g| g.borrow_mut().remove(&id));
     }
@@ -605,7 +605,7 @@ pub(super) fn status_cell(
         .when(told, |c| told_cell(c, place, said.clone()))
         .flex_col()
         .items_start()
-        // Against the right where the window is mirrored (gaps row U35).
+        // Against the right where the window is mirrored.
         .when(crate::window::mirror::rtl(), |c| c.items_end())
         .justify_center()
         .when(borrowed > 0.0, |c| borrow(c, column, widths, borrowed))

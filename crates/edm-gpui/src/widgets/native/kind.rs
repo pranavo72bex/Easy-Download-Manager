@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! What a text field holds (gaps row V19): text, an address, a number, a password or a search.
+//! What a text field holds: text, an address, a number, a password or a search.
 //! A phone shows the keyboard that matches (a number pad for a number, an address keyboard with
 //! its slash and ".com" for an address); a computer uses the same kind to say whether what is typed can
 //! be what the field holds.
@@ -78,7 +78,7 @@ pub fn wanted(owner: u64, kind: Kind) {
 }
 
 /// A canvas, no room of its own, that asks the platform for `kind`'s keyboard while `input`
-/// has the keys and lets them go when it has not (gaps row V19). Drawn with the field, so a
+/// has the keys and lets them go when it has not. Drawn with the field, so a
 /// field reached by Tab or by a tap asks the same way.
 pub fn keyboard_canvas(
     input: &gpui::Entity<gpui_component::input::InputState>,

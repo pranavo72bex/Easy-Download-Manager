@@ -41,7 +41,7 @@ pub enum Column {
 impl Column {
     /// In the order a new window shows them, reference A's: File Name, Q
     /// (narrow), Size, Status, Time left, Transfer rate, Last Try Date and
-    /// Description (decisions.md, "EDM works exactly like reference A").
+    /// Description ("EDM works exactly like reference A").
     pub const ALL: [Column; 10] = [
         Column::Name,
         Column::Queue,

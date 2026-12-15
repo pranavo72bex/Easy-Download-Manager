@@ -83,7 +83,7 @@ impl Downloads {
             })
             .collect();
         // A metered connection or a low battery, said as the rows say it, before the schedule
-        // (gaps row W11).
+        //.
         let why = match self.backend.held_by() {
             Some(hold) => Some(edm_desktop_base::i18n::tf(
                 "Waiting: {}",

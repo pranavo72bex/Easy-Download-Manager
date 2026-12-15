@@ -12,9 +12,9 @@ bought, and no amount of code substitutes for one.
 | | State |
 |---|---|
 | Installers build | Verified — a `.dmg` and a `.app` were produced on macOS, and the Arch package was built in Arch's own container |
-| Update check | `latest.json` is written by the release job, with each installer's SHA-256; the release job signs it with the project's Ed25519 key (`latest.json.sig` beside it), and EDM believes it only with that signature (the public key is built into `edm-shell/src/app/update.rs`), says when a newer version is out, and checks the installer it downloads against the manifest's digest. Until the maintainer makes the key (step 3 below) EDM carries a placeholder and the release job's signing step fails. It does not install anything yet (gaps row F6) |
+| Update check | `latest.json` is written by the release job, with each installer's SHA-256; the release job signs it with the project's Ed25519 key (`latest.json.sig` beside it), and EDM believes it only with that signature (the public key is built into `edm-shell/src/app/update.rs`), says when a newer version is out, and checks the installer it downloads against the manifest's digest. Until the maintainer makes the key (step 3 below) EDM carries a placeholder and the release job's signing step fails. It does not install anything yet |
 | macOS is notarised | Needs an Apple Developer ID — $99/year |
-| What is in a release, and that it is the release | Each release carries `crates.txt` (every crate and version the app and the extension are built from) and `SHA256SUMS` with `SHA256SUMS.sig` (the digest of every file, signed by the same key as `latest.json`); `cargo xtask verify-release` checks a download (below, gaps row W21). Not yet run at a tag. A second build compared byte for byte has not been made: what is and is not reproducible is said under "Building the same bytes" |
+| What is in a release, and that it is the release | Each release carries `crates.txt` (every crate and version the app and the extension are built from) and `SHA256SUMS` with `SHA256SUMS.sig` (the digest of every file, signed by the same key as `latest.json`); `cargo xtask verify-release` checks a download (below). Not yet run at a tag. A second build compared byte for byte has not been made: what is and is not reproducible is said under "Building the same bytes" |
 | Windows is signed | Not yet. A paid Authenticode certificate would do it; the free route is SignPath Foundation's (the README's Code signing policy is what it asks release pages to carry), and until then SmartScreen warns on first launch |
 | Firefox add-on is installable permanently | Signed by Mozilla (unlisted) in `release.yml` when `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` are set; 3.0.0 was signed by hand |
 
@@ -49,7 +49,7 @@ anyway.
 ### 3. The update-signing key (once, before the next `desktop-v` tag)
 
 EDM believes a release's `latest.json` only when `latest.json.sig` beside it
-is the signature of the project's Ed25519 key (gaps row F6). The key is free
+is the signature of the project's Ed25519 key. The key is free
 and made here; nobody but the maintainer holds its private half.
 
 ```sh
@@ -117,7 +117,7 @@ To build installers without releasing anything, run the workflow by hand
 
 ## Checking a release
 
-Every release carries, beside its installers (gaps row W21):
+Every release carries, beside its installers:
 
 - `crates.txt`: every crate and version the app (`edm-gpui`) and the browser
   extension (`edm-catcher`) are built from, every system's together, each with
@@ -138,7 +138,7 @@ Every release carries, beside its installers (gaps row W21):
 After the upload the job downloads the draft from GitHub and holds it to what it
 built: `diff -rq` of the two folders names a file the draft lacks, one an earlier
 run left in it and one whose bytes differ, then `sha256sum -c SHA256SUMS` checks
-each file of the downloaded draft against the list (gaps row Q2). A draft that
+each file of the downloaded draft against the list. A draft that
 fails either is red in the run, and is not published until it is made again.
 
 To check what you downloaded, put the files in one folder (all of them, or
@@ -179,7 +179,7 @@ the key follow it).
 
 Each release job (`desktop.yml`'s installers, `release.yml`'s extension zips and signed
 Firefox file, `android.yml`'s APKs) records a build attestation for every file it publishes
-(gaps row H29): GitHub signs a statement of the file's SHA-256, the commit and the workflow
+: GitHub signs a statement of the file's SHA-256, the commit and the workflow
 run that made it, and keeps it with the repository. To check one, with the GitHub CLI:
 
 ```sh
@@ -240,8 +240,8 @@ bit-for-bit. What is known:
 - macOS: the bundle is signed ad hoc on the runner; the signature is part of
   the file compared.
 
-Comparing a second build at a tag, and closing what differs, is what is left
-of gaps row W21; signing the installers themselves is R1's, at the
+Comparing a second build at a tag, and closing what differs, is still to do;
+signing the installers themselves waits on the
 maintainer's word.
 
 ## Arch

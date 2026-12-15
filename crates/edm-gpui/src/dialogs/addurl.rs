@@ -319,7 +319,7 @@ impl Render for AddUrl {
             ));
         // The default rightmost, Cancel beside it, as on a Mac.
         let foot = native::buttons(
-            // Its page of the guide (gaps row E11).
+            // Its page of the guide.
             vec![native::help_button("add-url", theme, &screen).into_any_element()],
             vec![
                 native::button("cancel", t("Cancel").into(), false, theme, &screen)
@@ -388,8 +388,7 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
     let clipboard = clipboard
         .and_then(|text| edm_shell::app::links::looks_downloadable(&text))
         .unwrap_or_default();
-    // A card over EDM's window, on a phone a sheet up from its foot (the design spec, gaps
-    // rows D6, D16).
+    // A card over EDM's window, on a phone a sheet up from its foot (the design spec).
     let width = crate::window::overlay::CARD_WIDTH;
     crate::window::overlay::open_card(
         view.clone(),

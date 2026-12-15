@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The one network downloads are held to (`only_through`, gaps row W12): what is bound to,
+//! The one network downloads are held to (`only_through`): what is bound to,
 //! looked for and waited on as the adapter comes and goes, with a made-up adapter list. The
 //! adapter held to binds every client the program builds, so these tests are a program of
 //! their own, taking turns, where no other test's client is bound by them.

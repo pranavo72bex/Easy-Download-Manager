@@ -60,7 +60,7 @@ extension that hands it the browser's downloads.
   no web view, plus the tray: one file per part of the window, in five
   folders (`window/`: `list.rs` the rows and their reads, `tick.rs` what each
   wake does, `table.rs`, `menus.rs`, `toolbar.rs`, `sidebar.rs`, `narrow.rs` the
-  same views laid out for a phone's width below 600 points, gaps row N7; `dialogs/`:
+  same views laid out for a phone's width below 600 points; `dialogs/`:
   one file per dialog such as `addurl.rs` and `details.rs`; `options.rs` with
   `options/pages.rs` and a file per page in `options/pages/`; `widgets/`; `platform/`: the system's window calls, the
   tray, drags and drops), and `port.rs` with `probe.rs` for the control port. The window is a library,
@@ -74,7 +74,7 @@ extension that hands it the browser's downloads.
   the window starts, and each `platform/` module's Android arm (and, for publishing, the engine through
   `edm_core::folders::set_publisher`) asks through it; what a phone lacks (the
   login item, the Trash, the tray, moving the window) is refused in words or does
-  nothing (gaps row N17); the file panels are GPUI's file prompt and EDM's own folders (N9). EDM's four
+  nothing; the file panels are GPUI's file prompt and EDM's own folders (N9). EDM's four
   Java classes (`EdmActivity`, `EdmService`, `EdmActionReceiver`, `EdmBootReceiver`) only hand their
   events to Rust (`android/natives.rs`). `cargo packager -p edm-gpui` there builds the installers,
   from `assets/app-icons/` and `assets/macos/Info.plist`; its `Cargo.toml`
@@ -82,7 +82,7 @@ extension that hands it the browser's downloads.
   (the window's `icons/`, `app-icons/`, `i18n/`, `rules/`, `macos/`), and
   `crates/edm-assets` compiles in what the program reads of it. The older
   egui window (`crates/edm-desktop`) was removed with its
-  fonts and vendored patches on 2026-11-13 (gaps row G9).
+  fonts and vendored patches on 2026-11-13.
   `crates/edm-safari` is the program of EDM's Safari extension (macOS), in
   `EDM Safari Extension.appex` inside EDM.app (`scripts/safari-extension.sh`):
   it starts EDM's own host for each message Safari sends it and links
@@ -199,7 +199,7 @@ the frozen standard that reference A was measured against.
   test that fails in a full run and passes alone is most often waiting on
   something a loaded machine makes slow (a dialog laid out again when an
   answer comes, a peer still there): re-run it by name, then find what it
-  waits on rather than lengthening its wait blindly (gaps row 115, closed
+  waits on rather than lengthening its wait blindly (closed
   2026-11-07 on Windows).
 - The order a change is checked in, cheapest first: `cargo fmt --check`, both
   clippies, the crates' tests, `scripts/chrome-check.py`, then
@@ -353,7 +353,7 @@ say:
 
 The code names some things several ways. This says what each word means, and which name is
 the one to use in new code. The names in the right-hand column are the ones in the code
-(gaps row A21).
+.
 
 ### The list
 

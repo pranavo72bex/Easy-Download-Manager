@@ -73,7 +73,7 @@ impl Harness {
     }
 
     /// Resizes the dialog in front, as a person (or a phone's split screen) does, and lets it
-    /// lay out again (gaps rows V11, V14).
+    /// lay out again.
     pub(crate) fn resize_front_dialog(&mut self, width: f32, height: f32) {
         let (window, _) = self.front_dialog();
         self.cx.update(|cx| {
@@ -102,7 +102,7 @@ impl Harness {
     }
 
     /// The main window's words that are laid out past the edges of what shows them, each with
-    /// where it was laid and where it is seen (gaps row V15).
+    /// where it was laid and where it is seen.
     pub(crate) fn words_cut(
         &mut self,
     ) -> Vec<(
@@ -213,7 +213,7 @@ impl Harness {
                     continue;
                 }
                 // Over the middle of what the dialog shows: its page, not its buttons, nor the
-                // list of pages at its left (Options, gaps row C21), which scrolls apart.
+                // list of pages at its left (Options), which scrolls apart.
                 let width = self.cx.update(|cx| {
                     window
                         .update(cx, |_, window, _| window.viewport_size().width)
@@ -295,7 +295,7 @@ impl Harness {
         let (window, drawn) = self.front_dialog();
         // The field beside its words; else under them, or at the start of the line under them
         // where a row of fields wrapped.
-        // The page's own left edge, not that of the list of pages beside it (gaps row C21).
+        // The page's own left edge, not that of the list of pages beside it.
         let width = self.cx.update(|cx| {
             window
                 .update(cx, |_, window, _| window.viewport_size().width)

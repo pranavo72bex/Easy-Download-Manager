@@ -126,7 +126,7 @@ fn advanced_holds_the_connection_and_the_proxy_settings_on_one_page() {
         "Attempts per connection (0 to keep trying)",
         "Wait between attempts (seconds, 0 for automatic)",
         "Time out a silent connection after (seconds)",
-        // The one network every download is held to (gaps row W12).
+        // The one network every download is held to.
         "Only through",
         "Second network",
         "Connect through a proxy",
@@ -311,8 +311,8 @@ fn a_network_is_called_by_the_name_given_it() {
     assert_eq!(kept.network_name("edm-no-name0"), "edm-no-name0");
 }
 
-/// Options › Browser › Click'n'Load is off in a new EDM and turned on by its switch (gaps row
-/// C14). The port itself is not opened here: OK would, and a test must not hold port 9666.
+/// Options › Browser › Click'n'Load is off in a new EDM and turned on by its switch. The port
+/// itself is not opened here: OK would, and a test must not hold port 9666.
 #[test]
 fn click_n_load_is_off_until_its_switch_is_turned_on() {
     let _file = settings_file();

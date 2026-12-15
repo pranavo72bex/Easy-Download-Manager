@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The quality list and the download disagree (gaps row Y9): the list is read from the watch
+//! The quality list and the download disagree: the list is read from the watch
 //! page's own player data, the download from a client's answer, which lacks the page's 1080p
 //! picture and holds a second 720p one the height's rules would take. Against a stand-in for
 //! YouTube (its watch page, its player API and the streams are a local server's):
@@ -11,7 +11,7 @@
 //! * a line picked is fetched by the format number it was listed from;
 //! * a line whose picture the answer lacks is fetched at the nearest, not refused;
 //! * a page with no player data is listed from EDM's own reading;
-//! * the watch page the list is read from is fetched once, for the download too (gaps row Y13).
+//! * the watch page the list is read from is fetched once, for the download too.
 //!
 //! The stand-in is named by an environment variable, which is the process's: one server for
 //! every test here, each case a video id of its own.
@@ -337,7 +337,7 @@ async fn a_page_without_player_data_is_listed_from_dms_own_reading() {
 
 /// The page the list was read from is the page the download of a line picked reads, asked the
 /// same way (its address past the check some pages ask first): fetched once for both, not once
-/// for each (gaps row Y13).
+/// for each.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_list_and_the_download_of_a_line_fetch_the_watch_page_once() {
     stand_in();

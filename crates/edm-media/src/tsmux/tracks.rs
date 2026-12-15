@@ -284,7 +284,7 @@ pub(super) fn audio_track(stream: &Elementary, input: usize, lead: i64) -> Resul
 /// 90 kHz clock (the earlier of its first picture and its first sound, which both are started
 /// from) with how far the picture's clock was moved at each discontinuity ([`Clock`]), and
 /// gives back the subtitles to carry, timed from there; asked only where there is a picture to
-/// show them over (gaps row Y20).
+/// show them over.
 pub(super) fn build<F>(streams: &mut [Elementary], out: &Path, place: F) -> Result<u64, Error>
 where
     F: FnOnce(Clock) -> Vec<crate::subtitles::Subtitle>,

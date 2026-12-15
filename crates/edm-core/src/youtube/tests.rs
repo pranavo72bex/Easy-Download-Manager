@@ -6,7 +6,7 @@
 use super::*;
 
 /// The captions a person wrote are named, on YouTube's own address as WebVTT; a
-/// speech-recognised track only where there is none, and none from elsewhere (gaps row Y6).
+/// speech-recognised track only where there is none, and none from elsewhere.
 #[test]
 fn a_videos_written_captions_are_named_as_webvtt() {
     let player = json!({"captions": {"playerCaptionsTracklistRenderer": {"captionTracks": [
@@ -37,7 +37,7 @@ fn a_videos_written_captions_are_named_as_webvtt() {
 }
 
 /// The languages YouTube translates a chosen track into are listed (not fetched), as WebVTT
-/// with its `tlang`, none a chosen track is already in, at most 8 (gaps row Y6).
+/// with its `tlang`, none a chosen track is already in, at most 8.
 #[test]
 fn translated_tracks_are_listed_from_the_first_translatable_chosen_track() {
     let languages: Vec<Value> = ["de", "en", "fr", "es", "it", "ja", "ko", "pt", "ru", "zh", "nl"]
@@ -215,7 +215,7 @@ fn a_playlist_address_is_told_from_a_watch_address_with_a_list() {
     assert_eq!(playlist_id("https://example.com/playlist?list=PL1"), None);
 }
 
-/// gaps row Y7: a video watched in a playlist names the playlist's own address; a mix, Watch
+/// A video watched in a playlist names the playlist's own address; a mix, Watch
 /// later, Liked videos, a playlist's own address and a video alone name none.
 #[test]
 fn a_video_watched_in_a_playlist_names_the_playlist() {
@@ -387,7 +387,7 @@ fn dubbed_video(with_xtags: bool) -> Vec<Format> {
     dubbed_video_wanting(with_xtags, None)
 }
 
-/// [`dubbed_video`] with a sound language asked for (gaps row Y10), and a described Spanish
+/// [`dubbed_video`] with a sound language asked for, and a described Spanish
 /// track beside the original.
 fn dubbed_video_wanting(with_xtags: bool, want: Option<&str>) -> Vec<Format> {
     let sound = |track: &str, name: &str, default: bool, tags: &str, extra: &str| {
@@ -539,7 +539,7 @@ fn xtags_are_read_from_the_address_or_from_inside_its_cipher() {
 fn locked_formats_are_left_out_and_the_rest_read() {
     let formats = formats();
     let itags: Vec<u64> = formats.iter().map(|f| f.itag).collect();
-    // The one served only as numbered pieces is read too, marked as such (gaps row Y14).
+    // The one served only as numbered pieces is read too, marked as such.
     assert_eq!(itags, [137, 248, 136, 140, 251, 140, 99]);
     assert!(formats[6].numbered);
     assert!(formats.iter().take(6).all(|f| !f.numbered));
@@ -711,7 +711,7 @@ fn the_line_picked_names_the_frame_rate_fetched() {
 
 /// A list line's picture is taken by its format number where the reading has it, though the
 /// height's rules would take another; where it has not, the line's height and frame rate, the
-/// next lower, and with nothing that low the nearest above (gaps row Y9).
+/// next lower, and with nothing that low the nearest above.
 #[test]
 fn the_line_picked_is_taken_by_its_format_number_else_the_nearest() {
     let formats: Vec<Format> = [
@@ -897,7 +897,7 @@ async fn the_next_client_is_asked_where_one_is_not_served() {
 }
 
 /// A signed-in request's `Authorization`, as YouTube's web clients make it: the time, and the
-/// SHA-1 of "time SAPISID origin" in hex (gaps row Y4).
+/// SHA-1 of "time SAPISID origin" in hex.
 #[test]
 fn a_sapisid_hash_is_the_time_and_its_sha1() {
     assert_eq!(
@@ -980,7 +980,7 @@ fn a_signed_in_read_asks_the_tv_client_then_the_web_one_at_the_pages_version() {
 }
 
 /// A stream that has just ended, as the player answers while YouTube makes the video of it
-/// (gaps row Y5): its streams listed as a live one's, and its HLS playlist.
+///: its streams listed as a live one's, and its HLS playlist.
 fn ended_stream(post_live: bool, live_content: bool, playlist: &str) -> Value {
     json!({
         "videoDetails": {

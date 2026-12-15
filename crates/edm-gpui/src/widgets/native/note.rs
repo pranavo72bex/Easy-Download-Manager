@@ -52,7 +52,7 @@ pub fn hint(words: impl Into<SharedString>, theme: Theme, screen: &Screen) -> Di
         .mb(px(AFTER_HINT))
 }
 
-/// A dialog's failure note, said to a screen reader as it appears (gaps row E24): a polite
+/// A dialog's failure note, said to a screen reader as it appears: a polite
 /// live region that is always there, nameless and of no room while there is nothing to say,
 /// so the system hears its name change rather than a node arrive. Pressing OK on a dialog that
 /// refused made no sound.
@@ -103,8 +103,8 @@ pub fn heading(words: impl Into<SharedString>, theme: Theme, screen: &Screen) ->
 }
 
 /// `words` on one line, cut where they do not fit (in the middle for a path or an address,
-/// `middle`, so its ending stays), and read whole on hover, as the list's cells are (gaps row
-/// E35): a cut name or path had no way to be read.
+/// `middle`, so its ending stays), and read whole on hover, as the list's cells are: a cut name or
+/// path had no way to be read.
 pub fn cut(
     id: impl Into<gpui::ElementId>,
     words: impl Into<SharedString>,

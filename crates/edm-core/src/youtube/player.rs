@@ -6,7 +6,7 @@
 //! YouTube's player script cut down to what answers its two checks: the `n` value every
 //! stream's address carries, and the signature some streams are locked behind.
 //!
-//! This is how reference A answers them (`docs/reference-behavior.md`, "How reference A answers
+//! This is how reference A answers them ("How reference A answers
 //! YouTube's checks"): pieces cut out of the player, put in a small program of its own, and run
 //! in the computer's own JavaScript engine (`crate::javascript`), with no engine or script of
 //! anyone else's shipped or fetched.
@@ -300,7 +300,7 @@ fn says(src: &str, token: Option<&Token>, word: &str) -> bool {
 /// (not those of a function or block inside it), `x.y("alr","yes")` or `x[…]("alr","yes")`: the
 /// mark of the player's function that builds a stream's address.
 /// `Some` where it does: with what has to be set before it is called, where its key comes from
-/// a global its callers set (`g.B[25]=2314109;Yp(…)`, gaps row 209), else nothing.
+/// a global its callers set (`g.B[25]=2314109;Yp(…)`), else nothing.
 fn sets_alr_yes(src: &str, st: &[Token], at: usize, table: Option<&Table>) -> Option<String> {
     // Past the word, the name if any, and the parameters, to the body's brace.
     let mut k = at + 1;

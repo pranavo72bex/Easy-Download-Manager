@@ -3149,7 +3149,7 @@ async fn a_finished_download_hands_its_place_to_the_next_at_once() {
     // What one tiny file costs on this computer outside the queue: the
     // engine's own steps and the mark of the web. A few milliseconds on an
     // idle Mac; 30 to 50 on a Windows 11 computer whose virus checker reads
-    // every file made (2026-11-03, gaps row 112).
+    // every file made (2026-11-03).
     let alone = tempdir();
     let options = edm_core::Options {
         connections: 1,
@@ -3638,7 +3638,7 @@ async fn a_forms_answer_keeps_its_form_off_disk_and_says_so_after_a_restart() {
 }
 
 /// A download begun while Download details asked is given its place once the person chose
-/// (reference A's "start downloading while the dialog is open"; gaps row 85): still under
+/// (reference A's "start downloading while the dialog is open"): still under
 /// way, it goes on keeping what it has and lands in the folder and under the name chosen;
 /// already finished, it is moved and renamed.
 #[tokio::test]

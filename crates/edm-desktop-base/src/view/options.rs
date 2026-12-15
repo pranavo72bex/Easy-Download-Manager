@@ -60,7 +60,7 @@ pub const CONNECTION_PRESETS: [(&str, u32); 5] = [
     ("Maximum (32)", 32),
 ];
 
-/// Options › Downloads' sound languages (gaps row Y10): the setting's value (a language tag)
+/// Options › Downloads' sound languages: the setting's value (a language tag)
 /// and the language's own name, untranslated, as the window's languages are named. The pop-up
 /// offers "The video’s own" (an empty value) above them.
 pub const SOUND_LANGUAGES: [(&str, &str); 16] = [
@@ -104,7 +104,7 @@ pub fn sound_language_of(index: usize) -> Option<&'static str> {
     }
 }
 
-/// Options › Downloads' "On a metered connection" pop-up (gaps row W11): the setting's words,
+/// Options › Downloads' "On a metered connection" pop-up: the setting's words,
 /// in the pop-up's order.
 pub const ON_METERED: [&str; 3] = [
     edm_shell::settings::METERED_GO,

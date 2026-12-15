@@ -1385,7 +1385,7 @@ async fn a_small_file_from_a_slow_server_is_fetched_on_helping_connections() {
 /// A small file from a slow server is done when its last range is: a helper
 /// connection with nothing left to fetch does not watch out its window first.
 /// The last helper to finish its range watched another 80 ms after the file was
-/// in, and the download waited for it, on every such file (gaps row 165, found
+/// in, and the download waited for it, on every such file (found
 /// beside a browser's click on Windows). Timed on the server, from the last
 /// byte of a range it sent to the seams the last range asks for again once it
 /// is whole: no pause the length of that window between the requests. The best
@@ -1906,7 +1906,7 @@ async fn a_download_with_no_page_names_its_own_folder_as_the_referer() {
 // is well under 1 MiB.
 
 #[tokio::test]
-#[ignore = "gaps row 95: small-file pieces wait for the maintainer's word (they break contract row B36)"]
+#[ignore = "small-file pieces wait for the maintainer's word (they break contract row B36)"]
 async fn a_hundred_kb_file_uses_more_than_one_connection() {
     // 100 KB / MIN_SEGMENT (32 KiB) = 3 pieces; the plan caps at min(4, 3) = 3.
     let body = bytes(100 * 1024);
@@ -1932,7 +1932,7 @@ async fn a_hundred_kb_file_uses_more_than_one_connection() {
 }
 
 #[tokio::test]
-#[ignore = "gaps row 95: small-file pieces wait for the maintainer's word (they break contract row B36)"]
+#[ignore = "small-file pieces wait for the maintainer's word (they break contract row B36)"]
 async fn a_256_kb_file_uses_all_four_connections() {
     // 256 KB / 32 KiB = 8 pieces; plan caps at min(4, 8) = 4.
     let body = bytes(256 * 1024);
@@ -1958,7 +1958,7 @@ async fn a_256_kb_file_uses_all_four_connections() {
 }
 
 #[tokio::test]
-#[ignore = "gaps row 95: small-file pieces wait for the maintainer's word (they break contract row B36)"]
+#[ignore = "small-file pieces wait for the maintainer's word (they break contract row B36)"]
 async fn a_one_mb_file_uses_eight_connections() {
     // 1 MiB / 32 KiB = 32 pieces; plan caps at min(8, 32) = 8.
     let body = bytes(MB);
@@ -2047,7 +2047,7 @@ async fn a_forms_answer_is_fetched_by_sending_the_form_again() {
     assert!(edm_core::download(&client(), &url, &plain).await.is_err());
 }
 
-/* ------------------------------------------- the first request (gaps row S9) */
+/* ------------------------------------------- the first request */
 
 /// Every request a server of the file was asked, in the order asked: its `Range` (empty for
 /// none) and how many bytes of its answer the server handed on to be sent.

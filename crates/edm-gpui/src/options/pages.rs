@@ -69,7 +69,7 @@ const THEMES: [&str; 3] = ["system", "light", "dark"];
 const ON_CLOSE: [&str; 3] = ["ask", "tray", "exit"];
 /// What an address already listed does, by the setting's word.
 const DUPLICATE: [&str; 4] = ["", "show", "again", "replace"];
-/// What the same file as one already here does (gaps row W18), by the setting's word.
+/// What the same file as one already here does, by the setting's word.
 const SAME_FILE: [&str; 3] = ["", "show", "again"];
 /// The proxy kinds offered: on a phone not the computer's settings, which Android's
 /// downloads do not follow there; a proxy typed in still works.
@@ -111,7 +111,7 @@ struct Page {
     words: Vec<String>,
     /// The words of the item about to be added.
     saying: String,
-    /// Its sections' headings, in order: the page's summary in the list of pages (gaps row C21).
+    /// Its sections' headings, in order: the page's summary in the list of pages.
     headings: Vec<String>,
     /// What each item says first, as written: the summary of a page with no headings.
     labels: Vec<String>,
@@ -251,7 +251,7 @@ impl Page {
     fn labelled(&mut self, words: &str, on: bool, control: impl IntoElement) {
         self.says(words);
         // The words above their wide control, on every page and every system: beside it where
-        // it fitted and under it where not read as two layouts on one page (gaps rows N7, E31).
+        // it fitted and under it where not read as two layouts on one page.
         let row = above(&self.screen, words, control);
         self.add(native::enabled(on, row));
     }
@@ -276,7 +276,7 @@ impl Page {
 impl Page {
     /// Words, then a small control (a number's box, a drop-down): in one row, the words at the
     /// leading edge and the control at the trailing one, as the switches are, so a page's
-    /// controls stand in one column whatever their words (gaps row E10; on a phone since N7).
+    /// controls stand in one column whatever their words (on a phone since N7).
     /// A wide control (a folder, a list of sites) stays `labelled`, on a line of its own under
     /// its words.
     fn setting(&mut self, words: &str, on: bool, control: impl IntoElement) {
@@ -457,7 +457,7 @@ fn built(
 /// What Options' search finds: every setting whose words hold `wanted`, on
 /// whatever page, under its page's name, which a click opens.
 /// What page `tab` holds, in a line for the list of pages: its first sections' headings, in the
-/// words the page itself uses (gaps row C21).
+/// words the page itself uses.
 pub(crate) fn summary(
     o: &mut Options,
     tab: Tab,
@@ -598,13 +598,13 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.downloads.stream_quality = value.to_string();
             }
         }
-        // The video’s own first, then each language (gaps row Y10).
+        // The video’s own first, then each language.
         "sound-language" => {
             if let Some(tag) = options::sound_language_of(i) {
                 s.downloads.sound_language = tag.to_string();
             }
         }
-        // Go on, ask or wait on a metered connection (gaps row W11).
+        // Go on, ask or wait on a metered connection.
         "on-metered" => {
             if let Some(word) = options::ON_METERED.get(i) {
                 s.downloads.on_metered = word.to_string();
@@ -634,7 +634,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.second_path = found.name.clone();
             }
         }
-        // A third network beside the second (gaps row K3).
+        // A third network beside the second.
         "third-network" => {
             if i == 0 {
                 s.third_path.clear();
@@ -650,7 +650,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.fourth_path = found.name.clone();
             }
         }
-        // The one network every download is held to (gaps row W12).
+        // The one network every download is held to.
         "only-through" => {
             if i == 0 {
                 s.advanced.only_through.clear();

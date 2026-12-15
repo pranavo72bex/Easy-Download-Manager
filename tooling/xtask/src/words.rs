@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! `cargo xtask words`: how long the window's words are, and that they do not grow (gaps row V6).
+//! `cargo xtask words`: how long the window's words are, and that they do not grow.
 //!
 //! Counts the English strings over 60 and over 120 characters, and the translations over 1.4
 //! times the length of their English (for an English of 12 characters or more, where a few

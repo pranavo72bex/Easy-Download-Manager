@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's foreground service (gaps row N6; the Java is `EdmService`, which hands each event here
+//! EDM's foreground service (the Java is `EdmService`, which hands each event here
 //! through `natives`). While it runs Android keeps EDM's process, so downloads go on with EDM in
 //! the background or the screen off.
 //!

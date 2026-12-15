@@ -41,7 +41,7 @@ impl Screen {
     }
 
     /// A new frame of `window`: what the last one drew is forgotten, and the window's width
-    /// kept for a form's rows to lay their labels out by (`native::row`, gaps row E32).
+    /// kept for a form's rows to lay their labels out by (`native::row`).
     pub fn begin_in(&self, window: &gpui::Window) {
         self.begin();
         let width = f32::from(window.viewport_size().width) / crate::window::zoom::factor();
@@ -74,7 +74,7 @@ impl Screen {
     /// `text`, drawn, and recorded where it is laid out.
     pub fn label(&self, text: impl Into<SharedString>) -> impl IntoElement {
         let text: SharedString = text.into();
-        // Right-to-left words that wrap are broken in reading order (gaps row E52).
+        // Right-to-left words that wrap are broken in reading order.
         if crate::widgets::reading::needs(&text) {
             return self
                 .mark(text.clone(), crate::widgets::reading::Paragraph(text))
@@ -93,7 +93,7 @@ impl Screen {
     ) -> impl IntoElement {
         // With no control port open nothing reads the record: the words are
         // drawn as they are, without a box around each to say where (about
-        // half the elements of a screenful of rows, gaps row 180).
+        // half the elements of a screenful of rows).
         if !RECORDING.load(Ordering::Relaxed) {
             return element.into_any_element();
         }
@@ -371,7 +371,7 @@ fn open<V: 'static + gpui::Render>(
     if options.show {
         if let Some(bounds) = options.window_bounds.as_mut() {
             *bounds = on_whole_points(*bounds);
-            // A dialog is no wider or taller than the display it opens on (gaps row V11).
+            // A dialog is no wider or taller than the display it opens on.
             if let (true, gpui::WindowBounds::Windowed(b), Some(display)) =
                 (dialog, &mut *bounds, cx.primary_display())
             {
@@ -423,7 +423,7 @@ fn on_whole_points(bounds: gpui::WindowBounds) -> gpui::WindowBounds {
 
 /// `bounds` no larger than `display` and wholly on it: a dialog asked for 520 points wide opens
 /// as wide as a smaller display, not past its edge, where nothing could reach its buttons
-/// (gaps row V11).
+///.
 fn fit_to_display(bounds: Bounds<Pixels>, display: Bounds<Pixels>) -> Bounds<Pixels> {
     let width = f32::from(bounds.size.width).min(f32::from(display.size.width));
     let height = f32::from(bounds.size.height).min(f32::from(display.size.height));

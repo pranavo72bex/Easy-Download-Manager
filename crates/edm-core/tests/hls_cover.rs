@@ -306,7 +306,7 @@ fn sealed_with(key: &[u8; 16], index: usize) -> Vec<u8> {
 }
 
 /// A stream whose key changes part-way, as a packager rotates keys, is fetched with each
-/// segment's own key, each key asked for once, and joins whole (gaps row Y16): refused
+/// segment's own key, each key asked for once, and joins whole: refused
 /// before as beyond EDM.
 #[tokio::test]
 async fn a_stream_that_changes_its_key_part_way_is_decrypted_segment_by_segment() {
@@ -425,7 +425,7 @@ async fn a_picture_and_sound_edm_cannot_join_are_said_to_be_beyond_it() {
 }
 
 /// A transport-stream picture whose sound is a playlist of transport-stream segments of its own
-/// is fetched as two tracks and joined into one MP4 (gaps row Y16), where it was refused.
+/// is fetched as two tracks and joined into one MP4, where it was refused.
 #[tokio::test]
 async fn a_transport_stream_picture_with_transport_stream_sound_is_joined_into_an_mp4() {
     let stream = std::fs::read(concat!(

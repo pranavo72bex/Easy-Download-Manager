@@ -241,7 +241,7 @@ fn failed_downloads_are_counted_above_the_list_with_retry_all() {
 }
 
 /// What the window says in its status line is also spoken: a failed action was only written
-/// there, in a muted line, and never announced (gaps row Z35).
+/// there, in a muted line, and never announced.
 #[test]
 fn what_the_window_says_is_also_said_aloud() {
     let world = world();

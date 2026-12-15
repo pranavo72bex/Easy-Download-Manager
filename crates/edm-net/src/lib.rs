@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! EDM's network, taken out of the engine (gaps row A6).
+//! EDM's network, taken out of the engine.
 //!
 //! How EDM reaches a server, whatever it then fetches: the HTTP client and its TLS, proxies and
 //! the proxy configuration script (run by edm-js), names and where a redirect may go, sign-ins

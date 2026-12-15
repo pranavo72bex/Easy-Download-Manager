@@ -166,7 +166,7 @@ pub fn slow_hours_problem(slow: &edm_shell::settings::SlowHours) -> Option<Strin
     })
 }
 
-/* --------------------------------------------- times and dates as choices (gaps row U32) */
+/* --------------------------------------------- times and dates as choices */
 
 /// The hour and minute of `time` ("HH:MM"), or midnight where it is not one.
 pub fn time_parts(time: &str) -> (u32, u32) {

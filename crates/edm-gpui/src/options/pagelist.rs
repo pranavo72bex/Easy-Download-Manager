@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! Options' list of pages: beside the page at a computer's width, a screen of its own at a
-//! phone's (gaps row C21).
+//! phone's.
 
 use edm_desktop_base::i18n::t;
 use edm_desktop_base::options::{self, Tab};
@@ -176,7 +176,7 @@ impl Options {
     /// moving from page to page. Beside a page, a source list's row: its picture and name on one
     /// line, as the main window's side panel draws a place, what it holds said at the top of the
     /// page. At a phone's width, where the list is a screen of its own, a row with
-    /// what it holds under its name and an arrow on (gaps row C21).
+    /// what it holds under its name and an arrow on.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn page_tab(
         &self,
@@ -194,7 +194,7 @@ impl Options {
             .aria_label(SharedString::from(t(words)))
             .on_click(cx.listener(move |this, _, _, cx| this.show(tab, cx)))
             // On the pages' strip, the arrows move from page to page, the keyboard's
-            // place with them, as a tab view's do (gaps row U2).
+            // place with them, as a tab view's do.
             .on_key_down(
                 cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
                     let by = match event.keystroke.key.as_str() {
@@ -396,7 +396,7 @@ pub(super) fn side_panel(search: Div, list: Option<Stateful<Div>>, theme: Theme)
 }
 
 /// A page's name with "Auto-saved" at its trailing end where each change is in force as it
-/// is made (gaps row D12): a tick in the success colour and the words, small, in a pill.
+/// is made: a tick in the success colour and the words, small, in a pill.
 pub(super) fn with_saved(
     heading: gpui::Div,
     instant: bool,

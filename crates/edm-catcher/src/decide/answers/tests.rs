@@ -189,7 +189,7 @@ fn vimeo_rule() -> edm_protocol::AnswerRule {
 
 #[test]
 fn a_config_for_the_pages_video_lists_its_stream_once_and_every_file() {
-    // gaps row 214: one HLS line, not one per CDN; the files all.
+    // One HLS line, not one per CDN; the files all.
     let page = "https://vimeo.com/513177164";
     assert_eq!(
         addresses_by(&vimeo_config(513177164), &vimeo_rule(), page),

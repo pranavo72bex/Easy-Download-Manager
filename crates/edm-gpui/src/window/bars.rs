@@ -191,7 +191,7 @@ pub(crate) fn framed(
         .into_any_element()
 }
 
-/// A quiet action in a bar (gaps row D3): underlined words in the link's colour, a finger's
+/// A quiet action in a bar: underlined words in the link's colour, a finger's
 /// height on a phone; named, reached by Tab and ringed as a button is.
 fn quiet_link(
     id: &'static str,
@@ -286,7 +286,7 @@ impl Downloads {
                             "stalled-folder",
                             t("Choose another folder…").into(),
                             // Plain beside the toolbar's Add URL, the window's one filled button
-                            // (`docs/ui-design.md` rule 1, gaps row E15).
+                            // (`docs/ui-design.md` rule 1).
                             false,
                             theme,
                             screen,
@@ -432,14 +432,14 @@ impl Downloads {
         Some(
             // On one line where it fits; where the window is narrower, the
             // browsers' buttons go on to a second line, "Not now" at its end, rather than being
-            // cut off at the window's edge (gaps row V15).
+            // cut off at the window's edge.
             body()
                 .child(
                     div()
                         .id("add-to-browser")
                         .flex_shrink(1.0)
                         // Room enough that, in a narrow window, the browsers' buttons go to the
-                        // next line rather than squeeze beside it (gaps row V15).
+                        // next line rather than squeeze beside it.
                         .min_w(px(BAR_WORDS_MIN))
                         .overflow_hidden()
                         // Whole on a second line where the window is too narrow for one,

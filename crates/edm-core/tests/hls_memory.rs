@@ -31,7 +31,7 @@ async fn a_streams_segment_is_written_as_it_comes() {
     }
     // Made as it is sent, a piece at a time: a segment held whole by the server was counted in
     // the process's growth when its pages, paged out under a loaded machine, were touched again
-    // to be sent (168 MB "grown" for 160 MiB on the Mac, gaps row 223).
+    // to be sent (168 MB "grown" for 160 MiB on the Mac).
     async fn handler(uri: axum::http::Uri) -> Response {
         let ok = |body: Body, length: usize| {
             Response::builder()

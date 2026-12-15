@@ -21,7 +21,7 @@ pub fn field_if(input: &Entity<InputState>, name: &'static str, on: bool, theme:
     field_kind(input, name, on, kind::Kind::Text, theme)
 }
 
-/// [`field_if`] for a field that holds `kind` (gaps row V19): a phone shows that kind's
+/// [`field_if`] for a field that holds `kind`: a phone shows that kind's
 /// keyboard while it has the keys.
 pub fn field_kind(
     input: &Entity<InputState>,

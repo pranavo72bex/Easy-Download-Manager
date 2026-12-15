@@ -357,7 +357,7 @@ fn with_no_window_a_queue_run_dry_at_a_read_between_ticks_takes_when_done() {
     assert_eq!(session.when_done, WhenDone::Nothing, "taken");
 }
 
-/// The computer's state as a test sets it, in place of the computer's own calls (gaps row W11).
+/// The computer's state as a test sets it, in place of the computer's own calls.
 #[derive(Clone, Default)]
 struct Fake(Arc<std::sync::Mutex<crate::metered::Reading>>);
 
@@ -470,7 +470,7 @@ fn a_low_battery_holds_and_an_unknown_state_goes_on() {
     assert_eq!(backend.held_by(), None, "unknown");
 }
 
-/// A phone's state as a test sets it (gaps row N10): its own rules, read beside W11's.
+/// A phone's state as a test sets it: its own rules, read beside W11's.
 #[derive(Clone, Default)]
 struct PhoneFake(Arc<std::sync::Mutex<crate::phone::PhoneNetwork>>);
 

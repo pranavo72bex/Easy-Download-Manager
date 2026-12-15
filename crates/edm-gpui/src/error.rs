@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The window's one error type (gaps row A9): why something the window asked of the system (the
+//! The window's one error type: why something the window asked of the system (the
 //! tray, the control port, moving or picturing a window) did not happen, in the sentence a
 //! person or a script sees, kept word for word.
 

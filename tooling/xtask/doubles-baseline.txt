@@ -1,4 +1,4 @@
-# The doubles ratchet's baseline (gaps row A18; `cargo xtask layers`, xtask/src/doubles.rs).
+# The doubles ratchet's baseline (`cargo xtask layers`, xtask/src/doubles.rs).
 # Each crate name Cargo.lock holds in more than one version, with those versions:
 # `<name> <version> <version>...`, the names in order, each one's versions oldest first. Every
 # package of the lock is counted: every system's, the build scripts' and the tests'. No name

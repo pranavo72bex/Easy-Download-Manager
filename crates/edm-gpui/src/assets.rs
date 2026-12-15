@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use gpui::{AssetSource, Result, SharedString};
 
-// Every picture, by the path a view asks for (`assets/icons/`, gaps row X9).
+// Every picture, by the path a view asks for (`assets/icons/`).
 use edm_assets::ICONS;
 
 /// The pictures compiled into EDM.

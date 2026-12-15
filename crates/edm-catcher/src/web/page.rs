@@ -79,7 +79,7 @@ pub(super) async fn hand_chosen(
     // All of it on the page's own site; on another (TikTok's video servers
     // are on a domain of their own), only the cookies the browser itself sent
     // that host from this tab: the page names the file, and could name
-    // another site's whose sign-in the browser keeps from it (gaps row 159 c).
+    // another site's whose sign-in the browser keeps from it.
     let video =
         (target.page || ask) && decide::session_goes(&target.url, &target.referrer, target.page);
     let (mut cookies, mut cookies_once) = sign_in_for(&target.url, store.as_deref(), video).await;
@@ -128,7 +128,7 @@ pub(super) async fn hand_chosen(
     }
     log("info", &format!("handed {} to the EDM app", target.url));
     // A page goes to the app to be read for its video, which it may not be able to do (it
-    // reads YouTube's pages; gaps row 155): said as that, never as the app having the video.
+    // reads YouTube's pages): said as that, never as the app having the video.
     // In English here: the panel says each in the browser's language (`words::answered`).
     Ok(if target.page {
         crate::words::PANEL_APP_READING.en.into()
@@ -184,7 +184,7 @@ pub(super) async fn formats_of(
 }
 
 /// The panel's list of what a tab's player loaded: made by the app from what this extension
-/// kept, where the app says it makes it (gaps row A22 d), so a fix to how the list is joined,
+/// kept, where the app says it makes it, so a fix to how the list is joined,
 /// ordered or named reaches this extension with the app; otherwise, or where the app does not
 /// answer in time, made here.
 pub(super) async fn panel_streams(tab: i64, page: &str) -> Vec<decide::Stream> {
@@ -432,8 +432,8 @@ pub(super) async fn page_links(
     }
 }
 
-/// What the app is fetching and has fetched, as the toolbar popup lists it (gaps rows U18 and
-/// C12): asked of an app that says it lists them, nothing of one that does not, or that did not
+/// What the app is fetching and has fetched, as the toolbar popup lists it: asked of an app that
+/// says it lists them, nothing of one that does not, or that did not
 /// answer in time. Its buttons only where the app says it acts on downloads.
 async fn popup_downloads() -> decide::PopupList {
     let (app, port) = app().await;

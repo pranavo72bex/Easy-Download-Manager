@@ -14,8 +14,8 @@ publish = false
 # (pinned on 2026-11-09; see git history). Its version is EDM's: the
 # Makefile's `APP_VERSION`, the workflows and the update check read it here.
 # The window itself is a library (`edm_gpui::run_app`), so a program other
-# than the desktop's can open it: the phone's (edm-android's `android_main`,
-# gaps row N17). The desktop's program, below, hands it GPUI's platform.
+# than the desktop's can open it: the phone's (edm-android's `android_main`). The desktop's program,
+# below, hands it GPUI's platform.
 [lib]
 name = "edm_gpui"
 path = "src/lib.rs"
@@ -128,7 +128,7 @@ SectionEnd
 # On macOS GPUI's Metal shaders are compiled as EDM starts (`runtime-shaders`, on by default), so
 # a Mac without the Metal compiler of full Xcode builds EDM; built with `--no-default-features`
 # where `xcrun -f metal` answers, they are compiled with the program and the window opens
-# without compiling them at each launch (gaps row S16). Nothing elsewhere.
+# without compiling them at each launch. Nothing elsewhere.
 [features]
 default = ["runtime-shaders"]
 runtime-shaders = ["gpui_platform/runtime_shaders"]
@@ -142,7 +142,7 @@ edm-core.workspace = true
 edm-protocol.workspace = true
 edm-shell.workspace = true
 edm-desktop-base.workspace = true
-# Its files that are not code: assets/ (gaps row X9).
+# Its files that are not code: assets/.
 edm-assets.workspace = true
 gpui.workspace = true
 # Text fields and the controls core GPUI does not have, built for the same
@@ -159,8 +159,7 @@ serde_json.workspace = true
 raw-window-handle.workspace = true
 
 # None of these builds for Android, where the clipboard and notifications are
-# the app's (platform/phone.rs) and there is no tray or file panel (gaps row
-# N17).
+# the app's (platform/phone.rs) and there is no tray or file panel.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 # The window's one clipboard path (services.rs): GPUI's needs the window's
 # thread, and the clipboard's watch reads off it (gaps P6).
@@ -217,7 +216,7 @@ windows-sys = { workspace = true, features = [
 [dev-dependencies]
 # Tests never read or write the person's own home (edm-shell's `test-home`).
 edm-shell = { workspace = true, features = ["test-home"] }
-# The logins and secrets tests use (gaps row X10).
+# The logins and secrets tests use.
 edm-test-support.workspace = true
 # A home of its own for each run of the real binary (tests/quit.rs).
 tempfile.workspace = true

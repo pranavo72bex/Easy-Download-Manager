@@ -209,7 +209,7 @@ pub(super) fn room_for(
     })
 }
 
-/// Refuses a join the disk cannot hold (gaps row Y21): the file joined from `inputs` (a
+/// Refuses a join the disk cannot hold: the file joined from `inputs` (a
 /// picture and its sound, the segments of a stream) is about their size, and is written in
 /// `into` while they are all still there. Said before the join starts, in the words of the
 /// check made before a byte is fetched, so the row offers the same way on; the inputs are kept

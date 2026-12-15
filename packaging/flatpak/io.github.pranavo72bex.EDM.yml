@@ -1,4 +1,4 @@
-# EDM as a Flatpak (gaps row H31): the program runs with the rights below and no more. It is
+# EDM as a Flatpak: the program runs with the rights below and no more. It is
 # built here from source on the freedesktop runtime; a Flathub submission needs the crates
 # vendored first (flatpak-cargo-generator over Cargo.lock into cargo-sources.json, and the
 # network build argument below removed). Not built in this repository's CI yet.

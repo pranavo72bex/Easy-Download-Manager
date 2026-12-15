@@ -67,10 +67,10 @@ pub async fn download_page(
 
     let read = resolve(url, options, false).await?;
     // A premiere, or a live stream not begun: waited for, its row saying so, then read again
-    // (gaps row Y5).
+    //.
     let read = premiere::waited(url, options, report.as_ref(), read).await?;
     // A live stream (YouTube's own HLS playlist of it): recorded by the engine's live HLS
-    // recording, as a stream's address is, from now until it ends or is stopped (gaps row Y5).
+    // recording, as a stream's address is, from now until it ends or is stopped.
     if read.info.is_live == Some(true) {
         if let Some(live) = read
             .info
@@ -82,7 +82,7 @@ pub async fn download_page(
         {
             return crate::download::once_more(client, live, options, report).await;
         }
-        // Or through YouTube's framed stream, where the player names that alone (gaps row Y2).
+        // Or through YouTube's framed stream, where the player names that alone.
         if let Some(plan) = read.live_plan(staging) {
             return live::record(client, url, plan, &read, options, report).await;
         }
@@ -102,8 +102,8 @@ pub async fn download_page(
     let framed = plan.framed.is_some();
     let mut outcome = fetch_renewing(client, url, plan, read, options, report.clone(), false).await;
     // Numbered pieces whose first does not say how many follow, or none of which could be
-    // fetched: the video from its other formats, as before EDM read numbered pieces (gaps row
-    // Y14). Nothing new is said on the row; the log says why.
+    // fetched: the video from its other formats, as before EDM read numbered pieces. Nothing new is
+    // said on the row; the log says why.
     if matches!(&outcome, Err(Error::Internal(why)) if why == crate::download::NUMBERED_UNREAD) {
         crate::note!(
             info,
@@ -124,7 +124,7 @@ pub async fn download_page(
             Err(why) => Err(why),
         };
     }
-    // The framed stream failed (gaps row Y2), its words checked against no live server: the
+    // The framed stream failed, its words checked against no live server: the
     // video from its formats with an address, where it has any, as before EDM read the framed
     // stream. Where it has none, the framed stream's own failure stands.
     if framed && matches!(&outcome, Err(e) if !matches!(e, Error::Paused | Error::Cancelled)) {
@@ -326,7 +326,7 @@ struct Info {
     #[serde(default)]
     is_live: Option<bool>,
     /// When a premiere, or a live stream not begun, is set to start (Unix seconds): it names
-    /// no stream until then (gaps row Y5).
+    /// no stream until then.
     #[serde(default)]
     premiere_at: Option<u64>,
     /// Subtitles asked for, by language.
@@ -349,7 +349,7 @@ struct Info {
     #[serde(default)]
     chapters: Option<Vec<Chapter>>,
     /// The framed stream its formats are fetched from, where EDM's reading chose one served by
-    /// it alone (gaps row Y2).
+    /// it alone.
     #[serde(default)]
     dm_framed: Option<crate::youtube::framed::Framed>,
 }
@@ -408,7 +408,7 @@ impl Format {
     /// says its server holds each to that.
     fn chunk(&self) -> Option<u64> {
         // `EDM_NO_CHUNK` switches the cap off, for timing a long video
-        // with and without it on a real connection (gaps.md row 22).
+        // with and without it on a real connection.
         if crate::env::get_os("EDM_NO_CHUNK").is_some() {
             return None;
         }
@@ -434,7 +434,7 @@ struct Subtitle {
 struct Plan {
     streams: Vec<Stream>,
     produced: PathBuf,
-    /// The framed stream every stream is fetched from at once, where they are its (gaps row Y2).
+    /// The framed stream every stream is fetched from at once, where they are its.
     framed: Option<crate::youtube::framed::Framed>,
 }
 
@@ -461,7 +461,7 @@ struct Stream {
     init: Option<(u64, u64)>,
     index: Option<(u64, u64)>,
     /// Served only as numbered pieces (`http_dash_segments`, `&sq=N`), fetched by the DASH
-    /// piece fetcher rather than as one file (gaps row Y14).
+    /// piece fetcher rather than as one file.
     numbered: bool,
     /// How the plan's framed stream names it, where it is fetched from that.
     framed: Option<crate::youtube::framed::Pick>,
@@ -509,8 +509,8 @@ impl Read {
         self.planned(staging)
     }
 
-    /// A live broadcast's plan, where it is recorded through YouTube's framed stream (gaps row
-    /// Y2): its streams the framed stream's, read as [`Read::plan`] reads a video's.
+    /// A live broadcast's plan, where it is recorded through YouTube's framed stream: its streams
+    /// the framed stream's, read as [`Read::plan`] reads a video's.
     fn live_plan(&self, staging: &Path) -> Option<Plan> {
         if self.info.is_live != Some(true) {
             return None;
@@ -523,8 +523,7 @@ impl Read {
         let info = &self.info;
         let produced = unnumbered(PathBuf::from(info.filename.as_deref()?), info);
         // Only under the staging folder it was told to use: a path compared part by part
-        // takes `staging/../elsewhere` as under it, so no part after it may step out (gaps
-        // row H14).
+        // takes `staging/../elsewhere` as under it, so no part after it may step out.
         let under = produced.strip_prefix(staging).is_ok_and(|rest| {
             rest.components()
                 .all(|c| matches!(c, std::path::Component::Normal(_)))
@@ -538,7 +537,7 @@ impl Read {
         };
         let joined = formats.len() > 1;
         // The framed stream's formats, all of them or none, fetched from the address it names
-        // (gaps row Y2).
+        //.
         let framed_of = |format: &Format| {
             let ours = format.protocol.as_deref() == Some(crate::youtube::framed::PROTOCOL)
                 && info.read_by.as_deref() == Some("EDM");
@@ -556,7 +555,7 @@ impl Read {
         let mut streams = Vec::new();
         for format in formats {
             let plain = matches!(format.protocol.as_deref(), Some("http" | "https"));
-            // EDM's own reading of a stream served as numbered pieces (gaps row Y14).
+            // EDM's own reading of a stream served as numbered pieces.
             let numbered = format.protocol.as_deref() == Some("http_dash_segments")
                 && info.read_by.as_deref() == Some("EDM");
             let pick = framed.as_ref().and_then(|_| framed_of(format));

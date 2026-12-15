@@ -57,8 +57,7 @@ fn a_fragmented_picture_and_a_plain_sound_join_sample_for_sample() {
 }
 
 /// A joined file carries its title, artist, date, page and picture in `udta/meta/ilst`, and
-/// its chapters in `udta/chpl`, as players read them; with none to say, no `udta` (gaps row
-/// Y11).
+/// its chapters in `udta/chpl`, as players read them; with none to say, no `udta`.
 #[test]
 fn a_joined_file_carries_its_title_and_artist() {
     let dir = tempfile::tempdir().unwrap();
@@ -93,7 +92,7 @@ fn a_joined_file_carries_its_title_and_artist() {
         "an empty word is left out"
     );
     assert_eq!(read_back(&out).len(), 2, "the tracks are as they were");
-    // And read back as they were written (gaps row Y25, for an MP3 made from it).
+    // And read back as they were written (for an MP3 made from it).
     assert_eq!(
         tags_of(&out),
         Tags {

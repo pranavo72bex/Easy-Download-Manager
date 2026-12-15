@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Playlists, channels' uploads and feeds followed (gaps row W10), in the tick every driver
+//! Playlists, channels' uploads and feeds followed, in the tick every driver
 //! runs: each one whose time has come read again in the background, looked at once a minute,
 //! and each reading that has come back handed to the driver ([`Effect::Followed`]), which adds
 //! what is new its own way and says so (the window in the language in force; with no window,

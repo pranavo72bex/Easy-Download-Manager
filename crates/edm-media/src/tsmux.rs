@@ -132,12 +132,12 @@ struct Elementary {
     last_at: Option<i64>,
     /// Added to every timestamp from a discontinuity on (`take_pes`): an HLS stream's
     /// `EXT-X-DISCONTINUITY` (an advert, another encoder) starts its clock afresh, which read
-    /// as it is put pictures back in time (gaps row Y16).
+    /// as it is put pictures back in time.
     shift: i64,
     /// `shift` after each discontinuity, in order: what the subtitles of the stretches after
-    /// one are moved by ([`Clock::moved`], gaps row Y20).
+    /// one are moved by ([`Clock::moved`]).
     moves: Vec<i64>,
-    /// Its samples are scrambled (HLS's SAMPLE-AES, gaps row Y16): each PES is put in the clear
+    /// Its samples are scrambled (HLS's SAMPLE-AES): each PES is put in the clear
     /// with the key and vector of the segment it came in.
     sealed: bool,
     /// The key and vector of the PES being gathered, and of the one being taken.
@@ -147,7 +147,7 @@ struct Elementary {
     sink: Sink,
 }
 
-/// What a remux tells the subtitles it carries (gaps row Y20): where the MP4 starts on the
+/// What a remux tells the subtitles it carries: where the MP4 starts on the
 /// stream's 90 kHz clock, and how far the picture's clock was moved at each discontinuity.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Clock {
@@ -167,7 +167,7 @@ pub fn to_mp4(input: &Path, out: &Path) -> Result<u64, String> {
 }
 
 /// [`to_mp4`] of a stream read from its segments where they lie, one after another as one
-/// stream (an HLS stream's, gaps row Y21): no gathered copy of it is made. `segments` says
+/// stream (an HLS stream's): no gathered copy of it is made. `segments` says
 /// whether each is freed once its samples are in the MP4 ([`Segments::Freed`]) or left for the
 /// caller ([`Segments::Kept`]).
 pub fn to_mp4_from(inputs: &[PathBuf], out: &Path, segments: Segments) -> Result<u64, String> {
@@ -210,16 +210,16 @@ pub fn to_mp4_from_clear(
     remux(reading, out, |_| Vec::new()).map_err(String::from)
 }
 
-/// [`to_mp4`] of a stream whose pictures and sound are scrambled by HLS's SAMPLE-AES (gaps row
-/// Y16): each segment's samples put in the clear with its key and vector (`locks`, by where each
+/// [`to_mp4`] of a stream whose pictures and sound are scrambled by HLS's SAMPLE-AES: each
+/// segment's samples put in the clear with its key and vector (`locks`, by where each
 /// segment starts in `input`), as Apple's "MPEG-2 Stream Encryption Format for HTTP Live
 /// Streaming" describes. H.264 and ADTS AAC; scrambled AC-3 is refused.
 pub fn to_mp4_clear(input: &Path, out: &Path, locks: &crate::sealed::Locks) -> Result<u64, String> {
     to_mp4_placed(input, out, locks, |_| Vec::new()).map_err(String::from)
 }
 
-/// [`to_mp4`], with subtitles timed once the stream is read (an HLS stream's WebVTT segments,
-/// gaps row Y20): `place` is given when the MP4 starts on the stream's 90 kHz clock, the
+/// [`to_mp4`], with subtitles timed once the stream is read (an HLS stream's WebVTT segments):
+/// `place` is given when the MP4 starts on the stream's 90 kHz clock, the
 /// earlier of its first picture and its first sound (both are started from it), with how far
 /// the picture's clock was moved at each discontinuity ([`Clock`]), and gives back the
 /// subtitles timed from there, carried as text tracks. Asked only where there is a picture.

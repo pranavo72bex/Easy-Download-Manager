@@ -34,7 +34,7 @@ import time
 
 from gi.repository import Gio, GLib
 
-# UTF-8 for this script's own output, whatever the console's code page (gaps row X4).
+# UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -104,7 +104,7 @@ def say(text):
 
 # A script that reports each EDM window as it appears, and each change of its
 # minimized state after, as KWin sees them. EDM's by its class, or by the main window's title:
-# "EDM", or while downloads run how far and how fast before " — EDM" (gaps row U16).
+# "EDM", or while downloads run how far and how fast before " — EDM".
 WATCH = """
 function EDM(w) { return String(w.resourceClass).toLowerCase().indexOf("EDM") >= 0 || /^(EDM|.* \\u2014 EDM)$/.test(String(w.caption)); }
 function watch(w) {

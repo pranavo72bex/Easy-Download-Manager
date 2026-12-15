@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Where a download lands on the phone, and where it goes once finished (gaps row N9), in the
+//! Where a download lands on the phone, and where it goes once finished, in the
 //! plain decisions `android/storage.rs` makes over JNI, tested on the host.
 //!
 //! Android 10 (API 29) and up let no app write the shared Download folder by path. So EDM

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A saved page's markup and its stylesheets (gaps row F2): the addresses in them found, and
+//! A saved page's markup and its stylesheets: the addresses in them found, and
 //! rewritten to the files saved beside them. Read byte by byte, so a page in any charset that
 //! keeps ASCII as ASCII comes out with every byte but the rewritten addresses as it came.
 

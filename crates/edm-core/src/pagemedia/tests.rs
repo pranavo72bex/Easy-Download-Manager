@@ -109,7 +109,7 @@ fn the_cookies_set_make_a_cookie_header() {
     assert_eq!(cookies_set(&headers), "token=abc; id=1%7Cx");
 }
 
-/// Another site's card from its Open Graph tags (gaps row D17): title, site, length and the
+/// Another site's card from its Open Graph tags: title, site, length and the
 /// picture made absolute; none without a title.
 #[test]
 fn a_pages_card_is_read_from_its_open_graph_tags() {

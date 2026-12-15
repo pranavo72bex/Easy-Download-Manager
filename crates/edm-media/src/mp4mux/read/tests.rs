@@ -35,7 +35,7 @@ fn a_table_of_one_size_cannot_claim_billions_of_samples() {
 }
 
 /// Runs of samples with no per-sample fields, each within the cap alone, are bounded
-/// together: a hundred of them asked for some 38 GB from a few KB (gaps rows H10, H35).
+/// together: a hundred of them asked for some 38 GB from a few KB.
 #[test]
 fn a_tracks_runs_together_cannot_claim_billions_of_samples() {
     fn boxed(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
@@ -87,8 +87,8 @@ fn many_tracks_of_one_size_cannot_claim_billions_of_samples_together() {
     assert!(said.contains("too many samples together"), "{said}");
 }
 
-/// A fragment's runs are bounded over every track together, not each track alone (gaps
-/// row H35b): two tracks each just under the cap made twice it.
+/// A fragment's runs are bounded over every track together, not each track alone: two tracks each
+/// just under the cap made twice it.
 #[test]
 fn runs_over_many_tracks_together_cannot_claim_billions_of_samples() {
     fn boxed(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {

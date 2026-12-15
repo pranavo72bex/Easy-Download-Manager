@@ -10,7 +10,7 @@ use super::*;
 
 /// The playlist of the sound a rendition plays with, where its audio group
 /// keeps the sound apart from the picture: the group's track in the sound
-/// language asked for (Options, gaps row Y10) where one speaks it, else its
+/// language asked for (Options) where one speaks it, else its
 /// default track, else its first, joined onto `base`. `None` for sound
 /// carried in the picture's own segments (a track with no address).
 pub fn audio_playlist(master: &str, group: &str, base: &str) -> Option<String> {

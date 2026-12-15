@@ -3,7 +3,7 @@ name = "edm-test-support"
 version = "0.10.7"
 license = "GPL-3.0-or-later"
 edition = "2021"
-# Never published, never shipped: only ever a dev-dependency (gaps row X10).
+# Never published, never shipped: only ever a dev-dependency.
 publish = false
 description = "What EDM's tests share: the logins and secrets they use, never written in the code"
 
@@ -11,7 +11,7 @@ description = "What EDM's tests share: the logins and secrets they use, never wr
 [dependencies]
 
 [target.'cfg(unix)'.dependencies]
-# The thread's own processor clock, for how loaded the machine is (`load.rs`, gaps row N33).
+# The thread's own processor clock, for how loaded the machine is (`load.rs`).
 libc.workspace = true
 
 [lints]

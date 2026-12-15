@@ -142,7 +142,7 @@ fn settled_bars_leave_no_state() {
 }
 
 /// A gliding bar is drawn where it stands at the moment, at 60 a second for its 240 ms and no
-/// more: not at the display's every refresh for as long as a download ran (gaps row C0c).
+/// more: not at the display's every refresh for as long as a download ran.
 #[test]
 fn a_glide_is_drawn_a_few_times_a_tick_not_at_every_refresh() {
     let frames = GLIDE.as_secs_f32() / GLIDE_FRAME.as_secs_f32();

@@ -148,7 +148,7 @@ fn an_ftp_link_is_handed_over_from_the_menu() {
 }
 
 /// A page names its player's source itself: another site's file goes without that site's session
-/// unless the tab's own requests went there (gaps row 159 c).
+/// unless the tab's own requests went there.
 #[test]
 fn a_panel_choice_carries_a_session_only_for_its_page_its_site_or_a_host_the_tab_reached() {
     let tab = "https://www.tiktok.com/@a/video/1";
@@ -360,7 +360,7 @@ fn seen(url: &str, kind: &str, headers: &[(&str, &str)]) -> Seen {
 
 #[test]
 fn an_ad_list_at_a_playlist_address_is_no_stream_and_the_playlist_beside_it_is() {
-    // Gaps row 222: Dailymotion's player asks `.../manifest/video/xbz3swu.m3u8` for its ad list
+    // Dailymotion's player asks `.../manifest/video/xbz3swu.m3u8` for its ad list
     // (answered as XML) and a second address for the video's own playlist.
     let ads = "https://dmxleo.dailymotion.com/cdn/manifest/video/xbz3swu.m3u8?ciid=1_VMAP_0_0";
     for mime in [
@@ -2301,7 +2301,7 @@ fn the_media_types_reference_a_knows_are_read_the_same_way() {
     // Transport-stream pieces, picture or sound, are not files.
     assert_eq!(kind("https://e.com/s?n=1", "audio/mp2t"), None);
     assert_eq!(kind("https://e.com/s?n=1", "video/mp2t"), None);
-    // Subtitles are not media, and HDS (an old Flash format) is not read: see docs/decisions.md.
+    // Subtitles are not media, and HDS (an old Flash format) is not read.
     assert_eq!(kind("https://e.com/c.vtt", "text/vtt"), None);
     assert_eq!(kind("https://e.com/c.xml", "application/ttml+xml"), None);
     assert_eq!(kind("https://e.com/m.f4m", "video/f4m"), None);
@@ -3101,7 +3101,7 @@ fn the_popup_lists_what_the_app_fetches_and_its_last_failure() {
     );
 }
 
-/// Gaps row C12: an app that acts on downloads gives each its buttons, the recent ones under
+/// An app that acts on downloads gives each its buttons, the recent ones under
 /// their heading, and Clear finished where a finished one is listed.
 #[test]
 fn the_popup_gives_each_download_what_can_be_done_to_it() {

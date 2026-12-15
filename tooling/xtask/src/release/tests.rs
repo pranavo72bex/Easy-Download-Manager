@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The crate list, and a release's signed digests checked (gaps row W21).
+//! The crate list, and a release's signed digests checked.
 
 use super::*;
 use crate::tests::Scratch;

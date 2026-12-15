@@ -61,7 +61,7 @@ impl DownloadList {
     }
 
     /// Where a download begun while its Download details was still open goes, once the person
-    /// chose (reference A's "start downloading while the dialog is open"; gaps row 85): its
+    /// chose (reference A's "start downloading while the dialog is open"): its
     /// folder and name, its description, and whether it waits in `queue` (`later`) or goes on.
     /// One already finished is renamed and moved as Move/Rename does; one still under way is
     /// stopped a moment, given its place, and put back in line keeping what it has (held, for

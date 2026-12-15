@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! BitTorrent's engine, behind EDM's own words (gaps rows A6 and P3).
+//! BitTorrent's engine, behind EDM's own words.
 //!
 //! The one crate that names `librqbit`, a library compiled in (the recorded exception, row P3).
 //! edm-core's `torrent.rs` drives a download and a finished torrent's sharing through what is
@@ -31,8 +31,7 @@ use tokio_util::sync::CancellationToken;
 
 /// One message a peer sent, read from the start of `bytes` as the torrent library reads every
 /// peer's: how many bytes it took, or why it could not be read (cut short, unknown, malformed).
-/// Never panics, whatever the bytes: the fuzz target `peer_messages` holds it to that (gaps rows
-/// H11a, H11b).
+/// Never panics, whatever the bytes: the fuzz target `peer_messages` holds it to that.
 pub fn read_peer_message(bytes: &[u8]) -> Result<usize, String> {
     librqbit_peer_protocol::Message::deserialize(bytes, &[])
         .map(|(_, used)| used)
@@ -152,8 +151,8 @@ pub struct Setup {
     /// The SOCKS5 proxy (`socks5://...`) trackers and peers are reached through, where one is.
     pub socks5: Option<String>,
     /// The network adapter every socket of the session is bound to (peers, the DHT, trackers,
-    /// local discovery, the listening port), by its system name: Options › Only through (gaps
-    /// row H23). The library binds by name on macOS, Linux and Android, not on Windows.
+    /// local discovery, the listening port), by its system name: Options › Only through. The
+    /// library binds by name on macOS, Linux and Android, not on Windows.
     pub bind_device: Option<String>,
     /// Tell peers and trackers as little as possible about the client: a peer
     /// id of random bytes with no client code or version in it, and a plain name in the
@@ -247,7 +246,7 @@ impl Session {
         .map_err(|e| e.to_string())?;
         if let (Some(file), Some(dht)) = (setup.dht_nodes, session.get_dht().cloned()) {
             // The nodes it knows written now and then, and once more as it ends, for the next
-            // session to start from (gaps row N33).
+            // session to start from.
             tokio::spawn(async move {
                 loop {
                     let ended = tokio::select! {
@@ -360,7 +359,7 @@ impl Session {
         Ok(true)
     }
 
-    /// Announces a live `torrent` again where the computer's network changed (gaps row N8): its
+    /// Announces a live `torrent` again where the computer's network changed: its
     /// peers, reached from the address the computer had, are let go, and its trackers, the DHT
     /// and local discovery are told the address it has now, so peers find it there. The
     /// listening socket is bound to every address (`[::]`), so it takes peers on the new one
@@ -620,7 +619,7 @@ mod tests {
         assert!(!PLAIN_NAME.to_lowercase().contains("edm"));
     }
 
-    /// A session held to one adapter binds every socket to it (gaps row H23): one that names
+    /// A session held to one adapter binds every socket to it: one that names
     /// no adapter of this computer does not start at all, rather than going out another way;
     /// the loopback adapter, which every computer has, starts.
     #[cfg(any(target_os = "macos", target_os = "linux"))]

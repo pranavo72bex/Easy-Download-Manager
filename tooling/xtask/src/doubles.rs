@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The doubles ratchet (gaps row A18), part of `cargo xtask layers`: a crate built in more
+//! The doubles ratchet, part of `cargo xtask layers`: a crate built in more
 //! than one version costs size and build time, so the number of such crates only ever falls.
 //!
 //! - Every package of `Cargo.lock` is counted by its name: every system's, the build
@@ -30,7 +30,7 @@ const BASELINE: &str = "tooling/xtask/doubles-baseline.txt";
 
 /// What heads [`BASELINE`]: what it is and how it changes.
 const HEADER: &str = "\
-# The doubles ratchet's baseline (gaps row A18; `cargo xtask layers`, xtask/src/doubles.rs).
+# The doubles ratchet's baseline (`cargo xtask layers`, xtask/src/doubles.rs).
 # Each crate name Cargo.lock holds in more than one version, with those versions:
 # `<name> <version> <version>...`, the names in order, each one's versions oldest first. Every
 # package of the lock is counted: every system's, the build scripts' and the tests'. No name

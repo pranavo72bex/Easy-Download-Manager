@@ -70,8 +70,7 @@ pub struct Progress {
     connections: bool,
     /// Which of the lines that open are open: the limit and When done.
     opened: Opened,
-    /// Its speed once a second over the last five minutes, while this window is open (gaps
-    /// row W15).
+    /// Its speed once a second over the last five minutes, while this window is open.
     line: edm_desktop_base::statistics::SpeedLine,
     own_limit: Entity<InputState>,
     /// The window's keyboard: Escape closes it, as its close button does.
@@ -301,7 +300,7 @@ impl Render for Progress {
             crate::window::screen::Screens::named(window.window_handle(), "Download complete", cx);
         }
         let p = &row.progress;
-        // Its speed line, fed from the speed it shows (gaps row W15).
+        // Its speed line, fed from the speed it shows.
         let speed_now = if row.state == State::Running && !joining {
             p.speed
         } else {

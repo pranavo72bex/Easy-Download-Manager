@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Download details' "Keep no record" (gaps row W17, contract row B69): ticked, the row goes
+//! Download details' "Keep no record" (contract row B69): ticked, the row goes
 //! once the file is whole, with its address, page and sign-in, and the file stays; ticked by
 //! itself for a download the browser handed over from a private window.
 

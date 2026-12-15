@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What a wake reads and draws again, and what the list holds in place
-//! (gaps rows 180 to 182): whether a wake draws, what a read may keep,
+//!: whether a wake draws, what a read may keep,
 //! the rows in sight named and their files looked for off the window's thread, a
 //! click by the row's download, and the row at the top of the view held.
 
@@ -89,7 +89,7 @@ impl Downloads {
         edm_desktop_base::rows::set_swarms(read.snapshot.swarms);
         edm_desktop_base::rows::set_limit_holds(read.snapshot.allowance_spent);
         edm_desktop_base::rows::set_hold_times(self.backend.allowance_spent(), &settings.schedule);
-        // What of the computer's state holds the rows: their reason (gaps row W11).
+        // What of the computer's state holds the rows: their reason.
         edm_desktop_base::rows::set_held_by(self.backend.held_by());
         // The window's rows are the last read's, in its order, as the queue's rows are compared
         // with: a size told by a dialog (rare) or a read of everything takes every row.
@@ -118,7 +118,7 @@ impl Downloads {
             self.place_every_row(&settings);
         } else {
             // Rows changed in place in more than their figures (a state, a name, a queue): only
-            // what follows from them is worked out again (`restate`, gaps row 181).
+            // what follows from them is worked out again (`restate`).
             if !taken.restated.is_empty() {
                 shown_moved = self.restate(&taken.restated, &settings);
             }
@@ -150,7 +150,7 @@ impl Downloads {
             self.reshow();
         }
         // Before the first frame, the rows it shows named now that they are known, the rest
-        // once it is drawn (`name_the_rest`, gaps row S16).
+        // once it is drawn (`name_the_rest`).
         if self.known.names_owed && crate::port::FRAMES.load(Ordering::Relaxed) == 0 {
             self.name_first_screenful();
         }
@@ -425,7 +425,7 @@ impl Downloads {
         let state = self.list.scroll.0.borrow();
         // Not laid out yet: nothing on screen to hold.
         state.last_item_size?;
-        // A card's height at a phone's width, a table row's at a desktop's (gaps row N7).
+        // A card's height at a phone's width, a table row's at a desktop's.
         let height = f32::from(crate::window::zoom::px(if self.layout.narrow.laid_out {
             crate::window::narrow::CARD_HEIGHT
         } else {
@@ -455,7 +455,7 @@ struct Taken {
     moved: bool,
     /// Where the rows are the same in the same order, the places of those changed in more than
     /// their figures, each with the row it was: what follows from them alone is worked out
-    /// again (`restate`, gaps row 181).
+    /// again (`restate`).
     restated: Vec<(usize, Arc<Entry>)>,
     /// A changed row compares otherwise than it did under the sort chosen.
     sort_moved: bool,

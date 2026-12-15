@@ -108,7 +108,7 @@ fn a_place_is_read_from_its_word_and_one_that_is_not_there_refused() {
     );
 }
 
-/// gaps row 181: placing again only the rows that changed in place places and counts as
+/// Placing again only the rows that changed in place places and counts as
 /// placing every row again does.
 #[test]
 fn placing_the_changed_rows_alone_counts_as_placing_every_row() {

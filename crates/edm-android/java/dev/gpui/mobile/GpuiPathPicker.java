@@ -2,7 +2,7 @@
 // 5fd54f4554263ae06753e90472c7f2e2ff5d7495, example/android/gradle), unchanged, taken by EDM
 // under GPL-3.0-or-later, one of the licences it offers (vendor/gpui-android/LICENSE-GPL).
 // gpui-android (vendor/gpui-android) calls it by this name: its package and class are
-// fixed by the JNI symbols there (gaps row N16, docs/android.md).
+// fixed by the JNI symbols there (docs/android.md).
 
 package dev.gpui.mobile;
 
