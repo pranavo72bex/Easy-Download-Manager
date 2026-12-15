@@ -135,12 +135,14 @@ public class EdmActivity extends GpuiInputActivity {
         }
     }
 
-    /** What the bars and a cut-out cover, handed to Rust. */
+    /** What the bars, a cut-out and the soft keyboard cover, handed to Rust: a sheet over the
+     *  list (Add URL) then stands above the keyboard, not under it. */
     @SuppressWarnings("deprecation")
     private static void told(WindowInsets insets) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             android.graphics.Insets bars = insets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                            | WindowInsets.Type.ime());
             systemInsets(bars.top, bars.bottom, bars.left, bars.right);
         } else {
             systemInsets(insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetBottom(),

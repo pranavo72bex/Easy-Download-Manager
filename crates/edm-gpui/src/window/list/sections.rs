@@ -29,6 +29,7 @@ impl Downloads {
         &mut self,
         update_bar: Option<Div>,
         browser_bar: Option<Div>,
+        narrow: bool,
         theme: Theme,
         screen: &Screen,
         cx: &mut Context<Self>,
@@ -76,10 +77,14 @@ impl Downloads {
                 );
             (Tone::Failure, body)
         }));
-        bars.extend(
-            self.failed_bar(theme, screen, cx)
-                .map(|b| (Tone::Failure, b)),
-        );
+        // Not at a phone's width (the maintainer, 2026-12-15: "hide it on mobile view"): each
+        // failed card says so in red, with its own Retry.
+        if !narrow {
+            bars.extend(
+                self.failed_bar(theme, screen, cx)
+                    .map(|b| (Tone::Failure, b)),
+            );
+        }
         bars.extend(browser_bar.map(|b| (Tone::Note, b)));
         if bars.len() <= 1 {
             // Asked for all, they stand together until one or none is left.

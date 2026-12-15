@@ -662,7 +662,8 @@ impl Render for Downloads {
         let update_bar = self.update_bar(theme, &screen, cx);
         let holding = self.holder(cx).is_some();
         let browser_bar = self.browser_bar(theme, &screen, cx);
-        let shown = self.shown_bars(update_bar, browser_bar, theme, &screen, cx);
+        let narrow = crate::widgets::layout::is_narrow(window);
+        let shown = self.shown_bars(update_bar, browser_bar, narrow, theme, &screen, cx);
         let root = div()
             .id("downloads")
             .role(Role::Application)

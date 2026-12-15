@@ -494,7 +494,8 @@ impl Render for Options {
         let (bar_title, back_words) = if narrow && !list_only && !searching {
             (t(name_of(self.tab)), t("Settings"))
         } else if narrow {
-            (t("Settings"), t("Back"))
+            // A phone's Options is a bottom tab: its list has nothing to go back to.
+            (t("Settings"), if phone { "" } else { t("Back") })
         } else {
             (t("Options"), t("Back"))
         };
@@ -525,7 +526,10 @@ impl Render for Options {
                 .children(list)
                 .children(page_view),
         )
-        .child(self.footer(theme, &screen, cx))
+        // Not under a phone's list of pages, where it held "?" alone.
+        .when(!(phone && list_only), |root| {
+            root.child(self.footer(theme, &screen, cx))
+        })
         .when(phone, |root| {
             root.child(crate::window::narrow::bottomnav::nav(
                 [false, false, false, true],

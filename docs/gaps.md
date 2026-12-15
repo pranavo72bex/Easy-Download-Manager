@@ -102,7 +102,6 @@ Approved in those words: each commit names it and edits its contract row and
 
 | Row | What | State | Evidence and what is left |
 |---|---|---|---|
-| D3 | Whisper-quiet error strip | PARTIAL · S | Done: the 7px amber dot; Hide and Retry all as underlined links (`bars.rs` `quiet_link`, test `the_failure_strip_is_one_quiet_line`). Left: with "+N messages" shown (ui-shot's window) the strip is about 58 points and its mark stands above the words' line; the spec's 40 |
 | D9 | The design spec's palette: other systems' goldens | PARTIAL · S · person | Done: `theme.rs` `reference` in every contrast test (`theme/tests.rs`, 2026-12-15); four of its values moved to pass (dark muted #8A8A93, warning #F08585, accent #2563EB; light stripe #FAFAF9). Left: Linux, Windows and Android goldens from CI's artifacts |
 | D14 | Finishing pipeline view (hash check, auto-extract) and Queues & Schedule card | OPEN · M | Finishing exists as a status in core; the card combines the Scheduler and queue pages |
 

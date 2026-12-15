@@ -70,27 +70,6 @@ pub(super) fn first_moves(
     }
 }
 
-/// As Cancel ends it: the row begun for it goes, and the next
-/// hand-off is not held back behind one that is never asked.
-pub(super) fn never_opened(
-    early: Option<Id>,
-    gone_with: &Backend,
-    gone_view: &WeakEntity<Downloads>,
-    was_handed: bool,
-    cx: &mut App,
-) {
-    if let Some(id) = early {
-        gone_with.remove_later(id);
-    }
-    let _ = gone_view.update(cx, |view, cx| {
-        if was_handed {
-            view.handed_closed();
-        }
-        view.read();
-        cx.notify();
-    });
-}
-
 /// The server asked what it calls the file and how big it is, once, as the
 /// dialog opens (not a torrent's: what the server says of a .torrent is the
 /// metainfo's few kilobytes and its file name). Asked before the dialog's
@@ -207,12 +186,11 @@ fn open_now(
     let first = urls.first().cloned().unwrap_or_default();
     let early = opening::begun_early(&backend, &settings, &urls, &first, &handed);
     // What a window that will not open leaves to undo.
-    let (gone_with, gone_view, was_handed) = (backend.clone(), view.clone(), handed.handed);
+    let gone_view = view.clone();
     // What the server calls the file and how big it is, asked now too,
     // before the window is made; the dialog hears the answer once it is.
     let remux = settings.downloads.remux_ts;
     let told = opening::ask_server(&backend, &first, urls.len(), remux, &handed);
-    let urls_len = urls.len();
     // A card over EDM's window on a computer (the design spec, gaps row D15); a phone's own
     // screen, drawn as a sheet, there.
     let built = move |drawn_in: Option<Screen>, window: &mut Window, cx: &mut App| {
@@ -231,39 +209,15 @@ fn open_now(
             cx,
         )
     };
-    if !crate::platform::ON_A_PHONE {
-        crate::window::overlay::open_card(
-            gone_view,
-            t("Download details").into(),
-            super::DETAILS_CARD,
-            cx,
-            move |screen, window, cx| built(Some(screen), window, cx),
-        );
-        let _ = (gone_with, was_handed);
-        return;
-    }
-    let height = if urls_len == 1 { 360.0 } else { 300.0 };
-    let bounds = Bounds::centered(None, size(px(600.0), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    // A card over EDM's window, which a phone draws as a sheet rising from the screen's foot
+    // with its heading and ✕, as Add URL's (gaps rows D15, D16).
+    crate::window::overlay::open_card(
+        gone_view,
+        t("Download details").into(),
+        super::DETAILS_CARD,
         cx,
-        WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(gpui::TitlebarOptions {
-                title: Some(t("Download details").into()),
-                ..Default::default()
-            }),
-            ..Default::default()
-        },
-        move |window, cx| {
-            let details = built(None, window, cx);
-            crate::widgets::native::close_is_cancel(&details, window, cx);
-            cx.new(|cx| gpui_component::Root::new(details, window, cx))
-        },
+        move |screen, window, cx| built(Some(screen), window, cx),
     );
-    if let Err(e) = opened {
-        edm_core::note!(error, "edm-gpui: Download details could not be opened: {e}");
-        opening::never_opened(early, &gone_with, &gone_view, was_handed, cx);
-    }
 }
 
 /// Download details' view and its fields; `drawn_in` where it is a card over EDM's window,

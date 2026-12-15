@@ -21,8 +21,8 @@ use edm_shell::app::backend::Backend;
 use edm_shell::app::lookups::Probed;
 use edm_shell::Settings;
 use gpui::{
-    div, prelude::*, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, Role,
-    SharedString, WeakEntity, Window, WindowBounds, WindowOptions,
+    div, prelude::*, App, Context, Entity, FocusHandle, KeyDownEvent, Role, SharedString,
+    WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 

@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Android: a sheet stays above the keyboard; Download details is a sheet with ✕; Options' list has no Back or empty foot; no failed-downloads bar at a phone's width (contract row B118).
 - A phone's tabs are a bottom navigation bar across the screen's foot, and a phone has no status bar (contract row B117).
 - Download details shows any site's video card (title, site, length, picture) from its page's Open Graph tags.
 - Download details is a card over the window, as Add URL is (contract row B116).

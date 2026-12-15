@@ -29,33 +29,36 @@ pub fn phone_bar(
         .px(px(space::XS))
         .border_b_1()
         .border_color(theme.separator)
-        .child(
-            div()
-                .id("phone-back")
-                .role(Role::Button)
-                .aria_label(back_words.clone())
-                .h(px(space::TOUCH))
-                .min_w(px(space::TOUCH))
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(px(space::XXS))
-                .pr(px(space::S))
-                .map(|b| super::ringed(b, theme))
-                .rounded_full()
-                .active(move |s| s.bg(theme.control))
-                .on_click(back)
-                .map(|b| crate::widgets::press::first(b, space::TOUCH / 2.0, theme))
-                .text_size(px(super::TEXT))
-                .text_color(theme.accent_text)
-                .child(
-                    gpui::svg()
-                        .path("icons/chevron-left.svg")
-                        .size(px(22.0))
-                        .text_color(theme.accent_text),
-                )
-                .child(back_words),
-        )
+        // No back link where there is nowhere to go back to (a bottom tab's own screen).
+        .when(!back_words.is_empty(), |bar| {
+            bar.child(
+                div()
+                    .id("phone-back")
+                    .role(Role::Button)
+                    .aria_label(back_words.clone())
+                    .h(px(space::TOUCH))
+                    .min_w(px(space::TOUCH))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(space::XXS))
+                    .pr(px(space::S))
+                    .map(|b| super::ringed(b, theme))
+                    .rounded_full()
+                    .active(move |s| s.bg(theme.control))
+                    .on_click(back)
+                    .map(|b| crate::widgets::press::first(b, space::TOUCH / 2.0, theme))
+                    .text_size(px(super::TEXT))
+                    .text_color(theme.accent_text)
+                    .child(
+                        gpui::svg()
+                            .path("icons/chevron-left.svg")
+                            .size(px(22.0))
+                            .text_color(theme.accent_text),
+                    )
+                    .child(back_words),
+            )
+        })
         .child(
             div()
                 .absolute()
