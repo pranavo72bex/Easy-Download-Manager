@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- The progress window says the folder a download goes to.
 - Each row ends with its one action (Stop, Resume, Open), and the status bar says the free disk space (contract row B113).
 - A waiting slice clicked is fetched next (contract row B112).
 - Download details has Slices: a download's own number of range slices, or Auto as in Options (contract row B111).

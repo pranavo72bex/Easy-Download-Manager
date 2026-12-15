@@ -203,6 +203,11 @@ pub(super) fn facts(
         ),
     )
     .child(look.line("Downloaded", format::bytes(p.downloaded)))
+    // Where it goes (gaps row D13); nothing before it is known.
+    .when_some(
+        Some(edm_desktop_base::rows::folder_of(row)).filter(|f| !f.is_empty()),
+        |d, folder| d.child(look.line("Folder", folder)),
+    )
     .when_some(can_resume_words(row, resumable), |d, words| {
         d.child(look.line("Can resume", words.to_string()))
     })
