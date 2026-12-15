@@ -32,6 +32,8 @@ fn systems() -> Vec<(String, Theme)> {
         all.push((format!("Windows, dark {dark}"), windows(dark)));
         all.push((format!("GNOME, dark {dark}"), gnome(dark)));
         all.push((format!("macOS, dark {dark}"), macos(dark)));
+        // The design spec's palette, the window's look at first (gaps row D9).
+        all.push((format!("reference, dark {dark}"), reference(dark)));
     }
     all
 }
@@ -298,6 +300,7 @@ fn every_systems_palette_keeps_its_words_readable() {
         all.push(("Windows", dark, windows(dark)));
         all.push(("GNOME", dark, gnome(dark)));
         all.push(("macOS", dark, macos(dark)));
+        all.push(("reference", dark, reference(dark)));
     }
     use edm_desktop_base::contrast::Palette;
     all.push(("High Contrast Black", true, high_contrast(&Palette::BLACK)));

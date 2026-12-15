@@ -502,19 +502,22 @@ fn reference(dark: bool) -> Theme {
         Theme {
             background: rgb(0x161618),
             text: rgb(0xededec),
-            muted: rgb(0x71717a),
+            // Lighter than the spec's #71717A, which read 3.7 on the list (gaps row D9).
+            muted: rgb(0x8a8a93),
             stripe: rgb(0x1b1b1e),
             separator: rgb(0x27272a),
             sidebar: rgb(0x121214),
             selection: rgb(0x1e1e21),
             on_selection: rgb(0xededec),
             menu: rgb(0x1e1e21),
-            warning: rgb(0xe57373),
+            // Lighter than the spec's #E57373, which read 4.40 on a hovered button (gaps row D9).
+            warning: rgb(0xf08585),
             control: rgb(0x202023),
             control_border: rgb(0x27272a),
             field: rgb(0x121214),
             window: rgb(0x161618),
-            accent: rgb(0x2f7cf6),
+            // Darker than the spec's #2F7CF6, under which white read 3.9 to 1 (gaps row D9).
+            accent: rgb(0x2563eb),
             on_accent: rgb(0xffffff),
             accent_text: rgb(0x6ea8fe),
             bar: rgb(0x3b82f6),
@@ -531,7 +534,8 @@ fn reference(dark: bool) -> Theme {
             background: rgb(0xffffff),
             text: rgb(0x18181b),
             muted: rgb(0x52525b),
-            stripe: rgb(0xffffff),
+            // A hair off the white list, or a row under the pointer showed nothing (gaps row D9).
+            stripe: rgb(0xfafaf9),
             separator: rgb(0xe8e7e4),
             sidebar: rgb(0xfbfbfa),
             selection: rgb(0xeff6ff),
