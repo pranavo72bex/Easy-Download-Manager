@@ -711,3 +711,31 @@ fn view_details_shows_the_chosen_downloads_detail_under_the_list() {
     });
     h.run(edm_shell::app::commands::Command::ToggleDetails);
 }
+
+/// The failure strip is one quiet line (gaps row D3): its words and its links on one line, the
+/// table's heading close under it.
+#[test]
+fn the_failure_strip_is_one_quiet_line() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    h.call(
+        "downloads.add",
+        serde_json::json!({ "urls": [world.url("secret.zip")], "later": false }),
+    )
+    .unwrap();
+    h.until("the download to fail", |h| {
+        h.rows()
+            .iter()
+            .any(|r| matches!(r.state, edm_core::State::Failed(_)))
+    });
+    h.until_shown("Retry all");
+    let said = in_main(&mut h, "1 download didn’t finish").expect("the strip's words");
+    let retry = in_main(&mut h, "Retry all").expect("Retry all");
+    let heading = in_main(&mut h, "File name").expect("the heading");
+    assert!((said.center().y - retry.center().y).abs() < px(2.0));
+    assert!(
+        heading.top() - said.top() < px(60.0),
+        "{said:?} {heading:?}"
+    );
+}

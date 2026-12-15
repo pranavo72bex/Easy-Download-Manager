@@ -191,6 +191,30 @@ pub(crate) fn framed(
         .into_any_element()
 }
 
+/// A quiet action in a bar (gaps row D3): underlined words in the link's colour, a finger's
+/// height on a phone; named, reached by Tab and ringed as a button is.
+fn quiet_link(
+    id: &'static str,
+    words: gpui::SharedString,
+    theme: Theme,
+    screen: &Screen,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .role(gpui::Role::Button)
+        .aria_label(words.clone())
+        .tab_index(0)
+        .flex()
+        .items_center()
+        .when(crate::platform::ON_A_PHONE, |b| b.h(px(space::TOUCH)))
+        .rounded(px(native::RADIUS))
+        .focus_visible(move |s| s.border_2().border_color(theme.ring(false)))
+        .text_color(theme.accent_text)
+        .underline()
+        .cursor_pointer()
+        .child(screen.label(words))
+}
+
 /// A bar's first line's height: a button's on a computer, where the buttons may stand beside
 /// the words; on a phone, where they always go under them, the words' own line (48 left a
 /// band of nothing over the buttons, unslop review on the emulator).
@@ -323,28 +347,16 @@ impl Downloads {
                 .child(
                     actions()
                         .child(
-                            native::button("failed-hide", t("Hide").into(), false, theme, screen)
-                                .when(screen.width() < crate::window::narrow::NARROW_BELOW, |b| {
-                                    b.h(px(space::TOUCH))
-                                })
-                                .on_click(cx.listener(move |view, _, _, cx| {
+                            quiet_link("failed-hide", t("Hide").into(), theme, screen).on_click(
+                                cx.listener(move |view, _, _, cx| {
                                     view.layout.bars.failed_hidden.clone_from(&failed);
                                     cx.notify();
-                                })),
+                                }),
+                            ),
                         )
                         .child(
-                            native::button(
-                                "failed-retry",
-                                t("Retry all").into(),
-                                false,
-                                theme,
-                                screen,
-                            )
-                            .when(screen.width() < crate::window::narrow::NARROW_BELOW, |b| {
-                                b.h(px(space::TOUCH))
-                            })
-                            .on_click(cx.listener(
-                                move |view, _, _, cx| {
+                            quiet_link("failed-retry", t("Retry all").into(), theme, screen)
+                                .on_click(cx.listener(move |view, _, _, cx| {
                                     // Off the window's thread, as the toolbar's Resume is.
                                     let ids = retried.clone();
                                     view.later_then_read(
@@ -356,8 +368,7 @@ impl Downloads {
                                         cx,
                                     );
                                     cx.notify();
-                                },
-                            )),
+                                })),
                         ),
                 ),
         )
