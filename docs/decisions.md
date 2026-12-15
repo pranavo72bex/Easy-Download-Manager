@@ -9939,3 +9939,11 @@ file` because the cached `xtask` binary had a deleted worktree's path baked in
   fields record their words with the window's own, so the harness's `dialog_words` looks there
   too. A question before a deletion stays a native sheet on macOS (a system dialog, restyled
   only), as it is wired into every flow that asks.
+
+## Desktop Options keeps Cancel and Done (2026-12-15, gaps row D7)
+
+The design sheet draws Options with no Cancel or Done. A phone follows it (Back leaves). A
+computer keeps them: changes are in force at once ("Auto-saved" beside the page's name), but
+Cancel puts back what Options opened with, the one undo for a Restore defaults or a Delete
+pressed by mistake (gaps row C21), and Done says what does not pass before closing.
+
