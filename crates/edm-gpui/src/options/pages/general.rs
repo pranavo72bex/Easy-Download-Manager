@@ -661,18 +661,35 @@ fn accent(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
                 let on = *name == chosen;
                 let name = name.to_string();
                 let face = if i == 0 {
-                    // Multicolor: four of the colours in its quarters, each rounded on its
-                    // own outer corner, so together they are a circle (a clip is square here).
-                    let quarter = |c: u32| div().size(px(SWATCH / 2.0)).bg(gpui::rgb(c));
-                    let r = px(SWATCH / 2.0);
-                    div()
-                        .size(px(SWATCH))
-                        .flex()
-                        .flex_wrap()
-                        .child(quarter(0xe5484d).rounded_tl(r))
-                        .child(quarter(0xf5c400).rounded_tr(r))
-                        .child(quarter(0x007aff).rounded_bl(r))
-                        .child(quarter(0x3fb950).rounded_br(r))
+                    // Multicolor: four pie quarters painted as paths; rounded quarter divs
+                    // had their radius clamped to half their side and read as a square.
+                    div().size(px(SWATCH)).child(
+                        gpui::canvas(
+                            |_, _, _| {},
+                            |b, _, window, _| {
+                                let r = b.size.width.min(b.size.height) / 2.0;
+                                let c = b.center();
+                                let at = |x: f32, y: f32| gpui::point(c.x + r * x, c.y + r * y);
+                                let quarters = [
+                                    (0xe5484d, at(-1.0, 0.0), at(0.0, -1.0)),
+                                    (0xf5c400, at(0.0, -1.0), at(1.0, 0.0)),
+                                    (0x3fb950, at(1.0, 0.0), at(0.0, 1.0)),
+                                    (0x007aff, at(0.0, 1.0), at(-1.0, 0.0)),
+                                ];
+                                for (colour, from, to) in quarters {
+                                    let mut path = gpui::PathBuilder::fill();
+                                    path.move_to(c);
+                                    path.line_to(from);
+                                    path.arc_to(gpui::point(r, r), px(0.), false, true, to);
+                                    path.close();
+                                    if let Ok(path) = path.build() {
+                                        window.paint_path(path, gpui::rgb(colour));
+                                    }
+                                }
+                            },
+                        )
+                        .size_full(),
+                    )
                 } else {
                     div().size_full().rounded_full().bg(gpui::rgb(*colour))
                 };

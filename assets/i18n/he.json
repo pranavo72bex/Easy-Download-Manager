@@ -1160,7 +1160,7 @@
  "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.": "מאחורי פרוקסי של חברה שחותם על מה שהוא מעביר: קובץ PEM עם האישור שלו. EDM סומך עליו לצד האישורים הציבוריים בהפעלה הבאה.",
  "Click’n’Load": "Click’n’Load",
  "Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.": "מאפשר לעמיתים להגיע אל EDM דרך הנתב, כך שטורנטים מהירים יותר. כבוי, EDM עדיין מוריד ומגיע לעמיתים בעצמו. לא בשימוש מאחורי פרוקסי או ללא גילוי ציבורי.",
- "More connections while each is slow (up to 32)": "יותר חיבורים כל עוד כל אחד איטי (עד 32)",
+ "More connections while each is slow (up to 64)": "יותר חיבורים כל עוד כל אחד איטי (עד 64)",
  "Peers and trackers are given a plain name and a random id, with no version, instead of EDM’s own. A tracker that refuses unknown clients may then refuse the torrent.": "עמיתים ועוקבים (trackers) מקבלים שם פשוט ומזהה אקראי, ללא גרסה, במקום אלה של EDM. עוקב שדוחה לקוחות לא מוכרים עלול אז לדחות את הטורנט.",
  "Prefer H.264": "העדף H.264",
  "Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port.": "אתרים מסוימים עם רשימות קישורים שולחים אותן למנהל הורדות שמאזין בפורט 9666 של המחשב הזה. כשזה פועל, כל דף שתפתחו יכול להוסיף הורדות ל-EDM בדרך זו, ולכן זה כבוי עד שתפעילו אותו. רק המחשב הזה יכול להגיע לפורט.",

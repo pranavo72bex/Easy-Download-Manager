@@ -280,9 +280,9 @@ fn more_connections_while_each_is_slow_ticked_in_options_is_kept() {
     assert!(in_force(&mut h, &world).auto_connections);
     open_options(&mut h);
     tab(&mut h, "Downloads");
-    h.reveal("More connections while each is slow (up to 32)");
+    h.reveal("More connections while each is slow (up to 64)");
     assert!(kept(&mut h).downloads.connections_auto);
-    h.click("More connections while each is slow (up to 32)");
+    h.click("More connections while each is slow (up to 64)");
     ok(&mut h);
     assert!(!kept(&mut h).downloads.connections_auto);
     assert_eq!(saved_settings()["connections_auto"], false);

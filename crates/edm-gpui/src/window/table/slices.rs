@@ -36,6 +36,8 @@ const MANY: usize = 32;
 
 /// How often the slices are read again.
 const READ_EVERY: Duration = Duration::from_millis(500);
+/// How often while a running download has no slices drawn yet (a one-range one stays here).
+const READ_UNSEEN_EVERY: Duration = Duration::from_millis(100);
 
 thread_local! {
     /// Each running download's slices, as last read.
@@ -71,7 +73,21 @@ pub(crate) fn refresh_slices(view: &Downloads, cx: &mut Context<Downloads>) {
         LOCKED.with(|l| l.borrow_mut().clear());
         return;
     }
-    if READING.get() || READ_AT.get().is_some_and(|at| at.elapsed() < READ_EVERY) {
+    // One just started, or not yet drawn as slices, is read at once (issue 360: the slices
+    // showed half a second or more after its plain bar).
+    let unseen = SLICES.with(|s| {
+        let s = s.borrow();
+        running
+            .iter()
+            .any(|id| s.get(id).is_none_or(|c| c.len() < 2))
+    });
+    let every = if unseen {
+        READ_UNSEEN_EVERY
+    } else {
+        READ_EVERY
+    };
+    let due = READ_AT.get().is_none_or(|at| at.elapsed() >= every);
+    if READING.get() || !due {
         return;
     }
     READING.set(true);

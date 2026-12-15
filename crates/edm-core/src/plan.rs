@@ -68,16 +68,14 @@ pub const MIN_SEGMENT: u64 = 1024 * 1024;
 /// it. A program has no such ceiling, which is most of the reason this is a
 /// program — but a server that is asked for sixty-four ranges at once will
 /// often answer by refusing all of them.
-pub const MAX_CONNECTIONS: usize = 32;
+pub const MAX_CONNECTIONS: usize = 64;
 
 /// The range slices a file of `size` bytes is cut into where its density is Auto: two under
-/// 20 MB, eight to 200 MB, sixteen to 1 GB, 32 past it.
+/// 20 MB, 32 past it (issue 362: fast from the start; `grow` adds more while they help).
 pub fn slices_for(size: u64) -> usize {
     const MB: u64 = 1024 * 1024;
     match size {
         s if s < 20 * MB => 2,
-        s if s < 200 * MB => 8,
-        s if s < 1024 * MB => 16,
         _ => 32,
     }
 }
@@ -283,8 +281,7 @@ mod tests {
     fn auto_slices_grow_with_the_file() {
         const MB: u64 = 1024 * 1024;
         assert_eq!(slices_for(5 * MB), 2);
-        assert_eq!(slices_for(100 * MB), 8);
-        assert_eq!(slices_for(500 * MB), 16);
+        assert_eq!(slices_for(100 * MB), 32);
         assert_eq!(slices_for(4096 * MB), 32);
     }
 

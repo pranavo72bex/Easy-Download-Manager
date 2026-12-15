@@ -231,7 +231,7 @@ fn switches(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         p,
         cx,
         "connections-auto",
-        t("More connections while each is slow (up to 32)"),
+        t("More connections while each is slow (up to 64)"),
         s.downloads.connections_auto,
         true,
         |s| s.downloads.connections_auto = !s.downloads.connections_auto,

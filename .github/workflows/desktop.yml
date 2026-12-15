@@ -751,13 +751,16 @@ jobs:
         with:
           subject-path: installers/*
 
+      # A table of what to download, by platform and computer; it ends with the code signing
+      # policy's link, which SignPath Foundation asks every release page to carry.
+      - name: Write the release page's download table
+        run: sh scripts/release-table.sh installers "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/body.md"
+
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           draft: true
           name: EDM ${{ github.ref_name }}
-          # SignPath Foundation asks that every release page link the policy.
-          body: |
-            [Code signing policy](https://github.com/${{ github.repository }}#code-signing-policy)
+          body_path: ${{ runner.temp }}/body.md
           files: installers/*
 
       # The draft read back from GitHub and held to what was built (gaps row Q2: desktop-v0.10.4's
