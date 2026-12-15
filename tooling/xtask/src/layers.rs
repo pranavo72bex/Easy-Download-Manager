@@ -341,7 +341,7 @@ fn migration_rules(root: &Path) -> Vec<String> {
             for (line, word) in migration_words(&text) {
                 wrong.push(format!(
                     "{shown}:{line} says {word}: say what the code does and why now, and leave \
-                     the window's migration to docs/decisions.md and git (gaps row A20)"
+                     the window's migration to git history"
                 ));
             }
         }

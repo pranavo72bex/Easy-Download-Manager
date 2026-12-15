@@ -69,5 +69,4 @@ you can check it for yourself. To report a hole: [SECURITY.md](../../SECURITY.md
 
 - Every test named above runs on each change: `cargo test --workspace`.
 - `cargo audit` and `cargo deny` check the libraries EDM uses (`.github/workflows/audit.yml`).
-- The audits so far: [security report](../security-report.md) and
-  [audit of 2026-11-12](../security-audit-2026-11-12.md).
+- The audit so far: [security report](../security-report.md).

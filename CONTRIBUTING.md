@@ -20,8 +20,7 @@ the template, and how `cargo xtask i18n` checks it.
 
 Read [AGENTS.md](AGENTS.md): it maps the code and says where each kind of
 change belongs. `docs/gaps.md` is the ranked list of open work, and
-`docs/decisions.md` records why things are the way they are, including
-approaches that were tried and dropped. For anything larger than a small
+`docs/current.md` records what EDM does now and why. For anything larger than a small
 fix, open an issue first so the approach can be agreed before you build it.
 
 ## Building and testing
@@ -85,7 +84,7 @@ Actions secrets only (docs/RELEASING.md).
   `panic!` in shipped code. Anything that reads a server's reply, a file or
   a message returns an error instead.
 - **The docs it touches.** If you change what EDM does, update the line in
-  `docs/parity.md` (and the checklist in `CLAUDE.md`) that describes it.
+  `docs/current.md` that describes it.
 - **Your own work.** Do not copy code, text, artwork or layouts from other
   download managers or other products. EDM is written from scratch.
 - **Privacy.** EDM sends nothing anywhere except the downloads a person asks

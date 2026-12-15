@@ -3,7 +3,7 @@
 The work list: what is known to be missing from a production-ready download
 manager and is both wanted and possible for free. A row says what is missing
 and how it closes; when it closes, its row is deleted (what was done is in
-`CHANGELOG.md`, `docs/parity.md` and git history).
+`CHANGELOG.md`, `docs/current.md` and git history).
 
 | Status       | Meaning                                                      |
 |--------------|--------------------------------------------------------------|

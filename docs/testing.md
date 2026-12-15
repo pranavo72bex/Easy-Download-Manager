@@ -1,9 +1,8 @@
 # Testing EDM
 
 What checks EDM, what each one proves, and how to run it. Every command is
-run from the repository's root unless it says otherwise. What is currently
-proven, behaviour by behaviour, is [parity.md](parity.md); what is not yet
-is [gaps.md](gaps.md).
+run from the repository's root unless it says otherwise. What EDM does now is
+[current.md](current.md); open work is [gaps.md](gaps.md).
 
 ## The rule
 
@@ -18,7 +17,7 @@ restart. Never record a run that did not happen.
 cargo test --workspace                          # engine, protocol, shell and window
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
-cargo xtask scorecard | layers | privacy | secrets
+cargo xtask layers | privacy | secrets
 cd crates/edm-catcher && cargo test                     # the extension's decisions, on the host
 ```
 
@@ -42,8 +41,6 @@ cd crates/edm-catcher && cargo test                     # the extension's decisi
   targets build.
 - `cargo test -p edm-core --test zoo -- --nocapture` runs the server zoo
   ([zoo.md](zoo.md)); `EDM_RAISE_FLOOR=1` raises its floor after a fix.
-- `cargo xtask scorecard` rewrites [scorecard.md](scorecard.md) from
-  [parity.md](parity.md) and [zoo.md](zoo.md); a test fails if it is stale.
 - Tests use their own temporary directories and never touch a real
   Downloads folder or browser profile. A password or token in a test comes
   from `edm_test_support::secrets` (`crates/edm-test-support`), never
@@ -258,8 +255,8 @@ and sample it:
   the window.
 
 What a release binary is made of: `cargo bloat --release -p edm-gpui --crates` with
-`CARGO_PROFILE_RELEASE_STRIP=false` (it reads the symbols); the last record is in
-`docs/decisions.md` (2026-11-11, the release profile measured for `edm-gpui`).
+`CARGO_PROFILE_RELEASE_STRIP=false` (it reads the symbols); record a result in
+`docs/current.md`.
 
 ## Benchmarks (criterion)
 
@@ -289,7 +286,7 @@ git switch my-change && cargo bench -p edm-shell --bench large_list -- --baselin
 criterion prints each time's change and whether it is outside the noise (`--noise-threshold`,
 1% by default); its results are under `$CARGO_TARGET_DIR/criterion/`. A baseline is that
 machine's alone and is never committed. A result a change rests on goes into its entry in
-`docs/decisions.md` with the machine, the two commits and both medians (AGENTS.md rule 10).
+`docs/current.md` with the machine, the two commits and both medians (AGENTS.md rule 10).
 
 ## Video sites: the compatibility test plan
 
@@ -402,8 +399,6 @@ differs from a developer's machine in ways that are not EDM's:
 
 ## On a real desktop
 
-What only a person can check is listed step by step in
-[windows-checklist.md](windows-checklist.md) (17 checks, about 45 minutes).
 Nothing here substitutes for a physical login, a real panel, a real GPU
 driver or SmartScreen; [gaps.md](gaps.md) says which of those are still
 unseen.

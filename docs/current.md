@@ -1,0 +1,38 @@
+# What EDM does now
+
+This file is the source of truth for EDM's current behaviour and the decisions behind it.
+Read it first. Where an older doc, a code comment (such as "gaps row X" or "decisions.md"),
+the CHANGELOG or git history disagrees with it, this file is right. Many of those older
+references point to documents that were deleted on 2026-12-15 because they described an
+older system.
+
+Add a dated line under the right heading whenever a behaviour or decision changes. Keep
+each entry short: what EDM does, and the maintainer's words when the change was approved.
+
+## What EDM is
+
+A download manager: the desktop app (the crates in `crates/`, GPUI window on macOS, Linux and
+Windows), the Android app, and the browser extension (`crates/edm-catcher/`, Rust compiled to
+WebAssembly) that catches downloads and hands them to the app.
+
+The window's behaviour is fixed by [behaviour-contract.md](behaviour-contract.md) and its
+pictures in `behaviour-baseline/`. How the code is laid out is in
+[how-it-works.md](how-it-works.md) and `AGENTS.md`.
+
+## Not wanted (removed; do not add back)
+
+The maintainer, 2026-12-15: "I do not want non download manager features". EDM downloads
+files. It does not:
+
+- unpack archives (ZIP, RAR, 7z, tar, archive passwords, multi-part sets, "Unpack when done")
+- cut part of a video (Part, Shape) or make GIFs
+- convert to MP3 or other sound formats
+- save sites to read offline, or read feeds
+- check publishers' signatures
+- open a dialog where a line in an existing window does
+
+## Changes since 2026-12-15
+
+- 2026-12-15: docs/gaps.md cleared; old snapshot docs deleted (decisions, feature-status,
+  parity, scorecard, feature-matrix, audits, reference-behavior, windows-checklist, the GPUI
+  migration plans). `cargo xtask scorecard` and `cargo xtask parity` removed with them.

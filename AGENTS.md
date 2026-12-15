@@ -1,20 +1,17 @@
 # AGENTS.md
 
 Entry point for anyone — person or coding agent — about to change EDM. Read
-this, then `docs/gaps.md` (the ranked work list: take the top open item),
-then `docs/parity.md`, then `docs/decisions.md`.
+this, then `docs/current.md` (what EDM does now; it wins over any older doc or
+code comment), then `docs/gaps.md` (the work list).
 
 ## Orientation
 
 | Read | Why |
 |---|---|
-| `docs/gaps.md` | The ranked work list: take the top open item |
-| `docs/feature-status.md` | Every feature, with the run that showed it and what is unchecked |
-| `docs/parity.md` | EDM's behaviour checklist, with the test or run that proves each line |
+| `docs/current.md` | What EDM does now and why: the source of truth |
+| `docs/gaps.md` | The work list: take the top open item |
 | `docs/ui-design.md` | EDM's look as tokens; verify a visual change with `scripts/ui-shot.py` |
 | `docs/video-panel.md` | The browser's "Download video" panel, line by line with its tests |
-| `docs/decisions.md` | Decisions not obvious from the code, and why |
-| `docs/scorecard.md` | Generated counts: behaviours, zoo, fuzzing, budgets |
 | `docs/testing.md` | Every check, what it proves and how to run it, in Docker too |
 | `bench/README.md` | Reference A's frozen benchmark: the floor for EDM's speed, memory and CPU on every system |
 
@@ -124,16 +121,15 @@ extension that hands it the browser's downloads.
 
 | File | What it says |
 |---|---|
-| `docs/parity.md` | Every behaviour, its status, and the test or run that proves it |
+| `docs/current.md` | What EDM does now, and the decisions behind it |
 | `crates/edm-gpui/src/window_tests/` (with `src/harness.rs`) | The GPUI window's every menu item, toolbar button and row-menu item clicked by its name and checked for what it does, through the control port's methods in GPUI's test platform; and whole by `scripts/human-qa.py` |
 | `docs/zoo.md` | Thirty-one server behaviours and what EDM does with each (generated; floor only rises) |
-| `docs/scorecard.md` | The counts of all of the above, by area (generated) |
 | `docs/how-it-works.md` | How the app and the extension fit together, and how to build them |
 | `AGENTS.md` › Glossary | What the code's words mean (row, queue, range, part, piece, host), and the name to use |
 | `CLAUDE.md` | The feature checklist and the working rules for a coding agent |
 
 **Wired is not working.** A control that calls a command proves the call,
-not the download. A row is `PASS` in the parity file only when a test or a
+not the download. A behaviour counts as working only when a test or a
 recorded run checks the outcome — bytes on disk, a hash, a state that
 survives a restart. Everything else is `PARTIAL`, `NOT VERIFIED` or
 `BLOCKED`, with the reason.
@@ -175,7 +171,7 @@ python3 scripts/readme-shots.py           # the README's pictures, of the GPUI w
 ./target/debug/edm-gpui --headless --control 0   # no window, for scripts and agents
 ./target/debug/edm-gpui list | status N | pause N | resume N | cancel N   # the command line, against a running EDM
 cargo test -p edm-gpui window_tests   # the window, driven through the control port's methods
-cargo xtask scorecard | layers | privacy   # the scorecard, the crates' layers, nothing phones home
+cargo xtask layers | privacy   # the crates' layers, nothing phones home
 cargo test -p edm-core --test zoo -- --nocapture   # the server zoo; EDM_RAISE_FLOOR=1 after a fix
 PROPTEST_CASES=200000 cargo test --release -p edm-core --test fuzz   # a deep fuzz hunt
 sh scripts/linux-package.sh                # .deb and AppImage built, the .deb installed and driven
@@ -264,7 +260,7 @@ the frozen standard that reference A was measured against.
 10. What tests share is in `crates/edm-test-support`, named only in
    `[dev-dependencies]`; a `#[path]` that reaches out of its crate's folder
    fails `cargo xtask layers`.
-11. Update `docs/parity.md` and `docs/gaps.md` with the exact
+11. Update `docs/current.md` and `docs/gaps.md` with the exact
    command and result. Never record a run that did not happen.
 12. Shipped code logs with `edm_core::note!(error | warn | info, "…", values)` (edm-net's
    `log.rs`; `crate::note!` inside edm-core, `edm_net::note!` in edm-net), which writes the
@@ -280,9 +276,7 @@ the frozen standard that reference A was measured against.
 
 ## Rules for performance and platform work
 
-These come from the maintainer's optimization spec of 2026-11-11. Where EDM
-stands against each rule is in `docs/optimization-audit.md`, and what is
-still missing is in `docs/gaps.md`, rows 180 to 192.
+These come from the maintainer's optimization spec of 2026-11-11.
 
 1. The engine never imports GPUI or any other window toolkit. `edm-core`,
    `edm-shell`, `edm-desktop-base` and `edm-protocol` stay free of them, and
@@ -346,7 +340,7 @@ with the same command you will run afterwards. State a hypothesis, then make
 the smallest change that tests it. Run the unit and integration tests, then
 the same benchmark (medians of three or more runs), and look for side effects
 on memory, CPU and binary size. Build and test on every system the change
-touches. Its row in `docs/gaps.md` and an entry in `docs/decisions.md` then
+touches. Its row in `docs/gaps.md` and an entry in `docs/current.md` then
 say:
 
 - the problem, and the evidence for it

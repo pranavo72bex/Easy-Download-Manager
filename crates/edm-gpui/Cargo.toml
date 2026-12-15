@@ -11,7 +11,7 @@ publish = false
 
 # EDM's window, the one every system ships. It uses edm-core, edm-shell and
 # edm-desktop-base. Pinned together:
-# docs/migration/GPUI_DEPENDENCY_DECISION.md 3.1. Its version is EDM's: the
+# (pinned on 2026-11-09; see git history). Its version is EDM's: the
 # Makefile's `APP_VERSION`, the workflows and the update check read it here.
 # The window itself is a library (`edm_gpui::run_app`), so a program other
 # than the desktop's can open it: the phone's (edm-android's `android_main`,
@@ -146,7 +146,7 @@ edm-desktop-base.workspace = true
 edm-assets.workspace = true
 gpui.workspace = true
 # Text fields and the controls core GPUI does not have, built for the same
-# GPUI (it pins gpui-pre =0.3.12): docs/migration/GPUI_DEPENDENCY_DECISION.md 3.1.
+# GPUI (it pins gpui-pre =0.3.12).
 gpui-component.workspace = true
 # gpui-component's own base, for text a person can select and copy (a
 # digest) as the system's labels can be; the same version it pins.

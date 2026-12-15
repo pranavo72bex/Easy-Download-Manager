@@ -116,8 +116,8 @@ fn steps(root: &Path) -> Vec<Step> {
             &["test", "--doc", "--workspace", "--locked"],
         ));
     } else {
-        // Doctests included, and xtask's own checks: layers, privacy, parity, secrets, headers,
-        // the scorecard (each is a test).
+        // Doctests included, and xtask's own checks: layers, privacy, secrets, headers
+        // (each is a test).
         steps.push(step(
             "desktop: tests",
             &desktop,

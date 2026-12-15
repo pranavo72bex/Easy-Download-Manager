@@ -5,9 +5,6 @@
 
 //! EDM's own checks, run as `cargo xtask <job>` from the repository's root.
 //!
-//! - `scorecard` writes `docs/scorecard.md`: what is done, partial and
-//!   missing, counted from the parity matrix, the server zoo and the fuzz
-//!   tests.
 //! - `layers` holds the crates to the shape they are meant to have: the
 //!   engine knows no window, the extension has no sockets, nothing leans on
 //!   the window; and no file or function grows past its size (`sizes.rs`), which
@@ -53,7 +50,6 @@ mod layers;
 mod package;
 mod privacy;
 mod release;
-mod scorecard;
 mod sizes;
 mod tasks;
 mod update_key;
@@ -78,7 +74,6 @@ fn main() {
         "test" => tasks::test(&root(), &std::env::args().skip(2).collect::<Vec<_>>()),
         "qa" => tasks::qa(&root(), &std::env::args().skip(2).collect::<Vec<_>>()),
         "vendor" => vendor::run(&root(), &std::env::args().skip(2).collect::<Vec<_>>()),
-        "scorecard" => scorecard::write_scorecard(),
         "layers" => {
             layers::layers().map(|()| "the crates are layered as they should be".to_string())
         }
@@ -87,8 +82,6 @@ fn main() {
             doubles::rewrite(&root(), &std::env::args().skip(2).collect::<Vec<_>>())
         }
         "privacy" => privacy::privacy().map(|()| "nothing phones home".to_string()),
-        "parity" => scorecard::parity_evidence()
-            .map(|()| "every test docs/parity.md cites exists".to_string()),
         "secrets" => {
             privacy::secrets().map(|()| "no credential is written into a tracked file".to_string())
         }

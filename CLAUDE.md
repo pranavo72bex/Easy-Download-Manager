@@ -3,9 +3,10 @@
 The app (the crates in `crates/`, one Cargo workspace at the repository's root) is the
 product and does the downloading; the browser extension
 (`crates/edm-catcher/`, Rust compiled to WebAssembly) catches downloads and hands them
-to it. What is done, with the evidence for each line, is in
-[docs/feature-status.md](docs/feature-status.md); the behaviour checklist is
-[docs/parity.md](docs/parity.md).
+to it. **What EDM does now is in [docs/current.md](docs/current.md): read it
+first. Where an older doc, a code comment (such as "gaps row X") or git history
+disagrees with it, docs/current.md is right.** Record every new or changed
+behaviour there.
 
 ## BEHAVIOUR CONTRACT (READ BEFORE ANY CHANGE)
 
@@ -49,8 +50,7 @@ Instead, determine the next task yourself from docs/gaps.md.
 
 Repeat this cycle continuously:
 
-1. Read docs/gaps.md (the ranked work list).
-2. Read docs/decisions.md.
+1. Read docs/current.md, then docs/gaps.md (the work list).
 3. Inspect the existing implementation.
 4. Select the highest-priority unfinished task.
 5. Implement it completely.
@@ -59,7 +59,7 @@ Repeat this cycle continuously:
 8. Fix all errors.
 9. Test again.
 10. Update docs/gaps.md.
-11. Update docs/decisions.md if a decision was made.
+11. Update docs/current.md if a behaviour or decision changed.
 12. Continue immediately with the next unfinished task.
 
 Use this loop until the project is genuinely complete.
@@ -128,10 +128,10 @@ Only stop if the problem genuinely requires information or credentials that you 
 No separate progress log. Keep these current instead:
 
 * Architecture: docs/how-it-works.md and AGENTS.md
-* Completed work: docs/feature-status.md, CHANGELOG.md and docs/parity.md (a
-  closed gap's row is deleted from docs/gaps.md; git keeps its history)
+* What EDM does now, and the decisions behind it: docs/current.md
+* Completed work: CHANGELOG.md (a closed gap's row is deleted from docs/gaps.md;
+  git keeps its history)
 * Current task, known bugs and next tasks: docs/gaps.md
-* Important technical decisions, and approaches tried and dropped: docs/decisions.md
 
 Before ending a session, make sure docs/gaps.md accurately describes the current state.
 

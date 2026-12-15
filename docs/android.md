@@ -196,7 +196,7 @@ Each line is a gaps row; what it says is owed is what this tries for the first t
 
 Note what broke, with the Logcat lines around it; each finding is a gaps row's next step.
 
-EDM's phone app is Rust (`docs/decisions.md`, 2026-11-20, "EDM on Android with GPUI"): the
+EDM's phone app is Rust (2026-11-20, "EDM on Android with GPUI"): the
 desktop's own window, edm-gpui's (`edm_gpui::run_app`), which starts the desktop's engine and
 `edm-shell`'s `Backend` as on a computer, run from `crates/edm-android`. GPUI has no Android platform of its makers', so EDM carries one:
 `vendor/gpui-android`, gpui-mobile's Android platform at a pinned commit, moved to EDM's
