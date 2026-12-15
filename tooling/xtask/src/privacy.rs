@@ -43,9 +43,6 @@ const ALLOWED_HOSTS: &[&str] = &[
     "github.com",
     // Asked only for a YouTube video a person asked for (`youtube.rs`).
     "youtube.com",
-    // Asked only for a Google Drive share address a person gave, as Drive's own Download
-    // button asks it (`edm-core/src/filehost.rs`).
-    "drive.usercontent.google.com",
     "microsoftedge.microsoft.com",
     "addons.mozilla.org",
 ];

@@ -56,7 +56,6 @@ mod engine_config;
 pub mod env;
 
 // A file-storage service's share address, turned into the file's.
-mod filehost;
 
 // The video a web page carries, read from the page, for any site (the maintainer, 2026-11-21).
 pub mod pagemedia;

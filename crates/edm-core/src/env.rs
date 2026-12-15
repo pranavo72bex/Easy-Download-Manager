@@ -92,11 +92,6 @@ pub const SWITCHES: &[Switch] = &[
         test_only: true,
     },
     Switch {
-        name: "EDM_FILE_HOST_STAND_IN",
-        purpose: "A test's server that stands in for every file-storage service.",
-        test_only: true,
-    },
-    Switch {
         name: "EDM_FTPS_CA",
         purpose: "The certificate authority's file for the real FTPS server a test is named.",
         test_only: true,
