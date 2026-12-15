@@ -11,6 +11,7 @@ use super::*;
 mod networks;
 mod no_record;
 mod preview;
+mod slices;
 
 /// What each section is drawn with: the look in force, the screen its words
 /// are recorded on, and the labels' column.
@@ -723,30 +724,6 @@ impl Details {
         look.row(
             "Queue",
             popup::button("queue", queue_words, queues, queue_at, theme, screen).into_any_element(),
-        )
-    }
-
-    /// Slices for this download alone (gaps row D22): Options' choice, or 2, 8, 16 or 32.
-    pub(super) fn slices_row(&self, look: &Look) -> gpui::Div {
-        let words = |n: u64| -> SharedString {
-            match n {
-                0 => t("Auto").into(),
-                n => n.to_string().into(),
-            }
-        };
-        let choices = super::SLICES.iter().map(|&n| words(n)).collect();
-        let at = super::SLICES.iter().position(|&n| n == self.slices);
-        look.row(
-            "Slices",
-            popup::button(
-                "slices",
-                words(self.slices),
-                choices,
-                at,
-                look.theme,
-                &look.screen,
-            )
-            .into_any_element(),
         )
     }
 
