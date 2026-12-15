@@ -9947,3 +9947,10 @@ computer keeps them: changes are in force at once ("Auto-saved" beside the page'
 Cancel puts back what Options opened with, the one undo for a Restore defaults or a Delete
 pressed by mistake (gaps row C21), and Done says what does not pass before closing.
 
+## List dialogs stay windows (2026-12-15, gaps row D15)
+
+The design sheet's "Batch import" card is EDM's Download links and Links on the clipboard: lists
+of many rows with columns, filters and a folder each, resized to see them. A card over the window
+is at most the window's size and does not resize, so they stay windows of their own. Add URL,
+Download details and Speed limiter, a few fields each, are cards.
+
