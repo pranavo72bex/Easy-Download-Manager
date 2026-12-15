@@ -184,7 +184,9 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
             .flex()
             .flex_wrap()
             .items_end()
-            .gap(px(gap))
+            .gap_x(px(gap))
+            // Lines wrapped apart as far as the blocks are, by eye: a block's pop takes some.
+            .gap_y(px(gap * 2.0))
             .children(blocks)
             .when(moving && !super::cells::still(), |bar| {
                 bar.child(motion::next_frame(crate::widgets::motion::STEADY))
