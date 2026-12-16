@@ -145,9 +145,13 @@ fn desktop_scenes() -> Vec<Scene> {
         scene("options-downloads", (1280.0, 720.0), |h, _| {
             options_on(h, "Downloads")
         }),
-        scene("options-folders", (1280.0, 720.0), |h, _| {
-            options_on(h, "Folders")
-        }),
+        Scene {
+            // EDM's own folder for unfinished downloads, as a new install shows it.
+            set: |s| s.folders.parts_dir.clear(),
+            ..scene("options-folders", (1280.0, 720.0), |h, _| {
+                options_on(h, "Folders")
+            })
+        },
         scene("options-advanced", (1280.0, 720.0), |h, _| {
             options_on(h, "Advanced")
         }),

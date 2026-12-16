@@ -63,5 +63,4 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| T1 | `a_video_half_fetched_is_previewed_from_what_is_on_disk` fails when run beside the `a_sign_in_saved_in_properties*` tests (passes alone; so on 5c98bf7e too): the test world's shared state between them | OPEN · S · agent | Done when `cargo test -p edm-gpui --lib -- a_video_half_fetched a_sign_in_saved` passes |
 | QA1 | `human-qa.py` on 2026-12-16 held 96 of 97 rows; B36's "a small file from a server that holds each connection to 1 MB/s is fetched on helping connections" failed in one visible run of two (83 of 84 browser checks) | OPEN · S · person | That check made steady, or its cause fixed; done when a visible run holds every row |

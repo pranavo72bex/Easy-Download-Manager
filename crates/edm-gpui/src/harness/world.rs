@@ -369,6 +369,9 @@ impl World {
                 download_dir: self.dir.path().join("out"),
                 // Files straight into the folder, as the tests were written.
                 categorize: false,
+                // This world's own: in the shared home, two tests' download 1 shared `parts/1`,
+                // and one finishing took the other's parts away.
+                parts_dir: self.dir.path().join("parts").display().to_string(),
                 ..Default::default()
             },
             downloads: edm_shell::settings::DownloadSettings {
