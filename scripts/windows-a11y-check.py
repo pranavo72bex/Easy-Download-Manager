@@ -358,7 +358,7 @@ def main():
     # row B63): the list is what is read, and the progress window is opened when asked for.
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "show_progress": False, "show_complete": False,
-        "popups_version": 2}), encoding="utf-8")
+        "popups_version": 3}), encoding="utf-8")
     reader = home / "uia.ps1"
     reader.write_text(UIA, encoding="utf-8")
     told = home / "told.ps1"

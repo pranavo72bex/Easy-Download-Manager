@@ -514,7 +514,7 @@ def main():
         # edition's mark, or EDM takes the file for an older edition's and
         # turns every pop-up on (the progress windows, and an ask for each
         # download that nothing here answered).
-        "ask_caught_downloads": False, "ask_panel_downloads": True, "popups_version": 2,
+        "ask_caught_downloads": False, "ask_panel_downloads": True, "popups_version": 3,
     }), encoding="utf-8")
     env = dict(os.environ, HOME=str(home), EDM_HOME=str(edm_home), ACCESSIBILITY_ENABLED="1")
 

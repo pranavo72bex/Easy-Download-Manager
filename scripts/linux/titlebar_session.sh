@@ -18,7 +18,7 @@ mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 run_edm() {
   home="/tmp/home-$1"
   rm -rf "$home" && mkdir -p "$home/downloads"
-  printf '{"download_dir": "%s/downloads", "popups_version": 2}\n' "$home" > "$home/settings.json"
+  printf '{"download_dir": "%s/downloads", "popups_version": 3}\n' "$home" > "$home/settings.json"
   EDM_HOME="$home" "$EDM_BINARY" >"/shots/$1.log" 2>&1 &
   pid=$!
   sleep 12

@@ -93,7 +93,7 @@ def main():
         "show_complete": False,
         # This edition's pop-ups' number: without it EDM reads the file as an older edition's
         # and turns every pop-up back on (Download complete opened over each dialog pictured).
-        "popups_version": 2,
+        "popups_version": 3,
         # EDM_SHOT_THEME=light|dark|classic|system picks the look to photograph.
         "theme": os.environ.get("EDM_SHOT_THEME", "system"),
         # EDM_SHOT_LANG=de|fr|... photographs it in that language.

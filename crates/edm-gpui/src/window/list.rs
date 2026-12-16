@@ -128,7 +128,7 @@ mod placing;
 mod questions;
 mod refresh;
 mod removal;
-mod rowline;
+pub(crate) mod rowline;
 mod sections;
 mod sorting;
 mod state;

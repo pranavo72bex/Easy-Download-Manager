@@ -164,7 +164,7 @@ def take(look, base, work):
     (home / "settings.json").write_text(json.dumps({
         "theme": look, "download_dir": str(downloads), "show_complete": False,
         # The settings' edition, or EDM takes its defaults: every pop-up on.
-        "popups_version": 2,
+        "popups_version": 3,
     }), encoding="utf-8")
     edm = Dm(home)
     try:

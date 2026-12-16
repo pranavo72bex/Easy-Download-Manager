@@ -602,9 +602,17 @@ impl Render for Details {
         let quality_row = self.quality_row(&look, video && !less, cx);
 
         // Figures of one width each.
+        // The card's name: typed, else the server's, else the one Save as suggests.
+        let typed = self.name.read(cx).value().trim().to_string();
+        let name = match (typed.is_empty(), self.server_name()) {
+            (false, _) => typed,
+            (true, Some(server)) => server.to_string(),
+            (true, None) => edm_desktop_base::file_info::name_hint(&first, false, false),
+        };
         let body = self.address(
             &look,
             &first,
+            &name,
             native::body(theme).font_features(native::figures()),
         );
         let body = self

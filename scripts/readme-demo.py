@@ -144,7 +144,7 @@ def main():
     # defaults, every pop-up on), and no bar asking to add EDM to a browser (its Not now).
     (home / "settings.json").write_text(json.dumps({
         "theme": "dark", "download_dir": str(downloads), "show_progress": False,
-        "show_complete": False, "popups_version": 2,
+        "show_complete": False, "popups_version": 3,
     }), encoding="utf-8")
     (home / "browser-hint.hidden").write_text("", encoding="utf-8")
     edm = shots.Dm(home)

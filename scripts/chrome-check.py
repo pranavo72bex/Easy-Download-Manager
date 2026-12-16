@@ -1793,7 +1793,7 @@ def main():
         "ask_caught_downloads": False,
         "show_progress": False,
         "show_complete": False,
-        "popups_version": 2,
+        "popups_version": 3,
     }), encoding="utf-8")
     (engine_home / "rules.json").write_text(json.dumps({
         "format": 1, "revision": 999,

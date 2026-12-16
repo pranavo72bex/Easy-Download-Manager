@@ -187,53 +187,66 @@ impl Details {
     }
 
     /// The address, where a handed-over download came from, and the line under them.
-    pub(super) fn address(&self, look: &Look, first: &str, body: gpui::Div) -> gpui::Div {
+    pub(super) fn address(
+        &self,
+        look: &Look,
+        first: &str,
+        name: &str,
+        body: gpui::Div,
+    ) -> gpui::Div {
         let (theme, screen) = (look.theme, &look.screen);
-        body
-            // The address, as the window's subtitle says it.
-            .child(
-                div()
-                    .text_color(theme.muted)
-                    .whitespace_nowrap()
-                    .text_ellipsis()
-                    .overflow_hidden()
-                    .child(screen.label(format::shown_url(first))),
-            )
-            // Its host copies another in letters of another alphabet.
-            .children(
-                crate::dialogs::addurl::lookalike_said(first)
-                    .map(|said| native::note(said, theme.warning, screen)),
-            )
-            // Over plain http:// to a host on the internet.
-            .children(
-                crate::dialogs::addurl::unencrypted_said(first)
-                    .map(|said| native::note(said, theme.warning, screen)),
-            )
-            // Where a handed-over download came from, as the host
-            // saw it.
-            .when_some(
-                self.handed.browser.clone().filter(|_| self.handed.handed),
-                |d, browser| {
-                    d.child(
-                        div()
-                            .text_color(theme.muted)
-                            .child(screen.label(tf("From {}", &[&browser]))),
-                    )
-                },
-            )
-            .when(self.urls.len() > 1, |d| {
+        // The address, as the window's subtitle says it.
+        let address = div()
+            .text_color(theme.muted)
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .overflow_hidden()
+            .child(screen.label(format::shown_url(first)));
+        // One file with no video card of its own: its kind's picture as its thumbnail, beside
+        // its name and address (the maintainer, 2026-12-16: a preview in this dialog).
+        let card = self.urls.len() == 1 && !self.video_page() && self.preview.is_none();
+        body.map(|d| {
+            if card {
+                d.child(self.file_card(look, name, address))
+            } else {
+                d.child(address)
+            }
+        })
+        // Its host copies another in letters of another alphabet.
+        .children(
+            crate::dialogs::addurl::lookalike_said(first)
+                .map(|said| native::note(said, theme.warning, screen)),
+        )
+        // Over plain http:// to a host on the internet.
+        .children(
+            crate::dialogs::addurl::unencrypted_said(first)
+                .map(|said| native::note(said, theme.warning, screen)),
+        )
+        // Where a handed-over download came from, as the host
+        // saw it.
+        .when_some(
+            self.handed.browser.clone().filter(|_| self.handed.handed),
+            |d, browser| {
                 d.child(
                     div()
                         .text_color(theme.muted)
-                        .child(screen.label(tf("and {} more", &[&(self.urls.len() - 1)]))),
+                        .child(screen.label(tf("From {}", &[&browser]))),
                 )
-            })
-            .child(
+            },
+        )
+        .when(self.urls.len() > 1, |d| {
+            d.child(
                 div()
-                    .h(px(space::LINE))
-                    .my(px(space::XS))
-                    .bg(theme.separator),
+                    .text_color(theme.muted)
+                    .child(screen.label(tf("and {} more", &[&(self.urls.len() - 1)]))),
             )
+        })
+        .child(
+            div()
+                .h(px(space::LINE))
+                .my(px(space::XS))
+                .bg(theme.separator),
+        )
     }
 
     /// Where it goes and its name: Category, Save to folder, Always save here, Save as.

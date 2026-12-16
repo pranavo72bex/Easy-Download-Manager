@@ -519,7 +519,7 @@ def main():
             # No progress or finished window opens over Firefox, as in chrome-check.py.
             "show_progress": False,
             "show_complete": False,
-            "popups_version": 2,
+            "popups_version": 3,
         }), encoding="utf-8")
         shim = engine_home / "host.sh"
         shim.write_text(f"#!/bin/sh\nexport EDM_HOME='{engine_home}'\nexec '{host}' \"$@\"\n", encoding="utf-8")

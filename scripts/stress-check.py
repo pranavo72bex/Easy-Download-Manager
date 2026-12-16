@@ -479,7 +479,7 @@ class EDM:
                          "check_updates": False, "watch_clipboard": False,
                          # This edition's mark: without it EDM takes the file for an older
                          # edition's and turns every pop-up on again.
-                         "popups_version": 2, **(settings or {})}
+                         "popups_version": 3, **(settings or {})}
         self.proc = None
         LIVE_DMS.append(self)
         self.conn = None

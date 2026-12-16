@@ -1202,7 +1202,7 @@ def table_as_read():
     (home / "downloads").mkdir()
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "show_progress": False, "show_complete": False,
-        "popups_version": 2}), encoding="utf-8")
+        "popups_version": 3}), encoding="utf-8")
     files = SlowFiles()
     app = edm_popen([str(BINARY), "--control", "0"], env=dict(os.environ, EDM_HOME=str(home)),
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -1358,7 +1358,7 @@ def main():
         "show_progress": False, "show_complete": False,
         # Settings of this version: an older file has the pop-ups turned on once (contract row
         # B63), which put a progress window over the list at the first download.
-        "popups_version": 2,
+        "popups_version": 3,
         # Three attempts, not a person's ten: the failing download's scene
         # would otherwise sit through minutes of half-minute retries.
         "attempts": 3,

@@ -10,7 +10,58 @@ use super::*;
 /// The card's picture, in points: 16 by 9 beside the title (the design of 2026-12-14).
 const PREVIEW_PICTURE: (f32, f32) = (160.0, 90.0);
 
+/// A file's thumbnail, in points: square, its kind's picture in it.
+const FILE_PICTURE: f32 = 56.0;
+
 impl Details {
+    /// One file's card at the head of the dialog: its kind's picture as its thumbnail, its name
+    /// over its address.
+    pub(super) fn file_card(&self, look: &Look, name: &str, address: gpui::Div) -> gpui::Div {
+        let (theme, screen) = (look.theme, &look.screen);
+        let kind = (!name.is_empty()).then(|| edm_core::classify(name, None));
+        let (path, colour) = crate::window::list::rowline::kind_picture(kind, theme);
+        div()
+            .flex()
+            .map(crate::window::mirror::row)
+            .gap(px(space::L))
+            .items_center()
+            .child(
+                div()
+                    .flex_none()
+                    .size(px(FILE_PICTURE))
+                    .rounded(px(space::CORNER_L))
+                    .bg(theme.control)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        gpui::svg()
+                            .path(path)
+                            .size(px(FILE_PICTURE / 2.0))
+                            .text_color(colour),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .min_w_0()
+                    .gap(px(space::XS))
+                    .when(!name.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .text_color(theme.text)
+                                .whitespace_nowrap()
+                                .text_ellipsis()
+                                .overflow_hidden()
+                                .child(screen.label(name.to_string())),
+                        )
+                    })
+                    .child(address),
+            )
+    }
+
     /// The video's card over its qualities, once its page is read (the design of 2026-12-14):
     /// its picture with its length on it, its title, the site and length, a "Video" tag.
     pub(super) fn preview_card(&self, look: &Look) -> Option<gpui::Div> {

@@ -1204,7 +1204,7 @@ def walk(edm, origin):
     pause(2)
     waiting = edm.row("later.bin")
     still = waiting and waiting["state"]["kind"] not in ("running", "completed")
-    edm.click("Start queue")
+    edm.menu("Downloads", "Start queue", "Main queue")
     r = edm.wait("later.bin", {"completed", "failed"}, 60)
     check("B19", "Add for later waits until Start queue, then completes",
           still and r["state"]["kind"] == "completed", f"before: {waiting['state']['kind'] if waiting else None}")
@@ -2327,7 +2327,7 @@ def torrent_row_commands():
         "progress": {"downloaded": 0, "total": None, "speed": 0.0, "eta": None},
         "filename": "qa", "magnet": magnet}]), encoding="utf-8")
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
@@ -2376,7 +2376,7 @@ def speed_limit_while_present():
     home = WORK / "speed-present"
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
@@ -2413,7 +2413,7 @@ def fourth_network():
         home = WORK / f"fourth-network-{name}"
         home.mkdir(parents=True)
         (home / "settings.json").write_text(json.dumps({
-            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
             "show_complete": False,
             "second_path": "edm-qa0", "third_path": third}), encoding="utf-8")
         edm = Dm(home)
@@ -2461,7 +2461,7 @@ def forgetting():
                      "filename": name, "finished_at": now - days * 86400, "path": str(saved / name)})
     (home / "queue.json").write_text(json.dumps(rows), encoding="utf-8")
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(saved), "theme": "dark", "popups_version": 2,
+        "download_dir": str(saved), "theme": "dark", "popups_version": 3,
         "show_complete": False, "forget_after_days": 7}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
@@ -2514,7 +2514,7 @@ def backing_up():
         home = WORK / name
         (home / "downloads").mkdir(parents=True)
         (home / "settings.json").write_text(json.dumps(dict({
-            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
             "show_complete": False}, **settings)), encoding="utf-8")
         (home / "queue.json").write_text(json.dumps(rows), encoding="utf-8")
         return home
@@ -2640,7 +2640,7 @@ def what_edm_connected_to(origin):
     home = WORK / "connected"
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
@@ -2678,7 +2678,7 @@ def webdav_and_server_line(origin):
     home = WORK / "webdav"
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
@@ -2705,7 +2705,7 @@ def activity_from_scripts(origin):
     home = WORK / "activity"
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
@@ -2741,7 +2741,7 @@ def checking_links(origin):
     home = WORK / "checked-links"
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
@@ -2796,7 +2796,7 @@ def reading_right_to_left(origin):
         home = WORK / f"direction-{code}"
         home.mkdir(parents=True)
         (home / "settings.json").write_text(json.dumps({
-            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+            "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
             "language": code, "show_complete": False,
             "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
         edm = Dm(home)
@@ -2843,7 +2843,7 @@ def statistics(origin):
                      "filename": name, "finished_at": now - days * 86400, "path": str(saved / name)})
     (home / "queue.json").write_text(json.dumps(rows), encoding="utf-8")
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(saved), "theme": "dark", "popups_version": 2,
+        "download_dir": str(saved), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
@@ -2895,7 +2895,7 @@ def metered_waits(origin):
     FILES["metered.bin"] = (8 * MiB, 1 * MiB, "plain")
     DATA["metered.bin"] = body("metered.bin", 8 * MiB)
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(saved), "theme": "dark", "popups_version": 2,
+        "download_dir": str(saved), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "on_metered": "wait", "battery_below": 30}), encoding="utf-8")
     os.environ["EDM_STATE_FILE"] = str(state)
@@ -2978,7 +2978,7 @@ def closing_keeps_running():
     home = WORK / "closing"
     (home / "downloads").mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2}), encoding="utf-8")
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
     try:
@@ -3012,7 +3012,7 @@ def told_and_titled(origin):
     home = WORK / "told"
     (home / "downloads").mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
@@ -3158,7 +3158,7 @@ def main():
     # new install opens on every download, as reference A does (B63 checks
     # those on a home of its own).
     (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     origin = start_server()

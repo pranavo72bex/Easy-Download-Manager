@@ -231,7 +231,7 @@ class Dm:
         self.settings = {
             "download_dir": str(self.downloads), "categorize": False, "connections": 8,
             "stream_quality": "best", "ask_panel_downloads": False, "ask_caught_downloads": False,
-            "show_progress": False, "show_complete": False, "popups_version": 2, "sound_on_complete": False,
+            "show_progress": False, "show_complete": False, "popups_version": 3, "sound_on_complete": False,
             "start_on_login": False, "check_updates": False, "cookies_file": "", "watch_clipboard": False,
             **settings,
         }

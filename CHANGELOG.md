@@ -4,6 +4,7 @@ What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
+- Download details shows one file's kind picture as a thumbnail beside its name and address.
 - The list shows the newest download on top when no column sorts it; Move up and Move down follow the list as shown.
 - Removed features that are not downloading: MP3 conversion, following a feed, file-host share links and RTMP recording; a visible QA run afterwards held 76 of 98 rows, no row failing that held before.
 
