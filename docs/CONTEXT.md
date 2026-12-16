@@ -15,7 +15,6 @@ Catalog only. Where two files disagree, `current.md` wins, then `behaviour-contr
 | `android.md` | factory | The Android app |
 | `RELEASING.md` | factory | Cutting a release |
 | `site-list.md` | factory | Sites checked in the human QA |
-| `zoo.md` | generated | Server behaviours and what EDM does (`EDM_WRITE_ZOO=1`; do not edit) |
 | `user-guide.md`, `guide/` | product | The Help menu's pages; read by the app and `xtask` |
 
 At the root: `CHANGELOG.md` (completed work), `bench/README.md` (reference A's frozen benchmark).

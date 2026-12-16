@@ -81,7 +81,7 @@ site, Scheduler, Speed limiter, Options. It is held together like this:
   take screenshots. `--headless` runs EDM with no window at all, and
   `edm-gpui mcp` serves the same as tools to an AI client over the Model
   Context Protocol.
-- **A server zoo with a ratchet** ([docs/zoo.md](zoo.md)): 31 ways real
+- **A server zoo with a ratchet**: 31 ways real
   servers behave — lying ranges, cut-off bodies, redirect loops, names only
   in a header — each with what EDM must do, held to a floor that only rises,
   with curl fetching the same files as a second opinion.

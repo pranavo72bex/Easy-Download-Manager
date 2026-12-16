@@ -200,11 +200,6 @@ pub const SWITCHES: &[Switch] = &[
         test_only: true,
     },
     Switch {
-        name: "EDM_WRITE_ZOO",
-        purpose: "Makes `tests/zoo.rs` write its table of sites out.",
-        test_only: true,
-    },
-    Switch {
         name: "EDM_YOUTUBE_HOST",
         purpose: "A test's server that stands in for YouTube.",
         test_only: true,

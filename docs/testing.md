@@ -39,8 +39,7 @@ cd crates/edm-catcher && cargo test                     # the extension's decisi
   night to night. A crash's input is uploaded; once fixed it becomes a test in the reader's
   own tests. Without a C++ compiler, `cargo check --no-default-features` in `fuzz/` checks the
   targets build.
-- `cargo test -p edm-core --test zoo -- --nocapture` runs the server zoo
-  ([zoo.md](zoo.md)); `EDM_RAISE_FLOOR=1` raises its floor after a fix.
+- `cargo test -p edm-core --test zoo -- --nocapture` runs the server zoo; `EDM_RAISE_FLOOR=1` raises its floor after a fix.
 - Tests use their own temporary directories and never touch a real
   Downloads folder or browser profile. A password or token in a test comes
   from `edm_test_support::secrets` (`crates/edm-test-support`), never
