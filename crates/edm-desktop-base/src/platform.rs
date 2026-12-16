@@ -13,8 +13,8 @@
 //! Contrast's colours, the accent colour and Windows 11's backdrop),
 //! `region` (how the computer writes numbers and dates), Windows' taskbar
 //! button (`taskbar`'s progress, `jumplist`), `drops` (what the system's
-//! drop target takes), `opened` (links and files macOS opens with EDM) and
-//! `a11y_tree` (what VoiceOver is given of each window); `metered` (whether the
+//! drop target takes) and `opened` (links and files macOS opens with EDM);
+//! `metered` (whether the
 //! connection is metered and the computer on its battery); `phone` (what the
 //! Android app hands in for the phone's own services). Each is reached
 //! from the crate's root as before (`edm_desktop_base::quiet`), but `opened` and `toast`, one
@@ -22,7 +22,6 @@
 //! itself: `console` (a Windows program's console), `permissions` (a file kept to this account) and `tray_host` (whether something shows
 //! the tray item). A system's `cfg` is written in this module alone.
 
-pub mod a11y_tree;
 pub mod accent;
 pub mod autostart;
 pub mod awake;

@@ -466,7 +466,6 @@ impl Downloads {
             .child(
                 div()
                     .id("table")
-                    .map(|table| crate::window::table::told_table(table, self))
                     .flex()
                     .flex_1()
                     .min_w_0()

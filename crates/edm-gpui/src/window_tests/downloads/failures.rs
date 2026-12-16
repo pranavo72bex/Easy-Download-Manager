@@ -237,40 +237,16 @@ fn failed_downloads_are_counted_above_the_list_with_retry_all() {
     h.until("the bar to go", |h| !h.shows("1 download didn’t finish"));
 }
 
-/// What the window says in its status line is also spoken: a failed action was only written
-/// there, in a muted line, and never announced.
 #[test]
-fn what_the_window_says_is_also_said_aloud() {
-    let world = world();
-    let mut h = world.harness();
-    h.view(|view| view.say("this computer could not open it".into()));
-    let (said, heard) = h.view(|view| {
-        (
-            view.status.said.as_ref().map(|(s, _)| s.clone()),
-            view.status.heard.as_ref().map(|(s, _)| s.clone()),
-        )
-    });
-    assert_eq!(said.as_deref(), Some("this computer could not open it"));
-    assert_eq!(heard, said);
-}
-
-#[test]
-fn a_failed_action_stays_as_a_bar_until_dismissed_and_is_said_aloud() {
+fn a_failed_action_stays_as_a_bar_until_dismissed() {
     let world = world();
     let mut h = world.harness();
     h.view(|view| view.say_failed("this computer could not open it".into()));
-    let (problems, heard, said) = h.view(|view| {
-        (
-            view.status.problems.clone(),
-            view.status.heard.as_ref().map(|(s, _)| s.clone()),
-            view.status.said.clone(),
-        )
-    });
+    let (problems, said) = h.view(|view| (view.status.problems.clone(), view.status.said.clone()));
     assert_eq!(
         problems,
         vec!["this computer could not open it".to_string()]
     );
-    assert_eq!(heard.as_deref(), Some("this computer could not open it"));
     assert!(
         said.is_none(),
         "a failure is not also the status line's note"

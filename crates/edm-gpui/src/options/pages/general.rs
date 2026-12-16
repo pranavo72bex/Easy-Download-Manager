@@ -122,7 +122,6 @@ fn appearance(
         div()
             .id(("scale-stop", i))
             .map(|c| crate::widgets::native::ringed(c, theme))
-            .role(gpui::Role::Button)
             // Centred under where the slider's thumb stands at this stop.
             .absolute()
             .top_0()
@@ -658,9 +657,6 @@ fn accent(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
                 };
                 div()
                     .id(("accent", i))
-                    .role(gpui::Role::RadioButton)
-                    .aria_label(accent_word(words))
-                    .aria_selected(on)
                     .flex_none()
                     .size(px(SWATCH + 2.0 * (SWATCH_RING + SWATCH_RING)))
                     .p(px(SWATCH_RING))

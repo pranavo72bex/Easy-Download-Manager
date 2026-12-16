@@ -12,7 +12,7 @@
 use edm_core::{Entry, State};
 use edm_desktop_base::columns::Column;
 use edm_desktop_base::i18n::t;
-use gpui::{div, prelude::*, uniform_list, Context, Role, SharedString};
+use gpui::{div, prelude::*, uniform_list, Context, SharedString};
 
 use crate::widgets::space;
 use crate::window::list::{kind_picture, Downloads};
@@ -252,13 +252,11 @@ fn with_size(line: gpui::Div, size: String, theme: Theme, screen: &Screen) -> gp
 /// A round button on a card, a finger's size, whose tap is its own and not the card's.
 fn round(
     id: (&'static str, usize),
-    words: SharedString,
+    _words: SharedString,
     theme: Theme,
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
-        .role(Role::Button)
-        .aria_label(words)
         .flex_none()
         .size(px(space::TOUCH))
         .flex()
@@ -276,7 +274,7 @@ fn round(
 fn card(
     view: &Downloads,
     row: &Entry,
-    i: usize,
+    _i: usize,
     kind: Option<edm_core::Category>,
     chosen: bool,
     theme: Theme,
@@ -298,12 +296,8 @@ fn card(
     let (left_words, size_after, right_words) = figures(row, &status, speed);
     div()
         .id(("card", id as usize))
-        .role(Role::ListItem)
-        .aria_label(SharedString::from(format!("{name}, {status}")))
-        .aria_selected(chosen)
         // Where the keys stand, said as the keyboard's place (as the table's row).
-        .when(view.list.cursor == Some(id), |r| r.aria_active_descendant())
-        .aria_row_index(i + 1)
+        .when(view.list.cursor == Some(id), |r| r)
         .w_full()
         .h(px(CARD_HEIGHT))
         // Its tile at the right, its buttons at the left, where the window is mirrored: the phone's

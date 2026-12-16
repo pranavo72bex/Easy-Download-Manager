@@ -12,7 +12,7 @@
 
 use edm_desktop_base::i18n::t;
 use edm_shell::app::places::Place;
-use gpui::{div, prelude::*, Context, Div, Role, SharedString, Stateful};
+use gpui::{div, prelude::*, Context, Div, SharedString, Stateful};
 
 use crate::widgets::space;
 use crate::window::list::Downloads;
@@ -127,7 +127,6 @@ pub(crate) fn nav<V: 'static>(
     // 2026-12-15: the floating bar overlapped; "use bottom navigation bar").
     div()
         .id("bottom-nav")
-        .role(Role::TabList)
         .flex_none()
         .w_full()
         .h(px(HEIGHT))
@@ -168,9 +167,6 @@ fn tab_drawn<V: 'static>(
     let colour = if lit { theme.text } else { theme.muted };
     div()
         .id(("bottom-tab", i))
-        .role(Role::Tab)
-        .aria_label(SharedString::from(words))
-        .aria_selected(lit)
         .flex_1()
         // Each a quarter of the bar whatever its word: at 200% "Options" ran past the screen's
         // edge (better-layout review); a word too long for its quarter is cut with "…".

@@ -11,11 +11,10 @@
 //! a pop-up holds its choices instead ([`held`]), and the port's next click
 //! on one of their words picks it, as a person's would.
 
-use gpui::{div, prelude::*, Action, App, Role, SharedString, Window};
+use gpui::{div, prelude::*, Action, App, SharedString, Window};
 use gpui_component::native_menu::NativeMenu;
 
 use crate::widgets::space;
-use crate::window::a11y::Told;
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
@@ -176,16 +175,12 @@ pub fn button_of(
             .clone()
             .filter(|open| open.field == field && open.item == item)
     });
-    let expanded = picking.is_some();
+    let _expanded = picking.is_some();
     let picker = picking.map(|open| phone_choices(open, theme, screen));
     div()
         .id((field, item))
         .when_some(picker, |button, picker| button.child(picker))
-        .role(Role::ComboBox)
         // Says whether its choices are open, as the side panel and Advanced do.
-        .aria_expanded(expanded)
-        // Told off to a screen reader where it is greyed.
-        .off_where_greyed()
         // Reached by Tab, opened by Space or Return.
         .tab_index(0)
         .focus_visible(move |s| s.border_2().border_color(theme.accent_text))
@@ -193,8 +188,8 @@ pub fn button_of(
         // reader said "00, pop-up button" with no way to tell start from stop or hour from
         // minute.
         .map(|b| match spoken_name(field) {
-            Some(name) => b.aria_label(name).aria_value(words.clone()),
-            None => b.aria_label(words.clone()),
+            Some(_name) => b,
+            None => b,
         })
         .h(px(CONTROL))
         .min_w(px(100.0))
@@ -460,10 +455,8 @@ fn phone_choices(open: Picking, theme: Theme, screen: &Screen) -> impl IntoEleme
                         .on_action(|_: &FocusNext, window, cx| step_picking(1, window, cx))
                         .on_action(|_: &FocusPrevious, window, cx| step_picking(-1, window, cx))
                 })
-                .role(Role::MenuItem)
-                .aria_label(words.clone())
                 // The tick told, as it is drawn.
-                .when(ticked, |l| l.aria_toggled(gpui::Toggled::True))
+                .when(ticked, |l| l)
                 .on_click(move |_, window, cx| {
                     close_picking_in(window, cx);
                     window.dispatch_action(Box::new(Pick { field, item, index }), cx);

@@ -11,7 +11,7 @@ use edm_core::{Entry, Id};
 use edm_desktop_base::i18n::{t, tn};
 use edm_desktop_base::row_edits::{self, MoveRename};
 use gpui::{
-    div, prelude::*, size, App, Bounds, Context, Entity, Role, SharedString, WeakEntity, Window,
+    div, prelude::*, size, App, Bounds, Context, Entity, SharedString, WeakEntity, Window,
     WindowBounds, WindowOptions,
 };
 use gpui_component::input::{InputEvent, InputState};
@@ -369,7 +369,6 @@ impl Render for MoveToQueue {
                         .child(
                             div()
                                 .id("queues")
-                                .role(Role::RadioGroup)
                                 .flex()
                                 .flex_col()
                                 .gap(px(space::S))

@@ -5,12 +5,11 @@
 
 //! A switch for an on/off setting, as the systems draw one now.
 
-use gpui::{div, prelude::*, Div, Role, SharedString, Stateful};
+use gpui::{div, prelude::*, Div, SharedString, Stateful};
 
 use super::ringed;
 use super::{on_a_phone, CONTROL};
 use crate::widgets::space;
-use crate::window::a11y::Told as _;
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
@@ -28,15 +27,7 @@ pub fn switch(
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .role(Role::Switch)
-        .aria_label(words.clone())
-        .off_where_greyed()
         .map(|c| ringed(c, theme))
-        .aria_toggled(if on {
-            gpui::Toggled::True
-        } else {
-            gpui::Toggled::False
-        })
         // Out by its ring's border on each side, so its words and its track stand where the
         // other rows' do (they were 2 points in from the pop-ups' rows).
         .mx(gpui::px(-2.0))
@@ -64,15 +55,7 @@ pub fn switch_inline(
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .role(Role::Switch)
-        .aria_label(words.clone())
-        .off_where_greyed()
         .map(|c| ringed(c, theme))
-        .aria_toggled(if on {
-            gpui::Toggled::True
-        } else {
-            gpui::Toggled::False
-        })
         .flex()
         // The switch at the right where the language reads right to left.
         .map(crate::window::mirror::row)

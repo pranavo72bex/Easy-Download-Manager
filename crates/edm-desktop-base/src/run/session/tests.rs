@@ -116,14 +116,10 @@ fn a_finish_and_a_failure_are_told_in_order_with_their_sounds() {
             Effect::Telling { expired: Some(2) },
             Effect::Failed {
                 id: 2,
-                name: failed.clone(),
-                why: why.clone(),
+                name: failed,
+                why,
             },
             Effect::Finished(vec![1]),
-            Effect::Told {
-                finished: vec![done.clone()],
-                failures: vec![(failed, why)],
-            },
             Effect::NotifyFile {
                 title: "Download finished",
                 name: done,
@@ -136,13 +132,7 @@ fn a_finish_and_a_failure_are_told_in_order_with_their_sounds() {
     // Told once: the next tick has nothing to tell.
     assert_eq!(
         session.tick(&backend, &rows, window()),
-        vec![
-            Effect::Telling { expired: None },
-            Effect::Told {
-                finished: vec![],
-                failures: vec![],
-            },
-        ]
+        vec![Effect::Telling { expired: None }]
     );
 }
 

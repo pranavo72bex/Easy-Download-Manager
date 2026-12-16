@@ -5,12 +5,11 @@
 
 //! A number field with minus and plus steppers beside it, each a finger's size.
 
-use gpui::{div, prelude::*, Div, Entity, Role, SharedString, Stateful};
+use gpui::{div, prelude::*, Div, Entity, SharedString, Stateful};
 use gpui_component::input::InputState;
 
 use super::{enabled, field_kind, CONTROL, NUMBER_FIELD, RADIUS, TEXT};
 use crate::widgets::space;
-use crate::window::a11y::Told as _;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
@@ -22,14 +21,11 @@ pub const NUMBER_STEPPERS: f32 = 2.0 * (CONTROL + space::S);
 fn step_button(
     id: impl Into<gpui::ElementId>,
     glyph: &'static str,
-    label: SharedString,
+    _label: SharedString,
     theme: Theme,
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .role(Role::Button)
-        .aria_label(label)
-        .off_where_greyed()
         .tab_index(0)
         .focus_visible(move |s| s.border_2().border_color(theme.ring(false)))
         .h(px(CONTROL))

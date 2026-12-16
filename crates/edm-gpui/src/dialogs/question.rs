@@ -11,8 +11,8 @@
 //! (the first rightmost), and the default is Return's.
 
 use gpui::{
-    div, prelude::*, size, App, Bounds, Context, FocusHandle, KeyDownEvent, Role, SharedString,
-    Window, WindowBounds, WindowKind, WindowOptions,
+    div, prelude::*, size, App, Bounds, Context, FocusHandle, KeyDownEvent, SharedString, Window,
+    WindowBounds, WindowKind, WindowOptions,
 };
 
 use crate::widgets::native;
@@ -186,8 +186,6 @@ impl Render for Question {
         let trailing: Vec<_> = trailing.into_iter().map(|i| button(i, cx)).collect();
         let root = div()
             .id("question")
-            .role(Role::AlertDialog)
-            .aria_label(self.asked.title.clone())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 // Return presses the default, which loses nothing; Escape

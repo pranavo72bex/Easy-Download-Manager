@@ -27,6 +27,7 @@ files. It does not:
 - unpack archives (ZIP, RAR, 7z, tar, archive passwords, multi-part sets, "Unpack when done")
 - cut part of a video (Part, Shape) or make GIFs
 - convert to MP3 or other sound formats
+- screen-reader support (the maintainer, 2026-12-16: "not essential for download manager")
 - save sites to read offline, or read feeds
 - check publishers' signatures
 - turn a file host's share page into its file itself (the browser hands the file over)
@@ -64,3 +65,6 @@ files. It does not:
   sits beside Add URL. The rail shows each picture once; the rest go under "More places" (⋯),
   which opens the panel. The toolbar's More menu opens outside the click (macOS), as the row
   menu does, so the window keeps answering while it is open.
+- 2026-12-16: screen-reader support removed (the maintainer: "not essential for download
+  manager"): no accessibility roles, labels, live regions or `ui.accessibility`; the browser
+  extension's own page keeps its HTML labels.

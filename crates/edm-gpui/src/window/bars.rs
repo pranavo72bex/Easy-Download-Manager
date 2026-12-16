@@ -172,8 +172,6 @@ pub(crate) fn framed(
                     .id("more-bars")
                     // A button as native::button is: named, reached by Tab, pressed by Space or
                     // Return, its place ringed.
-                    .role(gpui::Role::Button)
-                    .aria_label(gpui::SharedString::from(words.clone()))
                     .tab_index(0)
                     .rounded(px(native::RADIUS))
                     .focus_visible(move |s| s.border_2().border_color(theme.ring(false)))
@@ -201,8 +199,6 @@ fn quiet_link(
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
-        .role(gpui::Role::Button)
-        .aria_label(words.clone())
         .tab_index(0)
         .flex()
         .items_center()

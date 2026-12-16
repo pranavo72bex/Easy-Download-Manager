@@ -303,8 +303,6 @@ pub trait WindowProbe {
     fn type_text(&mut self, text: &str) -> Result<usize, String>;
     /// `ui.key`.
     fn key(&mut self, key: KeyPress) -> Result<(), String>;
-    /// `ui.accessibility`: what a screen reader is given of each window.
-    fn accessibility(&mut self) -> Result<Value, String>;
     /// `ui.windows`.
     fn windows(&mut self) -> Result<Windows, String>;
     /// `ui.window`, once [`Self::has_window`].
@@ -326,13 +324,12 @@ pub trait WindowProbe {
 }
 
 /// The methods [`input`] answers.
-pub const INPUT_METHODS: [&str; 9] = [
+pub const INPUT_METHODS: [&str; 8] = [
     "ui.texts",
     "ui.click",
     "ui.scroll",
     "ui.type",
     "ui.key",
-    "ui.accessibility",
     "ui.windows",
     "ui.window",
     "ui.move_window",
@@ -473,7 +470,6 @@ pub fn input(
             })?;
             Ok(serde_json::json!({ "pressed": name }))
         })(),
-        "ui.accessibility" => probe.accessibility(),
         "ui.windows" => json(probe.windows()),
         "ui.window" => (|| {
             if !probe.has_window() {

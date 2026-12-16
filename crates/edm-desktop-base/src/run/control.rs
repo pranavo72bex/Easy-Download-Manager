@@ -18,7 +18,7 @@
 //! `downloads.cancel`, `downloads.speed_limit`; and the window's own `ui.*`:
 //! `ui.inspect`, `ui.select {ids}`, `ui.place {place}`, `ui.texts`,
 //! `ui.click`, `ui.type`, `ui.key`, `ui.scroll`, `ui.windows`, `ui.window`,
-//! `ui.move_window`, `ui.accessibility` and `ui.screenshot {name}` (a PNG
+//! `ui.move_window` and `ui.screenshot {name}` (a PNG
 //! under `<EDM home>/screenshots`).
 //!
 //! The token is a bearer credential with no per-method authority: keep the

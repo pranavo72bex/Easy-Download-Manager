@@ -6,7 +6,7 @@
 //! A dialog's "?": its page of the guide, built into EDM and opened in the browser offline
 //! (`edm_desktop_base::help`).
 
-use gpui::{div, prelude::*, Div, Role, Stateful};
+use gpui::{div, prelude::*, Div, Stateful};
 
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
@@ -15,11 +15,9 @@ use crate::window::zoom::px;
 /// The "?" that opens the guide's page `page` (`docs/guide/<page>.md`), told as "Help" to a
 /// screen reader; where the page cannot be written, nothing opens.
 pub fn help_button(page: &'static str, theme: Theme, screen: &Screen) -> Stateful<Div> {
-    let words = edm_desktop_base::i18n::t("Help");
+    let _words = edm_desktop_base::i18n::t("Help");
     div()
         .id(gpui::ElementId::Name(format!("help-{page}").into()))
-        .role(Role::Button)
-        .aria_label(words)
         // Reached by Tab, pressed by Space or Return, ringed, as `native::button` is.
         .tab_index(0)
         .focus_visible(move |s| s.border_2().border_color(theme.ring(false)))

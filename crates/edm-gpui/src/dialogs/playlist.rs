@@ -23,7 +23,6 @@ use gpui_component::input::InputState;
 use crate::widgets::native;
 use crate::widgets::popup::{self, Pick};
 use crate::widgets::space;
-use crate::window::a11y::Told;
 use crate::window::list::Downloads;
 use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
@@ -187,8 +186,6 @@ impl Render for PlaylistWindow {
             let greyed = !ready && id != "cancel";
             native::button(id, t(words).into(), default, theme, &screen)
                 .when(greyed, |b| b.opacity(0.5))
-                // Told off to a screen reader too.
-                .off_if(greyed)
         };
         let root = crate::widgets::native::dialog("playlist", t("Playlist"), theme, cx, window)
             .track_focus(&self.focus)

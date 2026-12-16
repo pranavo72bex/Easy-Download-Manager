@@ -536,7 +536,6 @@ fn borrow<E: Styled>(cell: E, column: Column, widths: &Widths, extra: f32) -> E 
 /// and its whole words on hover where they are cut or the engine said more.
 pub(super) fn status_cell(
     row: &Entry,
-    place: usize,
     layout: Layout<'_>,
     whens: &format::Whens,
     theme: Theme,
@@ -545,7 +544,6 @@ pub(super) fn status_cell(
     let Layout {
         columns,
         widths,
-        told,
         name_room,
     } = layout;
     let column = Column::Status;
@@ -583,7 +581,6 @@ pub(super) fn status_cell(
     cell(column, widths)
         .font_features(crate::widgets::native::figures())
         .id(("status", row.id))
-        .when(told, |c| told_cell(c, place, said.clone()))
         .flex_col()
         .items_start()
         // Against the right where the window is mirrored.

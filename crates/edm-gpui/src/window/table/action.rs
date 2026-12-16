@@ -40,8 +40,6 @@ pub(crate) fn row_action(
     slot.child(
         div()
             .id(("row-action", id as usize))
-            .role(Role::Button)
-            .aria_label(SharedString::from(words))
             .size(px(26.0))
             .flex()
             .items_center()

@@ -142,13 +142,6 @@ impl Downloads {
                 &[&name],
             )),
             Effect::Finished(ids) => self.finished(&ids, cx),
-            // Said aloud from the status bar, not by the system's notification
-            // alone, which a screen reader may not read.
-            Effect::Told { finished, failures } => {
-                if let Some(sentence) = crate::window::a11y::heard(&finished, &failures) {
-                    self.status.heard = Some((sentence, Instant::now()));
-                }
-            }
             Effect::Problem(why) => self.status.problems.push(why),
             Effect::Armed(wanted) => self.say(tf(
                 "The schedule has set what EDM does when the downloads are done: {}.",

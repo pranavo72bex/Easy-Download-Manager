@@ -213,8 +213,6 @@ impl Links {
                                             .child(
                                                 div()
                                                     .id(("edit", i))
-                                                    .role(gpui::Role::Button)
-                                                    .aria_label(t("Edit"))
                                                     .map(|c| {
                                                         crate::widgets::native::ringed(c, theme)
                                                     })

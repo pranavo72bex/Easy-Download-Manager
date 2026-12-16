@@ -18,7 +18,7 @@ use edm_desktop_base::grabber::{templates, Grab, SiteFiles};
 use edm_desktop_base::i18n::{t, tf};
 use gpui::{
     div, prelude::*, size, uniform_list, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent,
-    Role, SharedString, UniformListScrollHandle, WeakEntity, Window, WindowBounds, WindowOptions,
+    SharedString, UniformListScrollHandle, WeakEntity, Window, WindowBounds, WindowOptions,
 };
 use gpui_component::input::{InputEvent, InputState};
 
@@ -426,9 +426,7 @@ impl Render for Grabber {
 
         let root = div()
             .id("grabber")
-            .role(Role::Dialog)
             .map(crate::window::mirror::text)
-            .aria_label(t("Grabber"))
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, pick: &Pick, window, cx| this.pick(pick, window, cx)))
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {

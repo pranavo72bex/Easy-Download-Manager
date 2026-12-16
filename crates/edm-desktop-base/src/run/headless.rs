@@ -347,11 +347,8 @@ impl Headless {
             // A window's: Add URL (`--new-download` asks for a window to add
             // in: there is none, and the order is not left for a later
             // launch), the progress and Download complete windows, a fresh
-            // link asked for, what a screen reader hears.
-            Effect::NewDownload
-            | Effect::Telling { .. }
-            | Effect::Finished(_)
-            | Effect::Told { .. } => {}
+            // link asked for.
+            Effect::NewDownload | Effect::Telling { .. } | Effect::Finished(_) => {}
             // Never asked with no window: "ask" waits, its reason said on the rows.
             Effect::AskMetered => {}
             // A followed playlist's or feed's reading came back: what is new added, as the

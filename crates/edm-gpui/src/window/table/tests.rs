@@ -6,27 +6,6 @@
 use super::*;
 
 #[test]
-fn the_list_is_told_as_a_table_of_headings_and_cells() {
-    use crate::window::a11y::node_of;
-    // The header's row and three of downloads, in four columns.
-    let table = node_of(&as_table(div().id("table"), 3, 4));
-    assert_eq!(table.role(), Role::Table);
-    assert_eq!(table.label(), Some("Downloads"));
-    assert_eq!(table.row_count(), Some(4));
-    assert_eq!(table.column_count(), Some(4));
-
-    let heading = node_of(&told_heading(div().id("size"), Column::Size, 2, Some(true)));
-    assert_eq!(heading.role(), Role::ColumnHeader);
-    assert_eq!(heading.label(), Some(Column::Size.title()));
-    assert_eq!(heading.column_index(), Some(2));
-
-    let cell = node_of(&told_cell(div().id(("size", 7usize)), 2, "1.5 MB"));
-    assert_eq!(cell.role(), Role::Cell);
-    assert_eq!(cell.label(), Some("1.5 MB"));
-    assert_eq!(cell.column_index(), Some(2));
-}
-
-#[test]
 fn a_heading_dropped_on_another_takes_its_place() {
     use Column::{Name, Queue, Size, Status};
     let order = vec![Name, Queue, Size, Status];

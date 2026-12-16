@@ -18,8 +18,8 @@ use edm_desktop_base::i18n::{t, tf};
 use edm_desktop_base::project;
 use edm_shell::app::update::Update;
 use gpui::{
-    div, prelude::*, size, App, Bounds, Context, KeyDownEvent, Role, SharedString, WeakEntity,
-    Window, WindowBounds, WindowOptions,
+    div, prelude::*, size, App, Bounds, Context, KeyDownEvent, SharedString, WeakEntity, Window,
+    WindowBounds, WindowOptions,
 };
 
 use crate::widgets::native;
@@ -74,8 +74,6 @@ impl Render for About {
             div()
                 .id(("page", i))
                 .map(|c| crate::widgets::native::ringed(c, theme))
-                .role(Role::Link)
-                .aria_label(SharedString::from(words))
                 .text_color(theme.accent_text)
                 .cursor_pointer()
                 .child(screen.label(words))
@@ -87,9 +85,7 @@ impl Render for About {
         });
         let root = div()
             .id("about")
-            .role(Role::Dialog)
             .map(crate::window::mirror::text)
-            .aria_label(t("About EDM"))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, _| {
                 if event.keystroke.key == "escape" {
@@ -204,8 +200,6 @@ impl Render for Tip {
         let tips = project::tips();
         let root = div()
             .id("tip")
-            .role(Role::Dialog)
-            .aria_label(t("Tip of the day"))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 match event.keystroke.key.as_str() {

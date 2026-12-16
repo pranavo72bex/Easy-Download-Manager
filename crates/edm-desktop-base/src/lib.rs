@@ -12,8 +12,7 @@
 //! `power` (When done, and the sounds), `autostart` (the Linux login item)
 //! and `toast` (Windows' notifications), with `desktop`, the application's
 //! `Platform` made of them (the window supplying what its crates do), and
-//! `login` (the macOS and Windows login item), `a11y_tree` (what VoiceOver
-//! is given of each window), `signals` (a logout or
+//! `login` (the macOS and Windows login item), `signals` (a logout or
 //! `kill` quits EDM as Exit does), `system_theme` and `contrast` (dark or
 //! light, and Windows' High Contrast colours, where the window library cannot
 //! say), and Windows' taskbar button (`taskbar`'s progress, `jumplist`); and
@@ -48,8 +47,8 @@ pub use error::Error;
 // One system's alone (`platform::opened` on macOS, `platform::toast` on Windows) are reached
 // through `platform`.
 pub use platform::{
-    a11y_tree, accent, autostart, awake, contrast, desktop, drops, idle, jumplist, login, metered,
-    mica, motion, phone, power, quiet, region, signals, system_theme, taskbar, wake,
+    accent, autostart, awake, contrast, desktop, drops, idle, jumplist, login, metered, mica,
+    motion, phone, power, quiet, region, signals, system_theme, taskbar, wake,
 };
 pub use run::{boot, client, control, headless, modes, probe, session, wakes};
 pub use view::{

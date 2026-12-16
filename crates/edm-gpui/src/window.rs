@@ -5,7 +5,6 @@
 
 //! The main window: the list and its table, the bars around it, its menus, and what each wake does.
 
-pub(crate) mod a11y;
 pub(crate) mod actions;
 pub(crate) mod bars;
 pub(crate) mod decorations;

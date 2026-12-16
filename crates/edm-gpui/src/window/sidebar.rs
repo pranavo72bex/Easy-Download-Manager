@@ -17,7 +17,7 @@ use edm_desktop_base::i18n::{name, t};
 use edm_shell::app::commands::Command;
 use edm_shell::app::places::Place;
 use edm_shell::settings::SIDEBAR_WIDTH;
-use gpui::{div, prelude::*, Context, Role, SharedString, Window};
+use gpui::{div, prelude::*, Context, SharedString, Window};
 
 use crate::window::list::Downloads;
 use crate::window::menus::Run;
@@ -229,8 +229,6 @@ pub fn sidebar(
         .child(
             div()
                 .id("sidebar")
-                .role(Role::List)
-                .aria_label(t("Places"))
                 .w_full()
                 .flex_1()
                 .min_h_0()
@@ -340,8 +338,6 @@ fn panel_button(
 ) -> impl IntoElement {
     div()
         .id(id)
-        .role(Role::Button)
-        .aria_label(t(words))
         .flex_none()
         .mx_2()
         .my_1()
@@ -391,10 +387,7 @@ fn group_heading(
         .font_weight(gpui::FontWeight::SEMIBOLD)
         .text_color(theme.muted)
         .when(!heading.is_empty(), |d| {
-            d.role(Role::Button)
-                .aria_label(t(heading))
-                .aria_expanded(!shut)
-                .map(|d| reachable(d, theme))
+            d.map(|d| reachable(d, theme))
                 .cursor_pointer()
                 .child(screen.label(t(heading)))
                 // An arrow drawn as the panel's other icons are, not a character of the font
@@ -444,8 +437,6 @@ fn projects(
                 let page: SharedString = search.page.clone().into();
                 div()
                     .id(("project", i))
-                    .role(Role::ListItem)
-                    .aria_label(name.clone())
                     .map(|d| reachable(d, theme))
                     .mx_2()
                     .px_2()
@@ -526,9 +517,6 @@ fn place_row(
     div().children(heading).child(
         div()
             .id(("place", i))
-            .role(Role::ListItem)
-            .aria_label(label.clone())
-            .aria_selected(chosen)
             .map(|d| reachable(d, theme))
             .mx_2()
             .px_2()
@@ -657,7 +645,7 @@ pub(crate) fn source_row(
     icon: &'static str,
     theme: Theme,
 ) -> gpui::Stateful<gpui::Div> {
-    reachable(row.aria_selected(chosen), theme)
+    reachable(row, theme)
         .relative()
         .h(px(PLACE_ROW))
         .px(px(crate::widgets::space::M))

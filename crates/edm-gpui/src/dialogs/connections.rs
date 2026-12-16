@@ -11,7 +11,7 @@
 use edm_core::contacted::Contact;
 use edm_desktop_base::i18n::t;
 use gpui::{
-    div, prelude::*, size, Action, App, Bounds, Context, KeyDownEvent, Role, Window, WindowBounds,
+    div, prelude::*, size, Action, App, Bounds, Context, KeyDownEvent, Window, WindowBounds,
     WindowOptions,
 };
 
@@ -99,9 +99,7 @@ impl Render for ConnectionsWindow {
         let more_below = self.scroll.max_offset().y > gpui::px(0.0);
         let root = div()
             .id("connections")
-            .role(Role::Dialog)
             .map(crate::window::mirror::text)
-            .aria_label(t("What EDM connected to"))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, _| {
                 if matches!(event.keystroke.key.as_str(), "escape" | "enter") {

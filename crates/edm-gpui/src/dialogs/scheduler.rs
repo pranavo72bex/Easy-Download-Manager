@@ -19,8 +19,8 @@ use edm_desktop_base::power::WhenDone;
 use edm_desktop_base::scheduler::SchedulerDraft;
 use edm_shell::app::commands::Command;
 use gpui::{
-    div, prelude::*, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, Role,
-    SharedString, WeakEntity, Window, WindowBounds, WindowOptions,
+    div, prelude::*, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, SharedString,
+    WeakEntity, Window, WindowBounds, WindowOptions,
 };
 use gpui_component::input::{InputEvent, InputState};
 

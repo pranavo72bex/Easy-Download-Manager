@@ -327,9 +327,6 @@ pub(crate) struct Status {
     /// Whether `said` says a queue waits for the schedule, so the status bar does not say it
     /// twice (`statusbar::parts`).
     pub(crate) said_schedule_wait: bool,
-    /// What finished or failed last, said aloud to a screen reader from the status bar and not
-    /// drawn (`a11y::heard`), and when.
-    pub(crate) heard: Option<(String, Instant)>,
     /// Problems to show above the list, each until dismissed.
     pub(crate) problems: Vec<String>,
     /// Finished rows Remove took off, kept a moment for Undo.

@@ -5,6 +5,8 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Screen-reader support is removed: EDM's window no longer publishes names, roles or spoken announcements to VoiceOver, Narrator or Orca.
+
 - A failed row says its reason in two or three words ("Link no longer works", "Disk full", "Download failed"); the whole sentence is on hover and in Download details (contract row B41).
 - A running row says its own speed after its percent ("28% · 16.4 MB/s") while the Transfer rate column is hidden.
 - The "N selected" count sits beside Add URL, so the search box no longer moves when rows are chosen.

@@ -134,8 +134,6 @@ impl Details {
                             let picked_label = choice.label.clone();
                             div()
                                 .id(("quality", i))
-                                .role(Role::RadioButton)
-                                .aria_label(words.clone())
                                 .px(px(space::L))
                                 .py(px(space::S))
                                 // A finger's least on a phone.
@@ -538,7 +536,6 @@ impl Details {
         body.child(
             div()
                 .id("details-more")
-                .role(gpui::Role::Button)
                 .h(px(space::TOUCH))
                 .flex()
                 .items_center()

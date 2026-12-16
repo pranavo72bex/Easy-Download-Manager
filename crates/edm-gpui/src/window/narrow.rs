@@ -249,8 +249,6 @@ impl Downloads {
                 list.child(
                     div()
                         .id("add-floating")
-                        .role(gpui::Role::Button)
-                        .aria_label(add)
                         .absolute()
                         .bottom(px(lifted))
                         // Where the thumb is in a language read right to left, too (E19).
@@ -556,8 +554,6 @@ fn snackbar(n: usize, theme: Theme, screen: &Screen, cx: &mut Context<Downloads>
         .child(
             div()
                 .id("snackbar-undo")
-                .role(gpui::Role::Button)
-                .aria_label(undo)
                 .flex_none()
                 .min_w(px(space::TOUCH))
                 .h(px(space::TOUCH))
@@ -597,9 +593,6 @@ fn pills(place: &Place, theme: Theme, screen: &Screen, cx: &mut Context<Download
         let words = edm_desktop_base::i18n::t(words);
         div()
             .id(words)
-            .role(gpui::Role::Tab)
-            .aria_label(gpui::SharedString::from(words))
-            .aria_selected(lit)
             .h(px(crate::widgets::space::TOUCH))
             .px(px(crate::widgets::space::L))
             .flex()

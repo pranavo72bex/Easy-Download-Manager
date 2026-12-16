@@ -19,7 +19,7 @@
 
 use std::rc::Rc;
 
-use gpui::{div, prelude::*, AnyElement, App, Div, Role, SharedString, Stateful, Window};
+use gpui::{div, prelude::*, AnyElement, App, Div, SharedString, Stateful, Window};
 
 use crate::widgets::{native, space};
 use crate::window::screen::Screen;
@@ -99,7 +99,7 @@ pub(crate) fn scrim(id: impl Into<gpui::ElementId>, hooks: &Hooks) -> Stateful<D
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sheet(
     id: impl Into<gpui::ElementId>,
-    label: SharedString,
+    _label: SharedString,
     name: Stateful<Div>,
     name_taps: bool,
     items: Vec<AnyElement>,
@@ -145,8 +145,6 @@ pub(crate) fn sheet(
                 .child(
                     div()
                         .id("sheet-close")
-                        .role(Role::Button)
-                        .aria_label(close_words)
                         .flex_none()
                         .size(px(space::TOUCH))
                         .flex()
@@ -166,8 +164,6 @@ pub(crate) fn sheet(
         .child(drag_area(name_taps, hooks.clone()));
     div()
         .id(id)
-        .role(Role::Menu)
-        .aria_label(label)
         .absolute()
         .bottom(gpui::px(-drag.down.max(0.0)))
         .left_0()

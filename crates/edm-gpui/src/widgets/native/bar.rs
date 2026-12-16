@@ -6,10 +6,8 @@
 //! A download's bar as the progress window and the details pane draw it: one drawing for both
 //!, each drawing its own, one mirrored and told to a screen reader, one not.
 
-use edm_desktop_base::i18n::t;
 use gpui::{div, prelude::*, Stateful};
 
-use crate::window::a11y::Told as _;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
@@ -24,7 +22,6 @@ pub fn bar(
 ) -> Stateful<gpui::Div> {
     div()
         .id(id)
-        .progress_bar(t("Progress"), f64::from(fraction))
         .h(px(height))
         .flex_1()
         .flex()

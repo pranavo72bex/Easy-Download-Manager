@@ -79,8 +79,6 @@ pub fn rail(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
     }
     div()
         .id("sidebar-rail")
-        .role(Role::List)
-        .aria_label(t("Places"))
         .w(px(RAIL))
         .flex_none()
         .h_full()
@@ -136,9 +134,6 @@ fn button(
     let tip = words.clone();
     div()
         .id(id)
-        .role(Role::Button)
-        .aria_label(words)
-        .aria_selected(lit)
         .flex_none()
         .size(px(BUTTON))
         .flex()

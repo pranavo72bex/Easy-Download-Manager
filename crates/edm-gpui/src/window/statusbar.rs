@@ -12,9 +12,8 @@
 
 use edm_desktop_base::format::rate;
 use edm_desktop_base::i18n::{t, tf, tn};
-use gpui::{div, prelude::*, Role};
+use gpui::{div, prelude::*};
 
-use crate::window::a11y::Told;
 use crate::window::list::Downloads;
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
@@ -141,18 +140,16 @@ pub fn statusbar(
     // Undo, for the moment after downloads were taken off the list.
     let undo = view.status.undo.live();
     let mut said = parts(view);
-    let whole = said.join(" ");
+    let _whole = said.join(" ");
     // The last part, the speed limit, is a control: the same
     // words as the rest, with a pop-up button's up-and-down mark after them so it is seen to be
     // one before the pointer finds it, then in the link's colour under the pointer, as Undo; a
     // click pops up Downloads › Speed limiter's items.
     let limit = said.pop().unwrap_or_default();
     // Read to a screen reader as it is shown, without the dot before it.
-    let named = limit.trim_start_matches('·').trim().to_string();
+    let _named = limit.trim_start_matches('·').trim().to_string();
     let limiter = div()
         .id("speed-limiter")
-        .role(Role::Button)
-        .aria_label(named)
         .group("speed-limiter")
         .cursor_pointer()
         .hover(|s| s.text_color(theme.accent_text))
@@ -186,33 +183,9 @@ pub fn statusbar(
                 .group_hover("speed-limiter", |s| s.text_color(theme.accent_text)),
         );
     let slices = slices_pill(view, theme, screen, cx);
-    // What finished or failed a moment ago, for a screen reader alone.
-    let heard = view
-        .status
-        .heard
-        .as_ref()
-        .filter(|(_, at)| at.elapsed() < SAID_FOR)
-        .map(|(sentence, _)| sentence.clone());
     div()
         .id("status")
-        .role(Role::Status)
-        .aria_label(whole)
         .relative()
-        // Said aloud as it changes, and drawn nowhere: a point of its own,
-        // not the bar, whose speeds change every second.
-        .when_some(heard, |bar, sentence| {
-            bar.child(
-                div()
-                    .id("heard")
-                    .role(Role::Status)
-                    .aria_label(sentence)
-                    .said_aloud()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size(px(1.0)),
-            )
-        })
         .h(px(HEIGHT))
         .flex_none()
         .flex()
@@ -248,8 +221,6 @@ pub fn statusbar(
             bar.child(
                 div()
                     .id("undo")
-                    .role(Role::Button)
-                    .aria_label(t("Undo"))
                     .map(|undo| {
                         if crate::window::mirror::rtl() {
                             undo.mr_2()
@@ -292,8 +263,6 @@ fn slices_pill(
     };
     div()
         .id("slices")
-        .role(Role::Button)
-        .aria_label(density.clone())
         // Cut with "…" in a narrow bar, as the parts before it are (German at 360 points).
         .min_w_0()
         .overflow_hidden()

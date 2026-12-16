@@ -8,7 +8,7 @@
 
 use edm_desktop_base::i18n::t;
 use edm_desktop_base::options::{self, Tab};
-use gpui::{div, prelude::*, Context, Div, Role, SharedString, Stateful, Window};
+use gpui::{div, prelude::*, Context, Div, SharedString, Stateful, Window};
 
 use super::Options;
 use crate::widgets::{native, space};
@@ -49,7 +49,6 @@ impl Options {
             .collect();
         div()
             .id("pages")
-            .role(Role::TabList)
             .flex()
             .flex_col()
             .overflow_y_scroll()
@@ -130,7 +129,6 @@ impl Options {
             .child(screen.label(t("Auto-saved")));
         div()
             .id("pages")
-            .role(Role::TabList)
             .flex()
             .flex_col()
             .overflow_y_scroll()
@@ -156,8 +154,6 @@ impl Options {
         let words = t("More options");
         let entry = gpui::div()
             .id("more-options")
-            .role(Role::Button)
-            .aria_label(words)
             .on_click(cx.listener(|this, _, window, cx| {
                 this.cancel(window);
                 if let Some(view) = this.view.upgrade() {
@@ -190,8 +186,6 @@ impl Options {
     ) -> gpui::Stateful<gpui::Div> {
         let entry = div()
             .id(SharedString::from(words))
-            .role(Role::Tab)
-            .aria_label(SharedString::from(t(words)))
             .on_click(cx.listener(move |this, _, _, cx| this.show(tab, cx)))
             // On the pages' strip, the arrows move from page to page, the keyboard's
             // place with them, as a tab view's do.

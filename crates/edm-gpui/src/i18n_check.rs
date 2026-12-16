@@ -375,7 +375,7 @@ fn literals(text: &str) -> Vec<(String, &str)> {
 
 /// The GPUI window's own words go through the catalogs: a literal handed
 /// straight to where a person sees or hears it (a status sentence, a
-/// problem, a screen reader's name, a menu item, a system panel's title or
+/// problem, a menu item, a system panel's title or
 /// filter) reads in English whatever the language. A
 /// literal there must be the English a `t`, `tf` or `tn` call is given,
 /// which the scan above then holds to be in every catalog.
@@ -383,8 +383,7 @@ fn literals(text: &str) -> Vec<(String, &str)> {
 fn the_gpui_window_hands_no_english_straight_to_a_person() {
     let gpui = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     // Where words go to be seen or heard.
-    const SHOWN: [&str; 9] = [
-        ".aria_label(",
+    const SHOWN: [&str; 8] = [
         ".say(",
         "problems.push(",
         ".note(",

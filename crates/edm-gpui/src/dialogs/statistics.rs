@@ -12,7 +12,7 @@ use edm_desktop_base::format;
 use edm_desktop_base::i18n::{t, tf};
 use edm_desktop_base::statistics::{day_words, fraction, Share, Statistics};
 use gpui::{
-    div, prelude::*, size, Action, App, Bounds, Context, KeyDownEvent, Role, Window, WindowBounds,
+    div, prelude::*, size, Action, App, Bounds, Context, KeyDownEvent, Window, WindowBounds,
     WindowOptions,
 };
 
@@ -234,9 +234,7 @@ impl Render for StatisticsWindow {
         let more_below = self.scroll.max_offset().y > gpui::px(0.0);
         let root = div()
             .id("statistics")
-            .role(Role::Dialog)
             .map(crate::window::mirror::text)
-            .aria_label(t("Statistics"))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, _| {
                 if matches!(event.keystroke.key.as_str(), "escape" | "enter") {

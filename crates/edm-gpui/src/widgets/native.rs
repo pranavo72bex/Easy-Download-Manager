@@ -12,10 +12,9 @@
 //! side). Every dialog is built from these, so they agree with one another
 //! and with the system's.
 
-use gpui::{div, prelude::*, Div, Entity, FontWeight, Role, SharedString, Stateful};
+use gpui::{div, prelude::*, Div, Entity, FontWeight, SharedString, Stateful};
 
 use crate::widgets::space;
-use crate::window::a11y::{Greyed, Told};
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
@@ -223,10 +222,6 @@ pub fn button(
     let face = if default { theme.accent } else { theme.window };
     div()
         .id(id)
-        .role(Role::Button)
-        .aria_label(words.clone())
-        // Told off to a screen reader where it is greyed.
-        .off_where_greyed()
         // Reached by Tab, pressed by Space or Return, its place ringed.
         .tab_index(0)
         .focus_visible(move |s| s.border_2().border_color(theme.ring(default)))
@@ -269,16 +264,8 @@ pub fn checkbox(
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .role(Role::CheckBox)
-        .aria_label(words.clone())
-        .off_where_greyed()
         // Reached by Tab, ticked by Space, its place ringed.
         .map(|c| ringed(c, theme))
-        .aria_toggled(if ticked {
-            gpui::Toggled::True
-        } else {
-            gpui::Toggled::False
-        })
         .flex()
         .items_center()
         // A finger's least on a phone. On a computer no least of 0: a page
@@ -425,9 +412,6 @@ pub fn radio(
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .role(Role::RadioButton)
-        .aria_label(words.clone())
-        .off_where_greyed()
         // Reached by Tab, chosen by Space, its place ringed; the arrows move
         // to the radio before or after it, as in the system's groups of them.
         .map(|c| ringed(c, theme))
@@ -441,11 +425,6 @@ pub fn radio(
                 _ => return,
             }
             cx.stop_propagation();
-        })
-        .aria_toggled(if on {
-            gpui::Toggled::True
-        } else {
-            gpui::Toggled::False
         })
         .flex()
         .items_center()
@@ -479,22 +458,18 @@ pub fn radio(
 /// blocking on the wrapper itself left its own controls clickable: a greyed
 /// check box still turned). The wheel still scrolls the page it is on:
 /// occluded whole, a greyed control stopped Options' Advanced page short of
-/// its end for a pointer resting on it. Each of EDM's controls in it is told
-/// off to a screen reader too (`a11y::Greyed`).
+/// its end for a pointer resting on it.
 pub fn enabled<E: IntoElement>(on: bool, element: E) -> Div {
-    div()
-        .relative()
-        .child(Greyed::new(!on, element))
-        .when(!on, |d| {
-            d.opacity(0.45).child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full()
-                    .block_mouse_except_scroll(),
-            )
-        })
+    div().relative().child(element).when(!on, |d| {
+        d.opacity(0.45).child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .block_mouse_except_scroll(),
+        )
+    })
 }
 
 /// A dialog's own way out, which its window's close button takes too, as
@@ -558,8 +533,6 @@ fn dialog_with<V: CloseButton>(
     let (label, back) = (label.into(), back.into());
     let mut root = div()
         .id(id)
-        .role(Role::Dialog)
-        .aria_label(label.clone())
         .map(crate::window::mirror::text)
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
             if event.keystroke.key == "escape" {

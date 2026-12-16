@@ -279,10 +279,6 @@ impl WindowProbe for Probe<'_, '_> {
         Ok(())
     }
 
-    fn accessibility(&mut self) -> Result<Value, String> {
-        edm_desktop_base::a11y_tree::windows()
-    }
-
     fn windows(&mut self) -> Result<probe::Windows, String> {
         // Each window's frame on the screen (points, from the top left), and
         // its inside: the frame less its title bar.

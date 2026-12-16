@@ -603,8 +603,6 @@ impl Options {
         let row = |id: &'static str, words: &'static str, colour: gpui::Rgba| {
             div()
                 .id(id)
-                .role(gpui::Role::Button)
-                .aria_label(gpui::SharedString::from(t(words)))
                 .min_h(px(space::TOUCH))
                 .px(px(space::L))
                 .flex()

@@ -6,11 +6,10 @@
 //! A section's heading, words under a control, and a dialog's failure note that a screen
 //! reader hears.
 
-use gpui::{div, prelude::*, Div, FontWeight, Role, SharedString, Stateful};
+use gpui::{div, prelude::*, Div, FontWeight, SharedString, Stateful};
 
 use super::SMALL_TEXT;
 use crate::widgets::space;
-use crate::window::a11y::Told;
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
@@ -62,11 +61,7 @@ pub fn says(
     theme: Theme,
     screen: &Screen,
 ) -> Stateful<Div> {
-    let region = div()
-        .id(id)
-        .role(Role::Status)
-        .aria_label(words.clone().unwrap_or_default())
-        .said_aloud();
+    let region = div().id(id);
     match words {
         Some(words) => region.child(note(words, theme.warning, screen)),
         // Out of the flow, so a column's gap is not put beside it.

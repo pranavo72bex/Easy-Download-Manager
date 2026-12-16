@@ -12,8 +12,8 @@
 use edm_core::State;
 use edm_desktop_base::i18n::{t, tn};
 use gpui::{
-    div, prelude::*, size, Action, App, Bounds, Context, ExternalPaths, MouseButton, Role,
-    SharedString, WeakEntity, Window, WindowBounds, WindowKind, WindowOptions,
+    div, prelude::*, size, Action, App, Bounds, Context, ExternalPaths, MouseButton, SharedString,
+    WeakEntity, Window, WindowBounds, WindowKind, WindowOptions,
 };
 use gpui_component::native_menu::NativeMenu;
 
@@ -100,8 +100,6 @@ impl Render for DropTarget {
         let over = self.over;
         div()
             .id("drop-target")
-            .role(Role::Button)
-            .aria_label(SharedString::from(t("Drop target")))
             .track_focus(&self.focus)
             .size_full()
             .p(px(crate::widgets::space::XS))

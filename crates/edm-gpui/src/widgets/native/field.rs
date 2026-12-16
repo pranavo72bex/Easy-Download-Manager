@@ -55,14 +55,13 @@ pub fn secret_field_if(
 /// painted the field's text over a box laid on it, so both were read at once (`path_field`).
 pub(super) fn field_drawn(
     input: &Entity<InputState>,
-    name: &'static str,
+    _name: &'static str,
     on: bool,
     drawn: bool,
     theme: Theme,
     secret: bool,
 ) -> Div {
     let field = Input::new(input)
-        .aria_label(edm_desktop_base::i18n::t(name))
         .disabled(!on)
         .when(secret, Input::mask_toggle);
     let held = input.clone();

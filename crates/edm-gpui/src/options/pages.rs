@@ -514,8 +514,6 @@ pub(crate) fn search(
         found.push(
             div()
                 .id(SharedString::from(format!("found-{name}")))
-                .role(gpui::Role::Link)
-                .aria_label(SharedString::from(t(name)))
                 .map(|c| native::ringed(c, theme))
                 .mt(px(space::M_L))
                 .font_weight(gpui::FontWeight::SEMIBOLD)

@@ -8,7 +8,7 @@
 
 use edm_desktop_base::i18n::t;
 use edm_shell::app::commands::Command;
-use gpui::{div, prelude::*, svg, Role};
+use gpui::{div, prelude::*, svg};
 
 use crate::window::list::Downloads;
 use crate::window::menus::Run;
@@ -103,8 +103,6 @@ pub(super) fn more_button(
     let said = t("More");
     div()
         .id("toolbar-more")
-        .role(Role::Button)
-        .aria_label(said)
         .flex()
         .when(!(picture && worded), |b| b.flex_col())
         .items_center()

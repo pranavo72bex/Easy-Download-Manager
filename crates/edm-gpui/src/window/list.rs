@@ -20,7 +20,7 @@ use edm_core::{Entry, State};
 use edm_desktop_base::boot::Wake;
 use edm_desktop_base::session::Session;
 use edm_shell::app::backend::Backend;
-use gpui::{div, prelude::*, Context, FocusHandle, Role, Window};
+use gpui::{div, prelude::*, Context, FocusHandle, Window};
 
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
@@ -562,18 +562,14 @@ impl Downloads {
         self.run(command, cx);
     }
 
-    /// Says `sentence` in the status bar, and aloud to a screen reader (`status.heard`, a live
-    /// region): a failed Open or a setting not kept was only written in the muted line.
+    /// Says `sentence` in the status bar.
     pub fn say(&mut self, sentence: String) {
-        let now = std::time::Instant::now();
-        self.status.heard = Some((sentence.clone(), now));
-        self.status.said = Some((sentence, now));
+        self.status.said = Some((sentence, std::time::Instant::now()));
         self.status.said_schedule_wait = false;
     }
 
-    /// A failed action as a bar above the list, kept until dismissed, and said aloud (row Z35).
+    /// A failed action as a bar above the list, kept until dismissed (row Z35).
     pub fn say_failed(&mut self, why: String) {
-        self.status.heard = Some((why.clone(), std::time::Instant::now()));
         self.status.problems.push(why);
     }
 }
@@ -619,8 +615,6 @@ impl Render for Downloads {
         let shown = self.shown_bars(update_bar, browser_bar, narrow, theme, &screen, cx);
         let root = div()
             .id("downloads")
-            .role(Role::Application)
-            .aria_label("EDM")
             .size_full()
             .flex()
             .flex_col()
@@ -723,9 +717,6 @@ mod tests {
         assert!(!super::reads_only("ui.click"));
         assert!(!super::reads_only("batch"));
         assert!(!super::reads_only("downloads.add"));
-        // A screen reader's tree is written only while a frame is drawn: reading it draws one,
-        // so the next read holds what is on screen now (an Add URL card opened since).
-        assert!(!super::reads_only("ui.accessibility"));
     }
 
     use super::{clock, IDLE, RUNNING};

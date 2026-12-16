@@ -8,7 +8,7 @@
 //! side and in the order it sets.
 
 use edm_desktop_base::i18n::t;
-use gpui::{div, prelude::*, svg, Context, MouseButton, Role, Window, WindowControlArea};
+use gpui::{div, prelude::*, svg, Context, MouseButton, Window, WindowControlArea};
 
 use crate::widgets::space;
 use crate::window::list::Downloads;
@@ -109,7 +109,7 @@ fn linux_button(
     cx: &mut Context<Downloads>,
 ) -> gpui::AnyElement {
     use gpui::WindowButton::{Close, Maximize, Minimize};
-    let (id, path, words) = match button {
+    let (id, path, _words) = match button {
         Minimize => ("window-min", "icons/window-minimize.svg", t("Minimize")),
         Maximize if maximized => ("window-max", "icons/window-restore.svg", t("Restore")),
         Maximize => ("window-max", "icons/window-maximize.svg", t("Maximize")),
@@ -117,8 +117,6 @@ fn linux_button(
     };
     div()
         .id(id)
-        .role(Role::Button)
-        .aria_label(words)
         .flex_none()
         .size(gpui::px(LINUX_BUTTON))
         .rounded_full()
@@ -201,7 +199,7 @@ fn dialog_linux_button(
     _window: &Window,
 ) -> gpui::AnyElement {
     use gpui::WindowButton::{Maximize, Minimize};
-    let (id, path, words) = match button {
+    let (id, path, _words) = match button {
         Minimize => ("window-min", "icons/window-minimize.svg", t("Minimize")),
         Maximize if maximized => ("window-max", "icons/window-restore.svg", t("Restore")),
         Maximize => ("window-max", "icons/window-maximize.svg", t("Maximize")),
@@ -209,8 +207,6 @@ fn dialog_linux_button(
     };
     div()
         .id(id)
-        .role(Role::Button)
-        .aria_label(words)
         .flex_none()
         .size(gpui::px(LINUX_BUTTON))
         .rounded_full()
@@ -243,8 +239,6 @@ fn dialog_close_button(
 ) -> gpui::AnyElement {
     div()
         .id("window-close")
-        .role(Role::Button)
-        .aria_label(t("Close"))
         .flex_none()
         .size(gpui::px(LINUX_BUTTON))
         .rounded_full()

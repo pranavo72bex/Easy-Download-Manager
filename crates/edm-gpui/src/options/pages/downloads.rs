@@ -59,13 +59,6 @@ fn connections(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Cont
         div()
             .id(SharedString::from(format!("preset-{count}")))
             .map(|c| crate::widgets::native::faced(c, theme.control, on, theme))
-            .role(gpui::Role::RadioButton)
-            .aria_label(SharedString::from(t(words)))
-            .aria_toggled(if on {
-                gpui::Toggled::True
-            } else {
-                gpui::Toggled::False
-            })
             .px(px(space::M))
             // A finger's least on a phone.
             .h(px(if crate::platform::ON_A_PHONE {

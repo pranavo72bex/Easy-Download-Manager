@@ -10,10 +10,9 @@
 
 use edm_desktop_base::i18n::t;
 use edm_shell::app::commands::Command;
-use gpui::{div, prelude::*, svg, Context, Role, Window};
+use gpui::{div, prelude::*, svg, Context, Window};
 
 use crate::widgets::space;
-use crate::window::a11y::Told;
 use crate::window::list::Downloads;
 use crate::window::menus::Run;
 use crate::window::screen::Screen;
@@ -146,8 +145,6 @@ pub fn toolbar(
     }
     div()
         .id("toolbar")
-        .role(Role::Toolbar)
-        .aria_label(t("Toolbar"))
         // A bar of its own under the title bar, the design spec's 52 points (the maintainer,
         // 2026-12-14: "add appbar in homescreen"): where the buttons do not fit across the
         // window (a narrow one, a larger text size), those at the end go under More (`more.rs`).
@@ -231,10 +228,6 @@ fn button(
         .then(|| edm_desktop_base::i18n::name(&view.current_queue()).to_string());
     let button = div()
         .id(command.id())
-        .role(Role::Button)
-        .aria_label(words)
-        // Greyed, told off to a screen reader too.
-        .off_if(!enabled)
         // Dragged onto another button, it takes that one's place, as
         // a column's heading does (View › Customize toolbar shows or
         // hides each).
@@ -362,8 +355,6 @@ fn queue_arrow(command: Command, queues: Vec<String>, theme: Theme) -> impl Into
     });
     div()
         .id((command.id(), 1usize))
-        .role(Role::Button)
-        .aria_label(named)
         .w(px(QUEUE_ARROW))
         .flex()
         .items_center()

@@ -10,10 +10,9 @@
 //! to go back. Drawn by EDM, not the system's, as a phone has no menus of the system's to show.
 
 use edm_desktop_base::i18n::t;
-use gpui::{div, prelude::*, Context, Div, OwnedMenu, OwnedMenuItem, Role, Stateful, Window};
+use gpui::{div, prelude::*, Context, Div, OwnedMenu, OwnedMenuItem, Stateful, Window};
 
 use crate::widgets::{bottomsheet, space};
-use crate::window::a11y::Told;
 use crate::window::list::Downloads;
 use crate::window::screen::Screen;
 use crate::window::theme::Theme;
@@ -387,8 +386,6 @@ fn quick_row(
             Some(
                 div()
                     .id(("sheet-quick", i))
-                    .role(Role::Button)
-                    .aria_label(gpui::SharedString::from(words.clone()))
                     .flex_1()
                     .min_w_0()
                     .py(px(space::M))
@@ -471,8 +468,6 @@ fn item_drawn(
             .into_any_element(),
         OwnedMenuItem::Submenu(sub) => bottomsheet::line(("sheet-item", i), theme)
             .when_some(key, |l, key| keyed(l, key, cx))
-            .role(Role::MenuItem)
-            .aria_label(sub.name.clone())
             .on_click(cx.listener(move |view, _, _, cx| {
                 view.sheet_submenu(i);
                 cx.notify();
@@ -504,11 +499,8 @@ fn item_drawn(
             let picture = picture_of(action.as_ref());
             bottomsheet::line(("sheet-item", i), theme)
                 .when_some(key, |l, key| keyed(l, key, cx))
-                .role(Role::MenuItem)
-                .aria_label(gpui::SharedString::from(name.clone()))
                 // Told off and ticked, as it is drawn.
-                .off_if(disabled)
-                .when(*checked, |l| l.aria_toggled(gpui::Toggled::True))
+                .when(*checked, |l| l)
                 .when(disabled, |l| l.text_color(theme.muted))
                 .when(!disabled, |l| {
                     l.on_click(cx.listener(move |view, _, window, cx| {

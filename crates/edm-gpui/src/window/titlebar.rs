@@ -21,8 +21,7 @@
 
 use edm_desktop_base::i18n::{t, tn};
 use gpui::{
-    div, point, prelude::*, svg, Context, MouseButton, Role, SharedString, Window,
-    WindowControlArea,
+    div, point, prelude::*, svg, Context, MouseButton, SharedString, Window, WindowControlArea,
 };
 use gpui_component::input::Input;
 use gpui_component::native_menu::NativeMenu;
@@ -199,8 +198,6 @@ pub fn titlebar(
     let menu_titles = menu_titles_in_window(view);
     div()
         .id("titlebar")
-        .role(Role::Group)
-        .aria_label(t("Filter"))
         .relative()
         .h(gpui::px(height()))
         .flex_none()
@@ -261,8 +258,6 @@ pub fn titlebar(
                     bar.child(
                         div()
                             .id("menu-titles")
-                            .role(Role::MenuBar)
-                            .aria_label(t("Menu"))
                             .relative()
                             .flex()
                             .flex_none()
@@ -284,11 +279,9 @@ pub fn titlebar(
 
 /// A button of a phone's top bar: a finger's target ([`space::TOUCH`]), its picture
 /// [`phone_icon`]; its own click, not the bar's, whose double-click zooms the window.
-fn phone_button(id: &'static str, words: &'static str, theme: Theme) -> gpui::Stateful<gpui::Div> {
+fn phone_button(id: &'static str, _words: &'static str, theme: Theme) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
-        .role(Role::Button)
-        .aria_label(words)
         .flex_none()
         .min_w(px(space::TOUCH))
         .h(px(space::TOUCH))
@@ -325,15 +318,13 @@ pub fn narrow_titlebar(
 ) -> impl IntoElement {
     let button = |id: &'static str, words: &'static str| phone_button(id, words, theme);
     let icon = phone_icon;
-    let menu = t("Menu");
+    let _menu = t("Menu");
     let places = t("Places");
     let filter = t("Filter");
     let close = t("Close");
     let (leading, trailing) = window_buttons(theme, window, cx);
     let bar = div()
         .id("titlebar")
-        .role(Role::Group)
-        .aria_label(menu)
         .h(gpui::px(narrow_height()))
         .flex_none()
         .flex()
@@ -385,11 +376,10 @@ pub fn narrow_titlebar(
         // Every place, the drawer, from the ☰ at the bar's leading end, as a phone's apps open
         // their navigation drawer (the maintainer, 2026-12-14: "add the Places in top left on
         // mobile view as hamburger menu"); the ⋯ it replaced is Options' More options.
-        let drawer_open = view.layout.narrow.drawer.is_some();
+        let _drawer_open = view.layout.narrow.drawer.is_some();
         bar.child(
             button("places-button", places)
                 .ml(px(space::XS))
-                .aria_expanded(drawer_open)
                 .on_click(cx.listener(|view, _, window, cx| {
                     // The keys to the list, so Back (Escape) closes the drawer: the button keeps
                     // the press from the window, and a sheet just closed held them.
@@ -570,8 +560,6 @@ fn menu_title(
 ) -> impl IntoElement {
     div()
         .id(("menu-title", index))
-        .role(Role::MenuItem)
-        .aria_label(name.clone())
         .h(px(24.0))
         .px(px(space::M))
         .flex()
@@ -657,18 +645,11 @@ const BAR_CORNER: f32 = native::RADIUS + 1.0;
 
 /// The button that shows or hides the categories at the window's left, as
 /// the system's sidebar button: its symbol, a highlight under the pointer.
-fn sidebar_button(shown: bool, theme: Theme, cx: &mut Context<Downloads>) -> impl IntoElement {
+fn sidebar_button(_shown: bool, theme: Theme, cx: &mut Context<Downloads>) -> impl IntoElement {
     use edm_shell::app::commands::Command;
     let words = t(Command::ToggleCategories.label());
     div()
         .id("sidebar-button")
-        .role(Role::Button)
-        .aria_label(words)
-        .aria_toggled(if shown {
-            gpui::Toggled::True
-        } else {
-            gpui::Toggled::False
-        })
         .flex_none()
         .w(px(BAR_BUTTON))
         .h(px(BAR_BUTTON_HEIGHT))

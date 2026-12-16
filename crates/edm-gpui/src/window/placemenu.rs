@@ -11,7 +11,7 @@
 
 use edm_desktop_base::i18n::t;
 use edm_shell::app::places::{folder_of, place_menu, Place, PlaceAction};
-use gpui::{anchored, deferred, div, prelude::*, Context, Pixels, Point, Role};
+use gpui::{anchored, deferred, div, prelude::*, Context, Pixels, Point};
 
 use crate::widgets::space;
 use crate::window::list::Downloads;
@@ -212,8 +212,6 @@ pub fn menu(
         anchored().position(at).child(
             div()
                 .id("place-menu")
-                .role(Role::Menu)
-                .aria_label(t("Place menu"))
                 .min_w(px(220.0))
                 .py_1()
                 // A popup's corners, its items' (`CORNER_S`) the same curve inside it: 4, 3 in and
@@ -241,13 +239,11 @@ pub fn menu(
 /// what a click does.
 fn item(
     id: impl Into<gpui::ElementId>,
-    words: &'static str,
+    _words: &'static str,
     theme: Theme,
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id.into())
-        .role(Role::MenuItem)
-        .aria_label(words)
         // 3 in, so with the border its corners follow the menu's (`CORNER_L`).
         .mx(px(space::XS - space::LINE))
         .px_2()

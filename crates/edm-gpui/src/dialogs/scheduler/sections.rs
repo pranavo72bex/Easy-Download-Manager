@@ -39,10 +39,7 @@ impl Scheduler {
                 let chosen = *queue == self.draft.queue;
                 let q = queue.clone();
                 crate::window::sidebar::source_row(
-                    div()
-                        .id(("queue", i))
-                        .role(Role::ListItem)
-                        .aria_label(edm_desktop_base::i18n::name(queue)),
+                    div().id(("queue", i)),
                     chosen,
                     "icons/place-queue.svg",
                     theme,

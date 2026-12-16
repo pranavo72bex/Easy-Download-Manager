@@ -105,9 +105,7 @@ pub(crate) fn search_box(
                 .when(shut, |d| d.flex_none().w_0().invisible())
                 .child(
                     gpui::Styled::h(
-                        Input::new(&view.list.filter)
-                            .appearance(false)
-                            .aria_label(t("Filter")),
+                        Input::new(&view.list.filter).appearance(false),
                         px(BOX_HEIGHT - 2.0),
                     )
                     .text_size(px(native::TEXT))
@@ -128,8 +126,6 @@ pub(crate) fn search_box(
                 // the whole target was the circle.
                 div()
                     .id("clear-filter")
-                    .role(Role::Button)
-                    .aria_label(t("Clear"))
                     .flex_none()
                     .size(px(CLEAR_TARGET))
                     .mr(px(-space::XS))

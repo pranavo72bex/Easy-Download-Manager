@@ -17,7 +17,7 @@ use edm_desktop_base::columns::Column;
 use edm_desktop_base::format;
 use edm_desktop_base::i18n::t;
 use gpui::{
-    div, prelude::*, uniform_list, AnyElement, Context, Div, Role, SharedString, Stateful, Window,
+    div, prelude::*, uniform_list, AnyElement, Context, Div, SharedString, Stateful, Window,
 };
 
 use crate::widgets::space;
@@ -41,11 +41,8 @@ pub(crate) use empty::PHONE_EMPTY;
 use widths::{own_width, width};
 
 pub(crate) use cells::{gone, leave, row_bar};
+pub use heading::header;
 pub(crate) use heading::moved_onto;
-#[cfg(test)]
-use heading::{as_table, told_heading};
-pub use heading::{header, told_table};
-use heading::{maybe_told, told_cell};
 
 /// The header's height, in points: 38, its words small capitals over the 54-point rows (the
 /// maintainer's design spec, 2026-12-14; it was the rows' own 28).
@@ -192,29 +189,21 @@ fn words_room(column: Column, widths: &Widths, name_room: f32) -> f32 {
     width_of(column, widths).unwrap_or(name_room) - 16.0
 }
 
-/// `cell` with `whole` on hover where its words are `cut`, told to a screen reader as
-/// `maybe_told` does.
+/// `cell` with `whole` on hover where its words are `cut`.
 fn whole_where_cut(
     cell: gpui::Div,
-    told: bool,
     id: impl Into<gpui::ElementId>,
-    place: usize,
     whole: SharedString,
     cut: bool,
 ) -> AnyElement {
     if !cut {
-        return maybe_told(cell, told, id, place, whole);
+        return cell.into_any_element();
     }
-    let cell = cell.id(id);
-    let cell = if told {
-        told_cell(cell, place, whole.clone())
-    } else {
-        cell
-    };
-    cell.tooltip(move |window, cx| {
-        gpui_component::tooltip::Tooltip::new(whole.clone()).build(window, cx)
-    })
-    .into_any_element()
+    cell.id(id)
+        .tooltip(move |window, cx| {
+            gpui_component::tooltip::Tooltip::new(whole.clone()).build(window, cx)
+        })
+        .into_any_element()
 }
 
 /// A cell of `column` sized as its column is: one line, cut short with an
@@ -433,27 +422,11 @@ pub(crate) fn shown_name(
     edm_desktop_base::programs::plain(&name).into()
 }
 
-/// A row as a screen reader says it: its file's name, then its status.
-fn spoken(
-    row: &Entry,
-    names: &std::collections::HashMap<edm_core::Id, String>,
-) -> gpui::SharedString {
-    format!(
-        "{}, {}",
-        shown_name(row, names),
-        edm_desktop_base::rows::status_of(row)
-    )
-    .into()
-}
-
-/// The columns shown, in order, and the widths a person gave them; and
-/// whether a screen reader is reading the window, so each cell is told as
-/// one (`maybe_told`).
+/// The columns shown, in order, and the widths a person gave them.
 #[derive(Clone, Copy)]
 struct Layout<'a> {
     columns: &'a [Column],
     widths: &'a Widths,
-    told: bool,
     /// The file name's width, in points at 100%: what the other columns leave it.
     name_room: f32,
 }
@@ -470,7 +443,6 @@ fn row_cells(
     let Layout {
         columns,
         widths,
-        told,
         name_room,
     } = layout;
     let (names, whens) = (&view.known.shown_names, &view.known.whens);
@@ -478,7 +450,7 @@ fn row_cells(
     columns
         .iter()
         .enumerate()
-        .map(|(place, &column)| match column {
+        .map(|(_place, &column)| match column {
             Column::Name => {
                 let (picture, _) = kind_picture(kind, theme);
                 // In the secondary text's colour, each kind told by its shape: the accent marks
@@ -510,22 +482,12 @@ fn row_cells(
                             .flex_col()
                             .gap(px(space::XS))
                             .child(cells::name_drawn(&name, screen))
-                            .children(cells::row_bar(row, theme).map(|bar| {
-                                // Its value, 0 to 100, told to a screen reader (U23).
-                                use crate::window::a11y::Told as _;
-                                div()
-                                    .id(("bar", row.id))
-                                    .progress_bar(
-                                        t("Progress"),
-                                        row.progress.fraction().unwrap_or(0.0),
-                                    )
-                                    .child(bar)
-                            })),
+                            .children(cells::row_bar(row, theme)),
                     );
                 // Its picture and the gap after it.
                 let room = words_room(column, widths, name_room) - 24.0;
                 let cut = cut(&name, room);
-                whole_where_cut(named, told, ("name", id), place, name, cut)
+                whole_where_cut(named, ("name", id), name, cut)
             }
             // The queue a download waits in, by its name: it was a dot under a
             // heading with no word.
@@ -539,9 +501,9 @@ fn row_cells(
                     .when(!theme.is_chosen(), |c| c.text_color(theme.muted))
                     .child(fitted(screen.label(queue.clone())));
                 let cut = cut(&queue, words_room(column, widths, name_room));
-                whole_where_cut(named, told, ("queue", id), place, queue.into(), cut)
+                whole_where_cut(named, ("queue", id), queue.into(), cut)
             }
-            Column::Status => cells::status_cell(row, place, layout, whens, theme, screen),
+            Column::Status => cells::status_cell(row, layout, whens, theme, screen),
             _ => {
                 let mut said = words(column, row, whens);
                 // A row not saved yet shows the folder it will go to, without that guess
@@ -563,7 +525,7 @@ fn row_cells(
                     .text_color(theme.muted)
                     .child(fitted(screen.label(said.clone())));
                 let cut = cut(&said, words_room(column, widths, name_room));
-                whole_where_cut(worded, told, (column.key(), id), place, said, cut)
+                whole_where_cut(worded, (column.key(), id), said, cut)
             }
         })
         .collect()
@@ -575,8 +537,6 @@ fn row_cells(
 fn group_heading(words: SharedString, theme: Theme, screen: &Screen) -> AnyElement {
     div()
         .id(gpui::ElementId::Name(format!("heading-{words}").into()))
-        .role(Role::Heading)
-        .aria_label(words.clone())
         .w_full()
         .h(px(ROW_HEIGHT))
         .px(px(space::L))
@@ -598,13 +558,10 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
     uniform_list(
         "rows",
         count,
-        cx.processor(move |this, range: std::ops::Range<usize>, window, cx| {
+        cx.processor(move |this, range: std::ops::Range<usize>, _window, cx| {
             // The rows are built as the list is laid out, after `render`:
             // part of the frame all the same (`costs::drawing`).
             let _drawing = edm_shell::app::costs::drawing();
-            // Each cell a node of its own only while a screen reader reads
-            // the window: nothing else asks for them.
-            let told = window.is_a11y_active();
             this.laid_out(range.clone(), cx);
             let categories = this.known.drawn.categories();
             let columns = columns(this);
@@ -628,7 +585,7 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                         .and_then(|&r| this.rows.get(r))
                         .map(|row| (line, at, nth, row)),
                 })
-                .map(|(line, i, nth, row)| {
+                .map(|(line, _i, nth, row)| {
                     let kind = this.list.places.placed(row, &categories).0;
                     let chosen = this.list.selected.contains(&row.id);
                     // A chosen row as Options marks its chosen page: the accent's soft tint and
@@ -659,16 +616,12 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                     let id = row.id;
                     let drawn = div()
                         .id(("row", id as usize))
-                        .role(Role::Row)
                         // What a screen reader says of it: its file and how
                         // it stands, as the row shows them (it said nothing).
-                        .aria_label(spoken(row, &this.known.shown_names))
-                        .aria_selected(chosen)
                         // Where the arrow keys stand, said as the keyboard's place while the
                         // list keeps the focus: moving the choice was silent to a screen reader.
-                        .when(this.list.cursor == Some(id), |r| r.aria_active_descendant())
+                        .when(this.list.cursor == Some(id), |r| r)
                         // Its place in the table, under the header's row.
-                        .aria_row_index(i + 1)
                         .w_full()
                         .h(px(ROW_HEIGHT))
                         .px_1()
@@ -704,7 +657,6 @@ pub fn rows(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                             Layout {
                                 columns: &columns,
                                 widths: &widths,
-                                told,
                                 name_room,
                             },
                             kind,

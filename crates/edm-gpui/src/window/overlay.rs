@@ -130,8 +130,6 @@ pub(crate) fn card_frame<V: 'static>(
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
-        .role(gpui::Role::Dialog)
-        .aria_label(title.clone())
         .map(crate::window::mirror::text)
         .flex()
         .flex_col()
@@ -154,8 +152,6 @@ pub(crate) fn card_frame<V: 'static>(
                 .child(
                     div()
                         .id("card-close")
-                        .role(gpui::Role::Button)
-                        .aria_label(edm_desktop_base::i18n::t("Close"))
                         .p(px(crate::widgets::space::XS))
                         .rounded(px(crate::widgets::space::CORNER_S))
                         .hover(move |s| s.bg(theme.control))

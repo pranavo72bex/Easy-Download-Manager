@@ -906,10 +906,6 @@ fn ui_methods_refused_when_headless() {
         Err("there is no window to move".to_string())
     );
 
-    // ui.accessibility returns empty array
-    let acc = edm.answer("ui.accessibility", &Value::Null).unwrap();
-    assert_eq!(acc, json!([]));
-
     // ui.windows returns empty
     let windows = edm.answer("ui.windows", &Value::Null).unwrap();
     assert_eq!(windows["main"], Value::Null);

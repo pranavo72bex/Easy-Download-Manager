@@ -7,7 +7,7 @@
 //! each by its title, its address on hover; a click asks Check now, Stop following or Close
 //! (`Downloads::follow_asked`).
 
-use gpui::{div, prelude::*, Context, Role, SharedString};
+use gpui::{div, prelude::*, Context, SharedString};
 
 use crate::window::list::Downloads;
 use crate::window::screen::Screen;
@@ -32,8 +32,6 @@ pub(super) fn rows(
             let address: SharedString = follow.address.clone().into();
             div()
                 .id(("followed", i))
-                .role(Role::ListItem)
-                .aria_label(name.clone())
                 .map(|d| super::reachable(d, theme))
                 .mx_2()
                 .px_2()

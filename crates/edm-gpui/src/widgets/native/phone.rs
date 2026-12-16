@@ -5,7 +5,7 @@
 
 //! A phone's own parts of a dialog: its top bar.
 
-use gpui::{div, prelude::*, Div, FontWeight, Role, SharedString};
+use gpui::{div, prelude::*, Div, FontWeight, SharedString};
 
 use crate::widgets::space;
 use crate::window::theme::Theme;
@@ -34,8 +34,6 @@ pub fn phone_bar(
             bar.child(
                 div()
                     .id("phone-back")
-                    .role(Role::Button)
-                    .aria_label(back_words.clone())
                     .h(px(space::TOUCH))
                     .min_w(px(space::TOUCH))
                     .flex()

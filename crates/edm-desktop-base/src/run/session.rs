@@ -138,13 +138,6 @@ pub enum Effect {
     },
     /// The downloads that finished, in the order read.
     Finished(Vec<Id>),
-    /// What was told, for a screen reader to hear too.
-    Told {
-        /// The names of the downloads that finished.
-        finished: Vec<String>,
-        /// The name of each download that failed, with why.
-        failures: Vec<(String, String)>,
-    },
     /// A notification.
     Notify {
         /// Its title.
@@ -282,8 +275,7 @@ impl Session {
         effects.push(Effect::Telling { expired });
         let mut finished: Vec<(String, String)> = Vec::new();
         let mut finished_ids: Vec<Id> = Vec::new();
-        // Each failure's name and why, said aloud too.
-        let mut failures: Vec<(String, String)> = Vec::new();
+        let mut failed = false;
         for read in detected {
             // The rows gone through only for a read that found a download finished or failed:
             // a read of figures alone, four times a second while downloads run, went through
@@ -295,10 +287,10 @@ impl Session {
                     let (name, why) = (name_of(row), crate::rows::status_of(row));
                     effects.push(Effect::Failed {
                         id: row.id,
-                        name: name.clone(),
-                        why: why.clone(),
+                        name,
+                        why,
                     });
-                    failures.push((name, why));
+                    failed = true;
                 }
                 if read.finished.contains(&row.id) {
                     finished.push((name_of(row), row.path.clone()));
@@ -315,11 +307,6 @@ impl Session {
         if !finished_ids.is_empty() {
             effects.push(Effect::Finished(finished_ids));
         }
-        let failed = !failures.is_empty();
-        effects.push(Effect::Told {
-            finished: finished.iter().map(|(name, _)| name.clone()).collect(),
-            failures,
-        });
         match finished.as_slice() {
             [] => {}
             [(name, path)] => effects.push(Effect::NotifyFile {

@@ -459,7 +459,7 @@ FILES = {
     "same.bin": (1 * MiB, 0, "plain"),            # the same file from a second address (B73)
     "only.bin": (2 * MiB, 0, "plain"),            # held to one network (B77)
     "cnl.bin": (1 * MiB, 0, "plain"),             # handed over by a Click'n'Load page (B92)
-    # Running while the main window's title and what a screen reader is given are read: about 48 s
+    # Running while the main window's title is read: about 48 s
     # on eight connections; one that finishes at once beside it.
     "told.bin": (48 * MiB, 128 * 1024, "plain"),
     "told-done.bin": (1 * MiB, 0, "plain"),
@@ -1008,22 +1008,6 @@ def walk(edm, origin):
     check("B01", "Download with nothing typed asks for an address and adds nothing",
           "Type or paste the address of what to download." in shown and not edm.rows(),
           f"{len(edm.rows())} rows")
-    if sys.platform == "darwin":
-        # What VoiceOver is given of the refusal: the note is a live region,
-        # always there, named by what it says once it says something. Read through
-        # NSAccessibility as B42's buttons are; that VoiceOver speaks it is a person's to hear.
-        refusal = "Type or paste the address of what to download."
-        told = []
-        for _ in range(30):
-            got = (edm.call("ui.accessibility").get("result") or {}).get("windows") or []
-            # Add URL is a card over EDM's window (B42): read in whichever window holds it.
-            told = [e for w in got for e in w.get("elements", [])
-                    if refusal in " ".join(str(e.get(k) or "") for k in ("label", "title", "value"))]
-            if told:
-                break
-            time.sleep(0.4)
-        check("B01", "a screen reader is given the refusal in Add URL",
-              bool(told), f"elements carrying it: {[(e.get('role'), e.get('label')) for e in told][:3]}")
     edm.click("Cancel")
     edm.open_add_url()
     edm.call("ui.type", text=f"{files}/big.bin")
@@ -1421,21 +1405,6 @@ def walk(edm, origin):
     check("B42", "Add URL opens as a card over the middle of EDM's window",
           "Add URL" in edm.dialogs() and over and "Download" in words,
           f"EDM {main}, dialog {box}, words {words[:6]}")
-    if sys.platform == "darwin":
-        # What VoiceOver is given of the dialog's own window, read by EDM itself
-        # through NSAccessibility: AccessKit builds a window's tree only once it is first asked,
-        # so it is asked until its buttons are there. Linux's is read over AT-SPI
-        # (linux-gui-check.sh) and Windows' over UI Automation (windows-a11y-check.py).
-        heard = []
-        for _ in range(30):
-            got = (edm.call("ui.accessibility").get("result") or {}).get("windows") or []
-            heard = [e.get("title") or e.get("label") for w in got for e in w.get("elements", [])
-                     if e.get("role") == "AXButton" and (e.get("title") or e.get("label"))]
-            if "Download" in heard and "Cancel" in heard:
-                break
-            time.sleep(0.4)
-        check("B42", "a screen reader is given Add URL's Download and Cancel",
-              "Download" in heard and "Cancel" in heard, f"buttons a screen reader is given there: {heard}")
     edm.click("Cancel")
     pause(0.6)
     check("B42", "Cancel closes it", "Add URL" not in edm.dialogs(), f"{edm.dialogs()}")
@@ -3024,10 +2993,9 @@ def framed_and_readme():
 
 
 def told_and_titled(origin):
-    """Gaps rows U16 and U23, on a home of their own. U16: while a download runs the main
-    window's title says how far and how fast ("37% · 4.1 MB/s — EDM"), as the port and the
-    system read it, and it is "EDM" again once nothing runs. U23 on macOS (`told_list`); Windows'
-    screen reader is read by `windows-a11y-check.py` and Linux's by `linux-gui-check.sh`."""
+    """Gaps row U16, on a home of its own: while a download runs the main window's title says
+    how far and how fast ("37% · 4.1 MB/s — EDM"), as the port and the system read it, and it is
+    "EDM" again once nothing runs."""
     home = WORK / "told"
     (home / "downloads").mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
@@ -3065,16 +3033,10 @@ def told_and_titled(origin):
         # As the system has it: Windows' own list of the process's windows, AppKit's on macOS.
         if sys.platform == "win32":
             seen = win32_titles(edm.proc.pid)
-        elif sys.platform == "darwin":
-            seen = [w.get("title", "") for w in (edm.call("ui.accessibility").get("result") or {}).get("windows") or []]
         else:
             seen = None
         if seen is not None:
             check("U16", "and the system's own window says it so", any(TITLED.fullmatch(t) for t in seen), f"{seen}")
-        if sys.platform == "darwin":
-            told_list(edm, origin)
-        else:
-            print("  (U23: read by windows-a11y-check.py on Windows and linux-gui-check.sh on Linux)", flush=True)
         edm.call("command.run", id="downloads.stop_all")
         back = ""
         for _ in range(40):
@@ -3088,82 +3050,6 @@ def told_and_titled(origin):
             edm.quit()
         except Exception:
             edm.proc.kill()
-
-
-def told_list(edm, origin):
-    """Gaps row U23 on macOS, read in EDM itself through NSAccessibility (`ui.accessibility`), as
-    VoiceOver is given it: the list a table named Downloads, a row for each download under the
-    headings' row, each cell named; a greyed button told off; a running download's bar valued
-    from 0 to 100; "X finished." and "X failed: reason" said in the status region. Not read
-    here: Connections' open or shut state and a heading's sort, which AccessKit's macOS adapter
-    does not give (Windows' check reads Connections)."""
-    def elements():
-        got = (edm.call("ui.accessibility").get("result") or {}).get("windows") or []
-        return next((w.get("elements", []) for w in got if is_main_title(w.get("title", ""))), [])
-
-    def named(e):
-        return e.get("title") or e.get("label") or ""
-
-    def until(found, tries=25):
-        for _ in range(tries):
-            got = found(elements())
-            if got:
-                return got
-            time.sleep(0.4)
-        return found(elements())
-
-    def buttons(es):
-        return [(named(e), e.get("enabled")) for e in es if e.get("role") == "AXButton"][:16]
-
-    def off(es):
-        return [e for e in es if e.get("role") == "AXButton" and named(e) == "Delete" and e.get("enabled") is False]
-
-    def valued(es):
-        out = []
-        for e in es:
-            if e.get("role") == "AXProgressIndicator":
-                try:
-                    out.append(float(e.get("value")))
-                except (TypeError, ValueError):
-                    pass
-        return [v for v in out if 0 <= v <= 100]
-
-    # The tree is built once it is asked for, and the cells are told once something reads.
-    until(lambda es: [e for e in es if e.get("role") == "AXRow"])
-    # Said for twelve seconds from a point of the status region of its own: read at once.
-    edm.call("downloads.add", urls=[f"{origin}/files/told-done.bin"])
-    edm.wait("told-done.bin", ("completed", "failed"), 30)
-    said = until(lambda es: [named(e) for e in es if "told-done.bin finished." in named(e)], 12)
-    check("U23", "\"X finished.\" is said in the status region", bool(said), f"{said}")
-    edm.call("downloads.add", urls=[f"{origin}/files/told-missing.bin"])
-    edm.wait("told-missing.bin", ("failed",), 30)
-    said = until(lambda es: [named(e) for e in es if "told-missing.bin failed: " in named(e)], 12)
-    check("U23", "and \"X failed: reason\"", bool(said), f"{said}")
-
-    edm.call("ui.select", ids=[])
-    pause(0.8)
-    now = elements()
-    of = lambda role: [e for e in now if e.get("role") == role]
-    tables, cells, rows = [named(e) for e in of("AXTable")], [named(e) for e in of("AXCell")], edm.rows()
-    check("U23", "the list is a table named Downloads", "Downloads" in tables, f"tables {tables}")
-    check("U23", "a row for each download under the headings' row", len(of("AXRow")) == len(rows) + 1,
-          f"{len(of('AXRow'))} rows for {len(rows)} downloads")
-    check("U23", "the headings named as the columns are",
-          all(h in cells for h in ("File name", "Size", "Status")), f"cells {cells[:24]}")
-    check("U23", "each download's name a cell of its row",
-          all(n in cells for n in ("told.bin", "told-done.bin", "told-missing.bin")), f"cells {cells[:24]}")
-    on = [e for e in of("AXButton") if named(e) == "Add URL" and e.get("enabled") is not False]
-    check("U23", "a greyed button is told off: Delete with nothing chosen, Add URL not",
-          bool(off(now)) and bool(on), f"buttons {buttons(now)}")
-    done = edm.row("told-done.bin")
-    edm.call("ui.select", ids=[done["id"]] if done else [])
-    pause(0.8)
-    check("U23", "and no longer once a finished download is chosen",
-          bool(done) and not until(off, 5), f"buttons {buttons(elements())}")
-    bars = until(valued, 10)
-    check("U23", "the running download's bar has its value, 0 to 100",
-          bool(bars) and (edm.row("told.bin") or {}).get("state", {}).get("kind") == "running",
-          f"bars {[e.get('value') for e in elements() if e.get('role') == 'AXProgressIndicator']}")
 
 
 def main():
@@ -3241,9 +3127,9 @@ def main():
             print(f"  FAIL         {row}  " + "; ".join(w for ok, w, _ in got if not ok), flush=True)
     if "WALK" in RESULTS:
         failed.append("WALK")
-    # The gaps rows' own checks, not the contract's (U16's title, U23's screen reader on macOS):
+    # The gaps rows' own checks, not the contract's (U16's title):
     # said and counted as the walk is.
-    gaps_rows = ["U16", "U23"]
+    gaps_rows = ["U16"]
     for row in gaps_rows:
         got = RESULTS.get(row) or []
         if not all(ok for ok, _, _ in got):

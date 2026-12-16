@@ -65,9 +65,6 @@ impl WindowProbe for Stand {
         self.asked.push(format!("{key:?}"));
         Ok(())
     }
-    fn accessibility(&mut self) -> Result<Value, String> {
-        Ok(json!({ "windows": [] }))
-    }
     fn windows(&mut self) -> Result<Windows, String> {
         Ok(Windows {
             pixels_per_point: Some(2.0),

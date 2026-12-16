@@ -239,10 +239,6 @@ impl WindowProbe for Probe<'_> {
         Err(NO_WINDOW.into())
     }
 
-    fn accessibility(&mut self) -> Result<Value, String> {
-        Ok(json!([]))
-    }
-
     fn windows(&mut self) -> Result<probe::Windows, String> {
         Ok(probe::Windows {
             pixels_per_point: None,
