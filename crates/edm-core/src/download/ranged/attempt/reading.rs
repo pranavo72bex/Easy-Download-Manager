@@ -30,7 +30,7 @@ impl Reading<'_> {
                 // Every byte the range asked for is here, and the server hung
                 // up short of the length it stated: the range is whole. Taken as
                 // a failure, it was asked for again and again, each time whole,
-                // the row at 100 % and running for ever (BUGLOG.md, BUG-001).
+                // the row at 100 % and running for ever.
                 Err(_) if self.written >= self.span_now => break,
                 Err(e) => {
                     self.file.flush().await?;

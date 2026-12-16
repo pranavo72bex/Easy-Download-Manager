@@ -13,7 +13,7 @@
 //! has its own files, as EDM's measures are each system's own (`native::pick`). `android` is the
 //! phone's layout built on Linux (`--features phone-layout`, as CI's Android goldens run it).
 //!
-//! The files are changed by a person only: a bot may not change the window (CLAUDE.md), and
+//! The files are changed by a person only: a bot may not change the window (docs/_shared/rules.md), and
 //! `docs/behaviour-baseline/` is among the bots' guardrails. After a change to the window that
 //! was meant, write them again and read the difference before committing it:
 //!

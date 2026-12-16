@@ -687,6 +687,104 @@ scripts/firefox-check.py  the extension in a real Firefox
 scripts/app-check.py      the built binary, driven
 ```
 
+## Where the code lives
+
+A free download manager for Windows, macOS and Linux, with a browser
+extension that hands it the browser's downloads.
+
+- The app is the product: the crates in `crates/`, one Cargo workspace at the
+  repository's root (`Cargo.toml`), with `tooling/xtask` beside them. `crates/edm-core` is the engine (probe, plan,
+  ranged fetch, resume, assembly, queue, HLS, DASH, Metalink, BitTorrent,
+  video-page handling), and on macOS the allocator the GPUI window runs with
+  (`memory`: large blocks go back to the system when freed). `crates/edm-js` is EDM's own
+  JavaScript interpreter (YouTube's player checks, proxy scripts), of no dependencies;
+  edm-core runs its JavaScript there. `crates/edm-media` is EDM's own media code (the MP4, Matroska
+  and transport-stream writers, the MP3 and GIF encoders, the AAC and AV1 readers, subtitles):
+  files in, files out, no sockets and no async runtime; edm-core keeps its paths
+  (`edm_core::mp4mux`) and calls it off the runtime. `crates/edm-torrent` is the one crate that
+  names librqbit, BitTorrent's engine, behind EDM's own session, torrent and stats types;
+  edm-core's `torrent.rs` drives it. `crates/edm-net` is how EDM reaches a server: the HTTP client
+  and its TLS, proxies and the proxy script, sign-ins, cookies, the speed ceiling, the stop flag
+  and `Error`, re-exported by edm-core under their old names, and EDM's clock and calendar
+  (`edm_core::clock`: the local time from the system, the dates servers and people write, read
+  to chrono's old grammar; no date crate). `crates/edm-shell` is everything around the window that is not
+  the window: settings, the native messaging host, the one-instance lock,
+  startup and the inbox, and the application layer (`edm_shell::app`: the
+  queue's verbs, the commands, what happened between reads and the typed
+  events, schedules, hand-offs, the control port's rules, and every request
+  to a server that is not a download), so another window toolkit can drive
+  the same app (`docs/how-it-works.md`). `crates/edm-desktop-base` is what the
+  desktop program does that is not drawing, with no window toolkit: `Desktop`
+  (the application's `Platform`), the login item, the control port, the
+  command line, the words (`i18n`, its catalogs in `assets/i18n`: a string added to the
+  window goes into every catalog, into `template/catalog.json` with an empty translation,
+  and, translated without a native speaker, into each `unread/<code>.json`; `cargo xtask
+  i18n` counts them, `docs/guide/translating.md`) and
+  numbers (`format`), and the system's services; its modules are in three folders,
+  `platform/` (the system's services), `view/` (the dialogs' models and words) and `run/`
+  (the ways EDM runs, one `modes::Mode` parsed from the command line), each reached from the
+  crate's root as before (`edm_desktop_base::rows`). `crates/edm-gpui` is the
+  window people install on macOS, Windows and Linux, drawn in Rust with GPUI,
+  no web view, plus the tray: one file per part of the window, in five
+  folders (`window/`: `list.rs` the rows and their reads, `tick.rs` what each
+  wake does, `table.rs`, `menus.rs`, `toolbar.rs`, `sidebar.rs`, `narrow.rs` the
+  same views laid out for a phone's width below 600 points; `dialogs/`:
+  one file per dialog such as `addurl.rs` and `details.rs`; `options.rs` with
+  `options/pages.rs` and a file per page in `options/pages/`; `widgets/`; `platform/`: the system's window calls, the
+  tray, drags and drops), and `port.rs` with `probe.rs` for the control port. The window is a library,
+  `edm_gpui::run_app(args, application)`, which `main.rs` calls with GPUI's platform for the computer and the
+  phone's `android_main` (`crates/edm-android`) with the phone's (gpui-android's `SharedPlatform`), after handing
+  `set_phone` its `phone::Phone` and setting EDM's folders (`EDM_HOME`, `TMPDIR`, `set_phone_folders`). On Android what only the phone can do
+  (a notification, opening a file and showing its folder, the clipboard, the wake lock, a share's link,
+  publishing a finished file to `Download/EDM` and the folders EDM writes by path (N9), the connection
+  and battery for the phone's rules (N10), the schedule's alarm (N12))
+  goes through one seam, `edm_desktop_base::phone`: the app hands its `PhoneServices` to `set_phone` before
+  the window starts, and each `platform/` module's Android arm (and, for publishing, the engine through
+  `edm_core::folders::set_publisher`) asks through it; what a phone lacks (the
+  login item, the Trash, the tray, moving the window) is refused in words or does
+  nothing; the file panels are GPUI's file prompt and EDM's own folders (N9). EDM's four
+  Java classes (`EdmActivity`, `EdmService`, `EdmActionReceiver`, `EdmBootReceiver`) only hand their
+  events to Rust (`android/natives.rs`). `cargo packager -p edm-gpui` there builds the installers,
+  from `assets/app-icons/` and `assets/macos/Info.plist`; its `Cargo.toml`
+  holds EDM's version. What is not code is in one folder, `assets/`
+  (the window's `icons/`, `app-icons/`, `i18n/`, `rules/`, `macos/`), and
+  `crates/edm-assets` compiles in what the program reads of it. The older
+  egui window (`crates/edm-desktop`) was removed with its
+  fonts and vendored patches on 2026-11-13.
+  `crates/edm-safari` is the program of EDM's Safari extension (macOS), in
+  `EDM Safari Extension.appex` inside EDM.app (`scripts/safari-extension.sh`):
+  it starts EDM's own host for each message Safari sends it and links
+  nothing of EDM's.
+  `crates/edm-protocol` is what the extension and the native host say to
+  each other, and the rule for which downloads are caught — one crate used
+  by both sides. A newer app must never stop an older extension: replies
+  are only added to, a new ability is a name in `edm_protocol::feature`
+  (not a protocol version), and the frames each released extension sends
+  are frozen in `edm-protocol/tests/wire/` (add one there for each
+  extension release; never edit one). The extension does the bare
+  minimum: the app serves the right-click menu, judges each caught
+  download by its rules as saved now, may send the words the browser
+  says, and makes the panel's list of a player's streams
+  (`edm_protocol::media`); a new feature goes in the app, through those
+  mechanisms, not in the extension (`docs/how-it-works.md`).
+- `crates/edm-catcher/` is the browser extension, in Rust (crate `edm-catcher`),
+  compiled to WebAssembly. It catches downloads and hands them to the app,
+  and downloads nothing itself: with no app the browser keeps them.
+  `extension/` holds what the browser loads around it: two manifests, the
+  icons, the popup's page, and `content.js`, which has the background put the panel's code
+  (`pkg/panel.js`) into the page's frame and itself answers Alt-click
+  and "Download all links", so a page that forbids WebAssembly keeps them. `scripts/package.sh` builds it into
+  `extension/pkg`, `dist/chrome` and `dist/firefox`, and writes the scripts that start the background
+  and the popup (`pkg/background.js`, with the WebAssembly in it so Rust registers the listeners on the
+  worker's first turn, `web/listen.rs`; `pkg/popup.js`): they have no JavaScript of their own.
+  What the extension says (the popup, the four menu items, the panel, its name) is listed in
+  `crates/edm-catcher/src/words.rs` and said through the browser's own `i18n` from `extension/_locales`,
+  one catalog per language the app speaks; a word added there needs an entry in every catalog,
+  which `words/tests.rs` checks.
+- `scripts/` holds the checks that drive the built program, a browser or a
+  container; `docs/testing.md` lists them.
+- `shared/naming-cases.json` holds the filename cases the engine is held to.
+
 ## Licence
 
 GPL-3.0-or-later, with the attribution terms of section 7(b) — see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).

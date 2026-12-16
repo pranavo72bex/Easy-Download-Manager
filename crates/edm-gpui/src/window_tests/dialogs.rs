@@ -81,7 +81,7 @@ fn folder_in(world: &World, name: &str) -> std::path::PathBuf {
 /// A downloaded file is run by a person's click: a moment after a script pressed a key in the
 /// window, Download complete's Open and Properties' Open run nothing and say
 /// why, as File › Open does; once that moment has passed, a click runs it
-/// (`docs/security-report.md`). A script's click on Open is refused outright
+/// (the 2026-10-29 security test). A script's click on Open is refused outright
 /// (`probe::is_run_a_file`), so the clicks here are a person's pointer.
 #[test]
 fn a_dialogs_open_runs_nothing_a_moment_after_a_script_pressed_a_key() {

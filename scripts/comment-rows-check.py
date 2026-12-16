@@ -6,7 +6,7 @@
 
 """Rust comments that point at a work-list row that is gone: `python3 scripts/comment-rows-check.py`.
 
-A closed row is deleted from docs/gaps.md (CLAUDE.md), so a comment saying "gaps row E21" leads
+A closed row is deleted from docs/gaps.md (docs/_shared/rules.md), so a comment saying "gaps row E21" leads
 nowhere once E21 closes, and what is left of it is where the work came from, not why the code is
 so (gaps row Z2). A comment says why; the row id goes in the commit message, and `git log -S`
 finds the row if it is wanted.

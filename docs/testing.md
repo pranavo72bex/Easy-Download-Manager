@@ -59,15 +59,14 @@ The maintainer's plan (2026-10-29) in six parts, and what answers each:
    Chrome, Edge and Firefox (`chrome-check.py`, `firefox-check.py`), the
    real-site runs (`real-sites.py`, `youtube-check.py`), restart and kill
    recovery in the contract (B21, B22) and the stress suite.
-3. **Test first**: AGENTS.md "Rules for a change" 1 (reproduce first with a
-   failing test) and BUGLOG.md, where every fix names the test that failed
-   before it.
+3. **Test first**: docs/_shared/rules.md "Rules for a change" 1 (reproduce first with a
+   failing test).
 4. **Security testing**: an authorized agent's black-box run and code
-   reading, reported in `docs/security-report.md` when one is made; the
+   reading, reported in docs/gaps.md as rows; the
    privacy check (`cargo xtask privacy`); the `names`, `hostile` and
    `control` phases of the stress suite; `cargo audit` on both workspaces.
 5. **Review and fix**: findings go to gaps.md as rows, critical and high
-   first, each closed with a regression test (BUGLOG.md).
+   first, each closed with a regression test. 
 6. **Load, stress and reliability**: `python3 scripts/stress-check.py`
    (19 phases: thousands of small files, 20 000 queued links, a 1.5 GB
    file, cuts, stalls, lies, outages, kill -9, a pause storm, limits,
@@ -86,7 +85,7 @@ pictures once a change to them is approved. This is what "QA" means here.
 On Windows, start it from PowerShell, not Git Bash (next section).
 
 **Twenty everyday tasks, counted**. `python -X utf8 scripts/task-steps.py`
-does each task of [tasks.md](tasks.md) marked "driven" in EDM's real window, through the
+does each task of [behaviour-contract.md](behaviour-contract.md) marked "driven" in EDM's real window, through the
 control port as a person would, each in an EDM of its own as a new install has it, counts its
 clicks, keys, typed fields and windows, and checks the task was done; the browser's tasks are
 counted by hand from their path. With reference A's counts filled in by a person, it lists each
@@ -286,7 +285,7 @@ git switch my-change && cargo bench -p edm-shell --bench large_list -- --baselin
 criterion prints each time's change and whether it is outside the noise (`--noise-threshold`,
 1% by default); its results are under `$CARGO_TARGET_DIR/criterion/`. A baseline is that
 machine's alone and is never committed. A result a change rests on goes into its entry in
-`docs/current.md` with the machine, the two commits and both medians (AGENTS.md rule 10).
+`docs/current.md` with the machine, the two commits and both medians (docs/_shared/rules.md, performance rule 10).
 
 ## Video sites: the compatibility test plan
 

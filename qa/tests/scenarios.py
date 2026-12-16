@@ -149,7 +149,7 @@ HOSTILE_NAMES = {
     "long": 'attachment; filename="' + "a" * 400 + '.bin"',
     "dots": 'attachment; filename="..."',
     # Percent-encoded: a raw control byte in a header is not HTTP at all, and
-    # the client refusing the response is right (BUGLOG.md, T-001).
+    # the client refusing the response is right.
     "control": "attachment; filename*=UTF-8''bad%01name%0A.bin",
 }
 
@@ -245,7 +245,7 @@ def restart_resume(kill):
     try:
         # Slow enough that the stop comes seconds in: EDM writes down how far
         # each range got once a second, and a stop before the first record
-        # rightly starts again (BUGLOG.md, T-003).
+        # rightly starts again.
         edm.add(url(name, 8 * MB, drip=256 * 1024, etag='"v1"'))
         mid(edm, name, 3 * MB, seconds=60)
         edm.stop(kill=kill)
@@ -345,7 +345,7 @@ def range_past_end_416():
 @scenario
 def http_errors():
     # Three tries: the default ten, half a minute apart at the end, take over
-    # two minutes to fail a lasting 500, by design (BUGLOG.md, T-002).
+    # two minutes to fail a lasting 500, by design.
     edm = EDM("http_errors", {"attempts": 3}).start()
     try:
         for code in (404, 403, 500):
@@ -425,7 +425,7 @@ def cookie_from_browser():
                                        "referrer": ORIGIN + "/", "cookies": "session=qa; other=1"})
         check(any(a.get("type") == "download.started" for a in said), f"the hand-off was refused: {said}")
         exact(edm.wait("cookie_ok.bin"), "cookie_ok.bin", MB)
-        # Header names in any case: hyper sends them in lower case (BUGLOG.md, T-004).
+        # Header names in any case: hyper sends them in lower case.
         sent = [next((v for k, v in h.items() if k.lower() == "cookie"), "") for h in stats("cookie_ok.bin")["headers"]]
         check(all("session=qa" in c for c in sent), f"a request went without the cookie: {sent}")
     finally:
@@ -569,7 +569,7 @@ def small_disk():
 def held_for_room(edm, needle):
     """EDM pauses a download that will not fit and says why in the row's
     `stalled` (the window offers another folder, or Resume once there is
-    room): a pause with that reason, not a failure (BUGLOG.md, T-005)."""
+    room): a pause with that reason, not a failure."""
     row = edm.wait(needle, kinds=("paused", "failed", "completed"), seconds=120)
     check(row["state"]["kind"] != "completed", f"{needle}: bigger than the disk, yet completed")
     said = row.get("stalled") or reason(row)

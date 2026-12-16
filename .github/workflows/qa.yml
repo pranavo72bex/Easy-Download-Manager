@@ -1,7 +1,7 @@
 name: QA (Docker)
 
 # The Docker QA stack (qa/): EDM built from the pull request, against servers
-# that misbehave on request, on a network with no way out. See BUGLOG.md.
+# that misbehave on request, on a network with no way out.
 on:
   pull_request:
   workflow_dispatch:

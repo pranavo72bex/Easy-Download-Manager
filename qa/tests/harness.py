@@ -191,7 +191,7 @@ class EDM:
         self.stop()
         log = self.log()
         # Its files go with it: the scenarios share a 200 MB disk, and what
-        # one left made the next one's download "not fit" (BUGLOG.md, T-008).
+        # one left made the next one's download "not fit".
         shutil.rmtree(self.out, ignore_errors=True)
         shutil.rmtree(self.root, ignore_errors=True)
         check("panicked" not in log, f"EDM panicked: {log[-1500:]}")

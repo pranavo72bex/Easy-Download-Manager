@@ -11,10 +11,10 @@ you can check it for yourself. To report a hole: [SECURITY.md](../../SECURITY.md
 | The attack | What EDM does | The test that holds it |
 |---|---|---|
 | A redirect, or a name that resolves, into your own network (your router, a printer, `localhost`) | Refused, unless you typed that address yourself | `edm-net/src/redirects/tests.rs` (`a_redirect_inward_from_a_public_address_is_refused_and_no_other_is`), `edm-net/src/dns/tests.rs` (`a_name_that_answers_public_then_inside_is_refused_when_it_turns`) |
-| A file name that climbs out of your download folder (`../../`), or a device name on Windows | Made safe before anything is written | `docs/security-report.md` S1; `edm-core/src/naming/tests.rs` |
-| An HTTPS download sent on to plain HTTP | Refused | `docs/security-report.md` S4 |
+| A file name that climbs out of your download folder (`../../`), or a device name on Windows | Made safe before anything is written | security test S1; `edm-core/src/naming/tests.rs` |
+| An HTTPS download sent on to plain HTTP | Refused | security test S4 |
 | Your sign-in or cookies sent on to another site by a redirect | Not sent; only the page's origin crosses as `Referer` | `edm-net/src/redirects/tests.rs` (`a_referer_crosses_hosts_as_its_origin_alone`) |
-| A server that lies about a file's length, or sends without end | Never a "complete" file that is not whole; a reply read only as far as asked | `docs/security-report.md` S10; `edm-net/src/body.rs` tests |
+| A server that lies about a file's length, or sends without end | Never a "complete" file that is not whole; a reply read only as far as asked | security test S10; `edm-net/src/body.rs` tests |
 | A number that overflows while reading what a server sends | The download stops with an error, in the release build too | `Cargo.toml`'s release profile (`overflow-checks`) |
 | A video page that names a file outside EDM's working folder | Not fetched | `edm-core/src/videopage/fetch/tests.rs` (`a_name_that_steps_out_of_the_staging_folder_is_not_a_plan`) |
 
@@ -32,7 +32,7 @@ you can check it for yourself. To report a hole: [SECURITY.md](../../SECURITY.md
 
 | The attack | What EDM does | The test that holds it |
 |---|---|---|
-| A page that makes the extension hand EDM something you did not ask for, or choose where it is saved | The hand-off carries the link alone; the folder and name are yours | `docs/security-report.md` S8 |
+| A page that makes the extension hand EDM something you did not ask for, or choose where it is saved | The hand-off carries the link alone; the folder and name are yours | security test S8 |
 | Downloads from a private window recorded | Not recorded; nothing from a private window is handed over from a menu or the panel | `edm-catcher/src/decide/tests.rs` (`nothing_from_a_private_window_is_handed_over_from_a_menu_or_the_panel`) |
 
 ### Another program on your computer or phone
@@ -69,4 +69,3 @@ you can check it for yourself. To report a hole: [SECURITY.md](../../SECURITY.md
 
 - Every test named above runs on each change: `cargo test --workspace`.
 - `cargo audit` and `cargo deny` check the libraries EDM uses (`.github/workflows/audit.yml`).
-- The audit so far: [security report](../security-report.md).

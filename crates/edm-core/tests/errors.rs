@@ -268,8 +268,7 @@ async fn a_response_with_unreadable_headers_is_not_retried() {
 
 /// A server that sends every byte a range asked for but says in
 /// `Content-Length` that more are coming, then hangs up. The range is whole:
-/// it was asked again for ever, the row at 100 % and "running" (BUGLOG.md,
-/// BUG-001, found by qa/tests `length_wrong`).
+/// it was asked again for ever, the row at 100 % and "running" (found by qa/tests `length_wrong`).
 #[tokio::test]
 async fn a_range_that_came_whole_under_a_longer_stated_length_is_finished() {
     use std::io::{Read, Write};
@@ -338,7 +337,7 @@ async fn a_range_that_came_whole_under_a_longer_stated_length_is_finished() {
 /// A certificate the client does not trust is an answer, not a bad moment:
 /// asking again gets the same certificate. It was retried as a failed
 /// connection, the row "running" at nothing for over two minutes before it
-/// said why (BUGLOG.md, BUG-002, found by qa/tests `bad_certificates`).
+/// said why (found by qa/tests `bad_certificates`).
 #[tokio::test]
 async fn an_untrusted_certificate_is_said_at_once_not_retried() {
     use tokio_rustls::rustls;

@@ -203,7 +203,7 @@ proptest! {
     }
 }
 
-// The header readers a server's answer reaches (BUGLOG.md, Step 3).
+// The header readers a server's answer reaches (Step 3).
 proptest! {
     #[test]
     fn a_retry_after_of_anything_is_read_or_ignored_and_never_waits_long(

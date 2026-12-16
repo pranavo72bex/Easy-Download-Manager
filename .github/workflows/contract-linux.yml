@@ -10,7 +10,7 @@ name: Contract on Linux
 # For a person's change, REPORTED, NOT GATING: a row that fails here does not fail the workflow
 # (the job and its QA step are continue-on-error). The contract's own QA run stays a person's:
 # `python3 scripts/human-qa.py` in a visible window, before a merge and after any change to
-# crates/, tooling/ or extension/ (CLAUDE.md). This run neither replaces it nor changes any of
+# crates/, tooling/ or extension/ (docs/_shared/rules.md). This run neither replaces it nor changes any of
 # human-qa.py's rules.
 #
 # For a bot's change, THE HUMAN QA GATE (the maintainer, 2026-11-26): scripts/ai-merge.sh starts

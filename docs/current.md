@@ -17,7 +17,7 @@ WebAssembly) that catches downloads and hands them to the app.
 
 The window's behaviour is fixed by [behaviour-contract.md](behaviour-contract.md) and its
 pictures in `behaviour-baseline/`. How the code is laid out is in
-[how-it-works.md](how-it-works.md) and `AGENTS.md`.
+[how-it-works.md](how-it-works.md) and `docs/_shared/`.
 
 ## Not wanted (removed; do not add back)
 

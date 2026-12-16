@@ -836,7 +836,7 @@ python3 qa/tests/run.py          # the scenarios on this computer, no Docker
 ```
 
 Reports (JSON and JUnit per run, and each container's log) go to
-`qa/reports/`. What the suite found is in [BUGLOG.md](BUGLOG.md).
+`qa/reports/`.
 
 ## Use it responsibly
 
