@@ -591,7 +591,6 @@
  "Download failed": "Загрузка не удалась",
  "Don’t show this window again": "Больше не показывать это окно",
  "This window won’t open again. Turn it on in Options › General.": "Это окно больше не откроется. Включите его в Параметры › Общие.",
- "Stop recording after (minutes, 0 for no limit)": "Остановить запись через (минут, 0 без ограничения)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "Следить за папкой со ссылками: сохранённый там .url, .webloc, текстовый файл со ссылками или .torrent добавляется и переносится в папку «done» (пусто — выключено)",
  "Working it out…": "Вычисляется…",
  "Check against": "Сверить с",

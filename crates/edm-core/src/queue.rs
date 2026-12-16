@@ -714,7 +714,6 @@ pub fn accepted(url: &str) -> bool {
         || crate::ftp::is_ftp(url)
         || crate::webdav::is_webdav(url)
         || crate::torrent::is_torrent(url)
-        || crate::live::is_live(url)
 }
 
 /// What a preview's file is called, before its extension.

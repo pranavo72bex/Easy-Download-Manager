@@ -198,10 +198,6 @@ pub struct DownloadSettings {
     /// moved into a `done` folder inside it. Empty is off.
     #[serde(default)]
     pub watch_folder: String,
-    /// Minutes a live stream is recorded for before EDM ends it and keeps
-    /// what it has; 0 records until the stream ends or Stop.
-    #[serde(default)]
-    pub record_minutes: u64,
     /// A command run on each finished file, its path added as the last
     /// argument: a virus checker, or a script of the person's own. Empty
     /// for none.
@@ -295,7 +291,6 @@ impl Default for DownloadSettings {
             concurrency: 3,
             stream_quality: default_quality(),
             watch_folder: String::new(),
-            record_minutes: 0,
             on_complete: String::new(),
             recheck_hours: 0,
             start_queue_on_launch: false,

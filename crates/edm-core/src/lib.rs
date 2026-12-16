@@ -82,8 +82,6 @@ pub(crate) use edm_net::limit;
 pub use edm_net::note;
 pub use edm_net::wipe;
 
-pub mod live;
-
 pub mod heap;
 #[cfg(target_os = "macos")]
 pub mod memory;
@@ -123,8 +121,6 @@ pub mod quota;
 pub use edm_net::redirects;
 
 pub mod retry;
-
-pub mod rtmp;
 
 // The format number in each file EDM saves.
 pub mod saved;

@@ -581,26 +581,6 @@ fn exported_settings_carry_no_password_and_imported_ones_keep_this_computers() {
 }
 
 #[test]
-fn a_recording_limit_is_minutes_held_to_a_day_and_none_when_zero() {
-    let s = Settings {
-        downloads: DownloadSettings {
-            record_minutes: 99_999,
-            ..Default::default()
-        },
-        ..Default::default()
-    }
-    .clamped();
-    assert_eq!(s.downloads.record_minutes, 1440);
-    let options =
-        |s: &Settings| s.options(std::path::PathBuf::from("/tmp/x"), Limiter::unlimited());
-    assert_eq!(
-        options(&s).record_limit,
-        Some(std::time::Duration::from_secs(1440 * 60))
-    );
-    assert_eq!(options(&Settings::default()).record_limit, None);
-}
-
-#[test]
 fn attempts_timeouts_and_site_limits_are_held_to_what_the_engine_takes() {
     let wild = Settings {
         advanced: AdvancedSettings {
@@ -1798,7 +1778,6 @@ const A_FULL_FILE: &str = r#"{
     "concurrency": 5,
     "stream_quality": "720",
     "watch_folder": "/srv/drop",
-    "record_minutes": 90,
     "on_complete": "scan --quick",
     "recheck_hours": 6,
     "start_queue_on_launch": true,

@@ -195,24 +195,6 @@ fn site_limits_attempts_and_the_timeout_are_set_in_options_and_reach_the_queue()
     assert!(kept(&mut h).advanced.host_limits.is_empty());
 }
 
-#[test]
-fn the_recording_limit_is_set_in_options_and_reaches_the_queue() {
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    open_options(&mut h);
-    tab(&mut h, "Downloads");
-    h.fill("Stop recording after (minutes, 0 for no limit)", "90");
-    ok(&mut h);
-    assert_eq!(kept(&mut h).downloads.record_minutes, 90);
-    assert_eq!(
-        in_force(&mut h, &world).record_limit,
-        Some(std::time::Duration::from_secs(90 * 60)),
-        "in force on the queue, not only written down"
-    );
-    assert_eq!(saved_settings()["record_minutes"], 90);
-}
-
 /// Options › Downloads › Sound language: a language picked from its pop-up
 /// is kept on OK and written down, and the video's own picked again is the empty value.
 #[test]

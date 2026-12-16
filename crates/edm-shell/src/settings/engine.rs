@@ -64,8 +64,6 @@ impl Settings {
             remux: self.downloads.remux_ts,
             server_dates: self.general.server_dates,
             retry_wait: self.advanced.retry_wait,
-            record_limit: (self.downloads.record_minutes > 0)
-                .then(|| std::time::Duration::from_secs(self.downloads.record_minutes * 60)),
             frame_rate: None,
             caption: None,
             format: None,

@@ -343,7 +343,6 @@ fn a_fresh_link_is_taken_from_the_browser() {
     let mut settings = world.settings();
     settings.advanced.attempts = 3;
     settings.advanced.retry_wait = 0;
-    settings.downloads.record_minutes = 0;
     let mut h = world.harness_with(settings);
     h.view(|v| {
         v.backend.add_with(

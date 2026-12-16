@@ -591,7 +591,6 @@
  "Download failed": "Pobieranie nie powiodło się",
  "Don’t show this window again": "Nie pokazuj więcej tego okna",
  "This window won’t open again. Turn it on in Options › General.": "To okno nie otworzy się ponownie. Włącz je w Opcje › Ogólne.",
- "Stop recording after (minutes, 0 for no limit)": "Przerwij nagrywanie po (minutach, 0 bez limitu)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "Obserwuj folder pod kątem linków: zapisany tam plik .url, .webloc lub tekstowy z linkami albo .torrent zostanie dodany i przeniesiony do folderu „done” (puste: wyłączone)",
  "Working it out…": "Obliczanie…",
  "Check against": "Sprawdź z",

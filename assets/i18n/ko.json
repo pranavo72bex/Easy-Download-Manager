@@ -591,7 +591,6 @@
  "Download failed": "다운로드 실패",
  "Don’t show this window again": "이 창을 다시 표시하지 않음",
  "This window won’t open again. Turn it on in Options › General.": "이 창은 다시 열리지 않습니다. 옵션 › 일반에서 켤 수 있습니다.",
- "Stop recording after (minutes, 0 for no limit)": "녹화 중지 시간(분, 0은 제한 없음)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "링크를 감시할 폴더: 거기에 저장한 .url, .webloc, 링크가 든 텍스트 파일 또는 .torrent를 추가하고 안의 “done” 폴더로 옮깁니다(비워 두면 꺼짐)",
  "Working it out…": "계산 중…",
  "Check against": "대조할 값",

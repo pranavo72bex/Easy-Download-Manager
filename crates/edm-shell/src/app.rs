@@ -13,7 +13,7 @@
 //! coordination. What does not: drawing, widgets, the window's own view state
 //! (selection, sort, open dialogs), and carrying things out on this computer
 //! (the tray, notifications, the system's power actions), which the desktop
-//! implements behind the traits declared here. See `docs/architecture/`.
+//! implements behind the traits declared here. See `docs/how-it-works.md`.
 
 pub mod backend;
 pub mod changes;

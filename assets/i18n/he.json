@@ -591,7 +591,6 @@
  "Download failed": "ההורדה נכשלה",
  "Don’t show this window again": "לא להציג חלון זה שוב",
  "This window won’t open again. Turn it on in Options › General.": "החלון הזה לא ייפתח שוב. אפשר להפעיל אותו ב'אפשרויות › כללי'.",
- "Stop recording after (minutes, 0 for no limit)": "הפסקת ההקלטה לאחר (דקות, 0 ללא הגבלה)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "מעקב אחר תיקייה: קישורים (.url, .webloc או קובץ טקסט של קישורים) וקובצי .torrent שנשמרים בה מתווספים, ואז מועברים לתיקיית \"done\" שלה. יש להשאיר ריק כדי לכבות זאת.",
  "Working it out…": "מחשב…",
  "Check against": "השוואה מול",

@@ -591,7 +591,6 @@
  "Download failed": "La descarga falló",
  "Don’t show this window again": "No volver a mostrar esta ventana",
  "This window won’t open again. Turn it on in Options › General.": "Esta ventana no se abrirá de nuevo. Actívala en Opciones › General.",
- "Stop recording after (minutes, 0 for no limit)": "Detener la grabación tras (minutos, 0 sin límite)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "Vigilar una carpeta en busca de enlaces: un .url, .webloc o archivo de texto con enlaces, o un .torrent guardado allí se añade y se mueve a su carpeta «done» (vacío es desactivado)",
  "Working it out…": "Calculando…",
  "Check against": "Comprobar con",

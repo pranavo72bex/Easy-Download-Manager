@@ -591,7 +591,6 @@
  "Download failed": "فشل التنزيل",
  "Don’t show this window again": "عدم إظهار هذه النافذة مرة أخرى",
  "This window won’t open again. Turn it on in Options › General.": "لن تُفتح هذه النافذة مرة أخرى. فعّلها من الخيارات › عام.",
- "Stop recording after (minutes, 0 for no limit)": "إيقاف التسجيل بعد (بالدقائق، 0 بلا حد)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "مراقبة مجلد: تُضاف الروابط (.url أو .webloc أو ملف نصي من الروابط) وملفات .torrent المحفوظة فيه، ثم تُنقل إلى مجلده \"done\". اتركه فارغًا لإيقاف ذلك.",
  "Working it out…": "جارٍ الحساب…",
  "Check against": "المقارنة مع",

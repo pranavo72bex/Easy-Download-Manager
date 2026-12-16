@@ -250,43 +250,6 @@ where
     remux(reading, out, place)
 }
 
-/// What the first bytes of an MPEG-1/2 audio frame (MP3, MP2) say of its sound: what a
-/// recorder that writes such frames whole into an MP4 (edm-core's RTMP recorder) needs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MpegAudio {
-    /// MPEG-1 audio, not MPEG-2's lower rates.
-    pub mpeg1: bool,
-    /// Samples a second.
-    pub rate: u32,
-    /// One or two.
-    pub channels: u16,
-    /// Samples a frame holds.
-    pub per_frame: u32,
-}
-
-/// [`MpegAudio`] of the frame `frame` starts with; `None` where no whole MPEG audio frame
-/// starts there.
-pub fn mpeg_audio(frame: &[u8]) -> Option<MpegAudio> {
-    match mpeg_audio_frame(frame) {
-        Frame::Whole {
-            shape:
-                Sound::Mpeg {
-                    mpeg1,
-                    rate,
-                    channels,
-                    per_frame,
-                },
-            ..
-        } => Some(MpegAudio {
-            mpeg1,
-            rate,
-            channels,
-            per_frame,
-        }),
-        _ => None,
-    }
-}
-
 /// The picture's size, width then height, that an HEVC sequence parameter set (its two-byte
 /// NAL header first) says.
 pub fn hevc_picture_size(sps: &[u8]) -> Option<(u32, u32)> {

@@ -843,7 +843,7 @@ def options_by_hand(home):
     name, a control of that tab found, then one value set, saved with OK and
     read back from the settings file."""
     print("\nOptions, tab by tab, with the real pointer")
-    recording = "Stop recording after (minutes, 0 for no limit)"
+    recording = "Recheck every (hours, 0 for manual)"
     # The six tabs of contract row B43: the network's and the proxy's settings are parts of
     # Advanced's page, not tabs of their own.
     # Each tab is found by what is drawn at its top: the rest scrolls inside Options.
@@ -855,13 +855,13 @@ def options_by_hand(home):
     for label, expect in tabs:
         check(f"the {label} tab, clicked, shows its settings", open_options_tab(label, expect), expect)
 
-    check("on Downloads, the recording limit's box is scrolled to and clicked", open_options_tab("Downloads", recording)
+    check("on Downloads, the recheck interval's box is scrolled to and clicked", open_options_tab("Downloads", recording)
           and click_field(recording))
     type_text("45", delay=120)
     key("Tab")
     click("push button", "OK")
-    check("OK saves it: the settings file holds 45 minutes",
-          wait_for(lambda: settings_of(home).get("record_minutes") == 45, 10), str(settings_of(home).get("record_minutes")))
+    check("OK saves it: the settings file holds 45 hours",
+          wait_for(lambda: settings_of(home).get("recheck_hours") == 45, 10), str(settings_of(home).get("recheck_hours")))
 
     key("ctrl+comma")
     wait_for(lambda: where("*", "General"), 10)
@@ -872,7 +872,7 @@ def options_by_hand(home):
     key("Return")
     click("push button", "OK")
     check("and set back to none, saved",
-          wait_for(lambda: settings_of(home).get("record_minutes") == 0, 10), str(settings_of(home).get("record_minutes")))
+          wait_for(lambda: settings_of(home).get("recheck_hours") == 0, 10), str(settings_of(home).get("recheck_hours")))
 
 
 def human_session(home, env, app):

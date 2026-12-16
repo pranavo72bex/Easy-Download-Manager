@@ -39,9 +39,6 @@ A site that allows fewer connections can be given its own number: see
   server holds each connection to a low speed, EDM opens more than the number
   above, while every one added raises the speed. A site with its own limit
   keeps it."
-- **Stop recording after (minutes, 0 for no limit):** a live stream is
-  recorded for this long, then EDM ends the recording and keeps what it has.
-  0 records until the stream ends or you stop it.
 
 ## Queues
 

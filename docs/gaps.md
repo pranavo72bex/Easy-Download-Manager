@@ -54,7 +54,8 @@ come from people's reports, as issues, not from this file.
 The maintainer, 2026-12-15: "non download manager feature like zip gif etc we have removed it".
 EDM downloads files; it does not unpack archives (ZIP, RAR, 7z, tar, archive passwords, multi-part
 sets, "Unpack when done"), cut clips or make GIFs, convert to MP3 or other sound formats, save
-sites to read offline, check publishers' signatures, read feeds, or open a dialog where a line in
+sites to read offline, check publishers' signatures, read feeds, turn share pages into files,
+record RTMP, or open a dialog where a line in
 an existing window does. A row that asks for any of these is closed by deleting it.
 
 ## Open rows
@@ -64,4 +65,5 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| MIN3 | Non-download features still in the code: following a feed (`feed.rs`, `feed/`, contract row B75), file-host share links (`filehost/`), RTMP recording (`rtmp.rs`, `rtmp/`); MP3 conversion removed 2026-12-15 (sound alone saved as the site serves it) | IN PROGRESS · M · person · approved 2026-12-15 ("I do not want non download manager features") | Each its own commit with its contract row, QA check and docs; done when the code, settings and words are gone, `cargo test --workspace` and `human-qa.py` pass |
+| MIN3 | Non-download features removed 2026-12-15: MP3 conversion, following a feed (B75), file-host share links, RTMP recording and its "Stop recording after" option. RTMP removal committed 2026-12-16 after a clean `cargo test --workspace`. Left: a visible `human-qa.py` run, comparing with the 2026-12-15 runs | IN PROGRESS · S · person · approved 2026-12-15 ("I do not want non download manager features") | Done when the RTMP removal is committed, `cargo test --workspace` passes and `human-qa.py` shows no row failing that held before the removals |
+| QA1 | `human-qa.py` on 2026-12-15 held 75 of 98 rows, before the removals (0b87629c~1) and after them alike: B01, B19, B25, B42, B49, B62, B65, B67, B68, B69, B73, B75, B77, B85, B86, B92, B94, B97, B98, B99 and U23 fail; B82 failed in one run of two | OPEN · L · person | Each failing row investigated from its printed reason and fixed (or its check fixed where the check is wrong), the contract row kept as written unless the maintainer approves a change; done when a visible run holds every row |

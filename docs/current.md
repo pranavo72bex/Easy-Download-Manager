@@ -29,6 +29,8 @@ files. It does not:
 - convert to MP3 or other sound formats
 - save sites to read offline, or read feeds
 - check publishers' signatures
+- turn a file host's share page into its file itself (the browser hands the file over)
+- record RTMP streams (`rtmp://`, `rtmps://`, `rtmpt://`); live HLS and DASH are still recorded
 - open a dialog where a line in an existing window does
 
 ## Changes since 2026-12-15

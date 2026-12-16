@@ -413,22 +413,6 @@ fn watching_and_after(
         |o| o.draft.downloads.watch_folder.clone(),
         |o, folder| o.draft.downloads.watch_folder = folder,
     );
-    let record = input(
-        o,
-        window,
-        cx,
-        "record_minutes",
-        "Stop recording after (minutes, 0 for no limit)",
-        NUMBER,
-        true,
-        false,
-        |o| o.draft.downloads.record_minutes.to_string(),
-    );
-    p.setting(
-        t("Stop recording after (minutes, 0 for no limit)"),
-        true,
-        record,
-    );
     let recheck = input(
         o,
         window,

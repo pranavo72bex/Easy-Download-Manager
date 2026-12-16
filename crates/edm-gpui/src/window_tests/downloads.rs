@@ -511,20 +511,6 @@ fn add_url_takes_a_torrent_on_this_computer() {
     assert!(h.shows(&address), "{:?}", h.texts());
 }
 
-/// A stream server's address goes in through Add URL like any other, is named as it will be
-/// saved, and is queued; EDM's own stream client records it (the engine's `tests/live.rs`).
-#[test]
-fn a_stream_servers_address_is_taken_through_add_url() {
-    let world = world();
-    let mut h = world.harness();
-    h.add_url("rtmp://127.0.0.1:1/live/show", "Add for later");
-    h.until("the row", |h| h.rows().len() == 1);
-    let rows = h.rows();
-    assert_eq!(rows[0].url, "rtmp://127.0.0.1:1/live/show");
-    h.until("its name", |h| h.texts().iter().any(|t| t.contains("show")));
-    assert!(edm_shell::app::links::looks_downloadable("rtmp://h/live/x").is_some());
-}
-
 /// Escape closes Download complete as its Close does, and a ticked "Don't show this window
 /// again" is kept either way.
 #[test]

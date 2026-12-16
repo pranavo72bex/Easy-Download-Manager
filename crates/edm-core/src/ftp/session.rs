@@ -29,7 +29,7 @@ impl Session {
             Some(_) => {
                 let config = match &target.trust.0 {
                     Some(config) => Arc::clone(config),
-                    None => crate::rtmp::tls_config()?,
+                    None => edm_net::tls_config()?,
                 };
                 let name = ServerName::try_from(target.host.clone()).map_err(|e| {
                     Error::Internal(format!("{} is not a name TLS can check: {e}", target.host))

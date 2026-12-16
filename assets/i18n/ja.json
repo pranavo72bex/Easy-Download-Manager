@@ -591,7 +591,6 @@
  "Download failed": "ダウンロード失敗",
  "Don’t show this window again": "今後このウィンドウを表示しない",
  "This window won’t open again. Turn it on in Options › General.": "このウィンドウは今後表示されません。オプション › 全般でオンにできます。",
- "Stop recording after (minutes, 0 for no limit)": "録画を停止するまでの時間（分、0 で制限なし）",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "リンクを監視するフォルダー：そこに保存された .url、.webloc、リンクを書いたテキスト、または .torrent を追加し、その中の「done」フォルダーへ移します（空欄は無効）",
  "Working it out…": "計算中…",
  "Check against": "照合する値",

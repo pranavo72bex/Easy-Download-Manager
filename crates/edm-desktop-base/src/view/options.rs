@@ -183,7 +183,6 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "queue_limits",
             "queue_starts",
             "recheck_hours",
-            "record_minutes",
             "remux_ts",
             "sound_language",
             "start_queue_on_launch",

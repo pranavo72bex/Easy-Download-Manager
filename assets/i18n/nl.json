@@ -591,7 +591,6 @@
  "Download failed": "Download mislukt",
  "Don’t show this window again": "Dit venster niet meer tonen",
  "This window won’t open again. Turn it on in Options › General.": "Dit venster gaat niet meer open. Zet het aan in Opties › Algemeen.",
- "Stop recording after (minutes, 0 for no limit)": "Opname stoppen na (minuten, 0 voor geen limiet)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "Een map op links bewaken: een daar opgeslagen .url, .webloc of tekstbestand met links, of een .torrent wordt toegevoegd en naar de map “done” verplaatst (leeg is uit)",
  "Working it out…": "Wordt berekend…",
  "Check against": "Controleren tegen",

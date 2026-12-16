@@ -33,7 +33,7 @@ BitTorrent. See [Options](options.md) for how the window works.
   nothing goes over the plain line: running downloads stop and wait, their
   rows saying **Waiting for the network**, and go on by themselves within a
   few seconds of it coming back. A torrent's every connection goes over that
-  network too, as does an RTMP stream's. On Windows a torrent fails saying why instead, since EDM cannot
+  network too. On Windows a torrent fails saying why instead, since EDM cannot
   hold its connections to one network there. While one is chosen, **Second network** is greyed and not used.
   On a Mac and on Linux the names of the sites are looked up over that network
   too: EDM asks the computer's name servers itself, from the network's address,

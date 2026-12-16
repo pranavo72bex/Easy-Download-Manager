@@ -591,7 +591,6 @@
  "Download failed": "İndirme başarısız oldu",
  "Don’t show this window again": "Bu pencereyi bir daha gösterme",
  "This window won’t open again. Turn it on in Options › General.": "Bu pencere bir daha açılmayacak. Seçenekler › Genel'den açın.",
- "Stop recording after (minutes, 0 for no limit)": "Kaydı şu süre sonra durdur (dakika, 0 sınırsız)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "Bir klasörü bağlantılar için izle: oraya kaydedilen .url, .webloc ya da bağlantı içeren metin dosyası veya .torrent eklenir ve “done” klasörüne taşınır (boş: kapalı)",
  "Working it out…": "Hesaplanıyor…",
  "Check against": "Şununla karşılaştır",

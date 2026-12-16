@@ -591,7 +591,6 @@
  "Download failed": "下载失败",
  "Don’t show this window again": "不再显示此窗口",
  "This window won’t open again. Turn it on in Options › General.": "此窗口将不再打开。可在 选项 › 常规 中开启。",
- "Stop recording after (minutes, 0 for no limit)": "停止录制时间（分钟，0 为不限）",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "监视文件夹中的链接：保存在其中的 .url、.webloc、含链接的文本文件或 .torrent 会被添加，并移入其中的“done”文件夹（留空为关闭）",
  "Working it out…": "正在计算…",
  "Check against": "核对",

@@ -51,8 +51,6 @@ impl Settings {
         self.advanced.retry_wait = self.advanced.retry_wait.min(3600);
         self.text_size = TEXT_SIZE.held(self.text_size);
         self.sidebar_width = SIDEBAR_WIDTH.held(self.sidebar_width);
-        // A day at most: a stream meant to run longer is stopped by hand.
-        self.downloads.record_minutes = self.downloads.record_minutes.min(24 * 60);
         if !["ask", "tray", "exit"].contains(&self.general.on_close.as_str()) {
             self.general.on_close = "tray".into();
         }

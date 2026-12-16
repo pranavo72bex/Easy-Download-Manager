@@ -61,7 +61,6 @@ fn a_link_that_runs_out_part_way_asks_for_a_fresh_one() {
     let mut h = world.harness_with(world.settings_with(|s| {
         s.advanced.attempts = 3;
         s.advanced.retry_wait = 0;
-        s.downloads.record_minutes = 0;
     }));
     h.view(|view| view.backend.add(&world.url("expires.bin")).unwrap());
     h.until("the expired link to fail", failed);

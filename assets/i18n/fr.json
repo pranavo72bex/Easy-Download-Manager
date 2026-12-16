@@ -591,7 +591,6 @@
  "Download failed": "Échec du téléchargement",
  "Don’t show this window again": "Ne plus afficher cette fenêtre",
  "This window won’t open again. Turn it on in Options › General.": "Cette fenêtre ne s'ouvrira plus. Réactivez-la dans Options › Général.",
- "Stop recording after (minutes, 0 for no limit)": "Arrêter l'enregistrement après (minutes, 0 sans limite)",
  "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.": "Surveiller un dossier pour des liens : un .url, .webloc ou fichier texte de liens, ou un .torrent enregistré là est ajouté puis déplacé dans son dossier « done » (vide : désactivé)",
  "Working it out…": "Calcul en cours…",
  "Check against": "Vérifier avec",

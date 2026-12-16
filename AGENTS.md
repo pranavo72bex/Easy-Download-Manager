@@ -45,7 +45,7 @@ extension that hands it the browser's downloads.
   queue's verbs, the commands, what happened between reads and the typed
   events, schedules, hand-offs, the control port's rules, and every request
   to a server that is not a download), so another window toolkit can drive
-  the same app (`docs/architecture/`). `crates/edm-desktop-base` is what the
+  the same app (`docs/how-it-works.md`). `crates/edm-desktop-base` is what the
   desktop program does that is not drawing, with no window toolkit: `Desktop`
   (the application's `Platform`), the login item, the control port, the
   command line, the words (`i18n`, its catalogs in `assets/i18n`: a string added to the
@@ -296,7 +296,7 @@ These come from the maintainer's optimization spec of 2026-11-11.
    sits behind `edm_shell::app::platform::Platform`, or in a module of its
    own whose small API is the same on every system.
 6. Before adding an abstraction, find the one that already does the job
-   (`docs/architecture/MODULE_BOUNDARIES.md`) and weigh using it. Two of
+   (`docs/how-it-works.md`, `cargo xtask layers`) and weigh using it. Two of
    anything is a cost each later change pays.
 7. No `unsafe` without a `// SAFETY:` comment that states its invariants
    (clippy enforces the comment), and no new unsafe block without a
@@ -393,7 +393,7 @@ the one to use in new code. The names in the right-hand column are the ones in t
 | **digest** / **checksum** | A file's hash, typed in, given by the browser, named by the server's answer (`Repr-Digest`, `Digest`, `Content-MD5`) or found in a file beside it (a **sidecar**), checked once the file is whole. | `edm_core::Checksum` (`checksum.rs`, `from_headers`); `download/sidecar.rs`. |
 | **mirror** | Another place the same file can be fetched from (a Metalink lists them); its ranges are shared out between them where they agree. | `metalink::Metalink`, `download/mirrors.rs`. |
 | **second path** | A second network (a phone's connection, a second Wi-Fi) that every other connection of a ranged download goes out on. | `edm_core::second_path` (one file for each system). |
-| **live** | A stream with no end (RTMP, or a live HLS or DASH playlist), recorded until its server or the person stops it. | `edm_core::live`, `download/dash_live.rs`. |
+| **live** | A stream with no end (a live HLS or DASH playlist), recorded until its server or the person stops it. | `download/dash_live.rs`, `download/hls/`. |
 | **torrent** / **swarm** | A BitTorrent download, and the peers it is fetched from. | `edm_core::torrent` (`Swarm`, `TorrentOptions`). |
 | **sign-in** | A site's cookies the browser handed over with one download, sent with that download alone; or a `cookies.txt` a person chose. | `cookies::SignIn`, `edm_core::cookies`. |
 | **category** / **kind** | What a finished file is (Video, Music, Documents, Compressed, Programs, or a person's own), which decides its folder. "Kind" is the side panel's word for the built-in ones. | `edm_core::Category`, `Categories`, `category::Custom`. |

@@ -90,11 +90,6 @@ impl Options {
                 }
             }
             ["watch_folder"] => s.downloads.watch_folder = text.into(),
-            ["record_minutes"] => {
-                if let Some(n) = n(0, 1440) {
-                    s.downloads.record_minutes = n;
-                }
-            }
             ["recheck_hours"] => {
                 if let Some(n) = n(0, 24 * 31) {
                     s.downloads.recheck_hours = n;

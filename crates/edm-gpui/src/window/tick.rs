@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What the GPUI window does on each wake beside reading the list
-//! (`docs/architecture/ARCHITECTURE.md`): the application's tick
+//! (`docs/how-it-works.md`): the application's tick
 //! (`edm_desktop_base::session`: orders left by the command line, what the
 //! read detected, the schedules' hooks, When done and what the followed
 //! playlists and feeds brought) carried out as the window does it, then the

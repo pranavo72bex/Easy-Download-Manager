@@ -14,23 +14,20 @@ use super::*;
 #[test]
 fn every_asker_says_what_it_says_about_every_scheme() {
     // scheme, the clipboard and pasted text (`links::looks_downloadable`), the command line
-    // (`args::is_link`), `ftp::is_ftp`, `webdav::is_webdav`, `live::is_live`, and whether
+    // (`args::is_link`), `ftp::is_ftp`, `webdav::is_webdav`, and whether
     // `shell::unusable` checks the scheme's addresses at all (it refuses an empty site).
-    let table: [(&str, [bool; 6]); 14] = [
-        ("http", [true, true, false, false, false, true]),
-        ("https", [true, true, false, false, false, true]),
-        ("ftp", [true, true, true, false, false, true]),
-        ("ftps", [true, true, true, false, false, true]),
-        ("dav", [true, true, false, true, false, true]),
-        ("davs", [true, true, false, true, false, true]),
-        ("webdav", [true, true, false, true, false, true]),
-        ("webdavs", [true, true, false, true, false, true]),
-        ("rtmp", [true, false, false, false, true, false]),
-        ("rtmps", [true, false, false, false, true, false]),
-        ("rtmpe", [true, false, false, false, true, false]),
-        ("rtmpt", [true, false, false, false, true, false]),
-        ("sftp", [false, false, false, false, false, false]),
-        ("file", [false, false, false, false, false, false]),
+    let table: [(&str, [bool; 5]); 11] = [
+        ("http", [true, true, false, false, true]),
+        ("https", [true, true, false, false, true]),
+        ("ftp", [true, true, true, false, true]),
+        ("ftps", [true, true, true, false, true]),
+        ("dav", [true, true, false, true, true]),
+        ("davs", [true, true, false, true, true]),
+        ("webdav", [true, true, false, true, true]),
+        ("webdavs", [true, true, false, true, true]),
+        ("rtmp", [false, false, false, false, false]),
+        ("sftp", [false, false, false, false, false]),
+        ("file", [false, false, false, false, false]),
     ];
     for (scheme, expected) in table {
         let address = format!("{scheme}://example.com/a.bin");
@@ -39,7 +36,6 @@ fn every_asker_says_what_it_says_about_every_scheme() {
             is_link(&address),
             edm_core::ftp::is_ftp(&address),
             edm_core::webdav::is_webdav(&address),
-            edm_core::live::is_live(&address),
             unusable(&format!("{scheme}://")).is_some(),
         ];
         assert_eq!(got, expected, "{scheme}");

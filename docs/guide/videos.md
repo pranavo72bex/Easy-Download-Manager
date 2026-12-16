@@ -62,9 +62,7 @@ that part is downloaded. See [Download details](download-details.md).
   inside its MP4 one language a track.
 - **Options › Downloads › Save streams that arrive as .ts as MP4:**
   "Streamed videos are saved as MP4 files, which more players open."
-- A live stream is recorded as it plays, until it ends, you stop it, or
-  **Options › Downloads › Stop recording after (minutes, 0 for no limit)**
-  is reached.
+- A live stream is recorded as it plays, until it ends or you stop it.
 - A YouTube premiere, or a live stream that has not begun, is waited for:
   its row says "Waiting: the premiere starts in …", and EDM records it once it
   begins. One set more than a week ahead is refused, saying when it starts.

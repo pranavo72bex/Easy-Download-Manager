@@ -93,11 +93,14 @@ fn an_address_with_no_site_is_refused_with_a_plain_reason() {
     assert_eq!(super::unusable("https://files.example/a.zip"), None);
 }
 
-/// Only a web or FTP address is judged by its site before fetching: a stream
-/// server's address, or text that is none, is the queue's to judge.
+/// Only a web or FTP address is judged by its site before fetching: a magnet, or text that is
+/// none, is the queue's to judge.
 #[test]
 fn an_address_that_is_not_web_or_ftp_is_left_to_the_queue() {
-    assert_eq!(super::unusable("rtmp://live.example/app/stream"), None);
+    assert_eq!(
+        super::unusable("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"),
+        None
+    );
     assert_eq!(super::unusable("  not an address  "), None);
     assert!(super::unusable("FTP://@/pub/a").is_some(), "any case");
 }

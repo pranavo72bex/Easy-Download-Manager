@@ -187,10 +187,6 @@ pub struct Options {
     pub server_dates: bool,
     /// Seconds between attempts after a failure; 0 for EDM's own pace.
     pub retry_wait: u64,
-    /// How long a live stream (RTMP) is recorded before EDM ends
-    /// it and keeps what it has, as it does when the server ends the stream;
-    /// `None` records until the server ends it or the person stops it.
-    pub record_limit: Option<std::time::Duration>,
     /// The finished files the same file is asked about before its body is fetched
     /// (`same::already_here`); `None` asks nothing.
     pub same_files: Option<Arc<same::SameFiles>>,

@@ -245,7 +245,7 @@ it made of a finished archive:
   it every few seconds and goes on by itself once it is back; to download
   without it, choose **Any network** there.
 - `… cannot be held to one network, and downloads go only through …, so EDM did not start it: choose Any network under Options › Advanced › Network to fetch it`
-  A torrent, or a live stream (RTMP), makes connections EDM cannot
+  A torrent makes connections EDM cannot
   hold to the one network chosen in **Options › Advanced › Network › Only
   through**, so it is not started rather than sent around it. Choose **Any
   network** there, then click **Retry**.
@@ -283,10 +283,6 @@ The proxy is set in **Options › Advanced**, under **Proxy**. Sites listed in
 - `the proxy's answer ran on`
   The proxy's answer to an FTP connection did not end where an answer
   should. Check that the address is a proxy's.
-- `a …:// stream cannot go through a proxy, and EDM does not send it around one: turn the proxy off for this site (Options › Advanced) to fetch it`
-  A live stream (RTMP) cannot go through a proxy. Add its
-  server to **Not for these sites (fetched directly)**, or turn the proxy
-  off, then click **Retry**.
 
 Torrents and proxies are under "Torrents" below.
 
@@ -678,40 +674,6 @@ the address came from your browser, play the video again and click
   Every piece of the stream came, but they could not be joined into one
   MP4, and the pieces were already let go as they were joined. The reason
   follows. Click **Retry** to fetch the stream again.
-
-## Live recording (RTMP)
-
-EDM records `rtmp://`, `rtmps://` and `rtmpt://` streams. When a stream stops after something was recorded, what
-was recorded is kept.
-
-- `…:// is an encrypted stream EDM cannot record`
-  RTMPE is Flash's encrypted RTMP, which EDM does not undo.
-- `… did not answer`
-  The server did not answer within its time. Check the address and that you
-  are online.
-- `the server sent nothing for 30 seconds`
-  The connection opened, but no stream came. The stream may not be on air
-  now.
-- `the server ended the stream before sending any of it`
-  The server closed the stream before any of it came. Try again when it is
-  on air.
-- `the server would not play it: …`
-  The RTMP server refused the stream; its reason follows. Check the
-  address.
-- `the server does not speak plain RTMP`
-- `the server sent a message too large`
-  The server is not an RTMP server EDM can record from.
-- `not an rtmp:// address`
-- `EDM does not speak …://`
-- `the address names no application and stream`
-  The address is not one EDM can record over RTMP: it must start with
-  `rtmp://` (or `rtmps://`, `rtmpt://`) and name the server's application
-  and the stream, as `rtmp://server/app/stream`. Check the address.
-- `RTMPT: …`
-- `… did not open an RTMPT session: …`
-- `… answered no RTMPT session`
-  RTMPT carries RTMP over the web, and the server did not open it.
-- `the address names no server`
 
 ## FTP
 
