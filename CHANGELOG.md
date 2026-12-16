@@ -4,6 +4,7 @@ What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
+- A visible QA run holds 96 of 97 contract rows (was 71): a screen reader hears Add URL's card and each download's progress again; the checks follow today's window.
 - Options no longer stays on top of EDM's window: either window comes in front when clicked, and the main window works while Options is open.
 - Download details shows one file's kind picture as a thumbnail beside its name and address.
 - The list shows the newest download on top when no column sorts it; Move up and Move down follow the list as shown.

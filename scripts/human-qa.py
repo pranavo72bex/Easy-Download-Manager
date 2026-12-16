@@ -2079,13 +2079,13 @@ def video_in_playlist(edm):
         edm.click("Cancel")
         closed("Playlist")
 
+    before = len(edm.rows())
     typed("https://www.youtube.com/watch?v=SkVqJ1SGeL0&list=RDSkVqJ1SGeL0")
-    details = opened("Download details")
-    check("B82", "a mix's video is not asked about: it goes on to Download details",
-          details and title not in edm.dialogs(), f"{edm.dialogs()}")
-    if details:
-        edm.click("Cancel")
-        closed("Download details")
+    end = time.time() + 20
+    while len(edm.rows()) <= before and time.time() < end:
+        pause(0.3)
+    check("B82", "a mix's video is not asked about: it is added as a video alone is (paste and go)",
+          len(edm.rows()) > before and title not in edm.dialogs(), f"{edm.dialogs()}; rows {before} -> {len(edm.rows())}")
 
 
 def only_through(edm, files):
@@ -2175,6 +2175,9 @@ def options_lines_added_2026_12_05(edm):
     # Turned over the page's own words, not the pages' list beside them (its middle word).
     edm.bring_into_view("Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.", turns=40)
     words = edm.dialog_texts()
+    # B93's line stands higher on the page: brought into view on the way back up.
+    edm.bring_into_view("Also trust this certificate", turns=40)
+    words += [w for w in edm.dialog_texts() if w not in words]
     edm.click("Done")
     pause(0.6)
     joined = " ".join(words)
