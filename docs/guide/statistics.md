@@ -31,12 +31,3 @@ With nothing finished yet it says "Nothing has finished yet."
 A download removed from the list, or one marked **Keep no record**, is not
 counted: the figures come from the list alone. **Close**, Escape or Return
 closes the window.
-
-## The speed line in a progress window
-
-A download's progress window (see [Download progress](download-window.md))
-shows, under its bar, its speed over the last five minutes: "Speed over the
-last 5 minutes", a bar for each five seconds, as tall as it is against the
-fastest, the latest at the right. It starts empty when the window opens and
-is forgotten when it closes. It is not shown once the download has
-finished, failed or been cancelled.

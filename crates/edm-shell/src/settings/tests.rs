@@ -938,20 +938,19 @@ fn pop_ups_from_an_older_edition_take_reference_as_defaults_once() {
     )
     .unwrap()
     .clamped();
-    assert!(old.general.show_progress && old.general.show_complete);
+    assert!(old.general.show_complete);
     assert!(old.general.ask_caught_downloads && old.general.ask_panel_downloads);
     assert_eq!(old.popups_version, POPUPS_VERSION);
     // Turned off afterwards and saved: kept through the next read.
     let mut chosen = old.clone();
-    chosen.general.show_progress = false;
     chosen.general.ask_caught_downloads = false;
     let text = serde_json::to_string(&chosen).unwrap();
     let again = serde_json::from_str::<Settings>(&text).unwrap().clamped();
-    assert!(!again.general.show_progress && again.general.show_complete);
+    assert!(again.general.show_complete);
     assert!(!again.general.ask_caught_downloads && again.general.ask_panel_downloads);
     // A fresh install has them all on.
     let fresh = Settings::default();
-    assert!(fresh.general.show_progress && fresh.general.show_complete);
+    assert!(fresh.general.show_complete);
     assert!(fresh.general.ask_caught_downloads && fresh.general.ask_panel_downloads);
 }
 
@@ -1730,7 +1729,6 @@ const A_FULL_FILE: &str = r#"{
     "popups_version": 2,
     "text_size": 1.0,
     "hinted_big": true,
-    "hinted_details": true,
     "toolbar_style": "icons",
     "toolbar_order": ["add_url"],
     "column_order": ["name", "size"],

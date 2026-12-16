@@ -14,8 +14,7 @@ with a home of its own, in the light look and then the dark one, and given
 four downloads from a server on 127.0.0.1, as a person would have them: one
 finished, one running (its server sends it slowly), one added for later
 and one whose link no longer works. Then it is pictured by the system, as it
-stands on screen: the window (screenshot.png), a download's progress window
-(progress.png) and Options (settings.png), each with its -dark twin, and in
+stands on screen: the window (screenshot.png) and Options (settings.png), each with its -dark twin, and in
 the dark look Add URL (addurl-dark.png) and the Scheduler (scheduler-dark.png). The
 download folder is shown as ~/Downloads, nothing of the computer that made
 them. macOS, as its window is pictured with `screencapture`; standard
@@ -163,7 +162,7 @@ def take(look, base, work):
     # The look, and the pop-ups a new install would open on every download off,
     # so the window is pictured as a person leaves it.
     (home / "settings.json").write_text(json.dumps({
-        "theme": look, "download_dir": str(downloads), "show_progress": False, "show_complete": False,
+        "theme": look, "download_dir": str(downloads), "show_complete": False,
         # The settings' edition, or EDM takes its defaults: every pop-up on.
         "popups_version": 2,
     }), encoding="utf-8")
@@ -194,11 +193,6 @@ def take(look, base, work):
         in_front(edm)
         shot = edm.call("ui.screenshot", name=f"readme{suffix}")
         shutil.copy(shot["path"], OUT / f"screenshot{suffix}.png")
-        edm.call("ui.click", text="large.iso", double=True)
-        in_front(edm)
-        picture_dialog(edm, "large.iso", OUT / f"progress{suffix}.png")
-        edm.call("ui.key", key="Escape")
-        time.sleep(0.6)
         edm.call("command.run", id="downloads.options")
         in_front(edm)
         picture_dialog(edm, "Options", OUT / f"settings{suffix}.png")
@@ -232,7 +226,7 @@ def main():
             take(look, base, work)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    for name in ("screenshot", "progress", "settings"):
+    for name in ("screenshot", "settings"):
         print(f"{OUT / name}.png and {name}-dark.png")
     for name in ("addurl", "scheduler"):
         print(f"{OUT / name}-dark.png")

@@ -150,7 +150,6 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "sound_on_complete",
             "sound_on_failure",
             "mica",
-            "show_progress",
             "show_complete",
             "watch_clipboard",
             "ask_panel_downloads",

@@ -19,7 +19,6 @@ mod failures;
 mod finished_files;
 mod hand_offs;
 mod names_and_folders;
-mod progress;
 
 fn completed(h: &mut Harness) -> usize {
     h.rows()
@@ -696,10 +695,7 @@ fn add_url_selects_its_link_and_refuses_two_run_together() {
 fn the_small_things_of_round_eight() {
     let world = world();
     // The limiter: 500 typed over 64 is 500, not 64500.
-    let mut h = world.harness_with(world.settings_with(|s| {
-        s.advanced.speed_limit = 64;
-        s.general.show_progress = true;
-    }));
+    let mut h = world.harness_with(world.settings_with(|s| s.advanced.speed_limit = 64));
     h.run(Command::SpeedLimiterSettings);
     h.until("the limiter", |h| h.dialogs().len() == 1);
     h.type_text("500");
@@ -712,9 +708,6 @@ fn the_small_things_of_round_eight() {
     // The toolbar: one refused, one finished.
     h.add_url(&world.url("secret.zip"), "Start now");
     h.until("the refusal", failed);
-    // The server answered, with a refusal: said as one.
-    h.until_shown("No — the server refused it");
-    h.apply(|s| s.general.show_progress = false);
     h.add_url(&world.url("file.zip"), "Start now");
     h.until("it to finish", |h| completed(h) == 1);
     let delete_at = |h: &mut Harness| {

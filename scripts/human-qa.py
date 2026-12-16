@@ -444,8 +444,8 @@ FILES = {
     "limit.bin": (3 * MiB, 0, "plain"),           # fetched under Low speed
     "crash.bin": (64 * MiB, 512 * 1024, "plain"),
     "stopme.bin": (64 * MiB, 512 * 1024, "plain"),    # stopped, then Remove
-    # Running while its progress window is looked at (B46, B53): about 24 s on
-    # eight connections. At 48 MB, about 12 s, a loaded machine reached B53's
+    # Running while its row is looked at (B46): about 24 s on
+    # eight connections. At 48 MB, about 12 s, a loaded machine reached the check
     # look at 98% with one piece left, and so one speed (2026-11-08).
     "ui.bin": (96 * MiB, 512 * 1024, "plain"),
     "ui-alpha.bin": (1 * MiB, 0, "plain"),            # Find / Find previous (B48)
@@ -1270,38 +1270,19 @@ def walk(edm, origin):
           shot45 is not None,
           f"screenshot {'saved to ' + str(shot45) if shot45 else 'not taken'}")
 
-    # B46: a double-click on a download still going opens its progress window,
-    # whose title starts with how far it is.
+    # B46: a double-click on a download still going opens no window of its own (the progress
+    # window was removed 2026-12-16); its row shows how far it is.
     edm.add(f"{files}/ui.bin")
     edm.wait("ui.bin", {"running"}, 20)
     pause(3)
     edm.reveal("ui.bin")
-    before = (edm.row("ui.bin") or {}).get("state", {}).get("kind")
-    clicked = edm.call("ui.click", text="ui.bin", double=True)
+    before = list(edm.dialogs())
+    edm.call("ui.click", text="ui.bin", double=True)
     pause(1.5)
-    titles = [w.get("title", "") for w in (edm.windows().get("dialogs") or [])]
-    first = next((t for t in titles if "ui.bin" in t), "")
-    # What it was and where the click went, for a failure on one system alone
-    # (Linux).
-    check("B46", "a double-click on a running download opens its progress window",
-          bool(first) and "File properties" not in titles,
-          f"{titles}; the row was {before}; the click: {clicked}; "
-          f"the window said {[t for t in edm.texts() if 'ui.bin' in t or '%' in t][:8]}")
-    check("B46", "its title starts with how far it is",
-          bool(re.match(r"^\d+% ", first)), f"{first!r}")
-    pause(3)
-    later = next((w.get("title", "") for w in (edm.windows().get("dialogs") or []) if "ui.bin" in w.get("title", "")), "")
-    check("B46", "and the number goes on counting as it runs",
-          bool(re.match(r"^\d+% ", later)) and int(re.match(r"^(\d+)%", later).group(1)) >= int(re.match(r"^(\d+)%", first).group(1)) if re.match(r"^\d+% ", first) and re.match(r"^\d+% ", later) else False,
-          f"{first!r} then {later!r}")
-    # B53: the Connections section of that window names each piece's own speed.
-    edm.click("Connections")
-    pause(2.5)
-    rates = [w for w in edm.dialog_texts() if re.search(r"\d\s?(KB|MB|GB|B)/s$", w)]
-    check("B53", "a running download's Connections section names a speed beside its pieces",
-          len(rates) >= 2, f"{rates}; the dialogs said {edm.dialog_texts()[:40]}")
-    edm.call("ui.key", key="Escape")
-    pause(0.6)
+    check("B46", "a double-click on a running download opens no progress window",
+          edm.dialogs() == before and "Download progress" not in " ".join(edm.dialogs()), f"{edm.dialogs()}")
+    check("B46", "its row shows how far it is",
+          any(re.match(r"^\d+%$", t) for t in edm.texts()), f"{[t for t in edm.texts() if '%' in t][:6]}")
     r = edm.row("ui.bin")
     if r:
         edm.call("ui.select", ids=[r["id"]])
@@ -2273,8 +2254,8 @@ def click_n_load(edm, files):
 
 
 def new_install(origin):
-    """B63: EDM as a new install has it, nothing chosen yet: a download opens its
-    progress window as it starts, and a Download complete window when it ends."""
+    """B63: EDM as a new install has it, nothing chosen yet: a download opens a Download
+    complete window when it ends, and no progress window as it starts."""
     home = WORK / "new-install"
     (home / "downloads").mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({"download_dir": str(home / "downloads"), "theme": "dark"}), encoding="utf-8")
@@ -2282,14 +2263,9 @@ def new_install(origin):
     edm.start()
     try:
         edm.add(f"{origin}/files/fresh.bin")
-        seen = []
-        for _ in range(80):
-            seen.append(edm.dialogs())
-            if "Download progress" in seen[-1]:
-                break
-            time.sleep(0.1)
-        check("B63", "a new install opens a download's progress window as it starts",
-              "Download progress" in seen[-1], f"windows: {seen[-1]}")
+        pause(1.5)
+        check("B63", "a new install opens no progress window as a download starts",
+              not any("Download progress" in d for d in edm.dialogs()), f"windows: {edm.dialogs()}")
         edm.wait("fresh.bin", ("completed", "failed"), 60)
         for _ in range(40):
             if "Download complete" in edm.dialogs():
@@ -2335,7 +2311,7 @@ def torrent_row_commands():
         "filename": "qa", "magnet": magnet}]), encoding="utf-8")
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False}), encoding="utf-8")
+        "show_complete": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
     try:
@@ -2384,7 +2360,7 @@ def speed_limit_while_present():
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False}), encoding="utf-8")
+        "show_complete": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
     try:
@@ -2421,7 +2397,7 @@ def fourth_network():
         home.mkdir(parents=True)
         (home / "settings.json").write_text(json.dumps({
             "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-            "show_progress": False, "show_complete": False,
+            "show_complete": False,
             "second_path": "edm-qa0", "third_path": third}), encoding="utf-8")
         edm = Dm(home)
         edm.start()
@@ -2469,7 +2445,7 @@ def forgetting():
     (home / "queue.json").write_text(json.dumps(rows), encoding="utf-8")
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(saved), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False, "forget_after_days": 7}), encoding="utf-8")
+        "show_complete": False, "forget_after_days": 7}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
     try:
@@ -2522,7 +2498,7 @@ def backing_up():
         (home / "downloads").mkdir(parents=True)
         (home / "settings.json").write_text(json.dumps(dict({
             "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-            "show_progress": False, "show_complete": False}, **settings)), encoding="utf-8")
+            "show_complete": False}, **settings)), encoding="utf-8")
         (home / "queue.json").write_text(json.dumps(rows), encoding="utf-8")
         return home
 
@@ -2648,7 +2624,7 @@ def what_edm_connected_to(origin):
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False,
+        "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
@@ -2686,7 +2662,7 @@ def webdav_and_server_line(origin):
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-        "show_progress": True, "show_complete": False,
+        "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
@@ -2713,7 +2689,7 @@ def activity_from_scripts(origin):
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False,
+        "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
@@ -2749,7 +2725,7 @@ def checking_links(origin):
     home.mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False,
+        "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
@@ -2804,7 +2780,7 @@ def reading_right_to_left(origin):
         home.mkdir(parents=True)
         (home / "settings.json").write_text(json.dumps({
             "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-            "language": code, "show_progress": False, "show_complete": False,
+            "language": code, "show_complete": False,
             "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
         edm = Dm(home)
         edm.start()
@@ -2834,8 +2810,7 @@ def reading_right_to_left(origin):
 
 
 def statistics(origin):
-    """B74: a running download's progress window draws its speed
-    over the last five minutes, and View › Statistics opens with what has
+    """B74: View › Statistics opens with what has
     finished, by day, by site and by category, and the speeds seen since EDM
     opened; nothing new is written."""
     home = WORK / "figures"
@@ -2852,23 +2827,13 @@ def statistics(origin):
     (home / "queue.json").write_text(json.dumps(rows), encoding="utf-8")
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(saved), "theme": "dark", "popups_version": 2,
-        "show_progress": True, "show_complete": False,
+        "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
     try:
         edm.add(f"{origin}/files/graph.bin")
-        edm.wait("graph.bin", ("running",), 20)
-        for _ in range(80):
-            if "Download progress" in edm.dialogs():
-                break
-            time.sleep(0.1)
-        pause(3)
-        words = edm.dialog_texts()
-        check("B74", "a running download's progress window draws its speed over the last 5 minutes",
-              "Speed over the last 5 minutes" in words, f"windows {edm.dialogs()}; words {words[:20]}")
-        edm.call("ui.key", key="Escape")
-        pause(0.8)
+        edm.wait("graph.bin", ("completed", "failed"), 60)
         edm.menu("View", "Statistics")
         for _ in range(40):
             if "Statistics" in edm.dialogs():
@@ -2914,7 +2879,7 @@ def metered_waits(origin):
     DATA["metered.bin"] = body("metered.bin", 8 * MiB)
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(saved), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False,
+        "show_complete": False,
         "on_metered": "wait", "battery_below": 30}), encoding="utf-8")
     os.environ["EDM_STATE_FILE"] = str(state)
     edm = Dm(home)
@@ -3031,7 +2996,7 @@ def told_and_titled(origin):
     (home / "downloads").mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False,
+        "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     edm = Dm(home)
     edm.start()
@@ -3177,7 +3142,7 @@ def main():
     # those on a home of its own).
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 2,
-        "show_progress": False, "show_complete": False,
+        "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
     origin = start_server()
     print(f"EDM: {BINARY}\nthe contract: {len(rows)} rows\nserver: {origin}", flush=True)

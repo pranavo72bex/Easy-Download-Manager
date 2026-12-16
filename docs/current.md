@@ -45,3 +45,7 @@ files. It does not:
 - 2026-12-16: the questions "Name sent by the server" (B39), "Web page instead of the file"
   (B40), "Already in the list" (B17) and "The same file is already here" (B73) removed, with
   Options › General › File already exists and Address already added's Ask me.
+- 2026-12-16: the progress window removed, with Options' "Show progress when a download
+  starts", File › Show progress, Cancel this download?, the "Double-click a download to watch
+  its progress" hint, and what only that window had: a download's own speed limit, When this
+  download is done, Connections and the five-minute speed line (B46, B53, B63, B74).

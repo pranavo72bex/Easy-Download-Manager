@@ -19,20 +19,15 @@ fn a_double_click_opens_properties_and_open_runs_a_finished_file() {
     h.add_url(&world.url("stalled.bin"), "Start now");
     h.until("one to finish", finished);
 
-    // One still going: its progress window, and not Properties.
+    // One still going: no window.
     h.click("stalled.bin");
     h.call(
         "ui.click",
         serde_json::json!({ "text": "stalled.bin", "double": true }),
     )
     .unwrap();
-    h.until("the progress window", |h| {
-        h.dialog_names().iter().any(|d| d == "Download progress")
-    });
-    assert!(
-        !h.dialog_open("File properties"),
-        "Properties opened as well"
-    );
+    h.until_a_persons_moment();
+    assert!(h.dialogs().is_empty(), "{:?}", h.dialogs());
     // Its Properties are still there from the menu, with nothing yet to open.
     h.command("file.properties");
     h.until("File properties", |h| h.dialog_open("File properties"));
@@ -80,9 +75,8 @@ fn a_double_click_opens_properties_and_open_runs_a_finished_file() {
         "Properties opened instead"
     );
     h.person_click("stalled.bin", 2);
-    h.until("the progress window", |h| {
-        h.dialog_names().iter().any(|d| d == "Download progress")
-    });
+    h.until_a_persons_moment();
+    assert!(h.dialogs().is_empty(), "{:?}", h.dialogs());
 }
 
 #[test]

@@ -20,7 +20,6 @@ pub(crate) mod limiter;
 pub(crate) mod links;
 pub(crate) mod listfile;
 pub(crate) mod playlist;
-pub(crate) mod progress;
 pub(crate) mod properties;
 pub(crate) mod question;
 pub(crate) mod rowdialogs;

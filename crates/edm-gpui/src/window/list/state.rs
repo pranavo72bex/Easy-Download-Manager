@@ -9,7 +9,7 @@
 //! the system's parts, the control port and the work off the window's
 //! thread. `Downloads` holds one of each.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -212,10 +212,6 @@ impl Questions {
 
 /// The windows the main window opens and keeps track of, and its own frame.
 pub(crate) struct OpenWindows {
-    /// Each progress window open, by its download.
-    pub(crate) progress_windows: BTreeMap<edm_core::Id, AnyWindowHandle>,
-    /// Progress windows a person closed: not opened again by themselves.
-    pub(super) progress_closed: HashSet<edm_core::Id>,
     /// The downloads "Download complete" lists.
     pub(crate) complete: BTreeSet<edm_core::Id>,
     /// "Download complete", while it is open.
@@ -247,8 +243,6 @@ impl OpenWindows {
     /// No window open beside the main one, whose `frame` stands on `display`.
     pub(super) fn new(frame: gpui::WindowBounds, display: Option<u64>) -> OpenWindows {
         OpenWindows {
-            progress_windows: Default::default(),
-            progress_closed: Default::default(),
             complete: Default::default(),
             complete_window: None,
             properties_windows: Default::default(),

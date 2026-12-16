@@ -234,10 +234,7 @@ fn a_downloads_dialogs_keep_their_words_inside() {
     let _file = settings_file();
     let mut found = Vec::new();
     for (language, size) in [("en", 1.0), ("en", 2.0), ("de", 1.0), ("he", 1.0)] {
-        for (command, shown) in [
-            ("file.properties", "Address"),
-            ("file.show_progress", "Downloaded"),
-        ] {
+        for (command, shown) in [("file.properties", "Address")] {
             let world = world();
             let mut settings = world.settings();
             settings.general.language = language.into();

@@ -37,6 +37,5 @@ mod sidebar;
 mod speed_schedule;
 mod statistics;
 mod status;
-mod this_done;
 mod undo;
 mod windows;

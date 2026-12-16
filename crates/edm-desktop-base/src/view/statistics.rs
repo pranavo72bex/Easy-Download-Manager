@@ -5,11 +5,10 @@
 
 //! What EDM has done, in figures: View › Statistics's bytes by day, by site and
 //! by category, worked out from the finished rows of the list EDM already keeps, and the average
-//! and best speed seen while EDM is open ([`SpeedsSeen`]); and a progress window's speed line
-//! over the last minutes ([`SpeedLine`]). Nothing here is written anywhere: the speeds are held
+//! and best speed seen while EDM is open ([`SpeedsSeen`]). Nothing here is written anywhere: the speeds are held
 //! in memory and forgotten when EDM closes.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::time::Instant;
 
 use edm_core::clock::{Date, Zone};
@@ -231,86 +230,6 @@ impl SpeedsSeen {
     /// The fastest seen; `None` before anything downloaded.
     pub fn best(&self) -> Option<f64> {
         (self.best > 0.0).then_some(self.best)
-    }
-}
-
-/// A progress window's speed line: the download's speed once a second over the last
-/// [`SpeedLine::SECONDS`], the oldest first. Held by the window while it is open, and nowhere
-/// else.
-#[derive(Debug, Default, Clone)]
-pub struct SpeedLine {
-    samples: VecDeque<f64>,
-    at: Option<Instant>,
-}
-
-impl SpeedLine {
-    /// How far back the line goes: five minutes.
-    pub const SECONDS: usize = 300;
-
-    /// Takes the download's speed at `now`. Within a second of the last it stands for that
-    /// second; each whole second missed since (no frame was drawn, as nothing changed) is
-    /// nothing.
-    pub fn sample(&mut self, now: Instant, speed: f64) {
-        let speed = if speed.is_finite() {
-            speed.max(0.0)
-        } else {
-            0.0
-        };
-        let Some(at) = self.at else {
-            self.samples.push_back(speed);
-            self.at = Some(now);
-            return;
-        };
-        let gone = now.saturating_duration_since(at).as_secs() as usize;
-        if gone == 0 {
-            if let Some(last) = self.samples.back_mut() {
-                *last = speed;
-            }
-            return;
-        }
-        let missed = (gone - 1).min(Self::SECONDS);
-        self.samples.extend(std::iter::repeat_n(0.0, missed));
-        self.samples.push_back(speed);
-        while self.samples.len() > Self::SECONDS {
-            self.samples.pop_front();
-        }
-        self.at = Some(at + std::time::Duration::from_secs(gone as u64));
-    }
-
-    /// How many seconds it holds.
-    pub fn len(&self) -> usize {
-        self.samples.len()
-    }
-
-    /// Whether it holds none yet.
-    pub fn is_empty(&self) -> bool {
-        self.samples.is_empty()
-    }
-
-    /// The fastest second it holds, bytes a second.
-    pub fn best(&self) -> f64 {
-        self.samples.iter().copied().fold(0.0, f64::max)
-    }
-
-    /// The line as `bars` bars, the oldest first, each the average of its seconds and as tall
-    /// (0 to 1) as it is against the tallest; the seconds before the first sample are nothing.
-    pub fn bars(&self, bars: usize) -> Vec<f32> {
-        let bars = bars.max(1);
-        let each = (Self::SECONDS / bars).max(1);
-        let wanted = each * bars;
-        let held = self.samples.len().min(wanted);
-        let seconds: Vec<f64> = std::iter::repeat_n(0.0, wanted - held)
-            .chain(self.samples.iter().skip(self.samples.len() - held).copied())
-            .collect();
-        let means: Vec<f64> = seconds
-            .chunks(each)
-            .map(|c| c.iter().sum::<f64>() / c.len() as f64)
-            .collect();
-        let top = means.iter().copied().fold(0.0, f64::max);
-        means
-            .into_iter()
-            .map(|m| if top > 0.0 { (m / top) as f32 } else { 0.0 })
-            .collect()
     }
 }
 

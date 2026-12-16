@@ -61,7 +61,6 @@ impl Settings {
         // A file from an older edition takes this edition's defaults once
         // (reference A's: every pop-up on); a choice saved since stands.
         if self.popups_version < POPUPS_VERSION {
-            self.general.show_progress = true;
             self.general.show_complete = true;
             self.general.ask_caught_downloads = true;
             self.general.ask_panel_downloads = true;

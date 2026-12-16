@@ -5,8 +5,6 @@ has expired. Open it with **File › Update download link…** or **Update
 download link** on a download's right-click menu, with one download
 chosen. It also opens from:
 
-- the **Update download link** button in a failed download's
-  [progress window](download-window.md), when the link no longer works;
 - the **Update download link** button of the question **The file doesn't
   exist** (see [Questions EDM asks](questions.md));
 - by itself, when a download's link has expired and **Options › General ›

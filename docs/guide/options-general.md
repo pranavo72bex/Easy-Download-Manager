@@ -67,9 +67,6 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
 
 ## Pop-ups
 
-- **Show progress when a download starts:** opens the download's own window
-  ([Download progress](download-window.md)) as it starts. "Off: press
-  Details on a download's row to open its progress."
 - **Show a message when a download finishes:** the
   [Download complete](download-complete.md) window.
 - **Offer to download links I copy:** "EDM looks at what you copy and offers

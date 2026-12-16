@@ -45,10 +45,6 @@ const PAGES: &[(&str, &str)] = &[
         "properties",
         include_str!("../../../../docs/guide/properties.md"),
     ),
-    (
-        "download-window",
-        include_str!("../../../../docs/guide/download-window.md"),
-    ),
     ("grabber", include_str!("../../../../docs/guide/grabber.md")),
     (
         "speed-limiter",

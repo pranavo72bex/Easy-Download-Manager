@@ -173,47 +173,6 @@ fn a_language_read_right_to_left_mirrors_the_window_and_english_does_not() {
     i18n::set("en");
 }
 
-/// No word of the progress window or the Scheduler starts outside its window's left edge or
-/// runs past its right one, in English and in German, at the size each opens at ("When this
-/// download is done" began outside the left edge, the Scheduler's "Stop at" minutes
-/// ran past the right one).
-#[test]
-fn the_progress_window_and_the_scheduler_keep_their_words_inside_in_english_and_german() {
-    use edm_desktop_base::i18n::t;
-    // The language and the text size are the process's.
-    let _file = settings_file();
-    for language in ["en", "de"] {
-        let world = world();
-        let mut settings = world.settings();
-        settings.general.language = language.into();
-        let mut h = world.harness_with(settings);
-        edm_desktop_base::i18n::set(language);
-        h.call(
-            "downloads.add",
-            serde_json::json!({ "urls": [world.url("file.zip")], "later": true }),
-        )
-        .unwrap();
-        h.until("the row", |h| h.rows().len() == 1);
-        let id = h.rows()[0].id;
-        h.update(|view, cx| view.show_progress(id, cx));
-        // Its lines opened, so every word is drawn.
-        h.until_shown(t("When done"));
-        h.click(t("When done"));
-        h.click(t("Speed limit"));
-        h.until_shown(t("When this download is done"));
-        h.until_shown(t("Limit this download to"));
-        let past = h.words_past_the_edges();
-        assert!(past.is_empty(), "progress window, {language}: {past:#?}");
-        h.key("escape", &[]);
-        h.until("the progress window to close", |h| h.dialogs().is_empty());
-        h.command("downloads.scheduler");
-        h.until_shown(t("Stop at"));
-        let past = h.words_past_the_edges();
-        assert!(past.is_empty(), "Scheduler, {language}: {past:#?}");
-    }
-    edm_desktop_base::i18n::set("en");
-}
-
 /// In German, where the list's headings are longest, no word of the main window is laid out
 /// past the edge of what shows it: a column's heading ends in "…" in its column, and did not
 /// begin outside it ("estzeit" for "Restzeit").

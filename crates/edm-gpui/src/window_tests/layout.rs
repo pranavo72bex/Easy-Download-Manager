@@ -275,60 +275,6 @@ fn properties_fit_a_small_window_and_close_from_the_title_bar() {
     });
 }
 
-/// A long refusal wraps in the progress window, which keeps Retry in sight; the status bar
-/// cuts a long sentence rather than running past the window.
-#[test]
-fn long_status_text_wraps_and_stays_on_screen() {
-    // What is measured here grows with the text size another test may set.
-    let _file = settings_file();
-    let world = world();
-    let mut settings = world.settings();
-    settings.general.show_progress = true;
-    let mut h = world.harness_with(settings);
-    h.resize(720.0, 600.0);
-    let long = format!("{}secret.zip", "a-long-path/".repeat(12));
-    h.add_url(&world.url(&long), "Start now");
-    h.until("the refusal", |h| {
-        h.rows().iter().any(|r| matches!(r.state, State::Failed(_)))
-    });
-    // A 404 asks nothing (B41): the progress window stays, with Retry.
-    h.until("the progress window's Retry", |h| {
-        h.dialog_words("Retry").is_some()
-    });
-    let window = front(&mut h);
-    let size = inside(&mut h, window);
-    let retry = h.dialog_words("Retry").unwrap();
-    assert!(
-        retry.right() <= size.width && retry.bottom() <= size.height,
-        "{retry:?} in {size:?}"
-    );
-    h.close_dialogs();
-    h.view(|view| {
-        view.status.said = Some((
-            format!(
-                "this computer could not open {}: xdg-open: {}",
-                "/x".repeat(30),
-                "lynx: not found ".repeat(10)
-            ),
-            Instant::now(),
-        ))
-    });
-    h.until("the sentence", |h| {
-        h.shows_part("this computer could not open")
-    });
-    let texts = h.call("ui.texts", serde_json::Value::Null).unwrap();
-    for t in texts["texts"].as_array().unwrap() {
-        if t["window"] == "main"
-            && t["text"]
-                .as_str()
-                .is_some_and(|s| s.contains("this computer could not open"))
-        {
-            let right = t["rect"][2].as_f64().unwrap();
-            assert!(right <= 720.5, "the status bar ran off the window: {t}");
-        }
-    }
-}
-
 /// Add URL's warning is said and OK stays where it was, under the pointer, and
 /// Download details shows the size once the server says it.
 #[test]
@@ -377,76 +323,6 @@ fn the_columns_follow_the_window_until_one_is_dragged() {
         wide > narrow + px(16.0),
         "the name stayed {narrow:?} wide, now {wide:?}"
     );
-}
-
-/// A progress window opens below the toolbar, not over Add URL, and each cascades from the
-/// one before; Download complete waits while the Exit question is asked, rather than opening
-/// over it with Open folder under the pointer.
-#[test]
-fn windows_a_download_opens_keep_clear_of_the_toolbar_and_questions() {
-    // What is measured here grows with the text size another test may set.
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    h.resize(960.0, 660.0);
-    for _ in 0..2 {
-        let url = world.url("stalled.bin");
-        h.view(|view| view.backend.add(&url)).unwrap();
-    }
-    h.until("both to run", |h| {
-        h.rows()
-            .iter()
-            .filter(|r| r.state == State::Running)
-            .count()
-            == 2
-    });
-    let ids: Vec<_> = h.rows().iter().map(|r| r.id).collect();
-    for id in &ids {
-        h.update(|view, cx| view.show_progress(*id, cx));
-    }
-    h.until("both progress windows", |h| h.dialogs().len() == 2);
-    let main = h.window;
-    let main_frame = frame(&mut h, main);
-    let add = h.bounds_of("Add URL");
-    let windows: Vec<Bounds<Pixels>> = h
-        .view(|view| {
-            view.windows
-                .progress_windows
-                .values()
-                .copied()
-                .collect::<Vec<_>>()
-        })
-        .into_iter()
-        .map(|w| frame(&mut h, w))
-        .collect();
-    assert_eq!(windows.len(), 2);
-    for window in &windows {
-        assert!(
-            window.top() > main_frame.top() + add.bottom(),
-            "{window:?} over Add URL at {add:?} in {main_frame:?}"
-        );
-    }
-    assert!(
-        (windows[0].top() - windows[1].top()).abs() > px(10.0),
-        "they do not cascade: {windows:?}"
-    );
-
-    h.close_dialogs();
-    h.apply(|s| s.general.show_complete = true);
-    h.click("Tasks");
-    h.click("Exit");
-    h.until("the Exit question", |h| {
-        h.view(|view| view.questions.exit_asked)
-    });
-    let url = world.url("file.zip");
-    h.view(|view| view.backend.add(&url)).unwrap();
-    h.until("it to finish", finished);
-    assert!(
-        !h.dialog_open("Download complete"),
-        "opened over the Exit question"
-    );
-    h.click("Keep downloading");
-    h.until("Download complete", |h| h.dialog_open("Download complete"));
 }
 
 /// The columns start where they did at the last launch whether or not a row has a queue yet;
@@ -545,32 +421,6 @@ fn a_row_shows_at_230_percent_in_the_smallest_window() {
     let row = h.bounds_of(&name);
     text_size(&mut h, 1.0);
     assert!(row.bottom() <= px(460.0), "{row:?} below the window");
-}
-
-/// The progress window is as tall as what it holds, its connections shut until asked for, not
-/// held at the room on the screen (84% of the window's height for three connections).
-#[test]
-fn the_progress_window_is_as_tall_as_what_it_holds() {
-    // What is measured here grows with the text size another test may set.
-    let _file = settings_file();
-    let world = world();
-    let mut h = world.harness();
-    let url = world.url("stalled.bin");
-    h.view(|view| view.backend.add(&url)).unwrap();
-    h.until("it to run", |h| {
-        h.rows().iter().any(|r| r.state == State::Running)
-    });
-    let id = h.rows()[0].id;
-    h.update(|view, cx| view.show_progress(id, cx));
-    h.until("the progress window", |h| h.dialogs().len() == 1);
-    let window = front(&mut h);
-    let tall = inside(&mut h, window).height;
-    let main = h.window;
-    let room = inside(&mut h, main).height;
-    assert!(
-        tall < room * 0.55,
-        "{tall:?} is more than half the main window's {room:?}"
-    );
 }
 
 /// Properties open in the middle, as the other dialogs do: they opened in the corner.

@@ -56,18 +56,6 @@ impl Downloads {
                 self.act_on_file(command, chosen, cx);
                 true
             }
-            Command::ShowProgress => {
-                let ids: Vec<edm_core::Id> = chosen
-                    .iter()
-                    .filter(|r| r.state != State::Completed)
-                    .map(|r| r.id)
-                    .collect();
-                for id in ids {
-                    self.windows.progress_closed.remove(&id);
-                    self.show_progress(id, cx);
-                }
-                true
-            }
             Command::UpdateLink => {
                 crate::dialogs::rowdialogs::update_link(cx.entity().downgrade(), chosen[0].id, cx);
                 true

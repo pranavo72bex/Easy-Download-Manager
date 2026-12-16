@@ -2,9 +2,7 @@
 
 Download complete tells you a download has finished and lets you open it.
 It opens by itself when downloads finish, while **Options › General › Show
-a message when a download finishes** is on. A download whose own
-[progress window](download-window.md) is open finishes in that window
-instead.
+a message when a download finishes** is on.
 
 One window holds everything that finished, newest first. Downloads that
 finish while it is open join it. With more than one it says "… downloads

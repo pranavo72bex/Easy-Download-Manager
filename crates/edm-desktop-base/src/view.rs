@@ -9,7 +9,7 @@
 //! and `columns` (the download list's rows and columns), `selection` and
 //! `find` (stepping and finding through it), `asks` (EDM's questions), the
 //! dialogs' models (`add_url`, `file_info`, `row_edits`, `options`,
-//! `scheduler`, `grabber`, `links_import`, `save_to`, `progress`, `statistics`,
+//! `scheduler`, `grabber`, `links_import`, `save_to`, `progress` (a percentage), `statistics`,
 //! `held` (what holds a download back), `details` (the text
 //! Copy details puts on the clipboard), `project` (About's and Help's
 //! pages), `toolbar` and `tray` (their words and styles). How each is drawn,

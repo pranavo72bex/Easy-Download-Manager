@@ -57,5 +57,5 @@ pub use view::{
     links_import, options, programs, progress, project, row_edits, rows, save_to, scheduler,
     selection, toolbar, tray,
 };
-// View › Statistics and a progress window's speed line.
+// View › Statistics.
 pub use view::statistics;

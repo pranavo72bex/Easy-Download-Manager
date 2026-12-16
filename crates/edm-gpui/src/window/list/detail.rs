@@ -55,11 +55,36 @@ impl Downloads {
     }
 }
 
-/// How far, how fast, how long: the progress window's own figure, the
+/// How far, how fast, how long, the
 /// status while its parts are joined.
 fn figure(row: &Entry) -> String {
     let joining = row.state == State::Running && edm_shell::app::rules::fetched_all(row);
-    crate::dialogs::progress::figure_words(row, joining)
+    figure_words(row, joining)
+}
+
+/// The figure's words: how far, how fast, how long ("7% · 380 KB/s · 2 min left"); the
+/// status where it is not running or its parts are being joined. The one wording the progress
+/// window, View › Details and a phone's detail all lead with.
+fn figure_words(row: &edm_core::Entry, joining: bool) -> String {
+    let p = &row.progress;
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(f) = p.fraction() {
+        parts.push(format!("{}%", (f * 100.0).floor() as u32));
+    }
+    if row.state == edm_core::State::Running && !joining {
+        if p.speed > 1.0 {
+            parts.push(edm_desktop_base::format::rate(p.speed));
+        }
+        if let Some(eta) = p.eta {
+            parts.push(edm_desktop_base::i18n::tf(
+                "{} left",
+                &[&edm_desktop_base::format::span(eta)],
+            ));
+        }
+    } else {
+        parts.push(edm_desktop_base::rows::status_of(row));
+    }
+    parts.join(" · ")
 }
 
 /// The facts' names, for the column they stand in.

@@ -350,7 +350,6 @@ impl Headless {
             // link asked for, what a screen reader hears.
             Effect::NewDownload
             | Effect::Telling { .. }
-            | Effect::StartedElsewhere(_)
             | Effect::Finished(_)
             | Effect::Told { .. } => {}
             // Never asked with no window: "ask" waits, its reason said on the rows.

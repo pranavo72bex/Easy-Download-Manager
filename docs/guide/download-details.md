@@ -114,5 +114,3 @@ says **From** and the browser's name. With several addresses it says **and
   or several addresses) starts downloading as the window opens. **Start
   now** or **Add for later** puts it where you chose; **Cancel** removes
   it.
-- With **Options › General › Show progress when a download starts** on,
-  **Start now** opens the [download's window](download-window.md).

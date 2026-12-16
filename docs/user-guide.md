@@ -36,8 +36,7 @@ each one, without a connection.
   [Links on the clipboard](guide/clipboard-links.md),
   [Add numbered series](guide/numbered-series.md),
   [Grabber](guide/grabber.md).
-- **While and after a download:** [Download progress](guide/download-window.md),
-  [Download complete](guide/download-complete.md),
+- **While and after a download:** [Download complete](guide/download-complete.md),
   [File properties](guide/properties.md),
   [Update download link](guide/update-link.md),
   [Move to queue](guide/move-to-queue.md),

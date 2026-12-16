@@ -350,11 +350,9 @@ impl World {
 
     /// The settings the tests' window starts with.
     pub(crate) fn settings(&self) -> Settings {
-        // Without the progress and complete windows unless a test asks: most tests are about
-        // the list, not about windows over it.
+        // Without the complete window unless a test asks: most tests are about the list.
         Settings {
             general: edm_shell::settings::GeneralSettings {
-                show_progress: false,
                 show_complete: false,
                 // Nor Download details before a caught or a panel download, which a new install
                 // shows as reference A does, unless a test asks for it.
@@ -378,7 +376,6 @@ impl World {
                 ..Default::default()
             },
             // The hint that Details shows a download's progress taken as given.
-            hinted_details: true,
             // The side panel whole, as the tests click its places by name (a new install shows
             // the rail of its pictures).
             show_categories: true,

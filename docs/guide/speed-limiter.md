@@ -101,14 +101,6 @@ own. A rule matches its site and the site's subdomains (a rule for
 `example.com` also covers `files.example.com`); where two rules match, the
 longer site name wins. Downloads added before the rule are not changed.
 
-## One download's own limit
-
-In a download's [progress window](download-window.md), tick **Limit this
-download to** and type a speed in KB/s. That download is then held to its
-own limit and to the shared one at the same time, so the lower of the two
-is what it gets. Untick it to take the download's own limit away. A limit
-from a site rule shows here too, ticked.
-
 ## Held downloads
 
 When the download limit or the Scheduler holds downloads, **Start now** or

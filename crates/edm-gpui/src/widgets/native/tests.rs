@@ -65,12 +65,6 @@ fn window_sizes_are_as_they_were() {
             (560.0, 220.0),
         ),
         (
-            WindowSize::Progress,
-            (480.0, 320.0),
-            (480.0, 320.0),
-            (480.0, 320.0),
-        ),
-        (
             WindowSize::Properties,
             (560.0, 420.0),
             (560.0, 420.0),

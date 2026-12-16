@@ -162,10 +162,6 @@ pub struct Settings {
     /// The hint about the Scheduler, said once when a very big download
     /// starts, has been said.
     pub hinted_big: bool,
-    /// The hint that a row's Details button opens a download's progress,
-    /// said once when a download starts with the progress window off, has
-    /// been said.
-    pub hinted_details: bool,
     /// The toolbar styles: "both" (icons and text), "icons" (small, icons
     /// only) or "text" (text only). Anything else is "both".
     pub toolbar_style: String,
@@ -616,7 +612,6 @@ impl Default for Settings {
             popups_version: POPUPS_VERSION,
             text_size: TEXT_SIZE.default,
             hinted_big: false,
-            hinted_details: false,
             toolbar_style: "both".into(),
             toolbar_order: Vec::new(),
             column_order: Vec::new(),

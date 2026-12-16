@@ -36,10 +36,6 @@ pub struct GeneralSettings {
     /// The window's language, by code ("es", "pt-BR"); empty follows the
     /// system's where EDM has it.
     pub language: String,
-    /// Open a progress window for a download as it starts, as reference A
-    /// does (on by default since edition 2).
-    #[serde(default)]
-    pub show_progress: bool,
     /// Say so in a window when a download finishes, with Open and Open
     /// folder, as reference A does (on by default since edition 2).
     #[serde(default)]
@@ -99,7 +95,6 @@ impl Default for GeneralSettings {
             start_on_login: true,
             check_updates: false,
             language: String::new(),
-            show_progress: true,
             show_complete: true,
             sound_on_complete: false,
             ask_panel_downloads: true,

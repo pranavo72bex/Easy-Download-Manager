@@ -295,46 +295,6 @@ fn a_dialog_asked_for_while_open_keeps_what_was_typed_in_it() {
     }
 }
 
-/// A download that starts without the window starting it, a browser's hand-off, opens its
-/// progress window too, when that is on.
-#[test]
-fn a_browsers_hand_off_opens_its_progress_window() {
-    let world = world();
-    let mut h = world.harness_with(world.settings_with(|s| s.general.show_progress = true));
-    // As the native host's hand-off lands: in the queue, not through the window's own Add.
-    h.view(|v| {
-        v.backend
-            .add_with(&world.url("stalled.bin"), edm_core::AddOptions::default())
-    })
-    .unwrap();
-    h.until("its progress window", |h| {
-        h.dialog_names().iter().any(|d| d == "Download progress")
-    });
-    // One added for later has not started, and opens nothing.
-    let later = h
-        .view(|v| {
-            v.backend.add_with(
-                &world.url("file.zip"),
-                edm_core::AddOptions {
-                    later: true,
-                    queue: edm_core::MAIN_QUEUE.into(),
-                    ..Default::default()
-                },
-            )
-        })
-        .unwrap();
-    h.until("the row", |h| h.rows().iter().any(|r| r.id == later));
-    for _ in 0..5 {
-        h.until("a wake", |_| true);
-    }
-    let progress = h
-        .dialog_names()
-        .into_iter()
-        .filter(|d| d == "Download progress")
-        .count();
-    assert_eq!(progress, 1, "the row added for later opened one too");
-}
-
 /// A fresh link can be got from the browser: its page opens there, and the next download
 /// caught becomes the row's link, with no row of its own.
 #[test]
@@ -529,7 +489,7 @@ fn the_menus_do_not_open_dialogs_over_a_dialog() {
 /// The new install's double-click opens a finished file, as a file manager's does; one that is
 /// still going shows its progress window.
 #[test]
-fn the_default_double_click_opens_a_finished_file_and_shows_progress_for_one_still_going() {
+fn the_default_double_click_opens_a_finished_file_and_nothing_for_one_still_going() {
     let world = world();
     let mut h = world.harness();
     h.add_url(&world.url("file.zip"), "Start now");
@@ -543,13 +503,8 @@ fn the_default_double_click_opens_a_finished_file_and_shows_progress_for_one_sti
     });
     assert_eq!(*h.fake.opened.lock().unwrap(), [path]);
     h.person_click("stalled.bin", 2);
-    h.until("the progress window", |h| {
-        h.dialog_names().iter().any(|d| d == "Download progress")
-    });
-    assert!(
-        !h.dialog_open("File properties"),
-        "Properties opened instead of the progress window"
-    );
+    h.until_a_persons_moment();
+    assert!(h.dialogs().is_empty(), "{:?}", h.dialogs());
 }
 
 /// `--new-download` (the taskbar jump list's New download), left in the inbox, opens Add URL;

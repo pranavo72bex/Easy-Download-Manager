@@ -3,40 +3,16 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The downloads' progress windows, and "Download complete" when they finish.
+//! "Download complete" when downloads finish.
 
 use gpui::Context;
 
 use super::Downloads;
 
 impl Downloads {
-    /// Whether a person closed the progress window of `id`.
-    pub(crate) fn progress_closed_has(&self, id: edm_core::Id) -> bool {
-        self.windows.progress_closed.contains(&id)
-    }
-
-    /// Closes the progress window of `id`, where one is open.
-    pub(super) fn close_progress(&mut self, id: edm_core::Id, cx: &mut Context<Self>) {
-        if let Some(handle) = self.windows.progress_windows.remove(&id) {
-            let _ = handle.update(cx, |_, window, _| window.remove_window());
-        }
-    }
-
-    /// Progress windows a person closed: forgotten, and not opened again by
-    /// themselves.
-    pub(crate) fn prune_progress(&mut self, cx: &mut Context<Self>) {
+    /// "Download complete" closed by its person: forgotten.
+    pub(crate) fn prune_complete(&mut self, cx: &mut Context<Self>) {
         let open = cx.windows();
-        let gone: Vec<edm_core::Id> = self
-            .windows
-            .progress_windows
-            .iter()
-            .filter(|(_, handle)| !open.contains(handle))
-            .map(|(id, _)| *id)
-            .collect();
-        for id in gone {
-            self.windows.progress_windows.remove(&id);
-            self.windows.progress_closed.insert(id);
-        }
         if self
             .windows
             .complete_window
@@ -47,23 +23,13 @@ impl Downloads {
         }
     }
 
-    /// Downloads that finished: "Download complete" says so, where that is asked for, in the
-    /// progress window of one that has it open, else in a window listing the rest; a progress
-    /// window closes where it is not.
+    /// Downloads that finished: "Download complete" says so, where that is asked for.
     pub(crate) fn finished(&mut self, ids: &[edm_core::Id], cx: &mut Context<Self>) {
         // A phone says a download finished in its notification, which opens the file; a
         // window over the list besides it was one more thing to close.
         let show = self.backend.settings().general.show_complete && !crate::platform::ON_A_PHONE;
-        for id in ids {
-            // Its progress window open: that window becomes Download complete itself, with
-            // Open and Open folder, rather than a second window opening over it.
-            if show && self.windows.progress_windows.contains_key(id) {
-                continue;
-            }
-            self.close_progress(*id, cx);
-            if show {
-                self.windows.complete.insert(*id);
-            }
+        if show {
+            self.windows.complete.extend(ids.iter().copied());
         }
         // Not over "Exit EDM?" while it asks, with Open folder where Exit was about to be
         // pressed: it opens once the question is answered (`ask_quit`).

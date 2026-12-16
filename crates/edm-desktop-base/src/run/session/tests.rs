@@ -196,19 +196,12 @@ fn a_batch_is_one_notification_and_a_chosen_sound_is_its_file() {
     assert_eq!(sounds, vec![&Effect::Play(Sound::File("done.wav".into()))]);
 }
 
-/// The one download a read found started elsewhere asks for its progress window where
-/// Options asks for one, not for a batch; an address added again is named.
+/// An address added again is named.
 #[test]
-fn a_download_started_elsewhere_and_an_address_added_again_are_asked_for() {
+fn an_address_added_again_is_named() {
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let settings = edm_shell::Settings {
-        general: edm_shell::settings::GeneralSettings {
-            show_progress: true,
-            ..Default::default()
-        },
-        ..Default::default()
-    };
+    let settings = edm_shell::Settings::default();
     let backend = backend(&runtime, dir.path(), settings);
     let rows = vec![
         row(1, State::Running),
@@ -227,18 +220,13 @@ fn a_download_started_elsewhere_and_an_address_added_again_are_asked_for() {
     });
     let effects = session.tick(&backend, &rows, window());
     assert_eq!(
-        effects[..3],
+        effects[..2],
         [
             Effect::Telling { expired: None },
-            Effect::StartedElsewhere(1),
             Effect::AddedAgain {
                 name: name_of(&rows[2]),
             },
         ]
-    );
-    assert!(
-        !effects.contains(&Effect::StartedElsewhere(2)),
-        "{effects:?}"
     );
 }
 

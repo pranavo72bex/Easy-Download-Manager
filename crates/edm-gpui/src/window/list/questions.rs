@@ -63,63 +63,6 @@ pub(super) fn exit_question(view: &Downloads) -> crate::dialogs::question::Asked
 }
 
 impl Downloads {
-    /// "Cancel this download?", asked before a download is cancelled: what
-    /// was fetched is discarded.
-    pub fn ask_cancel(&mut self, id: edm_core::Id, cx: &mut Context<Self>) {
-        use edm_desktop_base::i18n::t;
-        let Some(row) = self.rows.iter().find(|r| {
-            r.id == id && matches!(r.state, State::Running | State::Queued | State::Paused)
-        }) else {
-            return;
-        };
-        let fetched = row.progress.downloaded > 0;
-        let settings = self.backend.settings();
-        let named = edm_shell::app::names::name_it_will_get_after(
-            &self.rows,
-            row,
-            &settings.folders.download_dir,
-            &mut settings.categories(),
-            None,
-        );
-        let asked = crate::dialogs::question::Asked {
-            title: t("Cancel this download?").into(),
-            lines: fetched
-                .then(|| t("Cancelling discards what was downloaded.").into())
-                .into_iter()
-                .collect(),
-            named: Some(named.into()),
-            detail: None,
-            toggle: None,
-            ticked: false,
-            buttons: vec![t("Keep downloading").into(), t("Yes, cancel").into()],
-            default: 0,
-            escape: 0,
-            destroys: None,
-        };
-        let view = cx.entity().downgrade();
-        let answer: crate::dialogs::question::Answer = Box::new(move |button, _, cx| {
-            if button != 1 {
-                return;
-            }
-            let _ = view.update(cx, |view, cx| {
-                // Off the window's thread: its staged parts are thrown away,
-                // many files for a big download. Its progress window closes
-                // as the row reads cancelled.
-                view.later(
-                    move |backend| backend.cancel(id),
-                    move |view, (), cx| {
-                        view.close_progress(id, cx);
-                        view.windows.progress_closed.insert(id);
-                        view.read();
-                    },
-                    cx,
-                );
-                cx.notify();
-            });
-        });
-        self.sheet(asked, None, None, answer, cx);
-    }
-
     /// A browser's hand-off has been answered: the next may be asked.
     pub fn handed_closed(&mut self) {
         self.questions.handed_open = false;
@@ -429,11 +372,7 @@ impl Downloads {
         }
         let main = self.questions.main;
         let bring = match cx.active_window() {
-            Some(active) => {
-                active != main
-                    && (self.windows.complete_window == Some(active)
-                        || self.windows.progress_windows.values().any(|w| *w == active))
-            }
+            Some(active) => active != main && self.windows.complete_window == Some(active),
             // On macOS a question's sheet closing can leave EDM in front with none of its
             // windows holding the keys, and nothing then shows the next question.
             None => edm_app_in_front(),

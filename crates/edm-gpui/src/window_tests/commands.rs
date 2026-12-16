@@ -100,14 +100,11 @@ fn every_dialog_in_every_language_is_translated() {
         let id = h.rows()[0].id;
         let name = edm_shell::app::names::name_of(&h.rows()[0]);
         h.select_by_port(&name);
-        // Download details, the progress window, Download complete, Delete's question and
+        // Download details, Download complete, Delete's question and
         // Properties, each looked at and closed.
         let url = world.url("x.bin");
         h.act(|_, cx| crate::dialogs::details::open(cx.entity().downgrade(), vec![url], cx));
         h.until("Download details", |h| h.dialogs().len() == 1);
-        h.close_dialogs();
-        h.act(|view, cx| view.show_progress(id, cx));
-        h.until("the progress window", |h| h.dialogs().len() == 1);
         h.close_dialogs();
         h.act(|view, cx| view.finished(&[id], cx));
         h.texts();
@@ -326,10 +323,6 @@ fn file_items(h: &mut Harness, done: &edm_core::Entry) {
     press(h, &["File", "Properties"]);
     h.until("File › Properties", |h| h.dialog_open("File properties"));
     h.close_dialogs();
-    assert!(
-        greyed(h, Command::ShowProgress),
-        "a finished download has no progress"
-    );
     assert!(greyed(h, Command::UpdateLink), "nor an address to refresh");
     press(h, &["File", "Move/Rename"]);
     h.until("File › Move/Rename", |h| h.dialog_open("Move/Rename"));
@@ -357,13 +350,8 @@ fn file_items(h: &mut Harness, done: &edm_core::Entry) {
 
     // File, on the running row
     h.select_by_port("stalled.bin");
-    press(h, &["File", "Show progress"]);
-    h.until("File › Show progress", |h| {
-        h.dialog_names().iter().any(|d| d == "Download progress")
-    });
-    h.close_dialogs();
     // Waited for, not read once: under the whole suite's load the running row's state can
-    // reach the command list a moment after its progress window opens.
+    // reach the command list a moment late.
     h.until("Update download link greyed while downloading", |h| {
         greyed(h, Command::UpdateLink)
     });

@@ -72,30 +72,6 @@ fn the_bars_above_the_list_stand_one_at_a_time() {
     assert!(!h.shows("+1 message"));
 }
 
-/// A failure's window offers the step it names beside Retry: a link that no longer works has
-/// "Update download link", which opens that dialog for its row.
-#[test]
-fn a_failures_next_step_is_a_button_beside_retry() {
-    let world = world();
-    let mut h = world.harness();
-    h.add_url(&world.url("missing.bin"), "Start now");
-    h.until("the row to fail", |h| {
-        matches!(
-            h.rows().first().map(|r| r.state.clone()),
-            Some(edm_core::State::Failed(_))
-        )
-    });
-    let id = h.rows()[0].id;
-    h.update(|view, cx| view.show_progress(id, cx));
-    h.until_shown("Retry");
-    h.click("Update download link");
-    h.until("Update download link's dialog", |h| {
-        h.dialogs()
-            .iter()
-            .any(|d| d.starts_with("Update download link"))
-    });
-}
-
 /// A row dragged onto another takes its place in the queue's order, which is kept; not while
 /// the list is sorted by a column.
 #[test]

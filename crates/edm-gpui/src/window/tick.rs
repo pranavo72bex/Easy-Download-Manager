@@ -72,7 +72,6 @@ impl Downloads {
         // Lock EDM: covered at a phone's start and after EDM was out of sight.
         self.lock_tick(cx);
         self.big_download_hint();
-        self.details_hint();
         self.take_handed(cx);
         self.countdown_tick(cx);
         self.delete_due_files();
@@ -125,7 +124,7 @@ impl Downloads {
                 );
             }
             Effect::Telling { expired } => {
-                self.prune_progress(cx);
+                self.prune_complete(cx);
                 self.say_opener();
                 self.offer_new_link(expired, cx);
             }
@@ -135,14 +134,6 @@ impl Downloads {
                 &format!("{name} — {why}"),
                 id,
             ),
-            // A download that started without the window starting it (a
-            // browser's hand-off, a second launch) opens its progress window
-            // as one started here does, where that is asked for.
-            Effect::StartedElsewhere(only) => {
-                if !self.progress_closed_has(only) && !crate::platform::ON_A_PHONE {
-                    self.show_progress(only, cx);
-                }
-            }
             // A browser's hand-off of an address already listed: added by
             // the inbox before the window heard of it, and the browser has
             // let its own download go. Said, as Add URL would have asked.
@@ -208,36 +199,12 @@ impl Downloads {
         use edm_shell::app::hints::Hint;
         let settings = self.backend.settings();
         // Only the running rows call for it: those the reads keep.
-        if !Hint::BigDownload.due(&settings, &self.running_rows(), self.status.said.is_none()) {
+        if !Hint::BigDownload.due(&settings, &self.running_rows()) {
             return;
         }
         self.say(t("This is a big download. Downloads › Scheduler can run it at night, when you are not using the computer.").into());
         let mut wanted = settings;
         Hint::BigDownload.mark(&mut wanted);
-        if let Err(e) = self.backend.set_settings(wanted) {
-            self.say(e);
-        }
-    }
-
-    /// A download under way while its progress window does not open by itself: said once,
-    /// ever, where its progress is (a double-click on its row, whatever the setting for a
-    /// finished one; the row's own Details button is gone, B45),
-    /// and only where nothing else is being said.
-    pub(crate) fn details_hint(&mut self) {
-        use edm_shell::app::hints::Hint;
-        let settings = self.backend.settings();
-        if !Hint::Details.due(&settings, &self.running_rows(), self.status.said.is_none()) {
-            return;
-        }
-        // Not in a phone's layout: a card shows its progress where it lies and a tap opens it,
-        // and the sentence only pushed the speed limiter off the narrow bar, both cut with "…"
-        // (the maintainer's /unslop, 2026-11-28). Left due, for a window widened later.
-        if self.layout.narrow.laid_out {
-            return;
-        }
-        self.say(t("Double-click a download to watch its progress").into());
-        let mut wanted = settings;
-        Hint::Details.mark(&mut wanted);
         if let Err(e) = self.backend.set_settings(wanted) {
             self.say(e);
         }

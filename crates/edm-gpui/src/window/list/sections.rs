@@ -279,15 +279,14 @@ impl Downloads {
         .on_action(
             cx.listener(|this, _: &crate::window::menus::Confirm, window, cx| {
                 // Return in the search box is the box's own (Find next): passed on to its field,
-                // whose binding comes after this one. Taken here, it opened the chosen row's
-                // progress window and never found the next.
+                // whose binding comes after this one; elsewhere it shows the chosen row's Properties.
                 if gpui::Focusable::focus_handle(this.list.filter.read(cx), cx)
                     .contains_focused(window, cx)
                 {
                     cx.propagate();
                     return;
                 }
-                this.run(edm_shell::app::commands::Command::ShowProgress, cx);
+                this.run(edm_shell::app::commands::Command::Properties, cx);
             }),
         )
         .on_action(

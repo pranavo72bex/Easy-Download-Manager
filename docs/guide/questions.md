@@ -27,17 +27,6 @@ Address already added** says what happens.
 - **Replace the old file:** downloads it again into the same folder under
   the same name, and replaces the old file once the new one is whole.
 
-## Cancel this download?
-
-From **Cancel download** in a download's [progress
-window](download-window.md). It names the file, and says "Cancelling
-discards what was downloaded." when something has come.
-
-- **Keep downloading:** changes nothing.
-- **Yes, cancel:** cancels the download and closes its progress window.
-
-Return and Escape: **Keep downloading**.
-
 ## Removing downloads
 
 From **File › Delete**, the toolbar's **Delete**, **Delete** on the
@@ -84,8 +73,7 @@ do on this computer. Open it only if you trust the site it came from."
 
 When you start downloads that the [Scheduler](scheduler.md) or the
 download limit (see [Speed limiter](speed-limiter.md)) is holding: with
-**Start now** in Download details, **Resume** on the list, or **Start now**
-in a progress window. It says "… waits for the schedule or the download
+**Start now** in Download details or **Resume** on the list. It says "… waits for the schedule or the download
 limit." and what is holding it ("Held by the schedule; it starts by itself
 at …", or "Held by the download limit; it goes on by itself in …"), then
 "Start it now? Only your selection starts."

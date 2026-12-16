@@ -131,9 +131,6 @@ pub enum Effect {
         /// Why, in plain words.
         why: String,
     },
-    /// The one download a read found started elsewhere (a browser's hand-off, a second
-    /// launch), where Options asks for each download's progress window.
-    StartedElsewhere(Id),
     /// A hand-off's address was already listed, and was added again: said.
     AddedAgain {
         /// The download's name.
@@ -306,12 +303,6 @@ impl Session {
                 if read.finished.contains(&row.id) {
                     finished.push((name_of(row), row.path.clone()));
                     finished_ids.push(row.id);
-                }
-            }
-            // One window for one download, not a stack for a batch.
-            if settings.general.show_progress {
-                if let [only] = read.started_elsewhere.as_slice() {
-                    effects.push(Effect::StartedElsewhere(*only));
                 }
             }
             if let Some(row) = read

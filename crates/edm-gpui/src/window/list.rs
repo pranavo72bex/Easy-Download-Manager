@@ -460,28 +460,6 @@ impl Downloads {
         }
     }
 
-    /// The progress window of `id`, opened (or brought forward).
-    pub fn show_progress(&mut self, id: edm_core::Id, cx: &mut Context<Self>) {
-        if let Some(handle) = self.windows.progress_windows.get(&id) {
-            if handle
-                .update(cx, |_, window, _| window.activate_window())
-                .is_ok()
-            {
-                return;
-            }
-        }
-        let nth = self.windows.progress_windows.len();
-        let me = cx.entity().downgrade();
-        let main = self.questions.main;
-        cx.defer(move |cx| {
-            if let Some(handle) = crate::dialogs::progress::open(me.clone(), id, nth, main, cx) {
-                let _ = me.update(cx, |view, _| {
-                    view.windows.progress_windows.insert(id, handle);
-                });
-            }
-        });
-    }
-
     /// The row of download `moved` put where the row of `onto` stands, in the queue's order
     ///: what a row dragged onto another does while the list is in its own order.
     pub(crate) fn move_row(&mut self, moved: edm_core::Id, onto: edm_core::Id) {
@@ -493,19 +471,6 @@ impl Downloads {
             self.backend.shift(moved, to as isize - from as isize);
             self.read();
         }
-    }
-
-    /// Runs `command` on the row of download `id` alone, as its own menu would: a step a
-    /// window over it offers.
-    pub(crate) fn run_on(
-        &mut self,
-        id: edm_core::Id,
-        command: edm_shell::app::commands::Command,
-        cx: &mut Context<Self>,
-    ) {
-        self.list.selected = [id].into();
-        self.list.anchor = Some(id);
-        self.run(command, cx);
     }
 
     /// The name the list shows for `row`: one not yet placed reads as the
@@ -571,9 +536,8 @@ impl Downloads {
 
     /// A double-click on the row at `position`: what Options › General
     /// says a double-click does, Properties by default, for any download;
-    /// Open or its folder for a finished one. A download that is running,
-    /// waiting or stopped shows its progress window instead, which is what
-    /// a person looking at one still going wants to see.
+    /// Open or its folder for a finished one. One running, waiting or stopped
+    /// opens nothing: its row shows how far it is (B46).
     pub fn double_click(&mut self, id: edm_core::Id, cx: &mut Context<Self>) {
         use edm_shell::app::commands::Command;
         let Some(row) = self
@@ -583,30 +547,19 @@ impl Downloads {
         else {
             return;
         };
+        if matches!(row.state, State::Running | State::Queued | State::Paused) {
+            return;
+        }
         let finished = row.state == State::Completed;
-        let going = matches!(row.state, State::Running | State::Queued | State::Paused);
         let id = row.id;
         let command = match self.backend.settings().general.double_click.as_str() {
             "open" if finished => Command::OpenFile,
             "folder" if finished => Command::OpenFolder,
-            _ if going => Command::ShowProgress,
             _ => Command::Properties,
         };
         self.list.selected = [id].into();
         self.list.anchor = Some(id);
         self.run(command, cx);
-    }
-
-    /// The row of download `id`, found by where the list shows it, else
-    /// by a look over every row (a row the place chosen does not show).
-    pub(crate) fn row_of(&self, id: edm_core::Id) -> Option<&Arc<Entry>> {
-        self.list
-            .positions
-            .get(&id)
-            .and_then(|&at| self.list.shown.get(at))
-            .and_then(|&r| self.rows.get(r))
-            .filter(|r| r.id == id)
-            .or_else(|| self.rows.iter().find(|r| r.id == id))
     }
 
     /// Says `sentence` in the status bar, and aloud to a screen reader (`status.heard`, a live

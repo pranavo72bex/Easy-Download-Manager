@@ -94,8 +94,6 @@ pub enum Command {
     MoveDown,
     /// Opens the selected download's properties.
     Properties,
-    /// Opens the selected download's progress window.
-    ShowProgress,
     /// Opens the finished file.
     OpenFile,
     /// Opens the finished file with a program the person picks.
@@ -211,7 +209,6 @@ impl Command {
         Command::MoveUp,
         Command::MoveDown,
         Command::Properties,
-        Command::ShowProgress,
         Command::OpenFile,
         Command::OpenWith,
         Command::Preview,
@@ -283,7 +280,6 @@ impl Command {
             Command::MoveUp => "file.move_up",
             Command::MoveDown => "file.move_down",
             Command::Properties => "file.properties",
-            Command::ShowProgress => "file.show_progress",
             Command::OpenFile => "file.open",
             Command::OpenWith => "file.open_with",
             Command::Preview => "file.preview",
@@ -394,7 +390,6 @@ impl Command {
             Command::MoveUp => "Move up",
             Command::MoveDown => "Move down",
             Command::Properties => "Properties",
-            Command::ShowProgress => "Show progress",
             Command::OpenFile => "Open",
             Command::OpenWith => "Open with…",
             Command::Preview => "Preview",
@@ -559,7 +554,6 @@ pub fn applies(
         // order.
         Command::MoveUp => one && rows.first().is_some_and(|r| r.id != chosen[0].id),
         Command::MoveDown => one && rows.last().is_some_and(|r| r.id != chosen[0].id),
-        Command::ShowProgress => any(&|r| r.state != State::Completed),
         // Open folder stays: it says the file is gone, which is an answer.
         Command::OpenFolder => {
             one && chosen[0].state == State::Completed && !chosen[0].path.is_empty()

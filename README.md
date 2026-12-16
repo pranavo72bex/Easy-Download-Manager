@@ -154,13 +154,6 @@ Then click any download link: it lands in EDM.
   <tr>
     <td align="center" width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.png">
-        <img src="docs/progress.png" alt="A download's progress window: its speed, time left and each connection's part">
-      </picture>
-      <br><sub><strong>Every download's own window</strong>: speed, time left, and each connection's part</sub>
-    </td>
-    <td align="center" width="50%">
-      <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/settings-dark.png">
         <img src="docs/settings.png" alt="Options, General: language, theme, text size, starting and updating">
       </picture>

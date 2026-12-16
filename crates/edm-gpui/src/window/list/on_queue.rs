@@ -54,10 +54,9 @@ impl Downloads {
             // Off the window's thread: Stop on ten thousand chosen rows is
             // ten thousand changes to the queue.
             let queue = self.current_queue();
-            let ids: Vec<edm_core::Id> = chosen.iter().map(|r| r.id).collect();
             self.later(
                 move |backend| edm_shell::app::commands::verb(command, backend, &chosen, &queue),
-                move |this, ran, cx| this.verb_done(command, &ids, ran, kept, cx),
+                move |this, ran, cx| this.verb_done(ran, kept, cx),
                 cx,
             );
             return;
@@ -66,17 +65,14 @@ impl Downloads {
         cx.notify();
     }
 
-    /// What a command `commands::verb` carried out on the rows `chosen`
+    /// What a command `commands::verb` carried out
     /// did, said and shown, once it is done.
     fn verb_done(
         &mut self,
-        command: edm_shell::app::commands::Command,
-        chosen: &[edm_core::Id],
         ran: Option<edm_shell::app::commands::Ran>,
         kept: Option<Vec<(usize, Entry)>>,
         cx: &mut Context<Self>,
     ) {
-        use edm_shell::app::commands::Command;
         self.read();
         if let Some(edm_shell::app::commands::Ran::Cleared(n)) = ran {
             // Undo puts them back, as it does what Remove took off (B24).
@@ -88,16 +84,6 @@ impl Downloads {
                 n as u64,
                 &[&n],
             ));
-        }
-        // Resume opens each row's progress window where Options says, but
-        // not one its person closed: fifteen Resumes opened it fifteen
-        // times over the list. Show progress still opens it.
-        if command == Command::DownloadNow && self.progress_opens_itself() {
-            for id in chosen {
-                if !self.windows.progress_closed.contains(id) {
-                    self.show_progress(*id, cx);
-                }
-            }
         }
         // Resume on rows the schedule or the download limit holds: each of
         // the others went on, and these are asked about.

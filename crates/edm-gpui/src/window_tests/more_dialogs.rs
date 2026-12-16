@@ -22,23 +22,6 @@ fn later(h: &mut Harness, url: String, name: &str) {
     h.select(name);
 }
 
-/// A progress window whose row is taken out of the list closes.
-#[test]
-fn a_progress_window_whose_row_is_gone_closes() {
-    let world = world();
-    let mut h = world.harness();
-    later(&mut h, world.url("gone.bin"), "gone.bin");
-    let id = h.row("gone.bin").id;
-    h.run(Command::ShowProgress);
-    h.until("its progress window", |h| {
-        h.dialog_names().iter().any(|d| d == "Download progress")
-    });
-    h.view(|view| view.backend.remove(id));
-    h.until("the window to close", |h| {
-        !h.dialog_names().iter().any(|d| d == "Download progress")
-    });
-}
-
 /// Update download link: an address that is no link is said and the dialog stays; Cancel
 /// closes it and the row keeps its own.
 #[test]

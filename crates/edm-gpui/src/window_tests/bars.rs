@@ -85,11 +85,6 @@ fn commands_on_a_row_open_their_windows_and_an_empty_clipboard_is_said() {
     h.run(Command::UpdateLink);
     h.until("Update download link", |h| !h.dialogs().is_empty());
     h.close_dialogs();
-    h.run(Command::ShowProgress);
-    h.until("its progress window", |h| {
-        h.dialog_names().iter().any(|d| d == "Download progress")
-    });
-    h.close_dialogs();
 
     *h.fake.clipboard.lock().unwrap() = Some("only words, no address".into());
     h.run(Command::AddFromClipboard);
@@ -100,13 +95,6 @@ fn commands_on_a_row_open_their_windows_and_an_empty_clipboard_is_said() {
     h.until("file.zip to finish", |h| {
         h.rows().iter().any(|r| r.state == State::Completed)
     });
-    h.select("file.zip");
-    h.run(Command::ShowProgress);
-    assert!(
-        !h.dialog_names().iter().any(|d| d == "Download progress"),
-        "a finished row's progress window: {:?}",
-        h.dialog_names()
-    );
 }
 
 /// Copy details of a failed row puts its block on the clipboard and says how many; When done
@@ -165,15 +153,13 @@ fn start_queue_under_a_shut_schedule_and_stop_queue() {
     h.settings_to(|s| s.schedule = edm_core::Schedule::default());
 }
 
-/// Enter on the list opens the selected row's progress window.
+/// Enter on the list opens the selected row's Properties.
 #[test]
-fn enter_on_the_list_shows_the_selected_rows_progress() {
+fn enter_on_the_list_shows_the_selected_rows_properties() {
     let world = world();
     let mut h = world.harness();
     add(&mut h, &[world.url("enter.zip")], true);
     h.select("enter.zip");
     h.key("enter", &[]);
-    h.until("its progress window", |h| {
-        h.dialog_names().iter().any(|d| d == "Download progress")
-    });
+    h.until("its Properties", |h| h.dialog_open("File properties"));
 }

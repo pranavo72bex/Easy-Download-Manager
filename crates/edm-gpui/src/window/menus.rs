@@ -277,7 +277,6 @@ pub fn carried_out(command: Command) -> bool {
             | C::FindPrevious
             | C::Scheduler
             | C::SiteFiles
-            | C::ShowProgress
             | C::AddSeries
             | C::AddFromClipboard
             | C::About

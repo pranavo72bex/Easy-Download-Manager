@@ -28,7 +28,7 @@ pub(crate) const TASKS: &[&[Command]] = &[
 
 /// File, its groups after Resume (first, in the words it has for the rows chosen).
 pub(crate) const FILE: &[&[Command]] = &[
-    &[C::StopDownload, C::ShowProgress],
+    &[C::StopDownload],
     &[
         C::Remove,
         C::DeleteFile,
@@ -299,7 +299,6 @@ const fn command_on_phone(command: Command) -> Phone {
         | C::MoveUp
         | C::MoveDown
         | C::Properties
-        | C::ShowProgress
         | C::OpenFile
         | C::OpenWith
         | C::Preview

@@ -51,8 +51,7 @@ window, against a queue the engine really was serving from a server on
 ### How the window is built and held
 
 The window has menus, a toolbar, a category tree, columns, a row menu, and
-its dialogs: Add URL, Download details, a progress window with each
-connection, Download complete, Properties, Add numbered series, Files on a
+its dialogs: Add URL, Download details, Download complete, Properties, Add numbered series, Files on a
 site, Scheduler, Speed limiter, Options. It is held together like this:
 
 - **A command registry** (`edm_shell::app::commands`: each command's name,
@@ -101,11 +100,6 @@ open Help). Building, testing and releasing use only free tools and GitHub's
 free runners. The installers are not code-signed, because signing
 certificates are sold; see [docs/RELEASING.md](RELEASING.md) for what
 that means on first launch.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="progress-dark.png">
-  <img alt="A download's progress window: status, size, rate, time left, whether it can resume, and a bar for each connection" src="progress.png">
-</picture>
 
 ## Install
 
