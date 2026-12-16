@@ -63,5 +63,4 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| VID1 | Dailymotion: the public player metadata (`/player/metadata/video/<id>`) names the HLS playlist with no sign-in, but the playlist answers 403 to EDM's own requests (2026-12-16); its page is covered by a sign-in wall, so the panel cannot be used either. Twitch (PUB-07a) passes on its own: its 2026-12-16 batch failure was the batch's time running out, not EDM | BLOCKED · M · person | Done when a public Dailymotion video downloads from its page, by a means the maintainer approves |
 | QA1 | `human-qa.py` on 2026-12-15 held 75 of 98 rows, before the removals (0b87629c~1) and after them alike: B01, B19, B25, B42, B49, B62, B65, B67, B68, B69, B73, B75, B77, B85, B86, B92, B94, B97, B98, B99 and U23 fail; B82 failed in one run of two | OPEN · L · person | Each failing row investigated from its printed reason and fixed (or its check fixed where the check is wrong), the contract row kept as written unless the maintainer approves a change; done when a visible run holds every row |
