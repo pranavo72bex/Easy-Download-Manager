@@ -286,7 +286,6 @@ impl Downloads {
                             "stalled-folder",
                             t("Choose another folder…").into(),
                             // Plain beside the toolbar's Add URL, the window's one filled button.
-
                             false,
                             theme,
                             screen,

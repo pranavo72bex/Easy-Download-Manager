@@ -648,7 +648,6 @@ impl Progress {
                 }),
                 (!settled).then(|| {
                     // It destroys what was fetched: plain, its words in the error colour.
-
                     native::button("cancel", t("Cancel download").into(), false, theme, screen)
                         .text_color(theme.warning)
                         .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
