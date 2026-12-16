@@ -120,7 +120,7 @@ fn an_unreachable_folder_pauses_and_another_folder_finishes_it() {
     assert_eq!(std::fs::read(&row.path).unwrap(), payload());
 }
 
-/// A failed row's status is a plain reason; the engine's words are kept for hover.
+/// A failed row's status is a plain reason, short in the list; the engine's words are kept for hover.
 #[test]
 fn a_cut_connection_is_said_plainly() {
     let world = world();
@@ -135,14 +135,12 @@ fn a_cut_connection_is_said_plainly() {
         row.state
     );
     assert!(edm_desktop_base::rows::failure_as_said(&row).is_some());
-    // In the list's row and in Properties.
-    h.until_shown(&status);
+    // The list's row in two words, the whole sentence in Properties.
+    h.until_shown("Connection dropped");
     h.select("drops.bin");
     h.run(Command::Properties);
     h.until("File properties", |h| h.dialog_open("File properties"));
-    h.until("it in Properties too", |h| {
-        h.texts().iter().filter(|t| **t == status).count() >= 2
-    });
+    h.until_shown(&status);
 }
 
 /// While a range waits to be tried again, the row says which attempt it is on.

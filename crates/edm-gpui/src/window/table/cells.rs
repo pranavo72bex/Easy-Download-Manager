@@ -559,12 +559,26 @@ pub(super) fn status_cell(
         0.0
     };
     // Its percentage in figures of one width, as the other figures are.
-    let said = words(column, row, whens);
-    // The whole words on hover, and the engine's own where the row says them in
-    // plainer ones: a cut failure could not be read.
-    let whole = match edm_desktop_base::rows::failure_as_said(row) {
-        Some(raw) => format!("{said}\n{raw}"),
-        None => said.clone(),
+    let full = words(column, row, whens);
+    // A failure in two or three words, and a running row's speed after its percent where the
+    // Transfer rate column is not shown (rows had no speed of their own).
+    let said = match edm_desktop_base::rows::short_failure(row) {
+        Some(short) => short,
+        None if row.state == State::Running
+            && row.progress.speed > 1.0
+            && full.ends_with('%')
+            && !columns.contains(&Column::Rate) =>
+        {
+            format!("{full} · {}", format::rate(row.progress.speed))
+        }
+        None => full.clone(),
+    };
+    // The whole sentence on hover, and the engine's own where the row says it in plainer
+    // words: a cut failure could not be read.
+    let whole = match (&row.state, edm_desktop_base::rows::failure_as_said(row)) {
+        (_, Some(raw)) => format!("{full}\n{raw}"),
+        (State::Failed(_), None) => full,
+        _ => said.clone(),
     };
     cell(column, widths)
         .font_features(crate::widgets::native::figures())

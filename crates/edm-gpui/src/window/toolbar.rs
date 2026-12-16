@@ -164,17 +164,6 @@ pub fn toolbar(
         .map(crate::window::mirror::row)
         .items_center()
         .gap_2()
-        .when(!none_chosen, |bar| {
-            bar.child(
-                div()
-                    .text_sm()
-                    .text_color(theme.muted)
-                    .child(edm_desktop_base::i18n::tf(
-                        "{} selected",
-                        &[&view.list.selected.len()],
-                    )),
-            )
-        })
         // The search at the start, then the room, then Add URL and the square buttons.
         .child(crate::window::titlebar::search::search_box(
             view,
@@ -188,6 +177,18 @@ pub fn toolbar(
             cx,
         ))
         .child(crate::window::titlebar::drag_space().flex_1())
+        // The count after the room, beside the buttons it acts through: the search stays put.
+        .when(!none_chosen, |bar| {
+            bar.child(
+                div()
+                    .text_sm()
+                    .text_color(theme.muted)
+                    .child(edm_desktop_base::i18n::tf(
+                        "{} selected",
+                        &[&view.list.selected.len()],
+                    )),
+            )
+        })
         .children(first)
         .children(more)
 }

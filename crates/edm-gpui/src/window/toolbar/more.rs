@@ -155,13 +155,34 @@ pub(super) fn more_button(
             })
         })
         .on_click(move |event, window, cx| {
-            let menu = items.iter().fold(
-                gpui_component::native_menu::NativeMenu::new(),
-                |menu, &(command, words, enabled)| {
-                    menu.menu_with_disabled(words, !enabled, Box::new(Run(command)))
-                },
-            );
-            menu.show(event.position(), window, cx);
+            // As the row menu on macOS: the port's click holds it, a person's opens it outside
+            // the click, so the window keeps answering (the port, quitting) while it is open.
+            #[cfg(target_os = "macos")]
+            {
+                let menu = gpui::Menu::new(said).items(
+                    items
+                        .iter()
+                        .map(|&(command, words, enabled)| {
+                            gpui::MenuItem::action(words, Run(command)).disabled(!enabled)
+                        })
+                        .collect::<Vec<_>>(),
+                );
+                if crate::widgets::popup::scripting() {
+                    crate::probe::hold_menu(menu.owned());
+                } else {
+                    crate::platform::popmenu::show(menu, event.position(), window, cx);
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            items
+                .iter()
+                .fold(
+                    gpui_component::native_menu::NativeMenu::new(),
+                    |menu, &(command, words, enabled)| {
+                        menu.menu_with_disabled(words, !enabled, Box::new(Run(command)))
+                    },
+                )
+                .show(event.position(), window, cx);
         })
 }
 

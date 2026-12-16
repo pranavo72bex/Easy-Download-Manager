@@ -16,8 +16,8 @@ mod reasons;
 pub use form::{span_in, when_in, Form};
 
 pub use reasons::{
-    next_step, on_a_phone, reason, retry_cause, step_button, video_said, StepButton, NEXT_STEPS,
-    REASONS, RETRY_CAUSES, VIDEO_NOT_GOT,
+    next_step, on_a_phone, reason, retry_cause, short_reason, step_button, video_said, StepButton,
+    NEXT_STEPS, REASONS, RETRY_CAUSES, SHORT_REASONS, SHORT_UNKNOWN, VIDEO_NOT_GOT,
 };
 
 /// A byte count in the unit a person reads it in.

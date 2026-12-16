@@ -286,7 +286,8 @@ fn card(
     let id = row.id;
     let name = crate::window::table::shown_name(row, &view.known.shown_names);
     let menu_of = name.clone();
-    let status = edm_desktop_base::rows::status_of(row);
+    let status = edm_desktop_base::rows::short_failure(row)
+        .unwrap_or_else(|| edm_desktop_base::rows::status_of(row));
     let whens = &view.known.whens;
     let speed = crate::window::table::words(Column::Rate, row, whens);
     let left = time_left(row, whens);

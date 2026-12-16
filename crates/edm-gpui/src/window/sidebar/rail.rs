@@ -27,7 +27,19 @@ const PICTURE: f32 = 18.0;
 pub fn rail(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl IntoElement {
     let chosen = view.list.place.clone();
     let mut buttons = Vec::new();
+    // A picture is shown once: a place whose picture is already on the rail (a second queue, a
+    // second category of the user's own) goes under one "More places" button, named in the panel.
+    let mut seen = Vec::new();
+    let mut folded_lit = false;
+    let mut folded = 0;
     for (i, (heading, place, label)) in places(view).into_iter().enumerate() {
+        let picture = picture(&place);
+        if seen.contains(&picture) {
+            folded += 1;
+            folded_lit |= place == chosen;
+            continue;
+        }
+        seen.push(picture);
         // A hairline where a group starts, as the panel's headings part them.
         if heading.is_some() && i > 0 {
             buttons.push(
@@ -41,7 +53,6 @@ pub fn rail(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
             );
         }
         let lit = place == chosen;
-        let picture = picture(&place);
         buttons.push(
             button(("rail-place", i), label.clone(), picture, lit, theme)
                 .on_click(cx.listener(move |view, _, _, cx| {
@@ -49,6 +60,21 @@ pub fn rail(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                     cx.notify();
                 }))
                 .into_any_element(),
+        );
+    }
+    if folded > 0 {
+        buttons.push(
+            button(
+                "rail-more-places",
+                t("More places").into(),
+                "icons/more.svg",
+                folded_lit,
+                theme,
+            )
+            .on_click(cx.listener(|_, _, window, cx| {
+                window.dispatch_action(Box::new(Run(Command::ToggleCategories)), cx);
+            }))
+            .into_any_element(),
         );
     }
     div()

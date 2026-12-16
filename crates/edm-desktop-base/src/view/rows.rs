@@ -432,6 +432,21 @@ fn completed_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String 
     }
 }
 
+/// A failed download in two or three words, for the list's Status cell ("Link no longer
+/// works", "Disk full"): [`status_of`]'s sentence is on hover and in Download details. `None`
+/// for one that has not failed.
+pub fn short_failure(row: &Entry) -> Option<String> {
+    let State::Failed(reason) = &row.state else {
+        return None;
+    };
+    let short = if needs_sign_in(row) && format::reason(reason).is_none() {
+        "Sign-in needed"
+    } else {
+        format::short_reason(reason)
+    };
+    Some(t(short).to_string())
+}
+
 /// A failed download in words, plainly where EDM knows them, as a sentence ("This link no
 /// longer works"); empty for one that has not failed. No "Error:" before it: the row's mark and
 /// colour say it failed, and the word took a third of the cell.

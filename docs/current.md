@@ -58,3 +58,9 @@ files. It does not:
 - 2026-12-16: unsorted, the list shows the newest download on top (the queue's order upside down); Move up and Move down move a row up and down the list as shown.
 - 2026-12-16: Options is a screen of its own beside EDM's window and holds nothing: either comes in front when clicked; the main window takes clicks and commands while it is open.
 - 2026-12-16: Download details for one file (not a video page) heads with a card: the file's kind picture as its thumbnail, its name (typed, the server's, or the one suggested) over its address.
+- 2026-12-16: a failed row says its reason in two or three words (`SHORT_REASONS`, "Download
+  failed" for one EDM has no words for); the whole sentence on hover and in Download details.
+  A running row says its speed after its percent while Transfer rate is hidden. "N selected"
+  sits beside Add URL. The rail shows each picture once; the rest go under "More places" (⋯),
+  which opens the panel. The toolbar's More menu opens outside the click (macOS), as the row
+  menu does, so the window keeps answering while it is open.

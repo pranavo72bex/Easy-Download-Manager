@@ -264,6 +264,60 @@ pub fn retry_cause(raw: &str) -> Option<&'static str> {
     }
 }
 
+/// Each plain reason of [`REASONS`] in two or three words, for a row's Status cell; the whole
+/// sentence is on hover and in Download details ("This server does not serve ranges hones…"
+/// could not be read in the cell).
+pub const SHORT_REASONS: [(&str, &str); 37] = [
+    ("this link has expired", "Link expired"),
+    ("the network downloads go only through is not connected", "Waiting for the network"),
+    ("the connection dropped before the file was complete", "Connection dropped"),
+    ("the server sent only part of the file", "Incomplete file"),
+    ("the site keeps redirecting in a loop, so the file can’t be reached", "Redirect loop"),
+    ("the site couldn’t be found", "Server not found"),
+    ("the server refused the connection", "Connection refused"),
+    ("the server took too long to answer", "No answer"),
+    ("the site’s security certificate has expired, so EDM didn’t connect", "Certificate problem"),
+    ("the site’s security certificate isn’t valid yet, so EDM didn’t connect", "Certificate problem"),
+    ("the site’s security certificate is for another site, so EDM didn’t connect", "Certificate problem"),
+    ("the site’s security certificate is from an issuer EDM doesn’t trust, so EDM didn’t connect", "Certificate problem"),
+    ("the site’s security certificate couldn’t be checked, so EDM didn’t connect", "Certificate problem"),
+    ("its folder’s drive isn’t connected", "Drive not connected"),
+    ("the secure link led to an insecure one, where the file could be tampered with on the way, so EDM stopped", "Insecure link"),
+    ("this video is copy-protected (DRM), so only the site’s own player can play it", "Copy-protected"),
+    ("the disk is full", "Disk full"),
+    ("the file is too big for this drive, which can’t hold files over 4 GB (FAT32)", "Too big for this drive"),
+    ("EDM isn’t allowed to save in that folder", "Can’t save here"),
+    ("this link no longer works", "Link no longer works"),
+    ("the file is not a torrent", "Bad torrent file"),
+    ("the .torrent file couldn’t be read", "Bad torrent file"),
+    ("the server wants you to sign in", "Sign-in needed"),
+    ("the proxy couldn’t be reached", "Proxy unreachable"),
+    ("it is not there", "File missing"),
+    ("EDM is not allowed to use it", "Access denied"),
+    ("something of that name is already there", "Name taken"),
+    ("the server had a problem on its end", "Server error"),
+    ("the site is busy and turning downloads away", "Too many requests"),
+    ("the site wouldn’t give EDM the file", "Access denied"),
+    ("EDM couldn’t get ready for videos", "Couldn’t get video"),
+    ("EDM found no video on this page", "No video found"),
+    ("the site wants to check you’re not a bot", "Bot check needed"),
+    ("this video isn’t available", "Video unavailable"),
+    (VIDEO_NOT_GOT, "Couldn’t get video"),
+    ("EDM can’t record this kind of encrypted stream", "Copy-protected"),
+    ("the server couldn’t be reached", "Server unreachable"),
+];
+
+/// What a failure EDM has no plain words for says in a row: the engine's own on hover.
+pub const SHORT_UNKNOWN: &str = "Download failed";
+
+/// A failure in two or three words (English; the caller translates): [`SHORT_REASONS`] for
+/// one EDM knows, [`SHORT_UNKNOWN`] for any other.
+pub fn short_reason(raw: &str) -> &'static str {
+    reason(raw)
+        .and_then(|plain| SHORT_REASONS.iter().find(|(p, _)| *p == plain))
+        .map_or(SHORT_UNKNOWN, |(_, short)| short)
+}
+
 /// Every word [`retry_cause`] can give, for the catalogs.
 pub const RETRY_CAUSES: [&str; 8] = [
     "Server error",

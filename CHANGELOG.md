@@ -4,6 +4,12 @@ What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
+
+- A failed row says its reason in two or three words ("Link no longer works", "Disk full", "Download failed"); the whole sentence is on hover and in Download details (contract row B41).
+- A running row says its own speed after its percent ("28% · 16.4 MB/s") while the Transfer rate column is hidden.
+- The "N selected" count sits beside Add URL, so the search box no longer moves when rows are chosen.
+- The side rail shows each picture once: a second queue or category of the same kind goes under one "More places" (⋯) button, which opens the full panel.
+- The toolbar's More menu no longer holds the window while it is open (it opens as the row menu does, outside the click).
 - A visible QA run holds 96 of 97 contract rows (was 71): a screen reader hears Add URL's card and each download's progress again; the checks follow today's window.
 - Options no longer stays on top of EDM's window: either window comes in front when clicked, and the main window works while Options is open.
 - Download details shows one file's kind picture as a thumbnail beside its name and address.

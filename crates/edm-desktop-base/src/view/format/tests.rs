@@ -494,3 +494,23 @@ fn a_phone_taps_retry_where_a_computer_clicks_it() {
         }
     }
 }
+
+/// Every plain reason has its two or three words for the row, and a failure EDM has no words
+/// for is said plainly, not as the engine's own sentence.
+#[test]
+fn every_failure_has_short_words_for_its_row() {
+    for (_, plain) in REASONS {
+        assert!(
+            SHORT_REASONS.iter().any(|(p, _)| *p == plain),
+            "{plain:?} has no short words"
+        );
+    }
+    assert_eq!(
+        short_reason("the server answered 404 Not Found for http://a/b"),
+        "Link no longer works"
+    );
+    assert_eq!(
+        short_reason("this server does not serve ranges honestly"),
+        SHORT_UNKNOWN
+    );
+}
