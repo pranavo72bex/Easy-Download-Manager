@@ -22,41 +22,6 @@ pub(crate) fn name_drawn(name: &SharedString, screen: &Screen) -> impl IntoEleme
         .child(screen.label(name.clone()))
 }
 
-/// The file-type badge beside a name: the extension in monospace, as the reference sheet's
-/// Name cell (BIN, ZIP, PDF …). Empty where the file has no extension.
-pub(crate) fn ext_badge(name: &SharedString, theme: &Theme) -> impl IntoElement {
-    let ext = name
-        .rsplit('.')
-        .next()
-        .filter(|ext| !ext.is_empty() && ext.len() <= 6)
-        .map(|ext| ext.to_ascii_uppercase());
-    let Some(ext) = ext else {
-        return div().into_any_element();
-    };
-    div()
-        .flex_none()
-        // A control's face, not the muted words' colour: on a chosen row muted is the words'
-        // own, and the letters vanished into it.
-        .bg(theme.control)
-        .border_1()
-        .border_color(theme.separator)
-        .rounded(px(crate::widgets::native::RADIUS - 2.0))
-        .px(px(crate::widgets::space::XS - 1.0))
-        .py(px(space::XXS - 1.0))
-        .text_size(px(crate::widgets::native::CAPTION_TEXT))
-        .font_family(if cfg!(target_os = "macos") {
-            "Menlo"
-        } else if cfg!(windows) {
-            "Consolas"
-        } else {
-            "monospace"
-        })
-        .font_weight(gpui::FontWeight::SEMIBOLD)
-        .text_color(theme.text)
-        .child(ext)
-        .into_any_element()
-}
-
 /// A bar's track and its gliding fill, `f` of the way along, as tall as it is put in.
 fn track(id: u64, f: f64, theme: Theme) -> gpui::Div {
     let target = f.clamp(0.0, 1.0) as f32;
@@ -82,7 +47,7 @@ pub(crate) const BAR: f32 = 4.0;
 
 /// A download's bar as its state draws it: blue while it runs, the sheen sweeping it; grey
 /// while it waits or is stopped; amber where it failed with some of it come; the fill and fade
-/// of one just finished. None for a finished, cancelled or never-begun failed one.
+/// of one just finished. None for a finished or cancelled one, or one not begun.
 pub(crate) fn row_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
     use edm_core::State;
     if let Some(settling) = finishing_bar(row, theme) {
@@ -96,7 +61,9 @@ pub(crate) fn row_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
     let tint: Option<gpui::Hsla> = match &row.state {
         State::Running => None,
         State::Failed(_) if f > 0.0 => Some(gpui::rgb(0xd97706).into()),
-        State::Paused | State::Queued => Some(theme.muted.into()),
+        State::Paused if f > 0.0 => Some(theme.muted.into()),
+        // Waiting with nothing fetched yet: no empty track; the status says it waits.
+        State::Queued if f > 0.0 => Some(theme.muted.into()),
         _ => return None,
     };
     let running = row.state == State::Running;

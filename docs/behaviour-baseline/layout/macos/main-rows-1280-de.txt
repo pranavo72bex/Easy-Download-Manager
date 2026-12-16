@@ -37,13 +37,13 @@
 "Größe" 904 136.5 937 154.5
 "Status" 953 136.5 993 154.5
 "Restzeit" 1183 136.5 1236 154.5
-"report.pdf" 282 174.5 849 195.5
+"report.pdf" 244 181.5 849 202.5
 "Wartet auf »Warteschlange starten«" 969 181.5 1235 202.5
 "Download fortsetzen" 1254 186 1266 198
-"holiday.mp4" 282 228.5 849 249.5
+"holiday.mp4" 244 235.5 849 256.5
 "Wartet auf »Warteschlange starten«" 969 235.5 1235 256.5
 "Download fortsetzen" 1254 240 1266 252
-"archive.zip" 282 282.5 849 303.5
+"archive.zip" 244 289.5 849 310.5
 "Wartet auf »Warteschlange starten«" 969 289.5 1235 310.5
 "Download fortsetzen" 1254 294 1266 306
 "3 Downloads" 16 693.5 89 711.5

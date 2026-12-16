@@ -501,7 +501,6 @@ fn row_cells(
                             .flex_none()
                             .text_color(colour),
                     )
-                    .child(cells::ext_badge(&name, &theme))
                     // The name, and under it the download's bar while it is not done.
                     .child(
                         div()

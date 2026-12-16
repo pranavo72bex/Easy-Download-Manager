@@ -54,3 +54,4 @@ files. It does not:
   Download details (Options › General can turn that back on); settings from before take this
   once (POPUPS_VERSION 3).
 - 2026-12-16: Time left holds steady: counted down and moved a fifth of the way to each new estimate, never more than doubled in one look; past ten minutes it is said in whole minutes ("12m").
+- 2026-12-16: the list drops the extension badge beside each kind picture, the empty bar of a row waiting with nothing fetched, and the amber dot in the failed-downloads bar.

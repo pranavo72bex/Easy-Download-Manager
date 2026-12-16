@@ -329,14 +329,6 @@ impl Downloads {
                         .flex()
                         .items_center()
                         .gap(px(space::S))
-                        .child(
-                            div()
-                                .size(px(7.0))
-                                .flex_none()
-                                .rounded_full()
-                                // The spec's amber dot (#D97706), a mark beside the words.
-                                .bg(gpui::rgb(0xd97706)),
-                        )
                         .child(words(screen.label(tn(
                             "{} download didn’t finish||{} downloads didn’t finish",
                             count as u64,
