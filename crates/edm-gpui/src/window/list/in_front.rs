@@ -114,7 +114,7 @@ impl Downloads {
     }
 
     /// The dialog that keeps the clicks to itself and so holds this window
-    /// (B42): Options, while open; on Linux an open question too, which GPUI
+    /// (B42): on Linux an open question, which GPUI
     /// holds a parent for only as a `Dialog`, which a question is not there
     /// (`question::KIND`). Elsewhere a question is a sheet or a `Dialog`, and
     /// the system holds the window for it.
@@ -124,10 +124,9 @@ impl Downloads {
             .questions
             .question_window
             .filter(|_| cfg!(not(any(target_os = "macos", windows))));
-        [self.windows.options_window, question]
-            .into_iter()
-            .flatten()
-            .find(|w| open.contains(w))
+        // Not Options: a screen of its own beside EDM's window, either one in front as chosen
+        // (the maintainer, 2026-12-16).
+        question.filter(|w| open.contains(w))
     }
 
     /// Where a dialog holds the window, it comes forward; true if one does.
@@ -151,6 +150,7 @@ impl Downloads {
     pub(crate) fn show_main(&mut self, cx: &mut Context<Self>) {
         self.system.hidden = false;
         let main = self.questions.main;
+        let options = self.windows.options_window;
         cx.defer(move |cx| {
             let _ = main.update(cx, |_, window, _| {
                 crate::platform::syswindow::show(window);
@@ -160,7 +160,7 @@ impl Downloads {
             // brought forward after the main window, not buried under it.
             if let Some((dialog, _, _)) = crate::window::screen::Screens::all(cx)
                 .into_iter()
-                .find(|(_, _, dialog)| *dialog)
+                .find(|(w, _, dialog)| *dialog && Some(*w) != options)
             {
                 let _ = dialog.update(cx, |_, window, _| window.activate_window());
             }

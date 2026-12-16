@@ -1498,7 +1498,7 @@ def walk(edm, origin):
         pause(0.8)
         win32_move(pid, "EDM", 130, 130)
         pause(1.0)
-    # Options keeps the clicks to itself: EDM's window takes none until it is closed.
+    # Options holds nothing (2026-12-16): EDM's window still takes a click while it is open.
     edm.open_options()
     for _ in range(40):
         if "Options" in edm.dialogs():
@@ -1508,8 +1508,11 @@ def walk(edm, origin):
     edm.click("Add URL")
     pause(0.8)
     held = edm.dialogs()
-    check("B42", "Options holds EDM's window: a click on its toolbar does nothing while it is open",
-          held == ["Options"], f"{held}")
+    check("B42", "Options holds nothing: a click on EDM's toolbar opens Add URL while it is open",
+          "Options" in held and "Add URL" in held, f"{held}")
+    edm.call("ui.key", key="Escape")
+    pause(0.4)
+    edm.call("command.run", id="downloads.options")
     edm.call("ui.key", key="Escape")
     pause(0.8)
     edm.open_add_url()

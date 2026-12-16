@@ -338,10 +338,10 @@ fn a_fresh_link_is_taken_from_the_browser() {
     assert_eq!(h.rows()[0].url, world.url("renewed.bin"));
 }
 
-/// Behind Options the toolbar and the places take no clicks (B42: Options holds the EDM window).
-/// The progress window is a window of its own beside EDM's (B42), which Options does not hold.
+/// Options is a screen of its own beside EDM's window, not one holding it (the maintainer,
+/// 2026-12-16): with it open, the places and the toolbar still answer a click.
 #[test]
-fn the_window_behind_a_dialog_takes_no_clicks() {
+fn the_window_beside_options_still_takes_clicks() {
     let world = world();
     let mut h = world.harness();
     h.view(|v| v.backend.add(&world.url("stalled.bin")))
@@ -351,32 +351,18 @@ fn the_window_behind_a_dialog_takes_no_clicks() {
     });
     h.command("downloads.options");
     h.until("Options", |h| h.dialog_open("Options"));
-    // The toolbar's Add URL, not a word of Options: the main window's own.
-    let main_add_url = h.texts().iter().filter(|t| *t == "Add URL").count() - 1;
-    h.call(
-        "ui.click",
-        serde_json::json!({ "text": "Add URL", "nth": main_add_url }),
-    )
-    .unwrap();
-    assert!(!h.dialog_open("Add URL"), "Add URL opened behind Options");
     let before = h.view(|v| v.list.place.clone());
     h.click("Finished");
-    assert_eq!(
-        h.view(|v| v.list.place.clone()),
-        before,
-        "a place was picked behind Options"
-    );
-    // Nor the toolbar's Stop.
+    h.until("a place picked beside Options", |h| {
+        h.view(|v| v.list.place.clone()) != before
+    });
+    h.click("All");
     h.select_by_port("stalled.bin");
     h.click("Stop");
-    for _ in 0..10 {
-        h.until("a wake", |_| true);
-    }
-    assert_eq!(
-        h.rows()[0].state,
-        State::Running,
-        "Stop worked behind Options"
-    );
+    h.until("Stop beside Options", |h| {
+        h.rows()[0].state != State::Running
+    });
+    assert!(h.dialog_open("Options"), "Options stays open");
 }
 
 /// A new queue's name typed in Move to queue is the name, not "Main queueNight" after the
@@ -462,21 +448,13 @@ fn a_new_user_is_shown_how_to_add_edm_to_their_browser() {
     assert!(!offered, "offered to someone whose browser has connected");
 }
 
-/// With a dialog open, a person's click on the menu bar opens nothing over it, so dialogs are
-/// not stacked by hand. Without the dialog, the same clicks open About.
+/// Options holds nothing: the menu bar still opens About while it is open.
 #[test]
-fn the_menus_do_not_open_dialogs_over_a_dialog() {
+fn the_menus_still_open_dialogs_beside_options() {
     let world = world();
     let mut h = world.harness();
     h.command("downloads.options");
     h.until("Options", |h| h.dialog_open("Options"));
-    h.click("Help");
-    h.click("About EDM");
-    for _ in 0..5 {
-        h.until("a wake", |_| true);
-    }
-    assert!(!h.dialog_open("About EDM"), "About opened over Options");
-    h.close_dialogs();
     h.click("Help");
     h.click("About EDM");
     h.until("About EDM", |h| h.dialog_open("About EDM"));

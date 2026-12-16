@@ -17,20 +17,6 @@ impl Downloads {
         if !self.enabled(command) {
             return;
         }
-        // Held by Options (B42): Quit and the dialogs' own still go. An open
-        // question (Linux, `holder`) holds the window's own clicks and keys
-        // only, not what the tray, `--when-done` or the control port asks.
-        let options_open = self
-            .windows
-            .options_window
-            .is_some_and(|w| cx.windows().contains(&w));
-        if command != Command::Quit
-            && command != Command::Options
-            && options_open
-            && self.bring_holder(cx)
-        {
-            return;
-        }
         if command == Command::Quit {
             self.ask_quit(cx);
             return;
