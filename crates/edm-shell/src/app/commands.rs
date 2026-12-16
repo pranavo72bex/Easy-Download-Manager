@@ -551,9 +551,9 @@ pub fn applies(
         }
         Command::RemoveFromQueue => any(&|r| !r.queue.is_empty()),
         // Not where it would do nothing: at the top or the bottom of the
-        // order.
-        Command::MoveUp => one && rows.first().is_some_and(|r| r.id != chosen[0].id),
-        Command::MoveDown => one && rows.last().is_some_and(|r| r.id != chosen[0].id),
+        // list, which shows the queue's order newest first.
+        Command::MoveUp => one && rows.last().is_some_and(|r| r.id != chosen[0].id),
+        Command::MoveDown => one && rows.first().is_some_and(|r| r.id != chosen[0].id),
         // Open folder stays: it says the file is gone, which is an answer.
         Command::OpenFolder => {
             one && chosen[0].state == State::Completed && !chosen[0].path.is_empty()

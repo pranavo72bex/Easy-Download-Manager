@@ -119,7 +119,7 @@ impl Column {
 }
 
 /// The list's sort: the column and whether up; none for the order the
-/// downloads were added in (the queue's own).
+/// downloads were added in (the queue's own), newest on top.
 pub type Sort = Option<(Column, bool)>;
 
 /// The sort after a heading's click or View › Sort by's choice of `column`:

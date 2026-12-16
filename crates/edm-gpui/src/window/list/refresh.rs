@@ -382,6 +382,9 @@ impl Downloads {
                     order.reverse()
                 }
             });
+        } else {
+            // Unsorted, the newest download is on top.
+            shown.reverse();
         }
         self.list.positions = shown
             .iter()

@@ -35,7 +35,7 @@ fn the_lists_up_and_down_bar_is_dragged() {
     h.resize(960.0, 420.0);
     let names = vec!["file.zip"; 16];
     add_later(&mut h, &world, &names);
-    h.until("the rows drawn", |h| h.shows("file.zip"));
+    h.until("the rows drawn", |h| h.shows("file (15).zip"));
     let (top, room) = vertical(&mut h);
     assert_eq!(top, 0.0, "the list starts at its top");
     assert!(

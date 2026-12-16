@@ -307,13 +307,24 @@ fn a_file_begun_while_asked_is_chosen_and_shown_on_start() {
     )
     .unwrap();
     h.until("the rows", |h| h.rows().len() == 40);
-    // In the queue's order: a row added goes at the foot.
+    // In the queue's order, newest first: a row added goes on top.
     h.update(|view, cx| {
         view.list.sort = None;
         cx.notify();
     });
     h.until("the first rows laid out", |h| {
         h.view(|view| view.list.visible.start == 0 && !view.list.visible.is_empty())
+    });
+    // Scrolled to the foot: the new row, on top, is brought back into view.
+    h.update(|view, cx| {
+        let foot = view.line_of(39);
+        view.list
+            .scroll
+            .scroll_to_item(foot, gpui::ScrollStrategy::Bottom);
+        cx.notify();
+    });
+    h.until("the foot on screen", |h| {
+        h.view(|view| view.list.visible.contains(&39) && !view.list.visible.contains(&0))
     });
     details(&mut h, vec![world.url("file.zip")]);
     h.until("the file to start before Start now", |h| {
@@ -328,7 +339,7 @@ fn a_file_begun_while_asked_is_chosen_and_shown_on_start() {
                 return false;
             };
             view.position_of(*id)
-                .is_some_and(|at| at >= 40 && view.list.visible.contains(&at))
+                .is_some_and(|at| at == 0 && view.list.visible.contains(&at))
         })
     });
 }

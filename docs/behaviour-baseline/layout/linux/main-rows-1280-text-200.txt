@@ -36,11 +36,11 @@
 "File name" 424 361 554 400
 "Size" 948 361 1006 400
 "Status" 1038 361 1125 400
-"report.pdf" 472 414 641 459.5
+"archive.zip" 472 414 641 459.5
 "Waiting for Start queue" 1070 414 1256 459.5
 "holiday.mp4" 472 470 657 515.5
 "Waiting for Start queue" 1070 470 1256 515.5
-"archive.zip" 472 526 657 571.5
+"report.pdf" 472 526 657 571.5
 "Waiting for Start queue" 1070 526 1256 571.5
 "3 downloads" 32 677 191 716
 "· Nothing downloading" 199 677 502 716

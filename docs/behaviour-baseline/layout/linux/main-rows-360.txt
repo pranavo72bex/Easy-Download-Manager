@@ -10,7 +10,7 @@
 "Firefox" 207 90 266 112.5
 "Chrome and others" 51 132 194 154.5
 "Not now" 274 132 333 154.5
-"report.pdf" 64 176.5 244 202.5
+"archive.zip" 64 176.5 244 202.5
 "Waiting for Start queue" 80 220.5 236 241.5
 "Resume download" 266 199 286 219
 "Row menu" 322 199 342 219
@@ -18,7 +18,7 @@
 "Waiting for Start queue" 80 304.5 236 325.5
 "Resume download" 266 283 286 303
 "Row menu" 322 283 342 303
-"archive.zip" 64 344.5 244 370.5
+"report.pdf" 64 344.5 244 370.5
 "Waiting for Start queue" 80 388.5 236 409.5
 "Resume download" 266 367 286 387
 "Row menu" 322 367 342 387

@@ -276,7 +276,7 @@ fn the_lists_keys_do_not_reach_it_from_behind_a_dialog() {
 fn f3_finds_the_next_one_while_find_is_open() {
     let world = world();
     let mut h = world.harness();
-    add_later(&mut h, &world, &["alpha.bin", "beta.bin", "alphabet.bin"]);
+    add_later(&mut h, &world, &["alphabet.bin", "beta.bin", "alpha.bin"]);
     h.command("downloads.find");
     h.type_text("alpha");
     h.until("the box to narrow", |h| shown(h).len() == 2);
@@ -380,7 +380,7 @@ fn the_toolbar_keeps_its_names_narrow_and_in_german() {
 fn the_arrow_keys_move_the_selection_and_the_focus_shows() {
     let world = world();
     let mut h = world.harness();
-    add_later(&mut h, &world, &["a.bin", "b.bin", "c.bin"]);
+    add_later(&mut h, &world, &["c.bin", "b.bin", "a.bin"]);
     h.key("down", &[]);
     assert_eq!(picked(&mut h), ["a.bin"]);
     assert_eq!(
@@ -573,7 +573,7 @@ fn the_delete_key_asks_and_the_limiter_takes_enter() {
 fn a_right_click_moves_the_keyboards_place() {
     let world = world();
     let mut h = world.harness();
-    add_later(&mut h, &world, &["one.zip", "two.zip", "three.zip"]);
+    add_later(&mut h, &world, &["three.zip", "two.zip", "one.zip"]);
     h.key("home", &[]);
     let first = cursor(&mut h);
     h.right_click("three.zip");

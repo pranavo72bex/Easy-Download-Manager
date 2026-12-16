@@ -55,3 +55,4 @@ files. It does not:
   once (POPUPS_VERSION 3).
 - 2026-12-16: Time left holds steady: counted down and moved a fifth of the way to each new estimate, never more than doubled in one look; past ten minutes it is said in whole minutes ("12m").
 - 2026-12-16: the list drops the extension badge beside each kind picture, the empty bar of a row waiting with nothing fetched, and the amber dot in the failed-downloads bar.
+- 2026-12-16: unsorted, the list shows the newest download on top (the queue's order upside down); Move up and Move down move a row up and down the list as shown.

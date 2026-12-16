@@ -143,10 +143,11 @@ fn row_commands_follow_the_chosen_rows_states() {
     assert!(!on(Command::Remove, &[]));
     assert!(on(Command::DeleteFile, &[&done]));
     assert!(!on(Command::DeleteFile, &[&paused]));
-    // At the top or the bottom, a move would do nothing.
-    assert!(!on(Command::MoveUp, &[&paused]));
-    assert!(on(Command::MoveDown, &[&paused]));
-    assert!(!on(Command::MoveDown, &[&done]));
+    // At the top or the bottom, a move would do nothing; the list shows the
+    // newest (the queue's last) on top.
+    assert!(!on(Command::MoveDown, &[&paused]));
+    assert!(on(Command::MoveUp, &[&paused]));
+    assert!(!on(Command::MoveUp, &[&done]));
     assert!(on(Command::ResumeAll, &[]));
     assert!(on(Command::StopAll, &[]));
     assert!(on(Command::AddUrl, &[]));
@@ -255,9 +256,10 @@ fn the_applications_verbs_act_on_the_queue_and_the_rest_are_not_its() {
     let b = backend.add_with("http://127.0.0.1:9/b.bin", later).unwrap();
     let row = |id| backend.list().into_iter().find(|r| r.id == id).unwrap();
     assert_eq!(
-        verb(Command::MoveDown, &backend, &[row(a)], ""),
+        verb(Command::MoveUp, &backend, &[row(a)], ""),
         Some(Ran::Done)
     );
+    // Up in the list, which is newest first: later in the queue.
     let order: Vec<Id> = backend.list().iter().map(|r| r.id).collect();
     assert_eq!(order, [b, a]);
     assert_eq!(

@@ -106,7 +106,8 @@ pub fn verb(command: Command, backend: &Backend, chosen: &[Entry], queue: &str) 
         }
         Command::MoveUp | Command::MoveDown => {
             if let Some(row) = chosen.first() {
-                backend.shift(row.id, if command == Command::MoveUp { -1 } else { 1 });
+                // The list shows the newest on top, the queue's order upside down.
+                backend.shift(row.id, if command == Command::MoveUp { 1 } else { -1 });
             }
             Ran::Done
         }

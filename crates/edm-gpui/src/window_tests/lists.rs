@@ -342,7 +342,7 @@ fn a_row_added_for_later_shows_its_folder_without_owning_it() {
 fn find_next_selects_the_next_row_with_the_name() {
     let world = world();
     let mut h = world.harness();
-    for name in ["alpha.bin", "beta.bin", "alphabet.bin"] {
+    for name in ["alphabet.bin", "beta.bin", "alpha.bin"] {
         add_later(&mut h, &world, name);
     }
     h.until("three rows", |h| h.rows().len() == 3);
@@ -364,7 +364,7 @@ fn find_previous_selects_the_row_before_and_wraps_round() {
     use edm_shell::app::commands::Command;
     let world = world();
     let mut h = world.harness();
-    for name in ["alpha.bin", "beta.bin", "alphabet.bin"] {
+    for name in ["alphabet.bin", "beta.bin", "alpha.bin"] {
         add_later(&mut h, &world, name);
     }
     h.until("three rows", |h| h.rows().len() == 3);

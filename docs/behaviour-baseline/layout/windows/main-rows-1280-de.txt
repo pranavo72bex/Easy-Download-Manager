@@ -43,11 +43,11 @@
 "Restzeit" 923 136.5 981 156
 "Übertragungsrate" 1012 136.5 1128 156
 "Letzter Versuch" 1144 136.5 1252 156
-"report.pdf" 236 163.5 321 186
+"archive.zip" 236 163.5 321 186
 "Wartet auf »Warteschlange starten«" 697 163.5 871 186
 "holiday.mp4" 236 191.5 329 214
 "Wartet auf »Warteschlange starten«" 697 191.5 871 214
-"archive.zip" 236 219.5 329 242
+"report.pdf" 236 219.5 329 242
 "Wartet auf »Warteschlange starten«" 697 219.5 871 242
 "3 Downloads" 16 698.5 96 718
 "· Nichts wird heruntergeladen" 100 698.5 309 718

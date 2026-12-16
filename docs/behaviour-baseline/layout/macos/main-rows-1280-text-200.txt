@@ -31,13 +31,13 @@
 "File name" 440 336.5 559 372
 "Size" 912.5 336.5 965.5 372
 "Status" 997.5 336.5 1077.5 372
-"report.pdf" 488 426 789.5 468
+"archive.zip" 488 426 789.5 468
 "Waiting for Start queue" 1029.5 426 1192 468
 "Resume download" 1228 435 1252 459
 "holiday.mp4" 488 534 789.5 576
 "Waiting for Start queue" 1029.5 534 1192 576
 "Resume download" 1228 543 1252 567
-"archive.zip" 488 642 789.5 648
+"report.pdf" 488 642 789.5 648
 "Waiting for Start queue" 1029.5 642 1192 648
 "3 downloads" 32 666.5 178 702
 "· Nothing downloading" 186 666.5 464 702

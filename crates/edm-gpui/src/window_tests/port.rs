@@ -131,6 +131,7 @@ fn a_scroll_turns_the_list_under_the_words_it_is_held_over() {
     let world = world();
     let mut h = harness(&world);
     let urls: Vec<String> = (0..80)
+        .rev()
         .map(|i| world.url(&format!("row{i:02}.bin")))
         .collect();
     later(&mut h, urls);

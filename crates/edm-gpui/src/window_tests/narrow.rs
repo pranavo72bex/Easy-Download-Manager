@@ -659,7 +659,7 @@ fn a_download_added_from_add_url_is_scrolled_into_view() {
     let names: Vec<String> = (1..=40).map(|n| format!("part{n:02}.bin")).collect();
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     add_later(&mut h, &world, &names);
-    // In the queue's order, whatever sort another test kept: a row added goes at the foot.
+    // In the queue's order, whatever sort another test kept: a row added goes on top.
     h.update(|view, cx| {
         view.list.sort = None;
         view.choose(Place::All);
@@ -667,6 +667,17 @@ fn a_download_added_from_add_url_is_scrolled_into_view() {
     });
     h.until("the first cards laid out", |h| {
         h.view(|view| view.list.visible.start == 0 && !view.list.visible.is_empty())
+    });
+    // Scrolled to the foot: the new row, on top, is brought back into view.
+    h.update(|view, cx| {
+        let foot = view.line_of(39);
+        view.list
+            .scroll
+            .scroll_to_item(foot, gpui::ScrollStrategy::Bottom);
+        cx.notify();
+    });
+    h.until("the foot on screen", |h| {
+        h.view(|view| view.list.visible.contains(&39) && !view.list.visible.contains(&0))
     });
     // What Download details' Start now does with the address Add URL was given.
     let url = world.url("file.zip");
@@ -681,7 +692,7 @@ fn a_download_added_from_add_url_is_scrolled_into_view() {
             view.rows.len() == 41
                 && view
                     .position_of(*id)
-                    .is_some_and(|at| at >= 40 && view.list.visible.contains(&at))
+                    .is_some_and(|at| at == 0 && view.list.visible.contains(&at))
         })
     });
 }

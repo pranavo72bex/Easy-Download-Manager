@@ -338,11 +338,12 @@ fn file_items(h: &mut Harness, done: &edm_core::Entry) {
             .iter()
             .position(|r| edm_shell::app::names::name_of(r) == "other.pdf")
     };
+    // The list shows the newest on top: down is earlier in the queue.
     let before = place(h);
-    press(h, &["File", "Move up"]);
-    h.until("File › Move up", |h| place(h) < before);
     press(h, &["File", "Move down"]);
-    h.until("File › Move down", |h| place(h) == before);
+    h.until("File › Move down", |h| place(h) < before);
+    press(h, &["File", "Move up"]);
+    h.until("File › Move up", |h| place(h) == before);
     press(h, &["File", "Take out of queue"]);
     h.until("File › Take out of queue", |h| {
         h.row("other.pdf").queue.is_empty()
