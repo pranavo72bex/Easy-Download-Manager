@@ -63,4 +63,4 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| QA1 | `human-qa.py` on 2026-12-16 held 96 of 97 rows; B36's "a small file from a server that holds each connection to 1 MB/s is fetched on helping connections" failed in one visible run of two (83 of 84 browser checks) | OPEN · S · person | That check made steady, or its cause fixed; done when a visible run holds every row |
+| QA1 | `chrome-check.py` on its own (not part of human-qa) fails 2 of 107 on 5c98bf7e and after: "on a site whose policy forbids WebAssembly the full panel stays away, quietly, and the plain one is shown" and "a click on the plain panel the page made see-through does nothing; on the panel as drawn it counts" | OPEN · S · agent | Each investigated and fixed (or its check fixed); done when `chrome-check.py` in Edge passes all |

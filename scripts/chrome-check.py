@@ -2211,7 +2211,10 @@ def main():
                      f"to the file whole {(landed or sent) - sent:.2f} s; its first requests at "
                      + ", ".join(f"+{(r['t'] - starts[0]) * 1000:.0f} ms {r['range'] or 'whole'}" for r in first))
         check("a small file from a server that holds each connection to 1 MB/s is fetched on helping connections",
-              done and took < 2.8 and len(ports) >= 4, f"{took:.2f} s on {len(ports)} of EDM's connections{parts}")
+              # Requests, not client ports: a helper's last range may reuse a finished one's
+              # connection (keep-alive), and was counted short in one run of two (2026-12-16).
+              done and took < 2.8 and len(asked) >= 4,
+              f"{took:.2f} s in {len(asked)} requests on {len(ports)} of EDM's connections{parts}")
         # The same size from a fast server: no connection is opened that it
         # did not need (the host's own probe and the app's one), and EDM starts
         # at once: the time from the click to EDM's first request for it.
