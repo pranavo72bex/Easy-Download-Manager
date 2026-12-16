@@ -392,6 +392,7 @@
  "{} left": "{} lagi",
  "{}d {}h": "{} hr {} j",
  "{}h {}m": "{} j {} mnt",
+ "{}m": "{} mnt",
  "{}m {}s": "{} mnt {} dtk",
  "{}s": "{} dtk",
  "unknown": "tidak diketahui",

@@ -147,3 +147,39 @@ fn fraction_does_not_run_past_the_end() {
     };
     assert_eq!(p.fraction(), Some(1.0));
 }
+
+/// One slow moment does not jump the time left from minutes to hours: it moves a little and
+/// at most doubles, then comes back as the speed does (the maintainer, 2026-12-16).
+#[test]
+fn the_time_left_holds_steady_through_a_slow_moment() {
+    const MB: u64 = 1_000_000;
+    let mut meter = Meter::new(Some(1_000 * MB), 0);
+    let second = Duration::from_secs(1);
+    let mut done = 0;
+    let mut said = Vec::new();
+    for _ in 0..10 {
+        done += MB;
+        said.push(meter.sample(done, second).eta.unwrap().as_secs());
+    }
+    let before = *said.last().unwrap();
+    // Three seconds with almost nothing.
+    for _ in 0..3 {
+        done += 1_000;
+        said.push(meter.sample(done, second).eta.unwrap().as_secs());
+    }
+    let worst = said[10..].iter().copied().max().unwrap();
+    assert!(
+        worst <= before * 2,
+        "jumped from {before} s to {worst} s: {said:?}"
+    );
+    // Speed back: it comes down again, never below what is left at full speed.
+    for _ in 0..30 {
+        done += MB;
+        said.push(meter.sample(done, second).eta.unwrap().as_secs());
+    }
+    let last = *said.last().unwrap();
+    assert!(
+        last < worst && last as f64 >= (1_000 * MB - done) as f64 / MB as f64 * 0.5,
+        "{said:?}"
+    );
+}

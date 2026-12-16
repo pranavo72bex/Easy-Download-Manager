@@ -111,6 +111,9 @@ pub fn span(time: Duration) -> String {
         tf("{}d {}h", &[&d, &h])
     } else if h > 0 {
         tf("{}h {}m", &[&h, &m])
+    } else if m >= 10 {
+        // Past ten minutes the seconds are noise: said in whole minutes.
+        tf("{}m", &[&m])
     } else if m > 0 {
         tf("{}m {}s", &[&m, &(s % 60)])
     } else {

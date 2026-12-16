@@ -392,6 +392,7 @@
  "{} left": "noch {}",
  "{}d {}h": "{} T. {} h",
  "{}h {}m": "{} h {} min",
+ "{}m": "{} min",
  "{}m {}s": "{} min {} s",
  "{}s": "{} s",
  "unknown": "unbekannt",

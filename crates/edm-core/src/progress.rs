@@ -58,6 +58,10 @@ pub struct Meter {
     /// taking 150 ms of the first 250) showed four fifths of a 500 KB/s limit at one second and
     /// took a second and a half more to come up to it.
     warm: u8,
+    /// The time left last said, in seconds: the next is worked from it (counted down, then
+    /// moved a little toward the new estimate), so one slow moment no longer jumps the row
+    /// from 10 minutes to 10 hours (the maintainer, 2026-12-16).
+    eta: Option<f64>,
 }
 
 /// How much of the new sample to believe. The rest is carried over, which is
@@ -74,6 +78,7 @@ impl Meter {
             total,
             estimated: false,
             warm: 0,
+            eta: None,
         }
     }
 
@@ -107,14 +112,33 @@ impl Meter {
             }
         }
         self.last_bytes = downloaded;
+        let eta = self.steady_eta(downloaded, seconds);
 
         Progress {
             downloaded,
             total: self.total,
             speed: self.speed,
-            eta: self.eta(downloaded),
+            eta,
             estimated: self.estimated,
         }
+    }
+
+    /// The time left as said: the last one counted down by `seconds`, moved a fifth of the way
+    /// to the estimate at the current rate, and never more than doubled in one look.
+    fn steady_eta(&mut self, downloaded: u64, seconds: f64) -> Option<Duration> {
+        let raw = self.eta(downloaded).map(|d| d.as_secs_f64());
+        let said = match (self.eta, raw) {
+            (_, None) => None,
+            (_, Some(0.0)) => Some(0.0),
+            (None, Some(raw)) => Some(raw),
+            (Some(last), Some(raw)) => {
+                let counted = (last - seconds).max(0.0);
+                let toward = counted + (raw - counted) * 0.2;
+                Some(toward.min(counted.max(1.0) * 2.0))
+            }
+        };
+        self.eta = said;
+        said.map(Duration::from_secs_f64)
     }
 
     /// Time left at the current rate.

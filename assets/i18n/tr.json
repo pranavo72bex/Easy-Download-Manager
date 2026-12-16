@@ -392,6 +392,7 @@
  "{} left": "{} kaldı",
  "{}d {}h": "{} g {} sa",
  "{}h {}m": "{} sa {} dk",
+ "{}m": "{} dk",
  "{}m {}s": "{} dk {} sn",
  "{}s": "{} sn",
  "unknown": "bilinmiyor",
