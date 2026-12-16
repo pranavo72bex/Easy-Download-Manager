@@ -83,14 +83,6 @@ row fails or was not checked, and `--save-baseline` records the window's
 pictures once a change to them is approved. This is what "QA" means here.
 On Windows, start it from PowerShell, not Git Bash (next section).
 
-**Twenty everyday tasks, counted**. `python -X utf8 scripts/task-steps.py`
-does each task of [behaviour-contract.md](behaviour-contract.md) marked "driven" in EDM's real window, through the
-control port as a person would, each in an EDM of its own as a new install has it, counts its
-clicks, keys, typed fields and windows, and checks the task was done; the browser's tasks are
-counted by hand from their path. With reference A's counts filled in by a person, it lists each
-task where EDM takes more, a row to propose in gaps.md. It is a measure, not part of QA: in sight,
-from PowerShell on Windows, like `human-qa.py`.
-
 **On CI, reported and not gating** (`.github/workflows/contract-linux.yml`). On
 each pull request, each push to main and by hand, CI's Linux runner runs `sh
 scripts/linux-human-qa.sh` exactly as it runs on a machine with Docker: a build of the checkout in
@@ -217,7 +209,7 @@ built on Linux with `--features phone-layout`, CI's Desktop job on Linux). A sys
 is not judged: its pictures go to `target/goldens-new/<target>/`, which CI keeps as the run's
 `goldens-new-<os>` artifact.
 
-The files and `golden.rs` are among the bots' guardrails: only a person changes them. After a
+Only a person changes the files and `golden.rs`. After a
 change to the window that was meant, write them again and read the difference before committing:
 
 ```sh
@@ -408,147 +400,6 @@ privacy check reads comments in every crate, and a change in `edm-gpui`
 can break it. The pre-commit hook (`scripts/pre-commit`; install with
 `ln -sf ../../scripts/pre-commit .git/hooks/pre-commit`) refuses a commit that
 writes a credential into a tracked file.
-
-## The bots: free AI models that keep EDM, unattended
-
-EDM is looked after by free AI models in GitHub Actions, with nobody watching (the
-maintainer, 2026-11-24). The models are Kilo Code's free ones only (the maintainer,
-2026-11-26: Gemini's free tier, 20 requests a day, was spent before each task began). They
-answer without a key, but the keyless quota ran out part way through every task here, so a
-free Kilo account's key (the `KILO_API_KEY` secret) is sent when set. Which model answers
-is found each run from the gateway's own catalogue (`scripts/ai-ask.py`), so a retired
-model does not stop anything. A model never holds a GitHub token: it reads and edits the
-tree, and the workflow, not the model, decides what is done.
-
-| Workflow | What it does |
-|---|---|
-| `ai-triage.yml` | Each issue opened or edited, and each comment: labels it, answers it, closes a duplicate, something already done, spam or not about EDM (reopened if its author replies), and queues a bug with enough to act on, or a feature the maintainer opened or that has `BOT_FEATURE_VOTES` (3) thumbs-up. A comment on the bot's pull request from the maintainer or the reporter queues a revision; the maintainer's "remember …" goes into `docs/ai-notes.md` (`scripts/ai-triage.py`). |
-| `bug-report.yml` | A red run on main opens one issue per workflow and queues it; a green one closes it. When the red commit is the bot's own merge and the run before was green, it reverts that merge and queues its issue again. |
-| `ai-worker.yml` | The queue, every two hours and after each task (`scripts/ai-worker.sh`): one AI job at a time, the most urgent first (main's red runs, revisions, bugs, features, then the nightly tests); a task no model could do is tried again after a week, three times; the site watch's reports are queued as bugs; and past 45 days without a commit it writes `.github/keepalive`, as GitHub turns off a quiet public repository's schedules at 60. |
-| `ai-fix.yml` | One task (`ci`, `bug`, `feature`, `improve` or `revise`) for the models, each with two tries, the second told what failed (`scripts/ai-agent.sh`). Before a CI failure is given to a model, `scripts/ai-fix-context.sh` closes it if main went green since, leaves it when its failing tests pass alone on Linux, and gathers the failing tests, what changed since the last green run and each test run here. What passes becomes a pull request labelled `bot:automerge`, with CI and Desktop started on its branch. |
-| `ai-tests.yml` | Once a day when nothing else waits: tests for the file with the most lines no test runs (`scripts/coverage-table.py`), kept only when that file has fewer untested lines and the whole is not down; the floor is raised to each whole percent passed. |
-| `ai-merge.yml` | When CI, Desktop, Android and the human QA run (`contract-linux.yml`) have finished on a bot pull request's last commit (`scripts/ai-merge.sh`, one decision at a time): its branch holding all of main, all green, every contract row main holds held in EDM's real window (`scripts/ai-contract-gate.py`), and two models' reviews, each on its own, finding nothing against the rules, it is merged and all four run on main; otherwise it goes back to the fixer, twice, then is closed. |
-
-**What a model is handed.** Free models do better with the way pointed out, so before one
-starts, `scripts/ai-context.py` writes `.bot/context.md`: for a step of `docs/gaps.md`, the
-step itself word for word first; how to work in small steps (the test first, then build with
-`cargo test -p CRATE --no-run` after each edit, then make it pass, then the checks); an
-outline of each file the task names (every fn, struct, impl and const with its line, the
-private ones marked, so a model calls only what exists and is reachable); a test to copy
-(the file's own tests, or the test file it names, or the nearest); for the window, the test
-harness's public methods; then which part of EDM the task is about (desktop window, phone,
-engine, extension, video), the skill pages to follow for it in the
-order they win (`docs/ai-skills/`, written for the bots, and the window's own
-`.claude/skills/edm-design` and `better-*`), the files that mention the task's words with the
-lines, the last commits on them, and how to test that part. The pages are given only when
-`scripts/ai-skills-check.py` finds them clean (also a CI job): vendored text at its pinned
-SHA-256, no hidden or direction-changing character, no line written to steer a model, no
-link in EDM's own pages, nothing executable. Each page ends with "Lessons" that runs add
-(`scripts/ai-lesson.sh`, `docs/ai-skills/learning.md`): from a CI failure's run, the nightly
-tests or a gaps row, never from a person's issue; kept only if the check still passes.
-
-**Improving without being asked.** When nothing else waits and the nightly tests have run,
-the worker takes the next row of `docs/gaps.md` (the maintainer's ranked work list) that
-needs nothing only a person can give (`scripts/ai-improve-pick.py`: no "decide", no
-maintainer's word or approval still to come, no real phone, Mac, Windows laptop, USB disk,
-bench, store, certificate or signing), opens an issue for it (`bot:improve`) and gives it
-to the fixer as `improve`: the next complete step, its tests, the row updated. Three in
-flight at most, one new every six hours at most, no row again within a fortnight. A row's
-state can steer it: `· person` keeps it from the bots, `· bot` hands it to them first,
-`· split` hands its steps (K3a, K3b, …, each one small change with its files, test and "Done
-when") to them instead, and `· after K3a` waits until K3a's row is deleted; a section whose
-introduction says its rows wait for the maintainer's word is left whole. The section "Taken
-by the free-model bots" in `docs/gaps.md` lists the order they take. A bot
-branch that changes code also runs "Android, the engine built", and ai-merge waits for it.
-
-**Main being red stops nothing.** The tests main already fails are read from its last
-Desktop run (`scripts/ai-baseline.sh`, into a file the model cannot change): a bot's change
-is refused only for a test that fails beside it and not on main, and a fix for main's red
-run must leave fewer failing (`scripts/ai-test-failures.py`). At merge, a failing job on the
-bot's branch is held against the same job on main: failing only where main fails too, it
-does not stop the merge; a job that fails naming no test (a build, a lint, the coverage
-floor) always does; a cancelled run is run again. Coverage is measured whatever tests fail
-(`--ignore-run-fail`, also in Desktop's coverage job): failures are the tests' to report.
-
-**The rules, checked by machine** (`scripts/ai-rules.py`, on what a change adds): no
-`unwrap`, `expect` or `panic` in shipped code, `note!` not `eprintln!` or `dbg!`, a wait or a
-timeout a named const, no `foo/mod.rs`, a test reaching only 127.0.0.1, no `unsafe`, no lint
-turned off. The review adds what a machine cannot: words in `assets/i18n`, the theme's
-tokens, one filled button. `scripts/ai-selftest.sh`, a CI job, tries every guardrail on a
-throwaway repository, so one that stops working fails CI before a bot leans on it.
-
-What any change is held to (`ai_check`): no edit to the guardrails (the workflows,
-`scripts/`, `tooling/xtask/`, `.config/`, `.cargo/`, `Cargo.lock`, the floors,
-`CLAUDE.md`, `AGENTS.md`, `docs/ai-notes.md`, `docs/ai-skills/`, `.claude/`), no test removed or `#[ignore]`d, no
-contract row changed (a feature may add one), format, clippy, layering, headers, privacy,
-the whole test run and the coverage floor. A bug a person reported must come with a test
-that fails without the fix (`scripts/ai-fails-before.sh`). A change from an issue anyone
-could open is never merged without a person when it touches the network, protocol,
-extension, updater, secrets, packaging or a manifest, or changes over 1,500 lines: it is
-labelled `bot:needs-maintainer` and waits. Releases are not the bots': a release needs the
-maintainer's signing key (`docs/RELEASING.md`).
-
-**Security first.** The bots run unattended on what strangers write, so each layer
-assumes the one before it failed:
-
-- *A model's code never runs where a token can write.* `ai-fix.yml` and `ai-tests.yml`
-  are split: the `work` job (read-only token, no token at all in the models' step) runs
-  the models and every check as the user `dmbot`, which cannot read the runner's processes
-  or use sudo, and whose every process is killed before the next step; the change leaves
-  it only as a patch. The `publish` job, which holds the write token, never builds or runs
-  the patch: it applies it with git, holds it again to `ai_guard` (no guardrail, contract
-  row, removed test or symbolic link), and commits with hooks off. Builds and tests run
-  with no secret in their environment (`ai_clean`).
-- *Nothing a stranger writes is an instruction.* Issue text goes to a model only as data;
-  the triage script chooses what is done from a fixed list. Only the reporter and the
-  maintainer reach a model with a comment, four bot replies a day at most per issue.
-  Only the maintainer's words and the machine's own output become notes. A feature needs
-  three thumbs-up from accounts at least 90 days old, the reporter's not counted.
-- *A merge is the last gate* (`scripts/ai-merge.sh`): the bot's own branch, every commit
-  the bot's, holding all of main (a branch behind is brought up to date and checked again,
-  so what passed is what main becomes; one that no longer merges is closed and its task
-  queued again); CI, Desktop and Android green on Linux, Windows and macOS; the human QA
-  run, every behaviour contract row in EDM's real window on Linux (`contract-linux.yml`),
-  holding every row each of main's last three runs held, and every row the change adds
-  (`scripts/ai-contract-gate.py`; a row that fails now and then on the runner stops nothing;
-  the maintainer, 2026-11-26: the app is never made worse by a bot); the window looking as
-  main's does, pictured on the same runner (`scripts/ai-looks-gate.py`, B25's own 1%: a bot
-  may not change how EDM looks); EDM no slower than main when the app's code changed
-  (`bench.yml`, held to main's numbers, measured again once when worse); no code scanning
-  alert main does not have (`codeql.yml`: Rust, Python, the workflows); never a change to a
-  guardrail; never, without a person, a change to what CI cannot check (YouTube refuses
-  GitHub's servers, so its rows never run there); and three reviews by three different
-  models, each reading the whole diff, the third about security alone (a diff too long to
-  read whole waits for a person). From an issue anyone
-  could open, a change waits for a person (`bot:needs-maintainer`) when it touches the
-  network, protocol, extension, downloads, archives, video sites, the system, the
-  updater, secrets, packaging, assets or a manifest, adds `unsafe`, a process, the
-  network, the environment, a URL or deleted files anywhere, or changes over 600 lines.
-- *A merge that turns main red, or after which main holds fewer contract rows (seen twice:
-  the run goes again once first), is reverted* by `bug-report.yml` (`scripts/ai-revert.sh`),
-  and its task queued again.
-- *Windows and macOS* run the contract too (`contract-desktop.yml`), reported, not gating,
-  until their runs on main show which rows a runner holds; then their words gate as Linux's do.
-
-What is left: the free model key (`KILO_API_KEY`) is in reach of the code a model
-writes, since the agent that holds it runs that code; it is a free key, worth a day's
-quota. The agents' npm packages are pinned, their own dependencies are not; they run only
-in the `work` job. Releases are never the bots'.
-
-**Checked every session.** `python3 scripts/ai-health.py` reads GitHub and says whether the
-bots work: their workflows on, a free model answering, the worker running, the guardrails
-holding, their jobs not failing, work taken in the last day, pull requests not stuck, merges
-and lessons in the last week, and main's own state. A FAIL is the session's first task
-(`docs/gaps.md`, "Every session first: are the bots working?", says what to do for each).
-
-Labels say where each issue stands: `bot:queue` with `bot-task:ci|bug|feature|revise`,
-`bot:working`, `bot:pr`, `bot:merged`, `bot:no-fix`, `bot:green-since`,
-`bot:not-reproduced`, `bot:needs-votes`, `bot:needs-maintainer` (a pull request held for a person by the security rules above),
-`bot:reverted`, `bot:closed`. A task issue says only where it is worked on: `mobile` (the phone's
-window and rules) or `pc` (the desktop, the engine, the extension); no label says a person is
-waited for, and the bots decide and build each themselves. To steer the bots, write on the issue or the bot's pull
-request; to teach them, write "remember …" as the maintainer; to stop them, disable
-`ai-worker.yml` and `ai-triage.yml` in the Actions tab.
 
 ## Memory at rest (Windows)
 

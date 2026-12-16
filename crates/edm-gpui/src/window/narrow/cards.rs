@@ -496,7 +496,7 @@ fn quick_button(
                     screen.mark(
                         words,
                         // In the words' colour: the accent is for a fill, the chosen and progress,
-                        // not a button's picture (`docs/ui-design.md` rule 2).
+                        // not a button's picture.
                         gpui::svg()
                             .path(picture)
                             .size(px(crate::widgets::native::ICON_LARGE))

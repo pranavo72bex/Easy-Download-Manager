@@ -73,10 +73,10 @@ fn the_schedules_when_done_is_armed_with_its_hours_and_put_away_after() {
     assert!(h.rows().iter().any(|r| r.state == State::Running));
 }
 
-/// An address already listed is not asked about (the maintainer, 2026-12-16): Options'
-/// "Address already added" says what then, Show it at first.
+/// "Remember my choice" keeps the answer in Options and stops the question; Options brings it
+/// back; Replace needs a finished file on disk.
 #[test]
-fn a_listed_address_follows_the_options_choice() {
+fn the_duplicate_question_can_remember_its_answer() {
     let world = world();
     let mut h = world.harness();
     let url = world.url("file.zip");
@@ -88,19 +88,34 @@ fn a_listed_address_follows_the_options_choice() {
         h.type_text(&url);
         h.click("Next");
     };
-    h.apply(|s| s.duplicate_choice = "show".into());
     ask(&mut h);
-    h.until("the row shown", |h| {
-        h.view(|view| view.list.selected.len()) == 1
-    });
-    assert!(h.dialogs().iter().all(|d| d != "Download details"));
-    assert_eq!(h.rows().len(), 1);
-
-    h.apply(|s| s.duplicate_choice = "again".into());
-    ask(&mut h);
+    h.until_shown("Already in the list");
+    assert!(
+        !h.shows("Replace the old file"),
+        "nothing on disk to replace"
+    );
+    h.click("Remember my choice");
+    h.click("Download again");
     h.until("Download details", |h| h.dialog_open("Download details"));
+    assert_eq!(
+        h.view(|view| view.backend.settings()).duplicate_choice,
+        "again"
+    );
     h.click("Add for later");
     h.until("the second row", |h| h.rows().len() == 2);
+
+    // Asked no more: the remembered answer is taken.
+    ask(&mut h);
+    h.until("Download details", |h| h.dialog_open("Download details"));
+    assert!(!h.shows("Already in the list"));
+    h.click("Cancel");
+    h.until("Download details to close", |h| {
+        !h.dialog_open("Download details")
+    });
+
+    h.apply(|s| s.duplicate_choice = String::new());
+    ask(&mut h);
+    h.until_shown("Already in the list");
 }
 
 /// Options shows the row for a listed address (General) and how EDM identifies itself with its

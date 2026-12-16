@@ -584,7 +584,7 @@ pub(super) fn status_cell(
     let column = Column::Status;
     // The words of a failed, waiting, stopped or cancelled row run on over the cells after Status
     // that say nothing for it (Time left, Transfer rate): "This link no l…" and "Waiting for
-    // Start qu…" were cut beside two empty cells (unslop review; ui-design rule 7). A running
+    // Start qu…" were cut beside two empty cells (unslop review). A running
     // row's cells are full, and a finished row's words are short.
     let borrowed = if borrows_room(&row.state) {
         room_after_status(columns, row, widths, whens)
@@ -634,7 +634,7 @@ pub(super) fn status_cell(
             _ => c,
         })
         // A mark told by its shape, then the words: a state is
-        // never told by colour alone (`docs/ui-design.md`, rule 5).
+        // never told by colour alone.
         .child(
             div()
                 .flex()

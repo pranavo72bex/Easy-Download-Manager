@@ -325,7 +325,7 @@ fn phone_entry(
 
 /// The page shown, at its top beside the list and over it at a phone's width: its name and what
 /// it holds, as the list said them under each name before (`docs/behaviour-contract.md` B43).
-/// The name a title's figure (`docs/ui-design.md` rule 4: 1.3 times the body or more): at 16 it
+/// The name a title's figure: at 16 it
 /// was 1.2 times a computer's body and hardly larger than a phone's (15).
 pub(super) fn page_heading(
     words: &'static str,

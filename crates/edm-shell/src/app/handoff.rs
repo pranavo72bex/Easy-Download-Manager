@@ -56,14 +56,14 @@ pub enum Route {
     /// to ask (the presentation adds them as its own).
     AddLinks(Vec<(String, edm_core::AddOptions)>),
     /// A download caught for an address already listed (row `id`): the
-    /// what Options says to do then.
+    /// person's remembered answer, or `None` to be asked.
     Listed {
         /// The address handed over.
         url: String,
         /// The row that has it.
         id: Id,
-        /// Options › General's "Address already added".
-        how: Dup,
+        /// "Remember my choice", where it was ticked.
+        how: Option<Dup>,
     },
     /// Added straight in: the row, or why it was not.
     Added(Result<Id, String>),
@@ -190,7 +190,7 @@ impl Hands {
                 return Route::Listed {
                     url: request.url,
                     id,
-                    how: Dup::from_word(&settings.duplicate_choice).unwrap_or(Dup::Show),
+                    how: Dup::from_word(&settings.duplicate_choice),
                 };
             }
         }

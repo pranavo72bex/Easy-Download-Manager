@@ -29,12 +29,12 @@ pub(super) fn width(column: Column) -> Option<f32> {
 
 /// A column's own width where a person gave it none: its default, widened to its heading and a
 /// long figure in the language shown, so neither is cut while the window has room for them
-/// (`docs/ui-design.md` rule 7: an Arabic size, "2.1 ميغ…", and a cut heading had no way to be
+/// (an Arabic size, "2.1 ميغ…", and a cut heading had no way to be
 /// read whole). Queue, where no row shown waits in one, as wide as its heading alone: its room
 /// stood empty while the file's name beside it was cut. Status grows on its own (`cell`).
 /// Without `headings` (the list has no room for every heading whole), a column as wide as its
 /// figures need: its heading cut, whole on hover, rather than the list scrolling sideways at a
-/// new window's size (`docs/ui-design.md` rule 7: cut only where there is no more room).
+/// new window's size.
 pub(super) fn own_width(column: Column, any_queue: bool, headings: bool) -> Option<f32> {
     use crate::widgets::native::{small_width, text_width};
     let default = width(column)?;

@@ -26,7 +26,14 @@ pub enum Next {
     /// Download details for these addresses (several pasted one a line: a
     /// batch, in one).
     Details(Vec<String>),
-    /// The row `id` already holds the address: Options' choice for that.
+    /// The row `id` already holds the address: asked about first.
+    Duplicate {
+        /// The address.
+        address: String,
+        /// The row holding it.
+        id: Id,
+    },
+    /// As [`Next::Duplicate`], answered by the person's remembered choice.
     Answered {
         /// The address.
         address: String,
@@ -164,10 +171,13 @@ pub fn decide(
         recent.insert(0, remembered);
         recent
     });
-    // Already a row: Options › General's "Address already added" says what then (Show it).
+    // Already a row: asked, rather than a second row nobody meant; answered
+    // at once where the person ticked "Remember my choice".
     let next = if let Some(id) = edm_shell::app::rules::already_listed(rows, &address) {
-        let how = Dup::from_word(&settings.duplicate_choice).unwrap_or(Dup::Show);
-        Next::Answered { address, id, how }
+        match Dup::from_word(&settings.duplicate_choice) {
+            Some(how) => Next::Answered { address, id, how },
+            None => Next::Duplicate { address, id },
+        }
     } else if edm_core::videopage::provider::is_list(&address) {
         // A playlist, or a channel's uploads, is its videos, each a download: listed to be
         // ticked.
@@ -228,6 +238,23 @@ pub fn carry(rows: &[Arc<Entry>], address: String, id: Id, how: Dup) -> Carried 
             None => Carried::Details(address),
         },
     }
+}
+
+/// What "Already in the list" offers for the row `id`: whether its first
+/// button goes on with it ("Resume it" rather than "Show it"), and whether
+/// it can replace the row's finished file.
+pub fn duplicate_offers(rows: &[Arc<Entry>], id: Id) -> (bool, bool) {
+    let row = rows.iter().find(|r| r.id == id);
+    let go_on = row.is_some_and(|r| {
+        matches!(
+            edm_shell::app::rules::go_on(&r.state, false),
+            GoOn::Resume | GoOn::Retry
+        )
+    });
+    let replace = row
+        .and_then(|r| edm_shell::app::rules::replacing(r))
+        .is_some();
+    (go_on, replace)
 }
 
 #[cfg(test)]

@@ -156,7 +156,7 @@ impl Theme {
 
     /// A source list's chosen entry, the side panel's place and Options' page: the accent, soft,
     /// under the entry's own words, quieter than the list's chosen row and never
-    /// the filled accent of the one default button (`docs/ui-design.md` rule 2).
+    /// the filled accent of the one default button.
     pub fn chosen_soft(self) -> Rgba {
         if self.high_contrast {
             return self.selection;

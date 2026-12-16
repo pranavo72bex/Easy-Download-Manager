@@ -108,7 +108,7 @@ pub(crate) enum Tone {
 }
 
 impl Tone {
-    /// The mark's letter, told by its shape and not its colour alone (`docs/ui-design.md`).
+    /// The mark's letter, told by its shape and not its colour alone.
     fn letter(self) -> &'static str {
         match self {
             Tone::Failure => "!",
@@ -285,8 +285,8 @@ impl Downloads {
                         native::button(
                             "stalled-folder",
                             t("Choose another folder…").into(),
-                            // Plain beside the toolbar's Add URL, the window's one filled button
-                            // (`docs/ui-design.md` rule 1).
+                            // Plain beside the toolbar's Add URL, the window's one filled button.
+
                             false,
                             theme,
                             screen,

@@ -693,6 +693,32 @@ fn remove_says_one_thing_enter_keeps_and_the_next_row_is_selected() {
     });
 }
 
+/// Enter answers "Already in the list" with the answer that changes nothing — Show it — since
+/// an Enter meant for the dialog before it fetched the file again.
+#[test]
+fn enter_shows_the_row_when_already_listed() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let url = world.url("file.zip");
+    h.add_url(&url, "Add for later");
+    h.until("the row", |h| h.rows().len() == 1);
+    h.click("Add URL");
+    h.until_shown("Address");
+    h.type_text(&url);
+    h.click("Next");
+    h.until("Already in the list", |h| h.shows("Already in the list"));
+    h.key("enter", &[]);
+    h.until("the question to go", |h| !h.shows("Already in the list"));
+    assert!(!h.dialog_open("Download details"));
+    assert_eq!(h.rows().len(), 1);
+    assert_eq!(
+        h.view(|view| view.list.selected.len()),
+        1,
+        "the row is not shown"
+    );
+}
+
 /// Escape cancels the When-done countdown, even with Download complete open behind it, and
 /// the keyboard starts on Cancel.
 #[test]

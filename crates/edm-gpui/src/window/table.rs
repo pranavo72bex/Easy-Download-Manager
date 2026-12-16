@@ -179,7 +179,7 @@ pub(crate) fn fitted(words: impl IntoElement) -> gpui::Div {
 }
 
 /// Whether `words` are cut in a cell whose words have `room` points (at 100%), as the system
-/// sets them: then they are offered whole on hover (`docs/ui-design.md` rule 7). Counting
+/// sets them: then they are offered whole on hover. Counting
 /// letters against a guess said nothing of wide letters, other scripts or a column narrowed by
 /// hand.
 fn cut(words: &str, room: f32) -> bool {
@@ -482,7 +482,7 @@ fn row_cells(
             Column::Name => {
                 let (picture, _) = kind_picture(kind, theme);
                 // In the secondary text's colour, each kind told by its shape: the accent marks
-                // what is chosen and what goes in (`docs/ui-design.md` rule 2), and a column of
+                // what is chosen and what goes in, and a column of
                 // accent pictures beside every name outshone the one row running (the
                 // maintainer's /unslop, 2026-11-29: "make overall better"). On a chosen row the
                 // row's words' colour: the secondary read 1.02 to 1 on macOS's selection.

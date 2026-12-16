@@ -21,7 +21,7 @@ fn row(state: State) -> Entry {
 
 /// A waiting, stopped or failed row's Time left and Transfer rate say nothing, so its Status
 /// words may use their room ("Waiting for Start qu…" was cut beside two empty cells); a running
-/// row's cells are full, so it borrows none (ui-design rule 7).
+/// row's cells are full, so it borrows none.
 #[test]
 fn status_borrows_only_the_empty_cells_after_it() {
     let columns = [

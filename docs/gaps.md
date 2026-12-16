@@ -23,7 +23,7 @@ written, not yet run on Windows); the last cell is what is done ("Done:") and wh
 
 | Marker | Means |
 |---|---|
-| `· bot` | a free-model bot may take it (`scripts/ai-improve-pick.py` picks the next) |
+| `· bot` | an agent may take it unattended |
 | `· person` | needs a person: the maintainer's word, a device or a bench, a workflow, vendored code, `unsafe`, or security-critical code |
 | `· split` | broken into steps, the rows under it; take a step, not this row |
 | `· after K3a` | waits until row K3a is gone (a done row is deleted) |
@@ -32,11 +32,9 @@ written, not yet run on Windows); the last cell is what is done ("Done:") and wh
 **A step** (`K3a`: its row's ID and a letter) is one small change in one place, and says:
 "Do:" what to change; "Where:" the files (and the functions in them); "Test:" the test to
 add, its name and file, and what it shows; "Done when:" the test passes and so does
-`cargo xtask test --profile ci`; "Skill:" the pages to read first (`docs/ai-skills/`).
+`cargo xtask test --profile ci`.
 
-**To take one:** a bot is given its step with its context (`scripts/ai-context.py`). A
-person runs `python3 scripts/ai-improve-pick.py --all` for what the bots will take, and
-`gh issue list --label bot:improve` for what they have taken, and leaves those to them.
+**To take one:** take the top open step; its "Do:", "Where:" and "Test:" say what to do.
 
 **To close one:** delete its row (git keeps it); if it was the last step of a `· split`
 row, bring that row up to date or delete it too. A step that is only partly done is left,

@@ -129,6 +129,7 @@ mod questions;
 mod refresh;
 mod removal;
 mod rowline;
+mod same_file;
 mod sections;
 mod sorting;
 mod state;
@@ -231,6 +232,9 @@ impl Downloads {
             },
             threads: Default::default(),
         };
+        // A window asks about the same file as one already here before its body is fetched
+        //; without one, nobody is asked and it is fetched as before.
+        this.backend.queue.ask_about_same_files(true);
         opening::first_settings(&mut this, window, cx);
         opening::listen(&this, hidden, window, cx);
         opening::read_on_wakes(woken, window, cx);
@@ -246,6 +250,7 @@ impl Downloads {
         let changed = self.read();
         self.taskbar_follow(window, cx);
         self.tick(cx);
+        self.watch_asks(cx);
         self.bring_main_for_sheets(cx);
         let answered = self.answer_requests(window, cx);
         if needs_drawing(

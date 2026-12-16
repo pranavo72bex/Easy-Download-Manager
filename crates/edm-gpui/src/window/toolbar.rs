@@ -209,8 +209,8 @@ fn button(
     screen: &Screen,
     cx: &mut Context<Downloads>,
 ) -> gpui::AnyElement {
-    // The window's main action, filled with the accent, the one filled button there
-    // (`docs/ui-design.md`, rule 1).
+    // The window's main action, filled with the accent, the one filled button there.
+
     let main = command == Command::AddUrl;
     let enabled = view.enabled(command);
     let why_off = view.why_off(command);

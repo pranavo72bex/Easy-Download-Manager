@@ -51,7 +51,7 @@ pub fn empty(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> imp
         .child(
             div()
                 .text_size(px(crate::widgets::native::SUBTITLE_TEXT))
-                // A title's rank: larger and semibold (`docs/ui-design.md` rule 4); in regular
+                // A title's rank: larger and semibold; in regular
                 // weight it stood barely apart from the line under it.
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .child(screen.label(heading)),

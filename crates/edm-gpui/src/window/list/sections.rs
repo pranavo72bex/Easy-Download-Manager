@@ -453,7 +453,7 @@ impl Downloads {
         }
         // Where the columns run past the list's edge, the sideways bar stays in sight on every
         // system: at a larger text size whole columns lay past the edge with nothing to say so,
-        // macOS showing its bar only under the pointer (`docs/ui-design.md` rule 7).
+        // macOS showing its bar only under the pointer.
         let sideways_mode = if self.list.sideways.max_offset().x > gpui::px(0.0) {
             gpui_base::ScrollbarMode::Always
         } else {

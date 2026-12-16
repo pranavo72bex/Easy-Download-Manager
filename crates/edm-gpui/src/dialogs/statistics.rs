@@ -211,7 +211,7 @@ impl Render for StatisticsWindow {
                 &screen,
             ));
         // Close in a band of its own under the figures, always in sight: at the figures' foot
-        // it lay past the window's edge with nothing to say so (`docs/ui-design.md` rule 7).
+        // it lay past the window's edge with nothing to say so.
         let footer = div()
             .px(px(native::MARGIN))
             .pb(px(native::MARGIN))

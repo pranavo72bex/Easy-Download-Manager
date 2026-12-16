@@ -314,7 +314,7 @@ fn a_pages_switches_stand_at_the_left_right_to_left() {
         h.dialog_words(t("Open at sign-in")).is_some()
     });
     let switch_words = h.dialog_words(t("Open at sign-in")).unwrap();
-    let popup = h.dialog_words(t("Show it")).unwrap();
+    let popup = h.dialog_words(t("Ask me")).unwrap();
     edm_desktop_base::i18n::set("en");
     // The words' box begins past the controls' column at the left, as a pop-up's row's does.
     assert!(

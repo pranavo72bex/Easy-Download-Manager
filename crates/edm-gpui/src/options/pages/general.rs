@@ -260,11 +260,17 @@ fn desktop_starting(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     );
 }
 
-/// An address already listed, who may control EDM, and updates.
+/// An address already listed, the same file already here, who may control EDM, and updates.
 fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     let (theme, screen) = (p.theme, p.screen.clone());
-    // What a caught or typed address already in the list does.
-    let duplicate_words = [t("Show it"), t("Download again"), t("Replace the old file")];
+    // What a caught or typed address already in the list does, asked once
+    // and remembered from the question's tick: undone here.
+    let duplicate_words = [
+        t("Ask me"),
+        t("Show it"),
+        t("Download again"),
+        t("Replace the old file"),
+    ];
     let duplicate_at = DUPLICATE
         .iter()
         .position(|w| *w == s.duplicate_choice)
@@ -280,6 +286,25 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
                 .map(|w| SharedString::from(*w))
                 .collect(),
             Some(duplicate_at),
+            theme,
+            &screen,
+        ),
+    );
+    // The same file as one already here, from another address or in the folder: asked, and
+    // remembered from the question's tick; undone here.
+    let same_words = [t("Ask me"), t("Show it"), t("Download again")];
+    let same_at = SAME_FILE
+        .iter()
+        .position(|w| *w == s.same_file_choice)
+        .unwrap_or(0);
+    p.setting(
+        t("File already exists"),
+        true,
+        popup::button(
+            "same-file",
+            same_words[same_at].into(),
+            same_words.iter().map(|w| SharedString::from(*w)).collect(),
+            Some(same_at),
             theme,
             &screen,
         ),

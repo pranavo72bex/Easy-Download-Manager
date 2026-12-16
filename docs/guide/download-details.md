@@ -11,7 +11,7 @@ and whether it starts now or waits in a queue. It opens:
   I copy** is on and you click **Download** on the offer above the list
   (or at once, with **Take a copied link at once, without offering it
   first**);
-- for an address already in the list, when Options › General › Address already added is **Download again**.
+- when you answer **Download again** to **Already in the list**.
 
 The window's top line is the address. A download from the browser also
 says **From** and the browser's name. With several addresses it says **and

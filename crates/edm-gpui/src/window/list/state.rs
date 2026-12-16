@@ -160,6 +160,14 @@ pub(crate) struct Known {
 /// The questions the window asks, as sheets or windows of their own, one
 /// at a time, and the asks waiting their turn.
 pub(crate) struct Questions {
+    /// The questions the rows raise as they run (B39 to B41), asked one at
+    /// a time in the order they came.
+    pub(super) asks: edm_shell::app::questions::Questions,
+    /// Names a person chose for rows still downloading, given as each
+    /// finishes.
+    pub(super) renames: edm_shell::app::names::PendingRenames,
+    /// A question is being asked: the next waits for its answer.
+    pub(super) asking: bool,
     /// The main window: a sheet is opened on it alone.
     pub(super) main: AnyWindowHandle,
     /// Questions waiting to be asked as sheets, one at a time.
@@ -196,6 +204,9 @@ impl Questions {
     /// Nothing asked yet, sheets to open on `main`.
     pub(super) fn new(main: AnyWindowHandle) -> Questions {
         Questions {
+            asks: Default::default(),
+            renames: Default::default(),
+            asking: false,
             main,
             sheets: Default::default(),
             sheet_open: false,

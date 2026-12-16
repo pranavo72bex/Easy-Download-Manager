@@ -149,7 +149,7 @@ fn a_caught_address_already_listed_is_shown_not_fetched_again() {
         hands.next(&backend, &s, &rows, Asking::Free, now),
         Route::Listed {
             id: 7,
-            how: Dup::Again,
+            how: Some(Dup::Again),
             ..
         }
     ));

@@ -468,7 +468,7 @@ fn every_language_but_english_has_a_catalog() {
 
 /* ---------------------------------------------------------- one word per thing */
 
-/// One name for each thing (`docs/ui-design.md` "Words"): a string that says a
+/// One name for each thing: a string that says a
 /// thing by its second name fails. The strings that already did, before the list was held, are
 /// the baseline: the command "Redownload" (a contract row's word, `docs/behaviour-contract.md`)
 /// and the three that say "login"; a new string says "Download again", "sign-in" and "Full

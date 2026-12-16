@@ -70,13 +70,20 @@ pub struct Settings {
     #[serde(default)]
     pub identify_as_dm: bool,
     /// What to do when an address typed in or caught is already in the list,
-    /// Options › General: `"show"`, `"again"` or `"replace"`; anything else shows it.
+    /// remembered from the question's tick: `""` asks, or `"show"`,
+    /// `"again"`, `"replace"`. Options › General undoes it.
     #[serde(default)]
     pub duplicate_choice: String,
     /// "Exit EDM?" asked while downloads run: off at first, as they go on the next time EDM
     /// opens (the maintainer, 2026-12-14).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ask_before_exit: bool,
+    /// What to do when a download is the same file as one already here (its name, size and
+    /// entity tag those of a finished download, or a file of its name and size in the folder),
+    /// remembered from the question's tick: `""` asks, or `"show"`, `"again"`.
+    /// Options › General undoes it. Left out of the file while it asks.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub same_file_choice: String,
     /// Addresses typed into Add URL, newest first, without any login in
     /// them, for picking again; cleared from the dialog.
     #[serde(default)]
@@ -595,6 +602,7 @@ impl Default for Settings {
             // 2026-12-14: "remove unwanted dialog box"); Options › General can ask again.
             duplicate_choice: "show".into(),
             ask_before_exit: false,
+            same_file_choice: "show".into(),
             recent_urls: Vec::new(),
             last_folders: Default::default(),
             limit_mb: 0,

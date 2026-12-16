@@ -273,7 +273,12 @@ impl Downloads {
                 }
                 self.read();
             }
-            Route::Listed { url, id, how } => self.answer_duplicate(url, id, how, cx),
+            Route::Listed { url, id, how } => match how {
+                // Answered at once where the person ticked "Remember my
+                // choice".
+                Some(how) => self.answer_duplicate(url, id, how, cx),
+                None => self.ask_duplicate(url, id, cx),
+            },
             Route::Added(Ok(_)) => {
                 self.read();
             }

@@ -142,6 +142,7 @@ impl Downloads {
         match decided.next {
             Next::Says(_) => {}
             Next::Details(addresses) => crate::dialogs::details::open(me, addresses, cx),
+            Next::Duplicate { address, id } => self.ask_duplicate(address, id, cx),
             Next::Answered { address, id, how } => self.answer_duplicate(address, id, how, cx),
             // A playlist is its videos, each a download: listed to be
             // ticked.
@@ -190,6 +191,71 @@ impl Downloads {
         self.sheet(asked, None, None, answer, cx);
     }
 
+    /// "Already in the list": show it (or go on with it), download it
+    /// again, replace the old file, or leave it.
+    pub(crate) fn ask_duplicate(
+        &mut self,
+        address: String,
+        id: edm_core::Id,
+        cx: &mut Context<Self>,
+    ) {
+        use edm_desktop_base::i18n::{t, tf};
+        use edm_shell::app::rules::Dup;
+        let status = self
+            .rows
+            .iter()
+            .find(|r| r.id == id)
+            .map(|r| edm_desktop_base::rows::status_of(r))
+            .unwrap_or_default();
+        let (go_on, can_replace) = edm_desktop_base::add_url::duplicate_offers(&self.rows, id);
+        // The first, which changes nothing, is Return's: a Return pressed
+        // for Download details, a moment before this asks, would otherwise
+        // fetch the file a second time.
+        let mut choices = vec![
+            (
+                if go_on { t("Resume it") } else { t("Show it") },
+                Some(Dup::Show),
+            ),
+            (t("Download again"), Some(Dup::Again)),
+        ];
+        if can_replace {
+            choices.push((t("Replace the old file"), Some(Dup::Replace)));
+        }
+        choices.push((t("Cancel"), None));
+        let asked = crate::dialogs::question::Asked {
+            title: t("Already in the list").into(),
+            lines: vec![
+                edm_desktop_base::format::shown_url(&address).into(),
+                tf("This address is already in the list ({}).", &[&status]).into(),
+            ],
+            named: None,
+            detail: None,
+            toggle: Some(t("Remember my choice").into()),
+            ticked: false,
+            buttons: choices.iter().map(|(w, _)| (*w).into()).collect(),
+            default: 0,
+            escape: choices.len() - 1,
+            destroys: None,
+        };
+        let view = cx.entity().downgrade();
+        let answer: crate::dialogs::question::Answer = Box::new(move |button, remember, cx| {
+            let Some(how) = choices.get(button).and_then(|(_, how)| *how) else {
+                return;
+            };
+            let _ = view.update(cx, |view, cx| {
+                if remember {
+                    let mut wanted = view.backend.settings();
+                    wanted.duplicate_choice = how.word().to_string();
+                    if let Err(e) = view.backend.set_settings(wanted) {
+                        view.say(e);
+                    }
+                }
+                view.answer_duplicate(address, id, how, cx);
+            });
+        });
+        self.sheet(asked, None, None, answer, cx);
+    }
+
     /// Carries out an answer to "Already in the list", asked or remembered
     /// (`add_url::carry`).
     pub(crate) fn answer_duplicate(
@@ -225,6 +291,131 @@ impl Downloads {
             }
         }
         cx.notify();
+    }
+
+    /// Looks at the rows as just read for the questions they raise, gives
+    /// the names chosen for rows that have now finished, and asks the next
+    /// question when none is being asked.
+    pub(super) fn watch_asks(&mut self, cx: &mut Context<Self>) {
+        self.questions.asks.watch(&self.rows);
+        let rows = &self.rows;
+        let due = self
+            .questions
+            .renames
+            .due(|id| rows.iter().find(|r| r.id == id).map(|r| r.state.clone()));
+        // Off the window's thread: a file renamed on its disk.
+        if !due.is_empty() {
+            self.later_then_read(
+                move |backend| {
+                    for (id, name) in &due {
+                        let _ = backend.rename(*id, name);
+                    }
+                },
+                cx,
+            );
+        }
+        self.promote_asks(cx);
+    }
+
+    /// Asks the next waiting question, as a sheet, when no other is being
+    /// asked: none for a row that is gone.
+    pub(super) fn promote_asks(&mut self, cx: &mut Context<Self>) {
+        use edm_desktop_base::asks;
+        use edm_shell::app::questions::Question;
+        if self.questions.asking {
+            return;
+        }
+        let rows = &self.rows;
+        let Some(question) = self
+            .questions
+            .asks
+            .next(|id| rows.iter().any(|r| r.id == id))
+        else {
+            return;
+        };
+        // On a phone a download shared from another app starts as it is, under the name its
+        // server sends (a video's title, not its address's last part): the question's own
+        // default, taken without stopping it to ask.
+        if crate::platform::ON_A_PHONE && matches!(question, Question::Name { .. }) {
+            return self.promote_asks(cx);
+        }
+        let ask = match &question {
+            Question::Name {
+                address_name,
+                server_name,
+                ..
+            } => asks::name_sent(address_name, server_name),
+            Question::Page(_) => asks::page_for_file(),
+            // With "Remember my choice", as "Already in the list" is.
+            Question::SameFile(id) => return self.ask_same_file(*id, cx),
+        };
+        let asked = crate::dialogs::question::Asked {
+            title: ask.title.into(),
+            lines: ask.lines.into_iter().map(Into::into).collect(),
+            named: None,
+            detail: ask.detail.map(Into::into),
+            toggle: None,
+            ticked: false,
+            buttons: ask.buttons.into_iter().map(Into::into).collect(),
+            // Escape keeps the default, which changes nothing.
+            default: 0,
+            escape: 0,
+            destroys: None,
+        };
+        let view = cx.entity().downgrade();
+        let answer: crate::dialogs::question::Answer = Box::new(move |button, _, cx| {
+            let _ = view.update(cx, |view, cx| {
+                view.questions.asking = false;
+                view.answered(question, button == 0, cx);
+                view.read();
+                view.promote_asks(cx);
+                cx.notify();
+            });
+        });
+        self.sheet(asked, None, None, answer, cx);
+        self.questions.asking = true;
+    }
+
+    /// Carries out the answer to a question a download raised: `yes` the
+    /// default (Yes, or OK). Carried out off the window's thread, and the
+    /// list read again once it is: each renames a file or writes the queue.
+    pub(super) fn answered(
+        &mut self,
+        question: edm_shell::app::questions::Question,
+        yes: bool,
+        cx: &mut Context<Self>,
+    ) {
+        use edm_shell::app::questions::Question;
+        match question {
+            // No: the file is given the address's name, at once if it has
+            // finished, else as it finishes.
+            Question::Name {
+                id, address_name, ..
+            } if !yes => {
+                let state = self
+                    .rows
+                    .iter()
+                    .find(|r| r.id == id)
+                    .map(|r| r.state.clone());
+                if let Some(now) = self
+                    .questions
+                    .renames
+                    .ask(id, state.as_ref(), &address_name)
+                {
+                    self.later_then_read(
+                        move |backend| {
+                            let _ = backend.rename(id, &now);
+                        },
+                        cx,
+                    );
+                }
+            }
+            Question::Page(id) if yes => {
+                self.later_then_read(move |backend| backend.accept_page(id), cx)
+            }
+            Question::Page(id) => self.later_then_read(move |backend| backend.remove(id), cx),
+            _ => {}
+        }
     }
 
     /// Exit, as the menu, ⌘Q or the toolbar ask for it: at once with nothing

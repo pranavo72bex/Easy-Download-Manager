@@ -78,7 +78,7 @@ pub fn says(
 /// computer: semibold in the text's colour, one gap above it. Options, Statistics, the
 /// Scheduler, Save to and the playlist each drew their own, with four top gaps among them; and
 /// a phone's was smaller and in the accent's shade, which marks only the default button, what is
-/// chosen and progress (`docs/ui-design.md` rule 2), so a phone's page read as another design.
+/// chosen and progress, so a phone's page read as another design.
 pub fn heading(words: impl Into<SharedString>, theme: Theme, screen: &Screen) -> Div {
     div()
         // Its section a group of its own: twice a row's gap and more above it, and nearer the

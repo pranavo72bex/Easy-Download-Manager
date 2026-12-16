@@ -213,7 +213,7 @@ pub(super) fn facts(
     })
 }
 
-/// The figure the window is for, read first (`docs/ui-design.md` rule 4): how far
+/// The figure the window is for, read first: how far
 /// the download is, its speed and the time left, in one line of larger type ("7% · 380 KB/s ·
 /// 2 min left"); the status where it is not running.
 pub(super) fn figure_line(look: &Look, row: &edm_core::Entry, joining: bool) -> gpui::Div {
@@ -647,8 +647,8 @@ impl Progress {
                         .into_any_element()
                 }),
                 (!settled).then(|| {
-                    // It destroys what was fetched: plain, its words in the error colour
-                    // (`docs/ui-design.md` rule 3).
+                    // It destroys what was fetched: plain, its words in the error colour.
+
                     native::button("cancel", t("Cancel download").into(), false, theme, screen)
                         .text_color(theme.warning)
                         .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))

@@ -251,8 +251,8 @@ pub fn sidebar(
             cx,
         ))
         // Its bar where places lie past its foot, inside its resizing edge: a place under the
-        // status bar was found only where a row happened to show half (`docs/ui-design.md`
-        // rule 7). Shown as the list's is, and always while there is more to scroll to.
+        // status bar was found only where a row happened to show half.
+        // Shown as the list's is, and always while there is more to scroll to.
         .child(
             div()
                 .absolute()
@@ -603,7 +603,7 @@ fn place_row(
                             .flex_none()
                             // The accent's text shade, chosen or not: the side panel's
                             // pictures are a source list's, all in one colour (the
-                            // maintainer: "monocolor"; `docs/ui-design.md` rule 2).
+                            // maintainer: "monocolor").
                             .text_color(theme.accent_text),
                     )
                     // One line, cut with an ellipsis where the panel is too narrow for it.

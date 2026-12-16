@@ -3,8 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A button that destroys, and the line that offers Undo after one (`docs/ui-design.md` rule
-//! 3): drawn one way in every dialog.
+//! A button that destroys, and the line that offers Undo after one,
+//! drawn one way in every dialog.
 
 use gpui::{div, prelude::*, Div, SharedString, Stateful};
 
@@ -47,7 +47,7 @@ pub fn undo_line(
 }
 
 /// A plain button that destroys (Delete, Clear, Remove): its words in the error colour, never a
-/// filled red button (`docs/ui-design.md` rule 3); the one way every dialog draws one.
+/// filled red button; the one way every dialog draws one.
 pub fn destructive(
     id: impl Into<gpui::ElementId>,
     words: SharedString,
