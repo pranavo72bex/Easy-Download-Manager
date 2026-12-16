@@ -86,7 +86,7 @@ fn a_listed_address_follows_the_options_choice() {
         h.click("Add URL");
         h.until_shown("Address");
         h.type_text(&url);
-        h.click("Next");
+        h.click("Download");
     };
     h.apply(|s| s.duplicate_choice = "show".into());
     ask(&mut h);
@@ -143,7 +143,7 @@ fn a_video_in_a_playlist_asks_this_video_or_the_whole_playlist() {
         h.click("Add URL");
         h.until_shown("Address");
         h.type_text(video);
-        h.click("Next");
+        h.click("Download");
         h.until_shown("This video is in a playlist");
     };
     ask(&mut h);

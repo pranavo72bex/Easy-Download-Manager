@@ -24,19 +24,19 @@ again while it is open, Add URL comes to the front as it stands.
 - **Needs a sign-in:** tick it to show **User name** and **Password**. The
   login and password go into the address EDM downloads.
 - **Cancel:** closes Add URL and adds nothing.
-- **OK:** sends the address on (see below).
+- **Details:** opens [Download details](download-details.md) for the address,
+  to choose its folder or name, or to add it for later.
+- **Download:** sends the address on (see below).
 
-## What OK does
+## What Download does
 
-- One address opens [Download details](download-details.md), where you
-  choose where it goes.
-- Several addresses separated by spaces, each of them a link, open one
-  Download details for all of them.
+- One address, or several separated by spaces, is added and starts at once,
+  into the folder its kind goes to, under the name the server gives.
 - A YouTube playlist address opens [Playlist](playlist.md).
 - An address already in the list does what **Options › General › Address
   already added** says (see [Questions EDM asks](questions.md#an-address-already-in-the-list)).
 
-When OK cannot go on, Add URL stays open, says why under the fields, and
+When Download cannot go on, Add URL stays open, says why under the fields, and
 selects the address so you can type a new one:
 
 - "Type or paste the address of what to download." The field is empty.
@@ -55,6 +55,6 @@ name is shown in its `xn--` form everywhere in EDM, and Download details says th
 
 ## Keys
 
-- **Return** in any field is **OK**.
+- **Return** in any field is **Download**.
 - **Escape**, Ctrl+W (⌘W on macOS) and the window's close button are
   **Cancel**.

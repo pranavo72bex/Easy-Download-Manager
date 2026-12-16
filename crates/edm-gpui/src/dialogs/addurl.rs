@@ -44,8 +44,13 @@ pub struct AddUrl {
 }
 
 impl AddUrl {
-    /// OK: the address decided on, sent on, or the reason it stays said.
+    /// Download: the address decided on, added and started, or the reason it stays said.
     fn ok(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.go(false, window, cx);
+    }
+
+    /// As Download, or with `details` through Download details (folder, name, Add for later).
+    fn go(&mut self, details: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.done {
             return;
         }
@@ -76,7 +81,7 @@ impl AddUrl {
         self.close(window, cx);
         let _ = self
             .view
-            .update(cx, |view, cx| view.after_add_url(decided, cx));
+            .update(cx, |view, cx| view.after_add_url(decided, details, cx));
     }
 
     /// Cancel, Escape or the close button: nothing added.
@@ -325,7 +330,10 @@ impl Render for AddUrl {
                 native::button("cancel", t("Cancel").into(), false, theme, &screen)
                     .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx)))
                     .into_any_element(),
-                native::button("ok", t("Next").into(), true, theme, &screen)
+                native::button("details", t("Details").into(), false, theme, &screen)
+                    .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx)))
+                    .into_any_element(),
+                native::button("ok", t("Download").into(), true, theme, &screen)
                     .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
                     .into_any_element(),
             ],

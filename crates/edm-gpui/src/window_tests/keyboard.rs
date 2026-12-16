@@ -317,10 +317,8 @@ fn a_dialog_is_typed_in_at_once_and_enter_presses_its_default_button() {
     // No click in the field first.
     h.type_text(&world.url("file.zip"));
     h.key("enter", &[]);
-    h.until("Download details", |h| h.dialog_open("Download details"));
+    h.until("the row", |h| h.rows().len() == 1);
     assert!(!h.dialog_open("Add URL"), "Enter did not press OK");
-    h.until("its address", |h| h.shows_part("file.zip"));
-    h.close_dialogs();
 
     h.key("f", &["cmd"]);
     h.type_text("file");

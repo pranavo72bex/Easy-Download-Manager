@@ -210,11 +210,7 @@ fn two_cancelled_hand_offs_from_a_site_offer_to_leave_it_to_the_browser() {
     h.click("Cancel");
     h.until("Download details to close", |h| h.dialogs().is_empty());
     assert!(!h.shows(question));
-    h.click("Add URL");
-    h.until_shown("Address");
-    h.type_text(&world.url("other.pdf"));
-    h.click("Next");
-    h.until("Download details", |h| h.dialog_open("Download details"));
+    h.add_url_open(&world.url("other.pdf"));
     h.click("Cancel");
     h.until("Download details to close", |h| h.dialogs().is_empty());
     assert!(!h.shows(question));

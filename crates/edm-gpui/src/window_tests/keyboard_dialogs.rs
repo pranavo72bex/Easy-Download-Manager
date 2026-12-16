@@ -22,15 +22,11 @@ fn return_on_another_control_does_not_press_the_default() {
     h.type_text(&world.url("file.zip"));
     h.key("tab", &[]);
     h.key("enter", &[]);
-    assert!(
-        !h.dialog_open("Download details"),
-        "Return on another control pressed OK"
-    );
-    assert!(h.rows().is_empty(), "the address was added");
+    assert!(h.rows().is_empty(), "Return on another control pressed OK");
     // Back in the field, Return is OK again.
     h.key("tab", &["shift"]);
     h.key("enter", &[]);
-    h.until("Download details", |h| h.dialog_open("Download details"));
+    h.until("the row", |h| h.rows().len() == 1);
 }
 
 /// Closing a place's menu (Escape here) gives the keys back to what had them as it opened, the

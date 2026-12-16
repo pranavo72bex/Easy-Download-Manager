@@ -287,10 +287,14 @@ fn dialogs_keep_their_place_and_show_the_size() {
     h.until_shown("Address");
     let two = format!("{}{}", world.url("a.zip"), world.url("b.zip"));
     h.type_text(&two);
-    let ok = h.bounds_of("Next");
-    h.click("Next");
+    let ok = h.bounds_of("Download");
+    h.click("Download");
     h.until("the warning", |h| h.shows_part("two links"));
-    assert_eq!(h.bounds_of("Next"), ok, "OK moved as the warning appeared");
+    assert_eq!(
+        h.bounds_of("Download"),
+        ok,
+        "OK moved as the warning appeared"
+    );
     h.close_dialogs();
     let url = world.url("file.zip");
     h.act(|_, cx| crate::dialogs::details::open(cx.entity().downgrade(), vec![url], cx));

@@ -4,7 +4,3 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The second network (Options › Advanced › Network) as the progress window shows it.
-
-use edm_core::State;
-
-use crate::harness::world::world;

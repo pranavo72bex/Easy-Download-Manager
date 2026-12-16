@@ -73,6 +73,7 @@ impl Downloads {
     pub fn after_add_url(
         &mut self,
         decided: edm_desktop_base::add_url::Decided,
+        details: bool,
         cx: &mut Context<Self>,
     ) {
         use edm_desktop_base::add_url::Next;
@@ -84,7 +85,18 @@ impl Downloads {
         let me = cx.entity().downgrade();
         match decided.next {
             Next::Says(_) => {}
-            Next::Details(addresses) => crate::dialogs::details::open(me, addresses, cx),
+            // Paste and go (the maintainer, 2026-12-16): added and started at once, into the
+            // folder its kind goes to, with the name the server gives.
+            Next::Details(addresses) if details => crate::dialogs::details::open(me, addresses, cx),
+            Next::Details(addresses) => match self.backend.add(&addresses.join("\n")) {
+                Ok(added) => {
+                    if !added.skipped.is_empty() {
+                        self.say(added.skipped.join("; "));
+                    }
+                    self.read();
+                }
+                Err(e) => self.say(e.to_string()),
+            },
             Next::Answered { address, id, how } => self.answer_duplicate(address, id, how, cx),
             // A playlist is its videos, each a download: listed to be
             // ticked.

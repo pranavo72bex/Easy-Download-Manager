@@ -328,8 +328,9 @@ fn yes() -> bool {
 /// The edition of the pop-up defaults now. 1: the progress and finished
 /// windows off. 2: the progress and finished windows on, and Download
 /// details before a caught or a panel download, as reference A does them
-/// ("EDM works exactly like reference A").
-pub const POPUPS_VERSION: u32 = 2;
+/// ("EDM works exactly like reference A"). 3: paste and go, no Download details before a
+/// caught or a panel download (the maintainer, 2026-12-16).
+pub const POPUPS_VERSION: u32 = 3;
 
 /// The settings file's format number (`edm_core::saved`), written beside its fields. 0, before
 /// the numbers: the same fields with none. A file of a higher number reads as far as this EDM

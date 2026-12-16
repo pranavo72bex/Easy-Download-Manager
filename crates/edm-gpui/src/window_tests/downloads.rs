@@ -387,13 +387,9 @@ fn add_url_remembers_addresses_without_their_login_and_clears_them() {
     h.until_shown("User name");
     h.click("User name");
     h.type_text("me");
-    h.click("Next");
-    h.until("Download details", |h| h.dialog_open("Download details"));
+    h.click("Download");
+    h.until("the row", |h| h.rows().len() == 1);
     assert_eq!(h.view(|view| view.backend.settings()).recent_urls, [url]);
-    h.click("Cancel");
-    h.until("Download details to close", |h| {
-        !h.dialog_open("Download details")
-    });
     h.click("Add URL");
     h.until_shown("Recent");
     h.click("Clear history");
@@ -501,13 +497,11 @@ fn add_url_takes_a_torrent_on_this_computer() {
     let mut h = world.harness();
     let file = world.dir.path().join("a set.torrent");
     std::fs::write(&file, b"d4:infodee").unwrap();
-    h.click("Add URL");
-    h.until_shown("Address");
-    h.type_text(file.to_str().unwrap());
-    h.click("Next");
-    h.until("Download details", |h| h.dialog_open("Download details"));
+    h.paste_and_go(file.to_str().unwrap());
     let address = edm_core::file_url(&file).unwrap();
-    assert!(h.shows(&address), "{:?}", h.texts());
+    h.until("the torrent's row", |h| {
+        h.rows().iter().any(|r| r.url == address)
+    });
 }
 
 /// Escape closes Download complete as its Close does, and a ticked "Don't show this window
@@ -546,17 +540,7 @@ fn five_links_pasted_into_add_url_are_one_batch() {
     let links: Vec<String> = (1..=5)
         .map(|i| world.url(&format!("batch-{i}.bin")))
         .collect();
-    h.click("Add URL");
-    h.until_shown("Address");
-    h.type_text(&links.join(" "));
-    h.click("Next");
-    h.until("Download details", |h| h.dialog_open("Download details"));
-    assert!(
-        !h.texts().iter().any(|t| t.contains("looks like two links")),
-        "{:?}",
-        h.texts()
-    );
-    h.click("Add for later");
+    h.paste_and_go(&links.join(" "));
     h.until("the batch", |h| h.rows().len() == 5);
     let mut asked: Vec<String> = h.rows().iter().map(|r| r.url.clone()).collect();
     asked.sort();
@@ -674,7 +658,7 @@ fn add_url_selects_its_link_and_refuses_two_run_together() {
     h.click("Add URL");
     h.until_shown("Address");
     h.type_text(&format!("{first}{second}"));
-    h.click("Next");
+    h.click("Download");
     h.until("the refusal", |h| {
         h.texts().iter().any(|t| t.contains("looks like two links"))
     });
@@ -682,10 +666,11 @@ fn add_url_selects_its_link_and_refuses_two_run_together() {
     assert!(h.rows().is_empty());
     // The address keeps the keyboard, chosen: what is typed next replaces it.
     h.type_text(&second);
-    h.click("Next");
-    h.until("Download details", |h| h.dialog_open("Download details"));
-    assert!(h.shows(&second), "{:?}", h.texts());
-    assert!(!h.shows(&format!("{first}{second}")));
+    h.click("Download");
+    h.until("the second's row", |h| {
+        h.rows().iter().any(|r| r.url == second)
+    });
+    assert_eq!(h.rows().len(), 1);
 }
 
 /// The limiter's field takes what is typed in place of what it held; the toolbar's buttons

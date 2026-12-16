@@ -474,7 +474,7 @@ fn assert_footer_button_on_768_display(h: &mut Harness, name: &str, button: &str
 /// visible even at 200% text.
 fn check_standalone_dialogs_on_768(h: &mut Harness) {
     for (name, command, button) in [
-        ("AddUrl", "program.add_url", "Next"),
+        ("AddUrl", "program.add_url", "Download"),
         ("Series", "program.add_series", "Start now"),
         ("Grabber", "program.site_files", "Close"),
         ("Scheduler", "downloads.scheduler", "Save"),

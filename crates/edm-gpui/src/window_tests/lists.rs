@@ -520,10 +520,7 @@ fn a_row_added_for_later_says_what_it_waits_for_with_its_size_and_folder() {
     // Every column shown: Description, Referrer and Folder are hidden at first (2026-11-26).
     settings.columns_hidden.clear();
     let mut h = world.harness_with(settings);
-    h.click("Add URL");
-    h.until_shown("Address");
-    h.type_text(&world.url("file.zip"));
-    h.click("Next");
+    h.add_url_open(&world.url("file.zip"));
     h.until("Download details' size", |h| {
         h.dialog_open("Download details")
             && h.texts()

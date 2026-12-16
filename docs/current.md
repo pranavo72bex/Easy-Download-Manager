@@ -49,3 +49,7 @@ files. It does not:
   starts", File › Show progress, Cancel this download?, the "Double-click a download to watch
   its progress" hint, and what only that window had: a download's own speed limit, When this
   download is done, Connections and the five-minute speed line (B46, B53, B63, B74).
+- 2026-12-16: paste and go. Add URL's Download adds and starts at once (Details opens Download
+  details for folder, name, Add for later); a caught download or a panel video starts without
+  Download details (Options › General can turn that back on); settings from before take this
+  once (POPUPS_VERSION 3).

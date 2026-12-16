@@ -386,9 +386,10 @@ impl Harness {
         self.click(button);
     }
 
-    /// Add URL, the address typed, OK: Download details open for it. A test adding the same
-    /// file twice means it, so a listed address is downloaded again (Options' choice).
+    /// Add URL, the address typed, Details: Download details open for it. A test adding the
+    /// same file twice means it, so a listed address is downloaded again (Options' choice).
     pub(crate) fn add_url_open(&mut self, url: &str) {
+        let _file = settings_file();
         self.view(|view| {
             let mut s = view.backend.settings();
             s.duplicate_choice = "again".into();
@@ -397,8 +398,17 @@ impl Harness {
         self.click("Add URL");
         self.until_shown("Address");
         self.type_text(url);
-        self.click("Next");
+        self.click("Details");
         self.until("Download details", |h| h.dialog_open("Download details"));
+    }
+
+    /// Add URL, the address typed, Download: added and started at once (paste and go).
+    pub(crate) fn paste_and_go(&mut self, url: &str) {
+        let _file = settings_file();
+        self.click("Add URL");
+        self.until_shown("Address");
+        self.type_text(url);
+        self.click("Download");
     }
 
     /// Whether a dialog called `title` is open.
@@ -632,20 +642,6 @@ impl Harness {
     /// answered with `path`, as a script's `ui.choose` answers it.
     pub(crate) fn choose_ahead(&mut self, path: &std::path::Path) {
         crate::platform::services::choose_ahead(path.to_path_buf());
-    }
-
-    /// The dialogs open by the name each was opened with (a progress window is "Download
-    /// progress", whatever its title says of how far it is), the oldest first.
-    pub(crate) fn dialog_names(&mut self) -> Vec<String> {
-        let seen = self.call("ui.inspect", Value::Null).unwrap();
-        seen["dialogs"]
-            .as_array()
-            .map(|all| {
-                all.iter()
-                    .filter_map(|d| d.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default()
     }
 
     /// The row the list names `name`.

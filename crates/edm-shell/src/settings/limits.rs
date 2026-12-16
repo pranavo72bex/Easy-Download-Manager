@@ -58,12 +58,13 @@ impl Settings {
             self.general.double_click = "properties".into();
         }
         self.browser.catch.bring_up_to_date();
-        // A file from an older edition takes this edition's defaults once
-        // (reference A's: every pop-up on); a choice saved since stands.
+        // A file from an older edition takes this edition's defaults once (paste and go: a
+        // caught download or a video starts without Download details); a choice saved since
+        // stands.
         if self.popups_version < POPUPS_VERSION {
             self.general.show_complete = true;
-            self.general.ask_caught_downloads = true;
-            self.general.ask_panel_downloads = true;
+            self.general.ask_caught_downloads = false;
+            self.general.ask_panel_downloads = false;
             self.popups_version = POPUPS_VERSION;
         }
         // The click keys are one of those the extension knows, or (to take)

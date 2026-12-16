@@ -74,11 +74,7 @@ fn the_file_info_dialog_puts_the_file_where_and_as_what_it_says() {
     // Every column shown: Description, Referrer and Folder are hidden at first (2026-11-26).
     settings.columns_hidden.clear();
     let mut h = world.harness_with(settings);
-    h.click("Add URL");
-    h.until_shown("Address");
-    h.type_text(&world.url("file.zip"));
-    h.click("Next");
-    h.until("Download details", |h| h.dialog_open("Download details"));
+    h.add_url_open(&world.url("file.zip"));
     let folder = folder_in(&world, "picked");
     h.type_into("Save to folder", &folder.to_string_lossy());
     // Save as holds the server's name once it answers: replaced, as a person replaces it.
@@ -181,11 +177,7 @@ fn browse_picks_the_folder_a_download_goes_to() {
     let world = world();
     let mut h = world.harness();
     let picked = folder_in(&world, "picked");
-    h.click("Add URL");
-    h.until_shown("Address");
-    h.type_text(&world.url("file.zip"));
-    h.click("Next");
-    h.until("Download details", |h| h.dialog_open("Download details"));
+    h.add_url_open(&world.url("file.zip"));
     h.choose_ahead(&picked);
     h.click("Browse…");
     h.until("the folder picked", |h| {

@@ -802,7 +802,8 @@ class Dm:
         return False
 
     def add(self, url, then="Start now"):
-        """Add URL, type the address, OK, then Download details' `then`."""
+        """Add URL, type the address, Download (paste and go); for any other `then`, Details
+        and that button of Download details."""
         self.open_add_url()
         for attempt in range(3):
             if attempt:
@@ -813,7 +814,15 @@ class Dm:
             # seconds (a loaded machine draws late).
             if self.wait_for_text(url, 2.0):
                 break
-        self.click("Next")
+        if then == "Start now":
+            self.click("Download")
+            for _ in range(40):
+                if "Add URL" not in self.dialogs():
+                    return True
+                time.sleep(0.25)
+            print(f"  (Add URL stayed for {url}: words {self.texts()[:14]})", flush=True)
+            return False
+        self.click("Details")
         for _ in range(40):
             if "Download details" in self.dialogs():
                 pause(0.5)
@@ -993,10 +1002,10 @@ def walk(edm, origin):
             + (" Start it from PowerShell or Windows Terminal, not Git Bash." if sys.platform == "win32" else ""))
     edm.open_add_url()
     edm.picture("add-url", dialog=True)
-    edm.click("Next")
+    edm.click("Download")
     pause(0.8)
     shown = edm.texts()
-    check("B01", "Next with nothing typed asks for an address and adds nothing",
+    check("B01", "Download with nothing typed asks for an address and adds nothing",
           "Type or paste the address of what to download." in shown and not edm.rows(),
           f"{len(edm.rows())} rows")
     if sys.platform == "darwin":
@@ -1018,7 +1027,7 @@ def walk(edm, origin):
     edm.open_add_url()
     edm.call("ui.type", text=f"{files}/big.bin")
     pause(0.4)
-    edm.click("Next")
+    edm.click("Details")
     for _ in range(40):
         if "Download details" in edm.dialogs():
             break
@@ -1142,7 +1151,7 @@ def walk(edm, origin):
     edm.open_add_url()
     edm.call("ui.type", text=f"{files}/again.bin")
     pause(0.4)
-    edm.click("Next")
+    edm.click("Download")
     pause(2)
     copies = [x for x in edm.rows() if x["url"].endswith("/again.bin")]
     check("B17", "the same address again asks nothing and shows the listed row (Options' Show it)",
@@ -1246,7 +1255,7 @@ def walk(edm, origin):
         pause(0.4)
         if any(f"{files}/pack.zip" in t for t in edm.texts()):
             break
-    edm.click("Next")
+    edm.click("Details")
     seen = []
     for _ in range(20):
         seen = edm.texts()
@@ -2009,7 +2018,7 @@ def follow_feed(edm, files):
     edm.open_add_url()
     edm.call("ui.type", text=address)
     pause(0.4)
-    edm.click("Next")
+    edm.click("Details")
     end, dialogs = time.time() + 20, []
     while time.time() < end:
         dialogs = edm.dialogs()
@@ -2034,7 +2043,7 @@ def video_in_playlist(edm):
         edm.open_add_url()
         edm.call("ui.type", text=address)
         pause(0.4)
-        edm.click("Next")
+        edm.click("Download")
 
     def opened(name, within=20):
         end = time.time() + within
