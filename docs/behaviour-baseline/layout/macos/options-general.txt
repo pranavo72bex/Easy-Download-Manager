@@ -67,7 +67,7 @@
 "On close" 245 461.5 607 482.5
 "Keep running in the tray" 629 461.5 817 482.5
 "Address already added" 245 502.5 731 523.5
-"Ask me" 753 502.5 800 523.5
+"Show it" 753 502.5 808 523.5
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Cancel" 704.5 557.5 751.5 578.5

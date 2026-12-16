@@ -68,9 +68,7 @@ const THEMES: [&str; 3] = ["system", "light", "dark"];
 /// What closing the window does, by the setting's word.
 const ON_CLOSE: [&str; 3] = ["ask", "tray", "exit"];
 /// What an address already listed does, by the setting's word.
-const DUPLICATE: [&str; 4] = ["", "show", "again", "replace"];
-/// What the same file as one already here does, by the setting's word.
-const SAME_FILE: [&str; 3] = ["", "show", "again"];
+const DUPLICATE: [&str; 3] = ["show", "again", "replace"];
 /// The proxy kinds offered: on a phone not the computer's settings, which Android's
 /// downloads do not follow there; a proxy typed in still works.
 fn proxy_kinds() -> Vec<edm_core::ProxyKind> {
@@ -576,11 +574,6 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
         "duplicate" => {
             if let Some(word) = DUPLICATE.get(i) {
                 s.duplicate_choice = word.to_string();
-            }
-        }
-        "same-file" => {
-            if let Some(word) = SAME_FILE.get(i) {
-                s.same_file_choice = word.to_string();
             }
         }
         "keep-key" => {

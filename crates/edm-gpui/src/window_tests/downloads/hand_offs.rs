@@ -49,7 +49,7 @@ fn a_hand_off_of_a_listed_address_is_said_to_be_added_again() {
 }
 
 #[test]
-fn a_caught_download_of_a_listed_address_asks_before_fetching_again() {
+fn a_caught_download_of_a_listed_address_shows_the_row_not_fetching_again() {
     let world = world();
     let mut h = world.harness();
     let url = world.url("file.zip");
@@ -65,8 +65,8 @@ fn a_caught_download_of_a_listed_address_asks_before_fetching_again() {
         caught: true,
         ..Default::default()
     });
-    h.until_shown("Already in the list");
-    assert_eq!(h.rows().len(), 1, "fetched again unasked");
+    h.until("the row shown", |h| h.view(|v| v.list.selected.len()) == 1);
+    assert_eq!(h.rows().len(), 1, "fetched again");
 }
 
 /// A download handed over and waiting for an answer has left the browser: a window comes

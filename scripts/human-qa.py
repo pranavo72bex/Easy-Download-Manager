@@ -1071,7 +1071,7 @@ def walk(edm, origin):
     # The questions a server's answer raises (B39, B41) are answered as a person does,
     # as they come: each blocks the window until it is.
     questions = {}
-    asked = {"Name sent by the server": starting("Use "), "This link no longer works": "Close"}
+    asked = {"This link no longer works": "Close"}
     for url in (f"{origin}/go/target", f"{files}/report", f"{files}/missing.bin"):
         edm.add(url)
         drain(edm, 4, asked, questions)
@@ -1137,62 +1137,31 @@ def walk(edm, origin):
     edm.add(f"{files}/again.bin")
     first = edm.wait("again.bin", {"completed"}, 60)
 
-    def add_again():
-        edm.open_add_url()
-        edm.call("ui.type", text=f"{files}/again.bin")
-        pause(0.4)
-        edm.click("Next")
-        for _ in range(40):
-            if "Already in the list" in edm.dialogs():
-                break
-            time.sleep(0.25)
-        pause(0.8)
-        return edm.dialogs(), edm.texts()
-
-    dialogs, shown = add_again()
-    edm.click("Cancel")
-    pause(0.8)
+    edm.open_add_url()
+    edm.call("ui.type", text=f"{files}/again.bin")
+    pause(0.4)
+    edm.click("Next")
+    pause(2)
     copies = [x for x in edm.rows() if x["url"].endswith("/again.bin")]
-    check("B17", "the same address again: EDM asks first, Cancel adds nothing",
-          "Already in the list" in dialogs and "This address is already in the list (Complete)." in shown
-          and all(b in shown for b in ("Download again", "Show it", "Cancel")) and len(copies) == 1 and not edm.dialogs(),
-          f"dialogs {dialogs}; {len(copies)} row(s)")
-    dialogs, shown = add_again()
-    edm.click("Download again")
-    for _ in range(40):
-        if "Download details" in edm.dialogs():
-            pause(0.5)
-            edm.click("Start now")
-            break
-        time.sleep(0.25)
-    end = time.time() + 60
-    while time.time() < end:
-        copies = [x for x in edm.rows() if x["url"].endswith("/again.bin")]
-        if len(copies) == 2 and all(x["state"]["kind"] == "completed" for x in copies):
-            break
-        time.sleep(0.25)
-    names = sorted(pathlib.Path(x.get("path") or "").name for x in copies)
-    check("B17", "Download again saves a second copy beside the first as 'name (1)'",
-          names == ["again (1).bin", "again.bin"] and not edm.dialogs(), f"{names}")
+    check("B17", "the same address again asks nothing and shows the listed row (Options' Show it)",
+          not edm.dialogs() and len(copies) == 1, f"dialogs {edm.dialogs()}; {len(copies)} row(s)")
+    edm.open_options()
+    pause(0.8)
+    edm.click("General")
+    pause(0.8)
+    general = edm.dialog_texts() + edm.scrolled_texts("Theme")
+    check("B17", "Options › General offers Address already added, Show it at first",
+          "Address already added" in general and "Show it" in general and "File already exists" not in general,
+          f"{general}"[:300])
+    edm.click("Cancel")
+    pause(0.6)
 
     print("\nWhat a server's answer raises (added 2026-11-01 at the maintainer's word)", flush=True)
     drain(edm, 3, asked, questions)
     # The sentence wraps wherever the window is wide enough, so it is read whole.
-    named = [t for t in questions.get("Name sent by the server", [])
-             if "The name to save the file was report, but the server sent Report 2026.pdf" in " ".join(t)
-             and "Save the file with the name received from the server?" in " ".join(t)]
-    check("B39", "a server's name that differs from the address's is asked about, Use and Keep offered",
-          bool(named) and "Use Report 2026.pdf" in named[0] and "Keep report" in named[0],
-          f"{len(questions.get('Name sent by the server', []))} question(s): {questions.get('Name sent by the server', [])}"[:600])
-    check("B39", "Use saves it under the server's name",
-          pathlib.Path(report["path"]).name == "Report 2026.pdf", pathlib.Path(report["path"]).name)
-    edm.add(f"{files}/second")
-    said = answer(edm, "Name sent by the server", starting("Keep "))
-    second = edm.wait("files/second", {"completed", "failed"}, 60)
-    check("B39", "Keep saves it under the address's name",
-          said is not None and bool(second) and second["state"]["kind"] == "completed"
-          and pathlib.Path(second["path"]).name == "second",
-          pathlib.Path(second["path"]).name if second and second.get("path") else str(second and second["state"]))
+    check("B39", "a server's name that differs from the address's is used, nothing asked",
+          not questions.get("Name sent by the server") and pathlib.Path(report["path"]).name == "Report 2026.pdf",
+          pathlib.Path(report["path"]).name)
     gone = questions.get("This link no longer works", [])
     # Since 2026-11-27 (the maintainer: "stop the failure popup at launch") a 404 opens no
     # window: the row and the bar above the list say it; Update download link is on its menu.
@@ -1201,20 +1170,12 @@ def walk(edm, origin):
     pause(3)
     check("B41", "no window comes later for the row", "This link no longer works" not in edm.dialogs(), "")
     edm.add(f"{files}/pageyes.zip")
-    said = answer(edm, "Web page instead of the file", "Save as HTML")
     page = edm.wait("pageyes.zip", {"completed", "failed"}, 60)
-    saved = pathlib.Path(page["path"]) if page and page.get("path") else None
-    check("B40", "a web page for a file is asked about; Save as HTML saves it as an HTML page",
-          said is not None and "Save as HTML" in said and "Don’t download" in said and saved is not None
-          and saved.name == "pageyes.html" and saved.read_bytes().startswith(b"<html>"),
-          saved.name if saved else str(page and page["state"]))
-    edm.add(f"{files}/pageno.zip")
-    said = answer(edm, "Web page instead of the file", "Don’t download")
-    pause(2)
-    left = list((WORK / "home" / "downloads").rglob("pageno*"))
-    check("B40", "Don’t download removes the row and keeps nothing",
-          said is not None and edm.row("pageno.zip") is None and not left,
-          f"row kept: {edm.row('pageno.zip') is not None}, files: {left}")
+    left = list((WORK / "home" / "downloads").rglob("pageyes*"))
+    check("B40", "a web page for a file fails the row, nothing asked and nothing saved",
+          bool(page) and page["state"]["kind"] == "failed" and not left
+          and "Web page instead of the file" not in edm.dialogs(),
+          f"{page and page['state']}; files {left}; dialogs {edm.dialogs()}")
 
     print("\nThe queue and speed", flush=True)
     edm.call("downloads.add", urls=[f"{files}/q{i}.bin" for i in range(1, 6)])
@@ -2038,61 +1999,18 @@ def clipboard_restore(held):
 
 
 def same_file_again(edm, files):
-    """B73: the same file from a second address (the server's same bytes under
-    the same name, the address another by its query), once the first is finished, is asked
-    about before it is fetched: Show it takes the new row off and fetches nothing; Download
-    again, with Remember my choice ticked, fetches it beside the first and keeps the answer in
-    Options › General."""
+    """B73: the same file from a second address, once the first is finished, is fetched beside
+    it as "name (1)", nothing asked (question removed 2026-12-16)."""
+    print("\nThe same file from another address", flush=True)
     edm.add(f"{files}/same.bin")
     first = edm.wait("/same.bin", ("completed",), 60)
-    title = "The same file is already here"
-
-    def copies():
-        return sorted(p.name for p in (edm.home / "downloads").rglob("same*.bin"))
-
     edm.add(f"{files}/same.bin?mirror=2")
-    # A question waits for EDM to be in front, as a person comes back to it: the walk before
-    # can leave another program in front (2026-11-28).
-    edm.call("ui.window", to="shown")
-    said = answer(edm, title, "Show it")
-    pause(1.5)
-    check("B73", "a second address of a finished file asks first, with Show it, Download again and "
-          "Remember my choice; Show it fetches nothing and takes the new row off",
-          first and first["state"]["kind"] == "completed" and said is not None
-          and "A finished download in the list has this name and size." in said
-          and all(w in said for w in ("Show it", "Download again", "Remember my choice"))
-          and edm.row("mirror=2") is None and copies() == ["same.bin"],
-          f"first {first and first['state']}; words {said}; row {edm.row('mirror=2')}; files {copies()}")
-
-    edm.add(f"{files}/same.bin?mirror=3")
-    edm.call("ui.window", to="shown")
-    end = time.time() + 40
-    while time.time() < end and title not in edm.dialogs():
-        time.sleep(0.25)
-    pause(0.5)
-    ticked = edm.click("Remember my choice")
-    edm.click("Download again")
-    r = edm.wait("mirror=3", ("completed",), 60)
-    saved = json.loads((edm.home / "settings.json").read_text(encoding="utf-8")).get("same_file_choice")
-    exact = whole(r, "same.bin")
-    check("B73", "Download again with Remember my choice fetches it beside the first, and the answer is kept",
-          ticked and r and r["state"]["kind"] == "completed" and exact[0]
-          and copies() == ["same (1).bin", "same.bin"] and saved == "again",
-          f"row {r and r['state']}; {exact[1]}; files {copies()}; kept {saved!r}")
-
-    edm.open_options()
-    for _ in range(40):
-        if "Options" in edm.dialogs():
-            break
-        time.sleep(0.1)
-    pause(0.8)
-    edm.click("General")
-    pause(0.8)
-    general = edm.dialog_texts() + edm.scrolled_texts("Theme")
-    check("B73", "Options › General has the row that undoes the remembered answer",
-          "File already exists" in general, f"{general}")
-    edm.click("Cancel")
-    pause(0.6)
+    second = edm.wait("mirror=2", ("completed", "failed"), 60)
+    names = sorted(p.name for p in (edm.home / "downloads").rglob("same*.bin"))
+    check("B73", "a second address of a finished file is fetched beside it, nothing asked",
+          bool(first) and bool(second) and second["state"]["kind"] == "completed"
+          and names == ["same (1).bin", "same.bin"] and "The same file is already here" not in edm.dialogs(),
+          f"first {first and first['state']}; second {second and second['state']}; files {names}")
 
 
 def follow_feed(edm, files):

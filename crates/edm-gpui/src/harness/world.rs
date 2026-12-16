@@ -384,7 +384,6 @@ impl World {
             show_categories: true,
             // The questions the tests were written to answer.
             duplicate_choice: String::new(),
-            same_file_choice: String::new(),
             ask_before_exit: true,
             // The browsers' bar, which a new install shows, out of the way.
             ..Settings::default()
