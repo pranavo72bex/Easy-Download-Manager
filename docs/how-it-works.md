@@ -713,7 +713,7 @@ extension that hands it the browser's downloads.
   queue's verbs, the commands, what happened between reads and the typed
   events, schedules, hand-offs, the control port's rules, and every request
   to a server that is not a download), so another window toolkit can drive
-  the same app (`docs/how-it-works.md`). `crates/edm-desktop-base` is what the
+  the same app. `crates/edm-desktop-base` is what the
   desktop program does that is not drawing, with no window toolkit: `Desktop`
   (the application's `Platform`), the login item, the control port, the
   command line, the words (`i18n`, its catalogs in `assets/i18n`: a string added to the
