@@ -709,7 +709,7 @@ class Dm:
                 if any(text == t for t in seen):
                     return True
                 over = next((t for t in reversed(seen)
-                             if len(t) > 3 and t not in ("Options", "Cancel", "OK", "Restore defaults")), None)
+                             if len(t) > 3 and t not in ("Options", "Cancel", "OK", "Done", "Restore defaults")), None)
                 if not over or not self.call("ui.scroll", text=over, lines=lines).get("ok"):
                     break
                 pause(0.4)
@@ -1315,11 +1315,9 @@ def walk(edm, origin):
     pause(0.8)
     edm.call("ui.type", text="alpha")
     pause(0.4)
-    # Find next puts the text in force; the dialog then holds the keyboard, so
-    # it is closed, and F3 and Shift-F3 are pressed in the window, as a person does.
-    edm.click("Find next")
-    pause(0.6)
-    edm.click("Close")
+    # Find is the search box in the title bar (no dialog since 2026-12-14): Return in it
+    # finds the next, then Shift-F3 goes back through the rows it shows.
+    edm.call("ui.key", key="Enter")
     pause(0.8)
     edm.call("ui.key", key="F3", modifiers=["shift"])
     pause(0.8)
@@ -1558,7 +1556,7 @@ def walk(edm, origin):
     edm.click("Close")
     pause(0.8)
     # B62: the Scheduler has the field for a program to run at the end.
-    edm.click("Scheduler")
+    edm.call("command.run", id="downloads.scheduler")  # under More, not on the toolbar
     pause(0.8)
     sched_words = edm.dialog_texts()
     check("B62", "the Scheduler has 'Run this program when they are done (optional)'",
@@ -1591,7 +1589,7 @@ def walk(edm, origin):
     edm.click("Cancel")
     pause(0.6)
     # B49: the Scheduler offers what to do when the scheduled downloads are done.
-    edm.click("Scheduler")
+    edm.call("command.run", id="downloads.scheduler")  # under More, not on the toolbar
     for _ in range(40):
         if "Scheduler" in edm.dialogs():
             break
@@ -1612,7 +1610,7 @@ def walk(edm, origin):
     pause(0.6)
     edm.call("ui.place", place="queue:Recheck queue")
     pause(0.5)
-    edm.click("Scheduler")
+    edm.call("command.run", id="downloads.scheduler")  # under More, not on the toolbar
     for _ in range(40):
         if "Scheduler" in edm.dialogs():
             break
@@ -1714,7 +1712,7 @@ def walk(edm, origin):
     pause(0.6)
     edm.click("Español")
     pause(0.6)
-    edm.click("OK")
+    edm.click("Done")
     pause(1.0)
     picked = sound_language()
     words = downloads_page()
@@ -1723,7 +1721,7 @@ def walk(edm, origin):
     pause(0.6)
     edm.click("The video’s own")
     pause(0.6)
-    edm.click("OK")
+    edm.click("Done")
     pause(1.0)
     back = sound_language()
     check("B68", "Español picked is kept with OK as \"es\", shown when Options opens again; the video's own puts back \"\"",
@@ -1739,14 +1737,14 @@ def walk(edm, origin):
         return saved.get(key, False)
 
     switches = (("B85", "prefer_h264", "Prefer H.264"),
-                ("B86", "connections_auto", "More connections while each is slow (up to 32)"))
+                ("B86", "connections_auto", "More connections while each is slow (up to 64)"))
     def scroll_to_switches():
         # Turned on until both switches are drawn, over the last words of the page in sight.
         for _ in range(12):
             seen = edm.dialog_texts()
             if all(label in seen for _, _, label in switches):
                 return
-            over = next((t for t in reversed(seen) if len(t) > 3 and t not in ("Options", "Cancel", "OK", "Restore defaults")), None)
+            over = next((t for t in reversed(seen) if len(t) > 3 and t not in ("Options", "Cancel", "OK", "Done", "Restore defaults")), None)
             if not over or not edm.call("ui.scroll", text=over, lines=6).get("ok"):
                 return
             pause(0.4)
@@ -1760,7 +1758,7 @@ def walk(edm, origin):
     for _, _, label in switches:
         edm.click(label)
         pause(0.4)
-    edm.click("OK")
+    edm.click("Done")
     pause(1.0)
     ticked = [download_switch(key) for _, key, _ in switches]
     for row, key, label in switches:
@@ -1771,7 +1769,7 @@ def walk(edm, origin):
     for _, _, label in switches:
         edm.click(label)
         pause(0.4)
-    edm.click("OK")
+    edm.click("Done")
     pause(1.0)
     check("B85", "ticked off again, both are kept off",
           not any(download_switch(key) for _, key, _ in switches), f"{[download_switch(k) for _, k, _ in switches]}")
@@ -2134,7 +2132,7 @@ def only_through(edm, files):
         edm.click("Cancel")
         return
     edm.click(listed[0])
-    edm.click("OK")
+    edm.click("Done")
     pause(1.0)
     chosen = kept()
     # On Windows a connection held to a network's address cannot reach the loopback's, as it
@@ -2155,7 +2153,7 @@ def only_through(edm, files):
     edm.click(chosen or listed[0])
     pause(0.8)
     edm.click("Any network")
-    edm.click("OK")
+    edm.click("Done")
     pause(1.0)
     check("B77", "Any network puts it back", kept() == "", f"kept {kept()!r}")
 
@@ -2171,8 +2169,10 @@ def options_lines_added_2026_12_05(edm):
     pause(0.8)
     edm.click("Advanced")
     pause(0.8)
-    words = edm.scrolled_texts("Time out a silent connection after (seconds)", turns=24)
-    edm.click("Cancel")
+    # Turned over the page's own words, not the pages' list beside them (its middle word).
+    edm.bring_into_view("Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.", turns=40)
+    words = edm.dialog_texts()
+    edm.click("Done")
     pause(0.6)
     joined = " ".join(words)
     check("B91", "Options › Advanced › BitTorrent has \"Tell peers as little as possible about EDM\" and \"Ask the router to open a port for torrents\", each with its note",
@@ -2229,7 +2229,7 @@ def click_n_load(edm, files):
           and "any page you open can add downloads" in joined and not listening(), f"{words[-16:]}")
     edm.click("Take links that web pages send to this port")
     pause(0.4)
-    edm.click("OK")
+    edm.click("Done")
     pause(1.5)
     link = urllib.parse.quote(f"{files}/cnl.bin", safe="")
     said = post("127.0.0.1:9666", f"urls={link}&package=QA")
@@ -2243,7 +2243,7 @@ def click_n_load(edm, files):
     edm.bring_into_view("Take links that web pages send to this port")
     edm.click("Take links that web pages send to this port")
     pause(0.4)
-    edm.click("OK")
+    edm.click("Done")
     pause(1.5)
     gone = False
     for _ in range(60):
@@ -2799,13 +2799,18 @@ def reading_right_to_left(origin):
                      if t.get("window") == "main"}
             where = ", ".join(f"{k}: {v}" for k, v in found.items() if k in (panel, size, "graph.bin"))
             rtl = code == "ar"
-            if not (panel in found and size in found and "graph.bin" in found):
-                check("B94", f"in {code} the side panel, Size and the file's name are on screen", False, where)
+            if not (size in found and "graph.bin" in found):
+                check("B94", f"in {code} Size and the file's name are on screen", False, where)
                 continue
             middle = lambda name: (found[name][0] + found[name][2]) / 2
+            # The side panel is a rail of pictures, no words (2026-12-14): it is on the side of
+            # the window the list's rows leave room on.
+            main = edm.windows().get("main") or [0, 0, 0, 0]
+            row = next((x.get("rect") for x in edm.call("ui.inspect")["result"].get("rows", []) if x.get("rect")), None)
+            room = row and (row[0], (main[2] - main[0]) - row[2])
             check("B94", f"in {'Arabic' if rtl else 'English'} the side panel is at the "
                   f"{'right' if rtl else 'left'} of the list",
-                  (middle(panel) > middle("graph.bin")) == rtl, where)
+                  bool(room) and (room[1] > room[0]) == rtl, f"{where}; room left and right of the rows {room}")
             check("B94", f"and the Size column is {'left' if rtl else 'right'} of the file's name",
                   (middle(size) < middle("graph.bin")) == rtl, where)
         finally:
@@ -2991,6 +2996,25 @@ def closing_keeps_running():
             edm.quit()
         except Exception:
             edm.proc.kill()
+
+
+def framed_and_readme():
+    """B97 and B98: YouTube's framed formats and framed live stream, fetched end to end from a
+    local stand-in for YouTube (a real video's answers change by the day, and no window shows
+    the difference); B99: the README's Measured speed table, read as GitHub shows it."""
+    for row, test in (("B97", "youtube_framed"), ("B98", "youtube_framed_live")):
+        run = subprocess.run(["cargo", "test", "-q", "-p", "edm-core", "--test", test],
+                             cwd=ROOT, capture_output=True, text=True)
+        said = [l for l in run.stdout.splitlines() if l.startswith("test result")]
+        check(row, f"the framed {'live broadcast is recorded' if row == 'B98' else 'formats are read and joined'} ({test})",
+              run.returncode == 0, (said or run.stderr.splitlines()[-1:] or ["no output"])[-1])
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    part = readme.split("## Measured speed", 1)[-1].split("\n## ", 1)[0]
+    scenarios = ("fast", "per_conn", "flaky", "outage", "big40", "idle")
+    check("B99", "README's Measured speed has EDM's medians against Reference A for the six scenarios, a note under it",
+          "## Measured speed" in readme and all(f"**{x}**" in part for x in scenarios)
+          and "Reference A" in part and "✅" in part and "reference-a-baseline.json" in part and "bench/README.md" in part,
+          [x for x in scenarios if f"**{x}**" not in part])
 
 
 def told_and_titled(origin):
@@ -3193,6 +3217,7 @@ def main():
     webdav_and_server_line(origin)
     metered_waits(origin)
     told_and_titled(origin)
+    framed_and_readme()
     closing_keeps_running()
     browser()
 

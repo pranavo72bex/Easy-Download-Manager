@@ -510,7 +510,17 @@ fn row_cells(
                             .flex_col()
                             .gap(px(space::XS))
                             .child(cells::name_drawn(&name, screen))
-                            .children(cells::row_bar(row, theme)),
+                            .children(cells::row_bar(row, theme).map(|bar| {
+                                // Its value, 0 to 100, told to a screen reader (U23).
+                                use crate::window::a11y::Told as _;
+                                div()
+                                    .id(("bar", row.id))
+                                    .progress_bar(
+                                        t("Progress"),
+                                        row.progress.fraction().unwrap_or(0.0),
+                                    )
+                                    .child(bar)
+                            })),
                     );
                 // Its picture and the gap after it.
                 let room = words_room(column, widths, name_room) - 24.0;
