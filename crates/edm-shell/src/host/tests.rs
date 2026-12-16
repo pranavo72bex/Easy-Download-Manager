@@ -451,7 +451,7 @@ fn a_sites_cookies_handed_over_reach_the_app_and_the_probe() {
         reply,
         Some(Reply::Started {
             id: "c1".into(),
-            shown: true,
+            shown: false,
             notice: None,
         })
     );
@@ -792,24 +792,24 @@ fn a_caught_download_asks_where_to_save_only_where_options_say() {
         );
         request
     };
-    // A new install asks first, as reference A's File Info does.
+    // A new install starts it straight away (paste and go).
     let home = tempfile::tempdir().unwrap();
     let new = filed(home.path(), "c1");
-    assert!(new.caught && new.ask);
+    assert!(new.caught && !new.ask);
     // So does a settings file from an older edition of the defaults.
     std::fs::write(home.path().join("settings.json"), r#"{"connections":4}"#).unwrap();
     let old = filed(home.path(), "c2");
-    assert!(old.caught && old.ask);
-    // A person who turned it off since keeps it off.
+    assert!(old.caught && !old.ask);
+    // A person who turned it on since keeps it on.
     std::fs::write(
         home.path().join("settings.json"),
         format!(
-            r#"{{"ask_caught_downloads":false,"popups_version":{}}}"#,
+            r#"{{"ask_caught_downloads":true,"popups_version":{}}}"#,
             crate::settings::POPUPS_VERSION
         ),
     )
     .unwrap();
-    assert!(!filed(home.path(), "c3").ask);
+    assert!(filed(home.path(), "c3").ask);
 }
 
 #[test]
@@ -825,7 +825,7 @@ fn a_hand_off_is_filed_and_taken_by_the_running_app() {
         reply,
         Some(Reply::Started {
             id: "b1-2".into(),
-            shown: true,
+            shown: false,
             notice: None,
         })
     );
@@ -848,7 +848,7 @@ fn with_no_app_running_one_is_started_and_a_failure_to_start_is_said() {
         reply,
         Some(Reply::Started {
             id: "a".into(),
-            shown: true,
+            shown: false,
             notice: None,
         })
     );
@@ -1052,7 +1052,7 @@ fn a_sign_in_page_served_in_place_of_the_file_leaves_it_with_the_browser() {
         reply,
         Some(Reply::Started {
             id: "s3".into(),
-            shown: true,
+            shown: false,
             notice: None,
         })
     );
@@ -1069,7 +1069,7 @@ fn a_sign_in_page_served_in_place_of_the_file_leaves_it_with_the_browser() {
         reply,
         Some(Reply::Started {
             id: "s4".into(),
-            shown: true,
+            shown: false,
             notice: None,
         })
     );
@@ -1107,7 +1107,7 @@ fn a_hand_off_the_extension_has_stopped_waiting_for_is_not_filed() {
         reply,
         Some(Reply::Started {
             id: "t2".into(),
-            shown: true,
+            shown: false,
             notice: None,
         })
     );
@@ -1427,7 +1427,7 @@ fn a_forms_answer_is_taken_without_asking_and_its_form_goes_with_it() {
         reply,
         Some(Reply::Started {
             id: "f1".into(),
-            shown: true,
+            shown: false,
             notice: None,
         })
     );

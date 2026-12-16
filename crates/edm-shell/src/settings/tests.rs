@@ -927,9 +927,8 @@ fn a_catch_list_brought_up_to_date_is_left_as_the_person_made_it() {
     assert!(every.browser.catch.extensions.is_empty());
 }
 
-/// Reference A's pop-ups, every one on (edition 2): a file from an older
-/// edition, whose `false` was EDM's old default and not a choice, takes them
-/// once; a choice made since (the edition is saved with it) stands.
+/// Paste and go (edition 3): a file from an older edition takes Download complete on and
+/// Download details off once; a choice made since (the edition is saved with it) stands.
 #[test]
 fn pop_ups_from_an_older_edition_take_reference_as_defaults_once() {
     let old = serde_json::from_str::<Settings>(
@@ -939,19 +938,19 @@ fn pop_ups_from_an_older_edition_take_reference_as_defaults_once() {
     .unwrap()
     .clamped();
     assert!(old.general.show_complete);
-    assert!(old.general.ask_caught_downloads && old.general.ask_panel_downloads);
+    assert!(!old.general.ask_caught_downloads && !old.general.ask_panel_downloads);
     assert_eq!(old.popups_version, POPUPS_VERSION);
-    // Turned off afterwards and saved: kept through the next read.
+    // Turned on afterwards and saved: kept through the next read.
     let mut chosen = old.clone();
-    chosen.general.ask_caught_downloads = false;
+    chosen.general.ask_caught_downloads = true;
     let text = serde_json::to_string(&chosen).unwrap();
     let again = serde_json::from_str::<Settings>(&text).unwrap().clamped();
     assert!(again.general.show_complete);
-    assert!(!again.general.ask_caught_downloads && again.general.ask_panel_downloads);
-    // A fresh install has them all on.
+    assert!(again.general.ask_caught_downloads && !again.general.ask_panel_downloads);
+    // A fresh install starts downloads straight away.
     let fresh = Settings::default();
     assert!(fresh.general.show_complete);
-    assert!(fresh.general.ask_caught_downloads && fresh.general.ask_panel_downloads);
+    assert!(!fresh.general.ask_caught_downloads && !fresh.general.ask_panel_downloads);
 }
 
 /// A store that refuses everything, for the fallback.
@@ -1726,7 +1725,7 @@ const A_FULL_FILE: &str = r#"{
     "torrent_share_minutes": 60,
     "torrent_upload_limit": 100,
     "update_checked": 1700000000,
-    "popups_version": 2,
+    "popups_version": 3,
     "text_size": 1.0,
     "hinted_big": true,
     "toolbar_style": "icons",
@@ -1752,7 +1751,6 @@ const A_FULL_FILE: &str = r#"{
     "start_on_login": false,
     "check_updates": true,
     "language": "de",
-    "show_progress": false,
     "show_complete": false,
     "sound_on_complete": true,
     "ask_panel_downloads": false,

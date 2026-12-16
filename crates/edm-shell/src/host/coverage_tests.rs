@@ -221,7 +221,7 @@ fn a_caught_download_edm_can_fetch_is_filed_and_a_quality_list_is_passed_on() {
         reply(home.path(), start, &mut world),
         Reply::Started {
             id: "caught-2".into(),
-            shown: true,
+            shown: false,
             notice: None,
         }
     );
