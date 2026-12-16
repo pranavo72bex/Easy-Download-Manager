@@ -1714,7 +1714,6 @@ const A_FULL_FILE: &str = r#"{
     "slow_hours": {"enabled": true, "from": "08:00", "to": "18:00", "limit": 128},
     "identify_as_dm": true,
     "duplicate_choice": "again",
-    "same_file_choice": "again",
     "recent_urls": ["https://example.com/a.zip"],
     "last_folders": {"Videos": "/srv/videos"},
     "limit_mb": 2048,

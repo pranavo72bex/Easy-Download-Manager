@@ -41,36 +41,6 @@ fn export_and_import_carry_the_list_as_a_dmlist_file() {
     assert_eq!(other_h.rows()[0].referrer, "https://page.example/");
 }
 
-#[test]
-fn an_address_already_in_the_list_is_asked_about_before_it_is_added_again() {
-    let world = world();
-    let mut h = world.harness();
-    let url = world.url("file.zip");
-    h.add_url(&url, "Add for later");
-    h.until("the row", |h| !h.rows().is_empty());
-    let id = h.rows()[0].id;
-
-    h.click("Add URL");
-    h.until_shown("Address");
-    h.type_text(&url);
-    h.click("Next");
-    h.until("the question", |h| h.shows("Already in the list"));
-    assert!(!h.dialog_open("Download details"));
-    // The row is stopped ("Add for later"), so the question offers to go on with it as well as
-    // to show it.
-    h.click("Resume it");
-    h.until("the question to go", |h| !h.shows("Already in the list"));
-    assert!(
-        h.view(|v| v.list.selected.contains(&id)),
-        "the row was not shown"
-    );
-    assert_eq!(h.rows().len(), 1);
-
-    // Asked again, and this time wanted again: the usual dialog follows.
-    h.add_url(&url, "Add for later");
-    h.until("a second row", |h| h.rows().len() == 2);
-}
-
 /// Import asks, once, about addresses already in the list: Skip them adds only the new ones,
 /// Add them again adds them all.
 #[test]

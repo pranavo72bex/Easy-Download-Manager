@@ -386,22 +386,19 @@ impl Harness {
         self.click(button);
     }
 
-    /// Add URL, the address typed, OK: Download details open for it, asked again where the
-    /// address is listed already ("Download again").
+    /// Add URL, the address typed, OK: Download details open for it. A test adding the same
+    /// file twice means it, so a listed address is downloaded again (Options' choice).
     pub(crate) fn add_url_open(&mut self, url: &str) {
+        self.view(|view| {
+            let mut s = view.backend.settings();
+            s.duplicate_choice = "again".into();
+            view.backend.set_settings(s).expect("settings");
+        });
         self.click("Add URL");
         self.until_shown("Address");
         self.type_text(url);
         self.click("Next");
-        // An address already in the list is asked about first; a test adding the same file
-        // twice means it.
-        self.until("Download details or Already in the list", |h| {
-            h.dialog_open("Download details") || h.shows("Already in the list")
-        });
-        if self.shows("Already in the list") {
-            self.click("Download again");
-            self.until("Download details", |h| h.dialog_open("Download details"));
-        }
+        self.until("Download details", |h| h.dialog_open("Download details"));
     }
 
     /// Whether a dialog called `title` is open.

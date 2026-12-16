@@ -32,9 +32,16 @@ files. It does not:
 - turn a file host's share page into its file itself (the browser hands the file over)
 - record RTMP streams (`rtmp://`, `rtmps://`, `rtmpt://`); live HLS and DASH are still recorded
 - open a dialog where a line in an existing window does
+- ask about a download as it runs (the maintainer, 2026-12-16): the server's name is used,
+  a web page for a file fails the row, the same file from another address is fetched as
+  "name (1)", and an address already listed does what Options › General › Address already
+  added says (Show it at first)
 
 ## Changes since 2026-12-15
 
 - 2026-12-15: docs/gaps.md cleared; old snapshot docs deleted (decisions, feature-status,
   parity, scorecard, feature-matrix, audits, reference-behavior, windows-checklist, the GPUI
   migration plans). `cargo xtask scorecard` and `cargo xtask parity` removed with them.
+- 2026-12-16: the questions "Name sent by the server" (B39), "Web page instead of the file"
+  (B40), "Already in the list" (B17) and "The same file is already here" (B73) removed, with
+  Options › General › File already exists and Address already added's Ask me.

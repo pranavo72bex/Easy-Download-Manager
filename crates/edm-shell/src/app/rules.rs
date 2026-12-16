@@ -115,8 +115,7 @@ pub fn worth_keeping(rows: &[Arc<Entry>], address: &str) -> Option<Id> {
 /// How an address already in the list is answered: show its row (and go on
 /// with it if it is stopped), download it again as a numbered copy, or have
 /// the new download take the old file's place once it is whole. Kept as a
-/// word in the settings (`duplicate_choice`) when the person ticks
-/// "Remember my choice"; Options › General undoes it.
+/// word in the settings (`duplicate_choice`), chosen in Options › General.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dup {
     /// Show the listed row, going on with it if it is stopped.

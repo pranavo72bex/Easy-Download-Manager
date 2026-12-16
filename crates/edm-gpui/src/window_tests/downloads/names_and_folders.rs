@@ -52,9 +52,6 @@ fn save_as_takes_the_servers_name() {
     let world = world();
     let mut h = world.harness();
     h.add_url(&world.url("named"), "Start now");
-    // EDM asks whether to keep the server's name (`asks.rs`); kept, it is the file's.
-    h.until_shown("Name sent by the server");
-    h.click("Use report-2026.pdf");
     h.until("it to finish", |h| completed(h) == 1);
     assert!(h.rows()[0].path.ends_with("report-2026.pdf"));
 }
