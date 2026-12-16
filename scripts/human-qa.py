@@ -1130,10 +1130,12 @@ def walk(edm, origin):
     check("B15", "every completed file is byte-exact", exact and all(exact), f"{sum(exact)} of {len(exact)}")
 
     print("\nWhere files go", flush=True)
-    big = edm.row("big.bin")
+    big = edm.row("big.bin") or {}
+    report = report or {}
+    where = lambda r: pathlib.Path(r.get("path") or "").parent.name
     check("B16", "a PDF lands in Documents, a .bin in Other",
-          pathlib.Path(report["path"]).parent.name == "Documents" and pathlib.Path(big["path"]).parent.name == "Other",
-          f"{pathlib.Path(report['path']).parent.name}/Report 2026.pdf, {pathlib.Path(big['path']).parent.name}/big.bin")
+          where(report) == "Documents" and where(big) == "Other",
+          f"{where(report)}/Report 2026.pdf, {where(big)}/big.bin (big.bin row {'found' if big else 'missing'})")
     edm.add(f"{files}/again.bin")
     first = edm.wait("again.bin", {"completed"}, 60)
 
@@ -1983,6 +1985,12 @@ def same_file_again(edm, files):
     """B73: the same file from a second address, once the first is finished, is fetched beside
     it as "name (1)", nothing asked (question removed 2026-12-16)."""
     print("\nThe same file from another address", flush=True)
+    # A window an earlier failed check left open (Options) would take the adds.
+    for _ in range(4):
+        if not edm.dialogs():
+            break
+        edm.call("ui.key", key="Escape")
+        pause(0.6)
     edm.add(f"{files}/same.bin")
     first = edm.wait("/same.bin", ("completed",), 60)
     edm.add(f"{files}/same.bin?mirror=2")
