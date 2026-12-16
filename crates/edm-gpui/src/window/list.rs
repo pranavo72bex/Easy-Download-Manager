@@ -709,12 +709,7 @@ impl Render for Downloads {
 fn reads_only(method: &str) -> bool {
     matches!(
         method,
-        "queue.list"
-            | "ui.texts"
-            | "ui.windows"
-            | "ui.inspect"
-            | "ui.accessibility"
-            | "commands.list"
+        "queue.list" | "ui.texts" | "ui.windows" | "ui.inspect" | "commands.list"
     )
 }
 
@@ -728,6 +723,9 @@ mod tests {
         assert!(!super::reads_only("ui.click"));
         assert!(!super::reads_only("batch"));
         assert!(!super::reads_only("downloads.add"));
+        // A screen reader's tree is written only while a frame is drawn: reading it draws one,
+        // so the next read holds what is on screen now (an Add URL card opened since).
+        assert!(!super::reads_only("ui.accessibility"));
     }
 
     use super::{clock, IDLE, RUNNING};

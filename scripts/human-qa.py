@@ -1016,12 +1016,13 @@ def walk(edm, origin):
         told = []
         for _ in range(30):
             got = (edm.call("ui.accessibility").get("result") or {}).get("windows") or []
-            told = [e for w in got if w.get("title") == "Add URL" for e in w.get("elements", [])
+            # Add URL is a card over EDM's window (B42): read in whichever window holds it.
+            told = [e for w in got for e in w.get("elements", [])
                     if refusal in " ".join(str(e.get(k) or "") for k in ("label", "title", "value"))]
             if told:
                 break
             time.sleep(0.4)
-        check("B01", "a screen reader is given the refusal in Add URL's own window",
+        check("B01", "a screen reader is given the refusal in Add URL",
               bool(told), f"elements carrying it: {[(e.get('role'), e.get('label')) for e in told][:3]}")
     edm.click("Cancel")
     edm.open_add_url()
@@ -1418,8 +1419,9 @@ def walk(edm, origin):
     over = bool(main and box and main[0] <= (box[0] + box[2]) / 2 <= main[2]
                 and main[1] <= (box[1] + box[3]) / 2 <= main[3])
     words = [t["text"] for t in edm.call("ui.texts")["result"]["texts"] if t.get("window") == "dialog"]
-    check("B42", "Add URL opens as a window of its own, over the middle of EDM's window",
-          len(shown) == 1 and shown[0]["title"] == "Add URL" and over and "Next" in words,
+    # Since 2026-12-14 Add URL is a card over EDM's window, not a window (contract B42).
+    check("B42", "Add URL opens as a card over the middle of EDM's window",
+          "Add URL" in edm.dialogs() and over and "Download" in words,
           f"EDM {main}, dialog {box}, words {words[:6]}")
     if sys.platform == "darwin":
         # What VoiceOver is given of the dialog's own window, read by EDM itself
@@ -1429,29 +1431,16 @@ def walk(edm, origin):
         heard = []
         for _ in range(30):
             got = (edm.call("ui.accessibility").get("result") or {}).get("windows") or []
-            heard = [e["title"] for w in got if w.get("title") == "Add URL" for e in w.get("elements", [])
-                     if e.get("role") == "AXButton" and e.get("title")]
-            if "Next" in heard and "Cancel" in heard:
+            heard = [e.get("title") or e.get("label") for w in got for e in w.get("elements", [])
+                     if e.get("role") == "AXButton" and (e.get("title") or e.get("label"))]
+            if "Download" in heard and "Cancel" in heard:
                 break
             time.sleep(0.4)
-        check("B42", "a screen reader is given its OK and Cancel, in its own window",
-              "Next" in heard and "Cancel" in heard, f"buttons a screen reader is given there: {heard}")
-    # Moved as a drag by its title bar moves it: half outside EDM's window.
-    if box:
-        width = box[2] - box[0]
-        want = (main[2] - width / 2, main[1] + 20)
-        edm.call("ui.move_window", title="Add URL", x=want[0], y=want[1])
-        pause(1.0)
-        moved = (edm.windows().get("dialogs") or [{}])[0].get("outer")
-        check("B42", "it stands where it was put, half outside EDM's window",
-              bool(moved) and abs(moved[0] - want[0]) <= 16 and abs(moved[1] - want[1]) <= 16 and moved[2] > main[2],
-              f"asked for {want}, it is at {moved}" + (
-                  " (a Wayland desktop places a program's windows itself and gives it no place on the "
-                  "screen, so a move may be refused or approximated: the system's, not EDM's)"
-                  if wayland() or os.environ.get("XDG_SESSION_TYPE") == "wayland" else ""))
+        check("B42", "a screen reader is given Add URL's Download and Cancel",
+              "Download" in heard and "Cancel" in heard, f"buttons a screen reader is given there: {heard}")
     edm.click("Cancel")
     pause(0.6)
-    check("B42", "its buttons work where it was put: Cancel closes it", "Add URL" not in edm.dialogs(), f"{edm.dialogs()}")
+    check("B42", "Cancel closes it", "Add URL" not in edm.dialogs(), f"{edm.dialogs()}")
     edm.open_add_url()
     edm.call("ui.key", key="Escape")
     pause(0.8)
