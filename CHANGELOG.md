@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- In a narrow window the "Add EDM to your browser" bar takes one line with one "Get extension" button, leaving the list its room.
 - A download in many slices keeps them on one line (narrower blocks past what fits), so a running row no longer grows taller.
 - Screen-reader support is removed: EDM's window no longer publishes names, roles or spoken announcements to VoiceOver, Narrator or Orca.
 

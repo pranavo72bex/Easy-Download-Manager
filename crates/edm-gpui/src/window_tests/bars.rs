@@ -42,6 +42,30 @@ fn the_browser_bar_opens_each_browsers_page() {
     }
 }
 
+/// At 560 wide the browser bar is one line: its words, one "Get extension" and Not now, side
+/// by side; Get extension opens Options.
+#[test]
+fn at_a_narrow_width_the_browser_bar_is_one_line() {
+    let world = world();
+    let mut h = world.harness();
+    h.resize(560.0, 400.0);
+    h.until_shown("Get extension");
+    assert!(!h.shows("Firefox"));
+    let words = h.bounds_of("Add EDM to your browser:");
+    let get = h.bounds_of("Get extension");
+    let not_now = h.bounds_of("Not now");
+    for b in [get, not_now] {
+        assert!(
+            b.top() < words.bottom() && words.top() < b.bottom(),
+            "{words:?} {b:?}"
+        );
+    }
+    h.click("Get extension");
+    h.until("Options to open", |h| {
+        h.view(|view| view.windows.options_window.is_some())
+    });
+}
+
 /// A problem said above the list stays until it is dismissed.
 #[test]
 fn a_problem_above_the_list_is_dismissed() {

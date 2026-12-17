@@ -368,6 +368,7 @@ impl Downloads {
         &mut self,
         theme: Theme,
         screen: &Screen,
+        narrow: bool,
         cx: &mut Context<Self>,
     ) -> Option<gpui::Div> {
         // No browser extension reaches EDM on a phone: a link comes by Share instead.
@@ -408,14 +409,31 @@ impl Downloads {
         if !self.layout.bars.browser.is_some_and(|(_, shows)| shows) {
             return None;
         }
-        let pages = edm_desktop_base::project::extension_browsers()
-            .into_iter()
-            .enumerate()
-            .map(|(n, (name, page, _))| {
-                native::button(("add-to-browser", n), name.into(), false, theme, screen)
-                    .min_w(px(BAR_BUTTON_MIN))
-                    .on_click(cx.listener(move |view, _, _, _| view.open_path(page)))
-            });
+        // At a phone's width one button, to Options' Browser page with every browser's, so
+        // the bar keeps one line and the list its room.
+        let pages: Vec<_> = if narrow {
+            vec![native::button(
+                "get-extension",
+                t("Get extension").into(),
+                false,
+                theme,
+                screen,
+            )
+            .min_w(px(BAR_BUTTON_MIN))
+            .on_click(cx.listener(|view, _, _, cx| {
+                view.open_options_at(edm_desktop_base::options::Tab::FileTypes, cx)
+            }))]
+        } else {
+            edm_desktop_base::project::extension_browsers()
+                .into_iter()
+                .enumerate()
+                .map(|(n, (name, page, _))| {
+                    native::button(("add-to-browser", n), name.into(), false, theme, screen)
+                        .min_w(px(BAR_BUTTON_MIN))
+                        .on_click(cx.listener(move |view, _, _, _| view.open_path(page)))
+                })
+                .collect()
+        };
         Some(
             // On one line where it fits; where the window is narrower, the
             // browsers' buttons go on to a second line, "Not now" at its end, rather than being
@@ -431,7 +449,7 @@ impl Downloads {
                         .overflow_hidden()
                         // Whole on a second line where the window is too narrow for one,
                         // as Windows' first window is (840 wide), never cut to "Add EDM…".
-                        .line_clamp(2)
+                        .line_clamp(if narrow { 1 } else { 2 })
                         .text_ellipsis()
                         // In the bars' one weight: bold here, regular in every other bar's
                         // sentence, it read as another kind of bar.
