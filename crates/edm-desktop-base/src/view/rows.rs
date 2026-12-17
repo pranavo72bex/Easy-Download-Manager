@@ -365,7 +365,7 @@ fn paused_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
         State::Paused if !row.stalled.is_empty() => {
             crate::i18n::fill(words("Paused: {}"), &[&stalled_said(row)])
         }
-        State::Paused if waits_for_its_queue(row) => words("Waiting for Start queue").into(),
+        State::Paused if waits_for_its_queue(row) => words("Queued").into(),
         // How far it got, so a stopped row is not mistaken for one that
         // never started.
         State::Paused => match row.progress.fraction() {

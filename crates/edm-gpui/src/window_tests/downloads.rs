@@ -429,7 +429,7 @@ fn settings_are_saved_to_a_file_without_passwords_and_loaded_back() {
         !text.contains("not-in-the-file"),
         "a password went into the file"
     );
-    h.click("Cancel");
+    h.key("escape", &[]);
     h.until("Options to close", |h| !h.dialog_open("Options"));
     h.apply(|s| s.downloads.connections = 2);
     h.run(Command::Options);

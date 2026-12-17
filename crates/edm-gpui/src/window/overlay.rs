@@ -164,7 +164,8 @@ pub(crate) fn card_frame<V: 'static>(
                         .on_click(cx.listener(move |this, _, window, cx| close(this, window, cx))),
                 ),
         )
-        .child(div().p(px(CARD_PAD)).child(body))
+        // The body is `native::body`, its own margin all round: a pad here doubled it.
+        .child(body)
         .child(
             div()
                 .min_h(px(CARD_FOOT))

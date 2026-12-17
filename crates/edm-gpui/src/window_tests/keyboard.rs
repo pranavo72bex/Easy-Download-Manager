@@ -140,7 +140,7 @@ fn the_list_narrows_as_a_filter_is_typed() {
 }
 
 /// Escape closes the dialog in front, and nothing behind it: Options, without what was typed
-/// into it; Add URL over Download details, whose note stays. (The window's menus and
+/// into it kept, as Options keeps each change ("Auto-saved"); Add URL over Download details, whose note stays. (The window's menus and
 /// drop-downs are the system's, which close themselves, and Find is the main window's search
 /// box, not a dialog.)
 #[test]
@@ -160,8 +160,8 @@ fn escape_closes_the_menu_or_the_dialog_in_front_and_nothing_behind_it() {
     h.key("escape", &[]);
     h.until("Options to close", |h| !h.dialog_open("Options"));
     assert!(
-        h.view(|view| view.backend.settings().advanced.proxy.host.is_empty()),
-        "Escape kept what was typed"
+        h.view(|view| view.backend.settings().advanced.proxy.host == "proxy.example"),
+        "Escape lost what was typed"
     );
 
     // A dialog over a dialog: Add URL over Download details. Escape closes Add URL; Download

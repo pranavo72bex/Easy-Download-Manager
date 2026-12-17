@@ -353,22 +353,6 @@ impl Options {
         }
     }
 
-    /// Where each change was put in force as it was made: the settings as Options
-    /// opened with them, in force again; nothing where nothing was changed.
-    fn put_back(&mut self, cx: &mut Context<Self>) {
-        let changed = self
-            .applied
-            .as_ref()
-            .is_some_and(|now| serde_json::to_string(&self.opened).ok().as_ref() != Some(now));
-        if !self.instant || !changed {
-            return;
-        }
-        let opened = self.opened.clone();
-        if let Some(view) = self.view.upgrade() {
-            let _ = view.update(cx, |view, cx| view.apply_settings(opened, cx));
-        }
-    }
-
     fn cancel(&mut self, window: &mut Window) {
         self.done = true;
         window.remove_window();
@@ -682,20 +666,11 @@ impl Options {
                     // Saved as each is changed; Back leaves (reference sheet, 2026-12-13).
                     Vec::new()
                 } else if self.instant {
-                    // Each change in force already: Done closes, saying first what does not
-                    // pass; Cancel puts back what Options opened with, so a
-                    // Restore defaults or a Delete tapped by mistake is not for good.
-                    vec![
-                        native::button("cancel", t("Cancel").into(), false, theme, screen)
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.put_back(cx);
-                                this.cancel(window)
-                            }))
-                            .into_any_element(),
-                        native::button("ok", t("Done").into(), true, theme, screen)
-                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                            .into_any_element(),
-                    ]
+                    // Each change in force already, as "Auto-saved" says: Done closes, saying
+                    // first what does not pass. No Cancel: it would take back what was saved.
+                    vec![native::button("ok", t("Done").into(), true, theme, screen)
+                        .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                        .into_any_element()]
                 } else {
                     vec![
                         native::button("cancel", t("Cancel").into(), false, theme, screen)
@@ -712,7 +687,7 @@ impl Options {
 
 impl crate::widgets::native::CloseButton for Options {
     /// Back, Escape, the title bar's arrow or the window's close: at a narrow width over a page,
-    /// back to the list of pages, as a phone's settings step back; else Cancel.
+    /// back to the list of pages, as a phone's settings step back; else it closes.
     fn close_button(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let narrow = crate::widgets::layout::is_narrow(window);
         let searching = !self.search.read(cx).value().trim().is_empty();
@@ -721,11 +696,7 @@ impl crate::widgets::native::CloseButton for Options {
             cx.notify();
             return;
         }
-        // On a computer Escape and the window's close are Cancel: what was changed put back.
-        // A phone's Back keeps each change, as its settings do.
-        if !crate::platform::ON_A_PHONE {
-            self.put_back(cx);
-        }
+        // Each change is in force as it is made ("Auto-saved"): leaving keeps it.
         self.cancel(window);
     }
 }

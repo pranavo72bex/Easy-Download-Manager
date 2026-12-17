@@ -253,7 +253,11 @@ fn cell(column: Column, widths: &Widths) -> gpui::Div {
 pub(crate) fn words(column: Column, row: &Entry, whens: &format::Whens) -> String {
     match column {
         Column::Name | Column::Queue => String::new(),
-        Column::Size => edm_desktop_base::rows::size_of(row),
+        // A size not known yet says so with a dash: a blank cell read as a missing column.
+        Column::Size => match edm_desktop_base::rows::size_of(row) {
+            size if size.is_empty() => "—".to_string(),
+            size => size,
+        },
         Column::Status => edm_desktop_base::rows::status_of(row),
         Column::TimeLeft if row.state == State::Running => match row.progress.eta {
             Some(eta) => format::span(eta),

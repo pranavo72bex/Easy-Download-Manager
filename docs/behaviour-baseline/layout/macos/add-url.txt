@@ -33,14 +33,14 @@
 "Drop a link, .torrent, .url, .webloc or text file of links here." 532.5 310 955.5 328
 "0 downloads" 16 693.5 89 711.5
 "· Nothing downloading" 93 693.5 232 711.5
-"Slices: Auto" 243 693.5 323 711.5
-"Speed limiter" 341 693.5 427 711.5
+"Connections: Auto" 243 693.5 356 711.5
+"Speed limiter" 374 693.5 460 711.5
 
 [dialog "Add URL" 1280x720]
-"Add URL" 421 237 489 263
-"Address" 458 316 513 337
-"Needs a sign-in" 561 348.5 679 369.5
-"?" 428 459 438 485
-"Cancel" 548.5 461.5 595.5 482.5
-"More options…" 639 461.5 741 482.5
-"Download" 782 461.5 845 482.5
+"Add URL" 421 257 489 283
+"Address" 438 316 493 337
+"Needs a sign-in" 541 348.5 659 369.5
+"?" 428 439 438 465
+"Cancel" 548.5 441.5 595.5 462.5
+"More options…" 639 441.5 741 462.5
+"Download" 782 441.5 845 462.5

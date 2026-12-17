@@ -12,15 +12,15 @@
 "Unfinished" 81 133.5 159 154.5
 "Finished" 191 133.5 254 154.5
 "archive.zip" 64 189 244 215
-"Waiting for Start queue" 80 221 236 242
+"Queued" 80 221 127 242
 "Resume download" 266 205.5 286 225.5
 "Row menu" 322 205.5 342 225.5
 "holiday.mp4" 64 273 244 299
-"Waiting for Start queue" 80 305 236 326
+"Queued" 80 305 127 326
 "Resume download" 266 289.5 286 309.5
 "Row menu" 322 289.5 342 309.5
 "report.pdf" 64 357 244 383
-"Waiting for Start queue" 80 389 236 410
+"Queued" 80 389 127 410
 "Resume download" 266 373.5 286 393.5
 "Row menu" 322 373.5 342 393.5
 "Add URL" 303 603 329 629

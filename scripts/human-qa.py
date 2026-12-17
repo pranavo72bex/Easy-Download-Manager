@@ -1149,7 +1149,7 @@ def walk(edm, origin):
     check("B17", "Options › General offers Address already added, Show it at first",
           "Address already added" in general and "Show it" in general and "File already exists" not in general,
           f"{general}"[:300])
-    edm.click("Cancel")
+    edm.call("ui.key", key="Escape")
     pause(0.6)
 
     print("\nWhat a server's answer raises (added 2026-11-01 at the maintainer's word)", flush=True)
@@ -1515,7 +1515,7 @@ def walk(edm, origin):
     words += [w for w in edm.scrolled_texts(turns=12) if w not in words]
     check("B43", "Advanced has no Dial Up / VPN section", "Dial Up / VPN" not in words, f"{words}")
     # B60: Site files has the switch for following links to other sites.
-    edm.click("Cancel")
+    edm.call("ui.key", key="Escape")
     pause(0.8)
     edm.menu("Tasks", "Grabber")
     pause(0.8)
@@ -1558,7 +1558,7 @@ def walk(edm, origin):
     general = edm.dialog_texts() + edm.scrolled_texts("Theme")
     check("B50", "General has the row for what happens when an address is already in the list",
           "Address already added" in general, f"{general}")
-    edm.click("Cancel")
+    edm.call("ui.key", key="Escape")
     pause(0.6)
     # B49: the Scheduler offers what to do when the scheduled downloads are done.
     edm.call("command.run", id="downloads.scheduler")  # under More, not on the toolbar
@@ -1636,7 +1636,7 @@ def walk(edm, origin):
     smaller = sizes()
     edm.click("100%")
     pause(1.0)
-    edm.click("Cancel")
+    edm.call("ui.key", key="Escape")
     pause(0.6)
     check("B66", "Options › General › Appearance has the scale's four stops; 80% is in force at once and kept",
           all(w in words for w in ("Text size", "60%", "80%", "100%", "120%")) and picked == 0.8
@@ -2101,7 +2101,7 @@ def only_through(edm, files):
           laid_out and bool(listed), f"listed {listed}; words {words[:16]}")
     if not listed:
         edm.call("ui.key", key="Escape")
-        edm.click("Cancel")
+        edm.call("ui.key", key="Escape")
         return
     edm.click(listed[0])
     edm.click("Done")
@@ -2356,7 +2356,7 @@ def speed_limit_while_present():
         edm.click("Advanced")
         pause(0.8)
         words = edm.dialog_texts()
-        edm.click("Cancel")
+        edm.call("ui.key", key="Escape")
         pause(0.6)
         check("B87", "Options › Advanced has Only while I\u2019m at the computer under the speed limit, with its note",
               "Only while I\u2019m at the computer" in words

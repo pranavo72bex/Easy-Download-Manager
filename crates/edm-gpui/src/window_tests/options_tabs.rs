@@ -63,7 +63,7 @@ fn a_settings_file_that_cannot_be_written_or_read_is_said() {
     h.scroll_to("Load settings from a file…");
     h.click("Load settings from a file…");
     h.until_shown("Loaded. Look them over, then OK to use them.");
-    h.click("Cancel");
+    h.key("escape", &[]);
     h.until("Options to close", |h| !h.dialog_open("Options"));
 }
 
@@ -180,7 +180,7 @@ fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     let restored = defaults.browser.catch.extensions;
     assert_eq!(draft.browser.catch.extensions, restored);
     assert_eq!(types, restored.join(" "));
-    h.click("Cancel");
+    h.key("escape", &[]);
 }
 
 /// Every page in the list of pages has a line of what it holds (contract B43), Sign-ins
@@ -224,5 +224,5 @@ fn every_page_is_in_view_at_the_smallest_options() {
     for (_, words) in edm_desktop_base::options::TABS {
         assert!(h.shows(words), "{words} out of view: {:?}", h.texts());
     }
-    h.click("Cancel");
+    h.key("escape", &[]);
 }

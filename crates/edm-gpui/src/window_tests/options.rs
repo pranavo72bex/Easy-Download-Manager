@@ -76,7 +76,7 @@ fn options_are_put_into_force_on_ok_and_written_down() {
 }
 
 /// On a phone each change is in force as it is made, as a phone's own settings are, and Done
-/// stands where OK was, Cancel beside it putting back what was changed. Here as
+/// stands where OK was, with no Cancel: leaving keeps each change. Here as
 /// a phone's Options is made.
 #[test]
 fn on_a_phone_a_change_is_in_force_at_once_and_done_closes() {
@@ -99,23 +99,22 @@ fn on_a_phone_a_change_is_in_force_at_once_and_done_closes() {
     h.click_as_person("Done", 0);
     h.until("Options to close", |h| !h.dialog_open("Options"));
 
-    // Cancel beside Done puts back what was changed, so a tap by mistake is not for good.
+    // There is no Cancel: Escape closes and keeps the change, as "Auto-saved" says.
     open_options(&mut h);
-    h.dialog(|o: &mut Options, _, cx| {
-        o.instant = true;
-        cx.notify();
-    });
-    h.until_shown("Cancel");
+    h.until_shown("Done");
+    assert!(!h.shows("Cancel"), "a Cancel beside Done: {:?}", h.texts());
     tab(&mut h, "Folders");
     h.click_as_person("Sort finished files into folders by category", 0);
     h.until("the change in force", |h| {
         kept(h).folders.categorize == before
     });
-    h.click_as_person("Cancel", 0);
+    h.key("escape", &[]);
     h.until("Options to close", |h| !h.dialog_open("Options"));
-    h.until("the change put back", |h| {
-        kept(h).folders.categorize != before
-    });
+    assert_eq!(
+        kept(&mut h).folders.categorize,
+        before,
+        "Escape put the change back"
+    );
 }
 
 #[test]
@@ -405,7 +404,7 @@ fn the_sort_survives_a_restart_and_options_keeps_its_place() {
         tab(&mut h, name);
         assert_eq!(ok_at(&mut h), first, "Options moved on {name}");
     }
-    h.click("Cancel");
+    h.key("escape", &[]);
 }
 
 /// Options opens at its top however far down it was left.
@@ -416,7 +415,7 @@ fn options_opens_at_its_top_wherever_it_was_left() {
     open_options(&mut h);
     h.reveal("Save settings to a file…");
     assert!(!h.shows("Language"), "the premise, scrolled past Language");
-    h.click("Cancel");
+    h.key("escape", &[]);
     h.until("Options to close", |h| !h.dialog_open("Options"));
     open_options(&mut h);
     assert!(h.shows("Language"), "reopened scrolled");
@@ -475,7 +474,7 @@ fn the_second_network_says_how_to_use_a_phone_step_by_step() {
     ] {
         h.reveal(step);
     }
-    h.click("Cancel");
+    h.key("escape", &[]);
 }
 
 /// Options › General › Sounds names a sound file for each event, kept with the settings, and
@@ -523,7 +522,7 @@ fn file_types_says_who_opens_magnet_links_and_torrent_files() {
         std::time::Duration::from_secs(20),
         &mut |h| !h.shows("Looking…"),
     );
-    h.click("Cancel");
+    h.key("escape", &[]);
 }
 
 /// Options › Advanced › BitTorrent turns on keeping a finished torrent shared, with its ratio,
@@ -661,7 +660,7 @@ fn forgetting_finished_downloads_after_some_days_is_set_in_options() {
     tab(&mut h, "Downloads");
     let held = h.dialog(|o: &mut Options, _, _| o.draft.downloads.forget_after_days);
     assert_eq!(held, 30, "Options opened again holds what was kept");
-    h.click("Cancel");
+    h.key("escape", &[]);
     h.until("Options to close", |h| !h.dialog_open("Options"));
 }
 

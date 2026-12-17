@@ -38,16 +38,19 @@
 "Status" 953 136.5 993 154.5
 "Restzeit" 1183 136.5 1236 154.5
 "archive.zip" 244 181.5 849 202.5
-"Wartet auf »Warteschlange starten«" 969 181.5 1235 202.5
+"—" 929 181.5 937 202.5
+"In Warteschlange" 969 181.5 1094 202.5
 "Download fortsetzen" 1254 186 1266 198
 "holiday.mp4" 244 235.5 849 256.5
-"Wartet auf »Warteschlange starten«" 969 235.5 1235 256.5
+"—" 929 235.5 937 256.5
+"In Warteschlange" 969 235.5 1094 256.5
 "Download fortsetzen" 1254 240 1266 252
 "report.pdf" 244 289.5 849 310.5
-"Wartet auf »Warteschlange starten«" 969 289.5 1235 310.5
+"—" 929 289.5 937 310.5
+"In Warteschlange" 969 289.5 1094 310.5
 "Download fortsetzen" 1254 294 1266 306
 "3 Downloads" 16 693.5 89 711.5
 "· Nichts wird heruntergeladen" 93 693.5 285 711.5
-"· 3 warten auf »Warteschlange starten«" 289 693.5 540 711.5
-"Teile: Automatisch" 551 693.5 670 711.5
-"Geschwindigkeitsbegrenzer" 688 693.5 854 711.5
+"· 3 in der Warteschlange" 289 693.5 448 711.5
+"Verbindungen: Automatisch" 459 693.5 625 711.5
+"Geschwindigkeitsbegrenzer" 643 693.5 809 711.5

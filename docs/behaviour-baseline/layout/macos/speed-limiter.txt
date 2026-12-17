@@ -33,28 +33,28 @@
 "Drop a link, .torrent, .url, .webloc or text file of links here." 532.5 310 955.5 328
 "0 downloads" 16 693.5 89 711.5
 "· Nothing downloading" 93 693.5 232 711.5
-"Slices: Auto" 243 693.5 323 711.5
-"Speed limiter" 341 693.5 427 711.5
-"0" 668 247.5 758 271.5
-"0" 668 279.5 758 303.5
-"1" 668 311.5 758 335.5
-"256" 668 440.5 758 464.5
+"Connections: Auto" 243 693.5 356 711.5
+"Speed limiter" 374 693.5 460 711.5
+"0" 648 247.5 738 271.5
+"0" 648 279.5 738 303.5
+"1" 648 311.5 738 335.5
+"256" 648 440.5 738 464.5
 
 [dialog "Speed limiter" 1280x720]
-"Speed limiter" 381 170 506 196
-"Speed limit (KB/s, 0 for none)" 425 249 660 270
-"Data allowance (MB, 0 for none)" 418 281 660 302
-"Allowance period (hours)" 472 313 660 334
-"Slower between set hours" 708 345.5 896 366.5
-"Start at" 597 378 660 399
-"08" 678 378 694 399
-":" 772 378 780 399
-"00" 794 378 810 399
-"Stop at" 605 410 660 431
-"18" 678 410 694 431
-":" 772 410 780 431
-"00" 794 410 810 431
-"Speed limit in those hours (KB/s)" 402 442 660 463
-"?" 388 526 398 552
-"Cancel" 743.5 528.5 790.5 549.5
-"Save" 843 528.5 875 549.5
+"Speed limiter" 381 190 506 216
+"Speed limit (KB/s, 0 for none)" 405 249 640 270
+"Data allowance (MB, 0 for none)" 398 281 640 302
+"Allowance period (hours)" 452 313 640 334
+"Slower between set hours" 688 345.5 876 366.5
+"Start at" 577 378 640 399
+"08" 658 378 674 399
+":" 752 378 760 399
+"00" 774 378 790 399
+"Stop at" 585 410 640 431
+"18" 658 410 674 431
+":" 752 410 760 431
+"00" 774 410 790 431
+"Speed limit in those hours (KB/s)" 382 442 640 463
+"?" 388 506 398 532
+"Cancel" 743.5 508.5 790.5 529.5
+"Save" 843 508.5 875 529.5

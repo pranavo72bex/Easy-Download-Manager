@@ -33,8 +33,8 @@
 "Drop a link, .torrent, .url, .webloc or text file of links here." 532.5 310 955.5 328
 "0 downloads" 16 693.5 89 711.5
 "· Nothing downloading" 93 693.5 232 711.5
-"Slices: Auto" 243 693.5 323 711.5
-"Speed limiter" 341 693.5 427 711.5
+"Connections: Auto" 243 693.5 356 711.5
+"Speed limiter" 374 693.5 460 711.5
 
 [dialog "Options" 880x600]
 "General" 40 47.5 95 68.5
@@ -65,5 +65,4 @@
 "Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used." 245 453.5 725 525.5
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
-"Cancel" 704.5 557.5 751.5 578.5
 "Done" 804 557.5 836 578.5

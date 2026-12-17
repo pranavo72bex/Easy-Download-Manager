@@ -493,10 +493,7 @@ fn statuses_and_counts_say_what_is_so() {
     h.add_url(&world.url("file.zip"), "Add for later");
     h.until("the row", |h| h.rows().len() == 1);
     let row = h.rows()[0].clone();
-    assert_eq!(
-        edm_desktop_base::rows::status_of(&row),
-        "Waiting for Start queue"
-    );
+    assert_eq!(edm_desktop_base::rows::status_of(&row), "Queued");
     let url = world.url("stalled.bin");
     h.view(|view| view.backend.add(&url)).unwrap();
     h.until("the stalled one to run", |h| {
@@ -531,18 +528,15 @@ fn a_row_added_for_later_says_what_it_waits_for_with_its_size_and_folder() {
     h.until("the row", |h| h.rows().len() == 1);
     let row = h.rows()[0].clone();
     assert_eq!(row.state, State::Paused);
-    assert_eq!(
-        edm_desktop_base::rows::status_of(&row),
-        "Waiting for Start queue"
-    );
+    assert_eq!(edm_desktop_base::rows::status_of(&row), "Queued");
     assert_eq!(
         edm_desktop_base::rows::shown_size(&row),
         Some(PAYLOAD as u64)
     );
     let out = kept(&mut h).folders.download_dir.display().to_string();
     h.until("the folder shown", |h| h.shows(&out));
-    h.until_shown("Waiting for Start queue");
-    h.until_shown("· 1 waiting for Start queue");
+    h.until_shown("Queued");
+    h.until_shown("· 1 queued");
 }
 
 /// A finished row's size is its file's on disk, as a stream's MP4 is once remuxed.
@@ -656,7 +650,7 @@ fn each_queue_has_at_most_one_limit() {
         limits.len(),
         "two limits for one queue: {limits:?}"
     );
-    h.click("Cancel");
+    h.key("escape", &[]);
 }
 
 /// Removing finished and unfinished rows together says so, and what happens to the finished

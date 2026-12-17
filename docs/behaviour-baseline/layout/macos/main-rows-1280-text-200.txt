@@ -32,15 +32,18 @@
 "Size" 912.5 336.5 965.5 372
 "Status" 997.5 336.5 1077.5 372
 "archive.zip" 488 426 789.5 468
-"Waiting for Start queue" 1029.5 426 1192 468
+"—" 949.5 426 965.5 468
+"Queued" 1029.5 426 1123.5 468
 "Resume download" 1228 435 1252 459
 "holiday.mp4" 488 534 789.5 576
-"Waiting for Start queue" 1029.5 534 1192 576
+"—" 949.5 534 965.5 576
+"Queued" 1029.5 534 1123.5 576
 "Resume download" 1228 543 1252 567
 "report.pdf" 488 642 789.5 648
-"Waiting for Start queue" 1029.5 642 1192 648
+"—" 949.5 642 965.5 648
+"Queued" 1029.5 642 1123.5 648
 "3 downloads" 32 666.5 178 702
 "· Nothing downloading" 186 666.5 464 702
-"· 3 waiting for Start queue" 472 666.5 825 702
-"Slices: Auto" 846 666.5 1003 702
-"Speed limiter" 1037 666.5 1207 702
+"· 3 queued" 472 666.5 604 702
+"Connections: Auto" 625 666.5 850 702
+"Speed limiter" 884 666.5 1056 702

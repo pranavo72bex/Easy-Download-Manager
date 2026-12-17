@@ -68,7 +68,7 @@ pub fn parts(view: &Downloads) -> Vec<String> {
     // so a list of them is not taken for a stuck one.
     if tally.later > 0 {
         parts.push(tn(
-            "· {} waiting for Start queue||· {} waiting for Start queue",
+            "· {} queued||· {} queued",
             tally.later as u64,
             &[&tally.later],
         ));
@@ -268,9 +268,9 @@ fn slices_pill(
     // Auto, by the file's size, then 2, 8, 16 and 32.
     let downloads = &view.known.drawn.downloads;
     let density = if downloads.slices_auto {
-        t("Slices: Auto").to_string()
+        t("Connections: Auto").to_string()
     } else {
-        tf("Slices: {}", &[&downloads.connections])
+        tf("Connections: {}", &[&downloads.connections])
     };
     div()
         .id("slices")

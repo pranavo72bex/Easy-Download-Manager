@@ -102,7 +102,7 @@ fn options_refuses_a_proxy_with_no_host() {
     h.click_as_person("Done", 0);
     h.until("the refusal", |h| h.shows_part("isn’t a valid proxy host"));
     assert!(untouched(&mut h));
-    h.click("Cancel");
+    h.key("escape", &[]);
 }
 
 /// Options has one Advanced page for what were the Connection and Proxy tabs: both groups of
@@ -133,7 +133,7 @@ fn advanced_holds_the_connection_and_the_proxy_settings_on_one_page() {
     ] {
         h.reveal(name);
     }
-    h.click("Cancel");
+    h.key("escape", &[]);
 }
 
 /// A proxy that cannot be one, found by OK on another tab, is shown where it is said:
@@ -155,7 +155,7 @@ fn a_proxy_that_is_wrong_opens_advanced_at_the_proxy_section() {
     });
     assert!(h.dialog_open("Options"), "OK took a proxy with no host");
     assert!(h.shows_part("Enter the proxy’s host"));
-    h.click("Cancel");
+    h.key("escape", &[]);
 }
 
 /// OK keeps every setting the Advanced page holds, as the two tabs did.
@@ -320,6 +320,11 @@ fn click_n_load_is_off_until_its_switch_is_turned_on() {
     let mut h = world.harness();
     assert!(!kept(&mut h).browser.click_n_load);
     open_options(&mut h);
+    // Not in force as clicked: in force, the switch would open the port.
+    h.dialog(|o: &mut crate::options::Options, _, cx| {
+        o.instant = false;
+        cx.notify();
+    });
     tab(&mut h, "Browser");
     h.reveal("Take links that web pages send to this port");
     let draft = |h: &mut Harness| {

@@ -24,7 +24,7 @@ impl Details {
             .iter()
             .position(|&n| n == self.slices);
         look.row(
-            "Slices",
+            "Connections",
             popup::button(
                 "slices",
                 words(self.slices),
