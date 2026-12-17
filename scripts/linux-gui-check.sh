@@ -22,7 +22,7 @@ docker build -t edm-linux-check scripts/linux
 git ls-files -z --cached --others --exclude-standard \
   | tar --null -T - -cf - \
   | exec docker run --rm -i \
-      -e EDM_BINARY="/target/debug/$binary" \
+      -e EDM_BINARY="/target/debug/$binary" -e EDM_GUI_TEXTS \
       -v edm-linux-target:/target \
       -v "$HOME/.cargo/registry":/usr/local/cargo/registry \
       edm-linux-check sh -c '

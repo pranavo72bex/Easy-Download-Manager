@@ -82,6 +82,9 @@ def check(name, ok, detail=""):
             seen = ORACLE("ui.inspect")
             rows = [(r.get("name"), r.get("status")) for r in seen.get("rows", [])]
             print(f"        EDM says: dialogs {seen.get('dialogs')}, selected {seen.get('selected')}, rows {rows}", flush=True)
+            if os.environ.get("EDM_GUI_TEXTS"):
+                drawn_now = [(t.get("window"), t.get("text")) for t in (ORACLE("ui.texts") or {}).get("texts", [])]
+                print(f"        drawn: {drawn_now[:60]}", flush=True)
         except Exception as e:  # diagnostics only
             print(f"        (no word from EDM: {e})", flush=True)
 
@@ -781,19 +784,13 @@ def human_session(home, env, app):
 
         print("\nthe progress window and the completion dialog (turned on in Options)")
         key("ctrl+comma")
-        # Both switches are on the General tab, which Options opens on.
-        check("Options has a switch for the progress window",
-              click("*", "Show progress when a download starts"))
-        check("and one for the completion window",
+        # On the General tab, which Options opens on (the progress window was removed, 874f4973).
+        check("Options has a switch for the completion window",
               click("*", "Show a message when a download finishes"))
         click("push button", "Done")
         time.sleep(0.5)
         prog = files.url("progress-watch.bin")
         add_url_by_hand(prog)
-        check("a progress window opens for the download, naming it",
-              wait_for(lambda: dialog_open("Download progress") or where("*", "Download progress", True), 10))
-        check("it shows the download's address and connections",
-              wait_for(lambda: where("*", "progress-watch.bin", True), 5))
         # Not finished() here: that would close the completion dialog before
         # the check sees it.
         done = wait_for(lambda: state_of(home, prog) == "completed", 60)
@@ -804,7 +801,6 @@ def human_session(home, env, app):
         check("and it closes", not dialog_open("Download complete") and not where("*", "Download complete"))
         # Back off, so the rest of the session is not covered by pop-ups.
         key("ctrl+comma")
-        click("*", "Show progress when a download starts")
         click("*", "Show a message when a download finishes")
         click("push button", "Done")
 
