@@ -1541,40 +1541,43 @@ def panel_checks(base, origin, engine_dl, engine_home, worker):
     time.sleep(0.5)
     check("an avatar-sized video gets no panel", not (panel(tab) or {}).get("shown"), str(panel(tab)))
 
-    # A site whose policy forbids WebAssembly. Chrome holds an extension's
-    # page script to the page's policy for WebAssembly, so the panel cannot
-    # load there — the one place it is missing. It fails quietly, and the
-    # right-click menu, which needs no page script, still hands the video.
+    # A site whose policy forbids WebAssembly. Older Chrome held an extension's page script to the
+    # page's policy for WebAssembly, so the full panel could not load there; a plain-JavaScript
+    # panel (content.js) takes its place, over the video, with the same messages. Edge 159 lets
+    # the extension's WebAssembly load anyway, and the full panel is shown. Either is right; it
+    # fails quietly, and the right-click menu, which needs no page script, still hands the video.
     tab = panel_page(base, origin, "/strict.html")
     hover(tab, tab.evaluate(VIDEO_RECT))
     time.sleep(0.5)
     errors = tab.logged("error")
-    # A plain-JavaScript panel takes its place there (content.js), over the video: the
-    # button, the list from the same messages, and the confirmation.
+    lite_shown = "(() => { const h = document.querySelector('edm-panel-lite'); return !!h && h.style.display !== 'none'; })()"
     lite = wait_for(lambda: (hover(tab, tab.evaluate(VIDEO_RECT)) or True) and tab.evaluate(
         "(() => { const h = document.querySelector('edm-panel-lite'); return !!h && h.style.display !== 'none'"
         " && getComputedStyle(h).visibility === 'visible'; })()"), 8)
-    check("on a site whose policy forbids WebAssembly the full panel stays away, quietly, and the plain one is shown",
-          not (panel(tab) or {}).get("shown") and bool(lite) and not [e for e in errors if "EDM" in e],
-          "; ".join(errors)[:300])
-    # The page cannot borrow a person's click: with the plain panel's holder made see-through by
-    # the page, a click on its × does nothing (the panel is not as EDM drew it); as drawn, the same
-    # click hides it (the full panel's `as_drawn`).
-    lite_shown = "(() => { const h = document.querySelector('edm-panel-lite'); return !!h && h.style.display !== 'none'; })()"
+    full = not lite and bool((panel(tab) or {}).get("shown"))
+    check("on a site whose policy forbids WebAssembly a panel is shown, quietly: the full one where the browser"
+          " lets its WebAssembly load, the plain one where not",
+          (bool(lite) != bool((panel(tab) or {}).get("shown"))) and not [e for e in errors if "EDM" in e],
+          f"plain={bool(lite)} full={full}; " + "; ".join(errors)[:300])
+    # The page cannot borrow a person's click: with the panel's holder made see-through by the
+    # page, a click on its × does nothing (the panel is not as EDM drew it); as drawn, the same
+    # click acts (`as_drawn`, in both): the plain panel hides, the full one opens its × menu.
+    tag, mark = ("edm-panel-lite", ".x") if lite else ("edm-panel", ".close")
+    acted = (lambda: not tab.evaluate(lite_shown)) if lite else (lambda: bool((panel(tab) or {}).get("lines")))
     restyled = drawn = None
-    if lite:
-        x_at = tab.evaluate("(() => { const b = document.querySelector('edm-panel-lite').shadowRoot"
-                            ".querySelector('.x').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()")
-        tab.evaluate("document.querySelector('edm-panel-lite').style.opacity = '0'")
+    if lite or full:
+        x_at = tab.evaluate(f"(() => {{ const b = document.querySelector('{tag}').shadowRoot"
+                            f".querySelector('{mark}').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }})()")
+        tab.evaluate(f"document.querySelector('{tag}').style.opacity = '0'")
         click_at(tab, *x_at)
         time.sleep(0.4)
-        restyled = tab.evaluate(lite_shown)
-        tab.evaluate("document.querySelector('edm-panel-lite').style.opacity = '1'")
+        restyled = acted()
+        tab.evaluate(f"document.querySelector('{tag}').style.opacity = '1'")
         click_at(tab, *x_at)
         time.sleep(0.4)
-        drawn = tab.evaluate(lite_shown)
-    check("a click on the plain panel the page made see-through does nothing; on the panel as drawn it counts",
-          bool(lite) and restyled is True and drawn is False, f"after the see-through click shown={restyled}, after the drawn one shown={drawn}")
+        drawn = acted()
+    check(f"a click on the {'plain' if lite else 'full'} panel the page made see-through does nothing; on the panel as drawn it counts",
+          restyled is False and drawn is True, f"the see-through click acted={restyled}, the drawn one acted={drawn}")
     worker.evaluate(
         f"dmReady.then(m => m.on_menu_clicked({{menuItemId: 'edm-media', srcUrl: '{origin}/files/strict.mp4',"
         f" pageUrl: '{origin}/strict.html'}}, {{}}))")

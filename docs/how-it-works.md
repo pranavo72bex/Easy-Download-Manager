@@ -371,9 +371,10 @@ with `pkg/panel.js`, the same Rust module built as a plain script with its
 WebAssembly written in), and that code draws the "Download video" panel over
 players and reads nothing else. The page fetches nothing of the extension's,
 and no file of it is offered to pages (no `web_accessible_resources`). On a
-site whose security policy forbids WebAssembly, Chrome holds the page script
-to that policy, so the panel cannot load there; the right-click menu still
-works.
+site whose security policy forbids WebAssembly, older Chrome holds the page
+script to that policy, so the full panel cannot load there and a plain-JavaScript
+panel (`content.js`) takes its place; Edge 159 lets it load, and the full panel
+is shown. The right-click menu works either way.
 
 **The protocol** is native messaging, and its vocabulary, message types and
 the catch rule are one Rust crate (`crates/edm-protocol`) used by both
