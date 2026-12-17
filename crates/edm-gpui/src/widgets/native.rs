@@ -548,11 +548,13 @@ fn dialog_with<V: CloseButton>(
     // A desktop dialog's bar head: title with minimize/maximize/restore/close, like the home
     // screen's top bar. Windows draws no caption (transparent title bar), Linux draws the
     // frame (client decorations); macOS keeps the system's title bar and is not touched here.
-    if !crate::platform::ON_A_PHONE && cfg!(any(target_os = "windows", target_os = "linux")) {
+    // On Linux only where EDM draws the frame: under a window manager's own title bar the head
+    // said the title twice (openbox, 2026-12-17).
+    let head = cfg!(target_os = "windows")
+        || cfg!(target_os = "linux") && crate::window::decorations::drawn_here(window);
+    if !crate::platform::ON_A_PHONE && head {
         #[cfg(target_os = "linux")]
-        if crate::window::decorations::drawn_here(window) {
-            window.set_client_inset(px(0.0));
-        }
+        window.set_client_inset(px(0.0));
         // The dialog's own Cancel, as Escape does: only a listener supplies a &mut Context<V>.
         let view = cx.entity().downgrade();
         let on_close = move |window: &mut gpui::Window, app: &mut gpui::App| {

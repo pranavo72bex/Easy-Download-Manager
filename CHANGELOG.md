@@ -5,6 +5,9 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- The toolbar has no Options button: the sidebar's gear is the one.
+- Linux: a dialog under the window manager's own title bar no longer repeats its title inside, and Download complete is tall enough for its Close and "Don't show this window again" (the height left out a drawn title bar).
+- The Linux window checks follow Add URL's Download, Options' Done, closing to the tray unasked, and the removed archive extraction and command-line verbs.
 - Options on a computer has Done alone: Cancel took back changes already auto-saved. Escape and closing keep them.
 - A row waiting for its queue says "Queued"; the status bar's Slices pill and Download details' Slices say "Connections"; an unknown size shows "—".
 - Add URL, Speed limiter and Download details no longer have a doubled margin inside their card.

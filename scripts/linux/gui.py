@@ -110,6 +110,12 @@ def oracle(home):
 
 
 def x(*args):
+    # `mousemove --sync` to where the pointer already is waits for a motion that never comes.
+    if args[:3] == ("xdotool", "mousemove", "--sync"):
+        try:
+            return subprocess.run(list(args), capture_output=True, text=True, timeout=3, encoding="utf-8", errors="replace")
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(list(args), 0, "", "")
     return subprocess.run(list(args), capture_output=True, text=True, timeout=20, encoding="utf-8", errors="replace")
 
 
@@ -462,7 +468,8 @@ def click_field(name):
 
 
 def add_url_by_hand(url, then="Start now"):
-    """Add URL, the address typed, OK, then `then` in Download details."""
+    """Add URL, the address typed, then Download (Start now), or More options… and `then` in
+    Download details."""
     settle()
     def missed(step):
         print(f"        (by hand: {step} was not found; dialogs open: {dialog_open_list()})")
@@ -484,8 +491,10 @@ def add_url_by_hand(url, then="Start now"):
     if not click_field("Address"):
         return missed("Add URL's Address field")
     type_text(url)
-    if not click("push button", "OK"):
-        return missed("Add URL's OK")
+    if then == "Start now":
+        return click("push button", "Download") or missed("Add URL's Download")
+    if not click("push button", "More options…"):
+        return missed("Add URL's More options…")
     return click("push button", then) or missed(f"Download details' {then}")
 
 
@@ -616,7 +625,7 @@ def finished_files_by_hand(home, base, site, good, evil):
           open_options_tab("Downloads", label) and click_field(label))
     type_text(str(watched), delay=20)
     key("Tab")
-    click("push button", "OK")
+    click("push button", "Done")
     check("OK saves the folder", wait_for(lambda: settings_of(home).get("watch_folder") == str(watched), 10),
           str(settings_of(home).get("watch_folder")))
     link = f"{base}/from-folder.zip"
@@ -638,7 +647,7 @@ def extract_and_command_line(home, env):
     import threading
     import zipfile
 
-    print("\nextracting a downloaded zip, and the command line")
+    print("\na downloaded zip and its row menu")
     site = pathlib.Path(tempfile.mkdtemp(prefix="edm-zips-"))
     with zipfile.ZipFile(site / "good.zip", "w") as z:
         z.writestr("readme.txt", "hello from the archive")
@@ -658,57 +667,11 @@ def extract_and_command_line(home, env):
         check("and is on disk", path.exists(), str(path))
 
         check("right-clicking its row opens the row menu", click_row("good.zip", button="3", seconds=10))
-        check("the menu offers Extract here", bool(wait_for(lambda: where("*", "Extract here"), 5)))
-        check("and Extract to…", bool(where("*", "Extract to…")))
-        check("Extract here, clicked, is picked", click("*", "Extract here", seconds=5))
-        folder = path.with_suffix("")
-        check("the files land in a folder beside the archive",
-              wait_for(lambda: (folder / "docs" / "deep" / "note.txt").exists(), 15), str(folder))
-        check("with their contents", (folder / "readme.txt").read_text(encoding="utf-8") == "hello from the archive"
-              if (folder / "readme.txt").exists() else False)
-        check("the archive is still there", path.exists())
-        said = (ORACLE("ui.inspect") or {}).get("said", "")
-        check("the status line says what was done", said.startswith("Extracted 2 files"), said)
-
-        # Again: a second folder beside the first, nothing replaced.
-        click_row("good.zip", button="3")
-        click("*", "Extract here", seconds=5)
-        check("extracting again makes a second folder and replaces nothing",
-              wait_for(lambda: (path.parent / (folder.name + " (1)") / "readme.txt").exists(), 15))
-
-        # A hostile archive: refused whole, nothing written anywhere.
+        # Archive extraction (2b4bd147) and the command line's verbs (28236d85) are gone:
+        # the menu is closed, and a second zip is fetched for the pattern rename.
+        key("Escape")
         evil = f"{base}/evil.zip"
-        add_url_by_hand(evil)
-        finished(home, evil, 60)
-        epath = pathlib.Path((row_of(home, evil) or {}).get("path", "/nonexistent"))
-        click_row("evil.zip", button="3")
-        click("*", "Extract here", seconds=5)
-        said = wait_for(lambda: (ORACLE("ui.inspect") or {}).get("said", "").startswith("Not extracted") and
-                        (ORACLE("ui.inspect") or {}).get("said"), 15)
-        check("a zip with an entry that leaves its folder is refused, and says so",
-              bool(said) and "leave its folder" in said, str(said))
-        check("no folder is made for it and nothing escaped",
-              not epath.with_suffix("").exists() and not list(home.rglob("escaped.txt"))
-              and not list(pathlib.Path(tempfile.gettempdir()).glob("escaped.txt")))
-
-        # The command line, against this EDM (started with --control 0).
-        def cli(*args):
-            return subprocess.run([str(BINARY), *args], env=env, capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
-        listed = cli("list")
-        check("`EDM list` shows the downloads, one a line",
-              listed.returncode == 0 and "good.zip" in listed.stdout and "completed" in listed.stdout,
-              listed.stdout + listed.stderr)
-        table = json.loads(cli("list", "--json").stdout or "[]")
-        row = next((r for r in table if r["name"] == "good.zip"), {})
-        check("`list --json` has the id, state and size", row.get("state") == "completed" and row.get("total"), str(row))
-        check("and nothing private: no cookies, referrer or note",
-              not {"cookies", "referrer", "description"} & set(row))
-        check("`status` says the same for one", json.loads(cli("status", str(row.get("id")), "--json").stdout or "[{}]")[0].get("name") == "good.zip")
-        refused = cli("pause", str(row.get("id")))
-        check("pausing a finished download exits 1 and says why",
-              refused.returncode == 1 and "not running" in refused.stderr, refused.stderr)
-        check("a number that is not there exits 1", cli("status", "999999").returncode == 1)
-        check("a wrong command exits 2", cli("pause").returncode == 2)
+        check("a second zip is downloaded through the window", add_url_by_hand(evil) and finished(home, evil, 60))
         finished_files_by_hand(home, base, site, good, evil)
     finally:
         server.shutdown()
@@ -750,8 +713,8 @@ def options_by_hand(home):
     # The six tabs of contract row B43: the network's and the proxy's settings are parts of
     # Advanced's page, not tabs of their own.
     # Each tab is found by what is drawn at its top: the rest scrolls inside Options.
-    tabs = [("General", "Language"), ("Browser", "Add EDM to your browser:"), ("Folders", "Download folder"),
-            ("Downloads", "Connections per file"), ("Advanced", "Network"), ("Sign-ins", "Add a login")]
+    tabs = [("General", "Language"), ("Browser", "Add EDM to your browser"), ("Folders", "Download folder"),
+            ("Downloads", "Connections per file"), ("Advanced", "Network"), ("Sign-ins", "Sites that need a sign-in")]
     key("ctrl+comma")
     check("Ctrl+, opens Options", bool(wait_for(lambda: where("*", "General"), 10)))
 
@@ -762,7 +725,7 @@ def options_by_hand(home):
           and click_field(recording))
     type_text("45", delay=120)
     key("Tab")
-    click("push button", "OK")
+    click("push button", "Done")
     check("OK saves it: the settings file holds 45 hours",
           wait_for(lambda: settings_of(home).get("recheck_hours") == 45, 10), str(settings_of(home).get("recheck_hours")))
 
@@ -773,7 +736,7 @@ def options_by_hand(home):
     click_field(recording)
     type_text("0", delay=120)
     key("Return")
-    click("push button", "OK")
+    click("push button", "Done")
     check("and set back to none, saved",
           wait_for(lambda: settings_of(home).get("recheck_hours") == 0, 10), str(settings_of(home).get("recheck_hours")))
 
@@ -792,8 +755,8 @@ def human_session(home, env, app):
         check("the Add URL button, clicked, opens New download",
               click("push button", "Add URL") and click_field("Address"))
         type_text(url)
-        check("its OK, clicked after typing the address, opens Download details",
-              click("push button", "OK") and wait_for(lambda: where("push button", "Start now"), 10))
+        check("its More options…, clicked after typing the address, opens Download details",
+              click("push button", "More options…") and wait_for(lambda: where("push button", "Start now"), 10))
         check("Start now, clicked, starts the download",
               click("push button", "Start now") and wait_for(lambda: state_of(home, url) == "running", 20),
               str(state_of(home, url)))
@@ -823,7 +786,7 @@ def human_session(home, env, app):
               click("*", "Show progress when a download starts"))
         check("and one for the completion window",
               click("*", "Show a message when a download finishes"))
-        click("push button", "OK")
+        click("push button", "Done")
         time.sleep(0.5)
         prog = files.url("progress-watch.bin")
         add_url_by_hand(prog)
@@ -843,24 +806,24 @@ def human_session(home, env, app):
         key("ctrl+comma")
         click("*", "Show progress when a download starts")
         click("*", "Show a message when a download finishes")
-        click("push button", "OK")
+        click("push button", "Done")
 
         print("\nmistakes and the keyboard")
         key("ctrl+n")
-        check("Ctrl+N opens New download", wait_for(lambda: where("push button", "OK"), 5))
+        check("Ctrl+N opens New download", wait_for(lambda: where("push button", "Download"), 5))
         click_field("Address")
         type_text("this is not a link")
         before = len(queue_rows(home))
-        click("push button", "OK")
+        click("push button", "Download")
         time.sleep(1.5)
-        check("a non-link, OK'd, is refused: the dialog stays and nothing is queued",
-              where("push button", "OK") and len(queue_rows(home)) == before)
+        check("a non-link, Download clicked, is refused: the dialog stays and nothing is queued",
+              where("push button", "Download") and len(queue_rows(home)) == before)
         # Once: the Escape that takes the keyboard out of the address
         # field closes the dialog, as it does in any dialog.
         key("Escape")
         time.sleep(1)
-        check("Escape closes the dialog", not where("push button", "OK"))
-        if where("push button", "OK"):
+        check("Escape closes the dialog", not where("push button", "Download"))
+        if where("push button", "Download"):
             click("push button", "Cancel")
 
         print("\nadd for later, then start the queue")
@@ -966,7 +929,7 @@ def human_session(home, env, app):
         check("its Folders tab has the download folder", click_field("Download folder"))
         type_text(str(elsewhere))
         key("Tab")
-        click("push button", "OK")
+        click("push button", "Done")
         check("OK writes it down", wait_for(lambda: settings_of(home).get("download_dir") == str(elsewhere), 10),
               str(settings_of(home).get("download_dir")))
         moved = files.url("moved-small.bin")
@@ -1143,6 +1106,8 @@ def main():
         # Three attempts, not a person's ten: the failing download's scene
         # would otherwise sit through minutes of half-minute retries.
         "attempts": 3,
+        # "Ask me", so the first close asks (the default since B81 keeps running unasked).
+        "on_close": "ask",
     }), encoding="utf-8")
     env = dict(os.environ, EDM_HOME=str(home))
     app = edm_popen([str(BINARY), "--control", "0"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)

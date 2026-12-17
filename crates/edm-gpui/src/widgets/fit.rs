@@ -178,10 +178,24 @@ fn beside_foot(
     use std::{cell::Cell, rc::Rc};
     let tall = Rc::new(Cell::new(px(0.0)));
     let body_tall = tall.clone();
+    // What the window holds above this (a drawn title bar) counts in its height too.
+    let above = Rc::new(Cell::new(px(0.0)));
+    let above_seen = above.clone();
     div()
+        .relative()
         .size_full()
         .flex()
         .flex_col()
+        .child(
+            canvas(
+                move |bounds, _, _| above_seen.set(bounds.origin.y),
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_0(),
+        )
         .child(
             div()
                 .id("fitted")
@@ -204,7 +218,7 @@ fn beside_foot(
                 .child(foot),
             move |height, window, cx| {
                 let room = room(window, cx);
-                grow_to(tall.get() + height, Some(room), window)
+                grow_to(above.get() + tall.get() + height, Some(room), window)
             },
         ))
         .into_any_element()

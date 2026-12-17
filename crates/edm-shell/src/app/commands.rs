@@ -591,7 +591,7 @@ pub fn applies(
 
 /// The toolbar's buttons, in their default order: each command and the
 /// English word under its picture.
-pub const TOOLBAR: [(Command, &str); 11] = [
+pub const TOOLBAR: [(Command, &str); 10] = [
     (Command::AddUrl, "Add URL"),
     (Command::DownloadNow, "Resume"),
     (Command::StopDownload, "Stop"),
@@ -600,7 +600,7 @@ pub const TOOLBAR: [(Command, &str); 11] = [
     (Command::Remove, "Delete"),
     (Command::StopAll, "Stop all"),
     (Command::DeleteCompleted, "Delete completed"),
-    (Command::Options, "Options"),
+    // No Options: the sidebar's gear is the one (the maintainer, 2026-12-17).
     (Command::Scheduler, "Scheduler"),
     (Command::StartQueue, "Start queue"),
     (Command::StopQueue, "Stop queue"),

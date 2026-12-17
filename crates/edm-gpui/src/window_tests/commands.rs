@@ -545,9 +545,6 @@ fn every_toolbar_button_clicked_does_what_it_says() {
     h.click("Add URL");
     h.until("Add URL", |h| h.dialog_open("Add URL"));
     h.close_dialogs();
-    h.click("Options");
-    h.until("Options", |h| h.dialog_open("Options"));
-    h.close_dialogs();
     h.click("Scheduler");
     h.until("Scheduler", |h| h.dialog_open("Scheduler"));
     h.close_dialogs();

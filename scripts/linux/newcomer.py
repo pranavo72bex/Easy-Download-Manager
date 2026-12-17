@@ -96,7 +96,7 @@ def newcomer():
         click_field("Address")
         type_text("my holiday photos")
         time.sleep(0.5)
-        click("push button", "OK")
+        click("push button", "Download")
         time.sleep(1)
         shot("05-not-a-link")
         check("words that are not a link are not added",
@@ -108,7 +108,7 @@ def newcomer():
         click("push button", "Add URL")
         click_field("Address")
         type_text(VIDEO)
-        click("push button", "OK")
+        click("push button", "More options…")
         first = wait_for(lambda: where("push button", "Start now"), 10)
         time.sleep(3)
         later = where("push button", "Start now")
