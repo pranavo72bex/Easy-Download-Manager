@@ -30,7 +30,9 @@ pub fn field_kind(
     kind: kind::Kind,
     theme: Theme,
 ) -> Div {
-    field_drawn(input, name, on, true, theme, false).child(kind::keyboard_canvas(input, kind))
+    let search = crate::platform::ON_A_PHONE && kind == kind::Kind::Search;
+    field_with(input, name, on, true, theme, false, search)
+        .child(kind::keyboard_canvas(input, kind))
 }
 
 /// A password's field (its state `masked`), with an eye at its end that shows what was typed
@@ -61,9 +63,26 @@ pub(super) fn field_drawn(
     theme: Theme,
     secret: bool,
 ) -> Div {
+    field_with(input, _name, on, drawn, theme, secret, false)
+}
+
+/// [`field_drawn`], on a phone's search a pill with a magnifier at its start (the maintainer's
+/// reference, 2026-12-17).
+fn field_with(
+    input: &Entity<InputState>,
+    _name: &'static str,
+    on: bool,
+    drawn: bool,
+    theme: Theme,
+    secret: bool,
+    search: bool,
+) -> Div {
     let field = Input::new(input)
         .disabled(!on)
-        .when(secret, Input::mask_toggle);
+        .when(secret, Input::mask_toggle)
+        .when(search, |f| {
+            f.prefix(icon("icons/search.svg", ICON, theme.muted))
+        });
     let held = input.clone();
     let pressed = input.clone();
     // `Styled`'s, not the multi-line height `Input::h` sets.
@@ -88,6 +107,12 @@ pub(super) fn field_drawn(
                 .rounded(px(RADIUS))
                 .bg(theme.field)
                 .border_color(theme.separator)
+                .when(search, |f| {
+                    f.rounded_full()
+                        .px(px(space::M))
+                        .bg(theme.stripe)
+                        .border_color(theme.stripe)
+                })
                 .when(!drawn, |f| f.opacity(0.0)),
         )
         // What the field holds is on screen as a person reads it, for the

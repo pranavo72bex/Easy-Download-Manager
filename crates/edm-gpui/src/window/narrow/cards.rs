@@ -31,9 +31,17 @@ pub(crate) const CARD_HEIGHT: f32 = if crate::platform::ON_A_PHONE {
 };
 
 /// A card's file name, as a phone's lists set an item's first line (Material's 16 sp).
-const NAME_TEXT: f32 = 16.0;
+const NAME_TEXT: f32 = if crate::platform::ON_A_PHONE {
+    15.0
+} else {
+    16.0
+};
 /// A card's line of state and figures (Material's 13 sp supporting text).
-const META_TEXT: f32 = 13.0;
+const META_TEXT: f32 = if crate::platform::ON_A_PHONE {
+    crate::widgets::native::SMALL_TEXT
+} else {
+    13.0
+};
 /// The tile of the file's kind at a card's start.
 const TILE: f32 = 44.0;
 /// The round Stop or Resume button.

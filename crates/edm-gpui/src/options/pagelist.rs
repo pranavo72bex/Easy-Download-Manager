@@ -89,8 +89,6 @@ impl Options {
                 .flex_col()
                 .rounded(px(space::CORNER_L * 2.0))
                 .bg(theme.stripe)
-                .border_1()
-                .border_color(theme.separator)
                 .overflow_hidden()
                 .children(rows.into_iter().enumerate().map(|(i, row)| {
                     div()
@@ -259,11 +257,17 @@ impl Options {
             .flex()
             .flex_col()
             .gap(px(space::XXS))
-            .child(div().text_color(theme.text).child(screen.label(t(words))))
+            .child(
+                div()
+                    .text_color(theme.text)
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .child(screen.label(t(words))),
+            )
             .when(!summary.is_empty(), |d| {
                 d.child(
                     div()
                         .text_size(px(native::SMALL_TEXT))
+                        .line_height(gpui::relative(1.35))
                         .text_color(theme.muted)
                         .line_clamp(2)
                         .text_ellipsis()
@@ -277,7 +281,7 @@ impl Options {
 /// Where a phone row's words start: its margin, the picture's round and the gap after it.
 const PHONE_TEXT_AT: f32 = space::L + PHONE_ROUND + space::L;
 /// The round a phone row's picture sits in.
-const PHONE_ROUND: f32 = 40.0;
+const PHONE_ROUND: f32 = 36.0;
 
 /// A phone's row in a grouped list: its picture in a round, its words, an arrow on; a
 /// finger's press shown as it lands.
@@ -294,7 +298,7 @@ fn phone_entry(
         .gap(px(space::L))
         .px(px(space::L))
         .py(px(space::M))
-        .min_h(px(space::TOUCH + space::M))
+        .min_h(px(space::TOUCH + space::S))
         .cursor_pointer()
         .map(|d| crate::widgets::press::first(d, 0.0, theme))
         .active(move |s| s.bg(theme.pressed_soft()))
@@ -303,11 +307,16 @@ fn phone_entry(
                 .size(px(PHONE_ROUND))
                 .flex_none()
                 .rounded_full()
-                .bg(theme.control)
+                // The bar's blue, soft, the picture in it full (the maintainer's reference,
+                // 2026-12-17).
+                .bg(gpui::Rgba {
+                    a: 0.12,
+                    ..theme.bar
+                })
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(native::icon(picture, native::ICON, theme.text)),
+                .child(native::icon(picture, native::ICON, theme.bar)),
         )
         .child(div().flex_1().min_w_0().child(words))
         .child(native::icon(

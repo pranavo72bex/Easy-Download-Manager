@@ -196,6 +196,10 @@ pub fn sidebar(
         .flex()
         .flex_col()
         .bg(crate::window::theme::frame(theme.sidebar))
+        // On a phone the drawer's words at the body's size, not GPUI's 16-point default.
+        .when(crate::platform::ON_A_PHONE, |d| {
+            d.text_size(crate::window::zoom::px(crate::widgets::native::TEXT))
+        })
         // On the window's right where it is mirrored, its border and edge on its left.
         .map(|panel| {
             if crate::window::mirror::rtl() {
@@ -240,14 +244,17 @@ pub fn sidebar(
                 .children(place_rows(view, theme, screen, window, cx, &categories))
                 .children(projects(view, theme, screen, cx)),
         )
-        .child(panel_button(
-            "sidebar-options",
-            "Options",
-            Command::Options,
-            false,
-            theme,
-            cx,
-        ))
+        // A phone's Options is its bottom bar's: the drawer holds places only.
+        .when(!crate::platform::ON_A_PHONE, |d| {
+            d.child(panel_button(
+                "sidebar-options",
+                "Options",
+                Command::Options,
+                false,
+                theme,
+                cx,
+            ))
+        })
         // Its bar where places lie past its foot, inside its resizing edge: a place under the
         // status bar was found only where a row happened to show half.
         // Shown as the list's is, and always while there is more to scroll to.

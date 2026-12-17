@@ -322,22 +322,44 @@ impl Render for AddUrl {
                         &screen,
                     )),
             ));
+        // On a phone the sheet's ✕ and a swipe close it: no ? or Cancel, More options… and a
+        // wide Download side by side (the maintainer, 2026-12-17: "not looking good from mobile
+        // perspective").
+        let phone_foot = crate::platform::ON_A_PHONE.then(|| {
+            div()
+                .w_full()
+                .flex()
+                .gap(px(native::BUTTON_GAP))
+                .child(
+                    native::button("details", t("More options…").into(), false, theme, &screen)
+                        .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx))),
+                )
+                .child(
+                    native::button("ok", t("Download").into(), true, theme, &screen)
+                        .flex_1()
+                        .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
+                )
+        });
         // The default rightmost, Cancel beside it, as on a Mac.
-        let foot = native::buttons(
-            // Its page of the guide.
-            vec![native::help_button("add-url", theme, &screen).into_any_element()],
-            vec![
-                native::button("cancel", t("Cancel").into(), false, theme, &screen)
-                    .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx)))
-                    .into_any_element(),
-                native::button("details", t("More options…").into(), false, theme, &screen)
-                    .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx)))
-                    .into_any_element(),
-                native::button("ok", t("Download").into(), true, theme, &screen)
-                    .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
-                    .into_any_element(),
-            ],
-        );
+        let foot = if let Some(foot) = phone_foot {
+            foot
+        } else {
+            native::buttons(
+                // Its page of the guide.
+                vec![native::help_button("add-url", theme, &screen).into_any_element()],
+                vec![
+                    native::button("cancel", t("Cancel").into(), false, theme, &screen)
+                        .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx)))
+                        .into_any_element(),
+                    native::button("details", t("More options…").into(), false, theme, &screen)
+                        .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx)))
+                        .into_any_element(),
+                    native::button("ok", t("Download").into(), true, theme, &screen)
+                        .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx)))
+                        .into_any_element(),
+                ],
+            )
+        };
         if self.in_window {
             return self.card(body, foot, theme, cx).into_any_element();
         }

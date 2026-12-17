@@ -63,8 +63,10 @@ impl Metrics {
     pub const fn of(pointer: Pointer, _width: Width) -> Metrics {
         match pointer {
             Pointer::Finger => Metrics {
-                text: 15.0,
-                small_text: 13.0,
+                // Material's body and supporting text (the maintainer, 2026-12-17: "make
+                // fontsize proper for mobile").
+                text: 14.0,
+                small_text: 12.0,
                 tick_text: 15.0,
                 control: space::TOUCH,
                 margin: 16.0,
