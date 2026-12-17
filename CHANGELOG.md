@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- The README's pictures show Options again: the shot script no longer raises the main window over it.
 - Connections per file is 32 by default, not Auto (contract row B06).
 - A download's bar is a contribution-graph grid of orange squares, 16 to a line: its empty containers are drawn first (2 to 32 as its slices will be), each deepens to orange as it fills with an even glide, and it ends as whole squares fading out instead of a plain line (contract row B110).
 - Dependencies raised: hyper 1.13.1, serde 1.0.230, serde_json 1.0.157; CI's taiki-e/install-action 2.91.1.

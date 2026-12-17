@@ -193,8 +193,9 @@ def take(look, base, work):
         in_front(edm)
         shot = edm.call("ui.screenshot", name=f"readme{suffix}")
         shutil.copy(shot["path"], OUT / f"screenshot{suffix}.png")
+        # Shown before Options opens: shown after, the main window stands over it.
         edm.call("command.run", id="downloads.options")
-        in_front(edm)
+        time.sleep(1.0)
         picture_dialog(edm, "Options", OUT / f"settings{suffix}.png")
         edm.call("ui.key", key="Escape")
         time.sleep(0.6)
@@ -203,7 +204,7 @@ def take(look, base, work):
             for command, title, name in (("program.add_url", "Add URL", "addurl"),
                                          ("downloads.scheduler", "Scheduler", "scheduler")):
                 edm.call("command.run", id=command)
-                in_front(edm)
+                time.sleep(1.0)
                 picture_dialog(edm, title, OUT / f"{name}{suffix}.png")
                 edm.call("ui.key", key="Escape")
                 time.sleep(0.6)
