@@ -201,15 +201,15 @@ PLAY = """(() => { const allVideos = () => { const out = []; const promoted = v 
 # page "Log in | TikTok", issue #45): EDM's panel rightly stays off a player a dialog covers.
 # With __CLICK__ true its close button is pressed, as a person would; what was found is said,
 # or null where there is none.
-WALL = """(() => { const click = __CLICK__; const words = /log ?in|sign ?in|sign up|continue with/i;
+WALL = """(() => { const click = __CLICK__; const words = /log ?in|sign ?in|sign up|continue with|登录/i;
   const seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0
     && getComputedStyle(e).visibility !== 'hidden'; };
   const dialogs = [...document.querySelectorAll('[role=dialog], [aria-modal=true], #login-modal,'
-    + ' [data-e2e*=login-modal]')].filter(d => seen(d) && d.getBoundingClientRect().width > 100);
+    + ' [data-e2e*=login-modal], .bili-mini-mask')].filter(d => seen(d) && d.getBoundingClientRect().width > 100);
   const login = dialogs.find(d => words.test((d.innerText || '').slice(0, 400)));
   if (!login) return null;
   const close = [...login.querySelectorAll('[data-e2e*=close], [aria-label*=close i],'
-    + ' button[class*=close i], div[class*=CloseWrapper]'),
+    + ' button[class*=close i], div[class*=CloseWrapper], .bili-mini-close-icon'),
     ...document.querySelectorAll('[data-e2e=modal-close-inner-button]')].find(seen);
   const said = (login.innerText || '').trim().split(/\\s+/).join(' ').slice(0, 80);
   // Instagram's close mark is an <svg aria-label="Close">, which has no click(): its button is
@@ -436,6 +436,9 @@ def one(base, name, site, engine_dl, worker=None):
         return out
     state = cc.wait_for(lambda: (panel_of(view) or {}).get("shown") and panel_of(view), 10)
     if not state:
+        # A sign-in dialog that came up while the pointer waited (Bilibili's QR one) is closed first.
+        if tab.evaluate(WALL.replace("__CLICK__", "true")):
+            time.sleep(1.5)
         cc.hover(tab, page_rect(rect))
         time.sleep(2)
         state = cc.wait_for(lambda: (panel_of(view) or {}).get("shown") and panel_of(view), 10)

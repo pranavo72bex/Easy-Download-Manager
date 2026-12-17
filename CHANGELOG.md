@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- The daily site watch closes Bilibili's QR sign-in dialog (and counts it as a login wall if it stays), no longer reporting it as EDM's panel not appearing.
 - The Linux window checks find EDM's buttons where EDM drew them, no longer over the screen-reader bus; the Orca run is gone.
 - Several small files finishing at once no longer open a "Download complete" window: each one's notification says it. Paths in that window start with ~/.
 - The bars above the list use one kind of button, and the status bar's speed limiter looks like the Slices control beside it.
