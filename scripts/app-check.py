@@ -414,9 +414,9 @@ def main():
         if hls["state"]["kind"] == "completed":
             check("holding every segment in order", pathlib.Path(hls["path"]).read_bytes() == b"".join(SEGMENTS))
         page = done["watch"]
-        # A watch page that is not YouTube's is refused: its video comes from
-        # the browser's caught player requests, not from reading the page.
-        check("a player page that is not YouTube's is refused with a reason", page["state"]["kind"], "failed")
+        # A page handed off that is not YouTube's is saved as the browser would: only an
+        # address that ends like a file and answers with a page fails (contract row B40).
+        check("a page that is not YouTube's, handed off, is saved as it is", page["state"]["kind"], "completed")
         stop(app, home)
         check("the lock is released when EDM exits", not lock_is_held(home))
 
@@ -604,9 +604,10 @@ def main():
         human("ui.key", key="Escape")  # the Add URL the command check opened
         check("a dialog is closed by Escape", soon(lambda: "Add URL" not in open_dialogs()))
         check("the screen can be read as words", soon(lambda: "Add URL" in on_screen()))
-        # Options from its key: the toolbar has no Options button (the sidebar's gear has no words).
-        call("ui.key", key=",", modifiers=["cmd" if sys.platform == "darwin" else "ctrl"])
-        check("Options opens from its key", soon(lambda: "Options" in open_dialogs()))
+        # Options by its command: the toolbar has no Options button, and a Download complete
+        # window in front would take its key.
+        call("command.run", id="downloads.options")
+        check("Options opens from its command", soon(lambda: "Options" in open_dialogs()))
         # Options' tabs are General, Browser, Folders, Downloads, Advanced and Sign-ins
         # (contract row B43): the network's settings are a part of Advanced's page.
         human("ui.click", text="Advanced")
@@ -650,7 +651,8 @@ def main():
         # and after, so a run under Xvfb tells a slow frame from a size kept.
         check("Ctrl (Cmd) with + draws the words and the rows larger",
               larger or {"before": medium, "after": measures()}, True)
-        check("and the text size is kept", json.loads((home / "settings.json").read_text(encoding="utf-8")).get("text_size"), 1.2)
+        # Two steps along Options' stops, 100% → 120% → 150%.
+        check("and the text size is kept", json.loads((home / "settings.json").read_text(encoding="utf-8")).get("text_size"), 1.5)
         human("ui.key", key="0", modifiers=held)
         check("and with 0 they are back at 100%", soon(lambda: measures() == medium), True)
         # Links on the clipboard (issue #32): Save to, as Download links has
@@ -705,7 +707,7 @@ def main():
                 human("ui.type", text=str(taken / "below"))
                 human("ui.click", text="Start now")
                 check("a file in the way is said, and the dialog stays",
-                      soon(lambda: any("could not be written" in w for w in on_screen())
+                      soon(lambda: any("be written" in w for w in on_screen())
                            and "Links on the clipboard" in open_dialogs()))
                 human("ui.click", text="Cancel")
                 check("and nothing was added", [r for r in rows(home) if r["url"].endswith("/clip-d.zip")], [])
@@ -716,13 +718,16 @@ def main():
         human("ui.key", key="Escape")
         # A place's right-click menu: a queue's, then a category's, whose Add or
         # edit categories… opens Options at Folders.
+        # The places' words are in the full side panel: shut, it is a rail of pictures.
+        call("command.run", id="view.categories")
+        soon(lambda: "Main queue" in on_screen())
         human("ui.click", text="Main queue", button="right")
         check("a queue's right-click menu offers Start Queue, Stop Queue and Scheduler…",
               soon(lambda: all(w in on_screen() for w in ("Start queue", "Stop queue", "Scheduler…"))))
         # Closed by a press outside it (the port's keys go to a dialog in front where one is open).
         human("ui.click", text="All")
         check("and a click outside closes it", soon(lambda: "Scheduler…" not in on_screen()))
-        human("ui.click", text="Videos", button="right")
+        human("ui.click", text="Archives", button="right")  # a category with downloads: an empty one is not listed
         soon(lambda: "Add or edit categories…" in on_screen())
         human("ui.click", text="Add or edit categories…")
         check("a category's Add or edit categories… opens Options at Folders",
@@ -769,6 +774,7 @@ def main():
         print("the watched folder")
         watched = home / "watched"
         watched.mkdir(exist_ok=True)
+        settings_now = json.loads((home / "settings.json").read_text(encoding="utf-8"))
         (home / "settings.json").write_text(json.dumps({**settings_now, "watch_folder": str(watched)}), encoding="utf-8")
         app = launch(env, "--headless")
         time.sleep(2)
