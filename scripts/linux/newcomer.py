@@ -143,7 +143,7 @@ def newcomer():
         # Then Options › Browser, where the same buttons stay: the only
         # "Chrome and others" left is the one in Options.
         settle()
-        click("push button", "Options")
+        key("ctrl+comma")  # no toolbar Options: the sidebar gear has no words
         time.sleep(1)
         tab = click("*", "Browser")
         time.sleep(1)

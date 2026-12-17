@@ -604,19 +604,20 @@ def main():
         human("ui.key", key="Escape")  # the Add URL the command check opened
         check("a dialog is closed by Escape", soon(lambda: "Add URL" not in open_dialogs()))
         check("the screen can be read as words", soon(lambda: "Add URL" in on_screen()))
-        human("ui.click", text="Options")
-        check("clicking a toolbar button opens its dialog", soon(lambda: "Options" in open_dialogs()))
+        # Options from its key: the toolbar has no Options button (the sidebar's gear has no words).
+        call("ui.key", key=",", modifiers=["cmd" if sys.platform == "darwin" else "ctrl"])
+        check("Options opens from its key", soon(lambda: "Options" in open_dialogs()))
         # Options' tabs are General, Browser, Folders, Downloads, Advanced and Sign-ins
         # (contract row B43): the network's settings are a part of Advanced's page.
         human("ui.click", text="Advanced")
         check("clicking a tab changes the page", soon(lambda: "Network" in on_screen()))
-        human("ui.click", text="Cancel")
-        check("clicking Cancel closes the dialog", soon(lambda: "Options" not in open_dialogs()))
+        human("ui.click", text="Done")
+        check("clicking Done closes the dialog", soon(lambda: "Options" not in open_dialogs()))
         human("ui.click", text="Add URL")
         check("Add URL opens from its button", soon(lambda: "Add URL" in open_dialogs()))
         call("ui.key", key="A", modifiers=["cmd" if sys.platform == "darwin" else "ctrl"])
         human("ui.type", text=url("typed.zip"))
-        human("ui.click", text="OK")
+        human("ui.click", text="More options…")
         check("what was typed reaches the next dialog", soon(lambda: "typed.zip" in on_screen()))
         human("ui.click", text="Start now")
         done = wait_for("the link typed by hand never finished",
