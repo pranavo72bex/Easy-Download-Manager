@@ -28,9 +28,9 @@ loaded unpacked into a profile of its own. Then, each an X11 event:
 
 Nothing here acts through DevTools or EDM's control protocol. They are read:
 where a link is on the page, what the browser's download list holds, which
-rows EDM shows and where, and screenshots. Controls the page does not own —
-the context menu, the toolbar, EDM's buttons — are found over AT-SPI, where a
-screen reader finds them. Screenshots of the screen, the page and EDM's
+rows EDM shows and where, and screenshots. The browser's own controls (the
+context menu, the toolbar) are found over AT-SPI; EDM's buttons where EDM says
+it drew their words. Screenshots of the screen, the page and EDM's
 window go into EDM_SHOTS at every step.
 
 The server, the CDP client and the file bodies are chrome-check's.
@@ -50,9 +50,6 @@ for _stream in (sys.stdout, sys.stderr):
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXT = ROOT / "dist" / "chrome"
 BINARY = pathlib.Path(os.environ.get("EDM_BINARY", "/target/debug/edm-gpui"))
-# The name EDM's window gives itself on the accessibility bus: its binary's
-# (edm-gpui), or as EDM_ATSPI_APP says.
-EDM_APP = os.environ.get("EDM_ATSPI_APP") or BINARY.name
 CHROMIUM = os.environ.get("CHROMIUM", "/usr/bin/chromium")
 SHOTS = pathlib.Path(os.environ.get("EDM_SHOTS") or tempfile.mkdtemp(prefix="edm-human-shots-"))
 # Microsoft Edge (EDM_DISTRO=edge) is Chromium under another name: its
@@ -182,13 +179,12 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
             super().handle_error(request, client_address)
 
 
-# ------------------------------------------- what a screen reader finds
+# ------------------------------------------- the browser's own controls
 
 
 def screen_reader_on():
     """Says on the accessibility bus that a screen reader is running, as Orca
-    does: EDM's window and Chromium's own controls are published over AT-SPI
-    only then."""
+    does: Chromium publishes its own controls over AT-SPI only then."""
     for prop in ("IsEnabled", "ScreenReaderEnabled"):
         x("gdbus", "call", "--session", "--dest", "org.a11y.Bus", "--object-path", "/org/a11y/bus",
           "--method", "org.freedesktop.DBus.Properties.Set", "org.a11y.Status", prop, "<true>")
@@ -265,6 +261,21 @@ def press(at, button="1"):
 
 def click_control(app, role, name, seconds=10, prefix=False):
     at = wait_for(lambda: where(app, role, name, prefix), seconds)
+    if at:
+        press(at)
+    return at
+
+
+def edm_point(words):
+    """Where EDM says it drew `words`: in its open dialog, else in its main window."""
+    window = edm_window()
+    origin = window and geometry(window)
+    return drawn.dialog_point(ORACLE, words) or drawn.main_point(
+        ORACLE, origin and (origin["X"], origin["Y"]), words)
+
+
+def click_edm(words, seconds=10):
+    at = wait_for(lambda: edm_point(words), seconds)
     if at:
         press(at)
     return at
@@ -370,8 +381,7 @@ def edm_row(name):
 
 def row_point(name):
     """A row's centre on screen: EDM's own rectangle for it plus the window's
-    origin, as gui.py finds rows (egui reports table cells to AT-SPI at the
-    wrong place)."""
+    origin, as gui.py finds rows."""
     row, window = edm_row(name), edm_window()
     if not row or not row.get("rect") or not window:
         return None
@@ -750,14 +760,14 @@ def main():
         selected = wait_for(lambda: (ORACLE("ui.inspect") or {}).get("selected"), 5)
         check("5. its row, clicked, is selected", selected and (edm_row("slow.zip") or {}).get("id") in selected,
               str(selected))
-        stopped = click_control(EDM_APP, "push button", "Stop") and \
+        stopped = click_edm("Stop") and \
             wait_for(lambda: (edm_row("slow.zip") or {}).get("status", "").startswith("Stopped"), 15)
         shoot("5-stopped")
         check("5. Stop, clicked, stops it", stopped, str(edm_row("slow.zip")))
         held = (edm_row("slow.zip") or {}).get("status") or ""
         time.sleep(2)
         check("5. and it stays stopped", held.startswith("Stopped") and (edm_row("slow.zip") or {}).get("status", "").startswith("Stopped"))
-        resumed = click_control(EDM_APP, "push button", "Resume") and \
+        resumed = click_edm("Resume") and \
             wait_for(lambda: (edm_row("slow.zip") or {}).get("status", "") != "" and not (edm_row("slow.zip") or {}).get("status", "").startswith("Stopped"), 15)
         check("5. Resume, clicked, carries on", resumed, str(edm_row("slow.zip")))
         shoot("5-resumed")
@@ -779,11 +789,10 @@ def main():
                 break
         check("5. the finished row from step 1, clicked, is selected",
               (edm_row("grab.zip") or {}).get("id") in picked, str(picked))
-        click_control(EDM_APP, "push button", "Delete")
+        click_edm("Delete")
         # A finished row is taken off the list ("Remove download"); one still to
         # finish has its parts deleted too ("Remove download"). Either asks.
-        confirm = wait_for(lambda: where(EDM_APP, "push button", "Remove download")
-                           or where(EDM_APP, "push button", "Remove download"), 5)
+        confirm = wait_for(lambda: edm_point("Remove download"), 5)
         if confirm:
             press(confirm)
         gone = wait_for(lambda: edm_row("grab.zip") is None, 10)

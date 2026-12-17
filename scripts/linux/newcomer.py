@@ -29,7 +29,7 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 HERE = pathlib.Path(__file__).parent
-# gui.py's helpers (real clicks over AT-SPI, typing, the local server),
+# gui.py's helpers (real clicks where EDM drew its words, typing, the local server),
 # without running its own session.
 exec(compile((HERE / "gui.py").read_text(encoding="utf-8").replace("\nmain()\n", "\n"), str(HERE / "gui.py"), "exec"))
 
@@ -53,9 +53,6 @@ def row_text(home, url):
 
 def newcomer():
     global ORACLE
-    # Toolkits publish their windows over AT-SPI only with a screen
-    # reader said to be running, and the clicks find controls that way.
-    screen_reader_on()
     home = pathlib.Path(tempfile.mkdtemp(prefix="edm-new-"))
     env = {**os.environ, "EDM_HOME": str(home)}
     app = edm_popen([str(BINARY), "--control", "0"], env=env,

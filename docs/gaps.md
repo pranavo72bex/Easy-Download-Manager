@@ -47,14 +47,6 @@ come from people's reports, as issues, not from this file.
 **To add one:** write it as a step is written (small, one place, its files, its test, its
 "Done when"), mark it `· bot` or `· person`, and a bot can take it the same day.
 
-## Not wanted: do not add back, and do not write rows that grow them
-
-The maintainer, 2026-12-15: "non download manager feature like zip gif etc we have removed it".
-EDM downloads files; it does not unpack archives (ZIP, RAR, 7z, tar, archive passwords, multi-part
-sets, "Unpack when done"), cut clips or make GIFs, convert to MP3 or other sound formats, save
-sites to read offline, check publishers' signatures, read feeds, turn share pages into files,
-record RTMP, or open a dialog where a line in
-an existing window does. A row that asks for any of these is closed by deleting it.
 
 ## Open rows
 
@@ -64,4 +56,3 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | QA1 | `chrome-check.py` on its own (not part of human-qa) fails 2 of 107 on 5c98bf7e and after: "on a site whose policy forbids WebAssembly the full panel stays away, quietly, and the plain one is shown" and "a click on the plain panel the page made see-through does nothing; on the panel as drawn it counts" | OPEN · S · agent | Each investigated and fixed (or its check fixed); done when `chrome-check.py` in Edge passes all |
-| UX7 | Screen-reader support was removed on 2026-12-16; the Linux scripts that find EDM's buttons over AT-SPI (`chromium-human.py`, `linux-gui-check.sh`, `linux-newcomer-check.sh`, `linux-chromium-human.sh`) and `docs/testing.md` still expect it. | OPEN · M · agent | Left: those scripts find EDM's buttons by the control port's `ui.click` in place of AT-SPI; testing.md's rows for them reworded; run on Linux. |

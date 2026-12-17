@@ -10,7 +10,7 @@
 #   EDM_SHOTS=/some/folder sh scripts/linux-newcomer-check.sh
 #
 # Runs scripts/linux/newcomer.py under Xvfb with a window manager (openbox),
-# xdotool and the accessibility bus, on a fresh EDM home: the browser bar, a
+# and xdotool, on a fresh EDM home: the browser bar, a
 # file added by hand, a broken link, words that are no link, a real YouTube
 # page with nothing installed (needs the network), Options › Browser and
 # not now. Screenshots are copied out of a Docker volume, since Docker
@@ -33,7 +33,7 @@ git ls-files -z --cached --others --exclude-standard \
         mkdir -p /work && cd /work && tar -xf -
         apt-get update >/dev/null
         apt-get install -y --no-install-recommends openbox xdotool x11-utils wmctrl dbus-x11 \
-          at-spi2-core python3-pyatspi libglib2.0-bin imagemagick >/dev/null
+          libglib2.0-bin imagemagick >/dev/null
         cargo build -q -p "$(basename "$EDM_BINARY")"
         export DISPLAY=:81
         Xvfb :81 -screen 0 1280x800x24 >/dev/null 2>&1 &

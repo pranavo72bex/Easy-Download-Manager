@@ -104,7 +104,7 @@ impl Column {
         match self {
             Column::Name => "File name",
             // Its heading draws the queue's mark; this is its name in the
-            // columns menu and for a screen reader.
+            // columns menu.
             Column::Queue => "Queue",
             Column::Size => "Size",
             Column::Status => "Status",

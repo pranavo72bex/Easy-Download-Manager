@@ -82,7 +82,7 @@ pub(super) fn window() -> Driver {
 }
 
 /// A finish and a failure: the failure told as the rows are gone through, then what
-/// finished, what a screen reader hears, the finished file's notification and both sounds,
+/// finished, the finished file's notification and both sounds,
 /// and the schedules looked at.
 #[test]
 fn a_finish_and_a_failure_are_told_in_order_with_their_sounds() {

@@ -18,9 +18,8 @@ What macOS will not let this shell do:
 - quit from the tray menu;
 - drop a file of links onto the window, dragged from a GTK drag source;
 - download a file by hand: Add URL, the address typed, OK, Start now,
-  Stop and Resume clicked where they are on screen, and the file checked;
-- read the window the way a Linux screen reader (Orca) does, over AT-SPI: its buttons, and the
-  list as a table of rows and cells with what a greyed button, a bar and the status region say
+  Stop and Resume clicked where they are on screen, and the file checked.
+
 .
 
 Each is a real X11 event to the real binary; nothing is called directly.
@@ -45,10 +44,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import drawn  # noqa: E402  (scripts/drawn.py: where EDM says it drew words)
 
 BINARY = pathlib.Path(os.environ.get("EDM_BINARY", "/target/debug/edm-gpui"))
-# The name EDM's window gives itself on the accessibility bus: the binary's
-# (edm-gpui), or as EDM_ATSPI_APPS lists them.
-# Read again by the AT-SPI scripts below, which run as processes of their own.
-os.environ.setdefault("EDM_ATSPI_APPS", f"{BINARY.name},EDM")
 RESULTS = []
 
 
@@ -145,72 +140,6 @@ def edm_windows():
     return found
 
 
-def screen_reader_on():
-    """Says on the accessibility bus that a screen reader is running, as Orca
-    does; toolkits publish their windows over AT-SPI only then."""
-    for prop in ("IsEnabled", "ScreenReaderEnabled"):
-        x("gdbus", "call", "--session", "--dest", "org.a11y.Bus", "--object-path", "/org/a11y/bus",
-          "--method", "org.freedesktop.DBus.Properties.Set", "org.a11y.Status", prop, "<true>")
-
-
-# Run in a process of its own, which leaves the accessibility bus when it is
-# done: a client that stays on the bus without answering it holds up GTK's
-# accessibility bridge, and with it the tray's menu.
-SPOKEN = r"""
-import json, os, pyatspi
-desktop = pyatspi.Registry.getDesktop(0)
-found = None
-for i in range(desktop.childCount):
-    app = desktop[i]
-    if not app or app.name not in os.environ["EDM_ATSPI_APPS"].split(","):
-        continue
-    frames, buttons = [], []
-    def walk(node, depth=0):
-        if node is None or depth > 40:
-            return
-        role = node.getRoleName()
-        if role == "frame":
-            frames.append(node.name)
-        elif role in ("push button", "toggle button", "check box"):
-            buttons.append(node.name)
-        for j in range(node.childCount):
-            walk(node[j], depth + 1)
-    walk(app)
-    if buttons:
-        found = [frames, buttons]
-print(json.dumps(found))
-"""
-
-
-WHERE = r"""
-import json, os, sys, pyatspi
-role, name, contains = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
-desktop = pyatspi.Registry.getDesktop(0)
-found, seen = [], set()
-for i in range(desktop.childCount):
-    app = desktop[i]
-    if not app or app.name not in os.environ["EDM_ATSPI_APPS"].split(","):
-        continue
-    def walk(node, depth=0):
-        if node is None or depth > 60:
-            return
-        r = node.getRoleName()
-        seen.add(r)
-        # A menu item's name carries its key ("Exit Ctrl+Q") or its arrow.
-        if (role == "*" or r == role) and (node.name == name or (contains and (node.name or "").startswith(name))):
-            try:
-                e = node.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
-                if e.width > 0 and e.height > 0:
-                    found.append([e.x + e.width // 2, e.y + e.height // 2])
-            except Exception:
-                pass
-        for j in range(node.childCount):
-            walk(node[j], depth + 1)
-    walk(app)
-print(json.dumps({"at": found[0] if found else None, "roles": sorted(seen)}))
-"""
-
-
 FIELD_ROLES = ("text", "entry", "spin button", "slider")
 
 
@@ -218,17 +147,13 @@ def where(role, name, contains=False):
     """Where on screen EDM's control of this role and name is: its centre, or None. With
     `contains`, a name that starts with `name` counts (menu items).
 
-    With a dialog open (each a window of its own, B42) only the dialog counts, as the main
-    window behind it takes no clicks, and only where EDM says it drew those words: AT-SPI
-    reaches a dialog too, but gives a control its whole rectangle even where the dialog has
-    scrolled it out of view, which can be a point inside the window on top of another control
-    (a click meant for a switch below the fold toggled nothing, 2026-11-08). A field in a
-    dialog is reached by `click_field`, from its label. With no dialog open, AT-SPI, as a
-    screen reader reads the window."""
+    Where EDM says it drew those words: in the dialog in front when one is open (each a window
+    of its own, B42, and the window behind takes no clicks), else in the main window. A field
+    in a dialog is reached by `click_field`, from its label."""
     texts, inner = drawn.dialog(ORACLE)
     if inner:
         return None if role in FIELD_ROLES else drawn.point(texts, inner, name, contains)
-    return atspi_where(role, name, contains)
+    return None if role in FIELD_ROLES else main_point(name, contains)
 
 
 def dialog_texts(call):
@@ -269,12 +194,6 @@ def scrolled_to(words, contains=False, field=False):
             last = seen
             scroll_dialog(notches, inner)
     return None
-
-
-def atspi_where(role, name, contains=False):
-    """Where AT-SPI alone (what a screen reader reads) says the control is."""
-    out = x(sys.executable, "-c", WHERE, role, name, "1" if contains else "0").stdout.strip().splitlines()
-    return json.loads(out[-1]).get("at") if out else None
 
 
 def click(role, name, seconds=10, contains=False):
@@ -341,13 +260,6 @@ def click_row(match, button="1", seconds=10):
     x("xdotool", "click", button)
     time.sleep(0.5)
     return True
-
-
-def spoken():
-    """What a screen reader finds of EDM over AT-SPI: the window's name, and
-    the names of its buttons."""
-    out = x(sys.executable, "-c", SPOKEN).stdout.strip().splitlines()
-    return json.loads(out[-1]) if out else None
 
 
 def tray_item():
@@ -536,17 +448,8 @@ def field_at(name):
 
 def click_field(name):
     """Clicks into the field labelled `name` and selects what it holds."""
-    # In a dialog's own window (see `where`): the window names each field for a screen
-    # reader, where it stands, so the field is reached by its name as Orca reaches it: an
-    # empty field draws only its hint, which EDM does not say it drew, and an aim beside the
-    # label missed it.
     def found():
         texts, inner = drawn.dialog(ORACLE)
-        if inner:
-            for role in FIELD_ROLES:
-                at = atspi_where(role, name)
-                if at and drawn.within(at, inner):
-                    return at
         return drawn.field_point(texts, inner, name) if inner else field_at(name)
     at = wait_for(found, 10) or scrolled_to(name, field=True)
     if not at:
@@ -571,7 +474,7 @@ def add_url_by_hand(url, then="Start now"):
             return missed("the Add URL button")
         if wait_for(lambda: dialog_open("Add URL"), 3):
             break
-        # Where EDM says it drew the toolbar's words, as AT-SPI's place for them may be old.
+        # Once more, where EDM says it drew the toolbar's words.
         at = main_point("Add URL")
         if at:
             x("xdotool", "mousemove", "--sync", str(at[0]), str(at[1]))
@@ -586,10 +489,10 @@ def add_url_by_hand(url, then="Start now"):
     return click("push button", then) or missed(f"Download details' {then}")
 
 
-def main_point(words):
+def main_point(words, contains=False):
     """Where EDM says it drew `words` in its main window, on screen."""
     geo = win_geo()
-    return drawn.main_point(ORACLE, geo and (geo["X"], geo["Y"]), words)
+    return drawn.main_point(ORACLE, geo and (geo["X"], geo["Y"]), words, contains)
 
 
 def dialog_open_list():
@@ -888,14 +791,6 @@ def human_session(home, env, app):
         url = files.url("by-hand.bin")
         check("the Add URL button, clicked, opens New download",
               click("push button", "Add URL") and click_field("Address"))
-        # Read as a screen reader reads it (Orca reads AT-SPI): the dialog is a window of its
-        # own, given its own AccessKit adapter by EDM's eframe, so its buttons are
-        # there, not only the main window's.
-        def read_in_dialog():
-            inner = drawn.dialog(ORACLE)[1]
-            return inner and all(drawn.within(atspi_where("push button", b), inner) for b in ("OK", "Cancel"))
-        check("a screen reader finds the dialog's own buttons (OK and Cancel), in the dialog's window",
-              bool(wait_for(read_in_dialog, 10)))
         type_text(url)
         check("its OK, clicked after typing the address, opens Download details",
               click("push button", "OK") and wait_for(lambda: where("push button", "Start now"), 10))
@@ -1136,120 +1031,6 @@ def end_panel(parts):
         part.wait(10)
 
 
-# What a screen reader is told of the main window's list, in a process of its own
-# as SPOKEN is: the tables, how many rows, the headings' and cells' names, each push button and
-# whether it can be used, each progress bar's value and what each status bar says.
-TOLD = r"""
-import json, os, pyatspi
-desktop = pyatspi.Registry.getDesktop(0)
-out = {"frames": [], "tables": [], "rows": 0, "headers": [], "cells": [], "buttons": [], "bars": [],
-       "status": []}
-def main_title(name):
-    return name == "EDM" or name.endswith(" — EDM")
-def walk(node, inside, depth=0):
-    if node is None or depth > 60:
-        return
-    role, name = node.getRoleName(), node.name or ""
-    if role == "frame":
-        out["frames"].append(name)
-        inside = main_title(name)
-    elif inside and role == "table":
-        out["tables"].append(name)
-    elif inside and role == "table row":
-        out["rows"] += 1
-    elif inside and role == "column header":
-        out["headers"].append(name)
-    elif inside and role == "table cell":
-        out["cells"].append(name)
-    elif inside and role == "push button":
-        out["buttons"].append([name, node.getState().contains(pyatspi.STATE_SENSITIVE)])
-    elif inside and role == "progress bar":
-        try:
-            out["bars"].append(node.queryValue().currentValue)
-        except Exception:
-            out["bars"].append(None)
-    elif inside and role == "status bar":
-        out["status"].append(name)
-    for i in range(node.childCount):
-        walk(node[i], inside, depth + 1)
-for i in range(desktop.childCount):
-    app = desktop[i]
-    if app and app.name in os.environ["EDM_ATSPI_APPS"].split(","):
-        walk(app, False)
-print(json.dumps(out))
-"""
-
-
-def told():
-    """What a screen reader is told of the main window's list (`TOLD`)."""
-    out = x(sys.executable, "-c", TOLD).stdout.strip().splitlines()
-    try:
-        return json.loads(out[-1]) if out else {}
-    except ValueError:
-        return {}
-
-
-def table_as_read():
-    """Gaps row U23, read over AT-SPI as Orca reads it, on an EDM and a home of their own: the
-    list a table named Downloads, a row for each download under the headings' row, its headings
-    and cells named; a greyed button told off (Delete with nothing chosen); a running download's
-    bar valued from 0 to 100; "X finished." and "X failed: reason" said in the status region.
-    Not read here: a heading's place and sort and Connections' open or shut state, which
-    AccessKit's AT-SPI adapter does not give. Returns the EDM, still running."""
-    global ORACLE
-    print("\nwhat a screen reader is told of the list, over AT-SPI")
-    home = pathlib.Path(tempfile.mkdtemp(prefix="edm-told-"))
-    (home / "downloads").mkdir()
-    (home / "settings.json").write_text(json.dumps({
-        "download_dir": str(home / "downloads"), "show_progress": False, "show_complete": False,
-        "popups_version": 3}), encoding="utf-8")
-    files = SlowFiles()
-    app = edm_popen([str(BINARY), "--control", "0"], env=dict(os.environ, EDM_HOME=str(home)),
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        if not wait_for(edm_windows, 30):
-            check("EDM opens its window for the list's reading", False)
-            return app
-        ORACLE = oracle(home)
-        slow, done, gone = files.url("slow-told.bin"), files.url("small-told.bin"), files.url("missing-told.bin")
-        ORACLE("downloads.add", urls=[slow])
-        wait_for(lambda: state_of(home, slow) == "running", 20)
-        # The tree is built once a reader asks, and the cells are told once one reads.
-        wait_for(lambda: told().get("rows", 0) >= 2, 20)
-        # Said for twelve seconds from a point of the status region of its own: read at once.
-        ORACLE("downloads.add", urls=[done])
-        wait_for(lambda: state_of(home, done) in ("completed", "failed"), 30)
-        said = wait_for(lambda: [s for s in told().get("status", []) if "small-told.bin finished." in s], 10)
-        check("\"X finished.\" is said in the status region", said, str(told().get("status")))
-        ORACLE("downloads.add", urls=[gone])
-        wait_for(lambda: state_of(home, gone) == "failed", 30)
-        said = wait_for(lambda: [s for s in told().get("status", []) if "missing-told.bin failed: " in s], 10)
-        check("and \"X failed: reason\"", said, str(told().get("status")))
-
-        ORACLE("ui.select", ids=[])
-        time.sleep(1)
-        now = told()
-        cells, rows = now.get("cells", []), ORACLE("queue.list") or []
-        check("the list is a table named Downloads", "Downloads" in now.get("tables", []), str(now.get("tables")))
-        check("a row for each download under the headings' row", now.get("rows") == len(rows) + 1,
-              f"{now.get('rows')} rows for {len(rows)} downloads")
-        check("the headings named as the columns are",
-              all(h in now.get("headers", []) for h in ("File name", "Size", "Status")), str(now.get("headers")))
-        check("each download's name a cell of its row",
-              all(n in cells for n in ("slow-told.bin", "small-told.bin", "missing-told.bin")), str(cells[:24]))
-        buttons = now.get("buttons", [])
-        # AccessKit's AT-SPI adapter before 0.21 marks every button usable (docs/gaps.md U23).
-        check("a greyed button is told off: Delete with nothing chosen, Add URL not",
-              ["Delete", False] in buttons and ["Add URL", True] in buttons, str(buttons[:16]))
-        bars = [b for b in now.get("bars", []) if isinstance(b, (int, float)) and 0 <= b <= 100]
-        check("the running download's bar has its value, 0 to 100",
-              bars and state_of(home, slow) == "running", f"{now.get('bars')}, {state_of(home, slow)}")
-        ORACLE("command.run", id="downloads.stop_all")
-        return app
-    finally:
-        files.server.shutdown()
-
-
 def tray_host_timing(env):
     """A tray host that is not there, or comes after EDM: at login EDM can
     start before the panel, and GNOME without its extension has none."""
@@ -1364,7 +1145,6 @@ def main():
         "attempts": 3,
     }), encoding="utf-8")
     env = dict(os.environ, EDM_HOME=str(home))
-    screen_reader_on()
     app = edm_popen([str(BINARY), "--control", "0"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
         print("the window and the tray, with real input")
@@ -1372,35 +1152,7 @@ def main():
         global ORACLE
         ORACLE = oracle(home)
 
-        orca_log = os.environ.get("EDM_ORCA_LOG")
-        if not orca_log:
-            # Read the way a screen reader reads; with Orca running, Orca
-            # itself is the reader, below.
-            heard = wait_for(spoken, 20)
-            frames, buttons = heard or ([], [])
-            check("a screen reader finds the window, named EDM", any(is_main_title(f or "") for f in frames),
-                  str(frames))
-            check("and every button in it has a name", buttons and all(b.strip() for b in buttons),
-                  f"{len([b for b in buttons if not b.strip()])} of {len(buttons)} unnamed")
-            check("among them Add URL", "Add URL" in buttons, str(buttons[:20]))
-        else:
-            # Orca, the screen reader itself, is running: Tab through the
-            # window and hear what it says.
-            window = edm_windows()[0]
-            x("xdotool", "windowactivate", "--sync", window)
-            for _ in range(2):
-                time.sleep(1)
-                x("xdotool", "key", "Tab")
-            def said():
-                log = pathlib.Path(orca_log)
-                text = log.read_text(errors="replace", encoding="utf-8") if log.exists() else ""
-                return [line.split("SPEECH OUTPUT: ", 1)[1].split("{")[0].strip()
-                        for line in text.splitlines() if "SPEECH OUTPUT: " in line]
-            heard = wait_for(lambda: [s for s in said() if "push button" in s], 15) and said()
-            check("Orca names the window: EDM frame", any("EDM frame" in s for s in heard or []), str(heard))
-            check("and says each button as Tab reaches it",
-                  any(s.endswith("push button.'") for s in heard or []), str(heard))
-        check("and puts its item in the tray, with its menu", wait_for(tray_icon, 20), "nothing registered")
+        check("EDM puts its item in the tray, with its menu", wait_for(tray_icon, 20), "nothing registered")
 
         # Closed through the window manager, as a person closes it.
         window = edm_windows()[0]
@@ -1484,7 +1236,6 @@ def main():
         end(app)
         app = tray_host_timing(env)
         end(app)
-        app = table_as_read()
     finally:
         end(app)
     print()

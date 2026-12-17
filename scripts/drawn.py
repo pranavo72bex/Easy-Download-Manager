@@ -102,7 +102,7 @@ def dialog_point(call, words, contains=False):
     return point(texts, inner, words, contains) if inner else None
 
 
-def main_point(call, origin, words):
+def main_point(call, origin, words, contains=False):
     """Where `words` are drawn in EDM's main window, whose content's corner is at `origin`."""
     if not (call and origin):
         return None
@@ -110,4 +110,4 @@ def main_point(call, origin, words):
         texts = [t for t in (call("ui.texts") or {}).get("texts") or [] if t.get("window") == "main"]
     except (OSError, RuntimeError, ValueError):
         return None
-    return point(texts, origin, words)
+    return point(texts, origin, words, contains)
