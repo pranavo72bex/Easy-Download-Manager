@@ -5,8 +5,6 @@
 
 //! Pieces of a row's cells (`row_cells`): the name's words, and the bar of how far it is.
 
-use gpui::relative;
-
 use super::*;
 use crate::window::theme::Theme;
 
@@ -22,35 +20,12 @@ pub(crate) fn name_drawn(name: &SharedString, screen: &Screen) -> impl IntoEleme
         .child(screen.label(name.clone()))
 }
 
-/// A bar's track and its gliding fill, `f` of the way along, as tall as it is put in.
-fn track(id: u64, f: f64, theme: Theme) -> gpui::Div {
-    let target = f.clamp(0.0, 1.0) as f32;
-    // The bar's own colour (`Theme::bar`), on a chosen row too, whose soft tint it reads on; the
-    // chosen row's own colours (`Theme::chosen`) would draw it in the words' colour.
-    let fill = div().h_full().rounded_full().bg(theme.bar);
-    div()
-        .w_full()
-        // A rounded 4-point bar, its fill gliding and a sheen sweeping it while it runs (the
-        // maintainer, 2026-12-14: "animation of download should be modern").
-        .rounded_full()
-        .overflow_hidden()
-        .bg(theme.separator)
-        // Filled from the right where the window is mirrored.
-        .when(crate::window::mirror::rtl(), |track| {
-            track.flex().flex_row_reverse()
-        })
-        .child(glided(id, target, fill))
-}
-
-/// A progress bar's height, in points.
-pub(crate) const BAR: f32 = 4.0;
-
 /// A download's bar as its state draws it: blue while it runs, the sheen sweeping it; grey
 /// while it waits or is stopped; amber where it failed with some of it come; the fill and fade
 /// of one just finished. None for a finished or cancelled one, or one not begun.
 pub(crate) fn row_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
     use edm_core::State;
-    if let Some(settling) = finishing_bar(row, theme) {
+    if let Some(settling) = finishing_bar(row) {
         return Some(settling);
     }
     // Running in two or more ranges at once: its slices.
@@ -105,16 +80,6 @@ thread_local! {
     > = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-/// How long a bar's glide takes: 240 ms on a quick ease, the fill flowing to each new figure
-/// and resting there until the next (the maintainer's animation reference, 2026-12-14; it was
-/// linear over the whole tick).
-const GLIDE: std::time::Duration = crate::widgets::motion::FILL;
-
-/// Where a glide from `from` to `to`, set out `elapsed` ago, stands now.
-fn glide_at(from: f32, to: f32, elapsed: std::time::Duration, over: std::time::Duration) -> f32 {
-    from + (to - from) * crate::widgets::motion::OUT.after(elapsed, over)
-}
-
 /// How often a gliding bar is drawn again: 60 times a second, for the 240 ms of its glide and
 /// then not at all until the next figure (the maintainer, 2026-12-14: "animation needs
 /// refinement"; 30 a second left a 240 ms glide seven steps, seen as a stutter). GPUI's own
@@ -135,28 +100,17 @@ impl Drop for FrameDue {
     }
 }
 
-/// A bar's fill at `target` of its track, gliding there from where it is drawn now rather than
-/// jumping at each tick: drawn where it stands at this moment, and while it moves
-/// the window is drawn again [`GLIDE_FRAME`] later. None where the system asks for less motion.
-pub(super) fn glided(id: u64, target: f32, fill: gpui::Div) -> AnyElement {
-    glided_over(id, target, fill, GLIDE)
-}
-
-/// As [`glided`], the glide taking `over`: a slice read twice a second glides the whole half
-/// second, so it never stands still between reads.
-pub(super) fn glided_over(
-    id: u64,
-    target: f32,
-    fill: gpui::Div,
-    over: std::time::Duration,
-) -> AnyElement {
+/// Where a square's level stands, gliding to `target` at an even pace over `over` (a slice read
+/// twice a second moves the whole half second, never easing to a stop between reads), and the
+/// frame request while it moves. None of it where the system asks for less motion.
+pub(super) fn level(id: u64, target: f32, over: std::time::Duration) -> (f32, Option<AnyElement>) {
     let now = std::time::Instant::now();
     let (from, to, set_out) = GLIDES.with(|g| {
         let mut g = g.borrow_mut();
         let entry = g.entry(id).or_insert((target, target, now));
         if (entry.1 - target).abs() > 0.0005 {
-            // From where the bar stands, not from the last figure: no jump back at a tick.
-            let here = glide_at(entry.0, entry.1, now - entry.2, over);
+            // From where it stands, not from the last figure: no jump back at a read.
+            let here = level_at(entry.0, entry.1, now - entry.2, over);
             *entry = (here, target, now);
         }
         *entry
@@ -166,33 +120,40 @@ pub(super) fn glided_over(
         || (to - from).abs() < 0.0005
         || elapsed >= over
     {
-        return fill.w(relative(to)).into_any_element();
+        return (to, None);
     }
-    fill.w(relative(glide_at(from, to, elapsed, over)))
-        .child(
-            gpui::canvas(
-                |_, window, cx| {
-                    if GLIDE_FRAME_DUE.get() {
-                        return;
-                    }
-                    GLIDE_FRAME_DUE.set(true);
-                    // Asked for again by the next glide however this ends: a window closed
-                    // before the frame drops the wait, and its guard with it.
-                    let due = FrameDue;
-                    window
-                        .spawn(cx, async move |cx| {
-                            cx.background_executor().timer(GLIDE_FRAME).await;
-                            drop(due);
-                            let _ = cx.update(|window, _| window.refresh());
-                        })
-                        .detach();
-                },
-                |_, _, _, _| {},
-            )
-            .absolute()
-            .size_0(),
-        )
-        .into_any_element()
+    (level_at(from, to, elapsed, over), Some(frame_request()))
+}
+
+/// Where an even glide from `from` to `to`, set out `elapsed` ago, stands now.
+fn level_at(from: f32, to: f32, elapsed: std::time::Duration, over: std::time::Duration) -> f32 {
+    from + (to - from) * (elapsed.as_secs_f32() / over.as_secs_f32()).min(1.0)
+}
+
+/// A frame asked for [`GLIDE_FRAME`] from now: one for every glide drawn this frame.
+fn frame_request() -> AnyElement {
+    gpui::canvas(
+        |_, window, cx| {
+            if GLIDE_FRAME_DUE.get() {
+                return;
+            }
+            GLIDE_FRAME_DUE.set(true);
+            // Asked for again by the next glide however this ends: a window closed before the
+            // frame drops the wait, and its guard with it.
+            let due = FrameDue;
+            window
+                .spawn(cx, async move |cx| {
+                    cx.background_executor().timer(GLIDE_FRAME).await;
+                    drop(due);
+                    let _ = cx.update(|window, _| window.refresh());
+                })
+                .detach();
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .size_0()
+    .into_any_element()
 }
 
 /// The ids the list held at its last read, and for each row added since, when the read that
@@ -320,41 +281,27 @@ pub(crate) fn settling(id: u64, running: bool, finished: bool) -> bool {
 }
 
 /// `row`'s settling bar where it has just finished ([`settling`]), or none.
-pub(crate) fn finishing_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
+pub(crate) fn finishing_bar(row: &Entry) -> Option<AnyElement> {
     use edm_core::State;
     let (running, finished) = (row.state == State::Running, row.state == State::Completed);
-    settling(row.id, running, finished).then(|| settled_track(row.id, theme))
+    let settles = settling(row.id, running, finished);
+    if !settles && !running {
+        super::slices::forget(row.id);
+    }
+    settles.then(|| settled_track(row.id))
 }
 
-/// A just-finished download's bar: full (glided there from where it stood), then faded out
-/// over the second half of [`SETTLE`].
-pub(crate) fn settled_track(id: u64, theme: Theme) -> AnyElement {
+/// A just-finished download's bar: its blocks all whole, then faded out over the second half
+/// of [`SETTLE`].
+pub(crate) fn settled_track(id: u64) -> AnyElement {
     use gpui::{Animation, AnimationExt};
     div()
         .w_full()
-        .h(px(BAR + space::XXS))
-        .flex()
-        .flex_col()
-        .justify_end()
-        .child(track(id, 1.0, theme).h(px(BAR)).with_animation(
+        .with_animation(
             gpui::ElementId::Name(format!("settle-{id}").into()),
             Animation::new(SETTLE),
-            |track, delta| {
-                // A spring's pop as it locks full (the maintainer's animation reference), then
-                // the fade.
-                let elapsed = SETTLE.mul_f32(delta);
-                let pop = if STILL.load(std::sync::atomic::Ordering::Relaxed) {
-                    1.0
-                } else {
-                    crate::widgets::motion::pop(elapsed)
-                };
-                track.h(px(BAR * pop)).opacity(if delta < 0.5 {
-                    1.0
-                } else {
-                    2.0 * (1.0 - delta)
-                })
-            },
-        ))
+            move |holder, delta| holder.child(super::slices::finished_blocks(id, delta)),
+        )
         .into_any_element()
 }
 
@@ -628,7 +575,3 @@ pub(super) fn status_cell(
 
 #[cfg(test)]
 mod room_tests;
-/// The sheen's bands, widest and faintest first, each a share of the bar: laid over each other
-/// they rise from clear to 65% white in the middle.
-pub(super) const SHEEN_BANDS: [(f32, f32); 4] =
-    [(0.4, 0.12), (0.28, 0.16), (0.16, 0.2), (0.06, 0.17)];

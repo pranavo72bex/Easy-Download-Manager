@@ -232,9 +232,9 @@ pub struct DownloadSettings {
     /// to the engine's most, never past a site's own limit. On at first (2026-12-14).
     #[serde(default)]
     pub connections_auto: bool,
-    /// Range slices by the file's size (Auto), not `connections`: on at first (the
-    /// maintainer, 2026-12-14). `false` is written when a number is chosen.
-    #[serde(default = "crate::settings::yes")]
+    /// Range slices by the file's size (Auto), not `connections`: off at first, 32 slices
+    /// (the maintainer, 2026-12-17: "Make default connection 32 instead of auto").
+    #[serde(default)]
     pub slices_auto: bool,
     /// Days after which a finished download leaves the list, its file left where it was saved
     ///; 0, the default, keeps every one.
@@ -282,7 +282,7 @@ pub const METERED_WAIT: &str = "wait";
 impl Default for DownloadSettings {
     fn default() -> Self {
         DownloadSettings {
-            connections: 16,
+            connections: 32,
             concurrency: 3,
             stream_quality: default_quality(),
             watch_folder: String::new(),
@@ -298,7 +298,7 @@ impl Default for DownloadSettings {
             // "work out of the box").
             prefer_h264: true,
             connections_auto: true,
-            slices_auto: true,
+            slices_auto: false,
             forget_after_days: 0,
             on_metered: go_on(),
             battery_below: 0,

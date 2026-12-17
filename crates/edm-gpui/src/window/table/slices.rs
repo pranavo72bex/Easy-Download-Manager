@@ -15,25 +15,27 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use edm_core::{Connection, Entry, State};
-use gpui::{div, prelude::*, relative, AnyElement, Context};
+use gpui::{div, prelude::*, AnyElement, Context};
 
-use crate::widgets::motion;
 use crate::window::list::Downloads;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-/// A slice's colour on the second network: the reference's mirror stream.
-const SECOND: u32 = 0x6366f1;
-/// A slice's colour on the first network: the reference's blue.
-const FIRST: u32 = 0x2b7fe0;
+/// A whole block's orange, as the maintainer's picture (2026-12-17).
+const FIRST: u32 = 0xee7d31;
+/// The block being filled: a deeper orange.
+const FILLING: u32 = 0xe0622a;
+/// A slice's colour on the second network: the reference's mirror stream, burnt orange.
+const SECOND: u32 = 0xc2410c;
+/// How strong an empty container's orange is: a pale tint of [`FIRST`].
+const EMPTY: f32 = 0.18;
 
-/// The blocks' height, and the gap and corner between them, in points: 8 tall, 2 apart and
-/// round, however many there are.
-const HEIGHT: f32 = 8.0;
-/// A block's width: twice its height, the maintainer's picture's shape (2026-12-15).
-const BLOCK_W: f32 = 16.0;
-const GAP: f32 = 2.0;
-const CORNER: f32 = 2.0;
+/// The blocks' height, width, gap and corner, in points: rounded squares, as the maintainer's
+/// picture (2026-12-17).
+const HEIGHT: f32 = 10.0;
+const BLOCK_W: f32 = 10.0;
+const GAP: f32 = 2.5;
+const CORNER: f32 = 2.5;
 
 /// How often the slices are read again.
 const READ_EVERY: Duration = Duration::from_millis(500);
@@ -43,13 +45,16 @@ const READ_UNSEEN_EVERY: Duration = Duration::from_millis(100);
 thread_local! {
     /// Each running download's slices, as last read.
     static SLICES: RefCell<HashMap<u64, Vec<Connection>>> = RefCell::new(HashMap::new());
-    /// When each slice was first seen whole, for its pop.
-    static LOCKED: RefCell<HashMap<(u64, usize), Instant>> = RefCell::new(HashMap::new());
     /// When the slices were last asked for, and whether a read is under way.
     static READ_AT: Cell<Option<Instant>> = const { Cell::new(None) };
     static READING: Cell<bool> = const { Cell::new(false) };
     /// A waiting slice clicked, to be fetched next: its download and first byte.
     static CLICKED: Cell<Option<(u64, u64)>> = const { Cell::new(None) };
+    /// How many slices each running download is expected to have, before its slices are read:
+    /// its empty containers are drawn first.
+    static EXPECTED: RefCell<HashMap<u64, usize>> = RefCell::new(HashMap::new());
+    /// How many blocks each download's bar last drew, for its finish.
+    static LAST: RefCell<HashMap<u64, usize>> = RefCell::new(HashMap::new());
 }
 
 /// The running downloads' slices asked for again, at most twice a second, off the window's
@@ -69,9 +74,29 @@ pub(crate) fn refresh_slices(view: &Downloads, cx: &mut Context<Downloads>) {
         .filter(|r| r.state == State::Running)
         .map(|r| r.id)
         .collect();
+    // Its own count, else Auto's by size, else the setting's (the server may allow fewer; the
+    // first read then corrects it within a tenth of a second).
+    let d = &view.known.drawn.downloads;
+    EXPECTED.with(|e| {
+        let mut e = e.borrow_mut();
+        e.clear();
+        for r in view
+            .known
+            .busy
+            .values()
+            .filter(|r| r.state == State::Running)
+        {
+            let n = match (r.slices, d.slices_auto, r.progress.total) {
+                (n, _, _) if n > 0 => n as usize,
+                (_, true, Some(size)) => edm_core::slices_for(size),
+                (_, true, None) => 1,
+                _ => d.connections,
+            };
+            e.insert(r.id, n);
+        }
+    });
     if running.is_empty() {
         SLICES.with(|s| s.borrow_mut().clear());
-        LOCKED.with(|l| l.borrow_mut().clear());
         return;
     }
     // One just started, or not yet drawn as slices, is read at once (issue 360: the slices
@@ -118,80 +143,55 @@ pub(crate) fn refresh_slices(view: &Downloads, cx: &mut Context<Downloads>) {
 
 /// The download's bar as its slices, where it runs in two or more; none otherwise (the plain
 /// bar then draws it).
-pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
+pub(crate) fn slices_bar(row: &Entry, _theme: Theme) -> Option<AnyElement> {
     if row.state != State::Running {
         return None;
     }
-    let slices = SLICES.with(|s| s.borrow().get(&row.id).cloned())?;
+    let Some(slices) = SLICES.with(|s| s.borrow().get(&row.id).cloned()) else {
+        // Not read yet: the containers it will fill, empty.
+        let n = EXPECTED.with(|e| e.borrow().get(&row.id).copied())?;
+        return (n >= 2).then(|| containers(row.id, n));
+    };
     if slices.len() < 2 {
         return None;
     }
-    // Every block its full size however many (the maintainer, 2026-12-15: "the square got so
-    // small in 32 connections"); a row too narrow wraps them.
-    let (gap, corner) = (GAP, CORNER);
+    LAST.with(|l| l.borrow_mut().insert(row.id, slices.len()));
     let count = slices.len();
-    let mut moving = false;
-    let blocks = slices.iter().enumerate().map(|(i, slice)| {
-        let f = slice.done as f32 / span(slice) as f32;
-        let done = f >= 1.0;
-        let fetching = slice.started && !done;
-        let waiting = !slice.started && slice.done == 0;
-        let (id, from) = (row.id, slice.start);
-        moving |= fetching;
-        let colour = if slice.second {
-            gpui::rgb(SECOND).into()
-        } else {
-            block_colour(i, theme)
-        };
-        let colour = if done {
-            colour
-        } else {
-            colour.opacity(0.85 + 0.15 * super::cells::breath())
-        };
-        let pop = if done { popped(row.id, i) } else { 1.0 };
-        let key = row.id.wrapping_mul(1 << 8) ^ i as u64;
-        let fill = div().h_full().bg(colour);
-        let tip = tip(i, count, slice);
-        div()
-            .id(("slice", key))
-            .relative()
-            // Many slices narrow to share one line, so a running row keeps its height.
-            .flex_shrink(1.0)
-            .min_w(px(1.0))
-            .w(px(BLOCK_W))
-            .h(px(HEIGHT * pop))
-            .rounded(px(corner))
-            .overflow_hidden()
-            .bg(theme.separator)
-            .when(crate::window::mirror::rtl(), |s| {
-                s.flex().flex_row_reverse()
-            })
-            .child(super::cells::glided_over(key, f.min(1.0), fill, READ_EVERY))
-            .when(fetching, |s| s.children(edge_sheen(f)))
-            // A waiting slice clicked is fetched next.
-            .when(waiting, |s| {
-                s.cursor_pointer().on_click(move |_, window, _| {
-                    CLICKED.set(Some((id, from)));
-                    window.refresh();
+    let mut frame = None;
+    let blocks: Vec<_> = slices
+        .iter()
+        .enumerate()
+        .map(|(i, slice)| {
+            let f = (slice.done as f32 / span(slice) as f32).min(1.0);
+            let fetching = slice.started && f < 1.0;
+            let waiting = !slice.started && slice.done == 0;
+            let (id, from) = (row.id, slice.start);
+            let key = row.id.wrapping_mul(1 << 8) ^ i as u64;
+            let (level, asks) = super::cells::level(key, f, READ_EVERY);
+            if frame.is_none() {
+                frame = asks;
+            }
+            let colour = if slice.second { SECOND } else { FIRST };
+            let tip = tip(i, count, slice);
+            block()
+                .id(("slice", key))
+                .bg(shade(colour, level))
+                // The square being fetched is ringed in the deeper orange.
+                .when(fetching, |b| b.border_1().border_color(gpui::rgb(FILLING)))
+                // A waiting slice clicked is fetched next.
+                .when(waiting, |b| {
+                    b.cursor_pointer().on_click(move |_, window, _| {
+                        CLICKED.set(Some((id, from)));
+                        window.refresh();
+                    })
                 })
-            })
-            .tooltip(move |window, cx| {
-                gpui_component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
-            })
-    });
-    Some(
-        div()
-            .mt(px(crate::widgets::space::XXS))
-            .w_full()
-            .flex()
-            .items_end()
-            .gap_x(px(gap))
-            .children(blocks)
-            .when(moving && !super::cells::still(), |bar| {
-                bar.child(motion::next_frame(crate::widgets::motion::STEADY))
-            })
-            .into_any_element(),
-    )
+                .tooltip(move |window, cx| {
+                    gpui_component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                })
+                .into_any_element()
+        })
+        .collect();
+    Some(grid(blocks, frame))
 }
 
 /// A slice's span in bytes, at least one.
@@ -214,115 +214,116 @@ fn tip(i: usize, count: usize, slice: &Connection) -> gpui::SharedString {
     .into()
 }
 
-/// A whole slice's height as a share of its own: its spring's pop from when it was first seen
-/// whole, then 1.
-fn popped(id: u64, i: usize) -> f32 {
-    if super::cells::still() {
-        return 1.0;
-    }
-    let at = LOCKED.with(|l| *l.borrow_mut().entry((id, i)).or_insert_with(Instant::now));
-    motion::pop(at.elapsed())
-}
-
-/// The light at a fetching slice's leading edge, crossing it in 1.4 s on the standard curve.
-fn edge_sheen(f: f32) -> Option<AnyElement> {
-    if crate::window::mirror::rtl() {
-        return None;
-    }
-    let sweep = motion::SWEEP.as_millis();
-    let linear = (std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis())
-        % sweep) as f32
-        / sweep as f32;
-    let phase = motion::STANDARD.at(linear);
-    Some(
-        div()
-            .absolute()
-            .top_0()
-            .left_0()
-            .h_full()
-            .w(relative(f.clamp(0.0, 1.0)))
-            .overflow_hidden()
-            // The bar's own soft bands, brightest in their middle.
-            .children(super::cells::SHEEN_BANDS.iter().map(|(width, alpha)| {
-                let left = phase * 1.4 - 0.4 + (0.4 - width) / 2.0;
-                div()
-                    .absolute()
-                    .top_0()
-                    .h_full()
-                    .w(relative(*width))
-                    .left(relative(left))
-                    .bg(gpui::Rgba {
-                        r: 1.0,
-                        g: 1.0,
-                        b: 1.0,
-                        a: *alpha * 0.5, // half the plain bar's: the fill reads as solid colour
-                    })
-            }))
-            .into_any_element(),
-    )
-}
-
 /// How many even blocks a bar without slices is drawn as (the maintainer's picture,
 /// 2026-12-15).
 const BLOCKS: usize = 10;
 
-/// The blocks' colours in turn, blue and teal, as the maintainer's picture draws them.
-fn block_colour(i: usize, _theme: Theme) -> gpui::Hsla {
-    if matches!(i % 5, 1 | 4) {
-        gpui::rgb(SECOND).into()
-    } else {
-        gpui::rgb(FIRST).into()
-    }
+/// How many squares a line holds before the grid wraps, as a contribution graph's rows: 32
+/// slices are two lines of 16 (the maintainer, 2026-12-17: "like github contribution graph").
+const COLUMNS: usize = 16;
+
+/// A square's colour `level` of the way from its empty tint to `colour`: it deepens as it fills.
+fn shade(colour: u32, level: f32) -> gpui::Hsla {
+    gpui::Hsla::from(gpui::rgb(colour)).opacity(EMPTY + (1.0 - EMPTY) * level.clamp(0.0, 1.0))
 }
 
-/// A download's bar as [`BLOCKS`] even blocks filled in turn, `f` of the way: those whole in
-/// blue and teal, the one filling lighter with the sheen at its edge, the rest grey. Where `tint`
-/// is given (stopped, failed), every filled block is that colour.
+/// One square, its size fixed however many there are.
+fn block() -> gpui::Div {
+    div()
+        .flex_none()
+        .w(px(BLOCK_W))
+        .h(px(HEIGHT))
+        .rounded(px(CORNER))
+}
+
+/// Squares in a grid of up to [`COLUMNS`] a line, wrapping where the row is narrower, with
+/// the frame request of any still gliding.
+fn grid(blocks: Vec<AnyElement>, frame: Option<AnyElement>) -> AnyElement {
+    div()
+        .mt(px(crate::widgets::space::XXS))
+        .max_w(px(COLUMNS as f32 * (BLOCK_W + GAP) - GAP))
+        .flex()
+        .flex_wrap()
+        .gap(px(GAP))
+        .children(blocks)
+        .children(frame)
+        .into_any_element()
+}
+
+/// `n` empty containers, as a bar's slices are drawn before any is filled.
+fn containers(id: u64, n: usize) -> AnyElement {
+    LAST.with(|l| l.borrow_mut().insert(id, n));
+    grid(
+        (0..n)
+            .map(|_| block().bg(shade(FIRST, 0.0)).into_any_element())
+            .collect(),
+        None,
+    )
+}
+
+/// A just-finished download's bar: as many squares as it last drew, all whole, then faded out
+/// (never a plain line at its end: the maintainer, 2026-12-17).
+pub(crate) fn finished_blocks(id: u64, delta: f32) -> AnyElement {
+    let n = LAST
+        .with(|l| l.borrow().get(&id).copied())
+        .unwrap_or(BLOCKS);
+    let fade = if delta < 0.5 {
+        1.0
+    } else {
+        2.0 * (1.0 - delta)
+    };
+    grid(
+        (0..n)
+            .map(|_| {
+                block()
+                    .bg(shade(FIRST, 1.0).opacity(fade))
+                    .into_any_element()
+            })
+            .collect(),
+        None,
+    )
+}
+
+/// A download no longer running or finishing: its count is forgotten.
+pub(crate) fn forget(id: u64) {
+    LAST.with(|l| l.borrow_mut().remove(&id));
+}
+
+/// A download's bar as [`BLOCKS`] even squares filled in turn, `f` of the way, each deepening
+/// as its share fills. Where `tint` is given (stopped, failed), the squares are that colour.
 pub(crate) fn blocks_bar(
     id: u64,
     f: f32,
     tint: Option<gpui::Hsla>,
     moving: bool,
-    theme: Theme,
+    _theme: Theme,
 ) -> AnyElement {
     let f = f.clamp(0.0, 1.0);
-    let blocks = (0..BLOCKS).map(|i| {
-        let part = (f * BLOCKS as f32 - i as f32).clamp(0.0, 1.0);
-        let whole = part >= 1.0;
-        let colour = tint.unwrap_or_else(|| block_colour(i, theme));
-        let colour = if whole {
-            colour
-        } else {
-            colour.opacity(0.85 + 0.15 * super::cells::breath())
-        };
-        let key = id.wrapping_mul(1 << 8) ^ (0x80 | i as u64);
-        div()
-            .relative()
-            .w(px(BLOCK_W))
-            .h_full()
-            .rounded(px(CORNER))
-            .overflow_hidden()
-            .bg(theme.separator)
-            .when(crate::window::mirror::rtl(), |s| {
-                s.flex().flex_row_reverse()
-            })
-            .child(super::cells::glided(key, part, div().h_full().bg(colour)))
-            .when(moving && part > 0.0 && !whole, |s| {
-                s.children(edge_sheen(part))
-            })
-    });
-    div()
-        .mt(px(crate::widgets::space::XXS))
-        .h(px(HEIGHT))
-        .flex()
-        .gap(px(GAP))
-        .children(blocks)
-        .when(moving && !super::cells::still(), |bar| {
-            bar.child(motion::next_frame(crate::widgets::motion::STEADY))
+    if moving {
+        LAST.with(|l| l.borrow_mut().insert(id, BLOCKS));
+    }
+    let mut frame = None;
+    let blocks = (0..BLOCKS)
+        .map(|i| {
+            let part = (f * BLOCKS as f32 - i as f32).clamp(0.0, 1.0);
+            let key = id.wrapping_mul(1 << 8) ^ (0x80 | i as u64);
+            let (level, asks) = super::cells::level(key, part, READ_EVERY);
+            if frame.is_none() {
+                frame = asks;
+            }
+            let colour = match tint {
+                Some(t) => t.opacity(EMPTY + (1.0 - EMPTY) * level),
+                None => shade(FIRST, level),
+            };
+            block()
+                .bg(colour)
+                .when(moving && part > 0.0 && part < 1.0, |b| {
+                    b.border_1().border_color(gpui::rgb(FILLING))
+                })
+                .into_any_element()
         })
-        .into_any_element()
+        .collect();
+    grid(blocks, frame)
 }
 
 #[cfg(test)]
@@ -395,9 +396,10 @@ mod tests {
         }
     }
 
-    /// A row with 64 slices in a 300-point column draws them on one line, as high as one block.
+    /// A row with 64 slices draws them as a contribution graph: lines of 16 whole squares, so
+    /// four lines, every square its full size however many there are.
     #[test]
-    fn sixty_four_slices_stay_on_one_line() {
+    fn sixty_four_slices_are_a_grid_of_whole_squares() {
         let row: Entry = serde_json::from_value(serde_json::json!({
             "id": 9_000_064,
             "url": "http://e.com/f",
@@ -417,6 +419,7 @@ mod tests {
         cx.open_window(gpui::size(px(400.0), px(200.0)), |_, _| SixtyFour(row));
         cx.run_until_parked();
         let h = BAR_H.with(|h| h.get());
-        assert!(h > 0.0 && h <= HEIGHT + 0.5, "bar is {h} high");
+        let four = 4.0 * HEIGHT + 3.0 * GAP;
+        assert!((h - four).abs() < 0.5, "bar is {h} high, not {four}");
     }
 }

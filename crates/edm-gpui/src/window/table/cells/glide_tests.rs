@@ -5,36 +5,35 @@
 
 use super::*;
 
-/// A bar glides from where it last stood to its new width, and stands still where its
-/// width has not changed.
+const OVER: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// A square glides from where it last stood to its new level, and stands still where its level
+/// has not changed.
 #[test]
-fn a_bar_glides_from_its_last_width_to_its_new_one() {
-    let fill = || div();
+fn a_square_glides_from_its_last_level_to_its_new_one() {
     let glide = |id| GLIDES.with(|g| g.borrow().get(&id).map(|&(from, to, _)| (from, to)));
-    let _ = glided(7_000_001, 0.2, fill());
-    assert_eq!(glide(7_000_001), Some((0.2, 0.2)), "a first width stands");
-    let _ = glided(7_000_001, 0.5, fill());
+    let _ = level(7_000_001, 0.2, OVER);
+    assert_eq!(glide(7_000_001), Some((0.2, 0.2)), "a first level stands");
+    let _ = level(7_000_001, 0.5, OVER);
     assert_eq!(glide(7_000_001), Some((0.2, 0.5)));
-    // Drawn again with the same width (a hover, a tick with no news): the same glide.
-    let _ = glided(7_000_001, 0.5, fill());
+    // Drawn again with the same level (a hover, a read with no news): the same glide.
+    let _ = level(7_000_001, 0.5, OVER);
     assert_eq!(glide(7_000_001), Some((0.2, 0.5)));
-    // A new width at once: from where the bar stands (hardly moved), not from 0.5, where
-    // it has not got to.
-    let _ = glided(7_000_001, 0.9, fill());
+    // A new level at once: from where it stands (hardly moved), not from 0.5.
+    let _ = level(7_000_001, 0.9, OVER);
     let (from, to) = glide(7_000_001).unwrap();
     assert!((0.2..0.3).contains(&from) && to == 0.9, "{from} to {to}");
 }
 
-/// A glide eases out quickly (most of the way in its first half) and is done in 240 ms, before
-/// the next tick of a running list.
+/// A glide moves at an even pace the whole time between reads, never easing to a stop
+/// (the maintainer, 2026-12-17: "animation smooth").
 #[test]
-fn a_glide_eases_out_and_ends_before_the_next_tick() {
+fn a_glide_moves_evenly_until_the_next_read() {
     use std::time::Duration;
-    assert_eq!(glide_at(0.2, 0.6, Duration::ZERO, GLIDE), 0.2);
-    assert!(glide_at(0.2, 0.6, GLIDE / 2, GLIDE) > 0.5);
-    assert!(GLIDE < crate::window::list::RUNNING);
-    assert_eq!(glide_at(0.2, 0.6, GLIDE, GLIDE), 0.6);
-    assert_eq!(glide_at(0.2, 0.6, GLIDE * 3, GLIDE), 0.6);
+    assert_eq!(level_at(0.2, 0.6, Duration::ZERO, OVER), 0.2);
+    assert!((level_at(0.2, 0.6, OVER / 2, OVER) - 0.4).abs() < 1e-6);
+    assert_eq!(level_at(0.2, 0.6, OVER, OVER), 0.6);
+    assert_eq!(level_at(0.2, 0.6, OVER * 3, OVER), 0.6);
     assert!(LEAVING_FOR < ARRIVING, "an exit is shorter than its enter");
 }
 
@@ -122,9 +121,9 @@ fn only_a_download_seen_finishing_settles() {
 #[test]
 fn settled_bars_leave_no_state() {
     let id = 9_000_101;
-    let _ = glided(id, 0.4, gpui::div());
+    let _ = level(id, 0.4, OVER);
     assert!(!settling(id, true, false));
-    let _ = glided(id, 0.6, gpui::div());
+    let _ = level(id, 0.6, OVER);
     assert!(settling(id, false, true), "seen finishing");
     assert!(
         !GLIDES.with(|g| g.borrow().contains_key(&id)),
@@ -141,28 +140,17 @@ fn settled_bars_leave_no_state() {
     assert!(!SETTLING.with(|s| s.borrow().contains_key(&(id + 1))));
 }
 
-/// A gliding bar is drawn where it stands at the moment, at 60 a second for its 240 ms and no
-/// more: not at the display's every refresh for as long as a download ran.
+/// A glide is drawn 60 times a second, and is on its way mid-glide.
 #[test]
-fn a_glide_is_drawn_a_few_times_a_tick_not_at_every_refresh() {
-    let frames = GLIDE.as_secs_f32() / GLIDE_FRAME.as_secs_f32();
-    assert!(
-        (10.0..=20.0).contains(&frames),
-        "{frames} frames a glide: too few read as jumps, more cost the window's CPU"
-    );
-    // Mid-glide, the bar is drawn on its way, and its glide is kept.
+fn a_glide_is_drawn_sixty_times_a_second() {
+    assert_eq!(GLIDE_FRAME, std::time::Duration::from_millis(16));
     let id = 7_000_101;
-    let _ = glided(id, 0.1, gpui::div());
-    let _ = glided(id, 0.9, gpui::div());
-    std::thread::sleep(GLIDE / 2);
-    let _ = glided(id, 0.9, gpui::div());
-    let (from, to, set_out) = GLIDES.with(|g| g.borrow()[&id]);
-    let here = glide_at(from, to, set_out.elapsed(), GLIDE);
-    assert!(here > 0.1 && here <= 0.9, "{here}");
-    std::thread::sleep(GLIDE);
-    assert_eq!(
-        glide_at(from, to, set_out.elapsed(), GLIDE),
-        0.9,
-        "done within its tick"
-    );
+    let _ = level(id, 0.1, OVER);
+    let _ = level(id, 0.9, OVER);
+    std::thread::sleep(OVER / 2);
+    let (here, frame) = level(id, 0.9, OVER);
+    assert!(here > 0.1 && here < 0.9 && frame.is_some(), "{here}");
+    std::thread::sleep(OVER);
+    let (here, frame) = level(id, 0.9, OVER);
+    assert!(here == 0.9 && frame.is_none(), "done by the next read");
 }

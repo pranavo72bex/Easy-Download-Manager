@@ -221,7 +221,7 @@ pub use limit::Limiter;
 
 pub use metalink::{is_metalink, parse as parse_metalink, Metalink};
 
-pub use plan::{plan, record as record_plan, Segment, MAX_CONNECTIONS};
+pub use plan::{plan, record as record_plan, slices_for, Segment, MAX_CONNECTIONS};
 
 pub use probe::{
     decode as decode_percent, filename_for, mime_essence, probe, sanitize as sanitize_name, Probe,

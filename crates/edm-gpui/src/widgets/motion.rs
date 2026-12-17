@@ -15,19 +15,7 @@ pub struct Curve(pub f32, pub f32, pub f32, pub f32);
 
 /// A fill and a panel's glide: `cubic-bezier(0.22, 1, 0.36, 1)`.
 pub const OUT: Curve = Curve(0.22, 1.0, 0.36, 1.0);
-/// The sheen's sweep: `cubic-bezier(0.4, 0, 0.2, 1)`.
-pub const STANDARD: Curve = Curve(0.4, 0.0, 0.2, 1.0);
-/// A finished bar's pop: `cubic-bezier(0.34, 1.56, 0.64, 1)`, past its end and back.
-pub const SPRING: Curve = Curve(0.34, 1.56, 0.64, 1.0);
 
-/// How long a fill takes to glide to a new figure.
-pub const FILL: Duration = Duration::from_millis(240);
-/// How long a sheen takes to cross a bar.
-pub const SWEEP: Duration = Duration::from_millis(1400);
-/// How long a finished bar's pop lasts.
-pub const POP: Duration = Duration::from_millis(320);
-/// How much taller a bar stands at its pop's height.
-pub const POP_GROWTH: f32 = 0.28;
 /// How long the side panel takes to open from its rail or shut to it.
 pub const PANEL: Duration = Duration::from_millis(240);
 
@@ -77,20 +65,8 @@ impl Curve {
     }
 }
 
-/// A finished bar's height, as a share of its own, `elapsed` into its pop: up to
-/// 1 + [`POP_GROWTH`] and back to 1, springing.
-pub fn pop(elapsed: Duration) -> f32 {
-    if elapsed >= POP {
-        return 1.0;
-    }
-    1.0 + POP_GROWTH * (std::f32::consts::PI * SPRING.after(elapsed, POP)).sin()
-}
-
 /// A short motion's frames (a glide, a pop): 60 a second, for its quarter second alone.
 pub const QUICK: Duration = Duration::from_millis(16);
-/// A motion that lasts while a download runs (a sheen): 30 a second, not the display's every
-/// refresh.
-pub const STEADY: Duration = Duration::from_millis(33);
 
 /// Asks for the window to be drawn again `every` from now, for as long as this is drawn.
 pub fn next_frame(every: Duration) -> impl gpui::IntoElement {
@@ -133,25 +109,9 @@ mod tests {
 
     #[test]
     fn the_curves_start_and_end_where_css_does() {
-        for curve in [OUT, STANDARD, SPRING] {
-            assert_eq!(curve.at(0.0), 0.0);
-            assert_eq!(curve.at(1.0), 1.0);
-        }
-        // The quick ease is most of the way in its first third; the spring passes its end.
+        assert_eq!(OUT.at(0.0), 0.0);
+        assert_eq!(OUT.at(1.0), 1.0);
+        // The quick ease is most of the way in its first third.
         assert!(OUT.at(0.3) > 0.75, "{}", OUT.at(0.3));
-        assert!((0..100).any(|i| SPRING.at(i as f32 / 100.0) > 1.0));
-        assert!(
-            (STANDARD.at(0.5) - 0.78).abs() < 0.05,
-            "{}",
-            STANDARD.at(0.5)
-        );
-    }
-
-    #[test]
-    fn a_pop_rises_and_settles() {
-        assert_eq!(pop(Duration::ZERO), 1.0);
-        let top = (0..100).map(|i| pop(POP * i / 100)).fold(0.0, f32::max);
-        assert!(top > 1.2, "{top}");
-        assert_eq!(pop(POP), 1.0);
     }
 }

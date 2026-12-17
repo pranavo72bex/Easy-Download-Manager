@@ -376,6 +376,8 @@ impl World {
             },
             downloads: edm_shell::settings::DownloadSettings {
                 connections: 1,
+                // Auto, as the tests were written before 32 became the default.
+                slices_auto: true,
                 ..Default::default()
             },
             // The hint that Details shows a download's progress taken as given.
