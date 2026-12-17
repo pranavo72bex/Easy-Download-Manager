@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A download in many slices keeps them on one line (narrower blocks past what fits), so a running row no longer grows taller.
 - Screen-reader support is removed: EDM's window no longer publishes names, roles or spoken announcements to VoiceOver, Narrator or Orca.
 
 - A failed row says its reason in two or three words ("Link no longer works", "Disk full", "Download failed"); the whole sentence is on hover and in Download details (contract row B41).

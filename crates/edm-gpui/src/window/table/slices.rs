@@ -155,7 +155,9 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
         div()
             .id(("slice", key))
             .relative()
-            .flex_none()
+            // Many slices narrow to share one line, so a running row keeps its height.
+            .flex_shrink(1.0)
+            .min_w(px(1.0))
             .w(px(BLOCK_W))
             .h(px(HEIGHT * pop))
             .rounded(px(corner))
@@ -182,11 +184,8 @@ pub(crate) fn slices_bar(row: &Entry, theme: Theme) -> Option<AnyElement> {
             .mt(px(crate::widgets::space::XXS))
             .w_full()
             .flex()
-            .flex_wrap()
             .items_end()
             .gap_x(px(gap))
-            // Lines wrapped apart as far as the blocks are, by eye: a block's pop takes some.
-            .gap_y(px(gap * 2.0))
             .children(blocks)
             .when(moving && !super::cells::still(), |bar| {
                 bar.child(motion::next_frame(crate::widgets::motion::STEADY))
@@ -370,5 +369,54 @@ mod tests {
         assert!(slices_bar(&row, theme).is_some());
         row.state = State::Paused;
         assert!(slices_bar(&row, theme).is_none());
+    }
+
+    thread_local! {
+        static BAR_H: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
+    }
+
+    struct SixtyFour(Entry);
+
+    impl gpui::Render for SixtyFour {
+        fn render(
+            &mut self,
+            _: &mut gpui::Window,
+            _: &mut gpui::Context<Self>,
+        ) -> impl gpui::IntoElement {
+            let bar = slices_bar(&self.0, Theme::of(gpui::WindowAppearance::Light)).unwrap();
+            div()
+                .w(px(300.0))
+                .flex()
+                .flex_col()
+                .on_children_prepainted(|b, _, _| {
+                    BAR_H.with(|h| h.set(f32::from(b[0].size.height)))
+                })
+                .child(bar)
+        }
+    }
+
+    /// A row with 64 slices in a 300-point column draws them on one line, as high as one block.
+    #[test]
+    fn sixty_four_slices_stay_on_one_line() {
+        let row: Entry = serde_json::from_value(serde_json::json!({
+            "id": 9_000_064,
+            "url": "http://e.com/f",
+            "state": serde_json::to_value(State::Running).unwrap(),
+            "progress": {"downloaded": 5, "total": 6400, "speed": 1.0},
+            "filename": "f",
+        }))
+        .unwrap();
+        SLICES.with(|s| {
+            s.borrow_mut().insert(
+                row.id,
+                (0..64).map(|i| slice(i * 100, i * 100 + 99, 0)).collect(),
+            )
+        });
+        let mut cx = gpui::TestAppContext::single();
+        cx.update(gpui_component::init);
+        cx.open_window(gpui::size(px(400.0), px(200.0)), |_, _| SixtyFour(row));
+        cx.run_until_parked();
+        let h = BAR_H.with(|h| h.get());
+        assert!(h > 0.0 && h <= HEIGHT + 0.5, "bar is {h} high");
     }
 }
