@@ -7,70 +7,65 @@
 "Downloads" 156 7 232 29.5
 "View" 248 7 282 29.5
 "Help" 298 7 332 29.5
-"Add URL" 16 62 67 81.5
-"Resume" 97.5 61.5 141.5 81
-"Stop" 172 62 201 81.5
-"Delete" 221 62 265 81.5
-"Stop all" 810 62 868 81.5
-"Options" 888 62 939 81.5
-"Scheduler" 959 62 1024 81.5
-"Start queue" 1044 62 1124 81.5
-"Stop queue" 1168 62 1240 81.5
-"Categories" 16 108 88 127.5
-"All" 40 134 66 156.5
-"Unfinished" 40 178 125 200.5
-"Finished" 40 206 108 228.5
-"Queues" 16 243.5 60 263
-"Main queue" 40 269.5 125 292
-"Recheck queue" 40 297.5 150 320
-"Add EDM to your browser:" 236 99.5 438 122
-"Microsoft Edge" 461 99.5 579 122
-"Firefox" 617 99.5 676 122
-"Chrome and others" 714 99.5 857 122
-"Not now" 1194 99.5 1253 122
-"File name" 212 138.5 277 158
-"Size" 676 138.5 705 158
-"Status" 721 138.5 765 158
-"Time left" 953 138.5 1018 158
-"Transfer rate" 1049 138.5 1143 158
-"Last try date" 1159 138.5 1253 158
-"Nothing queued" 672.5 245 807.5 271
-"Add URL, paste a link, or send one from your browser." 517 275 963 297.5
-"Add URL" 710.5 315 769.5 337.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 509.5 355.5 970.5 375
-"0 downloads" 16 698.5 96 718
-"· Nothing downloading" 100 698.5 252 718
-"· Speed limiter" 256 698.5 364 718
+"Add URL" 1037 53.5 1088 73
+"Resume" 1120 54.5 1138 72.5
+"Stop" 1162 54.5 1180 72.5
+"Delete" 1204 54.5 1222 72.5
+"More" 1246 54.5 1264 72.5
+"Categories" 16 110 88 129.5
+"All" 40 136 66 158.5
+"Unfinished" 40 180 125 202.5
+"Finished" 40 208 108 230.5
+"Queues" 16 245.5 60 265
+"Main queue" 40 271.5 125 294
+"Recheck queue" 40 299.5 150 322
+"Add EDM to your browser:" 244 101.5 446 124
+"Microsoft Edge" 469 101.5 587 124
+"Firefox" 625 101.5 684 124
+"Chrome and others" 722 101.5 865 124
+"Not now" 1194 101.5 1253 124
+"File name" 220 145.5 285 165
+"Size" 894 145.5 923 165
+"Status" 939 145.5 983 165
+"Time left" 1171 145.5 1236 165
+"No downloads yet" 667 257 821 283
+"Add URL, paste a link, or send one from your browser." 521 287 967 309.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 513.5 321.5 974.5 341
+"0 downloads" 16 692.5 96 712
+"· Nothing downloading" 100 692.5 252 712
+"Connections: Auto" 263 692.5 386 712
+"Speed limiter" 404 692.5 498 712
 
 [dialog "Options" 880x600]
-"General" 40 94.5 99 117
-"Browser" 40 124.5 99 147
-"Folders" 40 154.5 99 177
-"Downloads" 40 184.5 116 207
-"Advanced" 40 214.5 108 237
-"Sign-ins" 40 244.5 108 267
-"Downloads" 220 54 860 85.5
-"Connections per file, Queues with their own limit, Queues that start at a set time" 220 87.5 860 107
-"Connections per file" 220 130.5 678 153
-"1" 690 125 780 159
-"The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it." 220 161 700 200
-"Presets:" 220 214 278 233.5
-"Slow (2)" 294 214 352 233.5
-"Normal (8)" 378 214 450 233.5
-"Fast (16)" 476 214 541 233.5
-"Maximum (32)" 567 214 654 233.5
-"Files at once" 220 249.5 678 272
-"3" 690 244 780 278
-"How many files download at the same time." 220 280 700 299.5
-"Video quality" 220 319 694 341.5
-"Best available" 716 319 834 341.5
-"Sound language" 220 363 685 385.5
-"The video’s own" 707 363 834 385.5
-"Where a video has its sound in several languages, this one is taken; where none speaks it, the video’s own." 220 393.5 700 432.5
-"Start the Main queue when EDM opens" 220 452 820 474.5
-"Downloads waiting in the Main queue start without a click." 220 482.5 700 502
-"Embed subtitles in videos from player pages" 220 521.5 820 527
+"General" 40 56.5 99 79
+"Browser" 40 86.5 99 109
+"Folders" 40 116.5 99 139
+"Downloads" 40 146.5 116 169
+"Advanced" 40 189.5 108 212
+"Sign-ins" 40 219.5 108 242
+"Downloads" 228 16 752 47.5
+"Auto-saved" 781 19 853 38.5
+"Connections per file" 245 80 661 102.5
+"1" 673 74.5 763 108.5
+"The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it." 245 104.5 725 143.5
+"Presets:" 245 164.5 303 184
+"Auto" 319 164.5 348 184
+"Slow (2)" 374 164.5 432 184
+"Normal (8)" 458 164.5 530 184
+"Fast (16)" 556 164.5 621 184
+"Maximum (32)" 647 164.5 734 184
+"Files at once" 245 207 661 229.5
+"3" 673 201.5 763 235.5
+"How many files download at the same time." 245 231.5 725 251
+"Video quality" 245 277.5 677 300
+"Best available" 699 277.5 817 300
+"Sound language" 245 328.5 668 351
+"The video’s own" 690 328.5 817 351
+"Where a video has its sound in several languages, this one is taken; where none speaks it, the video’s own." 245 353 725 392
+"Start the Main queue when EDM opens" 245 418.5 803 441
+"Downloads waiting in the Main queue start without a click." 245 443 725 462.5
+"Embed subtitles in videos from player pages" 245 489 803 511.5
+"A video’s subtitles are saved inside its file, to turn on in your player." 245 513.5 725 527
 "?" 30.5 553.5 39.5 576
 "Restore defaults" 75 553.5 210 576
-"Cancel" 704 553.5 755 576
-"OK" 813.5 553.5 830.5 576
+"Done" 805 553.5 839 576

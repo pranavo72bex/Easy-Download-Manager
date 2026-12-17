@@ -7,33 +7,29 @@
 "Downloads" 156 7 232 29.5
 "View" 248 7 282 29.5
 "Help" 298 7 332 29.5
-"Add URL" 16 62 67 81.5
-"Resume" 97.5 61.5 141.5 81
-"Stop" 172 62 201 81.5
-"Delete" 221 62 265 81.5
-"Stop all" 321 62 379 81.5
-"Options" 399 62 450 81.5
-"Scheduler" 470 62 535 81.5
-"More" 555 62 584 81.5
-"Categories" 16 108 88 127.5
-"All" 40 134 66 156.5
-"Unfinished" 40 178 125 200.5
-"Finished" 40 206 108 228.5
-"Queues" 16 243.5 60 263
-"Main queue" 40 269.5 125 292
-"Recheck queue" 40 297.5 150 320
-"Add EDM to your browser:" 236 94 438 116.5
-"Microsoft Edge" 251 130 369 152.5
-"Firefox" 407 130 466 152.5
-"Chrome and others" 251 172 394 194.5
-"Not now" 514 172 573 194.5
-"File name" 212 211 277 230.5
-"Size" 447.5 211 476.5 230.5
-"Status" 492.5 211 536.5 230.5
-"Nothing queued" 332.5 317.5 467.5 343.5
-"Add URL, paste a link, or send one from your browser." 218 347.5 582 392.5
-"Add URL" 370.5 410 429.5 432.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 218 450.5 582 489.5
-"0 downloads" 16 578.5 96 598
-"· Nothing downloading" 100 578.5 252 598
-"· Speed limiter" 256 578.5 364 598
+"Add URL" 357 53.5 408 73
+"Resume" 440 54.5 458 72.5
+"Stop" 482 54.5 500 72.5
+"Delete" 524 54.5 542 72.5
+"More" 566 54.5 584 72.5
+"Categories" 16 110 88 129.5
+"All" 40 136 66 158.5
+"Unfinished" 40 180 125 202.5
+"Finished" 40 208 108 230.5
+"Queues" 16 245.5 60 265
+"Main queue" 40 271.5 125 294
+"Recheck queue" 40 299.5 150 322
+"Add EDM to your browser:" 244 96 446 118.5
+"Microsoft Edge" 259 132 377 154.5
+"Firefox" 415 132 474 154.5
+"Chrome and others" 259 174 402 196.5
+"Not now" 514 174 573 196.5
+"File name" 220 218 285 237.5
+"Status" 442.5 218 486.5 237.5
+"No downloads yet" 327 329.5 481 355.5
+"Add URL, paste a link, or send one from your browser." 226 359.5 582 404.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 226 416.5 582 455.5
+"0 downloads" 16 572.5 96 592
+"· Nothing downloading" 100 572.5 252 592
+"Connections: Auto" 263 572.5 386 592
+"Speed limiter" 404 572.5 498 592

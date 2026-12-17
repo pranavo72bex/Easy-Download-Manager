@@ -7,70 +7,64 @@
 "Downloads" 156 7 232 29.5
 "View" 248 7 282 29.5
 "Help" 298 7 332 29.5
-"Add URL" 16 62 67 81.5
-"Resume" 97.5 61.5 141.5 81
-"Stop" 172 62 201 81.5
-"Delete" 221 62 265 81.5
-"Stop all" 810 62 868 81.5
-"Options" 888 62 939 81.5
-"Scheduler" 959 62 1024 81.5
-"Start queue" 1044 62 1124 81.5
-"Stop queue" 1168 62 1240 81.5
-"Categories" 16 108 88 127.5
-"All" 40 134 66 156.5
-"Unfinished" 40 178 125 200.5
-"Finished" 40 206 108 228.5
-"Queues" 16 243.5 60 263
-"Main queue" 40 269.5 125 292
-"Recheck queue" 40 297.5 150 320
-"Add EDM to your browser:" 236 99.5 438 122
-"Microsoft Edge" 461 99.5 579 122
-"Firefox" 617 99.5 676 122
-"Chrome and others" 714 99.5 857 122
-"Not now" 1194 99.5 1253 122
-"File name" 212 138.5 277 158
-"Size" 676 138.5 705 158
-"Status" 721 138.5 765 158
-"Time left" 953 138.5 1018 158
-"Transfer rate" 1049 138.5 1143 158
-"Last try date" 1159 138.5 1253 158
-"Nothing queued" 672.5 245 807.5 271
-"Add URL, paste a link, or send one from your browser." 517 275 963 297.5
-"Add URL" 710.5 315 769.5 337.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 509.5 355.5 970.5 375
-"0 downloads" 16 698.5 96 718
-"· Nothing downloading" 100 698.5 252 718
-"· Speed limiter" 256 698.5 364 718
+"Add URL" 1037 53.5 1088 73
+"Resume" 1120 54.5 1138 72.5
+"Stop" 1162 54.5 1180 72.5
+"Delete" 1204 54.5 1222 72.5
+"More" 1246 54.5 1264 72.5
+"Categories" 16 110 88 129.5
+"All" 40 136 66 158.5
+"Unfinished" 40 180 125 202.5
+"Finished" 40 208 108 230.5
+"Queues" 16 245.5 60 265
+"Main queue" 40 271.5 125 294
+"Recheck queue" 40 299.5 150 322
+"Add EDM to your browser:" 244 101.5 446 124
+"Microsoft Edge" 469 101.5 587 124
+"Firefox" 625 101.5 684 124
+"Chrome and others" 722 101.5 865 124
+"Not now" 1194 101.5 1253 124
+"File name" 220 145.5 285 165
+"Size" 894 145.5 923 165
+"Status" 939 145.5 983 165
+"Time left" 1171 145.5 1236 165
+"No downloads yet" 667 257 821 283
+"Add URL, paste a link, or send one from your browser." 521 287 967 309.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 513.5 321.5 974.5 341
+"0 downloads" 16 692.5 96 712
+"· Nothing downloading" 100 692.5 252 712
+"Connections: Auto" 263 692.5 386 712
+"Speed limiter" 404 692.5 498 712
 
 [dialog "Options" 880x600]
-"General" 40 94.5 99 117
-"Browser" 40 124.5 99 147
-"Folders" 40 154.5 99 177
-"Downloads" 40 184.5 116 207
-"Advanced" 40 214.5 108 237
-"Sign-ins" 40 244.5 108 267
-"General" 220 54 860 85.5
-"Language, Appearance, Starting and updating" 220 87.5 860 107
-"Language" 220 130.5 748 153
-"English" 770 130.5 829 153
-"Appearance" 220 189 860 211.5
-"Theme" 220 223 660 245.5
-"As the computer is" 682 223 834 245.5
-"Text size" 220 261.5 860 284
-"60%" 221 318 243 337.5
-"80%" 261 318 283 337.5
-"100%" 297.5 318 326.5 337.5
-"120%" 337.5 318 366.5 337.5
-"150%" 377.5 318 406.5 337.5
-"200%" 417.5 318 446.5 337.5
-"100%" 452 290.5 486 313
-"Starting and updating" 220 364 860 386.5
-"Start EDM when I sign in" 220 398 820 420.5
-"When I close the window" 220 442 610 464.5
-"Keep running in the tray" 632 442 834 464.5
-"When an address is already in the list" 220 486 748 508.5
-"Ask me" 770 486 821 508.5
+"General" 40 56.5 99 79
+"Browser" 40 86.5 99 109
+"Folders" 40 116.5 99 139
+"Downloads" 40 146.5 116 169
+"Advanced" 40 189.5 108 212
+"Sign-ins" 40 219.5 108 242
+"General" 228 16 752 47.5
+"Auto-saved" 781 19 853 38.5
+"Appearance & Language" 245 78.5 843 101
+"Language" 245 118.5 731 141
+"English" 753 118.5 812 141
+"Theme" 245 169.5 731 192
+"Auto" 753 169.5 787 192
+"Text size" 245 225.5 559 248
+"60%" 572 243 594 262.5
+"80%" 612 243 634 262.5
+"100%" 648.5 243 677.5 262.5
+"120%" 688.5 243 717.5 262.5
+"150%" 728.5 243 757.5 262.5
+"200%" 768.5 243 797.5 262.5
+"100%" 803 215.5 837 238
+"Color" 245 289.5 563 312
+"Multicolor" 771 306 843 325.5
+"Show menu bar" 245 348 803 370.5
+"Starting and updating" 245 424.5 843 447
+"Open at sign-in" 245 464.5 803 487
+"On close" 245 515.5 593 527
+"Keep running in the tray" 615 515.5 817 527
 "?" 30.5 553.5 39.5 576
 "Restore defaults" 75 553.5 210 576
-"Cancel" 704 553.5 755 576
-"OK" 813.5 553.5 830.5 576
+"Done" 805 553.5 839 576

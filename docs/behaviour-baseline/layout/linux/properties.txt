@@ -7,75 +7,76 @@
 "Downloads" 156 7 232 29.5
 "View" 248 7 282 29.5
 "Help" 298 7 332 29.5
-"Add URL" 16 62 67 81.5
-"Resume" 97.5 61.5 141.5 81
-"Stop" 172 62 201 81.5
-"Delete" 221 62 265 81.5
-"Stop all" 810 62 868 81.5
-"Options" 888 62 939 81.5
-"Scheduler" 959 62 1024 81.5
-"Start queue" 1044 62 1124 81.5
-"Stop queue" 1168 62 1240 81.5
-"Categories" 16 108 88 127.5
-"All" 40 134 66 156.5
-"3" 175 135.5 183 155
-"Videos" 40 162 91 184.5
-"1" 175 163.5 183 183
-"Documents" 40 190 116 212.5
-"1" 175 191.5 183 211
-"Archives" 40 218 108 240.5
-"1" 175 219.5 183 239
-"Unfinished" 40 262 125 284.5
-"3" 175 263.5 183 283
-"Finished" 40 290 108 312.5
-"Queues" 16 327.5 60 347
-"Main queue" 40 353.5 125 376
-"3" 175 355 183 374.5
-"Recheck queue" 40 381.5 150 404
-"Add EDM to your browser:" 236 99.5 438 122
-"Microsoft Edge" 461 99.5 579 122
-"Firefox" 617 99.5 676 122
-"Chrome and others" 714 99.5 857 122
-"Not now" 1194 99.5 1253 122
-"File name" 212 138.5 277 158
-"Size" 676 138.5 705 158
-"Status" 721 138.5 765 158
-"Time left" 953 138.5 1018 158
-"Transfer rate" 1049 138.5 1143 158
-"Last try date" 1159 138.5 1253 158
-"archive.zip" 236 165.5 321 188
-"Waiting for Start queue" 737 165.5 931 188
-"holiday.mp4" 236 193.5 329 216
-"Waiting for Start queue" 737 193.5 931 216
-"report.pdf" 236 221.5 329 244
-"Waiting for Start queue" 737 221.5 931 244
-"3 downloads" 16 698.5 96 718
-"· Nothing downloading" 100 698.5 252 718
-"· 3 waiting for Start queue" 256 698.5 451 718
-"· Speed limiter" 455 698.5 563 718
+"Add URL" 1037 53.5 1088 73
+"Resume" 1120 54.5 1138 72.5
+"Stop" 1162 54.5 1180 72.5
+"Delete" 1204 54.5 1222 72.5
+"More" 1246 54.5 1264 72.5
+"Categories" 16 110 88 129.5
+"All" 40 136 66 158.5
+"3" 183 137.5 191 157
+"Videos" 40 164 91 186.5
+"1" 183 165.5 191 185
+"Documents" 40 192 116 214.5
+"1" 183 193.5 191 213
+"Archives" 40 220 108 242.5
+"1" 183 221.5 191 241
+"Unfinished" 40 264 125 286.5
+"3" 183 265.5 191 285
+"Finished" 40 292 108 314.5
+"Queues" 16 329.5 60 349
+"Main queue" 40 355.5 125 378
+"3" 183 357 191 376.5
+"Recheck queue" 40 383.5 150 406
+"Add EDM to your browser:" 244 101.5 446 124
+"Microsoft Edge" 469 101.5 587 124
+"Firefox" 625 101.5 684 124
+"Chrome and others" 722 101.5 865 124
+"Not now" 1194 101.5 1253 124
+"File name" 220 145.5 285 165
+"Size" 894 145.5 923 165
+"Status" 939 145.5 983 165
+"Time left" 1171 145.5 1236 165
+"archive.zip" 244 190.5 830 213
+"—" 914 190.5 923 213
+"Queued" 955 190.5 1006 213
+"Resume download" 1254 196 1266 208
+"holiday.mp4" 244 244.5 830 267
+"—" 914 244.5 923 267
+"Queued" 955 244.5 1006 267
+"Resume download" 1254 250 1266 262
+"report.pdf" 244 298.5 830 321
+"—" 914 298.5 923 321
+"Queued" 955 298.5 1006 321
+"Resume download" 1254 304 1266 316
+"3 downloads" 16 692.5 96 712
+"· Nothing downloading" 100 692.5 252 712
+"· 3 queued" 256 692.5 328 712
+"Connections: Auto" 339 692.5 462 712
+"Speed limiter" 480 692.5 574 712
 
 [dialog "File properties" 560x600]
-"File name" 86 56 162 78.5
-"report.pdf" 170 56 542 78.5
-"Status" 111 88.5 162 111
-"Waiting for Start queue" 170 88.5 542 111
-"Size" 128 121 162 143.5
-"—" 170 121 542 143.5
-"Category" 94 153.5 162 176
-"Documents" 170 153.5 542 176
-"Will be saved to" 27 186 162 208.5
-"/tmp/edm-golden/Downloads/report.pdf" 170 186 542 208.5
-"Referrer" 94 218.5 162 241
-"—" 170 218.5 542 241
-"Address" 103 275.5 162 298
-"http://server/report.pdf" 170 270 542 304
-"User name" 86 319.5 162 342
-"Password" 94 363.5 162 386
-"User-Agent" 77 407.5 162 430
-"Request headers" 35 451.5 162 474
-"Note" 128 495.5 162 518
-"Delete file after" 19 539.5 162 562
-"Never" 180 539.5 222 562
-"?" 30.5 591.5 39.5 600
-"Cancel" 384 591.5 435 600
-"Save" 485 591.5 519 600
+"File name" 86 18 162 40.5
+"report.pdf" 170 18 542 40.5
+"Status" 111 50.5 162 73
+"Queued" 170 50.5 542 73
+"Size" 128 83 162 105.5
+"—" 170 83 542 105.5
+"Category" 94 115.5 162 138
+"Documents" 170 115.5 542 138
+"Will be saved to" 27 148 162 170.5
+"/tmp/edm-golden/Downloads/report.pdf" 170 148 542 170.5
+"Referrer" 94 180.5 162 203
+"—" 170 180.5 542 203
+"Address" 103 237.5 162 260
+"http://server/report.pdf" 170 232 542 266
+"User name" 86 281.5 162 304
+"Password" 94 325.5 162 348
+"User-Agent" 77 369.5 162 392
+"Request headers" 35 413.5 162 436
+"Note" 128 457.5 162 480
+"Delete file after" 19 501.5 162 524
+"Never" 180 501.5 222 524
+"?" 30.5 553.5 39.5 576
+"Cancel" 384 553.5 435 576
+"Save" 485 553.5 519 576

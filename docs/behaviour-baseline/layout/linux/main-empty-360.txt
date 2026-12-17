@@ -2,22 +2,20 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 360x720]
-"All downloads" 24 8 256 38.5
-"Filter" 272 11.5 296 35.5
-"Menu" 324 11.5 348 35.5
+"Places" 28 11.5 52 35.5
+"All downloads" 72 8 304 38.5
+"Filter" 320 11.5 344 35.5
 "Add EDM to your browser:" 36 54 238 76.5
-"Microsoft Edge" 51 90 169 112.5
-"Firefox" 207 90 266 112.5
-"Chrome and others" 51 132 194 154.5
-"Not now" 274 132 333 154.5
-"Nothing queued" 112.5 249.5 247.5 275.5
-"Add URL, paste a link, or send one from your browser." 18 279.5 342 324.5
-"Add URL" 150.5 342 209.5 364.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 18 382.5 342 421.5
-"0 downloads" 16 630.5 96 650
-"· Nothing downloading" 100 630.5 252 650
-"· Speed limiter" 256 630.5 330 650
-"All" 34 693.5 56 713
-"Unfinished" 99 693.5 171 713
-"Places" 203 693.5 247 713
-"Options" 289.5 693.5 340.5 713
+"Get extension" 51 90 161 112.5
+"Not now" 274 90 333 112.5
+"All" 25 144 51 166.5
+"Unfinished" 83 144 168 166.5
+"Finished" 200 144 268 166.5
+"No downloads yet" 103 267.5 257 293.5
+"Add URL, paste a link, or send one from your browser." 18 297.5 342 342.5
+"Add URL" 150.5 360 209.5 382.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 18 400.5 342 439.5
+"Downloads" 15.5 697.5 80.5 717
+"Videos" 114 697.5 158 717
+"Torrents" 195 697.5 253 717
+"Options" 286.5 697.5 337.5 717

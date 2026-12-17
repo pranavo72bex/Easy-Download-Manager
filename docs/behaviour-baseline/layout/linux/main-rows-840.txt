@@ -7,48 +7,50 @@
 "Downloads" 156 7 232 29.5
 "View" 248 7 282 29.5
 "Help" 298 7 332 29.5
-"Add URL" 16 62 67 81.5
-"Resume" 97.5 61.5 141.5 81
-"Stop" 172 62 201 81.5
-"Delete" 221 62 265 81.5
-"Stop all" 370 62 428 81.5
-"Options" 448 62 499 81.5
-"Scheduler" 519 62 584 81.5
-"Start queue" 604 62 684 81.5
-"Stop queue" 728 62 800 81.5
-"Categories" 16 108 88 127.5
-"All" 40 134 66 156.5
-"3" 175 135.5 183 155
-"Videos" 40 162 91 184.5
-"1" 175 163.5 183 183
-"Documents" 40 190 116 212.5
-"1" 175 191.5 183 211
-"Archives" 40 218 108 240.5
-"1" 175 219.5 183 239
-"Unfinished" 40 262 125 284.5
-"3" 175 263.5 183 283
-"Finished" 40 290 108 312.5
-"Queues" 16 327.5 60 347
-"Main queue" 40 353.5 125 376
-"3" 175 355 183 374.5
-"Recheck queue" 40 381.5 150 404
-"Add EDM to your browser:" 236 99.5 438 122
-"Microsoft Edge" 461 99.5 579 122
-"Firefox" 617 99.5 676 122
-"Chrome and others" 251 141.5 394 164
-"Not now" 754 141.5 813 164
-"File name" 212 180.5 277 200
-"Size" 483.5 180.5 512.5 200
-"Status" 528.5 180.5 572.5 200
-"Time left" 658 180.5 718 200
-"Transfer rate" 734 180.5 828 200
-"archive.zip" 236 207.5 321 230
-"Waiting for Start queue" 544.5 207.5 738.5 230
-"holiday.mp4" 236 235.5 329 258
-"Waiting for Start queue" 544.5 235.5 738.5 258
-"report.pdf" 236 263.5 329 286
-"Waiting for Start queue" 544.5 263.5 738.5 286
-"3 downloads" 16 578.5 96 598
-"· Nothing downloading" 100 578.5 252 598
-"· 3 waiting for Start queue" 256 578.5 451 598
-"· Speed limiter" 455 578.5 563 598
+"Add URL" 597 53.5 648 73
+"Resume" 680 54.5 698 72.5
+"Stop" 722 54.5 740 72.5
+"Delete" 764 54.5 782 72.5
+"More" 806 54.5 824 72.5
+"Categories" 16 110 88 129.5
+"All" 40 136 66 158.5
+"3" 183 137.5 191 157
+"Videos" 40 164 91 186.5
+"1" 183 165.5 191 185
+"Documents" 40 192 116 214.5
+"1" 183 193.5 191 213
+"Archives" 40 220 108 242.5
+"1" 183 221.5 191 241
+"Unfinished" 40 264 125 286.5
+"3" 183 265.5 191 285
+"Finished" 40 292 108 314.5
+"Queues" 16 329.5 60 349
+"Main queue" 40 355.5 125 378
+"3" 183 357 191 376.5
+"Recheck queue" 40 383.5 150 406
+"Add EDM to your browser:" 244 101.5 446 124
+"Microsoft Edge" 469 101.5 587 124
+"Firefox" 625 101.5 684 124
+"Chrome and others" 259 143.5 402 166
+"Not now" 754 143.5 813 166
+"File name" 220 187.5 285 207
+"Size" 524 187.5 553 207
+"Status" 569 187.5 613 207
+"Time left" 731 187.5 796 207
+"archive.zip" 244 232.5 460 255
+"—" 544 232.5 553 255
+"Queued" 585 232.5 636 255
+"Resume download" 814 238 826 250
+"holiday.mp4" 244 286.5 460 309
+"—" 544 286.5 553 309
+"Queued" 585 286.5 636 309
+"Resume download" 814 292 826 304
+"report.pdf" 244 340.5 460 363
+"—" 544 340.5 553 363
+"Queued" 585 340.5 636 363
+"Resume download" 814 346 826 358
+"3 downloads" 16 572.5 96 592
+"· Nothing downloading" 100 572.5 252 592
+"· 3 queued" 256 572.5 328 592
+"Connections: Auto" 339 572.5 462 592
+"Speed limiter" 480 572.5 574 592
