@@ -1278,7 +1278,7 @@ def walk(edm, origin):
     check("B46", "a double-click on a running download opens no progress window",
           edm.dialogs() == before and "Download progress" not in " ".join(edm.dialogs()), f"{edm.dialogs()}")
     check("B46", "its row shows how far it is",
-          any(re.match(r"^\d+%$", t) for t in edm.texts()), f"{[t for t in edm.texts() if '%' in t][:6]}")
+          any(re.match(r"^\d+%( · .+)?$", t) for t in edm.texts()), f"{[t for t in edm.texts() if '%' in t][:6]}")
     r = edm.row("ui.bin")
     if r:
         edm.call("ui.select", ids=[r["id"]])
