@@ -91,9 +91,8 @@ fn a_problem_above_the_list_is_dismissed() {
 fn an_empty_list_offers_to_add_a_download() {
     let world = world();
     let mut h = world.harness();
-    h.until("the empty list's button beside the toolbar's", |h| {
-        h.texts().iter().filter(|t| *t == "Add URL").count() >= 2
-    });
+    h.until_shown("No downloads yet");
+    assert_eq!(h.texts().iter().filter(|t| *t == "Add URL").count(), 1);
     h.click("Add URL");
     h.until("Add URL", |h| h.dialog_open("Add URL"));
 }

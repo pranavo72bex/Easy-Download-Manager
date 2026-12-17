@@ -33,7 +33,19 @@ impl Downloads {
         }
         // Not over "Exit EDM?" while it asks, with Open folder where Exit was about to be
         // pressed: it opens once the question is answered (`ask_quit`).
+        // Several small files at once are said by the notification alone, as each file is:
+        // four 3 MB files opened a window the person had to close.
+        let small = ids.len() > 1
+            && ids.iter().all(|id| {
+                self.rows.iter().find(|r| r.id == *id).is_some_and(|r| {
+                    r.progress.total.unwrap_or(r.progress.downloaded) < small_batch_file()
+                })
+            });
+        if small {
+            self.windows.complete.retain(|id| !ids.contains(id));
+        }
         if show
+            && !small
             && !self.windows.complete.is_empty()
             && self.windows.complete_window.is_none()
             && !self.questions.exit_asked
@@ -83,4 +95,24 @@ impl Downloads {
         }
         cx.notify();
     }
+}
+
+/// Under this, a file finishing with others opens no "Download complete".
+const SMALL_BATCH_FILE: u64 = 10 * 1024 * 1024;
+
+#[cfg(not(test))]
+fn small_batch_file() -> u64 {
+    SMALL_BATCH_FILE
+}
+
+// The window tests' files are a few bytes; only the test of this rule sets it.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static SMALL_IN_TESTS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+fn small_batch_file() -> u64 {
+    let _ = SMALL_BATCH_FILE;
+    SMALL_IN_TESTS.with(|s| s.get())
 }

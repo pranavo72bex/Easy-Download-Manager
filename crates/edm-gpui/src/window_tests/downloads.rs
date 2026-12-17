@@ -760,3 +760,27 @@ fn copy_magnet_link_copies_a_torrent_rows_magnet() {
         kept
     );
 }
+
+/// Several small files finishing at once are said by the notification only; one file alone
+/// still opens Download complete.
+#[test]
+fn several_small_files_finishing_open_no_download_complete() {
+    crate::window::list::complete::SMALL_IN_TESTS.with(|s| s.set(10 * 1024 * 1024));
+    let world = world();
+    let mut h = world.harness();
+    h.call(
+        "downloads.add",
+        serde_json::json!({ "urls": [world.url("file.zip"), world.url("file.zip?2")] }),
+    )
+    .unwrap();
+    h.until("both to complete", |h| completed(h) == 2);
+    h.settings_to(|s| s.general.show_complete = true);
+    let ids: Vec<_> = h.rows().iter().map(|r| r.id).collect();
+    h.update(|view, cx| view.finished(&ids, cx));
+    for _ in 0..5 {
+        h.until("a wake", |_| true);
+    }
+    assert!(!h.dialog_open("Download complete"));
+    h.update(|view, cx| view.finished(&ids[..1], cx));
+    h.until("Download complete", |h| h.dialog_open("Download complete"));
+}

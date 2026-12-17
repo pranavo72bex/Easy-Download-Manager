@@ -42,5 +42,5 @@
 "3 downloads" 32 666.5 178 702
 "· Nothing downloading" 186 666.5 464 702
 "· 3 waiting for Start queue" 472 666.5 825 702
-"Slices: Auto" 846 666.5 1003.5 702
-"· Speed limiter" 1024.5 666.5 1220 702
+"Slices: Auto" 846 666.5 1003 702
+"Speed limiter" 1037 666.5 1207 702

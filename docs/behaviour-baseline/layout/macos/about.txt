@@ -28,14 +28,13 @@
 "Size" 903 136.5 930 154.5
 "Status" 946 136.5 986 154.5
 "Time left" 1176 136.5 1236 154.5
-"Nothing queued" 676.5 247 811.5 273
+"No downloads yet" 667 247 821 273
 "Add URL, paste a link, or send one from your browser." 537 277 951 298
-"Add URL" 716.5 311.5 771.5 332.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 532.5 346 955.5 364
+"Drop a link, .torrent, .url, .webloc or text file of links here." 532.5 310 955.5 328
 "0 downloads" 16 693.5 89 711.5
 "· Nothing downloading" 93 693.5 232 711.5
 "Slices: Auto" 243 693.5 323 711.5
-"· Speed limiter" 334 693.5 433 711.5
+"Speed limiter" 341 693.5 427 711.5
 
 [dialog "About EDM" 420x264.5]
 "EDM" 192 20 228 52.5

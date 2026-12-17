@@ -330,7 +330,7 @@ impl Render for AddUrl {
                 native::button("cancel", t("Cancel").into(), false, theme, &screen)
                     .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx)))
                     .into_any_element(),
-                native::button("details", t("Details").into(), false, theme, &screen)
+                native::button("details", t("More options…").into(), false, theme, &screen)
                     .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx)))
                     .into_any_element(),
                 native::button("ok", t("Download").into(), true, theme, &screen)

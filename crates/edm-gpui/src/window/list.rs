@@ -114,7 +114,7 @@ const HIDDEN_WAIT: Duration = Duration::from_secs(10);
 mod adding;
 mod carry;
 mod commands;
-mod complete;
+pub(crate) mod complete;
 mod detail;
 mod following;
 mod groups;

@@ -11,7 +11,12 @@ use super::*;
 /// `rows::empty_words` says it, and while nothing at all
 /// is listed, the next step as a button and where links may be dropped.
 /// Without it a new window was an empty table that said nothing.
-pub fn empty(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl IntoElement {
+pub fn empty(
+    view: &Downloads,
+    narrow: bool,
+    theme: Theme,
+    cx: &mut Context<Downloads>,
+) -> impl IntoElement {
     let screen = view.screen.clone();
     let filtered = !view.list.filter.read(cx).value().trim().is_empty();
     let (heading, line, next_step) =
@@ -64,26 +69,31 @@ pub fn empty(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> imp
         .text_center()
         .when(next_step, |empty| {
             empty
-                .child(
-                    div().pt(px(space::M)).child(
-                        // Plain, and named as the toolbar's Add URL is, the command it runs: the
-                        // window's one filled button is that one (rule 1).
-                        crate::widgets::native::button(
-                            "add-a-download",
-                            t("Add URL").into(),
-                            crate::platform::ON_A_PHONE,
-                            theme,
-                            &screen,
-                        )
-                        .on_click(cx.listener(|view, _, window, cx| {
-                            // The keyboard back to the list: this button goes once a row is
-                            // listed, and the focus it took went with it, so the menus' and the
-                            // keys' commands reached nothing in the window.
-                            window.focus(&view.focus, cx);
-                            view.run(edm_shell::app::commands::Command::AddUrl, cx);
-                        })),
-                    ),
-                )
+                // The toolbar's Add URL is the one on a computer; a phone's toolbar has none.
+                .when(narrow, |empty| {
+                    empty.child(
+                        div().pt(px(space::M)).child(
+                            // Plain, and named as the toolbar's Add URL is, the command it runs: the
+                            // window's one filled button is that one (rule 1).
+                            crate::widgets::native::button(
+                                "add-a-download",
+                                t("Add URL").into(),
+                                crate::platform::ON_A_PHONE,
+                                theme,
+                                &screen,
+                            )
+                            .on_click(cx.listener(
+                                |view, _, window, cx| {
+                                    // The keyboard back to the list: this button goes once a row is
+                                    // listed, and the focus it took went with it, so the menus' and the
+                                    // keys' commands reached nothing in the window.
+                                    window.focus(&view.focus, cx);
+                                    view.run(edm_shell::app::commands::Command::AddUrl, cx);
+                                },
+                            )),
+                        ),
+                    )
+                })
                 .when(!crate::platform::ON_A_PHONE, |empty| {
                     empty.child(
                         div()

@@ -26,11 +26,10 @@
 "Not now" 259 161.5 314 182.5
 "File name" 220 200.5 280 218.5
 "Status" 442.5 200.5 482.5 218.5
-"Nothing queued" 336.5 311 471.5 337
+"No downloads yet" 327 311 481 337
 "Add URL, paste a link, or send one from your browser." 228 341 580 383
-"Add URL" 376.5 396.5 431.5 417.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 228 431 580 467
+"Drop a link, .torrent, .url, .webloc or text file of links here." 228 395 580 431
 "0 downloads" 16 573.5 89 591.5
 "· Nothing downloading" 93 573.5 232 591.5
 "Slices: Auto" 243 573.5 323 591.5
-"· Speed limiter" 334 573.5 433 591.5
+"Speed limiter" 341 573.5 427 591.5

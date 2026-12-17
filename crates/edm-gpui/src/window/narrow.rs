@@ -240,7 +240,7 @@ impl Downloads {
                 )
             })
             .when(empty, |list| {
-                list.child(crate::window::table::empty(self, theme, cx))
+                list.child(crate::window::table::empty(self, true, theme, cx))
             })
             // Add URL where the thumb is, at the list's bottom right, as a phone's own
             // download lists have it; the top bar's + does the same at the top.

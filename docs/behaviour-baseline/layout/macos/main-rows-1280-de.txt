@@ -50,4 +50,4 @@
 "· Nichts wird heruntergeladen" 93 693.5 285 711.5
 "· 3 warten auf »Warteschlange starten«" 289 693.5 540 711.5
 "Teile: Automatisch" 551 693.5 670 711.5
-"· Geschwindigkeitsbegrenzer" 681 693.5 860 711.5
+"Geschwindigkeitsbegrenzer" 688 693.5 854 711.5

@@ -661,7 +661,7 @@ pub fn resume_word(chosen: &[&Entry]) -> &'static str {
 pub fn empty_words(listed_any: bool, filtered: bool) -> (&'static str, &'static str, bool) {
     if !listed_any {
         (
-            t("Nothing queued"),
+            t("No downloads yet"),
             t("Add URL, paste a link, or send one from your browser."),
             true,
         )

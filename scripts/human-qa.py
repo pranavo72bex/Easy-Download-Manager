@@ -822,7 +822,7 @@ class Dm:
                 time.sleep(0.25)
             print(f"  (Add URL stayed for {url}: words {self.texts()[:14]})", flush=True)
             return False
-        self.click("Details")
+        self.click("More options…")
         for _ in range(40):
             if "Download details" in self.dialogs():
                 pause(0.5)
@@ -1012,7 +1012,7 @@ def walk(edm, origin):
     edm.open_add_url()
     edm.call("ui.type", text=f"{files}/big.bin")
     pause(0.4)
-    edm.click("Details")
+    edm.click("More options…")
     for _ in range(40):
         if "Download details" in edm.dialogs():
             break
@@ -1240,7 +1240,7 @@ def walk(edm, origin):
         pause(0.4)
         if any(f"{files}/pack.zip" in t for t in edm.texts()):
             break
-    edm.click("Details")
+    edm.click("More options…")
     seen = []
     for _ in range(20):
         seen = edm.texts()
@@ -1977,7 +1977,7 @@ def follow_feed(edm, files):
     edm.open_add_url()
     edm.call("ui.type", text=address)
     pause(0.4)
-    edm.click("Details")
+    edm.click("More options…")
     end, dialogs = time.time() + 20, []
     while time.time() < end:
         dialogs = edm.dialogs()

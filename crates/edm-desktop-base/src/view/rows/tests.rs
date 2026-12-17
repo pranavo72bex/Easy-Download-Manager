@@ -146,7 +146,7 @@ fn resume_says_retry_for_failures_and_start_now_for_held_rows() {
 #[test]
 fn an_empty_list_offers_the_next_step_only_while_nothing_is_listed() {
     let (heading, line, offered) = empty_words(false, true);
-    assert_eq!(heading, "Nothing queued");
+    assert_eq!(heading, "No downloads yet");
     assert_eq!(
         line,
         "Add URL, paste a link, or send one from your browser."

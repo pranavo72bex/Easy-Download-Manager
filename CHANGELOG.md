@@ -5,6 +5,9 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Several small files finishing at once no longer open a "Download complete" window: each one's notification says it. Paths in that window start with ~/.
+- The bars above the list use one kind of button, and the status bar's speed limiter looks like the Slices control beside it.
+- The empty list says "No downloads yet" without a second Add URL button; Add URL's "Details" is now "More options…".
 - In a narrow window the "Add EDM to your browser" bar takes one line with one "Get extension" button, leaving the list its room.
 - A download in many slices keeps them on one line (narrower blocks past what fits), so a running row no longer grows taller.
 - Screen-reader support is removed: EDM's window no longer publishes names, roles or spoken announcements to VoiceOver, Narrator or Orca.

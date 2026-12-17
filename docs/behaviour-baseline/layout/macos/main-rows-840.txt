@@ -50,4 +50,4 @@
 "· Nothing downloading" 93 573.5 232 591.5
 "· 3 waiting for Start queue" 236 573.5 415 591.5
 "Slices: Auto" 426 573.5 506 591.5
-"· Speed limiter" 517 573.5 616 591.5
+"Speed limiter" 524 573.5 610 591.5

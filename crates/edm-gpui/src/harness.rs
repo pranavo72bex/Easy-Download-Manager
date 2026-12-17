@@ -398,7 +398,7 @@ impl Harness {
         self.click("Add URL");
         self.until_shown("Address");
         self.type_text(url);
-        self.click("Details");
+        self.click("More options…");
         self.until("Download details", |h| h.dialog_open("Download details"));
     }
 
@@ -737,7 +737,7 @@ mod tests {
     fn the_window_opens_and_a_click_opens_add_url() {
         let world = world::world();
         let mut h = world.harness();
-        assert!(h.shows("Nothing queued"), "{:?}", h.texts());
+        assert!(h.shows("No downloads yet"), "{:?}", h.texts());
         assert!(h.view(|view| view.rows.is_empty()));
         h.click("Add URL");
         assert_eq!(h.dialogs(), ["Add URL"]);

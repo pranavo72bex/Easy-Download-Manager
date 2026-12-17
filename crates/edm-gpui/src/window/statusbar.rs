@@ -145,12 +145,23 @@ pub fn statusbar(
     // words as the rest, with a pop-up button's up-and-down mark after them so it is seen to be
     // one before the pointer finds it, then in the link's colour under the pointer, as Undo; a
     // click pops up Downloads › Speed limiter's items.
-    let limit = said.pop().unwrap_or_default();
+    // A pill as Slices beside it is, so the two controls read alike.
+    let limit = said
+        .pop()
+        .unwrap_or_default()
+        .trim_start_matches('·')
+        .trim()
+        .to_string();
     // Read to a screen reader as it is shown, without the dot before it.
     let _named = limit.trim_start_matches('·').trim().to_string();
     let limiter = div()
         .id("speed-limiter")
         .group("speed-limiter")
+        .px(px(crate::widgets::space::S))
+        .rounded_full()
+        .border_1()
+        .border_color(theme.separator)
+        .active(move |s| s.bg(theme.pressed_soft()))
         .cursor_pointer()
         .hover(|s| s.text_color(theme.accent_text))
         .min_w_0()

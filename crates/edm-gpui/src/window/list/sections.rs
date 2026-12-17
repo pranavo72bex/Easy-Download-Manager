@@ -432,7 +432,7 @@ impl Downloads {
             // columns' whole width.
             .child(self.table_frame(theme, screen, empty, cx))
             .when(empty, |list| {
-                list.child(crate::window::table::empty(self, theme, cx))
+                list.child(crate::window::table::empty(self, false, theme, cx))
             })
             // The chosen download's detail under the list (View › Details).
             .children(self.detail_pane(theme, screen, cx))

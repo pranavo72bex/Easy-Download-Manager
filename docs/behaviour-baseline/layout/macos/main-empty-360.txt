@@ -11,7 +11,7 @@
 "All" 25 133.5 49 154.5
 "Unfinished" 81 133.5 159 154.5
 "Finished" 191 133.5 254 154.5
-"Nothing queued" 112.5 256 247.5 282
+"No downloads yet" 103 256 257 282
 "Add URL, paste a link, or send one from your browser." 20 286 340 328
 "Add URL" 152.5 341.5 207.5 362.5
 "Drop a link, .torrent, .url, .webloc or text file of links here." 20 376 340 412

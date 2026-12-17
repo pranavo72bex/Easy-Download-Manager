@@ -222,9 +222,14 @@ fn file_row(
                 // C:\Users\…), and the window showed two files where
                 // it holds three.
                 .child(
-                    native::cut(("done-path", i), row.path.clone(), true, screen)
-                        .text_size(px(native::SMALL_TEXT))
-                        .text_color(theme.muted),
+                    native::cut(
+                        ("done-path", i),
+                        homely(&row.path, edm_core::folders::home()),
+                        true,
+                        screen,
+                    )
+                    .text_size(px(native::SMALL_TEXT))
+                    .text_color(theme.muted),
                 ),
         )
         .child(
@@ -247,6 +252,20 @@ fn file_row(
                         })),
                 ),
         )
+}
+
+/// `path` with the home folder said as `~` (not on Windows, where `~` means nothing).
+fn homely(path: &str, home: Option<std::path::PathBuf>) -> String {
+    let home = home.filter(|_| !cfg!(windows));
+    match home.and_then(|h| {
+        std::path::Path::new(path)
+            .strip_prefix(h)
+            .ok()
+            .map(|r| r.to_owned())
+    }) {
+        Some(rest) => format!("~/{}", rest.display()),
+        None => path.to_owned(),
+    }
 }
 
 /// Opens "Download complete", in the corner above the status bar.
@@ -296,5 +315,18 @@ pub fn open(view: WeakEntity<Downloads>, cx: &mut App) -> Option<gpui::AnyWindow
 impl crate::widgets::native::CloseButton for Complete {
     fn close_button(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.close(window, cx);
+    }
+}
+
+#[cfg(all(test, not(windows)))]
+mod homely_tests {
+    #[test]
+    fn a_path_in_the_home_folder_starts_with_a_tilde() {
+        let home = Some(std::path::PathBuf::from("/Users/a"));
+        assert_eq!(
+            super::homely("/Users/a/Downloads/f.zip", home.clone()),
+            "~/Downloads/f.zip"
+        );
+        assert_eq!(super::homely("/Volumes/x/f.zip", home), "/Volumes/x/f.zip");
     }
 }
