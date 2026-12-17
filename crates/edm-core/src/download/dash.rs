@@ -541,7 +541,6 @@ async fn join_tracks(
     report: Option<tokio::sync::mpsc::Sender<Update>>,
 ) -> Result<Finished, Error> {
     let mut filename = filename.to_string();
-    let tracks = tracks;
     fs::create_dir_all(&options.parts_dir).await?;
     hls::keep_only_parts_of(&options.parts_dir, signature).await?;
 

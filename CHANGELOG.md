@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Dependencies raised: hyper 1.13.1, serde 1.0.230, serde_json 1.0.157; CI's taiki-e/install-action 2.91.1.
 - The extension check passes in Edge 159, which loads the full panel on a page that forbids WebAssembly: either panel is accepted there, and the see-through-click test runs on whichever is shown.
 - The daily site watch closes Bilibili's QR sign-in dialog (and counts it as a login wall if it stays), no longer reporting it as EDM's panel not appearing.
 - The Linux window checks find EDM's buttons where EDM drew them, no longer over the screen-reader bus; the Orca run is gone.

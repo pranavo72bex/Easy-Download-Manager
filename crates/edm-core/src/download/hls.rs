@@ -52,8 +52,6 @@ pub(super) async fn download_stream(
         }
     };
 
-    let rendition = rendition;
-
     fs::create_dir_all(&options.parts_dir).await?;
     keep_only_parts_of(&options.parts_dir, &rendition).await?;
     if let Some(found) = first_segment_is(client, &listed, options).await {

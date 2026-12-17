@@ -449,8 +449,7 @@ fn row_cells(
     let id = row.id as usize;
     columns
         .iter()
-        .enumerate()
-        .map(|(_place, &column)| match column {
+        .map(|&column| match column {
             Column::Name => {
                 let (picture, _) = kind_picture(kind, theme);
                 // In the secondary text's colour, each kind told by its shape: the accent marks
