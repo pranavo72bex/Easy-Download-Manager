@@ -152,6 +152,24 @@ def edm_windows():
 FIELD_ROLES = ("text", "entry", "spin button", "slider")
 
 
+def held_menu():
+    """The items of a row menu the port opened: on Linux a row menu is the system's, which EDM's
+    drawn words do not hold, so it is opened through the control port, where EDM lists its items
+    (at no place on screen) until one is clicked."""
+    try:
+        return [t.get("text") for t in (ORACLE("ui.texts") or {}).get("texts") or []
+                if t.get("rect") == [0.0, 0.0, 0.0, 0.0] and t.get("window") == "main"]
+    except Exception:
+        return []
+
+
+def menu_item(name, contains=False):
+    for item in held_menu():
+        if item == name or contains and item.startswith(name) or item.rstrip("…") == name.rstrip("…"):
+            return item
+    return None
+
+
 def where(role, name, contains=False):
     """Where on screen EDM's control of this role and name is: its centre, or None. With
     `contains`, a name that starts with `name` counts (menu items).
@@ -159,6 +177,9 @@ def where(role, name, contains=False):
     Where EDM says it drew those words: in the dialog in front when one is open (each a window
     of its own, B42, and the window behind takes no clicks), else in the main window. A field
     in a dialog is reached by `click_field`, from its label."""
+    item = role not in FIELD_ROLES and ORACLE and menu_item(name, contains)
+    if item:
+        return ("menu", item)
     texts, inner = drawn.dialog(ORACLE)
     if inner:
         return None if role in FIELD_ROLES else drawn.point(texts, inner, name, contains)
@@ -211,6 +232,10 @@ def click(role, name, seconds=10, contains=False):
     at = wait_for(lambda: where(role, name, contains), seconds) or scrolled_to(name, contains)
     if not at:
         return False
+    if at[0] == "menu":
+        ORACLE("ui.click", text=at[1])
+        time.sleep(0.5)
+        return True
     x("xdotool", "mousemove", "--sync", str(at[0]), str(at[1]))
     time.sleep(0.2)
     x("xdotool", "click", "1")
@@ -266,9 +291,27 @@ def click_row(match, button="1", seconds=10):
         return False
     x("xdotool", "mousemove", "--sync", str(at[0]), str(at[1]))
     time.sleep(0.2)
+    if button == "3" and ORACLE:
+        # Selected by the real pointer; the menu opened by the port, which lists its items.
+        x("xdotool", "click", "1")
+        time.sleep(0.3)
+        name = row_name(match)
+        if not name:
+            return False
+        ORACLE("ui.click", text=name, button="right")
+        return bool(wait_for(held_menu, 5))
     x("xdotool", "click", button)
     time.sleep(0.5)
     return True
+
+
+def row_name(match):
+    """The name EDM draws for the row `match` names (by name or URL)."""
+    tail = match.rsplit("/", 1)[-1]
+    for r in (ORACLE("ui.inspect") or {}).get("rows", []):
+        if match in (r.get("name"), r.get("url")) or r.get("name") == tail or tail in (r.get("url") or ""):
+            return r.get("name")
+    return None
 
 
 def tray_item():
@@ -436,6 +479,10 @@ class SlowFiles:
 
 
 def key(*keys):
+    # A held row menu is the port's: Escape closes it there.
+    if "Escape" in keys and ORACLE and held_menu():
+        ORACLE("ui.key", key="escape")
+        keys = tuple(k for k in keys if k != "Escape")
     for k in keys:
         x("xdotool", "key", "--clearmodifiers", k)
         time.sleep(0.3)

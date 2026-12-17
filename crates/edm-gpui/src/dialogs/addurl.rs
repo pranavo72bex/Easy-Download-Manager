@@ -306,7 +306,11 @@ impl Render for AddUrl {
                 &screen,
                 // Its line exactly the room kept: the font's own line was 1.5 points
                 // taller on Windows, and OK still moved by that.
+                // Held to the field's width, a long warning wraps onto a second line rather
+                // than running past the card's edge (Linux, 2026-12-17).
                 div()
+                    .w_full()
+                    .min_w_0()
                     .min_h(px(WARNING_LINE))
                     .line_height(px(WARNING_LINE))
                     .child(native::says(
