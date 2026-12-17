@@ -6,17 +6,15 @@
 "All downloads" 142 9 304 38
 "Filter" 320 11.5 344 35.5
 "Add EDM to your browser:" 36 54 224 75
-"Microsoft Edge" 51 84.5 161 105.5
-"Firefox" 199 84.5 254 105.5
-"Chrome and others" 51 116.5 184 137.5
-"Not now" 278 116.5 333 137.5
-"All" 25 165.5 49 186.5
-"Unfinished" 81 165.5 159 186.5
-"Finished" 191 165.5 254 186.5
-"Nothing queued" 112.5 288 247.5 314
-"Add URL, paste a link, or send one from your browser." 20 318 340 360
-"Add URL" 152.5 373.5 207.5 394.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 20 408 340 444
+"Get extension" 51 84.5 153 105.5
+"Not now" 278 84.5 333 105.5
+"All" 25 133.5 49 154.5
+"Unfinished" 81 133.5 159 154.5
+"Finished" 191 133.5 254 154.5
+"Nothing queued" 112.5 256 247.5 282
+"Add URL, paste a link, or send one from your browser." 20 286 340 328
+"Add URL" 152.5 341.5 207.5 362.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 20 376 340 412
 "Downloads" 15.5 697.5 80.5 717
 "Videos" 114 697.5 158 717
 "Torrents" 195 697.5 253 717

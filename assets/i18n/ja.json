@@ -543,6 +543,7 @@
  "EDM can’t record this kind of encrypted stream": "EDM はこの種類の暗号化ストリームを録画できません",
  "Chrome and others": "Chrome など",
  "Not now": "今はしない",
+ "Get extension": "拡張機能を入手",
  "Back": "戻る",
  "Share": "共有",
  "Swiped away from the recent apps, EDM goes on under its notification until every download is done and every torrent has finished sharing.": "最近使ったアプリから閉じても、すべてのダウンロードとトレントの共有が終わるまで、EDM は通知を出したまま続けます。",
