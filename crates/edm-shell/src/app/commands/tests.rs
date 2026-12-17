@@ -307,9 +307,9 @@ fn each_when_done_has_its_command_and_back() {
 #[test]
 fn the_toolbar_keeps_a_persons_order_and_hides_what_they_hid() {
     let order: Vec<String> = [
-        Command::Options.id(),
+        Command::StopAll.id(),
         "no.such.command",
-        Command::Options.id(),
+        Command::StopAll.id(),
         Command::AddUrl.id(),
     ]
     .iter()
@@ -319,7 +319,7 @@ fn the_toolbar_keeps_a_persons_order_and_hides_what_they_hid() {
     assert_eq!(buttons.len(), TOOLBAR.len(), "each once, none lost");
     assert_eq!(
         buttons[0].0,
-        Command::Options,
+        Command::StopAll,
         "the person's first is first"
     );
     assert_eq!(buttons[1].0, Command::AddUrl);
