@@ -62,10 +62,10 @@ while [ $# -gt 0 ]; do
       cargo_profile=
       ;;
     --dmg)
-      [ $# -ge 2 ] && [ -f "$2" ] || {
+      if [ $# -lt 2 ] || [ ! -f "$2" ]; then
         echo "--dmg names no .dmg: ${2:-}" >&2
         exit 1
-      }
+      fi
       dmg=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
       shift
       ;;

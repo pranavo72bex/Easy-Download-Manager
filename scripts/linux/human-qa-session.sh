@@ -62,15 +62,17 @@ EDM_BINARY="${program:-/usr/bin/$binary}" EDM_QA_EDGE=/usr/bin/chromium \
     pkill -x xclip || true; exit $s' qa "$@" 2>&1 | tee /shots/human-qa.txt || true
 # human-qa.py's full record (each browser check's own words, EDM's stderr)
 # comes back with the screenshots: a check that stops part-way says why there.
-mkdir -p /shots/record && cp /tmp/edm-human-qa/*.txt /shots/record/ 2>/dev/null || true
+mkdir -p /shots/record
+cp /tmp/edm-human-qa/*.txt /shots/record/ 2>/dev/null || true
 # The window's pictures this run took, to set beside the baseline when B25 fails.
 cp -r /tmp/edm-human-qa/pictures /shots/record/ 2>/dev/null || true
-grep -q "rows hold$" /shots/human-qa.txt && ! grep -q "failing or not checked" /shots/human-qa.txt || status=1
+if ! grep -q "rows hold$" /shots/human-qa.txt || grep -q "failing or not checked" /shots/human-qa.txt; then status=1; fi
 # --save-baseline: the pictures come back with the screenshots, and which
 # window's they are.
 echo "$binary" > /shots/binary
 pictures=docs/behaviour-baseline/gpui/linux
 if [ -d "$pictures" ]; then
-  mkdir -p /shots/baseline && cp "$pictures"/*.png /shots/baseline/ 2>/dev/null || true
+  mkdir -p /shots/baseline
+  cp "$pictures"/*.png /shots/baseline/ 2>/dev/null || true
 fi
 exit $status
