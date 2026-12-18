@@ -7,44 +7,38 @@
 "Downloads" 156 7 232 29.5
 "View" 248 7 282 29.5
 "Help" 298 7 332 29.5
-"Add URL" 16 62 67 81.5
-"Resume" 97.5 61.5 141.5 81
-"Stop" 172 62 201 81.5
-"Delete" 221 62 265 81.5
-"Stop all" 810 62 868 81.5
-"Options" 888 62 939 81.5
-"Scheduler" 959 62 1024 81.5
-"Start queue" 1044 62 1124 81.5
-"Stop queue" 1168 62 1240 81.5
-"Categories" 16 108 88 127.5
-"All" 40 134 66 156.5
-"Unfinished" 40 178 125 200.5
-"Finished" 40 206 108 228.5
-"Queues" 16 243.5 60 263
-"Main queue" 40 269.5 125 292
-"Recheck queue" 40 297.5 150 320
-"Add EDM to your browser:" 236 98.5 438 121
-"Microsoft Edge" 461 98.5 579 121
-"Firefox" 617 98.5 676 121
-"Chrome and others" 714 98.5 857 121
-"Not now" 1194 98.5 1253 121
-"File name" 212 136.5 277 156
-"Size" 676 136.5 705 156
-"Status" 721 136.5 765 156
-"Time left" 953 136.5 1018 156
-"Transfer rate" 1049 136.5 1143 156
-"Last try date" 1159 136.5 1253 156
-"Nothing queued" 672.5 243 807.5 269
-"Add URL, paste a link, or send one from your browser." 517 273 963 295.5
-"Add URL" 710.5 312 769.5 334.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 509.5 351.5 970.5 371
-"0 downloads" 16 698.5 96 718
-"· Nothing downloading" 100 698.5 252 718
-"· Speed limiter" 256 698.5 364 718
+"Add URL" 1037 53.5 1088 73
+"Resume" 1120 54.5 1138 72.5
+"Stop" 1162 54.5 1180 72.5
+"Delete" 1204 54.5 1222 72.5
+"More" 1246 54.5 1264 72.5
+"Categories" 16 110 88 129.5
+"All" 40 136 66 158.5
+"Unfinished" 40 180 125 202.5
+"Finished" 40 208 108 230.5
+"Queues" 16 245.5 60 265
+"Main queue" 40 271.5 125 294
+"Recheck queue" 40 299.5 150 322
+"Add EDM to your browser:" 244 100.5 446 123
+"Microsoft Edge" 469 100.5 587 123
+"Firefox" 625 100.5 684 123
+"Chrome and others" 722 100.5 865 123
+"Not now" 1194 100.5 1253 123
+"File name" 220 143.5 285 163
+"Size" 894 143.5 923 163
+"Status" 939 143.5 983 163
+"Time left" 1171 143.5 1236 163
+"No downloads yet" 667 255 821 281
+"Add URL, paste a link, or send one from your browser." 521 285 967 307.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 513.5 319.5 974.5 339
+"0 downloads" 16 692.5 96 712
+"· Nothing downloading" 100 692.5 252 712
+"Connections: Auto" 263 692.5 386 712
+"Speed limiter" 404 692.5 498 712
 
-[dialog "Back up EDM" 520x289.5]
-"One file of EDM’s settings, queues, schedules, site rules, saved searches and list of downloads. The sign-ins (passwords, and the cookies a browser handed over) go in only with a passphrase, sealed with it." 168 24 496 121.5
-"Passphrase" 75 134 160 156.5
-"Passphrase again" 25 174 160 196.5
-"Back up" 278.5 238 337.5 260.5
-"Cancel" 410.5 238 461.5 260.5
+[dialog "Back up EDM" 520x327.5]
+"One file of EDM’s settings, queues, schedules, site rules, saved searches and list of downloads. The sign-ins (passwords, and the cookies a browser handed over) go in only with a passphrase, sealed with it." 168 62 496 159.5
+"Passphrase" 75 172 160 194.5
+"Passphrase again" 25 212 160 234.5
+"Back up" 278.5 314 337.5 327.5
+"Cancel" 410.5 314 461.5 327.5

@@ -36,7 +36,7 @@
 "Connections: Auto" 263 692.5 386 712
 "Speed limiter" 404 692.5 498 712
 
-[dialog "Scheduler" 720x705]
+[dialog "Scheduler" 720x679.5]
 "Queues" 18 18 190 40.5
 "Main queue" 50 49 135 71.5
 "Recheck queue" 50 79 160 101.5
@@ -71,10 +71,9 @@
 "Sleep" 470 417 512 439.5
 "Hibernate" 548 417 624 439.5
 "Turn off computer" 245 453.5 388 476
-"A greyed choice is one this computer doesn’t allow EDM." 223 480 702 499.5
-"Try a failed download again this many times (0 for none)" 223 513.5 644 558.5
-"0" 652 519 702 553
-"Run this program when they are done (optional)" 223 568.5 702 591
-"?" 30.5 658.5 39.5 681
-"Cancel" 544 658.5 595 681
-"Save" 645 658.5 679 681
+"Try a failed download again this many times (0 for none)" 223 488 644 533
+"0" 652 493.5 702 527.5
+"Run this program when they are done (optional)" 223 543 702 565.5
+"?" 30.5 633 39.5 655.5
+"Cancel" 544 633 595 655.5
+"Save" 645 633 679 655.5

@@ -2,32 +2,29 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 360x720]
-"All downloads" 24 8 106 38.5
-"Filter" 122 11.5 146 35.5
-"Menu" 174 11.5 198 35.5
-"Add EDM to your browser:" 36 54 238 76.5
-"Microsoft Edge" 51 89 169 111.5
-"Firefox" 207 89 266 111.5
-"Chrome and others" 51 129 194 151.5
-"Not now" 274 129 333 151.5
-"archive.zip" 64 172.5 244 198.5
-"Waiting for Start queue" 80 216.5 236 237.5
-"Resume download" 266 195 286 215
-"Row menu" 322 195 342 215
-"holiday.mp4" 64 256.5 244 282.5
-"Waiting for Start queue" 80 300.5 236 321.5
-"Resume download" 266 279 286 299
-"Row menu" 322 279 342 299
-"report.pdf" 64 340.5 244 366.5
-"Waiting for Start queue" 80 384.5 236 405.5
-"Resume download" 266 363 286 383
-"Row menu" 322 363 342 383
-"Add URL" 303 571 329 597
-"3 downloads" 16 630.5 96 650
-"· Nothing downloading" 100 630.5 252 650
-"· 3 waiting for Start queue" 256 630.5 307.5 650
-"· Speed limiter" 311.5 630.5 330 650
-"All" 34 693.5 56 713
-"Unfinished" 99 693.5 171 713
-"Places" 203 693.5 247 713
-"Options" 289.5 693.5 340.5 713
+"Places" 28 11.5 52 35.5
+"All downloads" 72 8 154 38.5
+"Filter" 170 11.5 194 35.5
+"Add EDM to your browser:" 36 58.5 95 81
+"Get extension" 118 58.5 228 81
+"Not now" 274 58.5 333 81
+"All" 25 111.5 51 134
+"Unfinished" 83 111.5 168 134
+"Finished" 200 111.5 268 134
+"archive.zip" 64 168 244 194
+"Queued" 80 200 127 221
+"Resume download" 266 184.5 286 204.5
+"Row menu" 322 184.5 342 204.5
+"holiday.mp4" 64 252 244 278
+"Queued" 80 284 127 305
+"Resume download" 266 268.5 286 288.5
+"Row menu" 322 268.5 342 288.5
+"report.pdf" 64 336 244 362
+"Queued" 80 368 127 389
+"Resume download" 266 352.5 286 372.5
+"Row menu" 322 352.5 342 372.5
+"Add URL" 303 603 329 629
+"Downloads" 15.5 697.5 80.5 717
+"Videos" 114 697.5 158 717
+"Torrents" 195 697.5 253 717
+"Options" 286.5 697.5 337.5 717

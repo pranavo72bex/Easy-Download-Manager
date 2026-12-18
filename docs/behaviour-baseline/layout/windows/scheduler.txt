@@ -7,81 +7,74 @@
 "Downloads" 156 7 232 29.5
 "View" 248 7 282 29.5
 "Help" 298 7 332 29.5
-"Add URL" 16 62 67 81.5
-"Resume" 97.5 61.5 141.5 81
-"Stop" 172 62 201 81.5
-"Delete" 221 62 265 81.5
-"Stop all" 810 62 868 81.5
-"Options" 888 62 939 81.5
-"Scheduler" 959 62 1024 81.5
-"Start queue" 1044 62 1124 81.5
-"Stop queue" 1168 62 1240 81.5
-"Categories" 16 108 88 127.5
-"All" 40 134 66 156.5
-"Unfinished" 40 178 125 200.5
-"Finished" 40 206 108 228.5
-"Queues" 16 243.5 60 263
-"Main queue" 40 269.5 125 292
-"Recheck queue" 40 297.5 150 320
-"Add EDM to your browser:" 236 98.5 438 121
-"Microsoft Edge" 461 98.5 579 121
-"Firefox" 617 98.5 676 121
-"Chrome and others" 714 98.5 857 121
-"Not now" 1194 98.5 1253 121
-"File name" 212 136.5 277 156
-"Size" 676 136.5 705 156
-"Status" 721 136.5 765 156
-"Time left" 953 136.5 1018 156
-"Transfer rate" 1049 136.5 1143 156
-"Last try date" 1159 136.5 1253 156
-"Nothing queued" 672.5 243 807.5 269
-"Add URL, paste a link, or send one from your browser." 517 273 963 295.5
-"Add URL" 710.5 312 769.5 334.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 509.5 351.5 970.5 371
-"0 downloads" 16 698.5 96 718
-"· Nothing downloading" 100 698.5 252 718
-"· Speed limiter" 256 698.5 364 718
+"Add URL" 1037 53.5 1088 73
+"Resume" 1120 54.5 1138 72.5
+"Stop" 1162 54.5 1180 72.5
+"Delete" 1204 54.5 1222 72.5
+"More" 1246 54.5 1264 72.5
+"Categories" 16 110 88 129.5
+"All" 40 136 66 158.5
+"Unfinished" 40 180 125 202.5
+"Finished" 40 208 108 230.5
+"Queues" 16 245.5 60 265
+"Main queue" 40 271.5 125 294
+"Recheck queue" 40 299.5 150 322
+"Add EDM to your browser:" 244 100.5 446 123
+"Microsoft Edge" 469 100.5 587 123
+"Firefox" 625 100.5 684 123
+"Chrome and others" 722 100.5 865 123
+"Not now" 1194 100.5 1253 123
+"File name" 220 143.5 285 163
+"Size" 894 143.5 923 163
+"Status" 939 143.5 983 163
+"Time left" 1171 143.5 1236 163
+"No downloads yet" 667 255 821 281
+"Add URL, paste a link, or send one from your browser." 521 285 967 307.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 513.5 319.5 974.5 339
+"0 downloads" 16 692.5 96 712
+"· Nothing downloading" 100 692.5 252 712
+"Connections: Auto" 263 692.5 386 712
+"Speed limiter" 404 692.5 498 712
 
-[dialog "Scheduler" 720x790.5]
-"Queues" 24 24 276 46.5
-"Main queue" 56 55 141 77.5
-"Recheck queue" 56 85 166 107.5
-"Start now" 46 125 122 147.5
-"Stop" 195 125 229 147.5
-"The hours when downloads may run, in every queue without hours of its own." 309 24 696 63
-"Only download between set hours" 349 73 694 95.5
-"Start at" 309 110 377 132.5
-"01" 395 110 412 132.5
-":" 489 110 498 132.5
-"00" 512 110 529 132.5
-"Stop at" 309 150 377 172.5
-"07" 395 150 412 172.5
-":" 489 150 498 172.5
-"00" 512 150 529 172.5
-"Local time. Hours that end before they start run overnight." 309 179.5 696 218.5
-"Every week, on the days ticked" 331 232.5 583 255
-"Sun" 351 267 377 289.5
-"Mon" 411 267 437 289.5
-"Tue" 471 267 497 289.5
-"Wed" 531 267 557 289.5
-"Thu" 591 267 617 289.5
-"Fri" 651 267 677 289.5
-"Sat" 351 303.5 377 326
-"Once, on this date" 331 338 483 360.5
-"15" 319 375 336 397.5
-"Jun" 423 375 449 397.5
-"2030" 527 375 561 397.5
-"Wake the computer from sleep to start" 349 412.5 694 435
-"When the scheduled downloads are done" 309 465 696 487.5
-"Do nothing" 331 493.5 416 516
-"Exit EDM" 452 493.5 520 516
-"Sleep" 556 493.5 598 516
-"Hibernate" 331 528 407 550.5
-"Turn off computer" 443 528 586 550.5
-"Try a failed download again this many times (0 for none)" 309 560.5 638 605.5
-"0" 646 567 696 599
-"Run this program when they are done (optional)" 309 613.5 696 636
-"Hang up modem when done" 349 686 694 708.5
-"?" 35.5 739 44.5 761.5
-"Save" 491 739 525 761.5
-"Cancel" 610.5 739 661.5 761.5
+[dialog "Scheduler" 720x792]
+"Queues" 24 62 276 84.5
+"Main queue" 56 93 141 115.5
+"Recheck queue" 56 123 166 145.5
+"Start now" 46 163 122 185.5
+"Stop" 195 163 229 185.5
+"The hours when downloads may run, in every queue without hours of its own." 309 62 696 101
+"Only download between set hours" 349 111 694 133.5
+"Start at" 309 148 377 170.5
+"01" 395 148 412 170.5
+":" 489 148 498 170.5
+"00" 512 148 529 170.5
+"Stop at" 309 188 377 210.5
+"07" 395 188 412 210.5
+":" 489 188 498 210.5
+"00" 512 188 529 210.5
+"Local time. Hours that end before they start run overnight." 309 217.5 696 256.5
+"Every week, on the days ticked" 331 270.5 583 293
+"Sun" 351 305 377 327.5
+"Mon" 411 305 437 327.5
+"Tue" 471 305 497 327.5
+"Wed" 531 305 557 327.5
+"Thu" 591 305 617 327.5
+"Fri" 651 305 677 327.5
+"Sat" 351 341.5 377 364
+"Once, on this date" 331 376 483 398.5
+"15" 319 413 336 435.5
+"Jun" 423 413 449 435.5
+"2030" 527 413 561 435.5
+"Wake the computer from sleep to start" 349 450.5 694 473
+"When the scheduled downloads are done" 309 503 696 525.5
+"Do nothing" 331 531.5 416 554
+"Exit EDM" 452 531.5 520 554
+"Sleep" 556 531.5 598 554
+"Hibernate" 331 566 407 588.5
+"Turn off computer" 443 566 586 588.5
+"Try a failed download again this many times (0 for none)" 309 598.5 638 643.5
+"0" 646 605 696 637
+"Run this program when they are done (optional)" 309 651.5 696 674
+"?" 35.5 778.5 44.5 792
+"Save" 491 778.5 525 792
+"Cancel" 610.5 778.5 661.5 792

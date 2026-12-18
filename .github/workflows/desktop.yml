@@ -107,9 +107,11 @@ jobs:
         run: cargo xtask test --profile ci
 
       # The phone's layout, built on Linux as Android's build takes Linux's branches: its
-      # words held to docs/behaviour-baseline/layout/android.
+      # words held to docs/behaviour-baseline/layout/android. always(): checked even when a
+      # desktop test above failed, so the phone's drift is caught (and its new goldens kept)
+      # on its own, not hidden behind a red desktop test.
       - name: The phone's layout against its goldens
-        if: runner.os == 'Linux'
+        if: always() && runner.os == 'Linux'
         run: cargo test -p edm-gpui --locked --features phone-layout golden
 
       # A system's goldens that differ or are not yet kept, for a person to read and commit

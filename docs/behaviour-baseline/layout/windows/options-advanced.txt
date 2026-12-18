@@ -7,65 +7,56 @@
 "Downloads" 156 7 232 29.5
 "View" 248 7 282 29.5
 "Help" 298 7 332 29.5
-"Add URL" 16 62 67 81.5
-"Resume" 97.5 61.5 141.5 81
-"Stop" 172 62 201 81.5
-"Delete" 221 62 265 81.5
-"Stop all" 810 62 868 81.5
-"Options" 888 62 939 81.5
-"Scheduler" 959 62 1024 81.5
-"Start queue" 1044 62 1124 81.5
-"Stop queue" 1168 62 1240 81.5
-"Categories" 16 108 88 127.5
-"All" 40 134 66 156.5
-"Unfinished" 40 178 125 200.5
-"Finished" 40 206 108 228.5
-"Queues" 16 243.5 60 263
-"Main queue" 40 269.5 125 292
-"Recheck queue" 40 297.5 150 320
-"Add EDM to your browser:" 236 98.5 438 121
-"Microsoft Edge" 461 98.5 579 121
-"Firefox" 617 98.5 676 121
-"Chrome and others" 714 98.5 857 121
-"Not now" 1194 98.5 1253 121
-"File name" 212 136.5 277 156
-"Size" 676 136.5 705 156
-"Status" 721 136.5 765 156
-"Time left" 953 136.5 1018 156
-"Transfer rate" 1049 136.5 1143 156
-"Last try date" 1159 136.5 1253 156
-"Nothing queued" 672.5 243 807.5 269
-"Add URL, paste a link, or send one from your browser." 517 273 963 295.5
-"Add URL" 710.5 312 769.5 334.5
-"Drop a link, .torrent, .url, .webloc or text file of links here." 509.5 351.5 970.5 371
-"0 downloads" 16 698.5 96 718
-"· Nothing downloading" 100 698.5 252 718
-"· Speed limiter" 256 698.5 364 718
+"Add URL" 1037 53.5 1088 73
+"Resume" 1120 54.5 1138 72.5
+"Stop" 1162 54.5 1180 72.5
+"Delete" 1204 54.5 1222 72.5
+"More" 1246 54.5 1264 72.5
+"Categories" 16 110 88 129.5
+"All" 40 136 66 158.5
+"Unfinished" 40 180 125 202.5
+"Finished" 40 208 108 230.5
+"Queues" 16 245.5 60 265
+"Main queue" 40 271.5 125 294
+"Recheck queue" 40 299.5 150 322
+"Add EDM to your browser:" 244 100.5 446 123
+"Microsoft Edge" 469 100.5 587 123
+"Firefox" 625 100.5 684 123
+"Chrome and others" 722 100.5 865 123
+"Not now" 1194 100.5 1253 123
+"File name" 220 143.5 285 163
+"Size" 894 143.5 923 163
+"Status" 939 143.5 983 163
+"Time left" 1171 143.5 1236 163
+"No downloads yet" 667 255 821 281
+"Add URL, paste a link, or send one from your browser." 521 285 967 307.5
+"Drop a link, .torrent, .url, .webloc or text file of links here." 513.5 319.5 974.5 339
+"0 downloads" 16 692.5 96 712
+"· Nothing downloading" 100 692.5 252 712
+"Connections: Auto" 263 692.5 386 712
+"Speed limiter" 404 692.5 498 712
 
 [dialog "Options" 820x520]
-"General" 40 54.5 99 77
-"Browser" 40 84.5 99 107
-"Folders" 40 114.5 99 137
-"Downloads" 40 144.5 116 167
-"Advanced" 40 174.5 108 197
-"Sign-ins" 40 204.5 108 227
-"Advanced" 220 16 800 47.5
-"Network, Sites with their own connection limit, Proxy" 220 49.5 800 69
-"Network" 220 85 800 107.5
-"Speed limit (KB/s, 0 for none)" 220 116 622 138.5
-"0" 634 111.5 724 143.5
-"Keeps EDM from using all of your connection." 220 145.5 700 165
-"Only while I’m at the computer" 220 181.5 760 204
-"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 220 211 700 250
-"Attempts per connection (0 to keep trying)" 220 266.5 622 289
-"15" 634 262 724 294
-"How many times EDM tries again after a connection fails." 220 296 700 315.5
-"Wait between attempts (seconds, 0 for automatic)" 220 327.5 622 372.5
-"0" 634 334 724 366
-"How long EDM waits before it tries again." 220 374.5 700 394
-"Time out a silent connection after (seconds)" 220 410.5 622 433
-"30" 634 406 724 435
+"General" 40 92.5 99 115
+"Browser" 40 122.5 99 145
+"Folders" 40 152.5 99 175
+"Downloads" 40 182.5 116 205
+"Advanced" 40 225.5 108 248
+"Sign-ins" 40 255.5 108 278
+"Advanced" 228 54 692 85.5
+"Auto-saved" 721 57 793 76.5
+"Network" 245 114.5 783 137
+"Speed limit (KB/s, 0 for none)" 245 153.5 605 176
+"0" 617 149 707 181
+"Keeps EDM from using all of your connection." 245 179 725 198.5
+"Only while I’m at the computer" 245 224 743 246.5
+"The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does." 245 249.5 725 288.5
+"Attempts per connection (0 to keep trying)" 245 314 605 336.5
+"15" 617 309.5 707 341.5
+"How many times EDM tries again after a connection fails." 245 339.5 725 359
+"Wait between attempts (seconds, 0 for automatic)" 245 380 605 425
+"0" 617 386.5 707 418.5
+"How long EDM waits before it tries again." 245 423 725 435
 "?" 35.5 468.5 44.5 491
 "Restore defaults" 79 468.5 214 491
-"OK" 599.5 468.5 616.5 491
-"Cancel" 710.5 468.5 761.5 491
+"Done" 719 468.5 753 491

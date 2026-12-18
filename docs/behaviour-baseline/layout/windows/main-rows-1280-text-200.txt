@@ -7,42 +7,40 @@
 "Downloads" 304 14.5 456 60
 "View" 488 14.5 556 60
 "Help" 588 14.5 656 60
-"Add URL" 32 125 133 164
-"Resume" 194.5 124 281.5 163
-"Stop" 343 125 401 164
-"Delete" 441 125 528 164
-"Stop all" 723 125 839 164
-"Options" 879 125 980 164
-"Scheduler" 1020 125 1150 164
-"More" 1190 125 1248 164
-"Categories" 32 216 176 255
-"All" 80 268 131 313.5
-"3" 352 271.5 367 310.5
-"Videos" 80 324 181 369.5
-"1" 352 327.5 367 366.5
-"Documents" 80 380 232 425.5
-"1" 352 383.5 367 422.5
-"Archives" 80 436 215 481.5
-"1" 352 439.5 367 478.5
-"Unfinished" 80 524 249 569.5
-"3" 352 527.5 367 566.5
-"Finished" 80 580 215 625.5
-"Queues" 32 655 119 672
-"Add EDM to your browser:" 472 197 876 242.5
-"Microsoft Edge" 921 197 1157 242.5
-"Firefox" 501 277 619 322.5
-"Chrome and others" 693 277 979 322.5
-"Not now" 1109 277 1227 322.5
-"File name" 424 353 554 392
-"Size" 948 353 1006 392
-"Status" 1038 353 1125 392
-"archive.zip" 472 406 641 451.5
-"Waiting for Start queue" 1070 406 1256 451.5
-"holiday.mp4" 472 462 657 507.5
-"Waiting for Start queue" 1070 462 1256 507.5
-"report.pdf" 472 518 657 563.5
-"Waiting for Start queue" 1070 518 1256 563.5
-"3 downloads" 32 677 191 716
-"· Nothing downloading" 199 677 502 716
-"· 3 waiting for Start queue" 510 677 899 716
-"· Speed limiter" 907 677 1123 716
+"Add URL" 795 108 896 147
+"Resume" 960 109.5 996 145.5
+"Stop" 1044 109.5 1080 145.5
+"Delete" 1128 109.5 1164 145.5
+"More" 1212 109.5 1248 145.5
+"Categories" 32 220 176 259
+"All" 80 272 131 317.5
+"3" 368 275.5 383 314.5
+"Videos" 80 328 181 373.5
+"1" 368 331.5 383 370.5
+"Documents" 80 384 232 429.5
+"1" 368 387.5 383 426.5
+"Archives" 80 440 215 485.5
+"1" 368 443.5 383 482.5
+"Unfinished" 80 528 249 573.5
+"3" 368 531.5 383 570.5
+"Add EDM to your browser:" 488 201 892 246.5
+"Microsoft Edge" 937 201 1173 246.5
+"Firefox" 517 281 635 326.5
+"Chrome and others" 709 281 995 326.5
+"Not now" 1109 281 1227 326.5
+"File name" 440 367 570 406
+"Size" 910.5 367 968.5 406
+"Status" 1000.5 367 1087.5 406
+"archive.zip" 488 456 782.5 501.5
+"—" 951.5 456 968.5 501.5
+"Queued" 1032.5 456 1133.5 501.5
+"Resume download" 1228 467 1252 491
+"holiday.mp4" 488 564 782.5 609.5
+"—" 951.5 564 968.5 609.5
+"Queued" 1032.5 564 1133.5 609.5
+"Resume download" 1228 575 1252 599
+"3 downloads" 32 665 191 704
+"· Nothing downloading" 199 665 502 704
+"· 3 queued" 510 665 654 704
+"Connections: Auto" 675 665 920 704
+"Speed limiter" 954 665 1142 704
