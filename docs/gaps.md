@@ -55,5 +55,4 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| G2 | Add URL keeps two warning lines (a warning held to the field's width wraps, and Download moved 9pt as it appeared); the macOS and Linux `add-url` goldens are rewritten (the phone's is unchanged), the Windows one is not | OPEN · bot · S | Left: Windows' from CI's `goldens-new-windows-latest` artifact once this is pushed. Done when CI's golden test passes on all three. |
 | G3 | The toolbar's More menu is now held for the control port on Windows and Linux (it was on macOS only); the port's side passes (`cargo test --workspace`, the Linux GUI check 99 of 99), a person's click is unseen | OPEN · person · S | Left: the More menu clicked by hand on Linux and Windows, to see the system's menu still opens for a person. Done when it does. |

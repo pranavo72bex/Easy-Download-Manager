@@ -9,20 +9,25 @@
 //! taken away, a dialog grown or shrunk, fails, with the lines that differ.
 //!
 //! The words are measured by GPUI's test text system (every letter 0.6 of the text's size), not
-//! the system's fonts, so a scene draws the same on every machine of one system; each system
-//! has its own files, as EDM's measures are each system's own (`native::pick`). `android` is the
-//! phone's layout built on Linux (`--features phone-layout`, as CI's Android goldens run it).
+//! the system's fonts, so a scene draws the same on every machine of one system. EDM keeps and
+//! judges a baseline for two systems only: `macos` (the desktop's reference) and `android` (the
+//! phone's layout, built on Linux as `--features phone-layout`, as CI's Android goldens run it).
+//! A Linux or Windows desktop build still draws every scene — a crash laying one out, or a scene
+//! that draws differently each time, is caught wherever the tests run — but its layout is the
+//! system's own (`native::pick`) and is not held to a baseline (the maintainer, 2026-12-18:
+//! goldens kept for macOS and Android only).
 //!
 //! The files are changed by a person only (docs/_shared/rules.md). After a change to the window that
 //! was meant, write them again and read the difference before committing it:
 //!
 //! ```sh
-//! EDM_GOLDEN=write cargo test -p edm-gpui golden
+//! EDM_GOLDEN=write cargo test -p edm-gpui golden                          # on macOS: macos
 //! EDM_GOLDEN=write cargo test -p edm-gpui --features phone-layout golden   # on Linux: android
 //! ```
 //!
-//! A system with no files yet (a new one) is not judged: its files are written to
-//! `target/goldens-new/<target>/` for a person to read and commit, and the test says so.
+//! On a Linux or Windows desktop build the scenes are drawn but nothing is kept, so write there
+//! does nothing. A kept system with no files yet (a new one) is not judged: its files are written
+//! to `target/goldens-new/<target>/` for a person to read and commit, and the test says so.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -44,6 +49,16 @@ const TARGET: &str = if cfg!(all(feature = "phone-layout", target_os = "linux"))
 } else {
     "linux"
 };
+
+/// Whether this target's layout is kept and judged against a baseline. EDM keeps goldens for
+/// macOS (the desktop's reference) and Android (the phone, built on Linux) only; a Linux or
+/// Windows desktop build draws every scene but is not held to one, so its layout is free to be
+/// the system's own. These are the two cases of [`TARGET`] that name a kept system: `android`
+/// (the phone, on Linux) and `macos` (a desktop build on macOS).
+const JUDGED: bool = cfg!(any(
+    all(feature = "phone-layout", target_os = "linux"),
+    all(not(feature = "phone-layout"), target_os = "macos"),
+));
 
 /// A phone held upright, in points (as `window_tests/narrow.rs`), and on its side.
 const PHONE: (f32, f32) = (412.0, 915.0);
@@ -452,38 +467,58 @@ fn difference(was: &str, now: &str) -> String {
     out
 }
 
-/// Every scene draws as its golden file has it, and every golden file has its scene.
+/// Every scene draws as its golden file has it, and every golden file has its scene — on the
+/// systems EDM keeps goldens for. Every system first draws every scene, twice and the same, so a
+/// crash laying one out or a scene that changes by itself is caught wherever the tests run.
 #[test]
 fn the_window_draws_as_its_goldens() {
     // The language and the text size are the process's.
     let _file = settings_file();
+    let scenes = scenes();
+    // Drawn twice, held to be the same: a golden of a scene that changes by itself judges
+    // nothing. Done on every system, judged or not.
+    let drawn: Vec<String> = scenes
+        .iter()
+        .map(|scene| {
+            let now = draw(scene);
+            let again = draw(scene);
+            assert_eq!(
+                now,
+                again,
+                "scene {} draws differently each time:\n{}",
+                scene.name,
+                difference(&now, &again)
+            );
+            now
+        })
+        .collect();
+    // macOS and Android are the only systems whose layout is kept; a Linux or Windows desktop
+    // build has drawn every scene above but is not held to a baseline.
+    if JUDGED {
+        judge(&scenes, &drawn);
+    }
+}
+
+/// Holds each scene's freshly drawn picture (`drawn`, in `scenes`' order) to its kept golden
+/// file, or writes the files when `EDM_GOLDEN=write`. Called only for a system whose goldens EDM
+/// keeps ([`JUDGED`]), so a Linux or Windows desktop build neither judges nor writes.
+fn judge(scenes: &[Scene], drawn: &[String]) {
     let write = edm_core::env::get("EDM_GOLDEN").is_some_and(|v| v == "write");
     let kept = kept();
     let new = root().join("target/goldens-new").join(TARGET);
     let first = !kept.is_dir();
-    let scenes = scenes();
     let mut failed = Vec::new();
-    for scene in &scenes {
-        let now = draw(scene);
-        // Drawn twice, the same: a golden of a scene that changes by itself judges nothing.
-        let again = draw(scene);
-        assert_eq!(
-            now,
-            again,
-            "scene {} draws differently each time:\n{}",
-            scene.name,
-            difference(&now, &again)
-        );
+    for (scene, now) in scenes.iter().zip(drawn) {
         let file = kept.join(format!("{}.txt", scene.name));
         if write {
             std::fs::create_dir_all(&kept).unwrap();
-            std::fs::write(&file, &now).unwrap();
+            std::fs::write(&file, now).unwrap();
             continue;
         }
         let was = std::fs::read_to_string(&file).ok();
         if was.as_deref() != Some(now.as_str()) {
             std::fs::create_dir_all(&new).unwrap();
-            std::fs::write(new.join(format!("{}.txt", scene.name)), &now).unwrap();
+            std::fs::write(new.join(format!("{}.txt", scene.name)), now).unwrap();
             if first {
                 continue;
             }
@@ -492,7 +527,7 @@ fn the_window_draws_as_its_goldens() {
                     "scene {} differs from {}:\n{}",
                     scene.name,
                     file.display(),
-                    difference(&was, &now)
+                    difference(&was, now)
                 ),
                 None => format!("scene {} has no golden file {}", scene.name, file.display()),
             });
