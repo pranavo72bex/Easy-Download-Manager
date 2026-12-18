@@ -153,34 +153,24 @@ pub(super) fn more_button(
             })
         })
         .on_click(move |event, window, cx| {
-            // As the row menu on macOS: the port's click holds it, a person's opens it outside
-            // the click, so the window keeps answering (the port, quitting) while it is open.
-            #[cfg(target_os = "macos")]
-            {
-                let menu = gpui::Menu::new(said).items(
-                    items
-                        .iter()
-                        .map(|&(command, words, enabled)| {
-                            gpui::MenuItem::action(words, Run(command)).disabled(!enabled)
-                        })
-                        .collect::<Vec<_>>(),
-                );
-                if crate::widgets::popup::scripting() {
-                    crate::probe::hold_menu(menu.owned());
-                } else {
-                    crate::platform::popmenu::show(menu, event.position(), window, cx);
-                }
+            let menu = gpui::Menu::new(said).items(
+                items
+                    .iter()
+                    .map(|&(command, words, enabled)| {
+                        gpui::MenuItem::action(words, Run(command)).disabled(!enabled)
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            // As the row menu: the port's click holds it, on every system, so the port lists
+            // its items; a person's opens the system's menu outside the click.
+            if crate::widgets::popup::scripting() {
+                crate::probe::hold_menu(menu.owned());
+                return;
             }
+            #[cfg(target_os = "macos")]
+            crate::platform::popmenu::show(menu, event.position(), window, cx);
             #[cfg(not(target_os = "macos"))]
-            items
-                .iter()
-                .fold(
-                    gpui_component::native_menu::NativeMenu::new(),
-                    |menu, &(command, words, enabled)| {
-                        menu.menu_with_disabled(words, !enabled, Box::new(Run(command)))
-                    },
-                )
-                .show(event.position(), window, cx);
+            gpui_component::native_menu::NativeMenu::from(menu).show(event.position(), window, cx);
         })
 }
 

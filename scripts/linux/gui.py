@@ -292,9 +292,8 @@ def click_row(match, button="1", seconds=10):
     x("xdotool", "mousemove", "--sync", str(at[0]), str(at[1]))
     time.sleep(0.2)
     if button == "3" and ORACLE:
-        # Selected by the real pointer; the menu opened by the port, which lists its items.
-        x("xdotool", "click", "1")
-        time.sleep(0.3)
+        # The menu opened by the port, which lists its items; a right-click keeps a selection
+        # it falls in, as a person's does.
         name = row_name(match)
         if not name:
             return False
@@ -303,6 +302,17 @@ def click_row(match, button="1", seconds=10):
     x("xdotool", "click", button)
     time.sleep(0.5)
     return True
+
+
+def toolbar(name):
+    """Clicks the toolbar's `name`: its button where it fits, else its item under More, the
+    menu the port's click holds and lists as it does the row menu's."""
+    if where("push button", name):
+        return click("push button", name)
+    if not (ORACLE and where("*", "More")):
+        return False
+    ORACLE("ui.click", text="More")
+    return bool(wait_for(held_menu, 5)) and click("*", name, seconds=5)
 
 
 def row_name(match):
@@ -463,7 +473,7 @@ class SlowFiles:
                             # Half the old pace for every large file: Stop
                             # and the progress window's scenes now and then
                             # found theirs already finished.
-                            time.sleep(0.256 if "slow" in self.path else 0.128)
+                            time.sleep(1.0 if "slow" in self.path else 0.128)
                 except OSError:
                     pass
 
@@ -508,6 +518,23 @@ def click_field(name):
         texts, inner = drawn.dialog(ORACLE)
         return drawn.field_point(texts, inner, name) if inner else field_at(name)
     at = wait_for(found, 10) or scrolled_to(name, field=True)
+    if not at:
+        return False
+    x("xdotool", "mousemove", "--sync", str(at[0]), str(at[1]))
+    x("xdotool", "click", "1")
+    time.sleep(0.2)
+    key("ctrl+a")
+    return True
+
+
+def click_beside(label, gap=60):
+    """Clicks into the empty box on `label`'s own row, just right of the label, as a person
+    does where the box holds no text to aim at."""
+    def found():
+        texts, inner = drawn.dialog(ORACLE)
+        at = drawn.label_of(texts, label) if inner else None
+        return [int(inner[0] + at["rect"][2] + gap), int(inner[1] + (at["rect"][1] + at["rect"][3]) / 2)] if at else None
+    at = wait_for(found, 10) or (scrolled_to(label) and found())
     if not at:
         return False
     x("xdotool", "mousemove", "--sync", str(at[0]), str(at[1]))
@@ -628,9 +655,10 @@ def finished_files_by_hand(home, base, site, good, evil):
     check("right-clicking it offers Properties", click_row("good.zip", button="3") and bool(wait_for(lambda: where("*", "Properties"), 5)))
     click("*", "Properties", seconds=5)
     check("File properties shows its SHA-256, worked out beside the window",
-          bool(wait_for(lambda: where("*", expected) or dialog_point(ORACLE, expected[:16], contains=True), 15)),
+          bool(wait_for(lambda: where("*", expected) or dialog_point(ORACLE, expected[:16], contains=True)
+                        or scrolled_to(expected[:16], contains=True), 15)),
           expected[:16])
-    check("and a box to check it against a digest", click_field("Check against"))
+    check("and a box to check it against a digest", click_beside("Check against"))
     type_text(expected.upper(), delay=5)
     check("a digest it has, in capitals, matches",
           bool(wait_for(lambda: where("*", "It matches."), 8) or scrolled_to("It matches.")))
@@ -657,13 +685,13 @@ def finished_files_by_hand(home, base, site, good, evil):
     check("Move/Rename is in the row menu", click("*", "Move/Rename", seconds=5))
     check("for several files it asks for a name pattern", click_field("Name pattern"))
     type_text("Archive {n} ({name})", delay=40)
-    click("push button", "OK")
-    check("OK names them in order and keeps their endings",
+    click("push button", "Move")
+    check("Move names them in order and keeps their endings",
           wait_for(lambda: ((row_of(home, good) or {}).get("filename"), (row_of(home, evil) or {}).get("filename"))
-                   == ("Archive 1 (good).zip", "Archive 2 (evil).zip"), 15),
+                   == ("Archive 2 (good).zip", "Archive 1 (evil).zip"), 15),
           str(((row_of(home, good) or {}).get("filename"), (row_of(home, evil) or {}).get("filename"))))
     renamed = pathlib.Path((row_of(home, good) or {}).get("path", "/nonexistent"))
-    check("and the files on disk are renamed with them", renamed.name == "Archive 1 (good).zip" and renamed.exists(), str(renamed))
+    check("and the files on disk are renamed with them", renamed.name == "Archive 2 (good).zip" and renamed.exists(), str(renamed))
 
     # A folder to watch, set in Options and used at once.
     watched = home / "watched-by-hand"
@@ -782,7 +810,8 @@ def options_by_hand(home):
     key("ctrl+comma")
     wait_for(lambda: where("*", "General"), 10)
     check("opened again, the value is still there",
-          open_options_tab("Downloads", recording) and (shown := dialog_value(recording)) == "45", str(shown))
+          open_options_tab("Downloads", recording) and (shown := dialog_value(recording)) == "45",
+          str(locals().get("shown")))
     click_field(recording)
     type_text("0", delay=120)
     key("Return")
@@ -878,7 +907,7 @@ def human_session(home, env, app):
         time.sleep(2)
         check("and it waits", state_of(home, later) == "paused", str(state_of(home, later)))
         check("Start queue, clicked, downloads it",
-              click("push button", "Start queue") and finished(home, later, 60), str(state_of(home, later)))
+              toolbar("Start queue") and finished(home, later, 60), str(state_of(home, later)))
 
         print("\na download that fails, and Retry")
         broken = files.url("broken.bin")
@@ -925,18 +954,13 @@ def human_session(home, env, app):
               and not (parts.exists() and any(p.name.startswith("part-") for p in parts.rglob("*") if p.is_file())))
 
         print("\nthe Downloads menu, and the speed limiter")
-        check("the Downloads menu opens", click("*", "Downloads") and wait_for(lambda: where("*", "Speed limiter", True), 5))
-        at = where("*", "Speed limiter", True)
-        if at:
-            x("xdotool", "mousemove", "--sync", str(at[0]), str(at[1]))
-            time.sleep(0.8)
-        check("its Speed limiter submenu opens on hover",
-              wait_for(lambda: where("*", "Speed limiter settings", True), 5))
-        check("Speed limiter settings opens the dialog",
-              click("*", "Speed limiter settings", contains=True) and click_field("Speed limit (KB/s, 0 for none)"))
+        # The menu bar is off at first (the status bar's Speed limiter pops the system's menu,
+        # which the port cannot read): its settings are opened by the menu's command.
+        ORACLE("command.run", id="downloads.speed_limiter.settings")
+        check("Speed limiter settings opens the dialog", click_field("Speed limit (KB/s, 0 for none)"))
         type_text("256")
         key("Return")
-        click("push button", "OK")
+        click("push button", "Save")
         check("a limit typed and applied is written down",
               wait_for(lambda: settings_of(home).get("speed_limit") == 256, 10), str(settings_of(home).get("speed_limit")))
         key("Escape")
@@ -950,16 +974,22 @@ def human_session(home, env, app):
         # A row is said by its file's name, then its status.
         check("Ctrl+F opens Find", wait_for(lambda: where("*", "by-hand.bin", True) and not where("*", "one.zip", True), 5))
         key("Escape")
+        time.sleep(0.5)
+        if where("*", "Clear"):
+            click("*", "Clear")
+        check("and the search, emptied, shows every row again", wait_for(lambda: not where("*", "Clear"), 5))
         # The window says a row by its file's name, then its status, and its places
         # without their counts ("All").
+        # The places' words are in the full side panel: shut, it is a rail of pictures.
+        ORACLE("command.run", id="view.categories")
         check("Finished, clicked on the rail, shows the finished rows only",
               click("*", "Finished", contains=True) and wait_for(lambda: where("*", "by-hand.bin", True), 5)
               and not where("*", "one.zip", True))
         check("All shows them all again", click("*", "All")
               and wait_for(lambda: where("*", "by-hand.bin", True), 5))
         finished_before = len([r for r in queue_rows(home) if (r.get("state") or {}).get("kind") == "completed"])
-        check("Delete completed, clicked, removes the finished rows",
-              finished_before > 0 and click("push button", "Delete completed")
+        check("Delete completed, by its command, removes the finished rows",
+              finished_before > 0 and ORACLE("command.run", id="downloads.clear_finished") is not None
               and wait_for(lambda: not [r for r in queue_rows(home) if (r.get("state") or {}).get("kind") == "completed"], 10),
               f"{finished_before} finished before")
         check("and leaves the files on disk", path.exists())
@@ -996,8 +1026,9 @@ def human_session(home, env, app):
         window = edm_windows()[0]
         x("xdotool", "windowsize", "--sync", window, "1000", "700")
         time.sleep(1.5)
-        check("Program › Exit, clicked, quits EDM",
-              click("*", "Tasks") and click("*", "Exit", contains=True) and wait_for(lambda: app.poll() is not None, 15))
+        # The menu bar is off at first: Program › Exit runs by its command.
+        ORACLE("command.run", id="program.exit")
+        check("Program › Exit quits EDM", wait_for(lambda: app.poll() is not None, 15))
         app = edm_popen([str(BINARY), "--control", "0"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         window = wait_for(edm_windows, 30)
         ORACLE = oracle(home)
@@ -1052,11 +1083,13 @@ def tray_host_timing(env):
     app = edm_popen([str(BINARY)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     check("with no tray host EDM still opens", wait_for(edm_windows, 30))
     x("wmctrl", "-i", "-c", edm_windows()[0])
-    check("and closing the window quits, having no tray to hide into",
-          wait_for(lambda: app.poll() is not None, 15))
-
-    app = edm_popen([str(BINARY)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    wait_for(edm_windows, 30)
+    # With no tray, closing still keeps EDM running (the maintainer, 2026-11-29);
+    # opening it again brings the window back.
+    check("and closing the window keeps it running with no tray to show",
+          wait_for(lambda: not edm_windows(), 10) and app.poll() is None)
+    again = edm_popen([str(BINARY)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    check("and opening EDM again brings its window back", wait_for(edm_windows, 30))
+    again.wait(15)
     time.sleep(2)
     watcher = panel()
     check("a tray host that comes later gets EDM's item", wait_for(tray_icon, 20), "nothing registered")

@@ -21,7 +21,7 @@ use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-/// The height kept for Add URL's warning, one line of it.
+/// The height of one line of Add URL's warning; two are kept, as most wrap once.
 const WARNING_LINE: f32 = 18.0;
 
 /// The Add URL window's view.
@@ -299,7 +299,8 @@ impl Render for AddUrl {
                 ))
             })
             // The warning's line kept whether or not it says anything, so OK stays under
-            // the pointer as a warning appears: it moved down a line.
+            // the pointer as a warning appears: it moved down a line. Two lines, as a warning held
+            // to the field's width mostly wraps once.
             .child(native::row(
                 None,
                 width,
@@ -311,7 +312,7 @@ impl Render for AddUrl {
                 div()
                     .w_full()
                     .min_w_0()
-                    .min_h(px(WARNING_LINE))
+                    .h(px(2.0 * WARNING_LINE))
                     .line_height(px(WARNING_LINE))
                     .child(native::says(
                         "addurl-says",

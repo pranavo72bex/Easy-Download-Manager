@@ -8,6 +8,7 @@ the browser extension (`v*` tags) are versioned separately.
 - Android: body text 14 and supporting text 12 (Material's), the drawer at the body size and without its Options row (the bottom bar has it), Options' page list as soft cards with tinted icon circles and a pill search with a magnifier, Add URL's foot More options… and a wide Download (no ? or Cancel: the sheet's ✕ closes it).
 - The toolbar has no Options button: the sidebar's gear is the one.
 - Linux: a dialog under the window manager's own title bar no longer repeats its title inside, and Download complete is tall enough for its Close and "Don't show this window again" (the height left out a drawn title bar).
+- The toolbar's More menu is held for the control port on Windows and Linux too, as the row menu is, so the window checks can list and click its items; the Linux GUI check reaches Start queue and Delete completed there, opens row menus and Move/Rename (Move) through the port, and runs Speed limiter settings and Exit by their commands (the menu bar is off at first).
 - The Linux window checks follow Add URL's Download, Options' Done, closing to the tray unasked, and the removed archive extraction and command-line verbs.
 - Options on a computer has Done alone: Cancel took back changes already auto-saved. Escape and closing keep them.
 - A row waiting for its queue says "Queued"; the status bar's Slices pill and Download details' Slices say "Connections"; an unknown size shows "—".

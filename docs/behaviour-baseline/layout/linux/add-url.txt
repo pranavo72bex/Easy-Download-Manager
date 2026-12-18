@@ -37,10 +37,10 @@
 "Speed limiter" 404 692.5 498 712
 
 [dialog "Add URL" 1280x720]
-"Add URL" 421 251 489 277
-"Address" 437 312.5 496 335
-"Needs a sign-in" 544 352.5 671 375
-"?" 433 442.5 443 468.5
-"Cancel" 533 444.5 584 467
-"More options…" 626 444.5 736 467
-"Download" 777 444.5 845 467
+"Add URL" 421 242 489 268
+"Address" 437 303.5 496 326
+"Needs a sign-in" 544 343.5 671 366
+"?" 433 451.5 443 477.5
+"Cancel" 533 453.5 584 476
+"More options…" 626 453.5 736 476
+"Download" 777 453.5 845 476
