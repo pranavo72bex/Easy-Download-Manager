@@ -77,7 +77,7 @@ get better. Every run checks that each file arrives whole (SHA-256 verified).
 <table>
   <tr>
     <td align="center" width="72%">
-      <img src="docs/demo-desktop.gif" alt="EDM on a Mac: five downloads arrive, the large ones run side by side at about 20 MB/s, the small ones finish at once, then one download's own window shows its speed, time left and parts">
+      <img src="docs/demo-desktop.gif" alt="EDM on a Mac: five downloads arrive, the small ones finish at once, the two large ones run side by side at up to about 40 MB/s with their parts, speed and time left">
       <br><sub><strong>On a computer</strong>: downloads side by side, and one's own window</sub>
     </td>
     <td align="center" width="28%">
