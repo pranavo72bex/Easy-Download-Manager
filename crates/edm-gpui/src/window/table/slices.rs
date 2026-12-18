@@ -227,23 +227,27 @@ fn shade(colour: u32, level: f32) -> gpui::Hsla {
     gpui::Hsla::from(gpui::rgb(colour)).opacity(EMPTY + (1.0 - EMPTY) * level.clamp(0.0, 1.0))
 }
 
-/// One square, its size fixed however many there are.
+/// One square, its size fixed however many there are, narrowed only where a line of
+/// [`COLUMNS`] is wider than the row.
 fn block() -> gpui::Div {
     div()
-        .flex_none()
-        .w(px(BLOCK_W))
+        .w_full()
+        .max_w(px(BLOCK_W))
         .h(px(HEIGHT))
         .rounded(px(CORNER))
 }
 
-/// Squares in a grid of up to [`COLUMNS`] a line, wrapping where the row is narrower, with
-/// the frame request of any still gliding.
+/// Squares in a grid of up to [`COLUMNS`] a line, with the frame request of any still gliding. Where
+/// the row is narrower the squares narrow, never a third line: a phone's card is a fixed
+/// height, and 32 slices wrapped there ran under the next card.
 fn grid(blocks: Vec<AnyElement>, frame: Option<AnyElement>) -> AnyElement {
+    let columns = blocks.len().clamp(1, COLUMNS);
     div()
         .mt(px(crate::widgets::space::XXS))
-        .max_w(px(COLUMNS as f32 * (BLOCK_W + GAP) - GAP))
-        .flex()
-        .flex_wrap()
+        .w_full()
+        .max_w(px(columns as f32 * (BLOCK_W + GAP) - GAP))
+        .grid()
+        .grid_cols(columns as u16)
         .gap(px(GAP))
         .children(blocks)
         .children(frame)

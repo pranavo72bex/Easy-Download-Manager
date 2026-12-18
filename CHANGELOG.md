@@ -5,6 +5,8 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A download's squares narrow to fit a narrow row instead of wrapping: on a small phone with large text they pushed the card's size line under the next card.
+- Android: a running card too narrow for its line cuts its speed, not its "852.0 KB / 2.1 MB".
 - Android: body text 14 and supporting text 12 (Material's), the drawer at the body size and without its Options row (the bottom bar has it), Options' page list as soft cards with tinted icon circles and a pill search with a magnifier, Add URL's foot More options… and a wide Download (no ? or Cancel: the sheet's ✕ closes it).
 - The toolbar has no Options button: the sidebar's gear is the one.
 - Linux: a dialog under the window manager's own title bar no longer repeats its title inside, and Download complete is tall enough for its Close and "Don't show this window again" (the height left out a drawn title bar).

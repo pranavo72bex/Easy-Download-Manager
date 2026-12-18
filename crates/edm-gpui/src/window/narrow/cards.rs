@@ -388,8 +388,10 @@ fn card(
                                     with_size(line, size, card_theme, screen)
                                 }),
                         )
-                        // Cut with "…" where the card is narrow, not run under its buttons.
-                        .child(small(right_words, card_theme.muted, screen)),
+                        // Cut with "…" where the card is narrow, not run under its buttons; cut
+                        // first, so what has come of the whole stays whole (at 360 points both
+                        // were cut: "852.0 KB / 2.1…", "311.2 K…").
+                        .child(small(right_words, card_theme.muted, screen).flex_shrink(1000.0)),
                 ),
         )
         // While several are being chosen the top bar acts on them: a card's own buttons stood

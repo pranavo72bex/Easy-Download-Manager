@@ -725,6 +725,37 @@ fn a_stopped_cards_percentage_is_not_cut() {
     );
 }
 
+/// A running card's line too narrow for all of it cuts its speed, not what has come of the
+/// whole (at 360 points both were cut: "852.0 KB / 2.1…", "311.2 K…").
+#[test]
+fn a_running_cards_size_is_not_cut() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = phone(&world);
+    h.add_url(&world.url("half.mp4"), "Start now");
+    h.until("the first bytes to arrive", |h| {
+        h.rows()
+            .iter()
+            .any(|r| r.progress.downloaded >= 128 * 1024 && r.state == State::Running)
+    });
+    let row = h.row("half.mp4");
+    let size = format!(
+        "{} / {}",
+        edm_desktop_base::format::bytes(row.progress.downloaded),
+        edm_desktop_base::rows::size_of(&row)
+    );
+    h.resize(crate::window::narrow::LEAST_WIDTH, PHONE.1);
+    h.until_shown(&size);
+    let drawn = h.bounds_of(&size).size.width;
+    h.resize(PHONE.0, PHONE.1);
+    h.until_shown(&size);
+    let whole = h.bounds_of(&size).size.width;
+    assert!(
+        drawn >= whole - gpui::px(0.5),
+        "{size:?} cut: {drawn:?} of {whole:?}"
+    );
+}
+
 /// A phone's Downloads tab has All, Unfinished and Finished pills; one tapped shows that place
 /// and the tab stays lit.
 #[test]
