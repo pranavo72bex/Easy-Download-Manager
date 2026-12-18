@@ -107,7 +107,8 @@ fn rows_then(h: &mut Harness, world: &World, command: &str, words: &'static str)
 fn options_on(h: &mut Harness, page: &'static str) {
     dialog(h, "downloads.options", "Language");
     if page != "General" {
-        h.click(edm_desktop_base::i18n::t(page));
+        // On the dialog, not the bar below (a phone's Downloads tab shares the name).
+        h.click_in_dialog(edm_desktop_base::i18n::t(page));
         h.until("the page", |h| {
             h.shows_in_dialog(edm_desktop_base::i18n::t(page))
         });

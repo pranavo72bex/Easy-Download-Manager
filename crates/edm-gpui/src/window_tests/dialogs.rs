@@ -412,7 +412,8 @@ fn a_number_box_says_when_what_was_typed_is_not_a_number() {
     h.until("Options", |h| h.dialog_open("Options"));
     h.click("Advanced");
     let label = "Time out a silent connection after (seconds)";
-    h.until_shown(label);
+    // Below the fold where text is taller (Linux, Windows): scrolled to, as a person scrolls.
+    h.until_in_sight(label);
     let before = h.view(|v| v.backend.settings().advanced.read_timeout);
     let said = "Numbers only: the one before was kept";
     h.type_into(label, "abc");
