@@ -68,6 +68,7 @@ files. It does not:
 - 2026-12-17: the empty list says "No downloads yet" and on a computer has no Add URL of its own (the toolbar's is the one); a narrow window keeps it. Add URL's "Details" button is "More options…".
 - 2026-12-18 (the maintainer, "improve the UI", a defect found running it): on a phone a running card too narrow for its whole line cuts its speed with "…", not what has come of the whole (at 360 points both were cut: "852.0 KB / 2.1…", "311.2 K…").
 - 2026-12-18: a bar's squares narrow where the row is narrower than a line of them (up to 16) instead of wrapping onto more lines: on a 360-point phone at 130% text the wrapped squares ran a card's size line under the next card.
+- 2026-12-18: a bar of more than 32 slices is two longer lines, never three (three ran over a desktop row's name). Old pictures removed: `docs/screenshots/`, the macOS dialog-only baselines; the README's Video panel picture, never added, is no longer linked.
 - 2026-12-16: unsorted, the list shows the newest download on top (the queue's order upside down); Move up and Move down move a row up and down the list as shown.
 - 2026-12-16: Options is a screen of its own beside EDM's window and holds nothing: either comes in front when clicked; the main window takes clicks and commands while it is open.
 - 2026-12-16: Download details for one file (not a video page) heads with a card: the file's kind picture as its thumbnail, its name (typed, the server's, or the one suggested) over its address.

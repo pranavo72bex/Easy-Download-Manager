@@ -239,9 +239,11 @@ fn block() -> gpui::Div {
 
 /// Squares in a grid of up to [`COLUMNS`] a line, with the frame request of any still gliding. Where
 /// the row is narrower the squares narrow, never a third line: a phone's card is a fixed
-/// height, and 32 slices wrapped there ran under the next card.
+/// height, and 32 slices wrapped there ran under the next card. More than 32 (the engine
+/// splits slices as connections free up) are two longer lines: three ran over the row's name.
 fn grid(blocks: Vec<AnyElement>, frame: Option<AnyElement>) -> AnyElement {
-    let columns = blocks.len().clamp(1, COLUMNS);
+    let n = blocks.len();
+    let columns = n.clamp(1, COLUMNS).max(n.div_ceil(2));
     div()
         .mt(px(crate::widgets::space::XXS))
         .w_full()

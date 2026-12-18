@@ -6,6 +6,7 @@ the browser extension (`v*` tags) are versioned separately.
 ## Unreleased
 
 - The phone-width "Add EDM to your browser" bar stays one line at 360 points (its words shorten, "Add EDM to…"); Add URL as a narrow card stacks Cancel, More options… and Download full width instead of running Cancel past the card's edge.
+- A download split into more than 32 slices draws two longer lines of squares, not three over its name. The README's and the window checks' pictures are retaken; old ones removed.
 - A download's squares narrow to fit a narrow row instead of wrapping: on a small phone with large text they pushed the card's size line under the next card.
 - Android: a running card too narrow for its line cuts its speed, not its "852.0 KB / 2.1 MB".
 - Android: body text 14 and supporting text 12 (Material's), the drawer at the body size and without its Options row (the bottom bar has it), Options' page list as soft cards with tinted icon circles and a pill search with a magnifier, Add URL's foot More options… and a wide Download (no ? or Cancel: the sheet's ✕ closes it).

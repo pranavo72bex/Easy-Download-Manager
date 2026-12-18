@@ -183,15 +183,6 @@ Then click any download link: it lands in EDM.
       <br><sub><strong>The Scheduler</strong>: the hours and days a queue runs, and sleep or shut down after</sub>
     </td>
   </tr>
-  <tr>
-    <td align="center" width="50%" colspan="2">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/video-panel-dark.png">
-        <img src="docs/video-panel.png" alt="The Download video panel on a YouTube page: a list of picture and sound qualities with their sizes, and a Download button for each">
-      </picture>
-      <br><sub><strong>Video panel</strong>: pick a quality on YouTube or any video page; picture and sound joined into one file</sub>
-    </td>
-  </tr>
 </table>
 
 ## Supported

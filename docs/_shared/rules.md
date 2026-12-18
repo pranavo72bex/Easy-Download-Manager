@@ -76,10 +76,11 @@ survives a restart. Everything else is `PARTIAL`, `NOT VERIFIED` or
    wait, a timeout or a poll interval is a named `const` with a doc comment, not a
    `Duration` written inline.
 17. A change to the window, a dialog, Options, or any screen a person sees must include
-   before/after screenshots of every affected screen in the PR description, stored under
-   `docs/screenshots/`. This is compulsory for all, including bots: no screenshot, no UI
-   change, no review. Pictures live beside the code they show; a reviewer must be able to
-   tell what changed by looking at them without building.
+   before/after screenshots of every affected screen in the PR description (attached there,
+   not kept in the repository; the README's pictures and `docs/behaviour-baseline/` are retaken
+   by their scripts instead). This is compulsory for all, including bots: no screenshot, no UI
+   change, no review; a reviewer must be able to tell what changed by looking at them without
+   building.
 
 ## Rules for performance and platform work
 
