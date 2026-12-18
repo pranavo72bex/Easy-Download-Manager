@@ -156,10 +156,20 @@ jobs:
         run: |
           set -o pipefail
           floor=$(cat docs/coverage-floor.txt)
-          # --ignore-run-fail: a failing test is the Tests jobs' to report; this job reports
-          # only coverage, so main's one red test does not hide the measure (and the bots'
-          # pull requests are judged on each, ai-merge.sh).
-          cargo llvm-cov --workspace --locked --summary-only --ignore-run-fail --fail-under-lines "$floor" | tee coverage.txt
+          # Two builds, merged: the workspace in its default (desktop) build, then edm-gpui's
+          # goldens built for the phone (--features phone-layout). The phone's own layout —
+          # phone.rs, the overlay's sheet, Add URL's phone foot, all behind ON_A_PHONE — is
+          # compiled on this desktop runner but a desktop build never runs it, so without the
+          # phone build it counts as dead against the floor though only a phone reaches it. The
+          # two builds' test binaries differ (the feature set is in the hash), so both stay in
+          # target and `report` merges them: a line run by either build counts as covered.
+          # --ignore-run-fail: this job reports only coverage; a red test is the Tests and
+          # golden jobs' to report (ai-merge.sh). The phone goldens draw the phone's layout
+          # (covering its code) whether or not they still match their baseline.
+          cargo llvm-cov clean --workspace
+          cargo llvm-cov --no-report --workspace --locked --ignore-run-fail
+          cargo llvm-cov --no-report -p edm-gpui --locked --ignore-run-fail --features phone-layout -- golden
+          cargo llvm-cov report --summary-only --fail-under-lines "$floor" | tee coverage.txt
       - name: Say the total in the run's summary
         if: always()
         run: grep -E '^TOTAL' coverage.txt >> "$GITHUB_STEP_SUMMARY" || true
