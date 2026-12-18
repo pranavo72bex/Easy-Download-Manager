@@ -239,6 +239,15 @@ impl Error {
         }
     }
 
+    /// Whether this failure came after a response had begun — while its body was being read or
+    /// decoded — rather than before any answer arrived. A reset before any answer is a server
+    /// refusing (ask again over HTTP/2); a reset while a body is being read is a dropped
+    /// transfer, resumed the same way and never asked again in HTTP/2's words. The HTTP/2 retry
+    /// in `edm-core`'s `download_reporting` leans on this.
+    pub fn after_a_response_began(&self) -> bool {
+        matches!(self, Error::Network(e) if e.is_body() || e.is_decode())
+    }
+
     /// A failure of a kind EDM acts on, said in `said`.
     pub fn known(kind: FailKind, said: impl Into<String>) -> Error {
         Error::Known {

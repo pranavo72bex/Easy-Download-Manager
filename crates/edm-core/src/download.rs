@@ -550,9 +550,13 @@ pub async fn download_reporting(
 ) -> Result<Finished, Error> {
     let done = match fetched(client, url, options, report.clone()).await {
         // A server that refuses HTTP/1.1 is asked again over HTTP/2, the whole download over
-        // it; every other one keeps HTTP/1.1, a connection per range.
+        // it; every other one keeps HTTP/1.1, a connection per range. Only when no response had
+        // begun: a reset reads as a refusal, but a reset while a body is being read is a cut
+        // download, resumed the same way, not asked again in HTTP/2's words.
         Err(why)
-            if url.starts_with("http") && crate::http_client::refuses_http1(&why.to_string()) =>
+            if url.starts_with("http")
+                && crate::http_client::refuses_http1(&why.to_string())
+                && !why.after_a_response_began() =>
         {
             fetched(&crate::http_client::http2_client(), url, options, report).await?
         }
