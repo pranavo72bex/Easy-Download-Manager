@@ -426,13 +426,16 @@ impl Downloads {
             // browsers' buttons go on to a second line, "Not now" at its end, rather than being
             // cut off at the window's edge.
             body()
+                // At a phone's width one line: the words give way ("Add EDM to…") before
+                // Not now wraps under them (at 360 points it did).
+                .when(narrow, |bar| bar.flex_nowrap())
                 .child(
                     div()
                         .id("add-to-browser")
                         .flex_shrink(1.0)
                         // Room enough that, in a narrow window, the browsers' buttons go to the
                         // next line rather than squeeze beside it.
-                        .min_w(px(BAR_WORDS_MIN))
+                        .min_w(px(if narrow { 0.0 } else { BAR_WORDS_MIN }))
                         .overflow_hidden()
                         // Whole on a second line where the window is too narrow for one,
                         // as Windows' first window is (840 wide), never cut to "Add EDM…".

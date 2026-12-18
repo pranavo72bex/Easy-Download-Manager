@@ -5,24 +5,24 @@
 "Places" 98 11.5 122 35.5
 "All downloads" 142 9 304 38
 "Filter" 320 11.5 344 35.5
-"Add EDM to your browser:" 36 54 224 75
-"Get extension" 51 84.5 153 105.5
-"Not now" 278 84.5 333 105.5
-"All" 25 133.5 49 154.5
-"Unfinished" 81 133.5 159 154.5
-"Finished" 191 133.5 254 154.5
-"archive.zip" 64 189 244 215
-"Queued" 80 221 127 242
-"Resume download" 266 205.5 286 225.5
-"Row menu" 322 205.5 342 225.5
-"holiday.mp4" 64 273 244 299
-"Queued" 80 305 127 326
-"Resume download" 266 289.5 286 309.5
-"Row menu" 322 289.5 342 309.5
-"report.pdf" 64 357 244 383
-"Queued" 80 389 127 410
-"Resume download" 266 373.5 286 393.5
-"Row menu" 322 373.5 342 393.5
+"Add EDM to your browser:" 36 55.5 107 76.5
+"Get extension" 130 55.5 232 76.5
+"Not now" 278 55.5 333 76.5
+"All" 25 104.5 49 125.5
+"Unfinished" 81 104.5 159 125.5
+"Finished" 191 104.5 254 125.5
+"archive.zip" 64 160 244 186
+"Queued" 80 192 127 213
+"Resume download" 266 176.5 286 196.5
+"Row menu" 322 176.5 342 196.5
+"holiday.mp4" 64 244 244 270
+"Queued" 80 276 127 297
+"Resume download" 266 260.5 286 280.5
+"Row menu" 322 260.5 342 280.5
+"report.pdf" 64 328 244 354
+"Queued" 80 360 127 381
+"Resume download" 266 344.5 286 364.5
+"Row menu" 322 344.5 342 364.5
 "Add URL" 303 603 329 629
 "Downloads" 15.5 697.5 80.5 717
 "Videos" 114 697.5 158 717

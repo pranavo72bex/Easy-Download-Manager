@@ -170,6 +170,8 @@ pub(crate) fn card_frame<V: 'static>(
             div()
                 .min_h(px(CARD_FOOT))
                 .px(px(CARD_PAD))
+                // Room under stacked buttons (a narrow card's): the last sat on the card's edge.
+                .py(px(crate::widgets::space::M))
                 .flex()
                 .items_center()
                 .bg(theme.sidebar)

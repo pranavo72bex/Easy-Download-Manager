@@ -137,6 +137,9 @@ impl AddUrl {
     }
 }
 
+/// The card's inside width below which its buttons stack.
+const NARROW_CARD: f32 = 420.0;
+
 impl AddUrl {
     /// Add URL as a card over EDM's window (`overlay::card_frame`); Escape cancels and Return
     /// is Next, as in its window.
@@ -349,7 +352,10 @@ impl Render for AddUrl {
         let foot = if let Some(foot) = phone_foot {
             foot
         } else {
-            native::buttons(
+            // A card too narrow for ?, Cancel, More options… and Download side by side (a
+            // 360-point window: Cancel ran past the card's edge) stacks them, Download lowest.
+            native::buttons_in(
+                self.in_window && screen.width() < NARROW_CARD,
                 // Its page of the guide.
                 vec![native::help_button("add-url", theme, &screen).into_any_element()],
                 vec![
