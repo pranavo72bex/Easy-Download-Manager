@@ -403,7 +403,8 @@ fn card(
         .when(!choosing, |card| {
             card.child(
                 // Named with its download, as a screen reader moves from card to card; a finger's
-                // whole 48 points.
+                // whole 48 points. Matches the quick button's bordered face so both cardside
+                // buttons look like buttons, not one button and one floating icon.
                 round(
                     ("card-menu", id as usize),
                     format!("{}, {menu_of}", t("Row menu")).into(),
@@ -412,15 +413,29 @@ fn card(
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.open_card_menu(id, cx);
                 }))
-                // A drawn mark, not the font's "⋮".
                 .child(
-                    screen.mark(
-                        t("Row menu"),
-                        gpui::svg()
-                            .path("icons/more-vertical.svg")
-                            .size(px(crate::widgets::native::ICON_LARGE))
-                            .text_color(card_theme.muted),
-                    ),
+                    div()
+                        .size(px(QUICK))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded_full()
+                        .border_1()
+                        .border_color(if chosen {
+                            card_theme.text
+                        } else {
+                            theme.control_border
+                        })
+                        .when(!chosen, |b| b.bg(theme.control))
+                        .child(
+                            screen.mark(
+                                t("Row menu"),
+                                gpui::svg()
+                                    .path("icons/more-vertical.svg")
+                                    .size(px(crate::widgets::native::ICON_LARGE))
+                                    .text_color(card_theme.muted),
+                            ),
+                        ),
                 ),
             )
         })
