@@ -203,22 +203,26 @@ and Hebrew; Add URL, four Options pages, the Scheduler, the speed limiter, Prope
 and 20 of the phone's, and holds every word each draws, with its window and where it is seen, to
 `docs/behaviour-baseline/layout/<target>/<scene>.txt`. A word moved, cut, added or taken away, or
 a dialog grown or shrunk, fails the test with the lines that differ. Words are measured by GPUI's
-test text system, not the system's fonts, so a scene is the same on every machine of one system;
-each system has its own files (`macos`, `linux`, `windows`, and `android`: the phone's layout
-built on Linux with `--features phone-layout`, CI's Desktop job on Linux). A system with no files
-is not judged: its pictures go to `target/goldens-new/<target>/`, which CI keeps as the run's
-`goldens-new-<os>` artifact.
+test text system, not the system's fonts, so a scene is the same on every machine of one system.
+Goldens are kept and judged for two systems only (the maintainer, 2026-12-18): `macos` (the
+desktop's reference) and `android` (the phone's layout, built on Linux with `--features
+phone-layout`, CI's Desktop job on Linux). A Linux or Windows desktop build still draws every
+scene — so a crash laying one out, or a scene that draws differently each time, is caught
+wherever the tests run — but its layout is the system's own and is not held to a baseline. A kept
+system with no files (a new one) is not judged: its pictures go to `target/goldens-new/<target>/`,
+which CI keeps as the run's `goldens-new-<os>` artifact.
 
 Only a person changes the files and `golden.rs`. After a
 change to the window that was meant, write them again and read the difference before committing:
 
 ```sh
-EDM_GOLDEN=write cargo test -p edm-gpui golden                          # this computer's
+EDM_GOLDEN=write cargo test -p edm-gpui golden                          # on macOS: macos
 EDM_GOLDEN=write cargo test -p edm-gpui --features phone-layout golden  # on Linux: the phone's
 ```
 
-For a system you are not on, take the files from a CI run's `goldens-new-<os>` artifact
-(`gh run download <run> -n goldens-new-ubuntu-latest`), read them, and copy them into
+On a Linux or Windows desktop build nothing is kept, so write there does nothing. For `android`,
+run the phone build on Linux, or take the files from a CI run's `goldens-new-ubuntu-latest`
+artifact (`gh run download <run> -n goldens-new-ubuntu-latest`), read them, and copy them into
 `docs/behaviour-baseline/layout/`.
 
 ## Profiling

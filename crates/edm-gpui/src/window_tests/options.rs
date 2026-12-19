@@ -155,8 +155,9 @@ fn site_limits_attempts_and_the_timeout_are_set_in_options_and_reach_the_queue()
     let mut h = world.harness();
     open_options(&mut h);
     tab(&mut h, "Advanced");
-    assert!(h.shows("Attempts per connection (0 to keep trying)"));
-    assert!(h.shows("Time out a silent connection after (seconds)"));
+    // Both below the fold where text is taller (Linux, Windows): scrolled to, as a person does.
+    h.until_in_sight("Attempts per connection (0 to keep trying)");
+    h.until_in_sight("Time out a silent connection after (seconds)");
     h.fill("Attempts per connection (0 to keep trying)", "0");
     h.fill("Time out a silent connection after (seconds)", "10");
     h.reveal("Add a site limit");

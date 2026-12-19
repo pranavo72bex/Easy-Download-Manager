@@ -2,18 +2,24 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 412x915]
-"All downloads" 24 4.5 308 37
-"0 downloads" 24 37 308 58
-"Filter" 324 19.5 348 43.5
-"Menu" 376 19.5 400 43.5
-"Nothing queued" 138.5 146 273.5 172
-"Share a link to EDM from any app, or add one here." 16 176 396 225
-"Add URL" 174.5 248.5 237.5 273
-"All" 40.5 888.5 62.5 908
-"Unfinished" 118.5 888.5 190.5 908
-"Places" 235.5 888.5 279.5 908
-"Options" 335 888.5 386 908
+"Places" 28 19.5 52 43.5
+"All downloads" 72 6.5 356 37
+"0 downloads" 72 37 356 56.5
+"Filter" 372 19.5 396 43.5
+"All" 25 82.5 51 105
+"Unfinished" 83 82.5 168 105
+"Finished" 200 82.5 268 105
+"No downloads yet" 129 206 283 232
+"Share a link to EDM from any app, or add one here." 16 236 396 281
+"Add URL" 176.5 305.5 235.5 328
+"Downloads" 22 892.5 87 912
+"Videos" 133.5 892.5 177.5 912
+"Torrents" 227.5 892.5 285.5 912
+"Options" 332 892.5 383 912
 
-[dialog "Add URL" 520x220]
-"Address" 16 68 504 92.5
-"Needs a sign-in" 18 170 450 194.5
+[dialog "Add URL" 412x915]
+"Add URL" 20 594 88 620
+"Address" 16 647.5 396 670
+"Needs a sign-in" 18 748.5 342 771
+"More options…" 55.5 871.5 165.5 894
+"Download" 268.5 871.5 336.5 894

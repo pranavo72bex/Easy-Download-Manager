@@ -595,6 +595,7 @@ fn pills(place: &Place, theme: Theme, screen: &Screen, cx: &mut Context<Download
             .id(words)
             .h(px(crate::widgets::space::TOUCH))
             .px(px(crate::widgets::space::L))
+            .min_w_0()
             .flex()
             .items_center()
             .rounded_full()
@@ -608,7 +609,14 @@ fn pills(place: &Place, theme: Theme, screen: &Screen, cx: &mut Context<Download
                 view.choose(p.clone());
                 cx.notify();
             }))
-            .child(screen.label(words))
+            .child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(screen.label(words)),
+            )
     })))
 }
 

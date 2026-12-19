@@ -126,11 +126,15 @@ pub fn http2_client() -> reqwest::Client {
 }
 
 /// Whether `why` is a server refusing HTTP/1.1: it answered 505, answered an HTTP/1.1 request
-/// with HTTP/2's own preface or a GOAWAY, or would agree only on HTTP/2 in the TLS handshake. Not
-/// a connection that merely closed: that is any download cut short, and asked again over HTTP/2
-/// one would fail in the wrong words. The words alone, not the address in them: a 404 from
-/// `http://127.0.0.1:50587/…` would read as a 505 and be asked again over HTTP/2, which that
-/// server does not speak (human QA on macOS).
+/// with HTTP/2's own preface or a GOAWAY, would agree only on HTTP/2 in the TLS handshake, or
+/// reset the connection outright — Windows surfaces an HTTP/2-only server's refusal of the
+/// HTTP/1.1 request as a reset ("forcibly closed"), where others give a readable protocol error;
+/// other systems word a reset "connection reset". A reset is only a refusal before any answer:
+/// a reset while a body is being read is a download cut short, so the caller asks again over
+/// HTTP/2 only when no response had begun ([`crate::error::Error::after_a_response_began`]) — a
+/// mid-body reset is resumed the same way and never fails in HTTP/2's words. The words alone,
+/// not the address in them: a 404 from `http://127.0.0.1:50587/…` would read as a 505 and be
+/// asked again over HTTP/2, which that server does not speak (human QA on macOS).
 pub fn refuses_http1(why: &str) -> bool {
     let why: String = why
         .split_whitespace()
@@ -152,6 +156,15 @@ pub fn refuses_http1(why: &str) -> bool {
     ]
     .iter()
     .any(|said| why.contains(said))
+        || is_reset(&why)
+}
+
+/// Whether `why` is a connection reset (Windows' "forcibly closed", others' "connection
+/// reset"). Before any answer it may be an HTTP/2-only server's refusal or only a dropped line,
+/// so a failed HTTP/2 retry after one reports this first failure, not HTTP/2's.
+pub fn is_reset(why: &str) -> bool {
+    let why = why.to_ascii_lowercase();
+    why.contains("forcibly closed") || why.contains("connection reset")
 }
 
 /// A client configured the way a download manager wants one: the program's one shared client
@@ -226,6 +239,19 @@ mod refusal_tests {
             "the server answered 404 Not Found for https://e.com/goaway/505.bin"
         ));
         assert!(refuses_http1("connection error: GOAWAY received"));
+    }
+
+    #[test]
+    fn a_reset_reads_as_a_refusal_before_any_answer() {
+        // Windows' word for an HTTP/2-only server resetting the HTTP/1.1 request.
+        assert!(refuses_http1(
+            "error sending request: client error (SendRequest): connection error: \
+             An existing connection was forcibly closed by the remote host. (os error 10054)"
+        ));
+        // Others' word for the same reset.
+        assert!(refuses_http1(
+            "error sending request: connection reset by peer"
+        ));
     }
 }
 

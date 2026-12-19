@@ -48,6 +48,9 @@ impl Downloads {
                 self.layout.narrow.drawer = None;
                 self.choose(place);
             }
+            // Options was already closed by `cancel()` in the caller (options.rs); nothing more
+            // to do here. Kept explicit so the two arms mirror each other instead of one being
+            // an empty surprise.
             Tab::Options => {}
         }
         cx.notify();

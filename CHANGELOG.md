@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- A connection reset before any response arrives is retried once over HTTP/2 (Windows reports an HTTP/2-only server's refusal that way); a mid-body reset is not, and if the HTTP/2 retry also fails after a reset, the original reset error is shown.
 - The phone-width "Add EDM to your browser" bar stays one line at 360 points (its words shorten, "Add EDM to…"); Add URL as a narrow card stacks Cancel, More options… and Download full width instead of running Cancel past the card's edge.
 - A download split into more than 32 slices draws two longer lines of squares, not three over its name. The README's and the window checks' pictures are retaken; old ones removed.
 - A download's squares narrow to fit a narrow row instead of wrapping: on a small phone with large text they pushed the card's size line under the next card.
@@ -14,6 +15,7 @@ the browser extension (`v*` tags) are versioned separately.
 - Linux: a dialog under the window manager's own title bar no longer repeats its title inside, and Download complete is tall enough for its Close and "Don't show this window again" (the height left out a drawn title bar).
 - The toolbar's More menu is held for the control port on Windows and Linux too, as the row menu is, so the window checks can list and click its items; the Linux GUI check reaches Start queue and Delete completed there, opens row menus and Move/Rename (Move) through the port, and runs Speed limiter settings and Exit by their commands (the menu bar is off at first).
 - The Linux window checks follow Add URL's Download, Options' Done, closing to the tray unasked, and the removed archive extraction and command-line verbs.
+- The window's layout goldens are kept and judged for macOS and Android only; a Linux or Windows desktop build still draws every scene (so a crash or a scene that changes by itself is still caught) but its layout is the system's own and is not held to a baseline. The Linux and Windows baselines are removed.
 - Options on a computer has Done alone: Cancel took back changes already auto-saved. Escape and closing keep them.
 - A row waiting for its queue says "Queued"; the status bar's Slices pill and Download details' Slices say "Connections"; an unknown size shows "—".
 - Add URL, Speed limiter and Download details no longer have a doubled margin inside their card.
