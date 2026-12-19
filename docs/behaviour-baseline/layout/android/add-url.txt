@@ -21,5 +21,5 @@
 "Add URL" 20 594 88 620
 "Address" 16 647.5 396 670
 "Needs a sign-in" 18 748.5 342 771
-"More options…" 35 871.5 145 894
-"Download" 248 871.5 316 894
+"More options…" 55.5 871.5 165.5 894
+"Download" 268.5 871.5 336.5 894

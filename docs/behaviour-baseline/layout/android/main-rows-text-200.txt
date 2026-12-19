@@ -6,9 +6,9 @@
 "All downloads" 136 13 300 74.5
 "3 downloads" 136 74.5 300 113.5
 "Filter" 332 39.5 380 87.5
-"All" 49 165 100 210.5
-"Unfinished" 162 165 331 210.5
-"Finished" 393 165 412 210.5
+"All" 49 165 76.5 210.5
+"Unfinished" 138.5 165 228.5 210.5
+"Finished" 290.5 165 363 210.5
 "archive.zip" 128 277.5 256 326
 "Queued" 160 338 164 377
 "Resume download" 220 303.5 268 351.5
