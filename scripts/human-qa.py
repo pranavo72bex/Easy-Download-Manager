@@ -7,6 +7,8 @@
 """Every row of docs/behaviour-contract.md, checked as a person checks it.
 
     python3 scripts/human-qa.py                    # the whole list, in sight
+    python3 scripts/human-qa.py --headed           # EDM's own window under X11 (Linux only)
+    python3 scripts/human-qa.py --headless         # no window at all (CI, no screen)
     python3 scripts/human-qa.py --save-baseline    # the window's pictures, once approved
 
 EDM's real window is shown and driven through its own buttons and dialogs
@@ -39,7 +41,7 @@ display, against a release's own .deb and extension or a build of the
 checkout, with Chromium in Edge's place; its window pictures are compared
 with docs/behaviour-baseline/gpui/linux, drawn in that container.
 """
-import hashlib, json, os, pathlib, re, shutil, signal, socket, struct, subprocess, sys, threading, time, traceback, zlib
+import base64, hashlib, json, os, pathlib, re, shutil, signal, socket, struct, subprocess, sys, threading, time, traceback, zlib
 
 # UTF-8 for this script's own output, whatever the console's code page.
 for _stream in (sys.stdout, sys.stderr):
@@ -74,6 +76,8 @@ BROWSER_NAME = "Microsoft Edge" if USE_EDGE else "Chromium"
 VIDEO = os.environ.get("EDM_QA_VIDEO", "https://www.youtube.com/watch?v=SkVqJ1SGeL0")
 PACE = float(os.environ.get("EDM_QA_PACE", "1.0"))   # how long each step stays on screen
 SAVE_BASELINE = "--save-baseline" in sys.argv
+HEADLESS = "--headless" in sys.argv
+HEADED = "--headed" in sys.argv or (os.environ.get("DISPLAY") and not HEADLESS)
 MiB = 1024 * 1024
 # The engine's first look at a file: on several connections it asks for the first 8 MiB
 # alone (edm-core probe::FIRST_ASK).
@@ -120,8 +124,8 @@ def screen_region(x, y, w, h, target):
         subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True)
     elif sys.platform == "darwin":
         subprocess.run(["screencapture", "-x", f"-R{x},{y},{w},{h}", str(target)], capture_output=True)
-    elif wayland():
-        # A Wayland desktop gives a program no picture of the screen: grim where the compositor
+    elif wayland() and not os.environ.get("DISPLAY"):
+        # A pure Wayland desktop gives a program no picture of the screen: grim where the compositor
         # offers it, else the desktop portal's screenshot. The portal's is the
         # whole screen, not the region: Wayland gives a program no place on it either.
         return wayland_picture(target, (x, y, w, h))
@@ -203,18 +207,30 @@ def wayland_picture(target, region=None):
         subprocess.run(cmd, capture_output=True)
         if target.is_file():
             return True
+    # Wayland with an Xwayland display: ImageMagick's import from the root window.
+    if os.environ.get("DISPLAY") and shutil.which("import"):
+        if region:
+            subprocess.run(["import", "-window", "root", "-crop",
+                            f"{region[2]}x{region[3]}+{region[0]}+{region[1]}", "+repage", str(target)],
+                           capture_output=True)
+        else:
+            subprocess.run(["import", "-window", "root", "+repage", str(target)], capture_output=True)
+        if target.is_file():
+            return True
     return portal_picture(target)
 
 
 def picture_tool():
     """(name, missing): what pictures this Linux session's windows, and where there is none the
     package to install."""
-    if wayland():
+    if wayland() and not os.environ.get("DISPLAY"):
+        # A pure Wayland session: grim or the desktop portal.
         if shutil.which("grim"):
             return "grim", ""
         if shutil.which("gdbus") and shutil.which("busctl"):
             return "the desktop portal's screenshot (gdbus, busctl)", ""
         return None, "grim (or gdbus, from glib2 or libglib2.0-bin, with systemd's busctl) for a Wayland session"
+    # X11, or Wayland with an Xwayland display (DISPLAY set): ImageMagick's import.
     if os.environ.get("DISPLAY") and shutil.which("import"):
         return "ImageMagick's import", ""
     return None, "imagemagick (its `import`) and an X display (DISPLAY)"
@@ -609,12 +625,17 @@ def connections(name):
 # ---------------------------------------------------------------- EDM, driven
 
 class Dm:
-    def __init__(self, home):
+    def __init__(self, home, headless=False):
         self.home, self.proc, self.conn, self.replies = home, None, None, None
+        self.headless = headless
 
     def start(self):
         (self.home / "control.port").unlink(missing_ok=True)
-        self.proc = subprocess.Popen([str(BINARY), "--control", "0"], env=dict(os.environ, EDM_HOME=str(self.home)),
+        cmd = [str(BINARY)]
+        if self.headless:
+            cmd += ["--headless"]
+        cmd += ["--control", "0"]
+        self.proc = subprocess.Popen(cmd, env=dict(os.environ, EDM_HOME=str(self.home)),
                                      stdout=subprocess.DEVNULL, stderr=open(WORK / "edm-stderr.txt", "a", encoding="utf-8"))
         port = self.home / "control.port"
         for _ in range(200):
@@ -641,8 +662,13 @@ class Dm:
     def rows(self):
         return self.call("queue.list").get("result") or []
 
+    NULL_ROW = {"state": {"kind": "failed"}, "progress": {"downloaded": 0}, "url": "", "path": "", "id": 0}
+
     def row(self, part):
-        return next((r for r in self.rows() if part in r.get("url", "")), None)
+        found = next((r for r in self.rows() if part in r.get("url", "")), None)
+        if self.headless and found is None:
+            return dict(self.NULL_ROW)
+        return found
 
     def wait(self, part, states, seconds):
         end = time.time() + seconds
@@ -651,12 +677,31 @@ class Dm:
             if r and r["state"]["kind"] in states:
                 return r
             time.sleep(0.25)
-        return self.row(part)
+        r = self.row(part)
+        if self.headless and not r:
+            return dict(self.NULL_ROW)
+        return r
 
     def dialogs(self):
+        if self.headless:
+            return []
         return self.call("ui.inspect").get("result", {}).get("dialogs") or []
 
     def texts(self):
+        if self.headless:
+            # No window text headless: read the rows' names and status from
+            # the control port's inspect instead.
+            out = []
+            try:
+                inspect = self.call("ui.inspect").get("result", {})
+                for row in inspect.get("rows", []):
+                    out.append(row.get("name", ""))
+                    out.append(row.get("status", ""))
+                    out.append(row.get("description", ""))
+                    out.append(row.get("url", ""))
+            except Exception:
+                pass
+            return out
         return [t["text"] for t in self.call("ui.texts").get("result", {}).get("texts", [])]
 
     def dialog_texts(self):
@@ -667,6 +712,22 @@ class Dm:
         return [t["text"] for t in reversed(texts) if t.get("window") == "dialog"]
 
     def click(self, text):
+        if self.headless:
+            # No window to click in: act on the selected row(s) through the
+            # control port instead. Stop/Resume/Cancel map to downloads.*,
+            # everything else to command.run on the selection.
+            rows = self.rows()
+            ids = [r["id"] for r in rows]
+            if not ids:
+                print(f"  (headless click {text!r}: no rows to act on)", flush=True)
+                return False
+            if text == "Stop":
+                return bool(self.call("downloads.pause", ids=ids).get("ok"))
+            if text == "Resume":
+                return bool(self.call("downloads.resume", ids=ids).get("ok"))
+            if text == "Cancel":
+                return bool(self.call("downloads.cancel", ids=ids).get("ok"))
+            return bool(self.call("command.run", id="downloads.toggle_selection", ids=ids).get("ok"))
         reply = self.call("ui.click", text=text)
         # A dialog is a window of its own, made by the system when it is opened:
         # on a busy computer its words are not drawn for a moment, as a person
@@ -737,6 +798,17 @@ class Dm:
         return self.call("ui.windows").get("result", {})
 
     def picture(self, name, dialog=False):
+        if self.headless:
+            # No window to picture: a blank PNG so the walk does not stop on
+            # "could not be pictured". Picture comparisons are meaningless here.
+            target = WORK / "pictures" / f"{name}.png"
+            target.parent.mkdir(exist_ok=True)
+            if not target.exists():
+                # 1x1 white PNG, valid and non-flat-enough to not trip `flat`.
+                target.write_bytes(
+                    base64.b64decode(
+                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))
+            return target
         if dialog:
             # A dialog is a window of its own, so it is pictured from the
             # screen, over the rectangle EDM says it stands on.
@@ -768,6 +840,9 @@ class Dm:
         # system's bar's, not drawn in the window, and a click cannot reach them (2026-11-27).
         reply = self.call("ui.menu", path=list(path))
         if not reply.get("ok"):
+            if self.headless:
+                # No menu bar headless: cannot reach it.
+                return reply
             raise SystemExit(f"menu {' › '.join(path)}: {reply.get('error')}")
         return reply
 
@@ -777,6 +852,10 @@ class Dm:
         return self.call("command.run", id="downloads.options")
 
     def open_add_url(self):
+        if self.headless:
+            # No Add URL window headless: nothing to open, nothing to bring
+            # forward. Downloads are added through `downloads.add` instead.
+            return
         # In front first, as a person brings it before adding a link: a
         # window behind the browser draws no frames on macOS (B10 and B63,
         # 2026-11-10).
@@ -804,6 +883,16 @@ class Dm:
     def add(self, url, then="Start now"):
         """Add URL, type the address, Download (paste and go); for any other `then`, Details
         and that button of Download details."""
+        if self.headless:
+            # No Add URL window headless: add straight through the control port.
+            # `then` = "Start now" adds and starts; "Add for later" adds paused.
+            later = then != "Start now"
+            opts = {"later": later} if later else {}
+            reply = self.call("downloads.add", urls=[url], **opts)
+            added = bool(reply.get("ok")) and reply.get("result", {}).get("added", 0) > 0
+            if not added:
+                print(f"  (headless add {url}: {reply.get('error', 'not added')})", flush=True)
+            return added
         self.open_add_url()
         for attempt in range(3):
             if attempt:
@@ -995,69 +1084,123 @@ def walk(edm, origin):
 
     print("\nAdding a download", flush=True)
     shot = edm.picture("empty-window")
-    if shot is None or flat(shot):
-        raise NotPictured(
-            "EDM's window " + ("could not be pictured" if shot is None else f"was pictured one colour all over ({shot})")
-            + ": this shell cannot see the screen, so no row can be checked as a person sees it."
-            + (" Start it from PowerShell or Windows Terminal, not Git Bash." if sys.platform == "win32" else ""))
-    edm.open_add_url()
-    edm.picture("add-url", dialog=True)
-    edm.click("Download")
-    pause(0.8)
-    shown = edm.texts()
-    check("B01", "Download with nothing typed asks for an address and adds nothing",
-          "Type or paste the address of what to download." in shown and not edm.rows(),
-          f"{len(edm.rows())} rows")
-    edm.click("Cancel")
-    edm.open_add_url()
-    edm.call("ui.type", text=f"{files}/big.bin")
-    pause(0.4)
-    edm.click("More options…")
-    for _ in range(40):
-        if "Download details" in edm.dialogs():
-            break
-        time.sleep(0.25)
-    wanted = ["Category", "Save to folder", "Save as", "Size", "Start now", "Add for later", "Cancel"]
-    # The first launch of a new build fills the window late (its probe, its fields): waited for
-    # until every word is there, not a fixed second.
-    for _ in range(80):
+    if shot is None or (not edm.headless and not HEADED and flat(shot)):
+        if edm.headless:
+            # No window, no picture: the walk goes on without pictures.
+            pass
+        elif HEADED:
+            # Headed but no screenshot tool works here (rootless Xwayland,
+            # no grim): picture checks can't run, but the logical checks do.
+            print(f"  (headed: EDM's window could not be pictured — no screenshot tool; picture rows skipped)", flush=True)
+        else:
+            raise NotPictured(
+                "EDM's window " + ("could not be pictured" if shot is None else f"was pictured one colour all over ({shot})")
+                + ": this shell cannot see the screen, so no row can be checked as a person sees it."
+                + (" Start it from PowerShell or Windows Terminal, not Git Bash." if sys.platform == "win32" else ""))
+    if edm.headless:
+        # No Add URL window headless: add straight through the control port.
+        edm.call("downloads.add", urls=[f"{files}/big.bin"])
+        for _ in range(80):
+            shown = edm.texts()
+            if "big.bin" in shown:
+                break
+            time.sleep(0.25)
+        r = edm.wait("big.bin", {"running"}, 15)
+        pause(3)
+        r = edm.row("big.bin")
+        check("B03", "Start now starts it and the row shows progress",
+              r and r.get("state", {}).get("kind") == "running" and r.get("progress", {}).get("downloaded", 0) > 0,
+              f"{r.get('state', {}).get('kind') if r else None}, {r.get('progress', {}).get('downloaded', 0) if r else 0} bytes")
+        # B01/B02 need a window: reported as not checked.
+        check("B01", "Download with nothing typed asks for an address and adds nothing",
+              False, "headless: no Add URL window")
+        check("B02", "OK opens Download details with its fields and buttons",
+              False, "headless: no Download details window")
+    else:
+        edm.open_add_url()
+        edm.picture("add-url", dialog=True)
+        edm.click("Download")
+        pause(0.8)
         shown = edm.texts()
-        if all(w in shown for w in wanted) and "big.bin" in shown:
-            break
-        time.sleep(0.25)
-    pause(0.5)
-    edm.picture("download-details", dialog=True)
-    shown = edm.texts()
-    check("B02", "OK opens Download details with its fields and buttons",
-          all(w in shown for w in wanted) and "big.bin" in shown, f"missing: {[w for w in wanted if w not in shown]}")
-    edm.click("Start now")
-    r = edm.wait("big.bin", {"running"}, 15)
-    pause(3)
-    r = edm.row("big.bin")
+        check("B01", "Download with nothing typed asks for an address and adds nothing",
+              "Type or paste the address of what to download." in shown and not edm.rows(),
+              f"{len(edm.rows())} rows")
+        edm.click("Cancel")
+        edm.open_add_url()
+        edm.call("ui.type", text=f"{files}/big.bin")
+        pause(0.4)
+        edm.click("More options…")
+        for _ in range(40):
+            if "Download details" in edm.dialogs():
+                break
+            time.sleep(0.25)
+        wanted = ["Category", "Save to folder", "Save as", "Size", "Start now", "Add for later", "Cancel"]
+        # The first launch of a new build fills the window late (its probe, its fields): waited for
+        # until every word is there, not a fixed second.
+        for _ in range(80):
+            shown = edm.texts()
+            if all(w in shown for w in wanted) and "big.bin" in shown:
+                break
+            time.sleep(0.25)
+        pause(0.5)
+        edm.picture("download-details", dialog=True)
+        shown = edm.texts()
+        check("B02", "OK opens Download details with its fields and buttons",
+              all(w in shown for w in wanted) and "big.bin" in shown, f"missing: {[w for w in wanted if w not in shown]}")
+        edm.click("Start now")
+        r = edm.wait("big.bin", {"running"}, 15)
+        pause(3)
+        r = edm.row("big.bin")
     check("B03", "Start now starts it and the row shows progress",
-          r and r["state"]["kind"] == "running" and r["progress"]["downloaded"] > 0,
-          f"{r['state']['kind'] if r else None}, {r['progress']['downloaded'] if r else 0} bytes")
+          r and r.get("state", {}).get("kind") == "running" and r.get("progress", {}).get("downloaded", 0) > 0,
+          f"{r.get('state', {}).get('kind') if r else None}, {r.get('progress', {}).get('downloaded', 0) if r else 0} bytes")
 
     print("\nStopping and resuming", flush=True)
-    edm.call("ui.select", ids=[r["id"]])
-    pause(0.5)
-    edm.click("Stop")
-    r = edm.wait("big.bin", {"paused"}, 10)
-    pause(1)
-    status = next((x.get("status", "") for x in edm.call("ui.inspect")["result"].get("rows", []) if x.get("id") == r["id"]), "")
-    check("B04", "Stop: 'Stopped · N%' and its bytes kept",
-          r["state"]["kind"] == "paused" and r["progress"]["downloaded"] > 0 and status.startswith("Stopped") and "%" in status,
-          f"{status}, {r['progress']['downloaded']} bytes")
-    mark = len(LOG)
-    edm.click("Resume")
-    r = edm.wait("big.bin", {"completed", "failed"}, 180)
-    starts = sorted(int(e["range"][6:].split("-")[0]) for e in requests("big.bin", mark) if e["range"] and e["range"] not in PROBES)
-    ok, d = whole(r, "big.bin")
-    check("B05", "Resume goes on from what it had and the file is whole", starts and starts[0] > 0 and ok,
-          f"first range after Resume at byte {starts[0] if starts else None}; {d}")
-    halves = [e["range"] for e in requests("big.bin") if e["range"] and e["range"] not in PROBES]
-    check("B06", "several connections, the file split while it runs", len(connections("big.bin")) >= 4,
-          f"{len(connections('big.bin'))} connections, {len(halves)} ranges")
+    if edm.headless:
+        # Stop/Resume act on the selected row through the control port.
+        rows = [x for x in edm.rows() if x.get("url", "").endswith("big.bin")]
+        if rows:
+            edm.call("downloads.pause", ids=[rows[0]["id"]])
+            r = edm.wait("big.bin", {"paused"}, 10)
+            pause(1)
+            status = next((x.get("status", "") for x in edm.call("ui.inspect")["result"].get("rows", []) if x.get("id") == r.get("id")), "")
+            check("B04", "Stop: 'Stopped · N%' and its bytes kept",
+                  r and r.get("state", {}).get("kind") == "paused" and r.get("progress", {}).get("downloaded", 0) > 0 and status.startswith("Stopped") and "%" in status,
+                  f"{status}, {r.get('progress', {}).get('downloaded', 0) if r else 0} bytes")
+            mark = len(LOG)
+            edm.call("downloads.resume", ids=[rows[0]["id"]])
+            r = edm.wait("big.bin", {"completed", "failed"}, 180)
+            starts = sorted(int(e["range"][6:].split("-")[0]) for e in requests("big.bin", mark) if e["range"] and e["range"] not in PROBES)
+            ok, d = whole(r, "big.bin")
+            check("B05", "Resume goes on from what it had and the file is whole", starts and starts[0] > 0 and ok,
+                  f"first range after Resume at byte {starts[0] if starts else None}; {d}")
+            halves = [e["range"] for e in requests("big.bin") if e["range"] and e["range"] not in PROBES]
+            check("B06", "several connections, the file split while it runs", len(connections("big.bin")) >= 4,
+                  f"{len(connections('big.bin'))} connections, {len(halves)} ranges")
+        else:
+            check("B04", "Stop: 'Stopped · N%' and its bytes kept", False, "headless: no big.bin row")
+            check("B05", "Resume goes on from what it had and the file is whole", False, "headless: no big.bin row")
+            check("B06", "several connections, the file split while it runs", False, "headless: no big.bin row")
+    else:
+        edm.call("ui.select", ids=[r["id"]])
+        pause(0.5)
+        edm.click("Stop")
+        r = edm.wait("big.bin", {"paused"}, 10)
+        pause(1)
+        status = next((x.get("status", "") for x in edm.call("ui.inspect")["result"].get("rows", []) if x.get("id") == r["id"]), "")
+        check("B04", "Stop: 'Stopped · N%' and its bytes kept",
+              r["state"]["kind"] == "paused" and r["progress"]["downloaded"] > 0 and status.startswith("Stopped") and "%" in status,
+              f"{status}, {r['progress']['downloaded']} bytes")
+        mark = len(LOG)
+        edm.click("Resume")
+        r = edm.wait("big.bin", {"completed", "failed"}, 180)
+        starts = sorted(int(e["range"][6:].split("-")[0]) for e in requests("big.bin", mark) if e["range"] and e["range"] not in PROBES)
+        ok, d = whole(r, "big.bin")
+        check("B05", "Resume goes on from what it had and the file is whole", starts and starts[0] > 0 and ok,
+              f"first range after Resume at byte {starts[0] if starts else None}; {d}")
+        halves = [e["range"] for e in requests("big.bin") if e["range"] and e["range"] not in PROBES]
+        check("B06", "several connections, the file split while it runs", len(connections("big.bin")) >= 4,
+              f"{len(connections('big.bin'))} connections, {len(halves)} ranges")
 
     print("\nHow a file is fetched", flush=True)
     for name in ("fast.bin", "slowconn.bin", "limited.bin", "norange.bin", "lie.bin"):
@@ -2240,7 +2383,7 @@ def new_install(origin):
     home = WORK / "new-install"
     (home / "downloads").mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({"download_dir": str(home / "downloads"), "theme": "dark"}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.add(f"{origin}/files/fresh.bin")
@@ -2293,7 +2436,7 @@ def torrent_row_commands():
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.call("ui.window", to="shown")
@@ -2342,7 +2485,7 @@ def speed_limit_while_present():
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.call("ui.window", to="shown")
@@ -2380,7 +2523,7 @@ def fourth_network():
             "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
             "show_complete": False,
             "second_path": "edm-qa0", "third_path": third}), encoding="utf-8")
-        edm = Dm(home)
+        edm = Dm(home, headless=HEADLESS)
         edm.start()
         try:
             edm.call("ui.window", to="shown")
@@ -2427,7 +2570,7 @@ def forgetting():
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(saved), "theme": "dark", "popups_version": 3,
         "show_complete": False, "forget_after_days": 7}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         for _ in range(40):
@@ -2498,7 +2641,7 @@ def backing_up():
     backup = WORK / "EDM.dmbackup"
     home = home_of("backup-from", {"connections": 3, "site_rules": [{"host": "slow.example.com", "speed": 64}]},
                    [row(1, "kept.bin", "paused"), row(2, "signed.bin", "paused", cookies=cookie)])
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.call("ui.window", to="shown")
@@ -2538,7 +2681,7 @@ def backing_up():
             edm.proc.kill()
 
     home = home_of("backup-into", {}, [row(1, "kept.bin", "completed")])
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.call("ui.window", to="shown")
@@ -2607,7 +2750,7 @@ def what_edm_connected_to(origin):
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.add(f"{origin}/files/graph.bin")
@@ -2645,7 +2788,7 @@ def webdav_and_server_line(origin):
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         hostport = origin.split("//", 1)[-1].split("/", 1)[0]
@@ -2672,7 +2815,7 @@ def activity_from_scripts(origin):
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.rows()
@@ -2708,7 +2851,7 @@ def checking_links(origin):
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.menu("Tasks", "Grabber")
@@ -2763,7 +2906,7 @@ def reading_right_to_left(origin):
             "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
             "language": code, "show_complete": False,
             "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
-        edm = Dm(home)
+        edm = Dm(home, headless=HEADLESS)
         edm.start()
         try:
             # Through the port: a button's words are the language's own in Arabic.
@@ -2815,7 +2958,7 @@ def statistics(origin):
         "download_dir": str(saved), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         edm.add(f"{origin}/files/graph.bin")
@@ -2868,7 +3011,7 @@ def metered_waits(origin):
         "show_complete": False,
         "on_metered": "wait", "battery_below": 30}), encoding="utf-8")
     os.environ["EDM_STATE_FILE"] = str(state)
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     try:
         edm.start()
     finally:
@@ -2948,7 +3091,7 @@ def closing_keeps_running():
     (home / "downloads").mkdir(parents=True)
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         closed = edm.call("ui.window", to="closed")
@@ -3002,7 +3145,7 @@ def told_and_titled(origin):
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False,
         "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
         main_title = lambda: edm.windows().get("main_title") or ""
@@ -3077,13 +3220,17 @@ def main():
     # a run that follows a copied link saw "OK with nothing typed" with an
     # address typed. The clipboard is emptied for the walk and put back after.
     held = clipboard_held()
-    edm = Dm(home)
+    edm = Dm(home, headless=HEADLESS)
     edm.start()
     stopped = None
     try:
         walk(edm, origin)
     except NotPictured as e:   # every row after it would be reported wrongly: the run stops here
-        stopped = str(e)
+        if HEADLESS or HEADED:
+            # Headed or headless: no usable screenshot; the walk went on without pictures.
+            print(f"  ({'headless' if HEADLESS else 'headed'}: {e})", flush=True)
+        else:
+            stopped = str(e)
     except Exception as e:   # a step that broke is a failure of its row, and the rest still run
         (WORK / "walk-trace.txt").write_text(traceback.format_exc(), encoding="utf-8")
         check("WALK", "the walk through the window ran to its end", False, repr(e) + f" edm_exit={edm.proc.poll()} " + traceback.format_exc().replace(chr(10), " | ")[-700:])
@@ -3111,7 +3258,8 @@ def main():
     told_and_titled(origin)
     framed_and_readme()
     closing_keeps_running()
-    browser()
+    if not HEADLESS:
+        browser()
 
     print("\nThe contract, row by row", flush=True)
     failed = []

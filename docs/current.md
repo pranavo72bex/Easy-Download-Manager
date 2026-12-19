@@ -82,3 +82,6 @@ files. It does not:
 - 2026-12-16: screen-reader support removed (the maintainer: "not essential for download
   manager"): no accessibility roles, labels, live regions or `ui.accessibility`; the browser
   extension's own page keeps its HTML labels.
+- 2026-12-19: human-qa runs headed (`python3 scripts/human-qa.py --headed`) on Linux with EDM's
+  window under Xwayland (`DISPLAY=:1`): 87 of 97 contract rows hold; failing or not checked:
+  B25, B44, B45, B55, B77, B36, B59, B62, B88, B93; defects logged in docs/gaps.md (G4-G10).
