@@ -2070,7 +2070,7 @@ name = "edm-android"
 version = "0.10.7"
 dependencies = [
  "android-activity",
- "base64 0.22.1",
+ "base64 0.23.1",
  "edm-core",
  "edm-desktop-base",
  "edm-gpui",
@@ -2109,7 +2109,7 @@ version = "0.10.7"
 dependencies = [
  "aes 0.9.4",
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bytes",
  "cbc 0.2.1",
  "chacha20poly1305",
@@ -2235,7 +2235,7 @@ name = "edm-net"
 version = "0.10.7"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "brotli-decompressor",
  "bytes",
  "edm-js",
@@ -2285,7 +2285,7 @@ name = "edm-shell"
 version = "0.10.7"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "criterion",
  "edm-assets",
  "edm-core",
@@ -10594,7 +10594,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 name = "xtask"
 version = "0.10.3"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "edm-test-support",
  "ring",
  "serde_json",
