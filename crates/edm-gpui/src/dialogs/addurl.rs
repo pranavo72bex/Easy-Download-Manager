@@ -339,7 +339,11 @@ impl Render for AddUrl {
                 .flex()
                 .gap(px(native::BUTTON_GAP))
                 .child(
+                    // Same width as Download so both cardside buttons look symmetrical;
+                    // Download stays visually primary through its filled accent face,
+                    // More options… through its outlined face.
                     native::button("details", t("More options…").into(), false, theme, &screen)
+                        .flex_1()
                         .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx))),
                 )
                 .child(
