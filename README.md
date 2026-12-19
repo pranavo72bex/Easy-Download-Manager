@@ -159,6 +159,10 @@ Then click any download link: it lands in EDM.
       </picture>
       <br><sub><strong>Options</strong>: light or dark, 14 languages, a setting found by typing</sub>
     </td>
+    <td align="center" width="50%">
+      <img src="docs/about.png" alt="About EDM: version and licence">
+      <br><sub><strong>About</strong>: EDM's version and licence</sub>
+    </td>
   </tr>
   <tr>
     <td align="center" width="50%">
