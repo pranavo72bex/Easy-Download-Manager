@@ -66,3 +66,168 @@ async fn a_server_that_speaks_http2_alone_is_downloaded_whole() {
     .expect("an HTTP/2-only server is downloaded");
     assert_eq!(std::fs::read(&done.path).unwrap(), body());
 }
+
+#[cfg(unix)]
+fn reset_socket(stream: &tokio::net::TcpStream) {
+    use std::os::unix::io::AsRawFd;
+    let linger = libc::linger {
+        l_onoff: 1,
+        l_linger: 0,
+    };
+    // SAFETY: `stream` owns an open socket fd for this call, and `linger` matches `SO_LINGER`.
+    unsafe {
+        libc::setsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_LINGER,
+            (&linger as *const libc::linger).cast(),
+            std::mem::size_of::<libc::linger>() as libc::socklen_t,
+        );
+    }
+}
+
+#[cfg(windows)]
+fn reset_socket(stream: &tokio::net::TcpStream) {
+    use std::os::windows::io::AsRawSocket;
+    use windows_sys::Win32::Networking::WinSock::{setsockopt, LINGER, SOL_SOCKET, SO_LINGER};
+    let linger = LINGER {
+        l_onoff: 1,
+        l_linger: 0,
+    };
+    // SAFETY: `stream` owns an open socket handle for this call, and `linger` matches `SO_LINGER`.
+    unsafe {
+        setsockopt(
+            stream.as_raw_socket() as usize,
+            SOL_SOCKET,
+            SO_LINGER,
+            (&linger as *const LINGER).cast(),
+            std::mem::size_of::<LINGER>() as i32,
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_mid_body_reset_does_not_retry_over_http2() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let saw_h2 = Arc::new(AtomicUsize::new(0));
+    let saw_h2_srv = saw_h2.clone();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut stream, _)) = listener.accept().await else {
+                return;
+            };
+            let saw_h2_srv = saw_h2_srv.clone();
+            tokio::spawn(async move {
+                let mut buf = [0u8; 2048];
+                let Ok(n) = stream.read(&mut buf).await else {
+                    return;
+                };
+                if buf[..n].starts_with(b"PRI * HTTP/2.0") {
+                    saw_h2_srv.fetch_add(1, Ordering::SeqCst);
+                    return;
+                }
+                if buf[..n].starts_with(b"HEAD ") {
+                    let _ = stream
+                        .write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Length: 10000\r\nAccept-Ranges: none\r\nConnection: close\r\n\r\n",
+                        )
+                        .await;
+                    let _ = stream.flush().await;
+                    return;
+                }
+                let _ = stream
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\nContent-Length: 10000\r\nAccept-Ranges: none\r\n\r\npartial",
+                    )
+                    .await;
+                let _ = stream.flush().await;
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                reset_socket(&stream);
+                drop(stream);
+            });
+        }
+    });
+
+    let dir = tempdir();
+    let mut opts = common::options(dir.path());
+    opts.attempts = 1;
+    opts.connections = 1;
+    let err = edm_core::download_reporting(
+        &edm_core::client(),
+        &format!("http://{addr}/f.bin"),
+        &opts,
+        None,
+    )
+    .await
+    .expect_err("mid-body reset must fail");
+    assert_eq!(
+        saw_h2.load(Ordering::SeqCst),
+        0,
+        "mid-body reset retried over HTTP/2: {err}"
+    );
+}
+
+#[tokio::test]
+async fn a_failed_http2_retry_after_a_reset_reports_the_original_reset() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let saw_h2 = Arc::new(AtomicUsize::new(0));
+    let saw_h2_srv = saw_h2.clone();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut stream, _)) = listener.accept().await else {
+                return;
+            };
+            let saw_h2_srv = saw_h2_srv.clone();
+            tokio::spawn(async move {
+                let mut buf = [0u8; 2048];
+                let Ok(n) = stream.read(&mut buf).await else {
+                    return;
+                };
+                if buf[..n].starts_with(b"PRI * HTTP/2.0") {
+                    saw_h2_srv.fetch_add(1, Ordering::SeqCst);
+                    // Answer the HTTP/2 preface with plain HTTP/1.1 so the retry fails with a
+                    // protocol error, not a reset.
+                    let _ = stream
+                        .write_all(b"HTTP/1.1 418 I'm a teapot\r\nContent-Length: 0\r\n\r\n")
+                        .await;
+                    let _ = stream.flush().await;
+                    return;
+                }
+                reset_socket(&stream);
+                drop(stream);
+            });
+        }
+    });
+
+    let dir = tempdir();
+    let mut opts = common::options(dir.path());
+    opts.attempts = 1;
+    opts.connections = 1;
+    let err = edm_core::download_reporting(
+        &edm_core::client(),
+        &format!("http://{addr}/f.bin"),
+        &opts,
+        None,
+    )
+    .await
+    .expect_err("resetting server must fail");
+    let why = err.to_string();
+    assert!(
+        saw_h2.load(Ordering::SeqCst) >= 1,
+        "probe reset did not retry over HTTP/2: {why}"
+    );
+    assert!(
+        edm_core::is_reset(&why),
+        "expected original reset error, got: {why}"
+    );
+}

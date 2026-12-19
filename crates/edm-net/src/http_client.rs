@@ -153,12 +153,18 @@ pub fn refuses_http1(why: &str) -> bool {
         "unexpected message",
         "parse(version)",
         "goaway",
-        // A reset, which before any answer is a refusal (Windows' word, then others').
-        "forcibly closed",
-        "connection reset",
     ]
     .iter()
     .any(|said| why.contains(said))
+        || is_reset(&why)
+}
+
+/// Whether `why` is a connection reset (Windows' "forcibly closed", others' "connection
+/// reset"). Before any answer it may be an HTTP/2-only server's refusal or only a dropped line,
+/// so a failed HTTP/2 retry after one reports this first failure, not HTTP/2's.
+pub fn is_reset(why: &str) -> bool {
+    let why = why.to_ascii_lowercase();
+    why.contains("forcibly closed") || why.contains("connection reset")
 }
 
 /// A client configured the way a download manager wants one: the program's one shared client

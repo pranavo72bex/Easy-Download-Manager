@@ -558,7 +558,12 @@ pub async fn download_reporting(
                 && crate::http_client::refuses_http1(&why.to_string())
                 && !why.after_a_response_began() =>
         {
-            fetched(&crate::http_client::http2_client(), url, options, report).await?
+            match fetched(&crate::http_client::http2_client(), url, options, report).await {
+                Ok(done) => done,
+                Err(stop @ (Error::Paused | Error::Cancelled)) => return Err(stop),
+                Err(_) if crate::http_client::is_reset(&why.to_string()) => return Err(why),
+                Err(again) => return Err(again),
+            }
         }
         other => other?,
     };
