@@ -359,41 +359,18 @@ fn card(
         .child(long_press_layer(id, cx))
         .child(tile(kind, choosing && chosen, card_theme))
         // Its name and time left, its bar, and a line of its state and figures.
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_col()
-                .gap(px(space::S))
-                .child(name_line(name.clone(), left, card_theme, screen))
-                .children(card_bar(row, card_theme))
-                .child(
-                    div()
-                        .flex()
-                        .map(crate::window::mirror::row)
-                        .justify_between()
-                        .gap(px(space::M))
-                        // A mark told by its shape, then the words.
-                        .child(
-                            div()
-                                .flex()
-                                .map(crate::window::mirror::row)
-                                .items_center()
-                                .gap(px(space::XS))
-                                .min_w_0()
-                                .children(crate::window::table::state_mark(&row.state, card_theme))
-                                .child(small(left_words, state_colour(row, chosen, theme), screen))
-                                .when_some(size_after, |line, size| {
-                                    with_size(line, size, card_theme, screen)
-                                }),
-                        )
-                        // Cut with "…" where the card is narrow, not run under its buttons; cut
-                        // first, so what has come of the whole stays whole (at 360 points both
-                        // were cut: "852.0 KB / 2.1…", "311.2 K…").
-                        .child(small(right_words, card_theme.muted, screen).flex_shrink(1000.0)),
-                ),
-        )
+        .child(card_info(
+            row,
+            name,
+            left,
+            left_words,
+            size_after,
+            right_words,
+            chosen,
+            card_theme,
+            theme,
+            screen,
+        ))
         // While several are being chosen the top bar acts on them: a card's own buttons stood
         // beside the choice, to act on one card alone (unslop review on the emulator).
         .when_some(quick_of(row).filter(|_| !choosing), |card, quick| {
@@ -440,6 +417,55 @@ fn card(
             )
         })
         .into_any_element()
+}
+
+/// A card's name and time left, its bar, and a line of its state and figures.
+#[allow(clippy::too_many_arguments)]
+fn card_info(
+    row: &Entry,
+    name: SharedString,
+    left: String,
+    left_words: String,
+    size_after: Option<String>,
+    right_words: String,
+    chosen: bool,
+    card_theme: Theme,
+    theme: Theme,
+    screen: &Screen,
+) -> gpui::Div {
+    div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .gap(px(space::S))
+        .child(name_line(name, left, card_theme, screen))
+        .children(card_bar(row, card_theme))
+        .child(
+            div()
+                .flex()
+                .map(crate::window::mirror::row)
+                .justify_between()
+                .gap(px(space::M))
+                // A mark told by its shape, then the words.
+                .child(
+                    div()
+                        .flex()
+                        .map(crate::window::mirror::row)
+                        .items_center()
+                        .gap(px(space::XS))
+                        .min_w_0()
+                        .children(crate::window::table::state_mark(&row.state, card_theme))
+                        .child(small(left_words, state_colour(row, chosen, theme), screen))
+                        .when_some(size_after, |line, size| {
+                            with_size(line, size, card_theme, screen)
+                        }),
+                )
+                // Cut with "…" where the card is narrow, not run under its buttons; cut
+                // first, so what has come of the whole stays whole (at 360 points both
+                // were cut: "852.0 KB / 2.1…", "311.2 K…").
+                .child(small(right_words, card_theme.muted, screen).flex_shrink(1000.0)),
+        )
 }
 
 /// A card's kind, its picture on a tile of its colour; `ticked` (chosen among several), a tick

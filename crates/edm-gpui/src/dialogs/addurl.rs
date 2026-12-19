@@ -179,6 +179,36 @@ impl AddUrl {
             }),
         )
     }
+
+    /// On a phone the sheet's ✕ and a swipe close it: no ? or Cancel, More options… and a
+    /// wide Download side by side (the maintainer, 2026-12-17: "not looking good from mobile
+    /// perspective").
+    fn phone_foot(
+        &self,
+        theme: Theme,
+        screen: &Screen,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui::Div> {
+        crate::platform::ON_A_PHONE.then(|| {
+            div()
+                .w_full()
+                .flex()
+                .gap(px(native::BUTTON_GAP))
+                .child(
+                    // Same width as Download so both cardside buttons look symmetrical;
+                    // Download stays visually primary through its filled accent face,
+                    // More options… through its outlined face.
+                    native::button("details", t("More options…").into(), false, theme, screen)
+                        .flex_1()
+                        .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx))),
+                )
+                .child(
+                    native::button("ok", t("Download").into(), true, theme, screen)
+                        .flex_1()
+                        .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
+                )
+        })
+    }
 }
 
 impl AddUrl {
@@ -330,28 +360,7 @@ impl Render for AddUrl {
                         &screen,
                     )),
             ));
-        // On a phone the sheet's ✕ and a swipe close it: no ? or Cancel, More options… and a
-        // wide Download side by side (the maintainer, 2026-12-17: "not looking good from mobile
-        // perspective").
-        let phone_foot = crate::platform::ON_A_PHONE.then(|| {
-            div()
-                .w_full()
-                .flex()
-                .gap(px(native::BUTTON_GAP))
-                .child(
-                    // Same width as Download so both cardside buttons look symmetrical;
-                    // Download stays visually primary through its filled accent face,
-                    // More options… through its outlined face.
-                    native::button("details", t("More options…").into(), false, theme, &screen)
-                        .flex_1()
-                        .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx))),
-                )
-                .child(
-                    native::button("ok", t("Download").into(), true, theme, &screen)
-                        .flex_1()
-                        .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
-                )
-        });
+        let phone_foot = self.phone_foot(theme, &screen, cx);
         // The default rightmost, Cancel beside it, as on a Mac.
         let foot = if let Some(foot) = phone_foot {
             foot

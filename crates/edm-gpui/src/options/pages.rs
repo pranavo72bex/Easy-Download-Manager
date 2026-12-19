@@ -201,7 +201,14 @@ impl Page {
             .into_iter()
             // A phone's card gap is smaller: a card's margin below stays generous on a computer,
             // but 40 points between sections on a phone leaves too much empty screen.
-            .map(|c| c.mb(px(if crate::platform::ON_A_PHONE { space::L } else { space::XL })).into_any_element())
+            .map(|c| {
+                c.mb(px(if crate::platform::ON_A_PHONE {
+                    space::L
+                } else {
+                    space::XL
+                }))
+                .into_any_element()
+            })
             .collect()
     }
 
