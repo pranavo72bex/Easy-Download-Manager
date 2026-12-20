@@ -5,13 +5,15 @@
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 #
 # Run ONE Kani harness gently so a laptop stays usable:
+#   sh scripts/kani-gentle.sh verify_slices_for
 #   sh scripts/kani-gentle.sh verify_plan
 #   sh scripts/kani-gentle.sh verify_pieces
 #
 # Safeguards: one harness at a time (sequential, no parallel solver threads),
 # a lower CPU priority (`nice`), a bounded unwind, and a per-harness timeout.
-# Run time and peak memory are printed afterwards. Never runs the whole
-# workspace by default.
+# Run time and peak memory are printed afterwards on macOS. Never runs the
+# whole workspace by default. CI (`kani.yml`) runs all three through this
+# script with Kani 0.68.0 pinned to nightly-2026-08-21.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
@@ -28,7 +30,18 @@ harness="$1"
 shift
 
 # `-j 1` is implicit without --jobs, but state it so a KANI_FLAGS cannot make it parallel.
-exec nice -n 10 /usr/bin/time -l cargo kani -p edm-core \
+# BSD `time -l` prints peak memory; GNU time uses `-v`, which may not be installed.
+if [ "$(uname -s)" = "Darwin" ] && [ -x /usr/bin/time ]; then
+  exec nice -n 10 /usr/bin/time -l cargo kani -p edm-core \
+    -Z function-contracts \
+    -Z unstable-options \
+    --harness "$harness" \
+    --harness-timeout 120s \
+    --unwind 3 \
+    -j 1 \
+    "$@"
+fi
+exec nice -n 10 cargo kani -p edm-core \
   -Z function-contracts \
   -Z unstable-options \
   --harness "$harness" \

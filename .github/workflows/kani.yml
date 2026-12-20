@@ -1,0 +1,53 @@
+name: Kani
+
+# The pure cutting math in crates/edm-core/src/plan.rs (`slices_for`, `plan`,
+# `pieces`) is proved with Kani: every input in the bounded harnesses satisfies
+# the ensures predicates. Kani hooks into rustc's MIR through rustc_private, so
+# one Kani release runs on one nightly; pin both here (Kani 0.68.0 targets
+# nightly-2026-08-21), and keep the symbolic state space small so the job stays
+# deterministic and quick.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kani-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verification:
+    name: Symbolic proofs (Kani 0.68.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: 1.98.1 # as rust-toolchain.toml
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # The nightly Kani 0.68.0 was built against; `cargo kani setup` uses it
+      # and downloads the matching compiler and CBMC into ~/.kani.
+      - name: Pin the nightly toolchain Kani targets
+        run: rustup toolchain install nightly-2026-08-21 --profile minimal
+
+      - name: Install Kani 0.68.0
+        run: |
+          cargo install --locked --version =0.68.0 kani-verifier
+          cargo kani setup
+
+      # One harness at a time, bounded unwind and a per-harness timeout, as on a
+      # laptop (`scripts/kani-gentle.sh`); failure of any harness fails the job.
+      - name: Verify plan contracts
+        run: |
+          for harness in verify_slices_for verify_plan verify_pieces; do
+            sh scripts/kani-gentle.sh "$harness"
+          done

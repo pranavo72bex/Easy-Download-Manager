@@ -77,7 +77,9 @@ state space small and keep side effects out. Follow these rules for every harnes
    - Gate every `kani::any()`, `kani::assume()` and proof function behind
      `#[cfg(kani)]`, so `cargo build` and `cargo test` do not link Kani's verifier library.
    - Pin the toolchain in CI: Kani hooks into rustc's MIR through `rustc_private`,
-     so each Kani release targets a specific nightly version.
+     so each Kani release targets a specific nightly version (done: `.github/workflows/kani.yml`
+     pins Kani 0.68.0 and nightly-2026-08-21 and runs all three harnesses through
+     `scripts/kani-gentle.sh`).
 2. **Loops and state explosion**
    - Done examples in `crates/edm-core/src/plan.rs`: `slices_for` (no loops, no allocation), and `plan`/`pieces` (bounded sizes, constant-capacity allocations under Kani). All three harnesses pass under `scripts/kani-gentle.sh` in about 7–13 s and under 1.3 GB peak RAM.
    - Bound every symbolic loop with `#[kani::unwind(N)]`, where `N` is at least

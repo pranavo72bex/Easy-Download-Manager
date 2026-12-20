@@ -98,3 +98,8 @@ files. It does not:
   its `Vec` from empty instead of `with_capacity(count)`: Kani's solver turns a
   symbolic allocation capacity (and `proof_for_contract` on a `Vec` return) into
   a multi-gigabyte formula. Normal builds keep `Vec::with_capacity`.
+- 2026-12-20: Kani is a CI gate: `.github/workflows/kani.yml` pins Kani 0.68.0 and
+  the nightly it targets (`nightly-2026-08-21`), installs Kani through `cargo kani setup`
+  and runs `verify_slices_for`, `verify_plan` and `verify_pieces` one at a time through
+  `scripts/kani-gentle.sh`. That script now works on Linux too (the BSD `/usr/bin/time -l`
+  report is printed on macOS only), so CI and a laptop run the same bounded command.

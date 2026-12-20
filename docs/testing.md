@@ -40,6 +40,13 @@ cd crates/edm-catcher && cargo test                     # the extension's decisi
   own tests. Without a C++ compiler, `cargo check --no-default-features` in `fuzz/` checks the
   targets build.
 - `cargo test -p edm-core --test zoo -- --nocapture` runs the server zoo; `EDM_RAISE_FLOOR=1` raises its floor after a fix.
+- Kani proves the pure cutting math in `crates/edm-core/src/plan.rs` (`slices_for`, `plan`,
+  `pieces`): run one harness at a time with `sh scripts/kani-gentle.sh <harness>`
+  (`verify_slices_for`, `verify_plan`, `verify_pieces`). `.github/workflows/kani.yml` runs
+  all three on CI with Kani 0.68.0 pinned to nightly-2026-08-21; a failure in any harness
+  fails the job. The verified targets are safe Rust, so the Miri check of the Kani checklist
+  has no pointer target there yet. A failing harness gives its input with
+  `sh scripts/kani-gentle.sh <harness> --concrete-playback print`.
 - Tests use their own temporary directories and never touch a real
   Downloads folder or browser profile. A password or token in a test comes
   from `edm_test_support::secrets` (`crates/edm-test-support`), never
