@@ -66,65 +66,6 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | G11 | Phone bottom nav's Options tab never lights: `lit[3]` is hardcoded `false`, so a person can't tell Options is the screen shown from the bar | OPEN · person · S | Left: decide whether Options should light in the list view's bottom nav, then set `lit[3]` from `place`. Done when the Options tab lights when Options is shown. |
 | G12 | Views regressed after commit `47ea2d7`: phone filter pills truncated and squeezed, card menu button became a bordered circle, Add URL phone footer buttons resized, Options card gap and corner radius changed, and the Android goldens were regenerated to match the broken render instead of the layout shown in `docs/phone.png` and `docs/screenshot.png` (also `docs/demo-phone.gif` and `docs/demo-desktop.gif`) | PARTIAL · person · S | Done: restored the post-`47ea2d7` UI files and Android goldens to `47ea2d7` (desktop screenshots unchanged; Kani and CI gate kept). Left: compare a running desktop window and phone layout against `docs/screenshot.png`, `docs/phone.png`, `docs/demo-desktop.gif` and `docs/demo-phone.gif`. Done when both views match the references and the golden tests pass. |
 
-## Kani implementation checklist
+## Kani verification rules
 
-When Kani is a deterministic verification gate for an AI agent, keep the symbolic
-state space small and keep side effects out. Follow these rules for every harness.
-
-1. **Cargo and compiler setup**
-   - Silence `unexpected_cfgs` warnings by registering `cfg(kani)` in the root
-     `Cargo.toml`: `[workspace.lints.rust] unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }` (already present).
-   - Gate every `kani::any()`, `kani::assume()` and proof function behind
-     `#[cfg(kani)]`, so `cargo build` and `cargo test` do not link Kani's verifier library.
-   - Pin the toolchain in CI: Kani hooks into rustc's MIR through `rustc_private`,
-     so each Kani release targets a specific nightly version (done: `.github/workflows/kani.yml`
-     pins Kani 0.68.0 and nightly-2026-08-21 and runs all three harnesses through
-     `scripts/kani-gentle.sh`).
-2. **Loops and state explosion**
-   - Done examples in `crates/edm-core/src/plan.rs`: `slices_for` (no loops, no allocation), and `plan`/`pieces` (bounded sizes, constant-capacity allocations under Kani). All three harnesses pass under `scripts/kani-gentle.sh` in about 7–13 s and under 1.3 GB peak RAM.
-   - Bound every symbolic loop with `#[kani::unwind(N)]`, where `N` is at least
-     `max_iterations + 1`, so the exit condition can be checked without an
-     unwinding assertion failure.
-   - Prefer small fixed-size buffers over dynamic `Vec`s: unbounded heap allocation
-     and dynamic strings cause SAT/SMT solver timeouts. For slice or chunking logic,
-     fill a small stack array (for example `[u8; 8]`) with `kani::any()` and pass
-     `kani::slice::any_slice_of_array(&arr)` to cover every sub-slice length.
-   - Use `#[kani::stub]` for heavy dependencies (hashing, cryptography, complex
-     parsers) whose internals are not the target of the proof; return a constrained
-     `kani::any()` value instead.
-3. **Async, I/O and concurrency**
-   - Extract pure state machines from async runtimes. Kani supports `async`/`await`
-     syntax, but not multi-threaded executors such as Tokio or OS-level network and
-     disk syscalls. Verify synchronous functions (byte-range math, retry counters,
-     segment merging) directly.
-   - Stub out FFI and system calls: wrap external calls behind a trait or module
-     boundary and model their possible results (`Ok(...)` and `Err(...)`).
-4. **False positives and vacuous proofs**
-   - Guard against contradictory `kani::assume(...)` conditions: a proof with no
-     reachable path trivially passes. Add `kani::cover!(...)` to show that non-trivial
-     states are actually exercised.
-   - Pair Kani with Miri for `unsafe` code: Kani catches overflows, invalid pointers,
-     integer overflows and panics, but does not model Stacked Borrows or Tree Borrows
-     aliasing rules. Run `cargo miri test` beside `cargo kani` where pointers are used.
-5. **Turning failures into feedback**
-   - Use concrete playback to debug a failure: run
-     `-Z concrete-playback --concrete-playback=print` to get a standard `#[test]`
-     with the exact input values that broke the invariant, then run it with
-     `cargo test`.
-6. **Reference pattern**
-
-```rust
-#[kani::requires(len > 0 && idx < len)]
-#[kani::ensures(|result: &usize| *result < len)]
-pub fn compute_offset(idx: usize, len: usize) -> usize {
-    idx
-}
-
-#[cfg(kani)]
-#[kani::proof_for_contract(compute_offset)]
-fn verify_compute_offset() {
-    let idx: usize = kani::any();
-    let len: usize = kani::any();
-    compute_offset(idx, len);
-}
-```
+Follow the Kani harness checklist and `#[kani::proof_for_contract]` pattern in `docs/context/kani.md` whenever touching core logic or adding harnesses.

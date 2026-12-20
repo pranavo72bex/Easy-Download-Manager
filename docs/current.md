@@ -112,3 +112,5 @@ files. It does not:
   `[profile.dev.package."*"]` with `debug = false`; `scripts/verify.sh` exports a shared
   `CARGO_TARGET_DIR` (`~/.cache/cargo-target`) and gives Kani its own (`~/.cache/cargo-target-kani`);
   `scripts/worktree.sh` prints the shared cache variable and supports `clean <branch>`.
+- 2026-12-20: the Kani implementation checklist moved from `docs/gaps.md` into
+  `docs/context/kani.md`; `docs/gaps.md` keeps a short pointer to it.
