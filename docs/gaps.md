@@ -64,3 +64,65 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | G9 | Options › Advanced shows "Also trust this certificate" but not its note | PARTIAL · bot · S | Left: show "Also trust this certificate" with its note in Advanced. Done when B93 passes. |
 | G10 | The browser extension's YouTube list has no Part line, so B36 ("every browser check passes") fails | OPEN · bot · S | Left: add the Part line to the YouTube video list in the browser extension. Done when B59 and B36 pass. |
 | G11 | Phone bottom nav's Options tab never lights: `lit[3]` is hardcoded `false`, so a person can't tell Options is the screen shown from the bar | OPEN · person · S | Left: decide whether Options should light in the list view's bottom nav, then set `lit[3]` from `place`. Done when the Options tab lights when Options is shown. |
+| G12 | `plan` and `pieces` contracts in `crates/edm-core/src/plan.rs` are still too heavy for a laptop: `verify_plan` hit 9.18 GB peak RAM and timed out at 600 s; the first gentle proof, `verify_slices_for` (contract on `slices_for`), is `VERIFICATION:- SUCCESSFUL` in `sh scripts/kani-gentle.sh verify_slices_for` (10.96 s real, 1.10 GB peak including compilation) | PARTIAL · person · M | Done: `slices_for` has a `kani::ensures` contract and a `#[kani::proof_for_contract]` harness with `kani::cover!` for both branches; `scripts/kani-gentle.sh` runs one harness sequentially with `nice -n 10`, `--unwind 3`, and a 120 s timeout. Left: rewrite the `plan`/`pieces` harnesses with small fixed-size buffers (no symbolic `Vec` allocation), bounded symbolic sizes and `#[kani::stub]` where needed, without weakening their `ensures`; then run each under `kani-gentle.sh` and check `python3 scripts/memory-check.py` shows no RAM regression. Done when both harnesses print `VERIFICATION:- SUCCESSFUL` and stay well under laptop memory limits, or a smaller split row is added. |
+
+## Kani implementation checklist (G12)
+
+When Kani is a deterministic verification gate for an AI agent, keep the symbolic
+state space small and keep side effects out. Follow these rules for every harness.
+
+1. **Cargo and compiler setup**
+   - Silence `unexpected_cfgs` warnings by registering `cfg(kani)` in the root
+     `Cargo.toml`: `[workspace.lints.rust] unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }` (already present).
+   - Gate every `kani::any()`, `kani::assume()` and proof function behind
+     `#[cfg(kani)]`, so `cargo build` and `cargo test` do not link Kani's verifier library.
+   - Pin the toolchain in CI: Kani hooks into rustc's MIR through `rustc_private`,
+     so each Kani release targets a specific nightly version.
+2. **Loops and state explosion**
+   - Done example: `slices_for` in `crates/edm-core/src/plan.rs` is the first verified target (no loops, no allocation; `verify_slices_for` passes in about 11 s).
+   - Bound every symbolic loop with `#[kani::unwind(N)]`, where `N` is at least
+     `max_iterations + 1`, so the exit condition can be checked without an
+     unwinding assertion failure.
+   - Prefer small fixed-size buffers over dynamic `Vec`s: unbounded heap allocation
+     and dynamic strings cause SAT/SMT solver timeouts. For slice or chunking logic,
+     fill a small stack array (for example `[u8; 8]`) with `kani::any()` and pass
+     `kani::slice::any_slice_of_array(&arr)` to cover every sub-slice length.
+   - Use `#[kani::stub]` for heavy dependencies (hashing, cryptography, complex
+     parsers) whose internals are not the target of the proof; return a constrained
+     `kani::any()` value instead.
+3. **Async, I/O and concurrency**
+   - Extract pure state machines from async runtimes. Kani supports `async`/`await`
+     syntax, but not multi-threaded executors such as Tokio or OS-level network and
+     disk syscalls. Verify synchronous functions (byte-range math, retry counters,
+     segment merging) directly.
+   - Stub out FFI and system calls: wrap external calls behind a trait or module
+     boundary and model their possible results (`Ok(...)` and `Err(...)`).
+4. **False positives and vacuous proofs**
+   - Guard against contradictory `kani::assume(...)` conditions: a proof with no
+     reachable path trivially passes. Add `kani::cover!(...)` to show that non-trivial
+     states are actually exercised.
+   - Pair Kani with Miri for `unsafe` code: Kani catches overflows, invalid pointers,
+     integer overflows and panics, but does not model Stacked Borrows or Tree Borrows
+     aliasing rules. Run `cargo miri test` beside `cargo kani` where pointers are used.
+5. **Turning failures into feedback**
+   - Use concrete playback to debug a failure: run
+     `-Z concrete-playback --concrete-playback=print` to get a standard `#[test]`
+     with the exact input values that broke the invariant, then run it with
+     `cargo test`.
+6. **Reference pattern**
+
+```rust
+#[kani::requires(len > 0 && idx < len)]
+#[kani::ensures(|result: &usize| *result < len)]
+pub fn compute_offset(idx: usize, len: usize) -> usize {
+    idx
+}
+
+#[cfg(kani)]
+#[kani::proof_for_contract(compute_offset)]
+fn verify_compute_offset() {
+    let idx: usize = kani::any();
+    let len: usize = kani::any();
+    compute_offset(idx, len);
+}
+```

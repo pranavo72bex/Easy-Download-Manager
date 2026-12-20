@@ -85,3 +85,11 @@ files. It does not:
 - 2026-12-19: human-qa runs headed (`python3 scripts/human-qa.py --headed`) on Linux with EDM's
   window under Xwayland (`DISPLAY=:1`): 87 of 97 contract rows hold; failing or not checked:
   B25, B44, B45, B55, B77, B36, B59, B62, B88, B93; defects logged in docs/gaps.md (G4-G10).
+- 2026-12-20: Kani contracts and harnesses are in `crates/edm-core/src/plan.rs` (`plan`,
+  `pieces`), behind `#[cfg(kani)]` so normal builds ignore them. `cargo kani` needs
+  `-Z function-contracts`; run one harness at a time with `sh scripts/kani-gentle.sh <harness>`
+  (sequential, `nice -n 10`, `--unwind 3`, 120 s timeout) so a laptop stays usable.
+  `verify_slices_for` (contract on `slices_for`, with `kani::cover!` for both Auto branches)
+  prints `VERIFICATION:- SUCCESSFUL` in 10.96 s real (1.10 GB peak including compilation).
+  The `verify_plan` and `verify_pieces` harnesses are not yet gentle: `verify_plan` hit
+  9.18 GB peak RAM and timed out at 600 s (row G12).

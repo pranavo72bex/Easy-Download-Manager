@@ -72,6 +72,7 @@ pub const MAX_CONNECTIONS: usize = 64;
 
 /// The range slices a file of `size` bytes is cut into where its density is Auto: two under
 /// 20 MB, 32 past it (issue 362: fast from the start; `grow` adds more while they help).
+#[cfg_attr(kani, kani::ensures(|result: &usize| *result == 2 || *result == 32))]
 pub fn slices_for(size: u64) -> usize {
     const MB: u64 = 1024 * 1024;
     match size {
@@ -502,6 +503,17 @@ mod verification {
     // With at most two ranges, unwind(3) is enough for every loop.
     const MAX_SIZE: u64 = 3 * MIN_SEGMENT - 1;
     const MAX_CONNECTIONS_UNDER_TEST: usize = 2;
+
+    #[kani::proof_for_contract(slices_for)]
+    #[kani::unwind(1)]
+    fn verify_slices_for() {
+        let size: u64 = kani::any();
+        let result = slices_for(size);
+        // Both Auto branches must be reachable, so the proof is not vacuous.
+        kani::cover!(size < 20 * 1024 * 1024);
+        kani::cover!(size >= 20 * 1024 * 1024);
+        assert!(result == 2 || result == 32);
+    }
 
     #[kani::proof_for_contract(plan)]
     #[kani::unwind(3)]
