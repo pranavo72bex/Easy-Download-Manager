@@ -602,7 +602,7 @@ impl Options {
             .flex_none()
             .flex()
             .flex_col()
-            .rounded(px(native::RADIUS + space::XXS))
+            .rounded(px(space::CORNER_L * 2.0))
             .border_1()
             .border_color(theme.separator)
             .bg(theme.stripe)
