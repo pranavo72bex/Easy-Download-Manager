@@ -89,7 +89,12 @@ files. It does not:
   `pieces`), behind `#[cfg(kani)]` so normal builds ignore them. `cargo kani` needs
   `-Z function-contracts`; run one harness at a time with `sh scripts/kani-gentle.sh <harness>`
   (sequential, `nice -n 10`, `--unwind 3`, 120 s timeout) so a laptop stays usable.
-  `verify_slices_for` (contract on `slices_for`, with `kani::cover!` for both Auto branches)
-  prints `VERIFICATION:- SUCCESSFUL` in 10.96 s real (1.10 GB peak including compilation).
-  The `verify_plan` and `verify_pieces` harnesses are not yet gentle: `verify_plan` hit
-  9.18 GB peak RAM and timed out at 600 s (row G12).
+  All three harnesses print `VERIFICATION:- SUCCESSFUL` under
+  `sh scripts/kani-gentle.sh <harness>`: `verify_slices_for` (8.25 s real, 1.10 GB
+  peak), `verify_plan` (12.71 s, 1.25 GB) and `verify_pieces` (12.61 s, 1.24 GB).
+  `verify_plan`/`verify_pieces` bound symbolic sizes to below three segments and
+  connections to at most two, keep `kani::cover!` guards, and assert the exact
+  `plan_ensures`/`pieces_ensures` predicates. Under `#[cfg(kani)]`, `ranges` grows
+  its `Vec` from empty instead of `with_capacity(count)`: Kani's solver turns a
+  symbolic allocation capacity (and `proof_for_contract` on a `Vec` return) into
+  a multi-gigabyte formula. Normal builds keep `Vec::with_capacity`.

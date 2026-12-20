@@ -64,9 +64,8 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | G9 | Options › Advanced shows "Also trust this certificate" but not its note | PARTIAL · bot · S | Left: show "Also trust this certificate" with its note in Advanced. Done when B93 passes. |
 | G10 | The browser extension's YouTube list has no Part line, so B36 ("every browser check passes") fails | OPEN · bot · S | Left: add the Part line to the YouTube video list in the browser extension. Done when B59 and B36 pass. |
 | G11 | Phone bottom nav's Options tab never lights: `lit[3]` is hardcoded `false`, so a person can't tell Options is the screen shown from the bar | OPEN · person · S | Left: decide whether Options should light in the list view's bottom nav, then set `lit[3]` from `place`. Done when the Options tab lights when Options is shown. |
-| G12 | `plan` and `pieces` contracts in `crates/edm-core/src/plan.rs` are still too heavy for a laptop: `verify_plan` hit 9.18 GB peak RAM and timed out at 600 s; the first gentle proof, `verify_slices_for` (contract on `slices_for`), is `VERIFICATION:- SUCCESSFUL` in `sh scripts/kani-gentle.sh verify_slices_for` (10.96 s real, 1.10 GB peak including compilation) | PARTIAL · person · M | Done: `slices_for` has a `kani::ensures` contract and a `#[kani::proof_for_contract]` harness with `kani::cover!` for both branches; `scripts/kani-gentle.sh` runs one harness sequentially with `nice -n 10`, `--unwind 3`, and a 120 s timeout. Left: rewrite the `plan`/`pieces` harnesses with small fixed-size buffers (no symbolic `Vec` allocation), bounded symbolic sizes and `#[kani::stub]` where needed, without weakening their `ensures`; then run each under `kani-gentle.sh` and check `python3 scripts/memory-check.py` shows no RAM regression. Done when both harnesses print `VERIFICATION:- SUCCESSFUL` and stay well under laptop memory limits, or a smaller split row is added. |
 
-## Kani implementation checklist (G12)
+## Kani implementation checklist
 
 When Kani is a deterministic verification gate for an AI agent, keep the symbolic
 state space small and keep side effects out. Follow these rules for every harness.
@@ -79,7 +78,7 @@ state space small and keep side effects out. Follow these rules for every harnes
    - Pin the toolchain in CI: Kani hooks into rustc's MIR through `rustc_private`,
      so each Kani release targets a specific nightly version.
 2. **Loops and state explosion**
-   - Done example: `slices_for` in `crates/edm-core/src/plan.rs` is the first verified target (no loops, no allocation; `verify_slices_for` passes in about 11 s).
+   - Done examples in `crates/edm-core/src/plan.rs`: `slices_for` (no loops, no allocation), and `plan`/`pieces` (bounded sizes, constant-capacity allocations under Kani). All three harnesses pass under `scripts/kani-gentle.sh` in about 7–13 s and under 1.3 GB peak RAM.
    - Bound every symbolic loop with `#[kani::unwind(N)]`, where `N` is at least
      `max_iterations + 1`, so the exit condition can be checked without an
      unwinding assertion failure.

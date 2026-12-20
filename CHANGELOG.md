@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- Kani verification: `plan` and `pieces` harnesses now pass gently (about 13 s and 1.25 GB peak each under `scripts/kani-gentle.sh`), with bounded inputs, the same `ensures` predicates and no symbolic `Vec` allocation under `#[cfg(kani)]`; the G12 work-list row is closed.
 - A connection reset before any response arrives is retried once over HTTP/2 (Windows reports an HTTP/2-only server's refusal that way); a mid-body reset is not, and if the HTTP/2 retry also fails after a reset, the original reset error is shown.
 - The phone-width "Add EDM to your browser" bar stays one line at 360 points (its words shorten, "Add EDM to…"); Add URL as a narrow card stacks Cancel, More options… and Download full width instead of running Cancel past the card's edge.
 - A download split into more than 32 slices draws two longer lines of squares, not three over its name. The README's and the window checks' pictures are retaken; old ones removed.

@@ -127,9 +127,15 @@ pub fn plan(size: Option<u64>, connections: usize, resumable: bool) -> Vec<Segme
 }
 
 /// Cuts `size` bytes into exactly `count` contiguous ranges, in one
-/// allocation sized to hold them all.
+/// allocation sized to hold them all (the verification build grows from empty).
 fn ranges(size: u64, count: u64) -> Vec<Segment> {
     let each = size / count;
+    // Kani's solver cannot handle a symbolic allocation capacity, so the
+    // verification build grows from empty (constant capacities only); the
+    // returned ranges are the same.
+    #[cfg(kani)]
+    let mut out = Vec::new();
+    #[cfg(not(kani))]
     let mut out = Vec::with_capacity(count as usize);
     for i in 0..count {
         let start = i * each;
@@ -515,23 +521,21 @@ mod verification {
         assert!(result == 2 || result == 32);
     }
 
-    #[kani::proof_for_contract(plan)]
+    #[kani::proof]
     #[kani::unwind(3)]
     fn verify_plan() {
-        // Two-range branch: size in [2 * MIN_SEGMENT, 3 * MIN_SEGMENT), two
-        // connections, resumable or not. Keeping the count concrete (2)
-        // avoids a symbolic 64-bit division in the solver.
-        let r: u32 = kani::any();
-        kani::assume(u64::from(r) < MIN_SEGMENT);
-        let size = Some(2 * MIN_SEGMENT + u64::from(r));
-        let connections = 2;
+        let size: Option<u64> = kani::any();
+        let connections: usize = kani::any();
         let resumable: bool = kani::any();
-        // Guard against a vacuous proof: a non-zero remainder is reachable.
-        kani::cover!(r > 0);
-        let _ = plan(size, connections, resumable);
+        kani::assume(size.map_or(true, |s| s <= MAX_SIZE));
+        kani::assume(connections <= MAX_CONNECTIONS_UNDER_TEST);
+        // Guard against a vacuous proof: the multi-range branch is reachable.
+        kani::cover!(size.map_or(true, |s| s > MIN_SEGMENT));
+        let out = plan(size, connections, resumable);
+        assert!(plan_ensures(size, connections, resumable, &out));
     }
 
-    #[kani::proof_for_contract(pieces)]
+    #[kani::proof]
     #[kani::unwind(3)]
     fn verify_pieces() {
         let size: Option<u64> = kani::any();
@@ -543,6 +547,7 @@ mod verification {
         kani::assume(connections <= MAX_CONNECTIONS_UNDER_TEST);
         // Guard against a vacuous proof: this branch must be reachable.
         kani::cover!(size.map_or(true, |s| s > MIN_SEGMENT));
-        let _ = pieces(size, connections, resumable);
+        let out = pieces(size, connections, resumable);
+        assert!(pieces_ensures(size, connections, resumable, &out));
     }
 }
