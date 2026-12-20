@@ -378,45 +378,56 @@ fn card(
         })
         // Its menu.
         .when(!choosing, |card| {
-            card.child(
-                // Named with its download, as a screen reader moves from card to card; a finger's
-                // whole 48 points. Matches the quick button's bordered face so both cardside
-                // buttons look like buttons, not one button and one floating icon.
-                round(
-                    ("card-menu", id as usize),
-                    format!("{}, {menu_of}", t("Row menu")).into(),
-                    theme,
-                )
-                .on_click(cx.listener(move |view, _, _, cx| {
-                    view.open_card_menu(id, cx);
-                }))
-                .child(
-                    div()
-                        .size(px(QUICK))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded_full()
-                        .border_1()
-                        .border_color(if chosen {
-                            card_theme.text
-                        } else {
-                            theme.control_border
-                        })
-                        .when(!chosen, |b| b.bg(theme.control))
-                        .child(
-                            screen.mark(
-                                t("Row menu"),
-                                gpui::svg()
-                                    .path("icons/more-vertical.svg")
-                                    .size(px(crate::widgets::native::ICON_LARGE))
-                                    .text_color(card_theme.muted),
-                            ),
-                        ),
-                ),
-            )
+            card.child(menu_button(id, &menu_of, chosen, theme, screen, cx))
         })
         .into_any_element()
+}
+
+/// A card's menu button, matching [`quick_button`]'s bordered face so both cardside buttons
+/// read as buttons.
+fn menu_button(
+    id: edm_core::Id,
+    menu_of: &SharedString,
+    chosen: bool,
+    theme: Theme,
+    screen: &Screen,
+    cx: &mut Context<Downloads>,
+) -> gpui::Stateful<gpui::Div> {
+    let card_theme = if chosen { theme.chosen() } else { theme };
+    // Named with its download, as a screen reader moves from card to card; a finger's whole 48
+    // points.
+    round(
+        ("card-menu", id as usize),
+        format!("{}, {menu_of}", t("Row menu")).into(),
+        theme,
+    )
+    .on_click(cx.listener(move |view, _, _, cx| {
+        view.open_card_menu(id, cx);
+    }))
+    .child(
+        div()
+            .size(px(QUICK))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_full()
+            .border_1()
+            .border_color(if chosen {
+                card_theme.text
+            } else {
+                theme.control_border
+            })
+            .when(!chosen, |b| b.bg(theme.control))
+            .child(
+                screen.mark(
+                    t("Row menu"),
+                    gpui::svg()
+                        .path("icons/more-vertical.svg")
+                        .size(px(crate::widgets::native::ICON_LARGE))
+                        .text_color(card_theme.muted),
+                ),
+            ),
+    )
 }
 
 /// A card's name and time left, its bar, and a line of its state and figures.

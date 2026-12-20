@@ -74,6 +74,7 @@ jobs:
 
       # The window (edm-gpui, GPUI) builds against these on Linux.
       - name: GPUI's Linux libraries
+        id: linux-libs
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -111,7 +112,7 @@ jobs:
       # desktop test above failed, so the phone's drift is caught (and its new goldens kept)
       # on its own, not hidden behind a red desktop test.
       - name: The phone's layout against its goldens
-        if: "!cancelled() && runner.os == 'Linux'"
+        if: "!cancelled() && runner.os == 'Linux' && steps.linux-libs.outcome == 'success'"
         run: cargo test -p edm-gpui --locked --features phone-layout golden
 
       # A system's goldens that differ or are not yet kept, for a person to read and commit
