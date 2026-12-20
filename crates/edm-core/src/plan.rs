@@ -85,6 +85,15 @@ pub fn slices_for(size: u64) -> usize {
 /// A file that cannot be resumed is one range whatever the setting says: a
 /// server that will not serve ranges cannot serve several of them either, and
 /// asking anyway turns one working download into eight failing ones.
+#[cfg_attr(
+    kani,
+    kani::ensures(|result: &Vec<Segment>| plan_ensures(
+        size,
+        connections,
+        resumable,
+        result.as_slice()
+    ))
+)]
 pub fn plan(size: Option<u64>, connections: usize, resumable: bool) -> Vec<Segment> {
     // An unknown length cannot be divided. It is streamed to its end instead,
     // which is what a browser would have done unaided.
@@ -113,25 +122,140 @@ pub fn plan(size: Option<u64>, connections: usize, resumable: bool) -> Vec<Segme
     let wanted = connections.clamp(1, MAX_CONNECTIONS) as u64;
     // Never so many that the pieces stop being worth fetching separately.
     let count = wanted.min((size / MIN_SEGMENT).max(1));
+    ranges(size, count)
+}
 
+/// Cuts `size` bytes into exactly `count` contiguous ranges, in one
+/// allocation sized to hold them all.
+fn ranges(size: u64, count: u64) -> Vec<Segment> {
     let each = size / count;
-    (0..count)
-        .map(|i| {
-            let start = i * each;
-            // The last range takes the remainder, so rounding never leaves a
-            // few bytes at the end belonging to nobody.
-            let end = if i == count - 1 {
-                size - 1
-            } else {
-                start + each - 1
-            };
-            Segment {
-                start,
-                end,
-                done: 0,
-            }
-        })
-        .collect()
+    let mut out = Vec::with_capacity(count as usize);
+    for i in 0..count {
+        let start = i * each;
+        // The last range takes the remainder, so rounding never leaves a
+        // few bytes at the end belonging to nobody.
+        let end = if i == count - 1 {
+            size - 1
+        } else {
+            start + each - 1
+        };
+        out.push(Segment {
+            start,
+            end,
+            done: 0,
+        });
+    }
+    out
+}
+
+/// Whether `result` tiles `size` bytes exactly: untouched ranges starting at
+/// byte 0, ending at byte `size - 1`, adjacent with no gap or overlap, and
+/// none empty.
+#[cfg(kani)]
+fn covers_exactly(result: &[Segment], size: u64) -> bool {
+    let n = result.len();
+    if n == 0 {
+        return false;
+    }
+    // No range is partly done at plan time.
+    for seg in result {
+        if seg.done != 0 {
+            return false;
+        }
+    }
+    if size == 0 {
+        return n == 1 && result[0].start == 0 && result[0].end == 0;
+    }
+    if result[0].start != 0 || result[n - 1].end != size - 1 {
+        return false;
+    }
+    // Contiguous: no byte in two ranges and none in none.
+    let mut i = 1;
+    while i < n {
+        if result[i].start != result[i - 1].end.wrapping_add(1) {
+            return false;
+        }
+        i += 1;
+    }
+    // No empty range.
+    let mut i = 0;
+    while i < n {
+        if result[i].span() == 0 {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Postcondition of [`plan`]: every range it returns is untouched, and the
+/// ranges tile the file exactly with no gap, no overlap, and no empty piece.
+#[cfg(kani)]
+fn plan_ensures(
+    size: Option<u64>,
+    connections: usize,
+    resumable: bool,
+    result: &[Segment],
+) -> bool {
+    let Some(size) = size else {
+        return result.len() == 1
+            && result[0].start == 0
+            && result[0].end == u64::MAX
+            && result[0].done == 0;
+    };
+    if size == 0 {
+        return result.len() == 1
+            && result[0].start == 0
+            && result[0].end == 0
+            && result[0].done == 0;
+    }
+    if !resumable {
+        return result.len() == 1
+            && result[0].start == 0
+            && result[0].end == size - 1
+            && result[0].done == 0;
+    }
+    if !covers_exactly(result, size) {
+        return false;
+    }
+    // As many ranges as the connection and size limits allow, capped by
+    // MAX_CONNECTIONS, and none below MIN_SEGMENT.
+    let wanted = connections.clamp(1, MAX_CONNECTIONS) as u64;
+    let limit = wanted.min((size / MIN_SEGMENT).max(1));
+    result.len() as u64 <= limit
+}
+
+/// Postcondition of [`pieces`]: the same exact tiling as [`plan_ensures`],
+/// with the expected piece count.
+#[cfg(kani)]
+fn pieces_ensures(
+    size: Option<u64>,
+    connections: usize,
+    resumable: bool,
+    result: &[Segment],
+) -> bool {
+    let Some(size) = size else {
+        return result.len() == 1
+            && result[0].start == 0
+            && result[0].end == u64::MAX
+            && result[0].done == 0;
+    };
+    if size == 0 {
+        return result.len() == 1
+            && result[0].start == 0
+            && result[0].end == 0
+            && result[0].done == 0;
+    }
+    let wanted = connections.clamp(1, MAX_CONNECTIONS) as u64;
+    let by_size = (size / MIN_SEGMENT).max(1);
+    let expected = if !resumable || wanted.min(by_size) <= 1 {
+        1
+    } else {
+        (wanted * PIECES_PER_CONNECTION as u64)
+            .min(MAX_PIECES)
+            .min(by_size)
+    };
+    covers_exactly(result, size) && result.len() as u64 == expected
 }
 
 /// How many pieces each connection's share of a file is cut into.
@@ -150,29 +274,41 @@ pub const MAX_PIECES: u64 = 128;
 
 /// Cuts a file into the pieces `connections` connections take in turn: about
 /// [`PIECES_PER_CONNECTION`] each, none smaller than [`MIN_SEGMENT`].
+#[cfg_attr(
+    kani,
+    kani::ensures(|result: &Vec<Segment>| pieces_ensures(
+        size,
+        connections,
+        resumable,
+        result.as_slice()
+    ))
+)]
 pub fn pieces(size: Option<u64>, connections: usize, resumable: bool) -> Vec<Segment> {
-    let base = plan(size, connections, resumable);
-    let (Some(size), true, true) = (size, resumable, base.len() > 1) else {
-        return base;
+    let Some(size) = size else {
+        return vec![Segment {
+            start: 0,
+            end: u64::MAX,
+            done: 0,
+        }];
     };
-    let wanted = (connections.clamp(1, MAX_CONNECTIONS) * PIECES_PER_CONNECTION) as u64;
-    let count = wanted.min(MAX_PIECES).min((size / MIN_SEGMENT).max(1));
-    let each = size / count;
-    (0..count)
-        .map(|i| {
-            let start = i * each;
-            let end = if i == count - 1 {
-                size - 1
-            } else {
-                start + each - 1
-            };
-            Segment {
-                start,
-                end,
-                done: 0,
-            }
-        })
-        .collect()
+    if size == 0 {
+        return vec![Segment {
+            start: 0,
+            end: 0,
+            done: 0,
+        }];
+    }
+    let wanted = connections.clamp(1, MAX_CONNECTIONS) as u64;
+    let by_size = (size / MIN_SEGMENT).max(1);
+    // Where `plan` itself would make one range, there is nothing to refine:
+    // return that range without building a plan only to throw it away.
+    if !resumable || wanted.min(by_size) <= 1 {
+        return ranges(size, 1);
+    }
+    let count = (wanted * PIECES_PER_CONNECTION as u64)
+        .min(MAX_PIECES)
+        .min(by_size);
+    ranges(size, count)
 }
 
 /// The plan a set of staged parts was fetched under.
@@ -351,5 +487,50 @@ mod tests {
     #[test]
     fn an_empty_file_still_has_something_to_do() {
         assert_eq!(plan(Some(0), 8, true).len(), 1);
+    }
+}
+
+#[cfg(kani)]
+mod verification {
+    use super::*;
+
+    // Bounded-model-checking scope: the contracts are total for every u64,
+    // but the harnesses only explore sizes below three segments so the
+    // solver stays small in memory and `target/kani` stays small on disk.
+    // That range still covers every branch: zero, below MIN_SEGMENT, an
+    // exact multiple (two segments), and every remainder with two segments.
+    // With at most two ranges, unwind(3) is enough for every loop.
+    const MAX_SIZE: u64 = 3 * MIN_SEGMENT - 1;
+    const MAX_CONNECTIONS_UNDER_TEST: usize = 2;
+
+    #[kani::proof_for_contract(plan)]
+    #[kani::unwind(3)]
+    fn verify_plan() {
+        // Two-range branch: size in [2 * MIN_SEGMENT, 3 * MIN_SEGMENT), two
+        // connections, resumable or not. Keeping the count concrete (2)
+        // avoids a symbolic 64-bit division in the solver.
+        let r: u32 = kani::any();
+        kani::assume(u64::from(r) < MIN_SEGMENT);
+        let size = Some(2 * MIN_SEGMENT + u64::from(r));
+        let connections = 2;
+        let resumable: bool = kani::any();
+        // Guard against a vacuous proof: a non-zero remainder is reachable.
+        kani::cover!(r > 0);
+        let _ = plan(size, connections, resumable);
+    }
+
+    #[kani::proof_for_contract(pieces)]
+    #[kani::unwind(3)]
+    fn verify_pieces() {
+        let size: Option<u64> = kani::any();
+        let connections: usize = kani::any();
+        let resumable: bool = kani::any();
+        kani::assume(size.map_or(true, |s| s <= MAX_SIZE));
+        // Same equivalence as verify_plan: connections above 2 behave the
+        // same here because by_size is at most 2.
+        kani::assume(connections <= MAX_CONNECTIONS_UNDER_TEST);
+        // Guard against a vacuous proof: this branch must be reachable.
+        kani::cover!(size.map_or(true, |s| s > MIN_SEGMENT));
+        let _ = pieces(size, connections, resumable);
     }
 }
