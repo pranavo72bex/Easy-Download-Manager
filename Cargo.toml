@@ -205,6 +205,15 @@ opt-level = 3
 [profile.release.package.gpui-pre-windows]
 opt-level = 3
 
+# Debug builds keep file/line backtraces for EDM's own crates but no debug
+# symbols for dependencies, so gpui and external crates take far less disk.
+[profile.dev]
+debug = "line-tables-only"
+incremental = true
+
+[profile.dev.package."*"]
+debug = false
+
 # The same crates optimised in debug builds and tests too: built at opt-level 0, GPUI's layout
 # and painting of a screenful of rows took about 120 ms of a 168 ms frame on the Windows laptop
 #, so the window tests timed GPUI rather than EDM, which stays at opt-level 0

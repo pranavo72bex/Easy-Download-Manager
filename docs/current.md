@@ -103,3 +103,12 @@ files. It does not:
   and runs `verify_slices_for`, `verify_plan` and `verify_pieces` one at a time through
   `scripts/kani-gentle.sh`. That script now works on Linux too (the BSD `/usr/bin/time -l`
   report is printed on macOS only), so CI and a laptop run the same bounded command.
+- 2026-12-20: agent-agnostic workflow: `AGENTS.md` lists the 3-tier verification gate
+  (`./scripts/verify.sh`, `--kani`, `--qa`/`--all`) and one scoped context file per folder;
+  `scripts/worktree.sh <branch>` creates `../wt-<branch>`; `docs/context/kani.md` and
+  `docs/context/human-qa.md` give Kani rules and the PR sign-off template; `CLAUDE.md` and
+  `.github/copilot-instructions.md` point to `AGENTS.md`.
+- 2026-12-20: debug builds use `[profile.dev]` with `debug = "line-tables-only"` and
+  `[profile.dev.package."*"]` with `debug = false`; `scripts/verify.sh` exports a shared
+  `CARGO_TARGET_DIR` (`~/.cache/cargo-target`) and gives Kani its own (`~/.cache/cargo-target-kani`);
+  `scripts/worktree.sh` prints the shared cache variable and supports `clean <branch>`.
