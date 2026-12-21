@@ -143,3 +143,4 @@ files. It does not:
   (Add URL, Download details) is pictured from EDM's own window picture. Linux baseline
   pictures for 975x650 added in `docs/behaviour-baseline/gpui/linux/`, closing G4; B25
   passes on this screen (0.00% / 0.00% / 0.05% pixels differ).
+- 2026-12-21: `quota::Meter::add` and `spent` in `crates/edm-core/src/quota.rs` now carry Kani contracts, with the `verify_meter_spent` harness (registered in `scripts/verify.sh --kani`).

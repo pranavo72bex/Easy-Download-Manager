@@ -69,6 +69,14 @@ impl Meter {
     }
 
     /// Counts bytes that arrived.
+    #[cfg_attr(kani, kani::requires(true))]
+    #[cfg_attr(
+        kani,
+        kani::ensures(|_result: &()| {
+            (self.allowance.bytes == 0 || bytes == 0)
+                || (self.began.is_some() && self.used >= bytes)
+        })
+    )]
     pub fn add(&mut self, bytes: u64, now: SystemTime) {
         if self.allowance.bytes == 0 || bytes == 0 {
             return;
@@ -79,6 +87,16 @@ impl Meter {
     }
 
     /// How long until downloading may go on, if the allowance is spent.
+    #[cfg_attr(kani, kani::requires(true))]
+    #[cfg_attr(
+        kani,
+        kani::ensures(|result: &Option<Duration>| {
+            result.is_some()
+                == (self.allowance.bytes > 0
+                    && self.began.is_some()
+                    && self.used >= self.allowance.bytes)
+        })
+    )]
     pub fn spent(&mut self, now: SystemTime) -> Option<Duration> {
         if self.allowance.bytes == 0 {
             return None;
@@ -234,5 +252,38 @@ mod tests {
         let now = SystemTime::now();
         meter.add(u64::MAX, now);
         assert_eq!(meter.spent(now), None);
+    }
+}
+
+#[cfg(kani)]
+mod verification {
+    use super::*;
+
+    #[kani::proof_for_contract(Meter::spent)]
+    #[kani::unwind(1)]
+    fn verify_meter_spent() {
+        let allowance_bytes: u8 = kani::any();
+        let period_secs: u8 = kani::any();
+        let added: u16 = kani::any();
+        kani::assume(period_secs >= 1 && period_secs <= 10);
+        kani::assume(added <= 200);
+        let now = SystemTime::UNIX_EPOCH;
+        let mut meter = Meter::default();
+        meter.set(Allowance {
+            bytes: u64::from(allowance_bytes),
+            period: Duration::from_secs(u64::from(period_secs)),
+        });
+        meter.add(u64::from(added), now);
+        let result = meter.spent(now);
+        assert!(
+            result.is_some()
+                == (allowance_bytes > 0
+                    && u64::from(added) > 0
+                    && u64::from(added) >= u64::from(allowance_bytes))
+        );
+        kani::cover!(allowance_bytes == 0);
+        kani::cover!(added == 0);
+        kani::cover!(added > 0 && u64::from(added) < u64::from(allowance_bytes));
+        kani::cover!(allowance_bytes > 0 && u64::from(added) >= u64::from(allowance_bytes));
     }
 }
