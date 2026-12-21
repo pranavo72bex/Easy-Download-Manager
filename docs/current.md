@@ -108,8 +108,8 @@ files. It does not:
   `scripts/worktree.sh <branch>` creates `../wt-<branch>`; `docs/context/kani.md` and
   `docs/context/human-qa.md` give Kani rules and the PR sign-off template; `CLAUDE.md` and
   `.github/copilot-instructions.md` point to `AGENTS.md`.
-- 2026-12-20: debug builds use `[profile.dev]` with `debug = "line-tables-only"` and
-  `[profile.dev.package."*"]` with `debug = false`; `scripts/verify.sh` exports a shared
+- 2026-12-20: debug builds use `[profile.dev.package."*"]` with `debug = false` (dependencies
+  carry no debug symbols; EDM's own crates keep full debug info, changed 2026-12-21); `scripts/verify.sh` exports a shared
   `CARGO_TARGET_DIR` (`~/.cache/cargo-target`) and gives Kani its own (`~/.cache/cargo-target-kani`);
   `scripts/worktree.sh` prints the shared cache variable and supports `clean <branch>`.
 - 2026-12-20: the Kani implementation checklist moved from `docs/gaps.md` into

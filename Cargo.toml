@@ -205,12 +205,8 @@ opt-level = 3
 [profile.release.package.gpui-pre-windows]
 opt-level = 3
 
-# Debug builds keep file/line backtraces for EDM's own crates but no debug
-# symbols for dependencies, so gpui and external crates take far less disk.
-[profile.dev]
-debug = "line-tables-only"
-incremental = true
-
+# Debug builds carry no debug symbols for dependencies, so gpui and the external crates take far
+# less disk; EDM's own crates keep full debug info, so a debugger still steps through them.
 [profile.dev.package."*"]
 debug = false
 
