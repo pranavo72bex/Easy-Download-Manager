@@ -264,7 +264,7 @@ def clipboard_text():
         return ""
     try:
         return subprocess.run(get, capture_output=True, text=True, timeout=10, encoding="utf-8",
-                              errors="replace").stdout
+                              errors="replace").stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ""
 
@@ -2423,20 +2423,6 @@ def new_install(origin):
             edm.quit()
         except Exception:
             edm.proc.kill()
-
-
-def clipboard_text():
-    """What the system's clipboard holds now, as text ("" where it cannot be read)."""
-    if sys.platform == "win32":
-        ask = ["powershell", "-NoProfile", "-Command", PS_UTF8 + "Get-Clipboard -Raw"]
-    elif sys.platform == "darwin":
-        ask = ["pbpaste"]
-    elif shutil.which("xclip"):
-        ask = ["xclip", "-selection", "clipboard", "-o"]
-    else:
-        return ""
-    return subprocess.run(ask, capture_output=True, text=True, timeout=10,
-                          encoding="utf-8", errors="replace").stdout.strip()
 
 
 def torrent_row_commands():
