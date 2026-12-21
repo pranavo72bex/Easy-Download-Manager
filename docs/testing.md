@@ -40,7 +40,8 @@ cd crates/edm-catcher && cargo test                     # the extension's decisi
   own tests. Without a C++ compiler, `cargo check --no-default-features` in `fuzz/` checks the
   targets build.
 - `cargo test -p edm-core --test zoo -- --nocapture` runs the server zoo; `EDM_RAISE_FLOOR=1` raises its floor after a fix.
-- Kani proves the pure arithmetic of `edm-core` (range cutting, retry waits, the quota meter):
+- Kani proves the pure arithmetic of `edm-core` (range cutting, retry waits, the quota meter) and
+  the readers of YouTube's framed answers:
   `bash scripts/kani-gentle.sh` runs every proof, or one by name, as `.github/workflows/kani.yml`
   does on CI with Kani 0.68.0 pinned to nightly-2026-08-21. `docs/context/kani.md` says what is
   proved and for which inputs. The verified targets are safe Rust, so the Miri check of the Kani checklist

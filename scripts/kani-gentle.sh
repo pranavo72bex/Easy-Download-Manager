@@ -18,8 +18,8 @@ if ! command -v cargo-kani >/dev/null 2>&1; then
   exit 2
 fi
 
-args=(-p edm-core -Z function-contracts -Z unstable-options
-  --harness-timeout 120s --default-unwind 3 --output-format terse -j 1)
+args=(-p edm-core -Z function-contracts -Z stubbing -Z unstable-options
+  --harness-timeout 300s --default-unwind 3 --output-format terse -j 1)
 if [ $# -gt 0 ]; then
   args+=(--harness "$1")
   shift
