@@ -62,9 +62,6 @@ fn map(size: usize) -> *mut u8 {
     let Some(len) = span(size) else {
         return ptr::null_mut();
     };
-    // SAFETY: an anonymous private mapping at an address of the system's
-    // choosing touches no memory of the program's; the result is checked
-    // for failure before it is used.
     // Miri does not model macOS's tagged anonymous mappings, so under Miri
     // the fd is left as -1 (still anonymous); the tag only affects `vmmap`.
     #[cfg(miri)]

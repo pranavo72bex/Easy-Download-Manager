@@ -94,10 +94,8 @@ files. It does not:
   peak), `verify_plan` (12.71 s, 1.25 GB) and `verify_pieces` (12.61 s, 1.24 GB).
   `verify_plan`/`verify_pieces` bound symbolic sizes to below three segments and
   connections to at most two, keep `kani::cover!` guards, and assert the exact
-  `plan_ensures`/`pieces_ensures` predicates. Under `#[cfg(kani)]`, `ranges` grows
-  its `Vec` from empty instead of `with_capacity(count)`: Kani's solver turns a
-  symbolic allocation capacity (and `proof_for_contract` on a `Vec` return) into
-  a multi-gigabyte formula. Normal builds keep `Vec::with_capacity`.
+  `plan_ensures`/`pieces_ensures` predicates. (Superseded
+  2026-12-22: `docs/context/kani.md` has today's proofs, bounds and command.)
 - 2026-12-20: Kani is a CI gate: `.github/workflows/kani.yml` pins Kani 0.68.0 and
   the nightly it targets (`nightly-2026-08-21`), installs Kani through `cargo kani setup`
   and runs `verify_slices_for`, `verify_plan` and `verify_pieces` one at a time through
@@ -136,8 +134,11 @@ files. It does not:
 - 2026-12-21: at a phone's width the bottom navigation keeps Downloads lit for a place the
   drawer opens under it (a category other than Videos, a category of one's own, a queue),
   so a tab is always shown lit; Videos and Torrents light on their own tabs.
+- 2026-12-22: the disk governor counts writes still under way and looks longer where one
+  outlasts 500 ms (up to 4 s, and on until one has finished). `thrashing_disk` waits for
+  three seconds on end at two writers or fewer, not a fixed window. `slow_disk` judges the
+  bytes held (32 MB over what was held before the download), not resident memory.
 - 2026-12-21: `scripts/human-qa.py --headed` on Linux with `DISPLAY` set runs EDM on X11
-- 2026-12-21: `thrashing_disk` test uses 4 MiB/s disk and a 10 s late window so the governor converges under full parallel load.
   (Xwayland), even when `WAYLAND_DISPLAY` is set, so `ui.screenshot` works. When the X root
   window cannot be pictured (rootless Xwayland), a dialog drawn over EDM's main window
   (Add URL, Download details) is pictured from EDM's own window picture. Linux baseline

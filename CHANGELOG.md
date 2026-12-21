@@ -7,6 +7,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 - On a phone, opening a category or queue from the drawer now highlights the Downloads bottom tab.
 - Kani verification: the range cutting, retry waits and quota meter of `edm-core` are proved for the inputs listed in `docs/context/kani.md`; `bash scripts/kani-gentle.sh` runs every proof and fails on a vacuous one.
+- On a very slow disk, where one write outlasts the half second EDM looks at the disk for, a download is still brought down to fewer connections writing at once; before, such a disk could read as idle and be given all of them back (row K2).
 - A connection reset before any response arrives is retried once over HTTP/2 (Windows reports an HTTP/2-only server's refusal that way); a mid-body reset is not, and if the HTTP/2 retry also fails after a reset, the original reset error is shown.
 - The phone-width "Add EDM to your browser" bar stays one line at 360 points (its words shorten, "Add EDM to…"); Add URL as a narrow card stacks Cancel, More options… and Download full width instead of running Cancel past the card's edge.
 - A download split into more than 32 slices draws two longer lines of squares, not three over its name. The README's and the window checks' pictures are retaken; old ones removed.
