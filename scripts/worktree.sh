@@ -11,13 +11,39 @@
 #   ./scripts/worktree.sh clean <branch-name>
 set -euo pipefail
 
+# Reject a branch name that could escape ../wt-<branch>.
+safe_branch() {
+  case "$1" in
+    ""|-*|/*|*..*|*[[:space:]]*)
+      echo "refusing unsafe branch name: $1" >&2
+      exit 1
+      ;;
+  esac
+}
+
+# Refuse a worktree path that does not resolve strictly inside $BASE/wt-*.
+safe_dest() {
+  local base wt
+  base="$(cd .. && pwd -P)"
+  wt="$base/${1#../}"
+  case "$wt" in
+    "$base"/wt-*) ;;
+    *)
+      echo "refusing unsafe path: $wt" >&2
+      exit 1
+      ;;
+  esac
+}
+
 if [ "${1:-}" = "clean" ]; then
   if [ $# -ne 2 ] || [ -z "$2" ]; then
     echo "usage: ./scripts/worktree.sh clean <branch-name>" >&2
     exit 2
   fi
   branch="$2"
+  safe_branch "$branch"
   dest="../wt-$branch"
+  safe_dest "$dest"
   if [ -d "$dest/target" ]; then
     rm -rf "$dest/target"
   fi
@@ -37,7 +63,9 @@ if [ $# -ne 1 ] || [ -z "$1" ]; then
 fi
 
 branch="$1"
+safe_branch "$branch"
 dest="../wt-$branch"
+safe_dest "$dest"
 
 if [ -e "$dest" ]; then
   echo "worktree path already exists: $dest" >&2
