@@ -56,7 +56,6 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | G3 | The toolbar's More menu is now held for the control port on Windows and Linux (it was on macOS only); the port's side passes (`cargo test --workspace`, the Linux GUI check 99 of 99), a person's click is unseen | OPEN · person · S | Left: the More menu clicked by hand on Linux and Windows, to see the system's menu still opens for a person. Done when it does. |
-| G5 | Download details for a .zip has no Contents line and no Take out button | OPEN · bot · S | Left: add the Contents line and Take out button to .zip Download details. Done when B44 passes. |
 | G6 | Each row in the list has file-kind icons but they could not be told apart by shape (screenshot not taken) | PARTIAL · bot · S | Left: verify file-kind icons differ by shape and fix if they don't. Done when B45 passes. |
 | G7 | Copy details puts URLs on the clipboard instead of the host, status and setup block with no path or query | PARTIAL · person · S | Done: details.rs block already emits host-only Host:, status code and header names; UI call sites use blocks_for; unit and window tests pass. Left: real desktop clipboard check in Tier 3 (human-qa B55). |
 | G8 | Options › Advanced › Network doesn't list the computer's networks with Only through / Any network | OPEN · bot · M | Left: show the network list with Only through / Any network in Advanced › Network. Done when B77 passes. |
