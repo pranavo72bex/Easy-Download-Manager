@@ -635,7 +635,13 @@ class Dm:
         if self.headless:
             cmd += ["--headless"]
         cmd += ["--control", "0"]
-        self.proc = subprocess.Popen(cmd, env=dict(os.environ, EDM_HOME=str(self.home)),
+        env = dict(os.environ, EDM_HOME=str(self.home))
+        if sys.platform == "linux" and not self.headless and os.environ.get("DISPLAY"):
+            # Headed on a Wayland desktop with Xwayland: EDM's window runs on X11, as
+            # `--headed` says, so its own picture (`ui.screenshot`) works. GPUI picks
+            # Wayland whenever WAYLAND_DISPLAY is set.
+            env.pop("WAYLAND_DISPLAY", None)
+        self.proc = subprocess.Popen(cmd, env=env,
                                      stdout=subprocess.DEVNULL, stderr=open(WORK / "edm-stderr.txt", "a", encoding="utf-8"))
         port = self.home / "control.port"
         for _ in range(200):
@@ -821,7 +827,15 @@ class Dm:
             target = WORK / "pictures" / f"{name}.png"
             target.parent.mkdir(exist_ok=True)
             ok = screen_region(round(x0 * k), round(y0 * k), round((x1 - x0) * k), round((y1 - y0) * k), target)
-            return target if ok else None
+            if ok:
+                return target
+            # Rootless Xwayland gives ImageMagick's import no root window to crop. A dialog
+            # drawn over EDM's main window (Add URL, Download details) is in that window's
+            # own picture: ask EDM for it, as the empty window is pictured.
+            main = info.get("main")
+            if main and all(abs(a - b) < 2 for a, b in zip(shown[-1], main)):
+                return self.picture(name)
+            return None
         shot = self.call("ui.screenshot", name=name)
         target = WORK / "pictures" / f"{name}.png"
         if shot.get("ok"):
