@@ -144,3 +144,4 @@ files. It does not:
   pictures for 975x650 added in `docs/behaviour-baseline/gpui/linux/`, closing G4; B25
   passes on this screen (0.00% / 0.00% / 0.05% pixels differ).
 - 2026-12-21: `quota::Meter::add` and `spent` in `crates/edm-core/src/quota.rs` now carry Kani contracts, with the `verify_meter_spent` harness (registered in `scripts/verify.sh --kani`).
+- 2026-12-21: Gap G9 now marks Options › Advanced's "Also trust this certificate" note as already rendered (trusted_root.rs); only the Tier 3 desktop check remains.
