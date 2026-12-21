@@ -9,7 +9,9 @@ name: Kani
 on:
   push:
     branches: [main]
+    paths: ['crates/edm-core/src/**', 'scripts/kani-gentle.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/kani.yml']
   pull_request:
+    paths: ['crates/edm-core/src/**', 'scripts/kani-gentle.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/kani.yml']
   workflow_dispatch:
 
 permissions:
@@ -39,7 +41,19 @@ jobs:
       - name: Pin the nightly toolchain Kani targets
         run: rustup toolchain install nightly-2026-08-21 --profile minimal
 
+      # The verifier, its compiler and CBMC are kept between runs: installed only on a cache miss.
+      - name: Cache Kani 0.68.0
+        id: kani-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.kani
+            ~/.cargo/bin/kani
+            ~/.cargo/bin/cargo-kani
+          key: kani-0.68.0-nightly-2026-08-21-${{ runner.os }}
+
       - name: Install Kani 0.68.0
+        if: steps.kani-cache.outputs.cache-hit != 'true'
         run: |
           cargo install --locked --version =0.68.0 kani-verifier
           cargo kani setup
