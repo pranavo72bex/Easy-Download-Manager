@@ -2,6 +2,16 @@
 
 Scope: Tier 3 sign-off before a PR is opened. Source of truth: `docs/behaviour-contract.md`.
 
+## Trusted Base Boundary
+- Proved by Tier 2 (Kani): pure `edm-core` arithmetic, byte-range slicing, and retry/queue state invariants. Do not ask a human to re-test these claims.
+- Unverified trusted base (must be checked in Tier 3 Human-QA):
+  - `gpui` rendering and layout, window and dialog pictures.
+  - OS filesystem and socket I/O, disk-space and permission errors.
+  - Native menus and OS integration (tray, wake timers, notifications).
+  - Browser extension messaging and caught downloads.
+  - FFI and `unsafe` code (also run `cargo miri test` where applicable).
+- Miri gate: any change that touches `unsafe` (the allocator in `crates/edm-core/src/memory.rs`, `download/space.rs`, `sandbox.rs`, `edm-net/src/wipe.rs`, OS/UI glue) must run `cargo miri test` for that crate. Kani does not check pointers, so a passing Tier 2 says nothing about it.
+
 ## Existing QA commands
 - Visible window (main gate): `python3 scripts/human-qa.py`
   - Needs a debug build (`cargo build -p edm-gpui`), the extension (`sh scripts/package.sh`), Microsoft Edge, and network.
@@ -16,7 +26,7 @@ Scope: Tier 3 sign-off before a PR is opened. Source of truth: `docs/behaviour-c
 ```markdown
 ## Tier 3 Human-QA Sign-off
 ### 1. What Kani Already Proved
-- [ ] `./scripts/verify.sh --kani` passed: `verify_slices_for`, `verify_plan`, `verify_pieces`
+- [ ] `./scripts/verify.sh --kani` passed: `verify_slices_for`, `verify_plan`, `verify_pieces`, `verify_segment_span`, `verify_backoff`, `verify_segment_cursor`, `verify_segment_finished`, `verify_quick_nap`
 - List any other passing harnesses. Do not ask a human to re-test these math/bounds claims.
 
 ### 2. What Humans Must Verify

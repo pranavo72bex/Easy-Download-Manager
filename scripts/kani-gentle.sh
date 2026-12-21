@@ -8,6 +8,13 @@
 #   sh scripts/kani-gentle.sh verify_slices_for
 #   sh scripts/kani-gentle.sh verify_plan
 #   sh scripts/kani-gentle.sh verify_pieces
+#   sh scripts/kani-gentle.sh verify_segment_span
+#   sh scripts/kani-gentle.sh verify_backoff
+#   sh scripts/kani-gentle.sh verify_segment_cursor
+#   sh scripts/kani-gentle.sh verify_segment_finished
+#   sh scripts/kani-gentle.sh verify_quick_nap
+#
+# Contract-first rules and the pointer/aliasing (Miri) rule: docs/context/kani.md.
 #
 # Safeguards: one harness at a time (sequential, no parallel solver threads),
 # a lower CPU priority (`nice`), a bounded unwind, and a per-harness timeout.

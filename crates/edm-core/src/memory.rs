@@ -65,13 +65,22 @@ fn map(size: usize) -> *mut u8 {
     // SAFETY: an anonymous private mapping at an address of the system's
     // choosing touches no memory of the program's; the result is checked
     // for failure before it is used.
+    // Miri does not model macOS's tagged anonymous mappings, so under Miri
+    // the fd is left as -1 (still anonymous); the tag only affects `vmmap`.
+    #[cfg(miri)]
+    let fd = -1;
+    #[cfg(not(miri))]
+    let fd = TAG;
+    // SAFETY: an anonymous private mapping at an address of the system's
+    // choosing touches no memory of the program's; the result is checked
+    // for failure before it is used.
     let at = unsafe {
         libc::mmap(
             ptr::null_mut(),
             len,
             libc::PROT_READ | libc::PROT_WRITE,
             libc::MAP_PRIVATE | libc::MAP_ANON,
-            TAG,
+            fd,
             0,
         )
     };

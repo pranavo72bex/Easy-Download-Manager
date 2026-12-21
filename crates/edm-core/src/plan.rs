@@ -38,18 +38,28 @@ impl Segment {
     /// ending at `u64::MAX`, and `MAX - 0 + 1` panicked in a debug build and
     /// wrapped to an empty range — "finished" before a byte was fetched — in
     /// a release one.
+    #[cfg_attr(kani, kani::requires(self.start <= self.end))]
+    #[cfg_attr(
+        kani,
+        kani::ensures(|result: &u64| *result >= 1
+            && *result == self.end.saturating_sub(self.start).saturating_add(1))
+    )]
     pub fn span(&self) -> u64 {
         (self.end - self.start).saturating_add(1)
     }
 
     /// Where the next request for this range should begin.
     #[must_use]
+    #[cfg_attr(kani, kani::requires(self.start <= self.end))]
+    #[cfg_attr(kani, kani::ensures(|result: &u64| *result == self.start.saturating_add(self.done)))]
     pub fn cursor(&self) -> u64 {
-        self.start + self.done
+        self.start.saturating_add(self.done)
     }
 
     /// Whether the whole range is on disk.
     #[must_use]
+    #[cfg_attr(kani, kani::requires(self.start <= self.end))]
+    #[cfg_attr(kani, kani::ensures(|result: &bool| *result == (self.done >= self.span())))]
     pub fn finished(&self) -> bool {
         self.done >= self.span()
     }
@@ -509,6 +519,60 @@ mod verification {
     // With at most two ranges, unwind(3) is enough for every loop.
     const MAX_SIZE: u64 = 3 * MIN_SEGMENT - 1;
     const MAX_CONNECTIONS_UNDER_TEST: usize = 2;
+
+    #[kani::proof_for_contract(Segment::span)]
+    #[kani::unwind(1)]
+    fn verify_segment_span() {
+        let start: u64 = kani::any();
+        let end: u64 = kani::any();
+        kani::assume(start <= end);
+        // Both a one-byte range and a full-width range must be reachable.
+        kani::cover!(start == end);
+        kani::cover!(start < end && end == u64::MAX);
+        let seg = Segment {
+            start,
+            end,
+            done: 0,
+        };
+        let span = seg.span();
+        assert!(span >= 1);
+        assert_eq!(span, end.wrapping_sub(start).saturating_add(1));
+    }
+
+    #[kani::proof_for_contract(Segment::cursor)]
+    #[kani::unwind(1)]
+    fn verify_segment_cursor() {
+        let start: u64 = kani::any();
+        let end: u64 = kani::any();
+        let done: u64 = kani::any();
+        kani::assume(start <= end);
+        kani::assume(done <= end.saturating_sub(start).saturating_add(1));
+        // Both an untouched and a half-done range must be reachable.
+        kani::cover!(done == 0);
+        kani::cover!(done > 0 && done < end.saturating_sub(start).saturating_add(1));
+        let seg = Segment { start, end, done };
+        let cursor = seg.cursor();
+        assert_eq!(cursor, start.saturating_add(done));
+    }
+
+    #[kani::proof_for_contract(Segment::finished)]
+    #[kani::unwind(1)]
+    fn verify_segment_finished() {
+        let start: u64 = kani::any();
+        let end: u64 = kani::any();
+        let done: u64 = kani::any();
+        kani::assume(start <= end);
+        kani::assume(done <= end.saturating_sub(start).saturating_add(1));
+        // Both an unfinished and a finished range must be reachable.
+        kani::cover!(done == 0);
+        kani::cover!(done >= end.saturating_sub(start).saturating_add(1));
+        let seg = Segment { start, end, done };
+        let finished = seg.finished();
+        assert_eq!(
+            finished,
+            done >= end.saturating_sub(start).saturating_add(1)
+        );
+    }
 
     #[kani::proof_for_contract(slices_for)]
     #[kani::unwind(1)]

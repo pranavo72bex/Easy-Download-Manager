@@ -50,7 +50,7 @@ run_tier2() {
   # Kani gets its own target directory so it never invalidates the shared build cache.
   local kani_target="${CARGO_TARGET_DIR_KANI:-$HOME/.cache/cargo-target-kani}"
   if [ -f scripts/kani-gentle.sh ]; then
-    for harness in verify_slices_for verify_plan verify_pieces; do
+    for harness in verify_slices_for verify_plan verify_pieces verify_segment_span verify_backoff verify_segment_cursor verify_segment_finished verify_quick_nap; do
       echo "-- $harness"
       CARGO_TARGET_DIR="$kani_target" sh scripts/kani-gentle.sh "$harness" --output-format terse
     done

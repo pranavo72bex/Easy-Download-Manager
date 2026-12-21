@@ -114,3 +114,22 @@ files. It does not:
   `scripts/worktree.sh` prints the shared cache variable and supports `clean <branch>`.
 - 2026-12-20: the Kani implementation checklist moved from `docs/gaps.md` into
   `docs/context/kani.md`; `docs/gaps.md` keeps a short pointer to it.
+- 2026-12-20: contract-first Kani rules added to `docs/context/kani.md` and a Trusted
+  Base Boundary to `docs/context/human-qa.md`. `Segment::span` in `crates/edm-core/src/plan.rs`
+  now has `#[kani::requires]` / `#[kani::ensures]` and the `verify_segment_span` harness
+  (registered in `scripts/verify.sh --kani`); G14 in `docs/gaps.md` covers the next
+  candidate (`quota::Meter`).
+- 2026-12-20: the first of those is done: `retry::backoff` in `crates/edm-core/src/retry.rs`
+  has `#[kani::requires]` / `#[kani::ensures]` (never above `RETRY_AFTER_MOST`, never below
+  its own jitter, proved for `attempt <= 64`) and the `verify_backoff` harness, registered in
+  `scripts/verify.sh --kani`. `docs/context/kani.md` and
+  `docs/context/human-qa.md` now name the `unsafe` sites that Kani does not cover and where
+  `cargo miri test` is required.
+- 2026-12-20: added Kani contracts and harnesses for `Segment::cursor` and
+  `Segment::finished` in `crates/edm-core/src/plan.rs` (`verify_segment_cursor`,
+  `verify_segment_finished`), and for `retry::quick_nap` in `crates/edm-core/src/retry.rs`
+  (`verify_quick_nap`), all registered in `scripts/verify.sh --kani` and
+  `scripts/kani-gentle.sh`. `Segment::cursor` now uses `saturating_add` so it cannot
+  overflow for a range that ends at `u64::MAX`. `cargo miri test` was run on `edm-net`
+  (wipe tests pass under Tree Borrows) and on `edm-core` (the allocator's tagged `mmap`
+  is not modelled by Miri; partial `munmap` is also unsupported).
