@@ -133,3 +133,6 @@ files. It does not:
   overflow for a range that ends at `u64::MAX`. `cargo miri test` was run on `edm-net`
   (wipe tests pass under Tree Borrows) and on `edm-core` (the allocator's tagged `mmap`
   is not modelled by Miri; partial `munmap` is also unsupported).
+- 2026-12-21: at a phone's width the bottom navigation keeps Downloads lit for a place the
+  drawer opens under it (a category other than Videos, a category of one's own, a queue),
+  so a tab is always shown lit; Videos and Torrents light on their own tabs.
