@@ -19,7 +19,7 @@ Keep the symbolic state space small and keep side effects out.
 - Function contracts need `-Z function-contracts`; `scripts/kani-gentle.sh` adds it. Pass `--output-format terse` after the harness name.
 
 ## Harnesses and commands
-- Existing harnesses: `crates/edm-core/src/plan.rs` (`verify_slices_for`, `verify_plan`, `verify_pieces`, `verify_segment_span`) and `crates/edm-core/src/retry.rs` (`verify_backoff`, a function contract on `backoff`).
+- Existing harnesses: `crates/edm-core/src/plan.rs` (`verify_slices_for`, `verify_plan`, `verify_pieces`, `verify_segment_span`, `verify_segment_cursor`, `verify_segment_finished`) and `crates/edm-core/src/retry.rs` (`verify_backoff`, `verify_quick_nap`). All use `#[kani::proof_for_contract]` except `verify_plan` and `verify_pieces`, which are standalone proofs that assert the same `ensures` predicate; converting them to `proof_for_contract` hit the 120 s timeout.
 - Run one harness gently: `sh scripts/kani-gentle.sh <harness>` (sequential, `nice -n 10`, `--unwind 3`, 120 s timeout).
 - Full gate: `./scripts/verify.sh --kani` (uses `CARGO_TARGET_DIR_KANI`, default `~/.cache/cargo-target-kani`).
 - Under `#[cfg(kani)]`, `ranges` grows from an empty `Vec` instead of `with_capacity(count)`; keep this workaround.
