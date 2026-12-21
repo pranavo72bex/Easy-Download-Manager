@@ -1,11 +1,8 @@
 name: Kani
 
-# The pure cutting math in crates/edm-core/src/plan.rs (`slices_for`, `plan`,
-# `pieces`) is proved with Kani: every input in the bounded harnesses satisfies
-# the ensures predicates. Kani hooks into rustc's MIR through rustc_private, so
-# one Kani release runs on one nightly; pin both here (Kani 0.68.0 targets
-# nightly-2026-08-21), and keep the symbolic state space small so the job stays
-# deterministic and quick.
+# Kani proves the pure arithmetic of edm-core (docs/context/kani.md says what, and
+# for which inputs). It hooks into rustc's MIR through rustc_private, so one Kani
+# release runs on one nightly: pin both here (Kani 0.68.0 targets nightly-2026-08-21).
 on:
   push:
     branches: [main]
@@ -58,10 +55,7 @@ jobs:
           cargo install --locked --version =0.68.0 kani-verifier
           cargo kani setup
 
-      # One harness at a time, bounded unwind and a per-harness timeout, as on a
-      # laptop (`scripts/kani-gentle.sh`); failure of any harness fails the job.
-      - name: Verify plan contracts
-        run: |
-          for harness in verify_slices_for verify_plan verify_pieces verify_segment_span verify_backoff verify_segment_cursor verify_segment_finished verify_quick_nap verify_meter_spent; do
-            sh scripts/kani-gentle.sh "$harness"
-          done
+      # Every proof, one at a time with a timeout each; any failure, or a
+      # proof whose `cover!` is never reached, fails the job.
+      - name: Verify the proofs
+        run: bash scripts/kani-gentle.sh

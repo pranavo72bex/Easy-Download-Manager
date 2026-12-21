@@ -1,6 +1,6 @@
 # Kani context
 
-Scope: Kani proofs in `crates/edm-core/src/plan.rs` (`slices_for`, `plan`, `pieces`, `Segment::span`).
+Scope: Kani proofs in `crates/edm-core/src/{plan,retry,quota}.rs`.
 Keep the symbolic state space small and keep side effects out.
 
 ## Contract-first rules
@@ -16,15 +16,27 @@ Keep the symbolic state space small and keep side effects out.
 - Gate every `kani::any()`, `kani::assume()`, `kani::cover!()` and proof function behind `#[cfg(kani)]`.
 - Root `Cargo.toml` registers `cfg(kani)` in `[workspace.lints.rust] unexpected_cfgs` (done).
 - CI pins Kani 0.68.0 and `nightly-2026-08-21` (`.github/workflows/kani.yml`).
-- Function contracts need `-Z function-contracts`; `scripts/kani-gentle.sh` adds it. Pass `--output-format terse` after the harness name.
+- Function contracts need `-Z function-contracts`; `scripts/kani-gentle.sh` adds it.
 
 ## Harnesses and commands
-- Existing harnesses: `crates/edm-core/src/plan.rs` (`verify_slices_for`, `verify_plan`, `verify_pieces`, `verify_segment_span`, `verify_segment_cursor`, `verify_segment_finished`), `crates/edm-core/src/retry.rs` (`verify_backoff`, `verify_quick_nap`), and `crates/edm-core/src/quota.rs` (`verify_meter_spent`). All use `#[kani::proof_for_contract]` except `verify_plan` and `verify_pieces`, which are standalone proofs that assert the same `ensures` predicate; converting them to `proof_for_contract` hit the 120 s timeout.
-- Run one harness gently: `sh scripts/kani-gentle.sh <harness>` (sequential, `nice -n 10`, `--unwind 3`, 120 s timeout).
-- Full gate: `./scripts/verify.sh --kani` (uses `CARGO_TARGET_DIR_KANI`, default `~/.cache/cargo-target-kani`).
-- Under `#[cfg(kani)]`, `ranges` grows from an empty `Vec` instead of `with_capacity(count)`; keep this workaround.
-- Any change to `plan.rs` cutting math must keep all harnesses passing.
-- Reference examples: `slices_for` (no loop, no allocation) and `plan`/`pieces` (bounded sizes, `kani::cover!` guards). They pass in about 7-13 s and under 1.3 GB peak RAM.
+- `bash scripts/kani-gentle.sh` runs every proof (about 2.5 minutes on a laptop); add a harness name for one. CI and `./scripts/verify.sh --kani` run the same script. No list of proofs is kept, so a new one cannot be forgotten.
+- A `kani::cover!` that is never reached fails the script: such a proof is vacuous.
+- A contract's `requires` states everything the harness assumes. Do not narrow inputs with `kani::assume` in the harness alone: callers are not held to it.
+- A contract nobody proves is a comment. Give every `ensures` a harness.
+- Standard library calls can recurse (`SystemTime::duration_since`); without an unwind bound the solver never returns.
+- After writing a proof, plant the bug it should catch and see it fail.
+
+## What is proved
+| Code | For which inputs |
+|---|---|
+| `Segment::{span, cursor, finished}`, `slices_for` | every value |
+| `retry::backoff`, `retry::quick_nap` | every attempt, lane and `Retry-After` |
+| `quota::Meter::{roll, add, spent}` | any meter state; clocks and periods in whole seconds, `u32` |
+| `range_end` (one step of `ranges`) | every `u64` its `requires` allows |
+| `ranges` (the whole loop) | every `u64` size, at 1 to 4 ranges and at 8 |
+| `plan`, `pieces` end to end | any connections, sizes under 3 MiB (at most 2 ranges) |
+
+Not proved by Kani: the whole loop at 5 to 7 and 9 to 128 ranges. `verify_range_end` proves each step and `verify_equal_shares_fit` that `count` shares fit the file, for all counts to 128; that the steps add up to `count * each` is argued by hand, since 64-bit multiplication is past the solvers.
 
 ## Failure feedback
 - On failure, run with `-Z concrete-playback --concrete-playback=print` for exact inputs, then `cargo test`.

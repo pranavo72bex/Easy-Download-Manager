@@ -136,31 +136,42 @@ pub fn plan(size: Option<u64>, connections: usize, resumable: bool) -> Vec<Segme
     ranges(size, count)
 }
 
-/// Cuts `size` bytes into exactly `count` contiguous ranges, in one
-/// allocation sized to hold them all (the verification build grows from empty).
+/// The last byte of the range that begins at `start`: `each` bytes on, or the
+/// end of the file for the `last` one, which takes the remainder, so rounding
+/// never leaves a few bytes at the end belonging to nobody.
+#[cfg_attr(kani, kani::requires(each >= 1 && start < size && (last || each < size - start)))]
+#[cfg_attr(
+    kani,
+    kani::ensures(|end: &u64| if last {
+        *end == size - 1
+    } else {
+        *end >= start && *end - start == each - 1 && *end < size - 1
+    })
+)]
+fn range_end(size: u64, each: u64, start: u64, last: bool) -> u64 {
+    if last {
+        size - 1
+    } else {
+        start + each - 1
+    }
+}
+
+/// Cuts `size` bytes into exactly `count` contiguous ranges, each beginning
+/// where the one before it ended.
 fn ranges(size: u64, count: u64) -> Vec<Segment> {
     let each = size / count;
-    // Kani's solver cannot handle a symbolic allocation capacity, so the
-    // verification build grows from empty (constant capacities only); the
-    // returned ranges are the same.
-    #[cfg(kani)]
+    // Not `with_capacity`: Kani's solver cannot take a symbolic capacity, and
+    // the code proved is the code that ships. At most 128 small entries.
     let mut out = Vec::new();
-    #[cfg(not(kani))]
-    let mut out = Vec::with_capacity(count as usize);
+    let mut start = 0;
     for i in 0..count {
-        let start = i * each;
-        // The last range takes the remainder, so rounding never leaves a
-        // few bytes at the end belonging to nobody.
-        let end = if i == count - 1 {
-            size - 1
-        } else {
-            start + each - 1
-        };
+        let end = range_end(size, each, start, i == count - 1);
         out.push(Segment {
             start,
             end,
             done: 0,
         });
+        start = end + 1;
     }
     out
 }
@@ -197,7 +208,7 @@ fn covers_exactly(result: &[Segment], size: u64) -> bool {
     // No empty range.
     let mut i = 0;
     while i < n {
-        if result[i].span() == 0 {
+        if result[i].start > result[i].end {
             return false;
         }
         i += 1;
@@ -235,11 +246,10 @@ fn plan_ensures(
     if !covers_exactly(result, size) {
         return false;
     }
-    // As many ranges as the connection and size limits allow, capped by
-    // MAX_CONNECTIONS, and none below MIN_SEGMENT.
+    // Exactly as many ranges as the connection and size limits allow.
     let wanted = connections.clamp(1, MAX_CONNECTIONS) as u64;
-    let limit = wanted.min((size / MIN_SEGMENT).max(1));
-    result.len() as u64 <= limit
+    let expected = wanted.min((size / MIN_SEGMENT).max(1));
+    result.len() as u64 == expected
 }
 
 /// Postcondition of [`pieces`]: the same exact tiling as [`plan_ensures`],
@@ -511,14 +521,58 @@ mod tests {
 mod verification {
     use super::*;
 
-    // Bounded-model-checking scope: the contracts are total for every u64,
-    // but the harnesses only explore sizes below three segments so the
-    // solver stays small in memory and `target/kani` stays small on disk.
-    // That range still covers every branch: zero, below MIN_SEGMENT, an
-    // exact multiple (two segments), and every remainder with two segments.
-    // With at most two ranges, unwind(3) is enough for every loop.
+    // `plan` and `pieces` are proved end to end below three segments: zero,
+    // under MIN_SEGMENT, an exact multiple, and every remainder with two ranges.
+    // `verify_range_end`, `verify_ranges_*` and `verify_equal_shares_fit` carry
+    // the tiling to every `u64` size (docs/context/kani.md says how far).
     const MAX_SIZE: u64 = 3 * MIN_SEGMENT - 1;
-    const MAX_CONNECTIONS_UNDER_TEST: usize = 2;
+
+    /// One step of the loop in [`ranges`], for every `u64`.
+    #[kani::proof_for_contract(range_end)]
+    fn verify_range_end() {
+        let last: bool = kani::any();
+        kani::cover!(last);
+        kani::cover!(!last);
+        range_end(kani::any(), kani::any(), kani::any(), last);
+    }
+
+    /// `count` equal shares never pass the end of the file, and none is empty:
+    /// what [`range_end`] requires of the loop that calls it.
+    #[kani::proof]
+    #[kani::solver(kissat)]
+    fn verify_equal_shares_fit() {
+        let size: u64 = kani::any();
+        let count = u64::from(kani::any::<u8>());
+        kani::assume(count >= 1 && count <= MAX_PIECES && size >= count);
+        kani::cover!(count == MAX_PIECES);
+        let each = size / count;
+        assert!(each >= 1);
+        assert!(each.checked_mul(count).is_some_and(|all| all <= size));
+    }
+
+    /// The whole loop, for every `u64` size, at `count` ranges.
+    fn ranges_tile(count: u64) {
+        let size: u64 = kani::any();
+        kani::assume(size >= count);
+        kani::cover!(size == u64::MAX);
+        let out = ranges(size, count);
+        assert!(out.len() as u64 == count);
+        assert!(covers_exactly(&out, size));
+    }
+
+    #[kani::proof]
+    #[kani::unwind(5)]
+    fn verify_ranges_up_to_four() {
+        let count: u64 = kani::any();
+        kani::assume(count >= 1 && count <= 4);
+        ranges_tile(count);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(9)]
+    fn verify_ranges_eight() {
+        ranges_tile(8);
+    }
 
     #[kani::proof_for_contract(Segment::span)]
     #[kani::unwind(1)]
@@ -546,7 +600,6 @@ mod verification {
         let end: u64 = kani::any();
         let done: u64 = kani::any();
         kani::assume(start <= end);
-        kani::assume(done <= end.saturating_sub(start).saturating_add(1));
         // Both an untouched and a half-done range must be reachable.
         kani::cover!(done == 0);
         kani::cover!(done > 0 && done < end.saturating_sub(start).saturating_add(1));
@@ -562,7 +615,6 @@ mod verification {
         let end: u64 = kani::any();
         let done: u64 = kani::any();
         kani::assume(start <= end);
-        kani::assume(done <= end.saturating_sub(start).saturating_add(1));
         // Both an unfinished and a finished range must be reachable.
         kani::cover!(done == 0);
         kani::cover!(done >= end.saturating_sub(start).saturating_add(1));
@@ -592,9 +644,8 @@ mod verification {
         let connections: usize = kani::any();
         let resumable: bool = kani::any();
         kani::assume(size.map_or(true, |s| s <= MAX_SIZE));
-        kani::assume(connections <= MAX_CONNECTIONS_UNDER_TEST);
         // Guard against a vacuous proof: the multi-range branch is reachable.
-        kani::cover!(size.map_or(true, |s| s > MIN_SEGMENT));
+        kani::cover!(resumable && connections > 1 && size.is_some_and(|s| s >= 2 * MIN_SEGMENT));
         let out = plan(size, connections, resumable);
         assert!(plan_ensures(size, connections, resumable, &out));
     }
@@ -606,11 +657,8 @@ mod verification {
         let connections: usize = kani::any();
         let resumable: bool = kani::any();
         kani::assume(size.map_or(true, |s| s <= MAX_SIZE));
-        // Same equivalence as verify_plan: connections above 2 behave the
-        // same here because by_size is at most 2.
-        kani::assume(connections <= MAX_CONNECTIONS_UNDER_TEST);
         // Guard against a vacuous proof: this branch must be reachable.
-        kani::cover!(size.map_or(true, |s| s > MIN_SEGMENT));
+        kani::cover!(resumable && connections > 1 && size.is_some_and(|s| s >= 2 * MIN_SEGMENT));
         let out = pieces(size, connections, resumable);
         assert!(pieces_ensures(size, connections, resumable, &out));
     }

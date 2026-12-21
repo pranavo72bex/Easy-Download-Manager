@@ -97,21 +97,18 @@ const RETRY_AFTER_MOST: Duration = Duration::from_secs(60);
 /// How often a wait before another try looks for a pause or a cancel.
 const WAIT_LOOK: Duration = Duration::from_millis(100);
 
-/// The attempt ceiling the Kani contract of [`backoff`] is proved under: the
-/// waits stop growing long before this, so a larger number proves nothing new.
-#[cfg(kani)]
-pub const MAX_ATTEMPT_PROVED: u32 = 64;
-
 /// How long to wait before attempt `attempt` (zero-based).
 ///
 /// Exponential, capped, and jittered by the attempt number, so successive
 /// waits differ. The jitter is not per connection: connections that fail
 /// together at the same attempt wait the same time.
-#[cfg_attr(kani, kani::requires(attempt <= MAX_ATTEMPT_PROVED))]
 #[cfg_attr(
     kani,
-    kani::ensures(|result: &Duration| *result <= RETRY_AFTER_MOST
-        && *result >= Duration::from_millis(u64::from(attempt) * 137 % 400))
+    kani::ensures(|result: &Duration| *result >= Duration::from_millis(500)
+        && match retry_after {
+            Some(asked) => *result <= RETRY_AFTER_MOST && *result >= asked.min(RETRY_AFTER_MOST),
+            None => *result < Duration::from_millis(15_400),
+        })
 )]
 pub fn backoff(attempt: u32, retry_after: Option<Duration>) -> Duration {
     // A server that said how long to wait is believed, within reason — an
@@ -569,8 +566,8 @@ fn schedule_reached(failing: Duration, limit: u32) -> u32 {
 /// short by `lane` quarter-seconds, so lanes keep apart from then on. A
 /// connection whose download's every connection is failing waits its turn
 /// instead, after the first ([`Together::turn_at`]).
-#[cfg_attr(kani, kani::requires(n >= 1))]
-#[cfg_attr(kani, kani::ensures(|result: &Duration| result.as_millis() <= 2250))]
+#[cfg_attr(kani, kani::ensures(|result: &Duration| *result < Duration::from_millis(2250)
+    && (n > 1 || *result == Duration::ZERO)))]
 fn quick_nap(n: u32, lane: u32) -> Duration {
     const STEPS_MS: [u64; 5] = [0, 250, 500, 1000, 2000];
     let mut step = STEPS_MS[(n.saturating_sub(1) as usize).min(STEPS_MS.len() - 1)];
@@ -693,49 +690,29 @@ mod tests;
 mod verification {
     use super::*;
 
-    /// Contract-first proof for [`backoff`]: never longer than a server's
-    /// `Retry-After` is believed for, and never shorter than its own jitter,
-    /// whether or not the server named a wait.
+    /// Every attempt number and every wait a server can ask for.
     #[kani::proof_for_contract(backoff)]
-    #[kani::unwind(3)]
     fn verify_backoff() {
-        // An 8-bit symbolic value covers every attempt the contract allows
-        // (at most 64), and keeps the bit-blasted formula small.
-        let attempt = u32::from(kani::any::<u8>());
-        kani::assume(attempt <= MAX_ATTEMPT_PROVED);
-        // A `Duration` keeps an internal invariant (nanos below one second),
-        // so it does not come from `kani::any()`: the server's answer is taken
-        // from a few bounded values instead, built without symbolic modulo.
-        let retry_after = match kani::any::<u8>() & 3 {
-            0 => None,
-            1 => Some(Duration::new(0, u32::from(kani::any::<u8>()) * 1_000_000)),
-            2 => Some(Duration::from_secs(u64::from(kani::any::<u8>() & 63))),
-            _ => Some(Duration::from_secs(u64::from(kani::any::<u8>()) + 61)),
-        };
-        // Guard against a vacuous proof: both paces and both answers reachable.
-        kani::cover!(attempt == 0 && retry_after.is_none());
-        kani::cover!(attempt >= 5 && retry_after.is_none());
-        kani::cover!(retry_after.is_some_and(|asked| asked < Duration::from_secs(1)));
+        let attempt: u32 = kani::any();
+        let retry_after = kani::any::<bool>().then(|| {
+            // `Duration::new` carries whole seconds out of the nanoseconds and
+            // panics where that overflows: only what a `Duration` can hold.
+            let nanos: u32 = kani::any();
+            kani::assume(nanos < 1_000_000_000);
+            Duration::new(kani::any(), nanos)
+        });
+        kani::cover!(attempt == u32::MAX && retry_after.is_none());
+        kani::cover!(retry_after.is_some_and(|asked| asked < Duration::from_millis(500)));
         kani::cover!(retry_after.is_some_and(|asked| asked > RETRY_AFTER_MOST));
-        let nap = backoff(attempt, retry_after);
-        assert!(nap <= RETRY_AFTER_MOST);
-        assert!(nap >= Duration::from_millis(u64::from(attempt) * 137 % 400));
+        backoff(attempt, retry_after);
     }
 
+    /// Every attempt number and every lane.
     #[kani::proof_for_contract(quick_nap)]
-    #[kani::unwind(1)]
     fn verify_quick_nap() {
-        let n: u32 = kani::any();
-        let lane: u32 = kani::any();
-        kani::assume(n >= 1);
-        kani::assume(n <= 10);
-        // Guard against a vacuous proof: the first wait and the two-second pace.
-        kani::cover!(n == 1);
-        kani::cover!(n >= 5);
-        // Lanes at both ends of the eight used.
-        kani::cover!(lane % 8 == 0);
-        kani::cover!(lane % 8 == 7);
-        let nap = quick_nap(n, lane);
-        assert!(nap.as_millis() <= 2250);
+        let (n, lane): (u32, u32) = (kani::any(), kani::any());
+        kani::cover!(n <= 1);
+        kani::cover!(n == 5 && lane % 8 == 7);
+        quick_nap(n, lane);
     }
 }

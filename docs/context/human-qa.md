@@ -26,7 +26,7 @@ Scope: Tier 3 sign-off before a PR is opened. Source of truth: `docs/behaviour-c
 ```markdown
 ## Tier 3 Human-QA Sign-off
 ### 1. What Kani Already Proved
-- [ ] `./scripts/verify.sh --kani` passed: `verify_slices_for`, `verify_plan`, `verify_pieces`, `verify_segment_span`, `verify_backoff`, `verify_segment_cursor`, `verify_segment_finished`, `verify_quick_nap`
+- [ ] `./scripts/verify.sh --kani` passed (what it covers: `docs/context/kani.md`)
 - List any other passing harnesses. Do not ask a human to re-test these math/bounds claims.
 
 ### 2. What Humans Must Verify

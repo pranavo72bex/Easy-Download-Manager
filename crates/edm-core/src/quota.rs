@@ -69,14 +69,6 @@ impl Meter {
     }
 
     /// Counts bytes that arrived.
-    #[cfg_attr(kani, kani::requires(true))]
-    #[cfg_attr(
-        kani,
-        kani::ensures(|_result: &()| {
-            (self.allowance.bytes == 0 || bytes == 0)
-                || (self.began.is_some() && self.used >= bytes)
-        })
-    )]
     pub fn add(&mut self, bytes: u64, now: SystemTime) {
         if self.allowance.bytes == 0 || bytes == 0 {
             return;
@@ -87,16 +79,6 @@ impl Meter {
     }
 
     /// How long until downloading may go on, if the allowance is spent.
-    #[cfg_attr(kani, kani::requires(true))]
-    #[cfg_attr(
-        kani,
-        kani::ensures(|result: &Option<Duration>| {
-            result.is_some()
-                == (self.allowance.bytes > 0
-                    && self.began.is_some()
-                    && self.used >= self.allowance.bytes)
-        })
-    )]
     pub fn spent(&mut self, now: SystemTime) -> Option<Duration> {
         if self.allowance.bytes == 0 {
             return None;
@@ -259,31 +241,52 @@ mod tests {
 mod verification {
     use super::*;
 
-    #[kani::proof_for_contract(Meter::spent)]
-    #[kani::unwind(1)]
-    fn verify_meter_spent() {
-        let allowance_bytes: u8 = kani::any();
-        let period_secs: u8 = kani::any();
-        let added: u16 = kani::any();
-        kani::assume(period_secs >= 1 && period_secs <= 10);
-        kani::assume(added <= 200);
-        let now = SystemTime::UNIX_EPOCH;
-        let mut meter = Meter::default();
-        meter.set(Allowance {
-            bytes: u64::from(allowance_bytes),
-            period: Duration::from_secs(u64::from(period_secs)),
-        });
-        meter.add(u64::from(added), now);
-        let result = meter.spent(now);
+    fn time() -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(u64::from(kani::any::<u32>()))
+    }
+
+    /// Any meter at all, not only one just made: periods begun before and after now.
+    fn meter() -> Meter {
+        Meter {
+            allowance: Allowance {
+                bytes: kani::any(),
+                period: Duration::from_secs(u64::from(kani::any::<u32>())),
+            },
+            began: kani::any::<bool>().then(time),
+            used: kani::any(),
+        }
+    }
+
+    // The unwind bounds are for the standard library: `duration_since` calls
+    // itself once with its arguments swapped.
+    #[kani::proof]
+    #[kani::unwind(3)]
+    fn verify_meter_roll() {
+        let mut meter = meter();
+        let (began, used) = (meter.began, meter.used);
+        meter.roll(time());
+        let kept = meter.began == began && meter.used == used;
+        kani::cover!(began.is_some() && kept);
+        kani::cover!(began.is_some() && !kept);
+        assert!(kept || (meter.began.is_none() && meter.used == 0));
+    }
+
+    #[kani::proof]
+    #[kani::unwind(3)]
+    fn verify_meter_add_then_spent() {
+        let mut meter = meter();
+        let (bytes, now): (u64, _) = (kani::any(), time());
+        meter.add(bytes, now);
+        let limited = meter.allowance.bytes > 0;
+        assert!(!limited || bytes == 0 || (meter.began.is_some() && meter.used >= bytes));
+        let wait = meter.spent(now);
+        kani::cover!(wait.is_some());
+        kani::cover!(limited && wait.is_none());
         assert!(
-            result.is_some()
-                == (allowance_bytes > 0
-                    && u64::from(added) > 0
-                    && u64::from(added) >= u64::from(allowance_bytes))
+            wait.is_some()
+                == (limited && meter.began.is_some() && meter.used >= meter.allowance.bytes)
         );
-        kani::cover!(allowance_bytes == 0);
-        kani::cover!(added == 0);
-        kani::cover!(added > 0 && u64::from(added) < u64::from(allowance_bytes));
-        kani::cover!(allowance_bytes > 0 && u64::from(added) >= u64::from(allowance_bytes));
+        // Never held longer than a period, and the step back a clock is allowed.
+        assert!(wait.map_or(true, |wait| wait <= meter.allowance.period + STALE_AHEAD));
     }
 }

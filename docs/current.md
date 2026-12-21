@@ -151,6 +151,12 @@ files. It does not:
   ImageMagick's `import` gets nothing. B97 and B98 are listed as not checkable where `cargo` is
   missing (the Docker run), instead of crashing the run.
 - 2026-12-21: `quota::Meter::add` and `spent` in `crates/edm-core/src/quota.rs` now carry Kani contracts, with the `verify_meter_spent` harness (registered in `scripts/verify.sh --kani`).
+- 2026-12-22: the Kani proofs cover real inputs (this replaces the harness lists and bounds in the
+  2026-12-20 and 12-21 entries): `backoff` and `quick_nap` for every input, the quota meter from any
+  state including a period rolling over, `ranges` for every `u64` size at 1 to 4 and 8 ranges.
+  `plan`'s contract asks for the exact number of ranges, not at most that many. `ranges` has no
+  `#[cfg(kani)]` variant any more. `bash scripts/kani-gentle.sh` runs every proof and fails on one
+  that is vacuous. Scope and limits: `docs/context/kani.md`.
 - 2026-12-21: Gap G9 now marks Options › Advanced's "Also trust this certificate" note as already rendered (trusted_root.rs); only the Tier 3 desktop check remains.
 - 2026-12-21: Gap G8 now marks Options › Advanced › Network's network list as already implemented (only_through in advanced.rs, edm_core::interfaces); only real non-loopback network Tier 3 QA remains.
 - 2026-12-21: B45/B55/B77/B93 all pass on macOS desktop QA; gaps G6-G9 closed as their contract conditions are satisfied.
