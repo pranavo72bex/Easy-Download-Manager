@@ -56,7 +56,6 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | G3 | The toolbar's More menu is now held for the control port on Windows and Linux (it was on macOS only); the port's side passes (`cargo test --workspace`, the Linux GUI check 99 of 99), a person's click is unseen | OPEN · person · S | Left: the More menu clicked by hand on Linux and Windows, to see the system's menu still opens for a person. Done when it does. |
-| G4 | Baseline window pictures (empty-window, add-url, download-details) don't exist for this screen and dialog screenshots aren't taken under Wayland/Xwayland | PARTIAL · bot · S | Left: create baseline pictures for empty-window, add-url and download-details at this screen size; make dialog screenshots work under Wayland/Xwayland. Done when B25 passes. |
 | G5 | Download details for a .zip has no Contents line and no Take out button | OPEN · bot · S | Left: add the Contents line and Take out button to .zip Download details. Done when B44 passes. |
 | G6 | Each row in the list has file-kind icons but they could not be told apart by shape (screenshot not taken) | PARTIAL · bot · S | Left: verify file-kind icons differ by shape and fix if they don't. Done when B45 passes. |
 | G7 | Copy details puts URLs on the clipboard instead of the host, status and setup block with no path or query | OPEN · bot · S | Left: make Copy details put the host, status and setup on the clipboard with no path or query. Done when B55 passes. |

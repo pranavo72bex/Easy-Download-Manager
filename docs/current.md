@@ -136,3 +136,10 @@ files. It does not:
 - 2026-12-21: at a phone's width the bottom navigation keeps Downloads lit for a place the
   drawer opens under it (a category other than Videos, a category of one's own, a queue),
   so a tab is always shown lit; Videos and Torrents light on their own tabs.
+- 2026-12-21: `scripts/human-qa.py --headed` on Linux with `DISPLAY` set runs EDM on X11
+  (Xwayland), even when `WAYLAND_DISPLAY` is set, so `ui.screenshot` works. Under Wayland,
+  a screen region is taken from grim or the desktop portal's picture cropped to it, else
+  from an X11 window found by `xdotool`; when the dialog is a card drawn over EDM's main
+  window (Add URL, Download details), the main window's own picture is used. Linux baseline
+  pictures for 975x650 added in `docs/behaviour-baseline/gpui/linux/`, closing G4; B25
+  passes on this screen (0.00% / 0.00% / 0.05% pixels differ).

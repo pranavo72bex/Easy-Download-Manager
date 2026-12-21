@@ -106,6 +106,33 @@ def check(row, what, ok, detail=""):
 
 # ---------------------------------------------------- dialogs' own windows
 
+def x_window_at(x, y, w, h):
+    """The id of a visible X window whose screen rectangle is (x, y, w, h), where xdotool
+    can find it; None otherwise. Rootless Xwayland has no root window, but its client
+    windows can still be pictured one by one."""
+    if not shutil.which("xdotool"):
+        return None
+    try:
+        listed = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", ".*"],
+                                capture_output=True, text=True, timeout=5).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for wid in listed:
+        try:
+            out = subprocess.run(["xdotool", "getwindowgeometry", "--shell", wid],
+                                 capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        fields = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+        try:
+            wx, wy, ww, wh = int(fields["X"]), int(fields["Y"]), int(fields["WIDTH"]), int(fields["HEIGHT"])
+        except (KeyError, ValueError):
+            continue
+        if abs(wx - x) <= 4 and abs(wy - y) <= 4 and abs(ww - w) <= 4 and abs(wh - h) <= 4:
+            return wid
+    return None
+
+
 def screen_region(x, y, w, h, target):
     """A picture of part of the screen: how a dialog's window of its own is
     pictured, as EDM's own pictures (`ui.screenshot`) are of its main window."""
@@ -124,15 +151,28 @@ def screen_region(x, y, w, h, target):
         subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True)
     elif sys.platform == "darwin":
         subprocess.run(["screencapture", "-x", f"-R{x},{y},{w},{h}", str(target)], capture_output=True)
-    elif wayland() and not os.environ.get("DISPLAY"):
-        # A pure Wayland desktop gives a program no picture of the screen: grim where the compositor
-        # offers it, else the desktop portal's screenshot. The portal's is the
-        # whole screen, not the region: Wayland gives a program no place on it either.
-        return wayland_picture(target, (x, y, w, h))
+    elif wayland():
+        # A Wayland desktop gives a program no picture of the screen: grim where the compositor
+        # offers it, else the desktop portal's screenshot cropped to the region. This is also
+        # true under Xwayland: its root window cannot be pictured.
+        if wayland_picture(target, (x, y, w, h)):
+            return True
+        # Another X11 window under Xwayland may still be pictured by its id.
+        if os.environ.get("DISPLAY") and shutil.which("import"):
+            wid = x_window_at(x, y, w, h)
+            if wid:
+                subprocess.run(["import", "-window", wid, str(target)], capture_output=True)
+                return target.is_file()
+        return False
     elif os.environ.get("DISPLAY") and shutil.which("import"):
         # X11 (scripts/linux-human-qa.sh): ImageMagick's import, from the root window.
         subprocess.run(["import", "-window", "root", "-crop", f"{w}x{h}+{x}+{y}", "+repage", str(target)],
                        capture_output=True)
+        if not target.is_file():
+            # Rootless Xwayland (DISPLAY set, no WAYLAND_DISPLAY) has no root window to picture.
+            wid = x_window_at(x, y, w, h)
+            if wid:
+                subprocess.run(["import", "-window", wid, str(target)], capture_output=True)
     else:
         return False
     return target.is_file()
@@ -200,37 +240,37 @@ def portal_picture(target, seconds=30):
 
 def wayland_picture(target, region=None):
     """A picture of the screen on a Wayland desktop: grim (the region, where there is one), else
-    the portal's (the whole screen). True where it came."""
+    the portal's screenshot, cropped to the region where one is asked for. True where it came."""
     target = pathlib.Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
     if shutil.which("grim"):
         cmd = ["grim"] + (["-g", f"{region[0]},{region[1]} {region[2]}x{region[3]}"] if region else []) + [str(target)]
         subprocess.run(cmd, capture_output=True)
         if target.is_file():
             return True
-    # Wayland with an Xwayland display: ImageMagick's import from the root window.
-    if os.environ.get("DISPLAY") and shutil.which("import"):
-        if region:
-            subprocess.run(["import", "-window", "root", "-crop",
-                            f"{region[2]}x{region[3]}+{region[0]}+{region[1]}", "+repage", str(target)],
-                           capture_output=True)
-        else:
-            subprocess.run(["import", "-window", "root", "+repage", str(target)], capture_output=True)
-        if target.is_file():
-            return True
+    if region:
+        whole = target.with_name(target.name + ".screen.png")
+        whole.unlink(missing_ok=True)
+        try:
+            if portal_picture(whole):
+                return png_crop(whole, region[0], region[1], region[2], region[3], target)
+        finally:
+            whole.unlink(missing_ok=True)
+        return False
     return portal_picture(target)
 
 
 def picture_tool():
     """(name, missing): what pictures this Linux session's windows, and where there is none the
     package to install."""
-    if wayland() and not os.environ.get("DISPLAY"):
-        # A pure Wayland session: grim or the desktop portal.
+    if wayland():
+        # A Wayland session, also under Xwayland: grim or the desktop portal.
         if shutil.which("grim"):
             return "grim", ""
         if shutil.which("gdbus") and shutil.which("busctl"):
             return "the desktop portal's screenshot (gdbus, busctl)", ""
         return None, "grim (or gdbus, from glib2 or libglib2.0-bin, with systemd's busctl) for a Wayland session"
-    # X11, or Wayland with an Xwayland display (DISPLAY set): ImageMagick's import.
+    # X11 only (scripts/linux-human-qa.sh): ImageMagick's import.
     if os.environ.get("DISPLAY") and shutil.which("import"):
         return "ImageMagick's import", ""
     return None, "imagemagick (its `import`) and an X display (DISPLAY)"
@@ -635,7 +675,13 @@ class Dm:
         if self.headless:
             cmd += ["--headless"]
         cmd += ["--control", "0"]
-        self.proc = subprocess.Popen(cmd, env=dict(os.environ, EDM_HOME=str(self.home)),
+        env = dict(os.environ, EDM_HOME=str(self.home))
+        if HEADED and not self.headless and sys.platform == "linux" and env.get("DISPLAY"):
+            # Headed on Linux is EDM's window under X11, also inside a Wayland session:
+            # GPUI picks X11 when WAYLAND_DISPLAY is not set, and an X11 window can be
+            # pictured by EDM itself (ui.screenshot).
+            env.pop("WAYLAND_DISPLAY", None)
+        self.proc = subprocess.Popen(cmd, env=env,
                                      stdout=subprocess.DEVNULL, stderr=open(WORK / "edm-stderr.txt", "a", encoding="utf-8"))
         port = self.home / "control.port"
         for _ in range(200):
@@ -810,16 +856,25 @@ class Dm:
                         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))
             return target
         if dialog:
-            # A dialog is a window of its own, so it is pictured from the
-            # screen, over the rectangle EDM says it stands on.
+            # A dialog is either a card drawn inside EDM's window (Add URL, Download
+            # details) or a window of its own (Options, a question). The first is
+            # pictured with the window itself; the second from the screen over the
+            # rectangle EDM says it stands on.
             info = self.windows()
-            shown = [d["outer"] for d in info.get("dialogs", []) if d.get("outer")]
+            shown = [d for d in info.get("dialogs", []) if d.get("outer")]
             if not shown:
                 return None
-            x0, y0, x1, y1 = shown[-1]
-            k = (info.get("pixels_per_point") or 1.0) if sys.platform == "win32" else 1.0
+            rect = shown[-1]["outer"]
+            main = info.get("main")
             target = WORK / "pictures" / f"{name}.png"
             target.parent.mkdir(exist_ok=True)
+            if main and all(abs(a - b) <= 1.0 for a, b in zip(rect, main)):
+                shot = self.call("ui.screenshot", name=name)
+                if shot.get("ok"):
+                    shutil.copy(shot["result"]["path"], target)
+                    return target
+            x0, y0, x1, y1 = rect
+            k = (info.get("pixels_per_point") or 1.0) if sys.platform in ("win32", "linux") else 1.0
             ok = screen_region(round(x0 * k), round(y0 * k), round((x1 - x0) * k), round((y1 - y0) * k), target)
             return target if ok else None
         shot = self.call("ui.screenshot", name=name)
@@ -1012,6 +1067,31 @@ def flat(path):
 def png_size(path):
     """A PNG's width and height, from its header alone."""
     return struct.unpack(">II", pathlib.Path(path).read_bytes()[16:24])
+
+
+def png_crop(source, x, y, w, h, target):
+    """The rectangle (x, y, w, h) of a PNG, saved as another PNG by the standard library."""
+    width, height, step, rows = png_pixels(source)
+    x, y = max(0, x), max(0, y)
+    w, h = min(w, width - x), min(h, height - y)
+    if w <= 0 or h <= 0:
+        return False
+    raw = bytearray()
+    for line in rows[y:y + h]:
+        raw.append(0)
+        for col in range(x, x + w):
+            raw += line[col * step:col * step + 3]
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+
+    pathlib.Path(target).write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(bytes(raw), 6))
+        + chunk(b"IEND", b""))
+    return True
 
 
 def baseline_for(name, now):
@@ -1991,6 +2071,8 @@ def walk(edm, origin):
             # permission for the program running this check (System Settings › Privacy).
             why = ("not pictured: allow Screen Recording for the program running this check"
                    if sys.platform == "darwin" else
+                   "not pictured: grim or the desktop portal's screenshot is needed"
+                   if sys.platform == "linux" and wayland() else
                    "not pictured: an X display and ImageMagick's import are needed"
                    if sys.platform == "linux" else "not pictured")
         else:
