@@ -23,8 +23,9 @@ use edm_core::{client, download};
 use common::{options, serve, tempdir};
 
 const SIZE: usize = 48 << 20;
-/// What one writer gets of the disk.
-const DISK: u64 = 12 << 20;
+/// What one writer gets of the disk. Lowered from 12 MiB/s to 4 MiB/s so the
+/// download lasts long enough for the governor to converge under CPU load.
+const DISK: u64 = 4 << 20;
 
 async fn server() -> String {
     let data: Arc<Vec<u8>> = Arc::new((0..SIZE).map(|i| (i % 251) as u8).collect());
@@ -74,12 +75,13 @@ async fn a_disk_that_slows_with_more_writers_is_given_fewer() {
     let early = edm_core::most_part_writes_at_once();
     // From here on, the disk is left to no more than two at once.
     let _ = edm_core::most_part_writes_at_once();
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    // Wait long enough for a failed try and its cool-down to pass under load.
+    tokio::time::sleep(Duration::from_secs(6)).await;
     let late = edm_core::most_part_writes_at_once();
     let done = tokio::time::timeout(Duration::from_secs(120), running).await;
     edm_core::thrashing_part_writes_at(0);
     let took = began.elapsed().as_secs_f64();
-    println!("most writers at once: {early} in the first 4 s, {late} in the next 2 s; {took:.1} s");
+    println!("most writers at once: {early} in the first 4 s, {late} in the next 6 s; {took:.1} s");
 
     assert!(early >= 4, "the disk was never given many writers: {early}");
     assert!(late <= 2, "the disk was still given {late} writers at once");

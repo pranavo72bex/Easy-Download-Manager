@@ -137,6 +137,7 @@ files. It does not:
   drawer opens under it (a category other than Videos, a category of one's own, a queue),
   so a tab is always shown lit; Videos and Torrents light on their own tabs.
 - 2026-12-21: `scripts/human-qa.py --headed` on Linux with `DISPLAY` set runs EDM on X11
+- 2026-12-21: `thrashing_disk` test uses 4 MiB/s disk and a 10 s late window so the governor converges under full parallel load.
   (Xwayland), even when `WAYLAND_DISPLAY` is set, so `ui.screenshot` works. When the X root
   window cannot be pictured (rootless Xwayland), a dialog drawn over EDM's main window
   (Add URL, Download details) is pictured from EDM's own window picture. Linux baseline
