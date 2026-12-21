@@ -146,4 +146,5 @@ files. It does not:
 - 2026-12-21: `quota::Meter::add` and `spent` in `crates/edm-core/src/quota.rs` now carry Kani contracts, with the `verify_meter_spent` harness (registered in `scripts/verify.sh --kani`).
 - 2026-12-21: Gap G9 now marks Options › Advanced's "Also trust this certificate" note as already rendered (trusted_root.rs); only the Tier 3 desktop check remains.
 - 2026-12-21: Gap G8 now marks Options › Advanced › Network's network list as already implemented (only_through in advanced.rs, edm_core::interfaces); only real non-loopback network Tier 3 QA remains.
+- 2026-12-21: B45/B55/B77/B93 all pass on macOS desktop QA; gaps G6-G9 closed as their contract conditions are satisfied.
 - 2026-12-21: Gap G10 closed — B59 requires qualities alone with no Part line, and extension code already matches; B36 passes when all browser checks pass.
