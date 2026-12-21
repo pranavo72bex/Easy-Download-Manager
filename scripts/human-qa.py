@@ -133,6 +133,9 @@ def screen_region(x, y, w, h, target):
         # X11 (scripts/linux-human-qa.sh): ImageMagick's import, from the root window.
         subprocess.run(["import", "-window", "root", "-crop", f"{w}x{h}+{x}+{y}", "+repage", str(target)],
                        capture_output=True)
+        # Rootless Xwayland (a Wayland session's DISPLAY) has no root window to read: ask Wayland.
+        if not target.is_file() and wayland():
+            return wayland_picture(target, (x, y, w, h))
     else:
         return False
     return target.is_file()
@@ -3135,6 +3138,11 @@ def framed_and_readme():
     local stand-in for YouTube (a real video's answers change by the day, and no window shows
     the difference); B99: the README's Measured speed table, read as GitHub shows it."""
     for row, test in (("B97", "youtube_framed"), ("B98", "youtube_framed_live")):
+        if not shutil.which("cargo"):
+            # scripts/linux-human-qa.sh runs a built EDM in an image with no Rust toolchain.
+            UNCHECKABLE[row] = f"no cargo here to run edm-core's {test} test; run it where Rust is installed"
+            print(f"  NOT CHECKABLE  {row}  {UNCHECKABLE[row]}", flush=True)
+            continue
         run = subprocess.run(["cargo", "test", "-q", "-p", "edm-core", "--test", test],
                              cwd=ROOT, capture_output=True, text=True)
         said = [l for l in run.stdout.splitlines() if l.startswith("test result")]

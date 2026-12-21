@@ -143,6 +143,13 @@ files. It does not:
   (Add URL, Download details) is pictured from EDM's own window picture. Linux baseline
   pictures for 975x650 added in `docs/behaviour-baseline/gpui/linux/`, closing G4; B25
   passes on this screen (0.00% / 0.00% / 0.05% pixels differ).
+- 2026-12-21 (issue #380): the Docker container's 900x600 Linux baselines (`empty-window.png`,
+  `add-url.png`, `download-details.png`, deleted in `2b3e4850`) are back in
+  `docs/behaviour-baseline/gpui/linux/`, so `scripts/linux-human-qa.sh` compares B25 again; the
+  975x650 pictures stay for the reporter's desktop. A dialog picture on rootless Xwayland
+  (`DISPLAY` and `WAYLAND_DISPLAY` both set) falls back to grim or the desktop portal when
+  ImageMagick's `import` gets nothing. B97 and B98 are listed as not checkable where `cargo` is
+  missing (the Docker run), instead of crashing the run.
 - 2026-12-21: `quota::Meter::add` and `spent` in `crates/edm-core/src/quota.rs` now carry Kani contracts, with the `verify_meter_spent` harness (registered in `scripts/verify.sh --kani`).
 - 2026-12-21: Gap G9 now marks Options › Advanced's "Also trust this certificate" note as already rendered (trusted_root.rs); only the Tier 3 desktop check remains.
 - 2026-12-21: Gap G8 now marks Options › Advanced › Network's network list as already implemented (only_through in advanced.rs, edm_core::interfaces); only real non-loopback network Tier 3 QA remains.
