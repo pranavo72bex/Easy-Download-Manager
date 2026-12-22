@@ -16,6 +16,9 @@
 //! window ends EDM, as where a desktop has no tray.
 
 #[cfg(not(target_os = "android"))]
+use std::sync::Arc;
+
+#[cfg(not(target_os = "android"))]
 use edm_shell::app::commands::Command;
 use gpui::{Context, Window};
 #[cfg(not(target_os = "android"))]
@@ -122,7 +125,7 @@ impl Tray {
             .chain(presets.iter().map(|(c, item)| (item.id().clone(), *c)))
             .collect();
         let to_menu = asked.clone();
-        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
             let asked = if event.id == show_id {
                 Asked::Show
             } else if event.id == quit_id {
@@ -139,7 +142,7 @@ impl Tray {
                 return;
             };
             let _ = to_menu.try_send(asked);
-        }));
+        })));
         // A left click on the icon is the one gesture everyone tries first;
         // the menu is on the right button.
         TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
