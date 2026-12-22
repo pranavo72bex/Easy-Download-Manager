@@ -346,24 +346,9 @@ jobs:
         with:
           subject-path: dist/*.apk
 
-      # The same download table as the desktop release's, then the APK's own notes.
+      # What to download, how to install it and what is new (EDM_CERT_SHA256 is set above).
       - name: Write the release page
-        run: |
-          sh scripts/release-table.sh dist "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/body.md"
-          cat >> "$RUNNER_TEMP/body.md" <<'NOTES'
-
-            EDM for Android ${{ env.VERSION }}: one APK for arm64-v8a, armeabi-v7a and x86_64,
-            Android 10 (API 29) and up. Check it with
-            `sha256sum -c edm-${{ env.VERSION }}.apk.sha256`, then open it on the phone and allow
-            installing from this source.
-
-            Signed with EDM's key, whose certificate's SHA-256 is
-            `${{ env.EDM_CERT_SHA256 }}`: check it with `apksigner verify --print-certs` before
-            installing (the README's "Is this APK EDM's own?").
-
-            An APK named `-unsigned` is not signed with EDM's key yet; Android will not install
-            it as it is.
-          NOTES
+        run: sh scripts/release-table.sh dist "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/body.md"
 
       - name: Publish
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
@@ -373,4 +358,5 @@ jobs:
             dist/*.apk.sha256
           draft: true
           make_latest: false
+          name: EDM for Android ${{ env.VERSION }}
           body_path: ${{ runner.temp }}/body.md

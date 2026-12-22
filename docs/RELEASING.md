@@ -109,9 +109,12 @@ a release" below), checks them, and opens a
 deliberately draft, so a broken build is not something anybody downloads before
 you have looked at it.
 
-The draft's text starts with a link to the README's **Code signing policy**,
-which SignPath Foundation asks every release page to carry. When writing the
-release notes, keep that line (put the notes under it).
+The draft's page is written by `scripts/release-table.sh` for all three kinds of
+release: which file to take, how to open it, and what is new. "What's new" is the
+version's `### New in the app`, `### New on Android` or `### New in the extension`
+list in `CHANGELOG.md`: write those in plain words before tagging. The page ends
+with the README's **Code signing policy** link, which SignPath Foundation asks every
+release page to carry: keep it.
 
 To build installers without releasing anything, run the workflow by hand
 (`workflow_dispatch`); the artefacts are attached to the run instead.

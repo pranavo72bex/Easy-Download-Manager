@@ -5,6 +5,32 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7, extension 3.7.0
 
+### New in the app
+
+- **A cleaner window.** Add URL and Download details open as cards over the list, and the side panel folds down to a slim rail.
+- **See every part of a download.** The progress bar is a grid of squares that fill in as each part arrives.
+- **One button per download.** Each row ends with the action you need: Stop, Resume or Open.
+- **More connections from the start.** A new EDM uses up to 32 connections for a file. You can change this in Options.
+- **Videos that play in more players.** Turn on “Prefer H.264” in Options › Downloads.
+- **Drag finished files out on Windows**, into a folder, a mail or a chat.
+- **Removed:** MP3 conversion, saving part of a video, GIFs, unpacking archives, following feeds, file-host share links, RTMP recording and screen-reader support.
+
+### New on Android
+
+- **Made for one hand.** Downloads, Videos, Torrents and Options are tabs at the bottom of the screen.
+- **Easier to read and tap.** Options are grouped into cards, and Add URL opens as a sheet that stays above the keyboard.
+- **Find things faster.** Show all downloads, only the unfinished ones or only the finished ones.
+- **Removed:** MP3 conversion, saving part of a video, GIFs, unpacking archives, following feeds, file-host share links and RTMP recording.
+
+### New in the extension
+
+- **Know what you are choosing.** Each video quality shows its format, such as “1080p MP4 · H.264”, and says when it is HDR.
+- **More sound choices.** Sound can be saved as M4A or WebM where the site offers both.
+- **TikTok fixed.** EDM no longer saves a silent clip in place of the video, and short videos are offered too.
+- **Removed:** saving as MP3 and saving part of a video.
+
+### Every change
+
 - TikTok: the panel no longer saves the silent clip behind the site's sign-in box in place of the post's video, and short posts under 1 MB are offered.
 - On a phone, opening a category or queue from the drawer now highlights the Downloads bottom tab.
 - Kani verification: the range cutting, retry waits and quota meter of `edm-core` are proved for the inputs listed in `docs/context/kani.md`; `bash scripts/kani-gentle.sh` runs every proof and fails on a vacuous one.

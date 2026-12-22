@@ -119,6 +119,14 @@ jobs:
           name: extension-zips
           path: dist/*.zip
 
+      - name: Write the release page
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir "$RUNNER_TEMP/page"
+          cp dist/*.zip "$RUNNER_TEMP/page/"
+          if [ -d dist/signed ]; then cp dist/signed/*.xpi "$RUNNER_TEMP/page/" || true; fi
+          sh scripts/release-table.sh "$RUNNER_TEMP/page" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/body.md"
+
       - name: Publish
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
@@ -126,7 +134,6 @@ jobs:
           files: |
             dist/*.zip
             dist/signed/*.xpi
-          generate_release_notes: true
           # A draft, as the app's is: looked at before anybody downloads it
           # (since 3.3.0, at the maintainer's word). Mozilla's listed
           # submission above is not held by it.
@@ -135,16 +142,8 @@ jobs:
           # and an extension release marked latest would answer that with
           # nothing. Only desktop releases are ever "latest".
           make_latest: false
-          body: |
-            Install the extension from the zip for your browser.
-
-            **Chrome, Edge, Brave, Vivaldi, Opera** — unpack it, open
-            `chrome://extensions`, turn on Developer mode, and use
-            *Load unpacked*.
-
-            **Firefox** — open the `.xpi` with Firefox and choose *Add*. It
-            is signed by Mozilla and stays installed. (If a release has no
-            `.xpi`, `about:debugging` loads the zip for the session only.)
+          name: EDM browser extension ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/body.md
 
   # The Chromium build goes to Microsoft Edge Add-ons for review, as the
   # Firefox build goes to addons.mozilla.org above. Its own job, with only

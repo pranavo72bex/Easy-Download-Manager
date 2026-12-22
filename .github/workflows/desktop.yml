@@ -223,6 +223,8 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - name: Shell scripts
         run: shellcheck -f gcc scripts/*.sh scripts/*/*.sh
+      - name: Release pages link every file
+        run: sh scripts/release-table-check.sh
       - name: Workflows
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
@@ -800,15 +802,18 @@ jobs:
         with:
           subject-path: installers/*
 
-      # A table of what to download, by platform and computer; it ends with the code signing
+      # What to download, how to open it and what is new; it ends with the code signing
       # policy's link, which SignPath Foundation asks every release page to carry.
-      - name: Write the release page's download table
-        run: sh scripts/release-table.sh installers "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/body.md"
+      - name: Write the release page
+        id: page
+        run: |
+          sh scripts/release-table.sh installers "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/body.md"
+          echo "version=${GITHUB_REF_NAME#desktop-v}" >> "$GITHUB_OUTPUT"
 
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           draft: true
-          name: EDM ${{ github.ref_name }}
+          name: EDM ${{ steps.page.outputs.version }}
           body_path: ${{ runner.temp }}/body.md
           files: installers/*
 
