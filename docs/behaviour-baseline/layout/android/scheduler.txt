@@ -2,35 +2,38 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 412x915]
-"All downloads" 24 4.5 308 37
-"0 downloads" 24 37 308 58
-"Filter" 324 19.5 348 43.5
-"Menu" 376 19.5 400 43.5
-"Nothing queued" 138.5 146 273.5 172
-"Share a link to EDM from any app, or add one here." 16 176 396 225
-"Add URL" 174.5 248.5 237.5 273
-"All" 40.5 888.5 62.5 908
-"Unfinished" 118.5 888.5 190.5 908
-"Places" 235.5 888.5 279.5 908
-"Options" 335 888.5 386 908
+"Places" 28 19.5 52 43.5
+"All downloads" 72 6.5 356 37
+"0 downloads" 72 37 356 56.5
+"Filter" 372 19.5 396 43.5
+"All" 25 82.5 51 105
+"Unfinished" 83 82.5 168 105
+"Finished" 200 82.5 268 105
+"No downloads yet" 129 206 283 232
+"Share a link to EDM from any app, or add one here." 16 236 396 281
+"Add URL" 176.5 305.5 235.5 328
+"Downloads" 22 892.5 87 912
+"Videos" 133.5 892.5 177.5 912
+"Torrents" 227.5 892.5 285.5 912
+"Options" 332 892.5 383 912
 
 [dialog "Scheduler" 720x520]
-"Queues" 16 68 704 89
-"Main queue" 56 106.5 146 131
-"Recheck queue" 56 156.5 173 181
-"Start now" 31 214.5 112 239
-"Stop" 150 214.5 186 239
-"The hours when downloads may run, in every queue without hours of its own." 16 276 704 297
-"Only download between set hours" 18 322.5 650 347
-"Start at" 16 384.5 89 409
-"01" 107 384.5 125 409
-":" 201 384.5 210 409
-"00" 224 384.5 242 409
-"Stop at" 338 384.5 411 409
-"07" 429 384.5 447 409
-":" 523 384.5 532 409
-"00" 546 384.5 564 409
-"Local time. Hours that end before they start run overnight." 16 423 496 444
-"?" 503 475 513 501
-"Cancel" 559 475.5 613 500
-"Save" 654 475.5 690 500
+"Queues" 16 68 704 87.5
+"Main queue" 56 106 141 128.5
+"Recheck queue" 56 156 166 178.5
+"Start now" 31 214 107 236.5
+"Stop" 145 214 179 236.5
+"The hours when downloads may run, in every queue without hours of its own." 16 274.5 704 294
+"Only download between set hours" 18 320.5 650 343
+"Start at" 16 382.5 84 405
+"01" 101 382.5 118 405
+":" 147 382.5 156 405
+"00" 169 382.5 186 405
+"Stop at" 235 382.5 303 405
+"07" 320 382.5 337 405
+":" 366 382.5 375 405
+"00" 388 382.5 405 405
+"Local time. Hours that end before they start run overnight." 16 420 496 439.5
+"?" 506 475 516 501
+"Cancel" 562 476.5 613 499
+"Save" 655 476.5 689 499

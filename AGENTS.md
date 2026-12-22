@@ -1,37 +1,29 @@
-# AGENTS.md
+# Project Map (Agent-Agnostic)
 
-EDM is a free download manager for Windows, macOS, Linux and Android, with a
-browser extension (`crates/edm-catcher/`) that hands it the browser's
-downloads. It is one Cargo workspace: `crates/*`, `tooling/xtask`; run cargo
-from the root. This file only routes; it holds no content.
+## 3-Tier Verification Commands
+- Tier 1 (Fast): `./scripts/verify.sh`
+- Tier 2 (Kani Proof): `./scripts/verify.sh --kani`
+- Tier 3 (Human-QA): `./scripts/verify.sh --qa` (see `docs/context/human-qa.md`)
 
-## Before any change
+## Hard Rules
+- Never use `unsafe`, `unwrap()`, or `expect()` in library code without a `#[kani::proof]` or documented invariant.
+- Never modify `Cargo.lock` or `.env` without asking.
+- Keep work isolated to the current branch/worktree; create one with `./scripts/worktree.sh <branch>` and remove it with `./scripts/worktree.sh clean <branch>`. Never touch files outside your assigned scope.
+- Every change must pass Tier 1, pass Tier 2 on core logic, and produce a Tier 3 Human-QA report before PR creation.
+- Never change `docs/behaviour-contract.md` without the maintainer's approval in words.
+- Name no other download manager: use "reference A", "B", or "C".
+- Record new or changed behaviour in `docs/current.md` and keep `docs/gaps.md` current.
+- Run `python3 scripts/human-qa.py` in a visible window after changing `crates/`, `assets/`, or `extension/`.
 
-1. `docs/behaviour-contract.md`: what a person does and sees is fixed there.
-   No change to it without the maintainer's approval in words, named in the commit.
-2. `docs/current.md`: what EDM does now. It wins over any older doc, code
-   comment or git history. Record every new or changed behaviour there.
-3. `docs/gaps.md`: the work list. Take the top open row; with none open, run
-   `cargo test --workspace`, check `git status` is clean, and stop.
+## Context Slices (Attach ONLY the 1 file matching your current task)
+- Editing `crates/edm-core`: `docs/context/core.md`
+- Editing `crates/edm-gpui`: `docs/context/gpui.md`
+- Editing `crates/edm-catcher`: `docs/context/catcher.md`
+- Editing `crates/edm-shell`: `docs/context/shell.md`
+- Writing/fixing Kani proofs: `docs/context/kani.md`
+- Preparing Human-QA / PR review: `docs/context/human-qa.md`
+- Reviewing a PR: `docs/context/pr-review.md`
 
-## Where to go
-
-| Task | Read |
-|---|---|
-| Rules for a change, performance, git, the working loop | `docs/_shared/rules.md` |
-| Build, run, test, package (Windows notes too) | `docs/_shared/commands.md` |
-| What a word in the code means | `docs/_shared/glossary.md` |
-| Where the code lives, how the parts fit | `docs/how-it-works.md` |
-| Which check proves what, and how to run it | `docs/testing.md` |
-| Android | `docs/android.md` |
-| Releasing | `docs/RELEASING.md` |
-| Every other doc and what it is for | `docs/CONTEXT.md` |
-| A codebase question | `graphify query "<question>"` first (graph in `graphify-out/`) |
-
-## Always
-
-- QA is `python3 scripts/human-qa.py` in a visible window, after any change to
-  `crates/`, `assets/` or `extension/`; report every row.
-- Name no other download manager: they are "reference A", "B", "C".
-- `cargo fmt --all --check` and `cargo test --workspace` before each commit.
-- Completed work goes in `CHANGELOG.md`; a closed row is deleted from `docs/gaps.md`.
+## Response Format
+- Before writing code, list the exact files and functions you will change (max 5 lines).
+- Output unified diffs or changed functions only—never rewrite untouched parts of a file.

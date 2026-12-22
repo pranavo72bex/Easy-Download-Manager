@@ -16,7 +16,6 @@ mod dialogs;
 mod downloads;
 mod find;
 mod fuzz;
-#[cfg(not(feature = "phone-layout"))]
 mod golden;
 mod grabber;
 mod keyboard;
