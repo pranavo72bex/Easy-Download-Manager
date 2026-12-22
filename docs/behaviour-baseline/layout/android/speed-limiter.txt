@@ -2,23 +2,40 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 412x915]
-"All downloads" 24 4.5 308 37
-"0 downloads" 24 37 308 58
-"Filter" 324 19.5 348 43.5
-"Menu" 376 19.5 400 43.5
-"Nothing queued" 138.5 146 273.5 172
-"Share a link to EDM from any app, or add one here." 16 176 396 225
-"Add URL" 174.5 248.5 237.5 273
-"All" 40.5 888.5 62.5 908
-"Unfinished" 118.5 888.5 190.5 908
-"Places" 235.5 888.5 279.5 908
-"Options" 335 888.5 386 908
+"Places" 28 19.5 52 43.5
+"All downloads" 72 6.5 356 37
+"0 downloads" 72 37 356 56.5
+"Filter" 372 19.5 396 43.5
+"All" 25 82.5 51 105
+"Unfinished" 83 82.5 168 105
+"Finished" 200 82.5 268 105
+"No downloads yet" 129 206 283 232
+"Share a link to EDM from any app, or add one here." 16 236 396 281
+"Add URL" 176.5 305.5 235.5 328
+"Downloads" 22 892.5 87 912
+"Videos" 133.5 892.5 177.5 912
+"Torrents" 227.5 892.5 285.5 912
+"Options" 332 892.5 383 912
+"0" 306 410 396 458
+"0" 306 472 396 520
+"1" 306 534 396 582
+"256" 306 782 396 830
 
-[dialog "Speed limiter" 605x300]
-"Speed limit (KB/s, 0 for none)" 16 79.5 487 104
-"0" 499 68 589 116
-"Data allowance (MB, 0 for none)" 16 141.5 487 166
-"0" 499 130 589 178
-"Allowance period (hours)" 16 203.5 487 228
-"1" 499 192 589 240
-"Slower between set hours" 18 265.5 535 290
+[dialog "Speed limiter" 412x915]
+"Speed limiter" 20 356.5 145 382.5
+"Speed limit (KB/s, 0 for none)" 16 422.5 268 445
+"Data allowance (MB, 0 for none)" 16 484.5 277 507
+"Allowance period (hours)" 16 546.5 218 569
+"Slower between set hours" 18 608.5 342 631
+"Start at" 16 670.5 84 693
+"08" 286 670.5 303 693
+":" 332 670.5 341 693
+"00" 354 670.5 371 693
+"Stop at" 16 732.5 75 755
+"18" 286 732.5 303 755
+":" 332 732.5 341 755
+"00" 354 732.5 371 755
+"Speed limit in those hours (KB/s)" 16 794.5 294 817
+"?" 194 870 204 896
+"Cancel" 250 871.5 301 894
+"Save" 343 871.5 377 894

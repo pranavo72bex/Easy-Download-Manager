@@ -302,7 +302,7 @@ impl Reading<'_> {
         }
         let file = &mut self.file;
         job.disk
-            .write(async {
+            .write(chunk.len() as u64, async {
                 as_slow_as_the_disk(chunk.len() as u64).await;
                 file.write_all(&chunk).await
             })

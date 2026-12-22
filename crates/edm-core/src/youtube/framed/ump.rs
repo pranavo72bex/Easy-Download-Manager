@@ -124,3 +124,57 @@ impl Reader {
         self.held.len().saturating_sub(self.at)
     }
 }
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// No number read takes more bytes than there are, whatever a server sends: a number is five
+    /// bytes at most, so eight are every case.
+    #[kani::proof]
+    fn verify_ump_varint_any_bytes() {
+        let data: [u8; 8] = kani::any();
+        let len: usize = kani::any_where(|l| *l <= 8);
+        let read = varint(&data[..len]);
+        kani::cover!(read.is_none() && len == 4);
+        kani::cover!(matches!(read, Some((_, 5))));
+        if let Some((value, used)) = read {
+            assert!((1..=5).contains(&used) && used <= len);
+            assert!(value <= u64::from(u32::MAX));
+        }
+    }
+
+    /// Every number up to 32 bits comes back as it was written.
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn verify_ump_varint_round_trip() {
+        let value: u32 = kani::any();
+        let mut into = Vec::new();
+        put_varint(&mut into, u64::from(value));
+        kani::cover!(into.len() == 1);
+        kani::cover!(into.len() == 5);
+        assert!(varint(&into) == Some((u64::from(value), into.len())));
+    }
+
+    /// The error's words, left out: writing a number as text is most of the work, and no part of
+    /// what is proved.
+    fn no_words(_: std::fmt::Arguments<'_>) -> String {
+        String::new()
+    }
+
+    /// A part is never read past the bytes in hand, and never larger than EDM holds.
+    #[kani::proof]
+    #[kani::stub(std::fmt::format, no_words)]
+    fn verify_ump_part_any_bytes() {
+        let data: [u8; 12] = kani::any();
+        let len: usize = kani::any_where(|l| *l <= 12);
+        let read = part(&data[..len]);
+        kani::cover!(read.is_err());
+        kani::cover!(matches!(read, Ok(None)));
+        kani::cover!(matches!(read, Ok(Some(_))));
+        if let Ok(Some((_, bytes, used))) = read {
+            assert!(used <= len && bytes.len() < used);
+        }
+        std::mem::forget(read);
+    }
+}
