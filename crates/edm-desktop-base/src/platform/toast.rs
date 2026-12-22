@@ -77,7 +77,7 @@ fn take(slot: &Slot) -> Option<Heard> {
 /// while it is on the screen.
 pub fn show<F>(title: &str, body: &str, on_click: Option<F>) -> windows::core::Result<()>
 where
-    F: Fn() + Send + 'static,
+    F: Fn() + Send + Sync + 'static,
 {
     post(
         title,
@@ -96,7 +96,7 @@ pub const FOLDER: &str = "folder";
 /// nothing for the toast itself.
 pub fn show_file<F>(title: &str, body: &str, button: &str, on_click: F) -> windows::core::Result<()>
 where
-    F: Fn(&str) + Send + 'static,
+    F: Fn(&str) + Send + Sync + 'static,
 {
     post(title, body, Some(button), Some(on_click), None)
 }
@@ -112,7 +112,7 @@ pub fn show_unseen<F>(
     group: &str,
 ) -> windows::core::Result<()>
 where
-    F: Fn() + Send + 'static,
+    F: Fn() + Send + Sync + 'static,
 {
     post(
         title,
@@ -138,7 +138,7 @@ fn post<F>(
     unseen: Option<&str>,
 ) -> windows::core::Result<()>
 where
-    F: Fn(&str) + Send + 'static,
+    F: Fn(&str) + Send + Sync + 'static,
 {
     let toast = template(title, body, button)?;
     if let Some(group) = unseen {
@@ -164,7 +164,7 @@ where
                     .ok()
                     .and_then(|args| args.cast::<ToastActivatedEventArgs>())
                     .and_then(|args| args.Arguments())
-                    .map(|said| said.to_string())
+                    .map(|said| said.to_string_lossy())
                     .unwrap_or_default();
                 on_click(&what);
             }
