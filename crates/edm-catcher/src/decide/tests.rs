@@ -912,6 +912,46 @@ fn the_list_is_best_first_and_a_small_clip_beside_a_video_is_not_in_it() {
 }
 
 #[test]
+fn tiktoks_sign_in_clip_is_never_the_post_and_a_short_post_is_offered() {
+    let answer = |url: &str, kind: &str, bytes: &str| {
+        seen(
+            url,
+            kind,
+            &[("Content-Type", "video/mp4"), ("Content-Length", bytes)],
+        )
+    };
+    let clip = "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/tiktok/webapp/main/webapp-desktop/playback1.mp4";
+    assert_eq!(stream_seen(&answer(clip, "media", "197971")), None);
+
+    let post =
+        "https://v16-webapp-prime.tiktok.com/video/tos/alisg/tos-alisg-ve/o4DP/?a=1988&bt=400";
+    let short = stream_seen(&answer(post, "xmlhttprequest", "300000"));
+    assert_eq!(short.map(|s| s.url).as_deref(), Some(post));
+    // The lower floor is for the post's own servers and folder alone.
+    for other in [
+        "https://v16-webapp-prime.tiktok.com/preview/a.mp4",
+        "https://eviltiktok.com/video/tos/a.mp4",
+        "https://cdn.example/a.mp4?from=/video/tos/",
+    ] {
+        assert_eq!(
+            stream_seen(&answer(other, "xmlhttprequest", "300000")),
+            None
+        );
+    }
+
+    // One small file alone may be a clip that came before the video: not an answer to keep.
+    let small = stream_seen(&answer("https://v.example/a.mp4", "media", "197971"));
+    let whole = stream_seen(&answer("https://v.example/b.mp4", "media", "4194304"));
+    let (small, whole) = (
+        small.into_iter().collect::<Vec<_>>(),
+        whole.into_iter().collect::<Vec<_>>(),
+    );
+    assert!(may_still_load(&small) && may_still_load(&[]));
+    assert!(!may_still_load(&whole));
+    assert!(!may_still_load(&[small, whole].concat()));
+}
+
+#[test]
 fn a_new_page_forgets_the_kept_copy_and_a_woken_worker_merges_rather_than_overwrites() {
     // The worker slept; the tab navigated. Its memory is empty, but the
     // kept copy must go, or the next page offers the old one's video.

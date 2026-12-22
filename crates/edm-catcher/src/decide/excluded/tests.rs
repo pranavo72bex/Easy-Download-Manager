@@ -246,6 +246,7 @@ fn each_reason_is_said_in_its_own_words() {
         Excluded::Tracker,
         Excluded::SiteSound,
         Excluded::InterfaceImage,
+        Excluded::SignInClip,
         Excluded::AdServer,
         Excluded::TinyWindowsMedia,
     ];

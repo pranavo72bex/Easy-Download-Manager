@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## App 0.10.7, Android app 0.10.7, extension 3.7.0
 
+- TikTok: the panel no longer saves the silent clip behind the site's sign-in box in place of the post's video, and short posts under 1 MB are offered.
 - On a phone, opening a category or queue from the drawer now highlights the Downloads bottom tab.
 - Kani verification: the range cutting, retry waits and quota meter of `edm-core` are proved for the inputs listed in `docs/context/kani.md`; `bash scripts/kani-gentle.sh` runs every proof and fails on a vacuous one.
 - On a very slow disk, where one write outlasts the half second EDM looks at the disk for, a download is still brought down to fewer connections writing at once; before, such a disk could read as idle and be given all of them back (row K2).

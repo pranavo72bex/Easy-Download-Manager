@@ -24,6 +24,8 @@ pub enum Excluded {
     SiteSound,
     /// A page's furniture: a favicon, a sprite sheet, a toolbar's icons.
     InterfaceImage,
+    /// The film a site plays behind its own sign-in box.
+    SignInClip,
     /// Sent by an ad server that names itself (`Server: DCLK-AdSvr`).
     AdServer,
     /// A Windows media file (ASF, WMV, WMA) of 100 KB or less: an ad stub.
@@ -38,6 +40,7 @@ impl Excluded {
             Excluded::Tracker => "a tracking beacon",
             Excluded::SiteSound => "a sound the page plays for its interface",
             Excluded::InterfaceImage => "part of the page's own furniture",
+            Excluded::SignInClip => "the film behind the site's sign-in box",
             Excluded::AdServer => "sent by an ad server",
             Excluded::TinyWindowsMedia => "a Windows media file too small to be anything but an ad",
         }
@@ -110,6 +113,9 @@ const TRACKER_HOSTS: &[&str] = &[
 
 /// Whole path segments that mean an advert or a beacon wherever they stand.
 const ADVERT_SEGMENTS: &[&str] = &["adserver", "adframe", "pagead", "doubleclick", "adserve"];
+/// Folders a site keeps its sign-in box's film in: TikTok loads its own, silent, on every post's
+/// page, often before the post's video.
+const SIGN_IN_FOLDERS: &[&str] = &["tiktok_web_login_static"];
 const TRACKER_FILES: &[&str] = &[
     "pixel.gif",
     "1x1.gif",
@@ -221,6 +227,12 @@ pub fn address_with(url: &str, served: &ExcludeRules) -> Option<Excluded> {
         .any(|s| has(ADVERT_SEGMENTS, &served.advert_segments, s))
     {
         return Some(Excluded::Advert);
+    }
+    if folders
+        .iter()
+        .any(|s| SIGN_IN_FOLDERS.contains(&s.as_str()))
+    {
+        return Some(Excluded::SignInClip);
     }
     if has(TRACKER_FILES, &served.tracker_files, file) {
         return Some(Excluded::Tracker);

@@ -386,6 +386,15 @@ PANEL_PAGES = {
         '<video id="v" width="640" height="360"></video>' + OVERLAY + '</div>'
         '<script>document.getElementById("v").src = URL.createObjectURL(new MediaSource());</script>',
         None),
+    # TikTok's order: a small silent clip loads first, the video the player shows later (the check
+    # fetches it). The second page's clip is in the folder of TikTok's sign-in box.
+    **{page: (
+        '<!doctype html><title>a late video</title><div style="position:relative;margin:40px">'
+        '<video id="v" width="640" height="360"></video>' + OVERLAY + '</div>'
+        f'<video src="{clip}" preload="auto" muted style="display:none"></video>'
+        '<script>document.getElementById("v").src = URL.createObjectURL(new MediaSource());</script>',
+        None) for page, clip in (("/late.html", "/late/silent.mp4"),
+                                 ("/latelogin.html", "/late/tiktok_web_login_static/silent.mp4"))},
     # A streaming player that also loads an HLS playlist, as a site's own
     # player does: what the page's traffic shows.
     "/stream.html": (
@@ -722,6 +731,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+            return
+        if path.startswith("/late/"):
+            name = path.rsplit("/", 1)[1]
+            data = body(name)[:200_000] if name == "silent.mp4" else body(name)
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
             return
         if path.startswith("/guarded/"):
             # A file the site guards with a request header: 403 without it.
@@ -1492,6 +1513,22 @@ def panel_checks(base, origin, engine_dl, engine_home, worker):
     row = wait_for(lambda: next((r for r in queue_rows(engine_home) if r.get("url") == player), None), 20) or {}
     check("a streaming (blob:) player's click hands EDM the page when no stream of it was loaded",
           bool(row), str(row)[:300])
+
+    # The panel is up, its qualities read ahead, before the video itself loads: the click is
+    # answered with the video, not with what was there then (TikTok's silent sign-in clip).
+    for page, name in (("/late.html", "late-one.mp4"), ("/latelogin.html", "late-two.mp4")):
+        tab = panel_page(base, origin, page)
+        wait_for(lambda: any(r["path"].endswith("/silent.mp4") and r["referer"].endswith(page) for r in requests), 10)
+        hover(tab, tab.evaluate(VIDEO_RECT))
+        wait_for(lambda: (panel(tab) or {}).get("shown"), 5)
+        time.sleep(3)
+        tab.evaluate(f"fetch('/late/{name}').then(r => r.arrayBuffer()).then(() => 1)")
+        time.sleep(1)
+        click_panel(tab)
+        landed = wait_for(lambda: whole(engine_dl, name), 30)
+        check(f"a video that loads after the panel is up is what a click saves, not the clip before it ({page})",
+              landed and not (engine_dl / "silent.mp4").exists(),
+              str([r.get("url") for r in queue_rows(engine_home)][-3:]))
 
     # A player whose page loads an HLS playlist: the
     # stream the page's traffic showed is what the panel offers. One

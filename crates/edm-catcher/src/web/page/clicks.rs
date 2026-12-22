@@ -319,6 +319,12 @@ pub(super) async fn formats_click(target: &Target, sender: &JsValue, tab_url: &s
             }
         }
     };
+    // The page went on loading while the app read it: its video may have come since.
+    let streams = if decide::cut_reading_short(streams.len()) {
+        streams
+    } else {
+        panel_streams(tab, tab_url).await
+    };
     let mut lines: Vec<serde_json::Value> = match &read {
         Ok(choices) => choices
             .iter()
@@ -342,6 +348,10 @@ pub(super) async fn formats_click(target: &Target, sender: &JsValue, tab_url: &s
     }));
     match read {
         Err(why) if lines.is_empty() => answer(false, &why),
-        _ => to_js(&serde_json::json!({ "ok": true, "choices": lines })),
+        _ => to_js(&serde_json::json!({
+            "ok": true,
+            "passing": lines.len() == streams.len() && decide::may_still_load(&streams),
+            "choices": lines,
+        })),
     }
 }

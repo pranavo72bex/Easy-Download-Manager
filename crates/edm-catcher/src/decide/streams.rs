@@ -130,6 +130,27 @@ pub const STREAM_FLOOR: u64 = 1024 * 1024;
 /// size loaded by a script is a beacon.
 pub const MEDIA_FLOOR: u64 = 64 * 1024;
 
+/// Whether `url` is a post's video on TikTok's own servers. Its player loads the file by script,
+/// and a short post is under [`STREAM_FLOOR`].
+fn tiktok_post(url: &str) -> bool {
+    let host = edm_protocol::host_of(url);
+    (host.ends_with(".tiktok.com") || host.ends_with(".tiktokcdn.com"))
+        && url
+            .split(['?', '#'])
+            .next()
+            .is_some_and(|u| u.contains("/video/tos/"))
+}
+
+/// Whether a tab has shown nothing yet, or one small file alone: a post, or a clip that loaded
+/// before the video did. An answer made of that is not kept for a later click.
+pub fn may_still_load(streams: &[Stream]) -> bool {
+    match streams {
+        [] => true,
+        [s] => s.kind == StreamKind::File && s.size.is_some_and(|z| z < CLIP_FLOOR),
+        _ => false,
+    }
+}
+
 /// The media in a response, if it is a stream or a whole media file worth
 /// offering. Pieces are not: an HLS or DASH segment, and a range of a
 /// longer file that does not start at its beginning (a player fetching a
@@ -239,7 +260,7 @@ pub fn stream_seen(seen: &Seen) -> Option<Stream> {
         }
         None => header("content-length").and_then(|v| v.parse::<u64>().ok()),
     };
-    let floor = if seen.kind == "media" {
+    let floor = if seen.kind == "media" || tiktok_post(&seen.url) {
         MEDIA_FLOOR
     } else {
         STREAM_FLOOR

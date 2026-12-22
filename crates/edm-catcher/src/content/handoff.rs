@@ -37,7 +37,8 @@ const READ_AHEAD_MS: f64 = 120_000.0;
 
 /// The app's answer about the page's qualities: the one asked for when the
 /// panel was raised if it is still fresh, else a new ask. An answer that was
-/// a refusal or never came is dropped, so the next click asks again.
+/// a refusal, never came, or has nothing or one small clip alone (the video may
+/// still be loading) is dropped, so the next click asks again.
 fn reading(src: &str, frame: &str) -> Promise {
     let now = js_sys::Date::now();
     let kept = READING.with(|r| {
@@ -53,13 +54,15 @@ fn reading(src: &str, frame: &str) -> Promise {
     let page = frame.to_string();
     let promise = wasm_bindgen_futures::future_to_promise(async move {
         let reply = send(asked.into()).await;
-        let ok = reply
-            .as_ref()
-            .ok()
-            .and_then(|r| Reflect::get(r, &"ok".into()).ok())
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
-        if !ok {
+        let says = |key: &str| {
+            reply
+                .as_ref()
+                .ok()
+                .and_then(|r| Reflect::get(r, &key.into()).ok())
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false)
+        };
+        if !says("ok") || says("passing") {
             READING.with(|r| {
                 let mut r = r.borrow_mut();
                 if r.as_ref().is_some_and(|(p, _, _)| *p == page) {
