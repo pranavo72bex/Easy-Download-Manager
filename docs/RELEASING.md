@@ -12,7 +12,7 @@ bought, and no amount of code substitutes for one.
 | | State |
 |---|---|
 | Installers build | Verified — a `.dmg` and a `.app` were produced on macOS, and the Arch package was built in Arch's own container |
-| Update check | `latest.json` is written by the release job, with each installer's SHA-256; the release job signs it with the project's Ed25519 key (`latest.json.sig` beside it), and EDM believes it only with that signature (the public key is built into `edm-shell/src/app/update.rs`), says when a newer version is out, and checks the installer it downloads against the manifest's digest. Until the maintainer makes the key (step 3 below) EDM carries a placeholder and the release job's signing step fails. It does not install anything yet |
+| Update check | `latest.json` is written by the release job, with each installer's SHA-256; the release job signs it with the project's Ed25519 key (`latest.json.sig` beside it), and EDM believes it only with that signature (the public key is built into `edm-shell/src/app/update.rs`), says when a newer version is out, and checks the installer it downloads against the manifest's digest. Until the maintainer makes the key (step 3 below) EDM carries a placeholder, the release is drafted unsigned with a notice, and EDM's update check does not offer it. It does not install anything yet |
 | macOS is notarised | Needs an Apple Developer ID — $99/year |
 | What is in a release, and that it is the release | Each release carries `crates.txt` (every crate and version the app and the extension are built from) and `SHA256SUMS` with `SHA256SUMS.sig` (the digest of every file, signed by the same key as `latest.json`); `cargo xtask verify-release` checks a download (below). Not yet run at a tag. A second build compared byte for byte has not been made: what is and is not reproducible is said under "Building the same bytes" |
 | Windows is signed | Not yet. A paid Authenticode certificate would do it; the free route is SignPath Foundation's (the README's Code signing policy is what it asks release pages to carry), and until then SmartScreen warns on first launch |
@@ -70,8 +70,9 @@ gh secret set DM_UPDATE_SIGNING_KEY        # paste the private line
 
 The `release` job runs `cargo xtask sign-manifest ../installers/latest.json`
 with that secret; the signer refuses a key whose public half is not the one
-EDM carries, so a missing secret, the placeholder or a mismatched pair fails
-the job before anything is drafted. To sign a manifest by hand:
+EDM carries, so a mismatched pair, or a secret set while EDM still carries the
+placeholder, fails the job before anything is drafted. Without the secret the
+release is drafted unsigned, with a notice. To sign a manifest by hand:
 
 ```sh
 EDM_UPDATE_SIGNING_KEY='…' cargo xtask sign-manifest path/latest.json   # writes path/latest.json.sig

@@ -607,8 +607,6 @@ crates/                   the app's crates, one folder each (the workspace is th
                           interpreter, the crate edm-js (lexer, parser, interpreter, built-in
                           objects, patterns; a time limit, a thread of its own); a test may
                           put a stand-in program in its place
-    clip.rs               a part of a video: a stream's index of pieces, the pieces for a span,
-                          fetched by ranges; the muxer cuts the joined file to the second
     videopage.rs          a video page's streams fetched and joined (the module keeps its old
                           name)
     videopage/provider.rs     the sites read as video pages (`Provider`; YouTube the one): callers ask here, not a site
@@ -616,9 +614,6 @@ crates/                   the app's crates, one folder each (the workspace is th
     videopage/choices.rs      the panel's list of qualities, from the page's own data
     videopage/page_data.rs    a YouTube watch page's own player data, read as that list
     videopage/playlist.rs     a playlist page's videos, listed to tick
-    extract.rs            a ZIP extracted into a folder of its own, refusing hostile entries
-    extract/tar.rs        a tar, plain or gzipped, read under the same rules
-    extract/sevenz.rs     a 7z under the same rules (sevenz/: header, lzma with LZMA2)
     ftp.rs                FTP (ftp/: transport, target, reply, session, listing, transfer)
     (the HTTP client, proxies and the proxy script, sign-ins, cookies, the stop flag and
     `Error` are edm-net's, re-exported under their old paths: `edm_core::client`, `edm_core::pac`)
@@ -643,7 +638,7 @@ crates/                   the app's crates, one folder each (the workspace is th
     auth.rs, ntlm.rs, cookies.rs   sign-ins (Basic, Digest, NTLM) and the browser's cookies
     agents.rs, limit.rs, decode.rs   the user agent a site gets, the speed ceiling, a body's
                           decoding held to a ratio
-    connect_first.rs, second_path.rs   a sign-in to the network first; a second network path
+    second_path.rs        a second network path
     only_through.rs       the one network every download is held to (a VPN's): each client bound
                           to its address, FTP's sockets too; downloads wait while it is gone
     control.rs, error.rs  the stop flag a row's work checks; EDM's `Error`
