@@ -119,7 +119,7 @@ wasm-bindgen = "=0.2.127"
 wasm-bindgen-futures = "0.4"
 web-sys = "0.3"
 webpki-roots = "1"
-windows = "0.62"
+windows = "0.101"
 windows-sys = "0.61"
 x11rb = "0.13"
 # async-io: the runtime its blocking calls run on; without it zbus does not build where nothing
