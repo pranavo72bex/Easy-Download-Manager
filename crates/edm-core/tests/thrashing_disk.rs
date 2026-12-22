@@ -23,8 +23,9 @@ use edm_core::{client, download};
 use common::{options, serve, tempdir};
 
 const SIZE: usize = 48 << 20;
-/// What one writer gets of the disk.
-const DISK: u64 = 12 << 20;
+/// What one writer gets of the disk: slow enough that eight writers' writes each take seconds,
+/// longer than EDM looks at them for at first.
+const DISK: u64 = 4 << 20;
 
 async fn server() -> String {
     let data: Arc<Vec<u8>> = Arc::new((0..SIZE).map(|i| (i % 251) as u8).collect());
@@ -72,17 +73,27 @@ async fn a_disk_that_slows_with_more_writers_is_given_fewer() {
     // The first seconds are the governor finding its way down: eight, then four, then two.
     tokio::time::sleep(Duration::from_secs(4)).await;
     let early = edm_core::most_part_writes_at_once();
-    // From here on, the disk is left to no more than two at once.
-    let _ = edm_core::most_part_writes_at_once();
-    tokio::time::sleep(Duration::from_secs(2)).await;
-    let late = edm_core::most_part_writes_at_once();
+    // Then no more than two for three seconds on end, before the download is over: a loaded
+    // machine takes longer to get there, so no moment is set for it.
+    let (mut late, mut held) = (Vec::new(), 0);
+    while held < 3 && !running.is_finished() && began.elapsed() < Duration::from_secs(120) {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        late.push(edm_core::most_part_writes_at_once());
+        held = if late[late.len() - 1] <= 2 {
+            held + 1
+        } else {
+            0
+        };
+    }
     let done = tokio::time::timeout(Duration::from_secs(120), running).await;
     edm_core::thrashing_part_writes_at(0);
     let took = began.elapsed().as_secs_f64();
-    println!("most writers at once: {early} in the first 4 s, {late} in the next 2 s; {took:.1} s");
+    println!(
+        "most writers at once: {early} in the first 4 s, then by the second {late:?}; {took:.1} s"
+    );
 
     assert!(early >= 4, "the disk was never given many writers: {early}");
-    assert!(late <= 2, "the disk was still given {late} writers at once");
+    assert!(held >= 3, "never held to two writers at once: {late:?}");
     let finished = done
         .expect("the download never finished")
         .expect("it panicked");

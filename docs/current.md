@@ -57,6 +57,7 @@ files. It does not:
 - 2026-12-16: Time left holds steady: counted down and moved a fifth of the way to each new estimate, never more than doubled in one look; past ten minutes it is said in whole minutes ("12m").
 - 2026-12-16: the list drops the extension badge beside each kind picture, the empty bar of a row waiting with nothing fetched, and the amber dot in the failed-downloads bar.
 - 2026-12-17: at a phone's width (under 600) the "Add EDM to your browser" bar is one line: its words, one "Get extension" button (Options' Browser page) and Not now.
+- 2026-12-18: a connection reset ("forcibly closed", "connection reset") before any response arrives is retried once over HTTP/2, as Windows reports an HTTP/2-only server's refusal that way. A reset after a response begins is not retried over HTTP/2; if the HTTP/2 retry gets no answer either, the original reset error is reported; an answer over HTTP/2 (a 404) or a full disk is reported as itself (2026-12-22).
 - 2026-12-18: the browser bar holds that one line by shortening its words, never wrapping Not now; a card narrower than 420 inside (Add URL at 360 points) stacks its buttons full width, Download lowest, with room under the last.
 - 2026-12-17 (the maintainer, "make fontsize proper for mobile", "look attractive and minimilistic"; phone only, the computer unchanged): text 14 and small text 12; the drawer's words at 14 and no Options row in it; Options' page list unbordered cards, each page's picture in a soft blue circle, titles medium weight; Find a setting a pill with a magnifier; Add URL's foot is More options… and a wide Download, no ? or Cancel; a download card's name 15, its line under it 12.
 - 2026-12-17 (the maintainer, "remove it. we already have in sidebar"): the computer's toolbar has no Options button (not under More either); Options opens from the sidebar's gear, Ctrl+, and the menus. On Linux a dialog draws its own title row only where EDM draws the frame; a fitted dialog's height counts that row.
@@ -81,3 +82,84 @@ files. It does not:
 - 2026-12-16: screen-reader support removed (the maintainer: "not essential for download
   manager"): no accessibility roles, labels, live regions or `ui.accessibility`; the browser
   extension's own page keeps its HTML labels.
+- 2026-12-19: human-qa runs headed (`python3 scripts/human-qa.py --headed`) on Linux with EDM's
+  window under Xwayland (`DISPLAY=:1`): 87 of 97 contract rows hold; failing or not checked:
+  B25, B44, B45, B55, B77, B36, B59, B62, B88, B93; defects logged in docs/gaps.md (G4-G10).
+- 2026-12-20: Kani contracts and harnesses are in `crates/edm-core/src/plan.rs` (`plan`,
+  `pieces`), behind `#[cfg(kani)]` so normal builds ignore them. `cargo kani` needs
+  `-Z function-contracts`; run one harness at a time with `sh scripts/kani-gentle.sh <harness>`
+  (sequential, `nice -n 10`, `--unwind 3`, 120 s timeout) so a laptop stays usable.
+  All three harnesses print `VERIFICATION:- SUCCESSFUL` under
+  `sh scripts/kani-gentle.sh <harness>`: `verify_slices_for` (8.25 s real, 1.10 GB
+  peak), `verify_plan` (12.71 s, 1.25 GB) and `verify_pieces` (12.61 s, 1.24 GB).
+  `verify_plan`/`verify_pieces` bound symbolic sizes to below three segments and
+  connections to at most two, keep `kani::cover!` guards, and assert the exact
+  `plan_ensures`/`pieces_ensures` predicates. (Superseded
+  2026-12-22: `docs/context/kani.md` has today's proofs, bounds and command.)
+- 2026-12-20: Kani is a CI gate: `.github/workflows/kani.yml` pins Kani 0.68.0 and
+  the nightly it targets (`nightly-2026-08-21`), installs Kani through `cargo kani setup`
+  and runs `verify_slices_for`, `verify_plan` and `verify_pieces` one at a time through
+  `scripts/kani-gentle.sh`. That script now works on Linux too (the BSD `/usr/bin/time -l`
+  report is printed on macOS only), so CI and a laptop run the same bounded command.
+- 2026-12-20: agent-agnostic workflow: `AGENTS.md` lists the 3-tier verification gate
+  (`./scripts/verify.sh`, `--kani`, `--qa`/`--all`) and one scoped context file per folder;
+  `scripts/worktree.sh <branch>` creates `../wt-<branch>`; `docs/context/kani.md` and
+  `docs/context/human-qa.md` give Kani rules and the PR sign-off template; `CLAUDE.md` and
+  `.github/copilot-instructions.md` point to `AGENTS.md`.
+- 2026-12-20: debug builds use `[profile.dev.package."*"]` with `debug = false` (dependencies
+  carry no debug symbols; EDM's own crates keep full debug info, changed 2026-12-21); `scripts/verify.sh` exports a shared
+  `CARGO_TARGET_DIR` (`~/.cache/cargo-target`) and gives Kani its own (`~/.cache/cargo-target-kani`);
+  `scripts/worktree.sh` prints the shared cache variable and supports `clean <branch>`.
+- 2026-12-20: the Kani implementation checklist moved from `docs/gaps.md` into
+  `docs/context/kani.md`; `docs/gaps.md` keeps a short pointer to it.
+- 2026-12-20: contract-first Kani rules added to `docs/context/kani.md` and a Trusted
+  Base Boundary to `docs/context/human-qa.md`. `Segment::span` in `crates/edm-core/src/plan.rs`
+  now has `#[kani::requires]` / `#[kani::ensures]` and the `verify_segment_span` harness
+  (registered in `scripts/verify.sh --kani`); G14 in `docs/gaps.md` covers the next
+  candidate (`quota::Meter`).
+- 2026-12-20: the first of those is done: `retry::backoff` in `crates/edm-core/src/retry.rs`
+  has `#[kani::requires]` / `#[kani::ensures]` (never above `RETRY_AFTER_MOST`, never below
+  its own jitter, proved for `attempt <= 64`) and the `verify_backoff` harness, registered in
+  `scripts/verify.sh --kani`. `docs/context/kani.md` and
+  `docs/context/human-qa.md` now name the `unsafe` sites that Kani does not cover and where
+  `cargo miri test` is required.
+- 2026-12-20: added Kani contracts and harnesses for `Segment::cursor` and
+  `Segment::finished` in `crates/edm-core/src/plan.rs` (`verify_segment_cursor`,
+  `verify_segment_finished`), and for `retry::quick_nap` in `crates/edm-core/src/retry.rs`
+  (`verify_quick_nap`), all registered in `scripts/verify.sh --kani` and
+  `scripts/kani-gentle.sh`. `Segment::cursor` now uses `saturating_add` so it cannot
+  overflow for a range that ends at `u64::MAX`. `cargo miri test` was run on `edm-net`
+  (wipe tests pass under Tree Borrows) and on `edm-core` (the allocator's tagged `mmap`
+  is not modelled by Miri; partial `munmap` is also unsupported).
+- 2026-12-21: at a phone's width the bottom navigation keeps Downloads lit for a place the
+  drawer opens under it (a category other than Videos, a category of one's own, a queue),
+  so a tab is always shown lit; Videos and Torrents light on their own tabs.
+- 2026-12-22: the disk governor counts writes still under way and looks longer where one
+  outlasts 500 ms (up to 4 s, and on until one has finished). `thrashing_disk` waits for
+  three seconds on end at two writers or fewer, not a fixed window. `slow_disk` judges the
+  bytes held (32 MB over what was held before the download), not resident memory.
+- 2026-12-21: `scripts/human-qa.py --headed` on Linux with `DISPLAY` set runs EDM on X11
+  (Xwayland), even when `WAYLAND_DISPLAY` is set, so `ui.screenshot` works. When the X root
+  window cannot be pictured (rootless Xwayland), a dialog drawn over EDM's main window
+  (Add URL, Download details) is pictured from EDM's own window picture. Linux baseline
+  pictures for 975x650 added in `docs/behaviour-baseline/gpui/linux/`, closing G4; B25
+  passes on this screen (0.00% / 0.00% / 0.05% pixels differ).
+- 2026-12-21 (issue #380): the Docker container's 900x600 Linux baselines (`empty-window.png`,
+  `add-url.png`, `download-details.png`, deleted in `2b3e4850`) are back in
+  `docs/behaviour-baseline/gpui/linux/`, so `scripts/linux-human-qa.sh` compares B25 again; the
+  975x650 pictures stay for the reporter's desktop. A dialog picture on rootless Xwayland
+  (`DISPLAY` and `WAYLAND_DISPLAY` both set) falls back to grim or the desktop portal when
+  ImageMagick's `import` gets nothing. B97 and B98 are listed as not checkable where `cargo` is
+  missing (the Docker run), instead of crashing the run.
+- 2026-12-21: `quota::Meter::add` and `spent` in `crates/edm-core/src/quota.rs` now carry Kani contracts, with the `verify_meter_spent` harness (registered in `scripts/verify.sh --kani`).
+- 2026-12-22: the Kani proofs cover real inputs (this replaces the harness lists and bounds in the
+  2026-12-20 and 12-21 entries): `backoff` and `quick_nap` for every input, the quota meter from any
+  state including a period rolling over, `ranges` for every `u64` size at 1 to 4 and 8 ranges.
+  `plan`'s contract asks for the exact number of ranges, not at most that many. `ranges` has no
+  `#[cfg(kani)]` variant any more. `bash scripts/kani-gentle.sh` runs every proof and fails on one
+  that is vacuous. Scope and limits: `docs/context/kani.md`.
+- 2026-12-21: Gap G9 now marks Options › Advanced's "Also trust this certificate" note as already rendered (trusted_root.rs); only the Tier 3 desktop check remains.
+- 2026-12-21: Gap G8 now marks Options › Advanced › Network's network list as already implemented (only_through in advanced.rs, edm_core::interfaces); only real non-loopback network Tier 3 QA remains.
+- 2026-12-21: B45/B55/B77/B93 all pass on macOS desktop QA; gaps G6-G9 closed as their contract conditions are satisfied.
+- 2026-12-21: Gap G10 closed — B59 requires qualities alone with no Part line, and extension code already matches; B36 passes when all browser checks pass.
+- 2026-12-22: B44 failed on Linux through `scripts/human-qa.py`, not EDM: on a slow draw it typed the link a second time beside the first, and Add URL rightly said "two links" (#381). B44 now types as every other row does (`type_address`).

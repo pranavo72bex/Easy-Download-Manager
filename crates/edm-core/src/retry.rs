@@ -94,12 +94,6 @@ fn untrusted_certificate(error: &reqwest::Error) -> bool {
 /// The longest wait before an attempt where the server said how long to wait ([`backoff`]).
 const RETRY_AFTER_MOST: Duration = Duration::from_secs(60);
 
-/// The longest wait before each of the first five attempts where the server said nothing.
-const BACKOFF_QUICK_MOST: Duration = Duration::from_secs(8);
-
-/// The longest wait before each later attempt where the server said nothing.
-const BACKOFF_MOST: Duration = Duration::from_secs(15);
-
 /// How often a wait before another try looks for a pause or a cancel.
 const WAIT_LOOK: Duration = Duration::from_millis(100);
 
@@ -108,21 +102,44 @@ const WAIT_LOOK: Duration = Duration::from_millis(100);
 /// Exponential, capped, and jittered by the attempt number, so successive
 /// waits differ. The jitter is not per connection: connections that fail
 /// together at the same attempt wait the same time.
+#[cfg_attr(
+    kani,
+    kani::ensures(|result: &Duration| *result >= Duration::from_millis(500)
+        && match retry_after {
+            Some(asked) => *result <= RETRY_AFTER_MOST && *result >= asked.min(RETRY_AFTER_MOST),
+            None => *result < Duration::from_millis(15_400),
+        })
+)]
 pub fn backoff(attempt: u32, retry_after: Option<Duration>) -> Duration {
     // A server that said how long to wait is believed, within reason — an
     // hour-long Retry-After is not something to sit in. Believed as the least
     // wait, not the whole of it: Wikimedia's limiter answered every request
     // "429, Retry-After: 1" for as long as they kept coming a second apart,
     // so EDM, asking each second, sat at 0 B for minutes; the wait still grows.
-    // Past the fifteen seconds a dropped connection is held to: that
-    // limiter let a request through only after about twenty quiet seconds.
+    // Deterministic jitter from the attempt number: no RNG dependency.
+    let jitter_ms = u64::from(attempt) * 137 % 400;
+
     if let Some(asked) = retry_after {
-        let grown = Duration::from_millis(500 * 2u64.saturating_pow(attempt).min(128))
-            + Duration::from_millis(u64::from(attempt) * 137 % 400);
-        return asked.max(grown).min(RETRY_AFTER_MOST);
+        // Past the fifteen seconds a dropped connection is held to: that
+        // limiter let a request through only after about twenty quiet seconds.
+        // 500 ms times 2 to the power of the attempt, capped at 64 s
+        // (128 times 500 ms). Written as a small table so the proof does not
+        // carry a symbolic 64-bit shift and its divisions.
+        let grown_ms = match attempt {
+            0 => 500,
+            1 => 1_000,
+            2 => 2_000,
+            3 => 4_000,
+            4 => 8_000,
+            5 => 16_000,
+            6 => 32_000,
+            _ => 64_000,
+        } + jitter_ms;
+        return asked
+            .max(Duration::from_millis(grown_ms))
+            .min(RETRY_AFTER_MOST);
     }
 
-    let base = Duration::from_millis(500 * 2u64.saturating_pow(attempt).min(64));
     // Quick at first, for a dropped connection; then fifteen seconds apart,
     // so a server or a network that comes back is found within that (the
     // other macOS manager resumed 21 s after a server returned, EDM took 32
@@ -130,15 +147,15 @@ pub fn backoff(attempt: u32, retry_after: Option<Duration>) -> Duration {
     // default still outlast a router restarting or Wi-Fi coming back: five
     // quick ones were spent in twenty seconds and the download failed for
     // good.
-    let capped = base.min(if attempt < 5 {
-        BACKOFF_QUICK_MOST
-    } else {
-        BACKOFF_MOST
-    });
-
-    // Deterministic jitter from the attempt number: no RNG dependency.
-    let jitter = Duration::from_millis(u64::from(attempt) * 137 % 400);
-    capped + jitter
+    let base_ms = match attempt {
+        0 => 500,
+        1 => 1_000,
+        2 => 2_000,
+        3 => 4_000,
+        4 => 8_000,
+        _ => 15_000,
+    };
+    Duration::from_millis(base_ms + jitter_ms)
 }
 
 /// Runs `op` until it succeeds, gives an answer, or runs out of attempts.
@@ -549,6 +566,8 @@ fn schedule_reached(failing: Duration, limit: u32) -> u32 {
 /// short by `lane` quarter-seconds, so lanes keep apart from then on. A
 /// connection whose download's every connection is failing waits its turn
 /// instead, after the first ([`Together::turn_at`]).
+#[cfg_attr(kani, kani::ensures(|result: &Duration| *result < Duration::from_millis(2250)
+    && (n > 1 || *result == Duration::ZERO)))]
 fn quick_nap(n: u32, lane: u32) -> Duration {
     const STEPS_MS: [u64; 5] = [0, 250, 500, 1000, 2000];
     let mut step = STEPS_MS[(n.saturating_sub(1) as usize).min(STEPS_MS.len() - 1)];
@@ -666,3 +685,34 @@ pub use edm_net::retry_after;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(kani)]
+mod verification {
+    use super::*;
+
+    /// Every attempt number and every wait a server can ask for.
+    #[kani::proof_for_contract(backoff)]
+    fn verify_backoff() {
+        let attempt: u32 = kani::any();
+        let retry_after = kani::any::<bool>().then(|| {
+            // `Duration::new` carries whole seconds out of the nanoseconds and
+            // panics where that overflows: only what a `Duration` can hold.
+            let nanos: u32 = kani::any();
+            kani::assume(nanos < 1_000_000_000);
+            Duration::new(kani::any(), nanos)
+        });
+        kani::cover!(attempt == u32::MAX && retry_after.is_none());
+        kani::cover!(retry_after.is_some_and(|asked| asked < Duration::from_millis(500)));
+        kani::cover!(retry_after.is_some_and(|asked| asked > RETRY_AFTER_MOST));
+        backoff(attempt, retry_after);
+    }
+
+    /// Every attempt number and every lane.
+    #[kani::proof_for_contract(quick_nap)]
+    fn verify_quick_nap() {
+        let (n, lane): (u32, u32) = (kani::any(), kani::any());
+        kani::cover!(n <= 1);
+        kani::cover!(n == 5 && lane % 8 == 7);
+        quick_nap(n, lane);
+    }
+}

@@ -402,10 +402,11 @@ mod tests {
         }
     }
 
-    /// A row with 64 slices draws them as a contribution graph: lines of 16 whole squares, so
-    /// four lines, every square its full size however many there are.
+    /// A row with more than 32 slices (the engine splits them as connections free up) draws two
+    /// longer lines, never three: three ran over the row's name (contract B110, 2026-12-18). So
+    /// sixty-four slices are two lines of thirty-two, and the bar stands two squares tall.
     #[test]
-    fn sixty_four_slices_are_a_grid_of_whole_squares() {
+    fn more_than_thirty_two_slices_are_two_lines() {
         let row: Entry = serde_json::from_value(serde_json::json!({
             "id": 9_000_064,
             "url": "http://e.com/f",
@@ -425,7 +426,7 @@ mod tests {
         cx.open_window(gpui::size(px(400.0), px(200.0)), |_, _| SixtyFour(row));
         cx.run_until_parked();
         let h = BAR_H.with(|h| h.get());
-        let four = 4.0 * HEIGHT + 3.0 * GAP;
-        assert!((h - four).abs() < 0.5, "bar is {h} high, not {four}");
+        let two = 2.0 * HEIGHT + GAP;
+        assert!((h - two).abs() < 0.5, "bar is {h} high, not {two}");
     }
 }
