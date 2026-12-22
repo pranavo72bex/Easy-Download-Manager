@@ -154,3 +154,17 @@ fn a_glide_is_drawn_sixty_times_a_second() {
     let (here, frame) = level(id, 0.9, OVER);
     assert!(here == 0.9 && frame.is_none(), "done by the next read");
 }
+
+/// Where the processor draws the window, a glide asks for one frame, at its end.
+#[test]
+fn a_glide_with_no_graphics_card_asks_for_one_frame() {
+    let gpu = |is_software_emulated| gpui::GpuSpecs {
+        is_software_emulated,
+        device_name: String::new(),
+        driver_name: String::new(),
+        driver_info: String::new(),
+    };
+    assert!(glide_frame(Some(gpu(true))) >= OVER);
+    assert_eq!(glide_frame(Some(gpu(false))), GLIDE_FRAME);
+    assert_eq!(glide_frame(None), GLIDE_FRAME, "macOS says nothing");
+}

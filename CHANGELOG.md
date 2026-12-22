@@ -31,6 +31,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ### Every change
 
+- On a computer with no graphics card (a virtual machine, a remote desktop), a running download's squares step with each read in place of gliding 60 times a second, which took more processor time than the download itself.
 - TikTok: the panel no longer saves the silent clip behind the site's sign-in box in place of the post's video, and short posts under 1 MB are offered.
 - On a phone, opening a category or queue from the drawer now highlights the Downloads bottom tab.
 - Kani verification: the range cutting, retry waits and quota meter of `edm-core` are proved for the inputs listed in `docs/context/kani.md`; `bash scripts/kani-gentle.sh` runs every proof and fails on a vacuous one.

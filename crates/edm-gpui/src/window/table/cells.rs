@@ -86,6 +86,20 @@ thread_local! {
 /// animation drew the window at every refresh for as long as any download ran.
 pub(crate) const GLIDE_FRAME: std::time::Duration = std::time::Duration::from_millis(16);
 
+/// The same where the processor draws the window, for want of a graphics card: once, where the
+/// longest glide has ended, beside the window's own redraws. 60 a second there took more than
+/// twice the processor time of the download itself (the weekly benchmark, 2026-12-22).
+const GLIDE_FRAME_NO_CARD: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// How long until a gliding bar is drawn again, by what draws this window.
+fn glide_frame(drawn_by: Option<gpui::GpuSpecs>) -> std::time::Duration {
+    if drawn_by.is_some_and(|gpu| gpu.is_software_emulated) {
+        GLIDE_FRAME_NO_CARD
+    } else {
+        GLIDE_FRAME
+    }
+}
+
 thread_local! {
     /// Whether a frame for the gliding bars is asked for already: one for them all.
     static GLIDE_FRAME_DUE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -141,9 +155,10 @@ fn frame_request() -> AnyElement {
             // Asked for again by the next glide however this ends: a window closed before the
             // frame drops the wait, and its guard with it.
             let due = FrameDue;
+            let wait = glide_frame(window.gpu_specs());
             window
                 .spawn(cx, async move |cx| {
-                    cx.background_executor().timer(GLIDE_FRAME).await;
+                    cx.background_executor().timer(wait).await;
                     drop(due);
                     let _ = cx.update(|window, _| window.refresh());
                 })
