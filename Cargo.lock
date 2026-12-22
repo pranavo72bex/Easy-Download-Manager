@@ -2093,7 +2093,7 @@ version = "0.10.7"
 
 [[package]]
 name = "edm-catcher"
-version = "3.6.1"
+version = "3.7.0"
 dependencies = [
  "edm-protocol",
  "edm-test-support",

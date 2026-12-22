@@ -3,7 +3,7 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
-## Unreleased
+## App 0.10.7, Android app 0.10.7, extension 3.7.0
 
 - On a phone, opening a category or queue from the drawer now highlights the Downloads bottom tab.
 - Kani verification: the range cutting, retry waits and quota meter of `edm-core` are proved for the inputs listed in `docs/context/kani.md`; `bash scripts/kani-gentle.sh` runs every proof and fails on a vacuous one.
@@ -84,9 +84,6 @@ the browser extension (`v*` tags) are versioned separately.
 - YouTube framed streaming (gaps row Y2): videos whose player names only framed formats (no address, no cipher) are downloaded through EDM's own SABR protocol reader — a protobuf request to `serverAbrStreamingUrl` with UMP-framed pieces written to the same part files as ranged downloads. Framed formats are used only where nothing with an address gives the same quality; an all-framed answer is tried only after every other client. A stream asking for a proof-of-origin token fails in words; one that refuses falls back to formats with addresses. Pause and resume keep partials and their records. Live broadcasts with no HLS playlist are recorded through the framed stream from the broadcast's head, with gaps noted, until the broadcast ends or is stopped.
 - README: measured speed comparison table against Reference A's frozen baseline (gaps row C17).
 - README: video panel screenshot added to the gallery (gaps row C19).
-
-## App 0.10.7, Android app 0.10.7
-
 - In the list, a waiting, stopped or cancelled download's Status words use the empty Time left and Transfer rate cells beside them, as a failed one's do, so "Waiting for Start queue" is no longer cut with "…" while room stands empty (contract row B45).
 - The browser panel's quality lines end with the picture's codec, and "HDR" where its colour is HDR: "1080p MP4 · H.264", "4K MP4 · AV1 HDR", "720p WEBM 60 fps · VP9" (row Y8b).
 - Options › Downloads has "Prefer H.264": above 1080p a video then comes as its tallest H.264 picture, which more players open, instead of AV1 or VP9 (rows Y8a, Y8d; contract row B85).
