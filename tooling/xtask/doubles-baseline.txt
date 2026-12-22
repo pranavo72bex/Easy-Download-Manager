@@ -14,7 +14,6 @@ block-buffer 0.10.4 0.12.1
 block-padding 0.3.3 0.4.2
 block2 0.5.1 0.6.2
 cbc 0.1.2 0.2.1
-chacha20 0.9.1 0.10.2
 cipher 0.4.4 0.5.2
 convert_case 0.10.0 0.11.0
 core-foundation 0.9.4 0.10.1
@@ -76,7 +75,7 @@ spin 0.9.9 0.10.1
 svgtypes 0.15.3 0.16.2
 syn 2.0.119 3.0.4
 synstructure 0.13.2 0.14.0
-system-configuration 0.6.1 0.7.0
+system-configuration 0.6.1 0.8.0
 thiserror 1.0.69 2.0.21
 thiserror-impl 1.0.69 2.0.21
 toml 0.8.23 1.1.6+spec-1.1.0
