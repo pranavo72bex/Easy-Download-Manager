@@ -12,6 +12,7 @@ fn seen(in_writes: f64, rate: f64, connections: usize) -> Sample {
         in_writes,
         rate,
         connections,
+        windows: 1,
     }
 }
 
@@ -103,7 +104,7 @@ async fn no_more_writers_write_at_once_than_the_limit_lets_in() {
     for _ in 0..8 {
         let (disk, inside, most) = (disk.clone(), inside.clone(), most.clone());
         writers.push(tokio::spawn(async move {
-            disk.write(async {
+            disk.write(1, async {
                 let now = inside.fetch_add(1, Ordering::SeqCst) + 1;
                 most.fetch_max(now, Ordering::SeqCst);
                 tokio::time::sleep(Duration::from_millis(20)).await;
@@ -117,7 +118,7 @@ async fn no_more_writers_write_at_once_than_the_limit_lets_in() {
     }
     assert_eq!(most.load(Ordering::SeqCst), 2);
     // Eight writes of 20 ms each.
-    let counted = Duration::from_nanos(disk.in_writes.load(Ordering::Relaxed));
+    let counted = disk.so_far().inside;
     assert!(counted >= Duration::from_millis(150), "{counted:?}");
 
     // Let in again: all eight at once.
@@ -127,7 +128,7 @@ async fn no_more_writers_write_at_once_than_the_limit_lets_in() {
     for _ in 0..8 {
         let (disk, inside, most) = (disk.clone(), inside.clone(), most.clone());
         writers.push(tokio::spawn(async move {
-            disk.write(async {
+            disk.write(1, async {
                 let now = inside.fetch_add(1, Ordering::SeqCst) + 1;
                 most.fetch_max(now, Ordering::SeqCst);
                 tokio::time::sleep(Duration::from_millis(50)).await;
@@ -140,4 +141,52 @@ async fn no_more_writers_write_at_once_than_the_limit_lets_in() {
         writer.await.unwrap();
     }
     assert!(most.load(Ordering::SeqCst) >= 4, "{most:?}");
+}
+
+/// Eight writers on a disk that slows with more of them, each write longer than a window:
+/// brought down to two or fewer, and kept there. The clock is tokio's, so no real time passes.
+#[tokio::test(start_paused = true)]
+async fn writes_longer_than_a_window_are_still_held_back() {
+    const ONE: f64 = 4.0 * 1024.0 * 1024.0;
+    let disk = Arc::new(Disk::default());
+    let active = Arc::new(AtomicUsize::new(8));
+    let inside = Arc::new(AtomicUsize::new(0));
+    for writer in 0..8u64 {
+        let (disk, inside) = (disk.clone(), inside.clone());
+        tokio::spawn(async move {
+            // The first writes small, as a connection's read buffer grows.
+            let mut bytes = 16 * 1024 * (writer + 1);
+            loop {
+                disk.write(bytes, async {
+                    let now = inside.fetch_add(1, Ordering::SeqCst) + 1;
+                    let slowed = (now as f64).powf(1.5);
+                    tokio::time::sleep(Duration::from_secs_f64(bytes as f64 / ONE * slowed)).await;
+                    inside.fetch_sub(1, Ordering::SeqCst);
+                })
+                .await;
+                bytes = (bytes * 2).min(408 * 1024);
+            }
+        });
+    }
+    let watched = disk.clone();
+    tokio::spawn(async move { watch(&watched, &active).await });
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    for second in 20..80 {
+        assert!(disk.limit() <= 2, "{} writers at {second} s", disk.limit());
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
+/// A write no one finishes counts while it is under way, and no longer once it is dropped.
+#[tokio::test(start_paused = true)]
+async fn a_write_counts_while_it_is_under_way() {
+    let disk = Disk::default();
+    let stuck = disk.write(1, std::future::pending::<()>());
+    assert!(tokio::time::timeout(Duration::from_secs(3), stuck)
+        .await
+        .is_err());
+    assert_eq!(disk.so_far().inside, Duration::from_secs(3));
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(disk.so_far().inside, Duration::from_secs(3));
+    assert_eq!(disk.so_far().finished, 0);
 }

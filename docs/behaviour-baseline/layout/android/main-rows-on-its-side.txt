@@ -2,43 +2,45 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 915x412]
-"Tasks" 48 6 93 30.5
-"File" 109 6 145 30.5
-"Downloads" 161 6 242 30.5
-"View" 258 6 294 30.5
-"Help" 310 6 346 30.5
-"Add URL" 16 61.5 71 82.5
-"Resume" 103 61 150 82
-"Stop" 182 61.5 214 82.5
-"Delete" 234 61.5 281 82.5
-"Stop all" 418 61.5 481 82.5
-"Options" 501 61.5 556 82.5
-"Scheduler" 576 61.5 647 82.5
-"Start queue" 667 61.5 753 82.5
-"Stop queue" 797 61.5 875 82.5
-"Categories" 16 108 94 129
-"All" 48 144.5 75 169
-"3" 275 146.5 283 167.5
-"Videos" 48 192.5 102 217
-"1" 275 194.5 283 215.5
-"Documents" 48 240.5 129 265
-"1" 275 242.5 283 263.5
-"Archives" 48 288.5 120 313
-"1" 275 290.5 283 311.5
-"Unfinished" 48 352.5 138 377
-"3" 275 354.5 283 375.5
-"File name" 312 91 383 112
-"Size" 558.5 91 590.5 112
-"Status" 606.5 91 653.5 112
-"Time left" 723 91 787 112
-"Transfer rate" 803 91 903 112
-"report.pdf" 336 117.5 426 142
-"Waiting for Start queue" 622.5 117.5 829.5 142
-"holiday.mp4" 336 145.5 435 170
-"Waiting for Start queue" 622.5 145.5 829.5 170
-"archive.zip" 336 173.5 435 198
-"Waiting for Start queue" 622.5 173.5 829.5 198
-"3 downloads" 16 390 102 411
-"· Nothing downloading" 106 390 270 411
-"· 3 waiting for Start queue" 274 390 485 411
-"· Speed limiter" 489 390 607 411
+"Tasks" 48 7 90 29.5
+"File" 106 7 140 29.5
+"Downloads" 156 7 232 29.5
+"View" 248 7 282 29.5
+"Help" 298 7 332 29.5
+"Add URL" 672 53.5 723 73
+"Resume" 755 54.5 773 72.5
+"Stop" 797 54.5 815 72.5
+"Delete" 839 54.5 857 72.5
+"More" 881 54.5 899 72.5
+"Categories" 16 110 88 129.5
+"All" 48 146 74 168.5
+"3" 275 147.5 283 167
+"Videos" 48 194 99 216.5
+"1" 275 195.5 283 215
+"Documents" 48 242 124 264.5
+"1" 275 243.5 283 263
+"Archives" 48 290 116 312.5
+"1" 275 291.5 283 311
+"Unfinished" 48 354 133 376
+"3" 275 355.5 283 375
+"File name" 312 98.5 377 118
+"Size" 604.5 98.5 633.5 118
+"Status" 649.5 98.5 693.5 118
+"Time left" 806 98.5 871 118
+"archive.zip" 336 143.5 540.5 166
+"—" 624.5 143.5 633.5 166
+"Queued" 665.5 143.5 716.5 166
+"Resume download" 889 149 901 161
+"holiday.mp4" 336 197.5 540.5 220
+"—" 624.5 197.5 633.5 220
+"Queued" 665.5 197.5 716.5 220
+"Resume download" 889 203 901 215
+"report.pdf" 336 251.5 540.5 274
+"—" 624.5 251.5 633.5 274
+"Queued" 665.5 251.5 716.5 274
+"Resume download" 889 257 901 269
+"3 downloads" 16 384.5 96 404
+"· Nothing downloading" 100 384.5 252 404
+"· 3 queued" 256 384.5 328 404
+"Connections: Auto" 339 384.5 462 404
+"Speed limiter" 480 384.5 574 404

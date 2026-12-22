@@ -54,6 +54,18 @@ impl Downloads {
     }
 }
 
+/// Which of the bar's four tabs is lit for `place`: the Downloads tab holds its own pills'
+/// places and the places the drawer opens under it (a category other than Videos, a category
+/// of one's own, a queue), so a person can always tell where they are; Videos and Torrents
+/// light on their own tabs. Options lights on Options' own screen.
+pub(crate) fn lit_tabs(place: &Place) -> [bool; 4] {
+    match place {
+        Place::Kind(edm_core::Category::Videos) => [false, true, false, false],
+        Place::Torrents => [false, false, true, false],
+        _ => [true, false, false, false],
+    }
+}
+
 /// The bottom navigation.
 pub(super) fn bottom_nav(
     view: &Downloads,
@@ -62,13 +74,7 @@ pub(super) fn bottom_nav(
     cx: &mut Context<Downloads>,
 ) -> Stateful<Div> {
     let place = &view.list.place;
-    let lit = [
-        // The Downloads tab holds its pills' places too.
-        matches!(place, Place::All | Place::Unfinished | Place::Finished),
-        *place == Place::Kind(edm_core::Category::Videos),
-        *place == Place::Torrents,
-        false,
-    ];
+    let lit = lit_tabs(place);
     nav(
         lit,
         theme,

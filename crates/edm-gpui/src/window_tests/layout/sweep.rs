@@ -307,10 +307,14 @@ fn a_pages_switches_stand_at_the_left_right_to_left() {
     let mut h = world.harness_with(settings);
     edm_desktop_base::i18n::set("he");
     h.command("downloads.options");
-    h.until("Options", |h| {
-        h.dialog_words(t("Open at sign-in")).is_some()
-    });
+    // The title is translated, so Options is ready once its foot (Done) is drawn.
+    h.until("Options", |h| h.dialog_words(t("Done")).is_some());
+    // Both General-page controls can sit below the fold where text is taller (Linux, Windows):
+    // each is scrolled into sight before its box is read. Scrolling moves them vertically only,
+    // so the sideways comparison below holds.
+    h.until_in_sight(t("Open at sign-in"));
     let switch_words = h.dialog_words(t("Open at sign-in")).unwrap();
+    h.until_in_sight(t("Show it"));
     let popup = h.dialog_words(t("Show it")).unwrap();
     edm_desktop_base::i18n::set("en");
     // The words' box begins past the controls' column at the left, as a pop-up's row's does.
@@ -335,9 +339,8 @@ fn a_narrow_options_foot_wraps_and_keeps_ok_in_the_window() {
     let mut h = world.harness_with(settings);
     edm_desktop_base::i18n::set("ar");
     h.command("downloads.options");
-    h.until("Options", |h| {
-        h.dialog_words(t("Open at sign-in")).is_some()
-    });
+    // The title is translated, so Options is ready once its foot (Done) is drawn.
+    h.until("Options", |h| h.dialog_words(t("Done")).is_some());
     let main = h.window;
     let width = 240.0;
     h.cx.update(|cx| {
