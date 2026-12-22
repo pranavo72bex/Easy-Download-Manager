@@ -2300,8 +2300,9 @@ def options_lines_added_2026_12_05(edm):
     # Turned over the page's own words, not the pages' list beside them (its middle word).
     edm.bring_into_view("Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.", turns=40)
     words = edm.dialog_texts()
-    # B93's line stands higher on the page: brought into view on the way back up.
-    edm.bring_into_view("Also trust this certificate", turns=40)
+    # B93's line stands higher on the page, its note above it: on the way back up the note
+    # comes into view last.
+    edm.bring_into_view("Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.", turns=40)
     words += [w for w in edm.dialog_texts() if w not in words]
     edm.click("Done")
     pause(0.6)
