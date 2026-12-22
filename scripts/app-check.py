@@ -580,7 +580,13 @@ def main():
         # The window used as a person uses it: words read off the screen,
         # clicked, typed into, and a key pressed.
         def human(method, **params):
-            answer = call(method, **params)
+            # A dialog is listed before its words are drawn, and a click on words not there yet
+            # is refused: tried again, as a person waits to see them, and never passed over.
+            end = time.time() + 10
+            while not (answer := call(method, **params))["ok"]:
+                if time.time() > end:
+                    raise RuntimeError(f"{method} {params}: {answer.get('error')}; dialogs open: {open_dialogs()}")
+                time.sleep(0.1)
             time.sleep(0.5)
             return answer
         def soon(test, seconds=3.0):
@@ -601,8 +607,14 @@ def main():
             return [t["text"] for t in call("ui.texts")["result"]["texts"]]
         def open_dialogs():
             return call("ui.inspect")["result"]["dialogs"]
-        human("ui.key", key="Escape")  # the Add URL the command check opened
-        check("a dialog is closed by Escape", soon(lambda: "Add URL" not in open_dialogs()))
+        # The Add URL the command check opened, once it is drawn.
+        check("Add URL is drawn", soon(lambda: "Address" in on_screen()))
+        before = open_dialogs()
+        human("ui.key", key="Escape")
+        closed = soon(lambda: "Add URL" not in open_dialogs())
+        check("a dialog is closed by Escape", closed)
+        if not closed:
+            print(f"        dialogs before {before}, after {open_dialogs()}")
         check("the screen can be read as words", soon(lambda: "Add URL" in on_screen()))
         # Options by its command: the toolbar has no Options button, and a Download complete
         # window in front would take its key.
