@@ -28,6 +28,7 @@ Keep the symbolic state space small and keep side effects out.
 - Prove a caller against a proved contract, not the code under it: `#[kani::stub_verified(varint)]` took `wire::field` from no answer in 2 minutes to 2 seconds.
 - Writing a number as text (`format!`) is what the solver chokes on: `#[kani::stub(std::fmt::format, no_words)]` took `ump::part` from no answer in 5 minutes to 2 seconds. Stub only words no proof is about.
 - After writing a proof, plant the bug it should catch and see it fail.
+- On failure, run with `-Z concrete-playback --concrete-playback=print` for exact inputs, then `cargo test`.
 
 ## What is proved
 | Code | For which inputs |
@@ -45,24 +46,7 @@ Keep the symbolic state space small and keep side effects out.
 
 Not proved by Kani: the whole loop at 5 to 7 and 9 to 128 ranges. `verify_range_end` proves each step and `verify_equal_shares_fit` that `count` shares fit the file, for all counts to 128; that the steps add up to `count * each` is argued by hand, since 64-bit multiplication is past the solvers.
 
-## Failure feedback
-- On failure, run with `-Z concrete-playback --concrete-playback=print` for exact inputs, then `cargo test`.
-
-## Templates
-
-Bounded loop:
-```rust
-#[cfg(kani)]
-#[kani::proof]
-#[kani::unwind(5)]
-fn verify_bounded_loop() {
-    let input = kani::any();
-    kani::assume(/* bound */);
-    // call loop function & assert invariant
-}
-```
-
-Contract-first (`#[kani::proof_for_contract]`):
+## Template (a real bounded loop: `plan.rs`, `mod verification`)
 ```rust
 #[kani::requires(len > 0 && idx < len)]
 #[kani::ensures(|result: &usize| *result < len)]
