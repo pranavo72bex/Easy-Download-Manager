@@ -566,8 +566,11 @@ fn schedule_reached(failing: Duration, limit: u32) -> u32 {
 /// short by `lane` quarter-seconds, so lanes keep apart from then on. A
 /// connection whose download's every connection is failing waits its turn
 /// instead, after the first ([`Together::turn_at`]).
-#[cfg_attr(kani, kani::ensures(|result: &Duration| *result < Duration::from_millis(2250)
-    && (n > 1 || *result == Duration::ZERO)))]
+#[cfg_attr(kani, kani::ensures(|result: &Duration| if n <= 1 {
+    *result == Duration::ZERO
+} else {
+    *result >= Duration::from_millis(250) && *result < Duration::from_millis(2250)
+}))]
 fn quick_nap(n: u32, lane: u32) -> Duration {
     const STEPS_MS: [u64; 5] = [0, 250, 500, 1000, 2000];
     let mut step = STEPS_MS[(n.saturating_sub(1) as usize).min(STEPS_MS.len() - 1)];
