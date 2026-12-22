@@ -56,7 +56,6 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | G3 | The toolbar's More menu is now held for the control port on Windows and Linux (it was on macOS only); the port's side passes (`cargo test --workspace`, the Linux GUI check 99 of 99), a person's click is unseen on Windows | OPEN · person · S | Left: the More menu clicked by hand on Windows, to see the system's menu still opens for a person (macOS desktop QA 2026-12-21: B45/B55/B77/B93 all pass; Linux 2026-12-22, X11 in Docker: a real pointer's click opens it and its Start queue downloads, Wayland not tried). Done when it does. |
-| G12 | Views regressed after commit `47ea2d7`: phone filter pills truncated and squeezed, card menu button became a bordered circle, Add URL phone footer buttons resized, Options card gap and corner radius changed, and the Android goldens were regenerated to match the broken render instead of the layout shown in `docs/phone.png` and `docs/screenshot.png` (also `docs/demo-phone.gif` and `docs/demo-desktop.gif`) | PARTIAL · person · S | Done: restored the post-`47ea2d7` UI files, fixed the layout in `3f0901f`, and regenerated the Android goldens (`db715b9`; desktop screenshots unchanged; Kani and CI gate kept). Left: compare a running desktop window and phone layout against `docs/screenshot.png`, `docs/phone.png`, `docs/demo-desktop.gif` and `docs/demo-phone.gif`. Done when both views match the references and the golden tests pass. |
 
 ## Kani verification rules
 
