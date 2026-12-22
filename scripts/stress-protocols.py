@@ -19,7 +19,6 @@ network connection except to this computer, and checks that the profile
 holds (an outside TCP, UDP and multicast send must all be refused) before it
 runs anything; with no sandbox it does not run.
 """
-import hashlib
 import importlib.util
 import json
 import os
@@ -915,30 +914,10 @@ print("LEAKS" if bad else "HOLDS", bad)
     if not binary:
         finding("info", "torrent", f"skipped: the torrent test did not build: {build.stderr[-200:]}")
         return
-    # Torrents that name files outside their folder, made here: SHA-1 pieces.
-    tdir = root / "evil-torrents"
-    tdir.mkdir()
-    def b(x):
-        if isinstance(x, int): return b"i%de" % x
-        if isinstance(x, bytes): return b"%d:%s" % (len(x), x)
-        if isinstance(x, str): return b(x.encode())
-        if isinstance(x, list): return b"l" + b"".join(b(i) for i in x) + b"e"
-        return b"d" + b"".join(b(k) + b(v) for k, v in sorted(x.items())) + b"e"
-    pieces = hashlib.sha1(b"\x07" * 16384).digest()
-    def make(label, path, name=b"evil"):
-        (tdir / f"{label}.torrent").write_bytes(b({"info": {"files": [{"length": 16384, "path": path}], "name": name, "piece length": 16384, "pieces": pieces}}))
-    make("dotdot", ["..", "..", "escape_torrent.txt"])
-    make("absolute", ["/", "tmp", "escape_torrent_abs.txt"])
-    make("backslash", ["..\\..\\escape_torrent_bs.txt"])
-    make("longname", ["x"], name=b"n" * 1200)
-    make("deep", ["d"] * 300 + ["escape_torrent_deep.txt"])
-    make("nulbyte", ["a\x00b", "escape_torrent_nul.txt"])
-    make("dotname", [".", "escape_torrent_dot.txt"], name=b"..")
-    env = {**os.environ, "EDM_STRESS_TORRENT_DIR": str(tdir)}
     for test in ("parallel_swarms", "many_files", "paths_outside_the_folder", "swarm_with_a_piece_missing", "pause_and_resume", "magnet_through_a_tracker"):
         try:
             run = subprocess.run([*jail, binary, "--ignored", "--nocapture", "--test-threads=1", test],
-                                 env=env, capture_output=True, text=True, timeout=400, encoding="utf-8", errors="replace")
+                                 capture_output=True, text=True, timeout=400, encoding="utf-8", errors="replace")
         except subprocess.TimeoutExpired:
             finding("medium", "torrent", f"{test}: did not finish in 400 s")
             continue

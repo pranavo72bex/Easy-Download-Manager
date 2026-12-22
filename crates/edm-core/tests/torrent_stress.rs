@@ -74,12 +74,14 @@ fn sha(bytes: &[u8]) -> String {
 
 fn walk(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(dir) {
-        for e in entries.flatten() {
-            out.push(e.path());
+    // Not recursive: one torrent here is 300 folders deep, which overflowed a test's stack.
+    let mut folders = vec![dir.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for e in std::fs::read_dir(folder).into_iter().flatten().flatten() {
             if e.path().is_dir() {
-                out.extend(walk(&e.path()));
+                folders.push(e.path());
             }
+            out.push(e.path());
         }
     }
     out
@@ -262,6 +264,7 @@ async fn parallel_swarms() {
         started.elapsed().as_secs_f64(),
         rss_mb()
     );
+    assert_eq!(ok, 6, "torrents that arrived byte-exact");
 }
 
 /// One torrent of 400 small files in nested folders.
@@ -306,35 +309,56 @@ async fn many_files() {
                 missing,
                 f.path.display()
             );
+            assert_eq!((wrong, missing), (0, 0), "files (wrong, missing) of 400");
         }
-        Ok(Err(e)) => println!("STRESS many_files: failed: {e}"),
-        Err(_) => println!("STRESS many_files: timed out at 180 s"),
+        Ok(Err(e)) => panic!("STRESS many_files: failed: {e}"),
+        Err(_) => panic!("STRESS many_files: timed out at 180 s"),
     }
 }
 
-/// Torrents that name files outside their folder, made by the script (the
-/// piece hashes need SHA-1) into `EDM_STRESS_TORRENT_DIR`: with no peers, to
-/// see only where EDM and the engine put each file.
+/// A one-file torrent in bencode. No peer ever serves it, so its piece hash is only filler.
+fn hostile_torrent(name: &[u8], path: &[&[u8]]) -> Vec<u8> {
+    let text = |out: &mut Vec<u8>, b: &[u8]| {
+        out.extend_from_slice(format!("{}:", b.len()).as_bytes());
+        out.extend_from_slice(b);
+    };
+    let mut out = b"d4:infod5:filesld6:lengthi16384e4:pathl".to_vec();
+    for part in path {
+        text(&mut out, part);
+    }
+    out.extend_from_slice(b"eee4:name");
+    text(&mut out, name);
+    out.extend_from_slice(b"12:piece lengthi16384e6:pieces");
+    text(&mut out, &[7; 20]);
+    out.extend_from_slice(b"ee");
+    out
+}
+
+/// Torrents that name files outside their folder: with no peers, to see only
+/// where EDM and the engine put each file.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "a stress test: run by scripts/stress-protocols.py"]
 async fn paths_outside_the_folder() {
-    let Some(dir) = edm_core::env::get("EDM_STRESS_TORRENT_DIR") else {
-        println!("STRESS paths_outside_the_folder: no EDM_STRESS_TORRENT_DIR");
-        return;
-    };
-    let mut files: Vec<_> = std::fs::read_dir(&dir)
-        .unwrap()
-        .flatten()
-        .map(|e| e.path())
-        .collect();
-    files.sort();
-    for torrent_file in files {
-        let label = torrent_file
-            .file_stem()
-            .unwrap()
-            .to_string_lossy()
-            .into_owned();
-        let url = edm_core::file_url(&torrent_file).unwrap();
+    let mut deep: Vec<&[u8]> = vec![b"d"; 300];
+    deep.push(b"escape_torrent_deep.txt");
+    let long = [b'n'; 1200];
+    let hostile: [(&str, &[u8], &[&[u8]]); 7] = [
+        ("dotdot", b"evil", &[b"..", b"..", b"escape_torrent.txt"]),
+        (
+            "absolute",
+            b"evil",
+            &[b"/", b"tmp", b"escape_torrent_abs.txt"],
+        ),
+        ("backslash", b"evil", &[b"..\\..\\escape_torrent_bs.txt"]),
+        ("longname", &long, &[b"x"]),
+        ("deep", b"evil", &deep),
+        ("nulbyte", b"evil", &[b"a\0b", b"escape_torrent_nul.txt"]),
+        ("dotname", b"..", &[b".", b"escape_torrent_dot.txt"]),
+    ];
+    for (label, name, path) in hostile {
+        let bytes = hostile_torrent(name, path);
+        edm_torrent::metainfo(&bytes).unwrap_or_else(|e| panic!("{label} is no torrent: {e:?}"));
+        let (_t, url) = file_url(&bytes);
         let base = tempdir();
         let out = base.path().join("out");
         std::fs::create_dir_all(&out).unwrap();
@@ -364,6 +388,10 @@ async fn paths_outside_the_folder() {
             .collect::<Vec<_>>();
         println!("STRESS paths_outside_the_folder: {label}: {state}; outside the folder: {escaped:?}; /tmp file: {abs}; inside: {inside:?}");
         let _ = std::fs::remove_file("/tmp/escape_torrent_abs.txt");
+        assert!(
+            escaped.is_empty() && !abs,
+            "{label} left its folder: {escaped:?}, /tmp: {abs}"
+        );
     }
 }
 
@@ -469,6 +497,7 @@ async fn swarm_with_a_piece_missing() {
                     "other content"
                 }
             );
+            panic!("a torrent with a damaged piece was called finished");
         }
         Ok(Err(e)) => println!("STRESS swarm_with_a_piece_missing: failed: {e}"),
         Err(_) => println!(
@@ -529,13 +558,17 @@ async fn pause_and_resume() {
     )
     .await;
     match r2 {
-        Ok(Ok(f)) => println!(
-            "STRESS pause_and_resume: paused={paused} with {staged} bytes staged; resumed and finished in {:.1}s, {}",
-            t.elapsed().as_secs_f64(),
-            if sha(&std::fs::read(&f.path).unwrap_or_default()) == sha(&data) { "byte-exact" } else { "WRONG CONTENT" }
-        ),
-        Ok(Err(e)) => println!("STRESS pause_and_resume: paused={paused}; resume failed: {e}"),
-        Err(_) => println!("STRESS pause_and_resume: paused={paused}; resume timed out at 90 s"),
+        Ok(Ok(f)) => {
+            let exact = sha(&std::fs::read(&f.path).unwrap_or_default()) == sha(&data);
+            println!(
+                "STRESS pause_and_resume: paused={paused} with {staged} bytes staged; resumed and finished in {:.1}s, {}",
+                t.elapsed().as_secs_f64(),
+                if exact { "byte-exact" } else { "WRONG CONTENT" }
+            );
+            assert!(paused && exact, "paused={paused}, byte-exact={exact}");
+        }
+        Ok(Err(e)) => panic!("STRESS pause_and_resume: paused={paused}; resume failed: {e}"),
+        Err(_) => panic!("STRESS pause_and_resume: paused={paused}; resume timed out at 90 s"),
     }
 }
 
@@ -600,15 +633,15 @@ async fn magnet_through_a_tracker() {
     )
     .await;
     match r {
-        Ok(Ok(f)) => println!(
-            "STRESS magnet_through_a_tracker: finished, {}",
-            if sha(&std::fs::read(&f.path).unwrap_or_default()) == sha(&data) {
-                "byte-exact"
-            } else {
-                "WRONG CONTENT"
-            }
-        ),
-        Ok(Err(e)) => println!("STRESS magnet_through_a_tracker: failed: {e}"),
-        Err(_) => println!("STRESS magnet_through_a_tracker: nothing after 40 s"),
+        Ok(Ok(f)) => {
+            let exact = sha(&std::fs::read(&f.path).unwrap_or_default()) == sha(&data);
+            println!(
+                "STRESS magnet_through_a_tracker: finished, {}",
+                if exact { "byte-exact" } else { "WRONG CONTENT" }
+            );
+            assert!(exact, "the content differs");
+        }
+        Ok(Err(e)) => panic!("STRESS magnet_through_a_tracker: failed: {e}"),
+        Err(_) => panic!("STRESS magnet_through_a_tracker: nothing after 40 s"),
     }
 }

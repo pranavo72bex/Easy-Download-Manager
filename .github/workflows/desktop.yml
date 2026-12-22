@@ -107,6 +107,41 @@ jobs:
       - name: Test the engine, the shell and the window, then the doctests
         run: cargo xtask test --profile ci
 
+      # The tests marked #[ignore] or passed over without a switch because they are slow or change
+      # the computer they run on: a runner is thrown away, so here they run. What stays ignored is
+      # the measurements, which have nothing to fail, and the three small-file tests that wait for
+      # the maintainer's word. Not `--profile ci`: its report is the step above's.
+      - name: Torrents under load and a magnet through the system's handler
+        timeout-minutes: 20
+        env:
+          EDM_REGISTRY_TEST: "1"
+        run: >-
+          cargo nextest run --locked -p edm-core -p edm-gpui --test torrent_stress
+          --test magnet_registry --run-ignored only --no-fail-fast --test-threads 1
+
+      - name: Secrets in the real store (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 10
+        env:
+          EDM_SECRET_STORE_TEST: "1"
+        run: cargo nextest run --locked -p edm-core --lib --no-fail-fast --test-threads 1 secretstore::tools
+
+      - name: Secrets in the real store (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        env:
+          EDM_SECRET_STORE_TEST: "1"
+        run: |
+          sudo apt-get install -y --no-install-recommends dbus gnome-keyring libsecret-tools
+          dbus-run-session -- sh -ec 'eval "$(printf "\n" | gnome-keyring-daemon --unlock --components=secrets)"
+            cargo nextest run --locked -p edm-core --lib --no-fail-fast --test-threads 1 secretstore::tools'
+
+      # Docker is on the Linux runner alone.
+      - name: Encrypted peer connections against libtorrent
+        if: runner.os == 'Linux'
+        timeout-minutes: 15
+        run: sh scripts/mse-interop.sh
+
       # The phone's layout, built on Linux as Android's build takes Linux's branches: its
       # words held to docs/behaviour-baseline/layout/android. !cancelled(): checked even when a
       # desktop test above failed, so the phone's drift is caught (and its new goldens kept)

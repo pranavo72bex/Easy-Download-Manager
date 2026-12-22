@@ -190,11 +190,6 @@ pub const SWITCHES: &[Switch] = &[
         test_only: true,
     },
     Switch {
-        name: "EDM_STRESS_TORRENT_DIR",
-        purpose: "The folder `tests/torrent_stress.rs` checks paths outside of.",
-        test_only: true,
-    },
-    Switch {
         name: "EDM_TEST_<NAME>",
         purpose: "A login or secret a test uses, in place of one made up for the run.",
         test_only: true,
