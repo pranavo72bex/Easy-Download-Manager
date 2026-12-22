@@ -50,7 +50,8 @@ if [ "${1:-}" = "clean" ]; then
   if [ -d "$dest" ]; then
     git worktree remove "$dest"
   else
-    echo "Worktree not found: $dest"
+    echo "Worktree not found: $dest" >&2
+    exit 1
   fi
   echo "Worktree removed: $dest (branch: $branch)"
   exit 0

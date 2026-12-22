@@ -77,7 +77,10 @@ VIDEO = os.environ.get("EDM_QA_VIDEO", "https://www.youtube.com/watch?v=SkVqJ1SG
 PACE = float(os.environ.get("EDM_QA_PACE", "1.0"))   # how long each step stays on screen
 SAVE_BASELINE = "--save-baseline" in sys.argv
 HEADLESS = "--headless" in sys.argv
-HEADED = "--headed" in sys.argv or (os.environ.get("DISPLAY") and not HEADLESS)
+# X11 is Linux's alone: XQuartz sets DISPLAY on a Mac too.
+HEADED = sys.platform == "linux" and ("--headed" in sys.argv or bool(os.environ.get("DISPLAY") and not HEADLESS))
+if SAVE_BASELINE and HEADLESS:
+    sys.exit("--save-baseline needs EDM's window: --headless has only blank pictures to save")
 MiB = 1024 * 1024
 # The engine's first look at a file: on several connections it asks for the first 8 MiB
 # alone (edm-core probe::FIRST_ASK).
@@ -722,9 +725,8 @@ class Dm:
 
     def click(self, text):
         if self.headless:
-            # No window to click in: act on the selected row(s) through the
-            # control port instead. Stop/Resume/Cancel map to downloads.*,
-            # everything else to command.run on the selection.
+            # No window to click in: Stop, Resume and Cancel act on every row
+            # through the control port; any other button is not there.
             rows = self.rows()
             ids = [r["id"] for r in rows]
             if not ids:
@@ -736,7 +738,7 @@ class Dm:
                 return bool(self.call("downloads.resume", ids=ids).get("ok"))
             if text == "Cancel":
                 return bool(self.call("downloads.cancel", ids=ids).get("ok"))
-            return bool(self.call("command.run", id="downloads.toggle_selection", ids=ids).get("ok"))
+            return False
         reply = self.call("ui.click", text=text)
         # A dialog is a window of its own, made by the system when it is opened:
         # on a busy computer its words are not drawn for a moment, as a person
@@ -1101,14 +1103,11 @@ def walk(edm, origin):
 
     print("\nAdding a download", flush=True)
     shot = edm.picture("empty-window")
-    if shot is None or (not edm.headless and not HEADED and flat(shot)):
-        if edm.headless:
-            # No window, no picture: the walk goes on without pictures.
-            pass
-        elif HEADED:
+    if not edm.headless and (shot is None or flat(shot)):
+        if HEADED:
             # Headed but no screenshot tool works here (rootless Xwayland,
             # no grim): picture checks can't run, but the logical checks do.
-            print(f"  (headed: EDM's window could not be pictured — no screenshot tool; picture rows skipped)", flush=True)
+            print(f"  (headed: EDM's window could not be pictured, or is one colour all over; B25 will fail)", flush=True)
         else:
             raise NotPictured(
                 "EDM's window " + ("could not be pictured" if shot is None else f"was pictured one colour all over ({shot})")
@@ -1125,10 +1124,7 @@ def walk(edm, origin):
         r = edm.wait("big.bin", {"running"}, 15)
         pause(3)
         r = edm.row("big.bin")
-        check("B03", "Start now starts it and the row shows progress",
-              r and r.get("state", {}).get("kind") == "running" and r.get("progress", {}).get("downloaded", 0) > 0,
-              f"{r.get('state', {}).get('kind') if r else None}, {r.get('progress', {}).get('downloaded', 0) if r else 0} bytes")
-        # B01/B02 need a window: reported as not checked.
+        # B01/B02 need a window, so a headless run always fails: it is never the gate.
         check("B01", "Download with nothing typed asks for an address and adds nothing",
               False, "headless: no Add URL window")
         check("B02", "OK opens Download details with its fields and buttons",
@@ -3234,11 +3230,7 @@ def main():
     try:
         walk(edm, origin)
     except NotPictured as e:   # every row after it would be reported wrongly: the run stops here
-        if HEADLESS or HEADED:
-            # Headed or headless: no usable screenshot; the walk went on without pictures.
-            print(f"  ({'headless' if HEADLESS else 'headed'}: {e})", flush=True)
-        else:
-            stopped = str(e)
+        stopped = str(e)
     except Exception as e:   # a step that broke is a failure of its row, and the rest still run
         (WORK / "walk-trace.txt").write_text(traceback.format_exc(), encoding="utf-8")
         check("WALK", "the walk through the window ran to its end", False, repr(e) + f" edm_exit={edm.proc.poll()} " + traceback.format_exc().replace(chr(10), " | ")[-700:])

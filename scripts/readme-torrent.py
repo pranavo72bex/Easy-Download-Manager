@@ -17,16 +17,15 @@ fetches its pieces and completes. ffmpeg makes the recording a GIF. macOS;
 needs ffmpeg and the screen recording permission for the terminal.
 """
 
-import http.server  # noqa: F401  (kept for symmetry with the other demo scripts)
-import importlib.util
 import json
+import os
 import pathlib
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 
 for _stream in (sys.stdout, sys.stderr):
@@ -37,7 +36,6 @@ for _stream in (sys.stdout, sys.stderr):
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs"
-MiB = 1024 * 1024
 SECONDS = 14
 FPS = 10
 WIDTH = 960
@@ -59,10 +57,10 @@ class Dm:
     def __init__(self, home):
         self.home = home
         self.proc = subprocess.Popen(
-            [str(pathlib.Path(__import__("os").environ.get("EDM_BINARY")
-                                          or ROOT / "target/debug/edm-gpui")),
+            [str(pathlib.Path(os.environ.get("EDM_BINARY")
+                              or ROOT / "target/debug/edm-gpui")),
              "--control", "0"],
-            env=dict(__import__("os").environ, EDM_HOME=str(home)),
+            env=dict(os.environ, EDM_HOME=str(home)),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         port = home / "control.port"
@@ -70,7 +68,6 @@ class Dm:
             if port.exists() and port.read_text(encoding="utf-8").strip():
                 break
             time.sleep(0.1)
-        import socket
         self.conn = socket.create_connection(("127.0.0.1", int(port.read_text(encoding="utf-8").strip())), timeout=60)
         self.replies = self.conn.makefile("r", encoding="utf-8")
         self.call("auth", token=(home / "control.token").read_text(encoding="utf-8").strip())
@@ -126,7 +123,7 @@ def to_gif(movie, gif):
 def main():
     if sys.platform != "darwin":
         sys.exit("the torrent demo is recorded on macOS, with screencapture")
-    binary = pathlib.Path(__import__("os").environ.get("EDM_BINARY") or ROOT / "target/debug/edm-gpui")
+    binary = pathlib.Path(os.environ.get("EDM_BINARY") or ROOT / "target/debug/edm-gpui")
     if not binary.exists():
         sys.exit(f"no EDM at {binary}: cargo build -p edm-gpui")
     if not shutil.which("ffmpeg"):
