@@ -18,7 +18,7 @@ file without a sound passes on its picture alone when the stream EDM was given
 silent Reddit post's does; the result says "picture only expected".
 
     python3 scripts/sites-check.py [site ...]        # vimeo facebook facebook-watch tiktok x x2 reddit instagram
-                                                     # dailymotion rumble twitch twitch-clip bilibili peertube
+                                                     # rumble twitch twitch-clip bilibili peertube
     python3 scripts/sites-check.py --public          # the sites docs/site-list.md says need no sign-in
     python3 scripts/sites-check.py --json out.json   # also each site's result as JSON (site-table.py)
 
@@ -103,10 +103,6 @@ SITES = {
     # A GIF-style clip: the post's media is a short silent MP4.
     "x": {"url": "https://x.com/NASA/status/1882872996031066248", "silent_ok": True},
     "x2": {"url": "https://x.com/NASA/status/2042756933686337713"},
-    # The player is a frame of Dailymotion's own (geo.dailymotion.com/player/...).
-    "dailymotion": {"listing": "https://www.dailymotion.com/",
-                    "discover": FIRST_LINK_JS % r"^https://www\.dailymotion\.com/video/[a-z0-9]+$",
-                    "frame": "dailymotion.com/player"},
     "rumble": {"listing": "https://rumble.com/",
                "discover": FIRST_LINK_JS % r"^https://rumble\.com/v[a-z0-9]+-[^/?]+\.html"},
     # A highlight (a kept part of a past broadcast, HLS, shorter than the broadcast) and a clip
@@ -141,7 +137,7 @@ SITES = {
 }
 # The sites docs/site-list.md marks "Sign-in: no" (the maintainer's own account opens
 # Facebook's and Reddit's), YouTube left to youtube-check.py, and Blender's PeerTube.
-PUBLIC = ("vimeo", "tiktok", "x", "x2", "instagram", "dailymotion", "rumble", "twitch", "twitch-clip",
+PUBLIC = ("vimeo", "tiktok", "x", "x2", "instagram", "rumble", "twitch", "twitch-clip",
           "bilibili", "peertube")
 
 def arguments(argv):

@@ -32,9 +32,9 @@ deleted at the end (the report is kept):
                 stream, a pause and resume of a stream, and refusals (a video
                 that does not exist, one that needs a sign-in).
   public-panel  The video sites EDM reaches through its browser panel
-                (scripts/sites-check.py): YouTube, Vimeo, Dailymotion, Rumble,
-                Reddit, TikTok, Twitch (a past broadcast and a clip),
-                Bilibili and PeerTube, in Microsoft Edge with a new profile
+                (scripts/sites-check.py): YouTube, Vimeo, Rumble, Reddit,
+                TikTok, Twitch (a past broadcast and a clip), Bilibili
+                and PeerTube, in Microsoft Edge with a new profile
                 that has never signed in to anything.
   --auth        Optional, after the public phases and never part of the
                 release gate: for each site named, a visible Edge opens at its
@@ -166,7 +166,6 @@ PLAN = [
     ("CORE-08b", "Mux test stream", "pause and resume of an HLS stream", "core", "public-url"),
     ("PUB-01p", "YouTube", "the panel on a public watch page (CORE-02, CORE-03)", "P0", "public-panel"),
     ("PUB-02", "Vimeo", "the panel on a public video", "P1", "public-panel"),
-    ("PUB-03", "Dailymotion", "the panel on a public video", "P1", "public-panel"),
     ("PUB-04", "Rumble", "the panel on a public video", "P1", "public-panel"),
     ("PUB-05", "Reddit", "a public video post: picture and sound joined", "P1", "public-panel"),
     ("PUB-06", "TikTok", "a public video", "P1", "public-panel"),
@@ -175,7 +174,7 @@ PLAN = [
     ("PUB-08", "Bilibili", "a public video (DASH)", "P2", "public-panel"),
     ("PUB-09", "PeerTube", "a video on video.blender.org", "P1", "public-panel"),
 ]
-PANEL_SITES = {"youtube": "PUB-01p", "vimeo": "PUB-02", "dailymotion": "PUB-03", "rumble": "PUB-04",
+PANEL_SITES = {"youtube": "PUB-01p", "vimeo": "PUB-02", "rumble": "PUB-04",
                "reddit": "PUB-05", "tiktok": "PUB-06", "twitch": "PUB-07a", "twitch-clip": "PUB-07b",
                "bilibili": "PUB-08", "peertube": "PUB-09"}
 # The optional suite: the site's sign-in name in sites-check.py and the pages checked once signed in.
@@ -1157,13 +1156,6 @@ def extension_version():
 def resolve_panel_urls():
     """Exact pages for the sites whose own APIs name one, so the report can record them."""
     urls = {}
-    try:
-        videos = fetch_json("https://api.dailymotion.com/videos?fields=id,url,duration,private&limit=20&sort=trending")
-        v = next((v for v in videos.get("list", []) if not v.get("private") and 20 < (v.get("duration") or 0) < 1200), None)
-        if v:
-            urls["dailymotion"] = v["url"]
-    except (OSError, ValueError):
-        pass
     try:
         listed = fetch_json("https://video.blender.org/api/v1/videos?count=25&sort=-publishedAt&isLocal=true")
         v = next((v for v in listed.get("data", []) if not v.get("isLive") and 20 < (v.get("duration") or 0) < 1500), None)

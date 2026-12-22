@@ -57,7 +57,6 @@ NAMES = {
     "x": "X (a short silent clip)",
     "x2": "X",
     "instagram": "Instagram",
-    "dailymotion": "Dailymotion",
     "rumble": "Rumble",
     "twitch": "Twitch (a highlight)",
     "twitch-clip": "Twitch (a clip)",

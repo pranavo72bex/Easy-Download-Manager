@@ -303,7 +303,7 @@ maintainer's, 2026-11-07) against the real EDM, signed out first and in this ord
    picture-and-sound pair, sound only), Internet Archive (MD5 from the item's metadata), Wikimedia
    Commons (SHA-1 from its API), NASA's library, Test-Videos.co.uk, an HLS and a DASH test stream,
    and refusals.
-3. `public-panel`: YouTube, Vimeo, Dailymotion, Rumble, Reddit, TikTok, Twitch, Bilibili and
+3. `public-panel`: YouTube, Vimeo, Rumble, Reddit, TikTok, Twitch, Bilibili and
    PeerTube through the browser panel (`sites-check.py`), in Edge with a new profile.
 4. `--auth youtube,reddit,…`: optional and outside the release gate. A visible Edge waits while
    the tester signs in by hand with an account of their own; the script creates no account and
