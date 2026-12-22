@@ -163,3 +163,4 @@ files. It does not:
 - 2026-12-21: B45/B55/B77/B93 all pass on macOS desktop QA; gaps G6-G9 closed as their contract conditions are satisfied.
 - 2026-12-21: Gap G10 closed — B59 requires qualities alone with no Part line, and extension code already matches; B36 passes when all browser checks pass.
 - 2026-12-22: B44 failed on Linux through `scripts/human-qa.py`, not EDM: on a slow draw it typed the link a second time beside the first, and Add URL rightly said "two links" (#381). B44 now types as every other row does (`type_address`).
+- 2026-12-22: on the phone, a tap on the floating Add URL is only its own: the card it lies over is no longer chosen or opened under it.

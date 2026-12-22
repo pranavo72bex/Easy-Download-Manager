@@ -266,6 +266,8 @@ impl Downloads {
                         .justify_center()
                         .bg(theme.accent)
                         .shadow_md()
+                        // Its tap is not also one on the card it lies over.
+                        .occlude()
                         .active(move |b| {
                             b.bg(theme.answering(theme.accent, crate::window::theme::PRESSED))
                         })

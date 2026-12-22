@@ -426,6 +426,23 @@ fn select_in_a_cards_menu_chooses_several_with_taps() {
     });
 }
 
+/// The floating Add URL takes its tap whole: the card it lies over is neither chosen nor opened.
+#[test]
+fn the_floating_add_url_keeps_its_tap_from_the_card_under_it() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = phone(&world);
+    add_later(&mut h, &world, &["file.zip"; 12]);
+    h.until_shown("file (11).zip");
+    let before = h.view(|view| view.list.selected.clone());
+    h.person_click("Add URL", 1);
+    h.until_shown("Address");
+    h.view(|view| {
+        assert_eq!(view.list.selected, before, "the card under it was chosen");
+        assert!(view.layout.narrow.sheet.is_none(), "its sheet was opened");
+    });
+}
+
 /// A finished download removed on the phone: a bar over the list's foot says so and offers
 /// Undo, which puts it back, the bar gone.
 #[test]
