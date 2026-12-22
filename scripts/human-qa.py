@@ -899,6 +899,18 @@ class Dm:
             pause(0.4)
         return False
 
+    def type_address(self, url):
+        """The address typed into Add URL, and typed again where the field does not show it."""
+        for attempt in range(3):
+            if attempt:
+                # Typed again over what is there, not beside it.
+                self.call("ui.key", key="A", modifiers=["cmd" if sys.platform == "darwin" else "ctrl"])
+            self.call("ui.type", text=url)
+            # Typed again only once the field shows nothing of it for two
+            # seconds (a loaded machine draws late).
+            if self.wait_for_text(url, 2.0):
+                break
+
     def add(self, url, then="Start now"):
         """Add URL, type the address, Download (paste and go); for any other `then`, Details
         and that button of Download details."""
@@ -913,15 +925,7 @@ class Dm:
                 print(f"  (headless add {url}: {reply.get('error', 'not added')})", flush=True)
             return added
         self.open_add_url()
-        for attempt in range(3):
-            if attempt:
-                # Typed again over what is there, not beside it.
-                self.call("ui.key", key="A", modifiers=["cmd" if sys.platform == "darwin" else "ctrl"])
-            self.call("ui.type", text=url)
-            # Typed again only once the field shows nothing of it for two
-            # seconds (a loaded machine draws late).
-            if self.wait_for_text(url, 2.0):
-                break
+        self.type_address(url)
         if then == "Start now":
             self.click("Download")
             for _ in range(40):
@@ -1391,11 +1395,7 @@ def walk(edm, origin):
 
     print("\nA ZIP's Download details has no contents list", flush=True)
     edm.open_add_url()
-    for _ in range(3):
-        edm.call("ui.type", text=f"{files}/pack.zip")
-        pause(0.4)
-        if any(f"{files}/pack.zip" in t for t in edm.texts()):
-            break
+    edm.type_address(f"{files}/pack.zip")
     edm.click("More options…")
     seen = []
     for _ in range(20):
