@@ -38,6 +38,17 @@ jobs:
           EDM_BINARY: ${{ github.workspace }}\target\release\edm-gpui.exe
           PYTHONUNBUFFERED: "1"
         run: python scripts/app-check.py
+      - name: The toolbar's More, clicked by the real mouse
+        if: ${{ !cancelled() }}
+        env:
+          EDM_BINARY: ${{ github.workspace }}\target\release\edm-gpui.exe
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/windows-more-check.py more-seen
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-more
+          path: more-seen/
       - name: YouTube read by EDM's own JavaScript alone
         # edm-js, with Windows' own Chakra kept out (EDM_JS_ONLY): live
         # videos read and the first kilobyte of each chosen stream asked for, as a download
