@@ -232,6 +232,52 @@ async fn a_failed_http2_retry_after_a_reset_reports_the_original_reset() {
     );
 }
 
+/// A server that resets HTTP/1.1 and answers over HTTP/2 has given its reason: that answer is
+/// the failure said, not the reset, which would read as a line worth trying again.
+#[tokio::test]
+async fn a_refusal_over_http2_after_a_reset_is_the_failure_said() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        loop {
+            let Ok((stream, _)) = listener.accept().await else {
+                return;
+            };
+            tokio::spawn(async move {
+                let mut start = [0u8; 3];
+                if !matches!(stream.peek(&mut start).await, Ok(3)) || &start != b"PRI" {
+                    reset_socket(&stream);
+                    return;
+                }
+                let none = hyper_util::service::TowerToHyperService::new(axum::Router::new());
+                let _ = hyper_util::server::conn::auto::Builder::new(
+                    hyper_util::rt::TokioExecutor::new(),
+                )
+                .http2_only()
+                .serve_connection(hyper_util::rt::TokioIo::new(stream), none)
+                .await;
+            });
+        }
+    });
+
+    let dir = tempdir();
+    let mut opts = common::options(dir.path());
+    opts.attempts = 1;
+    opts.connections = 1;
+    let err = edm_core::download_reporting(
+        &edm_core::client(),
+        &format!("http://{addr}/gone.bin"),
+        &opts,
+        None,
+    )
+    .await
+    .expect_err("the server has no such file");
+    assert!(
+        matches!(err, edm_core::Error::Refused { status: 404, .. }),
+        "{err:?}"
+    );
+}
+
 /// A ranged HTTP/1.1 server of `size` bytes. While `reset_later` holds, a range that does not
 /// start at 0 is reset before any answer; an HTTP/2 preface is answered in HTTP/1.1's words.
 /// Returns its address and the start of every range asked once `reset_later` was let go.

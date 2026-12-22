@@ -161,7 +161,7 @@ pub fn refuses_http1(why: &str) -> bool {
 
 /// Whether `why` is a connection reset (Windows' "forcibly closed", others' "connection
 /// reset"). Before any answer it may be an HTTP/2-only server's refusal or only a dropped line,
-/// so a failed HTTP/2 retry after one reports this first failure, not HTTP/2's.
+/// so an HTTP/2 retry that gets no answer either reports this first failure, not HTTP/2's.
 pub fn is_reset(why: &str) -> bool {
     let why = why.to_ascii_lowercase();
     why.contains("forcibly closed") || why.contains("connection reset")

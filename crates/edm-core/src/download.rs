@@ -561,7 +561,14 @@ pub async fn download_reporting(
             match fetched(&crate::http_client::http2_client(), url, options, report).await {
                 Ok(done) => done,
                 Err(stop @ (Error::Paused | Error::Cancelled)) => return Err(stop),
-                Err(_) if crate::http_client::is_reset(&why.to_string()) => return Err(why),
+                // No answer over HTTP/2 either: the reset is the reason. A server that did answer
+                // (404, a changed file) or a full disk is its own.
+                Err(again @ (Error::Network(_) | Error::Connection(_)))
+                    if !again.after_a_response_began()
+                        && crate::http_client::is_reset(&why.to_string()) =>
+                {
+                    return Err(why)
+                }
                 Err(again) => return Err(again),
             }
         }

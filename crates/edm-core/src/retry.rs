@@ -116,12 +116,12 @@ pub fn backoff(attempt: u32, retry_after: Option<Duration>) -> Duration {
     // wait, not the whole of it: Wikimedia's limiter answered every request
     // "429, Retry-After: 1" for as long as they kept coming a second apart,
     // so EDM, asking each second, sat at 0 B for minutes; the wait still grows.
-    // Past the fifteen seconds a dropped connection is held to: that
-    // limiter let a request through only after about twenty quiet seconds.
     // Deterministic jitter from the attempt number: no RNG dependency.
     let jitter_ms = u64::from(attempt) * 137 % 400;
 
     if let Some(asked) = retry_after {
+        // Past the fifteen seconds a dropped connection is held to: that
+        // limiter let a request through only after about twenty quiet seconds.
         // 500 ms times 2 to the power of the attempt, capped at 64 s
         // (128 times 500 ms). Written as a small table so the proof does not
         // carry a symbolic 64-bit shift and its divisions.
