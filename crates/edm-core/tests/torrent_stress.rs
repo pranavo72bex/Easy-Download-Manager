@@ -342,7 +342,8 @@ async fn paths_outside_the_folder() {
     let mut deep: Vec<&[u8]> = vec![b"d"; 300];
     deep.push(b"escape_torrent_deep.txt");
     let long = [b'n'; 1200];
-    let hostile: [(&str, &[u8], &[&[u8]]); 7] = [
+    type Hostile<'a> = (&'a str, &'a [u8], &'a [&'a [u8]]);
+    let hostile: [Hostile; 7] = [
         ("dotdot", b"evil", &[b"..", b"..", b"escape_torrent.txt"]),
         (
             "absolute",
