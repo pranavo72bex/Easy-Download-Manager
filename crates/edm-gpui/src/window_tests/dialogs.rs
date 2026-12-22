@@ -254,6 +254,26 @@ fn a_lookalike_address_is_said_in_add_url() {
     });
 }
 
+/// Add URL's Recent list: an address added before is offered under "Choose…", and picking it
+/// puts it back in the address field, ready to download again (its `Pick` is answered).
+#[test]
+fn a_recent_address_is_picked_back_into_the_field() {
+    let world = world();
+    let url = world.url("file.zip");
+    let mut h = world.harness_with(world.settings_with(|s| s.recent_urls = vec![url.clone()]));
+    h.click("Add URL");
+    h.until_shown("Recent");
+    // "Choose…" opens the addresses added here before; picking one fills the address field.
+    h.reveal("Recent");
+    h.click("Choose…");
+    h.click(&url);
+    // Picked into the field: Download now adds that address, as if it had been typed.
+    h.click("Download");
+    h.until("the recent address added", |h| {
+        h.rows().iter().any(|r| r.url == url)
+    });
+}
+
 /// A dialog asked for again while it is open is brought forward as it stands: what was typed
 /// in it is kept, and no second one opens.
 #[test]
@@ -392,7 +412,8 @@ fn a_number_box_says_when_what_was_typed_is_not_a_number() {
     h.until("Options", |h| h.dialog_open("Options"));
     h.click("Advanced");
     let label = "Time out a silent connection after (seconds)";
-    h.until_shown(label);
+    // Below the fold where text is taller (Linux, Windows): scrolled to, as a person scrolls.
+    h.until_in_sight(label);
     let before = h.view(|v| v.backend.settings().advanced.read_timeout);
     let said = "Numbers only: the one before was kept";
     h.type_into(label, "abc");

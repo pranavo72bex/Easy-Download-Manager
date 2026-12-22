@@ -22,9 +22,16 @@ pub enum Value<'a> {
 
 /// The varint at the start of `data`: its value and how many bytes it took. `None` where it
 /// runs past the end, or past the ten bytes a 64-bit number takes at most.
+#[cfg_attr(
+    kani,
+    kani::ensures(|read: &Option<(u64, usize)>| {
+        read.is_none_or(|(_, used)| used >= 1 && used <= 10 && used <= data.len())
+    })
+)]
 pub fn varint(data: &[u8]) -> Option<(u64, usize)> {
     let mut value = 0u64;
-    for (i, byte) in data.iter().take(10).enumerate() {
+    for i in 0..10 {
+        let byte = *data.get(i)?;
         value |= u64::from(byte & 0x7f) << (7 * i);
         if byte & 0x80 == 0 {
             return Some((value, i + 1));
@@ -252,5 +259,53 @@ impl Writer {
     /// The message's bytes so far.
     pub fn as_bytes(&self) -> &[u8] {
         &self.bytes
+    }
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// The contract, whatever a server sends: `varint` looks at ten bytes at most, so ten
+    /// are every case.
+    #[kani::proof_for_contract(varint)]
+    #[kani::unwind(12)]
+    fn verify_wire_varint_any_bytes() {
+        let data: [u8; 10] = kani::any();
+        let len: usize = kani::any_where(|l| *l <= 10);
+        let read = varint(&data[..len]);
+        kani::cover!(read.is_none() && len == 10);
+        kani::cover!(matches!(read, Some((_, 10))));
+    }
+
+    /// Every number comes back as it was written.
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn verify_wire_varint_round_trip() {
+        let value: u64 = kani::any();
+        let mut into = Vec::new();
+        put_varint(&mut into, value);
+        kani::cover!(into.len() == 1);
+        kani::cover!(into.len() == 10);
+        assert!(varint(&into) == Some((value, into.len())));
+    }
+
+    /// A field is never read past the bytes in hand, a length of up to 64 bits included. By
+    /// `varint`'s contract, proved above, not its code: any number it may give is tried.
+    #[kani::proof]
+    #[kani::stub_verified(varint)]
+    fn verify_wire_field_any_bytes() {
+        let data: [u8; 24] = kani::any();
+        let len: usize = kani::any_where(|l| *l <= 24);
+        let read = field(&data[..len]);
+        kani::cover!(read.is_none() && len == 24);
+        kani::cover!(matches!(read, Some((_, Value::Bytes(b), _)) if !b.is_empty()));
+        kani::cover!(matches!(read, Some((_, Value::Fixed64(_), _))));
+        if let Some((number, value, used)) = read {
+            assert!(number > 0 && used >= 2 && used <= len);
+            if let Value::Bytes(bytes) = value {
+                assert!(bytes.len() <= used - 2);
+            }
+        }
     }
 }
