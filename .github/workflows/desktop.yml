@@ -133,6 +133,8 @@ jobs:
           EDM_SECRET_STORE_TEST: "1"
         run: |
           sudo apt-get install -y --no-install-recommends dbus gnome-keyring libsecret-tools
+          # The inner sh expands it, inside the session.
+          # shellcheck disable=SC2016
           dbus-run-session -- sh -ec 'eval "$(printf "\n" | gnome-keyring-daemon --unlock --components=secrets)"
             cargo nextest run --locked -p edm-core --lib --no-fail-fast --test-threads 1 secretstore::tools'
 

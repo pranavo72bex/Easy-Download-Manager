@@ -265,6 +265,13 @@ async fn a_peer_takes_a_file_from_dms_engine_over_an_encrypted_connection() {
         .to_string();
 
     let seeder_port = free_port();
+    // Docker Desktop passes the gateway on to this computer's loopback. Docker on Linux does not:
+    // there the gateway is an address of this computer, so the seeder listens on it.
+    let gateway_ip: Ipv4Addr = gateway.parse().expect("the host's address is IPv4");
+    let listen_ip = match std::net::TcpListener::bind((gateway_ip, seeder_port)) {
+        Ok(_) => gateway_ip,
+        Err(_) => Ipv4Addr::LOCALHOST,
+    };
     let session = Session::new_with_opts(
         shared.path().to_path_buf(),
         SessionOptions {
@@ -273,7 +280,7 @@ async fn a_peer_takes_a_file_from_dms_engine_over_an_encrypted_connection() {
             persistence: None,
             listen: Some(ListenerOptions {
                 mode: ListenerMode::TcpOnly,
-                listen_addr: SocketAddr::from((Ipv4Addr::LOCALHOST, seeder_port)),
+                listen_addr: SocketAddr::from((listen_ip, seeder_port)),
                 ..Default::default()
             }),
             connect: Some(ConnectionOptions {
