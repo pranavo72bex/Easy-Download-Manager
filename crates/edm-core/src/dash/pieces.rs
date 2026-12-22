@@ -98,8 +98,13 @@ pub(super) fn template_pieces(c: &Context, t: &Node) -> Result<(Vec<Piece>, bool
         if count > MOST_PIECES as u64 {
             return Err(unreadable("segment count"));
         }
-        for n in first..first + count {
-            pieces.push(at(start + n, n * d as u64, d as u64)?);
+        for k in 0..count {
+            let numbered = first.checked_add(k).and_then(|n| {
+                let time = n.checked_mul(d as u64)?;
+                Some((start.checked_add(n)?, time))
+            });
+            let (number, time) = numbered.ok_or_else(|| unreadable("segment number"))?;
+            pieces.push(at(number, time, d as u64)?);
         }
     }
     let init = attr("initialization").is_some();
@@ -118,7 +123,7 @@ fn timeline_pieces(
     pieces: &mut Vec<Piece>,
 ) -> Result<(), Error> {
     let mut time = 0u64;
-    let mut number = start;
+    let mut number = Some(start);
     let entries: Vec<&Node> = timeline.children("S").collect();
     for (n, s) in entries.iter().enumerate() {
         if let Some(t0) = s.num("t") {
@@ -168,12 +173,21 @@ fn timeline_pieces(
             if pieces.len() >= MOST_PIECES {
                 return Err(unreadable("timeline (far too many pieces)"));
             }
-            pieces.push(at(number, time, d)?);
+            let numbered = number.ok_or_else(|| unreadable("segment number"))?;
+            pieces.push(at(numbered, time, d)?);
             time = time.saturating_add(d);
-            number += 1;
+            number = numbered.checked_add(1);
         }
     }
     Ok(())
+}
+
+/// The bytes `node`'s `name` names, where it names any. One that cannot be read is refused:
+/// ignored, the piece would be the whole file.
+fn range_in(node: &Node, name: &str) -> Result<Option<(u64, u64)>, Error> {
+    node.attr(name)
+        .map(|text| byte_range(text).ok_or_else(|| unreadable("byte range")))
+        .transpose()
 }
 
 /// The pieces a `SegmentList` names, and whether an initialisation piece leads them.
@@ -184,14 +198,14 @@ pub(super) fn list_pieces(c: &Context, list: &Node) -> Result<(Vec<Piece>, bool)
         if let Some(src) = init.attr("sourceURL") {
             pieces.push(Piece {
                 url: join(&c.base, src)?,
-                range: init.attr("range").and_then(byte_range),
+                range: range_in(init, "range")?,
                 lock: None,
                 millis: 0,
             });
         } else {
             pieces.push(Piece {
                 url: c.base.clone(),
-                range: init.attr("range").and_then(byte_range),
+                range: range_in(init, "range")?,
                 lock: None,
                 millis: 0,
             });
@@ -221,7 +235,7 @@ pub(super) fn list_pieces(c: &Context, list: &Node) -> Result<(Vec<Piece>, bool)
         };
         pieces.push(Piece {
             url,
-            range: s.attr("mediaRange").and_then(byte_range),
+            range: range_in(s, "mediaRange")?,
             lock: None,
             millis: each,
         });

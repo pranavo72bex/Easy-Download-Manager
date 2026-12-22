@@ -72,6 +72,16 @@ fn the_list_offers_mp4_where_there_is_one_as_youtube_lists_webm_bigger() {
 }
 
 #[test]
+fn sizes_too_big_to_add_are_no_panic() {
+    let described = serde_json::json!({"formats": [
+        {"format_id": "140", "ext": "m4a", "vcodec": "none", "acodec": "mp4a", "filesize": 1_000},
+        {"format_id": "136", "ext": "mp4", "vcodec": "avc1", "acodec": "none", "width": 1280, "height": 720, "filesize": u64::MAX},
+    ]})
+    .to_string();
+    assert_eq!(choices(&described).len(), 2);
+}
+
+#[test]
 fn a_pages_formats_become_one_choice_per_height_and_the_sound_alone() {
     let described = serde_json::json!({"formats": [
         {"format_id": "140", "ext": "m4a", "vcodec": "none", "acodec": "mp4a", "abr": 129.5, "filesize": 1_000},

@@ -41,6 +41,15 @@ fn a_manifests_size_is_exact_from_its_ranges_else_about() {
     assert_eq!(size_of_tracks(&[&timed]), (None, Some(4_000_000)));
     let silent = track(vec![piece(None, 0)]);
     assert_eq!(size_of_tracks(&[&silent]), (None, None));
+    // Numbers past counting are held at the most, not a panic.
+    const MOST: u64 = u64::MAX;
+    let vast = track(vec![
+        piece(Some((0, MOST - 1)), 0),
+        piece(Some((0, MOST)), 0),
+    ]);
+    assert_eq!(size_of_tracks(&[&vast]), (Some(MOST), None));
+    let ages = track(vec![piece(None, MOST), piece(None, MOST)]);
+    assert!(size_of_tracks(&[&ages, &ages]).1.is_some());
 }
 
 /// A stream of numbered pieces: each asked for by its number, the rest of the address as

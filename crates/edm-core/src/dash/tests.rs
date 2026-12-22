@@ -782,3 +782,65 @@ fn plan_of_two(periods: &str) -> Vec<Text> {
         .map(|p| p.texts)
         .unwrap_or_default()
 }
+
+/// Numbers at the edge of `u64` in a manifest are refused or held there, never a panic.
+#[test]
+fn a_manifests_huge_numbers_are_no_panic() {
+    const MOST: u64 = u64::MAX;
+    assert_eq!(byte_range(&format!("0-{MOST}")), None);
+    assert_eq!(byte_range("0-9"), Some((0, 9)));
+    let set = |template: &str| {
+        mpd(&format!(
+            r#"<Period><AdaptationSet mimeType="video/mp4">{template}<Representation id="v" bandwidth="1" height="360"/></AdaptationSet></Period>"#
+        ))
+    };
+    let read = |template: &str| plan(&set(template), URL, Quality::Best, None);
+    let numbered =
+        format!(r#"<SegmentTemplate duration="4" startNumber="{MOST}" media="$Number$.m4s"/>"#);
+    assert!(read(&numbered).is_err());
+    let timed = format!(
+        r#"<SegmentTemplate startNumber="{MOST}" media="$Number$.m4s"><SegmentTimeline><S d="4" r="2"/></SegmentTimeline></SegmentTemplate>"#
+    );
+    assert!(read(&timed).is_err());
+    let long =
+        r#"<SegmentTemplate timescale="18446744073709551615" duration="1e19" media="$Time$.m4s"/>"#;
+    assert!(read(long).is_err());
+    // The last number of all can still be asked for.
+    let last = format!(
+        r#"<SegmentTemplate startNumber="{MOST}" media="$Number$.m4s"><SegmentTimeline><S d="4"/></SegmentTimeline></SegmentTemplate>"#
+    );
+    assert_eq!(read(&last).unwrap().video.unwrap().pieces.len(), 1);
+    // Pieces that play for longer than can be counted.
+    let ages = format!(
+        r#"<SegmentTemplate media="$Number$.m4s"><SegmentTimeline><S d="{MOST}" r="2"/></SegmentTimeline></SegmentTemplate>"#
+    );
+    let pieces = read(&ages).unwrap().video.unwrap().pieces;
+    assert_eq!(playing_time(&pieces), MOST);
+    // A live stream whose first piece's number is past counting.
+    let live_far = live_manifest(
+        r#"timeShiftBufferDepth="PT0.000000000001S""#,
+        r#"<Period id="p" start="PT0S"><AdaptationSet mimeType="video/mp4">
+  <SegmentTemplate timescale="18446744073709551615" duration="1" startNumber="1" media="$Number$.m4s"/>
+  <Representation id="v" bandwidth="1" height="360"/></AdaptationSet></Period>"#,
+    );
+    assert!(live(&live_far, URL, Quality::Best, None, 70.5).is_err());
+}
+
+/// A list's byte range that cannot be read is refused: ignored, each piece would be the
+/// whole file.
+#[test]
+fn a_lists_byte_range_edm_cannot_read_is_refused_not_ignored() {
+    let read = |init: &str, media: &str| {
+        let text = mpd(&format!(
+            r#"<Period><AdaptationSet mimeType="video/mp4"><Representation id="v" bandwidth="1" height="360">
+              <BaseURL>v.mp4</BaseURL><SegmentList><Initialization range="{init}"/>
+              <SegmentURL mediaRange="{media}"/></SegmentList></Representation></AdaptationSet></Period>"#
+        ));
+        plan(&text, URL, Quality::Best, None)
+    };
+    assert!(read("0-99", "100-199").is_ok());
+    for bad in ["", "x", "9-3", "0-18446744073709551615"] {
+        assert!(read(bad, "100-199").is_err(), "init {bad}");
+        assert!(read("0-99", bad).is_err(), "media {bad}");
+    }
+}

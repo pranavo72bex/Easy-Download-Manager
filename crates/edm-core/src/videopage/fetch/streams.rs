@@ -330,16 +330,19 @@ pub(super) fn merge_progress(
 /// The streams' progress as one: a total only once every stream has said
 /// its own.
 pub(super) fn sum(latest: &[Option<crate::Progress>]) -> crate::Progress {
-    let downloaded = latest.iter().flatten().map(|p| p.downloaded).sum::<u64>();
+    let downloaded = latest
+        .iter()
+        .flatten()
+        .fold(0u64, |all, p| all.saturating_add(p.downloaded));
     let speed = latest.iter().flatten().map(|p| p.speed).sum::<f64>();
     let total = latest
         .iter()
-        .map(|p| p.as_ref().and_then(|p| p.total))
-        .sum::<Option<u64>>();
-    let eta = total.and_then(|total| {
-        (speed > 0.0).then(|| {
-            std::time::Duration::from_secs_f64(total.saturating_sub(downloaded) as f64 / speed)
-        })
+        .try_fold(0u64, |all, p| all.checked_add(p.as_ref()?.total?));
+    // A stalled stream's smoothed speed nears nothing without reaching it, and the time
+    // left then passes what a `Duration` holds: said from a byte a second, as `Meter` does.
+    let eta = total.filter(|_| speed > 1.0).and_then(|total| {
+        let left = total.saturating_sub(downloaded) as f64;
+        std::time::Duration::try_from_secs_f64(left / speed).ok()
     });
     crate::Progress {
         downloaded,

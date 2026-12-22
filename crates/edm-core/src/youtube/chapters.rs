@@ -31,8 +31,8 @@ pub(super) fn chapters_in(description: &str) -> Vec<(u64, String)> {
             .map(|p| p.parse().ok())
             .collect::<Option<_>>()?;
         match parts.as_slice() {
-            [m, s] if *s < 60 => Some(m * 60 + s),
-            [h, m, s] if *m < 60 && *s < 60 => Some(h * 3600 + m * 60 + s),
+            [m, s] if *s < 60 => m.checked_mul(60)?.checked_add(*s),
+            [h, m, s] if *m < 60 && *s < 60 => h.checked_mul(3600)?.checked_add(m * 60 + s),
             _ => None,
         }
     }
@@ -87,6 +87,15 @@ pub(super) fn publish_date(page: &str) -> Option<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// A time past counting is no chapter time, and no panic.
+    #[test]
+    fn a_time_too_big_to_count_is_not_a_chapter() {
+        for huge in ["18446744073709551615:00", "18446744073709551615:00:00"] {
+            let description = format!("0:00 a\n1:00 b\n2:00 c\n{huge} d");
+            assert_eq!(chapters_in(&description).len(), 3, "{huge}");
+        }
+    }
 
     /// A description's chapter list is read as YouTube reads one; a list that breaks its rules
     /// (not from 0:00, fewer than three, going back) is none.

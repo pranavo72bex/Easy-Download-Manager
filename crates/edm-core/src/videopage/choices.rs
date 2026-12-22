@@ -71,7 +71,7 @@ pub fn choices(described: &str) -> Vec<Choice> {
         // A picture alone is joined with the sound, so its size counts both.
         let size = match (size_of(f), has(f, "acodec")) {
             (Some(s), true) => Some(s),
-            (Some(s), false) => Some(s + audio_size.unwrap_or(0)),
+            (Some(s), false) => Some(s.saturating_add(audio_size.unwrap_or(0))),
             (None, _) => None,
         };
         let ext = ext.to_ascii_lowercase();

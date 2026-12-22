@@ -131,7 +131,7 @@ fn only_a_24_hour_time_is_a_time() {
     for good in ["00:00", "7:05", "23:59", " 01:00 "] {
         assert!(is_time(good), "{good}");
     }
-    for bad in ["25:00", "1am", "12:60", "", "12", "ab:cd"] {
+    for bad in ["25:00", "1am", "12:60", "", "12", "ab:cd", "4000000000:00"] {
         assert!(!is_time(bad), "{bad}");
     }
 }

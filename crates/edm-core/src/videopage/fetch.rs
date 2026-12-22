@@ -400,7 +400,7 @@ fn range_of(text: Option<&str>) -> Option<(u64, u64)> {
     let (a, b) = (a.parse::<u64>().ok()?, b.parse::<u64>().ok()?);
     // A stream's first boxes and its index are kilobytes: a range of more
     // than a few megabytes is not one.
-    (b >= a && b - a < 8 << 20).then_some((a, b))
+    (b >= a && b < u64::MAX && b - a < 8 << 20).then_some((a, b))
 }
 
 impl Format {

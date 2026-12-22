@@ -178,6 +178,14 @@ fn progress_adds_up_and_has_a_total_once_every_stream_has_one() {
         (150, Some(1200), 50.0)
     );
     assert_eq!(both.eta, Some(std::time::Duration::from_secs(21)));
+    // A stall: the smoothed speed nears nothing, and the time left is unknown, not a panic.
+    let stalled = sum(&[Some(p(0, Some(1 << 30), 1e-12))]);
+    assert_eq!(stalled.eta, None);
+    let vast = sum(&[
+        Some(p(u64::MAX, Some(u64::MAX), 1.0)),
+        Some(p(1, Some(1), 1.0)),
+    ]);
+    assert_eq!((vast.downloaded, vast.total), (u64::MAX, None));
 }
 
 #[test]

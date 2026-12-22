@@ -382,6 +382,14 @@ fn byte_range(text: &str) -> Result<(u64, Option<u64>), Error> {
     Ok((len, at))
 }
 
+/// The last of the `len` bytes from `first`, one that has a byte number after it.
+fn last_byte(first: u64, len: u64) -> Result<u64, Error> {
+    first
+        .checked_add(len)
+        .and_then(|end| end.checked_sub(1))
+        .ok_or_else(|| Error::Internal("the stream names a byte range past counting".into()))
+}
+
 /// Reads a media playlist into the segments that make up the file.
 ///
 /// `name_from` is the URL the person actually reached for: a rendition is
@@ -422,10 +430,7 @@ pub fn media_playlist(
                     let first = at.or_else(|| ended_at.get(&url).copied()).ok_or_else(|| {
                         Error::Internal("a byte range with no start follows nothing".into())
                     })?;
-                    let last = first
-                        .checked_add(len)
-                        .and_then(|end| end.checked_sub(1))
-                        .ok_or_else(|| Error::Internal("a byte range of no length".into()))?;
+                    let last = last_byte(first, len)?;
                     ended_at.insert(url.clone(), last + 1);
                     Some((first, last))
                 }
@@ -446,7 +451,9 @@ pub fn media_playlist(
                  * number by one, and the number *is* the initialisation
                  * vector for a playlist that declares none — so a stream that
                  * is both fMP4 and AES-128 would decrypt to noise. */
-                sequence: sequence + media,
+                sequence: sequence.checked_add(media).ok_or_else(|| {
+                    Error::Internal("the stream's segment numbers are past counting".into())
+                })?,
                 key: key.clone(),
             });
             media += 1;

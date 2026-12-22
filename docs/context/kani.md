@@ -40,6 +40,7 @@ Keep the symbolic state space small and keep side effects out.
 | `ranged::helping::still_to_come` | every range (a whole `u64` one is a byte out) |
 | `ump::varint`, `wire::varint` (numbers from YouTube) | any bytes; each number written reads back the same |
 | `ump::part`, `wire::field` | any bytes, to 12 and 24 of them; `field` by `varint`'s contract |
+| `plan::covers_once` (a plan file is read only where its ranges cover the file once) | any three ranges, any size; `plan`'s own up to 2 ranges pass it |
 | `plan`, `pieces` end to end | any connections, sizes under 3 MiB (at most 2 ranges) |
 
 Not proved by Kani: the whole loop at 5 to 7 and 9 to 128 ranges. `verify_range_end` proves each step and `verify_equal_shares_fit` that `count` shares fit the file, for all counts to 128; that the steps add up to `count * each` is argued by hand, since 64-bit multiplication is past the solvers.

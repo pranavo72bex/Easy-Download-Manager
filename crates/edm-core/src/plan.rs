@@ -405,10 +405,29 @@ pub fn record(
     crate::write_atomic_unsynced(&record_path(parts_dir), &json)
 }
 
-/// The plan the parts in `parts_dir` were staged under, if one was written.
+/// The plan the parts in `parts_dir` were staged under, if one was written whose ranges
+/// cover the file once: a damaged one is as good as none.
 pub fn recorded(parts_dir: &Path) -> Option<Recorded> {
     let bytes = std::fs::read(record_path(parts_dir)).ok()?;
-    serde_json::from_slice(&bytes).ok()
+    let plan: Recorded = serde_json::from_slice(&bytes).ok()?;
+    // A split writes the back half last, so they are not in the file's order.
+    let mut in_order = plan.ranges.clone();
+    in_order.sort_unstable();
+    covers_once(&in_order, plan.size).then_some(plan)
+}
+
+/// Whether `ranges`, in the file's order, hold every byte of a file of `size` bytes (to
+/// `u64::MAX` where that is unknown) exactly once. An empty file's one range is `(0, 0)`.
+fn covers_once(ranges: &[(u64, u64)], size: Option<u64>) -> bool {
+    let last = size.map_or(u64::MAX, |size| size.saturating_sub(1));
+    let mut next = Some(0);
+    for &(start, end) in ranges {
+        if next != Some(start) || end < start {
+            return false;
+        }
+        next = end.checked_add(1);
+    }
+    ranges.last().is_some_and(|range| range.1 == last)
 }
 
 impl Recorded {
@@ -473,6 +492,31 @@ mod tests {
         assert_eq!(recorded(dir.path()), Some(back));
     }
 
+    /// A plan file whose ranges do not cover the file once is no plan: its parts would be
+    /// joined with bytes missing, or written over each other.
+    #[test]
+    fn a_plan_that_does_not_cover_its_file_once_is_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let read = |size: Option<u64>, ranges: &[(u64, u64)]| {
+            let body = serde_json::json!({"size": size, "resumable": true, "ranges": ranges});
+            std::fs::write(record_path(dir.path()), body.to_string()).unwrap();
+            recorded(dir.path()).is_some()
+        };
+        let most = u64::MAX;
+        // A split puts the back half last.
+        assert!(read(Some(100), &[(0, 24), (50, 99), (25, 49)]));
+        assert!(read(Some(0), &[(0, 0)]));
+        assert!(read(None, &[(0, most)]));
+        assert!(!read(Some(100), &[]), "no range");
+        assert!(!read(Some(100), &[(0, 49), (51, 99)]), "a byte missed");
+        assert!(!read(Some(100), &[(0, 50), (50, 99)]), "a byte twice");
+        assert!(!read(Some(100), &[(0, 98)]), "too short");
+        assert!(!read(Some(100), &[(0, 100)]), "too long");
+        assert!(!read(Some(100), &[(9, 3), (0, 99)]), "backwards");
+        assert!(!read(Some(100), &[(0, most), (0, 99)]), "past counting");
+        assert!(!read(None, &[(0, 9)]), "an end where none is known");
+    }
+
     #[test]
     fn splits_into_the_asked_for_number() {
         let s = plan(Some(80 * MIN_SEGMENT), 8, true);
@@ -520,6 +564,48 @@ mod tests {
 #[cfg(kani)]
 mod verification {
     use super::*;
+
+    /// A plan file is read as a plan just where every byte of the file is in one range and
+    /// no range holds a byte past it: any three ranges, any size.
+    #[kani::proof]
+    #[kani::unwind(5)]
+    fn verify_covers_once() {
+        let ranges: [(u64, u64); 3] = kani::any();
+        let count: usize = kani::any();
+        kani::assume(count <= ranges.len());
+        let ranges = &ranges[..count];
+        let size: Option<u64> = kani::any();
+        let last = size.map_or(u64::MAX, |size| size.saturating_sub(1));
+        let covers = covers_once(ranges, size);
+        kani::cover!(covers && count == 3 && size.is_some());
+        kani::cover!(covers && size.is_none());
+        kani::cover!(covers && size == Some(0));
+        kani::cover!(!covers && count == 3);
+        let byte: u64 = kani::any();
+        let holding = ranges
+            .iter()
+            .filter(|(start, end)| *start <= byte && byte <= *end)
+            .count();
+        if covers {
+            assert_eq!(holding, usize::from(byte <= last));
+            assert!(ranges.iter().all(|(start, end)| start <= end));
+        }
+    }
+
+    /// What [`plan`] gives, written down, is read back as a plan.
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn verify_a_plan_covers_once() {
+        let size: Option<u64> = kani::any();
+        kani::assume(size.is_none_or(|size| size <= MAX_SIZE));
+        let planned = plan(size, 2, kani::any());
+        kani::cover!(planned.len() == 2);
+        let mut ranges = [(0, 0); 2];
+        for (range, segment) in ranges.iter_mut().zip(&planned) {
+            *range = (segment.start, segment.end);
+        }
+        assert!(covers_once(&ranges[..planned.len()], size));
+    }
 
     // `plan` and `pieces` are proved end to end below three segments: zero,
     // under MIN_SEGMENT, an exact multiple, and every remainder with two ranges.

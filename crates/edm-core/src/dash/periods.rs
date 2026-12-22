@@ -139,7 +139,7 @@ fn key_of(taken: &Taken) -> Option<(Option<String>, Option<String>)> {
 fn weight(period: &PeriodAt, taken: &Taken) -> f64 {
     period.duration.unwrap_or_else(|| {
         taken.0.as_ref().or(taken.1.as_ref()).map_or(0.0, |c| {
-            c.track.pieces.iter().map(|p| p.millis).sum::<u64>() as f64 / 1000.0
+            super::playing_time(&c.track.pieces) as f64 / 1000.0
         })
     })
 }

@@ -47,7 +47,7 @@ pub(super) fn key_of(row: &str, url: &str) -> Result<Option<Key>, Error> {
 pub(super) fn map_range(row: &str) -> Result<Option<(u64, u64)>, Error> {
     let range = match attribute(row, "BYTERANGE") {
         Some(text) => match byte_range(&text)? {
-            (len, Some(first)) => Some((first, first.saturating_add(len) - 1)),
+            (len, Some(first)) => Some((first, last_byte(first, len)?)),
             (_, None) => {
                 return Err(Error::Internal(
                     "the initialisation segment's byte range has no start".into(),

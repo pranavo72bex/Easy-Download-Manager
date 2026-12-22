@@ -140,7 +140,7 @@ async fn check_seams(
                 (Some(&from), Some(&to)) => reference.pieces.get(from..to).unwrap_or_default(),
                 _ => &[],
             };
-            let millis: u64 = pieces.iter().map(|p| p.millis).sum();
+            let millis = crate::dash::playing_time(pieces);
             if millis > 0 {
                 millis as f64
             } else {
@@ -648,17 +648,17 @@ fn size_of_tracks(tracks: &[&crate::dash::Track]) -> (Option<u64>, Option<u64>) 
             .iter()
             .flat_map(|t| &t.pieces)
             .filter_map(|p| p.range)
-            .map(|(first, last)| last.saturating_sub(first) + 1)
-            .sum::<u64>();
+            .map(|(first, last)| last.saturating_sub(first).saturating_add(1))
+            .fold(0, u64::saturating_add);
         return ((bytes > 0).then_some(bytes), None);
     }
     let about: u64 = tracks
         .iter()
         .map(|t| {
-            let millis: u64 = t.pieces.iter().map(|p| p.millis).sum();
-            t.bandwidth / 8 * millis / 1000
+            let millis = crate::dash::playing_time(&t.pieces);
+            (t.bandwidth / 8).saturating_mul(millis) / 1000
         })
-        .sum();
+        .fold(0, u64::saturating_add);
     (None, (about > 0).then_some(about))
 }
 

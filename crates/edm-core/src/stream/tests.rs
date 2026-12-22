@@ -506,6 +506,21 @@ fn a_byte_range_edm_cannot_read_is_refused_not_ignored() {
     assert!(media_playlist(first, "http://h/i.m3u8", "http://h/i.m3u8", Quality::Best).is_err());
 }
 
+/// Numbers at the edge of `u64` in a playlist are refused or held there, never a panic.
+#[test]
+fn a_playlists_huge_numbers_are_no_panic() {
+    let read =
+        |text: &str| media_playlist(text, "http://h/i.m3u8", "http://h/i.m3u8", Quality::Best);
+    for bad in ["1@18446744073709551615", "18446744073709551615@1", "0@0"] {
+        let map = format!(
+            "#EXTM3U\n#EXT-X-MAP:URI=\"i.mp4\",BYTERANGE=\"{bad}\"\n#EXTINF:4,\na.m4s\n#EXT-X-ENDLIST\n"
+        );
+        assert!(read(&map).is_err(), "{bad}");
+    }
+    let counted = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:18446744073709551615\n#EXTINF:4,\na.ts\n#EXTINF:4,\nb.ts\n#EXT-X-ENDLIST\n";
+    assert!(read(counted).is_err());
+}
+
 #[test]
 fn a_portrait_playlist_is_picked_by_the_shorter_side() {
     // A Short's renditions: 720p is 720 wide and 1280 tall.

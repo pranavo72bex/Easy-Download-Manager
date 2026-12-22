@@ -50,12 +50,17 @@ pub fn timestamp(text: &str) -> Option<u64> {
         .split(':')
         .map(|p| p.parse().ok())
         .collect::<Option<_>>()?;
-    let seconds = match parts.as_slice() {
-        [h, m, s] => h * 3600 + m * 60 + s,
-        [m, s] => m * 60 + s,
+    let (h, m, s) = match parts.as_slice() {
+        [h, m, s] => (*h, *m, *s),
+        [m, s] => (0, *m, *s),
         _ => return None,
     };
-    Some(seconds * 1000 + millis)
+    h.checked_mul(60)?
+        .checked_add(m)?
+        .checked_mul(60)?
+        .checked_add(s)?
+        .checked_mul(1000)?
+        .checked_add(millis)
 }
 
 /// The cues in a WebVTT file, in time order. Notes, styles and regions are
@@ -222,6 +227,18 @@ pub fn beside(video: &Path) -> Vec<(PathBuf, Subtitle)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_time_too_big_to_count_is_not_a_time() {
+        for huge in [
+            "18446744073709551615:00:00.000",
+            "18446744073709551615:00.000",
+            "00:18446744073709551615.000",
+        ] {
+            assert_eq!(timestamp(huge), None, "{huge}");
+        }
+        assert_eq!(timestamp("01:02:03.004"), Some(3_723_004));
+    }
 
     #[test]
     fn a_webvtt_file_is_read_into_cues() {

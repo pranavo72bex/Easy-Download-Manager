@@ -208,7 +208,7 @@ fn choices_of_player(player: &Value) -> Vec<Choice> {
             format!("{} {height}p", ext.to_ascii_uppercase())
         };
         // A picture alone is joined with the sound, so its size counts both.
-        let total = size(f).map(|s| s + audio_size.unwrap_or(0));
+        let total = size(f).map(|s| s.saturating_add(audio_size.unwrap_or(0)));
         let fps = f.get("fps").and_then(Value::as_u64).unwrap_or(0);
         let fast = fps > 30;
         let itag = f.get("itag").and_then(Value::as_u64);

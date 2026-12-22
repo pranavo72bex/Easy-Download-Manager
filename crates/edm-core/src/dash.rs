@@ -48,6 +48,13 @@ pub struct Piece {
     pub millis: u64,
 }
 
+/// How long `pieces` play together, in milliseconds.
+pub(crate) fn playing_time(pieces: &[Piece]) -> u64 {
+    pieces
+        .iter()
+        .fold(0, |all, piece| all.saturating_add(piece.millis))
+}
+
 /// An AES-128 key and the initialisation vector one piece is scrambled with.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lock {
@@ -389,10 +396,11 @@ fn fill(template: &str, id: &str, bandwidth: u64, number: u64, time: u64) -> Opt
     Some(out)
 }
 
+/// A manifest's byte range, both ends inclusive; its length can be counted in a `u64`.
 fn byte_range(text: &str) -> Option<(u64, u64)> {
     let (a, b) = text.trim().split_once('-')?;
     let (a, b) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
-    (a <= b).then_some((a, b))
+    (a <= b && b < u64::MAX).then_some((a, b))
 }
 
 /// The pieces of one representation, initialisation first, and whether there
