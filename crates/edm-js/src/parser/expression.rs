@@ -272,6 +272,7 @@ impl Parser<'_> {
     /// Operators of precedence `min` and above, by precedence climbing: the left ones first,
     /// `**` its right one first.
     fn binary(&mut self, min: u8) -> Parsed<Expr> {
+        let around = std::mem::take(&mut self.links);
         let mut left = self.unary()?;
         while let Some((prec, op)) = self.binary_op() {
             if prec < min {
@@ -280,11 +281,13 @@ impl Parser<'_> {
             self.advance()?;
             let next = if prec == 11 { prec } else { prec + 1 };
             let right = self.binary(next)?;
+            self.link()?;
             left = match op {
                 Op::Binary(b) => Expr::Binary(b, Box::new(left), Box::new(right)),
                 Op::Logical(l) => Expr::Logical(l, Box::new(left), Box::new(right)),
             };
         }
+        self.links = self.links.max(around);
         Ok(left)
     }
 
@@ -337,6 +340,7 @@ impl Parser<'_> {
 
     /// A member expression without calls (`new`'s callee, `extends`'s class).
     pub(super) fn left_hand(&mut self) -> Parsed<Expr> {
+        let around = std::mem::take(&mut self.links);
         let mut expr = self.primary_or_new()?;
         loop {
             if self.eat(".")? {
@@ -350,8 +354,10 @@ impl Parser<'_> {
                 let (template, values) = self.template()?;
                 expr = Expr::Tagged(Box::new(expr), template, values);
             } else {
+                self.links = self.links.max(around);
                 return Ok(expr);
             }
+            self.link()?;
         }
     }
 
@@ -384,6 +390,7 @@ impl Parser<'_> {
 
     /// Members, calls and tagged templates after a primary expression.
     fn left_hand_calls(&mut self) -> Parsed<Expr> {
+        let around = std::mem::take(&mut self.links);
         let mut expr = self.primary_or_new()?;
         let mut chained = false;
         loop {
@@ -424,7 +431,9 @@ impl Parser<'_> {
             } else {
                 break;
             }
+            self.link()?;
         }
+        self.links = self.links.max(around);
         if chained {
             expr = Expr::Chain(Box::new(expr));
         }

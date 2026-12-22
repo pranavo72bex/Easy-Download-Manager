@@ -30,6 +30,7 @@ impl Interp {
 
     /// An expression's value.
     pub fn eval(&mut self, e: &Expr, scope: &Scope) -> Res<Value> {
+        self.not_too_deep()?;
         match e {
             Expr::Number(n) => Ok(Value::Number(*n)),
             Expr::String(s) => Ok(Value::String(s.clone())),
@@ -61,11 +62,12 @@ impl Interp {
                 let mut out: Vec<u16> = Vec::new();
                 for (i, piece) in template.cooked.iter().enumerate() {
                     if let Some(p) = piece {
-                        out.extend_from_slice(p);
+                        self.append(&mut out, p)?;
                     }
                     if let Some(v) = values.get(i) {
                         let v = self.eval(v, scope)?;
-                        out.extend_from_slice(&self.to_text(&v)?);
+                        let t = self.to_text(&v)?;
+                        self.append(&mut out, &t)?;
                     }
                 }
                 Ok(Value::String(out.into()))
@@ -100,7 +102,7 @@ impl Interp {
                         }) => {
                             let v = self.eval(value, scope)?;
                             for x in self.iterate(v)? {
-                                out.push(x?);
+                                self.append(&mut out, &[x?])?;
                             }
                         }
                         Some(Arg { value, .. }) => out.push(self.eval(value, scope)?),
@@ -117,7 +119,10 @@ impl Interp {
                 let old = self.eval(target, scope)?;
                 let old = self.to_numeric(&old)?;
                 let new = match &old {
-                    Value::BigInt(n) => Value::BigInt(if *up { n + 1 } else { n - 1 }),
+                    Value::BigInt(n) => Value::BigInt(
+                        n.checked_add(if *up { 1 } else { -1 })
+                            .ok_or_else(|| self.range_error("a BigInt too large for EDM"))?,
+                    ),
                     Value::Number(n) => Value::Number(if *up { n + 1.0 } else { n - 1.0 }),
                     _ => Value::Number(f64::NAN),
                 };
@@ -201,6 +206,7 @@ impl Interp {
 
     /// A member, call or optional chain: `None` where a `?.` met null or undefined.
     fn chain(&mut self, e: &Expr, scope: &Scope) -> Res<Option<Value>> {
+        self.not_too_deep()?;
         match e {
             Expr::Chain(inner) => self.chain(inner, scope),
             Expr::Member {
@@ -448,7 +454,10 @@ impl Interp {
             Unary::Neg => {
                 let v = self.eval(value, scope)?;
                 match self.to_numeric(&v)? {
-                    Value::BigInt(n) => Ok(Value::BigInt(-n)),
+                    Value::BigInt(n) => n
+                        .checked_neg()
+                        .map(Value::BigInt)
+                        .ok_or_else(|| self.range_error("a BigInt too large for EDM")),
                     Value::Number(n) => Ok(Value::Number(-n)),
                     _ => Ok(Value::Number(f64::NAN)),
                 }

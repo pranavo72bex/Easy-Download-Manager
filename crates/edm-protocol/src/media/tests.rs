@@ -92,6 +92,16 @@ fn a_picture_and_a_sound_fetched_apart_are_one_line_with_the_largest_of_each() {
 }
 
 #[test]
+fn sizes_past_counting_leave_the_pair_without_a_size() {
+    let of = |url, kind| line(url, kind, Some(u64::MAX), "said by the page");
+    let list = panel_list(vec![
+        of("https://c.example/v.mp4", StreamKind::Picture),
+        of("https://c.example/a.mp4", StreamKind::Sound),
+    ]);
+    assert_eq!((list.len(), list[0].size), (1, None));
+}
+
+#[test]
 fn a_file_found_by_its_ranges_with_no_partner_is_a_whole_file() {
     let picture = line(
         "https://c.example/v.mp4",

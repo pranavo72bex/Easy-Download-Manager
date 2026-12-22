@@ -536,6 +536,48 @@ async fn a_link_added_before_the_saved_queue_loads_is_kept() {
     assert!(rows.iter().all(|r| r.id != fresh), "an id was reissued");
 }
 
+/// A damaged list: two rows with one id, and an id no other can follow.
+#[tokio::test]
+async fn rows_with_one_id_or_the_last_id_are_all_restored_and_numbered_apart() {
+    let dir = tempdir();
+    let store = dir.path().join("queue.json");
+    std::fs::write(
+        &store,
+        r#"[{"id":18446744073709551615,"url":"http://127.0.0.1:9/last.bin","state":{"kind":"paused"},
+             "progress":{"downloaded":0,"total":null,"speed":0.0,"eta":null},"filename":"last.bin"},
+            {"id":3,"url":"http://127.0.0.1:9/one.bin","state":{"kind":"paused"},"parts_dir":"/p/3",
+             "progress":{"downloaded":0,"total":null,"speed":0.0,"eta":null},"filename":"one.bin"},
+            {"id":3,"url":"http://127.0.0.1:9/two.bin","state":{"kind":"paused"},"parts_dir":"/p/3",
+             "progress":{"downloaded":0,"total":null,"speed":0.0,"eta":null},"filename":"two.bin"}]"#,
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("secrets.json"),
+        r#"[{"id":3,"cookies":"of=one"},{"id":4,"cookies":"of=nobody"}]"#,
+    )
+    .unwrap();
+    let q = queue(dir.path(), 0);
+    q.persist_to(store).await;
+
+    let rows = q.list().await;
+    let mut ids: Vec<_> = rows.iter().map(|r| r.id).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!((rows.len(), ids.len()), (3, 3), "a row was lost or doubled");
+    let named = |name: &str| rows.iter().find(|r| r.url.ends_with(name)).unwrap();
+    assert_eq!(
+        named("one.bin").id,
+        3,
+        "the first keeps the id and its parts"
+    );
+    assert_eq!(named("one.bin").parts_dir, "/p/3");
+    assert_ne!(named("two.bin").parts_dir, "/p/3", "two rows share parts");
+    assert_eq!(named("one.bin").cookies, "of=one");
+    assert_eq!(named("two.bin").cookies, "", "given another row's cookies");
+    let fresh = q.add("http://127.0.0.1:9/fresh.bin").await.unwrap();
+    assert!(!ids.contains(&fresh), "an id was reissued");
+}
+
 #[tokio::test]
 async fn a_restored_row_does_not_claim_a_rate_from_before_the_restart() {
     let dir = tempdir();

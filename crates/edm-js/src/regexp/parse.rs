@@ -22,6 +22,9 @@ impl Parser<'_> {
     }
 
     pub(super) fn alternation(&mut self) -> Result<Node, PatternError> {
+        if crate::stack::low() {
+            return Err("a pattern nested too deeply".into());
+        }
         let mut alts = vec![self.sequence()?];
         while self.eat('|') {
             alts.push(self.sequence()?);

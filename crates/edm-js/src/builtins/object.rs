@@ -127,13 +127,12 @@ fn install_object(interp: &mut Interp, op: &Obj) -> Obj {
         let o = i.to_object(&arg(a, 0))?;
         Ok(o.proto().map(Value::Object).unwrap_or(Value::Null))
     });
-    method(interp, &object, "setPrototypeOf", 2, |_, _, a, _| {
+    method(interp, &object, "setPrototypeOf", 2, |i, _, a, _| {
         let o = arg(a, 0);
         if let Value::Object(obj) = &o {
-            obj.borrow_mut().proto = match arg(a, 1) {
-                Value::Object(p) => Some(p),
-                _ => None,
-            };
+            if !obj.set_proto(arg(a, 1).as_object().cloned()) {
+                return Err(i.type_error("Cyclic __proto__ value"));
+            }
         }
         Ok(o)
     });
@@ -327,12 +326,15 @@ fn install_object_prototype(interp: &mut Interp, op: &Obj) {
                 Some(interp.native(
                     "set __proto__",
                     1,
-                    |_, this, a, _| {
+                    |i, this, a, _| {
                         if let Value::Object(o) = this {
-                            match arg(a, 0) {
-                                Value::Object(p) => o.borrow_mut().proto = Some(p),
-                                Value::Null => o.borrow_mut().proto = None,
-                                _ => {}
+                            let set = match arg(a, 0) {
+                                Value::Object(p) => o.set_proto(Some(p)),
+                                Value::Null => o.set_proto(None),
+                                _ => true,
+                            };
+                            if !set {
+                                return Err(i.type_error("Cyclic __proto__ value"));
                             }
                         }
                         Ok(Value::Undefined)
@@ -568,6 +570,9 @@ pub fn define_property(i: &mut Interp, o: &Obj, key: Key, desc: &Obj) -> Res<()>
             Slot::ReadOnly(v)
         }
     };
+    if let Slot::Data(v) | Slot::ReadOnly(v) = &slot {
+        i.room_to_grow(o, &key, v)?;
+    }
     o.define(
         key,
         Prop {
@@ -595,10 +600,12 @@ pub fn list_of(i: &mut Interp, v: &Value) -> Res<Vec<Value>> {
         Value::Undefined | Value::Null => Ok(Vec::new()),
         Value::Object(o) => {
             if let Class::Array(items) = &o.borrow().class {
+                i.room_for_values(items.len())?;
                 return Ok(items.clone());
             }
             let len = i.get(v, &Key::str("length"))?;
             let len = i.to_number(&len)?.max(0.0) as usize;
+            i.room_for_values(len)?;
             let mut out = Vec::with_capacity(len.min(65536));
             for n in 0..len {
                 out.push(i.get(v, &Key::index(n))?);

@@ -136,7 +136,23 @@ impl DownloadList {
         .map_err(|e| Error::Internal(e.to_string()))?;
         let mut slots = self.inner.slots.lock().await;
         let mut order = self.inner.order.lock().await;
-        let mut highest = 0;
+        // A damaged list can give two rows one id, or an id no other can follow: such a row is
+        // numbered after the rest. Rows of one id share a parts folder too, so it gets its own.
+        let mut taken = std::collections::HashSet::new();
+        let (mut entries, moved): (Vec<Entry>, Vec<Entry>) = entries
+            .into_iter()
+            .partition(|entry| entry.id < Id::MAX / 2 && taken.insert(entry.id));
+        let mut highest = entries.iter().map(|entry| entry.id).max().unwrap_or(0);
+        // Secrets are kept by id: a row numbered anew would be given another's.
+        let with_secrets = highest;
+        for mut entry in moved {
+            highest += 1;
+            if taken.contains(&entry.id) {
+                entry.parts_dir.clear();
+            }
+            entry.id = highest;
+            entries.push(entry);
+        }
 
         // Rows added before the store was read — a browser hand-off on a
         // cold start — were numbered from 1 too, and inserting the restored
@@ -146,9 +162,10 @@ impl DownloadList {
         let early: Vec<Slot> = order.drain(..).filter_map(|id| slots.remove(&id)).collect();
 
         for mut entry in entries {
-            highest = highest.max(entry.id);
-            if let Some(secret) = secrets.get(&entry.id) {
-                secret.given_back(&mut entry);
+            if entry.id <= with_secrets {
+                if let Some(secret) = secrets.get(&entry.id) {
+                    secret.given_back(&mut entry);
+                }
             }
             // Anything that was running when the app closed is put back in
             // line rather than left claiming to run. It resumes from its

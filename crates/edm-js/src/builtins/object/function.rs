@@ -34,6 +34,8 @@ pub(super) fn install_function(interp: &mut Interp, fp: &Obj) {
                 params.join(","),
                 body
             );
+            // Its tree, kept to the end of EDM: about this much for each character.
+            i.room(src.len(), 64)?;
             let parsed = crate::parser::parse(&src).map_err(|e| i.syntax_error(&e.message))?;
             let parsed: &'static [crate::ast::Stmt] = Box::leak(parsed.into_boxed_slice());
             match parsed.first() {
@@ -64,6 +66,7 @@ pub(super) fn install_function(interp: &mut Interp, fp: &Obj) {
         }
         let name = i.get(this, &Key::str("name"))?;
         let name = i.to_rust_string(&name).unwrap_or_default();
+        i.room(name.len(), size_of::<u16>())?;
         let length = i.get(this, &Key::str("length"))?;
         let length = match length {
             Value::Number(n) => (n - a.len().saturating_sub(1) as f64).max(0.0),

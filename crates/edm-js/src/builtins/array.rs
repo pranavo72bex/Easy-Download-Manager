@@ -58,6 +58,7 @@ fn install_array(interp: &mut Interp, ap: &Obj) -> Obj {
                     if n.fract() != 0.0 || *n < 0.0 || *n >= 4294967296.0 {
                         return Err(i.range_error("Invalid array length"));
                     }
+                    i.room_for_values(*n as usize)?;
                     vec![Value::Undefined; *n as usize]
                 }
                 _ => a.to_vec(),
@@ -109,6 +110,7 @@ fn install_array(interp: &mut Interp, ap: &Obj) -> Obj {
 /// `Array.prototype`'s methods from `push` to `concat`: those that add, take and cut.
 fn install_cutting(interp: &mut Interp, ap: &Obj) {
     method(interp, ap, "push", 1, |i, this, a, _| {
+        i.room_for_values(a.len())?;
         if let Some(n) = with_items(this, |items| {
             items.extend_from_slice(a);
             items.len()
@@ -168,6 +170,9 @@ fn install_cutting(interp: &mut Interp, ap: &Obj) {
         };
         let inserted: Vec<Value> = a.get(2..).unwrap_or(&[]).to_vec();
         if let Some(removed) = with_items(this, |items| {
+            // Asking for the numbers can have run code that made the array shorter.
+            let start = start.min(items.len());
+            let count = count.min(items.len() - start);
             items
                 .splice(start..start + count, inserted.iter().cloned())
                 .collect::<Vec<_>>()
@@ -175,6 +180,8 @@ fn install_cutting(interp: &mut Interp, ap: &Obj) {
             return Ok(i.array(removed));
         }
         let mut list = items_of(i, this)?;
+        let start = start.min(list.len());
+        let count = count.min(list.len() - start);
         let removed: Vec<Value> = list.splice(start..start + count, inserted).collect();
         write_back(i, this, list)?;
         Ok(i.array(removed))
@@ -205,7 +212,8 @@ fn install_cutting(interp: &mut Interp, ap: &Obj) {
                 _ => false,
             };
             if spread {
-                out.extend(items_of(i, v)?);
+                let items = items_of(i, v)?;
+                i.append(&mut out, &items)?;
             } else {
                 out.push(v.clone());
             }
@@ -225,10 +233,11 @@ fn install_searching(interp: &mut Interp, ap: &Obj) {
         let mut out: Vec<u16> = Vec::new();
         for (n, v) in list.iter().enumerate() {
             if n > 0 {
-                out.extend_from_slice(&sep);
+                i.append(&mut out, &sep)?;
             }
             if !v.is_nullish() {
-                out.extend_from_slice(&i.to_text(v)?);
+                let t = i.to_text(v)?;
+                i.append(&mut out, &t)?;
             }
         }
         Ok(Value::String(out.into()))
@@ -468,10 +477,12 @@ fn length(i: &mut Interp, this: &Value) -> Res<usize> {
 
 /// `this`'s elements, in order.
 pub fn items_of(i: &mut Interp, this: &Value) -> Res<Vec<Value>> {
-    if let Some(list) = with_items(this, |items| items.clone()) {
-        return Ok(list);
+    if let Some(len) = with_items(this, |items| items.len()) {
+        i.room_for_values(len)?;
+        return Ok(with_items(this, |items| items.clone()).unwrap_or_default());
     }
     if let Value::String(s) = this {
+        i.room(s.len(), crate::interp::ONE_CHARACTER)?;
         return Ok(s.iter().map(|c| Value::String(vec![*c].into())).collect());
     }
     let o = i.to_object(this)?;
@@ -550,6 +561,7 @@ fn reduce(i: &mut Interp, this: &Value, a: &[Value], right: bool) -> Res<Value> 
 }
 
 fn flatten(i: &mut Interp, list: Vec<Value>, depth: f64, out: &mut Vec<Value>) -> Res<()> {
+    i.not_too_deep()?;
     for v in list {
         let is_array =
             matches!(&v, Value::Object(o) if matches!(o.borrow().class, Class::Array(_)));
@@ -557,7 +569,7 @@ fn flatten(i: &mut Interp, list: Vec<Value>, depth: f64, out: &mut Vec<Value>) -
             let inner = items_of(i, &v)?;
             flatten(i, inner, depth - 1.0, out)?;
         } else {
-            out.push(v);
+            i.append(out, &[v])?;
         }
     }
     Ok(())

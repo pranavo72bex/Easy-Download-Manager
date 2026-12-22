@@ -109,6 +109,7 @@ impl Interp {
     /// Runs one statement.
     pub fn exec(&mut self, st: &Stmt, scope: &Scope) -> Res<Flow> {
         self.step()?;
+        self.not_too_deep()?;
         match st {
             Stmt::Expr(e) => {
                 self.eval(e, scope)?;

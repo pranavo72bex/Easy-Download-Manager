@@ -186,7 +186,10 @@ pub fn panel_list(list: Vec<Stream>) -> Vec<Stream> {
         list.push(Stream {
             url: picture.url,
             kind: StreamKind::File,
-            size: picture.size.zip(sound.size).map(|(a, b)| a + b),
+            size: picture
+                .size
+                .zip(sound.size)
+                .and_then(|(a, b)| a.checked_add(b)),
             label: format!("{} + sound", picture.label),
             sound: Some(sound.url),
             members: Vec::new(),

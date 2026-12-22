@@ -41,6 +41,7 @@ fn install_array_buffer(interp: &mut Interp) {
             if !(0.0..=1e9).contains(&n) {
                 return Err(i.range_error("Array buffer allocation failed"));
             }
+            i.room(n as usize, 1)?;
             let bytes = Bytes {
                 buffer: Rc::new(RefCell::new(vec![0; n as usize])),
                 offset: 0,
@@ -173,7 +174,7 @@ fn install_typed_methods(interp: &mut Interp, base: &Obj) {
         let offset = int_arg(i, a, 1)?.max(0.0) as usize;
         let items = super::array::items_of(i, &arg(a, 0))?;
         let (_, _, len, _) = view(i, this)?;
-        if offset + items.len() > len {
+        if offset.saturating_add(items.len()) > len {
             return Err(i.range_error("offset is out of bounds"));
         }
         for (k, v) in items.into_iter().enumerate() {
@@ -349,6 +350,7 @@ fn typed(i: &Interp, bytes: Bytes) -> Value {
 /// A new typed array of `kind` holding `values`.
 fn of_values(i: &mut Interp, kind: u8, values: &[Value]) -> Res<Value> {
     let size = KINDS[kind as usize].1;
+    i.room(values.len(), size)?;
     let bytes = Bytes {
         buffer: Rc::new(RefCell::new(vec![0; values.len() * size])),
         offset: 0,
@@ -385,7 +387,7 @@ fn make(i: &mut Interp, a: &[Value], made: Option<&Obj>, kind: u8) -> Res<Value>
                 Value::Undefined => (total - offset) / size,
                 v => i.to_number(&v)?.max(0.0) as usize,
             };
-            if offset + length * size > total {
+            if length.saturating_mul(size) > total - offset {
                 return Err(i.range_error("Invalid typed array length"));
             }
             Bytes {
@@ -403,6 +405,7 @@ fn make(i: &mut Interp, a: &[Value], made: Option<&Obj>, kind: u8) -> Res<Value>
             } else {
                 super::object::list_of(i, &source)?
             };
+            i.room(items.len(), size)?;
             let bytes = Bytes {
                 buffer: Rc::new(RefCell::new(vec![0; items.len() * size])),
                 offset: 0,
@@ -423,6 +426,7 @@ fn make(i: &mut Interp, a: &[Value], made: Option<&Obj>, kind: u8) -> Res<Value>
             if !(0.0..=1e9).contains(&n) {
                 return Err(i.range_error("Invalid typed array length"));
             }
+            i.room(n as usize, size)?;
             Bytes {
                 buffer: Rc::new(RefCell::new(vec![0; n as usize * size])),
                 offset: 0,
@@ -467,7 +471,7 @@ fn install_data_view(interp: &mut Interp) {
                 Value::Undefined => total.saturating_sub(offset),
                 v => i.to_number(&v)?.max(0.0) as usize,
             };
-            if offset + length > total {
+            if offset.saturating_add(length) > total {
                 return Err(i.range_error("Invalid DataView length"));
             }
             Ok(Value::Object(Obj::new(
@@ -554,7 +558,7 @@ fn dv_bytes(
     n: usize,
 ) -> Res<(Rc<RefCell<Vec<u8>>>, usize)> {
     let (buffer, offset, length, _) = view(i, this)?;
-    if at + n > length {
+    if at.saturating_add(n) > length {
         return Err(i.range_error("Offset is outside the bounds of the DataView"));
     }
     Ok((buffer, offset + at))

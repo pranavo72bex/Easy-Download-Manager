@@ -77,10 +77,12 @@ fn install_string(interp: &mut Interp, sp: &Obj) {
         let pieces = super::object::list_of(i, &raw)?;
         let mut out: Vec<u16> = Vec::new();
         for (n, p) in pieces.iter().enumerate() {
-            out.extend_from_slice(&i.to_text(p)?);
+            let t = i.to_text(p)?;
+            i.append(&mut out, &t)?;
             if n + 1 < pieces.len() {
                 if let Some(v) = a.get(n + 1) {
-                    out.extend_from_slice(&i.to_text(v)?);
+                    let t = i.to_text(v)?;
+                    i.append(&mut out, &t)?;
                 }
             }
         }
@@ -269,15 +271,21 @@ fn install_shaping(interp: &mut Interp, sp: &Obj) {
     method(interp, sp, "repeat", 1, |i, this, a, _| {
         let s = this_str(i, this)?;
         let n = int_arg(i, a, 0)?;
-        if n < 0.0 || n.is_infinite() || n * s.len() as f64 > 1e9 {
+        if n < 0.0 || n.is_infinite() {
             return Err(i.range_error("Invalid count value"));
         }
+        // Nothing over and over is nothing, however often.
+        if s.is_empty() {
+            return Ok(Value::String(s));
+        }
+        i.room((n as usize).saturating_mul(s.len()), size_of::<u16>())?;
         Ok(Value::String(s.repeat(n as usize).into()))
     });
     method(interp, sp, "concat", 1, |i, this, a, _| {
         let mut out = this_str(i, this)?.to_vec();
         for v in a {
-            out.extend_from_slice(&i.to_text(v)?);
+            let t = i.to_text(v)?;
+            i.append(&mut out, &t)?;
         }
         Ok(Value::String(out.into()))
     });
@@ -320,6 +328,7 @@ fn install_patterns(interp: &mut Interp, sp: &Obj) {
         let sep = i.to_text(&sep)?;
         let mut out = Vec::new();
         if sep.is_empty() {
+            i.room(s.len().min(limit), crate::interp::ONE_CHARACTER)?;
             for c in s.iter().take(limit) {
                 out.push(Value::String(vec![*c].into()));
             }
@@ -330,7 +339,7 @@ fn install_patterns(interp: &mut Interp, sp: &Obj) {
             if out.len() >= limit {
                 break;
             }
-            out.push(Value::String(s[start..p].to_vec().into()));
+            i.append(&mut out, &[Value::String(s[start..p].to_vec().into())])?;
             start = p + sep.len();
         }
         if out.len() < limit {
@@ -496,6 +505,7 @@ fn pad(i: &mut Interp, this: &Value, a: &[Value], at_start: bool) -> Res<Value> 
     if target <= s.len() || filler.is_empty() {
         return Ok(Value::String(s));
     }
+    i.room(target, size_of::<u16>())?;
     let need = target - s.len();
     let fill: Vec<u16> = filler.iter().copied().cycle().take(need).collect();
     let mut out = Vec::with_capacity(target);
@@ -529,9 +539,9 @@ fn replace_plain(i: &mut Interp, s: &Text, wanted: &Text, by: &Value, all: bool)
             i.to_text(&r)?.to_vec()
         } else {
             let template = i.to_text(by)?;
-            super::regexp::expand(&template, s, p, &[Some((p, p + wanted.len()))], &[])
+            super::regexp::expand(i, &template, s, p, &[Some((p, p + wanted.len()))], &[])?
         };
-        out.extend_from_slice(&piece);
+        i.append(&mut out, &piece)?;
         start = p + wanted.len();
         if !all {
             break;

@@ -17,7 +17,8 @@
 //! - `bind`: destructuring, and iteration.
 //!
 //! A program cannot run for ever or fill the memory: each step counts against a limit of time
-//! ([`Interp::deadline`]) and calls are held to a depth.
+//! ([`Interp::deadline`]), calls are held to a depth, and whatever is large is asked for before it
+//! is built ([`Interp::room`]).
 
 mod bind;
 mod call;
@@ -26,6 +27,7 @@ mod exec;
 mod ops;
 mod props;
 
+pub(crate) use bind::ONE_CHARACTER;
 pub use ops::{js_pow, js_rem, Hint};
 
 use std::cell::RefCell;
@@ -66,6 +68,13 @@ pub struct ScopeData {
     global: bool,
 }
 
+impl ScopeData {
+    /// The values of its names.
+    pub(crate) fn values(&self) -> impl Iterator<Item = &Value> {
+        self.vars.values().map(|binding| &binding.value)
+    }
+}
+
 /// A name's value, and whether it can be changed.
 pub struct Binding {
     value: Value,
@@ -97,6 +106,8 @@ pub struct Interp {
     /// When the program must stop.
     pub deadline: Option<Instant>,
     steps: u32,
+    /// The bytes [`Interp::room`] has given since it last measured, and what was held then.
+    given: usize,
     /// Whether each function's code names `arguments` (worked out once per function).
     uses_arguments: HashMap<*const Function, bool>,
     /// The program's text (for a function's `toString`).
@@ -109,6 +120,10 @@ pub struct Interp {
 
 /// The deepest calls go.
 const MOST_DEPTH: usize = 400;
+
+/// The most bytes a program is given before what it still holds is measured, and the most one
+/// piece takes.
+pub(crate) const MOST_LARGE: usize = 512 << 20;
 
 impl Interp {
     /// An interpreter with the language's built-in objects and nothing else.
@@ -127,6 +142,7 @@ impl Interp {
             frames: Vec::new(),
             deadline: None,
             steps: 0,
+            given: 0,
             uses_arguments: HashMap::new(),
             source: "".into(),
             program: Vec::new(),
@@ -220,16 +236,88 @@ impl Interp {
     }
 
     /// Counts a step, and stops the program where its time is up.
-    fn step(&mut self) -> Res<()> {
+    pub(crate) fn step(&mut self) -> Res<()> {
         self.steps = self.steps.wrapping_add(1);
         if self.steps.is_multiple_of(4096) {
-            if let Some(deadline) = self.deadline {
-                if Instant::now() >= deadline {
-                    return Err(self.range_error("the program ran out of time"));
-                }
-            }
+            self.in_time()?;
+            // The small things each step makes, about.
+            self.room(4096, 256)?;
         }
         Ok(())
+    }
+
+    fn in_time(&self) -> Res<()> {
+        match self.deadline {
+            Some(deadline) if Instant::now() >= deadline => {
+                Err(self.range_error("the program ran out of time"))
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Asks for room for `count` things of `each` bytes, before they are built: an allocation
+    /// that fails stops all of EDM, not the program alone. Nothing says when a piece is let go
+    /// of, so once [`MOST_LARGE`] is given, what the objects hold is measured and counted anew.
+    pub fn room(&mut self, count: usize, each: usize) -> Res<()> {
+        let bytes = count.saturating_mul(each);
+        if bytes > MOST_LARGE - self.given {
+            self.in_time()?;
+            self.given = crate::object::held();
+            // Half, so that a program near the limit is not measured at every turn.
+            if self.given > MOST_LARGE / 2 || bytes > MOST_LARGE - self.given {
+                self.given = self.given.min(MOST_LARGE);
+                return Err(self.range_error("the program asked for too much memory"));
+            }
+        }
+        self.given += bytes;
+        Ok(())
+    }
+
+    /// A moment more, and memory, for a stopped program's error to be put in words, which can
+    /// run code of the program's.
+    pub(crate) fn room_to_say(&mut self) {
+        self.given = 0;
+        self.deadline = Some(Instant::now() + std::time::Duration::from_secs(1));
+    }
+
+    /// Whether there is stack for one level more.
+    pub(crate) fn not_too_deep(&self) -> Res<()> {
+        if crate::stack::low() {
+            return Err(self.range_error("Maximum call stack size exceeded"));
+        }
+        Ok(())
+    }
+
+    /// Puts `more` at the end of `out`, asking for room each time `out` has to grow: many small
+    /// pieces fill the memory as well as one large.
+    pub fn append<T: Clone>(&mut self, out: &mut Vec<T>, more: &[T]) -> Res<()> {
+        self.step()?;
+        let wanted = out.len() + more.len();
+        if wanted > out.capacity() {
+            let grown = wanted.max(out.capacity() * 2);
+            self.room(grown, size_of::<T>())?;
+            out.reserve_exact(grown - out.len());
+        }
+        out.extend_from_slice(more);
+        Ok(())
+    }
+
+    /// [`Interp::room`] for `count` values.
+    pub fn room_for_values(&mut self, count: usize) -> Res<()> {
+        self.room(count, size_of::<Value>())
+    }
+
+    /// Counts what a built-in function made, where nothing else holds it yet.
+    fn count_made(&mut self, made: &Value) -> Res<()> {
+        let (count, each) = match made {
+            Value::String(s) if Rc::strong_count(s) == 1 => (s.len(), size_of::<u16>()),
+            Value::Object(o) if Rc::strong_count(&o.0) == 1 => match &o.borrow().class {
+                Class::Array(items) => (items.len(), size_of::<Value>()),
+                _ => return Ok(()),
+            },
+            _ => return Ok(()),
+        };
+        self.room(count, each)
     }
 
     // ---- scopes

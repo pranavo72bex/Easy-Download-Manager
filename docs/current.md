@@ -167,4 +167,6 @@ files. It does not:
 - 2026-12-22 (edge cases found going over the proofs and tests, fixed under the standing approval for bugs found): numbers at the edge of `u64` in a playlist, a manifest, a page's formats, subtitles, chapters or a schedule's time are refused or held at the most, where they crashed the read.
 - 2026-12-22: a picture-and-sound download whose speed has fallen to a byte a second or less says no time left, as a plain download does; its sum could crash as the speed neared nothing.
 - 2026-12-22: a recorded plan is used only where its ranges cover the file exactly once; a damaged one is planned afresh, so its parts start over instead of joining with bytes missing.
+- 2026-12-22: a saved list with two rows of one id, or an id past counting, restores every row: the odd ones are numbered after the rest, without the login or cookies kept under the old number.
+- 2026-12-22: a script EDM runs (YouTube's player, a proxy configuration script) that nests too deep or fills the memory (512 MB) ends with an error instead of stopping EDM, and setters in it are called.
 - 2026-12-22: a DASH list's byte range that cannot be read is refused; it was ignored, and the whole file fetched for that piece.

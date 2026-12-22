@@ -77,8 +77,7 @@ impl Interp {
     pub fn get(&mut self, o: &Value, key: &Key) -> Res<Value> {
         match o {
             Value::Object(obj) => {
-                if let Class::Proxy(target, handler) = &obj.borrow().class {
-                    let (target, handler) = (target.clone(), handler.clone());
+                if let Some((target, handler)) = obj.proxied() {
                     return crate::builtins::proxy::get(self, &target, &handler, key, o);
                 }
                 let obj = obj.clone();
@@ -113,8 +112,7 @@ impl Interp {
             // Set on a primitive: lost, as sloppy code loses it.
             _ => return Ok(()),
         };
-        if let Class::Proxy(target, handler) = &obj.borrow().class {
-            let (target, handler) = (target.clone(), handler.clone());
+        if let Some((target, handler)) = obj.proxied() {
             return crate::builtins::proxy::set(self, &target, &handler, key, value, o);
         }
         // A typed array's element: the value as a number.
@@ -124,6 +122,7 @@ impl Interp {
             obj.define(key, Prop::data(Value::Number(n), true, true, false));
             return Ok(());
         }
+        self.room_to_grow(&obj, &key, &value)?;
         // Own data property: changed in place, the usual case.
         if let Some(p) = obj.own(&key) {
             match p.slot {
@@ -139,22 +138,22 @@ impl Interp {
                     return Ok(());
                 }
                 Slot::ReadOnly(_) => return Ok(()),
-                Slot::Accessor(Some(setter), _) => {
+                Slot::Accessor(_, Some(setter)) => {
                     self.call(&Value::Object(setter), o.clone(), &[value])?;
                     return Ok(());
                 }
-                Slot::Accessor(None, _) => return Ok(()),
+                Slot::Accessor(_, None) => return Ok(()),
             }
         }
         let mut at = obj.proto();
         while let Some(p) = at {
             if let Some(prop) = p.own(&key) {
                 match prop.slot {
-                    Slot::Accessor(Some(setter), _) => {
+                    Slot::Accessor(_, Some(setter)) => {
                         self.call(&Value::Object(setter), o.clone(), &[value])?;
                         return Ok(());
                     }
-                    Slot::Accessor(None, _) | Slot::ReadOnly(_) => return Ok(()),
+                    Slot::Accessor(_, None) | Slot::ReadOnly(_) => return Ok(()),
                     Slot::Data(_) => break,
                 }
             }
@@ -165,6 +164,27 @@ impl Interp {
         }
         obj.set_own(key, value);
         Ok(())
+    }
+
+    /// Asks for the room an array grows by, where `key` set to `value` makes it longer: an
+    /// element past its end, or its length.
+    pub(crate) fn room_to_grow(&mut self, o: &Obj, key: &Key, value: &Value) -> Res<()> {
+        let Class::Array(items) = &o.borrow().class else {
+            return Ok(());
+        };
+        let len = items.len();
+        let wanted = match (key.as_index(), value) {
+            // Farther past the end than `Obj::define` fills, it is a plain property.
+            (Some(i), _) if i <= len + 1_000_000 => i,
+            (None, Value::Number(n)) if *key == Key::str("length") => {
+                if n.fract() != 0.0 || !(0.0..4294967296.0).contains(n) {
+                    return Err(self.range_error("Invalid array length"));
+                }
+                *n as usize
+            }
+            _ => return Ok(()),
+        };
+        self.room_for_values(wanted.saturating_sub(len))
     }
 
     /// The keys `for … in` walks: enumerable string keys, own first, then the prototypes',

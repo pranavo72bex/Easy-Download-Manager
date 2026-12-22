@@ -63,7 +63,7 @@ pub(super) fn install_reflect(interp: &mut Interp) {
     });
     method(interp, &reflect, "setPrototypeOf", 2, |_, _, a, _| {
         if let Value::Object(o) = arg(a, 0) {
-            o.borrow_mut().proto = arg(a, 1).as_object().cloned();
+            return Ok(Value::Bool(o.set_proto(arg(a, 1).as_object().cloned())));
         }
         Ok(Value::Bool(true))
     });

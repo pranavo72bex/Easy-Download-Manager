@@ -260,6 +260,7 @@ impl Interp {
                 if matches!(pa, Value::String(_)) || matches!(pb, Value::String(_)) {
                     let x = self.to_text(&pa)?;
                     let y = self.to_text(&pb)?;
+                    self.room(x.len() + y.len(), size_of::<u16>())?;
                     let mut out = Vec::with_capacity(x.len() + y.len());
                     out.extend_from_slice(&x);
                     out.extend_from_slice(&y);
@@ -288,13 +289,14 @@ impl Interp {
                         if y == 0 {
                             return Err(self.range_error("Division by zero"));
                         }
-                        x / y
+                        x.checked_div(y).ok_or_else(overflow)?
                     }
                     Binary::Rem => {
                         if y == 0 {
                             return Err(self.range_error("Division by zero"));
                         }
-                        x % y
+                        // The smallest BigInt by -1, which overflows on the way to 0.
+                        x.checked_rem(y).unwrap_or(0)
                     }
                     Binary::Pow => {
                         let e = u32::try_from(y).map_err(|_| overflow())?;
@@ -303,18 +305,13 @@ impl Interp {
                     Binary::BitAnd => x & y,
                     Binary::BitOr => x | y,
                     Binary::BitXor => x ^ y,
-                    Binary::Shl => {
-                        if y >= 0 {
-                            x.checked_shl(y as u32).ok_or_else(overflow)?
+                    // A shift by less than nothing goes the other way.
+                    Binary::Shl | Binary::Shr => {
+                        let by = u32::try_from(y.unsigned_abs()).unwrap_or(u32::MAX);
+                        if (op == Binary::Shl) == (y >= 0) {
+                            shifted_up(x, by).ok_or_else(overflow)?
                         } else {
-                            x >> (-y).min(127)
-                        }
-                    }
-                    Binary::Shr => {
-                        if y >= 0 {
-                            x >> y.min(127)
-                        } else {
-                            x.checked_shl((-y) as u32).ok_or_else(overflow)?
+                            x >> by.min(127)
                         }
                     }
                     Binary::UShr => {
@@ -350,8 +347,7 @@ impl Interp {
         };
         if op == Binary::In {
             let key = self.to_key(a)?;
-            if let Class::Proxy(target, handler) = &o.borrow().class {
-                let (target, handler) = (target.clone(), handler.clone());
+            if let Some((target, handler)) = o.proxied() {
                 return crate::builtins::proxy::has(self, &target, &handler, &key);
             }
             return Ok(Value::Bool(self.has_property(o, &key)));
@@ -371,14 +367,18 @@ impl Interp {
     /// Whether `v`'s prototypes hold `f.prototype` (bound functions look through to their
     /// target).
     pub fn instance_of(&mut self, v: &Value, f: &Obj) -> Res<bool> {
-        if let Class::Function(crate::object::Func::Bound { target, .. }) = &f.borrow().class {
-            let target = target.clone();
-            return self.instance_of(v, &target);
+        let mut f = f.clone();
+        loop {
+            let target = match &f.borrow().class {
+                Class::Function(crate::object::Func::Bound { target, .. }) => target.clone(),
+                _ => break,
+            };
+            f = target;
         }
         let Value::Object(o) = v else {
             return Ok(false);
         };
-        let proto = self.get(&Value::Object(f.clone()), &Key::str("prototype"))?;
+        let proto = self.get(&Value::Object(f), &Key::str("prototype"))?;
         let Value::Object(proto) = proto else {
             return Err(self.type_error("Function has non-object prototype in instanceof check"));
         };
@@ -391,6 +391,14 @@ impl Interp {
         }
         Ok(false)
     }
+}
+
+/// `x << by`, where it fits.
+fn shifted_up(x: i128, by: u32) -> Option<i128> {
+    if x == 0 {
+        return Some(0);
+    }
+    x.checked_shl(by).filter(|up| up >> by == x)
 }
 
 /// `x % y`, the sign of `x`.

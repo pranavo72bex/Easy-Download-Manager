@@ -63,6 +63,12 @@ fn version_four_ranks_mirrors_by_priority_smallest_first() {
 }
 
 #[test]
+fn a_preference_past_counting_is_ranked_last() {
+    let odd = V3.replace("\"10\"", "\"-9223372036854775808\"");
+    assert_eq!(parse(&odd).unwrap().mirrors, parse(V3).unwrap().mirrors);
+}
+
+#[test]
 fn version_three_ranks_mirrors_by_preference_largest_first() {
     // The two rankings run in opposite directions, which is the whole
     // reason this is worth a test rather than a glance.

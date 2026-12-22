@@ -232,7 +232,7 @@ fn rank_of(tag: &quick_xml::events::BytesStart) -> i64 {
         return priority;
     }
     if let Some(preference) = attribute(tag, "preference").and_then(|v| v.parse::<i64>().ok()) {
-        return 1000 - preference;
+        return 1000i64.saturating_sub(preference);
     }
     UNRANKED
 }

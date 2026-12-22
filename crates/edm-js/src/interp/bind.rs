@@ -15,6 +15,9 @@ use super::{Binding, Interp, Res, Scope};
 /// The most items an iteration takes (an endless iterator spread would fill the memory).
 const MOST_ITEMS: usize = 10_000_000;
 
+/// About the bytes one character takes as a string of its own.
+pub(crate) const ONE_CHARACTER: usize = 64;
+
 impl Interp {
     /// Puts `value` into `pattern`: declared in `scope` as `kind` (`var` is declared already, by
     /// hoisting), or assigned where `kind` is none.
@@ -25,6 +28,7 @@ impl Interp {
         scope: &Scope,
         kind: Option<VarKind>,
     ) -> Res<()> {
+        self.not_too_deep()?;
         match pattern {
             Pattern::Name(name) => match kind {
                 Some(VarKind::Let) | Some(VarKind::Const) => {
@@ -119,12 +123,14 @@ impl Interp {
         if builtin {
             if let Value::Object(o) = &v {
                 if let Class::Array(items) = &o.borrow().class {
+                    self.room_for_values(items.len())?;
                     return Ok(Box::new(items.clone().into_iter().map(Ok)));
                 }
             }
         }
         if let Value::String(s) = &v {
             if f.strict_equals(&self.intrinsics.string_iterator) {
+                self.room(s.len(), ONE_CHARACTER)?;
                 let chars: Vec<Value> = code_points(s)
                     .into_iter()
                     .map(|c| Value::String(c.into()))
@@ -165,6 +171,7 @@ impl Interp {
                 return Err(self.range_error("an iteration that does not end"));
             }
         }
+        self.room_for_values(out.len())?;
         Ok(Box::new(out.into_iter().map(Ok)))
     }
 

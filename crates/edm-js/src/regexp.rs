@@ -34,6 +34,10 @@ pub struct Regex {
 /// The most steps one match may take (a pattern that backtracks without end is stopped).
 const MOST_STEPS: usize = 50_000_000;
 
+/// The most parts a pattern is compiled to, each copy a repetition makes counted: repetitions
+/// inside one another multiply.
+const MOST_PARTS: usize = 1_000_000;
+
 #[derive(Clone, Debug)]
 enum Inst {
     Char(u16),
@@ -151,6 +155,7 @@ struct Compiler {
     classes: Vec<Class>,
     regs: usize,
     names: Vec<(String, usize)>,
+    parts: usize,
 }
 
 impl Compiler {
@@ -160,6 +165,10 @@ impl Compiler {
     }
 
     fn node(&mut self, n: &Node) -> Result<(), PatternError> {
+        self.parts += 1;
+        if self.parts > MOST_PARTS {
+            return Err("a pattern too large for EDM".into());
+        }
         match n {
             Node::Empty => {}
             Node::Char(c) => {
@@ -327,6 +336,7 @@ impl Regex {
             classes: Vec::new(),
             regs: 0,
             names: parser.names.clone(),
+            parts: 0,
         };
         c.emit(Inst::Save(0));
         c.node(&tree)?;
@@ -397,6 +407,9 @@ impl Regex {
         regs: &mut Vec<usize>,
         steps: &mut usize,
     ) -> Result<Option<usize>, PatternError> {
+        if crate::stack::low() {
+            return Err("a pattern nested too deeply".into());
+        }
         // Choices to come back to: where, and the captures and registers then.
         let mut stack: Vec<Choice> = Vec::new();
         let (mut pc, mut pos) = (pc, pos);
@@ -436,6 +449,12 @@ impl Regex {
                     hit
                 }
                 Inst::Split(a, b) => {
+                    let each = size_of::<Choice>()
+                        + size_of_val(caps.as_slice())
+                        + size_of_val(regs.as_slice());
+                    if stack.len() * each > crate::interp::MOST_LARGE {
+                        return Err("a pattern that takes too much memory to match".into());
+                    }
                     stack.push((*b, pos, caps.clone(), regs.clone()));
                     pc = *a;
                     true

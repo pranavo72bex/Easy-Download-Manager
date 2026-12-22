@@ -33,6 +33,9 @@ impl std::fmt::Display for SyntaxError {
     }
 }
 
+/// The most links of an expression inside one another.
+const MOST_LINKS: usize = 100_000;
+
 type Parsed<T> = Result<T, SyntaxError>;
 
 /// `src` read as a program.
@@ -93,6 +96,9 @@ struct Parser<'a> {
     in_generator: bool,
     /// Inside an async function: `await` is an operator.
     in_async: bool,
+    /// The most links (`a.b`, `a()`, `a + b`) one inside another in what was read since the chain
+    /// around it began: a loop reads them, so the stack does not say how deep they go.
+    links: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -106,6 +112,7 @@ impl<'a> Parser<'a> {
             no_in: false,
             in_generator: false,
             in_async: false,
+            links: 0,
         })
     }
 
@@ -130,7 +137,20 @@ impl<'a> Parser<'a> {
         self.error(format!("unexpected {what}"))
     }
 
+    /// Reads one more link of a chain.
+    fn link(&mut self) -> Parsed<()> {
+        self.links += 1;
+        if self.links > MOST_LINKS {
+            return self.error("an expression too long for EDM");
+        }
+        Ok(())
+    }
+
     fn advance(&mut self) -> Parsed<()> {
+        // Nothing goes a level deeper without reading a token.
+        if crate::stack::low() {
+            return self.error("a program nested too deeply");
+        }
         self.prev_end = self.tok.end;
         self.tok = self
             .lexer

@@ -37,6 +37,7 @@ pub fn install(interp: &mut Interp) {
 }
 
 fn trap(i: &mut Interp, handler: &Obj, name: &str) -> Res<Option<Value>> {
+    i.not_too_deep()?;
     let f = i.get(&Value::Object(handler.clone()), &Key::str(name))?;
     Ok((!f.is_nullish()).then_some(f))
 }

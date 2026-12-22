@@ -185,7 +185,13 @@ fn install_number_methods(interp: &mut Interp, np: &Obj) {
         let n = this_number(i, this)?;
         let s = match arg(a, 0) {
             Value::Undefined => format!("{n:e}"),
-            v => format!("{:.*e}", i.to_number(&v)? as usize, n),
+            _ => {
+                let digits = int_arg(i, a, 0)?;
+                if !(0.0..=100.0).contains(&digits) {
+                    return Err(i.range_error("toExponential() argument must be between 0 and 100"));
+                }
+                format!("{:.*e}", digits as usize, n)
+            }
         };
         let (m, x) = s.split_once('e').unwrap_or((&s, "0"));
         let x: i32 = x.parse().unwrap_or(0);

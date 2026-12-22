@@ -44,6 +44,7 @@ pub fn install(interp: &mut Interp) {
             out: String::new(),
             indent,
             seen: Vec::new(),
+            asked: 0,
             replacer: arg(a, 1),
         };
         let holder = i.plain_object();
@@ -58,6 +59,7 @@ pub fn install(interp: &mut Interp) {
 }
 
 fn revive(i: &mut Interp, holder: &Value, key: Key, reviver: &Value) -> Res<Value> {
+    i.not_too_deep()?;
     let v = i.get(holder, &key)?;
     if let Value::Object(o) = &v {
         for k in o.own_keys(true) {
@@ -102,6 +104,7 @@ impl Reader<'_> {
     }
 
     fn value(&mut self, i: &mut Interp) -> Res<Value> {
+        i.not_too_deep()?;
         let Some(&c) = self.s.get(self.at) else {
             return self.fail(i);
         };
@@ -234,6 +237,8 @@ struct Writer {
     out: String,
     indent: String,
     seen: Vec<Obj>,
+    /// The length up to which room for `out` has been asked for.
+    asked: usize,
     replacer: Value,
 }
 
@@ -247,6 +252,13 @@ impl Writer {
         v: Value,
         gap: &str,
     ) -> Res<bool> {
+        i.step()?;
+        i.not_too_deep()?;
+        // An object in two places is written twice, one inside another without end.
+        if self.out.len() > self.asked {
+            self.asked = self.out.len() * 2;
+            i.room(self.asked, 1)?;
+        }
         let mut v = v;
         if let Value::Object(_) | Value::BigInt(_) = &v {
             let to_json = i.get_of(&v, &Key::str("toJSON"))?;
@@ -277,7 +289,11 @@ impl Writer {
             } else {
                 "null".into()
             }),
-            Value::String(s) => quote(&mut self.out, s),
+            Value::String(s) => {
+                // Six for one, where every character is written as `\u0000`.
+                i.room(s.len(), 6)?;
+                quote(&mut self.out, s)
+            }
             Value::BigInt(_) => return Err(i.type_error("Do not know how to serialize a BigInt")),
             Value::Undefined | Value::Symbol(_) => return Ok(false),
             Value::Object(o) if o.is_callable() => return Ok(false),

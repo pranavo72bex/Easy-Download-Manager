@@ -97,6 +97,8 @@ impl Interp {
 
     /// `f(…args)` with `this`.
     pub fn call(&mut self, f: &Value, this: Value, args: &[Value]) -> Res<Value> {
+        self.step()?;
+        self.not_too_deep()?;
         let Value::Object(fo) = f else {
             return Err(self.type_error("not a function"));
         };
@@ -126,9 +128,13 @@ impl Interp {
                     new_target: n.data.clone().unwrap_or(Value::Undefined),
                     home: None,
                 });
-                let r = (n.run)(self, &this, args, None);
+                let r = self
+                    .room_for_values(args.len())
+                    .and_then(|()| (n.run)(self, &this, args, None));
                 self.frames.pop();
-                r
+                let made = r?;
+                self.count_made(&made)?;
+                Ok(made)
             }
             Kind::Bound(target, bound_this, mut bound_args) => {
                 bound_args.extend_from_slice(args);
@@ -269,6 +275,7 @@ impl Interp {
         args: &[Value],
         new_target: Option<&Value>,
     ) -> Res<Value> {
+        self.not_too_deep()?;
         let Value::Object(fo) = f else {
             return Err(self.type_error("not a constructor"));
         };

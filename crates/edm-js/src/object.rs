@@ -64,7 +64,114 @@ pub(crate) fn free_all() {
     drop(insides);
 }
 
+/// About how many bytes the objects alive on this thread hold.
+pub(crate) fn held() -> usize {
+    let alive: Vec<Rc<RefCell<Object>>> = MADE.with(|made| {
+        let made = made.borrow();
+        made.all.iter().filter_map(Weak::upgrade).collect()
+    });
+    alive
+        .iter()
+        .filter_map(|object| Some(object.try_borrow().ok()?.holds()))
+        .fold(0, usize::saturating_add)
+}
+
+/// The bytes of a string, shared among all that hold it.
+fn text_holds(s: &Text) -> usize {
+    size_of_val::<[u16]>(s) / Rc::strong_count(s)
+}
+
+fn value_holds(v: &Value) -> usize {
+    size_of::<Value>()
+        + match v {
+            Value::String(s) => text_holds(s),
+            _ => 0,
+        }
+}
+
+/// What an object held: its prototype, properties and inside.
+type Insides = (Option<Obj>, Props, Class);
+
+thread_local! {
+    /// What objects freed while another is being freed held, for that one to let go of; none
+    /// where no object is being freed.
+    static FREEING: RefCell<Option<Vec<Insides>>> = const { RefCell::new(None) };
+}
+
+impl Drop for Object {
+    /// Lets go of what the object held in turn, not one inside another: a long chain of objects
+    /// would run out of stack.
+    fn drop(&mut self) {
+        let insides = (
+            self.proto.take(),
+            std::mem::take(&mut self.props),
+            std::mem::replace(&mut self.class, Class::Ordinary),
+        );
+        let first = FREEING.with(|freeing| {
+            let mut freeing = freeing.borrow_mut();
+            match &mut *freeing {
+                Some(waiting) => {
+                    waiting.push(insides);
+                    None
+                }
+                None => {
+                    *freeing = Some(Vec::new());
+                    Some(insides)
+                }
+            }
+        });
+        let mut next = first;
+        while let Some(insides) = next {
+            drop(insides);
+            next = FREEING.with(|freeing| {
+                let mut freeing = freeing.borrow_mut();
+                let waiting = freeing.as_mut().and_then(Vec::pop);
+                if waiting.is_none() {
+                    *freeing = None;
+                }
+                waiting
+            });
+        }
+    }
+}
+
 impl Object {
+    /// About how many bytes it holds, other objects not counted.
+    fn holds(&self) -> usize {
+        let props = self.props.order.iter().flatten().map(|(key, prop)| {
+            let name = match key {
+                Key::String(s) => text_holds(s),
+                _ => 0,
+            };
+            let value = match &prop.slot {
+                Slot::Data(v) | Slot::ReadOnly(v) => value_holds(v),
+                Slot::Accessor(..) => 0,
+            };
+            size_of::<(Key, Prop)>() + name + value
+        });
+        let inside: usize = match &self.class {
+            Class::Array(items) => items.iter().map(value_holds).sum(),
+            Class::String(s) => text_holds(s),
+            Class::Map(entries)
+            | Class::Set(entries)
+            | Class::WeakMap(entries)
+            | Class::WeakSet(entries) => entries
+                .list
+                .iter()
+                .flatten()
+                .map(|(k, v)| value_holds(k) + value_holds(v))
+                .sum(),
+            Class::Bytes(b) => b.buffer.borrow().len() / Rc::strong_count(&b.buffer),
+            Class::Function(Func::Script(f)) => {
+                let names: usize = f.scope.borrow().values().map(value_holds).sum();
+                names / Rc::strong_count(&f.scope)
+            }
+            Class::Function(Func::Bound { args, .. }) => args.iter().map(value_holds).sum(),
+            _ => 0,
+        };
+        size_of::<Object>() + props.sum::<usize>() + inside
+    }
+
     /// An ordinary object with nothing in it.
     fn empty() -> Object {
         Object {
@@ -104,6 +211,28 @@ impl Obj {
     /// The object, to change.
     pub fn borrow_mut(&self) -> RefMut<'_, Object> {
         self.0.borrow_mut()
+    }
+
+    /// A `Proxy`'s target and handler.
+    pub fn proxied(&self) -> Option<(Obj, Obj)> {
+        match &self.borrow().class {
+            Class::Proxy(target, handler) => Some((target.clone(), handler.clone())),
+            _ => None,
+        }
+    }
+
+    /// Changes the prototype; false, and nothing changed, where that would make a ring, which
+    /// a look along the prototypes would follow without end.
+    pub fn set_proto(&self, proto: Option<Obj>) -> bool {
+        let mut at = proto.clone();
+        while let Some(o) = at {
+            if o.same(self) {
+                return false;
+            }
+            at = o.proto();
+        }
+        self.borrow_mut().proto = proto;
+        true
     }
 
     /// The same object as `other`.

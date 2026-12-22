@@ -29,6 +29,7 @@ pub mod parser;
 pub mod promise;
 pub mod realm;
 pub mod regexp;
+mod stack;
 pub mod typed;
 pub mod value;
 
@@ -45,9 +46,11 @@ pub fn evaluate(program: &str, call: &str, within: std::time::Duration) -> Resul
         .name("edm-js".into())
         .stack_size(STACK)
         .spawn(move || {
+            stack::measure(STACK);
             let mut interp = interp::Interp::new();
             interp.deadline = Some(std::time::Instant::now() + within);
             let said = |interp: &mut interp::Interp, e: value::Value| -> String {
+                interp.room_to_say();
                 interp
                     .to_rust_string(&e)
                     .unwrap_or_else(|_| "an error that cannot be said".into())

@@ -198,6 +198,7 @@ pub fn exec(i: &mut Interp, p: &Obj, s: &Text) -> Res<Value> {
         Class::RegExp(r) => r.clone(),
         _ => return Err(i.type_error("not a RegExp")),
     };
+    i.step()?;
     let pv = Value::Object(p.clone());
     let global = r.flags.contains('g');
     let sticky = r.flags.contains('y');
@@ -306,9 +307,12 @@ pub fn split(i: &mut Interp, pattern: &Value, s: &Text, limit: Value) -> Res<Val
         }
         return Ok(i.array(out));
     }
+    // Each group's text is a copy.
+    i.room(s.len().saturating_mul(r.groups + 1), size_of::<u16>())?;
     let mut last = 0;
     let mut q = 0;
     while q < s.len() {
+        i.step()?;
         let m = r.exec_at(s, q, true).map_err(|e| i.range_error(&e))?;
         let Some(groups) = m else {
             q += 1;
@@ -393,9 +397,9 @@ pub fn replace(i: &mut Interp, pattern: &Value, s: &Text, by: Value) -> Res<Valu
             let v = i.call(&by, Value::Undefined, &args)?;
             i.to_text(&v)?.to_vec()
         } else {
-            expand(&template, s, a, &groups, &r.names)
+            expand(i, &template, s, a, &groups, &r.names)?
         };
-        out.extend_from_slice(&piece);
+        i.append(&mut out, &piece)?;
         last = b;
         if !global {
             if sticky {
@@ -419,12 +423,13 @@ pub fn replace(i: &mut Interp, pattern: &Value, s: &Text, by: Value) -> Res<Valu
 
 /// A replacement string's `$&`, `$1`, `$<name>`, `$\``, `$'`, `$$` filled in.
 pub fn expand(
+    i: &mut Interp,
     template: &[u16],
     s: &[u16],
     at: usize,
     groups: &[Option<(usize, usize)>],
     names: &[(String, usize)],
-) -> Vec<u16> {
+) -> Res<Vec<u16>> {
     let mut out = Vec::with_capacity(template.len());
     let group = |n: usize| -> &[u16] {
         match groups.get(n).copied().flatten() {
@@ -448,15 +453,15 @@ pub fn expand(
                 k += 2;
             }
             0x26 => {
-                out.extend_from_slice(&s[whole.0..whole.1]);
+                i.append(&mut out, &s[whole.0..whole.1])?;
                 k += 2;
             }
             0x60 => {
-                out.extend_from_slice(&s[..whole.0]);
+                i.append(&mut out, &s[..whole.0])?;
                 k += 2;
             }
             0x27 => {
-                out.extend_from_slice(&s[whole.1..]);
+                i.append(&mut out, &s[whole.1..])?;
                 k += 2;
             }
             0x3c if !names.is_empty() => {
@@ -465,7 +470,7 @@ pub fn expand(
                     Some(p) => {
                         let name = String::from_utf16_lossy(&template[k + 2..k + 2 + p]);
                         if let Some((_, g)) = names.iter().find(|(x, _)| *x == name) {
-                            out.extend_from_slice(group(*g));
+                            i.append(&mut out, group(*g))?;
                         }
                         k += 3 + p;
                     }
@@ -482,10 +487,10 @@ pub fn expand(
                     .filter(|x| (b'0' as u16..=b'9' as u16).contains(x))
                     .map(|x| first * 10 + (x - b'0' as u16) as usize);
                 if let Some(t) = two.filter(|t| *t >= 1 && *t < groups.len()) {
-                    out.extend_from_slice(group(t));
+                    i.append(&mut out, group(t))?;
                     k += 3;
                 } else if first >= 1 && first < groups.len() {
-                    out.extend_from_slice(group(first));
+                    i.append(&mut out, group(first))?;
                     k += 2;
                 } else {
                     out.push(c);
@@ -498,5 +503,5 @@ pub fn expand(
             }
         }
     }
-    out
+    Ok(out)
 }
