@@ -26,6 +26,19 @@ fn what_is_sealed_opens_again_and_shows_no_secret() {
     assert_eq!(open_with(&store, &sealed), Opened::Opened(PLAIN.to_vec()));
 }
 
+/// Sealed by chacha20poly1305 0.10.1: a newer one must open what people already have.
+#[test]
+fn a_file_an_earlier_edm_sealed_still_opens() {
+    let store = MemoryStore::default();
+    store.put("test-key", &[7; 32]).unwrap();
+    let sealed = br#"{"dm_secret_store": 1, "alg": "chacha20poly1305", "key": "test-key",
+        "nonce": "CQkJCQkJCQkJCQkJ", "ct": "nxaUvI1ruJQR03WyGzBJI+Z6vdLowU28"}"#;
+    assert_eq!(
+        open_with(&store, sealed),
+        Opened::Opened(b"cookie=1".to_vec())
+    );
+}
+
 #[test]
 fn a_plain_file_is_said_to_be_plain() {
     let store = MemoryStore::default();

@@ -16,7 +16,7 @@
 
 use base64::Engine as _;
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
-use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use sha2::{Digest, Sha256};
 
 /// The rounds of PBKDF2 a passphrase is stretched with: the count OWASP gives for
@@ -83,10 +83,10 @@ pub fn seal(passphrase: &str, plain: &[u8], rounds: u32) -> Result<Sealed, Strin
     let salt = super::random::<16>()?;
     let nonce = super::random::<12>()?;
     let key = key_of(passphrase, &salt, rounds);
-    let cipher = ChaCha20Poly1305::new(Key::from_slice(&key));
+    let cipher = ChaCha20Poly1305::new((&key).into());
     let sealed = cipher
         .encrypt(
-            Nonce::from_slice(&nonce),
+            (&nonce).into(),
             Payload {
                 msg: plain,
                 aad: AAD,
@@ -122,14 +122,12 @@ pub fn open(passphrase: &str, sealed: &Sealed) -> Result<Vec<u8>, NotOpened> {
     let salt = b64.decode(&sealed.salt).map_err(|_| unreadable())?;
     let nonce = b64.decode(&sealed.nonce).map_err(|_| unreadable())?;
     let text = b64.decode(&sealed.ct).map_err(|_| unreadable())?;
-    if nonce.len() != 12 {
-        return Err(unreadable());
-    }
+    let nonce = <&Nonce>::try_from(nonce.as_slice()).map_err(|_| unreadable())?;
     let key = key_of(passphrase, &salt, sealed.rounds);
-    let cipher = ChaCha20Poly1305::new(Key::from_slice(&key));
+    let cipher = ChaCha20Poly1305::new((&key).into());
     cipher
         .decrypt(
-            Nonce::from_slice(&nonce),
+            nonce,
             Payload {
                 msg: &text,
                 aad: AAD,

@@ -180,10 +180,10 @@ fn key_in(store: &dyn SecretStore, name: &str) -> Result<[u8; 32], String> {
 pub fn seal_with(store: &dyn SecretStore, key_name: &str, plain: &[u8]) -> Result<Vec<u8>, String> {
     let key = key_in(store, key_name)?;
     let nonce = random::<12>()?;
-    let cipher = ChaCha20Poly1305::new(Key::from_slice(&key));
+    let cipher = ChaCha20Poly1305::new((&key).into());
     let sealed = cipher
         .encrypt(
-            Nonce::from_slice(&nonce),
+            (&nonce).into(),
             Payload {
                 msg: plain,
                 aad: key_name.as_bytes(),
@@ -220,21 +220,21 @@ pub fn open_with(store: &dyn SecretStore, bytes: &[u8]) -> Opened {
     let (Ok(nonce), Ok(sealed)) = (b64.decode(&envelope.nonce), b64.decode(&envelope.ct)) else {
         return Opened::Failed("the sealed secrets are not readable".to_string());
     };
-    if nonce.len() != 12 {
+    let Ok(nonce) = <&Nonce>::try_from(nonce.as_slice()) else {
         return Opened::Failed("the sealed secrets are not readable".to_string());
-    }
-    let key = match store.get(&envelope.key) {
-        Ok(Some(kept)) if kept.len() == 32 => kept,
-        Ok(_) => {
-            return Opened::Failed(
-                "the key that seals the secrets is not in this computer's store".to_string(),
-            )
-        }
+    };
+    let kept = match store.get(&envelope.key) {
+        Ok(kept) => kept.unwrap_or_default(),
         Err(why) => return Opened::Failed(format!("the store could not be read ({why})")),
     };
-    let cipher = ChaCha20Poly1305::new(Key::from_slice(&key));
+    let Ok(key) = <&Key>::try_from(kept.as_slice()) else {
+        return Opened::Failed(
+            "the key that seals the secrets is not in this computer's store".to_string(),
+        );
+    };
+    let cipher = ChaCha20Poly1305::new(key);
     match cipher.decrypt(
-        Nonce::from_slice(&nonce),
+        nonce,
         Payload {
             msg: &sealed,
             aad: envelope.key.as_bytes(),
