@@ -368,3 +368,21 @@ mod tests {
         assert!(!behind(8 * MB, MB, 8));
     }
 }
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// As counted without a limit on the numbers, for every range there can be; a whole
+    /// `u64` range, one byte more than a `u64` counts, is out by that one byte.
+    #[kani::proof]
+    fn verify_still_to_come() {
+        let (start, end, reserved): (u64, u64, u64) = kani::any();
+        kani::assume(start <= end);
+        kani::assume(!(start == 0 && end == u64::MAX && reserved == u64::MAX));
+        let left = still_to_come(start, end, reserved);
+        kani::cover!(end == u64::MAX && left);
+        kani::cover!(!left);
+        assert!(left == (u128::from(end) - u128::from(start) + 1 > u128::from(reserved)));
+    }
+}

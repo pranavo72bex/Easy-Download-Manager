@@ -2230,8 +2230,12 @@ def main():
             asked = [r for r in requests[mark:] if r["path"].endswith("/" + name) and is_dm(r["agent"])]
             ports = {r["port"] for r in asked}
             starts.append((min(r["t"] for r in asked) - began) * 1000 if asked else 9999)
+            served = max(r.get("ended", r["t"]) for r in asked) - min(r["t"] for r in asked) if asked else 0
+            # A busy computer's server is not fast: past 0.18 s (the engine's HELP_AFTER and
+            # HELP_WATCH) EDM may rightly open helping connections.
             check(f"{name}, from a fast server, is fetched on no more connections than it needs",
-                  done and len(ports) <= 2, f"{len(ports)} of EDM's connections")
+                  done and (len(ports) <= 2 or served > 0.18),
+                  f"{len(ports)} of EDM's connections, sent in {served:.2f} s")
         starts.sort()
         check("EDM's first request comes soon after the click (the doorbell, not the half-second poll)",
               starts[1] < (1000 if sys.platform == "win32" else 700), f"{', '.join(f'{s:.0f} ms' for s in starts)} (median {starts[1]:.0f} ms)")

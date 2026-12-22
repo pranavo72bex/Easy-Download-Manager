@@ -8,7 +8,7 @@
 //! a disk whose writes slow with more of them at once (a spinning disk, a USB hard disk) is
 //! slowed by the connections it is given, not helped. Each write of a part goes through
 //! [`Disk::write`], which counts the time connections spend inside writes; [`govern`] looks
-//! at it every [`WINDOW`]: with writes queued up inside the disk (two or more writers inside
+//! at it every [`WINDOW`] or so: with writes queued up inside the disk (two or more writers inside
 //! a write, on average), it halves the writers let in at once and keeps that only if the whole
 //! rate rose by [`HELPED`]; it is given back, and not tried again for a while, when the rate
 //! did not rise, or once the disk is no longer the limit. A connection kept out of a write
@@ -17,11 +17,12 @@
 //! Where a disk keeps up (an SSD, and a download the network limits) writes are never queued
 //! two deep, and nothing here is ever done.
 
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tokio::sync::Semaphore;
+use tokio::time::Instant;
 
 use super::Job;
 
@@ -30,6 +31,9 @@ mod tests;
 
 /// How often the time spent in writes is looked at.
 const WINDOW: Duration = Duration::from_millis(500);
+
+/// How many windows a look lasts at most, where writes take longer than one.
+const WINDOWS_MOST: u32 = 8;
 
 /// The most writers there ever are: the permits a download starts with, none taken.
 const MOST: usize = 1024;
@@ -55,8 +59,56 @@ pub(in crate::download) struct Disk {
     slots: Semaphore,
     /// The writers let in at once.
     limit: AtomicUsize,
-    /// Nanoseconds the writers have spent inside writes, all together.
-    in_writes: AtomicU64,
+    writes: Mutex<Writes>,
+}
+
+/// The writes under way, and the totals up to `since`.
+struct Writes {
+    under_way: u32,
+    since: Instant,
+    totals: Totals,
+}
+
+/// What the writes have come to since the download began.
+#[derive(Debug, Clone, Copy, Default)]
+struct Totals {
+    /// Time spent inside writes, all writers together, those still under way included: a disk
+    /// so slow that no write has finished is not an idle one.
+    inside: Duration,
+    /// The writes finished, their bytes, and the time they took.
+    finished: u64,
+    bytes: u64,
+    took: Duration,
+}
+
+impl Writes {
+    /// Counts the time up to now.
+    fn count(&mut self) {
+        let now = Instant::now();
+        self.totals.inside += now.duration_since(self.since) * self.under_way;
+        self.since = now;
+    }
+}
+
+/// A write under way; over when dropped, finished or not (a stopped download drops it).
+struct UnderWay<'a>(&'a Mutex<Writes>);
+
+impl<'a> UnderWay<'a> {
+    fn begin(writes: &'a Mutex<Writes>) -> Self {
+        let mut held = crate::lock(writes);
+        held.count();
+        held.under_way += 1;
+        drop(held);
+        UnderWay(writes)
+    }
+}
+
+impl Drop for UnderWay<'_> {
+    fn drop(&mut self) {
+        let mut held = crate::lock(self.0);
+        held.count();
+        held.under_way -= 1;
+    }
 }
 
 impl Default for Disk {
@@ -64,7 +116,11 @@ impl Default for Disk {
         Disk {
             slots: Semaphore::new(MOST),
             limit: AtomicUsize::new(MOST),
-            in_writes: AtomicU64::new(0),
+            writes: Mutex::new(Writes {
+                under_way: 0,
+                since: Instant::now(),
+                totals: Totals::default(),
+            }),
         }
     }
 }
@@ -73,15 +129,26 @@ impl Disk {
     /// Runs `write` once there is room for another writer, and counts the time it takes.
     pub(in crate::download) async fn write<T>(
         &self,
+        bytes: u64,
         write: impl std::future::Future<Output = T>,
     ) -> T {
         // Never closed, so never an error; a closed one would simply let the write through.
         let _slot = self.slots.acquire().await.ok();
-        let began = tokio::time::Instant::now();
+        let _under_way = UnderWay::begin(&self.writes);
+        let began = Instant::now();
         let done = write.await;
-        let took = u64::try_from(began.elapsed().as_nanos()).unwrap_or(u64::MAX);
-        self.in_writes.fetch_add(took, Ordering::Relaxed);
+        let totals = &mut crate::lock(&self.writes).totals;
+        totals.finished += 1;
+        totals.bytes += bytes;
+        totals.took += began.elapsed();
         done
+    }
+
+    /// The totals up to now.
+    fn so_far(&self) -> Totals {
+        let mut held = crate::lock(&self.writes);
+        held.count();
+        held.totals
     }
 
     /// Lets in `limit` writers at once (1 to [`MOST`]).
@@ -105,7 +172,7 @@ impl Disk {
     }
 }
 
-/// What one window showed.
+/// What one look, a window or more, showed.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Sample {
     /// How many writers were inside a write at once, on average.
@@ -114,6 +181,8 @@ pub(super) struct Sample {
     pub(super) rate: f64,
     /// How many connections are at work.
     pub(super) connections: usize,
+    /// How many windows it was looked at for.
+    pub(super) windows: u32,
 }
 
 /// A try at fewer writers, to be judged by the rate it gives.
@@ -165,7 +234,7 @@ impl Governor {
             // It did: kept, and a try that fails later waits no longer than the first.
             self.next_cool = COOL;
         }
-        self.cool = self.cool.saturating_sub(1);
+        self.cool = self.cool.saturating_sub(seen.windows);
         if self.limit < MOST && seen.in_writes < IDLE {
             // The disk keeps up with what is left of the writes: no reason to keep them back.
             self.limit = MOST;
@@ -187,30 +256,55 @@ impl Governor {
     }
 }
 
-/// Looks at the download's writes every [`WINDOW`] until it is aborted, and keeps the writers
-/// let in at the number the disk keeps up with.
+/// Looks at the download's writes until it is aborted, and keeps the writers let in at the
+/// number the disk keeps up with.
 pub(in crate::download) async fn govern(job: Arc<Job>, active: Arc<AtomicUsize>) {
+    watch(&job.disk, &active).await;
+}
+
+/// [`govern`], over the disk alone.
+async fn watch(disk: &Disk, active: &AtomicUsize) {
     let mut governor = Governor::default();
-    let mut at = tokio::time::Instant::now();
-    let mut counted = (
-        job.downloaded.load(Ordering::Relaxed),
-        job.disk.in_writes.load(Ordering::Relaxed),
-    );
+    let mut at = Instant::now();
+    let mut counted = disk.so_far();
+    // The first writes are small and begin with few others under way, so they are quicker than
+    // the rest will be: a try judged against them would seem not to help.
+    let mut first = true;
     loop {
-        tokio::time::sleep(WINDOW).await;
-        let now = (
-            job.downloaded.load(Ordering::Relaxed),
-            job.disk.in_writes.load(Ordering::Relaxed),
-        );
-        let seconds = at.elapsed().as_secs_f64().max(f64::EPSILON);
-        let seen = Sample {
-            in_writes: now.1.saturating_sub(counted.1) as f64 / 1e9 / seconds,
-            rate: now.0.saturating_sub(counted.0) as f64 / seconds,
-            connections: active.load(Ordering::SeqCst),
+        let mut windows = 0;
+        let seen = loop {
+            tokio::time::sleep(WINDOW).await;
+            windows += 1;
+            let connections = active.load(Ordering::SeqCst);
+            let now = disk.so_far();
+            let in_writes =
+                (now.inside - counted.inside).as_secs_f64() / at.elapsed().as_secs_f64();
+            let finished = now.finished - counted.finished;
+            // On a slow disk one write can outlast a window: looked at for longer, until each
+            // writer let in has finished one. With none finished there is no rate to judge by.
+            let each = governor.limit.min(connections) as u64;
+            if in_writes >= IDLE && finished < each && (windows < WINDOWS_MOST || finished == 0) {
+                continue;
+            }
+            // What one writer gets of the disk, times the writers. Bytes over the window would
+            // jump by whole writes, more than the rise a try is judged by.
+            let took = (now.took - counted.took).as_secs_f64().max(f64::EPSILON);
+            let rate = (now.bytes - counted.bytes) as f64 / took * in_writes;
+            (at, counted) = (Instant::now(), now);
+            break Sample {
+                in_writes,
+                rate,
+                connections,
+                windows,
+            };
         };
-        (at, counted) = (tokio::time::Instant::now(), now);
+        if std::mem::take(&mut first) {
+            continue;
+        }
         if let Some(limit) = governor.step(seen) {
-            job.disk.allow(limit).await;
+            disk.allow(limit).await;
+            // Looked at afresh, without the writes that had to end for the limit to hold.
+            (at, counted) = (Instant::now(), disk.so_far());
         }
     }
 }

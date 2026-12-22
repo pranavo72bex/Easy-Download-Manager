@@ -76,13 +76,17 @@ get better. Every run checks that each file arrives whole (SHA-256 verified).
 
 <table>
   <tr>
-    <td align="center" width="72%">
+    <td align="center" width="45%">
       <img src="docs/demo-desktop.gif" alt="EDM on a Mac: five downloads arrive, the small ones finish at once, the two large ones run side by side at up to about 40 MB/s with their parts, speed and time left">
       <br><sub><strong>On a computer</strong>: downloads side by side, and one's own window</sub>
     </td>
     <td align="center" width="28%">
       <img src="docs/demo-phone.gif" alt="EDM on an Android phone: links shared to it arrive as cards, two large ones downloading, three small ones complete">
       <br><sub><strong>On a phone</strong>: links shared to EDM</sub>
+    </td>
+    <td align="center" width="27%">
+      <img src="docs/demo-torrent.gif" alt="EDM on a computer: a torrent is added, its pieces arrive from a local seeder and the file completes">
+      <br><sub><strong>A torrent</strong>: added by its magnet link, shared by a local seeder</sub>
     </td>
   </tr>
 </table>
@@ -158,6 +162,10 @@ Then click any download link: it lands in EDM.
         <img src="docs/settings.png" alt="Options, General: language, theme, text size, starting and updating">
       </picture>
       <br><sub><strong>Options</strong>: light or dark, 14 languages, a setting found by typing</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/about.png" alt="About EDM: version and licence">
+      <br><sub><strong>About</strong>: EDM's version and licence</sub>
     </td>
   </tr>
   <tr>

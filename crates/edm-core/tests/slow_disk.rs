@@ -7,11 +7,12 @@
 //! writes held to 1 MB/s, eight connections to a server that would send 50 MB/s. A connection
 //! reads from the network only once its last piece is written, so what EDM holds stays where it
 //! was once the connections are up, and the server is held back by the network itself. A test
-//! binary of its own: resident memory is the whole process's.
+//! binary of its own: the memory counted is the whole process's.
 
 mod common;
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -30,14 +31,34 @@ const DISK: u64 = 1 << 20;
 /// over eight.
 const PIECE: usize = 64 * 1024;
 const PACE: Duration = Duration::from_millis(10);
-/// How much resident memory may grow while the disk holds downloads back. The bound is
-/// deliberately loose: resident memory includes the allocator's held-but-unused pages, which
-/// fluctuate under CI load, so a tight cap is flaky on a loaded machine. The test's real
-/// guarantee is that memory does not grow without bound as data is downloaded — over six
-/// seconds at disk pace only a few megabytes are written, so any cap far above that still
-/// catches a runaway allocation. Pre-existing flake on `main`, not caused by any window
-/// change.
-const MEMORY_GROWTH_ALLOWANCE_KB: i64 = 30 * 1024;
+/// How much more memory may be held than before the download: about twice what eight connections
+/// take, and half of what reading ahead of the disk would hold (the whole file).
+const GROWTH_ALLOWANCE_KB: i64 = 32 * 1024;
+
+/// The system's allocator, counting the bytes held. Resident memory also counts pages kept after
+/// they are freed: it once grew past 30 MB on a loaded CI machine, and no limit on it was both
+/// safe and worth having. It is printed, not judged.
+struct Counting;
+
+static HELD: AtomicI64 = AtomicI64::new(0);
+
+// SAFETY: every call goes to the system's allocator as it came; the count touches no memory.
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        HELD.fetch_add(layout.size() as i64, Ordering::Relaxed);
+        // SAFETY: the caller's promises, passed on.
+        unsafe { System.alloc(layout) }
+    }
+
+    unsafe fn dealloc(&self, at: *mut u8, layout: Layout) {
+        HELD.fetch_sub(layout.size() as i64, Ordering::Relaxed);
+        // SAFETY: the caller's promises, passed on.
+        unsafe { System.dealloc(at, layout) }
+    }
+}
+
+#[global_allocator]
+static ALLOCATOR: Counting = Counting;
 
 async fn server() -> String {
     let data: Arc<Vec<u8>> = Arc::new((0..SIZE).map(|i| (i % 253) as u8).collect());
@@ -97,21 +118,24 @@ async fn a_slow_disk_slows_the_download_and_does_not_grow_its_memory() {
             }
         }
     });
+    let resident = || memory_stats::memory_stats().map_or(0, |m| m.physical_mem as i64) / 1024;
+    let held = || HELD.load(Ordering::Relaxed);
+    // The server's file is in it already.
+    let before = held();
     let control = options.control.clone();
     let running = {
         let url = format!("{base}/big.bin");
         tokio::spawn(async move { download_reporting(&client(), &url, &options, Some(tx)).await })
     };
-    let resident = || memory_stats::memory_stats().unwrap().physical_mem as i64;
 
     // The connections up and writing.
     tokio::time::sleep(Duration::from_secs(2)).await;
-    let settled = resident();
+    let resident_then = resident();
     let began = (Instant::now(), fetched.load(Ordering::SeqCst));
-    let mut most = settled;
+    let mut most = held();
     while began.0.elapsed() < Duration::from_secs(6) {
-        tokio::time::sleep(Duration::from_millis(250)).await;
-        most = most.max(resident());
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        most = most.max(held());
     }
     let took = began.0.elapsed().as_secs_f64();
     let written = fetched.load(Ordering::SeqCst) - began.1;
@@ -119,14 +143,14 @@ async fn a_slow_disk_slows_the_download_and_does_not_grow_its_memory() {
     let _ = tokio::time::timeout(Duration::from_secs(10), running).await;
     edm_core::slow_part_writes_to(0).await;
 
-    let grew = (most - settled) / 1024;
+    let grew = (most - before) / 1024;
     println!(
-        "resident {} KB after 2 s, at most {grew} KB more in {took:.1} s; {written} bytes \
-         written meanwhile",
-        settled / 1024
+        "at most {grew} KB more held than before the download (resident {resident_then} KB after \
+         2 s, {} KB at the end); {written} bytes written in {took:.1} s",
+        resident()
     );
     assert!(
-        grew < MEMORY_GROWTH_ALLOWANCE_KB,
+        grew < GROWTH_ALLOWANCE_KB,
         "EDM's memory grew {grew} KB while its disk held it back"
     );
     // Held to the disk's pace, give or take a second of it, where the server would have sent

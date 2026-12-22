@@ -55,7 +55,7 @@ mod tests {
         assert!(room >= 32);
         // SAFETY: the room is the string's own allocation, and every byte of it was written
         // (zero) by the wipe, so it may be read as initialised for this check.
-        let bytes = unsafe { std::slice::from_raw_parts(secret.as_ptr(), room) };
+        let bytes = unsafe { std::slice::from_raw_parts(secret.as_mut_ptr(), room) };
         assert!(bytes.iter().all(|&b| b == 0), "{bytes:?}");
     }
 

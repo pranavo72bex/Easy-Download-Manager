@@ -2,43 +2,47 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 412x915]
-"All downloads" 24 4.5 308 37
-"0 downloads" 24 37 308 58
-"Filter" 324 19.5 348 43.5
-"Menu" 376 19.5 400 43.5
-"Nothing queued" 138.5 146 273.5 172
-"Share a link to EDM from any app, or add one here." 16 176 396 225
-"Add URL" 174.5 248.5 237.5 273
-"All" 40.5 888.5 62.5 908
-"Unfinished" 118.5 888.5 190.5 908
-"Places" 235.5 888.5 279.5 908
-"Options" 335 888.5 386 908
+"Places" 28 19.5 52 43.5
+"All downloads" 72 6.5 356 37
+"0 downloads" 72 37 356 56.5
+"Filter" 372 19.5 396 43.5
+"All" 25 82.5 51 105
+"Unfinished" 83 82.5 168 105
+"Finished" 200 82.5 268 105
+"No downloads yet" 129 206 283 232
+"Share a link to EDM from any app, or add one here." 16 236 396 281
+"Add URL" 176.5 305.5 235.5 328
+"Downloads" 22 892.5 87 912
+"Videos" 133.5 892.5 177.5 912
+"Torrents" 227.5 892.5 285.5 912
+"Options" 332 892.5 383 912
 
 [dialog "Options" 880x600]
-"General" 48 131.5 111 156
-"Folders" 48 181.5 111 206
-"Downloads" 48 231.5 129 256
-"Advanced" 48 281.5 120 306
-"Sign-ins" 48 331.5 120 356
-"Downloads" 220 68 860 102
-"Connections per file, Queues with their own limit, Queues that start at a set time" 220 104 860 125
-"Connections per file" 220 158.5 650 183
-"1" 662 147 752 195
-"The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it." 220 197 700 239
-"Presets:" 220 270.5 283 291.5
-"Slow (2)" 299 270.5 362 291.5
-"Normal (8)" 388 270.5 466 291.5
-"Fast (16)" 492 270.5 563 291.5
-"Maximum (32)" 589 270.5 683 291.5
-"Files at once" 220 330.5 650 355
-"3" 662 319 752 367
-"How many files download at the same time." 220 369 700 390
-"Video quality" 220 419.5 686 444
-"Best available" 708 419.5 834 444
-"Sound language" 220 481.5 677 506
-"The video’s own" 699 481.5 834 506
-"Where a video has its sound in several languages, this one is taken; where none speaks it, the video’s own." 220 520 700 525
-"?" 477.5 547.5 486.5 572
-"Restore defaults" 533 547.5 677 572
-"Cancel" 719 547.5 773 572
-"Done" 814 547.5 850 572
+"General" 48 132.5 107 155
+"Folders" 48 182.5 107 205
+"Downloads" 48 232.5 124 255
+"Advanced" 48 295.5 116 318
+"Sign-ins" 48 345.5 116 368
+"Downloads" 228 68 752 99.5
+"Auto-saved" 781 71 853 90.5
+"Connections per file" 241 143 409 165.5
+"1" 649 130.5 739 178.5
+"The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it." 241 174.5 721 213.5
+"Presets:" 241 248.5 299 268
+"Auto" 315 248.5 344 268
+"Slow (2)" 370 248.5 428 268
+"Normal (8)" 454 248.5 526 268
+"Fast (16)" 552 248.5 617 268
+"Maximum (32)" 643 248.5 730 268
+"Files at once" 241 312 351 334.5
+"3" 649 299.5 739 347.5
+"How many files download at the same time." 241 343.5 721 363
+"Video quality" 241 396.5 351 419
+"Best available" 704 396.5 822 419
+"Sound language" 241 461.5 359 484
+"The video’s own" 695 461.5 822 484
+"Where a video has its sound in several languages, this one is taken; where none speaks it, the video’s own." 241 493 721 532
+"Downloads" 80.5 577.5 145.5 597
+"Videos" 309 577.5 353 597
+"Torrents" 520 577.5 578 597
+"Options" 741.5 577.5 792.5 597
