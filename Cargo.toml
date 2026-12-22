@@ -132,6 +132,8 @@ zbus = { version = "5", default-features = false, features = ["async-io", "block
 [workspace.lints.rust]
 # Every public item says what it is for.
 missing_docs = "warn"
+# Kani's proof harnesses are behind `#[cfg(kani)]`; normal builds know the name.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
 
 [workspace.lints.clippy]
 # From Google's Rust style guide: an `unsafe` block says why it is sound (`// SAFETY:`, on every
@@ -202,6 +204,11 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.gpui-pre-windows]
 opt-level = 3
+
+# Debug builds carry no debug symbols for dependencies, so gpui and the external crates take far
+# less disk; EDM's own crates keep full debug info, so a debugger still steps through them.
+[profile.dev.package."*"]
+debug = false
 
 # The same crates optimised in debug builds and tests too: built at opt-level 0, GPUI's layout
 # and painting of a screenful of rows took about 120 ms of a 168 ms frame on the Windows laptop

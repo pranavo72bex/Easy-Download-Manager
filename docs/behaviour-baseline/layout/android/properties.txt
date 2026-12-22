@@ -2,39 +2,42 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 412x915]
-"All downloads" 24 4.5 308 37
-"3 downloads" 24 37 308 58
-"Filter" 324 19.5 348 43.5
-"Menu" 376 19.5 400 43.5
-"report.pdf" 64 71 296 97
-"Waiting for Start queue" 80 115 260 136
-"Resume download" 316 91.5 340 115.5
-"Row menu" 372 91.5 396 115.5
-"holiday.mp4" 64 151 296 177
-"Waiting for Start queue" 80 195 260 216
-"Resume download" 316 171.5 340 195.5
-"Row menu" 372 171.5 396 195.5
-"archive.zip" 64 231 296 257
-"Waiting for Start queue" 80 275 260 296
-"Resume download" 316 251.5 340 275.5
-"Row menu" 372 251.5 396 275.5
-"Add URL" 355 790 381 816
-"All" 40.5 888.5 62.5 908
-"Unfinished" 118.5 888.5 190.5 908
-"Places" 235.5 888.5 279.5 908
-"Options" 335 888.5 386 908
+"Places" 28 19.5 52 43.5
+"All downloads" 72 6.5 356 37
+"3 downloads" 72 37 356 56.5
+"Filter" 372 19.5 396 43.5
+"All" 25 82.5 51 105
+"Unfinished" 83 82.5 168 105
+"Finished" 200 82.5 268 105
+"archive.zip" 64 138.5 296 163
+"Queued" 80 169 124 188.5
+"Resume download" 316 151.5 340 175.5
+"Row menu" 372 151.5 396 175.5
+"holiday.mp4" 64 218.5 296 243
+"Queued" 80 249 124 268.5
+"Resume download" 316 231.5 340 255.5
+"Row menu" 372 231.5 396 255.5
+"report.pdf" 64 298.5 296 323
+"Queued" 80 329 124 348.5
+"Resume download" 316 311.5 340 335.5
+"Row menu" 372 311.5 396 335.5
+"Add URL" 355 798 381 824
+"Downloads" 22 892.5 87 912
+"Videos" 133.5 892.5 177.5 912
+"Torrents" 227.5 892.5 285.5 912
+"Options" 332 892.5 383 912
 
 [dialog "File properties" 560x420]
-"File name" 16 68 544 89
-"report.pdf" 16 91 544 115.5
-"Status" 16 129.5 544 150.5
-"Waiting for Start queue" 16 152.5 544 177
-"Size" 16 191 544 212
-"—" 16 214 544 238.5
-"Category" 16 252.5 544 273.5
-"Documents" 16 275.5 544 300
-"Will be saved to" 16 314 544 335
-"/tmp/edm-golden/Downloads/report.pdf" 16 337 544 351
-"?" 343 375 353 401
-"Cancel" 399 375.5 453 400
-"Save" 494 375.5 530 400
+"File name" 16 68 544 87.5
+"report.pdf" 16 89.5 544 112
+"Status" 16 126 544 145.5
+"Queued" 16 147.5 544 170
+"Size" 16 184 544 203.5
+"—" 16 205.5 544 228
+"Category" 16 242 544 261.5
+"Documents" 16 263.5 544 286
+"Will be saved to" 16 300 544 319.5
+"/tmp/edm-golden/Downloads/report.pdf" 16 321.5 544 344
+"?" 346 375 356 401
+"Cancel" 402 376.5 453 399
+"Save" 495 376.5 529 399

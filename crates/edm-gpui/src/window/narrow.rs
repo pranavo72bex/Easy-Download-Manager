@@ -616,6 +616,33 @@ fn pills(place: &Place, theme: Theme, screen: &Screen, cx: &mut Context<Download
 mod tests {
     use super::*;
 
+    /// The bottom navigation lights the tab a place belongs to: Downloads for every place
+    /// the drawer opens under it, Videos and Torrents on their own tabs.
+    #[test]
+    fn the_bottom_navigation_lights_the_tab_of_the_place_shown() {
+        use bottomnav::lit_tabs;
+        assert_eq!(lit_tabs(&Place::All), [true, false, false, false]);
+        assert_eq!(lit_tabs(&Place::Unfinished), [true, false, false, false]);
+        assert_eq!(lit_tabs(&Place::Finished), [true, false, false, false]);
+        assert_eq!(
+            lit_tabs(&Place::Kind(edm_core::Category::Videos)),
+            [false, true, false, false]
+        );
+        assert_eq!(
+            lit_tabs(&Place::Kind(edm_core::Category::Audio)),
+            [true, false, false, false]
+        );
+        assert_eq!(
+            lit_tabs(&Place::Custom("Music".into())),
+            [true, false, false, false]
+        );
+        assert_eq!(
+            lit_tabs(&Place::Queue("Main queue".into())),
+            [true, false, false, false]
+        );
+        assert_eq!(lit_tabs(&Place::Torrents), [false, false, true, false]);
+    }
+
     /// Every width a desktop window could have had is laid out as before; a phone's is not.
     #[test]
     fn the_desktops_widths_stay_the_desktops() {

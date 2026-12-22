@@ -172,6 +172,19 @@ impl Harness {
         })
     }
 
+    /// Clicks the words `words` on the dialog in front, not on the main window behind it: on a
+    /// phone a page's name (Downloads) is both an Options page and a tab in the bar below, and
+    /// only the one on the dialog opens that page.
+    pub(crate) fn click_in_dialog(&mut self, words: &str) {
+        let (window, drawn) = self.front_dialog();
+        let at = drawn
+            .iter()
+            .find(|d| d.text.as_ref() == words)
+            .unwrap_or_else(|| panic!("the dialog in front has no {words:?}: {:?}", self.texts()))
+            .bounds;
+        self.press_at(window, at.center(), 1);
+    }
+
     /// Scrolls the page of the dialog in front, as a wheel over it does, until `words` are on
     /// it: down first, then back up.
     pub(crate) fn reveal(&mut self, words: &str) {
