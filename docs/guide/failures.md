@@ -608,6 +608,8 @@ the address came from your browser, play the video again and click
 - `a byte range with no start follows nothing`
 - `a byte range of no length`
 - `the initialisation segment's byte range has no start`
+- `the stream names a byte range past counting`
+- `the stream's segment numbers are past counting`
   The playlist is written wrongly.
 - `… did not honour the byte range this stream is cut by`
 - `… answered a byte range with the wrong number of bytes`
