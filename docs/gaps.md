@@ -753,10 +753,9 @@ is needed for it (CN8e).
 
 ### The TorBox example
 
-Its manifest is above. Run on 2026-12-22 against a stand-in server only: `hello`, a `resolve` to
-two files and a missing key each answered as this plan says. **Never run against TorBox**: the
-paths and field names (`torrent_id`, `download_finished`, `files`, `short_name`) come from memory
-and other people's guides, so check them with TorBox's own documentation first.
+An example only: EDM does not ship it, and no step builds or tests it. It shows what a person who
+wants such a service would write and add for themselves; its manifest is above. The service's
+paths and field names are illustrative.
 
 ```python
 #!/usr/bin/env python3
@@ -842,7 +841,7 @@ for line in sys.stdin:
 | CN4c | Many targets are not rows of their own | OPEN · bot · after CN4b · M | Do: more than one target adds the others beside the first, in its queue and folder, as a playlist's videos are added; each keeps the source link and its place among the targets, so it can be resolved again. Where: `connectors/fetch.rs`, `crates/edm-core/src/queue/runner/finish.rs`; the playlist's way in `crates/edm-shell/src/app/lookups.rs`. Test: `three_targets_are_three_rows`, `resuming_the_third_fetches_the_third`. Done when: CI passes. |
 | CN4d | A row does not wait for its connector | OPEN · bot · after CN4b · M | Do: `Entry::connector` and `needs_connector`; ask `plan_item_action` before a run; switching a connector on lets those rows go on, as `paused_by_schedule` does. Where: `crates/edm-core/src/queue.rs`, `queue/runner.rs`, `queue/queues.rs`. Test: `off_pauses_and_on_goes_on`, `one_a_person_paused_stays_paused`, `an_old_queue_file_reads_the_same` (a file without the fields is written back without them). Done when: CI passes. |
 | CN4e | Add URL does not show a connector's choices | OPEN · bot · after CN4b · M | Do: show `choices` where a video's qualities stand; ask once the typing stops for 400 ms, not on each key; say which connector takes the link. Where: `crates/edm-shell/src/app/lookups.rs`, `crates/edm-desktop-base/src/view/add_url.rs`, `crates/edm-gpui/src/dialogs/addurl.rs`. Test: a window test, `a_connectors_choices_are_offered`. Done when: CI passes and `python3 scripts/human-qa.py` does. |
-| CN4f | No guide for writing one | OPEN · bot · after CN4c · S | Do: `docs/connectors.md` from "Folders and the manifest", "Messages" and the TorBox example, with the warning that a connector is not sandboxed; the example's files under `docs/connectors/torbox/`. Where: those; a link in `docs/user-guide.md`. Test: `the_example_manifest_is_valid` in `edm-connector` reads the file itself. Done when: CI passes. |
+| CN4f | No guide for writing one | OPEN · bot · after CN4c · S | Do: `docs/connectors.md` from "Folders and the manifest", "Messages" and the TorBox example, with the warning that a connector is not sandboxed. The example stays text in the guide; nothing of TorBox ships. Where: that file; a link in `docs/user-guide.md`. Test: `the_example_manifest_is_valid` in `edm-connector` reads the manifest out of the guide. Done when: CI passes. |
 | CN5 | Reading video pages is a connector | OPEN · split · after CN4d | The steps below; the reader in the core stays the default until CN5g |
 | CN5a | Two files go round the provider | OPEN · bot · after CN1a · S | Do: add to `Provider` what `choices.rs` and `page_data.rs` call in `youtube` directly, and call it there. Where: `crates/edm-core/src/videopage/{provider,choices,page_data}.rs`. Test: the tests there are; `crates/edm-core/tests/seam_check.rs` if it lists the callers. Done when: `grep -rn 'youtube::' crates/edm-core/src/videopage` names only `provider.rs`, the playlist types and `framed`, and CI passes. |
 | CN5b | The reader takes the core's own types | OPEN · bot · after CN5a · M | Do: the reader takes a plain `Ask` (address, quality, languages, H.264 first or not, sign-in, proxy, folder for kept players) in place of `&download::Options` and the core's switches (`sound_language`, `prefer_h264`, `env`); `provider.rs` fills it in. Where: `crates/edm-core/src/youtube.rs`, `youtube/*.rs`. Test: `youtube_cover.rs`, `youtube_format_match.rs` unchanged. Done when: outside `youtube/framed*` the reader names nothing of `edm-core` that is not from `edm-net`, `edm-media` or `edm-js`, and CI passes. |
