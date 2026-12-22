@@ -157,16 +157,19 @@ android {
     // the build type's own folder that cargoNdkDebug / cargoNdkRelease fill, which wins over
     // main. A folder per build type, so a build of both (`gradle assemble`) never packs one
     // type's library in the other's APK.
+    // Left out under edm.skipCargo: an earlier Gradle build's library there would be packed.
     sourceSets {
         getByName("main") {
             java.srcDirs("../../java")
             jniLibs.srcDirs("src/main/jniLibs")
         }
-        getByName("debug") {
-            jniLibs.srcDir(layout.buildDirectory.get().asFile.resolve("rustJniLibs/debug"))
-        }
-        getByName("release") {
-            jniLibs.srcDir(layout.buildDirectory.get().asFile.resolve("rustJniLibs/release"))
+        if (!dmSkipCargo) {
+            getByName("debug") {
+                jniLibs.srcDir(layout.buildDirectory.get().asFile.resolve("rustJniLibs/debug"))
+            }
+            getByName("release") {
+                jniLibs.srcDir(layout.buildDirectory.get().asFile.resolve("rustJniLibs/release"))
+            }
         }
     }
 
