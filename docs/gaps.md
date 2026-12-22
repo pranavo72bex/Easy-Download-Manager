@@ -74,9 +74,10 @@ a person has on disk depends on it. After them, `queue.json` still opens in the 
    scheduler, limits, checks, the window.
 2. Torrents and reading video sites move out of it into two **connectors**: programs of their
    own that EDM starts and talks to.
-3. Both ship inside EDM, installed and on, so **a person sees no change**. Each can be switched off.
-4. Anybody can write a connector in any language, put its folder in place, and set it up in
-   Options › Connectors (a TorBox key, say).
+3. Both come with EDM and are on, so **a person sees no change** (how they are delivered: CN8f).
+   Each can be switched off.
+4. Anybody can write a connector for themselves, apart from EDM and from the others, in any
+   language, and set it up in Options › Connectors (a TorBox key, say).
 5. `queue.json`, the command line, the messages in `edm-protocol` and `docs/behaviour-contract.md`
    keep working: additions only, each optional.
 
@@ -84,7 +85,7 @@ a person has on disk depends on it. After them, `queue.json` still opens in the 
 
 | About | Decision | Why |
 |---|---|---|
-| Form | A child process. One JSON-RPC 2.0 message a line on its standard input and output; its standard error goes to a log | A crash stops the connector, not EDM; any language |
+| Form | A child process, its standard error kept in a log. Two forms: **short** (the default: started for one link, reads one line, prints one answer, ends) and **staying** (`"stays": true`: JSON-RPC 2.0, one message a line; the shipped two) | A crash stops the connector, not EDM; any language. A person's needs no loop, no ids and no `hello` |
 | `crates/edm-connector` | Pure: no files, sockets, clock, tokio or `unsafe`. `serde`, `serde_json` only | Provable, and the connectors' own programs share it |
 | The supervisor | `crates/edm-core/src/connectors.rs` and `connectors/`; `edm_core::connectors` re-exports `edm_connector`, so the shell and the window name only the core | The core starts downloads; fewer crates in `layers.rs` |
 | Video | The connector *reads a page*. HLS, DASH, joining (`mkvmux`, `mp4mux`, `tsmux`), `videopage/fetch*` and `youtube/framed`'s fetching **stay in the core** | They serve any site's streams the extension catches. A framed format has no address of its own, so it cannot be handed over as an HTTP link |
@@ -98,9 +99,37 @@ a person has on disk depends on it. After them, `queue.json` still opens in the 
 | Android | The two connectors are linked in as libraries behind the same traits; a person's own are not offered | Android 10 and later do not let an app run a program from its writable folder (general knowledge: check it in CN5h) |
 | Protocol to the browser | Stays version 2. What is new is an optional field | Old extensions stay |
 
-**Costs to know before starting.** Two more programs each carry their own runtime and TLS, so the
-installed size may *grow* though EDM's own program shrinks (CN8d measures it; nobody has). A new
-crate changes `Cargo.lock`, which `AGENTS.md` says to ask about first: CN1a asks once for all.
+**Costs to know before starting.** Connectors make the core *simpler*; by themselves they do not
+make EDM *smaller*. Measured on 2026-12-22 (`cargo bloat --release`, macOS arm64, 15.2 MB of code in
+all): torrents are 1.3 MB of it, the YouTube reader 0.3 MB. A program of its own needs its own
+tokio, TLS and HTTP, 1.5 MB in today's program before the standard library. So two programs in the
+package are expected to make the download **larger**. CN8d measures it and CN8f decides how they
+are delivered; that choice is what makes EDM light. A new crate changes `Cargo.lock`, which
+`AGENTS.md` says to ask about first: CN1a asks once for all.
+
+### What moves out, and what stays
+
+**The rule.** A part moves if it brings a library from outside that nothing else uses, or if it
+breaks when somebody else's site changes. Small code of EDM's own that serves any link stays:
+moved, it would cost a program (1.5 MB or more) and save less than that.
+
+Code sizes are from the same measurement, by the names in the functions, so they are near and not exact.
+
+| Part | Code | Verdict |
+|---|---|---|
+| Torrents: `librqbit*`, `edm-torrent`, part of `edm-core/src/torrent*` | 1.3 MB | **Moves** (CN6, CN7): the largest outside library a download does not need |
+| YouTube reader: `edm-core/src/youtube*` less `framed/` | 0.3 MB with `framed/` | **Moves** (CN5): it breaks when the site changes |
+| Other sites' pages: `edm-core/src/pagemedia*` | 0.03 MB | **Moves** into `edm.video` (CN5i): the same work, and no program more |
+| JavaScript: `edm-js` | 0.29 MB | Stays while proxy scripts (`edm-net/src/pac.rs`) need it. `edm.video` has it too |
+| HLS, DASH, joining: `stream`, `dash`, `edm-media` | 0.4 MB | Stays: any site's streams, caught by the extension |
+| FTP: `edm-core/src/ftp*` | 0.17 MB | Stays: a download manager's own work |
+| Grabber: `edm-shell/src/lists/{crawl,offline}*`, its window | 0.08 MB | Stays (contract B60, B61): no outside library, and it works on any site |
+| Metalink, WebDAV, the port of B92 (`clicknload`) | 0.02 MB | Stays: too small to gain anything, and a connector cannot send EDM links unasked |
+| Queue, schedule, categories, checksums, sign-ins, proxies, limits | – | Stays: this is the core |
+| A service or site EDM does not know | – | Never in the core: a person's connector |
+
+**After it** the core is: take a link, ask a connector if one claims it, fetch over HTTP(S) or FTP,
+join streams, check, name, place, queue. A new site or service is then never a reason to change it.
 
 ### Where the code is joined today
 
@@ -126,6 +155,7 @@ elsewhere), and `edm-torrent` by `edm-core` alone.
 | `videopage/provider.rs` | `trait Provider { matches, is_list, is_live_playlist, list_beside, read, playlist }`, `static PROVIDERS: [&dyn Provider; 1]`. `read` answers with **JSON text**: that text is what crosses to the process |
 | `videopage/fetch.rs` | `download_page` parses that text and fetches |
 | `videopage/{choices,page_data}.rs` | Go round the seam: call `youtube::read`, `youtube::watch_page_of`, `youtube::video_id` themselves |
+| `edm-core/src/pagemedia.rs` | `download_from` (called in `download/fetch.rs`) and `card_at` (called in `videopage/choices.rs`): any other site's page |
 | `videopage/fetch/{streams,live}.rs` | `youtube::framed::{fetch, record_live}` |
 | `engine_config.rs`; `edm-shell/src/host/served.rs`; `edm-shell/src/app/update.rs`, `edm-gpui/src/dialogs/about.rs` | `set_kept_players`; `set_player_clients`; `take_unsolved_player` |
 | `edm-desktop-base/src/view/file_info.rs` | Names `edm_core::youtube::{Playlist, PlaylistEntry}` |
@@ -147,6 +177,60 @@ crate the layering knows". Also: versions stand in the root `Cargo.toml` alone, 
 a function 150, every `EDM_` switch is in `edm_core::env`'s table, folder reads are in
 `edm-core/src/folders.rs`, modules are `foo.rs` beside `foo/`.
 
+### A connector anyone can write
+
+The measure: **two small files, made by a button, tried by a button, with no restart of EDM.**
+
+`manifest.json`; only `name`, `entrypoint` and one matcher must be there:
+
+```json
+{ "name": "My site", "entrypoint": "connector.py", "matchers": { "domains": ["example.com"] } }
+```
+
+`connector.py` (run on 2026-12-22 with the system's Python 3.9 and one line of input):
+
+```python
+import json, sys
+ask = json.loads(sys.stdin.readline())
+number = ask["url"].rstrip("/").rsplit("/", 1)[1]
+print(json.dumps({"targets": [{"url": f"https://files.example.com/{number}.zip"}]}))
+```
+
+**The short form.** EDM writes one line, `{"url", "settings", "quality", "cookies"}` (the last two
+only where there are any), and closes the input. The connector prints lines of JSON:
+
+| A line | Means |
+|---|---|
+| `{"said": "Waiting for the site"}` | Words for the row; as many as it likes |
+| `{"targets": […]}` or `{"choices": […]}` | The answer, as under "Messages". What comes after it is not read |
+| `{"error": "Sign in first"}` | It failed; the words are shown on the row |
+
+Ending without an answer is a failure: "My site stopped without an answer. Show log".
+
+**What EDM does so the writer need not:**
+
+- Fills in what the manifest leaves out: `manifest` 1, `id` the folder's name, `version` "1",
+  `modes` `["resolve"]`, `max_inflight` 1, `priority` 50, the rest empty.
+- Starts `.py` with Python 3 (`py -3` on Windows, `python3` elsewhere) and `.js` with `node`; any
+  other file is started itself. A Mac app is given a short `PATH`, so `/opt/homebrew/bin` and
+  `/usr/local/bin` are looked in too. Not found: "My site needs Python 3, which is not on this
+  computer". EDM ships neither.
+- Reads the manifest again when Options › Connectors opens and on Try it. A changed program is
+  used at the next link, as the short form is started for each.
+- **New connector…** asks for a name and a site, makes `connectors/my.<name>/` with the two files
+  above, and opens the folder. **Try it** asks for a link, runs the connector and shows what it
+  answered, or the fault in words with the log. It downloads nothing.
+
+**What keeps one apart from the rest:**
+
+- It gets only links its own manifest matches, only its own settings, and cookies only if allowed.
+- Its own process, log and data folder (`connector-data/<id>/`, which is also where it is started).
+  EDM's own `EDM_…` variables are taken out of its environment.
+- Its saved secrets are replaced by `•••` in its log.
+- A crash, a hang or rubbish fails that link alone. It is ended by the times under "Messages".
+- EDM fetches the file, not the connector: name, folder, resuming, checks and limits are EDM's.
+- It is still a program with the person's rights ("Decided"): apart, but **not** sandboxed.
+
 ### Folders and the manifest
 
 - Ships with EDM: `connectors/<id>/` beside the program (inside `EDM.app/Contents/` on a Mac).
@@ -156,6 +240,8 @@ a function 150, every `EDM_` switch is in `edm_core::env`'s table, folder reads 
 - The folder's name is the ID. An ID that begins `edm.` is taken from the first place only.
 - What a person chose is `connectors.json` in the home: `{"format":1,"order":["edm.torrent"],
   "connectors":{"community.torbox":{"enabled":true,"cookies":false,"settings":{"wait":true}}}}`.
+
+Every field, for a connector with a setting (what may be left out is under "What EDM does"):
 
 ```json
 {
@@ -180,17 +266,21 @@ a function 150, every `EDM_` switch is in `edm_core::env`'s table, folder reads 
 `[{"value","label"}]`); each has `key`, `label`, and may have `description` and `default` (a secret
 may not). A link matches if its scheme, its path's extension or its host (`example.com` matches
 `www.example.com`, not `badexample.com`) is listed. The shipped two have priority 100. **A
-person's order in Options comes before `priority`.** On Windows a `.py` entrypoint cannot be
-started by itself: `entrypoint` may be an object, `{"windows": "torbox.exe", "other": "torbox.py"}`.
+person's order in Options comes before `priority`.** Where the
+program is a different file on Windows, `entrypoint` may be an object,
+`{"windows": "tool.exe", "other": "tool"}`.
 
 ### Messages
+
+This is the **staying** form. The short form carries the same `params` and `result` of
+`connector.resolve` without the envelope, and only that request.
 
 One line, UTF-8, at most 8 MiB, ended by `\n`. EDM asks with an `id`; the connector answers with it.
 
 | EDM sends | Its `params` | The answer's `result` |
 |---|---|---|
 | `connector.hello` | `protocol: 1`, `edm` (version), `locale`, `data_dir`, `network` | `protocol: 1`, `id` |
-| `connector.resolve` | `url`, `settings`, `quality`, `cookies` (if allowed) | one of `targets`, `choices`, `reading` |
+| `connector.resolve` | `url`, `settings`, `quality`, `cookies` (if allowed), `page` (to `edm.video` alone, CN5i) | one of `targets`, `choices`, `reading` |
 | `connector.cancel` (no `id`) | `id` of the request | none |
 | `engine.start` | `row`, `source` (`url` or `file`), `dir`, `only`, `trackers`, `limits`, `setup` | `name`, `info_hash`, `magnet`, `files` |
 | `engine.select_files` | `row`, `only` | `{}` |
@@ -748,7 +838,7 @@ is needed for it (CN8e).
 - Configure opens the form made from `settings_schema`: `bool` a check box, `string` and `int` a
   text box, `secret` a password box showing only "Saved", `select` a pop-up. A wrong value says
   why under its box and is not saved.
-- Add from a folder…; Remove (a person's own only; asks first, deletes its secrets too); Show log.
+- New connector…; Try it…; Add from a folder…; Remove (a person's own only; asks first, deletes its secrets too); Show log.
 - Labels from a manifest are shown as they are, not through `t(…)`.
 
 ### The TorBox example
@@ -758,12 +848,13 @@ wants such a service would write and add for themselves; its manifest is above. 
 paths and field names are illustrative.
 
 ```python
-#!/usr/bin/env python3
 import json, os, sys, time, urllib.parse, urllib.request, uuid
 
 API = os.environ.get("TORBOX_API", "https://api.torbox.app/v1/api/torrents")
+asked = json.loads(sys.stdin.readline())
+key = asked["settings"]["api_key"]
 
-def ask(path, key, form=None):
+def ask(path, form=None):
     headers, body = {"Authorization": f"Bearer {key}"}, None
     if form:
         mark = uuid.uuid4().hex
@@ -773,29 +864,19 @@ def ask(path, key, form=None):
     with urllib.request.urlopen(urllib.request.Request(f"{API}/{path}", body, headers), timeout=30) as r:
         return json.load(r)["data"]
 
-def tell(message):
-    print(json.dumps({"jsonrpc": "2.0", **message}), flush=True)
+torrent = ask("createtorrent", {"magnet": asked["url"]})["torrent_id"]
+while True:
+    found = ask(f"mylist?id={torrent}")
+    if found.get("download_finished"):
+        break
+    print(json.dumps({"said": "TorBox is fetching it"}), flush=True)
+    time.sleep(5)
 
-def resolve(url, settings):
-    key = settings["api_key"]
-    torrent = ask("createtorrent", key, {"magnet": url})["torrent_id"]
-    while not (found := ask(f"mylist?id={torrent}", key)).get("download_finished"):
-        tell({"method": "connector.progress", "params": {"said": "TorBox is fetching it"}})
-        time.sleep(5)
-    query = lambda f: urllib.parse.urlencode({"token": key, "torrent_id": torrent, "file_id": f["id"]})
-    return {"targets": [{"url": ask(f"requestdl?{query(f)}", key), "filename": f["short_name"]} for f in found["files"]]}
+def link(file):
+    query = urllib.parse.urlencode({"token": key, "torrent_id": torrent, "file_id": file["id"]})
+    return {"url": ask(f"requestdl?{query}"), "filename": file["short_name"]}
 
-for line in sys.stdin:
-    call = json.loads(line)
-    if "id" not in call:
-        continue
-    answer = {"id": call["id"]}
-    try:
-        p = call["params"]
-        answer["result"] = {"protocol": 1, "id": "community.torbox"} if call["method"] == "connector.hello" else resolve(p["url"], p["settings"])
-    except Exception as why:
-        answer["error"] = {"code": -32000, "message": type(why).__name__}
-    tell(answer)
+print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 ```
 
 ### Rules for whoever codes a step
@@ -817,11 +898,11 @@ for line in sys.stdin:
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | CN1 | Leave to begin | OPEN · split | CN1a below |
-| CN1a | This release must be out, and the maintainer must say go | OPEN · person · S | Do: ask the maintainer for three words at once: begin; `Cargo.lock` may change for the three new crates (and a zip reader, CN3i, or not); connectors are allowed beside the rule "no helper program". Where: this file; the answer in `docs/current.md`. Test: none, a decision. Done when: this release is tagged, the answers are written and this row is deleted. |
+| CN1a | This release must be out, and the maintainer must say go | OPEN · person · S | Do: show the maintainer "Costs to know before starting" and ask for three words at once: begin; `Cargo.lock` may change for the three new crates (and a zip reader, CN3i, or not); connectors are allowed beside the rule "no helper program", a person's own started with the Python or Node they have. Where: this file; the answer in `docs/current.md`. Test: none, a decision. Done when: this release is tagged, the answers are written and this row is deleted. |
 | CN2 | The pure crate and its proofs | OPEN · split · after CN1a | The steps below; nothing uses the crate yet, so EDM does not change |
 | CN2a | No `edm-connector` crate | OPEN · bot · after CN1a · S | Do: make the crate with the five proved files above and `lib.rs`; `serde`, `serde_json` with `workspace = true`; add its arm `(&[], true, true)`, and `edm-connector` to `edm-core`'s list. Where: `crates/edm-connector/`, root `Cargo.toml`, `tooling/xtask/src/layers.rs` (`manifest_rules`). Test: `a_tie_goes_to_the_earlier_id` in `router.rs`; the layers tests. Done when: CI passes. |
 | CN2b | Kani runs `edm-core` alone | OPEN · bot · after CN2a · S | Do: add `-p edm-connector`; add its `src/**` to both path lists; add the seven proofs to the table of proved code. Where: `scripts/kani-gentle.sh`, `.github/workflows/kani.yml`, `docs/context/kani.md`. Test: plant each bug named above, see its proof fail, take it out. Done when: `bash scripts/kani-gentle.sh` passes with the seven in its output. |
-| CN2c | A manifest cannot be read | OPEN · bot · after CN2a · M | Do: `Manifest`, `Mode`, `Matchers`, `Field`, `Entrypoint` (serde) and `validate_manifest`; unknown fields are ignored, `manifest` other than 1 refused, text over 64 KiB refused. Where: `crates/edm-connector/src/manifest.rs`, tests in `manifest/tests.rs`. Test: `the_example_is_read`, `a_bad_manifest_is_refused` (a table: `../x`, `/x`, `a\b`, NUL, `C:x`, an ID that is not the folder's, two fields of one key, a secret with a default). Done when: CI passes. |
+| CN2c | A manifest cannot be read | OPEN · bot · after CN2a · M | Do: `Manifest`, `Mode`, `Matchers`, `Field`, `Entrypoint` (serde, with the defaults of "A connector anyone can write") and `validate_manifest`, whose errors name the field and say what to write; unknown fields are ignored, `manifest` other than 1 refused, text over 64 KiB refused. Where: `crates/edm-connector/src/manifest.rs`, tests in `manifest/tests.rs`. Test: `the_example_is_read`, `three_fields_are_enough`, `a_bad_manifest_is_refused` (a table: `../x`, `/x`, `a\b`, NUL, `C:x`, an ID that is not the folder's, two fields of one key, a secret with a default). Done when: CI passes. |
 | CN2d | A link has no connector chosen for it | OPEN · bot · after CN2c · S | Do: `matches(url, &Matchers)` and `route_url`; scheme and host whatever their case, the extension from the path without its query. Where: `crates/edm-connector/src/router.rs`. Test: `a_link_goes_where_it_should` (a table: magnet, `.torrent?x=1`, `www.example.com`, `badexample.com`, a disabled one, none). Done when: CI passes. |
 | CN2e | Settings are not checked | OPEN · bot · after CN2c · S | Do: `Value`, `Values`, `validate_settings`, defaults filled in; a `Secret` type whose `Debug` writes `Secret(…)` and which has no `Display`; `log_line(&Values)` built on `redact_for_log`. Where: `crates/edm-connector/src/settings.rs`. Test: `each_kind_is_checked`; `a_secret_is_never_written` (`Debug` and `log_line` do not hold it). Done when: CI passes. |
 | CN2f | Messages have no types | OPEN · bot · after CN2e · M | Do: the requests, answers and notices of "Messages" as serde types; `write_line`, `read_line` (8 MiB at most; not JSON, an unknown `id` and a wrong version are errors, never a panic). Where: `crates/edm-connector/src/rpc.rs`. Test: `each_message_reads_back`, `rubbish_is_an_error`. Done when: CI passes. |
@@ -829,19 +910,22 @@ for line in sys.stdin:
 | CN3a | Installed connectors are not found | OPEN · bot · after CN2f · M | Do: `found(shipped, own) -> Vec<Found>` (each manifest, or why it is bad); the folder reads in `folders.rs`; an entrypoint that is a link out of its folder is refused (`canonicalize`); an `edm.` ID in the person's folder is refused. Where: `crates/edm-core/src/connectors.rs`, `connectors/found.rs`, `folders.rs`, `paths.rs` (`CONNECTORS`, `CONNECTORS_FILE`). Test: `a_bad_folder_does_not_hide_the_others`, `a_link_out_is_refused`. Done when: CI passes. |
 | CN3b | No connector to test with | OPEN · bot · after CN2f · S | Do: a small program that answers `hello` and `resolve`, and by a word in the link hangs, ends, writes rubbish, a 9 MiB line, or 1 MiB on standard error. Where: `crates/edm-test-support/` (a `[[bin]]`, `connector-stand-in`; std alone). Test: its own `it_answers_hello`. Done when: CI passes. |
 | CN3c | A connector's process is not run | OPEN · bot · after CN3a, CN3b · M | Do: `Process`: start it as `host_command` does (`kill_on_drop`, `no_window_async`, `appimage_env`), write while reading, match answers by `id`, drive `ConnectorSession::step`, keep the times under "Messages", standard error to `connectors/<id>.log` (1 MiB, then begun again). Where: `crates/edm-core/src/connectors/process.rs`; copy the way of `crates/edm-net/src/javascript.rs`. Test: `crates/edm-core/tests/connectors.rs`: one test for each misbehaviour of CN3b; `closing_its_input_ends_it`. Done when: CI passes. |
+| CN3j | The short form is not run | OPEN · bot · after CN3c · M | Do: `ask_once`: start it for one link, write the line, close the input, read `said` lines and one answer; `command_for(entrypoint)` (the table of `.py` and `.js`, used by CN3c too); the data folder, the `EDM_…` variables taken out and secrets hidden in the log, for both forms. Where: `crates/edm-core/src/connectors/{once,command}.rs`; the stand-in of CN3b gets `--once`. Test: in `crates/edm-core/tests/connectors.rs`: `one_line_in_one_answer_out`, `no_answer_is_said_in_words`, `a_secret_is_hidden_in_the_log`, `edms_variables_are_not_passed`. Done when: CI passes on the three systems. |
 | CN3d | No one place knows what is on | OPEN · bot · after CN3c · M | Do: `Connectors`: what is found, on and in what order; `route(url)`, `call(id, …)`, `standing(id)`; starts a process when first needed; three ends in 60 s is `Broken`; a changed setting ends the process. Where: `crates/edm-core/src/connectors/registry.rs`. Test: `three_ends_in_a_minute_is_broken` (tokio's paused clock), `one_switched_off_is_never_asked`. Done when: CI passes. |
 | CN3e | Choices are not kept | OPEN · bot · after CN3d · M | Do: read and write `connectors.json` (`write_atomic`; unreadable: set aside as the settings are, the defaults used); secrets in `secretstore` under `dm:connector:{ns}:{id}:{key}`; no system store: say so and do not save the secret. Where: `crates/edm-shell/src/connectors.rs`; the way of `settings/secrets.rs`. Test: `a_secret_is_not_in_the_file` (`MemoryStore`), `an_unreadable_file_is_set_aside`. Done when: CI passes. |
 | CN3f | EDM does not start or close them | OPEN · bot · after CN3e · S | Do: load the registry at the start, pass the language and the network settings, end every process when EDM closes. Where: `crates/edm-shell/src/shell/start.rs` (`start`, `apply`), the place that calls the queue's `shut_down`. Test: `closing_ends_every_connector` in `crates/edm-shell/tests/`. Done when: CI passes. |
 | CN3g | Options has no Connectors page | OPEN · bot · after CN3f · M | Do: `Tab::Connectors`, its place in `TABS`, `tab_settings`; the list, the switch, Move up and down, Show log; not on Android. Shown only with the new switch `EDM_CONNECTORS=1` until CN8e. Where: `crates/edm-desktop-base/src/view/options.rs`; `crates/edm-gpui/src/options/pages.rs` (`built`, `summary`), `options/pages/connectors.rs`, `options/pagelist.rs`; `edm_core::env`'s table. Test: `crates/edm-gpui/src/window_tests/options/connectors.rs`: `one_is_switched_off_and_stays_off`. Done when: CI passes and `python3 scripts/human-qa.py` does. |
 | CN3h | Settings cannot be filled in | OPEN · bot · after CN3g · M | Do: the form from `settings_schema`; errors from `validate_settings` under each box; a saved secret shows "Saved", never itself. Where: `crates/edm-gpui/src/options/pages/connectors/form.rs`. Test: `each_kind_of_setting_is_drawn_and_saved`, `a_saved_secret_is_not_shown`. Done when: CI passes. |
 | CN3i | One cannot be added or removed | OPEN · bot · after CN3g · M | Do: Add from a folder: check the manifest, copy to a temporary folder beside, rename (no links followed, 200 MiB and 2,000 files at most); it starts off, and switching it on asks "This program runs with your rights". Remove asks, ends it, deletes its folder, choices and secrets. A zip only if CN1a allowed a reader; then refuse `..` and full paths in it. Where: `crates/edm-core/src/connectors/install.rs`, `options/pages/connectors.rs`. Test: `a_failed_add_leaves_nothing`, `a_new_one_starts_off`, `removing_takes_its_secrets`. Done when: CI passes. |
+| CN3k | One cannot be begun with a button | OPEN · bot · after CN3i, CN3j · S | Do: New connector…: a name and a site; `my.<name>` through `is_id`, a number added if the folder is there; write the two files of "A connector anyone can write" (kept as `crates/edm-core/src/connectors/template/`, `include_str!`), open the folder. Where: `crates/edm-core/src/connectors/template.rs`, `options/pages/connectors.rs`. Test: `a_new_one_answers_a_link` (made, switched on, asked; passed over where there is no Python), `a_second_of_the_name_is_apart`. Done when: CI passes. |
+| CN3l | Its writer cannot see what is wrong | OPEN · bot · after CN3k, CN4a · S | Do: Try it…: read the manifest again, ask with the link given, show the targets or choices, or the fault, and the log's last 20 lines; add no row. It works for one that is off, after the same question as switching on. Where: `Connectors::try_link` in `connectors/registry.rs`; `options/pages/connectors/try_it.rs`. Test: `trying_downloads_nothing`, `a_bad_manifest_names_its_field`. Done when: CI passes and `python3 scripts/human-qa.py` does. |
 | CN4 | A connector's answer becomes a download | OPEN · split · after CN3f | The steps below; only a person's own connectors use it so far |
 | CN4a | An answer is not checked | OPEN · bot · after CN3d · S | Do: turn a `resolve` answer into `Resolved::{Targets, Choices, Reading}`; refuse a `url` that is not http, https or ftp, a header with a line break, more than 5,000 targets, `reading` from any but `edm.video`; names through `probe::sanitize`. Where: `crates/edm-core/src/connectors/resolved.rs`. Test: `a_file_address_is_refused`, `a_name_cannot_leave_its_folder`. Done when: CI passes. |
 | CN4b | A row's link is not sent to its connector | OPEN · bot · after CN4a · M | Do: at the top of `fetch_reporting`, before the torrent test, ask `route`; one target is fetched under the row's own ID with its headers and `audio_track_url`; `connector.progress` shows as the row's words; Pause sends `connector.cancel`. Resolve again when the row resumes: such links expire. Where: `crates/edm-core/src/download/fetch.rs`, `connectors/fetch.rs`. Test: `crates/edm-core/tests/connectors.rs`: `a_resolved_link_is_downloaded`, `a_resumed_one_is_resolved_again_and_keeps_its_bytes`, `no_connector_changes_nothing`. Done when: CI passes. |
 | CN4c | Many targets are not rows of their own | OPEN · bot · after CN4b · M | Do: more than one target adds the others beside the first, in its queue and folder, as a playlist's videos are added; each keeps the source link and its place among the targets, so it can be resolved again. Where: `connectors/fetch.rs`, `crates/edm-core/src/queue/runner/finish.rs`; the playlist's way in `crates/edm-shell/src/app/lookups.rs`. Test: `three_targets_are_three_rows`, `resuming_the_third_fetches_the_third`. Done when: CI passes. |
 | CN4d | A row does not wait for its connector | OPEN · bot · after CN4b · M | Do: `Entry::connector` and `needs_connector`; ask `plan_item_action` before a run; switching a connector on lets those rows go on, as `paused_by_schedule` does. Where: `crates/edm-core/src/queue.rs`, `queue/runner.rs`, `queue/queues.rs`. Test: `off_pauses_and_on_goes_on`, `one_a_person_paused_stays_paused`, `an_old_queue_file_reads_the_same` (a file without the fields is written back without them). Done when: CI passes. |
 | CN4e | Add URL does not show a connector's choices | OPEN · bot · after CN4b · M | Do: show `choices` where a video's qualities stand; ask once the typing stops for 400 ms, not on each key; say which connector takes the link. Where: `crates/edm-shell/src/app/lookups.rs`, `crates/edm-desktop-base/src/view/add_url.rs`, `crates/edm-gpui/src/dialogs/addurl.rs`. Test: a window test, `a_connectors_choices_are_offered`. Done when: CI passes and `python3 scripts/human-qa.py` does. |
-| CN4f | No guide for writing one | OPEN · bot · after CN4c · S | Do: `docs/connectors.md` from "Folders and the manifest", "Messages" and the TorBox example, with the warning that a connector is not sandboxed. The example stays text in the guide; nothing of TorBox ships. Where: that file; a link in `docs/user-guide.md`. Test: `the_example_manifest_is_valid` in `edm-connector` reads the manifest out of the guide. Done when: CI passes. |
+| CN4f | No guide for writing one | OPEN · bot · after CN4c · S | Do: `docs/connectors.md`: first "A connector anyone can write", one page, for a person who has written one small script; then every field, the staying form and the TorBox example; with the warning that a connector is not sandboxed. The example stays text in the guide; nothing of TorBox ships. Where: that file; a link in `docs/user-guide.md`. Test: `the_guides_manifests_are_valid` in `edm-connector` reads both manifests out of the guide. Done when: CI passes. |
 | CN5 | Reading video pages is a connector | OPEN · split · after CN4d | The steps below; the reader in the core stays the default until CN5g |
 | CN5a | Two files go round the provider | OPEN · bot · after CN1a · S | Do: add to `Provider` what `choices.rs` and `page_data.rs` call in `youtube` directly, and call it there. Where: `crates/edm-core/src/videopage/{provider,choices,page_data}.rs`. Test: the tests there are; `crates/edm-core/tests/seam_check.rs` if it lists the callers. Done when: `grep -rn 'youtube::' crates/edm-core/src/videopage` names only `provider.rs`, the playlist types and `framed`, and CI passes. |
 | CN5b | The reader takes the core's own types | OPEN · bot · after CN5a · M | Do: the reader takes a plain `Ask` (address, quality, languages, H.264 first or not, sign-in, proxy, folder for kept players) in place of `&download::Options` and the core's switches (`sound_language`, `prefer_h264`, `env`); `provider.rs` fills it in. Where: `crates/edm-core/src/youtube.rs`, `youtube/*.rs`. Test: `youtube_cover.rs`, `youtube_format_match.rs` unchanged. Done when: outside `youtube/framed*` the reader names nothing of `edm-core` that is not from `edm-net`, `edm-media` or `edm-js`, and CI passes. |
@@ -851,6 +935,7 @@ for line in sys.stdin:
 | CN5f | The packages hold one program | OPEN · bot · after CN5e · M | Do: put `connectors/edm.video/` (program and manifest) in every package and beside `target/*/edm-gpui` for a run from the tree; sign it as EDM's own program is; the updater replaces it with EDM. Where: `crates/edm-gpui/Cargo.toml` (packager), `tooling/xtask/src/{package,release,tasks,workspace}.rs`, `packaging/{PKGBUILD,nfpm.yaml,flatpak/*.yml}`, `.github/workflows/{release,desktop}.yml`, `crates/edm-shell/src/app/update.rs`. Test: `crates/edm-gpui/tests/packaging.rs`: `each_package_holds_the_connectors`. Done when: CI passes, and each package made in CI answers `hello` from its installed place. |
 | CN5g | The core still reads pages itself | OPEN · bot · after CN5f, CN4d · M | Do: the provider asks `edm.video` through the registry; Android uses the library through `connectors::set_linked`, called in `edm-android`; send the served player clients and take back an unsolved player's name in messages of their own; drop the core's dependency on the reader, on a computer. Where: `videopage/provider.rs`, `crates/edm-core/src/connectors/linked.rs`, `crates/edm-shell/src/host/served.rs`, `app/update.rs`. Test: `off_says_so_in_words`; `youtube_cover.rs` through the program. Done when: CI, `python3 scripts/youtube-check.py` and `python3 scripts/human-qa.py` pass, and reading a page takes no more than 200 ms longer than before (say both times). |
 | CN5h | Android is not checked | OPEN · bot · after CN5g · S | Do: on the emulator, add a video page and a plain file; look that Options does not offer to add a connector. Check what Android's own documentation says of running programs from an app's folder, and correct "Decided". Where: `scripts/android-emulator-check.sh`. Test: that script. Done when: it passes. |
+| CN5i | The core reads other sites' pages itself | OPEN · bot · after CN5g · M | Do: move `pagemedia` to `edm-connector-video`; where an address turned out to be a page, the core asks `edm.video` with `page: true` and gets `targets` (the media, the title as its name) and, for Add URL, `card` (title, picture address); it fetches both itself. With `edm.video` off a page is what it is today when it carries no media. Where: `crates/edm-core/src/{pagemedia.rs,download/fetch.rs,videopage/choices.rs}`, `crates/edm-connector-video/src/pagemedia.rs`, `connectors/resolved.rs`. Test: `pagemedia`'s own tests move with it (count them before and after); `off_a_page_is_a_page`. Done when: CI passes and `python3 scripts/sites-check.py` finds what it found before. |
 | CN6 | A connector can run a download itself | OPEN · split · after CN4d | The steps below; torrents still run in the core |
 | CN6a | The core holds the torrent session itself | OPEN · bot · after CN1a · M | Do: a trait `Engine` with exactly what `torrent.rs`, `run.rs` and `follow.rs` call on `Session` and `Torrent` ("Where the code is joined today"), and one implementation on `edm-torrent`. Where: `crates/edm-core/src/torrent/engine.rs`, `torrent.rs`, `torrent/{run,follow}.rs`. Test: every `torrent*.rs` test unchanged. Done when: `edm_torrent::{Session, Torrent}` are named by `engine.rs` alone, and CI passes. |
 | CN6b | The stand-in connector has no engine | OPEN · bot · after CN3b · S | Do: `engine.start` writes a small file into `dir` with `engine.status` as it goes; pause, resume, remove, `only`; by a word in the link it ends halfway. Where: `crates/edm-test-support/`. Test: its own `it_runs_pauses_and_goes_on`. Done when: CI passes. |
@@ -866,7 +951,8 @@ for line in sys.stdin:
 | CN8b | The extension takes magnets whatever is on | OPEN · bot · after CN8a · M | Do: leave a magnet or `.torrent` click to the browser while nothing that is on takes it; hide the video panel on YouTube while `edm.video` is off. Where: `crates/edm-catcher/src/web/page/clicks.rs` (`magnet_click`), `decide/{menu,media_panel}.rs`. Test: in `edm-catcher`: `a_magnet_is_left_when_nothing_takes_it`, `without_the_field_it_is_taken`. Done when: CI passes and the extension check in Edge does. |
 | CN8c | Settings of the two connectors stand in two places | OPEN · bot · after CN7d · S | Do: BitTorrent's settings stay in `settings.json` and on their page; the Connectors page's Configure for `edm.torrent` goes to that page. With the connector off that page says so at its top. Where: `options/pages/{connectors,torrents}.rs`. Test: `configure_goes_to_bittorrent`. Done when: CI passes. |
 | CN8d | Nobody knows what it costs | OPEN · bot · after CN7d · S | Do: compare with the last release: the installed size of each package, memory at rest and with one torrent, the time from Add to a video's qualities. EDM at rest must run no connector. Where: `scripts/binary-size.py`, `scripts/memory-check.py`; the numbers in `docs/current.md`. Test: `nothing_runs_until_it_is_needed` in `crates/edm-core/tests/connectors.rs`. Done when: the numbers are written, and shown to the maintainer if any is worse by more than a tenth. |
-| CN8e | The contract does not know the page | OPEN · person · after CN8b, CN8c, CN8d · S | Do: with the maintainer's word, change row B43 (seven pages) and add rows for: one switched off, its rows waiting, one added, one removed; then take `EDM_CONNECTORS` out. Where: `docs/behaviour-contract.md`, `docs/current.md`, `docs/how-it-works.md` (the programs EDM starts), `docs/user-guide.md`, `CHANGELOG.md`. Test: `python3 scripts/contract-coverage.py`. Done when: the maintainer said yes in words, and CI and `./scripts/verify.sh --qa` pass. |
+| CN8f | How the two are delivered is not decided | OPEN · person · after CN8d · S | Do: show the maintainer CN8d's numbers and ask for one: (a) both in every package; (b) both in one program, so tokio and TLS are there once; (c) neither in the package, each fetched and its signature checked, as an update is, when first needed. (c) alone makes the download smaller; it needs a connection at the first torrent or video, and packages from a system's own store may not allow it. Advice: (b), unless a small download matters most. Then write the choice as steps here. Where: this file; the answer in `docs/current.md`. Test: none, a decision. Done when: the answer and its steps are written. |
+| CN8e | The contract does not know the page | OPEN · person · after CN8b, CN8c, CN8f · S | Do: with the maintainer's word, change row B43 (seven pages) and add rows for: one switched off, its rows waiting, one added, one removed; then take `EDM_CONNECTORS` out. Where: `docs/behaviour-contract.md`, `docs/current.md`, `docs/how-it-works.md` (the programs EDM starts), `docs/user-guide.md`, `CHANGELOG.md`. Test: `python3 scripts/contract-coverage.py`. Done when: the maintainer said yes in words, and CI and `./scripts/verify.sh --qa` pass. |
 
 ## Kani verification rules
 
