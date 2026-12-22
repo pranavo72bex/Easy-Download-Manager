@@ -627,7 +627,9 @@ fn page_keys_move_a_page_and_end_shows_the_last_row_whole() {
     let _file = settings_file();
     let world = world();
     let mut h = world.harness();
-    h.resize(720.0, 460.0);
+    // Tall enough that more than two rows fit below the chrome on every platform's metrics: the
+    // chrome is taller on Linux and Windows, where 460 points left room for only two.
+    h.resize(720.0, 720.0);
     let names: Vec<String> = (0..40).map(|i| format!("stalled-{i:02}.bin")).collect();
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     add_later(&mut h, &world, &names);

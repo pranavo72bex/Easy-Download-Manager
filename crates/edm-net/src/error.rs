@@ -239,6 +239,15 @@ impl Error {
         }
     }
 
+    /// Whether this failure came after a response had begun — while its body was being read or
+    /// decoded — rather than before any answer arrived. A reset before any answer is a server
+    /// refusing (ask again over HTTP/2); a reset while a body is being read is a dropped
+    /// transfer, resumed the same way and never asked again in HTTP/2's words. The HTTP/2 retry
+    /// in `edm-core`'s `download_reporting` leans on this.
+    pub fn after_a_response_began(&self) -> bool {
+        matches!(self, Error::Network(e) if e.is_body() || e.is_decode())
+    }
+
     /// A failure of a kind EDM acts on, said in `said`.
     pub fn known(kind: FailKind, said: impl Into<String>) -> Error {
         Error::Known {
@@ -565,69 +574,8 @@ pub fn file_error(e: &std::io::Error) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_status_and_a_file_error_are_said_in_words() {
-        assert_eq!(status_line(404), "404 Not Found");
-        assert_eq!(status_line(599), "599");
-        let said = |kind| file_error(&std::io::Error::from(kind));
-        assert_eq!(said(std::io::ErrorKind::NotFound), "it is not there");
-        assert_eq!(
-            said(std::io::ErrorKind::PermissionDenied),
-            "EDM is not allowed to use it"
-        );
-        assert_eq!(
-            said(std::io::ErrorKind::AlreadyExists),
-            "something of that name is already there"
-        );
-        let other = file_error(&std::io::Error::from_raw_os_error(28));
-        assert!(!other.contains("os error"), "{other}");
-        assert_eq!(file_error(&std::io::Error::other("worn out")), "worn out");
-    }
-
-    #[tokio::test]
-    async fn a_redirect_edm_does_not_follow_is_no_file() {
-        let app = axum::Router::new()
-            .route(
-                "/away",
-                axum::routing::get(|| async {
-                    (
-                        axum::http::StatusCode::FOUND,
-                        [(axum::http::header::LOCATION, "file:///etc/passwd")],
-                    )
-                }),
-            )
-            .route(
-                "/nowhere",
-                axum::routing::get(|| async { axum::http::StatusCode::MOVED_PERMANENTLY }),
-            )
-            .route(
-                "/same",
-                axum::routing::get(|| async { axum::http::StatusCode::NOT_MODIFIED }),
-            );
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let client = crate::with_tls(reqwest::Client::builder())
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .unwrap();
-        let ask = |path: &str| client.get(format!("http://{addr}{path}")).send();
-        let why = Error::refused_or(ask("/away").await.unwrap())
-            .await
-            .unwrap_err()
-            .to_string();
-        assert!(why.contains("sent EDM on to file:///etc/passwd"), "{why}");
-        let why = Error::refused_or(ask("/nowhere").await.unwrap())
-            .await
-            .unwrap_err()
-            .to_string();
-        assert!(why.contains("somewhere else"), "{why}");
-        assert!(Error::refused_or(ask("/same").await.unwrap()).await.is_ok());
-    }
-}
+#[path = "error_tests.rs"]
+mod tests;
 
 #[cfg(test)]
 mod kind_tests {

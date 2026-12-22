@@ -2,24 +2,27 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 412x915]
-"All downloads" 40 10 204 74.5
-"3 downloads" 40 74.5 204 116.5
-"Filter" 236 39.5 284 87.5
-"Menu" 340 39.5 388 87.5
-"report.pdf" 128 142.5 256 194.5
-"Waiting for Start queue" 160 230.5 164 272.5
-"Resume download" 220 183.5 268 231.5
-"Row menu" 332 183.5 380 231.5
-"holiday.mp4" 128 302.5 256 354.5
-"Waiting for Start queue" 160 390.5 164 432.5
-"Resume download" 220 343.5 268 391.5
-"Row menu" 332 343.5 380 391.5
-"archive.zip" 128 462.5 256 514.5
-"Waiting for Start queue" 160 550.5 164 592.5
-"Resume download" 220 503.5 268 551.5
-"Row menu" 332 503.5 380 551.5
-"Add URL" 298 665 350 717
-"All" 29.5 862 73.5 901
-"Unfinished" 111 862 198 901
-"Places" 214 862 301 901
-"Options" 317 862 404 901
+"Places" 48 39.5 96 87.5
+"All downloads" 136 13 300 74.5
+"3 downloads" 136 74.5 300 113.5
+"Filter" 332 39.5 380 87.5
+"All" 49 165 100 210.5
+"Unfinished" 162 165 331 210.5
+"Finished" 393 165 412 210.5
+"archive.zip" 128 277.5 256 326
+"Queued" 160 338 164 377
+"Resume download" 220 303.5 268 351.5
+"Row menu" 332 303.5 380 351.5
+"holiday.mp4" 128 437.5 256 486
+"Queued" 160 498 164 537
+"Resume download" 220 463.5 268 511.5
+"Row menu" 332 463.5 380 511.5
+"report.pdf" 128 597.5 256 646
+"Queued" 160 658 164 697
+"Resume download" 220 623.5 268 671.5
+"Row menu" 332 623.5 380 671.5
+"Add URL" 298 681 350 733
+"Downloads" 21.5 870 93.5 909
+"Videos" 120.5 870 192.5 909
+"Torrents" 219.5 870 291.5 909
+"Options" 318.5 870 390.5 909

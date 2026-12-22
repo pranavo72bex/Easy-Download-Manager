@@ -236,3 +236,57 @@ mod tests {
         assert_eq!(meter.spent(now), None);
     }
 }
+
+#[cfg(kani)]
+mod verification {
+    use super::*;
+
+    fn time() -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(u64::from(kani::any::<u32>()))
+    }
+
+    /// Any meter at all, not only one just made: periods begun before and after now.
+    fn meter() -> Meter {
+        Meter {
+            allowance: Allowance {
+                bytes: kani::any(),
+                period: Duration::from_secs(u64::from(kani::any::<u32>())),
+            },
+            began: kani::any::<bool>().then(time),
+            used: kani::any(),
+        }
+    }
+
+    // The unwind bounds are for the standard library: `duration_since` calls
+    // itself once with its arguments swapped.
+    #[kani::proof]
+    #[kani::unwind(3)]
+    fn verify_meter_roll() {
+        let mut meter = meter();
+        let (began, used) = (meter.began, meter.used);
+        meter.roll(time());
+        let kept = meter.began == began && meter.used == used;
+        kani::cover!(began.is_some() && kept);
+        kani::cover!(began.is_some() && !kept);
+        assert!(kept || (meter.began.is_none() && meter.used == 0));
+    }
+
+    #[kani::proof]
+    #[kani::unwind(3)]
+    fn verify_meter_add_then_spent() {
+        let mut meter = meter();
+        let (bytes, now): (u64, _) = (kani::any(), time());
+        meter.add(bytes, now);
+        let limited = meter.allowance.bytes > 0;
+        assert!(!limited || bytes == 0 || (meter.began.is_some() && meter.used >= bytes));
+        let wait = meter.spent(now);
+        kani::cover!(wait.is_some());
+        kani::cover!(limited && wait.is_none());
+        assert!(
+            wait.is_some()
+                == (limited && meter.began.is_some() && meter.used >= meter.allowance.bytes)
+        );
+        // Never held longer than a period, and the step back a clock is allowed.
+        assert!(wait.map_or(true, |wait| wait <= meter.allowance.period + STALE_AHEAD));
+    }
+}
