@@ -73,20 +73,6 @@ doc = false
 bench = false
 
 [[bin]]
-name = "archives"
-path = "fuzz_targets/archives.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "zip_listing"
-path = "fuzz_targets/zip_listing.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
 name = "mp4"
 path = "fuzz_targets/mp4.rs"
 test = false
@@ -110,27 +96,6 @@ bench = false
 [[bin]]
 name = "peer_messages"
 path = "fuzz_targets/peer_messages.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "rar_archive"
-path = "fuzz_targets/rar_archive.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "sevenz_archive"
-path = "fuzz_targets/sevenz_archive.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "signature_files"
-path = "fuzz_targets/signature_files.rs"
 test = false
 doc = false
 bench = false
