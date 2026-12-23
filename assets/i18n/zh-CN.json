@@ -1104,5 +1104,12 @@
  "No connectors yet": "还没有连接器",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "连接器是 EDM 之外的程序，用来查找或获取链接的文件。此处第一个接受链接的连接器会处理它。",
  "It kept stopping. Switch it off and on to try it again.": "它反复停止。请关闭后再打开以重试。",
- "Not switched on: a script was driving the window a moment ago; click again": "未打开：刚才有脚本在操作窗口；请再次点击"
+ "Not switched on: a script was driving the window a moment ago; click again": "未打开：刚才有脚本在操作窗口；请再次点击",
+ "Configure": "配置",
+ "Saved": "已保存",
+ "From {} to {}": "{} 到 {}",
+ "{} or more": "{} 或更大",
+ "{} or less": "{} 或更小",
+ "Write a whole number": "请输入整数",
+ "Choose one": "请选择一项"
 }

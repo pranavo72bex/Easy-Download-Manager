@@ -33,6 +33,7 @@ fn it_answers_hello() {
 fn it_answers_with_the_link() {
     let ask = r#"{"id":2,"method":"connector.resolve","params":{"url":"http://a/b"}}"#;
     let said = told(&format!("{ask}\n"));
-    assert!(said.ends_with("\"id\":2,\"result\":{\"targets\":[{\"url\":\"http://a/b\"}]}}\n"));
+    let answer = r#""id":2,"result":{"targets":[{"url":"http://a/b","filename":""}]}}"#;
+    assert!(said.ends_with(&format!("{answer}\n")));
     assert_eq!(told(&format!("{}\n", ask.replace("/b", "/end"))), "");
 }

@@ -72,10 +72,12 @@ fn a_secret_is_not_in_the_file() {
     assert_eq!((&read, note), (&all, None));
     let keys = ["wait", "many", "api_key"].map(str::to_owned).to_vec();
     assert_eq!(given(&read, &secrets), (keys, Some(secret.clone())));
+    assert_eq!(secrets.keys(&found(Some("a"))), ["api_key"]);
 
     // Emptied, it is forgotten; and with no store it is refused, not written in the file.
     set(&mut all, 2, json!(""), &secrets).unwrap();
     assert_eq!(given(&all, &secrets).1, None);
+    assert_eq!(secrets.keys(&found(Some("a"))), [""; 0]);
     let before = all.clone();
     let said = set(&mut all, 2, json!(secret), &in_store(None)).unwrap_err();
     assert!(

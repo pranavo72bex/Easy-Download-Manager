@@ -7,6 +7,8 @@
 //! switch and its place among them. A change is kept at once.
 
 use super::*;
+
+pub(crate) mod form;
 use edm_core::connectors::manifest::Matchers;
 use edm_shell::connectors::{Choices, Listed};
 
@@ -15,16 +17,28 @@ type Alter = Box<dyn FnOnce(&mut Choices) + Send>;
 impl Options {
     /// Reads the connectors again beside the window, with their choices altered first by `alter`.
     pub(crate) fn change_connectors(&mut self, alter: Option<Alter>, cx: &mut Context<Self>) {
+        self.ask_connectors(
+            move |queue| match alter {
+                Some(alter) => edm_shell::connectors::change(queue, alter),
+                None => edm_shell::connectors::list(queue),
+            },
+            cx,
+        );
+    }
+
+    /// Shows the connectors as `work` gives them, done beside the window.
+    fn ask_connectors(
+        &mut self,
+        work: impl FnOnce(&edm_core::DownloadList) -> (Vec<Listed>, Option<String>) + Send + 'static,
+        cx: &mut Context<Self>,
+    ) {
         let Some(view) = self.view.upgrade() else {
             return;
         };
         let me = cx.entity().downgrade();
         view.update(cx, |view, cx| {
             view.later(
-                move |backend| match alter {
-                    Some(alter) => edm_shell::connectors::change(&backend.queue, alter),
-                    None => edm_shell::connectors::list(&backend.queue),
-                },
+                move |backend| work(&backend.queue),
                 move |_, (all, wrong), cx| {
                     let _ = me.update(cx, |o, cx| {
                         o.connectors = Some(all);
@@ -73,11 +87,19 @@ fn scripted(view: &gpui::Entity<crate::window::list::Downloads>, cx: &gpui::App)
     view.read(cx).port.scripted.by_script()
 }
 
-pub(super) fn connectors(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
+pub(super) fn connectors(
+    o: &mut Options,
+    p: &mut Page,
+    window: &mut Window,
+    cx: &mut Context<Options>,
+) {
     p.note(t(
         "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.",
     ));
-    let Some(all) = &o.connectors else { return };
+    // Taken while they are drawn, for the form draws its boxes from `o`.
+    let Some(all) = o.connectors.take() else {
+        return;
+    };
     if all.is_empty() {
         p.note(t("No connectors yet"));
     }
@@ -127,10 +149,13 @@ pub(super) fn connectors(o: &mut Options, p: &mut Page, cx: &mut Context<Options
                 .gap(px(native::LABEL_GAP))
                 .child(up)
                 .child(down)
-                .child(native::enabled(has_log, show)),
+                .child(native::enabled(has_log, show))
+                .children(form::opener(p, at, one, cx)),
         );
         p.attach();
+        form::form(o, p, one, window, cx);
     }
+    o.connectors = Some(all);
 }
 
 /// What stands under a connector's name: "1.2 · Added by you · Active · magnet links, .torrent".

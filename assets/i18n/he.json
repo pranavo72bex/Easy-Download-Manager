@@ -1104,5 +1104,12 @@
  "No connectors yet": "אין עדיין מחברים",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "מחבר הוא תוכנית לצד EDM שמוצאת או מביאה את הקובץ של קישור. הראשון כאן שמקבל קישור יטפל בו.",
  "It kept stopping. Switch it off and on to try it again.": "הוא נעצר שוב ושוב. יש לכבות ולהפעיל אותו כדי לנסות שוב.",
- "Not switched on: a script was driving the window a moment ago; click again": "לא הופעל: סקריפט שלט בחלון לפני רגע; יש ללחוץ שוב"
+ "Not switched on: a script was driving the window a moment ago; click again": "לא הופעל: סקריפט שלט בחלון לפני רגע; יש ללחוץ שוב",
+ "Configure": "הגדרה",
+ "Saved": "נשמר",
+ "From {} to {}": "מ‑{} עד {}",
+ "{} or more": "{} או יותר",
+ "{} or less": "{} או פחות",
+ "Write a whole number": "יש לכתוב מספר שלם",
+ "Choose one": "יש לבחור אחת"
 }

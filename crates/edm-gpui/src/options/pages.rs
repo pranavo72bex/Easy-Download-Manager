@@ -25,7 +25,7 @@ use crate::window::zoom::px;
 
 mod advanced;
 mod browser;
-mod connectors;
+pub(crate) mod connectors;
 mod downloads;
 mod folders;
 mod general;
@@ -448,7 +448,7 @@ fn built(
         Tab::SaveTo => folders::folders(o, &mut p, window, cx),
         Tab::Downloads => downloads::downloads(o, &mut p, window, cx),
         Tab::Advanced => advanced::advanced(o, &mut p, window, cx),
-        Tab::Connectors => connectors::connectors(o, &mut p, cx),
+        Tab::Connectors => connectors::connectors(o, &mut p, window, cx),
         Tab::SiteLogins => sign_ins::sign_ins(o, &mut p, window, cx),
     }
     p
@@ -651,6 +651,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.advanced.only_through = found.name.clone();
             }
         }
+        "connector" => o.pick_connector(pick.item, i),
         "proxy-kind" => {
             if let Some(kind) = proxy_kinds().get(i) {
                 let p = &mut s.advanced.proxy;

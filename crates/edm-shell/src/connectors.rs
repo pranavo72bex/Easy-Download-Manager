@@ -92,6 +92,24 @@ pub fn change(
     (listed, unsaved.or(unread).or(refused))
 }
 
+/// Keeps `given` as settings of `found`, and [`list`]s the connectors as they are then.
+pub fn fill(
+    queue: &DownloadList,
+    found: &Found,
+    given: Vec<(Field, Value)>,
+) -> (Vec<Listed>, Option<String>) {
+    let secrets = Secrets::at(&crate::settings::home().join(paths::CONNECTORS_FILE));
+    let mut refused = None;
+    let (listed, wrong) = change(queue, |all| {
+        for (field, value) in given {
+            if let Err(why) = all.set(found, &field, value, &secrets) {
+                refused = Some(why);
+            }
+        }
+    });
+    (listed, refused.or(wrong))
+}
+
 /// What each connector is told first: the person's language and how the network may be used.
 pub fn hello(settings: &Settings) -> Hello {
     let language = Some(settings.general.language.clone()).filter(|l| !l.is_empty());
@@ -264,9 +282,23 @@ impl Secrets<'static> {
             ns: edm_core::secretstore::namespace(path),
         }
     }
+
+    /// The keys of `found`'s secrets that are kept.
+    pub fn kept(found: &Found) -> Vec<String> {
+        Self::at(&crate::settings::home().join(paths::CONNECTORS_FILE)).keys(found)
+    }
 }
 
 impl Secrets<'_> {
+    fn keys(&self, found: &Found) -> Vec<String> {
+        let fields = found.manifest.iter().flat_map(|m| &m.settings_schema);
+        fields
+            .filter(|field| field.tag == Tag::Secret)
+            .filter(|field| matches!(self.get(&found.id, field), Ok(Some(_))))
+            .map(|field| field.key.clone())
+            .collect()
+    }
+
     fn name(&self, id: &str, key: &str) -> String {
         format!("dm:connector:{}:{id}:{key}", self.ns)
     }

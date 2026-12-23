@@ -176,6 +176,7 @@ fn open_window(
                 list_only: false,
                 connectors: None,
                 has_connectors,
+                form: None,
             });
             if has_connectors {
                 options.update(cx, |o, cx| o.change_connectors(None, cx));

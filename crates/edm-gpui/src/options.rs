@@ -118,6 +118,8 @@ pub struct Options {
     pub(crate) connectors: Option<Vec<edm_shell::connectors::Listed>>,
     /// Whether there is a Connectors page.
     pub(crate) has_connectors: bool,
+    /// The settings of a connector being filled in.
+    pub(crate) form: Option<pages::connectors::form::Form>,
 }
 
 /// Whether `text` is a number as a number box holds one.
@@ -140,15 +142,22 @@ impl Options {
             return field.clone();
         }
         let text = value(self);
-        if is_number(&text) {
+        let connector = key.starts_with("connector.");
+        // A connector's form says itself what is wrong with a number.
+        if is_number(&text) && !connector {
             self.numbers.insert(key.to_string());
         }
         // A site rule's headers say how they are typed while the field is empty.
-        let hint = key.ends_with(".headers");
+        let hint = if connector {
+            self.connector_hint(key)
+        } else {
+            key.ends_with(".headers")
+                .then(|| t("Name: value | Name: value"))
+        };
         let field = cx.new(|cx| {
             let mut input = InputState::new(window, cx).masked(masked);
-            if hint {
-                input = input.placeholder(t("Name: value | Name: value"));
+            if let Some(hint) = hint {
+                input = input.placeholder(hint);
             }
             input.set_value(text, window, cx);
             input
@@ -351,6 +360,7 @@ impl Options {
             }
             Ok(wanted) => match view.update(cx, |view, cx| view.apply_settings(wanted, cx)) {
                 Ok(()) => {
+                    self.save_connector(cx);
                     self.done = true;
                     window.remove_window();
                 }

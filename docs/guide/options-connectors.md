@@ -19,6 +19,13 @@ For each one:
 - **Move up** and **Move down** change which is asked first.
 - **Show log** opens what the program wrote. It is grey until there is
   something to read.
+- **Configure** opens its settings under it, where it has any; pressed again,
+  it closes them and forgets what was not saved. **Save** keeps them, and so
+  does closing Options with OK or Done. A value that does not fit is not
+  saved, and its box says why: "Write a whole number", "From … to …",
+  "… or more", "… or less" or "Choose one". A password or key is kept in the
+  system's own store for passwords; its box then says only "Saved". Typing
+  replaces it, and emptying what you typed there forgets it.
 
 What may be said here:
 

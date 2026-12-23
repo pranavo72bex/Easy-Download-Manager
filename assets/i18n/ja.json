@@ -1104,5 +1104,12 @@
  "No connectors yet": "コネクタはまだありません",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "コネクタは、リンクのファイルを見つけたり取得したりする、EDM とは別のプログラムです。ここで最初にリンクを受け付けるものが処理します。",
  "It kept stopping. Switch it off and on to try it again.": "何度も停止しました。オフにしてからオンにすると、もう一度試せます。",
- "Not switched on: a script was driving the window a moment ago; click again": "オンにしませんでした: 少し前までスクリプトがウィンドウを操作していました。もう一度クリックしてください"
+ "Not switched on: a script was driving the window a moment ago; click again": "オンにしませんでした: 少し前までスクリプトがウィンドウを操作していました。もう一度クリックしてください",
+ "Configure": "設定",
+ "Saved": "保存済み",
+ "From {} to {}": "{}〜{}",
+ "{} or more": "{} 以上",
+ "{} or less": "{} 以下",
+ "Write a whole number": "整数を入力してください",
+ "Choose one": "1 つ選んでください"
 }

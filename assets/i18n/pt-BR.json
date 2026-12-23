@@ -1104,5 +1104,12 @@
  "No connectors yet": "Nenhum conector ainda",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "Um conector é um programa ao lado do EDM que encontra ou busca o arquivo de um link. O primeiro daqui que aceita um link fica com ele.",
  "It kept stopping. Switch it off and on to try it again.": "Ele parava repetidamente. Desative e ative para tentar de novo.",
- "Not switched on: a script was driving the window a moment ago; click again": "Não ativado: um script controlava a janela há instantes; clique de novo"
+ "Not switched on: a script was driving the window a moment ago; click again": "Não ativado: um script controlava a janela há instantes; clique de novo",
+ "Configure": "Configurar",
+ "Saved": "Salvo",
+ "From {} to {}": "De {} a {}",
+ "{} or more": "{} ou mais",
+ "{} or less": "{} ou menos",
+ "Write a whole number": "Digite um número inteiro",
+ "Choose one": "Escolha uma opção"
 }

@@ -1104,5 +1104,12 @@
  "No connectors yet": "Belum ada konektor",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "Konektor adalah program di samping EDM yang menemukan atau mengambil berkas sebuah tautan. Yang pertama di sini yang menerima tautan akan mendapatkannya.",
  "It kept stopping. Switch it off and on to try it again.": "Konektor ini terus berhenti. Matikan lalu nyalakan untuk mencoba lagi.",
- "Not switched on: a script was driving the window a moment ago; click again": "Tidak dinyalakan: sebuah skrip baru saja mengendalikan jendela; klik lagi"
+ "Not switched on: a script was driving the window a moment ago; click again": "Tidak dinyalakan: sebuah skrip baru saja mengendalikan jendela; klik lagi",
+ "Configure": "Konfigurasikan",
+ "Saved": "Tersimpan",
+ "From {} to {}": "Dari {} sampai {}",
+ "{} or more": "{} atau lebih",
+ "{} or less": "{} atau kurang",
+ "Write a whole number": "Tulis bilangan bulat",
+ "Choose one": "Pilih salah satu"
 }
