@@ -365,6 +365,10 @@ jobs:
       - name: cargo-packager
         run: cargo install cargo-packager --version 0.11.8 --locked
 
+      - name: The AppImage's launcher
+        if: runner.os == 'Linux'
+        run: sh scripts/linux/apprun.sh
+
       # CI is set on every runner, which is what tells the .dmg step to skip
       # the Finder AppleScript a headless machine cannot run.
       - name: Build the installers

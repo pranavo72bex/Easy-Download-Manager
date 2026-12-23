@@ -33,6 +33,7 @@ FORMATS="${EDM_FORMATS:-deb,appimage}"
 echo "== building: $FORMATS"
 # The GPUI window (docs/gaps.md G9); the version is the workspace's own.
 cd crates/edm-gpui
+sh /work/scripts/linux/apprun.sh
 # AppImage tools are themselves AppImages, and a container has no FUSE.
 APPIMAGE_EXTRACT_AND_RUN=1 CARGO_BUILD_RUSTFLAGS="$(sh /work/scripts/release-flags.sh)" cargo packager --release -p edm-gpui --formats "$FORMATS" \
   --out-dir /target/release/bundle
