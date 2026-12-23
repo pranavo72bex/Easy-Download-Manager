@@ -64,15 +64,9 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 Not for this release. The maintainer, 2026-12-22: "make it a plan for next release work, not for
 this release". It stands here at the maintainer's word, though it is no defect found by running.
-
-**The maintainer said yes on 2026-12-23**, with 0.10.7 out (`desktop-v0.10.7`). No code of it is
-written yet: that day's word was to update this plan only. The answers:
-
-- **Begin**: the whole plan, CN9 first, then CN2 to CN8.
-- **`Cargo.lock`** may change for EDM's own new crates only. Nothing from outside, so no zip
-  reader: a connector is added from a folder.
-- **A person's own connector** is allowed beside the rule "no helper program", run with the Python
-  or Node they already have. It starts off, and switching it on warns first.
+**CN9 may be taken now**, on a branch of its own, before 0.10.7 is out (the maintainer, 2026-12-23:
+"meanwhile can we work on next release tasks"). **Take no step from CN2 on while row CN1a is here.**
+Merge none of it into `main` before 0.10.7 is tagged.
 
 One row below is one pull request, one step one commit: CN9 (first) speed and size, CN2 the pure crate, CN3 running and setting
 up, CN4 `resolve`, CN5 the video connector, CN6 `engine`, CN7 the torrent connector, CN8 the
@@ -944,6 +938,8 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
+| CN1 | Leave to begin | OPEN · split | CN1a below |
+| CN1a | This release must be out, and the maintainer must say yes to two things | OPEN · person · S | Do: show the maintainer "Costs to know before starting" and ask for two words at once (begin was said on 2026-12-23): `Cargo.lock` may change for the new crates (and a zip reader, CN3i, or not); connectors are allowed beside the rule "no helper program", a person's own started with the Python or Node they have. Where: this file; the answer in `docs/current.md`. Test: none, a decision. Done when: this release is tagged, the answers are written and this row is deleted. |
 | CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
 | CN9a | Nobody has today's numbers | OPEN · bot · S | Do: on a release build with nothing else running, take each line of the table in "First" three times; write the medians and the commit there, and save the baseline. Where: `python3 scripts/ui-bench.py --save-baseline`, `scripts/launch-latency.py`, `scripts/memory-check.py`, `scripts/binary-size.py`; this file. Test: none, a measurement. Done when: the table has this release's numbers for macOS; Windows' are taken on the laptop. |
 | CN9b | EDM's program grew by a quarter and nobody can say why | OPEN · bot · after CN9a · M | Do: the macOS arm64 program was 19,952,080 bytes in the baseline of commit `f5c9d42d` and is 24,844,960 now. Run `cargo bloat --release -p edm-gpui --crates` at both, compare, and halve the search by commit where a crate's growth is not plain. Take out what is not used; write down what is, with its size. Where: `Cargo.toml` files, `[profile.release]`; `scripts/binary-size.json`. Test: `scripts/binary-size.py`. Done when: each growth over 200 KB has its reason in `docs/current.md`, and no limit of "First" is worse for it. |
