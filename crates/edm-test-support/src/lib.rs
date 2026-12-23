@@ -11,3 +11,21 @@ pub mod load;
 pub mod secrets;
 
 pub use load::allowing_for_load;
+
+/// The connector to test with (`src/bin/connector-stand-in.rs`). Cargo builds it beside the tests
+/// when the whole workspace is tested; for one crate, `cargo build -p edm-test-support` first.
+pub fn connector_stand_in() -> std::path::PathBuf {
+    let exe = std::env::current_exe().unwrap();
+    // target/<profile>/deps/<test>
+    let beside = exe.ancestors().nth(2).unwrap();
+    let program = beside.join(format!(
+        "connector-stand-in{}",
+        std::env::consts::EXE_SUFFIX
+    ));
+    assert!(
+        program.exists(),
+        "{} is not built: cargo build -p edm-test-support",
+        program.display()
+    );
+    program
+}

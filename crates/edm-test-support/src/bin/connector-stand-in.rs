@@ -1,0 +1,67 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A connector to test EDM with (`edm_test_support::connector_stand_in`). It answers `hello`, and
+//! `resolve` with the link it was given, unless a word in that link has it misbehave:
+//! `hang`, `end`, `rubbish`, `long` (a line of 9 MiB) or `noise` (1 MiB on standard error first).
+
+use std::io::{BufRead as _, Write as _};
+
+fn main() -> std::io::Result<()> {
+    let mut out = std::io::stdout();
+    for line in std::io::stdin().lock().lines() {
+        let line = line?;
+        // No number: connector.cancel, or not for this program.
+        let Some(id) = number(&line) else { continue };
+        if line.contains("\"connector.hello\"") {
+            let result = r#"{"protocol":1,"id":"test.stand-in"}"#;
+            writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
+            continue;
+        }
+        let url = text(&line, "url");
+        if url.contains("hang") {
+            continue;
+        }
+        if url.contains("end") {
+            return Ok(());
+        }
+        if url.contains("rubbish") {
+            writeln!(out, "Traceback (most recent call last):")?;
+            continue;
+        }
+        if url.contains("long") {
+            writeln!(out, "{}", "a".repeat(9 * 1024 * 1024))?;
+            continue;
+        }
+        if url.contains("noise") {
+            let line = "n".repeat(1023);
+            for _ in 0..1024 {
+                eprintln!("{line}");
+            }
+        }
+        let progress = r#""method":"connector.progress","params":{"said":"Looking"}"#;
+        writeln!(out, r#"{{"jsonrpc":"2.0",{progress}}}"#)?;
+        let result = format!(r#"{{"targets":[{{"url":"{url}"}}]}}"#);
+        writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
+    }
+    Ok(())
+}
+
+/// The message's own number. Read by hand: this crate has the standard library alone.
+fn number(line: &str) -> Option<u64> {
+    if line.contains("\"connector.cancel\"") {
+        return None;
+    }
+    let after = line.split_once("\"id\":")?.1;
+    let end = after.find(|c: char| !c.is_ascii_digit())?;
+    after[..end].parse().ok()
+}
+
+/// The text called `name`, as it is written in the line; the tests' have nothing escaped.
+fn text<'a>(line: &'a str, name: &str) -> &'a str {
+    line.split_once(&format!("\"{name}\":\""))
+        .and_then(|(_, after)| after.split_once('"'))
+        .map_or("", |(value, _)| value)
+}
