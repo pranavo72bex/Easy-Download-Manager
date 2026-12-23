@@ -8,6 +8,7 @@
 
 use super::process::{Process, Trouble};
 use super::queue_item::Standing;
+use super::resolved::checked;
 use super::router::{route_url, Connector};
 use super::rpc::{Hello, Request, Resolve, Resolved, Status};
 use super::settings::{Value, Values};
@@ -201,6 +202,15 @@ impl Connectors {
     /// Asks the connector `id` what is behind a link; its settings are filled in here, and cookies
     /// taken out where it may not have them. Its words meanwhile go to `said`.
     pub async fn call(
+        &self,
+        id: &str,
+        ask: Resolve,
+        said: mpsc::UnboundedSender<String>,
+    ) -> Result<Resolved, Trouble> {
+        checked(id, self.answer(id, ask, said).await?)
+    }
+
+    async fn answer(
         &self,
         id: &str,
         mut ask: Resolve,

@@ -14,6 +14,7 @@ mod install;
 mod once;
 mod process;
 mod registry;
+mod resolved;
 mod template;
 
 pub use command::{command_for, Program};
