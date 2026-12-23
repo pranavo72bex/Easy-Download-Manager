@@ -73,12 +73,14 @@ earlier commit only: step 5 is its test for this release.
 Do these in order, one test at a time. Build nothing on the Mac: test the files GitHub built.
 
 1. **The maintainer decides: sign the updates or not.** EDM still holds the placeholder update
-   key. Without a real one the release is unsigned and people who have EDM are not offered 0.10.7;
-   they download it from the page. To sign: `docs/RELEASING.md`, "The update-signing key", before
-   the tags. It adds a commit, so CI must be green on that one and the tags go there.
-2. **CI green on the commit to tag.** On `f1e6ac02` two were still going: Desktop (its Arch
-   package), and "Every row on macos-latest", run again because GitHub had no Mac free (it was
-   cancelled before it began). `gh run list --commit <commit>`
+   key, and so do 0.10.1 to 0.10.6: they refuse every manifest, signed or not, so **people who have
+   them are not offered 0.10.7 either way** and download it from the page. A real key in 0.10.7 is
+   what lets 0.10.7 be offered the release after it; without one they are stuck the same way again.
+   To sign: `docs/RELEASING.md`, "The update-signing key", before the tags. It adds a commit, so CI
+   must be green on that one and the tags go there.
+2. **CI green on the commit to tag.** `f1e6ac02` is green, its Arch package too, but for "Every row
+   on macos-latest": GitHub had no Mac free, twice, so it never ran. It reports and does not block.
+   `gh run list --commit <commit>`
 3. **Push the app's and Android's tags**, on that commit: `desktop-v0.10.7` and `android-v0.10.7`.
    Each makes a draft release that only the maintainer sees. Not `v3.7.0` yet: see step 7.
 4. **MacBook:** download the desktop draft (`gh release download desktop-v0.10.7`), check
