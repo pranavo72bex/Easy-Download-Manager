@@ -10,12 +10,19 @@ pub use edm_connector::{manifest, queue_item, router, rpc, session, settings};
 
 mod command;
 mod found;
+mod install;
 mod once;
 mod process;
 mod registry;
 
 pub use command::{command_for, Program};
 pub use found::{found, Found};
+pub use install::{install, uninstall};
 pub use once::ask_once;
 pub use process::{Process, Trouble};
 pub use registry::{Chosen, Connectors};
+
+/// Where the connector `id` keeps what it wants to, and is started; EDM's `home` holds it.
+fn data_folder(home: &std::path::Path, id: &str) -> std::path::PathBuf {
+    home.join("connector-data").join(id)
+}

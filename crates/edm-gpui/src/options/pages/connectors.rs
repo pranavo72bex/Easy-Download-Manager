@@ -10,17 +10,25 @@ use super::*;
 
 pub(crate) mod form;
 use edm_core::connectors::manifest::Matchers;
+use edm_shell::app::backend::Backend;
 use edm_shell::connectors::{Choices, Listed};
 
 type Alter = Box<dyn FnOnce(&mut Choices) + Send>;
+
+/// What was clicked for a connector and waits for a yes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Asked {
+    SwitchOn,
+    Remove,
+}
 
 impl Options {
     /// Reads the connectors again beside the window, with their choices altered first by `alter`.
     pub(crate) fn change_connectors(&mut self, alter: Option<Alter>, cx: &mut Context<Self>) {
         self.ask_connectors(
-            move |queue| match alter {
-                Some(alter) => edm_shell::connectors::change(queue, alter),
-                None => edm_shell::connectors::list(queue),
+            move |backend| match alter {
+                Some(alter) => edm_shell::connectors::change(&backend.queue, alter),
+                None => edm_shell::connectors::list(&backend.queue),
             },
             cx,
         );
@@ -29,7 +37,7 @@ impl Options {
     /// Shows the connectors as `work` gives them, done beside the window.
     fn ask_connectors(
         &mut self,
-        work: impl FnOnce(&edm_core::DownloadList) -> (Vec<Listed>, Option<String>) + Send + 'static,
+        work: impl FnOnce(&Backend) -> (Vec<Listed>, Option<String>) + Send + 'static,
         cx: &mut Context<Self>,
     ) {
         let Some(view) = self.view.upgrade() else {
@@ -38,7 +46,7 @@ impl Options {
         let me = cx.entity().downgrade();
         view.update(cx, |view, cx| {
             view.later(
-                move |backend| work(&backend.queue),
+                work,
                 move |_, (all, wrong), cx| {
                     let _ = me.update(cx, |o, cx| {
                         o.connectors = Some(all);
@@ -51,25 +59,57 @@ impl Options {
         });
     }
 
+    /// Its switch was clicked. A person's own is switched on only after a yes.
     fn switch_connector(&mut self, at: usize, cx: &mut Context<Self>) {
         let Some(one) = self.connectors.iter().flatten().nth(at) else {
             return;
         };
-        let (id, mut choice) = (one.found.id.clone(), one.choice.clone());
-        choice.enabled = !choice.enabled;
+        if one.found.folder.is_some() && !one.choice.enabled {
+            return self.ask_first(at, Asked::SwitchOn, cx);
+        }
+        let on = !one.choice.enabled;
+        self.set_connector(one.clone(), on, cx);
+    }
+
+    fn set_connector(&mut self, one: Listed, on: bool, cx: &mut Context<Self>) {
+        let id = one.found.id;
+        let alter = move |all: &mut Choices| {
+            all.connectors.entry(id).or_insert(one.choice).enabled = on;
+        };
+        self.change_connectors(Some(Box::new(alter)), cx);
+    }
+
+    fn ask_first(&mut self, at: usize, what: Asked, cx: &mut Context<Self>) {
+        let one = self.connectors.iter().flatten().nth(at);
+        self.asked = one.map(|one| (one.found.id.clone(), what));
+        cx.notify();
+    }
+
+    /// The question under the connector `one` was answered with yes.
+    fn yes(&mut self, one: Listed, what: Asked, cx: &mut Context<Self>) {
+        self.asked = None;
+        if what == Asked::Remove {
+            let work = move |backend: &Backend| edm_shell::connectors::remove(backend, &one.found);
+            return self.ask_connectors(work, cx);
+        }
         // What makes EDM run a program is a person's to set.
         let scripted = |view: gpui::Entity<_>| scripted(&view, cx);
-        if choice.enabled && self.view.upgrade().is_some_and(scripted) {
+        if self.view.upgrade().is_some_and(scripted) {
             self.says = Some(
                 t("Not switched on: a script was driving the window a moment ago; click again")
                     .into(),
             );
             return cx.notify();
         }
-        let alter = move |all: &mut Choices| {
-            all.connectors.entry(id).or_insert(choice.clone()).enabled = choice.enabled;
-        };
-        self.change_connectors(Some(Box::new(alter)), cx);
+        self.set_connector(one, true, cx);
+    }
+
+    /// Adds the connector in `from`, a folder or a zip file.
+    pub(crate) fn add_connector(&mut self, from: std::path::PathBuf, cx: &mut Context<Self>) {
+        self.ask_connectors(
+            move |backend| edm_shell::connectors::add(&backend.queue, &from),
+            cx,
+        );
     }
 
     /// Has the one at `at` change places with the one after it.
@@ -150,12 +190,75 @@ pub(super) fn connectors(
                 .child(up)
                 .child(down)
                 .child(native::enabled(has_log, show))
-                .children(form::opener(p, at, one, cx)),
+                .children(form::opener(p, at, one, cx))
+                .children(remover(p, at, one, cx)),
         );
         p.attach();
+        question(o, p, one, cx);
         form::form(o, p, one, window, cx);
     }
     o.connectors = Some(all);
+    let folder = button(p, "connector-add", t("Add from a folder…"));
+    let zip = button(p, "connector-add-zip", t("Add from a zip file…"));
+    p.add(
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(px(native::LABEL_GAP))
+            .child(folder.on_click(cx.listener(|o, _, _, cx| {
+                o.choose_folder(cx, |o, folder, cx| o.add_connector(folder.into(), cx));
+            })))
+            .child(zip.on_click(cx.listener(|_, _, _, cx| {
+                let asked = crate::platform::services::Asked {
+                    filter: Some(("zip", &["zip"])),
+                    ..Default::default()
+                };
+                crate::platform::services::ask_then(asked, cx, Options::add_connector);
+            }))),
+    );
+}
+
+/// Remove…, for a person's own.
+fn remover(
+    p: &Page,
+    at: usize,
+    one: &Listed,
+    cx: &mut Context<Options>,
+) -> Option<impl IntoElement> {
+    one.found.folder.as_ref()?;
+    let remove = button(p, ("connector-remove", at), t("Remove…"));
+    Some(remove.on_click(cx.listener(move |o, _, _, cx| o.ask_first(at, Asked::Remove, cx))))
+}
+
+/// What waits for a yes, asked under the connector it is about.
+fn question(o: &Options, p: &mut Page, one: &Listed, cx: &mut Context<Options>) {
+    let Some((_, what)) = o.asked.as_ref().filter(|(id, _)| *id == one.found.id) else {
+        return;
+    };
+    let (what, one) = (*what, one.clone());
+    let (words, go) = match what {
+        Asked::SwitchOn => (
+            t("This program runs with your rights. Switch it on only if you trust who made it."),
+            button(p, "connector-yes", t("Switch on")),
+        ),
+        Asked::Remove => (
+            t("Its folder is deleted, with its settings, its saved passwords and all it kept."),
+            destructive(p, "connector-yes", t("Remove")),
+        ),
+    };
+    let no = button(p, "connector-no", t("Cancel")).on_click(cx.listener(|o, _, _, cx| {
+        o.asked = None;
+        cx.notify();
+    }));
+    p.hint(words);
+    p.add(
+        div()
+            .flex()
+            .gap(px(native::LABEL_GAP))
+            .child(go.on_click(cx.listener(move |o, _, _, cx| o.yes(one.clone(), what, cx))))
+            .child(no),
+    );
+    p.attach();
 }
 
 /// What stands under a connector's name: "1.2 · Added by you · Active · magnet links, .torrent".

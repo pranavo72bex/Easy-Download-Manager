@@ -112,3 +112,20 @@ fn a_persons_own_starts_off_and_one_bad_setting_costs_only_itself() {
     all.connectors.get_mut(ID).unwrap().enabled = true;
     assert_eq!(given(&all, &secrets).0, ["wait"]);
 }
+
+#[test]
+fn removing_takes_its_secrets() {
+    let store = MemoryStore::default();
+    let (mut all, secrets) = (Choices::default(), in_store(Some(&store)));
+    set(&mut all, 1, json!(3), &secrets).unwrap();
+    set(&mut all, 2, json!("s3cret"), &secrets).unwrap();
+    all.order = vec!["my.b".into(), ID.into()];
+    secrets.forget(&found(Some("a"))).unwrap();
+    all.forget(ID);
+    assert_eq!(secrets.keys(&found(Some("a"))), [""; 0]);
+    let left = Choices {
+        order: vec!["my.b".into()],
+        ..Choices::default()
+    };
+    assert_eq!(all, left);
+}

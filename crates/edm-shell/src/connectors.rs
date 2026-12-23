@@ -7,6 +7,7 @@
 //! the operating system's store. A secret is never written in the file: with no store it is not
 //! kept at all, and the person is told.
 
+use crate::app::backend::Backend;
 use crate::settings::Settings;
 use edm_core::connectors::manifest::Field;
 use edm_core::connectors::queue_item::Standing;
@@ -19,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 const FORMAT: u32 = 1;
 
@@ -107,6 +109,35 @@ pub fn fill(
             }
         }
     });
+    (listed, refused.or(wrong))
+}
+
+/// Adds the connector in `from`, a folder or a zip file, and [`list`]s them as they are then.
+pub fn add(queue: &DownloadList, from: &Path) -> (Vec<Listed>, Option<String>) {
+    let added = connectors::install(from, &crate::settings::home());
+    let (listed, wrong) = list(queue);
+    let refused = added.err().map(|why| format!("Not added: {why}"));
+    (listed, refused.or(wrong))
+}
+
+/// Ends `found`, a person's own, and deletes it with all that was kept for it; then [`list`]s the
+/// connectors as they are.
+pub fn remove(backend: &Backend, found: &Found) -> (Vec<Listed>, Option<String>) {
+    let home = crate::settings::home();
+    // The secrets first: their names are in its manifest.
+    let removed = Secrets::at(&home.join(paths::CONNECTORS_FILE))
+        .forget(found)
+        .and_then(|()| {
+            if let Some(all) = backend.queue.connectors() {
+                backend.block_on(all.end(&found.id, Duration::from_secs(2)));
+            }
+            connectors::uninstall(found, &home)
+        });
+    let (listed, wrong) = match &removed {
+        Ok(()) => change(&backend.queue, |all| all.forget(&found.id)),
+        Err(_) => list(&backend.queue),
+    };
+    let refused = removed.err().map(|why| format!("Not removed: {why}"));
     (listed, refused.or(wrong))
 }
 
@@ -210,6 +241,11 @@ impl Choices {
         Ok(())
     }
 
+    fn forget(&mut self, id: &str) {
+        self.order.retain(|one| one != id);
+        self.connectors.remove(id);
+    }
+
     /// Each of `found` with what was chosen for it, and what to tell the person where the store
     /// refused.
     pub fn chosen(&self, found: Vec<Found>, secrets: &Secrets) -> (Vec<Chosen>, Option<String>) {
@@ -297,6 +333,14 @@ impl Secrets<'_> {
             .filter(|field| matches!(self.get(&found.id, field), Ok(Some(_))))
             .map(|field| field.key.clone())
             .collect()
+    }
+
+    /// Deletes those of `found`, by its manifest: one that cannot be read names none.
+    fn forget(&self, found: &Found) -> Result<(), String> {
+        let fields = found.manifest.iter().flat_map(|m| &m.settings_schema);
+        fields
+            .filter(|field| field.tag == Tag::Secret && self.store.is_some())
+            .try_for_each(|field| self.put(&found.id, field, ""))
     }
 
     fn name(&self, id: &str, key: &str) -> String {

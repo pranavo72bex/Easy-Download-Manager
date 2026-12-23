@@ -175,3 +175,58 @@ fn a_saved_secret_is_not_shown() {
     });
     ok(&mut h);
 }
+
+#[test]
+fn a_new_one_starts_off() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let own = Own::new(&mut h, &[("a.first", site("First site", json!([])))]);
+    open(&mut h);
+    let from = own.0.join("downloaded");
+    std::fs::create_dir_all(&from).unwrap();
+    std::fs::write(from.join("a.py"), "").unwrap();
+    let mut manifest = site("Second site", json!([]));
+    manifest["id"] = json!("b.second");
+    std::fs::write(from.join("manifest.json"), manifest.to_string()).unwrap();
+
+    let add = from.clone();
+    h.dialog(move |o: &mut Options, _, cx| o.add_connector(add, cx));
+    h.until_shown("Second site");
+    assert!(own.kept()["connectors"]["b.second"].is_null(), "it is off");
+    std::fs::remove_dir_all(&from).unwrap();
+
+    // The one that is on goes, so that the new one alone could take the link.
+    h.click("First site");
+    h.until("off", |h| taker(h).is_none());
+    h.reveal("Second site");
+    h.click("Second site");
+    h.until("asked", |h| {
+        h.shows_part("This program runs with your rights.")
+    });
+    assert_eq!(taker(&mut h), None, "asked first");
+    h.click("Cancel");
+    h.click("Second site");
+    h.until("asked", |h| {
+        h.shows_part("This program runs with your rights.")
+    });
+    h.click("Switch on");
+    h.until("refused", |h| h.shows_part("Not switched on: a script"));
+    assert_eq!(taker(&mut h), None, "a script does not switch it on");
+    h.click("Second site");
+    h.until("asked", |h| {
+        h.shows_part("This program runs with your rights.")
+    });
+    h.view(|view| view.port.scripted = Default::default());
+    h.person_click("Switch on", 1);
+    h.until("on", |h| taker(h).as_deref() == Some("b.second"));
+
+    h.click("Remove…");
+    h.until("asked", |h| h.shows_part("Its folder is deleted"));
+    assert!(own.0.join("connectors/b.second").is_dir(), "asked first");
+    h.click("Remove");
+    h.until("gone", |h| !h.shows_part("Second site"));
+    assert_eq!(taker(&mut h), None);
+    assert!(!own.0.join("connectors/b.second").exists());
+    assert!(own.kept()["connectors"]["b.second"].is_null());
+}

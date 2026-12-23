@@ -119,7 +119,7 @@ impl Options {
         let (found, done) = (one.found.clone(), form.given.is_empty());
         if !good.is_empty() {
             self.ask_connectors(
-                move |queue| edm_shell::connectors::fill(queue, &found, good),
+                move |backend| edm_shell::connectors::fill(&backend.queue, &found, good),
                 cx,
             );
         }

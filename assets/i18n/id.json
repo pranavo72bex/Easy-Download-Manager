@@ -1111,5 +1111,12 @@
  "{} or more": "{} atau lebih",
  "{} or less": "{} atau kurang",
  "Write a whole number": "Tulis bilangan bulat",
- "Choose one": "Pilih salah satu"
+ "Choose one": "Pilih salah satu",
+ "Add from a folder…": "Tambahkan dari folder…",
+ "Add from a zip file…": "Tambahkan dari file zip…",
+ "Remove…": "Hapus…",
+ "Switch on": "Aktifkan",
+ "This program runs with your rights. Switch it on only if you trust who made it.": "Program ini berjalan dengan hak Anda. Aktifkan hanya jika Anda memercayai pembuatnya.",
+ "Its folder is deleted, with its settings, its saved passwords and all it kept.": "Foldernya dihapus, beserta pengaturan, kata sandi tersimpan, dan semua yang disimpannya.",
+ "Remove": "Hapus"
 }

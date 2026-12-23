@@ -1111,5 +1111,12 @@
  "{} or more": "{} o più",
  "{} or less": "{} o meno",
  "Write a whole number": "Scrivi un numero intero",
- "Choose one": "Scegline uno"
+ "Choose one": "Scegline uno",
+ "Add from a folder…": "Aggiungi da una cartella…",
+ "Add from a zip file…": "Aggiungi da un file zip…",
+ "Remove…": "Rimuovi…",
+ "Switch on": "Attiva",
+ "This program runs with your rights. Switch it on only if you trust who made it.": "Questo programma viene eseguito con i tuoi permessi. Attivalo solo se ti fidi di chi lo ha creato.",
+ "Its folder is deleted, with its settings, its saved passwords and all it kept.": "La sua cartella viene eliminata, con le impostazioni, le password salvate e tutto ciò che conservava.",
+ "Remove": "Rimuovi"
 }

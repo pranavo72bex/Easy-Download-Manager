@@ -190,7 +190,7 @@ impl Backend {
         })
     }
 
-    fn block_on<T>(&self, work: impl std::future::Future<Output = T>) -> T {
+    pub(crate) fn block_on<T>(&self, work: impl std::future::Future<Output = T>) -> T {
         crate::app::costs::waited();
         self.runtime.block_on(work)
     }

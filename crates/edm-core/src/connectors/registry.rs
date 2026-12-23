@@ -76,6 +76,16 @@ impl Slot {
         }
     }
 
+    /// Ends what runs of it, by force after `within`.
+    async fn end(self, within: Duration) {
+        if let Some(process) = self.process {
+            process.end(within).await;
+        }
+        // Every turn is back when none of the short form runs.
+        let turns = self.chosen.found.manifest.map_or(1, |m| m.max_inflight);
+        let _ = tokio::time::timeout(within, self.turns.acquire_many(turns)).await;
+    }
+
     /// Lets go of its process where that has ended.
     fn look(&mut self) {
         if self.process.as_ref().is_some_and(|p| p.ended()) {
@@ -144,15 +154,17 @@ impl Connectors {
     pub async fn close(&self, within: Duration) {
         let all = std::mem::take(&mut *self.slots());
         self.closing.send_replace(true);
-        let ends = all.into_values().map(|slot| async move {
-            if let Some(process) = slot.process {
-                process.end(within).await;
-            }
-            // Every turn is back when none of the short form runs.
-            let turns = slot.chosen.found.manifest.map_or(1, |m| m.max_inflight);
-            let _ = slot.turns.acquire_many(turns).await;
-        });
+        let ends = all.into_values().map(|slot| slot.end(within));
         futures_util::future::join_all(ends).await;
+    }
+
+    /// Ends the connector `id`, by force after `within`, and knows it no more until the next
+    /// [`Self::set`].
+    pub async fn end(&self, id: &str, within: Duration) {
+        let slot = self.slots().remove(id);
+        if let Some(slot) = slot {
+            slot.end(within).await;
+        }
     }
 
     /// The ID of the connector `url` goes to; none, and EDM fetches the link itself.
@@ -243,7 +255,7 @@ impl Connectors {
         let Some(folder) = &slot.chosen.found.folder else {
             return Err(Trouble::NotStarted("it is not in this EDM".into()));
         };
-        let data = self.home.join("connector-data").join(id);
+        let data = super::data_folder(&self.home, id);
         let file = folder.join(manifest.entrypoint.file(cfg!(windows)));
         let program = Program {
             command: command_for(&file, &data)?,

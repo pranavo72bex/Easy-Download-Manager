@@ -120,6 +120,8 @@ pub struct Options {
     pub(crate) has_connectors: bool,
     /// The settings of a connector being filled in.
     pub(crate) form: Option<pages::connectors::form::Form>,
+    /// The question asked under a connector, by its ID.
+    pub(crate) asked: Option<(String, pages::connectors::Asked)>,
 }
 
 /// Whether `text` is a number as a number box holds one.

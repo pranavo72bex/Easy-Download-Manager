@@ -47,7 +47,7 @@ pub fn found(shipped: &[(&str, &str)], own: &Path) -> Vec<Found> {
 }
 
 /// The manifest in a person's `folder`, its program checked to be there and inside it.
-fn read(folder: &Path, id: &str) -> Result<Manifest, String> {
+pub(super) fn read(folder: &Path, id: &str) -> Result<Manifest, String> {
     if id.starts_with(SHIPPED) {
         return Err(format!(
             "\"{SHIPPED}\" begins the names of EDM's own connectors; rename the folder"
@@ -70,7 +70,7 @@ fn read(folder: &Path, id: &str) -> Result<Manifest, String> {
     Ok(manifest)
 }
 
-fn text(path: &Path) -> Result<String, String> {
+pub(super) fn text(path: &Path) -> Result<String, String> {
     let say = |e: std::io::Error| format!("manifest.json: {e}");
     // Asked first: opening a pipe would wait for its writer.
     if !path.metadata().map_err(say)?.is_file() {

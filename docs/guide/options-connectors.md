@@ -6,13 +6,20 @@ This page is not finished. It is shown only where EDM was started with
 "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it."
 With none, the page says "No connectors yet".
 
-One of your own is a folder in `connectors`, in EDM's own folder, with a
-`manifest.json` that names its program and the links it takes. It starts off.
+One of your own is a folder with a `manifest.json` that names its program and
+the links it takes. **Add from a folder…** and **Add from a zip file…** copy
+it into `connectors`, in EDM's own folder; it starts off. At most 2,000 files
+and 200 MiB, and links in it are left out. One that is wrong is not added, and
+the page says why. One that is there already has to be removed first.
 
 For each one:
 
-- **Its switch** turns it on or off, at once. A connector is a program that
-  runs with your rights: turn on only one you trust.
+- **Its switch** turns it on or off. One of your own is asked about first:
+  "This program runs with your rights. Switch it on only if you trust who made it."
+  **Switch on** says yes.
+- **Remove…**, for one of your own, asks first:
+  "Its folder is deleted, with its settings, its saved passwords and all it kept."
+  **Remove** ends it and does so.
 - **Under its name:** its version; "Comes with EDM" or "Added by you";
   "Active", "Off" or "Error"; and what it takes, such as "… links", an
   ending such as `.torrent`, or a site.

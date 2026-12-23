@@ -1111,5 +1111,12 @@
  "{} or more": "{} of meer",
  "{} or less": "{} of minder",
  "Write a whole number": "Vul een geheel getal in",
- "Choose one": "Kies er een"
+ "Choose one": "Kies er een",
+ "Add from a folder…": "Toevoegen uit een map…",
+ "Add from a zip file…": "Toevoegen uit een zipbestand…",
+ "Remove…": "Verwijderen…",
+ "Switch on": "Inschakelen",
+ "This program runs with your rights. Switch it on only if you trust who made it.": "Dit programma draait met uw rechten. Schakel het alleen in als u de maker vertrouwt.",
+ "Its folder is deleted, with its settings, its saved passwords and all it kept.": "De map wordt verwijderd, met de instellingen, de opgeslagen wachtwoorden en alles wat erin werd bewaard.",
+ "Remove": "Verwijderen"
 }

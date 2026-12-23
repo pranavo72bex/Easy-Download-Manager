@@ -1111,5 +1111,12 @@
  "{} or more": "{} או יותר",
  "{} or less": "{} או פחות",
  "Write a whole number": "יש לכתוב מספר שלם",
- "Choose one": "יש לבחור אחת"
+ "Choose one": "יש לבחור אחת",
+ "Add from a folder…": "הוספה מתיקייה…",
+ "Add from a zip file…": "הוספה מקובץ zip…",
+ "Remove…": "הסרה…",
+ "Switch on": "הפעלה",
+ "This program runs with your rights. Switch it on only if you trust who made it.": "התוכנית הזאת פועלת עם ההרשאות שלך. יש להפעיל אותה רק אם יש אמון במי שיצר אותה.",
+ "Its folder is deleted, with its settings, its saved passwords and all it kept.": "התיקייה שלו נמחקת, עם ההגדרות, הסיסמאות השמורות וכל מה ששמר.",
+ "Remove": "הסרה"
 }
