@@ -2109,6 +2109,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "edm-connector"
+version = "0.10.7"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "edm-core"
 version = "0.10.8"
 dependencies = [

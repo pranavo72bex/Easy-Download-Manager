@@ -23,6 +23,7 @@ exclude = ["vendor/librqbit", "vendor/librqbit-sha1-wrapper", "vendor/librqbit-b
 # EDM's own crates.
 edm-android = { path = "crates/edm-android" }
 edm-assets = { path = "crates/edm-assets" }
+edm-connector = { path = "crates/edm-connector" }
 edm-core = { path = "crates/edm-core" }
 edm-desktop-base = { path = "crates/edm-desktop-base" }
 # The window, a library too (`edm_gpui::run_app`): the phone's app opens it.
@@ -244,6 +245,8 @@ overflow-checks = true
 [profile.release.package.edm-torrent]
 overflow-checks = true
 [profile.release.package.edm-js]
+overflow-checks = true
+[profile.release.package.edm-connector]
 overflow-checks = true
 [profile.release.package.edm-protocol]
 overflow-checks = true

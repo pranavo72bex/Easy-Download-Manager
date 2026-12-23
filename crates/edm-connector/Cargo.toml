@@ -1,0 +1,16 @@
+[package]
+name = "edm-connector"
+version = "0.10.7"
+license = "GPL-3.0-or-later"
+edition = "2021"
+# Never published: its paths to the other crates are this repository's
+# (deny.toml).
+publish = false
+description = "What a connector is to EDM: its manifest, its settings, which one a link goes to, and the messages between them; no files, sockets, clock or processes"
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true

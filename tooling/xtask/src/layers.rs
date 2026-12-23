@@ -159,6 +159,8 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             "edm-assets" => (&[], true, true),
             // EDM's own JavaScript: the language alone, no window and no sockets.
             "edm-js" => (&[], true, true),
+            // What a connector is, decided without files, sockets or processes.
+            "edm-connector" => (&[], true, true),
             // EDM's own media code: files in, files out; nothing of EDM's, no window,
             // no sockets and no async runtime.
             "edm-media" => (&[], true, true),
@@ -173,7 +175,13 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             "edm-test-support" => (&[], true, true),
             // The engine: no window, no browser.
             "edm-core" => (
-                &["edm-js", "edm-media", "edm-net", "edm-torrent"],
+                &[
+                    "edm-connector",
+                    "edm-js",
+                    "edm-media",
+                    "edm-net",
+                    "edm-torrent",
+                ],
                 true,
                 false,
             ),
