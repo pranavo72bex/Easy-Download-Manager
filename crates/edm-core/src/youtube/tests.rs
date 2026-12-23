@@ -422,6 +422,15 @@ fn dubbed_video_wanting(with_xtags: bool, want: Option<&str>) -> Vec<Format> {
     formats
 }
 
+fn choose(
+    formats: &[Format],
+    quality: Quality,
+    container: Option<&str>,
+    frame_rate: Option<u32>,
+) -> Option<Vec<Format>> {
+    choosing::choose(formats, quality, container, frame_rate, false)
+}
+
 fn sound_chosen(formats: &[Format], quality: Quality) -> String {
     choose(formats, quality, None, None)
         .unwrap()
@@ -726,7 +735,7 @@ fn the_line_picked_is_taken_by_its_format_number_else_the_nearest() {
     .filter_map(|j| Format::of(&serde_json::from_str(j).unwrap()))
     .collect();
     let took = |format, quality, container, rate| {
-        choose_named(&formats, format, quality, container, rate)
+        choose_named(&formats, format, quality, container, rate, false)
             .map(|chosen| chosen.iter().map(|f| f.itag).collect::<Vec<_>>())
     };
     // The height's rules alone take the biggest bitrate at 720 and 30 frames a second.

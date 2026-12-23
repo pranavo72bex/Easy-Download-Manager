@@ -21,7 +21,7 @@ pub(super) fn set_dubs_aside(formats: &mut [Format], want: Option<&str>) {
                 && !f.secondary
                 && f.lang
                     .as_deref()
-                    .is_some_and(|lang| crate::sound_language::speaks(lang, want))
+                    .is_some_and(|lang| edm_media::asked::speaks(lang, want))
         };
         // Among them the video's own original first, then a plain track before a described one.
         let rank = |f: &Format| (f.voice == Voice::Original, !f.described);
@@ -245,25 +245,10 @@ impl Format {
 ///
 /// `frame_rate`, where the list gave the height two lines, keeps the picture to its side of 30
 /// frames a second: above for the "60 fps" line, at or below for the other.
+///
+/// `prefer_h264` says whether the picture is taken in H.264 where the video has one within the
+/// quality asked: the tallest H.264 picture then, and AV1 or VP9 only where it has no H.264 at all.
 pub(super) fn choose(
-    formats: &[Format],
-    quality: Quality,
-    container: Option<&str>,
-    frame_rate: Option<u32>,
-) -> Option<Vec<Format>> {
-    choose_with(
-        formats,
-        quality,
-        container,
-        frame_rate,
-        crate::prefer_h264::wanted(),
-    )
-}
-
-/// [`choose`], `prefer_h264` saying whether the picture is taken in H.264 where the video has
-/// one within the quality asked: the tallest H.264 picture then, and AV1 or VP9
-/// only where it has no H.264 at all.
-pub(super) fn choose_with(
     formats: &[Format],
     quality: Quality,
     container: Option<&str>,
@@ -387,9 +372,10 @@ pub(super) fn choose_named(
     quality: Quality,
     container: Option<&str>,
     frame_rate: Option<u32>,
+    prefer_h264: bool,
 ) -> Option<Vec<Format>> {
     let Some(itag) = format.filter(|_| quality != Quality::Audio) else {
-        return choose(formats, quality, container, frame_rate);
+        return choose(formats, quality, container, frame_rate, prefer_h264);
     };
     let named = formats
         .iter()
@@ -405,11 +391,12 @@ pub(super) fn choose_named(
             Quality::Best,
             Some(picture.container.as_str()),
             None,
+            prefer_h264,
         ) {
             return Some(chosen);
         }
     }
-    choose(formats, quality, container, frame_rate).or_else(|| {
+    choose(formats, quality, container, frame_rate, prefer_h264).or_else(|| {
         let Quality::UpTo(limit) = quality else {
             return None;
         };
@@ -431,6 +418,7 @@ pub(super) fn choose_named(
             Quality::UpTo(u32::try_from(above).ok()?),
             container,
             frame_rate,
+            prefer_h264,
         )
     })
 }

@@ -13,9 +13,9 @@ use std::path::Path;
 use std::pin::Pin;
 
 use crate::download::Options;
-use crate::youtube::Playlist;
 pub(super) use crate::youtube::{codec_word, is_hdr_transfer};
-use crate::Error;
+use crate::youtube::{read_asked, Ask, Playlist};
+use crate::{Error, Quality};
 
 /// A boxed future, so a provider can be held as `&dyn Provider`.
 pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -100,10 +100,8 @@ impl Provider for YouTube {
         sign_in: Option<&'a crate::cookies::SignIn>,
         staging: &'a Path,
     ) -> Boxed<'a, Result<String, Error>> {
-        let best = crate::Quality::Best;
-        Box::pin(crate::youtube::read(
-            client, url, best, None, false, sign_in, staging,
-        ))
+        let best = Quality::Best;
+        Box::pin(read(client, url, best, None, false, sign_in, staging))
     }
     fn read<'a>(
         &'a self,
@@ -113,11 +111,9 @@ impl Provider for YouTube {
         without_numbered: bool,
     ) -> Boxed<'a, Result<String, Error>> {
         if without_numbered {
-            Box::pin(crate::youtube::read_for_without_numbered(
-                url, options, staging,
-            ))
+            Box::pin(read_for_without_numbered(url, options, staging))
         } else {
-            Box::pin(crate::youtube::read_for(url, options, staging))
+            Box::pin(read_for(url, options, staging))
         }
     }
     fn playlist<'a>(
@@ -128,6 +124,119 @@ impl Provider for YouTube {
     ) -> Boxed<'a, Result<Playlist, Error>> {
         Box::pin(crate::youtube::read_playlist(client, url, sign_in))
     }
+}
+
+/// [`read_for`] with the formats served only as numbered pieces left out: what a download falls
+/// back to where their first piece does not say how many follow, or none of them could be fetched.
+/// Those served only by the framed stream are left out too, for a download whose framed stream
+/// failed.
+pub async fn read_for_without_numbered(
+    url: &str,
+    options: &Options,
+    staging: &Path,
+) -> Result<String, Error> {
+    read_with(url, options, staging, true).await
+}
+
+/// [`read`] for a download's options: through the proxy they name, at the
+/// quality and in the container they ask, with the session they carry.
+pub async fn read_for(url: &str, options: &Options, staging: &Path) -> Result<String, Error> {
+    read_with(url, options, staging, false).await
+}
+
+async fn read_with(
+    url: &str,
+    options: &Options,
+    staging: &Path,
+    without_numbered: bool,
+) -> Result<String, Error> {
+    // Through the proxy named, a client of its own; else the program's shared one, not a new one
+    // for every video read.
+    let client = match options.proxy_for(url) {
+        Some(proxy) => crate::builder()
+            .proxy(reqwest::Proxy::all(proxy)?)
+            .build()?,
+        None => crate::client(),
+    };
+    let language = crate::sound_language::wanted();
+    let caption = options.caption.as_ref();
+    let ask = Ask {
+        container: options.container.as_deref(),
+        frame_rate: options.frame_rate,
+        format: options.format,
+        caption: caption.map(|(language, asr)| (language.as_str(), *asr)),
+        without_numbered,
+        language: language.as_deref(),
+        sign_in: options.sign_in.as_ref(),
+        ..plain(url, options.quality, staging)
+    };
+    read_asked(&client, &ask).await
+}
+
+/// `url` asked for at `quality` and nothing else said, H.264 as Options has it.
+fn plain<'a>(url: &'a str, quality: Quality, staging: &'a Path) -> Ask<'a> {
+    Ask {
+        url,
+        quality,
+        container: None,
+        frame_rate: None,
+        format: None,
+        caption: None,
+        without_numbered: false,
+        mp4_only: false,
+        codec: None,
+        language: None,
+        prefer_h264: crate::prefer_h264::wanted(),
+        sign_in: None,
+        staging,
+    }
+}
+
+/// A YouTube watch page read, as `videopage::download_page` wants a reading:
+/// the JSON a reader of the page prints for it, chosen at `quality`.
+pub async fn read(
+    client: &reqwest::Client,
+    url: &str,
+    quality: Quality,
+    container: Option<&str>,
+    mp4_only: bool,
+    sign_in: Option<&crate::cookies::SignIn>,
+    staging: &Path,
+) -> Result<String, Error> {
+    read_at(
+        client, url, quality, container, None, None, mp4_only, None, sign_in, staging,
+    )
+    .await
+}
+
+/// [`read`], at the frame rate a list line named (`Options::frame_rate`), or the caption
+/// track it named (`Options::caption`).
+#[allow(clippy::too_many_arguments)]
+pub async fn read_at(
+    client: &reqwest::Client,
+    url: &str,
+    quality: Quality,
+    container: Option<&str>,
+    frame_rate: Option<u32>,
+    caption: Option<(String, bool)>,
+    mp4_only: bool,
+    codec: Option<&str>,
+    sign_in: Option<&crate::cookies::SignIn>,
+    staging: &Path,
+) -> Result<String, Error> {
+    let language = crate::sound_language::wanted();
+    let caption = caption.as_ref();
+    let ask = Ask {
+        container,
+        frame_rate,
+        caption: caption.map(|(language, asr)| (language.as_str(), *asr)),
+        mp4_only,
+        codec,
+        language: language.as_deref(),
+        sign_in,
+        ..plain(url, quality, staging)
+    };
+    read_asked(client, &ask).await
 }
 
 /// The sites, in the order they are asked.

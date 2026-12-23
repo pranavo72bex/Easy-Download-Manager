@@ -54,7 +54,7 @@ pub mod lookalike;
 mod engine_config;
 
 // Every `EDM_` switch of the environment, in one table, and the one way to read one.
-pub mod env;
+pub use edm_net::env;
 
 // A file-storage service's share address, turned into the file's.
 

@@ -46,12 +46,14 @@ mod reading;
 mod solving;
 mod titles;
 
-use crate::stream::Quality;
+// The reading for a download's options, which the core fills in: here until the reader is a crate
+// of its own.
+pub use crate::videopage::provider::{read, read_at, read_for, read_for_without_numbered};
 use crate::Error;
 use captions::{caption_reading, captions_named, translations_named};
 use chapters::{chapters_in, largest_thumbnail, publish_date};
 #[cfg(test)]
-use choosing::{choose, xtags};
+use choosing::xtags;
 use choosing::{choose_named, ended_stream_playlist, played_from_playlist, set_dubs_aside};
 pub(crate) use clients::playlist_address;
 #[cfg(test)]
@@ -62,6 +64,7 @@ use clients::{
 pub use clients::{
     served_player_clients, set_player_clients, take_unsolved_player, unsolved_players, PlayerClient,
 };
+use edm_media::asked::Quality;
 pub use kept::kept_players;
 #[doc(hidden)]
 pub use kept::set_kept_players;
@@ -486,103 +489,46 @@ impl Voice {
     }
 }
 
-tokio::task_local! {
-    /// Set while a video is read with its formats served only as numbered pieces, or only by
-    /// the framed stream, left out ([`read_for_without_numbered`]).
-    static WITHOUT_NUMBERED: ();
-    /// The format number of the picture a list line was built from, while a download reads its
-    /// video ([`read_for`], `Options::format`).
-    static FORMAT_ASKED: u64;
-}
-
-/// [`read_for`] with the formats served only as numbered pieces left out, as they were before
-/// EDM fetched them: what a download falls back to where their first piece does
-/// not say how many follow, or none of them could be fetched. Those served only by the framed
-/// stream are left out too, for a download whose framed stream failed.
-pub async fn read_for_without_numbered(
-    url: &str,
-    options: &crate::download::Options,
-    staging: &Path,
-) -> Result<String, Error> {
-    WITHOUT_NUMBERED
-        .scope((), read_for(url, options, staging))
-        .await
-}
-
-/// [`read`] for a download's options: through the proxy they name, at the
-/// quality and in the container they ask, with the session they carry.
-pub async fn read_for(
-    url: &str,
-    options: &crate::download::Options,
-    staging: &Path,
-) -> Result<String, Error> {
-    // Through the proxy named, a client of its own; else the program's shared one, not a new one
-    // for every video read.
-    let client = match options.proxy_for(url) {
-        Some(proxy) => crate::builder()
-            .proxy(reqwest::Proxy::all(proxy)?)
-            .build()?,
-        None => crate::client(),
-    };
-    let container = options.container.as_deref();
-    let (quality, codec) = (options.quality, None::<&str>);
-    let reading = read_at(
-        &client,
-        url,
-        quality,
-        container,
-        options.frame_rate,
-        options.caption.clone(),
-        false,
-        codec,
-        options.sign_in.as_ref(),
-        staging,
-    );
-    match options.format {
-        Some(format) => FORMAT_ASKED.scope(format, reading).await,
-        None => reading.await,
-    }
+/// What a reading is asked for: all the reader is told, and nothing it looks up elsewhere. Its
+/// connections are the client's it is given, a proxy among them.
+#[derive(Clone, Copy)]
+pub struct Ask<'a> {
+    /// The video's address.
+    pub url: &'a str,
+    /// How tall a picture, or the sound alone.
+    pub quality: Quality,
+    /// The file type wanted (`mp4`, `webm`); `None` for any.
+    pub container: Option<&'a str>,
+    /// The frame rate a list line named.
+    pub frame_rate: Option<u32>,
+    /// The format number of the picture a list line was built from.
+    pub format: Option<u64>,
+    /// The caption track wanted in place of the video: its language, and whether it is the one
+    /// made by speech recognition.
+    pub caption: Option<(&'a str, bool)>,
+    /// The formats served only as numbered pieces, or only by the framed stream, left out: for a
+    /// download that could not fetch them.
+    pub without_numbered: bool,
+    /// MP4 streams alone, which a part can be cut from.
+    pub mp4_only: bool,
+    /// The picture's codec, by how its name starts.
+    pub codec: Option<&'a str>,
+    /// The language the sound is wanted in; `None` for the video's own.
+    pub language: Option<&'a str>,
+    /// Whether the picture is taken in H.264 where there is one.
+    pub prefer_h264: bool,
+    /// The cookies the page and the player are asked with.
+    pub sign_in: Option<&'a crate::cookies::SignIn>,
+    /// The folder the streams are fetched into.
+    pub staging: &'a Path,
 }
 
 /// A YouTube watch page read, as `videopage::download_page` wants a reading:
-/// the JSON a reader of the page prints for it, chosen at `quality`.
-pub async fn read(
-    client: &reqwest::Client,
-    url: &str,
-    quality: Quality,
-    container: Option<&str>,
-    mp4_only: bool,
-    sign_in: Option<&crate::cookies::SignIn>,
-    staging: &Path,
-) -> Result<String, Error> {
-    read_at(
-        client, url, quality, container, None, None, mp4_only, None, sign_in, staging,
-    )
-    .await
-}
-
-/// [`read`], at the frame rate a list line named (`Options::frame_rate`), or the caption
-/// track it named (`Options::caption`).
-#[allow(clippy::too_many_arguments)]
-pub async fn read_at(
-    client: &reqwest::Client,
-    url: &str,
-    quality: Quality,
-    container: Option<&str>,
-    frame_rate: Option<u32>,
-    caption: Option<(String, bool)>,
-    mp4_only: bool,
-    codec: Option<&str>,
-    sign_in: Option<&crate::cookies::SignIn>,
-    staging: &Path,
-) -> Result<String, Error> {
-    let id = video_id(url).ok_or_else(|| Error::Internal("not a YouTube video address".into()))?;
-    let within = tokio::time::timeout(
-        WITHIN,
-        read_within(
-            client, &id, quality, container, frame_rate, caption, mp4_only, codec, sign_in, staging,
-        ),
-    );
+/// the JSON a reader of the page prints for it, chosen as `ask` says.
+pub async fn read_asked(client: &reqwest::Client, ask: &Ask<'_>) -> Result<String, Error> {
+    let id =
+        video_id(ask.url).ok_or_else(|| Error::Internal("not a YouTube video address".into()))?;
+    let within = tokio::time::timeout(WITHIN, read_within(client, &id, ask));
     let read = match within.await {
         Ok(read) => read,
         Err(_) => Err(Error::Internal("the page took too long to read".into())),
@@ -595,24 +541,13 @@ pub async fn read_at(
     read
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn read_within(
-    client: &reqwest::Client,
-    id: &str,
-    quality: Quality,
-    container: Option<&str>,
-    frame_rate: Option<u32>,
-    caption: Option<(String, bool)>,
-    mp4_only: bool,
-    codec: Option<&str>,
-    sign_in: Option<&crate::cookies::SignIn>,
-    staging: &Path,
-) -> Result<String, Error> {
+async fn read_within(client: &reqwest::Client, id: &str, ask: &Ask<'_>) -> Result<String, Error> {
+    let (sign_in, staging) = (ask.sign_in, ask.staging);
     let origin = origin();
     let page = watch_page(client, &origin, id, sign_in).await?;
     // A caption line: the track the page names, as a TTML file of its own.
-    if let Some((language, asr)) = caption {
-        return caption_reading(id, &page, &language, asr, staging);
+    if let Some((language, asr)) = ask.caption {
+        return caption_reading(id, &page, language, asr, staging);
     }
     let mut facts = page_facts(&page);
     // The player script, where its timestamp is wanted now (the page gave
@@ -674,8 +609,7 @@ async fn read_within(
                 &asked_as,
                 &js_urls,
                 &mut script,
-                staging,
-                (quality, container, frame_rate),
+                ask,
             );
             match live.await? {
                 Ok(reading) => return Ok(reading),
@@ -686,7 +620,7 @@ async fn read_within(
                 }
             }
         }
-        let (mut formats, muxed) = formats_of(&player);
+        let (mut formats, muxed) = formats_of(&player, ask);
         if formats.is_empty() {
             // A stream that has just ended, while YouTube makes the video of it: its streams are
             // still listed as a live one's, so none is read, and its HLS playlist plays it
@@ -727,8 +661,8 @@ async fn read_within(
         failed.unwrap_or_else(|| Error::Internal("no client to ask YouTube's player as".into()))
     })?;
 
-    let cuttable = cuttable_of(&formats, mp4_only, codec)?;
-    let chosen = chosen_of(id, &cuttable, muxed, quality, container, frame_rate)?;
+    let cuttable = cuttable_of(&formats, ask)?;
+    let chosen = chosen_of(id, &cuttable, muxed, ask)?;
     Ok(reading_of(
         id,
         &page,

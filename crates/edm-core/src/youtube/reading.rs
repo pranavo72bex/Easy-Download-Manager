@@ -116,12 +116,11 @@ pub(super) async fn fetch_script(
 }
 
 /// The streams `player` names, and whether they are the formats with both in one file.
-pub(super) fn formats_of(player: &Value) -> (Vec<Format>, bool) {
+pub(super) fn formats_of(player: &Value, ask: &Ask<'_>) -> (Vec<Format>, bool) {
     // The picture and the sound apart (`adaptiveFormats`), as a player
     // `bv+ba` takes them; the formats with both in one file only where
     // there is nothing apart, and then one alone (a picture with its own
     // sound and a sound beside it made a file with two sound tracks).
-    let without_numbered = WITHOUT_NUMBERED.try_with(|()| ()).is_ok();
     let streams_at = |at: &str| -> Vec<Format> {
         player
             .pointer(at)
@@ -129,7 +128,7 @@ pub(super) fn formats_of(player: &Value) -> (Vec<Format>, bool) {
             .into_iter()
             .flatten()
             .filter_map(Format::of)
-            .filter(|f| !(without_numbered && (f.numbered || f.framed)))
+            .filter(|f| !(ask.without_numbered && (f.numbered || f.framed)))
             .collect()
     };
     let mut formats = streams_at("/streamingData/adaptiveFormats");
@@ -141,15 +140,16 @@ pub(super) fn formats_of(player: &Value) -> (Vec<Format>, bool) {
         formats = streams_at("/streamingData/formats");
         framed::keep_framed(&mut formats, false);
     }
-    set_dubs_aside(&mut formats, crate::sound_language::wanted().as_deref());
+    set_dubs_aside(&mut formats, ask.language);
     (formats, muxed)
 }
 
 /// The streams a part can be cut from, of those `formats` names.
 pub(super) fn cuttable_of(
     formats: &[Format],
-    mp4_only: bool,
-    codec: Option<&str>,
+    &Ask {
+        mp4_only, codec, ..
+    }: &Ask<'_>,
 ) -> Result<Vec<Format>, Error> {
     // A part is cut from MP4 streams alone (their pieces are indexed): a
     // height only WebM has gives way to the tallest MP4.
@@ -181,22 +181,22 @@ pub(super) fn chosen_of(
     id: &str,
     cuttable: &[Format],
     muxed: bool,
-    quality: Quality,
-    container: Option<&str>,
-    frame_rate: Option<u32>,
+    ask: &Ask<'_>,
 ) -> Result<Vec<Format>, Error> {
-    // The picture the list line was built from, by its format number.
-    let asked = FORMAT_ASKED.try_with(|format| *format).ok();
-    let chosen = if muxed {
-        choose_named(cuttable, asked, quality, container, frame_rate).map(|mut pair| {
-            pair.truncate(1);
-            pair
-        })
-    } else {
-        choose_named(cuttable, asked, quality, container, frame_rate)
-    }
+    let mut chosen = choose_named(
+        cuttable,
+        ask.format,
+        ask.quality,
+        ask.container,
+        ask.frame_rate,
+        ask.prefer_h264,
+    )
     .ok_or_else(|| Error::Internal("no stream at that quality".into()))?;
-    if let Some(asked) = asked.filter(|a| !chosen.iter().any(|f| f.itag == *a)) {
+    if muxed {
+        chosen.truncate(1);
+    }
+    // The picture the list line was built from, by its format number.
+    if let Some(asked) = ask.format.filter(|a| !chosen.iter().any(|f| f.itag == *a)) {
         // Nothing new is said on the row; the log says what was taken instead.
         let took: Vec<String> = chosen.iter().map(|f| f.itag.to_string()).collect();
         crate::note!(

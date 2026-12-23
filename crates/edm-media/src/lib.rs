@@ -23,6 +23,8 @@
 mod error;
 pub use error::Error;
 
+pub mod asked;
+
 pub mod fmp4;
 
 pub mod mkvmux;

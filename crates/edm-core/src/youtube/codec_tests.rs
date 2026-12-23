@@ -7,7 +7,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use super::choosing::{choose_named, choose_with};
+use super::choosing::{choose, choose_named};
 use super::*;
 
 /// A video as YouTube's player lists it: AV1 at 2160p, VP9 at 1440p, H.264 at 1080p and
@@ -36,33 +36,33 @@ fn with_h264_preferred_the_best_download_is_the_tallest_h264_picture() {
     let video = formats(true);
     // Off: the tallest picture, AV1 at 2160p.
     assert_eq!(
-        itags(choose_with(&video, Quality::Best, None, None, false)),
+        itags(choose(&video, Quality::Best, None, None, false)),
         Some(vec![401, 140])
     );
     // On: the tallest H.264, 1080p; within 720p, the 720p one.
     assert_eq!(
-        itags(choose_with(&video, Quality::Best, None, None, true)),
+        itags(choose(&video, Quality::Best, None, None, true)),
         Some(vec![137, 140])
     );
     assert_eq!(
-        itags(choose_with(&video, Quality::UpTo(720), None, None, true)),
+        itags(choose(&video, Quality::UpTo(720), None, None, true)),
         Some(vec![136, 140])
     );
     // A video with no H.264 at all: still its tallest picture.
     assert_eq!(
-        itags(choose_with(
-            &formats(false),
+        itags(choose(&formats(false), Quality::Best, None, None, true)),
+        Some(vec![401, 140])
+    );
+    // A line picked by its format number is taken as named.
+    assert_eq!(
+        itags(choose_named(
+            &video,
+            Some(401),
             Quality::Best,
             None,
             None,
-            true
+            false
         )),
-        Some(vec![401, 140])
-    );
-    // The switch is off for a new EDM; a line picked by its format number is taken as named.
-    assert!(!crate::prefer_h264::wanted());
-    assert_eq!(
-        itags(choose_named(&video, Some(401), Quality::Best, None, None)),
         Some(vec![401, 140])
     );
 }

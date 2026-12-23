@@ -11,9 +11,6 @@
 
 use super::*;
 
-/// The quality, the container and the frame rate a reading is asked for.
-pub(super) type Asked<'a> = (Quality, Option<&'a str>, Option<u32>);
-
 /// The reading of the live broadcast `player` answers about, asked as `asked_as`. The outer
 /// error ends the reading; the inner one is the solver's, for which the next client is asked.
 #[allow(clippy::too_many_arguments)]
@@ -25,32 +22,31 @@ pub(super) async fn reading(
     asked_as: &PlayerClient,
     js_urls: &[String],
     script: &mut Option<String>,
-    staging: &Path,
-    (quality, container, frame_rate): Asked<'_>,
+    ask: &Ask<'_>,
 ) -> Result<Result<String, Error>, Error> {
     let playlist = player
         .pointer("/streamingData/hlsManifestUrl")
         .and_then(Value::as_str)
         .filter(|u| playlist_address(u));
     if let Some(playlist) = playlist {
-        return Ok(Ok(played_from_playlist(id, player, playlist, staging)));
+        return Ok(Ok(played_from_playlist(id, player, playlist, ask.staging)));
     }
     let mut stream = framed::session_of(player, asked_as);
-    let mut formats = framed_formats(player);
+    let mut formats = framed_formats(player, ask.language);
     if stream.is_none() || formats.is_empty() {
         return Err(Error::Internal("a live stream".into()));
     }
     if let Err(e) = unlock(client, js_urls, script, &mut formats, &mut stream).await? {
         return Ok(Err(e));
     }
-    let chosen = chosen_of(id, &formats, false, quality, container, frame_rate)?;
+    let chosen = chosen_of(id, &formats, false, ask)?;
     let title = player
         .pointer("/videoDetails/title")
         .and_then(Value::as_str)
         .map(str::to_string)
         .or_else(|| page_title(page))
         .unwrap_or_else(|| "live".into());
-    let mut reading = reading_json(id, &title, None, &formats, &chosen, staging);
+    let mut reading = reading_json(id, &title, None, &formats, &chosen, ask.staging);
     framed::mark_reading(&mut reading, stream.as_ref(), &chosen);
     reading["is_live"] = json!(true);
     // No list of qualities: a live stream is recorded at the quality asked, as one played from
@@ -73,7 +69,7 @@ pub(super) async fn reading(
 /// The broadcast's formats served by its framed stream alone (neither address nor cipher), read
 /// as a video's are, a live format's `targetDurationSec` set aside (it leaves a format out of a
 /// video's), the sound tracks of other languages set aside as a video's are.
-fn framed_formats(player: &Value) -> Vec<Format> {
+fn framed_formats(player: &Value, language: Option<&str>) -> Vec<Format> {
     let mut formats: Vec<Format> = player
         .pointer("/streamingData/adaptiveFormats")
         .and_then(Value::as_array)
@@ -88,6 +84,6 @@ fn framed_formats(player: &Value) -> Vec<Format> {
         })
         .filter(|f| f.framed)
         .collect();
-    set_dubs_aside(&mut formats, crate::sound_language::wanted().as_deref());
+    set_dubs_aside(&mut formats, language);
     formats
 }

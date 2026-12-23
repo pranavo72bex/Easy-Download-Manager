@@ -37,6 +37,8 @@ pub mod decode;
 
 pub mod dns;
 
+pub mod env;
+
 pub mod error;
 
 pub mod hex;
