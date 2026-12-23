@@ -307,6 +307,10 @@ pub struct Entry {
     /// again; left out of the queue file when false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub accept_same: bool,
+    /// Which of the files a connector named for this link this row is, from 0, where it named
+    /// more than one: the connector is asked again at each start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<u32>,
 }
 
 fn is_zero(n: &u64) -> bool {

@@ -42,6 +42,7 @@ pub(super) fn options(dir: &Path) -> Options {
         retry_wait: 0,
         same_files: None,
         connectors: None,
+        target: None,
         frame_rate: None,
         caption: None,
         format: None,

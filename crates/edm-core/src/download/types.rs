@@ -78,6 +78,8 @@ pub enum Update {
     /// over as protected, a live stream's pieces gone before they were fetched, parts of a stream
     /// in another format left out.
     Note(String),
+    /// A connector named more than one file for the row's link: their names. The row is the first.
+    Targets(Vec<Option<String>>),
     /// A torrent's magnet link, once its source is known.
     Magnet(String),
     /// The address the server answered from and how long its answer took to begin, in

@@ -436,6 +436,7 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
     }
     options.save_name = slot.entry.save_name.clone();
     options.title_hint = slot.entry.title_hint.clone();
+    options.target = slot.entry.target;
     options.accept_page = slot.entry.accept_page;
     if slot.entry.slices > 0 {
         options.connections = slot.entry.slices as usize;
@@ -530,6 +531,15 @@ async fn watch_run(
             crate::download::Update::Note(said) => {
                 if slot.entry.said != said {
                     slot.entry_mut().said = said;
+                }
+            }
+            crate::download::Update::Targets(names) => {
+                // Not where it was stopped meanwhile: its next run says so again.
+                if slot.entry.state == State::Running && slot.control.is(&this_run) {
+                    let first = Arc::clone(&slot.entry);
+                    drop(slots);
+                    queue.add_beside(&first, names).await;
+                    continue;
                 }
             }
             crate::download::Update::Magnet(magnet) => {

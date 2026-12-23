@@ -192,6 +192,8 @@ pub struct Options {
     pub same_files: Option<Arc<same::SameFiles>>,
     /// The connectors asked first who takes the link; `None`, and EDM fetches it itself.
     pub connectors: Option<Arc<crate::connectors::Connectors>>,
+    /// Which of the files the connector names is fetched (`Entry::target`).
+    pub target: Option<u32>,
 }
 
 /// One place the same bytes can be fetched from.

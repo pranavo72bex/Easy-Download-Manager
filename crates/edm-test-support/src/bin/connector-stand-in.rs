@@ -5,7 +5,8 @@
 
 //! A connector to test EDM with (`edm_test_support::connector_stand_in`). It answers `hello`, and
 //! `resolve` with the link it was given, named as the language it was told, unless a word in that link has it misbehave:
-//! `to=` and an address (that one, with the request's number on it, and a header `X-Stand-In`),
+//! `to=` and an address (that one, with the request's number on it, and a header `X-Stand-In`;
+//! `three&to=`: three of them),
 //! `hang`, `end`, `rubbish`, `long` (a line of 9 MiB) `noise` (1 MiB on standard error first)
 //! or `chatty` (30 lines there).
 //! With `--once`, or as a program named `once`, it is one of the short form. It says `ended` on
@@ -62,10 +63,18 @@ fn main() -> std::io::Result<()> {
         writeln!(out, r#"{{"jsonrpc":"2.0",{progress}}}"#)?;
         // An address of its own at each ask, as one that expires.
         if let Some((_, to)) = url.split_once("to=") {
-            let target = format!(
-                r#"{{"url":"{to}?ask={id}","filename":"found.bin","headers":{{"X-Stand-In":"yes"}}}}"#
-            );
-            let result = format!(r#"{{"targets":[{target}]}}"#);
+            let target = |name: &str| {
+                format!(
+                    r#"{{"url":"{to}?ask={id}{name}","filename":"found{name}.bin","headers":{{"X-Stand-In":"yes"}}}}"#
+                )
+            };
+            let names: &[_] = if url.contains("three&") {
+                &["", "-2", "-3"]
+            } else {
+                &[""]
+            };
+            let targets: Vec<String> = names.iter().map(|name| target(name)).collect();
+            let result = format!(r#"{{"targets":[{}]}}"#, targets.join(","));
             writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
             continue;
         }

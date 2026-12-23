@@ -68,8 +68,19 @@ pub(crate) async fn resolved(
         note(report, String::new()).await;
     }
     match answer? {
-        Ok(Resolved::Targets(targets)) => {
-            Ok(targets.into_iter().next().map(|t| instead(t, options)))
+        Ok(Resolved::Targets(mut targets)) => {
+            if let (None, Some(report), true) = (options.target, report, targets.len() > 1) {
+                let names = targets.iter().map(|t| t.filename.clone()).collect();
+                let _ = report.send(Update::Targets(names)).await;
+            }
+            let at = options.target.unwrap_or(0) as usize;
+            if at >= targets.len() {
+                return Err(Error::Internal(format!(
+                    "{} no longer names this file",
+                    all.name(&id)
+                )));
+            }
+            Ok(Some(instead(targets.swap_remove(at), options)))
         }
         Ok(Resolved::Choices(_)) => Err(Error::Internal(format!(
             "{} asks to choose again after a choice",

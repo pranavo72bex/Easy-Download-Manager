@@ -54,5 +54,8 @@ What may be said here:
   says "Not tried: a script was driving the window a moment ago; click again".
 - "… asks to choose again after a choice", on a download: the program gave
   choices once more when it had been told which one to fetch.
+- "… no longer names this file", on a download: the link named many files, each
+  a row, and now names fewer. Look at the link's page, and remove the row if the
+  file is gone.
 - "Its manifest does not take this link, so EDM would not ask it.": the trial
   asked all the same; `matchers` in its `manifest.json` is what to change.

@@ -123,10 +123,15 @@ impl DownloadList {
     }
 
     pub(super) async fn insert(&self, url: &str, referrer: String) -> Id {
+        self.put(self.slot(url, referrer)).await
+    }
+
+    /// A row not in the list yet, so all of it is set before a run can begin.
+    pub(super) fn slot(&self, url: &str, referrer: String) -> Slot {
         // A WebDAV address is kept as the web address it is fetched from.
         let url = &*crate::webdav::as_web(url);
         let id = self.inner.next_id.fetch_add(1, Ordering::SeqCst);
-        let slot = Slot {
+        Slot {
             entry: Arc::new(Entry {
                 id,
                 url: url.to_string(),
@@ -180,6 +185,7 @@ impl DownloadList {
                 fail_kind: None,
                 keep_no_record: false,
                 accept_same: false,
+                target: None,
             }),
             control: Control::new(),
             task: None,
@@ -187,8 +193,11 @@ impl DownloadList {
             retrying: None,
             swarm: None,
             own_limit: crate::limit::Limiter::unlimited(),
-        };
+        }
+    }
 
+    pub(super) async fn put(&self, slot: Slot) -> Id {
+        let id = slot.entry.id;
         self.inner.slots.lock().await.insert(id, slot);
         self.inner.order.lock().await.push(id);
         id

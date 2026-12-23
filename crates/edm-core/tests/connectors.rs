@@ -425,6 +425,57 @@ async fn a_resumed_one_is_resolved_again_and_keeps_its_bytes() {
     assert!(from > Some(256 << 10), "it started over: {asked:?}");
 }
 
+/// A list whose one row's link names three files, run until nothing is left to do.
+async fn three(home: &Path) -> (edm_core::DownloadList, String, Asked) {
+    let (file, asked) = serve(body(3000)).await;
+    let rows = edm_core::DownloadList::new(edm_core::client(), common::options(home), 1);
+    rows.set_connectors(connectors(home));
+    let link = format!("http://a.example/?three&to={file}");
+    let with = edm_core::AddOptions {
+        queue: "Mine".into(),
+        save_dir: Some(home.join("mine").display().to_string()),
+        ..Default::default()
+    };
+    rows.add_with(&link, with).await.unwrap();
+    rows.add(&file).await.unwrap();
+    rows.run().await;
+    (rows, link, asked)
+}
+
+#[tokio::test]
+async fn three_targets_are_three_rows() {
+    let home = common::tempdir();
+    let (rows, link, _) = three(home.path()).await;
+    let all = rows.list().await;
+    assert_eq!(all.len(), 4, "the last is not the connector's");
+    let names = ["found.bin", "found-2.bin", "found-3.bin"];
+    for (at, name) in names.into_iter().enumerate() {
+        let row = &all[at];
+        assert_eq!(row.state, edm_core::State::Completed, "{name}");
+        assert_eq!((&row.url, &*row.queue), (&link, "Mine"));
+        assert_eq!((&*row.filename, row.target), (name, Some(at as u32)));
+        assert!(std::fs::read(home.path().join("mine").join(name)).unwrap() == body(3000));
+    }
+}
+
+#[tokio::test]
+async fn resuming_the_third_fetches_the_third() {
+    let home = common::tempdir();
+    let (rows, _, asked) = three(home.path()).await;
+    let third = rows.list().await[2].id;
+    asked.lock().unwrap().clear();
+    std::fs::remove_file(home.path().join("mine/found-3.bin")).unwrap();
+    assert!(rows.redownload(third).await);
+    rows.run().await;
+    assert_eq!(rows.list().await.len(), 4, "it was taken apart again");
+    let asked = asked.lock().unwrap();
+    assert!(!asked.is_empty(), "nothing was fetched");
+    assert!(
+        asked.iter().all(|(query, ..)| query.ends_with("-3")),
+        "{asked:?}"
+    );
+}
+
 #[tokio::test]
 async fn no_connector_changes_nothing() {
     let home = common::tempdir();
