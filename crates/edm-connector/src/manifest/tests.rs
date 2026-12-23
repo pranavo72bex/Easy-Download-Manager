@@ -162,3 +162,18 @@ fn what_is_no_manifest_is_refused() {
     let long = format!("{FULL}{}", " ".repeat(LONGEST));
     assert!(validate_manifest(&long, "community.torbox").is_err());
 }
+
+#[test]
+fn the_guides_manifests_are_valid() {
+    let guide = include_str!("../../../../docs/connectors.md");
+    let manifests: Vec<&str> = guide
+        .split("```json\n")
+        .skip(1)
+        .filter_map(|rest| rest.split("```").next())
+        .collect();
+    let folders = ["my.site", "community.torbox"];
+    assert_eq!(manifests.len(), folders.len());
+    for (text, folder) in manifests.iter().zip(folders) {
+        validate_manifest(text, folder).unwrap();
+    }
+}

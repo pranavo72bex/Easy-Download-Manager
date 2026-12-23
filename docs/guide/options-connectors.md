@@ -15,7 +15,8 @@ the page says why. One that is there already has to be removed first.
 **New connector…** asks for a **Name** and a **Site**, such as `example.com`.
 **Create** makes a folder with a `manifest.json` and a small Python program
 that already takes the site's links, and opens it for you to change. It starts
-off too. A name that is there already gets a number after it.
+off too. A name that is there already gets a number after it. [Writing a
+connector](../connectors.md) says what to change.
 
 For each one:
 
