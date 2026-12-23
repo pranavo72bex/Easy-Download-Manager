@@ -4,6 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 use super::*;
+use gpui::Size;
 
 /// On a 768-point screen a dialog is cut down to what the screen has under its top, and
 /// never to less than [`LEAST`].
@@ -109,4 +110,54 @@ fn a_tall_body_scrolls_above_a_visible_foot_on_a_768_point_display() {
     assert!(!drawn
         .iter()
         .any(|words| words.text.as_ref() == "Body row 79"));
+}
+
+/// Frames of a window whose desktop answers each request `added` points larger each way, as
+/// many as `wants` has, and the sizes asked for.
+fn frames(added: f32, wants: &[f32]) -> (Size<Pixels>, usize) {
+    let mut have = size(px(640.0), px(560.0));
+    let (mut last, mut asks) = (None, 0);
+    for want in wants {
+        if let Some(ask) = next_ask(last, have, px(*want)) {
+            last = Some(ask);
+            asks += 1;
+            have = size(ask.size.width + px(added), ask.size.height + px(added));
+        }
+    }
+    (have, asks)
+}
+
+/// A desktop that adds the frame's margin to what was asked (COSMIC under XWayland) grew the
+/// Grabber without end: asked once for a height, it is let be.
+#[test]
+fn a_desktop_that_adds_to_the_size_is_asked_once() {
+    let (have, asks) = frames(38.77, &[606.0; 600]);
+    assert_eq!(asks, 1);
+    assert_eq!(have.width, px(640.0) + px(38.77));
+    // What the dialog holds changes height many times: the width is not added to again.
+    let (have, asks) = frames(38.77, &[606.0, 606.0, 400.0, 400.0, 606.0, 500.0, 500.0]);
+    assert_eq!(asks, 4);
+    assert_eq!(have.width, px(640.0) + px(38.77));
+}
+
+/// A desktop that answers as asked is asked as before.
+#[test]
+fn a_desktop_that_answers_as_asked_is_followed() {
+    let (have, asks) = frames(0.0, &[606.0, 606.0, 400.0, 400.0]);
+    assert_eq!(asks, 2);
+    assert_eq!(have, size(px(640.0), px(400.0)));
+}
+
+/// A request the desktop has not answered is made again, and a width the person dragged stays.
+#[test]
+fn an_unanswered_ask_is_made_again_and_a_dragged_width_is_kept() {
+    let had = size(px(640.0), px(560.0));
+    let first = next_ask(None, had, px(606.0)).unwrap();
+    assert_eq!(
+        next_ask(Some(first), had, px(606.0)).unwrap().size,
+        first.size
+    );
+    let dragged = size(px(900.0), px(606.0));
+    let next = next_ask(Some(first), dragged, px(500.0)).unwrap();
+    assert_eq!(next.size, size(px(900.0), px(500.0)));
 }

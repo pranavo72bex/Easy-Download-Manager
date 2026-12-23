@@ -171,3 +171,9 @@ files. It does not:
 - 2026-12-22: a script EDM runs (YouTube's player, a proxy configuration script) that nests too deep or fills the memory (512 MB) ends with an error instead of stopping EDM, and setters in it are called.
 - 2026-12-22: a DASH list's byte range that cannot be read is refused; it was ignored, and the whole file fetched for that piece.
 - 2026-12-22: on TikTok, EDM's panel could save the silent 2-second film behind the sign-in box in place of the post, when that film was all the page had loaded as the panel appeared. That film is never offered; the page's streams are looked at again once the app has read the page; an answer with nothing in it, or one file under 512 KB alone, is not kept for a later click; and a post's video under 1 MB on TikTok's own servers is offered.
+- 2026-12-23: on a COSMIC desktop under X11, the Grabber's window grew without end (past 4,000
+  points wide on a 1,261-point screen). The desktop adds the frame's margin to each size a window
+  asks for, and EDM asked again from the enlarged size. A dialog now asks once for each height and
+  does not add the desktop's margin to its width again; it can still be that margin larger than
+  asked. A dialog made shorter by hand is no longer grown back until what it holds changes height.
+  Wayland was not affected.
