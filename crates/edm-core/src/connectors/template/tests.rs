@@ -13,6 +13,8 @@ async fn a_new_one_answers_a_link() {
     let typed = "https://www.Example.org/some/page";
     let folder = begin(" My \"site\" ", typed, home.path()).unwrap();
     assert_eq!(folder, home.path().join("connectors/my.my-site"));
+    let program = fs::read_to_string(folder.join("connector.py")).unwrap();
+    assert!(program.starts_with("import "), "{program}");
 
     let mut all = found(&[], &home.path().join(CONNECTORS));
     assert_eq!(all.len(), 1);

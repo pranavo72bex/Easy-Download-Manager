@@ -26,7 +26,10 @@ pub fn begin(name: &str, site: &str, home: &Path) -> Result<PathBuf, String> {
     let manifest = include_str!("template/manifest.json")
         .replace("example.com", &site)
         .replace("\"My site\"", &serde_json::Value::from(name).to_string());
-    let program = include_str!("template/connector.py").replace("example.com", &site);
+    // The copy is the person's own, so EDM's licence, the lines above the first empty one, stays out.
+    let program = include_str!("template/connector.py");
+    let program = program.split_once("\n\n").map_or(program, |(_, own)| own);
+    let program = program.replace("example.com", &site);
 
     let folder = new_folder(name, &home.join(CONNECTORS))?;
     let write = |file: &str, text: String| {
