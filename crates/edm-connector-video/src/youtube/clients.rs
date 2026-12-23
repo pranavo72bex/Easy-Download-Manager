@@ -269,16 +269,3 @@ pub(super) fn signed_in_clients(page: &str) -> Vec<PlayerClient> {
     };
     vec![own_client(), web]
 }
-
-/// Where YouTube is: its own host, or a test's stand-in.
-pub(super) fn origin() -> String {
-    crate::env::get("EDM_YOUTUBE_HOST")
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| "https://www.youtube.com".to_string())
-}
-
-/// Whether `address` is one a live stream or one just ended is played from: an `https` one, or
-/// one on the stand-in a test names for YouTube (`EDM_YOUTUBE_HOST`), which is plain HTTP.
-pub(crate) fn playlist_address(address: &str) -> bool {
-    address.starts_with("https://") || address.starts_with(&format!("{}/", origin()))
-}

@@ -310,7 +310,7 @@ proptest! {
 
     #[test]
     fn framed_numbers_edm_writes_read_back(value in any::<u64>(), text in texty()) {
-        use edm_core::youtube::framed::{messages, ump, wire};
+        use edm_core::youtube::framed::{ump, wire};
         let mut bytes = Vec::new();
         wire::put_varint(&mut bytes, value);
         prop_assert_eq!(wire::varint(&bytes), Some((value, bytes.len())));
@@ -318,6 +318,6 @@ proptest! {
         let mut framed = Vec::new();
         ump::put_varint(&mut framed, small);
         prop_assert_eq!(ump::varint(&framed), Some((small, framed.len())));
-        let _ = messages::xtag_pairs(&text);
+        let _ = edm_core::youtube::xtag_pairs(&text);
     }
 }

@@ -1,7 +1,7 @@
 # Kani context
 
 Scope: Kani proofs in `crates/edm-core/src/`: `plan.rs`, `retry.rs`, `quota.rs`,
-`download/ranged/helping.rs` and `youtube/framed/{ump,wire}.rs`; and in `crates/edm-connector/src/`.
+`download/ranged/helping.rs` and `youtube/framed/ump.rs`; and in `crates/edm-connector/src/`.
 Keep the symbolic state space small and keep side effects out.
 
 ## Contract-first rules

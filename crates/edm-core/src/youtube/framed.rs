@@ -22,9 +22,10 @@ pub mod messages;
 mod record;
 mod session;
 pub mod ump;
-pub mod wire;
+pub use edm_connector::wire;
 
 pub use edm_connector::reading::{Framed, Pick, FRAMED as PROTOCOL};
+pub(super) use edm_net::youtube::decoded;
 pub use session::{fetch, record_live};
 
 /// Said where the stream wants a proof-of-origin token.
@@ -40,16 +41,6 @@ pub struct Wanted {
     pub target: std::path::PathBuf,
     /// Its size, where the answer stated it.
     pub size: Option<u64>,
-}
-
-/// `text` as base64, URL-safe or not, padded or not.
-pub(super) fn decoded(text: &str) -> Option<Vec<u8>> {
-    use base64::Engine as _;
-    let trimmed = text.trim().trim_end_matches('=');
-    base64::engine::general_purpose::URL_SAFE_NO_PAD
-        .decode(trimmed)
-        .or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(trimmed))
-        .ok()
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 name: YouTube, weekly
 
 # YouTube changes its player every week or two, and EDM answers the player's checks itself, as
-# reference A does: the player script cut down to what answers them (edm-core youtube/player.rs),
+# reference A does: the player script cut down to what answers them (edm-connector-video youtube/player.rs),
 # run in the computer's own JavaScript engine (javascript.rs; on Windows, Windows' own, so nothing
 # is fetched or shipped for it). Every Monday, and by hand, this reads real videos through EDM's own
 # reader and asks YouTube for the first kilobyte of each stream it chose, as a download does. When a
@@ -81,7 +81,7 @@ jobs:
 
           A line ``FAIL`` is a video EDM could not read (its words follow); ``REFUSED`` is a stream
           YouTube would not give for the answers EDM worked out, which means the player changed in a
-          way ``crates/edm-core/src/youtube/player.rs`` does not know. ``PLAYER`` names the
+          way ``crates/edm-connector-video/src/youtube/player.rs`` does not know. ``PLAYER`` names the
           player script read. "Sign in to confirm you're not a bot" is YouTube turning the runner's
           address away, not the player: run it again, or read the same videos on a person's machine:
 

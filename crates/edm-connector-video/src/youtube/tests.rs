@@ -874,7 +874,7 @@ async fn the_next_client_is_asked_where_one_is_not_served() {
         agent: format!("{name} agent"),
         context: Vec::new(),
     };
-    let http = crate::reqwest_defaults();
+    let http = edm_net::reqwest_defaults();
     let facts = PageFacts::default();
     let player = ask_player(
         &http,
@@ -1050,4 +1050,21 @@ fn a_stream_just_ended_is_played_from_its_hls_playlist() {
     assert_eq!(answer["protocol"], "m3u8_native");
     let filename = answer["filename"].as_str().unwrap();
     assert!(filename.ends_with("[abc].mp4"), "{filename}");
+}
+
+#[test]
+fn xtags_written_as_the_stream_writes_them_are_read() {
+    use base64::Engine as _;
+    let mut w = edm_connector::wire::Writer::new();
+    w.message(1, |p| {
+        p.text(1, "acont").text(2, "original");
+    })
+    .message(1, |p| {
+        p.text(1, "lang").text(2, "es");
+    });
+    let written = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(w.finish());
+    let pairs = xtag_pairs(&written);
+    let pair = |k: &str, v: &str| (k.to_string(), v.to_string());
+    assert_eq!(pairs, [pair("acont", "original"), pair("lang", "es")]);
+    assert!(xtag_pairs("not base64 at all!").is_empty());
 }

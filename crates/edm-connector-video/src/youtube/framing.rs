@@ -24,7 +24,7 @@ pub(super) fn session_of(player: &Value, client: &PlayerClient) -> Option<Framed
         .pointer("/playerConfig/mediaCommonConfig/mediaUstreamerRequestConfig")?
         .get("videoPlaybackUstreamerConfig")?
         .as_str()?;
-    if framed::decoded(config).is_none_or(|bytes| bytes.is_empty()) {
+    if decoded(config).is_none_or(|bytes| bytes.is_empty()) {
         return None;
     }
     Some(Framed {

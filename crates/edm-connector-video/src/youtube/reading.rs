@@ -49,7 +49,7 @@ pub(super) async fn watch_page(
 
 /// The watch page of the video `url` names, as a download's reading asks it ([`watch_page`]):
 /// what the panel's list reads the video's qualities from, kept for the reading that follows.
-pub(crate) async fn watch_page_of(
+pub async fn watch_page_of(
     client: &reqwest::Client,
     url: &str,
     sign_in: Option<&crate::cookies::SignIn>,

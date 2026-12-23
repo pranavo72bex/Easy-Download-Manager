@@ -689,7 +689,8 @@ extension that hands it the browser's downloads.
   (`memory`: large blocks go back to the system when freed). `crates/edm-js` is EDM's own
   JavaScript interpreter (YouTube's player checks, proxy scripts), of no dependencies;
   edm-core runs its JavaScript there. `crates/edm-connector` is what a connector is to EDM (its ID,
-  its settings, which one a link goes to), proved with Kani; nothing uses it yet. `crates/edm-media` is EDM's own media code (the MP4, Matroska
+  its settings, which one a link goes to, what a reading says), proved with Kani. `crates/edm-connector-video` reads
+  YouTube's pages and lists; edm-core calls it as a library and fetches what a reading names. `crates/edm-media` is EDM's own media code (the MP4, Matroska
   and transport-stream writers, the MP3 and GIF encoders, the AAC and AV1 readers, subtitles):
   files in, files out, no sockets and no async runtime; edm-core keeps its paths
   (`edm_core::mp4mux`) and calls it off the runtime. `crates/edm-torrent` is the one crate that

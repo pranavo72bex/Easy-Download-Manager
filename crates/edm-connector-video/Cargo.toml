@@ -1,0 +1,29 @@
+[package]
+name = "edm-connector-video"
+version = "0.10.7"
+license = "GPL-3.0-or-later"
+edition = "2021"
+# Never published: its paths to the other crates are this repository's
+# (deny.toml).
+publish = false
+description = "EDM's reader of video pages: what a page or a list offers, for the core to fetch"
+
+[dependencies]
+edm-connector.workspace = true
+edm-media.workspace = true
+edm-net.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+tokio = { workspace = true, features = ["rt", "time"] }
+url.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+base64.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["full", "test-util"] }
+
+[lints]
+workspace = true

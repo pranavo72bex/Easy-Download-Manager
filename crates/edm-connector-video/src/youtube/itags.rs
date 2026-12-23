@@ -149,7 +149,7 @@ pub(super) fn codec_rank(codec: &str) -> u8 {
 
 /// The word a person reads for a codec in a quality line: "H.264", "VP9" or
 /// "AV1", from the format's `codecs=` or a reader's `vcodec`; `None` for a sound, or a codec not named.
-pub(crate) fn codec_word(codec: &str) -> Option<&'static str> {
+pub fn codec_word(codec: &str) -> Option<&'static str> {
     match codec_rank(codec) {
         3 => Some("AV1"),
         2 => Some("VP9"),
@@ -160,7 +160,7 @@ pub(crate) fn codec_word(codec: &str) -> Option<&'static str> {
 
 /// Whether a picture's colour data says it is HDR: the transfer function is PQ (SMPTE 2084) or
 /// HLG (ARIB STD-B67), as YouTube words it in `colorInfo.transferCharacteristics`.
-pub(crate) fn is_hdr_transfer(transfer: &str) -> bool {
+pub fn is_hdr_transfer(transfer: &str) -> bool {
     let transfer = transfer.to_ascii_uppercase();
     transfer.ends_with("SMPTEST2084") || transfer.ends_with("ARIB_STD_B67")
 }

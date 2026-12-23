@@ -2126,6 +2126,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "edm-connector-video"
+version = "0.10.7"
+dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "edm-connector",
+ "edm-media",
+ "edm-net",
+ "reqwest",
+ "serde_json",
+ "sha1",
+ "sha2 0.11.1",
+ "tempfile",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "edm-core"
 version = "0.10.8"
 dependencies = [
@@ -2139,6 +2157,7 @@ dependencies = [
  "criterion",
  "dirs 6.0.0",
  "edm-connector",
+ "edm-connector-video",
  "edm-media",
  "edm-net",
  "edm-test-support",

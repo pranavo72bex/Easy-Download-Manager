@@ -1,0 +1,693 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A YouTube watch page read by EDM itself, with no video helper.
+//!
+//! What a browser-like client does for such a page, watched request by request
+//! ("How YouTube is got today"): the watch page as a
+//! browser, for the visitor id, the player script's address and its
+//! signature timestamp; the player API as a TV client, which answers with
+//! plain `https` addresses for every picture and sound; the player script;
+//! and, as reference A does it, the pieces of that script that answer its
+//! checks cut out (`player`) and run in the computer's own JavaScript engine
+//! (`crate::javascript`), which turns each address's `n` value into the one
+//! the server accepts and deciphers a locked stream's signature. Nothing is
+//! fetched for that or shipped with EDM.
+//! The result is written as the JSON a reader of a page prints, so
+//! `videopage::download_page` fetches and joins the streams from it, or records a live one.
+//! Anything this cannot read (a video wanting a sign-in, a live stream named neither way, a
+//! changed client) is failed, with the reason said in words.
+//!
+//! Test knob: `EDM_YOUTUBE_HOST` names a stand-in for `www.youtube.com` (a
+//! test's server).
+
+use std::collections::{BTreeSet, HashMap};
+use std::path::Path;
+
+use serde_json::{json, Value};
+
+mod broadcast;
+mod captions;
+mod chapters;
+mod choosing;
+mod clients;
+mod framing;
+mod itags;
+pub use itags::{codec_word, is_hdr_transfer};
+mod kept;
+mod pages;
+mod player;
+mod playlist;
+mod premiere;
+mod reading;
+mod solving;
+mod titles;
+
+use crate::Error;
+use captions::{caption_reading, captions_named, translations_named};
+use chapters::{chapters_in, largest_thumbnail, publish_date};
+pub use choosing::xtag_pairs;
+#[cfg(test)]
+use choosing::xtags;
+use choosing::{choose_named, ended_stream_playlist, played_from_playlist, set_dubs_aside};
+#[cfg(test)]
+use clients::{ask_player, sapisid_hash};
+use clients::{
+    note_unsolved, player_answer, player_clients, plays, signed_in_clients, wants_sign_in,
+};
+pub use clients::{
+    served_player_clients, set_player_clients, take_unsolved_player, unsolved_players, PlayerClient,
+};
+use edm_connector::reading::Framed;
+pub use edm_connector::reading::{Playlist, PlaylistEntry};
+use edm_media::asked::Quality;
+pub use edm_net::youtube::{
+    channel_of, is_list, list_beside_video, playlist_address, playlist_id, video_id, Channel,
+};
+use edm_net::youtube::{decoded, origin};
+pub use kept::kept_players;
+#[doc(hidden)]
+pub use kept::set_kept_players;
+use kept::{cut_program, keep_script, kept_script};
+use pages::{forget_pages, keep_page, kept_page};
+pub use playlist::read_playlist;
+#[cfg(test)]
+use playlist::{channel_id_in, gather, playlist_title};
+use premiere::{premiere_reading, scheduled_start};
+pub use reading::watch_page_of;
+use reading::{
+    chosen_of, cuttable_of, fetch_script, formats_of, player_script, reading_of, watch_address_of,
+    watch_page,
+};
+pub use solving::answers;
+use solving::{has_n, n_solved, plain_build, reading_json, solve, unescaped, unlocked};
+use titles::{page_title, safe_title};
+
+/// The TV client this reads with today: its answers carry plain
+/// addresses and want no proof-of-origin token.
+const TV_CLIENT_NAME: &str = "TVHTML5";
+const TV_CLIENT_VERSION: &str = "5.20260707";
+const TV_CLIENT_ID: &str = "7";
+const TV_AGENT: &str = "Mozilla/5.0 (SMART-TV; Linux; Tizen 2.4.0) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.4.0 TV Safari/538.1";
+/// The browser the watch page is asked as.
+const PAGE_AGENT: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
+/// The web client's version where the page names none (a stand-in's).
+const WEB_CLIENT_VERSION: &str = "2.20261020.00.00";
+/// Where YouTube's web clients say they ask from: a signed-in request's `Origin` and the
+/// origin its `SAPISIDHASH` is made with.
+const WEB_ORIGIN: &str = "https://www.youtube.com";
+/// The most one request for a stream asks for, as a player does for
+/// these addresses (`http_chunk_size`): the server slows a response past it.
+const CHUNK: u64 = 10 << 20;
+/// How long the whole reading may take.
+const WITHIN: std::time::Duration = std::time::Duration::from_secs(60);
+/// How long the program that answers the player's checks may run.
+const SOLVING: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Seconds from a person's words: "90", "1:30", "1:02:03", "1m30s",
+/// "90s", "2h", "1h2m3s", with a fraction allowed in the seconds
+/// ("4.5", "1:30.5"). `None` for anything else.
+pub(crate) fn seconds(text: &str) -> Option<f64> {
+    let text = text.trim().to_ascii_lowercase();
+    if text.is_empty() {
+        return None;
+    }
+    if text.contains(':') {
+        let parts: Vec<&str> = text.split(':').collect();
+        if parts.len() > 3 {
+            return None;
+        }
+        let mut total = 0.0;
+        for part in parts {
+            let value: f64 = part.trim().parse().ok()?;
+            if !value.is_finite() || value < 0.0 {
+                return None;
+            }
+            total = total * 60.0 + value;
+        }
+        return Some(total);
+    }
+    if text.chars().any(|c| matches!(c, 'h' | 'm' | 's')) {
+        let mut total = 0.0;
+        let mut number = String::new();
+        let mut any = false;
+        for c in text.chars() {
+            match c {
+                '0'..='9' | '.' => number.push(c),
+                'h' | 'm' | 's' => {
+                    let value: f64 = number.parse().ok()?;
+                    number.clear();
+                    total += value
+                        * match c {
+                            'h' => 3600.0,
+                            'm' => 60.0,
+                            _ => 1.0,
+                        };
+                    any = true;
+                }
+                ' ' => {}
+                _ => return None,
+            }
+        }
+        if !number.is_empty() {
+            total += number.parse::<f64>().ok()?;
+        }
+        return (any && total.is_finite()).then_some(total);
+    }
+    text.parse::<f64>()
+        .ok()
+        .filter(|s| s.is_finite() && *s >= 0.0)
+}
+
+/// The moment a video address starts at, in whole seconds: `t=` or
+/// `start=` in its query or its `#t=` fragment, as YouTube writes them
+/// ("34", "34s", "1m30s", "1h2m3s"). `None` without one, or at 0.
+pub fn start_of(url: &str) -> Option<u64> {
+    let parsed = url::Url::parse(url.trim()).ok()?;
+    let fragment = parsed.fragment().unwrap_or_default().to_string();
+    let from_fragment = url::form_urlencoded::parse(fragment.as_bytes())
+        .find(|(k, _)| k == "t")
+        .map(|(_, v)| v.into_owned());
+    let given = parsed
+        .query_pairs()
+        .find(|(k, _)| k == "t" || k == "start")
+        .map(|(_, v)| v.into_owned())
+        .or(from_fragment)?;
+    let seconds = seconds(&given)?;
+    (seconds >= 1.0 && seconds.is_finite()).then_some(seconds as u64)
+}
+
+/// The most of a page or an API answer that is read: YouTube's are a
+/// megabyte or two; a body that goes on past this is not what was asked.
+const PAGE_MOST: usize = 16 << 20;
+
+/// The response's text, read no further than `most` bytes.
+async fn text_capped(mut response: reqwest::Response, most: usize) -> Result<String, Error> {
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if bytes.len() + chunk.len() > most {
+            return Err(Error::Internal(
+                "the page is larger than any YouTube page".into(),
+            ));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// The page's `ytInitialData`.
+fn initial_data(html: &str) -> Option<Value> {
+    const MARK: &str = "ytInitialData = ";
+    let at = html.find(MARK)?;
+    let object = json_object_at(html[at + MARK.len()..].trim_start())?;
+    serde_json::from_str(object).ok()
+}
+
+/// The page's innertube client version (`ytcfg.set`), where it says.
+fn client_version(html: &str) -> Option<String> {
+    let mut rest = html;
+    while let Some(at) = rest.find("ytcfg.set(") {
+        let after = &rest[at + "ytcfg.set(".len()..];
+        if let Some(object) = json_object_at(after.trim_start()) {
+            if let Ok(cfg) = serde_json::from_str::<Value>(object) {
+                if let Some(version) = cfg
+                    .get("INNERTUBE_CLIENT_VERSION")
+                    .or_else(|| cfg.pointer("/INNERTUBE_CONTEXT/client/clientVersion"))
+                    .and_then(Value::as_str)
+                {
+                    return Some(version.to_string());
+                }
+            }
+        }
+        rest = after;
+    }
+    None
+}
+
+/// Every object in `data`, depth first, with the key it hangs under.
+fn walk(data: &Value, seen: &mut dyn FnMut(&str, &Value)) {
+    match data {
+        Value::Object(map) => {
+            for (key, value) in map {
+                seen(key, value);
+                walk(value, seen);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                walk(item, seen);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The browser's session for a signed-in ask of the player: the cookies the page handed over
+/// (or the cookies file holds) for YouTube, with the `SAPISID` its hash is made from. Held in
+/// memory for the one read it is for; never written to a file or a log.
+struct Session {
+    cookie: String,
+    sapisid: String,
+}
+
+impl Session {
+    /// The session for the player at `origin`, where its cookies name a `SAPISID` (else
+    /// `__Secure-3PAPISID`, the name newer sessions give the same value).
+    fn for_player(sign_in: Option<&crate::cookies::SignIn>, origin: &str) -> Option<Session> {
+        let theirs = crate::cookies::header_with(sign_in, &format!("{origin}/youtubei/v1/player"))?;
+        let named = |wanted: &str| {
+            theirs
+                .split(';')
+                .filter_map(|pair| pair.trim().split_once('='))
+                .find(|(name, _)| name.trim() == wanted)
+                .map(|(_, value)| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+        };
+        let sapisid = named("SAPISID").or_else(|| named("__Secure-3PAPISID"))?;
+        Some(Session {
+            cookie: format!("{theirs}; PREF=hl=en&tz=UTC; SOCS=CAI"),
+            sapisid,
+        })
+    }
+}
+
+/// What the watch page says that the player API needs.
+#[derive(Debug, Default, PartialEq)]
+struct PageFacts {
+    visitor: Option<String>,
+    player_js: Option<String>,
+    sts: Option<u64>,
+}
+
+/// Reads the page's `ytcfg.set({...})` for the visitor id, the player
+/// script and the signature timestamp; each may be absent.
+fn page_facts(html: &str) -> PageFacts {
+    let mut facts = PageFacts::default();
+    let mut rest = html;
+    while let Some(at) = rest.find("ytcfg.set(") {
+        let after = &rest[at + "ytcfg.set(".len()..];
+        if let Some(object) = json_object_at(after.trim_start()) {
+            if let Ok(cfg) = serde_json::from_str::<Value>(object) {
+                let text = |key: &str| cfg.get(key).and_then(Value::as_str).map(str::to_string);
+                facts.visitor = facts.visitor.or_else(|| text("VISITOR_DATA")).or_else(|| {
+                    cfg.pointer("/INNERTUBE_CONTEXT/client/visitorData")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                });
+                facts.player_js = facts.player_js.or_else(|| text("PLAYER_JS_URL"));
+                facts.sts = facts.sts.or_else(|| {
+                    cfg.get("STS")
+                        .and_then(|v| v.as_u64().or_else(|| v.as_str()?.parse().ok()))
+                });
+            }
+        }
+        rest = after;
+    }
+    facts
+}
+
+/// Whether `path` is YouTube's own player script, as its pages name it:
+/// `/s/player/<id>/…/<name>.js`, with nothing in it that leaves that path.
+fn player_path(path: &str) -> bool {
+    path.starts_with("/s/player/")
+        && path.ends_with(".js")
+        && !path.contains("..")
+        && !path.contains("//")
+        && path
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | '.'))
+}
+
+/// The JSON object `text` starts with, by its braces (strings respected).
+fn json_object_at(text: &str) -> Option<&str> {
+    if !text.starts_with('{') {
+        return None;
+    }
+    let mut depth = 0usize;
+    let mut in_string = false;
+    let mut escaped = false;
+    for (i, c) in text.char_indices() {
+        if in_string {
+            match c {
+                '\\' if !escaped => escaped = true,
+                '"' if !escaped => in_string = false,
+                _ => escaped = false,
+            }
+            continue;
+        }
+        match c {
+            '"' => in_string = true,
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(&text[..=i]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The signature timestamp in the player script, where the page gave none.
+fn sts_in_player(js: &str) -> Option<u64> {
+    for key in ["signatureTimestamp:", "sts:"] {
+        let mut rest = js;
+        while let Some(at) = rest.find(key) {
+            let after = &rest[at + key.len()..];
+            let digits: String = after.chars().take_while(char::is_ascii_digit).collect();
+            if digits.len() == 5 {
+                return digits.parse().ok();
+            }
+            rest = after;
+        }
+    }
+    None
+}
+
+/// One stream as the player API describes it.
+#[derive(Debug, Clone, PartialEq)]
+struct Format {
+    itag: u64,
+    /// The address, with its `n` value still to be solved; or the cipher
+    /// it is locked behind.
+    url: Option<String>,
+    cipher: Option<String>,
+    mime: String,
+    container: String,
+    codec: String,
+    video: bool,
+    width: u64,
+    height: u64,
+    bitrate: u64,
+    size: Option<u64>,
+    fps: u64,
+    /// A sound track that is not the video's own (a dub, set by
+    /// `set_dubs_aside`), or a loudness or voice-boosted variant: never
+    /// chosen, kept in the list.
+    secondary: bool,
+    /// Which of the video's sound tracks this is, where it has more than one.
+    voice: Voice,
+    /// The language a sound track speaks (`xtags`' `lang`, else its track id's `es-US` of
+    /// `es-US.4`), where it names one; for a sound-language choice.
+    lang: Option<String>,
+    /// A described track (`acont=descriptive`), taken in its language only where no plain one is.
+    described: bool,
+    /// Where the stream's first boxes and its index of pieces are
+    /// (`initRange`, `indexRange`), for cutting a part of it (`clip`).
+    init: Option<(u64, u64)>,
+    index: Option<(u64, u64)>,
+    /// Served only as numbered pieces (`FORMAT_STREAM_TYPE_OTF`: `&sq=0` its first boxes, then
+    /// `&sq=1` on), not as one file of byte ranges: fetched by the DASH piece fetcher, and never
+    /// cut into a part, having no index.
+    numbered: bool,
+    /// Carries neither an address nor a cipher: served only by the framed stream the answer
+    /// names (`framed`), and never cut into a part.
+    framed: bool,
+    /// Its last-modified time (`lastModified`) and its `xtags` as the answer wrote them, which
+    /// the framed stream's requests name it by.
+    lmt: Option<u64>,
+    tags_written: Option<String>,
+}
+
+/// Which of a video's sound tracks a stream is. A video made in one
+/// language and dubbed into others lists a track per language; which one the
+/// player API marks as the one to play (`audioIsDefault`) follows the
+/// language EDM asks in (English), so a Spanish video's English dub is marked
+/// over its own Spanish (issue #32). The address names each track's part
+/// (`xtags`: `acont=original`, `dubbed`, `dubbed-auto`, `descriptive`) and
+/// the original's track id ends `.4`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Voice {
+    /// No track named: the video's one sound, or a picture.
+    Only,
+    /// The language the video was made in.
+    Original,
+    /// Not named the original, but the one the player would play.
+    Default,
+    /// Any other: a dub, an automatic dub, a described track.
+    Other,
+}
+
+impl Voice {
+    fn of(f: &Value, acont: Option<&str>) -> Voice {
+        let default = f
+            .pointer("/audioTrack/audioIsDefault")
+            .and_then(Value::as_bool);
+        let original_id = f
+            .pointer("/audioTrack/id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| id.ends_with(".4"));
+        match acont {
+            Some("original") => Voice::Original,
+            Some(_) if default == Some(true) => Voice::Default,
+            Some(_) => Voice::Other,
+            None if f.get("audioTrack").is_none() => Voice::Only,
+            None if original_id => Voice::Original,
+            None if default != Some(false) => Voice::Default,
+            None => Voice::Other,
+        }
+    }
+}
+
+/// What a reading is asked for: all the reader is told, and nothing it looks up elsewhere. Its
+/// connections are the client's it is given, a proxy among them.
+#[derive(Clone, Copy)]
+pub struct Ask<'a> {
+    /// The video's address.
+    pub url: &'a str,
+    /// How tall a picture, or the sound alone.
+    pub quality: Quality,
+    /// The file type wanted (`mp4`, `webm`); `None` for any.
+    pub container: Option<&'a str>,
+    /// The frame rate a list line named.
+    pub frame_rate: Option<u32>,
+    /// The format number of the picture a list line was built from.
+    pub format: Option<u64>,
+    /// The caption track wanted in place of the video: its language, and whether it is the one
+    /// made by speech recognition.
+    pub caption: Option<(&'a str, bool)>,
+    /// The formats served only as numbered pieces, or only by the framed stream, left out: for a
+    /// download that could not fetch them.
+    pub without_numbered: bool,
+    /// MP4 streams alone, which a part can be cut from.
+    pub mp4_only: bool,
+    /// The picture's codec, by how its name starts.
+    pub codec: Option<&'a str>,
+    /// The language the sound is wanted in; `None` for the video's own.
+    pub language: Option<&'a str>,
+    /// Whether the picture is taken in H.264 where there is one.
+    pub prefer_h264: bool,
+    /// The cookies the page and the player are asked with.
+    pub sign_in: Option<&'a crate::cookies::SignIn>,
+    /// The folder the streams are fetched into.
+    pub staging: &'a Path,
+}
+
+/// A YouTube watch page read, as `videopage::download_page` wants a reading:
+/// the JSON a reader of the page prints for it, chosen as `ask` says.
+pub async fn read_asked(client: &reqwest::Client, ask: &Ask<'_>) -> Result<String, Error> {
+    let id =
+        video_id(ask.url).ok_or_else(|| Error::Internal("not a YouTube video address".into()))?;
+    let within = tokio::time::timeout(WITHIN, read_within(client, &id, ask));
+    let read = match within.await {
+        Ok(read) => read,
+        Err(_) => Err(Error::Internal("the page took too long to read".into())),
+    };
+    // A page that could not be read is asked afresh next time, not read again from where it
+    // was kept.
+    if read.is_err() {
+        forget_pages(&watch_address_of(&origin(), &id));
+    }
+    read
+}
+
+async fn read_within(client: &reqwest::Client, id: &str, ask: &Ask<'_>) -> Result<String, Error> {
+    let (sign_in, staging) = (ask.sign_in, ask.staging);
+    let origin = origin();
+    let page = watch_page(client, &origin, id, sign_in).await?;
+    // A caption line: the track the page names, as a TTML file of its own.
+    if let Some((language, asr)) = ask.caption {
+        return caption_reading(id, &page, language, asr, staging);
+    }
+    let mut facts = page_facts(&page);
+    // The player script, where its timestamp is wanted now (the page gave
+    // none) and for the solver later.
+    let (js_path, js_urls) = player_script(&facts, &origin);
+    let mut script: Option<String> = None;
+    if facts.sts.is_none() && !js_urls.is_empty() {
+        let text = fetch_script(client, &js_urls).await?;
+        facts.sts = sts_in_player(&text);
+        script = Some(text);
+    }
+
+    // Each client in turn until one answers with streams EDM can fetch: a client YouTube
+    // stops serving, or whose addresses this player's checks could not be answered for,
+    // is passed over for the next.
+    // A video that wants a sign-in is asked again, with the browser's session where the page
+    // handed one over; without one, the refusal stands as YouTube words it.
+    let session = Session::for_player(sign_in, &origin);
+    let mut asks: Vec<(PlayerClient, bool)> =
+        player_clients().into_iter().map(|c| (c, false)).collect();
+    let mut at = 0;
+    let mut failed = None;
+    let (mut found, mut framed_only) = (None, None);
+    while let Some((asked_as, signed)) = asks.get(at).cloned() {
+        at += 1;
+        let with = session.as_ref().filter(|_| signed);
+        let answer = player_answer(client, &origin, id, &facts, &asked_as, with).await;
+        if let Ok(refused) = &answer {
+            if session.is_some() && !asks.iter().any(|(_, s)| *s) && wants_sign_in(refused) {
+                asks.extend(signed_in_clients(&page).into_iter().map(|c| (c, true)));
+            }
+            // A premiere, or a live stream not begun: read as the time it is set to start, which
+            // the download waits for before it reads the video again. Its page is
+            // not kept, so that reading asks afresh.
+            if let Some(at) = scheduled_start(refused) {
+                forget_pages(&watch_address_of(&origin, id));
+                return Ok(premiere_reading(id, refused, at));
+            }
+        }
+        let player = match answer.and_then(plays) {
+            Ok(player) => player,
+            Err(e) => {
+                failed = Some(e);
+                continue;
+            }
+        };
+        if player
+            .pointer("/videoDetails/isLive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            // Recorded from its HLS playlist or through its framed stream; refused, as before,
+            // where the player names neither (`broadcast`).
+            let live = broadcast::reading(
+                client,
+                id,
+                &page,
+                &player,
+                &asked_as,
+                &js_urls,
+                &mut script,
+                ask,
+            );
+            match live.await? {
+                Ok(reading) => return Ok(reading),
+                Err(e) => {
+                    note_unsolved(js_path.as_deref());
+                    failed = Some(e);
+                    continue;
+                }
+            }
+        }
+        let (mut formats, muxed) = formats_of(&player, ask);
+        if formats.is_empty() {
+            // A stream that has just ended, while YouTube makes the video of it: its streams are
+            // still listed as a live one's, so none is read, and its HLS playlist plays it
+            //. Fetched whole where the playlist says it has ended, recorded as
+            // it goes where it does not, as a live one is.
+            if let Some(playlist) = ended_stream_playlist(&player) {
+                return Ok(played_from_playlist(id, &player, playlist, staging));
+            }
+            failed = Some(Error::Internal(
+                "the player names no stream EDM can fetch".into(),
+            ));
+            continue;
+        }
+
+        // The framed stream the answer names, for the formats with neither address nor cipher
+        //.
+        let mut stream = framing::session_of(&player, &asked_as);
+        if let Err(e) = unlock(client, &js_urls, &mut script, &mut formats, &mut stream).await? {
+            // Not answered for this client's addresses: the player's id noted (the window
+            // asks for fresh rules by it) and the next client asked, whose answer may want
+            // no answer, or one this player gives.
+            note_unsolved(js_path.as_deref());
+            failed = Some(e);
+            continue;
+        }
+        // An answer whose every stream is the framed stream's is kept for the end: another
+        // client's addresses are taken first.
+        if formats.iter().all(|f| f.framed) {
+            if framed_only.is_none() {
+                framed_only = Some((player, formats, muxed, stream));
+            }
+            continue;
+        }
+        found = Some((player, formats, muxed, stream));
+        break;
+    }
+    let (player, formats, muxed, stream) = found.or(framed_only).ok_or_else(|| {
+        failed.unwrap_or_else(|| Error::Internal("no client to ask YouTube's player as".into()))
+    })?;
+
+    let cuttable = cuttable_of(&formats, ask)?;
+    let chosen = chosen_of(id, &cuttable, muxed, ask)?;
+    Ok(reading_of(
+        id,
+        &page,
+        &player,
+        &formats,
+        &chosen,
+        staging,
+        js_path.as_deref(),
+        stream.as_ref(),
+    ))
+}
+
+/// Every address of `formats`, and the framed `stream`'s, unlocked by the player script: its
+/// `n` value answered, a cipher deciphered. The outer error ends the reading; the inner one is
+/// the solver's, for which the next client is asked.
+async fn unlock(
+    client: &reqwest::Client,
+    js_urls: &[String],
+    script: &mut Option<String>,
+    formats: &mut [Format],
+    stream: &mut Option<Framed>,
+) -> Result<Result<(), Error>, Error> {
+    let stream_n = stream
+        .as_ref()
+        .map(|s| s.url.clone())
+        .filter(|url| has_n(url));
+    let needs = stream_n.is_some()
+        || formats
+            .iter()
+            .any(|f| f.cipher.is_some() || f.url.as_deref().is_some_and(has_n));
+    if !needs {
+        return Ok(Ok(()));
+    }
+    if script.is_none() {
+        *script = Some(fetch_script(client, js_urls).await?);
+    }
+    let program = script.as_deref().unwrap_or_default();
+    let solved = match solve(program, formats, stream_n.as_deref()).await {
+        Ok(solved) => solved,
+        Err(e) => return Ok(Err(e)),
+    };
+    for format in formats.iter_mut().filter(|f| !f.framed) {
+        format.url = Some(unlocked(format, &solved)?);
+        format.cipher = None;
+    }
+    if let Some(stream) = stream {
+        stream.url = n_solved(&stream.url, &solved)?;
+    }
+    Ok(Ok(()))
+}
+
+/// What the solver answered: each `n` value and each signature, by the
+/// value asked about.
+#[derive(Debug, Default)]
+struct Solved {
+    n: HashMap<String, String>,
+    sig: HashMap<String, String>,
+}
+
+#[cfg(test)]
+mod codec_tests;
+#[cfg(test)]
+mod tests;

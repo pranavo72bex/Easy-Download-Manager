@@ -25,3 +25,5 @@ pub mod rpc;
 pub mod session;
 /// What a setting may be, and what of it a log may show.
 pub mod settings;
+/// Protocol Buffers' wire format, which a reading's framed stream is written in.
+pub mod wire;

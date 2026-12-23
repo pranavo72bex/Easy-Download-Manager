@@ -12,6 +12,7 @@ publish = false
 edm-media.workspace = true
 # What a connector is and says, as pure code (`connectors.rs`).
 edm-connector.workspace = true
+edm-connector-video.workspace = true
 # EDM's network: the HTTP client, proxies, sign-ins, cookies, the stop flag, `Error`.
 edm-net.workspace = true
 # Already in the tree through reqwest; named for its chunk type.

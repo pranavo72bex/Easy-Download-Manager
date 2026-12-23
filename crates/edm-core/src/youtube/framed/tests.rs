@@ -361,20 +361,3 @@ fn a_sending_policy_starts_stops_and_forgets_types() {
     assert_eq!(held.sent(), vec![(6, &b"x"[..])]);
     assert_eq!(held.unsent(), vec![5]);
 }
-
-#[test]
-fn xtags_written_as_the_stream_writes_them_are_read() {
-    use base64::Engine as _;
-    let mut w = Writer::new();
-    w.message(1, |p| {
-        p.text(1, "acont").text(2, "original");
-    })
-    .message(1, |p| {
-        p.text(1, "lang").text(2, "es");
-    });
-    let written = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(w.finish());
-    let pairs = messages::xtag_pairs(&written);
-    let pair = |k: &str, v: &str| (k.to_string(), v.to_string());
-    assert_eq!(pairs, [pair("acont", "original"), pair("lang", "es")]);
-    assert!(messages::xtag_pairs("not base64 at all!").is_empty());
-}

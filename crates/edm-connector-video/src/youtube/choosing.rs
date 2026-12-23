@@ -160,7 +160,7 @@ impl Format {
         let mut tags = xtags(url.as_deref(), cipher.as_deref());
         if tags.is_empty() {
             if let Some(written) = tags_written.as_deref() {
-                tags = super::framed::messages::xtag_pairs(written);
+                tags = xtag_pairs(written);
             }
         }
         let tag = |key: &str| tags.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str());
@@ -421,4 +421,17 @@ pub(super) fn choose_named(
             prefer_h264,
         )
     })
+}
+
+/// The pairs a format's `xtags` of the player's answer hold, where it is written as the
+/// stream writes it (base64 of a message of repeated 1: {1 the name, 2 the value}).
+pub fn xtag_pairs(written: &str) -> Vec<(String, String)> {
+    let Some(bytes) = decoded(written) else {
+        return Vec::new();
+    };
+    edm_connector::wire::Message(&bytes)
+        .all_bytes(1)
+        .map(edm_connector::wire::Message)
+        .filter_map(|pair| Some((pair.text(1)?.to_string(), pair.text(2)?.to_string())))
+        .collect()
 }
