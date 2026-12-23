@@ -5,8 +5,13 @@
 
 //! Connectors as processes: what EDM makes of one that answers, and of one that misbehaves.
 
+use edm_core::connectors::manifest::validate_manifest;
+use edm_core::connectors::queue_item::Standing;
 use edm_core::connectors::rpc::{Bad, Hello, Network, Request, Resolve, Resolved, PROTOCOL};
-use edm_core::connectors::{ask_once, command_for, Process, Program, Trouble};
+use edm_core::connectors::settings::{Set, Tag, Value};
+use edm_core::connectors::{
+    ask_once, command_for, Chosen, Connectors, Found, Process, Program, Trouble,
+};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tokio::process::Command;
@@ -252,4 +257,45 @@ async fn edms_variables_are_not_passed() {
         panic!("{answer:?}");
     };
     assert_eq!(all[0].filename.as_deref(), Some("0"));
+}
+
+#[tokio::test]
+async fn one_that_stays_is_started_when_asked_and_afresh_when_changed() {
+    let home = tempfile::tempdir().unwrap();
+    let id = "test.stand-in";
+    let folder = home.path().join("connectors").join(id);
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = format!("a{}", std::env::consts::EXE_SUFFIX);
+    std::fs::copy(edm_test_support::connector_stand_in(), folder.join(&file)).unwrap();
+    let text = format!(
+        r#"{{"name":"A","entrypoint":"{file}","stays":true,"matchers":{{"domains":["a.example"]}}}}"#
+    );
+    let mut chosen = Chosen {
+        found: Found {
+            id: id.into(),
+            folder: Some(folder),
+            manifest: Ok(validate_manifest(&text, id).unwrap()),
+        },
+        enabled: true,
+        cookies: false,
+        settings: Vec::new(),
+        place: None,
+    };
+    let all = Connectors::new(home.path().to_owned(), hello(), mpsc::unbounded_channel().0);
+    let call = |url| all.call(id, link(url), mpsc::unbounded_channel().0);
+    all.set(vec![chosen.clone()]);
+    assert!(!home.path().join("connector-data").exists(), "not started");
+    assert!(is_target(&call("http://a/1").await, "http://a/1"));
+    for _ in 0..3 {
+        assert_eq!(call("http://a/end").await, Err(Trouble::Ended));
+    }
+    all.set(vec![chosen.clone()]);
+    assert_eq!(all.standing(id), Standing::Broken, "nothing was changed");
+    chosen.settings.push(Set {
+        key: "a".into(),
+        tag: Tag::Bool,
+        value: Value::Bool(true),
+    });
+    all.set(vec![chosen]);
+    assert!(is_target(&call("http://a/2").await, "http://a/2"));
 }

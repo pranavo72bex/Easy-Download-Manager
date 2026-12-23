@@ -7,6 +7,7 @@
 //! what [`ConnectorSession::step`] says; [`Process`] is the way to that task.
 
 use super::command::{Program, Running};
+use super::queue_item::Standing;
 use super::rpc::{self, Bad, Fault, Hello, Message, Notice, Request, Status, Welcome};
 use super::session::{ConnectorSession, Do, Event};
 use serde_json::Value;
@@ -26,6 +27,8 @@ pub(super) const GRACE: Duration = Duration::from_secs(5);
 /// Why a request has no result.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Trouble {
+    /// It is off, gone or broken, so it was not asked.
+    NotOn(Standing),
     /// The connector said so.
     Said(Fault),
     /// It is a script, and what runs it is not on this computer.
@@ -47,6 +50,9 @@ impl Trouble {
     pub fn words(&self, name: &str) -> String {
         match self {
             Self::Said(fault) => fault.message.clone(),
+            Self::NotOn(Standing::Disabled) => format!("{name} is switched off"),
+            Self::NotOn(Standing::Missing) => format!("{name} is not on this computer"),
+            Self::NotOn(_) => format!("{name} keeps failing, so it is not started any more"),
             Self::Needs(what) => format!("{name} needs {what}, which is not on this computer"),
             Self::NotStarted(why) => format!("{name} could not be started: {why}"),
             Self::BadHello => format!("{name} did not greet EDM as a connector should"),

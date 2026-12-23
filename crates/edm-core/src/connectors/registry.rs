@@ -1,0 +1,257 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The one place that knows which connectors there are, which are on and in what order. It starts
+//! one when a link first needs it.
+
+use super::process::{Process, Trouble};
+use super::queue_item::Standing;
+use super::router::{route_url, Connector};
+use super::rpc::{Hello, Request, Resolve, Resolved, Status};
+use super::settings::{Value, Values};
+use super::{ask_once, command_for, Found, Program};
+use crate::paths::CONNECTORS;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use tokio::sync::{mpsc, Semaphore};
+use tokio::time::Instant;
+
+/// So many ends within [`WITHIN`], and it is not started again by itself.
+const ENDS: usize = 3;
+const WITHIN: Duration = Duration::from_secs(60);
+
+/// A connector with what a person chose for it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Chosen {
+    /// The connector.
+    pub found: Found,
+    /// Whether it is switched on.
+    pub enabled: bool,
+    /// Whether a person lets it have the site's cookies, which its manifest has to ask for too.
+    pub cookies: bool,
+    /// Its settings, checked.
+    pub settings: Values,
+    /// Its place in the person's order, from 0.
+    pub place: Option<u16>,
+}
+
+struct Slot {
+    chosen: Chosen,
+    process: Option<Arc<Process>>,
+    /// How many of the short form may run at once.
+    turns: Arc<Semaphore>,
+    ends: Vec<Instant>,
+}
+
+impl Slot {
+    fn new(chosen: Chosen) -> Self {
+        let turns = chosen.found.manifest.as_ref().map_or(1, |m| m.max_inflight);
+        Self {
+            chosen,
+            process: None,
+            turns: Arc::new(Semaphore::new(turns as usize)),
+            ends: Vec::new(),
+        }
+    }
+
+    fn standing(&self) -> Standing {
+        if !self.chosen.enabled {
+            Standing::Disabled
+        } else if self.chosen.found.manifest.is_err() || self.ends.len() >= ENDS {
+            Standing::Broken
+        } else {
+            Standing::Active
+        }
+    }
+
+    /// Counts an end. Once broken it stays so until a person has it tried again.
+    fn ended(&mut self) {
+        if self.ends.len() < ENDS {
+            self.ends.retain(|at| at.elapsed() < WITHIN);
+            self.ends.push(Instant::now());
+        }
+    }
+
+    /// Lets go of its process where that has ended.
+    fn look(&mut self) {
+        if self.process.as_ref().is_some_and(|p| p.ended()) {
+            self.process = None;
+            self.ended();
+        }
+    }
+}
+
+/// Every connector on this computer.
+pub struct Connectors {
+    home: PathBuf,
+    hello: Hello,
+    statuses: mpsc::UnboundedSender<Status>,
+    slots: Mutex<HashMap<String, Slot>>,
+}
+
+/// What a call goes to.
+enum Way {
+    Stays(Arc<Process>),
+    Once(Box<Program>, Arc<Semaphore>),
+}
+
+impl Connectors {
+    /// None yet: [`Self::set`] says which. `home` is EDM's; each is greeted with `hello`, its own
+    /// data folder filled in. How rows stand goes to `statuses`.
+    pub fn new(home: PathBuf, hello: Hello, statuses: mpsc::UnboundedSender<Status>) -> Self {
+        Self {
+            home,
+            hello,
+            statuses,
+            slots: Mutex::default(),
+        }
+    }
+
+    /// Takes what is there and what was chosen now. One that changed begins afresh: its process
+    /// ends when what it was asked is answered.
+    pub fn set(&self, all: Vec<Chosen>) {
+        let mut slots = self.slots();
+        let mut before = std::mem::take(&mut *slots);
+        for chosen in all {
+            let id = chosen.found.id.clone();
+            let slot = match before.remove(&id) {
+                Some(slot) if slot.chosen == chosen => slot,
+                _ => Slot::new(chosen),
+            };
+            slots.insert(id, slot);
+        }
+    }
+
+    /// The ID of the connector `url` goes to; none, and EDM fetches the link itself.
+    pub fn route(&self, url: &str) -> Option<String> {
+        let all: Vec<Connector> = self
+            .slots()
+            .values()
+            .filter_map(|slot| {
+                Some(Connector {
+                    manifest: slot.chosen.found.manifest.clone().ok()?,
+                    enabled: slot.chosen.enabled,
+                    place: slot.chosen.place,
+                })
+            })
+            .collect();
+        route_url(url, &all).map(|c| c.manifest.id.clone())
+    }
+
+    /// How the connector `id` stands.
+    pub fn standing(&self, id: &str) -> Standing {
+        self.slots().get_mut(id).map_or(Standing::Missing, |slot| {
+            slot.look();
+            slot.standing()
+        })
+    }
+
+    /// Lets a broken one be started again.
+    pub fn try_again(&self, id: &str) {
+        if let Some(slot) = self.slots().get_mut(id) {
+            slot.ends.clear();
+        }
+    }
+
+    /// Asks the connector `id` what is behind a link; its settings are filled in here, and cookies
+    /// taken out where it may not have them. Its words meanwhile go to `said`.
+    pub async fn call(
+        &self,
+        id: &str,
+        mut ask: Resolve,
+        said: mpsc::UnboundedSender<String>,
+    ) -> Result<Resolved, Trouble> {
+        match self.way(id, &mut ask)? {
+            Way::Stays(process) => {
+                let answer = process.ask(Request::Resolve(ask), said).await;
+                if let Some(slot) = self.slots().get_mut(id) {
+                    slot.look();
+                }
+                serde_json::from_value(answer?)
+                    .map_err(|e| Trouble::Rubbish(super::rpc::Bad::Shape(e.to_string())))
+            }
+            Way::Once(program, turns) => {
+                // Never closed, so there is always a turn.
+                let _turn = turns.clone().acquire_owned().await;
+                let answer = ask_once(*program, &ask, said).await;
+                if !matches!(answer, Ok(_) | Err(Trouble::Said(_))) {
+                    let mut slots = self.slots();
+                    // One that was changed meanwhile has begun afresh.
+                    if let Some(slot) = slots.get_mut(id).filter(|s| Arc::ptr_eq(&s.turns, &turns))
+                    {
+                        slot.ended();
+                    }
+                }
+                answer
+            }
+        }
+    }
+
+    fn way(&self, id: &str, ask: &mut Resolve) -> Result<Way, Trouble> {
+        let mut slots = self.slots();
+        let slot = slots.get_mut(id).ok_or(Trouble::NotOn(Standing::Missing))?;
+        slot.look();
+        let standing = slot.standing();
+        let (Standing::Active, Ok(manifest)) = (standing, &slot.chosen.found.manifest) else {
+            return Err(Trouble::NotOn(standing));
+        };
+        if !(slot.chosen.cookies && manifest.wants.iter().any(|w| w == "cookies")) {
+            ask.cookies = None;
+        }
+        ask.settings.0 = slot.chosen.settings.iter().map(json).collect();
+        if let Some(process) = &slot.process {
+            return Ok(Way::Stays(process.clone()));
+        }
+
+        let Some(folder) = &slot.chosen.found.folder else {
+            return Err(Trouble::NotStarted("it is not in this EDM".into()));
+        };
+        let data = self.home.join("connector-data").join(id);
+        let file = folder.join(manifest.entrypoint.file(cfg!(windows)));
+        let program = Program {
+            command: command_for(&file, &data)?,
+            log: self.home.join(CONNECTORS).join(format!("{id}.log")),
+            secrets: slot.chosen.settings.iter().filter_map(secret).collect(),
+        };
+        if !manifest.stays {
+            return Ok(Way::Once(Box::new(program), slot.turns.clone()));
+        }
+        let hello = Hello {
+            data_dir: data.to_string_lossy().into_owned(),
+            ..self.hello.clone()
+        };
+        let statuses = self.statuses.clone();
+        let process = Process::start(program, id, manifest.max_inflight, hello, statuses);
+        let process = Arc::new(process);
+        slot.process = Some(process.clone());
+        Ok(Way::Stays(process))
+    }
+
+    fn slots(&self) -> MutexGuard<'_, HashMap<String, Slot>> {
+        self.slots.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn json(set: &super::settings::Set) -> (String, serde_json::Value) {
+    let value = match &set.value {
+        Value::Bool(on) => (*on).into(),
+        Value::Int(number) => (*number).into(),
+        Value::Text(text) => text.as_str().into(),
+        Value::Secret(secret) => secret.reveal().into(),
+    };
+    (set.key.clone(), value)
+}
+
+fn secret(set: &super::settings::Set) -> Option<String> {
+    match &set.value {
+        Value::Secret(secret) => Some(secret.reveal().to_owned()),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests;

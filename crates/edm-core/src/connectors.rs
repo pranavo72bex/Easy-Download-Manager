@@ -12,8 +12,10 @@ mod command;
 mod found;
 mod once;
 mod process;
+mod registry;
 
 pub use command::{command_for, Program};
 pub use found::{found, Found};
 pub use once::ask_once;
 pub use process::{Process, Trouble};
+pub use registry::{Chosen, Connectors};
