@@ -463,3 +463,32 @@ async fn a_pause_ends_the_asking() {
         "{ended:?}"
     );
 }
+
+#[tokio::test]
+async fn trying_downloads_nothing() {
+    let home = common::tempdir();
+    let (file, asked) = serve(body(3000)).await;
+    let all = Connectors::new(home.path().to_owned(), hello(), mpsc::unbounded_channel().0);
+    let mut one = stays(home.path());
+    one.enabled = false;
+    all.set(vec![one]);
+    let id = "test.stand-in";
+
+    let tried = all
+        .try_link(id, &format!("http://a.example/?to={file}"))
+        .await;
+    let Ok(Resolved::Targets(targets)) = &tried.answer else {
+        panic!("{tried:?}");
+    };
+    assert_eq!(targets[0].url, format!("{file}?ask=1"));
+    assert!(tried.takes);
+    assert_eq!(tried.log, ["ended"]);
+    assert!(asked.lock().unwrap().is_empty(), "the file was fetched");
+    assert_eq!(all.route("http://a.example/1"), None, "it is still off");
+
+    let tried = all.try_link(id, "http://b.example/chatty").await;
+    assert!(tried.answer.is_ok() && !tried.takes, "{tried:?}");
+    assert_eq!((tried.log.len(), tried.log[0].as_str()), (20, "11"));
+    let tried = all.try_link(id, "http://a.example/end").await;
+    assert!(tried.answer.is_err(), "{tried:?}");
+}

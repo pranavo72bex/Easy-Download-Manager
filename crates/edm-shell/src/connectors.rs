@@ -13,12 +13,13 @@ use edm_core::connectors::manifest::Field;
 use edm_core::connectors::queue_item::Standing;
 use edm_core::connectors::rpc::{Hello, Hidden, Network, PROTOCOL};
 use edm_core::connectors::settings::{validate_settings, Tag, Values};
-use edm_core::connectors::{self, Chosen, Connectors, Found};
+use edm_core::connectors::{self, Chosen, Connectors, Found, Tried};
 use edm_core::secretstore::SecretStore;
 use edm_core::{paths, DownloadList};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
+use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -130,6 +131,27 @@ pub fn begin(backend: &Backend, name: &str, site: &str) -> (Vec<Listed>, Option<
         Err(why) => Some(format!("Not created: {why}")),
     };
     (listed, refused.or(wrong))
+}
+
+/// Has the connector `id` tried with `link`, beside the downloads; letting go of this ends the
+/// trial and its program.
+pub fn try_link(
+    backend: &Backend,
+    id: String,
+    link: String,
+) -> impl Future<Output = Option<Tried>> + use<> {
+    let (held, let_go) = tokio::sync::oneshot::channel::<()>();
+    let all = backend.queue.connectors().cloned();
+    let tried = backend.on_runtime(async move {
+        tokio::select! {
+            tried = async { Some(all?.try_link(&id, &link).await) } => tried,
+            _ = let_go => None,
+        }
+    });
+    async move {
+        let _held = held;
+        tried.await.flatten()
+    }
 }
 
 /// Ends `found`, a person's own, and deletes it with all that was kept for it; then [`list`]s the

@@ -10,6 +10,7 @@ use super::*;
 
 pub(crate) mod begun;
 pub(crate) mod form;
+pub(crate) mod try_it;
 use edm_core::connectors::manifest::Matchers;
 use edm_shell::app::backend::Backend;
 use edm_shell::connectors::{Choices, Listed};
@@ -20,6 +21,7 @@ type Alter = Box<dyn FnOnce(&mut Choices) + Send>;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Asked {
     SwitchOn,
+    Try,
     Remove,
 }
 
@@ -31,7 +33,7 @@ impl Options {
                 Some(alter) => edm_shell::connectors::change(&backend.queue, alter),
                 None => edm_shell::connectors::list(&backend.queue),
             },
-            |_| {},
+            |_, _| {},
             cx,
         );
     }
@@ -41,7 +43,7 @@ impl Options {
     fn ask_connectors(
         &mut self,
         work: impl FnOnce(&Backend) -> (Vec<Listed>, Option<String>) + Send + 'static,
-        then: fn(&mut Self),
+        then: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
         let Some(view) = self.view.upgrade() else {
@@ -55,7 +57,7 @@ impl Options {
                     let _ = me.update(cx, |o, cx| {
                         o.connectors = Some(all);
                         if wrong.is_none() {
-                            then(o);
+                            then(o, cx);
                         }
                         o.says = wrong.map(Into::into);
                         cx.notify();
@@ -97,16 +99,21 @@ impl Options {
         self.asked = None;
         if what == Asked::Remove {
             let work = move |backend: &Backend| edm_shell::connectors::remove(backend, &one.found);
-            return self.ask_connectors(work, |_| {}, cx);
+            return self.ask_connectors(work, |_, _| {}, cx);
         }
         // What makes EDM run a program is a person's to set.
         let scripted = |view: gpui::Entity<_>| scripted(&view, cx);
         if self.view.upgrade().is_some_and(scripted) {
-            self.says = Some(
+            let refused = if what == Asked::Try {
+                t("Not tried: a script was driving the window a moment ago; click again")
+            } else {
                 t("Not switched on: a script was driving the window a moment ago; click again")
-                    .into(),
-            );
+            };
+            self.says = Some(refused.into());
             return cx.notify();
+        }
+        if what == Asked::Try {
+            return self.open_trial(one.found.id, cx);
         }
         self.set_connector(one, true, cx);
     }
@@ -115,7 +122,7 @@ impl Options {
     pub(crate) fn add_connector(&mut self, from: std::path::PathBuf, cx: &mut Context<Self>) {
         self.ask_connectors(
             move |backend| edm_shell::connectors::add(&backend.queue, &from),
-            |_| {},
+            |_, _| {},
             cx,
         );
     }
@@ -199,11 +206,13 @@ pub(super) fn connectors(
                 .child(down)
                 .child(native::enabled(has_log, show))
                 .children(form::opener(p, at, one, cx))
+                .child(try_it::opener(p, at, one, cx))
                 .children(remover(p, at, one, cx)),
         );
         p.attach();
         question(o, p, one, cx);
         form::form(o, p, one, window, cx);
+        try_it::trial(o, p, one, window, cx);
     }
     o.connectors = Some(all);
     let folder = button(p, "connector-add", t("Add from a folder…"));
@@ -247,9 +256,17 @@ fn question(o: &Options, p: &mut Page, one: &Listed, cx: &mut Context<Options>) 
     };
     let (what, one) = (*what, one.clone());
     let (words, go) = match what {
-        Asked::SwitchOn => (
+        Asked::SwitchOn | Asked::Try => (
             t("This program runs with your rights. Switch it on only if you trust who made it."),
-            button(p, "connector-yes", t("Switch on")),
+            button(
+                p,
+                "connector-yes",
+                t(if what == Asked::Try {
+                    "Go on"
+                } else {
+                    "Switch on"
+                }),
+            ),
         ),
         Asked::Remove => (
             t("Its folder is deleted, with its settings, its saved passwords and all it kept."),

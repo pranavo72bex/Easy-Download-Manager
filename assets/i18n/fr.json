@@ -1121,5 +1121,12 @@
  "Remove": "Retirer",
  "New connector…": "Nouveau connecteur…",
  "Name": "Nom",
- "Create": "Créer"
+ "Create": "Créer",
+ "Try it…": "Essayer…",
+ "Try it": "Essayer",
+ "Asking it…": "Interrogation en cours…",
+ "It answered:": "Il a répondu :",
+ "Its log ends with:": "Son journal se termine par :",
+ "Its manifest does not take this link, so EDM would not ask it.": "Son manifeste n’accepte pas ce lien : EDM ne l’interrogerait donc pas.",
+ "Not tried: a script was driving the window a moment ago; click again": "Non essayé : un script pilotait la fenêtre il y a un instant ; cliquez à nouveau"
 }

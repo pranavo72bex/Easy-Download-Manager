@@ -6,7 +6,8 @@
 //! A connector to test EDM with (`edm_test_support::connector_stand_in`). It answers `hello`, and
 //! `resolve` with the link it was given, named as the language it was told, unless a word in that link has it misbehave:
 //! `to=` and an address (that one, with the request's number on it, and a header `X-Stand-In`),
-//! `hang`, `end`, `rubbish`, `long` (a line of 9 MiB) or `noise` (1 MiB on standard error first).
+//! `hang`, `end`, `rubbish`, `long` (a line of 9 MiB) `noise` (1 MiB on standard error first)
+//! or `chatty` (30 lines there).
 //! With `--once`, or as a program named `once`, it is one of the short form. It says `ended` on
 //! standard error when its input ends.
 
@@ -53,6 +54,9 @@ fn main() -> std::io::Result<()> {
             for _ in 0..1024 {
                 eprintln!("{line}");
             }
+        }
+        if url.contains("chatty") {
+            (0..30).for_each(|line| eprintln!("{line}"));
         }
         let progress = r#""method":"connector.progress","params":{"said":"Looking"}"#;
         writeln!(out, r#"{{"jsonrpc":"2.0",{progress}}}"#)?;

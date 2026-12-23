@@ -1121,5 +1121,12 @@
  "Remove": "제거",
  "New connector…": "새 커넥터…",
  "Name": "이름",
- "Create": "만들기"
+ "Create": "만들기",
+ "Try it…": "사용해 보기…",
+ "Try it": "사용해 보기",
+ "Asking it…": "묻는 중…",
+ "It answered:": "응답:",
+ "Its log ends with:": "로그의 끝부분:",
+ "Its manifest does not take this link, so EDM would not ask it.": "매니페스트가 이 링크를 받지 않으므로 EDM은 이 커넥터에 묻지 않습니다.",
+ "Not tried: a script was driving the window a moment ago; click again": "사용해 보지 않음: 방금 스크립트가 창을 조작하고 있었습니다. 다시 클릭하세요"
 }

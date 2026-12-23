@@ -1082,5 +1082,12 @@
  "Remove",
  "New connector…",
  "Name",
- "Create"
+ "Create",
+ "Try it…",
+ "Try it",
+ "Asking it…",
+ "It answered:",
+ "Its log ends with:",
+ "Its manifest does not take this link, so EDM would not ask it.",
+ "Not tried: a script was driving the window a moment ago; click again"
 ]

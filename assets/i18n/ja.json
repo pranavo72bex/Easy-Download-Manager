@@ -1121,5 +1121,12 @@
  "Remove": "削除",
  "New connector…": "新しいコネクタ…",
  "Name": "名前",
- "Create": "作成"
+ "Create": "作成",
+ "Try it…": "試す…",
+ "Try it": "試す",
+ "Asking it…": "問い合わせ中…",
+ "It answered:": "応答:",
+ "Its log ends with:": "ログの末尾:",
+ "Its manifest does not take this link, so EDM would not ask it.": "マニフェストがこのリンクを受け付けないため、EDM は問い合わせません。",
+ "Not tried: a script was driving the window a moment ago; click again": "試していません: 直前までスクリプトがウィンドウを操作していました。もう一度クリックしてください"
 }

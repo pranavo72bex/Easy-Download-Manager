@@ -120,7 +120,7 @@ impl Options {
         if !good.is_empty() {
             self.ask_connectors(
                 move |backend| edm_shell::connectors::fill(&backend.queue, &found, good),
-                |_| {},
+                |_, _| {},
                 cx,
             );
         }

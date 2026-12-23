@@ -1121,5 +1121,12 @@
  "Remove": "Hapus",
  "New connector…": "Konektor baru…",
  "Name": "Nama",
- "Create": "Buat"
+ "Create": "Buat",
+ "Try it…": "Coba…",
+ "Try it": "Coba",
+ "Asking it…": "Sedang menanyakannya…",
+ "It answered:": "Jawabannya:",
+ "Its log ends with:": "Log-nya berakhir dengan:",
+ "Its manifest does not take this link, so EDM would not ask it.": "Manifesnya tidak menerima tautan ini, jadi EDM tidak akan menanyakannya.",
+ "Not tried: a script was driving the window a moment ago; click again": "Tidak dicoba: sebuah skrip baru saja mengendalikan jendela; klik lagi"
 }

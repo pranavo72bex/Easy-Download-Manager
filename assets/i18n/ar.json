@@ -1121,5 +1121,12 @@
  "Remove": "إزالة",
  "New connector…": "موصل جديد…",
  "Name": "الاسم",
- "Create": "إنشاء"
+ "Create": "إنشاء",
+ "Try it…": "جرّبه…",
+ "Try it": "جرّبه",
+ "Asking it…": "جارٍ سؤاله…",
+ "It answered:": "أجاب:",
+ "Its log ends with:": "ينتهي سجله بـ:",
+ "Its manifest does not take this link, so EDM would not ask it.": "لا يقبل ملف manifest الخاص به هذا الرابط، لذا لن يسأله EDM.",
+ "Not tried: a script was driving the window a moment ago; click again": "لم تتم التجربة: كان نص برمجي يتحكم بالنافذة قبل لحظة؛ انقر مرة أخرى"
 }

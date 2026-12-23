@@ -124,6 +124,8 @@ pub struct Options {
     pub(crate) asked: Option<(String, pages::connectors::Asked)>,
     /// The new connector being named.
     pub(crate) begun: Option<pages::connectors::begun::Begun>,
+    /// The connector being tried with a link.
+    pub(crate) trial: Option<pages::connectors::try_it::Trial>,
 }
 
 /// Whether `text` is a number as a number box holds one.

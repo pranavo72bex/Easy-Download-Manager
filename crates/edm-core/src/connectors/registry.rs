@@ -10,7 +10,7 @@ use super::process::{Process, Trouble};
 use super::queue_item::Standing;
 use super::resolved::checked;
 use super::router::{route_url, Connector};
-use super::rpc::{Hello, Request, Resolve, Resolved, Status};
+use super::rpc::{Hello, Hidden, Request, Resolve, Resolved, Status};
 use super::settings::{Value, Values};
 use super::{ask_once, command_for, Found, Program};
 use crate::paths::CONNECTORS;
@@ -95,6 +95,22 @@ impl Slot {
         }
     }
 }
+
+/// How a trial of a connector went ([`Connectors::try_link`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tried {
+    /// What it answered, or in words what went wrong.
+    pub answer: Result<Resolved, String>,
+    /// Whether its manifest takes the link.
+    pub takes: bool,
+    /// The last lines of its log.
+    pub log: Vec<String>,
+}
+
+/// So many lines of its log a trial shows.
+const LOG_LINES: usize = 20;
+/// How long its last words may take to reach its log once it has ended.
+const LOG_LAG: Duration = Duration::from_millis(300);
 
 /// Every connector on this computer.
 pub struct Connectors {
@@ -225,6 +241,61 @@ impl Connectors {
         checked(id, self.answer(id, ask, said).await?)
     }
 
+    /// Asks the connector `id`, afresh and whether or not it is on, what is behind `link`. Nothing
+    /// is downloaded, and how it stands is as it was. Letting go of this ends the program.
+    pub async fn try_link(&self, id: &str, link: &str) -> Tried {
+        let name = self.name(id);
+        let chosen = self.slots().get_mut(id).map(|slot| {
+            slot.process = None;
+            slot.chosen.clone()
+        });
+        let mut tried = Tried {
+            answer: Err(Trouble::NotOn(Standing::Missing).words(&name)),
+            takes: false,
+            log: Vec::new(),
+        };
+        let Some(mut chosen) = chosen else {
+            return tried;
+        };
+        if let Err(why) = &chosen.found.manifest {
+            tried.answer = Err(why.clone());
+            return tried;
+        }
+        chosen.enabled = true;
+        // What an earlier run wrote is not this one's.
+        let _ = tokio::fs::remove_file(self.log(id)).await;
+
+        let hello = crate::lock(&self.hello).clone();
+        let alone = Self::new(self.home.clone(), hello, self.statuses.clone());
+        alone.set(vec![chosen]);
+        tried.takes = alone.route(link).is_some();
+        let ask = Resolve {
+            url: link.to_owned(),
+            settings: Hidden::default(),
+            quality: None,
+            cookies: None,
+            page: false,
+        };
+        let mut closing = self.closing.subscribe();
+        let answer = tokio::select! {
+            answer = alone.call(id, ask, mpsc::unbounded_channel().0) => answer,
+            _ = closing.wait_for(|c| *c) => Err(Trouble::Ended),
+        };
+        tried.answer = answer.map_err(|why| why.words(&name));
+        alone.close(super::process::GRACE).await;
+        tokio::time::sleep(LOG_LAG).await;
+        let log = tokio::fs::read(self.log(id)).await.unwrap_or_default();
+        let log = String::from_utf8_lossy(&log);
+        let lines: Vec<&str> = log.lines().collect();
+        let last = &lines[lines.len().saturating_sub(LOG_LINES)..];
+        tried.log = last.iter().map(|line| (*line).to_owned()).collect();
+        tried
+    }
+
+    fn log(&self, id: &str) -> PathBuf {
+        self.home.join(CONNECTORS).join(format!("{id}.log"))
+    }
+
     async fn answer(
         &self,
         id: &str,
@@ -284,7 +355,7 @@ impl Connectors {
         let file = folder.join(manifest.entrypoint.file(cfg!(windows)));
         let program = Program {
             command: command_for(&file, &data)?,
-            log: self.home.join(CONNECTORS).join(format!("{id}.log")),
+            log: self.log(id),
             secrets: slot.chosen.settings.iter().filter_map(secret).collect(),
         };
         if !manifest.stays {

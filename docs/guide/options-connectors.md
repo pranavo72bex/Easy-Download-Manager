@@ -31,6 +31,12 @@ For each one:
 - **Move up** and **Move down** change which is asked first.
 - **Show log** opens what the program wrote. It is grey until there is
   something to read.
+- **Try it…** asks for an **Address** and, with **Try it**, shows what the
+  program answers to it under "It answered:", or what is wrong, and the end of
+  what it wrote under "Its log ends with:". Its manifest is read again first,
+  so a change to it counts at once. Nothing is downloaded, and one that is off
+  stays off: that is asked about first, as its switch is, and **Go on** says
+  yes. Meanwhile it says "Asking it…"; **Close** ends it.
 - **Configure** opens its settings under it, where it has any; pressed again,
   it closes them and forgets what was not saved. **Save** keeps them, and so
   does closing Options with OK or Done. A value that does not fit is not
@@ -44,4 +50,9 @@ What may be said here:
 - "It kept stopping. Switch it off and on to try it again." Its program ended
   or gave no answer several times, so EDM asks it nothing more.
 - "Not switched on: a script was driving the window a moment ago; click again":
-  what makes EDM run a program is yours to set, not a script's.
+  what makes EDM run a program is yours to set, not a script's. Of a trial it
+  says "Not tried: a script was driving the window a moment ago; click again".
+- "… asks to choose again after a choice", on a download: the program gave
+  choices once more when it had been told which one to fetch.
+- "Its manifest does not take this link, so EDM would not ask it.": the trial
+  asked all the same; `matchers` in its `manifest.json` is what to change.

@@ -24,7 +24,7 @@ pub use found::{found, Found};
 pub use install::{install, uninstall};
 pub use once::ask_once;
 pub use process::{Process, Trouble};
-pub use registry::{Chosen, Connectors};
+pub use registry::{Chosen, Connectors, Tried};
 pub use template::begin;
 
 /// Where the connector `id` keeps what it wants to, and is started; EDM's `home` holds it.

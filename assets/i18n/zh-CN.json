@@ -1121,5 +1121,12 @@
  "Remove": "移除",
  "New connector…": "新建连接器…",
  "Name": "名称",
- "Create": "创建"
+ "Create": "创建",
+ "Try it…": "试用…",
+ "Try it": "试用",
+ "Asking it…": "正在询问…",
+ "It answered:": "它的回答：",
+ "Its log ends with:": "其日志结尾：",
+ "Its manifest does not take this link, so EDM would not ask it.": "它的清单不接受此链接，因此 EDM 不会询问它。",
+ "Not tried: a script was driving the window a moment ago; click again": "未试用：刚才有脚本在操作窗口；请再次点击"
 }

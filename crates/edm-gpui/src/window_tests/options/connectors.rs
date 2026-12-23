@@ -257,3 +257,71 @@ fn one_is_begun_with_a_name_and_a_site() {
         "off"
     );
 }
+
+/// The connector test.stand-in, which answers, under the first one.
+fn with_stand_in(h: &mut Harness) -> (Own, std::path::PathBuf) {
+    let file = format!("a{}", std::env::consts::EXE_SUFFIX);
+    let manifest = json!({"name": "Stand-in", "entrypoint": file, "stays": true,
+                          "matchers": {"domains": ["a.example"]}});
+    let folder = edm_shell::settings::home().join("connectors/test.stand-in");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::copy(edm_test_support::connector_stand_in(), folder.join(file)).unwrap();
+    let first = site("First site", json!([]));
+    let own = Own::new(h, &[("a.first", first), ("test.stand-in", manifest)]);
+    (own, folder)
+}
+
+#[test]
+fn trying_downloads_nothing() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let _own = with_stand_in(&mut h);
+    open(&mut h);
+    h.click("Stand-in");
+    h.until_shown("1 · Added by you · Off · a.example");
+    h.click("Try it…");
+    h.until("asked", |h| {
+        h.shows_part("This program runs with your rights.")
+    });
+    h.click("Go on");
+    h.until("refused", |h| h.shows_part("Not tried: a script"));
+    h.click("Try it…");
+    h.until_shown("Go on");
+    h.view(|view| view.port.scripted = Default::default());
+    h.person_click("Go on", 1);
+    h.until_shown("Address");
+    h.fill("Address", "http://a.example/chatty");
+    h.click("Try it");
+    h.until_shown("It answered:");
+    assert!(h.shows_part("Its log ends with:"));
+    assert!(!h.shows_part("Its manifest does not take"));
+    h.fill("Address", "http://b.example/end");
+    h.click("Try it");
+    h.until("said", |h| {
+        h.shows_part("Its manifest does not take this link")
+    });
+    h.until("why", |h| h.shows_part("Stand-in stopped"));
+    assert!(h.rows().is_empty(), "a row was added");
+    assert!(
+        h.shows_part("1 · Added by you · Off · a.example"),
+        "still off"
+    );
+}
+
+#[test]
+fn a_bad_manifest_names_its_field() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let (_own, folder) = with_stand_in(&mut h);
+    open(&mut h);
+    h.click("Try it…");
+    h.until_shown("Address");
+    h.fill("Address", "http://a.example/1");
+    let bad = json!({"name": "Stand-in", "entrypoint": "a", "matchers": {"domains": 5}});
+    std::fs::write(folder.join("manifest.json"), bad.to_string()).unwrap();
+    h.click("Try it");
+    h.until("named", |h| h.shows_part("\"matchers\": write lists"));
+    assert!(h.rows().is_empty());
+}

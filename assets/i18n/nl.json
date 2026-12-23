@@ -1121,5 +1121,12 @@
  "Remove": "Verwijderen",
  "New connector…": "Nieuwe connector…",
  "Name": "Naam",
- "Create": "Maken"
+ "Create": "Maken",
+ "Try it…": "Proberen…",
+ "Try it": "Proberen",
+ "Asking it…": "Wordt gevraagd…",
+ "It answered:": "Het antwoord:",
+ "Its log ends with:": "Het logboek eindigt met:",
+ "Its manifest does not take this link, so EDM would not ask it.": "Het manifest neemt deze link niet aan, dus EDM zou de connector niet vragen.",
+ "Not tried: a script was driving the window a moment ago; click again": "Niet geprobeerd: een script bestuurde zojuist het venster; klik opnieuw"
 }

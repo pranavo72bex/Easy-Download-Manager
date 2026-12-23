@@ -1121,5 +1121,12 @@
  "Remove": "Удалить",
  "New connector…": "Новый коннектор…",
  "Name": "Имя",
- "Create": "Создать"
+ "Create": "Создать",
+ "Try it…": "Проверить…",
+ "Try it": "Проверить",
+ "Asking it…": "Запрос отправлен…",
+ "It answered:": "Ответ:",
+ "Its log ends with:": "Конец журнала:",
+ "Its manifest does not take this link, so EDM would not ask it.": "Его манифест не принимает эту ссылку, поэтому EDM не стал бы его спрашивать.",
+ "Not tried: a script was driving the window a moment ago; click again": "Не проверено: только что окном управлял скрипт; нажмите ещё раз"
 }

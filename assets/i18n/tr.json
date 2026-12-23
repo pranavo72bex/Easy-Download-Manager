@@ -1121,5 +1121,12 @@
  "Remove": "Kaldır",
  "New connector…": "Yeni bağlayıcı…",
  "Name": "Ad",
- "Create": "Oluştur"
+ "Create": "Oluştur",
+ "Try it…": "Dene…",
+ "Try it": "Dene",
+ "Asking it…": "Soruluyor…",
+ "It answered:": "Yanıtı:",
+ "Its log ends with:": "Günlüğünün sonu:",
+ "Its manifest does not take this link, so EDM would not ask it.": "Bildirimi bu bağlantıyı kabul etmiyor, bu yüzden EDM ona sormazdı.",
+ "Not tried: a script was driving the window a moment ago; click again": "Denenmedi: az önce pencereyi bir betik yönetiyordu; yeniden tıklayın"
 }

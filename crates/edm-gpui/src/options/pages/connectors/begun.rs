@@ -33,7 +33,7 @@ impl Options {
         };
         self.ask_connectors(
             move |backend| edm_shell::connectors::begin(backend, &name, &site),
-            |o| o.begun = None,
+            |o, _| o.begun = None,
             cx,
         );
     }

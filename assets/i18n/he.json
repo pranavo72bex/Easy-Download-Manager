@@ -1121,5 +1121,12 @@
  "Remove": "הסרה",
  "New connector…": "מחבר חדש…",
  "Name": "שם",
- "Create": "יצירה"
+ "Create": "יצירה",
+ "Try it…": "ניסיון…",
+ "Try it": "ניסיון",
+ "Asking it…": "שואל אותו…",
+ "It answered:": "הוא השיב:",
+ "Its log ends with:": "היומן שלו מסתיים ב:",
+ "Its manifest does not take this link, so EDM would not ask it.": "המניפסט שלו אינו מקבל את הקישור הזה, ולכן EDM לא היה שואל אותו.",
+ "Not tried: a script was driving the window a moment ago; click again": "לא נוסה: סקריפט שלט בחלון לפני רגע; יש ללחוץ שוב"
 }
