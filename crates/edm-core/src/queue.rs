@@ -613,6 +613,8 @@ struct Inner {
     scheduling: AtomicBool,
     /// Set as EDM ends (`DownloadList::shut_down`): nothing starts after it.
     closing: AtomicBool,
+    /// The connectors, once EDM's start has set them.
+    connectors: std::sync::OnceLock<Arc<crate::connectors::Connectors>>,
     /// Whether a download of the same file as one already here stops before its body for a
     /// person to be asked: set by a window, never where nobody is asked.
     asks_same: AtomicBool,

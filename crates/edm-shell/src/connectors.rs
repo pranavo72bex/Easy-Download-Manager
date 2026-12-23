@@ -7,16 +7,54 @@
 //! the operating system's store. A secret is never written in the file: with no store it is not
 //! kept at all, and the person is told.
 
+use crate::settings::Settings;
 use edm_core::connectors::manifest::Field;
+use edm_core::connectors::rpc::{Hello, Hidden, Network, PROTOCOL};
 use edm_core::connectors::settings::{validate_settings, Tag, Values};
-use edm_core::connectors::{Chosen, Found};
+use edm_core::connectors::{self, Chosen, Connectors, Found};
 use edm_core::secretstore::SecretStore;
+use edm_core::{paths, DownloadList};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::path::Path;
 
 const FORMAT: u32 = 1;
+
+/// Reads which connectors there are and what was chosen for them, for `queue` to ask. None is
+/// started yet. What went wrong, in words.
+pub fn start(settings: &Settings, queue: &DownloadList) -> Option<String> {
+    let home = crate::settings::home();
+    let path = home.join(paths::CONNECTORS_FILE);
+    let (choices, unread) = Choices::load(&path);
+    let found = connectors::found(&[], &home.join(paths::CONNECTORS));
+    let (chosen, refused) = choices.chosen(found, &Secrets::at(&path));
+    // No row is a connector's yet, so nobody hears how one stands.
+    let statuses = tokio::sync::mpsc::unbounded_channel().0;
+    let all = Connectors::new(home, hello(settings), statuses);
+    all.set(chosen);
+    queue.set_connectors(all.into());
+    unread.or(refused)
+}
+
+/// What each connector is told first: the person's language and how the network may be used.
+pub fn hello(settings: &Settings) -> Hello {
+    let language = Some(settings.general.language.clone()).filter(|l| !l.is_empty());
+    let only_through = Some(settings.advanced.only_through.clone()).filter(|n| !n.is_empty());
+    Hello {
+        protocol: PROTOCOL,
+        edm: env!("CARGO_PKG_VERSION").into(),
+        locale: language
+            .or_else(sys_locale::get_locale)
+            .unwrap_or_else(|| "en".into()),
+        data_dir: String::new(),
+        network: Network {
+            only_through,
+            proxy: settings.advanced.proxy.url_for_tools().map(Hidden),
+            identify_as_dm: settings.identify_as_dm,
+        },
+    }
+}
 
 /// `connectors.json`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

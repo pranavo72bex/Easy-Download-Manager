@@ -28,6 +28,8 @@ edm-assets.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 sha2.workspace = true
+# The system's language, told to a connector (edm-desktop-base's version).
+sys-locale.workspace = true
 # The update manifest's Ed25519 signature; already rustls's provider.
 ring.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "fs", "time", "sync", "net"] }

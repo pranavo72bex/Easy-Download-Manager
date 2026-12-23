@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use tokio::sync::{mpsc, Semaphore};
+use tokio::sync::{mpsc, watch, Semaphore};
 use tokio::time::Instant;
 
 /// So many ends within [`WITHIN`], and it is not started again by itself.
@@ -88,9 +88,10 @@ impl Slot {
 /// Every connector on this computer.
 pub struct Connectors {
     home: PathBuf,
-    hello: Hello,
+    hello: Mutex<Hello>,
     statuses: mpsc::UnboundedSender<Status>,
     slots: Mutex<HashMap<String, Slot>>,
+    closing: watch::Sender<bool>,
 }
 
 /// What a call goes to.
@@ -105,9 +106,10 @@ impl Connectors {
     pub fn new(home: PathBuf, hello: Hello, statuses: mpsc::UnboundedSender<Status>) -> Self {
         Self {
             home,
-            hello,
+            hello: Mutex::new(hello),
             statuses,
             slots: Mutex::default(),
+            closing: watch::Sender::new(false),
         }
     }
 
@@ -124,6 +126,33 @@ impl Connectors {
             };
             slots.insert(id, slot);
         }
+    }
+
+    /// Greets them with `hello` from now on. Where it changed, those that run begin afresh.
+    pub fn greet(&self, hello: Hello) {
+        let mut slots = self.slots();
+        let mut before = crate::lock(&self.hello);
+        if *before != hello {
+            *before = hello;
+            for slot in slots.values_mut() {
+                slot.process = None;
+            }
+        }
+    }
+
+    /// Ends every one of them, by force after `within`; none is started after it.
+    pub async fn close(&self, within: Duration) {
+        let all = std::mem::take(&mut *self.slots());
+        self.closing.send_replace(true);
+        let ends = all.into_values().map(|slot| async move {
+            if let Some(process) = slot.process {
+                process.end(within).await;
+            }
+            // Every turn is back when none of the short form runs.
+            let turns = slot.chosen.found.manifest.map_or(1, |m| m.max_inflight);
+            let _ = slot.turns.acquire_many(turns).await;
+        });
+        futures_util::future::join_all(ends).await;
     }
 
     /// The ID of the connector `url` goes to; none, and EDM fetches the link itself.
@@ -177,7 +206,11 @@ impl Connectors {
             Way::Once(program, turns) => {
                 // Never closed, so there is always a turn.
                 let _turn = turns.clone().acquire_owned().await;
-                let answer = ask_once(*program, &ask, said).await;
+                let mut closing = self.closing.subscribe();
+                let answer = tokio::select! {
+                    answer = ask_once(*program, &ask, said) => answer,
+                    _ = closing.wait_for(|c| *c) => Err(Trouble::Ended),
+                };
                 if !matches!(answer, Ok(_) | Err(Trouble::Said(_))) {
                     let mut slots = self.slots();
                     // One that was changed meanwhile has begun afresh.
@@ -222,7 +255,7 @@ impl Connectors {
         }
         let hello = Hello {
             data_dir: data.to_string_lossy().into_owned(),
-            ..self.hello.clone()
+            ..crate::lock(&self.hello).clone()
         };
         let statuses = self.statuses.clone();
         let process = Process::start(program, id, manifest.max_inflight, hello, statuses);

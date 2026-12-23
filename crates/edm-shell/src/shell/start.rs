@@ -74,6 +74,7 @@ pub async fn start(orders: &Orders) -> Started {
         saved.downloads.concurrency,
     );
     queue.client_built_with(&saved.advanced.proxy, saved.read_timeout(), built_at);
+    notices.extend(crate::connectors::start(&saved, &queue));
     // Before anything can serve the queue: applying it from a spawned task
     // raced the scheduler, and a scheduled queue ran at launch.
     queue.set_schedule(saved.schedule.clone());
@@ -240,6 +241,9 @@ pub async fn apply(
         .set_options(settings.options(settings.parts_dir(), current.limiter))
         .await;
 
+    if let Some(connectors) = queue.connectors() {
+        connectors.greet(crate::connectors::hello(settings));
+    }
     queue.set_concurrency(settings.downloads.concurrency);
     // The slow hours' limit where they are in force now.
     queue

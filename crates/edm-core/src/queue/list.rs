@@ -29,6 +29,7 @@ impl DownloadList {
                 leaving: std::sync::Mutex::new(Vec::new()),
                 scheduling: AtomicBool::new(false),
                 closing: AtomicBool::new(false),
+                connectors: std::sync::OnceLock::new(),
                 asks_same: AtomicBool::new(false),
                 kick: tokio::sync::Notify::new(),
                 rechecking: AtomicBool::new(false),

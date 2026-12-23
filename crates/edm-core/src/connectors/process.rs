@@ -76,6 +76,8 @@ struct Ask {
 }
 
 enum Job {
+    /// EDM closes: it is ended, by force once so long has passed.
+    End(Duration),
     Ask(Ask),
     Cancel(u64),
 }
@@ -119,6 +121,12 @@ impl Process {
             jobs,
             next: std::sync::atomic::AtomicU64::new(1),
         }
+    }
+
+    /// Asks it to stop, by the end of its input, and waits; ended by force after `within`.
+    pub async fn end(&self, within: Duration) {
+        let _ = self.jobs.send(Job::End(within));
+        self.jobs.closed().await;
     }
 
     /// Whether its process has ended, so another has to be started.
@@ -226,11 +234,12 @@ impl Keeper {
                 job = jobs.recv() => match job {
                     Some(Job::Ask(ask)) => self.waiting.push_back(ask),
                     Some(Job::Cancel(number)) => self.cancel(number, &write),
-                    None => {
+                    end @ (None | Some(Job::End(_))) => {
+                        let within = if let Some(Job::End(within)) = end { within } else { GRACE };
                         self.step(Event::Stop);
                         // The end of its input asks it to stop; then it is ended.
                         drop(write);
-                        let _ = tokio::time::timeout(GRACE, child.wait()).await;
+                        let _ = tokio::time::timeout(within, child.wait()).await;
                         return Trouble::Ended;
                     }
                 },

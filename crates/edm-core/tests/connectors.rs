@@ -286,6 +286,15 @@ async fn one_that_stays_is_started_when_asked_and_afresh_when_changed() {
     all.set(vec![chosen.clone()]);
     assert!(!home.path().join("connector-data").exists(), "not started");
     assert!(is_target(&call("http://a/1").await, "http://a/1"));
+    let german = Hello {
+        locale: "de".into(),
+        ..hello()
+    };
+    all.greet(german);
+    let Ok(Resolved::Targets(told)) = call("http://a/1").await else {
+        panic!("no answer");
+    };
+    assert_eq!(told[0].filename.as_deref(), Some("de"), "not greeted again");
     for _ in 0..3 {
         assert_eq!(call("http://a/end").await, Err(Trouble::Ended));
     }

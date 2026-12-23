@@ -142,6 +142,16 @@ impl DownloadList {
         *crate::lock(&self.inner.queue_schedules) = schedules;
     }
 
+    /// The connectors its links may go to, set once; they end with it (`shut_down`).
+    pub fn set_connectors(&self, all: Arc<crate::connectors::Connectors>) {
+        let _ = self.inner.connectors.set(all);
+    }
+
+    /// The connectors; none before [`Self::set_connectors`].
+    pub fn connectors(&self) -> Option<&Arc<crate::connectors::Connectors>> {
+        self.inner.connectors.get()
+    }
+
     /// Sets the schedule.
     pub fn set_schedule(&self, schedule: Schedule) {
         *crate::lock(&self.inner.schedule) = schedule;

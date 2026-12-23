@@ -308,6 +308,9 @@ impl DownloadList {
         self.inner.unwritten.store(true, Ordering::SeqCst);
         self.save().await;
         self.flush().await;
+        if let Some(connectors) = self.connectors() {
+            connectors.close(within).await;
+        }
         left
     }
 
