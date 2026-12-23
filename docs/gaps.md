@@ -79,17 +79,17 @@ limit below is not committed**, even if its own tests pass.
 
 | | Limit | Last measured | How |
 |---|---|---|---|
-| Opening EDM, 100 rows | No slower than CN9a's number | 0.43 s on an M1 Mac, 0.67 s on the Windows laptop | `ui-bench.py --only start` |
-| Click in the browser to the first request | No slower than CN9a's | Not recorded | `launch-latency.py` |
-| At rest | No connector running; memory no higher | 53 MB on the Mac (footprint), 64 MB on Windows (resident) | `memory-check.py`, `ui-bench.py --only idle` |
-| EDM's program | No larger than CN9a's | 24.8 MB (macOS arm64) | `binary-size.py` |
+| Opening EDM, 100 rows | No slower than CN9a's number | 0.42 s on an M1 Mac (0.39 to 0.48), 0.54 s with the file cache emptied (0.40 to 0.55); 0.67 s on the Windows laptop, from the older baseline | `ui-bench.py --only start` |
+| Click in the browser to the first request | No slower than CN9a's | On the Mac 87 ms cold (84 to 87), 51 ms warm (49 to 52) | `launch-latency.py` |
+| At rest | No connector running; memory no higher | 53 MB on the Mac (footprint, 43 to 54); 64 MB on Windows (resident), from the older baseline | `memory-check.py`, `ui-bench.py --only idle` |
+| EDM's program | No larger than CN9a's | 24,043,776 bytes (macOS arm64) | `binary-size.py` |
 | A video page read | At most 200 ms longer | Not recorded | CN5g |
 | A person's own connector, from nothing to a first answer | New connector…, edit, Try it: no terminal, no restart | – | CN3l |
 | Video and torrents | Work with nothing to install, choose or allow | As today | `human-qa.py` |
 
-Opening and memory are from the baselines in `scripts/ui-bench-baselines/`, which are
-older than this release: CN9a takes them again. A difference within the spread of the runs is no
-difference.
+The Mac's numbers are medians of three runs of the release build of commit `5bc581af`, taken on
+2026-12-23. The baselines in `scripts/ui-bench-baselines/` are still of `f5c9d42d`: CN9a saves
+them again. A difference within the spread of the runs is no difference.
 
 **Easy to maintain** means, in each step:
 
@@ -937,7 +937,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
-| CN9a | Nobody has today's numbers | OPEN · bot · S | Do: on a release build with nothing else running, take each line of the table in "First" three times; write the medians and the commit there, and save the baseline. Where: `python3 scripts/ui-bench.py --save-baseline`, `scripts/launch-latency.py`, `scripts/memory-check.py`, `scripts/binary-size.py`; this file. Test: none, a measurement. Done when: the table has this release's numbers for macOS; Windows' are taken on the laptop. |
+| CN9a | The stored baseline and Windows' numbers are old | OPEN · bot · S | The Mac's numbers are in "First", so the steps after this one may begin. Do: on a release build with nothing else running, save the baseline of every group (over an hour on the M1 Mac); on the laptop take each line of the table in "First" three times. Where: `python3 scripts/ui-bench.py --save-baseline`, `scripts/launch-latency.py`, `scripts/memory-check.py`, `scripts/binary-size.py`; this file. Test: none, a measurement. Done when: the Mac's baseline is of 0.10.7 or later, and the table has Windows' numbers. |
 | CN9b | EDM's program grew by a quarter and nobody can say why | OPEN · bot · after CN9a · M | Do: the macOS arm64 program was 19,952,080 bytes in the baseline of commit `f5c9d42d` and is 24,844,960 now. Run `cargo bloat --release -p edm-gpui --crates` at both, compare, and halve the search by commit where a crate's growth is not plain. Take out what is not used; write down what is, with its size. Where: `Cargo.toml` files, `[profile.release]`; `scripts/binary-size.json`. Test: `scripts/binary-size.py`. Done when: each growth over 200 KB has its reason in `docs/current.md`, and no limit of "First" is worse for it. |
 | CN9c | Where the time to open goes is not known | OPEN · bot · after CN9a · M | Do: read the start's own marks (`EDM_FINISH_TRACE`, `finish_trace::mark`), list the stages longest first, and put off until after the first drawn frame whatever that frame does not show. One change, one measurement, one commit; one that gains less than the spread of the runs is taken back. Where: `crates/edm-shell/src/shell/start.rs`, `crates/edm-gpui/src/lib.rs`. Test: `ui-bench.py --only start` before and after, in the commit. Done when: no stage over 30 ms is left that the first frame can do without. |
 | CN9d | The everyday things are not counted in clicks | OPEN · bot · after CN9a · S | Do: count the clicks and questions from a fresh install for: a link pasted, a link clicked in the browser, a video, a torrent, pausing all, finding a finished file. Give the maintainer the table with one proposal for each that has a step it could do without; the contract holds until they say yes. Where: `scripts/human-qa.py` drives it; the table goes here. Test: none, a count. Done when: the maintainer has answered each proposal and the yeses are steps here. |
