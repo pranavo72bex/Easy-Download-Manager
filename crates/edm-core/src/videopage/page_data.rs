@@ -41,7 +41,7 @@ pub(super) fn watch_address(url: &str) -> Option<String> {
     if is_own_watch_page(url) {
         return Some(url.trim().to_string());
     }
-    crate::youtube::video_id(url).map(|id| format!("https://www.youtube.com/watch?v={id}"))
+    super::provider::for_page(url)?.video_address(url)
 }
 
 /// A watch page or a short link as it stands.
@@ -93,9 +93,8 @@ pub(super) async fn fetch_page(
     // The page asked as a download's reading asks it (its address, agent and cookies), which
     // keeps it a moment: the download of a line picked here reads it from there, not from
     // YouTube again.
-    let page = crate::youtube::watch_page_of(&client, url, sign_in)
-        .await
-        .ok()?;
+    let site = super::provider::for_page(url)?;
+    let page = site.page(&client, url, sign_in).await.ok()?;
     let list = choices_of_page(&page);
     (!list.is_empty()).then(|| (list, preview_of_page(&page)))
 }

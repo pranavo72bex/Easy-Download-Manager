@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A premiere, or a live stream not yet begun, waited for: YouTube's player names
-//! the time it is set to start and no stream yet (`youtube::premiere`). The download waits, its
+//! the time it is set to start and no stream yet (the reader's `premiere`). The download waits, its
 //! row saying for what ("Waiting: the premiere starts in 40 minutes"), until a moment past that
 //! time; then it reads the video again, every half minute while it has not begun, for up to six
 //! hours past its time. Once it has begun it goes on as a live stream, recorded, or as one just

@@ -14,6 +14,7 @@ use std::pin::Pin;
 
 use crate::download::Options;
 use crate::youtube::Playlist;
+pub(super) use crate::youtube::{codec_word, is_hdr_transfer};
 use crate::Error;
 
 /// A boxed future, so a provider can be held as `&dyn Provider`.
@@ -31,6 +32,24 @@ pub trait Provider: Sync {
     /// The playlist address a video address names beside the video (`?v=…&list=…`): `None` for
     /// a list's own address, a video alone, and lists that cannot be read.
     fn list_beside(&self, url: &str) -> Option<String>;
+    /// The address of the page that plays the video `url` names, where `url` is an embed or another
+    /// form of it.
+    fn video_address(&self, url: &str) -> Option<String>;
+    /// The page of the video `url` names, as it came: what lists its qualities fastest.
+    fn page<'a>(
+        &'a self,
+        client: &'a reqwest::Client,
+        url: &'a str,
+        sign_in: Option<&'a crate::cookies::SignIn>,
+    ) -> Boxed<'a, Result<String, Error>>;
+    /// The page read for the list of what it offers, not for a download.
+    fn read_for_list<'a>(
+        &'a self,
+        client: &'a reqwest::Client,
+        url: &'a str,
+        sign_in: Option<&'a crate::cookies::SignIn>,
+        staging: &'a Path,
+    ) -> Boxed<'a, Result<String, Error>>;
     /// The page read for `options`: the formats it serves, as the text of a reading.
     fn read<'a>(
         &'a self,
@@ -62,6 +81,29 @@ impl Provider for YouTube {
     }
     fn list_beside(&self, url: &str) -> Option<String> {
         crate::youtube::list_beside_video(url)
+    }
+    fn video_address(&self, url: &str) -> Option<String> {
+        crate::youtube::video_id(url).map(|id| format!("https://www.youtube.com/watch?v={id}"))
+    }
+    fn page<'a>(
+        &'a self,
+        client: &'a reqwest::Client,
+        url: &'a str,
+        sign_in: Option<&'a crate::cookies::SignIn>,
+    ) -> Boxed<'a, Result<String, Error>> {
+        Box::pin(crate::youtube::watch_page_of(client, url, sign_in))
+    }
+    fn read_for_list<'a>(
+        &'a self,
+        client: &'a reqwest::Client,
+        url: &'a str,
+        sign_in: Option<&'a crate::cookies::SignIn>,
+        staging: &'a Path,
+    ) -> Boxed<'a, Result<String, Error>> {
+        let best = crate::Quality::Best;
+        Box::pin(crate::youtube::read(
+            client, url, best, None, false, sign_in, staging,
+        ))
     }
     fn read<'a>(
         &'a self,
