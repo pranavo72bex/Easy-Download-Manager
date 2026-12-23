@@ -158,6 +158,10 @@ impl Options {
                     this.put(&owned, &text);
                     cx.notify();
                 }
+                // Saved as it is typed, with no Done to press: Enter ends the typing.
+                InputEvent::PressEnter { .. } if this.instant && crate::platform::ON_A_PHONE => {
+                    window.blur(cx);
+                }
                 InputEvent::PressEnter { .. } => this.ok(window, cx),
                 // A number box left holding letters says the number before was kept (they
                 // were not taken, `put`); typed in again, it says no more.

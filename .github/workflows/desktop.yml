@@ -150,7 +150,7 @@ jobs:
       # on its own, not hidden behind a red desktop test.
       - name: The phone's layout against its goldens
         if: "!cancelled() && runner.os == 'Linux' && steps.linux-libs.outcome == 'success'"
-        run: cargo test -p edm-gpui --locked --features phone-layout golden
+        run: cargo test -p edm-gpui --locked --features phone-layout -- golden phone_layout
 
       # A system's goldens that differ or are not yet kept, for a person to read and commit
       # (crates/edm-gpui/src/window_tests/golden.rs).
