@@ -1,0 +1,222 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+use super::*;
+use serde::de::DeserializeOwned;
+
+fn back(message: Message) -> String {
+    let line = write_line(&message).unwrap();
+    assert!(line.ends_with('\n') && line.matches('\n').count() == 1);
+    assert_eq!(read_line(line.as_bytes(), |id| id == 7), Ok(message));
+    line
+}
+
+fn result_back<T: Serialize + DeserializeOwned + PartialEq + fmt::Debug>(result: T) -> String {
+    let json = serde_json::to_value(&result).unwrap();
+    assert_eq!(serde_json::from_value::<T>(json.clone()).unwrap(), result);
+    back(Message::Answer(7, Ok(json)))
+}
+
+fn hello() -> Hello {
+    Hello {
+        protocol: PROTOCOL,
+        edm: "0.10.7".into(),
+        locale: "de".into(),
+        data_dir: "/home/me/a b".into(),
+        network: Network {
+            only_through: Some("tun0".into()),
+            proxy: Some(Hidden("socks5://me:pw@127.0.0.1:1080".into())),
+            identify_as_dm: true,
+        },
+    }
+}
+
+fn resolve() -> Resolve {
+    let settings = json!({"api_key": "k-123", "wait": true});
+    Resolve {
+        url: "magnet:?xt=urn:btih:00&dn=zwei\nZeilen".into(),
+        settings: Hidden(settings.as_object().unwrap().clone()),
+        quality: Some("1080".into()),
+        cookies: Some(Hidden("sid=c-456".into())),
+        page: false,
+    }
+}
+
+fn start() -> Start {
+    Start {
+        row: 3,
+        source: Source::File("/tmp/sintel.torrent".into()),
+        dir: "/tmp".into(),
+        only: Some(vec![0, 2]),
+        trackers: vec!["udp://tracker.example:80".into()],
+        limits: Limits {
+            download_bps: Some(1000),
+            upload_bps: None,
+        },
+        setup: Setup {
+            listen: true,
+            ..Setup::default()
+        },
+    }
+}
+
+#[test]
+fn each_message_reads_back() {
+    let row = 3;
+    let requests = [
+        Request::Hello(hello()),
+        Request::Resolve(resolve()),
+        Request::Start(start()),
+        Request::SelectFiles {
+            row,
+            only: Some(vec![1]),
+        },
+        Request::SetLimits {
+            row,
+            limits: Limits {
+                download_bps: None,
+                upload_bps: Some(5),
+            },
+        },
+        Request::Pause { row },
+        Request::Resume { row },
+        Request::Reannounce { row },
+        Request::Remove {
+            row,
+            delete_files: true,
+        },
+    ];
+    for request in requests {
+        back(Message::Ask(1, Box::new(request)));
+    }
+    back(Message::Cancel(1));
+    for id in [None, Some(1)] {
+        let said = "TorBox lädt es".into();
+        back(Message::Notice(Notice::Progress { id, said }));
+    }
+    back(Message::Notice(Notice::Status(Status {
+        row,
+        state: State::Live,
+        error: None,
+        progress_bytes: 1,
+        uploaded_bytes: 2,
+        total_bytes: u64::MAX,
+        finished: false,
+        peers_connected: Some(4),
+        peers_seen: None,
+        seeders_connected: Some(0),
+    })));
+    for code in [FAILED, NOT_MINE, TRY_LATER, NEEDS_SETTING_UP] {
+        let message = "Sign in first".into();
+        back(Message::Answer(7, Err(Fault { code, message })));
+    }
+
+    result_back(Welcome {
+        protocol: PROTOCOL,
+        id: "community.torbox".into(),
+    });
+    let targets = result_back(Resolved::Targets(vec![Target {
+        url: "https://example.com/a.mkv".into(),
+        filename: Some("a.mkv".into()),
+        headers: Hidden([("Referer".to_string(), "https://example.com".to_string())].into()),
+        audio_track_url: None,
+        size: Some(9),
+    }]));
+    assert!(targets.contains(r#""result":{"targets":[{"#), "{targets}");
+    result_back(Resolved::Choices(vec![Choice {
+        id: "1080".into(),
+        label: "1080p".into(),
+    }]));
+    result_back(Resolved::Reading("{}".into()));
+    result_back(Started {
+        name: Some("Sintel".into()),
+        info_hash: "00".into(),
+        magnet: "magnet:?xt=urn:btih:00".into(),
+        files: vec![File {
+            path: "Sintel/a.mkv".into(),
+            len: 9,
+        }],
+    });
+    result_back(Done { done: true });
+}
+
+#[test]
+fn a_connector_may_leave_out_what_it_does_not_know() {
+    let line =
+        br#"{"jsonrpc":"2.0","id":7,"result":{"targets":[{"url":"https://example.com/a"}]}}"#;
+    let Ok(Message::Answer(7, Ok(result))) = read_line(line, |_| true) else {
+        panic!("not read");
+    };
+    let Ok(Resolved::Targets(targets)) = serde_json::from_value(result) else {
+        panic!("not targets");
+    };
+    assert_eq!(targets[0].url, "https://example.com/a");
+    assert_eq!(targets[0].size, None);
+}
+
+#[test]
+fn rubbish_is_an_error() {
+    let read = |line: &str| read_line(line.as_bytes(), |id| id == 7).unwrap_err();
+    for line in ["", "\n", "hello", "{", r#"{"jsonrpc":"2.0""#] {
+        assert_eq!(read(line), Bad::NotJson, "{line}");
+    }
+    assert_eq!(read_line(b"\"\xff\"", |_| true), Err(Bad::NotJson));
+    assert_eq!(read(&"[".repeat(100_000)), Bad::NotJson);
+
+    for line in [
+        r#"{"id":7,"result":{}}"#,
+        r#"{"jsonrpc":"1.0","id":7,"result":{}}"#,
+        r#"{"jsonrpc":2.0,"id":7,"result":{}}"#,
+    ] {
+        assert_eq!(read(line), Bad::Version, "{line}");
+    }
+    assert_eq!(
+        read(r#"{"jsonrpc":"2.0","id":8,"result":{}}"#),
+        Bad::UnknownId
+    );
+    for line in [
+        "7",
+        "[]",
+        r#"{"jsonrpc":"2.0"}"#,
+        r#"{"jsonrpc":"2.0","id":7}"#,
+        r#"{"jsonrpc":"2.0","id":-7,"result":{}}"#,
+        r#"{"jsonrpc":"2.0","id":7,"result":{},"error":{"code":1,"message":""}}"#,
+        r#"{"jsonrpc":"2.0","id":7,"error":"no"}"#,
+        r#"{"jsonrpc":"2.0","id":7,"method":"connector.dance","params":{}}"#,
+        r#"{"jsonrpc":"2.0","id":7,"method":"connector.resolve"}"#,
+        r#"{"jsonrpc":"2.0","method":"connector.cancel","params":7}"#,
+        r#"{"jsonrpc":"2.0","method":"engine.status","params":{"row":3}}"#,
+    ] {
+        assert!(matches!(read(line), Bad::Shape(_)), "{line}");
+    }
+}
+
+#[test]
+fn a_line_has_a_longest() {
+    let said = |len| {
+        let said = "a".repeat(len);
+        Message::Notice(Notice::Progress { id: None, said })
+    };
+    let around = write_line(&said(0)).unwrap().len();
+    let longest = write_line(&said(LONGEST - around)).unwrap();
+    assert_eq!(longest.len(), LONGEST);
+    assert!(read_line(longest.as_bytes(), |_| true).is_ok());
+    assert_eq!(write_line(&said(LONGEST - around + 1)), Err(Bad::TooLong));
+    let longer = format!(" {longest}");
+    assert_eq!(read_line(longer.as_bytes(), |_| true), Err(Bad::TooLong));
+}
+
+#[test]
+fn a_secret_is_sent_and_not_shown() {
+    for (request, secret) in [
+        (Request::Hello(hello()), "me:pw"),
+        (Request::Resolve(resolve()), "k-123"),
+        (Request::Resolve(resolve()), "c-456"),
+    ] {
+        let message = Message::Ask(1, Box::new(request));
+        assert!(back(message.clone()).contains(secret));
+        assert!(!format!("{message:?}").contains(secret));
+    }
+}

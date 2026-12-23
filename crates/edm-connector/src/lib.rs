@@ -17,6 +17,8 @@ pub mod manifest;
 pub mod queue_item;
 /// Which connector a link goes to.
 pub mod router;
+/// What EDM and a running connector say to each other, one line a message.
+pub mod rpc;
 /// What a running connector may be asked, and when.
 pub mod session;
 /// What a setting may be, and what of it a log may show.
