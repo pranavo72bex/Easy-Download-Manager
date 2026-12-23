@@ -161,5 +161,13 @@ pub fn windows_programs_in(var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBu
         .collect()
 }
 
+/// The folders inside `folder`, by name; none where it cannot be read.
+pub fn inside(folder: &Path) -> Vec<PathBuf> {
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let mut all: Vec<PathBuf> = entries.map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    all.sort();
+    all
+}
+
 #[cfg(test)]
 mod tests;

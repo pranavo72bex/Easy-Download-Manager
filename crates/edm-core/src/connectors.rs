@@ -1,0 +1,13 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Connectors: programs beside EDM that find a link's file, or fetch it, for it. What one is
+//! and says is `edm-connector`'s, pure and proved; here are the files and processes round it.
+
+pub use edm_connector::{manifest, queue_item, router, rpc, session, settings};
+
+mod found;
+
+pub use found::{found, Found};

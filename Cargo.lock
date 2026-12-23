@@ -2129,6 +2129,7 @@ dependencies = [
  "crc32fast",
  "criterion",
  "dirs 6.0.0",
+ "edm-connector",
  "edm-media",
  "edm-net",
  "edm-test-support",

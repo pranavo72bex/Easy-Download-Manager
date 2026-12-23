@@ -28,6 +28,7 @@ pub use edm_net::clock;
 pub use edm_net::contacted;
 
 mod checksum;
+pub mod connectors;
 pub mod sandbox;
 
 pub(crate) use edm_net::only_through;
