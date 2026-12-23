@@ -35,4 +35,5 @@ jobs:
       - name: The chosen tests
         env:
           FILTER: ${{ inputs.filter }}
-        run: cargo test -p edm-gpui --locked -- $env:FILTER --nocapture --test-threads=1
+        # edm-test-support beside it, for the connector stand-in its tests start.
+        run: cargo test -p edm-gpui -p edm-test-support --locked -- $env:FILTER --nocapture --test-threads=1

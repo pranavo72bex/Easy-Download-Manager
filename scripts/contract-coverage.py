@@ -42,7 +42,9 @@ FLOOR_FILE = ROOT / "docs" / "contract-coverage-floor.txt"
 PARTS = [
     ("edm-protocol", ROOT, ["-p", "edm-protocol"], "/crates/edm-protocol/src/"),
     ("extension", ROOT, ["-p", "edm-catcher"], "/crates/edm-catcher/src/"),
-    ("native host", ROOT, ["-p", "edm-shell"], "/crates/edm-shell/src/host"),
+    # edm-test-support beside it, so that cargo builds the connector stand-in its tests start.
+    ("native host", ROOT, ["-p", "edm-shell", "-p", "edm-test-support"],
+     "/crates/edm-shell/src/host"),
 ]
 NOT_COUNTED = ("/edm-test-support/", "/tests/", "tests.rs", "_tests.rs")
 
