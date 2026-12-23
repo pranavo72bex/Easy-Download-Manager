@@ -27,17 +27,20 @@ pub enum Tab {
     Downloads,
     /// The expert settings, in one page: the connection's and the proxy's.
     Advanced,
+    /// The programs beside EDM that find or fetch a link's file.
+    Connectors,
     /// The Sign-ins page.
     SiteLogins,
 }
 
 /// Every page of Options, with the name it shows.
-pub const TABS: [(Tab, &str); 6] = [
+pub const TABS: [(Tab, &str); 7] = [
     (Tab::General, "General"),
     (Tab::FileTypes, "Browser"),
     (Tab::SaveTo, "Folders"),
     (Tab::Downloads, "Downloads"),
     (Tab::Advanced, "Advanced"),
+    (Tab::Connectors, "Connectors"),
     (Tab::SiteLogins, "Sign-ins"),
 ];
 
@@ -200,7 +203,8 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "site_rules",
             "speed_limit",
         ],
-        Tab::SiteLogins => &[],
+        // Neither holds a setting with a default to go back to.
+        Tab::Connectors | Tab::SiteLogins => &[],
     }
 }
 

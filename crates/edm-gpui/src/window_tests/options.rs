@@ -12,6 +12,7 @@ use crate::harness::world::{payload, world};
 use crate::harness::{saved_settings, settings_file, Harness};
 use crate::options::Options;
 
+mod connectors;
 mod folders;
 mod proxy_and_advanced;
 

@@ -113,6 +113,11 @@ pub struct Options {
     /// Whether the last frame showed the list of pages alone (narrow, no page over it): its
     /// footer then has no Restore defaults, which is a page's.
     list_only: bool,
+    /// The connectors, the first asked first; none until they are read, and none where the page
+    /// is not shown.
+    pub(crate) connectors: Option<Vec<edm_shell::connectors::Listed>>,
+    /// Whether there is a Connectors page.
+    pub(crate) has_connectors: bool,
 }
 
 /// Whether `text` is a number as a number box holds one.
@@ -365,19 +370,35 @@ impl Options {
     /// The page `by` places after the one shown (before it where negative), round the end,
     /// as Ctrl+Tab and Ctrl+Shift+Tab and the arrows on the pages' strip move.
     pub(crate) fn step_page(&mut self, by: isize, cx: &mut Context<Self>) {
-        let count = options::TABS.len() as isize;
-        let at = options::TABS
+        let tabs = self.tabs();
+        let count = tabs.len() as isize;
+        let at = tabs
             .iter()
             .position(|(tab, _)| *tab == self.tab)
             .unwrap_or(0) as isize;
         let next = (at + by).rem_euclid(count) as usize;
-        if let Some((tab, _)) = options::TABS.get(next) {
+        if let Some((tab, _)) = tabs.get(next) {
             self.show(*tab, cx);
         }
     }
 
+    /// The pages there are, with their names.
+    pub(crate) fn tabs(&self) -> Vec<(Tab, &'static str)> {
+        let shown = |tab| match tab {
+            // No browser extension reaches EDM on a phone.
+            Tab::FileTypes => !crate::platform::ON_A_PHONE,
+            Tab::Connectors => self.has_connectors,
+            _ => true,
+        };
+        let all = options::TABS.into_iter();
+        all.filter(|(tab, _)| shown(*tab)).collect()
+    }
+
     /// Another page shown, from its top.
     pub(crate) fn show(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        if tab == Tab::Connectors {
+            self.change_connectors(None, cx);
+        }
         self.pages_shown = false;
         if self.tab != tab {
             self.tab = tab;
@@ -408,13 +429,8 @@ impl Render for Options {
         } else {
             crate::options::pages::page(self, theme, window, cx)
         };
-        // A phone's Options has no Browser page: no browser extension reaches EDM there.
         let phone = crate::platform::ON_A_PHONE;
-        let tabs: Vec<(options::Tab, &'static str)> = options::TABS
-            .iter()
-            .filter(|(tab, _)| !(phone && *tab == options::Tab::FileTypes))
-            .copied()
-            .collect();
+        let tabs = self.tabs();
         let mut list = (!narrow || list_only)
             .then(|| self.page_list(&tabs, narrow, theme, &screen, window, cx));
         let search_input = self.search.clone();

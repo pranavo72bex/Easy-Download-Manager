@@ -18,6 +18,9 @@ its left (on a phone, a list of their own):
   BitTorrent.
 - [Sign-ins](options-sign-ins.md): a user and password for a site.
 
+[Connectors](options-connectors.md) is a seventh, not finished and not shown
+unless asked for.
+
 ## Finding a setting
 
 The box left of the tabs, **Find a setting**, searches every page as you

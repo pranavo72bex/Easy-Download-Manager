@@ -1093,5 +1093,16 @@
  "No video found": "Kein Video gefunden",
  "Bot check needed": "Bot-Prüfung nötig",
  "Video unavailable": "Video nicht verfügbar",
- "More places": "Weitere Orte"
+ "More places": "Weitere Orte",
+ "Connectors": "Konnektoren",
+ "Comes with EDM": "Gehört zu EDM",
+ "Added by you": "Von Ihnen hinzugefügt",
+ "Active": "Aktiv",
+ "Off": "Aus",
+ "Show log": "Protokoll anzeigen",
+ "{} links": "{}-Links",
+ "No connectors yet": "Noch keine Konnektoren",
+ "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "Ein Konnektor ist ein Programm neben EDM, das die Datei eines Links findet oder holt. Der erste hier, der einen Link annimmt, bekommt ihn.",
+ "It kept stopping. Switch it off and on to try it again.": "Er wurde immer wieder beendet. Schalten Sie ihn aus und wieder ein, um es erneut zu versuchen.",
+ "Not switched on: a script was driving the window a moment ago; click again": "Nicht eingeschaltet: Gerade hat noch ein Skript das Fenster gesteuert; klicken Sie erneut"
 }

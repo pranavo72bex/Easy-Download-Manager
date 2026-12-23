@@ -9,6 +9,7 @@
 
 use crate::settings::Settings;
 use edm_core::connectors::manifest::Field;
+use edm_core::connectors::queue_item::Standing;
 use edm_core::connectors::rpc::{Hello, Hidden, Network, PROTOCOL};
 use edm_core::connectors::settings::{validate_settings, Tag, Values};
 use edm_core::connectors::{self, Chosen, Connectors, Found};
@@ -17,24 +18,78 @@ use edm_core::{paths, DownloadList};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const FORMAT: u32 = 1;
 
 /// Reads which connectors there are and what was chosen for them, for `queue` to ask. None is
 /// started yet. What went wrong, in words.
 pub fn start(settings: &Settings, queue: &DownloadList) -> Option<String> {
-    let home = crate::settings::home();
-    let path = home.join(paths::CONNECTORS_FILE);
-    let (choices, unread) = Choices::load(&path);
-    let found = connectors::found(&[], &home.join(paths::CONNECTORS));
-    let (chosen, refused) = choices.chosen(found, &Secrets::at(&path));
     // No row is a connector's yet, so nobody hears how one stands.
     let statuses = tokio::sync::mpsc::unbounded_channel().0;
-    let all = Connectors::new(home, hello(settings), statuses);
-    all.set(chosen);
+    let all = Connectors::new(crate::settings::home(), hello(settings), statuses);
     queue.set_connectors(all.into());
-    unread.or(refused)
+    list(queue).1
+}
+
+/// One connector, as Options › Connectors shows it.
+#[derive(Debug, Clone)]
+pub struct Listed {
+    /// The connector.
+    pub found: Found,
+    /// What was chosen for it.
+    pub choice: Choice,
+    /// Whether it is on and kept failing.
+    pub broken: bool,
+    /// The file its words are kept in, once it has said any.
+    pub log: Option<PathBuf>,
+}
+
+/// Reads the connectors and their choices again and has `queue` use them: each one, the first
+/// asked first, and what went wrong, in words.
+pub fn list(queue: &DownloadList) -> (Vec<Listed>, Option<String>) {
+    let home = crate::settings::home();
+    let (path, own) = (
+        home.join(paths::CONNECTORS_FILE),
+        home.join(paths::CONNECTORS),
+    );
+    let (choices, unread) = Choices::load(&path);
+    let found = connectors::found(&[], &own);
+    let (mut chosen, refused) = choices.chosen(found, &Secrets::at(&path));
+    let all = queue.connectors();
+    if let Some(all) = all {
+        all.set(chosen.clone());
+    }
+    // As `router::route_url` asks them.
+    chosen.sort_by_cached_key(|one| {
+        let manifest = one.found.manifest.as_ref();
+        let priority = manifest.map_or(0, |m| m.matchers.priority);
+        let place = one.place.unwrap_or(u16::MAX);
+        (place, std::cmp::Reverse(priority), one.found.id.clone())
+    });
+    let listed = chosen.into_iter().map(|one| Listed {
+        choice: choices.of(&one.found),
+        broken: all.is_some_and(|all| all.standing(&one.found.id) == Standing::Broken),
+        log: Some(own.join(format!("{}.log", one.found.id))).filter(|log| log.is_file()),
+        found: one.found,
+    });
+    (listed.collect(), unread.or(refused))
+}
+
+/// Alters the choices with `alter`, keeps them, and [`list`]s the connectors as they are then.
+pub fn change(
+    queue: &DownloadList,
+    alter: impl FnOnce(&mut Choices),
+) -> (Vec<Listed>, Option<String>) {
+    let path = crate::settings::home().join(paths::CONNECTORS_FILE);
+    let (mut choices, unread) = Choices::load(&path);
+    alter(&mut choices);
+    let saved = choices.save(&path);
+    let unsaved = saved
+        .err()
+        .map(|e| format!("the connectors' settings could not be saved: {e}"));
+    let (listed, refused) = list(queue);
+    (listed, unsaved.or(unread).or(refused))
 }
 
 /// What each connector is told first: the person's language and how the network may be used.

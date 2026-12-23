@@ -25,6 +25,7 @@ use crate::window::zoom::px;
 
 mod advanced;
 mod browser;
+mod connectors;
 mod downloads;
 mod folders;
 mod general;
@@ -447,6 +448,7 @@ fn built(
         Tab::SaveTo => folders::folders(o, &mut p, window, cx),
         Tab::Downloads => downloads::downloads(o, &mut p, window, cx),
         Tab::Advanced => advanced::advanced(o, &mut p, window, cx),
+        Tab::Connectors => connectors::connectors(o, &mut p, cx),
         Tab::SiteLogins => sign_ins::sign_ins(o, &mut p, window, cx),
     }
     p
@@ -499,7 +501,7 @@ pub(crate) fn search(
 ) -> Vec<AnyElement> {
     let wanted = wanted.trim().to_lowercase();
     let mut found = Vec::new();
-    for (tab, name) in options::TABS {
+    for (tab, name) in o.tabs() {
         let page = built(o, tab, theme, window, cx);
         let mut hits = page
             .items

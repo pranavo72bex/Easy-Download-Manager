@@ -221,7 +221,8 @@ fn every_page_is_in_view_at_the_smallest_options() {
     h.until("Options at Windows' size", |h| {
         h.dialog(|_: &mut Options, window, _| f32::from(window.viewport_size().height) <= hgt + 1.0)
     });
-    for (_, words) in edm_desktop_base::options::TABS {
+    let tabs = h.dialog(|o: &mut Options, _, _| o.tabs());
+    for (_, words) in tabs {
         assert!(h.shows(words), "{words} out of view: {:?}", h.texts());
     }
     h.key("escape", &[]);

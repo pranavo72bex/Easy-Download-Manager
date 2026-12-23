@@ -139,6 +139,10 @@ fn open_window(
             Screens::register(window.window_handle(), screen.clone(), true, cx);
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
+            // Asked for by its name, the page is there without the switch too.
+            let has_connectors = !crate::platform::ON_A_PHONE
+                && (tab == Tab::Connectors
+                    || edm_core::env::get("EDM_CONNECTORS").is_some_and(|v| v == "1"));
             let search = cx.new(|cx| InputState::new(window, cx).placeholder(t("Find a setting")));
             let options = cx.new(|_| Options {
                 view,
@@ -170,7 +174,12 @@ fn open_window(
                 search: search.clone(),
                 pages_shown: true,
                 list_only: false,
+                connectors: None,
+                has_connectors,
             });
+            if has_connectors {
+                options.update(cx, |o, cx| o.change_connectors(None, cx));
+            }
             // Each letter typed into the search draws the settings it finds.
             cx.subscribe(&search, {
                 let options = options.downgrade();

@@ -26,6 +26,11 @@ pub struct Switch {
 /// layers` reads the names from this table's `name:` lines.
 pub const SWITCHES: &[Switch] = &[
     Switch {
+        name: "EDM_CONNECTORS",
+        purpose: "Shows Options › Connectors, which is not finished yet.",
+        test_only: false,
+    },
+    Switch {
         name: "EDM_CONTROL",
         purpose: "The local port the window opens for scripts and assistants to drive it, as \
                   `--control <port>` gives.",

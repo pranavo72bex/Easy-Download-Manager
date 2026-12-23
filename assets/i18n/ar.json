@@ -1093,5 +1093,16 @@
  "No video found": "لم يُعثر على فيديو",
  "Bot check needed": "يلزم التحقق من أنك لست روبوتًا",
  "Video unavailable": "الفيديو غير متاح",
- "More places": "أماكن أخرى"
+ "More places": "أماكن أخرى",
+ "Connectors": "الموصلات",
+ "Comes with EDM": "يأتي مع EDM",
+ "Added by you": "أضفته أنت",
+ "Active": "نشط",
+ "Off": "متوقف",
+ "Show log": "إظهار السجل",
+ "{} links": "روابط {}",
+ "No connectors yet": "لا توجد موصلات بعد",
+ "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "الموصل برنامج إلى جانب EDM يعثر على ملف الرابط أو يجلبه. أول موصل هنا يقبل الرابط يحصل عليه.",
+ "It kept stopping. Switch it off and on to try it again.": "ظل يتوقف. أوقفه ثم شغّله للمحاولة مرة أخرى.",
+ "Not switched on: a script was driving the window a moment ago; click again": "لم يتم التشغيل: كان برنامج نصي يتحكم في النافذة قبل لحظة؛ انقر مرة أخرى"
 }

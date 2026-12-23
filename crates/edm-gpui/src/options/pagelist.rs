@@ -7,7 +7,7 @@
 //! phone's.
 
 use edm_desktop_base::i18n::t;
-use edm_desktop_base::options::{self, Tab};
+use edm_desktop_base::options::Tab;
 use gpui::{div, prelude::*, Context, Div, SharedString, Stateful, Window};
 
 use super::Options;
@@ -105,7 +105,7 @@ impl Options {
             let row = self
                 .page_tab(*tab, words, summary, true, theme, screen, cx)
                 .into_any_element();
-            if matches!(tab, Tab::Advanced | Tab::SiteLogins) {
+            if matches!(tab, Tab::Advanced | Tab::Connectors | Tab::SiteLogins) {
                 second.push(row);
             } else {
                 first.push(row);
@@ -198,11 +198,9 @@ impl Options {
                         return;
                     }
                     cx.stop_propagation();
-                    let at = options::TABS
-                        .iter()
-                        .position(|(t, _)| *t == tab)
-                        .unwrap_or(0);
-                    let last = options::TABS.len() - 1;
+                    let tabs = this.tabs();
+                    let at = tabs.iter().position(|(t, _)| *t == tab).unwrap_or(0);
+                    let last = tabs.len() - 1;
                     // Not round the end, where the next place to go is another control.
                     if (by < 0 && at == 0) || (by > 0 && at == last) {
                         return;
@@ -366,6 +364,7 @@ fn picture(tab: Tab) -> &'static str {
         Tab::SaveTo => "icons/place-folder.svg",
         Tab::Downloads => "icons/place-all.svg",
         Tab::Advanced => "icons/page-advanced.svg",
+        Tab::Connectors => "icons/link.svg",
         Tab::SiteLogins => "icons/page-sign-ins.svg",
     }
 }

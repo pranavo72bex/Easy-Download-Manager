@@ -1093,5 +1093,16 @@
  "No video found": "動画が見つからない",
  "Bot check needed": "ボット確認が必要",
  "Video unavailable": "動画を利用できない",
- "More places": "その他の場所"
+ "More places": "その他の場所",
+ "Connectors": "コネクタ",
+ "Comes with EDM": "EDM に付属",
+ "Added by you": "自分で追加",
+ "Active": "有効",
+ "Off": "オフ",
+ "Show log": "ログを表示",
+ "{} links": "{} リンク",
+ "No connectors yet": "コネクタはまだありません",
+ "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "コネクタは、リンクのファイルを見つけたり取得したりする、EDM とは別のプログラムです。ここで最初にリンクを受け付けるものが処理します。",
+ "It kept stopping. Switch it off and on to try it again.": "何度も停止しました。オフにしてからオンにすると、もう一度試せます。",
+ "Not switched on: a script was driving the window a moment ago; click again": "オンにしませんでした: 少し前までスクリプトがウィンドウを操作していました。もう一度クリックしてください"
 }
