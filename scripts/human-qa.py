@@ -2089,14 +2089,12 @@ def browser():
 
 def clipboard_held():
     """Empties the clipboard, and returns the text it held, to be put back; None where there was
-    none. On macOS alone until 2026-12-23: elsewhere a copied link was still offered in Add URL."""
+    none, and on Windows. On macOS alone until 2026-12-23: on Linux a copied link was still offered in
+    Add URL."""
     put = clipboard_tools()[0]
     held = clipboard_text()
-    if not put or not held:
+    if sys.platform == "win32" or not put or not held:
         return None
-    # PowerShell's `$input | Set-Clipboard` does nothing with no input.
-    if sys.platform == "win32":
-        put = [*put[:-1], "Set-Clipboard -Value $null"]
     clipboard_put(put, "")
     return held
 

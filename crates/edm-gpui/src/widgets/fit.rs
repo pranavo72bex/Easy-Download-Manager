@@ -7,9 +7,7 @@
 //! are: a line that appears (a warning, a sign-in's fields) grows the
 //! window rather than pushing its buttons past the bottom edge.
 
-use std::collections::HashMap;
-
-use gpui::{canvas, div, prelude::*, px, size, App, Global, Pixels, Size, Window, WindowId};
+use gpui::{canvas, div, prelude::*, px, size};
 
 #[cfg(test)]
 thread_local! {
@@ -57,8 +55,7 @@ pub fn fitted(content: impl IntoElement) -> gpui::AnyElement {
         .size_full()
         .overflow_y_scroll()
         .child(measured(content, |height, window, cx| {
-            let room = room(window, cx);
-            grow_to(height, Some(room), window, cx)
+            grow_to(height, Some(room(window, cx)), window)
         }))
         .into_any_element()
 }
@@ -80,67 +77,14 @@ fn measured(
     )
 }
 
-/// The most a desktop is taken to add to a width it was asked for, in points: the frame's
-/// margin on both sides.
-const ADDED: f32 = 48.0;
-
-/// What a window was last asked to be.
-#[derive(Clone, Copy)]
-struct Ask {
-    /// The size it had when it was asked.
-    had: Size<Pixels>,
-    /// The size asked for.
-    size: Size<Pixels>,
-}
-
-/// Each window's last [`Ask`].
-#[derive(Default)]
-struct Asked(HashMap<WindowId, Ask>);
-
-impl Global for Asked {}
-
-/// The size to ask of a window `have` large that wants to be `want` tall, or `None` where it is
-/// not to be asked.
-///
-/// A desktop may answer with more than was asked: COSMIC under XWayland adds the frame's margin
-/// (`_GTK_FRAME_EXTENTS`) to both sides. Asked again from that answer, the height never matched
-/// and the width grew on every frame, the Grabber past 4,000 points on a 1,261-point screen
-/// (2026-12-23). So one height is asked for once, and what the desktop added to the width is not
-/// asked for again.
-fn next_ask(last: Option<Ask>, have: Size<Pixels>, want: Pixels) -> Option<Ask> {
-    let same = |a: Pixels, b: Pixels| (a - b).abs() <= px(1.0);
-    if same(want, have.height) {
-        return None;
-    }
-    let mut width = have.width;
-    if let Some(last) = last {
-        // Answered already. A window still as it was has not been answered: asked again.
-        let unmoved = same(have.width, last.had.width) && same(have.height, last.had.height);
-        if same(want, last.size.height) && !unmoved {
-            return None;
-        }
-        // Wider by no more than a desktop adds: its doing, not the person's.
-        let added = f32::from(have.width - last.size.width);
-        if (0.0..=ADDED).contains(&added) {
-            width = last.size.width;
-        }
-    }
-    Some(Ask {
-        had: have,
-        size: size(width, want),
-    })
-}
-
 /// The window made `want` tall on the next frame, or `room` where that is less.
-fn grow_to(want: Pixels, room: Option<Pixels>, window: &mut Window, cx: &mut App) {
+fn grow_to(want: gpui::Pixels, room: Option<gpui::Pixels>, window: &mut gpui::Window) {
     let want = room.map_or(want, |room| want.min(room));
-    let id = window.window_handle().window_id();
-    let asked = &mut cx.default_global::<Asked>().0;
-    let Some(ask) = next_ask(asked.get(&id).copied(), window.viewport_size(), want) else {
-        return;
-    };
-    asked.insert(id, ask);
-    window.on_next_frame(move |window, _| window.resize(ask.size));
+    let have = window.viewport_size();
+    if (want - have.height).abs() > px(1.0) {
+        let width = have.width;
+        window.on_next_frame(move |window, _| window.resize(size(width, want)));
+    }
 }
 
 /// What the system's frame around a window and a desktop's panel take of the screen's height,
@@ -274,7 +218,7 @@ fn beside_foot(
                 .child(foot),
             move |height, window, cx| {
                 let room = room(window, cx);
-                grow_to(above.get() + tall.get() + height, Some(room), window, cx)
+                grow_to(above.get() + tall.get() + height, Some(room), window)
             },
         ))
         .into_any_element()
