@@ -1,0 +1,1 @@
+{ "name": "My site", "entrypoint": "connector.py", "matchers": { "domains": ["example.com"] } }

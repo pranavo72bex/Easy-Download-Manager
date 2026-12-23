@@ -1118,5 +1118,8 @@
  "Switch on": "تشغيل",
  "This program runs with your rights. Switch it on only if you trust who made it.": "يعمل هذا البرنامج بصلاحياتك. لا تشغّله إلا إذا كنت تثق بمن صنعه.",
  "Its folder is deleted, with its settings, its saved passwords and all it kept.": "سيُحذف مجلده مع إعداداته وكلمات المرور المحفوظة وكل ما احتفظ به.",
- "Remove": "إزالة"
+ "Remove": "إزالة",
+ "New connector…": "موصل جديد…",
+ "Name": "الاسم",
+ "Create": "إنشاء"
 }

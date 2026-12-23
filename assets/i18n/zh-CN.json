@@ -1118,5 +1118,8 @@
  "Switch on": "开启",
  "This program runs with your rights. Switch it on only if you trust who made it.": "此程序以你的权限运行。仅在信任其作者时才开启。",
  "Its folder is deleted, with its settings, its saved passwords and all it kept.": "将删除其文件夹，以及它的设置、已保存的密码和保留的所有内容。",
- "Remove": "移除"
+ "Remove": "移除",
+ "New connector…": "新建连接器…",
+ "Name": "名称",
+ "Create": "创建"
 }

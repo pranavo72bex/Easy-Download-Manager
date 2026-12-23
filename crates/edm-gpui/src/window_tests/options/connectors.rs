@@ -230,3 +230,30 @@ fn a_new_one_starts_off() {
     assert!(!own.0.join("connectors/b.second").exists());
     assert!(own.kept()["connectors"]["b.second"].is_null());
 }
+
+#[test]
+fn one_is_begun_with_a_name_and_a_site() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let own = Own::new(&mut h, &[("a.first", site("First site", json!([])))]);
+    open(&mut h);
+    h.click("New connector…");
+    h.fill("Name", "Holiday films");
+    h.fill("Site", "two words");
+    h.click("Create");
+    h.until("refused", |h| h.shows_part("Not created: "));
+    h.fill("Site", "https://www.films.example/new");
+    h.click("Create");
+    h.until("made", |h| !h.shows_part("Create"));
+    h.until_shown("Holiday films");
+    assert!(!h.shows_part("Not created: "));
+    let folder = own.0.join("connectors/my.holiday-films");
+    let opened = h.fake.opened.lock().unwrap().clone();
+    assert_eq!(opened, [folder.to_string_lossy()]);
+    assert!(folder.join("connector.py").is_file());
+    assert!(
+        own.kept()["connectors"]["my.holiday-films"].is_null(),
+        "off"
+    );
+}

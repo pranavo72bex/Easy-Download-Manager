@@ -120,6 +120,18 @@ pub fn add(queue: &DownloadList, from: &Path) -> (Vec<Listed>, Option<String>) {
     (listed, refused.or(wrong))
 }
 
+/// Begins a connector called `name` for the links of `site`, opens its folder, and [`list`]s them
+/// as they are then.
+pub fn begin(backend: &Backend, name: &str, site: &str) -> (Vec<Listed>, Option<String>) {
+    let begun = connectors::begin(name, site, &crate::settings::home());
+    let (listed, wrong) = list(&backend.queue);
+    let refused = match begun {
+        Ok(folder) => backend.platform.open(&folder.to_string_lossy()).err(),
+        Err(why) => Some(format!("Not created: {why}")),
+    };
+    (listed, refused.or(wrong))
+}
+
 /// Ends `found`, a person's own, and deletes it with all that was kept for it; then [`list`]s the
 /// connectors as they are.
 pub fn remove(backend: &Backend, found: &Found) -> (Vec<Listed>, Option<String>) {

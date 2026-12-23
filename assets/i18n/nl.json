@@ -1118,5 +1118,8 @@
  "Switch on": "Inschakelen",
  "This program runs with your rights. Switch it on only if you trust who made it.": "Dit programma draait met uw rechten. Schakel het alleen in als u de maker vertrouwt.",
  "Its folder is deleted, with its settings, its saved passwords and all it kept.": "De map wordt verwijderd, met de instellingen, de opgeslagen wachtwoorden en alles wat erin werd bewaard.",
- "Remove": "Verwijderen"
+ "Remove": "Verwijderen",
+ "New connector…": "Nieuwe connector…",
+ "Name": "Naam",
+ "Create": "Maken"
 }

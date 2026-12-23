@@ -12,7 +12,7 @@ impl Options {
     /// What was typed in field `key` put into the draft. A number out of
     /// its range is held to it; one that is not a number is left as it was.
     pub(crate) fn put(&mut self, key: &str, text: &str) {
-        if self.put_connector(key, text) {
+        if self.put_connector(key, text) || self.put_begun(key, text) {
             return;
         }
         let parts: Vec<&str> = key.split('.').collect();

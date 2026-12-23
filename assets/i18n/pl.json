@@ -1118,5 +1118,8 @@
  "Switch on": "Włącz",
  "This program runs with your rights. Switch it on only if you trust who made it.": "Ten program działa z Twoimi uprawnieniami. Włącz go tylko, jeśli ufasz jego autorowi.",
  "Its folder is deleted, with its settings, its saved passwords and all it kept.": "Jego folder zostanie usunięty wraz z ustawieniami, zapisanymi hasłami i wszystkim, co przechowywał.",
- "Remove": "Usuń"
+ "Remove": "Usuń",
+ "New connector…": "Nowy łącznik…",
+ "Name": "Nazwa",
+ "Create": "Utwórz"
 }

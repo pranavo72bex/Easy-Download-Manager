@@ -1118,5 +1118,8 @@
  "Switch on": "オンにする",
  "This program runs with your rights. Switch it on only if you trust who made it.": "このプログラムはあなたの権限で動作します。作成者を信頼できる場合にだけオンにしてください。",
  "Its folder is deleted, with its settings, its saved passwords and all it kept.": "フォルダーと、その設定、保存したパスワード、保管していたものがすべて削除されます。",
- "Remove": "削除"
+ "Remove": "削除",
+ "New connector…": "新しいコネクタ…",
+ "Name": "名前",
+ "Create": "作成"
 }

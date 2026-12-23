@@ -14,6 +14,7 @@ mod install;
 mod once;
 mod process;
 mod registry;
+mod template;
 
 pub use command::{command_for, Program};
 pub use found::{found, Found};
@@ -21,6 +22,7 @@ pub use install::{install, uninstall};
 pub use once::ask_once;
 pub use process::{Process, Trouble};
 pub use registry::{Chosen, Connectors};
+pub use template::begin;
 
 /// Where the connector `id` keeps what it wants to, and is started; EDM's `home` holds it.
 fn data_folder(home: &std::path::Path, id: &str) -> std::path::PathBuf {

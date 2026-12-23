@@ -1080,5 +1080,8 @@
  "Switch on",
  "This program runs with your rights. Switch it on only if you trust who made it.",
  "Its folder is deleted, with its settings, its saved passwords and all it kept.",
- "Remove"
+ "Remove",
+ "New connector…",
+ "Name",
+ "Create"
 ]

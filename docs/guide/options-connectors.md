@@ -12,6 +12,11 @@ it into `connectors`, in EDM's own folder; it starts off. At most 2,000 files
 and 200 MiB, and links in it are left out. One that is wrong is not added, and
 the page says why. One that is there already has to be removed first.
 
+**New connector…** asks for a **Name** and a **Site**, such as `example.com`.
+**Create** makes a folder with a `manifest.json` and a small Python program
+that already takes the site's links, and opens it for you to change. It starts
+off too. A name that is there already gets a number after it.
+
 For each one:
 
 - **Its switch** turns it on or off. One of your own is asked about first:

@@ -8,6 +8,7 @@
 
 use super::*;
 
+pub(crate) mod begun;
 pub(crate) mod form;
 use edm_core::connectors::manifest::Matchers;
 use edm_shell::app::backend::Backend;
@@ -30,14 +31,17 @@ impl Options {
                 Some(alter) => edm_shell::connectors::change(&backend.queue, alter),
                 None => edm_shell::connectors::list(&backend.queue),
             },
+            |_| {},
             cx,
         );
     }
 
-    /// Shows the connectors as `work` gives them, done beside the window.
+    /// Shows the connectors as `work` gives them, done beside the window; `then` where it said
+    /// that nothing was wrong.
     fn ask_connectors(
         &mut self,
         work: impl FnOnce(&Backend) -> (Vec<Listed>, Option<String>) + Send + 'static,
+        then: fn(&mut Self),
         cx: &mut Context<Self>,
     ) {
         let Some(view) = self.view.upgrade() else {
@@ -50,6 +54,9 @@ impl Options {
                 move |_, (all, wrong), cx| {
                     let _ = me.update(cx, |o, cx| {
                         o.connectors = Some(all);
+                        if wrong.is_none() {
+                            then(o);
+                        }
                         o.says = wrong.map(Into::into);
                         cx.notify();
                     });
@@ -90,7 +97,7 @@ impl Options {
         self.asked = None;
         if what == Asked::Remove {
             let work = move |backend: &Backend| edm_shell::connectors::remove(backend, &one.found);
-            return self.ask_connectors(work, cx);
+            return self.ask_connectors(work, |_| {}, cx);
         }
         // What makes EDM run a program is a person's to set.
         let scripted = |view: gpui::Entity<_>| scripted(&view, cx);
@@ -108,6 +115,7 @@ impl Options {
     pub(crate) fn add_connector(&mut self, from: std::path::PathBuf, cx: &mut Context<Self>) {
         self.ask_connectors(
             move |backend| edm_shell::connectors::add(&backend.queue, &from),
+            |_| {},
             cx,
         );
     }
@@ -205,6 +213,7 @@ pub(super) fn connectors(
             .flex()
             .flex_wrap()
             .gap(px(native::LABEL_GAP))
+            .child(begun::opener(p, cx))
             .child(folder.on_click(cx.listener(|o, _, _, cx| {
                 o.choose_folder(cx, |o, folder, cx| o.add_connector(folder.into(), cx));
             })))
@@ -216,6 +225,7 @@ pub(super) fn connectors(
                 crate::platform::services::ask_then(asked, cx, Options::add_connector);
             }))),
     );
+    begun::boxes(o, p, window, cx);
 }
 
 /// Remove…, for a person's own.

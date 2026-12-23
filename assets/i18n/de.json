@@ -1118,5 +1118,8 @@
  "Switch on": "Einschalten",
  "This program runs with your rights. Switch it on only if you trust who made it.": "Dieses Programm läuft mit Ihren Rechten. Schalten Sie es nur ein, wenn Sie dem Ersteller vertrauen.",
  "Its folder is deleted, with its settings, its saved passwords and all it kept.": "Sein Ordner wird gelöscht, mit seinen Einstellungen, seinen gespeicherten Passwörtern und allem, was er aufbewahrt hat.",
- "Remove": "Entfernen"
+ "Remove": "Entfernen",
+ "New connector…": "Neuer Konnektor…",
+ "Name": "Name",
+ "Create": "Erstellen"
 }
