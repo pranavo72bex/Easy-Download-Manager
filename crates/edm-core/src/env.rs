@@ -220,6 +220,18 @@ pub fn get_os(name: &str) -> Option<OsString> {
     std::env::var_os(name)
 }
 
+/// The names of EDM's own variables that are set, to keep them from a program that is not EDM's.
+pub fn names_set() -> Vec<OsString> {
+    std::env::vars_os()
+        .map(|(name, _)| name)
+        .filter(|name| {
+            name.to_string_lossy()
+                .to_ascii_uppercase()
+                .starts_with("EDM_")
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

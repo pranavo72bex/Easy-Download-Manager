@@ -6,10 +6,14 @@
 //! A connector to test EDM with (`edm_test_support::connector_stand_in`). It answers `hello`, and
 //! `resolve` with the link it was given, unless a word in that link has it misbehave:
 //! `hang`, `end`, `rubbish`, `long` (a line of 9 MiB) or `noise` (1 MiB on standard error first).
+//! With `--once` it is one of the short form.
 
 use std::io::{BufRead as _, Write as _};
 
 fn main() -> std::io::Result<()> {
+    if std::env::args().any(|a| a == "--once") {
+        return once();
+    }
     let mut out = std::io::stdout();
     for line in std::io::stdin().lock().lines() {
         let line = line?;
@@ -46,6 +50,30 @@ fn main() -> std::io::Result<()> {
         let result = format!(r#"{{"targets":[{{"url":"{url}"}}]}}"#);
         writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
     }
+    Ok(())
+}
+
+/// Answers one line. The words here: `end`, `error`, `env` (how many of EDM's variables it was
+/// given, as the file's name) and `tell` (its line, on standard error).
+fn once() -> std::io::Result<()> {
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line)?;
+    let url = text(&line, "url");
+    if url.contains("end") {
+        return Ok(());
+    }
+    if url.contains("tell") {
+        eprintln!("asked with {line}");
+    }
+    println!(r#"{{"said":"Looking"}}"#);
+    if url.contains("error") {
+        println!(r#"{{"error":"Sign in first"}}"#);
+        return Ok(());
+    }
+    let edms = std::env::vars_os().filter(|(name, _)| name.to_string_lossy().starts_with("EDM"));
+    let name = edms.count();
+    println!(r#"{{"targets":[{{"url":"{url}","filename":"{name}"}}]}}"#);
+    println!("this is not read");
     Ok(())
 }
 

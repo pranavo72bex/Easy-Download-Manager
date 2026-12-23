@@ -6,34 +6,30 @@
 //! A staying connector's process: started, asked, watched and ended. One task holds it and does
 //! what [`ConnectorSession::step`] says; [`Process`] is the way to that task.
 
+use super::command::{Program, Running};
 use super::rpc::{self, Bad, Fault, Hello, Message, Notice, Request, Status, Welcome};
 use super::session::{ConnectorSession, Do, Event};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
-use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::time::Duration;
-use tokio::io::{
-    AsyncBufReadExt as _, AsyncRead, AsyncReadExt as _, AsyncWriteExt as _, BufReader,
-};
-use tokio::process::{Child, Command};
+use tokio::io::AsyncWriteExt as _;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
 /// How long `connector.hello` may take.
 const HELLO: Duration = Duration::from_secs(5);
 /// How long a request may go without a word.
-const SILENCE: Duration = Duration::from_secs(120);
+pub(super) const SILENCE: Duration = Duration::from_secs(120);
 /// How long a cancelled request may take to end before the process is ended.
-const GRACE: Duration = Duration::from_secs(5);
-/// The longest log; then it is begun again.
-const LONGEST_LOG: usize = 1024 * 1024;
+pub(super) const GRACE: Duration = Duration::from_secs(5);
 
 /// Why a request has no result.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Trouble {
     /// The connector said so.
     Said(Fault),
+    /// It is a script, and what runs it is not on this computer.
+    Needs(&'static str),
     /// Its program could not be started.
     NotStarted(String),
     /// It did not answer `connector.hello` as it should.
@@ -44,6 +40,26 @@ pub enum Trouble {
     Silent,
     /// It wrote a line that is no message.
     Rubbish(Bad),
+}
+
+impl Trouble {
+    /// What a person reads, where `name` is the connector's.
+    pub fn words(&self, name: &str) -> String {
+        match self {
+            Self::Said(fault) => fault.message.clone(),
+            Self::Needs(what) => format!("{name} needs {what}, which is not on this computer"),
+            Self::NotStarted(why) => format!("{name} could not be started: {why}"),
+            Self::BadHello => format!("{name} did not greet EDM as a connector should"),
+            Self::Ended => format!("{name} stopped without an answer"),
+            Self::Silent => format!("{name} did not answer"),
+            Self::Rubbish(Bad::TooLong) => format!("{name} wrote a line longer than 8 MiB"),
+            Self::Rubbish(Bad::NotJson) => format!("{name} wrote a line that is not JSON"),
+            Self::Rubbish(Bad::Shape(why)) => {
+                format!("{name} wrote a line EDM does not understand: {why}")
+            }
+            Self::Rubbish(_) => format!("{name} wrote a line EDM does not understand"),
+        }
+    }
 }
 
 struct Ask {
@@ -74,14 +90,13 @@ impl Drop for Cancel<'_> {
 }
 
 impl Process {
-    /// Starts `command` as the connector `id`, at most `max_inflight` requests at once. What it
-    /// writes on standard error goes to `log`, how its rows stand to `statuses`.
+    /// Starts `program` as the connector `id`, at most `max_inflight` requests at once. How its
+    /// rows stand goes to `statuses`.
     pub fn start(
-        command: Command,
+        program: Program,
         id: &str,
         max_inflight: u32,
         hello: Hello,
-        log: PathBuf,
         statuses: mpsc::UnboundedSender<Status>,
     ) -> Self {
         let (jobs, taken) = mpsc::unbounded_channel();
@@ -93,7 +108,7 @@ impl Process {
             waiting: VecDeque::new(),
             out: HashMap::new(),
         };
-        tokio::spawn(keeper.run(command, hello, log, taken));
+        tokio::spawn(keeper.run(program, hello, taken));
         Self {
             jobs,
             next: std::sync::atomic::AtomicU64::new(1),
@@ -144,22 +159,10 @@ struct Keeper {
 }
 
 impl Keeper {
-    async fn run(
-        mut self,
-        mut command: Command,
-        hello: Hello,
-        log: PathBuf,
-        mut jobs: mpsc::UnboundedReceiver<Job>,
-    ) {
-        command
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true);
-        edm_net::no_window_async(&mut command);
-        let why = match command.spawn() {
-            Ok(mut child) => self.talk(&mut child, hello, &log, &mut jobs).await,
-            Err(e) => Trouble::NotStarted(e.to_string()),
+    async fn run(mut self, program: Program, hello: Hello, mut jobs: mpsc::UnboundedReceiver<Job>) {
+        let why = match program.start() {
+            Ok(running) => self.talk(running, hello, &mut jobs).await,
+            Err(why) => why,
         };
         jobs.close();
         for out in self.out.into_values() {
@@ -180,18 +183,15 @@ impl Keeper {
     /// Talks to it until it ends or has to: why.
     async fn talk(
         &mut self,
-        child: &mut Child,
+        running: Running,
         hello: Hello,
-        log: &Path,
         jobs: &mut mpsc::UnboundedReceiver<Job>,
     ) -> Trouble {
-        let (Some(mut input), Some(output), Some(errors)) =
-            (child.stdin.take(), child.stdout.take(), child.stderr.take())
-        else {
-            return Trouble::Ended;
-        };
-        tokio::spawn(keep_log(errors, log.to_owned()));
-        let mut lines = read_lines(output);
+        let Running {
+            mut child,
+            mut input,
+            mut lines,
+        } = running;
         // Written by a task of its own: a connector that does not read must not stop the watch.
         let (write, mut to_write) = mpsc::unbounded_channel::<String>();
         tokio::spawn(async move {
@@ -354,51 +354,5 @@ impl Keeper {
             self.cancel(number, write);
         }
         true
-    }
-}
-
-/// Its lines, read apart: a half-read line would be lost where the watch turns to something else.
-fn read_lines(
-    output: impl AsyncRead + Unpin + Send + 'static,
-) -> mpsc::Receiver<Result<Vec<u8>, Bad>> {
-    let (send, lines) = mpsc::channel(16);
-    tokio::spawn(async move {
-        let mut output = BufReader::new(output);
-        loop {
-            let mut line = Vec::new();
-            let most = rpc::LONGEST as u64 + 1;
-            let read = (&mut output).take(most).read_until(b'\n', &mut line).await;
-            let line = match read {
-                Ok(0) | Err(_) => break,
-                Ok(n) if n > rpc::LONGEST => Err(Bad::TooLong),
-                Ok(_) => Ok(line),
-            };
-            let last = line.is_err();
-            if send.send(line).await.is_err() || last {
-                break;
-            }
-        }
-    });
-    lines
-}
-
-/// Keeps what it writes on standard error; read to its end whatever happens to the file, as a
-/// full pipe would stop the connector.
-async fn keep_log(mut errors: impl AsyncRead + Unpin, path: PathBuf) {
-    if let Some(folder) = path.parent() {
-        let _ = tokio::fs::create_dir_all(folder).await;
-    }
-    let mut file = tokio::fs::File::create(&path).await.ok();
-    let (mut buffer, mut kept) = (vec![0; 8192], 0);
-    while let Ok(n @ 1..) = errors.read(&mut buffer).await {
-        if kept + n > LONGEST_LOG {
-            file = tokio::fs::File::create(&path).await.ok();
-            kept = 0;
-        }
-        kept += n;
-        if let Some(file) = &mut file {
-            let _ = file.write_all(&buffer[..n]).await;
-            let _ = file.flush().await;
-        }
     }
 }

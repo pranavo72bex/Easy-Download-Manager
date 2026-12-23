@@ -8,8 +8,12 @@
 
 pub use edm_connector::{manifest, queue_item, router, rpc, session, settings};
 
+mod command;
 mod found;
+mod once;
 mod process;
 
+pub use command::{command_for, Program};
 pub use found::{found, Found};
+pub use once::ask_once;
 pub use process::{Process, Trouble};

@@ -384,6 +384,39 @@ pub enum Bad {
     Shape(String),
 }
 
+/// A line a connector of the short form writes: one of these.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Short {
+    /// Words for the row.
+    Said(String),
+    /// The answer, as [`Resolved::Targets`].
+    Targets(Vec<Target>),
+    /// The answer, as [`Resolved::Choices`].
+    Choices(Vec<Choice>),
+    /// It failed: words for the row.
+    Error(String),
+}
+
+/// The one line a connector of the short form is given, the end included.
+pub fn write_short(ask: &Resolve) -> Result<String, Bad> {
+    let mut line = serde_json::to_string(ask).map_err(shape)?;
+    line.push('\n');
+    if line.len() > LONGEST {
+        return Err(Bad::TooLong);
+    }
+    Ok(line)
+}
+
+/// What a line of the short form says.
+pub fn read_short(line: &[u8]) -> Result<Short, Bad> {
+    if line.len() > LONGEST {
+        return Err(Bad::TooLong);
+    }
+    let json: Json = serde_json::from_slice(line).map_err(|_| Bad::NotJson)?;
+    serde_json::from_value(json).map_err(shape)
+}
+
 #[derive(Deserialize)]
 struct Envelope {
     jsonrpc: Option<Json>,
