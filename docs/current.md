@@ -178,3 +178,6 @@ files. It does not:
   much less, so a window is the size asked, as on Wayland, macOS and Windows.
 - 2026-12-23: `scripts/human-qa.py` empties the clipboard before the walk on Linux too (macOS
   alone before), and scrolls the Scheduler and Grabber to what it checks on a short screen.
+- 2026-12-23: for the next release's connectors (`docs/gaps.md`), the maintainer allows `Cargo.lock`
+  to change for their crates and a zip reader, and a person's own connector to run with the Python or
+  Node they have: the one exception to "no helper program". EDM's own two stay EDM's own program.
