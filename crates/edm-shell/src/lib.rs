@@ -21,6 +21,7 @@
 pub mod app;
 pub mod backup;
 pub mod clicknload;
+pub mod connectors;
 mod error;
 pub mod firewall;
 pub mod host;

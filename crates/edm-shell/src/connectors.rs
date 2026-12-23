@@ -1,0 +1,214 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! What a person chose for the connectors: `connectors.json` in EDM's home, and their secrets in
+//! the operating system's store. A secret is never written in the file: with no store it is not
+//! kept at all, and the person is told.
+
+use edm_core::connectors::manifest::Field;
+use edm_core::connectors::settings::{validate_settings, Tag, Values};
+use edm_core::connectors::{Chosen, Found};
+use edm_core::secretstore::SecretStore;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+const FORMAT: u32 = 1;
+
+/// `connectors.json`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Choices {
+    /// The IDs a person put in order, the first asked first.
+    pub order: Vec<String>,
+    /// What they chose for each, by ID.
+    pub connectors: BTreeMap<String, Choice>,
+}
+
+/// What a person chose for one connector.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Choice {
+    /// It is switched on.
+    pub enabled: bool,
+    /// It may have a site's cookies.
+    pub cookies: bool,
+    /// Its settings, the secrets apart.
+    pub settings: Map<String, Value>,
+}
+
+impl Choices {
+    /// The choices in the file at `path`, and what to tell the person where it could not be read.
+    pub fn load(path: &Path) -> (Self, Option<String>) {
+        let read = match std::fs::read(path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Default::default(),
+            Err(e) => Err(e.to_string()),
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
+        };
+        let why = match read {
+            Ok(choices) => return (choices, None),
+            Err(why) => why,
+        };
+        let aside = edm_core::paths::unreadable(path);
+        let kept = match std::fs::rename(path, &aside) {
+            Ok(()) => format!("they were kept as {}", aside.display()),
+            Err(e) => format!("they could not be moved aside ({e})"),
+        };
+        let notice = format!(
+            "the connectors' settings could not be read ({why}); {kept} and the defaults are in use"
+        );
+        (Self::default(), Some(notice))
+    }
+
+    /// Writes them to `path` at once.
+    pub fn save(&self, path: &Path) -> std::io::Result<()> {
+        let stamped = edm_core::saved::Stamped {
+            format: FORMAT,
+            body: self,
+        };
+        edm_core::write_atomic(path, serde_json::to_string_pretty(&stamped)?.as_bytes())
+    }
+
+    /// What was chosen for `found`. One that comes with EDM is on until it is switched off; a
+    /// person's own is off until it is switched on.
+    pub fn of(&self, found: &Found) -> Choice {
+        self.connectors.get(&found.id).cloned().unwrap_or(Choice {
+            enabled: found.folder.is_none(),
+            ..Choice::default()
+        })
+    }
+
+    /// Keeps `value` as a setting of `found`: a secret in the store, anything else here, for
+    /// [`Choices::save`]. An error is in words, and nothing was kept.
+    pub fn set(
+        &mut self,
+        found: &Found,
+        field: &Field,
+        value: Value,
+        secrets: &Secrets,
+    ) -> Result<(), String> {
+        if field.tag == Tag::Secret {
+            return secrets.put(&found.id, field, value.as_str().unwrap_or_default());
+        }
+        let mut choice = self.of(found);
+        choice.settings.insert(field.key.clone(), value);
+        self.connectors.insert(found.id.clone(), choice);
+        Ok(())
+    }
+
+    /// Each of `found` with what was chosen for it, and what to tell the person where the store
+    /// refused.
+    pub fn chosen(&self, found: Vec<Found>, secrets: &Secrets) -> (Vec<Chosen>, Option<String>) {
+        let mut note = None;
+        let chosen = found.into_iter().map(|found| {
+            let choice = self.of(&found);
+            let settings = match &found.manifest {
+                // One that is off is asked nothing: its secrets stay in the store.
+                Ok(manifest) if choice.enabled => {
+                    let fields = &manifest.settings_schema;
+                    values(&found.id, fields, choice.settings, secrets, &mut note)
+                }
+                _ => Values::new(),
+            };
+            let place = self.order.iter().position(|id| *id == found.id);
+            Chosen {
+                enabled: choice.enabled,
+                cookies: choice.cookies,
+                settings,
+                place: place.and_then(|at| u16::try_from(at).ok()),
+                found,
+            }
+        });
+        (chosen.collect(), note)
+    }
+}
+
+/// The settings as the connector gets them. One that is missing or does not fit is left out, so
+/// that the connector itself can say what it needs.
+fn values(
+    id: &str,
+    fields: &[Field],
+    mut given: Map<String, Value>,
+    secrets: &Secrets,
+    note: &mut Option<String>,
+) -> Values {
+    let mut all = Values::new();
+    for field in fields {
+        if field.tag == Tag::Secret {
+            // One written in the file by hand is not used.
+            given.remove(&field.key);
+            match secrets.get(id, field) {
+                Ok(Some(text)) => {
+                    given.insert(field.key.clone(), text.into());
+                }
+                Ok(None) => {}
+                Err(why) => *note = Some(why),
+            }
+        }
+        all.extend(
+            validate_settings(std::slice::from_ref(field), &given)
+                .into_iter()
+                .flatten(),
+        );
+    }
+    all
+}
+
+/// The connectors' secrets in the operating system's store.
+pub struct Secrets<'a> {
+    store: Option<&'a dyn SecretStore>,
+    ns: String,
+}
+
+impl Secrets<'static> {
+    /// Those of the EDM whose choices are at `path`.
+    pub fn at(path: &Path) -> Self {
+        Self {
+            store: crate::settings::store(),
+            ns: edm_core::secretstore::namespace(path),
+        }
+    }
+}
+
+impl Secrets<'_> {
+    fn name(&self, id: &str, key: &str) -> String {
+        format!("dm:connector:{}:{id}:{key}", self.ns)
+    }
+
+    fn get(&self, id: &str, field: &Field) -> Result<Option<String>, String> {
+        let Some(store) = self.store else {
+            return Ok(None);
+        };
+        let kept = store.get(&self.name(id, &field.key)).map_err(|why| {
+            format!(
+                "the operating system's store for passwords could not be read ({why}): \"{}\" of \
+                 {id} may be missing",
+                field.label
+            )
+        })?;
+        Ok(kept.and_then(|bytes| String::from_utf8(bytes).ok()))
+    }
+
+    /// Keeps `text`; an empty one forgets what was kept.
+    fn put(&self, id: &str, field: &Field, text: &str) -> Result<(), String> {
+        let name = self.name(id, &field.key);
+        let done = match self.store {
+            None => Err("there is none".to_owned()),
+            Some(store) if text.is_empty() => store.delete(&name),
+            Some(store) => store.put(&name, text.as_bytes()),
+        };
+        done.map_err(|why| {
+            format!(
+                "\"{}\" was not saved: the operating system's store for passwords could not be \
+                 used ({why})",
+                field.label
+            )
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

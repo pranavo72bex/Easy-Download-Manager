@@ -19,7 +19,7 @@ use super::Settings;
 
 /// The store to use: the system's, never in this crate's own tests (they must leave nothing in a
 /// person's store; `edm_core` cannot see this crate's `cfg(test)`).
-pub(super) fn store() -> Option<&'static dyn SecretStore> {
+pub(crate) fn store() -> Option<&'static dyn SecretStore> {
     if cfg!(test) {
         None
     } else {

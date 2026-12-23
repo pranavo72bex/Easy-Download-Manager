@@ -659,6 +659,7 @@ mod pages;
 mod paths;
 mod scale;
 mod secrets;
+pub(crate) use secrets::store;
 mod sites;
 // A backup's settings read in place of these.
 mod restore;
