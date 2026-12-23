@@ -37,6 +37,7 @@ impl Options {
 
     pub(super) fn open_trial(&mut self, id: String, cx: &mut Context<Self>) {
         self.forget(BOX);
+        self.to_opened = true;
         self.trial = Some(Trial {
             id,
             link: String::new(),
@@ -69,6 +70,7 @@ impl Options {
                 if let Some(trial) = &mut o.trial {
                     trial.asking = None;
                     trial.tried = tried;
+                    o.to_opened = true;
                 }
                 cx.notify();
             });
@@ -127,16 +129,19 @@ pub(super) fn trial(
             .child(native::enabled(ready, go))
             .child(close),
     );
+    if tried.is_none() {
+        p.show_last(&o.scroll, &mut o.to_opened);
+    }
     if asking {
         p.hint(t("Asking it…"));
     }
     // What is wrong with a manifest stands under its name already.
     if let Some(tried) = tried.filter(|_| one.found.manifest.is_ok()) {
-        went(p, &tried, cx);
+        went(o, p, &tried, cx);
     }
 }
 
-fn went(p: &mut Page, tried: &Tried, cx: &mut Context<Options>) {
+fn went(o: &mut Options, p: &mut Page, tried: &Tried, cx: &mut Context<Options>) {
     if !tried.takes {
         p.hint(t(
             "Its manifest does not take this link, so EDM would not ask it.",
@@ -164,6 +169,7 @@ fn went(p: &mut Page, tried: &Tried, cx: &mut Context<Options>) {
             p.hint(&tf("and {} more", &[&(answered.len() - MOST)]));
         }
     }
+    p.show_last(&o.scroll, &mut o.to_opened);
     if !tried.log.is_empty() {
         p.hint(t("Its log ends with:"));
         lines(p, &tried.log, cx);

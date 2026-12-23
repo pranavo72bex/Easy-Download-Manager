@@ -117,8 +117,9 @@ fn each_kind_of_setting_is_drawn_and_saved() {
     let own = Own::new(&mut h, &[("a.first", site("First site", settings))]);
     open(&mut h);
     h.click("Configure");
-    for words in ["Wait for it", "me", "2", "Small", "The smaller is faster."] {
-        h.until_shown(words);
+    h.until_shown("Wait for it");
+    for words in ["me", "2", "Small", "The smaller is faster."] {
+        h.reveal(words);
     }
 
     h.reveal("Wait for it");

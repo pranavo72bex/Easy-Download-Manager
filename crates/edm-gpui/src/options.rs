@@ -126,6 +126,8 @@ pub struct Options {
     pub(crate) begun: Option<pages::connectors::begun::Begun>,
     /// The connector being tried with a link.
     pub(crate) trial: Option<pages::connectors::try_it::Trial>,
+    /// A click opened something on the Connectors page: the page scrolls to it once drawn.
+    pub(crate) to_opened: bool,
 }
 
 /// Whether `text` is a number as a number box holds one.

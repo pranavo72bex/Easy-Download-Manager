@@ -180,6 +180,7 @@ fn open_window(
                 asked: None,
                 begun: None,
                 trial: None,
+                to_opened: false,
             });
             if has_connectors {
                 options.update(cx, |o, cx| o.change_connectors(None, cx));

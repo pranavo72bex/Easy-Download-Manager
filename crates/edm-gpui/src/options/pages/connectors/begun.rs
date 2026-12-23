@@ -43,6 +43,7 @@ pub(super) fn opener(p: &Page, cx: &mut Context<Options>) -> impl IntoElement {
     button(p, "connector-new", t("New connector…")).on_click(cx.listener(|o, _, _, cx| {
         o.forget(BOX);
         o.begun = Some(Begun::default());
+        o.to_opened = true;
         cx.notify();
     }))
 }
@@ -69,4 +70,5 @@ pub(super) fn boxes(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut
             .child(native::enabled(ready, create))
             .child(no),
     );
+    p.show_last(&o.scroll, &mut o.to_opened);
 }

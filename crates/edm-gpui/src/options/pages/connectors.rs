@@ -108,6 +108,7 @@ impl Options {
     fn ask_first(&mut self, at: usize, what: Asked, cx: &mut Context<Self>) {
         let one = self.connectors.iter().flatten().nth(at);
         self.asked = one.map(|one| (one.found.id.clone(), what));
+        self.to_opened = true;
         cx.notify();
     }
 
@@ -267,7 +268,7 @@ fn remover(
 }
 
 /// What waits for a yes, asked under the connector it is about.
-fn question(o: &Options, p: &mut Page, one: &Listed, cx: &mut Context<Options>) {
+fn question(o: &mut Options, p: &mut Page, one: &Listed, cx: &mut Context<Options>) {
     let Some((_, what)) = o.asked.as_ref().filter(|(id, _)| *id == one.found.id) else {
         return;
     };
@@ -303,6 +304,7 @@ fn question(o: &Options, p: &mut Page, one: &Listed, cx: &mut Context<Options>) 
             .child(no),
     );
     p.attach();
+    p.show_last(&o.scroll, &mut o.to_opened);
 }
 
 /// What stands under a connector's name: "1.2 · Added by you · Active · magnet links, .torrent".

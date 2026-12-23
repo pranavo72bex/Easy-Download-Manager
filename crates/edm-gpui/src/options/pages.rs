@@ -168,6 +168,34 @@ impl Page {
         }
     }
 
+    /// Scrolls the page just far enough to show the item last added, where `wanted`: what a
+    /// click opened low on a page stood under its edge, and nothing seemed to happen.
+    fn show_last(&mut self, scroll: &gpui::ScrollHandle, wanted: &mut bool) {
+        if !std::mem::take(wanted) {
+            return;
+        }
+        let Some(last) = self.items.pop() else {
+            return;
+        };
+        let scroll = scroll.clone();
+        let measure =
+            move |at: gpui::Bounds<gpui::Pixels>, window: &mut Window, cx: &mut gpui::App| {
+                let under = at.bottom() - scroll.bounds().bottom();
+                if under > gpui::px(0.0) {
+                    let to = scroll.offset() - gpui::point(gpui::px(0.0), under);
+                    window.defer(cx, move |window, _| {
+                        scroll.set_offset(to);
+                        window.refresh();
+                    });
+                }
+            };
+        let measured = gpui::canvas(measure, |_, _, _, _| {})
+            .absolute()
+            .size_full();
+        let shown = div().relative().child(last).child(measured);
+        self.items.push(shown.into_any_element());
+    }
+
     /// Cards a page has so far: one per heading, and one without a title for rows before the first.
     fn card_count(&self) -> usize {
         self.kinds.iter().filter(|k| **k == Kind::Heading).count()
