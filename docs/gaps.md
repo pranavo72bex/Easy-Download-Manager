@@ -58,56 +58,7 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | G3 | The toolbar's More menu is now held for the control port on Windows and Linux (it was on macOS only); the port's side passes (`cargo test --workspace`, the Linux GUI check 99 of 99), a person's click is unseen on Windows | OPEN · person · S | Left: the More menu clicked by hand on Windows, to see the system's menu still opens for a person (macOS desktop QA 2026-12-21: B45/B55/B77/B93 all pass; Linux 2026-12-22, X11 in Docker: a real pointer's click opens it and its Start queue downloads, Wayland not tried). Done when it does. |
 | G4 | EDM draws with GPUI 0.3.12; the newest is 0.3.16, and EDM's patches do not fit it, so the weekly Next GPUI job is red (it commits nothing and blocks no release) | OPEN · person · L | Left, after 0.10.7 is out: gpui-component 0.10.0 to 0.13.0 with it (each version pins one gpui-pre); drop the Linux `x11-drop-pt` hunk (upstream has the same fix) and refit `x11/window.rs`; redo 11 refused Windows hunks (6 in `direct_write.rs`, 3 in `events.rs`, 2 in `window.rs`) and `gpui_windows.rs`: upstream took out its DirectX files (`directx_*.rs`, `shaders.hlsl`) for `graphics.rs`, so the whole window needs a look on Windows |
 | G5 | Android: the on-screen keyboard's Enter does nothing in Add URL (0.10.6 and 0.10.7 on the emulator, 2026-12-23); the Download button works | OPEN · S | `GpuiInputActivity.java` commits Enter as `"\n"`, which a one-line box drops, so `InputEvent::PressEnter` never comes. Send it as a key press, for every one-line box, and keep a line break in boxes of many lines. Done when Enter in Add URL starts the download on the emulator. |
-
-## Release 0.10.7: what is left
-
-Written 2026-12-22, to be done 2026-12-23 (the maintainer: "we will release and test tomorrow").
-Three releases: app 0.10.7, Android 0.10.7, extension 3.7.0. **No tag is pushed and nothing is
-published yet.** Delete this section once all three are out.
-
-**Done on `f1e6ac02`** (pushed to `main`): macOS `scripts/verify.sh`, 3341 tests, none failed; the
-Mac app built as it ships, `scripts/app-check.py`; extension 3.7.0 in Edge, 109 of 109; Linux in
-Docker, `linux-check.sh` and `linux-human-qa.sh` (95 of 97 rows; B97 and B98 need Rust, which that
-container has not); the nightly fuzz run (on `9490db80`). The Android emulator check passed on an
-earlier commit only: step 5 is its test for this release.
-
-Do these in order, one test at a time. Build nothing on the Mac: test the files GitHub built.
-
-1. **The update key: made on 2026-12-23.** EDM carries the public half, GitHub's secret the private
-   one. The release job proves they are a pair: if not, it fails before anything is drafted. 0.10.1
-   to 0.10.6 refuse every manifest, so people who have them download 0.10.7 from the page.
-2. **CI green on the commit to tag.** The key is a new commit, so it needs its own
-   run. `f1e6ac02` was green, its Arch package too, but for "Every row
-   on macos-latest": GitHub had no Mac free, twice, so it never ran. It reports and does not block.
-   `gh run list --commit <commit>`
-3. **Push the app's and Android's tags**, on that commit: `desktop-v0.10.7` and `android-v0.10.7`.
-   Each makes a draft release that only the maintainer sees. Not `v3.7.0` yet: see step 7.
-4. **MacBook:** download the desktop draft (`gh release download desktop-v0.10.7`), check
-   `SHA256SUMS`, open `edm_0.10.7_aarch64.dmg` and test the app in it with
-   `EDM_BINARY=<its edm-gpui> python3 scripts/app-check.py`. Then `scripts/chrome-check.py` with the
-   same `EDM_BINARY`, `EDM_EXTENSION_ZIP=<edm-chrome-3.7.0.zip from the draft>` and `CHROME_PATH`
-   naming Edge.
-5. **Android, on the emulator:** the arm64-v8a APK from the Android draft. It must be a signed one
-   (no `-unsigned` in its name). `scripts/android-emulator-check.sh` reads EDM's folder with
-   `run-as`, which a release APK refuses: read it with `adb root` (the emulator here allows it).
-6. **Linux in Docker:** `EDM_RELEASE=desktop-v0.10.7 sh scripts/linux-human-qa.sh` (the `.deb`),
-   then the same with `EDM_PACKAGE=appimage`. Both take the draft's own extension zip.
-7. **Push the extension's tag, `v3.7.0`,** only once 4 to 6 pass. It sends 3.7.0 to Mozilla and to
-   Edge Add-ons at once, draft or not; a fix after that needs a 3.7.1.
-8. **Read the three pages, then publish:** every file there, the right one named for each device,
-   "What's new" right. `gh release edit desktop-v0.10.7 --draft=false --latest`; the other two with
-   `--draft=false --latest=false` (only the app's release may be "latest").
-9. **After:** the package managers (`docs/RELEASING.md`, "Package managers"), and the next weekly
-   benchmark: big40's `cpuMs` should be about half of the 11 s it was on 2026-12-22.
-
-**If a draft fails a test:** fix it, commit, push, wait for green CI, delete that draft and its tag,
-and tag the fixed commit. Nobody has an unpublished draft, so this harms no one.
-
-**Known, and not stopping the release:** Windows warns when the installer is first opened (no
-code-signing certificate); a person's click on the More menu is unseen on Windows (G3); the
-Windows "Every row" report, which never blocks, still lists YouTube rows it could not run there,
-Add URL's close button (B42) and a Scheduler question (B49); Firefox is not on this Mac, so the
-Firefox zip has not been tried by hand here.
+| G6 | 0.10.7 and extension 3.7.0 are out (2026-12-23), but not everywhere people get EDM | OPEN · person · S | Left: Edge Add-ons has not been sent 3.7.0 (the maintainer cancelled the `edge` job; rerun it, or Actions › "Edge Add-ons, upload and submit"); the package managers (`docs/RELEASING.md`, "Package managers"); the next weekly benchmark, where big40's `cpuMs` should be about half of the 11 s of 2026-12-22; the Windows "Every row" report's B42 and B49. |
 
 ## Next release: connectors
 
