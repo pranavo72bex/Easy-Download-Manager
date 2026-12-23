@@ -13,6 +13,7 @@ the browser extension (`v*` tags) are versioned separately.
 - **More connections from the start.** A new EDM uses up to 32 connections for a file. You can change this in Options.
 - **Videos that play in more players.** Turn on “Prefer H.264” in Options › Downloads.
 - **Drag finished files out on Windows**, into a folder, a mail or a chat.
+- **New versions are offered again.** EDM 0.10.1 to 0.10.6 cannot offer this one, so download it by hand. From 0.10.7 on, EDM offers the next ones itself.
 - **Removed:** MP3 conversion, saving part of a video, GIFs, unpacking archives, following feeds, file-host share links, RTMP recording and screen-reader support.
 
 ### New on Android

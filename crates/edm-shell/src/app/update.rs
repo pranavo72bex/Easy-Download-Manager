@@ -47,9 +47,9 @@ pub const ENDPOINT: &str =
 /// A digest in a manifest proves nothing when whoever can change the release can change both,
 /// so a manifest without this key's signature is not believed.
 ///
-/// PLACEHOLDER: nobody holds this key's private half, so every manifest is refused until the
-/// maintainer pastes the public line `cargo xtask update-key` prints here (docs/RELEASING.md).
-pub const SIGNING_KEY: &str = "N+iRa+mAw4CjOdREwEfr3Tlh+l7YoSsNSCkzBtKV1kc=";
+/// Never change it: every EDM already installed would refuse the updates signed after
+/// (docs/RELEASING.md). 0.10.1 to 0.10.6 carried another, whose private half nobody holds.
+pub const SIGNING_KEY: &str = "SppXRDx47k3X6zWJBJwKwKOsfuegGC75S4BRtUGgKRQ=";
 
 /// Where a manifest's signature is published: beside it, its name with `.sig` added, the
 /// base64 of the 64-byte Ed25519 signature of the manifest's exact bytes.

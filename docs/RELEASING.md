@@ -46,7 +46,7 @@ Authenticode signing is configured under `packager.windows` in
 thumbprint or a sign command). Without it, SmartScreen warns until enough people install it
 anyway.
 
-### 3. The update-signing key (once, before the next `desktop-v` tag)
+### 3. The update-signing key (done on 2026-12-23; not to be made again)
 
 EDM believes a release's `latest.json` only when `latest.json.sig` beside it
 is the signature of the project's Ed25519 key. The key is free
