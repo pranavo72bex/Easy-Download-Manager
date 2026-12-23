@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which is off": "Precisa do conector {}, que está desativado",
  "Needs the {} connector, which is not on this computer": "Precisa do conector {}, que não está neste computador",
  "Needs the {} connector, which keeps failing": "Precisa do conector {}, que continua falhando",
- "The {} connector takes this link": "O conector {} cuida deste link"
+ "The {} connector takes this link": "O conector {} cuida deste link",
+ "Give {} my sign-in to the site of each link it takes": "Dar a {} meu login no site de cada link que ele cuida",
+ "The program can then act as you on that site.": "O programa pode então agir como você nesse site."
 }

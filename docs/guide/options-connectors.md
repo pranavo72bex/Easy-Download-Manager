@@ -38,6 +38,10 @@ For each one:
   so a change to it counts at once. Nothing is downloaded, and one that is off
   stays off: that is asked about first, as its switch is, and **Go on** says
   yes. Meanwhile it says "Asking it…"; **Close** ends it.
+- **Its sign-in**, under **Configure**, only where its manifest asks for
+  cookies: "Give … my sign-in to the site of each link it takes". It starts
+  off, and a click is kept at once.
+  "The program can then act as you on that site."
 - **Configure** opens its settings under it, where it has any; pressed again,
   it closes them and forgets what was not saved. **Save** keeps them, and so
   does closing Options with OK or Done. A value that does not fit is not

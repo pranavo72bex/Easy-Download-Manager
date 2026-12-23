@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which is off": "Нужен коннектор {}, но он выключен",
  "Needs the {} connector, which is not on this computer": "Нужен коннектор {}, но его нет на этом компьютере",
  "Needs the {} connector, which keeps failing": "Нужен коннектор {}, но он постоянно даёт сбой",
- "The {} connector takes this link": "Коннектор {} берёт эту ссылку"
+ "The {} connector takes this link": "Коннектор {} берёт эту ссылку",
+ "Give {} my sign-in to the site of each link it takes": "Передавать {} мой вход на сайт каждой ссылки, которую он берёт",
+ "The program can then act as you on that site.": "Программа сможет действовать на этом сайте от вашего имени."
 }

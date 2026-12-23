@@ -340,7 +340,7 @@ impl Connectors {
         let (Standing::Active, Ok(manifest)) = (standing, &slot.chosen.found.manifest) else {
             return Err(Trouble::NotOn(standing));
         };
-        if !(slot.chosen.cookies && manifest.wants.iter().any(|w| w == "cookies")) {
+        if !(slot.chosen.cookies && manifest.wants_cookies()) {
             ask.cookies = None;
         }
         ask.settings.0 = slot.chosen.settings.iter().map(json).collect();

@@ -116,7 +116,7 @@ is for a service that needs a key:
 | `stays` | `false` | `true` for [a program that stays](#a-program-that-stays) |
 | `max_inflight` | 1 | How many links it is asked about at once |
 | `modes` | `["resolve"]` | Leave it out: it is the only one that works yet |
-| `wants` | nothing | `["cookies"]` asks for the site's cookies. EDM has no switch to allow that yet, so none are sent |
+| `wants` | nothing | `["cookies"]` asks for the site's cookies. They are sent only once the person allows it under **Configure**, in Options › Connectors |
 
 A `.py` file is started with Python 3 and a `.js` file with Node.js. EDM brings
 neither. Any other file is started itself, so on macOS and Linux it has to be

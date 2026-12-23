@@ -162,7 +162,7 @@ pub(super) fn opener(
     cx: &mut Context<Options>,
 ) -> Option<gpui::Stateful<gpui::Div>> {
     let manifest = one.found.manifest.as_ref().ok()?;
-    if manifest.settings_schema.is_empty() {
+    if manifest.settings_schema.is_empty() && !manifest.wants_cookies() {
         return None;
     }
     let one = one.clone();
@@ -182,6 +182,29 @@ pub(super) fn form(
         return;
     };
     if form.id != one.found.id {
+        return;
+    }
+    if manifest.wants_cookies() {
+        let allowed = one.choice.cookies;
+        let label = tf(
+            "Give {} my sign-in to the site of each link it takes",
+            &[&manifest.name],
+        );
+        p.says(&label);
+        let switch = native::switch(
+            "connector-cookies",
+            label.into(),
+            allowed,
+            p.theme,
+            &p.screen,
+        );
+        let asked = one.clone();
+        p.add(switch.on_click(cx.listener(move |o, _, _, cx| {
+            o.allow_cookies(asked.clone(), !allowed, cx);
+        })));
+        p.hint(t("The program can then act as you on that site."));
+    }
+    if manifest.settings_schema.is_empty() {
         return;
     }
     let now: Vec<Value> = manifest

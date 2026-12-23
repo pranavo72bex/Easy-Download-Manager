@@ -177,6 +177,35 @@ fn a_saved_secret_is_not_shown() {
 }
 
 #[test]
+fn cookies_go_only_where_a_person_allowed_them() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let mut wants = site("First site", json!([]));
+    wants["wants"] = json!(["cookies"]);
+    let own = Own::new(&mut h, &[("a.first", wants)]);
+    let allowed = |own: &Own| own.kept()["connectors"]["a.first"]["cookies"] == true;
+    let label = "Give First site my sign-in to the site of each link it takes";
+    open(&mut h);
+    h.click("Configure");
+    h.until_shown("The program can then act as you on that site.");
+    assert!(!h.shows_part("Save"), "it has nothing else to set");
+
+    h.click(label);
+    h.until("refused", |h| h.shows_part("Not switched on: a script"));
+    assert!(!allowed(&own), "a script does not allow it");
+    h.view(|view| view.port.scripted = Default::default());
+    h.person_click(label, 1);
+    h.until("allowed", |_| allowed(&own));
+    // Again until the page shows the yes; a script's click cannot give it back.
+    h.until("taken back", |h| {
+        h.click(label);
+        !allowed(&own)
+    });
+    ok(&mut h);
+}
+
+#[test]
 fn a_new_one_starts_off() {
     let _file = settings_file();
     let world = world();

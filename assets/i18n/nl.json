@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which is off": "Heeft de connector {} nodig, die uit staat",
  "Needs the {} connector, which is not on this computer": "Heeft de connector {} nodig, die niet op deze computer staat",
  "Needs the {} connector, which keeps failing": "Heeft de connector {} nodig, die steeds mislukt",
- "The {} connector takes this link": "De connector {} neemt deze link"
+ "The {} connector takes this link": "De connector {} neemt deze link",
+ "Give {} my sign-in to the site of each link it takes": "Geef {} mijn aanmelding bij de site van elke link die het neemt",
+ "The program can then act as you on that site.": "Het programma kan dan namens u handelen op die site."
 }

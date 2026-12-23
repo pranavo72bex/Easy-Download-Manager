@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which is off": "{} bağlayıcısı gerekiyor, ancak kapalı",
  "Needs the {} connector, which is not on this computer": "{} bağlayıcısı gerekiyor, ancak bu bilgisayarda yok",
  "Needs the {} connector, which keeps failing": "{} bağlayıcısı gerekiyor, ancak sürekli başarısız oluyor",
- "The {} connector takes this link": "{} bağlayıcısı bu bağlantıyı alır"
+ "The {} connector takes this link": "{} bağlayıcısı bu bağlantıyı alır",
+ "Give {} my sign-in to the site of each link it takes": "{} aldığı her bağlantının sitesindeki oturumumu kullansın",
+ "The program can then act as you on that site.": "Program bu durumda o sitede sizin adınıza işlem yapabilir."
 }

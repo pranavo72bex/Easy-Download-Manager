@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which is off": "",
  "Needs the {} connector, which is not on this computer": "",
  "Needs the {} connector, which keeps failing": "",
- "The {} connector takes this link": ""
+ "The {} connector takes this link": "",
+ "Give {} my sign-in to the site of each link it takes": "",
+ "The program can then act as you on that site.": ""
 }

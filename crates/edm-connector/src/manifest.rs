@@ -41,6 +41,13 @@ pub struct Manifest {
     pub settings_schema: Vec<Field>,
 }
 
+impl Manifest {
+    /// Whether it asks for the site's cookies.
+    pub fn wants_cookies(&self) -> bool {
+        self.wants.iter().any(|w| w == "cookies")
+    }
+}
+
 /// What a connector can do for a link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]

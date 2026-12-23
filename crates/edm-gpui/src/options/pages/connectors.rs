@@ -88,6 +88,23 @@ impl Options {
         self.change_connectors(Some(Box::new(alter)), cx);
     }
 
+    /// Whether the connector `one` gets the site's cookies: kept at once, as its switch is.
+    fn allow_cookies(&mut self, one: Listed, allowed: bool, cx: &mut Context<Self>) {
+        let scripted = |view: gpui::Entity<_>| scripted(&view, cx);
+        if allowed && self.view.upgrade().is_some_and(scripted) {
+            self.says = Some(
+                t("Not switched on: a script was driving the window a moment ago; click again")
+                    .into(),
+            );
+            return cx.notify();
+        }
+        let id = one.found.id;
+        let alter = move |all: &mut Choices| {
+            all.connectors.entry(id).or_insert(one.choice).cookies = allowed;
+        };
+        self.change_connectors(Some(Box::new(alter)), cx);
+    }
+
     fn ask_first(&mut self, at: usize, what: Asked, cx: &mut Context<Self>) {
         let one = self.connectors.iter().flatten().nth(at);
         self.asked = one.map(|one| (one.found.id.clone(), what));
