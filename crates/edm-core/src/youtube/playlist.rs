@@ -13,6 +13,7 @@ use super::{
     WEB_CLIENT_VERSION, WITHIN,
 };
 use crate::Error;
+use edm_connector::reading::{Playlist, PlaylistEntry};
 
 /// YouTube's host in `url`, without `www.`, `m.` or `music.`: `youtube.com` for any of them.
 fn youtube_host(parsed: &url::Url) -> Option<String> {
@@ -134,46 +135,6 @@ pub(super) fn channel_id_in(page: &str) -> Option<String> {
     after("<link rel=\"canonical\" href=\"https://www.youtube.com/channel/")
         .or_else(|| after("\"externalId\":\""))
         .or_else(|| after("\"channelId\":\""))
-}
-
-/// One video of a playlist, as its page lists it.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct PlaylistEntry {
-    /// The video's id.
-    pub id: String,
-    /// The video's title.
-    pub title: String,
-    /// How long it plays, where the list says.
-    pub seconds: Option<u64>,
-    /// Its own page, for another site's playlist; a YouTube video's is made
-    /// from its id.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub page: Option<String>,
-}
-
-impl PlaylistEntry {
-    /// The video's page: its own, or YouTube's watch address.
-    pub fn url(&self) -> String {
-        match &self.page {
-            Some(page) => page.clone(),
-            None => format!("https://www.youtube.com/watch?v={}", self.id),
-        }
-    }
-}
-
-/// A playlist as its page lists it: its title and its videos, in order.
-/// `cut_short` says the list went on past what was read (a thousand
-/// videos, or a continuation YouTube would not answer).
-#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub struct Playlist {
-    /// The playlist's id.
-    pub id: String,
-    /// The playlist's title.
-    pub title: String,
-    /// Its videos, in the playlist's order.
-    pub entries: Vec<PlaylistEntry>,
-    /// Whether the list went on past what was read.
-    pub cut_short: bool,
 }
 
 /// The most videos read of one playlist: ten pages of a hundred.

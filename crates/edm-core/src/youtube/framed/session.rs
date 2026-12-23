@@ -19,7 +19,7 @@ use super::context::Contexts;
 use super::messages::{self, kind, Ask, FormatStart, Head, Held, MediaHeader, NextAsk};
 use super::record::{self, Record};
 use super::ump::Reader;
-use super::{Framed, Wanted, WANTS_TOKEN};
+use super::{decoded, Framed, Wanted, WANTS_TOKEN};
 use crate::download::{Options, Update};
 use crate::Error;
 
@@ -343,7 +343,7 @@ fn read_again_asked() -> Error {
 
 /// The bytes of `framed`'s config, which every request carries.
 fn config_of(framed: &Framed) -> Result<Vec<u8>, Error> {
-    framed.config_bytes().ok_or_else(|| {
+    decoded(&framed.config).ok_or_else(|| {
         Error::Internal("the player's word for its framed stream is not base64".into())
     })
 }

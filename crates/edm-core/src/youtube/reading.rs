@@ -134,11 +134,11 @@ pub(super) fn formats_of(player: &Value, ask: &Ask<'_>) -> (Vec<Format>, bool) {
     let mut formats = streams_at("/streamingData/adaptiveFormats");
     // Those with neither an address nor a cipher kept where the answer names a framed stream
     // to fetch them from; never among the formats with both in one file.
-    framed::keep_framed(&mut formats, framed::named(player));
+    framing::keep_framed(&mut formats, framing::named(player));
     let muxed = formats.is_empty();
     if muxed {
         formats = streams_at("/streamingData/formats");
-        framed::keep_framed(&mut formats, false);
+        framing::keep_framed(&mut formats, false);
     }
     set_dubs_aside(&mut formats, ask.language);
     (formats, muxed)
@@ -219,7 +219,7 @@ pub(super) fn reading_of(
     chosen: &[Format],
     staging: &Path,
     js_path: Option<&str>,
-    stream: Option<&framed::Framed>,
+    stream: Option<&Framed>,
 ) -> String {
     // The TV client's answer names no title; the page does.
     let title = player
@@ -232,7 +232,7 @@ pub(super) fn reading_of(
         .pointer("/videoDetails/lengthSeconds")
         .and_then(|v| v.as_u64().or_else(|| v.as_str()?.parse().ok()));
     let mut reading = reading_json(id, &title, duration, formats, chosen, staging);
-    framed::mark_reading(&mut reading, stream, chosen);
+    framing::mark_reading(&mut reading, stream, chosen);
     // The channel, written into the joined file with the title.
     if let Some(author) = player
         .pointer("/videoDetails/author")

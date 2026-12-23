@@ -378,29 +378,3 @@ fn xtags_written_as_the_stream_writes_them_are_read() {
     assert_eq!(pairs, [pair("acont", "original"), pair("lang", "es")]);
     assert!(messages::xtag_pairs("not base64 at all!").is_empty());
 }
-
-#[test]
-fn framed_formats_are_kept_only_where_nothing_with_an_address_is_the_same() {
-    let read = |json: Value| super::super::Format::of(&json).unwrap();
-    let mp4 = "video/mp4; codecs=\"avc1.640028\"";
-    let plain = read(
-        json!({"itag": 136, "mimeType": mp4, "width": 1280, "height": 720, "url": "https://r.example/v?itag=136"}),
-    );
-    let same = read(
-        json!({"itag": 136, "mimeType": mp4, "width": 1280, "height": 720, "lastModified": "5"}),
-    );
-    let taller = read(
-        json!({"itag": 137, "mimeType": mp4, "width": 1920, "height": 1080, "lastModified": "6"}),
-    );
-    assert!(same.framed && taller.framed && !plain.framed);
-    assert_eq!(taller.lmt, Some(6));
-    let mut formats = vec![plain.clone(), same.clone(), taller.clone()];
-    keep_framed(&mut formats, true);
-    let itags: Vec<u64> = formats.iter().map(|f| f.itag).collect();
-    assert_eq!(itags, [136, 137]);
-    assert!(!formats[0].framed);
-    // With no framed stream named, none of them is kept.
-    let mut formats = vec![plain, same, taller];
-    keep_framed(&mut formats, false);
-    assert_eq!(formats.len(), 1);
-}

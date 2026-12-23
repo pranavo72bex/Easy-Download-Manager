@@ -15,6 +15,8 @@
 pub mod manifest;
 /// What a row does when its connector is off, gone or broken.
 pub mod queue_item;
+/// What a reader of video pages says of one.
+pub mod reading;
 /// Which connector a link goes to.
 pub mod router;
 /// What EDM and a running connector say to each other, one line a message.

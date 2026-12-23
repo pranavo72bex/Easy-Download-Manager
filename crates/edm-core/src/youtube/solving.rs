@@ -206,7 +206,7 @@ pub(super) fn reading_json(
             // Numbered pieces (`&sq=N`), fetched by the DASH piece fetcher; else one file.
             // Or neither address nor cipher: the framed stream's alone.
             "protocol": if f.framed {
-                framed::PROTOCOL
+                edm_connector::reading::FRAMED
             } else if f.numbered {
                 "http_dash_segments"
             } else {

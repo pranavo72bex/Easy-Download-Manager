@@ -35,6 +35,7 @@ mod choosing;
 mod clients;
 #[doc(hidden)]
 pub mod framed;
+mod framing;
 mod itags;
 pub(crate) use itags::{codec_word, is_hdr_transfer};
 mod kept;
@@ -64,6 +65,8 @@ use clients::{
 pub use clients::{
     served_player_clients, set_player_clients, take_unsolved_player, unsolved_players, PlayerClient,
 };
+use edm_connector::reading::Framed;
+pub use edm_connector::reading::{Playlist, PlaylistEntry};
 use edm_media::asked::Quality;
 pub use kept::kept_players;
 #[doc(hidden)]
@@ -72,10 +75,7 @@ use kept::{cut_program, keep_script, kept_script};
 use pages::{forget_pages, keep_page, kept_page};
 #[cfg(test)]
 use playlist::{channel_id_in, gather, playlist_title};
-pub use playlist::{
-    channel_of, is_list, list_beside_video, playlist_id, read_playlist, Channel, Playlist,
-    PlaylistEntry,
-};
+pub use playlist::{channel_of, is_list, list_beside_video, playlist_id, read_playlist, Channel};
 use premiere::{premiere_reading, scheduled_start};
 pub(crate) use reading::watch_page_of;
 use reading::{
@@ -637,7 +637,7 @@ async fn read_within(client: &reqwest::Client, id: &str, ask: &Ask<'_>) -> Resul
 
         // The framed stream the answer names, for the formats with neither address nor cipher
         //.
-        let mut stream = framed::session_of(&player, &asked_as);
+        let mut stream = framing::session_of(&player, &asked_as);
         if let Err(e) = unlock(client, &js_urls, &mut script, &mut formats, &mut stream).await? {
             // Not answered for this client's addresses: the player's id noted (the window
             // asks for fresh rules by it) and the next client asked, whose answer may want
@@ -683,7 +683,7 @@ async fn unlock(
     js_urls: &[String],
     script: &mut Option<String>,
     formats: &mut [Format],
-    stream: &mut Option<framed::Framed>,
+    stream: &mut Option<Framed>,
 ) -> Result<Result<(), Error>, Error> {
     let stream_n = stream
         .as_ref()

@@ -31,7 +31,7 @@ pub(super) async fn reading(
     if let Some(playlist) = playlist {
         return Ok(Ok(played_from_playlist(id, player, playlist, ask.staging)));
     }
-    let mut stream = framed::session_of(player, asked_as);
+    let mut stream = framing::session_of(player, asked_as);
     let mut formats = framed_formats(player, ask.language);
     if stream.is_none() || formats.is_empty() {
         return Err(Error::Internal("a live stream".into()));
@@ -47,7 +47,7 @@ pub(super) async fn reading(
         .or_else(|| page_title(page))
         .unwrap_or_else(|| "live".into());
     let mut reading = reading_json(id, &title, None, &formats, &chosen, ask.staging);
-    framed::mark_reading(&mut reading, stream.as_ref(), &chosen);
+    framing::mark_reading(&mut reading, stream.as_ref(), &chosen);
     reading["is_live"] = json!(true);
     // No list of qualities: a live stream is recorded at the quality asked, as one played from
     // its playlist is.
