@@ -64,11 +64,9 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 Not for this release. The maintainer, 2026-12-22: "make it a plan for next release work, not for
 this release". It stands here at the maintainer's word, though it is no defect found by running.
-**CN9 may be taken now**, on a branch of its own, before 0.10.7 is out (the maintainer, 2026-12-23:
-"meanwhile can we work on next release tasks"). **Take no step from CN2 on while row CN1a is here.**
-Merge none of it into `main` before 0.10.7 is tagged.
+0.10.7 is out (2026-12-23) and the maintainer said to begin; what they allowed is in `docs/current.md`.
 
-One row below is one pull request, one step one commit: CN9 (first) speed and size, CN2 the pure crate, CN3 running and setting
+All of it is one pull request (the maintainer, 2026-12-23: "do all in one PR"), one step one commit: CN9 (first) speed and size, CN2 the pure crate, CN3 running and setting
 up, CN4 `resolve`, CN5 the video connector, CN6 `engine`, CN7 the torrent connector, CN8 the
 browser, sizes and papers. **To go back** at any point before CN5g or CN7d, revert the step: nothing
 a person has on disk depends on it. After them, `queue.json` still opens in the older EDM.
@@ -930,7 +928,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
    for `edm-connector` also `bash scripts/kani-gentle.sh`. "CI passes" below means these.
 6. A new sentence a person can see goes through `t(…)`, into `assets/i18n` and into the help
    (`cargo xtask help-check`). A meant change of the window: `EDM_GOLDEN=write`.
-7. No `unwrap()`, `expect()` or `unsafe`. No new crate from outside.
+7. No `unwrap()`, `expect()` or `unsafe`. No new crate from outside beyond what `docs/current.md` allows.
 
 ### Steps
 
@@ -938,8 +936,6 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| CN1 | Leave to begin | OPEN · split | CN1a below |
-| CN1a | This release must be out first | OPEN · person · S | The maintainer said yes on 2026-12-23 to beginning, to `Cargo.lock` changing for the new crates and a zip reader (CN3i), and to a person's own connector run by the Python or Node they have (`docs/current.md`). Done when: 0.10.7 is tagged; then delete this row. |
 | CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
 | CN9a | Nobody has today's numbers | OPEN · bot · S | Do: on a release build with nothing else running, take each line of the table in "First" three times; write the medians and the commit there, and save the baseline. Where: `python3 scripts/ui-bench.py --save-baseline`, `scripts/launch-latency.py`, `scripts/memory-check.py`, `scripts/binary-size.py`; this file. Test: none, a measurement. Done when: the table has this release's numbers for macOS; Windows' are taken on the laptop. |
 | CN9b | EDM's program grew by a quarter and nobody can say why | OPEN · bot · after CN9a · M | Do: the macOS arm64 program was 19,952,080 bytes in the baseline of commit `f5c9d42d` and is 24,844,960 now. Run `cargo bloat --release -p edm-gpui --crates` at both, compare, and halve the search by commit where a crate's growth is not plain. Take out what is not used; write down what is, with its size. Where: `Cargo.toml` files, `[profile.release]`; `scripts/binary-size.json`. Test: `scripts/binary-size.py`. Done when: each growth over 200 KB has its reason in `docs/current.md`, and no limit of "First" is worse for it. |
@@ -985,7 +981,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | CN5h | Android is not checked | OPEN · bot · after CN5g · S | Do: on the emulator, add a video page and a plain file; look that Options does not offer to add a connector. Check what Android's own documentation says of running programs from an app's folder, and correct "Decided". Where: `scripts/android-emulator-check.sh`. Test: that script. Done when: it passes. |
 | CN5i | The core reads other sites' pages itself | OPEN · bot · after CN5g · M | Do: move `pagemedia` to `edm-connector-video`; where an address turned out to be a page, the core asks `edm.video` with `page: true` and gets `targets` (the media, the title as its name) and, for Add URL, `card` (title, picture address); it fetches both itself. With `edm.video` off a page is what it is today when it carries no media. Where: `crates/edm-core/src/{pagemedia.rs,download/fetch.rs,videopage/choices.rs}`, `crates/edm-connector-video/src/pagemedia.rs`, `connectors/resolved.rs`. Test: `pagemedia`'s own tests move with it (count them before and after); `off_a_page_is_a_page`. Done when: CI passes and `python3 scripts/sites-check.py` finds what it found before. |
 | CN6 | A connector can run a download itself | OPEN · split · after CN4d | The steps below; torrents still run in the core |
-| CN6a | The core holds the torrent session itself | OPEN · bot · after CN9a · M | Do: a trait `Engine` with exactly what `torrent.rs`, `run.rs` and `follow.rs` call on `Session` and `Torrent` ("Where the code is joined today"), and one implementation on `edm-torrent`. Where: `crates/edm-core/src/torrent/engine.rs`, `torrent.rs`, `torrent/{run,follow}.rs`. Test: every `torrent*.rs` test unchanged. Done when: `edm_torrent::{Session, Torrent}` are named by `engine.rs` alone, and CI passes. |
+| CN6a | The core holds the torrent session itself | OPEN · bot · M | Do: a trait `Engine` with exactly what `torrent.rs`, `run.rs` and `follow.rs` call on `Session` and `Torrent` ("Where the code is joined today"), and one implementation on `edm-torrent`. Where: `crates/edm-core/src/torrent/engine.rs`, `torrent.rs`, `torrent/{run,follow}.rs`. Test: every `torrent*.rs` test unchanged. Done when: `edm_torrent::{Session, Torrent}` are named by `engine.rs` alone, and CI passes. |
 | CN6b | The stand-in connector has no engine | OPEN · bot · after CN3b · S | Do: `engine.start` writes a small file into `dir` with `engine.status` as it goes; pause, resume, remove, `only`; by a word in the link it ends halfway. Where: `crates/edm-test-support/`. Test: its own `it_runs_pauses_and_goes_on`. Done when: CI passes. |
 | CN6c | The engine's messages have no caller | OPEN · bot · after CN6a, CN6b, CN3d · M | Do: `Engine` a second time, over a connector: `engine.*` requests, `engine.status` to the row by its `row`; no status for 30 s fails the row in words; a process that ends fails its rows as "try again", which start again from the staged bytes. Where: `crates/edm-core/src/torrent/remote.rs`, `connectors/registry.rs`. Test: `crates/edm-core/tests/connectors.rs`: `two_rows_do_not_mix`, `ended_halfway_it_goes_on_from_its_bytes`. Done when: CI passes. |
 | CN6d | Another's engine cannot be used | OPEN · bot · after CN6c, CN4b · M | Do: a link routed to a connector whose modes hold `engine` and not `resolve` runs through it: `Update::Files` and `Update::Swarm` filled from its messages, the finished files placed by the core. The connector may write in `dir` alone: a file it names outside it is refused. Where: `crates/edm-core/src/download/fetch.rs`, `connectors/fetch.rs`. Test: `a_file_outside_its_folder_is_refused`, `it_is_placed_as_any_download`. Done when: CI passes. |
