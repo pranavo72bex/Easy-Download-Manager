@@ -72,7 +72,21 @@ sh_adb dumpsys SurfaceFlinger --list > "$out/surfaces.txt" || true
 grep -q "$pkg" "$out/surfaces.txt" || echo "::warning::no surface named $pkg in SurfaceFlinger's list"
 
 adb exec-out screencap -p > "$out/screen.png"
-adb exec-out screencap > "$out/screen.raw"
+# An emulator short of memory sends the raw screen cut short, which read as a blank window
+# (android-v0.10.7's first run): taken again until every pixel is there.
+whole=
+for _ in 1 2 3 4 5; do
+    adb exec-out screencap > "$out/screen.raw" || true
+    if python3 - "$out/screen.raw" <<'PY'
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+width, height = struct.unpack_from("<II", data) if len(data) >= 8 else (0, 0)
+sys.exit(0 if width * height and len(data) >= 12 + width * height * 4 else 1)
+PY
+    then whole=1; break; fi
+    sleep 3
+done
+[ -n "$whole" ] || fail "the emulator never sent its whole screen (screen.raw)"
 # The raw screen: width, height and format (and, from API 28, a colour space), then RGBA; the
 # pixels are its last width x height x 4 bytes, whatever the header's size. The status bar and
 # the navigation bar (the top 6 % and the bottom 8 %) are left out: the system draws them over
