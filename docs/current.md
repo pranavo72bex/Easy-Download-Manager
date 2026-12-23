@@ -177,3 +177,5 @@ files. It does not:
   does not add the desktop's margin to its width again; it can still be that margin larger than
   asked. A dialog made shorter by hand is no longer grown back until what it holds changes height.
   Wayland was not affected.
+- 2026-12-23: `scripts/human-qa.py` empties the clipboard before the walk on Linux and Windows too
+  (macOS alone before), and scrolls the Scheduler and Grabber to what it checks on a short screen.

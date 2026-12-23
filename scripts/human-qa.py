@@ -781,7 +781,8 @@ class Dm:
                 if any(text == t for t in seen):
                     return True
                 over = next((t for t in reversed(seen)
-                             if len(t) > 3 and t not in ("Options", "Cancel", "OK", "Done", "Restore defaults")), None)
+                             if len(t) > 3 and t not in ("Options", "Cancel", "Close", "Save", "OK", "Done",
+                                             "Restore defaults")), None)
                 if not over or not self.call("ui.scroll", text=over, lines=lines).get("ok"):
                     break
                 pause(0.4)
@@ -1686,7 +1687,8 @@ def walk(edm, origin):
     # B62: the Scheduler has the field for a program to run at the end.
     edm.call("command.run", id="downloads.scheduler")  # under More, not on the toolbar
     pause(0.8)
-    sched_words = edm.dialog_texts()
+    # Scrolled, as a person reads it: on a 768-point screen the box is below the fold.
+    sched_words = edm.scrolled_texts()
     check("B62", "the Scheduler has 'Run this program when they are done (optional)'",
           "Run this program when they are done (optional)" in sched_words, f"{sched_words}")
     edm.click("Cancel")
@@ -1723,7 +1725,7 @@ def walk(edm, origin):
             break
         time.sleep(0.1)
     pause(0.8)
-    sched = edm.dialog_texts()
+    sched = edm.scrolled_texts()
     check("B49", "the Scheduler asks what EDM does when the scheduled downloads are done, and how many tries again",
           "When the scheduled downloads are done" in sched
           and "Try a failed download again this many times (0 for none)" in sched, f"{sched}")
@@ -2086,23 +2088,32 @@ def browser():
 
 
 def clipboard_held():
-    """Empties the clipboard, and returns what it held, on macOS; None elsewhere."""
-    if sys.platform != "darwin" or not shutil.which("pbpaste"):
+    """Empties the clipboard, and returns the text it held, to be put back; None where there was
+    none. On macOS alone until 2026-12-23: elsewhere a copied link was still offered in Add URL."""
+    put = clipboard_tools()[0]
+    held = clipboard_text()
+    if not put or not held:
         return None
-    try:
-        held = subprocess.run(["pbpaste"], capture_output=True, timeout=5).stdout
-        subprocess.run(["pbcopy"], input=b"", timeout=5)
-        return held
-    except (OSError, subprocess.SubprocessError):
-        return None
+    # PowerShell's `$input | Set-Clipboard` does nothing with no input.
+    if sys.platform == "win32":
+        put = [*put[:-1], "Set-Clipboard -Value $null"]
+    clipboard_put(put, "")
+    return held
 
 
 def clipboard_restore(held):
-    if held:
-        try:
-            subprocess.run(["pbcopy"], input=held, timeout=5)
-        except (OSError, subprocess.SubprocessError):
-            pass
+    put = clipboard_tools()[0]
+    if held and put:
+        clipboard_put(put, held)
+
+
+def clipboard_put(put, text):
+    # Nothing captured: xclip stays behind to serve the clipboard, and would hold a pipe open.
+    try:
+        subprocess.run(put, input=text, text=True, encoding="utf-8", timeout=10,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def same_file_again(edm, files):
@@ -2863,16 +2874,20 @@ def checking_links(origin):
         # The start page has the focus when the window opens.
         edm.call("ui.type", text=f"{origin}/files/links.html")
         pause(0.4)
+        edm.bring_into_view("Find files")
         edm.click("Find files")
         found = []
         for _ in range(60):
             found = edm.dialog_texts()
+            if not any("Files found" in w for w in found):
+                found = edm.scrolled_texts(turns=2)
             if any("Files found: 2" in w for w in found):
                 break
             time.sleep(0.25)
         check("B84", "the Grabber's Find files lists both files the page links, with no health yet",
               any("Files found: 2" in w for w in found) and not any("— Online" in w or "— Offline" in w for w in found),
               f"{found[:30]}")
+        edm.bring_into_view("Check links")
         edm.click("Check links")
         said = ""
         for _ in range(60):
