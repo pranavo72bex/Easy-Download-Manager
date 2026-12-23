@@ -9,5 +9,7 @@
 pub use edm_connector::{manifest, queue_item, router, rpc, session, settings};
 
 mod found;
+mod process;
 
 pub use found::{found, Found};
+pub use process::{Process, Trouble};
