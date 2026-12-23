@@ -135,7 +135,10 @@ sleep 1
 adb shell am force-stop "$pkg"
 # An earlier run's probe is taken away first: left in place, EDM saves this run's beside it as
 # "edm-ci-probe (1).bin" and the find below reads the old one (seen on a reused emulator).
+# Out of Android's index as well: a delete as root leaves its entry there, and the next file of
+# that name is then refused its place in Download.
 sh_adb "rm -f /sdcard/Download/EDM/Other/edm-ci-probe*.bin" || true
+sh_adb "content delete --uri content://media/external/file --where \"_data like '%/EDM/Other/edm-ci-probe%'\"" || true
 adb shell am start -W -a android.intent.action.SEND -t text/plain \
     --es android.intent.extra.TEXT "http://10.0.2.2:$port/$probe" -n "$pkg/$activity"
 
@@ -160,8 +163,8 @@ grep -q "GET /$probe" "$out/server.log" || fail "EDM never asked the server for 
 [ "$got" = "$want" ] || fail "$found is not the served file (sha256 $got, not $want)"
 echo "the shared link downloaded whole: $found"
 sh_adb dumpsys notification --noredact > "$out/notifications.txt" || true
-grep -q "EDM added a download" "$out/notifications.txt" \
-    || echo "::warning::no \"EDM added a download\" notification (notifications.txt)"
+grep -q "Download finished" "$out/notifications.txt" \
+    || echo "::warning::no \"Download finished\" notification (notifications.txt)"
 
 adb logcat -d -b crash > "$out/logcat-crash.txt" || true
 if grep -q "$pkg" "$out/logcat-crash.txt"; then

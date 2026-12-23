@@ -545,7 +545,7 @@ follows. A row that needs what is not built yet says so (N5, N6, N7, N17).
 
 | ID | A person does | What must happen | Reference A |
 |---|---|---|---|
-| P01 | Shares a link from another app (a browser's Share › EDM) while EDM is not open | EDM opens and adds the download at once; it starts, its card shows its progress, and a notification "EDM added a download" names it. The file lands in `Download/EDM`, which the Files app shows. With N7's Add sheet, the sheet opens instead, as Download details does (B02) | no phone app; as B02 and B03 |
+| P01 | Shares a link from another app (a browser's Share › EDM) while EDM is not open | EDM opens and adds the download at once; it starts, its card shows its progress, and a notification "Download finished" names the file at the end. The file lands in `Download/EDM`, which the Files app shows. With N7's Add sheet, the sheet opens instead, as Download details does (B02) | no phone app; as B02 and B03 |
 | P02 | Shares a link while EDM is already open | The same as P01, in the open EDM (`EdmActivity.onNewIntent`, N5; coded, not run) | no phone app; as P01 |
 | P03 | Shares text with no link in it | Nothing is added; a notification "EDM added nothing" (or "EDM could not add it") says why | no phone app; as B01 |
 | P04 | Opens a magnet link (taps it in a browser, picks EDM) | EDM opens and adds the torrent; its name appears once its metadata arrives, and it downloads as the desktop's torrents do | no phone app; EDM's own torrent rows |
