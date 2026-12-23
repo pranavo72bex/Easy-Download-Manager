@@ -294,6 +294,7 @@ impl DownloadList {
                 // Compared before its body with what is already here.
                 let asks = inner.asks_same.load(Ordering::SeqCst);
                 options.same_files = same_files_for(asks, &slots, id);
+                options.connectors = inner.connectors.get().cloned();
             }
 
             // What an earlier run already staged, which the download limit

@@ -9,6 +9,7 @@
 pub use edm_connector::{manifest, queue_item, router, rpc, session, settings};
 
 mod command;
+mod fetch;
 mod found;
 mod install;
 mod once;
@@ -18,6 +19,7 @@ mod resolved;
 mod template;
 
 pub use command::{command_for, Program};
+pub(crate) use fetch::resolved;
 pub use found::{found, Found};
 pub use install::{install, uninstall};
 pub use once::ask_once;

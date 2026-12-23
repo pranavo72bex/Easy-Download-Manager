@@ -72,6 +72,7 @@ impl Settings {
             title_hint: None,
             accept_page: false,
             same_files: None,
+            connectors: None,
             system_proxy: self.advanced.proxy.enabled
                 && self.advanced.proxy.kind == edm_core::ProxyKind::System,
             proxy_bypass: if self.advanced.proxy.enabled {

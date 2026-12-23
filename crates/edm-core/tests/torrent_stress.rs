@@ -180,6 +180,7 @@ fn options(out: &Path) -> Options {
         server_dates: false,
         retry_wait: 0,
         same_files: None,
+        connectors: None,
         frame_rate: None,
         caption: None,
         format: None,

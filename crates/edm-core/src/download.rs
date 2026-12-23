@@ -190,6 +190,8 @@ pub struct Options {
     /// The finished files the same file is asked about before its body is fetched
     /// (`same::already_here`); `None` asks nothing.
     pub same_files: Option<Arc<same::SameFiles>>,
+    /// The connectors asked first who takes the link; `None`, and EDM fetches it itself.
+    pub connectors: Option<Arc<crate::connectors::Connectors>>,
 }
 
 /// One place the same bytes can be fetched from.
@@ -686,4 +688,4 @@ pub(crate) fn html_name(name: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

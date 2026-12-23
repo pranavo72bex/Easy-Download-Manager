@@ -105,6 +105,12 @@ pub struct Connectors {
     closing: watch::Sender<bool>,
 }
 
+impl std::fmt::Debug for Connectors {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Connectors")
+    }
+}
+
 /// What a call goes to.
 enum Way {
     Stays(Arc<Process>),
@@ -182,6 +188,15 @@ impl Connectors {
             })
             .collect();
         route_url(url, &all).map(|c| c.manifest.id.clone())
+    }
+
+    /// What a person knows the connector `id` as.
+    pub fn name(&self, id: &str) -> String {
+        let slots = self.slots();
+        let manifest = slots.get(id).map(|s| s.chosen.found.manifest.as_ref());
+        manifest
+            .map_or(id, |m| m.map_or(id, |m| &m.name))
+            .to_owned()
     }
 
     /// How the connector `id` stands.

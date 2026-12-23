@@ -5,6 +5,7 @@
 
 //! Connectors as processes: what EDM makes of one that answers, and of one that misbehaves.
 
+use axum::http::{header, HeaderMap, StatusCode, Uri};
 use edm_core::connectors::manifest::validate_manifest;
 use edm_core::connectors::queue_item::Standing;
 use edm_core::connectors::rpc::{Bad, Hello, Network, Request, Resolve, Resolved, PROTOCOL};
@@ -13,9 +14,12 @@ use edm_core::connectors::{
     ask_once, command_for, Chosen, Connectors, Found, Process, Program, Trouble,
 };
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::process::Command;
 use tokio::sync::mpsc;
+
+mod common;
 
 fn hello() -> Hello {
     Hello {
@@ -259,18 +263,17 @@ async fn edms_variables_are_not_passed() {
     assert_eq!(all[0].filename.as_deref(), Some("0"));
 }
 
-#[tokio::test]
-async fn one_that_stays_is_started_when_asked_and_afresh_when_changed() {
-    let home = tempfile::tempdir().unwrap();
+/// The stand-in as a person's connector in `home`, for the links of a.example, switched on.
+fn stays(home: &Path) -> Chosen {
     let id = "test.stand-in";
-    let folder = home.path().join("connectors").join(id);
+    let folder = home.join("connectors").join(id);
     std::fs::create_dir_all(&folder).unwrap();
     let file = format!("a{}", std::env::consts::EXE_SUFFIX);
     std::fs::copy(edm_test_support::connector_stand_in(), folder.join(&file)).unwrap();
     let text = format!(
         r#"{{"name":"A","entrypoint":"{file}","stays":true,"matchers":{{"domains":["a.example"]}}}}"#
     );
-    let mut chosen = Chosen {
+    Chosen {
         found: Found {
             id: id.into(),
             folder: Some(folder),
@@ -280,7 +283,14 @@ async fn one_that_stays_is_started_when_asked_and_afresh_when_changed() {
         cookies: false,
         settings: Vec::new(),
         place: None,
-    };
+    }
+}
+
+#[tokio::test]
+async fn one_that_stays_is_started_when_asked_and_afresh_when_changed() {
+    let home = tempfile::tempdir().unwrap();
+    let id = "test.stand-in";
+    let mut chosen = stays(home.path());
     let all = Connectors::new(home.path().to_owned(), hello(), mpsc::unbounded_channel().0);
     let call = |url| all.call(id, link(url), mpsc::unbounded_channel().0);
     all.set(vec![chosen.clone()]);
@@ -307,4 +317,149 @@ async fn one_that_stays_is_started_when_asked_and_afresh_when_changed() {
     });
     all.set(vec![chosen]);
     assert!(is_target(&call("http://a/2").await, "http://a/2"));
+}
+
+/// The stand-in in `home`, as EDM's connectors.
+fn connectors(home: &Path) -> Arc<Connectors> {
+    let all = Connectors::new(home.to_owned(), hello(), mpsc::unbounded_channel().0);
+    all.set(vec![stays(home)]);
+    Arc::new(all)
+}
+
+/// What a request was: its address's `?…`, its `X-Stand-In` and the byte it starts from.
+type Asked = Arc<Mutex<Vec<(String, bool, usize)>>>;
+
+/// Serves `body`, in ranges, at `/f.bin`.
+async fn serve(body: Vec<u8>) -> (String, Asked) {
+    let asked = Asked::default();
+    let seen = asked.clone();
+    let get = move |uri: Uri, headers: HeaderMap| async move {
+        let range = headers.get(header::RANGE).and_then(|r| r.to_str().ok());
+        let (from, to) = range
+            .and_then(|r| r.strip_prefix("bytes=")?.split_once('-'))
+            .unwrap_or(("0", ""));
+        let from: usize = from.parse().unwrap();
+        let to = to
+            .parse()
+            .map_or(body.len(), |to: usize| (to + 1).min(body.len()));
+        let query = uri.query().unwrap_or_default().to_owned();
+        let own = headers.contains_key("x-stand-in");
+        seen.lock().unwrap().push((query, own, from));
+        let range = format!("bytes {from}-{}/{}", to - 1, body.len());
+        let headers = [
+            (header::CONTENT_RANGE, range),
+            (header::ETAG, "\"1\"".into()),
+        ];
+        (
+            StatusCode::PARTIAL_CONTENT,
+            headers,
+            body[from..to].to_vec(),
+        )
+    };
+    let app = axum::Router::new().route("/f.bin", axum::routing::get(get));
+    let address = common::serve(app).await;
+    (format!("http://{address}/f.bin"), asked)
+}
+
+fn body(len: usize) -> Vec<u8> {
+    (0..len).map(|at| (at * 7 % 251) as u8).collect()
+}
+
+#[tokio::test]
+async fn a_resolved_link_is_downloaded() {
+    let home = common::tempdir();
+    let (file, asked) = serve(body(3000)).await;
+    let options = common::options(home.path());
+    let rows = edm_core::DownloadList::new(edm_core::client(), options, 1);
+    rows.set_connectors(connectors(home.path()));
+    let link = format!("http://a.example/?to={file}");
+    let id = rows.add(&link).await.unwrap();
+    rows.run().await;
+    let row = rows.get(id).await.unwrap();
+    assert_eq!(row.state, edm_core::State::Completed);
+    assert_eq!(
+        (row.url, row.said.as_str()),
+        (link, ""),
+        "the row is as it was"
+    );
+    let got = std::fs::read(home.path().join("out/found.bin")).unwrap();
+    assert!(got == body(3000));
+    let asked = asked.lock().unwrap();
+    assert!(!asked.is_empty(), "nothing was fetched");
+    assert!(
+        asked.iter().all(|(query, own, _)| *own && query == "ask=1"),
+        "{asked:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_resumed_one_is_resolved_again_and_keeps_its_bytes() {
+    const LEN: usize = 3 << 20;
+    let home = common::tempdir();
+    let (file, asked) = serve(body(LEN)).await;
+    let mut options = common::options(home.path());
+    options.connections = 1;
+    options.connectors = Some(connectors(home.path()));
+    options.limiter = edm_core::Limiter::new(1 << 20);
+    let link = format!("http://a.example/?to={file}");
+    let control = options.control.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        control.pause();
+    });
+    let stopped = edm_core::download(&edm_core::client(), &link, &options).await;
+    assert!(
+        matches!(stopped, Err(edm_core::Error::Paused)),
+        "{stopped:?}"
+    );
+    let before = asked.lock().unwrap().len();
+
+    options.control = edm_core::Control::new();
+    options.limiter = edm_core::Limiter::unlimited();
+    let done = edm_core::download(&edm_core::client(), &link, &options).await;
+    assert!(std::fs::read(done.unwrap().path).unwrap() == body(LEN));
+    let asked = asked.lock().unwrap();
+    assert!(asked[..before].iter().all(|(query, ..)| query == "ask=1"));
+    assert!(asked[before..].iter().all(|(query, ..)| query == "ask=2"));
+    let from = asked[before..].iter().map(|(.., from)| *from).max();
+    assert!(from > Some(256 << 10), "it started over: {asked:?}");
+}
+
+#[tokio::test]
+async fn no_connector_changes_nothing() {
+    let home = common::tempdir();
+    let (file, asked) = serve(body(3000)).await;
+    let mut options = common::options(home.path());
+    options.connectors = Some(connectors(home.path()));
+    let done = edm_core::download(&edm_core::client(), &file, &options).await;
+    assert_eq!(done.unwrap().path, home.path().join("out/f.bin"));
+    assert!(asked
+        .lock()
+        .unwrap()
+        .iter()
+        .all(|(query, own, _)| !own && query.is_empty()));
+    assert!(
+        !home.path().join("connector-data").exists(),
+        "it was started"
+    );
+}
+
+#[tokio::test]
+async fn a_pause_ends_the_asking() {
+    let home = common::tempdir();
+    let mut options = common::options(home.path());
+    options.connectors = Some(connectors(home.path()));
+    let control = options.control.clone();
+    let client = edm_core::client();
+    let row = edm_core::download(&client, "http://a.example/hang", &options);
+    let pause = async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        control.pause();
+    };
+    let ended = async { tokio::join!(row, pause).0 };
+    let ended = tokio::time::timeout(Duration::from_secs(10), ended).await;
+    assert!(
+        matches!(ended, Ok(Err(edm_core::Error::Paused))),
+        "{ended:?}"
+    );
 }

@@ -27,6 +27,10 @@ pub(super) async fn fetch_reporting(
         return paired_or_page(client, url, sound, options, report).await;
     }
 
+    if let Some((url, options)) = crate::connectors::resolved(url, options, &report).await? {
+        return Box::pin(fetch_reporting(client, &url, &options, report)).await;
+    }
+
     /* A torrent is not fetched from a server at all — there is nothing to
      * probe, no length to split into ranges, no address to resume from. It
      * takes a path of its own, before the probe a URL over HTTP would get. */

@@ -1,0 +1,123 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A row whose link a connector takes: the connector says which file it is, and EDM fetches that.
+//! Asked at each run, as such addresses expire.
+
+use super::rpc::{Fault, Hidden, Resolve, Resolved, Target, NOT_MINE};
+use super::Trouble;
+use crate::cookies::SignIn;
+use crate::download::{Options, Update};
+use crate::Error;
+use tokio::sync::mpsc;
+
+#[cfg(test)]
+mod tests;
+
+/// The address to fetch in place of `url`, and with what; none, and EDM fetches `url` itself. The
+/// connector's words meanwhile go to `report`; a pause or a cancel ends the asking.
+pub(crate) async fn resolved(
+    url: &str,
+    options: &Options,
+    report: &Option<mpsc::Sender<Update>>,
+) -> Result<Option<(String, Options)>, Error> {
+    let Some(all) = &options.connectors else {
+        return Ok(None);
+    };
+    let sign_in = options.sign_in.as_ref();
+    // A form's answer comes from its form alone, which no connector is given.
+    if sign_in.is_some_and(|s| s.post_for(url).is_some()) {
+        return Ok(None);
+    }
+    let Some(id) = all.route(url) else {
+        return Ok(None);
+    };
+    let (say, mut words) = mpsc::unbounded_channel();
+    let asked = async {
+        let mut ask = Resolve {
+            url: url.to_owned(),
+            settings: Hidden::default(),
+            quality: None,
+            cookies: crate::cookies::header_with(sign_in, url).map(Hidden),
+            page: false,
+        };
+        let answer = all.call(&id, ask.clone(), say.clone()).await;
+        let Ok(Resolved::Choices(choices)) = &answer else {
+            return Ok(answer);
+        };
+        // Nobody chose: the first, which the connector put there.
+        ask.quality = choices.first().map(|c| c.id.clone());
+        Ok(all.call(&id, ask, say.clone()).await)
+    };
+    let asked = crate::download::or_stop(&options.control, asked);
+    tokio::pin!(asked);
+    let mut spoke = false;
+    let answer = loop {
+        tokio::select! {
+            biased;
+            Some(said) = words.recv() => {
+                spoke = true;
+                note(report, said).await;
+            }
+            answer = &mut asked => break answer,
+        }
+    };
+    if spoke {
+        note(report, String::new()).await;
+    }
+    match answer? {
+        Ok(Resolved::Targets(targets)) => {
+            Ok(targets.into_iter().next().map(|t| instead(t, options)))
+        }
+        Ok(Resolved::Choices(_)) => Err(Error::Internal(format!(
+            "{} asks to choose again after a choice",
+            all.name(&id)
+        ))),
+        Ok(Resolved::Reading(_)) | Err(Trouble::Said(Fault { code: NOT_MINE, .. })) => Ok(None),
+        Err(why) => Err(Error::Internal(why.words(&all.name(&id)))),
+    }
+}
+
+async fn note(report: &Option<mpsc::Sender<Update>>, said: String) {
+    if let Some(report) = report {
+        let _ = report.send(Update::Note(said)).await;
+    }
+}
+
+/// `target`'s address, and `options` made its own: its headers over the row's, which still go to
+/// the row's own server alone, and its name where a person gave none.
+fn instead(target: Target, options: &Options) -> (String, Options) {
+    let url = target.url;
+    let mut headers: Vec<(String, String)> = target.headers.0.into_iter().collect();
+    let mut take = |name: &str| {
+        let at = headers
+            .iter()
+            .position(|(n, _)| n.trim().eq_ignore_ascii_case(name))?;
+        Some(headers.swap_remove(at).1)
+    };
+    let referrer = take("referer").or_else(|| options.referrer.clone());
+    let mut cookie = take("cookie");
+    if let Some(row) = &options.sign_in {
+        cookie = cookie.or_else(|| row.for_url(&url).map(str::to_owned));
+        let agent = row.agent().map(|a| ("User-Agent".into(), a.to_owned()));
+        for (name, value) in row.headers_for(&url).iter().cloned().chain(agent) {
+            if !headers
+                .iter()
+                .any(|(n, _)| n.trim().eq_ignore_ascii_case(&name))
+            {
+                headers.push((name, value));
+            }
+        }
+    }
+    let options = Options {
+        sign_in: SignIn::with_headers(&url, &cookie.unwrap_or_default(), &headers),
+        referrer,
+        sound: target.audio_track_url,
+        save_name: options.save_name.clone().or(target.filename),
+        connectors: None,
+        ..options.clone()
+    };
+    (url, options)
+}

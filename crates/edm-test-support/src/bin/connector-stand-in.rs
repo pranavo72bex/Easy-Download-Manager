@@ -5,6 +5,7 @@
 
 //! A connector to test EDM with (`edm_test_support::connector_stand_in`). It answers `hello`, and
 //! `resolve` with the link it was given, named as the language it was told, unless a word in that link has it misbehave:
+//! `to=` and an address (that one, with the request's number on it, and a header `X-Stand-In`),
 //! `hang`, `end`, `rubbish`, `long` (a line of 9 MiB) or `noise` (1 MiB on standard error first).
 //! With `--once`, or as a program named `once`, it is one of the short form. It says `ended` on
 //! standard error when its input ends.
@@ -55,6 +56,15 @@ fn main() -> std::io::Result<()> {
         }
         let progress = r#""method":"connector.progress","params":{"said":"Looking"}"#;
         writeln!(out, r#"{{"jsonrpc":"2.0",{progress}}}"#)?;
+        // An address of its own at each ask, as one that expires.
+        if let Some((_, to)) = url.split_once("to=") {
+            let target = format!(
+                r#"{{"url":"{to}?ask={id}","filename":"found.bin","headers":{{"X-Stand-In":"yes"}}}}"#
+            );
+            let result = format!(r#"{{"targets":[{target}]}}"#);
+            writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
+            continue;
+        }
         let result = format!(r#"{{"targets":[{{"url":"{url}","filename":"{locale}"}}]}}"#);
         writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
     }
