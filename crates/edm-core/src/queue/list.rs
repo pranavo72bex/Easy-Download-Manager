@@ -186,6 +186,8 @@ impl DownloadList {
                 keep_no_record: false,
                 accept_same: false,
                 target: None,
+                connector: None,
+                needs_connector: false,
             }),
             control: Control::new(),
             task: None,

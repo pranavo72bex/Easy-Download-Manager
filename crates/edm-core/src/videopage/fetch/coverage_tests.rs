@@ -40,6 +40,7 @@ fn options(dir: &Path) -> Options {
         same_files: None,
         connectors: None,
         target: None,
+        connector: None,
         frame_rate: None,
         caption: None,
         format: None,

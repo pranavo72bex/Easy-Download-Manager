@@ -193,6 +193,7 @@ async fn a_torrent_is_fetched_from_a_real_swarm() {
         same_files: None,
         connectors: None,
         target: None,
+        connector: None,
         frame_rate: None,
         caption: None,
         format: None,

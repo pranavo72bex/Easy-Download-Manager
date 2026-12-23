@@ -61,6 +61,8 @@ fn row(state: State, downloaded: u64, total: Option<u64>, finished_at: Option<u6
         keep_no_record: false,
         accept_same: false,
         target: None,
+        connector: None,
+        needs_connector: false,
     }
 }
 

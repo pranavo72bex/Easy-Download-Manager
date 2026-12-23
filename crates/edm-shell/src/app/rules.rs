@@ -177,6 +177,7 @@ pub fn fetched_all(row: &Entry) -> bool {
 pub fn waits_for_its_queue(row: &Entry) -> bool {
     row.state == State::Paused
         && !row.paused_by_schedule
+        && !row.needs_connector
         && !row.queue.is_empty()
         && row.progress.downloaded == 0
 }

@@ -321,7 +321,7 @@ pub(super) fn merge_progress(
                 | Update::Files(_)
                 | Update::Magnet(_)
                 | Update::Server { .. }
-                | Update::Targets(_) => {}
+                | Update::Targets { .. } => {}
             }
         }
     });

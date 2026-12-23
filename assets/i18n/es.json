@@ -1128,5 +1128,8 @@
  "It answered:": "Respondió:",
  "Its log ends with:": "Su registro termina con:",
  "Its manifest does not take this link, so EDM would not ask it.": "Su manifiesto no acepta este enlace, así que EDM no le preguntaría.",
- "Not tried: a script was driving the window a moment ago; click again": "No se probó: un script controlaba la ventana hace un momento; haz clic de nuevo"
+ "Not tried: a script was driving the window a moment ago; click again": "No se probó: un script controlaba la ventana hace un momento; haz clic de nuevo",
+ "Needs the {} connector, which is off": "Necesita el conector {}, que está desactivado",
+ "Needs the {} connector, which is not on this computer": "Necesita el conector {}, que no está en este equipo",
+ "Needs the {} connector, which keeps failing": "Necesita el conector {}, que falla una y otra vez"
 }

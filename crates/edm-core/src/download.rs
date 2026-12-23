@@ -194,6 +194,8 @@ pub struct Options {
     pub connectors: Option<Arc<crate::connectors::Connectors>>,
     /// Which of the files the connector names is fetched (`Entry::target`).
     pub target: Option<u32>,
+    /// The connector that named it, asked again; `None`, and the one that takes the link is.
+    pub connector: Option<String>,
 }
 
 /// One place the same bytes can be fetched from.

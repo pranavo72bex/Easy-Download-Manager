@@ -1128,5 +1128,8 @@
  "It answered:": "أجاب:",
  "Its log ends with:": "ينتهي سجله بـ:",
  "Its manifest does not take this link, so EDM would not ask it.": "لا يقبل ملف manifest الخاص به هذا الرابط، لذا لن يسأله EDM.",
- "Not tried: a script was driving the window a moment ago; click again": "لم تتم التجربة: كان نص برمجي يتحكم بالنافذة قبل لحظة؛ انقر مرة أخرى"
+ "Not tried: a script was driving the window a moment ago; click again": "لم تتم التجربة: كان نص برمجي يتحكم بالنافذة قبل لحظة؛ انقر مرة أخرى",
+ "Needs the {} connector, which is off": "يحتاج إلى الموصل {}، وهو متوقف",
+ "Needs the {} connector, which is not on this computer": "يحتاج إلى الموصل {}، وهو غير موجود على هذا الكمبيوتر",
+ "Needs the {} connector, which keeps failing": "يحتاج إلى الموصل {}، وهو يفشل باستمرار"
 }

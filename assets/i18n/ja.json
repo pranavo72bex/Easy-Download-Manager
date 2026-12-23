@@ -1128,5 +1128,8 @@
  "It answered:": "応答:",
  "Its log ends with:": "ログの末尾:",
  "Its manifest does not take this link, so EDM would not ask it.": "マニフェストがこのリンクを受け付けないため、EDM は問い合わせません。",
- "Not tried: a script was driving the window a moment ago; click again": "試していません: 直前までスクリプトがウィンドウを操作していました。もう一度クリックしてください"
+ "Not tried: a script was driving the window a moment ago; click again": "試していません: 直前までスクリプトがウィンドウを操作していました。もう一度クリックしてください",
+ "Needs the {} connector, which is off": "コネクタ {} が必要ですが、オフになっています",
+ "Needs the {} connector, which is not on this computer": "コネクタ {} が必要ですが、このコンピューターにありません",
+ "Needs the {} connector, which keeps failing": "コネクタ {} が必要ですが、失敗を繰り返しています"
 }

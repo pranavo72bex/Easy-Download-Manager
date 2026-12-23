@@ -476,6 +476,89 @@ async fn resuming_the_third_fetches_the_third() {
     );
 }
 
+/// A list whose one row, already fetched through its connector, is asked for again; and the
+/// connector's switch.
+async fn asked_again(home: &Path) -> (edm_core::DownloadList, edm_core::Id, impl Fn(bool)) {
+    let (file, _) = serve(body(3000)).await;
+    let (all, chosen) = (connectors(home), stays(home));
+    let rows = edm_core::DownloadList::new(edm_core::client(), common::options(home), 1);
+    rows.set_connectors(Arc::clone(&all));
+    let id = rows
+        .add(&format!("http://a.example/?to={file}"))
+        .await
+        .unwrap();
+    rows.run().await;
+    let row = rows.get(id).await.unwrap();
+    assert_eq!(row.state, edm_core::State::Completed);
+    assert_eq!(
+        (row.connector.as_deref(), row.target),
+        (Some("test.stand-in"), None)
+    );
+    assert!(rows.redownload(id).await);
+    let switch = move |enabled| {
+        all.set(vec![Chosen {
+            enabled,
+            ..chosen.clone()
+        }])
+    };
+    (rows, id, switch)
+}
+
+#[tokio::test]
+async fn off_pauses_and_on_goes_on() {
+    let home = common::tempdir();
+    let (rows, id, switch) = asked_again(home.path()).await;
+    switch(false);
+    rows.run().await;
+    let row = rows.get(id).await.unwrap();
+    assert_eq!(row.state, edm_core::State::Paused);
+    assert!(row.needs_connector && row.said.ends_with("which is off"));
+    assert!(!rows.held().await, "nothing to wait for while it is off");
+
+    switch(true);
+    assert!(rows.held().await, "it can go on");
+    rows.run().await;
+    let row = rows.get(id).await.unwrap();
+    assert_eq!(row.state, edm_core::State::Completed);
+    assert!(!row.needs_connector && row.said.is_empty());
+}
+
+#[tokio::test]
+async fn one_a_person_paused_stays_paused() {
+    let home = common::tempdir();
+    let (rows, id, switch) = asked_again(home.path()).await;
+    switch(false);
+    rows.run().await;
+    assert!(rows.get(id).await.unwrap().needs_connector);
+    rows.pause_all().await;
+    switch(true);
+    assert!(!rows.held().await);
+    rows.run().await;
+    let row = rows.get(id).await.unwrap();
+    assert_eq!(row.state, edm_core::State::Paused);
+    assert!(!row.needs_connector);
+}
+
+#[tokio::test]
+async fn an_old_queue_file_reads_the_same() {
+    let home = common::tempdir();
+    let store = home.path().join("queue.json");
+    let list = || edm_core::DownloadList::new(edm_core::client(), common::options(home.path()), 1);
+    let first = list();
+    first.persist_to(store.clone()).await;
+    first.add("http://b.example/f.bin").await.unwrap();
+    first.flush().await;
+    let old = std::fs::read_to_string(&store).unwrap();
+    for word in ["connector", "target"] {
+        assert!(!old.contains(word), "{word}: {old}");
+    }
+    let second = list();
+    second.persist_to(store.clone()).await;
+    std::fs::remove_file(&store).unwrap();
+    second.flush().await;
+    assert_eq!(std::fs::read_to_string(&store).unwrap(), old);
+}
+
 #[tokio::test]
 async fn no_connector_changes_nothing() {
     let home = common::tempdir();

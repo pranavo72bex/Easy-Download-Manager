@@ -652,7 +652,7 @@ async fn progress_is_reported_while_the_file_arrives() {
                 | edm_core::Update::Files(_)
                 | edm_core::Update::Magnet(_)
                 | edm_core::Update::Server { .. }
-                | edm_core::Update::Targets(_) => {}
+                | edm_core::Update::Targets { .. } => {}
             }
         }
         (seen, names)

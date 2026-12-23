@@ -215,7 +215,7 @@ pub fn status_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String
     }
 }
 
-/// A download's note (`edm_core::NOTES`, a number in it where its template has `{}`) in the
+/// A download's note (`edm_core::NOTES`, a number or a name in it where its template has `{}`) in the
 /// language `words` gives; `None` for none, or one no template matches.
 pub fn note_in(said: &str, words: fn(&'static str) -> &'static str) -> Option<String> {
     if said.is_empty() {
@@ -226,11 +226,8 @@ pub fn note_in(said: &str, words: fn(&'static str) -> &'static str) -> Option<St
         .find_map(|&template| match template.split_once("{}") {
             None => (said == template).then(|| words(template).to_string()),
             Some((before, after)) => {
-                let number = said.strip_prefix(before)?.strip_suffix(after)?;
-                number
-                    .chars()
-                    .all(|c| c.is_ascii_digit())
-                    .then(|| crate::i18n::fill(words(template), &[&number]))
+                let one = said.strip_prefix(before)?.strip_suffix(after)?;
+                Some(crate::i18n::fill(words(template), &[&one]))
             }
         })
 }
@@ -330,6 +327,8 @@ fn running_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
 /// paused.
 fn paused_in(row: &Entry, words: fn(&'static str) -> &'static str) -> String {
     match &row.state {
+        // Its note says it whole.
+        State::Paused if row.needs_connector => String::new(),
         // Held for the computer's state, said first: it is what holds every row now, whatever
         // the schedule.
         State::Paused if row.paused_by_schedule && held_now().is_some() => {

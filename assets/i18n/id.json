@@ -1128,5 +1128,8 @@
  "It answered:": "Jawabannya:",
  "Its log ends with:": "Log-nya berakhir dengan:",
  "Its manifest does not take this link, so EDM would not ask it.": "Manifesnya tidak menerima tautan ini, jadi EDM tidak akan menanyakannya.",
- "Not tried: a script was driving the window a moment ago; click again": "Tidak dicoba: sebuah skrip baru saja mengendalikan jendela; klik lagi"
+ "Not tried: a script was driving the window a moment ago; click again": "Tidak dicoba: sebuah skrip baru saja mengendalikan jendela; klik lagi",
+ "Needs the {} connector, which is off": "Memerlukan konektor {}, yang sedang nonaktif",
+ "Needs the {} connector, which is not on this computer": "Memerlukan konektor {}, yang tidak ada di komputer ini",
+ "Needs the {} connector, which keeps failing": "Memerlukan konektor {}, yang terus gagal"
 }

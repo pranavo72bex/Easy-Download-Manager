@@ -1128,5 +1128,8 @@
  "It answered:": "Het antwoord:",
  "Its log ends with:": "Het logboek eindigt met:",
  "Its manifest does not take this link, so EDM would not ask it.": "Het manifest neemt deze link niet aan, dus EDM zou de connector niet vragen.",
- "Not tried: a script was driving the window a moment ago; click again": "Niet geprobeerd: een script bestuurde zojuist het venster; klik opnieuw"
+ "Not tried: a script was driving the window a moment ago; click again": "Niet geprobeerd: een script bestuurde zojuist het venster; klik opnieuw",
+ "Needs the {} connector, which is off": "Heeft de connector {} nodig, die uit staat",
+ "Needs the {} connector, which is not on this computer": "Heeft de connector {} nodig, die niet op deze computer staat",
+ "Needs the {} connector, which keeps failing": "Heeft de connector {} nodig, die steeds mislukt"
 }

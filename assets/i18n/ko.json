@@ -1128,5 +1128,8 @@
  "It answered:": "응답:",
  "Its log ends with:": "로그의 끝부분:",
  "Its manifest does not take this link, so EDM would not ask it.": "매니페스트가 이 링크를 받지 않으므로 EDM은 이 커넥터에 묻지 않습니다.",
- "Not tried: a script was driving the window a moment ago; click again": "사용해 보지 않음: 방금 스크립트가 창을 조작하고 있었습니다. 다시 클릭하세요"
+ "Not tried: a script was driving the window a moment ago; click again": "사용해 보지 않음: 방금 스크립트가 창을 조작하고 있었습니다. 다시 클릭하세요",
+ "Needs the {} connector, which is off": "{} 커넥터가 필요하지만 꺼져 있습니다",
+ "Needs the {} connector, which is not on this computer": "{} 커넥터가 필요하지만 이 컴퓨터에 없습니다",
+ "Needs the {} connector, which keeps failing": "{} 커넥터가 필요하지만 계속 실패합니다"
 }

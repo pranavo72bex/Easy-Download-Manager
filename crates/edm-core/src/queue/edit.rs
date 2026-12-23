@@ -179,14 +179,20 @@ impl DownloadList {
         Some(self.put(slot).await)
     }
 
-    /// Adds the other files a connector named for `first`'s link, called `names`, as rows after
-    /// it: in its queue and folder, sent what it is sent.
-    pub(super) async fn add_beside(&self, first: &Entry, names: Vec<Option<String>>) {
+    /// Notes `connector` as the one that named the files of `first`'s link, called `names`, and
+    /// adds those after the first as rows after it: in its queue and folder, sent what it is sent.
+    pub(super) async fn add_beside(
+        &self,
+        first: &Entry,
+        connector: String,
+        names: Vec<Option<String>>,
+    ) {
         let mut others = Vec::new();
         for (at, name) in (0..).zip(names).skip(1) {
             let mut slot = self.slot(&first.url, first.referrer.clone());
             let row = slot.entry_mut();
             row.target = Some(at);
+            row.connector = Some(connector.clone());
             row.filename = name.unwrap_or_default();
             row.queue = first.queue.clone();
             row.save_dir = first.save_dir.clone();
@@ -211,7 +217,10 @@ impl DownloadList {
         // Under one lock, so a saved list never has the first without the others.
         let mut all = self.inner.slots.lock().await;
         if let Some(slot) = all.get_mut(&first.id) {
-            slot.entry_mut().target = Some(0);
+            if !ids.is_empty() {
+                slot.entry_mut().target = Some(0);
+            }
+            slot.entry_mut().connector = Some(connector);
         }
         all.extend(slots);
         drop(all);
@@ -463,6 +472,8 @@ impl DownloadList {
             }
             slot.entry_mut().url = url;
             slot.entry_mut().target = None;
+            slot.entry_mut().connector = None;
+            slot.has_its_connector();
             true
         })
         .await

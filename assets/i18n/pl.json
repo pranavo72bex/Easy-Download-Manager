@@ -1128,5 +1128,8 @@
  "It answered:": "Odpowiedź:",
  "Its log ends with:": "Koniec dziennika:",
  "Its manifest does not take this link, so EDM would not ask it.": "Jego manifest nie przyjmuje tego linku, więc EDM by go nie zapytał.",
- "Not tried: a script was driving the window a moment ago; click again": "Nie wypróbowano: przed chwilą oknem sterował skrypt; kliknij ponownie"
+ "Not tried: a script was driving the window a moment ago; click again": "Nie wypróbowano: przed chwilą oknem sterował skrypt; kliknij ponownie",
+ "Needs the {} connector, which is off": "Wymaga łącznika {}, który jest wyłączony",
+ "Needs the {} connector, which is not on this computer": "Wymaga łącznika {}, którego nie ma na tym komputerze",
+ "Needs the {} connector, which keeps failing": "Wymaga łącznika {}, który ciągle zawodzi"
 }

@@ -64,6 +64,7 @@ fn adopted(mut entry: Entry, id: Id) -> Entry {
         entry.stalled.clear();
     }
     entry.paused_by_schedule = false;
+    entry.needs_connector = false;
     entry.delete_after = None;
     entry.replaces = None;
     entry.post = None;

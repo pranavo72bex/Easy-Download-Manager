@@ -4,6 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 use super::*;
+use crate::connectors::queue_item::{plan_item_action, Act, Standing, Wish};
 
 impl DownloadList {
     /// What to call whenever the queue changes. One at a time: a second
@@ -152,6 +153,21 @@ impl DownloadList {
         self.inner.connectors.get()
     }
 
+    /// Why `row` cannot run now, in one of [`crate::NOTES`]: its connector is off, gone or broken.
+    pub(super) fn waits_for_connector(&self, row: &Entry) -> Option<String> {
+        let (all, id) = (self.connectors()?, row.connector.as_deref()?);
+        let standing = all.standing(id);
+        if plan_item_action(standing, Wish::Run) != Act::ConnectorUnavailable {
+            return None;
+        }
+        let why = match standing {
+            Standing::Disabled => crate::CONNECTOR_OFF,
+            Standing::Missing => crate::CONNECTOR_GONE,
+            _ => crate::CONNECTOR_BROKEN,
+        };
+        Some(why.replace("{}", &all.name(id)))
+    }
+
     /// Sets the schedule.
     pub fn set_schedule(&self, schedule: Schedule) {
         *crate::lock(&self.inner.schedule) = schedule;
@@ -169,14 +185,14 @@ impl DownloadList {
     }
 
     /// Whether any row is held by the schedule or the download limit, and
-    /// so waits for one of them to let it go rather than for a person.
+    /// so waits for one of them to let it go rather than for a person; or was held for a
+    /// connector that can be asked again.
     pub async fn held(&self) -> bool {
-        self.inner
-            .slots
-            .lock()
-            .await
-            .values()
-            .any(|s| s.entry.paused_by_schedule && s.entry.state == State::Paused)
+        self.inner.slots.lock().await.values().any(|s| {
+            s.entry.state == State::Paused
+                && (s.entry.paused_by_schedule
+                    || (s.entry.needs_connector && self.waits_for_connector(&s.entry).is_none()))
+        })
     }
 
     /// How long until downloading goes on, while the allowance is spent.

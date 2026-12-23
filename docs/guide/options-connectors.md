@@ -57,5 +57,12 @@ What may be said here:
 - "… no longer names this file", on a download: the link named many files, each
   a row, and now names fewer. Look at the link's page, and remove the row if the
   file is gone.
+- "Needs the … connector, which is off", on a download: that connector says where
+  its file is, so it waits. Switch the connector on here, and it goes on by
+  itself.
+- "Needs the … connector, which is not on this computer", on a download: the
+  connector was removed. Add it again, and it goes on.
+- "Needs the … connector, which keeps failing", on a download: switch the
+  connector off and on here to try it again.
 - "Its manifest does not take this link, so EDM would not ask it.": the trial
   asked all the same; `matchers` in its `manifest.json` is what to change.

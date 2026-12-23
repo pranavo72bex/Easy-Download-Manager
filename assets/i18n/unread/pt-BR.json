@@ -416,5 +416,8 @@
  "It answered:",
  "Its log ends with:",
  "Its manifest does not take this link, so EDM would not ask it.",
- "Not tried: a script was driving the window a moment ago; click again"
+ "Not tried: a script was driving the window a moment ago; click again",
+ "Needs the {} connector, which is off",
+ "Needs the {} connector, which is not on this computer",
+ "Needs the {} connector, which keeps failing"
 ]

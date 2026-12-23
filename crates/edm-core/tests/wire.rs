@@ -70,6 +70,8 @@ fn entry(state: State) -> Entry {
         keep_no_record: false,
         accept_same: false,
         target: None,
+        connector: None,
+        needs_connector: false,
     }
 }
 

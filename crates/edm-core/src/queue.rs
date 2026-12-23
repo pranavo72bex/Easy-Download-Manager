@@ -311,6 +311,13 @@ pub struct Entry {
     /// more than one: the connector is asked again at each start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<u32>,
+    /// The connector that said which file this row's link is, and says so again at each start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connector: Option<String>,
+    /// Paused by EDM because that connector cannot be asked now, as `said` says; it goes on by
+    /// itself once it can.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_connector: bool,
 }
 
 fn is_zero(n: &u64) -> bool {
@@ -539,6 +546,30 @@ impl Slot {
         self.stopped_moving();
         self.entry_mut().paused_by_schedule = by_schedule;
         self.outside_schedule = false;
+        self.has_its_connector();
+    }
+
+    /// Held until its connector can be asked again; `why` is what it says meanwhile.
+    fn wait_for_connector(&mut self, why: String) {
+        self.hold(false);
+        self.entry_mut().needs_connector = true;
+        self.entry_mut().said = why;
+    }
+
+    /// Waits for its connector no more. Whether it did.
+    fn has_its_connector(&mut self) -> bool {
+        if !self.entry.needs_connector {
+            return false;
+        }
+        self.entry_mut().needs_connector = false;
+        self.entry_mut().said.clear();
+        true
+    }
+
+    /// Held by EDM, it is held by a person now, who alone puts it back. Whether EDM held it.
+    fn now_a_persons(&mut self) -> bool {
+        let schedules = std::mem::take(&mut self.entry_mut().paused_by_schedule);
+        self.has_its_connector() || schedules
     }
 }
 
@@ -558,6 +589,7 @@ impl Slot {
         self.entry_mut().stalled.clear();
         self.entry_mut().fresh_link = false;
         self.outside_schedule = false;
+        self.has_its_connector();
         // About the run this one replaces.
         self.retrying = None;
     }

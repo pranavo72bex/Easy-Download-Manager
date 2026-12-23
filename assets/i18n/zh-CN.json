@@ -1128,5 +1128,8 @@
  "It answered:": "它的回答：",
  "Its log ends with:": "其日志结尾：",
  "Its manifest does not take this link, so EDM would not ask it.": "它的清单不接受此链接，因此 EDM 不会询问它。",
- "Not tried: a script was driving the window a moment ago; click again": "未试用：刚才有脚本在操作窗口；请再次点击"
+ "Not tried: a script was driving the window a moment ago; click again": "未试用：刚才有脚本在操作窗口；请再次点击",
+ "Needs the {} connector, which is off": "需要连接器 {}，但它已关闭",
+ "Needs the {} connector, which is not on this computer": "需要连接器 {}，但它不在这台电脑上",
+ "Needs the {} connector, which keeps failing": "需要连接器 {}，但它一直出错"
 }

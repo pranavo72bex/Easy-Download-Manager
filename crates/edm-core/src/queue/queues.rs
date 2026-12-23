@@ -37,11 +37,8 @@ impl DownloadList {
                 if matches!(slot.entry.state, State::Queued | State::Running) {
                     slot.hold(false);
                     stopped += 1;
-                } else if slot.entry.state == State::Paused
-                    && std::mem::take(&mut slot.entry_mut().paused_by_schedule)
-                {
-                    // Held by the schedule, now stopped by a person: not
-                    // started again when the window opens.
+                } else if slot.entry.state == State::Paused && slot.now_a_persons() {
+                    // Held by EDM, now stopped by a person: not started again by itself.
                     stopped += 1;
                 }
             }

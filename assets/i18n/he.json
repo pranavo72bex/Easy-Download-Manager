@@ -1128,5 +1128,8 @@
  "It answered:": "הוא השיב:",
  "Its log ends with:": "היומן שלו מסתיים ב:",
  "Its manifest does not take this link, so EDM would not ask it.": "המניפסט שלו אינו מקבל את הקישור הזה, ולכן EDM לא היה שואל אותו.",
- "Not tried: a script was driving the window a moment ago; click again": "לא נוסה: סקריפט שלט בחלון לפני רגע; יש ללחוץ שוב"
+ "Not tried: a script was driving the window a moment ago; click again": "לא נוסה: סקריפט שלט בחלון לפני רגע; יש ללחוץ שוב",
+ "Needs the {} connector, which is off": "דרוש המחבר {}, והוא כבוי",
+ "Needs the {} connector, which is not on this computer": "דרוש המחבר {}, והוא אינו במחשב הזה",
+ "Needs the {} connector, which keeps failing": "דרוש המחבר {}, והוא נכשל שוב ושוב"
 }

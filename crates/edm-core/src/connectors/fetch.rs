@@ -31,7 +31,7 @@ pub(crate) async fn resolved(
     if sign_in.is_some_and(|s| s.post_for(url).is_some()) {
         return Ok(None);
     }
-    let Some(id) = all.route(url) else {
+    let Some(id) = options.connector.clone().or_else(|| all.route(url)) else {
         return Ok(None);
     };
     let (say, mut words) = mpsc::unbounded_channel();
@@ -67,18 +67,17 @@ pub(crate) async fn resolved(
     if spoke {
         note(report, String::new()).await;
     }
+    let gone = || Error::Internal(format!("{} no longer names this file", all.name(&id)));
     match answer? {
         Ok(Resolved::Targets(mut targets)) => {
-            if let (None, Some(report), true) = (options.target, report, targets.len() > 1) {
+            if let (None, Some(report)) = (&options.connector, report) {
                 let names = targets.iter().map(|t| t.filename.clone()).collect();
-                let _ = report.send(Update::Targets(names)).await;
+                let connector = id.clone();
+                let _ = report.send(Update::Targets { connector, names }).await;
             }
             let at = options.target.unwrap_or(0) as usize;
             if at >= targets.len() {
-                return Err(Error::Internal(format!(
-                    "{} no longer names this file",
-                    all.name(&id)
-                )));
+                return Err(gone());
             }
             Ok(Some(instead(targets.swap_remove(at), options)))
         }
@@ -86,7 +85,13 @@ pub(crate) async fn resolved(
             "{} asks to choose again after a choice",
             all.name(&id)
         ))),
-        Ok(Resolved::Reading(_)) | Err(Trouble::Said(Fault { code: NOT_MINE, .. })) => Ok(None),
+        // Not for a row it named the file of: the link itself is another file.
+        Ok(Resolved::Reading(_)) | Err(Trouble::Said(Fault { code: NOT_MINE, .. }))
+            if options.connector.is_none() =>
+        {
+            Ok(None)
+        }
+        Ok(Resolved::Reading(_)) => Err(gone()),
         Err(why) => Err(Error::Internal(why.words(&all.name(&id)))),
     }
 }

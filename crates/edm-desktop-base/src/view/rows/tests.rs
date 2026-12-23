@@ -330,3 +330,15 @@ fn a_program_in_disguise_is_said_on_its_row() {
     done.disguised = None;
     assert_eq!(status_in_english(&done), "Complete");
 }
+
+/// A row that waits for its connector says which, and why.
+#[test]
+fn a_row_without_its_connector_names_it() {
+    let mut waits = row(State::Paused, false);
+    waits.needs_connector = true;
+    waits.said = edm_core::CONNECTOR_OFF.replace("{}", "First site");
+    assert_eq!(
+        status_in_english(&waits),
+        "Needs the First site connector, which is off"
+    );
+}
