@@ -16,7 +16,7 @@ reqwest.workspace = true
 serde_json.workspace = true
 sha1.workspace = true
 sha2.workspace = true
-tokio = { workspace = true, features = ["rt", "time"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "time"] }
 url.workspace = true
 
 [dev-dependencies]
