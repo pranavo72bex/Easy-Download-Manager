@@ -6,9 +6,9 @@ name: Kani
 on:
   push:
     branches: [main]
-    paths: ['crates/edm-core/src/**', 'scripts/kani-gentle.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/kani.yml']
+    paths: ['crates/edm-core/src/**', 'crates/edm-connector/src/**', 'scripts/kani-gentle.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/kani.yml']
   pull_request:
-    paths: ['crates/edm-core/src/**', 'scripts/kani-gentle.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/kani.yml']
+    paths: ['crates/edm-core/src/**', 'crates/edm-connector/src/**', 'scripts/kani-gentle.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/kani.yml']
   workflow_dispatch:
 
 permissions:

@@ -1,11 +1,11 @@
 # Kani context
 
 Scope: Kani proofs in `crates/edm-core/src/`: `plan.rs`, `retry.rs`, `quota.rs`,
-`download/ranged/helping.rs` and `youtube/framed/{ump,wire}.rs`.
+`download/ranged/helping.rs` and `youtube/framed/{ump,wire}.rs`; and in `crates/edm-connector/src/`.
 Keep the symbolic state space small and keep side effects out.
 
 ## Contract-first rules
-- Contract-First: write `#[kani::requires(...)]` and `#[kani::ensures(...)]` on pure `edm-core` functions before writing or changing implementation code. Verify them with `#[kani::proof_for_contract(fn_name)]`.
+- Contract-First: write `#[kani::requires(...)]` and `#[kani::ensures(...)]` on pure `edm-core` and `edm-connector` functions before writing or changing implementation code. Verify them with `#[kani::proof_for_contract(fn_name)]`.
 - No vacuous proofs: every harness must include `kani::cover!(...)` to show non-trivial inputs are reachable.
 - Pointer/Aliasing: any `unsafe` code must be checked with `cargo miri test` in addition to Kani. The `unsafe` in this workspace is in `crates/edm-core/src/memory.rs` (global allocator), `download/space.rs`, `sandbox.rs`, `edm-net/src/wipe.rs` and the OS/UI code; Kani proves none of it.
 - Keep `#[kani::unwind(N)]` with `N >= max_iterations + 1`, and keep fixed stack arrays (`[u8; 8]` with `kani::slice::any_slice_of_array(&arr)`) over dynamic `Vec`s and strings.
@@ -40,6 +40,10 @@ Keep the symbolic state space small and keep side effects out.
 | `ranges` (the whole loop) | every `u64` size, at 1 to 4 ranges and at 8 |
 | `ranged::helping::still_to_come` | every range (a whole `u64` one is a byte out) |
 | `ump::varint`, `wire::varint` (numbers from YouTube) | any bytes; each number written reads back the same |
+| `edm-connector`: `router::pick` | every match, switch and priority, of 4 connectors |
+| `edm-connector`: `manifest::{is_inside, is_id}` | any bytes, to 8 of them |
+| `edm-connector`: `settings::{check, redact_for_log}`, `queue_item::plan_item_action` | every value |
+| `edm-connector`: `ConnectorSession::step` | every state that `holds` and every event |
 | `ump::part`, `wire::field` | any bytes, to 12 and 24 of them; `field` by `varint`'s contract |
 | `plan::covers_once` (a plan file is read only where its ranges cover the file once) | any three ranges, any size; `plan`'s own up to 2 ranges pass it |
 | `plan`, `pieces` end to end | any connections, sizes under 3 MiB (at most 2 ranges) |
