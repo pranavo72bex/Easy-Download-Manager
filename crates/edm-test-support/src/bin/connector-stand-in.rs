@@ -61,11 +61,20 @@ fn main() -> std::io::Result<()> {
         }
         let progress = r#""method":"connector.progress","params":{"said":"Looking"}"#;
         writeln!(out, r#"{{"jsonrpc":"2.0",{progress}}}"#)?;
+        let quality = text(&line, "quality");
+        if url.contains("pick") && quality.is_empty() {
+            let choices = format!(
+                r#"[{{"id":"small","label":"Small"}},{{"id":"large","label":"Large, ask {id}"}}]"#
+            );
+            let result = format!(r#"{{"choices":{choices}}}"#);
+            writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
+            continue;
+        }
         // An address of its own at each ask, as one that expires.
         if let Some((_, to)) = url.split_once("to=") {
             let target = |name: &str| {
                 format!(
-                    r#"{{"url":"{to}?ask={id}{name}","filename":"found{name}.bin","headers":{{"X-Stand-In":"yes"}}}}"#
+                    r#"{{"url":"{to}?ask={id}{name}","filename":"found{quality}{name}.bin","headers":{{"X-Stand-In":"yes"}}}}"#
                 )
             };
             let names: &[_] = if url.contains("three&") {

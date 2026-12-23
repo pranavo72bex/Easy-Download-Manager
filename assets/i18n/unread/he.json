@@ -1092,5 +1092,6 @@
  "Not tried: a script was driving the window a moment ago; click again",
  "Needs the {} connector, which is off",
  "Needs the {} connector, which is not on this computer",
- "Needs the {} connector, which keeps failing"
+ "Needs the {} connector, which keeps failing",
+ "The {} connector takes this link"
 ]

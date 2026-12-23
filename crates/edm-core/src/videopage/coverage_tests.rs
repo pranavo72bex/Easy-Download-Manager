@@ -41,6 +41,7 @@ fn options(dir: &Path) -> Options {
         connectors: None,
         target: None,
         connector: None,
+        picked: None,
         frame_rate: None,
         caption: None,
         format: None,

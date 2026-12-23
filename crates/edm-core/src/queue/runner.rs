@@ -476,6 +476,7 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
     options.categories.site = crate::category::host_of(&slot.entry.url);
     options.sound = slot.entry.sound.clone();
     // The quality picked in the browser's panel, over the setting.
+    options.picked = slot.entry.quality.clone();
     if let Some(quality) = &slot.entry.quality {
         options.quality = crate::stream::Quality::named(quality);
         options.container = crate::stream::Quality::container_of(quality);

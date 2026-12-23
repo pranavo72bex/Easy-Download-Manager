@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "לא נוסה: סקריפט שלט בחלון לפני רגע; יש ללחוץ שוב",
  "Needs the {} connector, which is off": "דרוש המחבר {}, והוא כבוי",
  "Needs the {} connector, which is not on this computer": "דרוש המחבר {}, והוא אינו במחשב הזה",
- "Needs the {} connector, which keeps failing": "דרוש המחבר {}, והוא נכשל שוב ושוב"
+ "Needs the {} connector, which keeps failing": "דרוש המחבר {}, והוא נכשל שוב ושוב",
+ "The {} connector takes this link": "המחבר {} מטפל בקישור הזה"
 }

@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "Nicht ausprobiert: Gerade eben hat ein Skript das Fenster gesteuert; klicken Sie erneut",
  "Needs the {} connector, which is off": "Braucht den Konnektor {}, der ausgeschaltet ist",
  "Needs the {} connector, which is not on this computer": "Braucht den Konnektor {}, der nicht auf diesem Computer ist",
- "Needs the {} connector, which keeps failing": "Braucht den Konnektor {}, der immer wieder fehlschlägt"
+ "Needs the {} connector, which keeps failing": "Braucht den Konnektor {}, der immer wieder fehlschlägt",
+ "The {} connector takes this link": "Der Konnektor {} übernimmt diesen Link"
 }

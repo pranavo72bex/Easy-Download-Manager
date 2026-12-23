@@ -39,7 +39,8 @@ pub(crate) use card::DETAILS_CARD;
 mod opening;
 mod sections;
 
-pub use opening::{open, open_handed};
+pub use opening::{open, open_handed, open_picked};
+pub(crate) use sections::quality_chip;
 
 use sections::Look;
 

@@ -75,6 +75,7 @@ impl Settings {
             connectors: None,
             target: None,
             connector: None,
+            picked: None,
             system_proxy: self.advanced.proxy.enabled
                 && self.advanced.proxy.kind == edm_core::ProxyKind::System,
             proxy_bypass: if self.advanced.proxy.enabled {

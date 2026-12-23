@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "Не проверено: только что окном управлял скрипт; нажмите ещё раз",
  "Needs the {} connector, which is off": "Нужен коннектор {}, но он выключен",
  "Needs the {} connector, which is not on this computer": "Нужен коннектор {}, но его нет на этом компьютере",
- "Needs the {} connector, which keeps failing": "Нужен коннектор {}, но он постоянно даёт сбой"
+ "Needs the {} connector, which keeps failing": "Нужен коннектор {}, но он постоянно даёт сбой",
+ "The {} connector takes this link": "Коннектор {} берёт эту ссылку"
 }

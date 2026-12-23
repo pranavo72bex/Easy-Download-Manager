@@ -14,6 +14,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use edm_core::connectors::rpc::{Choice, Hidden, Resolve, Resolved};
+
 use crate::app::backend::Backend;
 
 /// How long a server may take to say what a file is.
@@ -359,3 +361,33 @@ pub fn list_choices_later(
 
 #[cfg(test)]
 mod tests;
+
+/// The name of the connector that takes `url`, and what it offers to choose from: none where it
+/// offers nothing or does not answer, which the download then says. Letting go of the second ends
+/// the asking.
+pub fn connector_choices(
+    backend: &Backend,
+    url: &str,
+) -> Option<(
+    String,
+    impl std::future::Future<Output = Vec<Choice>> + use<>,
+)> {
+    let all = backend.queue.connectors()?.clone();
+    let id = all.route(url)?;
+    let name = all.name(&id);
+    let ask = Resolve {
+        url: url.to_owned(),
+        settings: Hidden::default(),
+        quality: None,
+        cookies: None,
+        page: false,
+    };
+    let asked = crate::connectors::while_held(backend, async move {
+        let answer = all.call(&id, ask, tokio::sync::mpsc::unbounded_channel().0);
+        match tokio::time::timeout(CHOICES_WITHIN, answer).await {
+            Ok(Ok(Resolved::Choices(choices))) => choices,
+            _ => Vec::new(),
+        }
+    });
+    Some((name, async move { asked.await.unwrap_or_default() }))
+}

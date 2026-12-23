@@ -140,17 +140,29 @@ pub fn try_link(
     id: String,
     link: String,
 ) -> impl Future<Output = Option<Tried>> + use<> {
-    let (held, let_go) = tokio::sync::oneshot::channel::<()>();
     let all = backend.queue.connectors().cloned();
-    let tried = backend.on_runtime(async move {
+    let tried = while_held(
+        backend,
+        async move { Some(all?.try_link(&id, &link).await) },
+    );
+    async move { tried.await.flatten() }
+}
+
+/// Runs `work` on the application's runtime, and ends it when the answer is let go of.
+pub(crate) fn while_held<R: Send + 'static, W: Future<Output = R> + Send + 'static>(
+    backend: &Backend,
+    work: W,
+) -> impl Future<Output = Option<R>> + use<R, W> {
+    let (held, let_go) = tokio::sync::oneshot::channel::<()>();
+    let answer = backend.on_runtime(async move {
         tokio::select! {
-            tried = async { Some(all?.try_link(&id, &link).await) } => tried,
+            done = work => Some(done),
             _ = let_go => None,
         }
     });
     async move {
         let _held = held;
-        tried.await.flatten()
+        answer.await.flatten()
     }
 }
 

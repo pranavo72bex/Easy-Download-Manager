@@ -559,6 +559,30 @@ async fn an_old_queue_file_reads_the_same() {
     assert_eq!(std::fs::read_to_string(&store).unwrap(), old);
 }
 
+/// The one a person picked is what the connector is asked for; nobody having picked, its first.
+#[tokio::test]
+async fn the_picked_choice_is_asked_for() {
+    let home = common::tempdir();
+    let (file, _) = serve(body(3000)).await;
+    let rows = edm_core::DownloadList::new(edm_core::client(), common::options(home.path()), 1);
+    rows.set_connectors(connectors(home.path()));
+    let link = format!("http://a.example/?pick&to={file}");
+    let with = edm_core::AddOptions {
+        quality: Some("large".into()),
+        ..Default::default()
+    };
+    rows.add_with(&link, with).await.unwrap();
+    rows.add(&link.replace("?pick", "?pick=2")).await.unwrap();
+    rows.run().await;
+    let names: Vec<String> = rows
+        .list()
+        .await
+        .iter()
+        .map(|r| r.filename.clone())
+        .collect();
+    assert_eq!(names, ["foundlarge.bin", "foundsmall.bin"]);
+}
+
 #[tokio::test]
 async fn no_connector_changes_nothing() {
     let home = common::tempdir();

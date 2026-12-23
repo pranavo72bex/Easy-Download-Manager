@@ -39,7 +39,7 @@ pub(crate) async fn resolved(
         let mut ask = Resolve {
             url: url.to_owned(),
             settings: Hidden::default(),
-            quality: None,
+            quality: options.picked.clone(),
             cookies: crate::cookies::header_with(sign_in, url).map(Hidden),
             page: false,
         };
@@ -133,6 +133,8 @@ fn instead(target: Target, options: &Options) -> (String, Options) {
         sound: target.audio_track_url,
         save_name: options.save_name.clone().or(target.filename),
         connectors: None,
+        // The file it named, whatever it is: a web page too.
+        media: false,
         ..options.clone()
     };
     (url, options)

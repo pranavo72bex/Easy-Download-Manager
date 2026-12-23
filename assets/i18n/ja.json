@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "試していません: 直前までスクリプトがウィンドウを操作していました。もう一度クリックしてください",
  "Needs the {} connector, which is off": "コネクタ {} が必要ですが、オフになっています",
  "Needs the {} connector, which is not on this computer": "コネクタ {} が必要ですが、このコンピューターにありません",
- "Needs the {} connector, which keeps failing": "コネクタ {} が必要ですが、失敗を繰り返しています"
+ "Needs the {} connector, which keeps failing": "コネクタ {} が必要ですが、失敗を繰り返しています",
+ "The {} connector takes this link": "コネクタ {} がこのリンクを扱います"
 }

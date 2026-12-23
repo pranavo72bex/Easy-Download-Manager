@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "사용해 보지 않음: 방금 스크립트가 창을 조작하고 있었습니다. 다시 클릭하세요",
  "Needs the {} connector, which is off": "{} 커넥터가 필요하지만 꺼져 있습니다",
  "Needs the {} connector, which is not on this computer": "{} 커넥터가 필요하지만 이 컴퓨터에 없습니다",
- "Needs the {} connector, which keeps failing": "{} 커넥터가 필요하지만 계속 실패합니다"
+ "Needs the {} connector, which keeps failing": "{} 커넥터가 필요하지만 계속 실패합니다",
+ "The {} connector takes this link": "{} 커넥터가 이 링크를 처리합니다"
 }

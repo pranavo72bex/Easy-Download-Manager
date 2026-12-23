@@ -51,6 +51,7 @@ async fn a_held_download_goes_on_when_the_limit_lets_it() {
             connectors: None,
             target: None,
             connector: None,
+            picked: None,
             frame_rate: None,
             caption: None,
             format: None,

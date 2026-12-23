@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "لم تتم التجربة: كان نص برمجي يتحكم بالنافذة قبل لحظة؛ انقر مرة أخرى",
  "Needs the {} connector, which is off": "يحتاج إلى الموصل {}، وهو متوقف",
  "Needs the {} connector, which is not on this computer": "يحتاج إلى الموصل {}، وهو غير موجود على هذا الكمبيوتر",
- "Needs the {} connector, which keeps failing": "يحتاج إلى الموصل {}، وهو يفشل باستمرار"
+ "Needs the {} connector, which keeps failing": "يحتاج إلى الموصل {}، وهو يفشل باستمرار",
+ "The {} connector takes this link": "الموصل {} يتولى هذا الرابط"
 }

@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "Tidak dicoba: sebuah skrip baru saja mengendalikan jendela; klik lagi",
  "Needs the {} connector, which is off": "Memerlukan konektor {}, yang sedang nonaktif",
  "Needs the {} connector, which is not on this computer": "Memerlukan konektor {}, yang tidak ada di komputer ini",
- "Needs the {} connector, which keeps failing": "Memerlukan konektor {}, yang terus gagal"
+ "Needs the {} connector, which keeps failing": "Memerlukan konektor {}, yang terus gagal",
+ "The {} connector takes this link": "Konektor {} menangani tautan ini"
 }

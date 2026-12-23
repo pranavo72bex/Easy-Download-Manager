@@ -20,6 +20,9 @@ again while it is open, Add URL comes to the front as it stands.
 - **Recent:** the addresses you added here before, newest first, to pick
   again. Shown only when there are some. An address whose query holds a
   password, token, key, signature or session is never kept here.
+- "The … connector takes this link": a [connector](options-connectors.md) says
+  what is behind the address. It is asked once you stop typing. Where it offers
+  several, **Quality** lists them: click one. Its first is taken otherwise.
 - **Clear history:** forgets the Recent list.
 - **Needs a sign-in:** tick it to show **User name** and **Password**. The
   login and password go into the address EDM downloads.

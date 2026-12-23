@@ -74,6 +74,7 @@ impl Downloads {
         &mut self,
         decided: edm_desktop_base::add_url::Decided,
         details: bool,
+        picked: Option<edm_core::connectors::rpc::Choice>,
         cx: &mut Context<Self>,
     ) {
         use edm_desktop_base::add_url::Next;
@@ -87,7 +88,21 @@ impl Downloads {
             Next::Says(_) => {}
             // Paste and go (the maintainer, 2026-12-16): added and started at once, into the
             // folder its kind goes to, with the name the server gives.
-            Next::Details(addresses) if details => crate::dialogs::details::open(me, addresses, cx),
+            Next::Details(addresses) if details => {
+                crate::dialogs::details::open_picked(me, addresses, picked, cx)
+            }
+            Next::Details(addresses) if picked.is_some() => {
+                let with = edm_core::AddOptions {
+                    quality: picked.map(|c| c.id),
+                    ..Default::default()
+                };
+                match self.backend.add_with(&addresses[0], with) {
+                    Ok(_) => {
+                        self.read();
+                    }
+                    Err(e) => self.say(e.to_string()),
+                }
+            }
             Next::Details(addresses) => match self.backend.add(&addresses.join("\n")) {
                 Ok(added) => {
                     if !added.skipped.is_empty() {

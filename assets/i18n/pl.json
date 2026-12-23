@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "Nie wypróbowano: przed chwilą oknem sterował skrypt; kliknij ponownie",
  "Needs the {} connector, which is off": "Wymaga łącznika {}, który jest wyłączony",
  "Needs the {} connector, which is not on this computer": "Wymaga łącznika {}, którego nie ma na tym komputerze",
- "Needs the {} connector, which keeps failing": "Wymaga łącznika {}, który ciągle zawodzi"
+ "Needs the {} connector, which keeps failing": "Wymaga łącznika {}, który ciągle zawodzi",
+ "The {} connector takes this link": "Łącznik {} obsługuje ten odnośnik"
 }

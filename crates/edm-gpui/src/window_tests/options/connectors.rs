@@ -325,3 +325,24 @@ fn a_bad_manifest_names_its_field() {
     h.until("named", |h| h.shows_part("\"matchers\": write lists"));
     assert!(h.rows().is_empty());
 }
+
+/// Add URL says which connector takes an address and offers its choices, having asked it once,
+/// after the typing; the one picked is the download's.
+#[test]
+fn a_connectors_choices_are_offered() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let _own = with_stand_in(&mut h);
+    h.click("Add URL");
+    h.until_shown("Address");
+    h.type_text("http://a.example/pick");
+    h.until_shown("The Stand-in connector takes this link");
+    h.until_shown("Small");
+    h.click("Large, ask 1");
+    h.click("Download");
+    h.until("added as picked", |h| {
+        let picked = |row: &edm_core::Entry| row.quality.as_deref() == Some("large");
+        h.rows().iter().any(picked)
+    });
+}

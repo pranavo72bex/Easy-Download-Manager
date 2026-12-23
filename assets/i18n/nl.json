@@ -1131,5 +1131,6 @@
  "Not tried: a script was driving the window a moment ago; click again": "Niet geprobeerd: een script bestuurde zojuist het venster; klik opnieuw",
  "Needs the {} connector, which is off": "Heeft de connector {} nodig, die uit staat",
  "Needs the {} connector, which is not on this computer": "Heeft de connector {} nodig, die niet op deze computer staat",
- "Needs the {} connector, which keeps failing": "Heeft de connector {} nodig, die steeds mislukt"
+ "Needs the {} connector, which keeps failing": "Heeft de connector {} nodig, die steeds mislukt",
+ "The {} connector takes this link": "De connector {} neemt deze link"
 }

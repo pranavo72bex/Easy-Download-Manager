@@ -9,13 +9,17 @@
 //! and B02); where it sends the address is the main window's
 //! (`Downloads::after_add_url`).
 
+use edm_core::connectors::rpc::Choice;
 use edm_desktop_base::add_url::{decide, Next};
-use edm_desktop_base::i18n::t;
+use edm_desktop_base::i18n::{t, tf};
+use edm_shell::app::lookups::connector_choices;
 use gpui::{div, prelude::*, App, Context, Entity, KeyDownEvent, SharedString, WeakEntity, Window};
 use gpui_component::input::{InputEvent, InputState};
 
+use crate::dialogs::details::quality_chip;
 use crate::widgets::native;
 use crate::widgets::popup::{self, Pick};
+use crate::widgets::space;
 use crate::window::list::Downloads;
 use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
@@ -23,6 +27,30 @@ use crate::window::zoom::px;
 
 /// The height of one line of Add URL's warning; two are kept, as most wrap once.
 const WARNING_LINE: f32 = 18.0;
+
+/// How long typing rests before a connector is asked about the address.
+const TYPING_RESTS: std::time::Duration = std::time::Duration::from_millis(400);
+
+/// A form as macOS lays one out: the labels right-aligned in a column of their own, this wide, and
+/// every control in a second.
+fn labels_width() -> f32 {
+    native::label_width(&[
+        t("Address"),
+        t("Recent"),
+        t("User name"),
+        t("Password"),
+        t("Quality"),
+    ])
+}
+
+/// The connector that takes the address.
+struct Taken {
+    name: String,
+    choices: Vec<Choice>,
+    /// Which of them is picked; the first until a person picks another, as the connector put it
+    /// there.
+    picked: usize,
+}
 
 /// The Add URL window's view.
 pub struct AddUrl {
@@ -32,6 +60,9 @@ pub struct AddUrl {
     password: Entity<InputState>,
     authorize: bool,
     says: Option<SharedString>,
+    taken: Option<Taken>,
+    /// Asking about the address; let go of, the asking ends.
+    asking: gpui::Task<()>,
     /// Addresses added here before, to pick again.
     recent: Vec<String>,
     /// What Clear history forgot, for Undo.
@@ -79,9 +110,77 @@ impl AddUrl {
         }
         self.done = true;
         self.close(window, cx);
-        let _ = self
-            .view
-            .update(cx, |view, cx| view.after_add_url(decided, details, cx));
+        let picked = self.taken.take().and_then(|mut taken| {
+            (taken.picked < taken.choices.len()).then(|| taken.choices.swap_remove(taken.picked))
+        });
+        let _ = self.view.update(cx, |view, cx| {
+            view.after_add_url(decided, details, picked, cx)
+        });
+    }
+
+    /// The address is another: once typing rests, the connector that takes it is asked what there
+    /// is to choose.
+    fn look(&mut self, cx: &mut Context<Self>) {
+        if self.taken.take().is_some() {
+            cx.notify();
+        }
+        self.asking = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(TYPING_RESTS).await;
+            let asked = this.update(cx, |this, cx| {
+                let view = this.view.upgrade()?;
+                let url = this.address.read(cx).value().trim().to_string();
+                let (name, choices) = connector_choices(&view.read(cx).backend, &url)?;
+                this.taken = Some(Taken {
+                    name,
+                    choices: Vec::new(),
+                    picked: 0,
+                });
+                cx.notify();
+                Some(choices)
+            });
+            let Ok(Some(choices)) = asked else {
+                return;
+            };
+            let choices = choices.await;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(taken) = &mut this.taken {
+                    taken.choices = choices;
+                }
+                cx.notify();
+            });
+        });
+    }
+
+    /// Which connector takes the address, and what it offers.
+    fn taken_rows(
+        &self,
+        width: f32,
+        theme: Theme,
+        screen: &Screen,
+        cx: &mut Context<Self>,
+    ) -> Vec<gpui::Div> {
+        let Some(taken) = &self.taken else {
+            return Vec::new();
+        };
+        let said = tf("The {} connector takes this link", &[&taken.name]);
+        let said = div().text_color(theme.muted).child(screen.label(said));
+        let mut rows = vec![native::row(None, width, screen, said)];
+        if !taken.choices.is_empty() {
+            let chips = taken.choices.iter().enumerate().map(|(i, choice)| {
+                let on = i == taken.picked;
+                quality_chip(i, choice.label.clone(), on, theme, screen).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        if let Some(taken) = &mut this.taken {
+                            taken.picked = i;
+                        }
+                        cx.notify();
+                    },
+                ))
+            });
+            let chips = div().flex().flex_wrap().gap(px(space::M)).children(chips);
+            rows.push(native::row(Some(t("Quality")), width, screen, chips));
+        }
+        rows
     }
 
     /// Cancel, Escape or the close button: nothing added.
@@ -107,6 +206,7 @@ impl AddUrl {
             self.address
                 .update(cx, |a, cx| a.set_value(url, window, cx));
             self.says = None;
+            self.look(cx);
             cx.notify();
         }
     }
@@ -251,10 +351,7 @@ impl Render for AddUrl {
         }
         let screen = self.screen.clone();
         let authorize = self.authorize;
-        // A form as macOS lays one out: the labels right-aligned in a
-        // column of their own, every control in a second.
-        let labels = [t("Address"), t("Recent"), t("User name"), t("Password")];
-        let width = native::label_width(&labels);
+        let width = labels_width();
         let (recent, unforget) = self.recent_rows(width, theme, &screen, cx);
         let body = native::body(theme)
             .child(native::row(
@@ -271,6 +368,7 @@ impl Render for AddUrl {
             ))
             .children(recent)
             .children(unforget)
+            .children(self.taken_rows(width, theme, &screen, cx))
             .child(native::row(
                 None,
                 width,
@@ -478,27 +576,39 @@ fn build(
             cx.subscribe_in(
                 input,
                 window,
-                |this: &mut AddUrl, _, event, window, cx| match event {
+                |this: &mut AddUrl, input, event, window, cx| match event {
                     InputEvent::PressEnter { .. } => this.ok(window, cx),
-                    InputEvent::Change if this.says.take().is_some() => cx.notify(),
+                    InputEvent::Change => {
+                        if *input == this.address {
+                            this.look(cx);
+                        }
+                        if this.says.take().is_some() {
+                            cx.notify();
+                        }
+                    }
                     _ => {}
                 },
             )
             .detach();
         }
-        AddUrl {
+        let mut this = AddUrl {
             view,
             address: address.clone(),
             login,
             password,
             authorize: false,
             says: None,
+            taken: None,
+            asking: gpui::Task::ready(()),
             recent,
             forgotten: Vec::new(),
             done: false,
             screen,
             in_window,
-        }
+        };
+        // The clipboard's link.
+        this.look(cx);
+        this
     })
 }
 
