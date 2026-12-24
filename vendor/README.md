@@ -42,6 +42,7 @@ offered to the crate's makers.
 | `x11-a11y` | AccessKit told where the X11 window stands on the screen, when its adapter starts and on each move or resize; upstream defines the update and nothing calls it | gpui-pre-linux | `src/linux/x11/window.rs`, 4 | Wayland tells a program nothing of its window's place; on macOS and Windows AccessKit's adapter asks the system where the window is | not yet |
 | `x11-place` | Where a configure event resizes the window, its place asked of the X server rather than kept | gpui-pre-linux | `src/linux/x11/window.rs`, 1 | X11's configure events alone; Wayland has no place, macOS and Windows tell the window its place | not yet |
 | `links` | A dropped line that is not a file's address (a link dragged from a browser) handed on as the "path" it says, which dm reads as a link; upstream dropped it | gpui-pre-linux | `src/linux/x11/client.rs`, `src/linux/wayland/client.rs`, 1 each | macOS and Windows: dm takes links off the drag itself (its own drag methods and OLE drop target, `dm-gpui` `platform/drops.rs`) | not yet |
+| `x11-insets` | A window manager that makes a window the size asked plus its `_GTK_FRAME_EXTENTS` (COSMIC under XWayland) asked for that much less; a dialog fitted to what it holds grew without end | gpui-pre-linux | `src/linux/x11/window.rs`, 3 | Frame extents are X11's alone: Wayland's sizes are told as geometry, and macOS and Windows have their own frames | not yet |
 | `x11-drop-all` | A drop's data read whole, in pieces; upstream read its first 4 KiB | gpui-pre-linux | `src/linux/x11/client.rs`, 1 | XDND's property read is X11's alone | not yet |
 | `x11-drop-pt` | A drop's place in the window's points, not pixels | gpui-pre-linux | `src/linux/x11/client.rs`, 1 | X11's alone: Wayland's drop is in points already, and on macOS and Windows dm takes drops itself | not yet |
 | `x11-drag-out` | Files dragged out of the window on X11 (`start_external_drag`), XDND spoken as the drag's source | gpui-pre-linux | `src/linux/x11/drag_out.rs` (new), `x11.rs`, `x11/client.rs`, `x11/window.rs`, 5 | macOS and Wayland: upstream has it; Windows: `win-drag-out` | not yet |
@@ -226,6 +227,13 @@ keeps the old place, since such an event's own often counts from the window mana
 openbox, keeping a resized window on the screen, moved it 13 points up, and the menu titles'
 places (for a screen reader, and a click aimed from them) and the window's own `bounds()`
 stayed 13 points low.
+
+The same file's `resize` and `set_bounds` (`dm(x11-insets)`): COSMIC under XWayland makes a
+window the size asked plus its `_GTK_FRAME_EXTENTS`, the shadow `gpui_component::Root` draws.
+The Grabber, fitted to what it holds, asked again from that on every frame and grew past 4,000
+points on a 1,261-point screen (2026-12-23). The first answer that is exactly the insets larger
+is asked again without them, and each size after that. A window manager that answers as asked
+sees nothing new.
 
 Links dropped on a window (`dm(links)`: `src/linux/x11/client.rs`, `SelectionNotify`, and
 `src/linux/wayland/client.rs`, the data device's drop): a file's address

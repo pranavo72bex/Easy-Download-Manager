@@ -293,6 +293,10 @@ pub struct X11WindowState {
     edge_constraints: Option<EdgeConstraints>,
     pub handle: AnyWindowHandle,
     last_insets: [u32; 4],
+    // dm(x11-insets): the size last asked of the window manager, until it answers, and whether it answers
+    // with the frame's insets added.
+    asked_size: Option<(u32, u32)>,
+    adds_insets: bool,
     accesskit_adapter: Option<accesskit_unix::Adapter>,
 }
 
@@ -856,6 +860,8 @@ impl X11WindowState {
                 client_side_decorations_supported,
                 decorations: WindowDecorations::Server,
                 last_insets: [0, 0, 0, 0],
+                asked_size: None,
+                adds_insets: false,
                 edge_constraints: None,
                 accesskit_adapter: None,
                 counter_id: sync_request_counter,
@@ -1295,6 +1301,31 @@ impl X11WindowStatePtr {
     pub fn set_bounds(&self, bounds: Bounds<i32>) -> anyhow::Result<()> {
         let (is_resize, content_size, scale_factor) = {
             let mut state = self.state.borrow_mut();
+            // dm(x11-insets): COSMIC under XWayland makes a window the size asked for plus its
+            // `_GTK_FRAME_EXTENTS`. A dialog fitted to what it holds asked again from that and
+            // grew without end. Seen once, that much less is asked for, now and from here on.
+            let got = (bounds.size.width as u32, bounds.size.height as u32);
+            let was = state.bounds.size.to_device_pixels(state.scale_factor);
+            if got != (was.width.0 as u32, was.height.0 as u32) {
+                if let Some((width, height)) = state.asked_size.take() {
+                    let [left, right, top, bottom] = state.last_insets;
+                    let (x, y) = (left + right, top + bottom);
+                    if x > 0 && y > 0 && got == (width + x, height + y) {
+                        state.adds_insets = true;
+                        check_reply(
+                            || "X11 ConfigureWindow without the insets failed.",
+                            self.xcb.configure_window(
+                                self.x_window,
+                                &xproto::ConfigureWindowAux::new()
+                                    .width(width.saturating_sub(x).max(1))
+                                    .height(height.saturating_sub(y).max(1)),
+                            ),
+                        )
+                        .log_err();
+                        xcb_flush(&self.xcb);
+                    }
+                }
+            }
             let bounds = bounds.map(|f| px(f as f32 / state.scale_factor));
 
             let is_resize = bounds.size.width != state.bounds.size.width
@@ -1489,10 +1520,19 @@ impl PlatformWindow for X11Window {
     }
 
     fn resize(&mut self, size: Size<Pixels>) {
-        let state = self.0.state.borrow();
+        let mut state = self.0.state.borrow_mut();
         let size = size.to_device_pixels(state.scale_factor);
-        let width = size.width.0 as u32;
-        let height = size.height.0 as u32;
+        let mut width = size.width.0 as u32;
+        let mut height = size.height.0 as u32;
+        // dm(x11-insets): a window manager that adds the insets (`set_bounds`) is asked for that much less.
+        if state.adds_insets {
+            let [left, right, top, bottom] = state.last_insets;
+            width = width.saturating_sub(left + right).max(1);
+            height = height.saturating_sub(top + bottom).max(1);
+            state.asked_size = None;
+        } else {
+            state.asked_size = Some((width, height));
+        }
 
         check_reply(
             || {
