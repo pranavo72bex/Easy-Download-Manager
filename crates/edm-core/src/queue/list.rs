@@ -14,7 +14,7 @@ impl DownloadList {
         crate::only_through::watch_sleep();
         DownloadList {
             inner: Arc::new(Inner {
-                slots: Mutex::new(HashMap::new()),
+                slots: Mutex::new(slots::Slots::default()),
                 order: Mutex::new(Vec::new()),
                 next_id: AtomicU64::new(1),
                 options: std::sync::Mutex::new(options),

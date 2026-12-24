@@ -27,14 +27,10 @@ impl DownloadList {
     }
 
     /// Whether a scheduler would find anything to do: a row running or in line, or one held for
-    /// the schedule, the download limit or a connector. One walk of the rows, where a tick that
-    /// finds nothing makes seven.
+    /// the schedule, the download limit or a connector. The rows are walked only where they may
+    /// have changed since the last look.
     pub async fn has_work(&self) -> bool {
-        self.inner.slots.lock().await.values().any(|s| {
-            matches!(s.entry.state, State::Queued | State::Running)
-                || s.entry.paused_by_schedule
-                || s.entry.needs_connector
-        })
+        self.inner.slots.lock().await.any_waits()
     }
 
     /// Serves the queue until nothing is left running or waiting.

@@ -301,6 +301,10 @@ async fn a_paused_download_holds_its_place_and_can_be_resumed() {
     // Resumed, it runs.
     q.resume(held).await;
     assert_eq!(q.get(held).await.unwrap().state, DownloadState::Queued);
+    assert!(
+        q.has_work().await,
+        "the last answer is not kept over a change"
+    );
     q.run().await;
     assert_eq!(q.get(held).await.unwrap().state, DownloadState::Completed);
 }

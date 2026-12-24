@@ -189,11 +189,14 @@ impl DownloadList {
     /// so waits for one of them to let it go rather than for a person; or was held for a
     /// connector that can be asked again.
     pub async fn held(&self) -> bool {
-        self.inner.slots.lock().await.values().any(|s| {
-            s.entry.state == State::Paused
-                && (s.entry.paused_by_schedule
-                    || (s.entry.needs_connector && self.waits_for_connector(&s.entry).is_none()))
-        })
+        let mut slots = self.inner.slots.lock().await;
+        slots.any_waits()
+            && slots.values().any(|s| {
+                s.entry.state == State::Paused
+                    && (s.entry.paused_by_schedule
+                        || (s.entry.needs_connector
+                            && self.waits_for_connector(&s.entry).is_none()))
+            })
     }
 
     /// How long until downloading goes on, while the allowance is spent.

@@ -612,7 +612,7 @@ impl Slot {
 /// locks cannot be held across an `.await` at all: clippy's
 /// `await_holding_lock` refuses it, and CI refuses its warnings.
 struct Inner {
-    slots: Mutex<HashMap<Id, Slot>>,
+    slots: Mutex<slots::Slots>,
     /// Insertion order, so the queue is served in the order it was given.
     order: Mutex<Vec<Id>>,
     next_id: AtomicU64,
@@ -772,3 +772,4 @@ mod redacted_tests;
 
 #[cfg(test)]
 mod folder_tests;
+mod slots;
