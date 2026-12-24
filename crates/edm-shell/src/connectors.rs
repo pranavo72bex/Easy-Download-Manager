@@ -16,6 +16,7 @@ use edm_core::connectors::settings::{validate_settings, Tag, Values};
 use edm_core::connectors::{self, Chosen, Connectors, Found, Tried};
 use edm_core::secretstore::SecretStore;
 use edm_core::{paths, DownloadList};
+use edm_protocol::CatchRules;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -75,6 +76,30 @@ pub fn list(queue: &DownloadList) -> (Vec<Listed>, Option<String>) {
         found: one.found,
     });
     (listed.collect(), unread.or(refused))
+}
+
+/// Puts into `rules` what the connectors that are on take, by the files in `home`, which are only
+/// read: for the browser's host, which has no window to say that it moved one aside.
+pub(crate) fn tell(home: &Path, rules: &mut CatchRules) {
+    let choices = std::fs::read(home.join(paths::CONNECTORS_FILE)).ok();
+    let choices: Choices = choices
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
+    let (mut schemes, mut extensions) = (Vec::new(), Vec::new());
+    for one in connectors::found(
+        connectors::manifest::WITH_EDM,
+        &home.join(paths::CONNECTORS),
+    ) {
+        if !choices.of(&one).enabled {
+            continue;
+        }
+        if let Ok(manifest) = one.manifest {
+            schemes.extend(manifest.matchers.schemes);
+            extensions.extend(manifest.matchers.extensions);
+        }
+    }
+    rules.link_schemes = Some(schemes);
+    rules.link_extensions = Some(extensions);
 }
 
 /// Alters the choices with `alter`, keeps them, and [`list`]s the connectors as they are then.

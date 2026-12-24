@@ -267,10 +267,14 @@ fn the_rules_cross_as_written_and_read_from_either_spelling() {
             sign_in_everywhere: true,
             off_browsers: vec!["Brave".into()],
             hidden_menus: vec!["edm-media".into()],
+            link_schemes: Some(vec!["magnet".into()]),
+            link_extensions: Some(Vec::new()),
         },
     });
     let frame = reply.to_frame();
     assert_eq!(frame["catch"]["videoPanel"], false);
+    assert_eq!(frame["catch"]["linkSchemes"], json!(["magnet"]));
+    assert_eq!(frame["catch"]["linkExtensions"], json!([]));
     assert_eq!(frame["catch"]["signInEverywhere"], true);
     assert_eq!(frame["catch"]["minSizeKb"], 5);
     assert_eq!(frame["catch"]["keepKey"], "ctrl");
@@ -293,6 +297,44 @@ fn the_rules_cross_as_written_and_read_from_either_spelling() {
         "a sign-in goes only where chosen"
     );
     assert!(typed.extensions.is_empty(), "no list chosen is every type");
+}
+
+/// An app from before the connectors names none of what they take, and that is not "nothing".
+#[test]
+fn an_old_reply_still_reads() {
+    let mut frame = Reply::Settings(SettingsReply::default()).to_frame();
+    assert_eq!(frame["catch"].get("linkSchemes"), None);
+    assert_eq!(frame["catch"].get("linkExtensions"), None);
+    frame["catch"]["minSizeKb"] = json!(7);
+    let Ok(Reply::Settings(SettingsReply { rules })) = Reply::from_frame(&frame) else {
+        panic!("not read")
+    };
+    assert_eq!(rules.min_size_kb, 7);
+    assert_eq!((rules.link_schemes, rules.link_extensions), (None, None));
+}
+
+/// An extension from before them reads the rest: `Old` is what it knows of the rules.
+#[test]
+fn an_old_extension_still_reads_it() {
+    #[derive(serde::Deserialize)]
+    #[serde(default, rename_all = "camelCase")]
+    #[derive(Default)]
+    struct Old {
+        enabled: bool,
+        #[serde(alias = "skip_hosts")]
+        skip_hosts: Vec<String>,
+    }
+    let rules = CatchRules {
+        skip_hosts: vec!["e.com".into()],
+        link_schemes: Some(vec!["magnet".into()]),
+        link_extensions: Some(vec!["torrent".into()]),
+        ..CatchRules::default()
+    };
+    let frame = Reply::Settings(SettingsReply { rules }).to_frame();
+    assert!(frame["protocolVersion"].as_u64().unwrap() <= 2);
+    let old: Old = serde_json::from_value(frame["catch"].clone()).unwrap();
+    assert!(old.enabled);
+    assert_eq!(old.skip_hosts, ["e.com"]);
 }
 
 #[test]

@@ -92,6 +92,13 @@ pub struct CatchRules {
     /// (reference A lets its menu items be chosen).
     #[serde(alias = "hidden_menus", skip_serializing_if = "Vec::is_empty")]
     pub hidden_menus: Vec<String>,
+    /// The kinds of address, as `magnet`, that a connector switched on takes. The app fills it as
+    /// the browser asks; `None`, from an older app or in the settings file, says nothing.
+    #[serde(alias = "link_schemes", skip_serializing_if = "Option::is_none")]
+    pub link_schemes: Option<Vec<String>>,
+    /// The file types, as `torrent`, that a connector switched on takes; `None` as above.
+    #[serde(alias = "link_extensions", skip_serializing_if = "Option::is_none")]
+    pub link_extensions: Option<Vec<String>>,
 }
 
 /// The items EDM adds to the browser's right-click menu: id and words, as the extension makes
@@ -211,6 +218,8 @@ impl Default for CatchRules {
             sign_in_everywhere: false,
             off_browsers: Vec::new(),
             hidden_menus: Vec::new(),
+            link_schemes: None,
+            link_extensions: None,
         }
     }
 }
