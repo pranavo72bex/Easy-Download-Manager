@@ -6,10 +6,10 @@ This page is on a computer only: a phone has no connectors.
 **Video pages** comes with EDM and reads YouTube's pages: it can be switched off, not removed.
 
 One of your own is a folder with a `manifest.json` that names its program and
-the links it takes. **Add from a folder…** and **Add from a zip file…** copy
-it into `connectors`, in EDM's own folder; it starts off. At most 2,000 files
-and 200 MiB, and links in it are left out. One that is wrong is not added, and
-the page says why. One that is there already has to be removed first.
+the links it takes. **Add from a folder…** copies it into `connectors`, in
+EDM's own folder; it starts off. At most 2,000 files and 200 MiB, and links in
+it are left out. One that is wrong is not added, and the page says why. One
+that is there already has to be removed first.
 
 **New connector…** asks for a **Name** and a **Site**, such as `example.com`.
 **Create** makes a folder with a `manifest.json` and a small Python program

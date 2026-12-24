@@ -111,7 +111,7 @@ pub fn fill(
     (listed, refused.or(wrong))
 }
 
-/// Adds the connector in `from`, a folder or a zip file, and [`list`]s them as they are then.
+/// Adds the connector in the folder `from`, and [`list`]s them as they are then.
 pub fn add(queue: &DownloadList, from: &Path) -> (Vec<Listed>, Option<String>) {
     let added = connectors::install(from, &crate::settings::home());
     let (listed, wrong) = list(queue);

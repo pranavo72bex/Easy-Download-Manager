@@ -179,8 +179,9 @@ files. It does not:
 - 2026-12-23: `scripts/human-qa.py` empties the clipboard before the walk on Linux too (macOS
   alone before), and scrolls the Scheduler and Grabber to what it checks on a short screen.
 - 2026-12-23: for the next release's connectors (`docs/gaps.md`), the maintainer allows `Cargo.lock`
-  to change for their crates and a zip reader, and a person's own connector to run with the Python or
-  Node they have: the one exception to "no helper program". EDM's own two stay EDM's own program.
+  to change for EDM's own new crates alone, so a connector is added from a folder and never from a
+  zip file, and a person's own connector to run with the Python or Node they have: the one exception
+  to "no helper program". EDM's own two stay EDM's own program.
 - 2026-12-24: on a computer, EDM's own reader of video pages is the connector "Video pages" in
   Options › Connectors, a program EDM starts when a video page is read and which ends after a
   minute with nothing to do. It comes switched on. Switched off, a video page fails with "Video

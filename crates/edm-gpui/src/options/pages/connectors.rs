@@ -138,7 +138,7 @@ impl Options {
         self.set_connector(one, true, cx);
     }
 
-    /// Adds the connector in `from`, a folder or a zip file.
+    /// Adds the connector in the folder `from`.
     pub(crate) fn add_connector(&mut self, from: std::path::PathBuf, cx: &mut Context<Self>) {
         self.ask_connectors(
             move |backend| edm_shell::connectors::add(&backend.queue, &from),
@@ -233,7 +233,6 @@ pub(super) fn connectors(
     }
     o.connectors = Some(all);
     let folder = button(p, "connector-add", t("Add from a folder…"));
-    let zip = button(p, "connector-add-zip", t("Add from a zip file…"));
     p.add(
         div()
             .flex()
@@ -242,13 +241,6 @@ pub(super) fn connectors(
             .child(begun::opener(p, cx))
             .child(folder.on_click(cx.listener(|o, _, _, cx| {
                 o.choose_folder(cx, |o, folder, cx| o.add_connector(folder.into(), cx));
-            })))
-            .child(zip.on_click(cx.listener(|_, _, _, cx| {
-                let asked = crate::platform::services::Asked {
-                    filter: Some(("zip", &["zip"])),
-                    ..Default::default()
-                };
-                crate::platform::services::ask_then(asked, cx, Options::add_connector);
             }))),
     );
     begun::boxes(o, p, window, cx);

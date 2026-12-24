@@ -162,8 +162,9 @@ EDM's own folder is `~/Library/Application Support/edm-engine` on macOS,
 | `connectors/<id>.log` | What it wrote to standard error |
 | `connector-data/<id>/` | Where it is started, and where it may keep things. **Remove…** deletes it too |
 
-To give a connector to someone, zip its folder. They add it with **Add from a
-zip file…**, and it starts off.
+To give a connector to someone, give them its folder. If you pack it to send
+it, they unpack it first. They add it with **Add from a folder…**, and it
+starts off.
 
 ## When it goes wrong
 

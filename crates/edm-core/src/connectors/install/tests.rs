@@ -4,8 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 use super::*;
-use std::io::Write;
-use zip::write::SimpleFileOptions;
+use std::path::PathBuf;
 
 const MANIFEST: &str = r#"{"id": "my.site", "name": "My site", "entrypoint": "a.py",
     "matchers": {"domains": ["a.example"]}}"#;
@@ -20,16 +19,6 @@ fn made() -> (tempfile::TempDir, PathBuf, PathBuf) {
     fs::write(from.join("a.py"), "a").unwrap();
     fs::write(from.join("lib/b.py"), "b").unwrap();
     (all, home, from)
-}
-
-fn zipped(to: &Path, files: &[(&str, &str)]) {
-    let mut zip = zip::ZipWriter::new(fs::File::create(to).unwrap());
-    for (name, text) in files {
-        let mode = SimpleFileOptions::default().unix_permissions(0o744);
-        zip.start_file(*name, mode).unwrap();
-        zip.write_all(text.as_bytes()).unwrap();
-    }
-    zip.finish().unwrap();
 }
 
 /// What `home` holds, all the way down.
@@ -64,54 +53,15 @@ fn one_is_added_from_a_folder_and_taken_away() {
 }
 
 #[test]
-fn a_zip_file_holds_it_or_a_folder_with_it() {
-    let (all, home, _) = made();
-    let (flat, deep) = (all.path().join("flat.zip"), all.path().join("deep.zip"));
-    zipped(&flat, &[("manifest.json", MANIFEST), ("a.py", "a")]);
-    zipped(
-        &deep,
-        &[
-            ("__MACOSX/site-main/._a.py", ""),
-            (
-                "site-main/manifest.json",
-                &MANIFEST.replace("my.site", "my.other"),
-            ),
-            ("site-main/a.py", "a"),
-        ],
-    );
-    assert_eq!(install(&flat, &home), Ok("my.site".into()));
-    assert_eq!(install(&deep, &home), Ok("my.other".into()));
-    let own = home.join(CONNECTORS);
-    assert_eq!(names(&own.join("my.other")), ["a.py", "manifest.json"]);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let program = own.join("my.site/a.py").metadata().unwrap();
-        assert_eq!(program.permissions().mode() & 0o777, 0o755);
-    }
-}
-
-#[test]
 fn a_failed_add_leaves_nothing() {
     let (all, home, from) = made();
-    let zip = all.path().join("a.zip");
     let refused = |from: &Path, why: &str| {
         let said = install(from, &home).unwrap_err();
         assert!(said.contains(why), "{said}");
         assert_eq!(names(&home), [""; 0], "{why}");
     };
-    for name in ["../a.py", "/a.py", "C:/a.py", "lib/../../a.py", "lib\\a.py"] {
-        zipped(
-            &zip,
-            &[("manifest.json", MANIFEST), ("a.py", "a"), (name, "x")],
-        );
-        refused(&zip, "is not a place inside a folder");
-    }
-    zipped(&zip, &[("manifest.json", MANIFEST)]);
-    refused(&zip, "a.py");
-    fs::write(&zip, "not a zip file").unwrap();
-    refused(&zip, "a.zip");
-    refused(&all.path().join("gone"), "gone");
+    refused(&all.path().join("gone"), "manifest.json");
+    refused(&from.join("a.py"), "manifest.json");
     refused(&home, "manifest.json");
 
     // Too large is seen by its length alone, so the file can be a hole.
