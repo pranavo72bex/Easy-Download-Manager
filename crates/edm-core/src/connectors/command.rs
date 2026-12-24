@@ -87,12 +87,27 @@ pub fn command_for(file: &Path, data: &Path) -> Result<Command, Trouble> {
         }
         _ => Command::new(file),
     };
+    settle(&mut command, data)?;
+    Ok(command)
+}
+
+/// How the connector `id` that comes with EDM is started: EDM's own program again, in `data`.
+pub(super) fn own_command(id: &str, data: &Path) -> Result<Command, Trouble> {
+    let this = std::env::current_exe().map_err(|e| Trouble::NotStarted(e.to_string()))?;
+    let mut command = Command::new(this);
+    command.args(["--connector", id]);
+    settle(&mut command, data)?;
+    Ok(command)
+}
+
+/// Has it run in `data`, which is made, and without EDM's own variables.
+fn settle(command: &mut Command, data: &Path) -> Result<(), Trouble> {
     std::fs::create_dir_all(data).map_err(|e| Trouble::NotStarted(e.to_string()))?;
     command.current_dir(data);
     for name in crate::env::names_set() {
         command.env_remove(name);
     }
-    Ok(command)
+    Ok(())
 }
 
 /// `program` in `PATH`, or where Homebrew and installers put one: a Mac app's `PATH` is short.

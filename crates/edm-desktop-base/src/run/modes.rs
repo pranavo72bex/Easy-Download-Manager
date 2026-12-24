@@ -3,7 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The ways EDM runs with no window, for every window's `main`: the browser's
+//! The ways EDM runs with no window, for every window's `main`: a connector
+//! that comes with EDM, the browser's
 //! host (framed JSON on stdin and stdout), the warm page reader behind the
 //! panel's list, `--version`, `--help`,
 //! `--register` and `--unregister`, and a word that is no link, file or
@@ -68,6 +69,9 @@ pub fn attach_console() {
 /// the window's own start (the instance lock, then the loop or the window).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mode {
+    /// `--connector ID`: a connector that comes with EDM, in the process EDM started for it. It
+    /// answers on stdout until its stdin ends; no window, no lock, no setting read.
+    Connector(String),
     /// The browser's host asking for a page to be read behind the panel's
     /// list, in a process that outlives it: one page on stdin, nothing shown.
     Warm,
@@ -101,6 +105,9 @@ impl Mode {
     /// the first of [`Mode`]'s variants, in their order, that they fit.
     pub fn parse(args: &[String]) -> Mode {
         let first = args.first().map(String::as_str);
+        if first == Some("--connector") {
+            return Mode::Connector(args.get(1).cloned().unwrap_or_default());
+        }
         if args.len() == 1 && first == Some(host::WARM_FLAG) {
             return Mode::Warm;
         }
@@ -131,6 +138,17 @@ impl Mode {
     /// run.
     pub fn run(&self, args: &[String]) -> Option<i32> {
         match self {
+            Mode::Connector(id) if id == "edm.video" => match edm_connector_video::run() {
+                Ok(()) => Some(0),
+                Err(why) => {
+                    eprintln!("EDM: {id}: {why}");
+                    Some(1)
+                }
+            },
+            Mode::Connector(id) => {
+                eprintln!("EDM: {id:?} is not a connector that comes with EDM");
+                Some(2)
+            }
             Mode::Warm => {
                 host::warm_main(&settings::home());
                 Some(0)

@@ -2199,6 +2199,7 @@ dependencies = [
  "async-channel",
  "auto-launch",
  "edm-assets",
+ "edm-connector-video",
  "edm-core",
  "edm-protocol",
  "edm-shell",

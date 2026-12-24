@@ -18,6 +18,8 @@ path = "src/lib.rs"
 
 [dependencies]
 edm-core.workspace = true
+# A connector that comes with EDM is run by EDM's own program (run/modes.rs).
+edm-connector-video.workspace = true
 sha2.workspace = true
 edm-shell.workspace = true
 # The browser popup's asks, as the protocol names them.

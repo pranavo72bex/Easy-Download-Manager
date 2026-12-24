@@ -6,6 +6,7 @@
 //! The one place that knows which connectors there are, which are on and in what order. It starts
 //! one when a link first needs it.
 
+use super::command::own_command;
 use super::process::{Process, Trouble};
 use super::queue_item::Standing;
 use super::resolved::checked;
@@ -90,8 +91,10 @@ impl Slot {
     /// Lets go of its process where that has ended.
     fn look(&mut self) {
         if self.process.as_ref().is_some_and(|p| p.ended()) {
-            self.process = None;
-            self.ended();
+            let rested = self.process.take().is_some_and(|p| p.rested());
+            if !rested {
+                self.ended();
+            }
         }
     }
 }
@@ -303,11 +306,22 @@ impl Connectors {
         said: mpsc::UnboundedSender<String>,
     ) -> Result<Resolved, Trouble> {
         match self.way(id, &mut ask)? {
-            Way::Stays(process) => {
-                let answer = process.ask(Request::Resolve(ask), said).await;
-                if let Some(slot) = self.slots().get_mut(id) {
-                    slot.look();
-                }
+            Way::Stays(mut process) => {
+                let answer = loop {
+                    let request = Request::Resolve(ask.clone());
+                    let answer = process.ask(request, said.clone()).await;
+                    if let Some(slot) = self.slots().get_mut(id) {
+                        slot.look();
+                    }
+                    // Ended for want of work just as this came: it was not asked, so another is.
+                    if !(process.rested() && answer == Err(Trouble::Ended)) {
+                        break answer;
+                    }
+                    match self.way(id, &mut ask)? {
+                        Way::Stays(next) => process = next,
+                        Way::Once(..) => break answer,
+                    }
+                };
                 serde_json::from_value(answer?)
                     .map_err(|e| Trouble::Rubbish(super::rpc::Bad::Shape(e.to_string())))
             }
@@ -348,13 +362,16 @@ impl Connectors {
             return Ok(Way::Stays(process.clone()));
         }
 
-        let Some(folder) = &slot.chosen.found.folder else {
-            return Err(Trouble::NotStarted("it is not in this EDM".into()));
-        };
         let data = super::data_folder(&self.home, id);
-        let file = folder.join(manifest.entrypoint.file(cfg!(windows)));
+        let command = match &slot.chosen.found.folder {
+            Some(folder) => {
+                let file = folder.join(manifest.entrypoint.file(cfg!(windows)));
+                command_for(&file, &data)?
+            }
+            None => own_command(id, &data)?,
+        };
         let program = Program {
-            command: command_for(&file, &data)?,
+            command,
             log: self.log(id),
             secrets: slot.chosen.settings.iter().filter_map(secret).collect(),
         };

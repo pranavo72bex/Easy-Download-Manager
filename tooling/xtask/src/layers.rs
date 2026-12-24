@@ -197,7 +197,13 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             // What the desktop program does that is not drawing: any window
             // may use it, so it uses none.
             "edm-desktop-base" => (
-                &["edm-assets", "edm-core", "edm-protocol", "edm-shell"],
+                &[
+                    "edm-assets",
+                    "edm-connector-video",
+                    "edm-core",
+                    "edm-protocol",
+                    "edm-shell",
+                ],
                 true,
                 false,
             ),

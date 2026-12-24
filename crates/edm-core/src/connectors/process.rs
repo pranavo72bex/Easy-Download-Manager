@@ -12,6 +12,8 @@ use super::rpc::{self, Bad, Fault, Hello, Message, Notice, Request, Status, Welc
 use super::session::{ConnectorSession, Do, Event};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt as _;
 use tokio::sync::{mpsc, oneshot};
@@ -21,6 +23,8 @@ use tokio::time::Instant;
 const HELLO: Duration = Duration::from_secs(5);
 /// How long a request may go without a word.
 pub(super) const SILENCE: Duration = Duration::from_secs(120);
+/// How long it may have nothing to do before it is ended.
+const IDLE: Duration = Duration::from_secs(60);
 /// How long a cancelled request may take to end before the process is ended.
 pub(super) const GRACE: Duration = Duration::from_secs(5);
 
@@ -86,6 +90,7 @@ enum Job {
 pub struct Process {
     jobs: mpsc::UnboundedSender<Job>,
     next: std::sync::atomic::AtomicU64,
+    rested: Arc<AtomicBool>,
 }
 
 /// Cancels a request whose answer nobody waits for any more.
@@ -115,11 +120,14 @@ impl Process {
             statuses,
             waiting: VecDeque::new(),
             out: HashMap::new(),
+            rested: Arc::default(),
         };
+        let rested = keeper.rested.clone();
         tokio::spawn(keeper.run(program, hello, taken));
         Self {
             jobs,
             next: std::sync::atomic::AtomicU64::new(1),
+            rested,
         }
     }
 
@@ -132,6 +140,11 @@ impl Process {
     /// Whether its process has ended, so another has to be started.
     pub fn ended(&self) -> bool {
         self.jobs.is_closed()
+    }
+
+    /// Whether EDM ended it for want of work, which is no failure of its.
+    pub fn rested(&self) -> bool {
+        self.rested.load(Ordering::Acquire)
     }
 
     /// Asks it, and waits. Its words meanwhile go to `said`. Letting go of this cancels the request.
@@ -170,6 +183,7 @@ struct Keeper {
     statuses: mpsc::UnboundedSender<Status>,
     waiting: VecDeque<Ask>,
     out: HashMap<u64, Out>,
+    rested: Arc<AtomicBool>,
 }
 
 impl Keeper {
@@ -223,7 +237,10 @@ impl Keeper {
         let mut greeted = Some(Instant::now() + HELLO);
 
         loop {
-            let next = self.out.values().map(|o| o.until).chain(greeted).min();
+            let idle = greeted.is_none() && self.out.is_empty() && self.waiting.is_empty();
+            let rest = idle.then(|| Instant::now() + IDLE);
+            let asked = self.out.values().map(|o| o.until);
+            let next = asked.chain(greeted).chain(rest).min();
             let alarm = async {
                 match next {
                     Some(at) => tokio::time::sleep_until(at).await,
@@ -273,6 +290,15 @@ impl Keeper {
                     if greeted.is_some() {
                         self.step(Event::HelloBad);
                         return Trouble::BadHello;
+                    }
+                    if idle {
+                        self.rested.store(true, Ordering::Release);
+                        // Whoever asks from here on is not asked of it, but of another.
+                        jobs.close();
+                        self.step(Event::Stop);
+                        drop(write);
+                        let _ = tokio::time::timeout(GRACE, child.wait()).await;
+                        return Trouble::Ended;
                     }
                     if !self.late(&write) {
                         return Trouble::Silent;

@@ -13,6 +13,24 @@ fn typo(words: &[&str]) -> Mode {
     Mode::Typo(words.iter().map(|w| w.to_string()).collect())
 }
 
+#[test]
+fn connector_is_read_first() {
+    for line in [
+        "--connector edm.video",
+        "--connector edm.video --headless",
+        "--connector edm.video --version lst",
+    ] {
+        assert_eq!(
+            Mode::parse(&words(line)),
+            Mode::Connector("edm.video".into())
+        );
+    }
+    for line in ["--connector", "--connector my.own"] {
+        let args = words(line);
+        assert_eq!(Mode::parse(&args).run(&args), Some(2), "{line:?}");
+    }
+}
+
 /// Each command line, and the one mode it asks for: the first that fits,
 /// as `main` sent them before there was one `Mode`.
 #[test]

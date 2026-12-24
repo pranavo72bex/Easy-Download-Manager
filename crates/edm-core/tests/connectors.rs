@@ -319,6 +319,38 @@ async fn one_that_stays_is_started_when_asked_and_afresh_when_changed() {
     assert!(is_target(&call("http://a/2").await, "http://a/2"));
 }
 
+#[tokio::test]
+async fn an_idle_one_is_ended() {
+    let folder = tempfile::tempdir().unwrap();
+    let process = start_as("test.stand-in", 1, folder.path());
+    assert!(is_target(
+        &ask(&process, "http://a/1").await.0,
+        "http://a/1"
+    ));
+    // Only now: a paused clock would run past the time its first answers may take.
+    tokio::time::pause();
+    tokio::time::sleep(Duration::from_secs(59)).await;
+    assert!(!process.ended());
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(process.ended() && process.rested());
+}
+
+/// To be ended so is no failure, however often; the next link starts it again.
+#[tokio::test]
+async fn an_idle_one_is_started_again() {
+    let home = tempfile::tempdir().unwrap();
+    let all = connectors(home.path());
+    for _ in 0..4 {
+        let said = mpsc::unbounded_channel().0;
+        let answer = all.call("test.stand-in", link("http://a/1"), said).await;
+        assert!(is_target(&answer, "http://a/1"), "{answer:?}");
+        tokio::time::pause();
+        tokio::time::sleep(Duration::from_secs(61)).await;
+        tokio::time::resume();
+        assert_eq!(all.standing("test.stand-in"), Standing::Active);
+    }
+}
+
 /// The stand-in in `home`, as EDM's connectors.
 fn connectors(home: &Path) -> Arc<Connectors> {
     let all = Connectors::new(home.to_owned(), hello(), mpsc::unbounded_channel().0);
