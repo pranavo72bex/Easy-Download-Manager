@@ -398,7 +398,11 @@ http://10.0.2.2:8765/edm-ci-probe.bin`), and needs the file whole (its SHA-256) 
 minutes in one of the folders EDM downloads to (`Download/EDM`, the app's own folder on shared
 storage, or `files/` read through `run-as`), nothing of EDM's in logcat's crash buffer, and EDM
 still running. EDM is stopped before the share, so the share starts it (a share to a running EDM
-is N5's `onNewIntent`, on the checklist below). The artifact holds `screen.png`, `logcat.txt`, `activity.txt`, `gfxinfo.txt`,
+is N5's `onNewIntent`, on the checklist below). With `EDM_VIDEO_PAGE` set to a video page's
+address it shares that page too, and needs the row completed within five minutes, the file in
+`Download/EDM` with the SHA-256 EDM noted, and no process of EDM's user but EDM itself ("Video
+pages" is linked in). CI leaves it out: it needs the internet, and YouTube refuses the runners at
+times. The artifact holds `screen.png`, `logcat.txt`, `activity.txt`, `gfxinfo.txt`,
 `surfaces.txt`, `notifications.txt`, `server.log` and the emulator's log.
 
 ### Checked by hand on a phone or the emulator
@@ -408,6 +412,10 @@ The script does not reach these; each needs a run with its result written down:
 - [x] A link shared while EDM is open (`am start -a android.intent.action.SEND -t text/plain
   --es android.intent.extra.TEXT <url>` with EDM in front) reaches the window's Add at once,
   once (seen 2026-11-22 on a phone); a `.torrent` the same way, not yet.
+- [x] The on-screen keyboard's Enter in Add URL starts the download (seen 2026-12-24 on the
+  emulator, API 35).
+- [x] Options has no Connectors page and offers no way to add one (seen 2026-12-24 on the
+  emulator, API 35).
 - [ ] A download started, then Home and the screen off for ten minutes: it goes on (`adb shell
   dumpsys activity services com.edm.android` shows `EdmService` foreground, type dataSync); the
   ongoing notification is the service's; when nothing runs the service and the notification go.
