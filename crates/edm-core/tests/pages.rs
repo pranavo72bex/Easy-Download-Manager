@@ -171,8 +171,7 @@ async fn off_a_page_is_a_page() {
         data_dir: String::new(),
         network: Network::default(),
     };
-    let statuses = tokio::sync::mpsc::unbounded_channel().0;
-    let all = std::sync::Arc::new(Connectors::new(home.path().into(), hello, statuses));
+    let all = std::sync::Arc::new(Connectors::new(home.path().into(), hello));
     all.put_in_force();
     let switch = |enabled| {
         let shipped = connectors::found(connectors::manifest::WITH_EDM, home.path());

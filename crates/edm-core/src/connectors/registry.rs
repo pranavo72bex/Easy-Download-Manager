@@ -12,9 +12,9 @@ use super::process::{Process, Trouble};
 use super::queue_item::Standing;
 use super::resolved::checked;
 use super::router::{route_url, Connector};
-use super::rpc::{Hello, Hidden, Request, Resolve, Resolved, Status};
+use super::rpc::{Fault, Hello, Hidden, Request, Resolve, Resolved, Start, Started, FAILED};
 use super::settings::{Value, Values};
-use super::{ask_once, command_for, Found, Program};
+use super::{ask_once, command_for, Found, Program, Row};
 use crate::paths::CONNECTORS;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -125,7 +125,6 @@ pub struct Connectors {
     /// What is started for one that comes with EDM; none is EDM's own program.
     own_program: Option<PathBuf>,
     hello: Mutex<Hello>,
-    statuses: mpsc::UnboundedSender<Status>,
     slots: Mutex<HashMap<String, Slot>>,
     closing: watch::Sender<bool>,
 }
@@ -145,13 +144,12 @@ enum Way {
 
 impl Connectors {
     /// None yet: [`Self::set`] says which. `home` is EDM's; each is greeted with `hello`, its own
-    /// data folder filled in. How rows stand goes to `statuses`.
-    pub fn new(home: PathBuf, hello: Hello, statuses: mpsc::UnboundedSender<Status>) -> Self {
+    /// data folder filled in.
+    pub fn new(home: PathBuf, hello: Hello) -> Self {
         Self {
             home,
             own_program: None,
             hello: Mutex::new(hello),
-            statuses,
             slots: Mutex::default(),
             closing: watch::Sender::new(false),
         }
@@ -294,7 +292,7 @@ impl Connectors {
         let _ = tokio::fs::remove_file(self.log(id)).await;
 
         let hello = crate::lock(&self.hello).clone();
-        let alone = Self::new(self.home.clone(), hello, self.statuses.clone());
+        let alone = Self::new(self.home.clone(), hello);
         alone.set(vec![chosen]);
         tried.takes = alone.route(link).is_some();
         let ask = Resolve {
@@ -330,7 +328,7 @@ impl Connectors {
         mut ask: Resolve,
         said: mpsc::UnboundedSender<String>,
     ) -> Result<Resolved, Trouble> {
-        match self.way(id, &mut ask)? {
+        match self.way(id, Some(&mut ask))? {
             Way::Stays(mut process) => {
                 let answer = loop {
                     // Told each time, as its process may be a new one; what it says to that is
@@ -349,7 +347,7 @@ impl Connectors {
                     if !(process.rested() && answer == Err(Trouble::Ended)) {
                         break answer;
                     }
-                    match self.way(id, &mut ask)? {
+                    match self.way(id, Some(&mut ask))? {
                         Way::Stays(next) => process = next,
                         Way::Once(..) | Way::Linked(..) => break answer,
                     }
@@ -379,7 +377,35 @@ impl Connectors {
         }
     }
 
-    fn way(&self, id: &str, ask: &mut Resolve) -> Result<Way, Trouble> {
+    /// Has the connector `id` run the download `start` itself. Its words meanwhile go to `said`.
+    pub async fn start(
+        &self,
+        id: &str,
+        start: Start,
+        said: mpsc::UnboundedSender<String>,
+    ) -> Result<(Started, Row), Trouble> {
+        loop {
+            let Way::Stays(process) = self.way(id, None)? else {
+                let message = format!("{} cannot run a download", self.name(id));
+                return Err(Trouble::Said(Fault {
+                    code: FAILED,
+                    message,
+                }));
+            };
+            let started = Row::start(process.clone(), start.clone(), said.clone()).await;
+            if let Some(slot) = self.slots().get_mut(id) {
+                slot.look();
+            }
+            // Ended for want of work just as this came: another is asked.
+            if !(process.rested() && matches!(started, Err(Trouble::Ended))) {
+                return started;
+            }
+        }
+    }
+
+    /// What a request to the connector `id` goes to; `ask` is given its settings, and loses the
+    /// cookies it may not have.
+    fn way(&self, id: &str, ask: Option<&mut Resolve>) -> Result<Way, Trouble> {
         let mut slots = self.slots();
         let slot = slots.get_mut(id).ok_or(Trouble::NotOn(Standing::Missing))?;
         slot.look();
@@ -387,10 +413,12 @@ impl Connectors {
         let (Standing::Active, Ok(manifest)) = (standing, &slot.chosen.found.manifest) else {
             return Err(Trouble::NotOn(standing));
         };
-        if !(slot.chosen.cookies && manifest.wants_cookies()) {
-            ask.cookies = None;
+        if let Some(ask) = ask {
+            if !(slot.chosen.cookies && manifest.wants_cookies()) {
+                ask.cookies = None;
+            }
+            ask.settings.0.extend(slot.chosen.settings.iter().map(json));
         }
-        ask.settings.0.extend(slot.chosen.settings.iter().map(json));
         if let Some(process) = &slot.process {
             return Ok(Way::Stays(process.clone()));
         }
@@ -418,8 +446,7 @@ impl Connectors {
         if !manifest.stays {
             return Ok(Way::Once(Box::new(program), slot.turns.clone()));
         }
-        let statuses = self.statuses.clone();
-        let process = Process::start(program, id, manifest.max_inflight, hello, statuses);
+        let process = Process::start(program, id, manifest.max_inflight, hello);
         let process = Arc::new(process);
         slot.process = Some(process.clone());
         Ok(Way::Stays(process))

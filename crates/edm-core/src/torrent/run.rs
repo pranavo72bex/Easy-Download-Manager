@@ -207,7 +207,7 @@ pub(super) async fn transfer(
             engine.set_download_bps(cap);
         }
 
-        let stats = engine.stats();
+        let stats = engine.stats()?;
 
         // The name is known only once the metadata is, which for a magnet
         // means after the first peers answer. Sent as soon as it is, so the
@@ -296,7 +296,7 @@ pub(super) fn finished_files(
     options: &Options,
 ) -> Result<(String, u64, PathBuf), Error> {
     let name = engine.name().unwrap_or_else(|| engine.info_hash());
-    let bytes = engine.stats().total_bytes;
+    let bytes = engine.stats()?.total_bytes;
 
     /* Where the engine put it, read from the engine rather than guessed from
      * the name: one file is written straight into the output folder under

@@ -8,11 +8,14 @@
 use axum::http::{header, HeaderMap, StatusCode, Uri};
 use edm_core::connectors::manifest::validate_manifest;
 use edm_core::connectors::queue_item::Standing;
-use edm_core::connectors::rpc::{Bad, Hello, Network, Request, Resolve, Resolved, PROTOCOL};
+use edm_core::connectors::rpc::{
+    Bad, Hello, Limits, Network, Request, Resolve, Resolved, Setup, Source, Start, PROTOCOL,
+};
 use edm_core::connectors::settings::{Set, Tag, Value};
 use edm_core::connectors::{
     ask_once, command_for, Chosen, Connectors, Found, Process, Program, Trouble,
 };
+use edm_core::download_through;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -58,7 +61,6 @@ fn start_as(id: &str, max_inflight: u32, folder: &Path) -> Process {
         id,
         max_inflight,
         hello(),
-        mpsc::unbounded_channel().0,
     )
 }
 
@@ -156,7 +158,6 @@ async fn another_id_or_no_program_is_refused() {
         "test.none",
         1,
         hello(),
-        mpsc::unbounded_channel().0,
     );
     let answer = ask(&process, "http://a/1").await.0;
     assert!(matches!(answer, Err(Trouble::NotStarted(_))), "{answer:?}");
@@ -172,8 +173,7 @@ async fn closing_its_input_ends_it() {
         cat >/dev/null; : > "$1""#;
     let mut shell = program("/bin/sh".into(), folder.path().join("c.log"));
     shell.command.args(["-c", script, "sh"]).arg(&ended);
-    let statuses = mpsc::unbounded_channel().0;
-    let process = Process::start(shell, "test.shell", 1, hello(), statuses);
+    let process = Process::start(shell, "test.shell", 1, hello());
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert!(!process.ended() && !ended.exists());
     drop(process);
@@ -291,7 +291,7 @@ async fn one_that_stays_is_started_when_asked_and_afresh_when_changed() {
     let home = tempfile::tempdir().unwrap();
     let id = "test.stand-in";
     let mut chosen = stays(home.path());
-    let all = Connectors::new(home.path().to_owned(), hello(), mpsc::unbounded_channel().0);
+    let all = Connectors::new(home.path().to_owned(), hello());
     let call = |url| all.call(id, link(url), mpsc::unbounded_channel().0);
     all.set(vec![chosen.clone()]);
     assert!(!home.path().join("connector-data").exists(), "not started");
@@ -353,7 +353,7 @@ async fn an_idle_one_is_started_again() {
 
 /// The stand-in in `home`, as EDM's connectors.
 fn connectors(home: &Path) -> Arc<Connectors> {
-    let all = Connectors::new(home.to_owned(), hello(), mpsc::unbounded_channel().0);
+    let all = Connectors::new(home.to_owned(), hello());
     all.set(vec![stays(home)]);
     Arc::new(all)
 }
@@ -658,7 +658,7 @@ async fn a_pause_ends_the_asking() {
 async fn trying_downloads_nothing() {
     let home = common::tempdir();
     let (file, asked) = serve(body(3000)).await;
-    let all = Connectors::new(home.path().to_owned(), hello(), mpsc::unbounded_channel().0);
+    let all = Connectors::new(home.path().to_owned(), hello());
     let mut one = stays(home.path());
     one.enabled = false;
     all.set(vec![one]);
@@ -681,4 +681,76 @@ async fn trying_downloads_nothing() {
     assert_eq!((tried.log.len(), tried.log[0].as_str()), (20, "11"));
     let tried = all.try_link(id, "http://a.example/end").await;
     assert!(tried.answer.is_err(), "{tried:?}");
+}
+
+/// `name` over and over, as long as each of the stand-in's files.
+fn over(name: &str) -> Vec<u8> {
+    name.bytes().cycle().take(64).collect()
+}
+
+#[tokio::test]
+async fn two_rows_do_not_mix() {
+    let home = tempfile::tempdir().unwrap();
+    let all = connectors(home.path());
+    let row = |name: &'static str, only: Option<Vec<usize>>| {
+        let mut options = common::options(home.path());
+        options.parts_dir = home.path().join("parts").join(name);
+        options.torrent.only = only;
+        let all = all.clone();
+        async move {
+            let url = format!("magnet:?dn={name}");
+            download_through(&all, "test.stand-in", &url, &options, None).await
+        }
+    };
+    let (a, b) = tokio::join!(row("aa", Some(vec![0])), row("bbb", None));
+    let (a, b) = (a.unwrap(), b.unwrap());
+    assert_eq!((a.bytes, b.bytes), (64, 128));
+    let read = |at: &Path, name| std::fs::read(at.join(name)).unwrap();
+    assert_eq!(read(&a.path, "one.bin"), over("aa"));
+    assert!(!a.path.join("two.bin").exists());
+    assert_eq!(read(&b.path, "one.bin"), over("bbb"));
+    assert_eq!(read(&b.path, "two.bin"), over("bbb"));
+}
+
+#[tokio::test]
+async fn ended_halfway_it_goes_on_from_its_bytes() {
+    let home = tempfile::tempdir().unwrap();
+    let all = connectors(home.path());
+    let options = common::options(home.path());
+    let run = || download_through(&all, "test.stand-in", "magnet:?halfway=ab", &options, None);
+    let said = run().await.unwrap_err().to_string();
+    assert!(said.contains("try again"), "{said}");
+    let staged = options.parts_dir.join("files");
+    let has = |name| std::fs::metadata(staged.join(name)).map_or(0, |m| m.len());
+    let has = has("one.bin") + has("two.bin");
+    assert!((64..128).contains(&has), "{has}");
+    // The stand-in ends halfway again where it finds nothing of its own.
+    let done = run().await.unwrap();
+    assert_eq!(done.bytes, 128);
+    assert_eq!(
+        std::fs::read(done.path.join("two.bin")).unwrap(),
+        over("ab")
+    );
+}
+
+#[tokio::test]
+async fn a_silent_row_fails_and_keeps_its_connector() {
+    let home = tempfile::tempdir().unwrap();
+    let all = connectors(home.path());
+    let start = Start {
+        row: 0,
+        source: Source::Url("magnet:?silent=a".into()),
+        dir: home.path().to_string_lossy().into_owned(),
+        only: None,
+        trackers: Vec::new(),
+        limits: Limits::default(),
+        setup: Setup::default(),
+    };
+    let said = mpsc::unbounded_channel().0;
+    let (_, row) = all.start("test.stand-in", start, said).await.unwrap();
+    assert_eq!(row.status(), Ok(None));
+    tokio::time::pause();
+    tokio::time::sleep(Duration::from_secs(61)).await;
+    // Not `Ended`: with a row to run it is not idle.
+    assert_eq!(row.status(), Err(Trouble::Silent));
 }

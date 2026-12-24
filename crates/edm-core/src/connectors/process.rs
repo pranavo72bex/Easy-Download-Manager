@@ -8,7 +8,8 @@
 
 use super::command::{Program, Running};
 use super::queue_item::Standing;
-use super::rpc::{self, Bad, Fault, Hello, Message, Notice, Request, Status, Welcome};
+use super::row::Stands;
+use super::rpc::{self, Bad, Fault, Hello, Message, Notice, Request, Welcome};
 use super::session::{ConnectorSession, Do, Event};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
@@ -16,7 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt as _;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
 
 /// How long `connector.hello` may take.
@@ -72,6 +73,8 @@ impl Trouble {
     }
 }
 
+type Answered = oneshot::Receiver<Result<Value, Trouble>>;
+
 struct Ask {
     number: u64,
     request: Request,
@@ -84,6 +87,8 @@ enum Job {
     End(Duration),
     Ask(Ask),
     Cancel(u64),
+    /// How this row stands is told here from now on.
+    Row(u64, watch::Sender<Stands>),
 }
 
 /// A running connector. Letting it go closes its input and ends it.
@@ -103,21 +108,14 @@ impl Drop for Cancel<'_> {
 }
 
 impl Process {
-    /// Starts `program` as the connector `id`, at most `max_inflight` requests at once. How its
-    /// rows stand goes to `statuses`.
-    pub fn start(
-        program: Program,
-        id: &str,
-        max_inflight: u32,
-        hello: Hello,
-        statuses: mpsc::UnboundedSender<Status>,
-    ) -> Self {
+    /// Starts `program` as the connector `id`, at most `max_inflight` requests at once.
+    pub fn start(program: Program, id: &str, max_inflight: u32, hello: Hello) -> Self {
         let (jobs, taken) = mpsc::unbounded_channel();
         let (session, _) = ConnectorSession::new(max_inflight).step(Event::Start);
         let keeper = Keeper {
             session,
             id: id.to_owned(),
-            statuses,
+            rows: HashMap::new(),
             waiting: VecDeque::new(),
             out: HashMap::new(),
             rested: Arc::default(),
@@ -153,19 +151,34 @@ impl Process {
         request: Request,
         said: mpsc::UnboundedSender<String>,
     ) -> Result<Value, Trouble> {
-        let number = self.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let (number, answered) = self.send(request, said);
+        let _cancel = Cancel(self, number);
+        answered.await.unwrap_or(Err(Trouble::Ended))
+    }
+
+    /// Asks it, and does not wait.
+    pub(super) fn tell(&self, request: Request) {
+        self.send(request, mpsc::unbounded_channel().0);
+    }
+
+    fn send(&self, request: Request, said: mpsc::UnboundedSender<String>) -> (u64, Answered) {
+        let number = self.next.fetch_add(1, Ordering::Relaxed);
         let (answer, answered) = oneshot::channel();
-        let ask = Ask {
+        // Where it has ended this is dropped, and `answered` with it.
+        let _ = self.jobs.send(Job::Ask(Ask {
             number,
             request,
             said,
             answer,
-        };
-        if self.jobs.send(Job::Ask(ask)).is_err() {
-            return Err(Trouble::Ended);
-        }
-        let _cancel = Cancel(self, number);
-        answered.await.unwrap_or(Err(Trouble::Ended))
+        }));
+        (number, answered)
+    }
+
+    /// How the download `row` stands from now on; it is not idle until `row` is removed.
+    pub(super) fn follow(&self, row: u64) -> watch::Receiver<Stands> {
+        let (tell, stands) = watch::channel((Instant::now(), None));
+        let _ = self.jobs.send(Job::Row(row, tell));
+        stands
     }
 }
 
@@ -180,7 +193,8 @@ struct Out {
 struct Keeper {
     session: ConnectorSession,
     id: String,
-    statuses: mpsc::UnboundedSender<Status>,
+    /// The downloads it runs.
+    rows: HashMap<u64, watch::Sender<Stands>>,
     waiting: VecDeque<Ask>,
     out: HashMap<u64, Out>,
     rested: Arc<AtomicBool>,
@@ -193,6 +207,7 @@ impl Keeper {
             Err(why) => why,
         };
         jobs.close();
+        self.rows.clear();
         for out in self.out.into_values() {
             if let Some(answer) = out.answer {
                 let _ = answer.send(Err(why.clone()));
@@ -237,7 +252,10 @@ impl Keeper {
         let mut greeted = Some(Instant::now() + HELLO);
 
         loop {
-            let idle = greeted.is_none() && self.out.is_empty() && self.waiting.is_empty();
+            let idle = greeted.is_none()
+                && self.out.is_empty()
+                && self.waiting.is_empty()
+                && self.rows.is_empty();
             let rest = idle.then(|| Instant::now() + IDLE);
             let asked = self.out.values().map(|o| o.until);
             let next = asked.chain(greeted).chain(rest).min();
@@ -249,7 +267,8 @@ impl Keeper {
             };
             tokio::select! {
                 job = jobs.recv() => match job {
-                    Some(Job::Ask(ask)) => self.waiting.push_back(ask),
+                    Some(Job::Ask(ask)) => self.asked(ask),
+                    Some(Job::Row(row, tell)) => drop(self.rows.insert(row, tell)),
                     Some(Job::Cancel(number)) => self.cancel(number, &write),
                     end @ (None | Some(Job::End(_))) => {
                         let within = if let Some(Job::End(within)) = end { within } else { GRACE };
@@ -320,6 +339,16 @@ impl Keeper {
         matches!(welcome, Some(Ok(w)) if w.protocol == rpc::PROTOCOL && w.id == self.id)
     }
 
+    /// A row is removed once: one let go of after that is not asked of it again.
+    fn asked(&mut self, ask: Ask) {
+        if let Request::Remove { row, .. } = &ask.request {
+            if self.rows.remove(row).is_none() {
+                return;
+            }
+        }
+        self.waiting.push_back(ask);
+    }
+
     fn send_waiting(&mut self, write: &mpsc::UnboundedSender<String>) {
         while !self.waiting.is_empty() && self.step(Event::Send) == Do::SendRequest {
             let Some(ask) = self.waiting.pop_front() else {
@@ -363,7 +392,11 @@ impl Keeper {
                     let _ = out.said.send(said.clone());
                 }
             }
-            Notice::Status(status) => drop(self.statuses.send(status)),
+            Notice::Status(status) => {
+                if let Some(row) = self.rows.get(&status.row) {
+                    row.send_replace((Instant::now(), Some(status)));
+                }
+            }
             Notice::Unsolved { player } => {
                 if self.id == super::READS_PAGES {
                     crate::youtube::note_unsolved(player);

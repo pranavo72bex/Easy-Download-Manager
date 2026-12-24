@@ -29,8 +29,7 @@ async fn a_new_one_answers_a_link() {
         data_dir: String::new(),
         network: Network::default(),
     };
-    let said = tokio::sync::mpsc::unbounded_channel().0;
-    let connectors = Connectors::new(home.path().to_owned(), hello, said);
+    let connectors = Connectors::new(home.path().to_owned(), hello);
     connectors.set(vec![Chosen {
         found,
         enabled: true,

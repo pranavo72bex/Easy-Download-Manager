@@ -60,8 +60,7 @@ async fn off_says_so_in_words() {
         data_dir: String::new(),
         network: Network::default(),
     };
-    let statuses = tokio::sync::mpsc::unbounded_channel().0;
-    let all = std::sync::Arc::new(Connectors::new(home.path().into(), hello, statuses));
+    let all = std::sync::Arc::new(Connectors::new(home.path().into(), hello));
     let chosen = |found| Chosen {
         found,
         enabled: false,

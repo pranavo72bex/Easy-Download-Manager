@@ -27,7 +27,7 @@ pub(super) trait Engine: Send + Sync {
     /// Its files, in its own order.
     fn files(&self) -> Result<Vec<FileInfo>, Error>;
     /// Its state and counts now.
-    fn stats(&self) -> Stats;
+    fn stats(&self) -> Result<Stats, crate::Error>;
     /// Where it listens for peers, where it does.
     fn listen_addr(&self) -> Option<SocketAddr>;
     /// Its download ceiling now, in bytes a second.
@@ -103,8 +103,8 @@ impl Engine for Local {
     fn files(&self) -> Result<Vec<FileInfo>, Error> {
         self.torrent.files()
     }
-    fn stats(&self) -> Stats {
-        self.torrent.stats()
+    fn stats(&self) -> Result<Stats, crate::Error> {
+        Ok(self.torrent.stats())
     }
     fn listen_addr(&self) -> Option<SocketAddr> {
         self.session.listen_addr()

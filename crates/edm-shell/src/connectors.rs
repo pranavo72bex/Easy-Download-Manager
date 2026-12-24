@@ -28,9 +28,7 @@ const FORMAT: u32 = 1;
 /// Reads which connectors there are and what was chosen for them, for `queue` to ask. None is
 /// started yet. What went wrong, in words.
 pub fn start(settings: &Settings, queue: &DownloadList) -> Option<String> {
-    // No row is a connector's yet, so nobody hears how one stands.
-    let statuses = tokio::sync::mpsc::unbounded_channel().0;
-    let all = Connectors::new(crate::settings::home(), hello(settings), statuses);
+    let all = Connectors::new(crate::settings::home(), hello(settings));
     queue.set_connectors(all.into());
     list(queue).1
 }

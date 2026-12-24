@@ -39,7 +39,7 @@ pub(crate) async fn resolved(
     else {
         return Ok(None);
     };
-    let (say, mut words) = mpsc::unbounded_channel();
+    let (say, words) = mpsc::unbounded_channel();
     let asked = async {
         let mut ask = Resolve {
             url: url.to_owned(),
@@ -56,24 +56,9 @@ pub(crate) async fn resolved(
         ask.quality = choices.first().map(|c| c.id.clone());
         Ok(all.call(&id, ask, say.clone()).await)
     };
-    let asked = crate::download::or_stop(&options.control, asked);
-    tokio::pin!(asked);
-    let mut spoke = false;
-    let answer = loop {
-        tokio::select! {
-            biased;
-            Some(said) = words.recv() => {
-                spoke = true;
-                note(report, said).await;
-            }
-            answer = &mut asked => break answer,
-        }
-    };
-    if spoke {
-        note(report, String::new()).await;
-    }
+    let answer = telling(options, report, asked, words).await?;
     let gone = || Error::Internal(format!("{} no longer names this file", all.name(&id)));
-    match answer? {
+    match answer {
         Ok(Resolved::Targets(mut targets)) => {
             if let (None, Some(report)) = (&options.connector, report) {
                 let names = targets.iter().map(|t| t.filename.clone()).collect();
@@ -100,6 +85,32 @@ pub(crate) async fn resolved(
         Ok(Resolved::Reading(_) | Resolved::Card(_)) => Err(gone()),
         Err(why) => Err(Error::Internal(why.words(&all.name(&id)))),
     }
+}
+
+/// Waits for `ask`, a connector's `words` meanwhile in the row's note; a pause or a cancel ends it.
+pub(crate) async fn telling<T>(
+    options: &Options,
+    report: &Option<mpsc::Sender<Update>>,
+    ask: impl std::future::Future<Output = Result<T, Error>>,
+    mut words: mpsc::UnboundedReceiver<String>,
+) -> Result<T, Error> {
+    let ask = crate::download::or_stop(&options.control, ask);
+    tokio::pin!(ask);
+    let mut spoke = false;
+    let answer = loop {
+        tokio::select! {
+            biased;
+            Some(said) = words.recv() => {
+                spoke = true;
+                note(report, said).await;
+            }
+            answer = &mut ask => break answer,
+        }
+    };
+    if spoke {
+        note(report, String::new()).await;
+    }
+    answer
 }
 
 async fn note(report: &Option<mpsc::Sender<Update>>, said: String) {

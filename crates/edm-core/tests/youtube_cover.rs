@@ -134,8 +134,7 @@ fn reader(data: &Path) -> Arc<Connectors> {
         data_dir: String::new(),
         network: Network::default(),
     };
-    let statuses = tokio::sync::mpsc::unbounded_channel().0;
-    let all = Connectors::new(data.to_owned(), hello, statuses).with_own_program(program);
+    let all = Connectors::new(data.to_owned(), hello).with_own_program(program);
     let shipped = connectors::found(connectors::manifest::WITH_EDM, Path::new("/nowhere"));
     let chosen = |found| Chosen {
         found,

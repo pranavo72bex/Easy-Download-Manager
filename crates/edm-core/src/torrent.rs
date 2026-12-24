@@ -37,6 +37,7 @@ mod chosen;
 mod engine;
 mod follow;
 mod placing;
+mod remote;
 pub(crate) mod republish;
 mod run;
 mod trackers;
@@ -49,6 +50,7 @@ use placing::copy_across;
 #[cfg(test)]
 use placing::folder_name;
 use placing::place;
+pub use remote::download_through;
 use run::*;
 use trackers::{magnet_with_trackers, tcp_trackers_of, tcp_trackers_of_magnet, with_trackers};
 
@@ -427,7 +429,20 @@ pub async fn download_torrent(
     let engine =
         crate::download::or_stop(&options.control, engine::start(setup, add, only, None)).await?;
 
-    check_files(&*engine, &token, options, report.as_ref()).await?;
+    let (finished, staged) = run_to_end(engine, &token, options, report.as_ref()).await?;
+    share_finished(options, url, again, &staged, &finished.path, finished.bytes);
+    Ok(finished)
+}
+
+/// Sees `engine`'s torrent to its end and puts what is whole in its place: what finished, and
+/// where it was staged. `token` ends the engine.
+async fn run_to_end(
+    engine: Box<dyn Engine>,
+    token: &CancellationToken,
+    options: &Options,
+    report: Option<&Sender<Update>>,
+) -> Result<(Finished, PathBuf), Error> {
+    check_files(&*engine, token, options, report).await?;
 
     /* Tier by tier where the files' priorities differ: the library counts
      * only the files asked for, so the row's total is every wanted file's,
@@ -435,15 +450,7 @@ pub async fn download_torrent(
     let tiers = options.torrent.tiers.clone();
     let tiered_total = tiered_total(&*engine, &tiers);
 
-    transfer(
-        &*engine,
-        &token,
-        options,
-        report.as_ref(),
-        &tiers,
-        tiered_total,
-    )
-    .await?;
+    transfer(&*engine, token, options, report, &tiers, tiered_total).await?;
 
     let (name, bytes, staged) = finished_files(&*engine, options)?;
 
@@ -457,9 +464,7 @@ pub async fn download_torrent(
 
     let (path, category, verified, left_behind) = place(&staged, &name, options).await?;
 
-    share_finished(options, url, again, &staged, &path, bytes);
-
-    Ok(Finished {
+    let finished = Finished {
         left_behind,
         disguised: None,
         path,
@@ -471,7 +476,8 @@ pub async fn download_torrent(
         category,
         verified,
         mirrors: 0,
-    })
+    };
+    Ok((finished, staged))
 }
 
 /// Shares a finished torrent's files from where they are until its share is
@@ -582,7 +588,7 @@ async fn share_until(
         if token.is_cancelled() {
             break;
         }
-        let stats = engine.stats();
+        let stats = engine.stats()?;
         match stats.state {
             State::Initializing => {}
             State::Error => {
