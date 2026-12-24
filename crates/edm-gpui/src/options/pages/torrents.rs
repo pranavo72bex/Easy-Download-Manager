@@ -7,6 +7,7 @@
 //! `.torrent` files.
 
 use super::*;
+use edm_core::connectors::RUNS_TORRENTS;
 
 /// BitTorrent: the peers' blocklist and sharing a finished torrent.
 pub(super) fn bittorrent(
@@ -16,6 +17,10 @@ pub(super) fn bittorrent(
     cx: &mut Context<Options>,
 ) {
     p.section(t("BitTorrent"));
+    let mut all = o.connectors.iter().flatten();
+    if all.any(|one| one.found.id == RUNS_TORRENTS && !one.choice.enabled) {
+        p.note(t("BitTorrent is switched off on the Connectors page."));
+    }
     let blocklist = input(
         o,
         window,

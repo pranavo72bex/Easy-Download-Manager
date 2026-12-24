@@ -396,3 +396,22 @@ fn a_connectors_choices_are_offered() {
         h.rows().iter().any(picked)
     });
 }
+
+/// BitTorrent's settings stand on the Advanced page alone: Configure goes there, and that page
+/// says when the connector is off.
+#[test]
+fn configure_goes_to_bittorrent() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let _own = Own::new(&mut h, &[]);
+    h.update(|view, cx| view.open_options_at(Tab::Connectors, cx));
+    h.until("Options", |h| h.dialog_open("Options"));
+    h.until_shown("BitTorrent");
+    // BitTorrent's: the one drawn last, Video pages', is counted first.
+    h.call("ui.click", json!({"text": "Configure", "nth": 1}))
+        .unwrap();
+    h.until_shown("Keep sharing a finished torrent");
+    let off = "BitTorrent is switched off on the Connectors page.";
+    h.until_shown(off);
+}

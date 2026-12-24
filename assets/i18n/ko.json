@@ -1115,6 +1115,7 @@
  "Remove…": "제거…",
  "Switch on": "켜기",
  "This program runs with your rights. Switch it on only if you trust who made it.": "이 프로그램은 사용자의 권한으로 실행됩니다. 만든 사람을 신뢰할 때만 켜세요.",
+ "BitTorrent is switched off on the Connectors page.": "커넥터 페이지에서 BitTorrent가 꺼져 있습니다.",
  "Its folder is deleted, with its settings, its saved passwords and all it kept.": "폴더와 함께 설정, 저장된 비밀번호, 보관하던 모든 것이 삭제됩니다.",
  "Remove": "제거",
  "New connector…": "새 커넥터…",

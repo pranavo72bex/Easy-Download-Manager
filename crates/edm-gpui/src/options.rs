@@ -70,6 +70,8 @@ pub struct Options {
     /// Advanced is to show its proxy section, where a proxy that cannot be
     /// one was said.
     pub(crate) to_proxy: bool,
+    /// Advanced opens at BitTorrent's settings, as Configure on the Connectors page asked.
+    pub(crate) to_bittorrent: bool,
     /// The queues there are, for Downloads' limits and start times.
     pub(crate) queues: Vec<String>,
     /// The networks offered for Only through and the second network, as last listed.

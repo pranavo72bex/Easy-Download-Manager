@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use super::super::*;
 use edm_core::connectors::manifest::Field;
 use edm_core::connectors::settings::{Tag, Wrong};
+use edm_core::connectors::RUNS_TORRENTS;
 use edm_shell::connectors::{Listed, Secrets};
 use serde_json::Value;
 
@@ -162,12 +163,20 @@ pub(super) fn opener(
     cx: &mut Context<Options>,
 ) -> Option<gpui::Stateful<gpui::Div>> {
     let manifest = one.found.manifest.as_ref().ok()?;
-    if manifest.settings_schema.is_empty() && !manifest.wants_cookies() {
+    // BitTorrent's settings are EDM's own, on the Advanced page.
+    let bittorrent = one.found.id == RUNS_TORRENTS;
+    if manifest.settings_schema.is_empty() && !manifest.wants_cookies() && !bittorrent {
         return None;
     }
     let one = one.clone();
     let button = button(p, ("connector-form", at), t("Configure"));
-    Some(button.on_click(cx.listener(move |o, _, _, cx| o.configure(&one, cx))))
+    Some(button.on_click(cx.listener(move |o, _, _, cx| {
+        if bittorrent {
+            o.to_bittorrent = true;
+            return o.show(Tab::Advanced, cx);
+        }
+        o.configure(&one, cx);
+    })))
 }
 
 /// The settings of `one`, where they are open. The labels are its writer's, shown as they are.

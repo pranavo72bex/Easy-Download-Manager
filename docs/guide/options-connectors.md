@@ -47,7 +47,8 @@ For each one:
   saved, and its box says why: "Write a whole number", "From … to …",
   "… or more", "… or less" or "Choose one". A password or key is kept in the
   system's own store for passwords; its box then says only "Saved". Typing
-  replaces it, and emptying what you typed there forgets it.
+  replaces it, and emptying what you typed there forgets it. BitTorrent's opens its settings on
+  the [Advanced](options-advanced.md) page.
 
 What may be said here:
 

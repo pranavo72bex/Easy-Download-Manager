@@ -30,7 +30,7 @@ pub use once::ask_once;
 pub use process::{Process, Trouble};
 pub use registry::{Chosen, Connectors, Tried};
 pub(crate) use resolved::READS_PAGES;
-pub(crate) use resolved::RUNS_TORRENTS;
+pub use resolved::RUNS_TORRENTS;
 pub use row::Row;
 pub use template::begin;
 

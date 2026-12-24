@@ -116,6 +116,9 @@ above)**: see [Proxies](proxies.md).
 
 ## BitTorrent
 
+"BitTorrent is switched off on the Connectors page." stands first here while it is: EDM then
+downloads no torrents.
+
 - **Block the peers listed at this address (optional):** "A list in the P2P
   format, plain or gzipped, on the web or on this computer. One on the web
   is fetched through the proxy and read again once a day; a torrent stops,

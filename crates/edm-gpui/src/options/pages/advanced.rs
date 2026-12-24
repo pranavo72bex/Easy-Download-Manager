@@ -31,7 +31,11 @@ pub(super) fn advanced(
         // page's own name and summary (`pagelist::page_heading`), at every width.
         o.scroll.scroll_to_top_of_item(proxy_at + 1);
     }
+    let bittorrent_at = p.card_count();
     torrents::bittorrent(o, p, window, cx);
+    if std::mem::take(&mut o.to_bittorrent) {
+        o.scroll.scroll_to_top_of_item(bittorrent_at + 1);
+    }
 }
 
 /// Network: the speed limit, the attempts and the waits.

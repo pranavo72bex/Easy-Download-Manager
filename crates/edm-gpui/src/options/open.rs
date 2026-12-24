@@ -148,6 +148,7 @@ fn open_window(
                 draft: settings,
                 says: None,
                 to_proxy: false,
+                to_bittorrent: false,
                 queues,
                 networks: Vec::new(),
                 phone: false,
