@@ -111,11 +111,11 @@ computer, a fresh install, EDM's window open). A step in the browser's own store
 
 | Thing | First time | After that | Questions | Proposal |
 |---|---|---|---|---|
-| A link pasted | 2: Add URL (the copied link is in it), Download | 2 | 0 | **P1.** Ctrl+V or ⌘V on the list with one link copied starts it at once; now it opens "Links on the clipboard", which wants Start now. Several links open that window as today |
+| A link pasted | 2: Add URL (the copied link is in it), Download | 2 | 0 | **P1: yes, done** (the maintainer, 2026-12-24). Ctrl+V or ⌘V on the list with one link copied starts it at once: 1 step. Several links open "Links on the clipboard" as before |
 | A link clicked in the browser | 1 in EDM (the browser's button in the bar over the list), the store's own two, then the link | 1 | 0 | None: what is left is the browser's |
 | A video | 2: Add URL, Download (the setting's quality); on its page 1, or 2 with a quality chosen | the same | 0 | None |
-| A torrent | 2 for a magnet link copied. 4 before a click on one comes to EDM: Options, Connectors, Configure, "Use EDM for magnet links" | 1 | 0; Windows asks once about its firewall | **P2.** After the first magnet link added by hand, the bar over the list offers "Open magnet links with EDM", once, with Not now |
-| Pausing all | 2: More, Stop all | 2 | 0 | **P3.** Stop all stands in the toolbar while two or more downloads run |
+| A torrent | 2 for a magnet link copied. 4 before a click on one comes to EDM: Options, Connectors, Configure, "Use EDM for magnet links" | 1 | 0; Windows asks once about its firewall | **P2: no** (left to the bot, 2026-12-24). It was: after the first magnet link added by hand, the bar over the list offers "Open magnet links with EDM", once. It is one more question for a thing set once, and P1 already starts a copied magnet link in 1 step |
+| Pausing all | 2: More, Stop all | 2 | 0 | **P3: no** (left to the bot, 2026-12-24). It was: Stop all stands in the toolbar while two or more downloads run. A button that comes and goes moves the ones beside it, to save one click |
 | Finding a finished file | 1: Open or Open folder in "Download complete" | 1: Open on its row; its folder 2, on the row's menu | 0 | None |
 
 **Easy to maintain** means, in each step:
@@ -964,10 +964,9 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 |-----|-----|--------|---------------|
 | CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
 | CN9a | The stored baseline and Windows' numbers are old | OPEN · bot · S | The Mac's numbers are in "First", so the steps after this one may begin. Do: on a release build with nothing else running, save the baseline of every group (over an hour on the M1 Mac); on the laptop take each line of the table in "First" three times. Where: `python3 scripts/ui-bench.py --save-baseline`, `scripts/launch-latency.py`, `scripts/memory-check.py`, `scripts/binary-size.py`; this file. Test: none, a measurement. Done when: the Mac's baseline is of 0.10.7 or later, and the table has Windows' numbers. |
-| CN9d | The everyday things have steps they could do without | OPEN · person · S | Counted: the table is in "First". Do: the maintainer answers P1, P2 and P3 there; each yes becomes a step here, and each no is written beside it. The contract holds until then. Where: this file. Test: none, an answer. Done when: all three are answered. |
 | CN8 | The browser, the sizes and the papers | OPEN · split | The steps below |
 | CN8d | Nobody knows what it costs | OPEN · bot · S | Do: compare with CN9a's numbers, every line of the table in "First": the installed size of each package, memory at rest and with one torrent, the time from Add to a video's qualities. EDM at rest must run no connector. Where: `scripts/binary-size.py`, `scripts/memory-check.py`; the numbers in `docs/current.md`. Test: `nothing_runs_until_it_is_needed` in `crates/edm-core/tests/connectors.rs`. Done when: the numbers are written, and every limit holds; one that does not is shown to the maintainer before CN8e. |
-| CN8e | The contract does not know what the page does | OPEN · person · after CN8d · S | Do: with the maintainer's word, add rows for: one switched off, its rows waiting, one added, one removed. Where: `docs/behaviour-contract.md`, `docs/current.md`, `docs/how-it-works.md` (the programs EDM starts), `docs/user-guide.md`, `CHANGELOG.md`. Test: `python3 scripts/contract-coverage.py`. Done when: the maintainer said yes in words, and CI and `./scripts/verify.sh --qa` pass. |
+| CN8e | The contract's rows for connectors are not yet seen to hold | OPEN · bot · after CN8d · S | Written at the maintainer's word (2026-12-24): B120 to B124. Do: run the checks named here. Where: `docs/behaviour-contract.md`, `docs/current.md`, `docs/how-it-works.md` (the programs EDM starts), `docs/user-guide.md`, `CHANGELOG.md`. Test: `python3 scripts/contract-coverage.py`. Done when: the maintainer said yes in words, and CI and `./scripts/verify.sh --qa` pass. |
 
 ## Kani verification rules
 

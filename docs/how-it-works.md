@@ -253,8 +253,10 @@ registered with `--register`.
 
 The few programs of the system's own that EDM starts, each behind one named function in its
 crate's `platform` module, and why each is a program and not a call. EDM itself (the
-native host starting the window, Safari's relay starting the host), a program a person names (run
-when the queue is done or on a finished file, Open with's application) and a test's stand-in are
+native host starting the window, Safari's relay starting the host, its two connectors, which are
+EDM's own program with `--connector`), a program a person names (run when the queue is done or on a
+finished file, Open with's application, a connector of their own that is switched on: Python 3 or
+Node.js for its `.py` or `.js`, `connectors.md`) and a test's stand-in are
 not in this list.
 
 | Program | System | Function | What for | Why a program |

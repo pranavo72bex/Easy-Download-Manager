@@ -273,6 +273,26 @@ impl Downloads {
         self.offer_links(found, "Links on the clipboard", cx);
     }
 
+    /// Paste on the list: one link and nothing else is started at once, as Add URL's Download
+    /// starts it; anything else is as Add links from clipboard.
+    pub(crate) fn paste(&mut self, cx: &mut gpui::Context<Self>) {
+        use edm_desktop_base::add_url::{decide, Next};
+        let text = self.backend.platform.clipboard().unwrap_or_default();
+        let link = text.trim();
+        if edm_shell::app::links::links_in(&text) != [link] {
+            return self.add_from_clipboard(cx);
+        }
+        let settings = self.backend.settings();
+        let decided = decide(link, false, "", "", &settings, &self.rows);
+        if let Next::Says(words) = &decided.next {
+            self.say(words.to_string());
+        }
+        if self.system.clipboard.offered.as_deref() == Some(link) {
+            self.system.clipboard.dismiss_all();
+        }
+        self.after_add_url(decided, false, None, cx);
+    }
+
     /// `found` offered to tick under `title`, one already in the list unticked and said so.
     pub(crate) fn offer_links(
         &mut self,

@@ -4,6 +4,9 @@ Add URL takes the address of something to download. Open it with **Tasks ›
 Add URL…**, the toolbar's **Add URL** button, the tray icon's **Add URL…**,
 or Ctrl+N (⌘N on macOS).
 
+Quicker still: with one link copied, press **Ctrl+V** (**⌘V** on a Mac) on the
+list, and it starts.
+
 If the clipboard holds a link when it opens, the link is already in
 **Address**, selected, so a link you paste or type replaces it. Asked for
 again while it is open, Add URL comes to the front as it stands.

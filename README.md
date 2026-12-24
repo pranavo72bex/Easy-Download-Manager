@@ -484,7 +484,8 @@ It appears in EDM instead of in the browser, and downloads there.
   connected, **Catch downloads** on or off, the video panel on this site on
   or off, and **Open EDM**. It never downloads anything by itself.
 - **Download a link:** right-click it and choose **Download link with EDM**.
-- **Add a link by hand:** in EDM, click **Add URL** and paste it. Web
+- **Add a link by hand:** copy it and press **Ctrl+V** (**⌘V** on a Mac) on
+  EDM's list, or click **Add URL** and paste it. Web
   (`https://`), FTP (`ftp://`) and magnet links all work.
 - **Drag a link** from the browser onto EDM's window to download it.
 - **Unzip a finished download:** right-click a `.zip` in EDM's list and choose

@@ -31,6 +31,30 @@ fn links_on_the_clipboard_are_picked_and_put_in_the_main_queue() {
         .all(|r| r.queue == edm_core::MAIN_QUEUE && r.state == State::Paused));
 }
 
+/// Paste on the list starts the one link copied at once, and not twice; several open their list.
+#[test]
+fn a_link_pasted_on_the_list_starts_at_once_and_several_are_picked() {
+    let world = world();
+    let mut h = world.harness();
+    let link = world.url("file.zip");
+    clip(&mut h, &format!(" {link}\n"));
+    h.key("v", &["cmd"]);
+    h.until("the row done", |h| {
+        h.rows().iter().any(|r| r.state == State::Completed)
+    });
+    assert!(!h.dialog_open("Links on the clipboard"));
+    h.close_dialogs();
+    h.key("v", &["cmd"]);
+    assert_eq!(h.rows().len(), 1, "added twice");
+    h.close_dialogs();
+    clip(&mut h, &format!("{link} {}", world.url("other.pdf")));
+    h.key("v", &["cmd"]);
+    h.until("Links on the clipboard", |h| {
+        h.dialog_open("Links on the clipboard")
+    });
+    assert_eq!(h.rows().len(), 1);
+}
+
 /// Add links from clipboard offers an address already in the list unticked and says so.
 #[test]
 fn a_clipboard_link_already_listed_is_offered_unticked() {

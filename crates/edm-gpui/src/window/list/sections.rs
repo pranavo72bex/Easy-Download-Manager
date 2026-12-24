@@ -241,7 +241,7 @@ impl Downloads {
         )
         // Edit › Undo, Copy and Paste where no text field has the keys (a field's own come
         // first, in its context): Undo puts back what Remove took off, Copy copies the chosen
-        // downloads' links, and Paste takes the links on the clipboard.
+        // downloads' links, and Paste starts the link copied, or offers several to pick.
         .on_action(cx.listener(|this, _: &gpui_base::input::Undo, _, cx| {
             this.undo_remove(cx);
             cx.notify();
@@ -253,9 +253,8 @@ impl Downloads {
             }
         }))
         .on_action(cx.listener(|this, _: &gpui_base::input::Paste, _, cx| {
-            use edm_shell::app::commands::Command;
             if !this.bring_holder(cx) {
-                this.run(Command::AddFromClipboard, cx);
+                this.paste(cx);
             }
         }))
     }
