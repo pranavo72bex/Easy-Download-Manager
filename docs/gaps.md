@@ -86,7 +86,7 @@ limit below is not committed**, even if its own tests pass.
 
 | | Limit | Last measured | How |
 |---|---|---|---|
-| Opening EDM, 100 rows | No slower than CN9a's number | 0.42 s on an M1 Mac (0.39 to 0.48), 0.54 s with the file cache emptied (0.40 to 0.55); 0.67 s on the Windows laptop, from the older baseline | `ui-bench.py --only start` |
+| Opening EDM, 100 rows | No slower than CN9a's number | 0.42 s on an M1 Mac (0.39 to 0.48), 0.54 s with the file cache emptied (0.40 to 0.55); 0.36 s (0.31 to 0.42) and 0.37 s (0.35 to 0.44) after CN9c, where the build before it gave 0.46 s and 0.48 s the same hour, medians of 12, 2026-12-24; 0.67 s on the Windows laptop, from the older baseline | `ui-bench.py --only start` |
 | Click in the browser to the first request | No slower than CN9a's | On the Mac 87 ms cold (84 to 87), 51 ms warm (49 to 52) | `launch-latency.py` |
 | At rest | No connector running; memory no higher | 53 MB on the Mac (footprint, 43 to 54); 64 MB on Windows (resident), from the older baseline | `memory-check.py`, `ui-bench.py --only idle` |
 | EDM's program | No larger than CN9a's | 24,043,776 bytes (macOS arm64) | `binary-size.py` |
@@ -97,6 +97,13 @@ limit below is not committed**, even if its own tests pass.
 The Mac's numbers are medians of three runs of the release build of commit `5bc581af`, taken on
 2026-12-23. The baselines in `scripts/ui-bench-baselines/` are still of `f5c9d42d`: CN9a saves
 them again. A difference within the spread of the runs is no difference.
+
+**Where the time to open goes** (CN9c, M1 Mac, 100 rows, 2026-12-24, medians of 15). What is left
+over 30 ms is macOS's or the frame's own: the keyboard's layout (52 ms) and AppKit's application
+(43 ms), both asked by GPUI on the window's thread as it is made, the layout for the keys EDM binds
+before its first frame; the window (47 ms); the first draw (35 ms). Taken out: the system's store
+asked for a proxy password with no user name (34 ms), every installed font listed (59 ms), and the
+Mac's region asked of three programs during the first draw (37 ms).
 
 **Easy to maintain** means, in each step:
 
@@ -945,7 +952,6 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
 | CN9a | The stored baseline and Windows' numbers are old | OPEN · bot · S | The Mac's numbers are in "First", so the steps after this one may begin. Do: on a release build with nothing else running, save the baseline of every group (over an hour on the M1 Mac); on the laptop take each line of the table in "First" three times. Where: `python3 scripts/ui-bench.py --save-baseline`, `scripts/launch-latency.py`, `scripts/memory-check.py`, `scripts/binary-size.py`; this file. Test: none, a measurement. Done when: the Mac's baseline is of 0.10.7 or later, and the table has Windows' numbers. |
 | CN9b | EDM's program grew by a quarter and nobody can say why | OPEN · bot · after CN9a · M | Do: the macOS arm64 program was 19,952,080 bytes in the baseline of commit `f5c9d42d` and is 24,844,960 now. Run `cargo bloat --release -p edm-gpui --crates` at both, compare, and halve the search by commit where a crate's growth is not plain. Take out what is not used; write down what is, with its size. Where: `Cargo.toml` files, `[profile.release]`; `scripts/binary-size.json`. Test: `scripts/binary-size.py`. Done when: each growth over 200 KB has its reason in `docs/current.md`, and no limit of "First" is worse for it. |
-| CN9c | Where the time to open goes is not known | OPEN · bot · after CN9a · M | Do: read the start's own marks (`EDM_FINISH_TRACE`, `finish_trace::mark`), list the stages longest first, and put off until after the first drawn frame whatever that frame does not show. One change, one measurement, one commit; one that gains less than the spread of the runs is taken back. Where: `crates/edm-shell/src/shell/start.rs`, `crates/edm-gpui/src/lib.rs`. Test: `ui-bench.py --only start` before and after, in the commit. Done when: no stage over 30 ms is left that the first frame can do without. |
 | CN9d | The everyday things are not counted in clicks | OPEN · bot · after CN9a · S | Do: count the clicks and questions from a fresh install for: a link pasted, a link clicked in the browser, a video, a torrent, pausing all, finding a finished file. Give the maintainer the table with one proposal for each that has a step it could do without; the contract holds until they say yes. Where: `scripts/human-qa.py` drives it; the table goes here. Test: none, a count. Done when: the maintainer has answered each proposal and the yeses are steps here. |
 | CN9e | At rest, EDM works harder the longer the list is: 0.2% of a core with 100 rows, 1.3% with 10,000 (`scripts/ui-bench-baselines/darwin-arm64.json`) | OPEN · bot · after CN9a · M | Do: profile the idle spell with 10,000 rows, name what goes through every row while nothing changes, and do it only when the list changes. The cause is not known yet: find it before changing anything. Where: begin at `crates/edm-gpui/src/window/list/opening.rs` (the window's clock) and `window/tick.rs`. Test: `ui-bench.py --only idle --rows 100,10000` before and after, in the commit. Done when: 10,000 rows cost no more at rest than 100, within the spread of the runs. |
 | CN9f | Small clocks run while nothing happens (read in the code, their cost not measured) | OPEN · bot · after CN9a · S | Do: measure each first, and leave one that costs nothing. Click'n'Load, when switched on (it is off at first), looks for a connection every 200 ms: wait in `accept` instead, and have `apply` connect once to end it. The computer's accent is asked for every 5 s, on Linux by starting `gdbus` each time: ask when the window comes to the front. Where: `crates/edm-shell/src/clicknload.rs`, `crates/edm-desktop-base/src/platform/accent.rs`. Test: the Click'n'Load listener test still sees the port let go; a changed accent is taken up on coming to the front. Done when: at rest neither wakes EDM by a clock, or the measurement says why it stays. |
