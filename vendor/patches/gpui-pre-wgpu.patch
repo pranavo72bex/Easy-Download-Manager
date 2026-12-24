@@ -21,6 +21,8 @@ src/wgpu_context.rs:
   2. android-one-backend: the instance's backends from `backends()`.
   3. android-one-backend: `backends()`, one backend on Android, chosen
      before the window's surface is made.
+  4. software-gl: the order's words, for the next.
+  5. software-gl: software OpenGL tried before a software Vulkan.
 
 diff --git a/src/cosmic_text_system.rs b/src/cosmic_text_system.rs
 index 7750675..aca8182 100644
@@ -184,7 +186,7 @@ index 7750675..aca8182 100644
                  is_known_emoji_font: check_is_known_emoji_font(&face.post_script_name),
                  user_fallback_chain: Arc::from(Vec::new()),
 diff --git a/src/wgpu_context.rs b/src/wgpu_context.rs
-index b566578..8aff7c5 100644
+index b566578..2f52abd 100644
 --- a/src/wgpu_context.rs
 +++ b/src/wgpu_context.rs
 @@ -451,10 +451,18 @@ impl WgpuContext {
@@ -254,3 +256,22 @@ index b566578..8aff7c5 100644
      pub fn check_compatible_with_surface(&self, surface: &wgpu::Surface<'_>) -> anyhow::Result<()> {
          let caps = surface.get_capabilities(&self.adapter);
          if caps.formats.is_empty() {
+@@ -598,7 +635,7 @@ impl WgpuContext {
+     /// 2. Compositor GPU match — the GPU the display server is rendering on
+     /// 3. Device type (Discrete > Integrated > Other > Virtual > Cpu).
+     ///    "Other" ranks above "Virtual" because OpenGL seems to count as "Other".
+-    /// 4. Backend — prefer Vulkan/Metal/Dx12 over GL/etc.
++    /// 4. Backend — prefer Vulkan/Metal/Dx12 over GL/etc., but GL over a software Vulkan.
+     #[cfg(not(target_family = "wasm"))]
+     fn sort_adapters(
+         adapters: &mut [wgpu::Adapter],
+@@ -632,6 +669,9 @@ impl WgpuContext {
+                 wgpu::DeviceType::Cpu => 4,
+             };
+             let backend_priority: u8 = match info.backend {
++                // dm(software-gl): Mesa's software Vulkan (lavapipe) presents nothing on Xvfb,
++                // and no check here sees it: the window stayed black. Software OpenGL draws.
++                wgpu::Backend::Vulkan if info.device_type == wgpu::DeviceType::Cpu => 2,
+                 wgpu::Backend::Vulkan | wgpu::Backend::Metal | wgpu::Backend::Dx12 => 0,
+                 _ => 1,
+             };
