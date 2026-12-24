@@ -49,6 +49,8 @@ impl Options {
         let Some(view) = self.view.upgrade() else {
             return;
         };
+        // Not when the answer comes: another page may have said something by then.
+        self.says = None;
         let me = cx.entity().downgrade();
         view.update(cx, |view, cx| {
             view.later(
@@ -56,10 +58,10 @@ impl Options {
                 move |_, (all, wrong), cx| {
                     let _ = me.update(cx, |o, cx| {
                         o.connectors = Some(all);
-                        if wrong.is_none() {
-                            then(o, cx);
+                        match wrong {
+                            Some(wrong) => o.says = Some(wrong.into()),
+                            None => then(o, cx),
                         }
-                        o.says = wrong.map(Into::into);
                         cx.notify();
                     });
                 },

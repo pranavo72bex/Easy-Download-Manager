@@ -42,7 +42,8 @@
 "Folders" 40 107.5 95 128.5
 "Downloads" 40 137.5 111 158.5
 "Advanced" 40 180.5 103 201.5
-"Sign-ins" 40 210.5 103 231.5
+"Connectors" 40 210.5 118 231.5
+"Sign-ins" 40 240.5 103 261.5
 "Advanced" 228 16 758 45.5
 "Auto-saved" 787 19 853 37
 "Network" 245 74.5 843 95.5

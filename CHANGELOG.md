@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- **Connectors**, a new page in Options on a computer: add a small program of your own that finds the file behind a link, and switch it on or off.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
 
 ## App 0.10.8

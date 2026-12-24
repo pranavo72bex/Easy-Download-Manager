@@ -1672,8 +1672,8 @@ def walk(edm, origin):
     first = "Speed limit (KB/s, 0 for none)"
     # What is drawn before the first setting: the tabs, then the page's first heading.
     before = words[:words.index(first)] if first in words else []
-    tabs = ("General", "Browser", "Folders", "Downloads", "Advanced", "Sign-ins")
-    check("B43", "Options has six tabs with Advanced among them, and no Network or Proxy tab",
+    tabs = ("General", "Browser", "Folders", "Downloads", "Advanced", "Connectors", "Sign-ins")
+    check("B43", "Options has seven tabs with Advanced among them, and no Network or Proxy tab",
           bool(before) and all(tab in before for tab in tabs) and before.count("Network") == 1 and "Proxy" not in before,
           f"{before}")
     check("B43", "Advanced opens on the connection's settings, under their heading",

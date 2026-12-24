@@ -788,11 +788,12 @@ def options_by_hand(home):
     read back from the settings file."""
     print("\nOptions, tab by tab, with the real pointer")
     recording = "Recheck every (hours, 0 for manual)"
-    # The six tabs of contract row B43: the network's and the proxy's settings are parts of
+    # The seven tabs of contract row B43: the network's and the proxy's settings are parts of
     # Advanced's page, not tabs of their own.
     # Each tab is found by what is drawn at its top: the rest scrolls inside Options.
     tabs = [("General", "Language"), ("Browser", "Add EDM to your browser"), ("Folders", "Download folder"),
-            ("Downloads", "Connections per file"), ("Advanced", "Network"), ("Sign-ins", "Sites that need a sign-in")]
+            ("Downloads", "Connections per file"), ("Advanced", "Network"),
+            ("Connectors", "No connectors yet"), ("Sign-ins", "Sites that need a sign-in")]
     key("ctrl+comma")
     check("Ctrl+, opens Options", bool(wait_for(lambda: where("*", "General"), 10)))
 

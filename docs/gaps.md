@@ -867,8 +867,7 @@ have tests. How the files are used:
 
 ### Options › Connectors
 
-A seventh page, after Advanced. Row B43 of the contract says six pages, so the maintainer's word
-is needed for it (CN8e).
+A seventh page, after Advanced, on a computer (row B43 of the contract).
 
 - One line for each connector: name, version, "Comes with EDM" or "Added by you", Active / Off /
   Error (with the words), what it takes ("magnet links, .torrent"), a switch.
@@ -965,7 +964,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | CN8b | The extension takes magnets whatever is on | OPEN · bot · after CN8a · M | Do: leave a magnet or `.torrent` click to the browser while nothing that is on takes it; hide the video panel on YouTube while `edm.video` is off. Where: `crates/edm-catcher/src/web/page/clicks.rs` (`magnet_click`), `decide/{menu,media_panel}.rs`. Test: in `edm-catcher`: `a_magnet_is_left_when_nothing_takes_it`, `without_the_field_it_is_taken`. Done when: CI passes and the extension check in Edge does. |
 | CN8c | Settings of the two connectors stand in two places | OPEN · bot · after CN7d · S | Do: BitTorrent's settings stay in `settings.json` and on their page; the Connectors page's Configure for `edm.torrent` goes to that page. With the connector off that page says so at its top. Where: `options/pages/{connectors,torrents}.rs`. Test: `configure_goes_to_bittorrent`. Done when: CI passes. |
 | CN8d | Nobody knows what it costs | OPEN · bot · after CN7d · S | Do: compare with CN9a's numbers, every line of the table in "First": the installed size of each package, memory at rest and with one torrent, the time from Add to a video's qualities. EDM at rest must run no connector. Where: `scripts/binary-size.py`, `scripts/memory-check.py`; the numbers in `docs/current.md`. Test: `nothing_runs_until_it_is_needed` in `crates/edm-core/tests/connectors.rs`. Done when: the numbers are written, and every limit holds; one that does not is shown to the maintainer before CN8e. |
-| CN8e | The contract does not know the page | OPEN · person · after CN8b, CN8c, CN8d · S | Do: with the maintainer's word, change row B43 (seven pages) and add rows for: one switched off, its rows waiting, one added, one removed; then take `EDM_CONNECTORS` out. Where: `docs/behaviour-contract.md`, `docs/current.md`, `docs/how-it-works.md` (the programs EDM starts), `docs/user-guide.md`, `CHANGELOG.md`. Test: `python3 scripts/contract-coverage.py`. Done when: the maintainer said yes in words, and CI and `./scripts/verify.sh --qa` pass. |
+| CN8e | The contract does not know what the page does | OPEN · person · after CN8b, CN8c, CN8d · S | Do: with the maintainer's word, add rows for: one switched off, its rows waiting, one added, one removed. Where: `docs/behaviour-contract.md`, `docs/current.md`, `docs/how-it-works.md` (the programs EDM starts), `docs/user-guide.md`, `CHANGELOG.md`. Test: `python3 scripts/contract-coverage.py`. Done when: the maintainer said yes in words, and CI and `./scripts/verify.sh --qa` pass. |
 
 ## Kani verification rules
 

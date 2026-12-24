@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Options' rules, for every window: its six pages (B43) and the settings
+//! Options' rules, for every window: its seven pages (B43) and the settings
 //! each puts back with Restore defaults, the lists a person types as words,
 //! what OK keeps (only what Options changed, over what is in force now) and
 //! what it refuses, with the page to show the reason on. The pages' fields

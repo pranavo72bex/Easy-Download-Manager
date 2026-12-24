@@ -620,7 +620,7 @@ def main():
         # window in front would take its key.
         call("command.run", id="downloads.options")
         check("Options opens from its command", soon(lambda: "Options" in open_dialogs()))
-        # Options' tabs are General, Browser, Folders, Downloads, Advanced and Sign-ins
+        # Options' tabs are General, Browser, Folders, Downloads, Advanced, Connectors and Sign-ins
         # (contract row B43): the network's settings are a part of Advanced's page.
         human("ui.click", text="Advanced")
         check("clicking a tab changes the page", soon(lambda: "Network" in on_screen()))

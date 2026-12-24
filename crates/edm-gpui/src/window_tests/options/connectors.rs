@@ -70,6 +70,19 @@ fn site(name: &str, settings: serde_json::Value) -> serde_json::Value {
            "settings_schema": settings})
 }
 
+/// Whoever opens Options finds the page, with nothing set in EDM's environment.
+#[test]
+fn the_page_is_in_the_list() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    super::open_options(&mut h);
+    super::tab(&mut h, "Connectors");
+    h.until_shown("No connectors yet");
+    h.until_shown("Add from a folder…");
+    ok(&mut h);
+}
+
 #[test]
 fn one_is_switched_off_and_stays_off() {
     let _file = settings_file();

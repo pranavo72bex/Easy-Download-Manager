@@ -4,9 +4,9 @@ A connector is a small program of your own that tells EDM where a link's file
 is. EDM gives it the link, it answers with the file's address, and EDM does
 the rest: the name, the folder, resuming, checks and speed limits.
 
-It is not finished: start EDM with `EDM_CONNECTORS=1` in its environment to see
-**Options › Connectors**. There are none on a phone. What each button there
-does is in [Options › Connectors](guide/options-connectors.md).
+Connectors are added and switched on in **Options › Connectors**. There are
+none on a phone. What each button there does is in
+[Options › Connectors](guide/options-connectors.md).
 
 **A connector is not sandboxed.** It runs as a program of yours and can read,
 change and send whatever you can. Switch on only what you wrote or whose maker

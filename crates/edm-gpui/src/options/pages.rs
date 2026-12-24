@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Options' six pages (B43), each setting with its words and the
+//! Options' seven pages (B43), each setting with its words and the
 //! explanation under it: check boxes, the system's pop-ups and fields,
 //! sections under bold headings. A field's text goes into the draft as it
 //! is typed (`Options::put`); a check box, a pop-up or a button changes the

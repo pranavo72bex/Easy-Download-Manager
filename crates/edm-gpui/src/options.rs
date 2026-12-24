@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Options, a window of its own with six pages (B43) and their words, laid
+//! Options, a window of its own with seven pages (B43) and their words, laid
 //! out as macOS's own settings are: the pages as a tab view's segments at
 //! the top, each setting a check box, a pop-up or a field, with what it
 //! does under it, in sections under bold headings. OK keeps only what
@@ -19,7 +19,7 @@ pub(crate) use instant::help_page;
 /// Opening Options from the main window, and putting what it keeps in force there.
 mod open;
 mod pagelist;
-/// Its six pages (B43).
+/// Its seven pages (B43).
 pub(crate) mod pages;
 
 use std::collections::HashMap;
@@ -116,8 +116,6 @@ pub struct Options {
     /// The connectors, the first asked first; none until they are read, and none where the page
     /// is not shown.
     pub(crate) connectors: Option<Vec<edm_shell::connectors::Listed>>,
-    /// Whether there is a Connectors page.
-    pub(crate) has_connectors: bool,
     /// The settings of a connector being filled in.
     pub(crate) form: Option<pages::connectors::form::Form>,
     /// The question asked under a connector, by its ID.
@@ -405,9 +403,8 @@ impl Options {
     /// The pages there are, with their names.
     pub(crate) fn tabs(&self) -> Vec<(Tab, &'static str)> {
         let shown = |tab| match tab {
-            // No browser extension reaches EDM on a phone.
-            Tab::FileTypes => !crate::platform::ON_A_PHONE,
-            Tab::Connectors => self.has_connectors,
+            // No browser extension reaches EDM on a phone, and no program runs beside it there.
+            Tab::FileTypes | Tab::Connectors => !crate::platform::ON_A_PHONE,
             _ => true,
         };
         let all = options::TABS.into_iter();

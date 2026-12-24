@@ -1,7 +1,6 @@
 # Options › Connectors
 
-This page is not finished. It is shown only where EDM was started with
-`EDM_CONNECTORS=1` in its environment, and never on a phone.
+This page is on a computer only: a phone has no connectors.
 
 "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it."
 With none, the page says "No connectors yet".
