@@ -48,15 +48,6 @@ says **From** and the browser's name. With several addresses it says **and
   you picked in the panel. If the page turns out to hold
   several videos, Download details closes and [Playlist](playlist.md)
   opens instead.
-- **Part:** shown for a YouTube video, for a download the browser handed
-  over, or when a part is already asked for.
-  - **Only a part of the video:** tick it and give **from** and **to** as
-    minutes and seconds (`m:ss`, such as 4:10 and 4:45).
-  - Where the link starts partway in, the row says "This link starts at
-    …" with a **From …** button, which ticks the box and fills **from**.
-  - **Shape** (with a part): **As it is**, **Vertical 9:16** or **Square
-    1:1**.
-  - **Part as** (where the part can be made a GIF): **Video** or **GIF**.
 - **Size:** "Checking…" while EDM asks the server, then the size and the
   free space where it is going ("12.4 MB · 80.1 GB free"). It turns to the
   warning colour when the file will not fit. A video page says "Known once

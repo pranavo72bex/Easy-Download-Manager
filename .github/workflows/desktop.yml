@@ -207,6 +207,8 @@ jobs:
           # golden jobs' to report (ai-merge.sh). The phone goldens draw the phone's layout
           # (covering its code) whether or not they still match their baseline.
           cargo llvm-cov clean --workspace
+          # The connectors' program the tests start, which `cargo test --tests` does not build.
+          cargo llvm-cov run --no-report -p edm-core --example own_program --locked </dev/null
           cargo llvm-cov --no-report --workspace --locked --ignore-run-fail
           cargo llvm-cov --no-report -p edm-gpui --locked --ignore-run-fail --features phone-layout -- golden
           cargo llvm-cov report --summary-only --fail-under-lines "$floor" | tee coverage.txt

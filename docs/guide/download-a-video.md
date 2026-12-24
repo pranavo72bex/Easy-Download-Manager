@@ -21,9 +21,7 @@ Without the browser:
    **More options…**.
 3. Download details says "Reading the video’s qualities…", then shows each
    quality as a button with its size. Click one.
-4. To keep only a part, tick **Only a part of the video** and give **from**
-   and **to** (such as 4:10 and 4:45).
-5. Click **Start now**.
+4. Click **Start now**.
 
 A YouTube playlist or channel opens [Playlist](playlist.md) instead, with
 one quality for every video. More on qualities: [Videos and their

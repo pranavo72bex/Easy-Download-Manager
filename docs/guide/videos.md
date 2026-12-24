@@ -23,7 +23,7 @@ turns it off everywhere.
 
 With **Options › Connectors › Video pages › Ask where to save
 videos** on, [Download details](download-details.md) opens first, so you can choose the folder,
-the name, the quality and a part; off, the video starts at once.
+the name and the quality; off, the video starts at once.
 
 ## From an address
 
@@ -46,12 +46,6 @@ picked unless you choose another:
 Where the best qualities are copy-protected, EDM takes the best one that is
 not, and the row says "higher qualities are copy-protected, so the best one
 that is not was taken". EDM does not break copy protection.
-
-## A part of a video
-
-For a YouTube video, Download details has **Only a part of the video**: give
-**from** and **to** as minutes and seconds (such as 4:10 and 4:45) and only
-that part is downloaded. See [Download details](download-details.md).
 
 ## Subtitles, formats and live streams
 

@@ -476,10 +476,6 @@ It appears in EDM instead of in the browser, and downloads there.
   for videos; its row says so.
 - **Hide the video panel:** click its **×**: **Hide for now**, or **Never on
   this site**.
-- **Only a part of a video:** in EDM, **Add URL** with the video's address,
-  and in Download details tick **Only a part of the video** and give from
-  and to, such as 4:10 and 4:45. Only that part is fetched, as the site's
-  own picture and sound, cut to the second. (YouTube today.)
 - **A playlist or a channel:** **Add URL** with a YouTube or YouTube Music
   playlist address lists its videos with a tick each; pick the quality, or
   sound alone, and start. A channel's address (`/@name`, `/channel/…`,

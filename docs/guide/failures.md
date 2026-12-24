@@ -542,49 +542,6 @@ a new EDM with **Help › Check for updates**.
 - `the feed is larger than any feed`
   What came back was far larger than a feed is, so EDM stopped reading it.
 
-## Parts of a video ("Only a part of the video")
-
-**Only a part of the video** in **Download details** fetches the stretch
-between two times.
-
-- `a part can be cut only from a video page, an HLS or DASH stream or an MP4 file; this address is another kind of file`
-- `a part of a file can be cut only from a server that serves byte ranges and says how long the file is`
-- `this stream carries no index of its pieces, so a part of it cannot be cut: only a video whose streams do (YouTube's MP4) can`
-- `this video's streams are not plain files with an index, so a part of it cannot be cut`
-- `this video's streams are numbered pieces with no index, so a part of it cannot be cut`
-- `this video's streams have no index, so a part of it cannot be cut`
-- `this file has no index (moov) to cut a part by`
-  A part cannot be cut from this video, for the reason given. Download the
-  whole video instead.
-- `a part is cut from MP4 streams only, not WebM`
-  Choose an MP4 quality for the part.
-- `the video has nothing between … and …`
-- `that part is outside the stream's length`
-- `that part is outside the stream, or the stream does not say how long its pieces are`
-  The times asked for are past the end of the video. Check the part's
-  start and end times.
-- `this file's boxes do not add up, so no part can be cut`
-- `this file's index is too large`
-- `this stream's index does not add up`
-  The video's index, which says where each moment is, could not be used.
-  Download the whole video instead.
-- `the part could not be built: …`
-- `the part could not be cut: …`
-  The part came, but making the file from it failed; the reason follows.
-  Click **Retry**.
-- `reading the index stopped: …`
-- `building the part stopped: …`
-- `no part was asked for`
-  Checks inside EDM. They should not happen; click **Retry**.
-- `the MP3 could not be made: …`
-- `the GIF could not be made: …`
-- `the MP3 could not be written: …`
-- `making the MP3 stopped: …`
-- `the GIF could not be written: …`
-- `making the GIF stopped: …`
-  The sound or the part came, but turning it into an MP3 or a GIF failed;
-  the reason follows. The file it was made from is not removed.
-
 ## Streams (HLS, DASH, encryption)
 
 A stream is a video cut into many small pieces, listed in a playlist (HLS)
