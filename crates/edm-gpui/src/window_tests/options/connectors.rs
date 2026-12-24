@@ -98,11 +98,13 @@ fn one_is_switched_off_and_stays_off() {
     assert_eq!(taker(&mut h).as_deref(), Some("a.first"));
 
     open(&mut h);
-    // The last one drawn, the second's.
+    // The last one drawn, the second's: on Linux it begins below the window's edge.
+    h.reveal("Second site");
     h.click("Move up");
     h.until("the second to be asked first", |h| {
         taker(h).as_deref() == Some("b.second")
     });
+    h.reveal("Second site");
     h.click("Second site");
     h.until("the second to be off", |h| {
         taker(h).as_deref() == Some("a.first")
@@ -209,7 +211,7 @@ fn cookies_go_only_where_a_person_allowed_them() {
     let label = "Give First site my sign-in to the site of each link it takes";
     open(&mut h);
     h.click("Configure");
-    h.until_shown("The program can then act as you on that site.");
+    h.reveal("The program can then act as you on that site.");
     assert!(!h.shows_part("Save"), "it has nothing else to set");
 
     h.click(label);
@@ -328,6 +330,7 @@ fn trying_downloads_nothing() {
     let mut h = world.harness();
     let _own = with_stand_in(&mut h);
     open(&mut h);
+    h.reveal("Stand-in");
     h.click("Stand-in");
     h.until_shown("1 · Added by you · Off · a.example");
     h.click("Try it…");
@@ -366,6 +369,7 @@ fn a_bad_manifest_names_its_field() {
     let mut h = world.harness();
     let (_own, folder) = with_stand_in(&mut h);
     open(&mut h);
+    h.reveal("Stand-in");
     h.click("Try it…");
     h.until_shown("Address");
     h.fill("Address", "http://a.example/1");
