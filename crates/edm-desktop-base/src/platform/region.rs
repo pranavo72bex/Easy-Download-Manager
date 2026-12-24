@@ -73,15 +73,11 @@ fn ask() -> Option<Region> {
 
 #[cfg(target_os = "macos")]
 fn ask() -> Option<Region> {
+    // Read here rather than by `defaults`, whose three starts held the first draw 21 ms.
+    let kept = objc2_foundation::NSUserDefaults::standardUserDefaults();
     let read = |name: &str| {
-        let out = std::process::Command::new("defaults")
-            .args(["read", "-g", name])
-            .stderr(std::process::Stdio::null())
-            .output()
-            .ok()?;
-        out.status
-            .success()
-            .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        kept.stringForKey(&objc2_foundation::NSString::from_str(name))
+            .map(|value| value.to_string())
     };
     let mut region = from_code(&read("AppleLocale")?)?;
     if read("AppleICUForce24HourTime").as_deref() == Some("1") {
@@ -197,5 +193,21 @@ mod tests {
         // A language alone: its own habit.
         assert_eq!(from_code("fr").unwrap().decimal, ',');
         assert_eq!(from_code(""), None);
+    }
+
+    /// Read in EDM itself, the Mac's region is the one its own `defaults` names.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_macs_region_is_the_one_its_settings_name() {
+        let out = std::process::Command::new("defaults")
+            .args(["read", "-g", "AppleLocale"])
+            .output()
+            .unwrap();
+        // A Mac never set up (a build machine) may name none.
+        if out.status.success() {
+            let named = from_code(&String::from_utf8_lossy(&out.stdout)).unwrap();
+            let read = ask().unwrap();
+            assert_eq!((read.decimal, read.order), (named.decimal, named.order));
+        }
     }
 }
