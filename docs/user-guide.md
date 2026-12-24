@@ -122,8 +122,8 @@ over.
 ## Torrents
 
 Click a magnet link or open a `.torrent` file and EDM downloads it.
-**Options › Browser** shows which program opens magnet links and `.torrent`
-files, with a button to make it EDM. The first torrent makes Windows ask
+On Windows, **Options › Connectors › BitTorrent › Configure** shows which program
+opens magnet links and `.torrent` files, with a button to make it EDM. The first torrent makes Windows ask
 whether EDM may use the network: allow it and other peers can reach EDM, so
 torrents go faster.
 

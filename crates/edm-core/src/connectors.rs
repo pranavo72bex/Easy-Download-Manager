@@ -29,8 +29,7 @@ pub use linked::{set_linked, set_linked_engine, Linked, LinkedEngine};
 pub use once::ask_once;
 pub use process::{Process, Trouble};
 pub use registry::{Chosen, Connectors, Tried};
-pub(crate) use resolved::READS_PAGES;
-pub use resolved::RUNS_TORRENTS;
+pub use resolved::{READS_PAGES, RUNS_TORRENTS};
 pub use row::Row;
 pub use template::begin;
 

@@ -11,23 +11,6 @@ does. See [Options](options.md) for how the window works.
 · last heard … ago"; where it has not, **Add** opens the page to add the
 extension. **Check now** looks again, after you add or remove one.
 
-## Magnet links and .torrent files (Windows)
-
-**Magnet links open with:** and **.torrent files open with:** say which
-program Windows opens them with: EDM, **another program**, **nothing yet**,
-or **the app chosen in Windows’ Default apps**. It says **Looking…** while
-it asks Windows.
-
-- **Use EDM for magnet links** and **Use EDM for .torrent files** make EDM the
-  program that opens them.
-- **Give magnet links back** and **Give .torrent files back** return them to
-  the program that had them before.
-- "EDM keeps what another program had, and can give it back. Where Windows'
-  Default apps has a choice, that choice decides: change it in Settings,
-  Apps, Default apps."
-- "The first magnet link you click may make Windows ask which app opens it:
-  choose EDM there. EDM can't answer for you."
-
 ## The right-click menu
 
 **Items EDM adds to the browser’s right-click menu:** turn an item off to take

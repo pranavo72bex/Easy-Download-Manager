@@ -171,6 +171,7 @@ pub(super) fn connectors(
     p.note(t(
         "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.",
     ));
+    form::searched(o, p, window, cx);
     // Taken while they are drawn, for the form draws its boxes from `o`.
     let Some(all) = o.connectors.take() else {
         return;

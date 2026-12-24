@@ -735,7 +735,7 @@ the address came from your browser, play the video again and click
   A checksum fits one file, and this torrent has several. Download the
   torrent without a checksum.
 - `the peer blocklist at … could not be read: …`
-  The list set in **Options › Advanced** under **Block the peers listed at
+  The list set in **Options › Connectors › BitTorrent** under **Block the peers listed at
   this address (optional)** could not be read, so the torrent stopped.
   Check the address, or clear it.
 - `behind a proxy EDM finds peers only through http or https trackers, and this torrent lists none`

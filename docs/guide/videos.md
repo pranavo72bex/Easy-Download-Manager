@@ -21,8 +21,8 @@ turns it off everywhere.
   the player loads it, and try again.
 - You can also right-click a video and choose **Download media with EDM**.
 
-With **Options › General › Ask where to save videos** on, [Download
-details](download-details.md) opens first, so you can choose the folder,
+With **Options › Connectors › Video pages › Ask where to save
+videos** on, [Download details](download-details.md) opens first, so you can choose the folder,
 the name, the quality and a part; off, the video starts at once.
 
 ## From an address
@@ -35,8 +35,8 @@ video.
 
 ## Which quality is picked
 
-**Options › Downloads › Video quality** sets the quality picked unless you
-choose another:
+**Options › Connectors › Video pages › Video quality** sets the quality
+picked unless you choose another:
 
 - **Best available:** the tallest picture on offer.
 - **Up to 1080p**, **Up to 720p**, **Up to 480p:** the tallest picture at or
@@ -55,12 +55,13 @@ that part is downloaded. See [Download details](download-details.md).
 
 ## Subtitles, formats and live streams
 
-- **Options › Downloads › Embed subtitles in videos from player pages:** "A
-  video's subtitles are saved inside its file, to turn on in your player."
+- **Options › Connectors › Video pages › Embed subtitles in videos from
+  player pages:** "A video's subtitles are saved inside its file, to turn on in your player."
   It covers a DASH stream's subtitles too, where the stream lists each
   language as one WebVTT file, and an HLS stream's subtitle languages, saved
   inside its MP4 one language a track.
-- **Options › Downloads › Save streams that arrive as .ts as MP4:**
+- **Options › Connectors › Video pages › Save streams that arrive as .ts
+  as MP4:**
   "Streamed videos are saved as MP4 files, which more players open."
 - A live stream is recorded as it plays, until it ends or you stop it.
 - A YouTube premiere, or a live stream that has not begun, is waited for:

@@ -136,7 +136,7 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         identify_as_dm: settings.identify_as_dm,
         // The language a dubbed video's sound is taken in.
         sound_language: settings.downloads.sound_language.clone(),
-        // Options › Downloads › "Prefer H.264"; off takes the tallest picture.
+        // The Video pages connector's "Prefer H.264"; off takes the tallest picture.
         prefer_h264: settings.downloads.prefer_h264,
         // The second network, where one is chosen and no proxy is on: through
         // a proxy every connection must go by it, and one that did not would

@@ -153,10 +153,16 @@ fn ctrl_tab_moves_from_page_to_page() {
 #[test]
 fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     use edm_desktop_base::options::{tab_settings, TABS};
-    let fresh = serde_json::to_value(edm_shell::Settings::default()).unwrap();
+    // The two saved only while they are on.
+    let fresh = serde_json::to_value(edm_shell::Settings {
+        torrent_hide_identity: true,
+        torrent_no_upnp: true,
+        ..Default::default()
+    })
+    .unwrap();
     for (tab, _) in TABS {
         for key in tab_settings(tab) {
-            assert!(fresh.get(*key).is_some(), "{key} is no setting");
+            assert!(fresh.get(key).is_some(), "{key} is no setting");
         }
     }
     let world = world();

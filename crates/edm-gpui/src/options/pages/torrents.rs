@@ -3,11 +3,11 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Options' Browser page, and on Windows who opens magnet links and
-//! `.torrent` files.
+//! The settings of the BitTorrent connector: under it on the Connectors page, and on a phone,
+//! which has no such page, on Advanced. On Windows also who opens magnet links and `.torrent`
+//! files.
 
 use super::*;
-use edm_core::connectors::RUNS_TORRENTS;
 
 /// BitTorrent: the peers' blocklist and sharing a finished torrent.
 pub(super) fn bittorrent(
@@ -16,11 +16,9 @@ pub(super) fn bittorrent(
     window: &mut Window,
     cx: &mut Context<Options>,
 ) {
-    p.section(t("BitTorrent"));
-    let mut all = o.connectors.iter().flatten();
-    if all.any(|one| one.found.id == RUNS_TORRENTS && !one.choice.enabled) {
-        p.note(t("BitTorrent is switched off on the Connectors page."));
-    }
+    // Who opens them, Windows keeps.
+    #[cfg(windows)]
+    handlers(o, p, cx);
     let blocklist = input(
         o,
         window,
@@ -100,4 +98,120 @@ pub(super) fn bittorrent(
     if cfg!(windows) {
         p.note(t("The first torrent makes Windows ask whether EDM may use public and private networks. Allowed, other peers can reach EDM and torrents go faster; refused, EDM still downloads, reaching peers itself. Change it later in Windows Security, Firewall, Allow an app through firewall."));
     }
+}
+
+/// Who opens magnet links and `.torrent` files on this computer (Windows),
+/// each with a button that makes it EDM where
+/// it is not, and one that gives it back to the program that had it. Read
+/// beside the window as the page opens, and again after a change.
+#[cfg(windows)]
+fn handlers(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
+    use edm_shell::register::{self, Owner};
+    let screen = p.screen.clone();
+    if o.handlers.is_none() && !o.handlers_asked {
+        o.handlers_asked = true;
+        cx.spawn(async move |this, cx| {
+            let found = cx
+                .background_executor()
+                .spawn(async {
+                    (
+                        register::magnet_owner(register::run_reg),
+                        register::torrent_owner(register::run_reg),
+                    )
+                })
+                .await;
+            let _ = this.update(cx, |o, cx| {
+                o.handlers = Some(found);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+    let home = edm_shell::settings::home();
+    for magnet in [true, false] {
+        let owner = o.handlers.map(|(m, t)| if magnet { m } else { t });
+        let backup = if magnet {
+            register::magnet_backup(&home)
+        } else {
+            register::torrent_backup(&home)
+        };
+        let said = match owner {
+            None => t("Looking…"),
+            Some(Owner::Dm) => "EDM",
+            Some(Owner::Other) => t("another program"),
+            Some(Owner::Nobody) => t("nothing yet"),
+            Some(Owner::WindowsChoice) => t("the app chosen in Windows’ Default apps"),
+        };
+        let mut row = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(native::LABEL_GAP))
+            .child(screen.label(if magnet {
+                t("Magnet links open with:")
+            } else {
+                t(".torrent files open with:")
+            }))
+            .child(
+                div()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(screen.label(said)),
+            );
+        if matches!(owner, Some(Owner::Other | Owner::Nobody)) {
+            let take = if magnet {
+                t("Use EDM for magnet links")
+            } else {
+                t("Use EDM for .torrent files")
+            };
+            let backup = backup.clone();
+            row = row.child(
+                button(p, ("take-handler", usize::from(magnet)), take).on_click(cx.listener(
+                    move |o, _, _, cx| {
+                        let done =
+                            std::env::current_exe()
+                                .map_err(|e| e.to_string())
+                                .and_then(|exe| {
+                                    if magnet {
+                                        register::take_magnet_windows(
+                                            &exe,
+                                            &backup,
+                                            register::run_reg,
+                                        )
+                                    } else {
+                                        register::take_torrent_windows(
+                                            &exe,
+                                            &backup,
+                                            register::run_reg,
+                                        )
+                                    }
+                                });
+                        o.handlers_changed(done, cx);
+                    },
+                )),
+            );
+        }
+        if owner == Some(Owner::Dm) && backup.is_file() {
+            let give = if magnet {
+                t("Give magnet links back")
+            } else {
+                t("Give .torrent files back")
+            };
+            row = row.child(
+                button(p, ("give-handler", usize::from(magnet)), give).on_click(cx.listener(
+                    move |o, _, _, cx| {
+                        let done = if magnet {
+                            register::give_back_magnet_windows(&backup, register::run_reg)
+                        } else {
+                            register::give_back_torrent_windows(&backup, register::run_reg)
+                        };
+                        o.handlers_changed(done, cx);
+                    },
+                )),
+            );
+        }
+        p.add(row);
+    }
+    p.note(t("EDM keeps what another program had, and can give it back. Where Windows’ Default apps has a choice, that choice decides: change it in Settings, Apps, Default apps."));
+    // Windows' own chooser at a first magnet click is its question, not EDM's.
+    p.note(t("The first magnet link you click may make Windows ask which app opens it: choose EDM there. EDM can’t answer for you."));
 }

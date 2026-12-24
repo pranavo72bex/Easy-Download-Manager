@@ -47,8 +47,8 @@ For each one:
   saved, and its box says why: "Write a whole number", "From … to …",
   "… or more", "… or less" or "Choose one". A password or key is kept in the
   system's own store for passwords; its box then says only "Saved". Typing
-  replaces it, and emptying what you typed there forgets it. BitTorrent's opens its settings on
-  the [Advanced](options-advanced.md) page.
+  replaces it, and emptying what you typed there forgets it. The settings of EDM's own
+  two are below; those are kept at once, as the rest of Options.
 
 What may be said here:
 
@@ -71,3 +71,74 @@ What may be said here:
   connector off and on here to try it again.
 - "Its manifest does not take this link, so EDM would not ask it.": the trial
   asked all the same; `matchers` in its `manifest.json` is what to change.
+
+## Video pages' settings
+
+**Configure** under **Video pages** has them. On a phone they are on
+[Downloads](options-downloads.md) and [General](options-general.md).
+
+- **Ask where to save videos:** "Shows Download details before a video from
+  a page starts." Off, a video you pick in the browser's **Download video**
+  starts without asking.
+- **Video quality:** the quality a video is downloaded at unless you pick
+  another: **Best available**, **Up to 1080p**, **Up to 720p**, **Up to
+  480p** or **Audio only**. See [Videos and their qualities](videos.md).
+- **Sound language:** **The video’s own** (at first), or a language by its
+  own name: English, Español, Français, Deutsch and others. "Where a video
+  has its sound in several languages, this one is taken; where none speaks
+  it, the video's own." A dubbed video (a YouTube video with dubs, or a
+  stream offering several sound tracks) is saved with the one chosen.
+- **Embed subtitles in videos from player pages:** "A video's subtitles are
+  saved inside its file, to turn on in your player."
+- **Save streams that arrive as .ts as MP4:** "Streamed videos are saved as
+  MP4 files, which more players open."
+- **Prefer H.264:** on at first. "Above 1080p a video often comes as AV1 or
+  VP9, which some players cannot open. With this on, the tallest H.264
+  picture is taken instead."
+
+## BitTorrent's settings
+
+**Configure** under **BitTorrent** has them. On a phone they are on
+[Advanced](options-advanced.md).
+
+- **Block the peers listed at this address (optional):** "A list in the P2P
+  format, plain or gzipped, on the web or on this computer. One on the web
+  is fetched through the proxy and read again once a day; a torrent stops,
+  saying why, if the list can't be read."
+- **Keep sharing a finished torrent:** "Its files stay where they are, and
+  other peers are sent them until it has sent the times its size below, or
+  for the minutes below, whichever comes first. Off, a torrent stops once
+  its files are whole." It is off unless you turn it on, since sharing sends
+  from your connection.
+  - **Until it has sent (times its size)**
+  - **For at most (minutes)**
+  - **Send at most (KB/s, 0 for no limit)**
+- **Tell peers as little as possible about EDM:** "Peers and trackers are
+  given a plain name and a random id, with no version, instead of EDM’s own.
+  A tracker that refuses unknown clients may then refuse the torrent." Off at
+  first.
+- **Ask the router to open a port for torrents:** "Lets peers reach EDM
+  through the router, so torrents go faster. Off, EDM still downloads,
+  reaching peers itself. Not used behind a proxy or with no public
+  discovery." On at first.
+- "The first torrent makes Windows ask whether EDM may use public and private
+  networks. Allowed, other peers can reach EDM and torrents go faster;
+  refused, EDM still downloads, reaching peers itself. Change it later in
+  Windows Security, Firewall, Allow an app through firewall."
+
+On Windows these stand first:
+
+**Magnet links open with:** and **.torrent files open with:** say which
+program Windows opens them with: EDM, **another program**, **nothing yet**,
+or **the app chosen in Windows’ Default apps**. It says **Looking…** while
+it asks Windows.
+
+- **Use EDM for magnet links** and **Use EDM for .torrent files** make EDM the
+  program that opens them.
+- **Give magnet links back** and **Give .torrent files back** return them to
+  the program that had them before.
+- "EDM keeps what another program had, and can give it back. Where Windows'
+  Default apps has a choice, that choice decides: change it in Settings,
+  Apps, Default apps."
+- "The first magnet link you click may make Windows ask which app opens it:
+  choose EDM there. EDM can't answer for you."

@@ -29,7 +29,7 @@ says "The playlist could not be read:" and why.
   ticked. Every video is ticked when the list opens.
 - **Video quality:** one quality for every video: **Best available**, **Up
   to 1080p**, **Up to 720p**, **Up to 480p** or **Audio only**. It starts
-  at **Options › Downloads › Video quality**.
+  at **Options › Connectors › Video pages › Video quality**.
 - The list: each video's number, title and length ("3. Intro · 4:05"),
   with a tick box.
 - **Add for later:** adds the ticked videos to the Main queue without

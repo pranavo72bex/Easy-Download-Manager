@@ -451,18 +451,9 @@ fn pop_ups(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
         s.general.watch_clipboard,
         |s| s.start_copied = !s.start_copied,
     );
-    check(
-        p,
-        cx,
-        "ask-panel",
-        t("Ask where to save videos"),
-        s.general.ask_panel_downloads,
-        true,
-        |s| s.general.ask_panel_downloads = !s.general.ask_panel_downloads,
-    );
-    p.hint(t(
-        "Shows Download details before a video from a page starts.",
-    ));
+    if crate::platform::ON_A_PHONE {
+        video::ask_where(p, cx, s.general.ask_panel_downloads);
+    }
     // Not on a phone, where no browser extension hands EDM a download.
     if !crate::platform::ON_A_PHONE {
         check(

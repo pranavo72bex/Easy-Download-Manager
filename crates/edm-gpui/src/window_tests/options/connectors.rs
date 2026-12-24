@@ -397,21 +397,37 @@ fn a_connectors_choices_are_offered() {
     });
 }
 
-/// BitTorrent's settings stand on the Advanced page alone: Configure goes there, and that page
-/// says when the connector is off.
+/// The settings only videos or torrents have stand under their connector alone, and Configure
+/// opens and closes them.
 #[test]
-fn configure_goes_to_bittorrent() {
+fn a_connectors_own_settings_stand_under_it() {
     let _file = settings_file();
     let world = world();
     let mut h = world.harness();
     let _own = Own::new(&mut h, &[]);
+    let of = [
+        (0, "Video quality", Tab::Downloads),
+        (1, "Keep sharing a finished torrent", Tab::Advanced),
+    ];
     h.update(|view, cx| view.open_options_at(Tab::Connectors, cx));
     h.until("Options", |h| h.dialog_open("Options"));
     h.until_shown("BitTorrent");
-    // BitTorrent's: the one drawn last, Video pages', is counted first.
-    h.call("ui.click", json!({"text": "Configure", "nth": 1}))
-        .unwrap();
-    h.until_shown("Keep sharing a finished torrent");
-    let off = "BitTorrent is switched off on the Connectors page.";
-    h.until_shown(off);
+    let configure = |h: &mut Harness, nth: usize| {
+        h.call("ui.click", json!({"text": "Configure", "nth": nth}))
+            .unwrap();
+    };
+    for (nth, words, was) in of {
+        assert!(!h.shows(words), "{words} before Configure");
+        configure(&mut h, nth);
+        h.until_shown(words);
+        h.dialog(|o: &mut Options, _, cx| o.show(was, cx));
+        h.until("the other page", |h| !h.shows("Configure"));
+        assert!(!h.shows(words), "{words} on its old page");
+        h.dialog(|o: &mut Options, _, cx| o.show(Tab::Connectors, cx));
+        h.until_shown("BitTorrent");
+        if nth == 0 {
+            configure(&mut h, nth);
+            h.until("its settings closed", |h| !h.shows(words));
+        }
+    }
 }

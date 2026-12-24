@@ -6,6 +6,7 @@ the browser extension (`v*` tags) are versioned separately.
 ## Unreleased
 
 - **Connectors**, a new page in Options on a computer: add a small program of your own that finds the file behind a link, or downloads it itself, and switch it on or off. EDM's own two are there too: "Video pages" and "BitTorrent".
+- **The settings of videos and torrents** are now under their connector on that page: press **Configure**. General, Downloads, Advanced and Browser keep what is for every download. On Android they stay where they were.
 - The browser extension leaves magnet links and `.torrent` files to the browser while no connector that is on takes them, and hides its panel on YouTube while "Video pages" is off.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
 

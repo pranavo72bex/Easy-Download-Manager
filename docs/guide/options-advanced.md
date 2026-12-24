@@ -114,32 +114,5 @@ downloads** (each with **Its host** and **Its port**), and the **Automatic
 configuration script address (it chooses each site's proxy, in place of the
 above)**: see [Proxies](proxies.md).
 
-## BitTorrent
-
-"BitTorrent is switched off on the Connectors page." stands first here while it is: EDM then
-downloads no torrents.
-
-- **Block the peers listed at this address (optional):** "A list in the P2P
-  format, plain or gzipped, on the web or on this computer. One on the web
-  is fetched through the proxy and read again once a day; a torrent stops,
-  saying why, if the list can't be read."
-- **Keep sharing a finished torrent:** "Its files stay where they are, and
-  other peers are sent them until it has sent the times its size below, or
-  for the minutes below, whichever comes first. Off, a torrent stops once
-  its files are whole." It is off unless you turn it on, since sharing sends
-  from your connection.
-  - **Until it has sent (times its size)**
-  - **For at most (minutes)**
-  - **Send at most (KB/s, 0 for no limit)**
-- **Tell peers as little as possible about EDM:** "Peers and trackers are
-  given a plain name and a random id, with no version, instead of EDM’s own.
-  A tracker that refuses unknown clients may then refuse the torrent." Off at
-  first.
-- **Ask the router to open a port for torrents:** "Lets peers reach EDM
-  through the router, so torrents go faster. Off, EDM still downloads,
-  reaching peers itself. Not used behind a proxy or with no public
-  discovery." On at first.
-- "The first torrent makes Windows ask whether EDM may use public and private
-  networks. Allowed, other peers can reach EDM and torrents go faster;
-  refused, EDM still downloads, reaching peers itself. Change it later in
-  Windows Security, Firewall, Allow an app through firewall."
+On a phone, the settings of [torrents](options-connectors.md#bittorrents-settings)
+follow here, under **BitTorrent**.

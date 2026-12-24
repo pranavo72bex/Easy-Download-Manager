@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use super::super::*;
 use edm_core::connectors::manifest::Field;
 use edm_core::connectors::settings::{Tag, Wrong};
-use edm_core::connectors::RUNS_TORRENTS;
+use edm_core::connectors::{READS_PAGES, RUNS_TORRENTS};
 use edm_shell::connectors::{Listed, Secrets};
 use serde_json::Value;
 
@@ -23,6 +23,9 @@ pub(crate) struct Form {
     /// What was typed or chosen and is not saved yet, by key.
     given: HashMap<String, Value>,
 }
+
+/// The connectors whose settings are EDM's own, in `settings.json`: OK keeps them.
+const OWN: [&str; 2] = [READS_PAGES, RUNS_TORRENTS];
 
 /// The key its box has among Options' fields.
 const BOX: &str = "connector";
@@ -163,20 +166,41 @@ pub(super) fn opener(
     cx: &mut Context<Options>,
 ) -> Option<gpui::Stateful<gpui::Div>> {
     let manifest = one.found.manifest.as_ref().ok()?;
-    // BitTorrent's settings are EDM's own, on the Advanced page.
-    let bittorrent = one.found.id == RUNS_TORRENTS;
-    if manifest.settings_schema.is_empty() && !manifest.wants_cookies() && !bittorrent {
+    let empty = manifest.settings_schema.is_empty() && !manifest.wants_cookies();
+    if empty && !OWN.contains(&one.found.id.as_str()) {
         return None;
     }
     let one = one.clone();
     let button = button(p, ("connector-form", at), t("Configure"));
     Some(button.on_click(cx.listener(move |o, _, _, cx| {
-        if bittorrent {
-            o.to_bittorrent = true;
-            return o.show(Tab::Advanced, cx);
-        }
         o.configure(&one, cx);
     })))
+}
+
+/// The settings EDM itself keeps for the connector `id`.
+fn own(o: &mut Options, p: &mut Page, id: &str, window: &mut Window, cx: &mut Context<Options>) {
+    match id {
+        READS_PAGES => {
+            video::video(o, p, cx);
+            video::ask_where(p, cx, o.draft.general.ask_panel_downloads);
+        }
+        RUNS_TORRENTS => torrents::bittorrent(o, p, window, cx),
+        _ => {}
+    }
+}
+
+/// While Options is searched, all of them, open or not.
+pub(super) fn searched(
+    o: &mut Options,
+    p: &mut Page,
+    window: &mut Window,
+    cx: &mut Context<Options>,
+) {
+    if o.is_searched(cx) {
+        for id in OWN {
+            own(o, p, id, window, cx);
+        }
+    }
 }
 
 /// The settings of `one`, where they are open. The labels are its writer's, shown as they are.
@@ -213,9 +237,16 @@ pub(super) fn form(
         })));
         p.hint(t("The program can then act as you on that site."));
     }
-    if manifest.settings_schema.is_empty() {
-        return;
+    if !o.is_searched(cx) {
+        own(o, p, &one.found.id, window, cx);
     }
+    let Some(form) = o
+        .form
+        .as_ref()
+        .filter(|_| !manifest.settings_schema.is_empty())
+    else {
+        return;
+    };
     let now: Vec<Value> = manifest
         .settings_schema
         .iter()

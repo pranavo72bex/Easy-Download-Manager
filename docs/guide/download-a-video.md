@@ -9,7 +9,7 @@ How to save a video from the page it plays on, step by step.
 3. Click **Download video**. Where the video comes in several qualities,
    its ▾ lists each first, tallest first, with its size, then the sound
    alone: click the one you want.
-4. With **Options › General › Ask where to save videos** on,
+4. With **Options › Connectors › Video pages › Ask where to save videos** on,
    [Download details](download-details.md) opens: choose the folder and the
    name, and click **Start now**. Off, the video starts at once.
 

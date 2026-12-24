@@ -8,7 +8,7 @@
 //! sections under bold headings. A field's text goes into the draft as it
 //! is typed (`Options::put`); a check box, a pop-up or a button changes the
 //! draft at once. On Windows: who opens magnet links and `.torrent` files
-//! (Browser) and Dial Up / VPN (Advanced).
+//! (Connectors) and Dial Up / VPN (Advanced).
 
 use edm_desktop_base::i18n::{t, tf};
 use edm_desktop_base::options::{self, Tab};
@@ -35,6 +35,7 @@ mod phone_rules;
 mod sign_ins;
 mod torrents;
 mod trusted_root;
+mod video;
 
 /// A field for a number.
 const NUMBER: f32 = native::NUMBER_FIELD;

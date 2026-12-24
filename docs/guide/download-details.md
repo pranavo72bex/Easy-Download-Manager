@@ -6,7 +6,7 @@ and whether it starts now or waits in a queue. It opens:
 - after **OK** in [Add URL](add-url.md);
 - for a download your browser hands over, when **Options › General › Ask
   where to save browser downloads** is on, and for a video from a page
-  when **Ask where to save videos** is on;
+  when **Options › Connectors › Video pages › Ask where to save videos** is on;
 - for a link you copy, when **Options › General › Offer to download links
   I copy** is on and you click **Download** on the offer above the list
   (or at once, with **Take a copied link at once, without offering it
@@ -42,8 +42,8 @@ says **From** and the browser's name. With several addresses it says **and
 - **Quality:** for a video page or a YouTube video. It says "Reading the
   video's qualities…" and then shows each quality as a button, with its
   size where known ("1080p MP4" over "275.0 MB"; "Sound only" for the
-  sound alone). The one picked at first follows **Options › Downloads ›
-  Video quality**. For a download the browser's video panel handed over,
+  sound alone). The one picked at first follows **Options › Connectors ›
+  Video pages › Video quality**. For a download the browser's video panel handed over,
   where the window lists no qualities itself, this row shows the quality
   you picked in the panel. If the page turns out to hold
   several videos, Download details closes and [Playlist](playlist.md)

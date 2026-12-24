@@ -14,7 +14,7 @@ use crate::probe::sanitize;
 const MOST: usize = 5_000;
 
 /// The one connector that hands over a page as it was read.
-pub(crate) const READS_PAGES: &str = "edm.video";
+pub const READS_PAGES: &str = "edm.video";
 
 /// The one that runs torrents, where none a person added takes them.
 pub const RUNS_TORRENTS: &str = "edm.torrent";

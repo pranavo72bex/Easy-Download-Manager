@@ -7,6 +7,7 @@
 //! what that put in force on the queue and wrote down.
 
 use edm_core::State;
+use serde_json::json;
 
 use crate::harness::world::{payload, world};
 use crate::harness::{saved_settings, settings_file, Harness};
@@ -33,6 +34,24 @@ pub(super) fn tab(h: &mut Harness, name: &str) {
                 .any(|(tab, words)| *tab == o.tab && *words == name)
         })
     });
+}
+
+/// The connectors that come with EDM, by their place on the page.
+const VIDEO: usize = 0;
+const BITTORRENT: usize = 1;
+
+/// The settings of the connector at `nth`, open on the Connectors page.
+fn configure(h: &mut Harness, nth: usize) {
+    tab(h, "Connectors");
+    h.until_shown("BitTorrent");
+    h.call("ui.click", json!({"text": "Configure", "nth": nth}))
+        .unwrap();
+    h.until_shown(
+        [
+            "Video quality",
+            "Block the peers listed at this address (optional)",
+        ][nth],
+    );
 }
 
 /// Done, and Options gone.
@@ -218,7 +237,7 @@ fn site_limits_attempts_and_the_timeout_are_set_in_options_and_reach_the_queue()
     assert!(kept(&mut h).advanced.host_limits.is_empty());
 }
 
-/// Options › Downloads › Sound language: a language picked from its pop-up
+/// Options › Connectors › Video pages › Sound language: a language picked from its pop-up
 /// is kept on OK and written down, and the video's own picked again is the empty value.
 #[test]
 fn a_sound_language_picked_in_options_is_kept() {
@@ -226,7 +245,7 @@ fn a_sound_language_picked_in_options_is_kept() {
     let world = world();
     let mut h = world.harness();
     open_options(&mut h);
-    tab(&mut h, "Downloads");
+    configure(&mut h, VIDEO);
     h.reveal("Sound language");
     // A new install takes each video's own sound.
     h.reveal("The video’s own");
@@ -238,7 +257,7 @@ fn a_sound_language_picked_in_options_is_kept() {
     assert_eq!(saved_settings()["sound_language"], "es");
     // And back to the video's own.
     open_options(&mut h);
-    tab(&mut h, "Downloads");
+    configure(&mut h, VIDEO);
     h.reveal("Español");
     h.click("Español");
     h.click("The video’s own");
@@ -248,7 +267,7 @@ fn a_sound_language_picked_in_options_is_kept() {
     assert_eq!(saved_settings()["sound_language"], "");
 }
 
-/// Options › Downloads › Prefer H.264: on for a new install (2026-12-14), ticked off it is kept
+/// Options › Connectors › Video pages › Prefer H.264: on for a new install (2026-12-14), ticked off it is kept
 /// and written down, and the box shows it off when Options opens again; ticked on again it is
 /// kept on.
 #[test]
@@ -257,7 +276,7 @@ fn prefer_h264_ticked_in_options_is_kept() {
     let world = world();
     let mut h = world.harness();
     open_options(&mut h);
-    tab(&mut h, "Downloads");
+    configure(&mut h, VIDEO);
     h.reveal("Prefer H.264");
     assert!(kept(&mut h).downloads.prefer_h264);
     h.click("Prefer H.264");
@@ -265,7 +284,7 @@ fn prefer_h264_ticked_in_options_is_kept() {
     assert!(!kept(&mut h).downloads.prefer_h264);
     assert_eq!(saved_settings()["prefer_h264"], false);
     open_options(&mut h);
-    tab(&mut h, "Downloads");
+    configure(&mut h, VIDEO);
     h.reveal("Prefer H.264");
     assert!(h.dialog(|o: &mut Options, _, _| !o.draft.downloads.prefer_h264));
     h.click("Prefer H.264");
@@ -304,9 +323,10 @@ fn a_sound_language_the_list_lacks_is_shown_as_itself_and_kept() {
     own.downloads.sound_language = "eo".into();
     let mut h = world.harness_with(own);
     open_options(&mut h);
-    tab(&mut h, "Downloads");
+    configure(&mut h, VIDEO);
     h.reveal("Sound language");
     h.reveal("eo");
+    tab(&mut h, "Downloads");
     h.fill("Files at once", "4");
     ok(&mut h);
     let downloads = kept(&mut h).downloads;
@@ -530,15 +550,15 @@ fn a_sound_file_is_chosen_for_each_event_in_options() {
     assert!(!kept(&mut h).sounds.contains_key("queue_done"));
 }
 
-/// Options › Browser says who opens magnet links and .torrent files on this computer, read
+/// Options › Connectors › BitTorrent says who opens magnet links and .torrent files on this computer, read
 /// from Windows' keys (read only: the test clicks no button that would write them).
 #[cfg(target_os = "windows")]
 #[test]
-fn file_types_says_who_opens_magnet_links_and_torrent_files() {
+fn bittorrent_says_who_opens_magnet_links_and_torrent_files() {
     let world = world();
     let mut h = world.harness();
     open_options(&mut h);
-    tab(&mut h, "Browser");
+    configure(&mut h, BITTORRENT);
     h.reveal("Magnet links open with:");
     h.reveal(".torrent files open with:");
     h.until_within(
@@ -549,7 +569,7 @@ fn file_types_says_who_opens_magnet_links_and_torrent_files() {
     h.key("escape", &[]);
 }
 
-/// Options › Advanced › BitTorrent turns on keeping a finished torrent shared, with its ratio,
+/// Options › Connectors › BitTorrent turns on keeping a finished torrent shared, with its ratio,
 /// time and upload limit; off in a new EDM.
 #[test]
 fn keeping_a_finished_torrent_shared_is_set_in_options() {
@@ -558,7 +578,7 @@ fn keeping_a_finished_torrent_shared_is_set_in_options() {
     let mut h = world.harness();
     assert!(!kept(&mut h).torrent_share);
     open_options(&mut h);
-    tab(&mut h, "Advanced");
+    configure(&mut h, BITTORRENT);
     h.reveal("Keep sharing a finished torrent");
     h.click("Keep sharing a finished torrent");
     h.fill("Until it has sent (times its size)", "2");
@@ -572,14 +592,14 @@ fn keeping_a_finished_torrent_shared_is_set_in_options() {
     assert_eq!(settings.torrent_upload_limit, 100);
     // Turned off again.
     open_options(&mut h);
-    tab(&mut h, "Advanced");
+    configure(&mut h, BITTORRENT);
     h.reveal("Keep sharing a finished torrent");
     h.click("Keep sharing a finished torrent");
     ok(&mut h);
     assert!(!kept(&mut h).torrent_share);
 }
 
-/// Options › Advanced › BitTorrent holds what a torrent tells peers and the router: as before in a
+/// Options › Connectors › BitTorrent holds what a torrent tells peers and the router: as before in a
 /// new EDM (the router asked, the client named), each turned the other
 /// way by its switch.
 #[test]
@@ -590,7 +610,7 @@ fn what_a_torrent_tells_peers_is_set_in_options() {
     let first = kept(&mut h);
     assert!(!first.torrent_hide_identity && !first.torrent_no_upnp);
     open_options(&mut h);
-    tab(&mut h, "Advanced");
+    configure(&mut h, BITTORRENT);
     h.reveal("Tell peers as little as possible about EDM");
     h.click("Tell peers as little as possible about EDM");
     h.reveal("Ask the router to open a port for torrents");
@@ -657,6 +677,12 @@ fn options_search_finds_a_setting_on_any_page() {
     h.until("Advanced open", |h| {
         h.dialog(|o: &mut Options, _, _| o.tab == edm_desktop_base::options::Tab::Advanced)
     });
+    // Those of the connectors too, whose own settings are closed.
+    for words in ["Prefer H.264", "Keep sharing a finished torrent"] {
+        set(&mut h, words);
+        h.until_shown("Connectors");
+        h.until_shown(words);
+    }
     set(&mut h, "zzzz");
     h.until_shown("No setting says “zzzz”.");
 }

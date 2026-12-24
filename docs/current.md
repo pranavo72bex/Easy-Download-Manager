@@ -182,6 +182,9 @@ files. It does not:
   to change for EDM's own new crates alone, so a connector is added from a folder and never from a
   zip file, and a person's own connector to run with the Python or Node they have: the one exception
   to "no helper program". EDM's own two stay EDM's own program.
+- 2026-12-24: on a computer, the settings only videos or torrents have stand under their connector
+  in Options › Connectors, opened with Configure (B43), at the maintainer's words "Setting should be move to connector as well. for example there is torrent related settings or video download related which is specific to them should move to connector. only keep the settings which is speicific to download manager."
+  They keep their names in `settings.json`. A phone keeps them on General, Downloads and Advanced.
 - 2026-12-24: on a computer, EDM's own reader of video pages is the connector "Video pages" in
   Options › Connectors, a program EDM starts when a video page is read and which ends after a
   minute with nothing to do. It comes switched on. Switched off, a video page fails with "Video
