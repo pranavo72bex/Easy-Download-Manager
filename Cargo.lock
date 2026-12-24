@@ -2126,6 +2126,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "edm-connector-torrent"
+version = "0.10.7"
+dependencies = [
+ "axum",
+ "edm-connector",
+ "edm-net",
+ "edm-torrent",
+ "librqbit",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
 name = "edm-connector-video"
 version = "0.10.7"
 dependencies = [
@@ -2364,6 +2379,7 @@ dependencies = [
  "bytes",
  "librqbit",
  "librqbit-peer-protocol",
+ "percent-encoding",
  "tempfile",
  "tokio",
  "tokio-util",

@@ -14,9 +14,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
-use std::future::Future;
-use std::time::Duration;
-
 use super::engine::Engine;
 
 /// Whether every finished torrent's sharing is held, as the downloads are (`hold_sharing`).
@@ -87,41 +84,3 @@ impl Follow {
         }
     }
 }
-
-/// How often a magnet still finding its metadata looks at the network.
-pub(super) const LOOK: Duration = Duration::from_secs(1);
-
-/// Runs `attempt` (a magnet's add, which waits for its metadata from peers, trackers and the
-/// DHT) again from the start each time `moves()` says the network changed while it waited: the
-/// lookup it began asked from an address the computer no longer has, and with no peer answering
-/// it waits with no end. The attempt dropped, its half-made lookup goes with it, and the new
-/// one asks from the address now. A result, good or bad, ends it.
-pub(super) async fn retried_on_move<T, F, Fut>(
-    moves: impl Fn() -> u64,
-    look: Duration,
-    mut attempt: F,
-) -> T
-where
-    F: FnMut() -> Fut,
-    Fut: Future<Output = T>,
-{
-    loop {
-        let began = moves();
-        let run = attempt();
-        tokio::pin!(run);
-        let mut tick = tokio::time::interval(look);
-        loop {
-            tokio::select! {
-                result = &mut run => return result,
-                _ = tick.tick() => {
-                    if moves() != began {
-                        break;
-                    }
-                }
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests;

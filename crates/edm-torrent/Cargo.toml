@@ -21,6 +21,8 @@ librqbit-peer-protocol.workspace = true
 bytes.workspace = true
 # The token that shuts a session down, which edm-core also keeps for a shared torrent.
 tokio-util.workspace = true
+# A magnet's trackers, read and written as they stand in the link.
+percent-encoding.workspace = true
 url.workspace = true
 # The task that keeps the DHT's nodes for the next session (a timer, and the file written off
 # the runtime's threads).

@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 
 use std::path::{Path, PathBuf};
 
-use engine::{Engine, Setup, Source, State, Stats};
+use engine::{internal, swarm_proxy, Engine, Setup, Source, State, Stats};
 use futures_util::StreamExt;
 use tokio::sync::mpsc::Sender;
 use tokio_util::sync::CancellationToken;
@@ -40,7 +40,6 @@ mod placing;
 mod remote;
 pub(crate) mod republish;
 mod run;
-mod trackers;
 use blocklist::blocklist_file;
 pub use chosen::{Share, TorrentPrivacy};
 pub(crate) use follow::{ask_announce, hold_sharing};
@@ -52,7 +51,6 @@ use placing::folder_name;
 use placing::place;
 pub use remote::download_through;
 use run::*;
-use trackers::{magnet_with_trackers, tcp_trackers_of, tcp_trackers_of_magnet, with_trackers};
 
 /// A torrent's swarm as its engine last saw it: shown beside the bytes, as
 /// a torrent has peers where a file has connections.
@@ -350,7 +348,7 @@ pub async fn download_torrent(
     report: Option<Sender<Update>>,
 ) -> Result<Finished, Error> {
     refused_here(url, options)?;
-    let connect = swarm_proxy(options.proxy_for(url).as_deref())?;
+    let connect = swarm_proxy(options.proxy_for(url).as_deref()).map_err(internal)?;
     let proxied = connect.is_some();
     // Behind a proxy, or asked to keep to the trackers: no DHT, no local discovery.
     let private = proxied || options.torrent.no_public_discovery;
@@ -551,7 +549,7 @@ async fn share_until(
     privacy: TorrentPrivacy,
     token: &CancellationToken,
 ) -> Result<bool, Error> {
-    let connect = swarm_proxy(proxy.as_deref())?;
+    let connect = swarm_proxy(proxy.as_deref()).map_err(internal)?;
     let proxied = connect.is_some();
     let private = proxied || no_public_discovery;
     let upload_bps = u32::try_from(share.upload_kbps.saturating_mul(crate::KB))
@@ -639,32 +637,6 @@ fn high_water(before: Option<u64>, progress: u64, total: Option<u64>) -> u64 {
     progress
         .min(total.unwrap_or(u64::MAX))
         .max(before.unwrap_or(0))
-}
-
-/// How the swarm is reached when a proxy is configured.
-///
-/// The engine can carry trackers and peers over SOCKS5 and nothing else. An
-/// HTTP proxy cannot carry a peer connection, so a torrent on a machine with
-/// one configured is refused with the reason rather than sent out around it.
-fn swarm_proxy(proxy: Option<&str>) -> Result<Option<String>, Error> {
-    let Some(proxy) = proxy else {
-        return Ok(None);
-    };
-    /* The engine names SOCKS5 `socks5://` and refuses `socks5h://`, which is
-     * what EDM's settings hand out so names resolve at the proxy. Peers are
-     * addresses already; only a tracker's name differs between the two. */
-    let proxy = match proxy.strip_prefix("socks5h://") {
-        Some(rest) => format!("socks5://{rest}"),
-        None => proxy.to_string(),
-    };
-    if !proxy.starts_with("socks5://") {
-        return Err(Error::Internal(
-            "a torrent can only go through a SOCKS5 proxy; the configured proxy is not one, \
-             and BitTorrent will not go around it"
-                .into(),
-        ));
-    }
-    Ok(Some(proxy))
 }
 
 /// The shared download ceiling, in the shape the engine wants it.

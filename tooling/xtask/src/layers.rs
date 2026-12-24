@@ -170,6 +170,12 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             // EDM's network: how a server is reached, whatever is fetched; edm-js
             // runs the proxy script. No window.
             "edm-net" => (&["edm-js"], true, false),
+            // BitTorrent as a connector: no window, and nothing of the core's.
+            "edm-connector-torrent" => (
+                &["edm-connector", "edm-js", "edm-net", "edm-torrent"],
+                true,
+                false,
+            ),
             // The reader of video pages: no window, and nothing of the core's.
             "edm-connector-video" => (
                 &["edm-connector", "edm-js", "edm-media", "edm-net"],

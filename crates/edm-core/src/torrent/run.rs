@@ -15,37 +15,23 @@ pub(super) async fn source_of(
     options: &Options,
     proxied: bool,
 ) -> Result<Source, Error> {
-    let add = if is_magnet(url) {
-        // In the spelling the engine looks for: it matches `magnet:` exactly.
-        let rest = url.trim().get(7..).unwrap_or_default();
-        let magnet = magnet_with_trackers(&format!("magnet:{rest}"), &options.torrent.trackers);
-        Source::Magnet(if proxied {
-            tcp_trackers_of_magnet(&magnet)?
-        } else {
-            magnet
-        })
-    } else if let Some(path) = local_file(url) {
+    let extra = &options.torrent.trackers;
+    if is_magnet(url) {
+        return Source::magnet(url, extra, proxied).map_err(internal);
+    }
+    let bytes = if let Some(path) = local_file(url) {
         // A .torrent on this computer, opened with EDM from a file manager.
-        let bytes = tokio::fs::read(&path).await.map_err(|e| {
+        tokio::fs::read(&path).await.map_err(|e| {
             Error::Internal(format!(
                 "could not read the torrent file {}: {e}",
                 path.display()
             ))
-        })?;
-        let bytes = with_trackers(&bytes, &options.torrent.trackers)?;
-        Source::File(
-            if proxied {
-                tcp_trackers_of(&bytes)?
-            } else {
-                bytes
-            }
-            .into(),
-        )
+        })?
     } else {
         // Fetched with EDM's client rather than librqbit's, so a .torrent
         // behind a proxy is reachable exactly as a file would be, and with
         // the page's referrer, so one served only to its own page is too.
-        let bytes = crate::download::or_stop(
+        crate::download::or_stop(
             &options.control,
             fetch_metainfo(
                 client,
@@ -54,29 +40,16 @@ pub(super) async fn source_of(
                 options.sign_in.as_ref(),
             ),
         )
-        .await?;
-        let bytes = with_trackers(&bytes, &options.torrent.trackers)?;
-        Source::File(
-            if proxied {
-                tcp_trackers_of(&bytes)?
-            } else {
-                bytes
-            }
-            .into(),
-        )
+        .await?
     };
-    Ok(add)
+    Source::file(&bytes, extra, proxied).map_err(internal)
 }
 
 /// Tells the row the magnet link of what the torrent is added from, for Copy magnet link: a magnet
 /// as it came, a `.torrent`'s own.
 pub(super) async fn tell_magnet(report: Option<&Sender<Update>>, add: &Source) {
     let Some(report) = report else { return };
-    let magnet = match add {
-        Source::Magnet(magnet) => Some(magnet.clone()),
-        Source::File(bytes) => edm_torrent::metainfo(bytes).ok().map(|m| m.magnet()),
-    };
-    if let Some(magnet) = magnet {
+    if let Ok(magnet) = add.link() {
         let _ = report.send(Update::Magnet(magnet)).await;
     }
 }

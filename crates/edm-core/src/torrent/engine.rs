@@ -10,10 +10,9 @@ use std::net::SocketAddr;
 use std::num::NonZeroU32;
 use std::path::Path;
 
-pub(super) use edm_torrent::{Error, FileInfo, Setup, Source, State, Stats};
+pub(super) use edm_torrent::{swarm_proxy, Error, FileInfo, Setup, Source, State, Stats};
 use edm_torrent::{Session, Torrent};
 
-use super::follow;
 use crate::videopage::provider::Boxed;
 
 /// A torrent added to its session. Ended by its setup's token, or by [`Engine::forget`].
@@ -64,30 +63,17 @@ pub(super) async fn start(
     let session = Session::start(setup)
         .await
         .map_err(|e| failed(format!("the torrent engine would not start: {e}")))?;
-    let torrent = add_following(&session, source, only, folder)
+    let torrent = session
+        .add_following(source, only, folder, crate::only_through::moves)
         .await
         .map_err(|e| failed(format!("the torrent could not be added: {e}")))?
         .ok_or_else(|| failed("the torrent produced no handle".into()))?;
     Ok(Box::new(Local { session, torrent }))
 }
 
-/// Adds `source` to `session`. A magnet follows the network while it finds its metadata
-/// ([`follow::retried_on_move`]); a `.torrent` file, whose metadata is in hand, is added at once.
-async fn add_following(
-    session: &Session,
-    source: Source,
-    only: Option<Vec<usize>>,
-    folder: Option<&Path>,
-) -> Result<Option<Torrent>, Error> {
-    match source {
-        Source::Magnet(_) => {
-            follow::retried_on_move(crate::only_through::moves, follow::LOOK, || {
-                session.add(source.clone(), only.clone(), folder)
-            })
-            .await
-        }
-        file => session.add(file, only, folder).await,
-    }
+/// The engine's own sentence, as the core's error.
+pub(super) fn internal(said: Error) -> crate::Error {
+    crate::Error::Internal(said.into())
 }
 
 impl Engine for Local {

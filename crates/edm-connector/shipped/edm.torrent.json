@@ -1,0 +1,17 @@
+{
+  "manifest": 1,
+  "id": "edm.torrent",
+  "name": "BitTorrent",
+  "version": "1",
+  "description": "Fetches and shares torrents and magnet links",
+  "author": "EDM",
+  "entrypoint": "edm-connector-torrent",
+  "modes": ["engine"],
+  "stays": true,
+  "max_inflight": 256,
+  "matchers": {
+    "schemes": ["magnet"],
+    "extensions": ["torrent"],
+    "priority": 100
+  }
+}

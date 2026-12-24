@@ -698,7 +698,8 @@ extension that hands it the browser's downloads.
   files in, files out, no sockets and no async runtime; edm-core keeps its paths
   (`edm_core::mp4mux`) and calls it off the runtime. `crates/edm-torrent` is the one crate that
   names librqbit, BitTorrent's engine, behind EDM's own session, torrent and stats types;
-  edm-core's `torrent.rs` drives it. `crates/edm-net` is how EDM reaches a server: the HTTP client
+  edm-core's `torrent.rs` drives it. `crates/edm-connector-torrent` drives it too, as the connector
+  `edm.torrent`, a program of its own that EDM does not start yet. `crates/edm-net` is how EDM reaches a server: the HTTP client
   and its TLS, proxies and the proxy script, sign-ins, cookies, the speed ceiling, the stop flag
   and `Error`, re-exported by edm-core under their old names, and EDM's clock and calendar
   (`edm_core::clock`: the local time from the system, the dates servers and people write, read

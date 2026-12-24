@@ -24,6 +24,7 @@ exclude = ["vendor/librqbit", "vendor/librqbit-sha1-wrapper", "vendor/librqbit-b
 edm-android = { path = "crates/edm-android" }
 edm-assets = { path = "crates/edm-assets" }
 edm-connector = { path = "crates/edm-connector" }
+edm-connector-torrent = { path = "crates/edm-connector-torrent" }
 edm-connector-video = { path = "crates/edm-connector-video" }
 edm-core = { path = "crates/edm-core" }
 edm-desktop-base = { path = "crates/edm-desktop-base" }
@@ -250,6 +251,8 @@ overflow-checks = true
 [profile.release.package.edm-js]
 overflow-checks = true
 [profile.release.package.edm-connector]
+overflow-checks = true
+[profile.release.package.edm-connector-torrent]
 overflow-checks = true
 [profile.release.package.edm-connector-video]
 overflow-checks = true

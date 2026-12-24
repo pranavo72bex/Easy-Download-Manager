@@ -39,7 +39,10 @@ pub fn read_peer_message(bytes: &[u8]) -> Result<usize, String> {
 }
 
 mod error;
+mod follow;
+mod trackers;
 pub use error::Error;
+pub use trackers::swarm_proxy;
 
 /// Public trackers every public torrent is announced to beside its own, as phone torrent
 /// apps do: a magnet's trackers are often dead years on (an old film's), and the DHT alone can
@@ -310,6 +313,11 @@ impl Session {
     /// second's allowance: set it only when it changed.
     pub fn set_download_bps(&self, bps: Option<NonZeroU32>) {
         self.0.ratelimits.set_download_bps(bps);
+    }
+
+    /// Sets the session's upload ceiling, as [`Session::set_download_bps`].
+    pub fn set_upload_bps(&self, bps: Option<NonZeroU32>) {
+        self.0.ratelimits.set_upload_bps(bps);
     }
 
     /// Asks for the files of `torrent` at the places in `files`, and no others.
