@@ -8,21 +8,35 @@
 
 use super::*;
 
-pub use edm_connector::reading::PlayerClient;
+pub use edm_connector::reading::{PlayerClient, Served};
 
-/// The clients the served rules name, asked before EDM's own, in their order.
-static SERVED_CLIENTS: std::sync::Mutex<Vec<PlayerClient>> = std::sync::Mutex::new(Vec::new());
+/// How the served rules say YouTube is asked, before EDM's own way.
+static SERVED: std::sync::Mutex<Served> = std::sync::Mutex::new(Served {
+    clients: Vec::new(),
+    page_agent: String::new(),
+    web_version: String::new(),
+});
 
-/// The clients the served rules name (`rules.json`'s `youtube.clients`), in place of any before:
-/// asked in order before EDM's own, so a client YouTube stops answering is changed with no new
-/// build.
-pub fn set_player_clients(clients: Vec<PlayerClient>) {
-    *crate::lock(&SERVED_CLIENTS) = clients;
+/// How the served rules (`rules.json`'s `youtube`) say YouTube is asked, in place of any before:
+/// their clients in order before EDM's own, so a client YouTube stops answering is changed with
+/// no new build.
+pub fn set_served(served: Served) {
+    *crate::lock(&SERVED) = served;
 }
 
-/// The clients the served rules name, as set last.
-pub fn served_player_clients() -> Vec<PlayerClient> {
-    crate::lock(&SERVED_CLIENTS).clone()
+/// The browser YouTube's pages are asked as: the served rules', or EDM's own.
+pub(super) fn page_agent() -> String {
+    or_own(&crate::lock(&SERVED).page_agent, PAGE_AGENT)
+}
+
+/// The web client's version for `page`: the one it names, the served rules', or EDM's own.
+pub(super) fn web_version(page: &str) -> String {
+    client_version(page)
+        .unwrap_or_else(|| or_own(&crate::lock(&SERVED).web_version, WEB_CLIENT_VERSION))
+}
+
+fn or_own(served: &str, own: &str) -> String {
+    if served.is_empty() { own } else { served }.to_string()
 }
 
 /// The player scripts whose checks were not answered, by id, until EDM is told of them.
@@ -70,7 +84,7 @@ fn own_client() -> PlayerClient {
 
 /// Every client to ask as, in order: the served ones, then EDM's own (once).
 pub(super) fn player_clients() -> Vec<PlayerClient> {
-    let mut all = crate::lock(&SERVED_CLIENTS).clone();
+    let mut all = crate::lock(&SERVED).clients.clone();
     let own = own_client();
     if !all
         .iter()
@@ -238,9 +252,9 @@ fn unix_now() -> u64 {
 pub(super) fn signed_in_clients(page: &str) -> Vec<PlayerClient> {
     let web = PlayerClient {
         name: "WEB".into(),
-        version: client_version(page).unwrap_or_else(|| WEB_CLIENT_VERSION.to_string()),
+        version: web_version(page),
         id: "1".into(),
-        agent: PAGE_AGENT.into(),
+        agent: page_agent(),
         context: Vec::new(),
     };
     vec![own_client(), web]

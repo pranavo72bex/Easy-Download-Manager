@@ -81,8 +81,8 @@ pub(super) async fn ask_linked(
             .1
             .map_err(Trouble::Said)?;
     }
-    let clients = crate::youtube::served_player_clients();
-    let told = connector(Request::VideoClients { clients }).await.1;
+    let served = Request::VideoClients(crate::youtube::served());
+    let told = connector(served).await.1;
     told.map_err(Trouble::Said)?;
     let (notices, answer) = connector(Request::Resolve(ask)).await;
     for notice in notices {

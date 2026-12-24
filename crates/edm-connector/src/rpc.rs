@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-use crate::reading::PlayerClient;
+use crate::reading::Served;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value as Json};
 use std::collections::BTreeMap;
@@ -108,13 +108,10 @@ pub enum Request {
         /// Its files go too.
         delete_files: bool,
     },
-    /// The clients a video's player is asked as from now on, before the connector's own. For
-    /// `edm.video` alone. Answered with `{}`.
+    /// How YouTube is asked from now on, before the connector's own way. For `edm.video` alone.
+    /// Answered with `{}`.
     #[serde(rename = "video.clients")]
-    VideoClients {
-        /// Them, in their order.
-        clients: Vec<PlayerClient>,
-    },
+    VideoClients(Served),
 }
 
 /// A download that is whole, for a connector told of each.

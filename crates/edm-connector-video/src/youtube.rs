@@ -52,11 +52,12 @@ pub use choosing::xtag_pairs;
 use choosing::xtags;
 use choosing::{choose_named, ended_stream_playlist, played_from_playlist, set_dubs_aside};
 #[cfg(test)]
-use clients::{ask_player, sapisid_hash};
+use clients::{ask_player, sapisid_hash, web_version};
 use clients::{
-    note_unsolved, player_answer, player_clients, plays, signed_in_clients, wants_sign_in,
+    note_unsolved, page_agent, player_answer, player_clients, plays, signed_in_clients,
+    wants_sign_in,
 };
-pub use clients::{served_player_clients, set_player_clients, take_unsolved_players, PlayerClient};
+pub use clients::{set_served, take_unsolved_players, PlayerClient, Served};
 use edm_connector::reading::Framed;
 pub use edm_connector::reading::{Playlist, PlaylistEntry};
 use edm_media::asked::Quality;

@@ -71,7 +71,7 @@ pub fn linked(request: Request) -> Pin<Box<dyn Future<Output = (Vec<Notice>, Ans
                 *crate::lock(&TOLD) = Some(Arc::new(Told::new(hello)));
                 welcome()
             }
-            Request::VideoClients { clients } => take_clients(clients),
+            Request::VideoClients(served) => take_served(served),
             // Its settings say the proxy and the folder, so it needs no greeting first.
             Request::Resolve(ask) => {
                 let told = crate::lock(&TOLD).clone().unwrap_or_default();
@@ -92,8 +92,8 @@ fn welcome() -> Answer {
     }))
 }
 
-fn take_clients(clients: Vec<youtube::PlayerClient>) -> Answer {
-    youtube::set_player_clients(clients);
+fn take_served(served: youtube::Served) -> Answer {
+    youtube::set_served(served);
     Ok(json!({}))
 }
 
@@ -118,7 +118,7 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
                             told = Some(Arc::new(Told::new(hello)));
                             say(number, welcome())?;
                         }
-                        (Request::VideoClients { clients }, _) => say(number, take_clients(clients))?,
+                        (Request::VideoClients(served), _) => say(number, take_served(served))?,
                         (Request::Resolve(ask), Some(told)) => {
                             let told = told.clone();
                             running.insert(number, reads.spawn(async move { resolve(&told, &ask).await }));

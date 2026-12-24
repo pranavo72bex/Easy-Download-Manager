@@ -4,6 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 use super::*;
+use crate::reading::PlayerClient;
 use serde::de::DeserializeOwned;
 
 fn back(message: Message) -> String {
@@ -96,13 +97,15 @@ fn each_message_reads_back() {
             row,
             delete_files: true,
         },
-        Request::VideoClients {
+        Request::VideoClients(Served {
+            page_agent: "Browser/1".into(),
+            web_version: "2.1".into(),
             clients: vec![PlayerClient {
                 name: "TVHTML5".into(),
                 context: vec![("osName".into(), "Tizen".into())],
                 ..PlayerClient::default()
             }],
-        },
+        }),
     ];
     for request in requests {
         back(Message::Ask(1, Box::new(request)));

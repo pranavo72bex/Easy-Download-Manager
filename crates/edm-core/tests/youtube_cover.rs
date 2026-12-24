@@ -1232,16 +1232,20 @@ async fn a_player_that_fails_fails_the_reading_with_its_words() {
 async fn a_player_not_answered_for_one_client_passes_on_to_the_next_and_is_noted() {
     let _env = ENV.write().await;
     stand_in();
-    youtube::set_player_clients(vec![youtube::PlayerClient {
+    let clients = vec![youtube::PlayerClient {
         name: "SERVED".into(),
         version: "1.0".into(),
         id: "9".into(),
         agent: "served agent".into(),
         context: Vec::new(),
-    }]);
+    }];
+    youtube::set_served(youtube::Served {
+        clients,
+        ..Default::default()
+    });
     let read = reading("solveNext01", Quality::Best, None).await;
     let again = reading("solveNext01", Quality::Best, None).await;
-    youtube::set_player_clients(Vec::new());
+    youtube::set_served(Default::default());
     again.expect("read again by the next client");
     let read = read.expect("the next client's streams want no answer");
     assert_eq!(read["title"], "Next client");

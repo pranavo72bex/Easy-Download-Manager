@@ -5,6 +5,9 @@
 
 use super::*;
 
+/// Held by a test that calls [`apply`]: what it sets is the whole process's.
+static APPLIED: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn home() -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!(
         "edm-served-{}-{:?}",
@@ -113,6 +116,7 @@ fn a_document_that_cannot_be_moved_into_place_is_refused_and_cleaned_up() {
 /// A newer document's YouTube clients are handed to the engine by `apply`, with no new build.
 #[test]
 fn a_newer_documents_youtube_clients_reach_the_engine() {
+    let _held = APPLIED.lock().unwrap_or_else(|e| e.into_inner());
     let dir = home();
     let shipped = Rules::parse(SHIPPED).expect("shipped");
     let doc = format!(
@@ -122,10 +126,36 @@ fn a_newer_documents_youtube_clients_reach_the_engine() {
     );
     assert_eq!(adopt(&dir, &doc), Ok(true));
     apply(&dir);
-    let names: Vec<String> = edm_core::youtube::served_player_clients()
+    let names: Vec<String> = edm_core::youtube::served()
+        .clients
         .into_iter()
         .map(|c| c.name)
         .collect();
-    edm_core::youtube::set_player_clients(Vec::new());
+    edm_core::youtube::set_served(Default::default());
     assert_eq!(names, ["ANDROID_VR"]);
+}
+
+/// Rules that name the pages' browser and the web client's version reach the engine; rules that
+/// do not leave it EDM's own.
+#[test]
+fn the_served_rules_name_the_page_agent_and_the_web_version() {
+    let _held = APPLIED.lock().unwrap_or_else(|e| e.into_inner());
+    let shipped = Rules::parse(SHIPPED).expect("shipped");
+    let said = |youtube: &str| {
+        let dir = home();
+        let doc = format!(
+            r#"{{"format": {}, "revision": {}, "youtube": {youtube}}}"#,
+            edm_protocol::RULES_FORMAT,
+            shipped.revision + 1
+        );
+        assert_eq!(adopt(&dir, &doc), Ok(true));
+        apply(&dir);
+        let served = edm_core::youtube::served();
+        (served.page_agent, served.web_version)
+    };
+    let named = said(r#"{"page_agent": "Browser/1", "web_version": "2.1"}"#);
+    let not_named = said("{}");
+    edm_core::youtube::set_served(Default::default());
+    assert_eq!(named, ("Browser/1".into(), "2.1".into()));
+    assert_eq!(not_named, (String::new(), String::new()));
 }

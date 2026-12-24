@@ -899,10 +899,20 @@ async fn the_next_client_is_asked_where_one_is_not_served() {
         .unwrap_err();
     assert!(why.to_string().contains("not for this client"), "{why}");
     // The served clients come first, EDM's own after them.
-    set_player_clients(vec![client("GOOD", "2")]);
+    set_served(Served {
+        clients: vec![client("GOOD", "2")],
+        page_agent: "Served/1".into(),
+        web_version: "2.1".into(),
+    });
     let names: Vec<String> = player_clients().into_iter().map(|c| c.name).collect();
-    set_player_clients(Vec::new());
+    // So are the pages' browser, and the web client's version where a page names none.
+    let named = r#"ytcfg.set({"INNERTUBE_CLIENT_VERSION":"2.20261101.00.00"});"#;
+    let said = (page_agent(), web_version(""), web_version(named));
+    set_served(Served::default());
     assert_eq!(names, ["GOOD", TV_CLIENT_NAME]);
+    let served = ("Served/1".into(), "2.1".into(), "2.20261101.00.00".into());
+    assert_eq!(said, served);
+    assert_eq!(page_agent(), PAGE_AGENT);
 }
 
 /// A signed-in request's `Authorization`, as YouTube's web clients make it: the time, and the

@@ -358,9 +358,8 @@ impl Connectors {
                     // Told each time, as its process may be a new one; what it says to that is
                     // what it says to the next.
                     if id == super::READS_PAGES {
-                        let clients = crate::youtube::served_player_clients();
-                        let clients = Request::VideoClients { clients };
-                        let _ = process.ask(clients, said.clone()).await;
+                        let served = Request::VideoClients(crate::youtube::served());
+                        let _ = process.ask(served, said.clone()).await;
                     }
                     let request = Request::Resolve(ask.clone());
                     let answer = process.ask(request, said.clone()).await;

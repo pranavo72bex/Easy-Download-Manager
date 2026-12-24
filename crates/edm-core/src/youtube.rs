@@ -8,7 +8,7 @@
 
 use std::sync::Mutex;
 
-pub use edm_connector::reading::{PlayerClient, Playlist, PlaylistEntry};
+pub use edm_connector::reading::{PlayerClient, Playlist, PlaylistEntry, Served};
 pub(crate) use edm_net::youtube::origin;
 pub use edm_net::youtube::{is_list, list_beside_video, playlist_address, video_id};
 
@@ -19,18 +19,22 @@ pub use crate::videopage::provider::{
     read, read_at, read_for, read_for_without_numbered, read_playlist,
 };
 
-/// The clients the served rules name, for the connector to ask before its own, in their order.
-static SERVED_CLIENTS: Mutex<Vec<PlayerClient>> = Mutex::new(Vec::new());
+/// How the served rules say YouTube is asked, for the connector to go by before its own way.
+static SERVED: Mutex<Served> = Mutex::new(Served {
+    clients: Vec::new(),
+    page_agent: String::new(),
+    web_version: String::new(),
+});
 
-/// The clients the served rules name (`rules.json`'s `youtube.clients`), in place of any before:
+/// How the served rules (`rules.json`'s `youtube`) say YouTube is asked, in place of any before:
 /// a client YouTube stops answering is changed with no new build.
-pub fn set_player_clients(clients: Vec<PlayerClient>) {
-    *crate::lock(&SERVED_CLIENTS) = clients;
+pub fn set_served(served: Served) {
+    *crate::lock(&SERVED) = served;
 }
 
-/// The clients the served rules name, as set last.
-pub fn served_player_clients() -> Vec<PlayerClient> {
-    crate::lock(&SERVED_CLIENTS).clone()
+/// How the served rules say YouTube is asked, as set last.
+pub fn served() -> Served {
+    crate::lock(&SERVED).clone()
 }
 
 /// The player scripts whose checks the connector could not answer, by id, once each, and how many

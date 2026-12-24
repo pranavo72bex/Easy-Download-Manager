@@ -9,8 +9,8 @@
 use serde_json::{json, Value};
 
 use super::{
-    client_version, initial_data, text_capped, walk, PAGE_AGENT, PAGE_MOST, WEB_CLIENT_VERSION,
-    WITHIN,
+    clients::{page_agent, web_version},
+    initial_data, text_capped, walk, PAGE_MOST, WITHIN,
 };
 use crate::Error;
 use edm_connector::reading::{Playlist, PlaylistEntry};
@@ -84,7 +84,7 @@ async fn read_channel_id(
     let page = crate::redirects::send(
         client
             .get(&address)
-            .header(reqwest::header::USER_AGENT, PAGE_AGENT)
+            .header(reqwest::header::USER_AGENT, page_agent())
             .header(reqwest::header::ACCEPT_LANGUAGE, "en-US,en;q=0.9")
             .header(reqwest::header::COOKIE, &cookie),
     )
@@ -109,7 +109,7 @@ async fn read_playlist_within(
     let page = crate::redirects::send(
         client
             .get(&address)
-            .header(reqwest::header::USER_AGENT, PAGE_AGENT)
+            .header(reqwest::header::USER_AGENT, page_agent())
             .header(reqwest::header::ACCEPT_LANGUAGE, "en-US,en;q=0.9")
             .header(reqwest::header::COOKIE, &cookie),
     )
@@ -132,7 +132,7 @@ async fn read_playlist_within(
         ));
     }
     // The page's own client version, for the browse API; a stand-in gives none.
-    let version = client_version(&page).unwrap_or_else(|| WEB_CLIENT_VERSION.to_string());
+    let version = web_version(&page);
     while let Some(next) = token.take() {
         if playlist.entries.len() >= PLAYLIST_MOST {
             playlist.cut_short = true;
@@ -145,7 +145,7 @@ async fn read_playlist_within(
         let answer = crate::redirects::send(
             client
                 .post(format!("{origin}/youtubei/v1/browse?prettyPrint=false"))
-                .header(reqwest::header::USER_AGENT, PAGE_AGENT)
+                .header(reqwest::header::USER_AGENT, page_agent())
                 .header(reqwest::header::COOKIE, &cookie)
                 .header("X-YouTube-Client-Name", "1")
                 .header("X-YouTube-Client-Version", &version)

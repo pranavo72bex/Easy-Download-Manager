@@ -222,7 +222,7 @@ elsewhere), and `edm-torrent` by `edm-core` and `crates/edm-connector-torrent`.
 | `videopage/{choices,page_data}.rs` | Go round the seam: call `youtube::read`, `youtube::watch_page_of`, `youtube::video_id` themselves |
 | `edm-core/src/pagemedia.rs` | `download_from` (called in `download/fetch.rs`) and `card_at` (called in `videopage/choices.rs`): any other site's page, asked of `edm.video` |
 | `videopage/fetch/{streams,live}.rs` | `youtube::framed::{fetch, record_live}` |
-| `engine_config.rs`; `edm-shell/src/host/served.rs`; `edm-shell/src/app/update.rs`, `edm-gpui/src/dialogs/about.rs` | `set_player_clients`; `take_unsolved_player`, which the core keeps and hands to `edm.video` |
+| `engine_config.rs`; `edm-shell/src/host/served.rs`; `edm-shell/src/app/update.rs`, `edm-gpui/src/dialogs/about.rs` | `youtube::set_served`; `take_unsolved_player`, which the core keeps and hands to `edm.video` |
 | `edm-desktop-base/src/view/file_info.rs` | Names `edm_core::youtube::{Playlist, PlaylistEntry}` |
 
 **The window and the browser**, which name either. They stay; most need no change, since they read

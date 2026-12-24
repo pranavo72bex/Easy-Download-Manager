@@ -60,6 +60,19 @@ pub struct PlayerClient {
     pub context: Vec<(String, String)>,
 }
 
+/// What the served rules say of how YouTube is asked, for the reader to go by before its own.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Served {
+    /// The clients a video's player is asked as, in their order, before the reader's own.
+    pub clients: Vec<PlayerClient>,
+    /// The User-Agent its pages are asked with. Empty: the reader's own.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub page_agent: String,
+    /// The web client's version where a page names none. Empty: the reader's own.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub web_version: String,
+}
+
 /// One video of a playlist, as its page lists it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaylistEntry {

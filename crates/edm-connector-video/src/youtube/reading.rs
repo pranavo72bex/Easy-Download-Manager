@@ -36,7 +36,7 @@ pub(super) async fn watch_page(
     let page = crate::redirects::send(
         client
             .get(&watch)
-            .header(reqwest::header::USER_AGENT, PAGE_AGENT)
+            .header(reqwest::header::USER_AGENT, page_agent())
             .header(reqwest::header::ACCEPT_LANGUAGE, "en-US,en;q=0.9")
             .header(reqwest::header::COOKIE, &cookie),
     )
@@ -99,7 +99,7 @@ pub(super) async fn fetch_script(
             let script = crate::redirects::send(
                 client
                     .get(url)
-                    .header(reqwest::header::USER_AGENT, PAGE_AGENT),
+                    .header(reqwest::header::USER_AGENT, page_agent()),
             )
             .await?;
             text_capped(Error::refused_or(script).await?, PAGE_MOST).await
