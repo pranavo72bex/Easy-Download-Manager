@@ -660,9 +660,45 @@ pub fn close_front(cx: &mut gpui::App) {
         });
     });
 }
+/// gpui-component's own start. On a Mac its two fonts are named first: left at its
+/// defaults, it lists every font of the system to see that they are there, about 46 ms
+/// of every start, and every Mac has both.
+pub fn start_components(cx: &mut gpui::App) {
+    #[cfg(target_os = "macos")]
+    {
+        let mut theme = gpui_component::Theme::default();
+        theme.font_family = MAC_FONT.into();
+        // Only [`mono`] writes in it, and names the font itself.
+        theme.mono_font_family = MAC_FONT.into();
+        cx.set_global(theme);
+    }
+    gpui_component::init(cx);
+    // A theme made before `init` has no colours of its own yet.
+    #[cfg(target_os = "macos")]
+    {
+        let themes = gpui_component::ThemeRegistry::global(cx);
+        let light = themes.default_light_theme().clone();
+        let dark = themes.default_dark_theme().clone();
+        let theme = gpui_component::Theme::global_mut(cx);
+        theme.light_theme = light;
+        theme.dark_theme = dark;
+    }
+    gpui_component::Theme::sync_system_appearance(None, cx);
+}
+
+/// The system's own font, as GPUI resolves `.SystemUIFont` on a Mac.
+#[cfg(target_os = "macos")]
+const MAC_FONT: &str = ".AppleSystemUIFont";
+
 /// The system's own monospaced font, for a digest, an address or links:
 /// gpui-component's choice per system. EDM brings no font: every word on
 /// screen is in one the system has.
+#[cfg(target_os = "macos")]
+pub fn mono(_: &gpui::App) -> gpui::SharedString {
+    "Menlo".into()
+}
+
+#[cfg(not(target_os = "macos"))]
 pub fn mono(cx: &gpui::App) -> gpui::SharedString {
     gpui_component::ActiveTheme::theme(cx)
         .mono_font_family

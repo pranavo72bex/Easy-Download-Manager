@@ -314,8 +314,9 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
         });
     }
     application.run(move |cx: &mut App| {
-        // The text fields and the system's own menus (gpui-component).
-        gpui_component::init(cx);
+        // The text fields and the system's own menus (gpui-component), their colours the system's
+        // appearance, light or dark.
+        widgets::native::start_components(cx);
         // A form's labels measured as they are drawn.
         widgets::native::measure_with(cx);
         // No motion that is not needed where the system asks for less.
@@ -326,8 +327,6 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
         // binary does not have, and EDM stopped at launch.
         #[cfg(not(windows))]
         platform::notify::claim();
-        // Their colours the system's appearance, light or dark.
-        gpui_component::Theme::sync_system_appearance(None, cx);
         // Everything at the text size chosen (View › Text size), from the
         // first frame: the theme's rem with it.
         window::zoom::start(backend.settings().text_size, cx);
