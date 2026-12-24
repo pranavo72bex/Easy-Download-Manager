@@ -539,8 +539,6 @@ impl DownloadList {
                     continue;
                 }
                 let id = entry.id;
-                let own_limit =
-                    crate::limit::Limiter::new(entry.speed_limit.saturating_mul(crate::KB));
                 slots.insert(
                     id,
                     Slot {
@@ -550,7 +548,7 @@ impl DownloadList {
                         outside_schedule: false,
                         retrying: None,
                         swarm: None,
-                        own_limit,
+                        own_limit: None,
                     },
                 );
                 let at = at.min(order.len());

@@ -435,7 +435,7 @@ async fn a_resolved_link_is_downloaded() {
     let row = rows.get(id).await.unwrap();
     assert_eq!(row.state, edm_core::State::Completed);
     assert_eq!(
-        (row.url, row.said.as_str()),
+        (row.url.clone(), row.said.as_str()),
         (link, ""),
         "the row is as it was"
     );

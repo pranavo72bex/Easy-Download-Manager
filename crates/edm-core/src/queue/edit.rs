@@ -141,11 +141,6 @@ impl DownloadList {
         }
         let mut slot = self.slot(url, with.referrer.trim().to_string());
         slot.entry_mut().speed_limit = with.speed_limit;
-        if with.speed_limit > 0 {
-            slot.own_limit
-                .set_rate(with.speed_limit.saturating_mul(crate::KB))
-                .await;
-        }
         slot.entry_mut().slices = with.slices;
         slot.entry_mut().description = with.description;
         slot.entry_mut().queue = with.queue;
@@ -176,6 +171,7 @@ impl DownloadList {
         if with.later {
             slot.hold(false);
         }
+        super::rare::share(slot.entry_mut());
         Some(self.put(slot).await)
     }
 
@@ -206,10 +202,6 @@ impl DownloadList {
             row.keep_no_record = first.keep_no_record;
             row.slices = first.slices;
             row.speed_limit = first.speed_limit;
-            if first.speed_limit > 0 {
-                let rate = first.speed_limit.saturating_mul(crate::KB);
-                slot.own_limit.set_rate(rate).await;
-            }
             others.push(slot);
         }
         let ids: Vec<Id> = others.iter().map(|slot| slot.entry.id).collect();

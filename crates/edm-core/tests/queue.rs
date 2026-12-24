@@ -174,7 +174,8 @@ async fn a_sound_is_kept_on_the_row_only_if_it_is_a_web_address() {
                 .into_iter()
                 .find(|e| e.id == id)
                 .unwrap()
-                .sound,
+                .sound
+                .clone(),
         );
     }
     assert_eq!(

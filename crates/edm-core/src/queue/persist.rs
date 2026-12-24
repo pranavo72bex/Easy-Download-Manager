@@ -184,7 +184,6 @@ impl DownloadList {
             entry.progress.speed = 0.0;
             entry.progress.eta = None;
             order.push(entry.id);
-            let own_limit = crate::limit::Limiter::new(entry.speed_limit.saturating_mul(crate::KB));
             slots.insert(
                 entry.id,
                 Slot {
@@ -194,7 +193,7 @@ impl DownloadList {
                     outside_schedule: false,
                     retrying: None,
                     swarm: None,
-                    own_limit,
+                    own_limit: None,
                 },
             );
         }
@@ -549,10 +548,12 @@ impl Secret {
             .filter_map(|entry| {
                 let mut secret = Secret {
                     id: entry.id,
-                    cookies: std::mem::take(&mut entry.cookies),
-                    headers: std::mem::take(&mut entry.headers),
                     ..Secret::default()
                 };
+                if entry.has_sign_in() {
+                    secret.cookies = std::mem::take(&mut entry.cookies);
+                    secret.headers = std::mem::take(&mut entry.headers);
+                }
                 if let Ok(mut url) = url::Url::parse(&entry.url) {
                     if !url.username().is_empty() || url.password().is_some() {
                         secret.username = url.username().to_string();

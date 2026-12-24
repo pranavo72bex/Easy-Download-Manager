@@ -411,6 +411,7 @@ impl DownloadList {
         }
         // However the run ended, it is not running now.
         slot.stopped_moving();
+        super::super::rare::share(slot.entry_mut());
         // Dropped before saving: save() reads the queue back through
         // this same lock, so holding it here would deadlock the task
         // that just finished a download.

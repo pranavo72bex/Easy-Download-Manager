@@ -310,10 +310,12 @@ impl Backend {
                 url: without_login(&e.url),
                 referrer: e.referrer,
                 queue: e.queue,
-                note: e.description,
-                name: e.save_name.unwrap_or_default(),
+                note: e.rare.description.clone(),
+                name: e.rare.save_name.clone().unwrap_or_default(),
                 checksum: e
+                    .rare
                     .checksum
+                    .as_ref()
                     .map(|c| format!("{}:{}", c.algorithm.name(), c.expected))
                     .unwrap_or_default(),
             })
@@ -486,7 +488,7 @@ mod export_tests {
         assert_eq!(row.queue, "Nightly");
         assert_eq!(row.description, "the big one");
         assert_eq!(row.save_name.as_deref(), Some("mine.zip"));
-        assert_eq!(row.checksum.map(|c| c.expected), Some(digest));
+        assert_eq!(row.checksum.clone().map(|c| c.expected), Some(digest));
     }
 
     #[test]

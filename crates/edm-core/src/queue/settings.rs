@@ -294,9 +294,11 @@ impl DownloadList {
             slot.entry_mut().speed_limit = kb_per_second;
             slot.own_limit.clone()
         };
-        limiter
-            .set_rate(kb_per_second.saturating_mul(crate::KB))
-            .await;
+        if let Some(limiter) = limiter {
+            limiter
+                .set_rate(kb_per_second.saturating_mul(crate::KB))
+                .await;
+        }
         self.save().await;
     }
 }

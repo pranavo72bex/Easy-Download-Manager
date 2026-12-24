@@ -39,7 +39,7 @@ async fn a_finished_files_digest_is_kept_on_its_row() {
         .collect();
     let began = std::time::Instant::now();
     let kept = loop {
-        if let Some(kept) = q.get(id).await.and_then(|r| r.kept_sha256) {
+        if let Some(kept) = q.get(id).await.and_then(|r| r.kept_sha256.clone()) {
             break kept;
         }
         assert!(
@@ -49,4 +49,10 @@ async fn a_finished_files_digest_is_kept_on_its_row() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     };
     assert_eq!(kept, wanted);
+
+    // Finished in the usual way, a row has no block of its own for what few rows have.
+    let row = q.get(id).await.unwrap();
+    let read: edm_core::Entry =
+        serde_json::from_str(&serde_json::to_string(&row).unwrap()).unwrap();
+    assert!(std::sync::Arc::ptr_eq(&row.rare, &read.rare));
 }

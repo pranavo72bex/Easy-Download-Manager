@@ -475,7 +475,9 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
         options.slices_by_size = false;
     }
     // Its own limit as well as the one every download shares.
-    options.limiter = options.limiter.chained(&slot.own_limit);
+    let own_limit = crate::limit::Limiter::new(slot.entry.speed_limit.saturating_mul(crate::KB));
+    options.limiter = options.limiter.chained(&own_limit);
+    slot.own_limit = Some(Box::new(own_limit));
     // Sent as Referer where the row carries one, which is the
     // downloads a browser handed over.
     options.referrer = (!slot.entry.referrer.is_empty()).then(|| slot.entry.referrer.clone());
