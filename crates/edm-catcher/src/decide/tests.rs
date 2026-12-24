@@ -19,6 +19,78 @@ fn a_clicked_magnet_is_taken_and_named_by_its_dn() {
     assert_eq!(magnet_name("magnet:?xt=urn:btih:00"), "the torrent");
 }
 
+/// An app that takes the magnet links and the file types `takes`; an older one says nothing.
+fn taking(takes: Option<(&[&str], &[&str])>) -> App {
+    let owned = |list: &[&str]| list.iter().map(|one| one.to_string()).collect();
+    App::Present {
+        hello: Hello::default(),
+        rules: CatchRules {
+            link_schemes: takes.map(|(schemes, _)| owned(schemes)),
+            link_extensions: takes.map(|(_, extensions)| owned(extensions)),
+            ..CatchRules::default()
+        },
+    }
+}
+
+/// Whether a clicked `.torrent` is the app's, and another file.
+fn takes_files(app: &App) -> (bool, bool) {
+    let App::Present { rules, .. } = app else {
+        panic!("absent")
+    };
+    let takes = |url| {
+        let file = edm_protocol::Candidate {
+            url,
+            ..Default::default()
+        };
+        // The popup's "every type from this site" is no word on what EDM can fetch.
+        assert_eq!(rules.takes(&file, false), rules.takes(&file, true), "{url}");
+        rules.takes(&file, false).is_ok()
+    };
+    (
+        takes("https://e.com/x.torrent"),
+        takes("https://e.com/x.zip"),
+    )
+}
+
+#[test]
+fn a_magnet_is_left_when_nothing_takes_it() {
+    let off = taking(Some((&[], &[])));
+    assert!(magnet_left(&off).is_some());
+    assert_eq!(takes_files(&off), (false, true));
+    let other = taking(Some((&["ed2k"], &["nzb"])));
+    assert!(magnet_left(&other).is_some());
+    assert_eq!(takes_files(&other), (false, true));
+    let on = taking(Some((&["magnet"], &["torrent"])));
+    assert_eq!(magnet_left(&on), None);
+    assert_eq!(takes_files(&on), (true, true));
+}
+
+#[test]
+fn without_the_field_it_is_taken() {
+    let old = taking(None);
+    assert_eq!(magnet_left(&old), None);
+    assert_eq!(takes_files(&old), (true, true));
+}
+
+/// A connector's own type is caught beside the list a person chose; what they took off it is not.
+#[test]
+fn a_connectors_type_is_added_to_the_chosen_ones() {
+    let rules = CatchRules {
+        extensions: vec!["zip".into()],
+        link_extensions: Some(vec!["torrent".into(), "nzb".into()]),
+        ..CatchRules::default()
+    };
+    let takes = |url| {
+        let file = edm_protocol::Candidate {
+            url,
+            ..Default::default()
+        };
+        rules.catches(&file).is_ok()
+    };
+    assert!(takes("https://e.com/a.zip") && takes("https://e.com/a.nzb"));
+    assert!(!takes("https://e.com/a.torrent") && !takes("https://e.com/a.pdf"));
+}
+
 use super::taken_name;
 
 #[test]

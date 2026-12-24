@@ -269,12 +269,14 @@ fn the_rules_cross_as_written_and_read_from_either_spelling() {
             hidden_menus: vec!["edm-media".into()],
             link_schemes: Some(vec!["magnet".into()]),
             link_extensions: Some(Vec::new()),
+            panel_off_hosts: vec!["youtube.com".into()],
         },
     });
     let frame = reply.to_frame();
     assert_eq!(frame["catch"]["videoPanel"], false);
     assert_eq!(frame["catch"]["linkSchemes"], json!(["magnet"]));
     assert_eq!(frame["catch"]["linkExtensions"], json!([]));
+    assert_eq!(frame["catch"]["panelOffHosts"], json!(["youtube.com"]));
     assert_eq!(frame["catch"]["signInEverywhere"], true);
     assert_eq!(frame["catch"]["minSizeKb"], 5);
     assert_eq!(frame["catch"]["keepKey"], "ctrl");
@@ -829,12 +831,16 @@ fn each_reason_a_download_is_left_is_said() {
         Left::SkippedHost,
         Left::TooSmall,
         Left::NotAFileType,
+        Left::NothingTakesIt,
     ]
     .map(Left::reason);
-    for (reason, word) in
-        said.iter()
-            .zip(["turned off", "leave alone", "minimum size", "file types"])
-    {
+    for (reason, word) in said.iter().zip([
+        "turned off",
+        "leave alone",
+        "minimum size",
+        "file types",
+        "connector",
+    ]) {
         assert!(reason.contains(word), "{reason}");
     }
 }

@@ -659,6 +659,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 # (a cookie banner's) must not hand EDM a list of torrents (security review,
                 # 2026-11-07). One goes to EDM, as one opens in a browser.
                 '<p><button id="m8" onclick="for(var i=0;i<5;i++)window.open(\'magnet:?xt=urn:btih:0000000000000000000000000000000000abc02\'+i+\'&dn=flood\'+i)">8</button></p>'
+                '<p><a id="m9" href="magnet:?xt=urn:btih:0000000000000000000000000000000000abc030&dn=left">9</a></p>'
             ).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
@@ -2582,6 +2583,22 @@ def main():
               (again or popup.evaluate(status_of) or "")[:200])
         badge = wait_for(lambda: worker.evaluate("chrome.action.getBadgeText({})") == "" or None, 10)
         check("and the '!' goes", badge is True, repr(worker.evaluate("chrome.action.getBadgeText({})")))
+
+        # 8b. With the torrent connector switched off in EDM, a clicked magnet stays with the browser.
+        choices = engine_home / "connectors.json"
+        choices.write_text(json.dumps({"connectors": {"edm.torrent": {"enabled": False}}}), encoding="utf-8")
+        worker.evaluate("dmReady.then(m => m.forget_app())")
+        tab = open_tab(base, f"{origin}/magnets.html")
+        loaded(tab, "/magnets.html", "#m9")
+        press_element(tab, "m9", centre=True)
+        def left():
+            worker.drain(1)
+            return [l for l in worker.logged("info") if "magnet is left to the browser: no connector" in l]
+        said = wait_for(left, 20)
+        check("with the torrent connector off, a clicked magnet stays with the browser",
+              said and not [r for r in queue_rows(engine_home) if "dn=left" in r.get("url", "")], f"{said}")
+        choices.unlink()
+        worker.evaluate("dmReady.then(m => m.forget_app())")
 
         # 8. Errors.
         worker.drain(1)

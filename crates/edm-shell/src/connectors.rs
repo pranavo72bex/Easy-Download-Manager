@@ -86,18 +86,23 @@ pub(crate) fn tell(home: &Path, rules: &mut CatchRules) {
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_default();
     let (mut schemes, mut extensions) = (Vec::new(), Vec::new());
+    let (mut read, mut unread) = (Vec::new(), Vec::new());
     for one in connectors::found(
         connectors::manifest::WITH_EDM,
         &home.join(paths::CONNECTORS),
     ) {
-        if !choices.of(&one).enabled {
-            continue;
-        }
-        if let Ok(manifest) = one.manifest {
+        let (on, with_edm) = (choices.of(&one).enabled, one.folder.is_none());
+        let Ok(manifest) = one.manifest else { continue };
+        if on {
+            read.extend(manifest.matchers.domains);
             schemes.extend(manifest.matchers.schemes);
             extensions.extend(manifest.matchers.extensions);
+        } else if with_edm {
+            unread.extend(manifest.matchers.domains);
         }
     }
+    unread.retain(|site| !read.contains(site));
+    rules.panel_off_hosts = unread;
     rules.link_schemes = Some(schemes);
     rules.link_extensions = Some(extensions);
 }

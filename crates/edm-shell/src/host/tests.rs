@@ -773,6 +773,20 @@ fn the_extension_is_told_what_the_connectors_take() {
     std::fs::write(&file, chosen).unwrap();
     assert_eq!(told(), lists("ed2k", "nzb"));
 
+    // Where the reader of video pages is off, so is the panel on its sites, unless another reads
+    // them.
+    let hidden = || catch_rules(home.path()).panel_off_hosts;
+    assert!(hidden().is_empty());
+    let off = r#"{"connectors": {"edm.video": {"enabled": false}, "me.own": {"enabled": true}}}"#;
+    std::fs::write(&file, off).unwrap();
+    assert_eq!(
+        hidden(),
+        ["youtube.com", "youtu.be", "youtube-nocookie.com"]
+    );
+    let reads = manifest.replace("e.com", "youtube.com");
+    std::fs::write(own.join("manifest.json"), reads).unwrap();
+    assert_eq!(hidden(), ["youtu.be", "youtube-nocookie.com"]);
+
     std::fs::write(&file, "{ oops").unwrap();
     assert_eq!(told(), lists("magnet", "torrent"));
     assert_eq!(std::fs::read(&file).unwrap(), b"{ oops", "read only");

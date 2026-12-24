@@ -161,6 +161,8 @@ pub(super) async fn magnet_click(
         Some("EDM takes nothing from a private window".to_string())
     } else if !catching().await {
         Some("catching is switched off".to_string())
+    } else if let Some(left) = decide::magnet_left(&app().await.0) {
+        Some(left.to_string())
     } else {
         match hand_target(target, tab_store(sender, "tab"), tab_of(sender, "tab")).await {
             Ok(_) => {
