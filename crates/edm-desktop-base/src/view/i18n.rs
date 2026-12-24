@@ -8,7 +8,8 @@
 //! Keyed by the English text itself: English needs no catalog, a string
 //! with no translation yet reads in English rather than as a key, and the
 //! tests, which find controls by their English names, run unchanged. Each
-//! catalog is a JSON object from English to the translation, compiled in.
+//! catalog is a JSON object from English to the translation; the program carries the
+//! English once and each language's list of translations (`edm-assets/build.rs`).
 //! `tests/i18n.rs` holds every string the window passes to `t` or `tf`, and
 //! every word it chooses at run time, to be in every catalog and drawable in
 //! the window's fonts.
@@ -23,6 +24,8 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Display;
 use std::sync::OnceLock;
+
+use edm_assets::{ENGLISH, TRANSLATIONS};
 
 /// Each language offered: its code, as the settings keep it, and its name
 /// in itself, as a list of languages should show it.
@@ -45,7 +48,8 @@ pub const LANGUAGES: [(&str, &str); 16] = [
     ("he", "עברית"),
 ];
 
-/// The catalogs, as written (`assets/i18n/`).
+/// The catalogs, as written (`assets/i18n/`), for the tests: naming them in the window's own
+/// code would put all of them in the program a second time.
 pub const CATALOGS: [(&str, &str); 15] = edm_assets::CATALOGS;
 
 /// English to translation. Held in a static, so what it holds is `'static`
@@ -74,13 +78,18 @@ pub const BUILT_IN_NAMES: [&str; 9] = [
 /// catalog that does not parse is empty, so the window falls back to
 /// English rather than failing to open; the tests hold each to parsing.
 fn catalog(code: &str) -> Option<&'static Catalog> {
-    static READ: [OnceLock<Catalog>; CATALOGS.len()] = [const { OnceLock::new() }; CATALOGS.len()];
-    let at = CATALOGS.iter().position(|(c, _)| *c == code)?;
-    let (_, text) = CATALOGS.get(at)?;
-    Some(
-        READ.get(at)?
-            .get_or_init(|| serde_json::from_str(text).unwrap_or_default()),
-    )
+    static READ: [OnceLock<Catalog>; TRANSLATIONS.len()] =
+        [const { OnceLock::new() }; TRANSLATIONS.len()];
+    let at = TRANSLATIONS.iter().position(|(c, _)| *c == code)?;
+    let (_, text) = TRANSLATIONS.get(at)?;
+    let list = |text| serde_json::from_str::<Vec<String>>(text).unwrap_or_default();
+    Some(READ.get(at)?.get_or_init(|| {
+        list(ENGLISH)
+            .into_iter()
+            .zip(list(text))
+            .filter(|(_, said)| !said.is_empty())
+            .collect()
+    }))
 }
 
 thread_local! {
@@ -101,7 +110,7 @@ thread_local! {
 /// is English.
 pub fn set(code: &str) {
     NOW.with(|now| now.set(catalog(code)));
-    let known = CATALOGS
+    let known = TRANSLATIONS
         .iter()
         .map(|(c, _)| *c)
         .find(|c| *c == code)

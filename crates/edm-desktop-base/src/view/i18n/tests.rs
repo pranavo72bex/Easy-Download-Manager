@@ -444,11 +444,11 @@ fn an_empty_sentence_is_empty() {
 /* --------------------------------------------------- catalogs */
 
 #[test]
-fn every_catalog_parses_and_is_read_once() {
+fn every_translation_is_the_catalogs_own() {
     for (code, text) in CATALOGS {
-        let parsed: Result<HashMap<String, String>, _> = serde_json::from_str(text);
-        assert!(parsed.is_ok(), "{code}: {:?}", parsed.err());
+        let written: HashMap<String, String> = serde_json::from_str(text).expect(code);
         let first = catalog(code).expect("a catalog for every offered language");
+        assert_eq!(*first, written, "{code}");
         assert!(
             std::ptr::eq(first, catalog(code).unwrap()),
             "{code} read twice"

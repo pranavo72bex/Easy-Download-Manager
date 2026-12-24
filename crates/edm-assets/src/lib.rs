@@ -133,7 +133,8 @@ pub fn icon(path: &str) -> Option<&'static [u8]> {
 /// EDM's own picture at 32 by 32 pixels, a PNG: the tray's on Windows and Linux.
 pub const APP_ICON_32: &[u8] = include_bytes!("../../../assets/app-icons/32x32.png");
 
-/// The catalogs, as written: each language's English-to-translation map, in JSON.
+/// The catalogs, as written: each language's English-to-translation map, in JSON. For the tests:
+/// the program reads [`TRANSLATIONS`], and carries none of these while nothing in it names them.
 pub const CATALOGS: [(&str, &str); 15] = [
     ("es", include_str!("../../../assets/i18n/es.json")),
     ("pt-BR", include_str!("../../../assets/i18n/pt-BR.json")),
@@ -150,6 +151,35 @@ pub const CATALOGS: [(&str, &str); 15] = [
     ("ko", include_str!("../../../assets/i18n/ko.json")),
     ("ar", include_str!("../../../assets/i18n/ar.json")),
     ("he", include_str!("../../../assets/i18n/he.json")),
+];
+
+/// Every English text of the catalogs, once, as a JSON list (`build.rs`).
+pub const ENGLISH: &str = include_str!(concat!(env!("OUT_DIR"), "/english.json"));
+
+/// Each language's translations of [`ENGLISH`], in its order, as a JSON list; empty for one it
+/// does not have.
+pub const TRANSLATIONS: [(&str, &str); 15] = [
+    ("es", include_str!(concat!(env!("OUT_DIR"), "/es.json"))),
+    (
+        "pt-BR",
+        include_str!(concat!(env!("OUT_DIR"), "/pt-BR.json")),
+    ),
+    ("fr", include_str!(concat!(env!("OUT_DIR"), "/fr.json"))),
+    ("de", include_str!(concat!(env!("OUT_DIR"), "/de.json"))),
+    ("it", include_str!(concat!(env!("OUT_DIR"), "/it.json"))),
+    ("nl", include_str!(concat!(env!("OUT_DIR"), "/nl.json"))),
+    ("pl", include_str!(concat!(env!("OUT_DIR"), "/pl.json"))),
+    ("ru", include_str!(concat!(env!("OUT_DIR"), "/ru.json"))),
+    ("id", include_str!(concat!(env!("OUT_DIR"), "/id.json"))),
+    ("tr", include_str!(concat!(env!("OUT_DIR"), "/tr.json"))),
+    (
+        "zh-CN",
+        include_str!(concat!(env!("OUT_DIR"), "/zh-CN.json")),
+    ),
+    ("ja", include_str!(concat!(env!("OUT_DIR"), "/ja.json"))),
+    ("ko", include_str!(concat!(env!("OUT_DIR"), "/ko.json"))),
+    ("ar", include_str!(concat!(env!("OUT_DIR"), "/ar.json"))),
+    ("he", include_str!(concat!(env!("OUT_DIR"), "/he.json"))),
 ];
 
 /// The site rules shipped inside the app (`rules.json`), served to the extension and the
