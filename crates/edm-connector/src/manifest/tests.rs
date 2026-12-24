@@ -4,6 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 use super::*;
+use crate::rpc::read_short;
 
 const FULL: &str = r#"{
   "manifest": 1,
@@ -176,4 +177,25 @@ fn the_guides_manifests_are_valid() {
     for (text, folder) in manifests.iter().zip(folders) {
         validate_manifest(text, folder).unwrap();
     }
+}
+
+#[test]
+fn the_readmes_prompt_says_what_edm_reads() {
+    let readme = include_str!("../../../../README.md");
+    let prompt = readme.split("````").nth(1).unwrap();
+    let manifest = prompt
+        .lines()
+        .find(|l| l.starts_with("{ \"name\""))
+        .unwrap();
+    validate_manifest(manifest, "my.site").unwrap();
+
+    // The first object of each line; the words after it are for the reader.
+    let answers = prompt.lines().filter_map(|l| l.strip_prefix("  {"));
+    let read = answers.filter(|l| !l.starts_with("\"url\"")).map(|l| {
+        let text = format!("{{{l}");
+        let mut all = serde_json::Deserializer::from_str(&text).into_iter::<Value>();
+        let answer = all.next().unwrap().unwrap();
+        read_short(answer.to_string().as_bytes()).unwrap()
+    });
+    assert_eq!(read.count(), 4);
 }
