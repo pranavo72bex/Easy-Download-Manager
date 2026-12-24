@@ -6,8 +6,6 @@
 //! [`download_torrent`]'s phases: what the torrent is added from, its files checked, the
 //! transfer sampled until it is whole, and what is left once it is.
 
-use edm_torrent::Torrent;
-
 use super::*;
 
 /// What the torrent is added from: a magnet, a `.torrent` on this computer, or one fetched.
@@ -86,8 +84,7 @@ pub(super) async fn tell_magnet(report: Option<&Sender<Update>>, add: &Source) {
 /// Its files, once known: refused where one would land outside its folder, or where a
 /// digest is asked of several; told to the row for a person to choose from.
 pub(super) async fn check_files(
-    session: &Session,
-    handle: &Torrent,
+    engine: &dyn Engine,
     token: &CancellationToken,
     options: &Options,
     report: Option<&Sender<Update>>,
@@ -96,12 +93,12 @@ pub(super) async fn check_files(
      * drive, a stream suffix or a device name would land outside the folder
      * the files go in. Refused as soon as the list is known. The torrent is
      * removed without deleting files: a delete would act on that path. */
-    let escaping = handle
+    let escaping = engine
         .files()
         .map(|files| files.iter().any(|file| !plain_torrent_path(&file.relative)))
         .unwrap_or(false);
     if escaping {
-        let _ = session.forget(handle.id(), false).await;
+        let _ = engine.forget(false).await;
         token.cancel();
         return Err(Error::Internal(
             "the torrent names a file outside its own folder, so it was not downloaded".into(),
@@ -110,7 +107,7 @@ pub(super) async fn check_files(
 
     // Its files, once known, for a person to choose from.
     if let Some(tx) = report {
-        let files = handle
+        let files = engine
             .files()
             .map(|files| {
                 files
@@ -131,9 +128,9 @@ pub(super) async fn check_files(
 
     // A digest is for one file: refused as soon as the metadata shows more,
     // rather than after the whole tree was fetched for nothing.
-    let several = handle.files().map(|files| files.len() > 1).unwrap_or(false);
+    let several = engine.files().map(|files| files.len() > 1).unwrap_or(false);
     if several && options.checksum.is_some() {
-        let _ = session.forget(handle.id(), true).await;
+        let _ = engine.forget(true).await;
         token.cancel();
         return Err(Error::Internal(
             "a checksum cannot be checked over a torrent of several files".into(),
@@ -143,10 +140,10 @@ pub(super) async fn check_files(
 }
 
 /// Every wanted file's bytes, where the files' priorities differ: the row's total.
-pub(super) fn tiered_total(handle: &Torrent, tiers: &[Vec<usize>]) -> Option<u64> {
+pub(super) fn tiered_total(engine: &dyn Engine, tiers: &[Vec<usize>]) -> Option<u64> {
     (tiers.len() > 1)
         .then(|| {
-            handle
+            engine
                 .files()
                 .map(|files| {
                     tiers
@@ -163,8 +160,7 @@ pub(super) fn tiered_total(handle: &Torrent, tiers: &[Vec<usize>]) -> Option<u64
 /// Samples the transfer until every tier is whole, reporting as it goes: a pause or a
 /// cancel honoured between samples, and the shared ceiling followed as it changes.
 pub(super) async fn transfer(
-    session: &Session,
-    handle: &Torrent,
+    engine: &dyn Engine,
     token: &CancellationToken,
     options: &Options,
     report: Option<&Sender<Update>>,
@@ -193,7 +189,7 @@ pub(super) async fn transfer(
             Err(stop) => {
                 token.cancel();
                 if matches!(stop, Error::Cancelled) {
-                    let _ = session.forget(handle.id(), true).await;
+                    let _ = engine.forget(true).await;
                 }
                 return Err(stop);
             }
@@ -207,17 +203,17 @@ pub(super) async fn transfer(
         // second's allowance, and set twice a second it let a torrent run at
         // three times its share.
         let cap = download_cap(options).await;
-        if session.download_bps() != cap {
-            session.set_download_bps(cap);
+        if engine.download_bps() != cap {
+            engine.set_download_bps(cap);
         }
 
-        let stats = handle.stats();
+        let stats = engine.stats();
 
         // The name is known only once the metadata is, which for a magnet
         // means after the first peers answer. Sent as soon as it is, so the
         // row stops showing the info-hash and starts showing the name.
         if !named {
-            if let Some(name) = handle.name() {
+            if let Some(name) = engine.name() {
                 if let Some(tx) = report {
                     let _ = tx
                         .send(Update::Named {
@@ -273,7 +269,7 @@ pub(super) async fn transfer(
             tier += 1;
             let asked: std::collections::HashSet<usize> =
                 tiers[..=tier].iter().flatten().copied().collect();
-            if let Err(e) = session.ask_for(handle, &asked).await {
+            if let Err(e) = engine.ask_for(&asked).await {
                 token.cancel();
                 return Err(Error::Internal(format!(
                     "the torrent's next files could not be asked for: {e}"
@@ -287,7 +283,7 @@ pub(super) async fn transfer(
             ));
         }
 
-        follow.follow(session, handle).await;
+        follow.follow(engine).await;
         tokio::time::sleep(TICK).await;
     }
     Ok(())
@@ -296,20 +292,20 @@ pub(super) async fn transfer(
 /// The finished torrent's name, its size and where its engine put it, the files a person
 /// left out removed.
 pub(super) fn finished_files(
-    handle: &Torrent,
+    engine: &dyn Engine,
     options: &Options,
 ) -> Result<(String, u64, PathBuf), Error> {
-    let name = handle.name().unwrap_or_else(|| handle.info_hash());
-    let bytes = handle.stats().total_bytes;
+    let name = engine.name().unwrap_or_else(|| engine.info_hash());
+    let bytes = engine.stats().total_bytes;
 
-    /* Where the engine put it, read from the handle rather than guessed from
+    /* Where the engine put it, read from the engine rather than guessed from
      * the name: one file is written straight into the output folder under
      * its own name, and only a tree gets a folder named for the torrent. */
-    let staged = handle
+    let staged = engine
         .files()
         .map(|files| match files.as_slice() {
-            [only] => handle.output_folder().join(&only.relative),
-            _ => handle.output_folder().to_path_buf(),
+            [only] => engine.output_folder().join(&only.relative),
+            _ => engine.output_folder().to_path_buf(),
         })
         .map_err(|e| Error::Internal(format!("the finished torrent has no metadata: {e}")))?;
 
@@ -318,10 +314,10 @@ pub(super) fn finished_files(
      * would look like files that were fetched. */
     // Every tier's files: `only` is the first tier's alone where there are several.
     if let Some(only) = &options.torrent.wanted() {
-        if let Ok(files) = handle.files() {
+        if let Ok(files) = engine.files() {
             for (i, file) in files.iter().enumerate() {
                 if !only.contains(&i) {
-                    let _ = std::fs::remove_file(handle.output_folder().join(&file.relative));
+                    let _ = std::fs::remove_file(engine.output_folder().join(&file.relative));
                 }
             }
         }

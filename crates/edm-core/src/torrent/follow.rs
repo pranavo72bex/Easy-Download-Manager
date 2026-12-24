@@ -17,7 +17,7 @@ use std::sync::Mutex;
 use std::future::Future;
 use std::time::Duration;
 
-use edm_torrent::{Session, Source, Torrent};
+use super::engine::Engine;
 
 /// Whether every finished torrent's sharing is held, as the downloads are (`hold_sharing`).
 static SHARING_HELD: AtomicBool = AtomicBool::new(false);
@@ -75,21 +75,21 @@ impl Follow {
         self.seen = crate::only_through::moves();
     }
 
-    /// Announces `torrent` again where the network changed since the last look. One not live
+    /// Announces the torrent again where the network changed since the last look. One not live
     /// (still checking its files, paused) announces itself when it starts, so the change is
     /// taken as seen either way. A failure is let go: the torrent goes on as it was.
-    pub(super) async fn follow(&mut self, session: &Session, torrent: &Torrent) {
+    pub(super) async fn follow(&mut self, engine: &dyn Engine) {
         let now = crate::only_through::moves();
         let asked = take_ask(&self.folder);
         if now != self.seen || asked {
             self.seen = now;
-            let _ = session.reannounce(torrent).await;
+            let _ = engine.reannounce().await;
         }
     }
 }
 
 /// How often a magnet still finding its metadata looks at the network.
-const LOOK: Duration = Duration::from_secs(1);
+pub(super) const LOOK: Duration = Duration::from_secs(1);
 
 /// Runs `attempt` (a magnet's add, which waits for its metadata from peers, trackers and the
 /// DHT) again from the start each time `moves()` says the network changed while it waited: the
@@ -120,24 +120,6 @@ where
                 }
             }
         }
-    }
-}
-
-/// Adds `source` to `session`. A magnet follows the network while it finds its metadata
-/// ([`retried_on_move`]); a `.torrent` file, whose metadata is in hand, is added at once.
-pub(super) async fn add_following(
-    session: &Session,
-    source: Source,
-    only: Option<Vec<usize>>,
-) -> Result<Option<Torrent>, edm_torrent::Error> {
-    match source {
-        Source::Magnet(_) => {
-            retried_on_move(crate::only_through::moves, LOOK, || {
-                session.add(source.clone(), only.clone(), None)
-            })
-            .await
-        }
-        file => session.add(file, only, None).await,
     }
 }
 

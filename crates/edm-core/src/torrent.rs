@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 
 use std::path::{Path, PathBuf};
 
-use edm_torrent::{Session, Setup, Source, State};
+use engine::{Engine, Setup, Source, State, Stats};
 use futures_util::StreamExt;
 use tokio::sync::mpsc::Sender;
 use tokio_util::sync::CancellationToken;
@@ -34,6 +34,7 @@ use crate::{category, Error};
 
 mod blocklist;
 mod chosen;
+mod engine;
 mod follow;
 mod placing;
 pub(crate) mod republish;
@@ -76,7 +77,7 @@ impl Swarm {
 
     /// The swarm as the engine's sample counts it, with the upload speed since
     /// the sample before (`before`, `dt` seconds earlier).
-    fn of(stats: &edm_torrent::Stats, before: Option<u64>, dt: f64) -> Swarm {
+    fn of(stats: &Stats, before: Option<u64>, dt: f64) -> Swarm {
         let connected = stats.peers_connected.unwrap_or(0);
         let uploaded = stats.uploaded_bytes;
         Swarm {
@@ -379,13 +380,24 @@ pub async fn download_torrent(
         ),
         None => None,
     };
+    // Dropped on every exit, so a paused or failed torrent does not leave a
+    // session listening on a port for the life of the process.
+    let _guard = CancelOnDrop(token.clone());
+
+    let add = source_of(client, url, options, proxied).await?;
+    run::tell_magnet(report.as_ref(), &add).await;
+
+    // What it was added from, to add it again over the finished files when it is
+    // kept shared.
+    let again: Option<Source> = options.torrent.share.map(|_| add.clone());
+
     /* No state file of the engine's: EDM's queue is the record of what to
      * resume. The DHT on, for magnets with no tracker; off behind a proxy, and
      * local discovery with it: both are UDP, which a SOCKS5 connection cannot
      * carry, so they went out directly with the info-hash and the real
      * address. A magnet then needs a tracker. */
-    let session = Session::start(Setup {
-        output: output.clone(),
+    let setup = Setup {
+        output,
         private,
         // Reachable by peers while it downloads, as phone torrent apps are: only the peers EDM
         // dialled were used, and seeders behind a router of their own never reached it. Not behind
@@ -403,47 +415,28 @@ pub async fn download_torrent(
         upload_bps: None,
         socks5: connect,
         bind_device: held_to(),
-    })
-    .await
-    .map_err(|e| Error::Internal(format!("the torrent engine would not start: {e}")))?;
-
-    // Dropped on every exit, so a paused or failed torrent does not leave a
-    // session listening on a port for the life of the process.
-    let _guard = CancelOnDrop(token.clone());
-
-    let add = source_of(client, url, options, proxied).await?;
-    run::tell_magnet(report.as_ref(), &add).await;
-
-    // What it was added from, to add it again over the finished files when it is
-    // kept shared.
-    let again: Option<Source> = options.torrent.share.map(|_| add.clone());
+    };
 
     /* Raced against the row's control: a magnet's metadata comes from its
      * peers, and with no peer answering the add waits with no end. Awaited
      * on its own, a pause or a cancel of such a magnet never took effect.
-     * Stopped here, the guard below cancels the token, which shuts the
-     * session and its half-made lookup down with it. */
-    let added = crate::download::or_stop(&options.control, async {
-        // Over the files already on disk (`Session::add`); the files a person left ticked,
-        // where they left some out.
-        follow::add_following(&session, add, options.torrent.only.clone())
-            .await
-            .map_err(|e| Error::Internal(format!("the torrent could not be added: {e}")))
-    })
-    .await?;
-    let handle = added.ok_or_else(|| Error::Internal("the torrent produced no handle".into()))?;
+     * Stopped here, the guard above cancels the token, which shuts the
+     * session and its half-made lookup down with it. The files a person left
+     * ticked, where they left some out. */
+    let only = options.torrent.only.clone();
+    let engine =
+        crate::download::or_stop(&options.control, engine::start(setup, add, only, None)).await?;
 
-    check_files(&session, &handle, &token, options, report.as_ref()).await?;
+    check_files(&*engine, &token, options, report.as_ref()).await?;
 
     /* Tier by tier where the files' priorities differ: the library counts
      * only the files asked for, so the row's total is every wanted file's,
      * and its "finished" ends a tier rather than the torrent. */
     let tiers = options.torrent.tiers.clone();
-    let tiered_total = tiered_total(&handle, &tiers);
+    let tiered_total = tiered_total(&*engine, &tiers);
 
     transfer(
-        &session,
-        &handle,
+        &*engine,
         &token,
         options,
         report.as_ref(),
@@ -452,17 +445,15 @@ pub async fn download_torrent(
     )
     .await?;
 
-    let (name, bytes, staged) = finished_files(&handle, options)?;
+    let (name, bytes, staged) = finished_files(&*engine, options)?;
 
-    // Forgotten by the session, files kept, so nothing holds them open
+    // Let go of by the engine, files kept, so nothing holds them open
     // while they are moved into place.
-    let id = handle.id();
-    drop(handle);
-    session
-        .forget(id, false)
+    engine
+        .forget(false)
         .await
         .map_err(|e| Error::Internal(format!("the finished torrent could not be released: {e}")))?;
-    drop(session);
+    drop(engine);
 
     let (path, category, verified, left_behind) = place(&staged, &name, options).await?;
 
@@ -561,7 +552,7 @@ async fn share_until(
         .ok()
         .and_then(NonZeroU32::new);
     // As the download's own session (see there): no UDP behind a proxy.
-    let session = Session::start(Setup {
+    let setup = Setup {
         output: folder.clone(),
         private,
         // Reachable by peers: sharing is what the person turned on. Not behind a proxy, which
@@ -577,16 +568,10 @@ async fn share_until(
         upload_bps,
         socks5: connect,
         bind_device: held_to(),
-    })
-    .await
-    .map_err(|e| Error::Internal(format!("its session would not start: {e}")))?;
+    };
     let _guard = CancelOnDrop(token.clone());
-    let added = session
-        .add(again, only, Some(&folder))
-        .await
-        .map_err(|e| Error::Internal(format!("it could not be added again: {e}")))?;
-    let handle = added.ok_or_else(|| Error::Internal("it produced no handle".into()))?;
-    let listening = session.listen_addr();
+    let engine = engine::start(setup, again, only, Some(&folder)).await?;
+    let listening = engine.listen_addr();
     let mut deadline = Instant::now() + Duration::from_secs(share.minutes.saturating_mul(60));
     let goal = (size as f64 * share.ratio).ceil() as u64;
     let mut follow = Follow::new(PathBuf::new());
@@ -597,14 +582,14 @@ async fn share_until(
         if token.is_cancelled() {
             break;
         }
-        let stats = handle.stats();
+        let stats = engine.stats();
         match stats.state {
             State::Initializing => {}
             State::Error => {
                 break;
             }
             _ if !stats.finished => {
-                let _ = session.forget(handle.id(), false).await;
+                let _ = engine.forget(false).await;
                 return Err(Error::Internal("its files are no longer whole".into()));
             }
             _ => {}
@@ -623,22 +608,22 @@ async fn share_until(
         }
         if sharing_held() {
             // Paused while live, each tick: one still checking its files is paused once live.
-            let _ = session.pause(&handle).await;
+            let _ = engine.pause().await;
             held_since.get_or_insert_with(Instant::now);
         } else if let Some(since) = held_since.take() {
             // The time held is not counted, and started again it announces itself afresh.
             deadline += since.elapsed();
-            let _ = session.resume(&handle).await;
+            let _ = engine.resume().await;
             follow.settle();
         } else {
-            follow.follow(&session, &handle).await;
+            follow.follow(&*engine).await;
         }
         tokio::select! {
             () = token.cancelled() => break,
             () = tokio::time::sleep(TICK) => {}
         }
     }
-    let _ = session.forget(handle.id(), false).await;
+    let _ = engine.forget(false).await;
     Ok(done)
 }
 
