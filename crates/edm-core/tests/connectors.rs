@@ -6,7 +6,7 @@
 //! Connectors as processes: what EDM makes of one that answers, and of one that misbehaves.
 
 use axum::http::{header, HeaderMap, StatusCode, Uri};
-use edm_core::connectors::manifest::validate_manifest;
+use edm_core::connectors::manifest::{validate_manifest, Mode};
 use edm_core::connectors::queue_item::Standing;
 use edm_core::connectors::rpc::{
     Bad, Hello, Limits, Network, Request, Resolve, Resolved, Setup, Source, Start, PROTOCOL,
@@ -15,7 +15,7 @@ use edm_core::connectors::settings::{Set, Tag, Value};
 use edm_core::connectors::{
     ask_once, command_for, Chosen, Connectors, Found, Process, Program, Trouble,
 };
-use edm_core::download_through;
+use edm_core::{download_through, Update};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -753,4 +753,56 @@ async fn a_silent_row_fails_and_keeps_its_connector() {
     tokio::time::sleep(Duration::from_secs(61)).await;
     // Not `Ended`: with a row to run it is not idle.
     assert_eq!(row.status(), Err(Trouble::Silent));
+}
+
+/// Options whose links the stand-in runs itself, and cannot say where their files are.
+async fn run_by_connector(home: &Path) -> edm_core::Options {
+    let mut chosen = stays(home);
+    chosen.found.manifest.as_mut().unwrap().modes = vec![Mode::Engine];
+    let all = Connectors::new(home.to_owned(), hello());
+    all.set(vec![chosen]);
+    let mut options = common::options(home);
+    options.connectors = Some(std::sync::Arc::new(all));
+    options
+}
+
+#[tokio::test]
+async fn it_is_placed_as_any_download() {
+    let home = tempfile::tempdir().unwrap();
+    let options = run_by_connector(home.path()).await;
+    let (tell, mut told) = mpsc::channel(256);
+    let link = "http://a.example/?dn=abc";
+    let done = edm_core::download_reporting(&edm_core::client(), link, &options, Some(tell)).await;
+    let done = done.unwrap();
+    assert_eq!(done.path, options.dest_dir.join("abc"));
+    assert_eq!(
+        std::fs::read(done.path.join("one.bin")).unwrap(),
+        over("abc")
+    );
+    assert_eq!(
+        std::fs::read(done.path.join("two.bin")).unwrap(),
+        over("abc")
+    );
+    let (mut files, mut swarm) = (Vec::new(), false);
+    while let Some(update) = told.recv().await {
+        match update {
+            Update::Files(all) => files = all,
+            Update::Swarm(_) => swarm = true,
+            _ => {}
+        }
+    }
+    let files: Vec<_> = files.iter().map(|f| (f.name.as_str(), f.size)).collect();
+    assert_eq!(files, [("one.bin", 64), ("two.bin", 64)]);
+    assert!(swarm);
+}
+
+#[tokio::test]
+async fn a_file_outside_its_folder_is_refused() {
+    let home = tempfile::tempdir().unwrap();
+    let options = run_by_connector(home.path()).await;
+    let link = "http://a.example/?outside=abc";
+    let said = edm_core::download(&edm_core::client(), link, &options).await;
+    let said = said.unwrap_err().to_string();
+    assert!(said.contains("outside its own folder"), "{said}");
+    assert!(!options.dest_dir.join("abc").exists());
 }

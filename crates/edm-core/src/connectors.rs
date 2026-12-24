@@ -21,7 +21,7 @@ mod row;
 mod template;
 
 pub use command::{command_for, Program};
-pub(crate) use fetch::{resolved, telling};
+pub(crate) use fetch::{resolved, runs, telling};
 pub use found::{found, Found};
 pub use install::{install, uninstall};
 pub(crate) use linked::ask;

@@ -16,6 +16,27 @@ use tokio::sync::mpsc;
 #[cfg(test)]
 mod tests;
 
+/// The connector that takes `url`, and those it is one of.
+fn taker<'a>(url: &str, options: &'a Options) -> Option<(&'a super::Connectors, String)> {
+    let all = options.connectors.as_deref()?;
+    let sign_in = options.sign_in.as_ref();
+    // A form's answer comes from its form alone, which no connector is given.
+    if sign_in.is_some_and(|s| s.post_for(url).is_some()) {
+        return None;
+    }
+    let id = options
+        .connector
+        .clone()
+        // A page is read where its download begins (`videopage`), not here as well.
+        .or_else(|| all.route(url).filter(|id| id != super::READS_PAGES))?;
+    Some((all, id))
+}
+
+/// The connector that fetches `url` itself, where one does.
+pub(crate) fn runs<'a>(url: &str, options: &'a Options) -> Option<(&'a super::Connectors, String)> {
+    taker(url, options).filter(|(all, id)| all.runs(id))
+}
+
 /// The address to fetch in place of `url`, and with what; none, and EDM fetches `url` itself. The
 /// connector's words meanwhile go to `report`; a pause or a cancel ends the asking.
 pub(crate) async fn resolved(
@@ -23,22 +44,10 @@ pub(crate) async fn resolved(
     options: &Options,
     report: &Option<mpsc::Sender<Update>>,
 ) -> Result<Option<(String, Options)>, Error> {
-    let Some(all) = &options.connectors else {
+    let Some((all, id)) = taker(url, options).filter(|(all, id)| !all.runs(id)) else {
         return Ok(None);
     };
     let sign_in = options.sign_in.as_ref();
-    // A form's answer comes from its form alone, which no connector is given.
-    if sign_in.is_some_and(|s| s.post_for(url).is_some()) {
-        return Ok(None);
-    }
-    let Some(id) = options
-        .connector
-        .clone()
-        // A page is read where its download begins (`videopage`), not here as well.
-        .or_else(|| all.route(url).filter(|id| id != super::READS_PAGES))
-    else {
-        return Ok(None);
-    };
     let (say, words) = mpsc::unbounded_channel();
     let asked = async {
         let mut ask = Resolve {

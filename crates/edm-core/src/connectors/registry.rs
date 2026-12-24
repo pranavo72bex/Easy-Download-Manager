@@ -8,6 +8,7 @@
 
 use super::command::own_command;
 use super::linked::{ask_linked, linked, Linked};
+use super::manifest::Mode;
 use super::process::{Process, Trouble};
 use super::queue_item::Standing;
 use super::resolved::checked;
@@ -239,6 +240,16 @@ impl Connectors {
         manifest
             .map_or(id, |m| m.map_or(id, |m| &m.name))
             .to_owned()
+    }
+
+    /// Whether the connector `id` runs a download itself, and cannot say where its file is.
+    pub(super) fn runs(&self, id: &str) -> bool {
+        let slots = self.slots();
+        let manifest = slots
+            .get(id)
+            .and_then(|s| s.chosen.found.manifest.as_ref().ok());
+        manifest
+            .is_some_and(|m| m.modes.contains(&Mode::Engine) && !m.modes.contains(&Mode::Resolve))
     }
 
     /// How the connector `id` stands.

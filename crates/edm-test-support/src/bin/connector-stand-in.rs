@@ -12,7 +12,7 @@
 //! It is an engine too (`engine.start` and the rest): a row is two files of 64 bytes, its name (what
 //! follows the link's last `=`) over and over, written a little at a time into its folder from
 //! where they end. With `halfway` in the link it ends with half written, where it began with none;
-//! with `silent` it says no status.
+//! with `silent` it says no status; with `outside` its files are named outside its folder.
 //! With `--once`, or as a program named `once`, it is one of the short form. It says `ended` on
 //! standard error when its input ends.
 
@@ -144,7 +144,8 @@ fn engine(line: &str) -> String {
         let dir = PathBuf::from(text(line, "dir").replace(r"\\", r"\"));
         let (paused, only) = (false, places(line));
         rows().insert(row, Row { paused, only });
-        let files = FILES.map(|path| format!(r#"{{"path":"{path}","len":{LEN}}}"#));
+        let up = if url.contains("outside") { "../" } else { "" };
+        let files = FILES.map(|path| format!(r#"{{"path":"{up}{path}","len":{LEN}}}"#));
         let files = files.join(",");
         let started = format!(
             r#"{{"name":"{name}","info_hash":"{row:040}","magnet":"{url}","files":[{files}]}}"#
