@@ -47,7 +47,10 @@ fn configure(h: &mut Harness, nth: usize) {
     h.until_shown("BitTorrent");
     h.call("ui.click", json!({"text": "Configure", "nth": nth}))
         .unwrap();
-    h.until_shown(
+    h.until("its settings", |h| {
+        h.dialog(|o: &mut Options, _, _| o.form.is_some())
+    });
+    h.reveal(
         [
             "Video quality",
             "Block the peers listed at this address (optional)",

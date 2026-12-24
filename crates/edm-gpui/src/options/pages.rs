@@ -169,15 +169,18 @@ impl Page {
         }
     }
 
-    /// Scrolls the page just far enough to show the item last added, where `wanted`: what a
-    /// click opened low on a page stood under its edge, and nothing seemed to happen.
+    /// [`Page::show`], for the item last added.
     fn show_last(&mut self, scroll: &gpui::ScrollHandle, wanted: &mut bool) {
-        if !std::mem::take(wanted) {
+        self.show(self.items.len().saturating_sub(1), scroll, wanted);
+    }
+
+    /// Scrolls the page just far enough to show the item at `at`, where `wanted`: what a
+    /// click opened low on a page stood under its edge, and nothing seemed to happen.
+    fn show(&mut self, at: usize, scroll: &gpui::ScrollHandle, wanted: &mut bool) {
+        if at >= self.items.len() || !std::mem::take(wanted) {
             return;
         }
-        let Some(last) = self.items.pop() else {
-            return;
-        };
+        let item = self.items.remove(at);
         let scroll = scroll.clone();
         let measure =
             move |at: gpui::Bounds<gpui::Pixels>, window: &mut Window, cx: &mut gpui::App| {
@@ -193,8 +196,8 @@ impl Page {
         let measured = gpui::canvas(measure, |_, _, _, _| {})
             .absolute()
             .size_full();
-        let shown = div().relative().child(last).child(measured);
-        self.items.push(shown.into_any_element());
+        let shown = div().relative().child(item).child(measured);
+        self.items.insert(at, shown.into_any_element());
     }
 
     /// Cards a page has so far: one per heading, and one without a title for rows before the first.

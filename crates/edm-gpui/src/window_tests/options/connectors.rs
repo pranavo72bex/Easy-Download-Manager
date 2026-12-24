@@ -16,7 +16,9 @@ use crate::options::Options;
 fn open(h: &mut Harness) {
     h.update(|view, cx| view.open_options_at(Tab::Connectors, cx));
     h.until("Options", |h| h.dialog_open("Options"));
-    h.until_shown("First site");
+    h.until_shown("BitTorrent");
+    // Under EDM's own two: on Windows below the window's edge.
+    h.reveal("First site");
 }
 
 /// Which connector gets a magnet link.
@@ -83,7 +85,7 @@ fn the_page_is_in_the_list() {
     h.until_shown("Video pages");
     h.until_shown("BitTorrent");
     assert!(!h.shows("Remove…"), "it comes with EDM");
-    h.until_shown("Add from a folder…");
+    h.reveal("Add from a folder…");
     ok(&mut h);
 }
 
@@ -244,7 +246,10 @@ fn a_new_one_starts_off() {
 
     let add = from.clone();
     h.dialog(move |o: &mut Options, _, cx| o.add_connector(add, cx));
-    h.until_shown("Second site");
+    h.until("the new one", |h| {
+        h.dialog(|o: &mut Options, _, _| o.connectors.as_ref().is_some_and(|all| all.len() == 4))
+    });
+    h.reveal("Second site");
     assert!(own.kept()["connectors"]["b.second"].is_null(), "it is off");
     std::fs::remove_dir_all(&from).unwrap();
 
@@ -290,6 +295,7 @@ fn one_is_begun_with_a_name_and_a_site() {
     let mut h = world.harness();
     let own = Own::new(&mut h, &[("a.first", site("First site", json!([])))]);
     open(&mut h);
+    h.reveal("New connector…");
     h.click("New connector…");
     h.fill("Name", "Holiday films");
     h.fill("Site", "two words");
@@ -423,7 +429,14 @@ fn a_connectors_own_settings_stand_under_it() {
     for (nth, words, was) in of {
         assert!(!h.shows(words), "{words} before Configure");
         configure(&mut h, nth);
-        h.until_shown(words);
+        h.until("its settings", |h| {
+            h.dialog(|o: &mut Options, _, _| o.form.is_some())
+        });
+        if nth == 0 {
+            // The first of them: brought on screen by Configure itself, however low it stood.
+            h.until_shown(words);
+        }
+        h.reveal(words);
         h.dialog(|o: &mut Options, _, cx| o.show(was, cx));
         h.until("the other page", |h| !h.shows("Configure"));
         assert!(!h.shows(words), "{words} on its old page");

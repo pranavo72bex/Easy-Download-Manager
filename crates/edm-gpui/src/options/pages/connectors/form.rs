@@ -22,6 +22,8 @@ pub(crate) struct Form {
     saved: Vec<String>,
     /// What was typed or chosen and is not saved yet, by key.
     given: HashMap<String, Value>,
+    /// Just opened, and still to be scrolled to.
+    to_show: bool,
 }
 
 /// The connectors whose settings are EDM's own, in `settings.json`: OK keeps them.
@@ -54,6 +56,7 @@ impl Options {
                     id,
                     saved,
                     given: HashMap::new(),
+                    to_show: true,
                 });
                 cx.notify();
             });
@@ -203,8 +206,23 @@ pub(super) fn searched(
     }
 }
 
-/// The settings of `one`, where they are open. The labels are its writer's, shown as they are.
+/// The settings of `one`, where they are open: the first of them on screen once opened.
 pub(super) fn form(
+    o: &mut Options,
+    p: &mut Page,
+    one: &Listed,
+    window: &mut Window,
+    cx: &mut Context<Options>,
+) {
+    let first = p.items.len();
+    settings(o, p, one, window, cx);
+    if let Some(form) = o.form.as_mut().filter(|form| form.id == one.found.id) {
+        p.show(first, &o.scroll, &mut form.to_show);
+    }
+}
+
+/// The settings [`form`] shows. The labels are its writer's, shown as they are.
+fn settings(
     o: &mut Options,
     p: &mut Page,
     one: &Listed,
