@@ -204,6 +204,7 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             "edm-desktop-base" => (
                 &[
                     "edm-assets",
+                    "edm-connector-torrent",
                     "edm-connector-video",
                     "edm-core",
                     "edm-protocol",

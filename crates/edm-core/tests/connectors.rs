@@ -733,19 +733,45 @@ async fn ended_halfway_it_goes_on_from_its_bytes() {
     );
 }
 
-#[tokio::test]
-async fn a_silent_row_fails_and_keeps_its_connector() {
-    let home = tempfile::tempdir().unwrap();
-    let all = connectors(home.path());
-    let start = Start {
+/// What starts `link` in `home`, all of it.
+fn starts(link: &str, home: &Path) -> Start {
+    Start {
         row: 0,
-        source: Source::Url("magnet:?silent=a".into()),
-        dir: home.path().to_string_lossy().into_owned(),
+        source: Source::Url(link.into()),
+        dir: home.to_string_lossy().into_owned(),
         only: None,
         trackers: Vec::new(),
         limits: Limits::default(),
         setup: Setup::default(),
-    };
+    }
+}
+
+/// Its files are there and it goes on: a row to run, however long nothing is asked of it.
+#[tokio::test]
+async fn a_sharing_one_is_not_ended() {
+    let home = tempfile::tempdir().unwrap();
+    let all = connectors(home.path());
+    let said = mpsc::unbounded_channel().0;
+    let start = starts("magnet:?dn=ab", home.path());
+    let (_, row) = all.start("test.stand-in", start, said).await.unwrap();
+    while !row.status().unwrap().is_some_and(|s| s.finished) {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    tokio::time::pause();
+    tokio::time::sleep(Duration::from_secs(61)).await;
+    tokio::time::resume();
+    // The paused clock ran past what it said meanwhile.
+    while row.status() == Err(Trouble::Silent) {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(matches!(row.status(), Ok(Some(s)) if s.finished));
+}
+
+#[tokio::test]
+async fn a_silent_row_fails_and_keeps_its_connector() {
+    let home = tempfile::tempdir().unwrap();
+    let all = connectors(home.path());
+    let start = starts("magnet:?silent=a", home.path());
     let said = mpsc::unbounded_channel().0;
     let (_, row) = all.start("test.stand-in", start, said).await.unwrap();
     assert_eq!(row.status(), Ok(None));

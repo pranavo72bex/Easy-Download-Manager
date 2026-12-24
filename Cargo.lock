@@ -2214,6 +2214,7 @@ dependencies = [
  "async-channel",
  "auto-launch",
  "edm-assets",
+ "edm-connector-torrent",
  "edm-connector-video",
  "edm-core",
  "edm-protocol",

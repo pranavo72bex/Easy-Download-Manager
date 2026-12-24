@@ -144,16 +144,22 @@ impl Mode {
     /// run.
     pub fn run(&self, args: &[String]) -> Option<i32> {
         match self {
-            Mode::Connector(id) if id == "edm.video" => match edm_connector_video::run() {
-                Ok(()) => Some(0),
-                Err(why) => {
-                    eprintln!("EDM: {id}: {why}");
-                    Some(1)
-                }
-            },
             Mode::Connector(id) => {
-                eprintln!("EDM: {id:?} is not a connector that comes with EDM");
-                Some(2)
+                let ended = match id.as_str() {
+                    "edm.torrent" => edm_connector_torrent::run(),
+                    "edm.video" => edm_connector_video::run(),
+                    _ => {
+                        eprintln!("EDM: {id:?} is not a connector that comes with EDM");
+                        return Some(2);
+                    }
+                };
+                match ended {
+                    Ok(()) => Some(0),
+                    Err(why) => {
+                        eprintln!("EDM: {id}: {why}");
+                        Some(1)
+                    }
+                }
             }
             Mode::Warm => {
                 link_the_reader();
