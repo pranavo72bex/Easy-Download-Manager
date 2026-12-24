@@ -353,16 +353,7 @@ pub async fn list_choices_previewed(
         return Ok(list_from_reading(url, proxy, sign_in).await);
     }
     // Another site: no qualities from here, but the card its page names.
-    let client = match crate::proxy::route_for(proxy, url) {
-        Some(proxy) => reqwest::Proxy::all(proxy)
-            .and_then(|proxy| crate::builder().proxy(proxy).build())
-            .ok(),
-        None => Some(crate::client()),
-    };
-    let card = match client {
-        Some(client) => crate::pagemedia::card_at(&client, url).await,
-        None => None,
-    };
+    let card = crate::pagemedia::card_at(url, crate::proxy::route_for(proxy, url)).await;
     Ok((Vec::new(), card))
 }
 

@@ -690,7 +690,7 @@ extension that hands it the browser's downloads.
   JavaScript interpreter (YouTube's player checks, proxy scripts), of no dependencies;
   edm-core runs its JavaScript there. `crates/edm-connector` is what a connector is to EDM (its ID,
   its settings, which one a link goes to, what a reading says), proved with Kani. `crates/edm-connector-video` reads
-  YouTube's pages and lists, as the connector `edm.video`: EDM's own program started with
+  YouTube's pages and lists, and any other site's page for the media it carries, as the connector `edm.video`: EDM's own program started with
   `--connector edm.video`, which edm-core asks (`videopage/provider.rs`) and whose readings it
   fetches. On Android and in the browser's host no program is started for it: it is linked in
   (`connectors::set_linked`). edm-core itself does not depend on it. `crates/edm-media` is EDM's own media code (the MP4, Matroska

@@ -33,7 +33,12 @@ pub(super) fn checked(id: &str, mut answer: Resolved) -> Result<Resolved, Troubl
         Resolved::Choices(all) if all.is_empty() => return refused("choices is empty"),
         Resolved::Choices(_) => {}
         Resolved::Reading(_) if id == READS_PAGES => {}
-        Resolved::Reading(_) => return refused("reading is for EDM's own video connector"),
+        Resolved::Card(card) if id == READS_PAGES => {
+            card.thumbnail = card.thumbnail.take().filter(|a| is_fetched(a));
+        }
+        Resolved::Reading(_) | Resolved::Card(_) => {
+            return refused("reading and card are for EDM's own video connector")
+        }
     }
     Ok(answer)
 }

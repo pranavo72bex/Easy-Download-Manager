@@ -91,12 +91,13 @@ pub(crate) async fn resolved(
             all.name(&id)
         ))),
         // Not for a row it named the file of: the link itself is another file.
-        Ok(Resolved::Reading(_)) | Err(Trouble::Said(Fault { code: NOT_MINE, .. }))
+        Ok(Resolved::Reading(_) | Resolved::Card(_))
+        | Err(Trouble::Said(Fault { code: NOT_MINE, .. }))
             if options.connector.is_none() =>
         {
             Ok(None)
         }
-        Ok(Resolved::Reading(_)) => Err(gone()),
+        Ok(Resolved::Reading(_) | Resolved::Card(_)) => Err(gone()),
         Err(why) => Err(Error::Internal(why.words(&all.name(&id)))),
     }
 }

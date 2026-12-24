@@ -74,4 +74,10 @@ fn how_much_and_from_whom() {
     .is_ok());
     assert!(answer("edm.video", json!({"reading": "{}"})).is_ok());
     assert!(answer("my.site", json!({"reading": "{}"})).is_err());
+    let card = json!({"card": {"title": "A", "site": "b", "thumbnail": "file:///etc/hosts"}});
+    let Ok(Resolved::Card(checked)) = answer("edm.video", card.clone()) else {
+        panic!("not a card");
+    };
+    assert_eq!(checked.thumbnail, None);
+    assert!(answer("my.site", card).is_err());
 }

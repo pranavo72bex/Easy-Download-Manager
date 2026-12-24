@@ -140,6 +140,12 @@ fn each_message_reads_back() {
         label: "1080p".into(),
     }]));
     result_back(Resolved::Reading("{}".into()));
+    result_back(Resolved::Card(Card {
+        title: "Sintel".into(),
+        site: "example.com".into(),
+        seconds: Some(888),
+        thumbnail: None,
+    }));
     result_back(Started {
         name: Some("Sintel".into()),
         info_hash: "00".into(),

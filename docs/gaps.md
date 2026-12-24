@@ -156,7 +156,7 @@ Code sizes are from the same measurement, by the names in the functions, so they
 |---|---|---|
 | Torrents: `librqbit*`, `edm-torrent`, part of `edm-core/src/torrent*` | 1.3 MB | **Moves** (CN6, CN7): the largest outside library a download does not need |
 | YouTube reader: `edm-core/src/youtube*` less `framed/` | 0.3 MB with `framed/` | **Moves** (CN5): it breaks when the site changes |
-| Other sites' pages: `edm-core/src/pagemedia*` | 0.03 MB | **Moves** into `edm.video` (CN5i): the same work, in a process already there |
+| Other sites' pages: `edm-connector-video/src/pagemedia*` | 0.03 MB | **Moved** into `edm.video`: the same work, in a process already there |
 | JavaScript: `edm-js` | 0.29 MB | Stays while proxy scripts (`edm-net/src/pac.rs`) need it. `edm.video` has it too |
 | HLS, DASH, joining: `stream`, `dash`, `edm-media` | 0.4 MB | Stays: any site's streams, caught by the extension |
 | FTP: `edm-core/src/ftp*` | 0.17 MB | Stays: a download manager's own work |
@@ -192,7 +192,7 @@ elsewhere), and `edm-torrent` by `edm-core` alone.
 | `videopage/provider.rs` | `trait Provider { matches, is_list, is_live_playlist, list_beside, read, playlist }`, `static PROVIDERS: [&dyn Provider; 1]`. `read` answers with **JSON text**: that text is what crosses to the process |
 | `videopage/fetch.rs` | `download_page` parses that text and fetches |
 | `videopage/{choices,page_data}.rs` | Go round the seam: call `youtube::read`, `youtube::watch_page_of`, `youtube::video_id` themselves |
-| `edm-core/src/pagemedia.rs` | `download_from` (called in `download/fetch.rs`) and `card_at` (called in `videopage/choices.rs`): any other site's page |
+| `edm-core/src/pagemedia.rs` | `download_from` (called in `download/fetch.rs`) and `card_at` (called in `videopage/choices.rs`): any other site's page, asked of `edm.video` |
 | `videopage/fetch/{streams,live}.rs` | `youtube::framed::{fetch, record_live}` |
 | `engine_config.rs`; `edm-shell/src/host/served.rs`; `edm-shell/src/app/update.rs`, `edm-gpui/src/dialogs/about.rs` | `set_player_clients`; `take_unsolved_player`, which the core keeps and hands to `edm.video` |
 | `edm-desktop-base/src/view/file_info.rs` | Names `edm_core::youtube::{Playlist, PlaylistEntry}` |
@@ -317,7 +317,7 @@ One line, UTF-8, at most 8 MiB, ended by `\n`. EDM asks with an `id`; the connec
 | EDM sends | Its `params` | The answer's `result` |
 |---|---|---|
 | `connector.hello` | `protocol: 1`, `edm` (version), `locale`, `data_dir`, `network` | `protocol: 1`, `id` |
-| `connector.resolve` | `url`, `settings`, `quality`, `cookies` (if allowed), `page` (to `edm.video` alone, CN5i) | one of `targets`, `choices`, `reading` |
+| `connector.resolve` | `url`, `settings`, `quality`, `cookies` (if allowed), `page` (to `edm.video` alone) | one of `targets`, `choices`; from `edm.video` alone also `reading`, `card` |
 | `connector.cancel` (no `id`) | `id` of the request | none |
 | `engine.start` | `row`, `source` (`url` or `file`), `dir`, `only`, `trackers`, `limits`, `setup` | `name`, `info_hash`, `magnet`, `files` |
 | `engine.select_files` | `row`, `only` | `{}` |
@@ -945,7 +945,6 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | CN3 | EDM can start a connector and set it up | OPEN · split · after CN2f | The steps below; links still go the old way |
 | CN4 | A connector's answer becomes a download | OPEN · split · after CN3f | The steps below; only a person's own connectors use it so far |
 | CN5 | Reading video pages is a connector | OPEN · split · after CN4d | The steps below |
-| CN5i | The core reads other sites' pages itself | OPEN · bot · M | Do: move `pagemedia` to `edm-connector-video`; where an address turned out to be a page, the core asks `edm.video` with `page: true` and gets `targets` (the media, the title as its name) and, for Add URL, `card` (title, picture address); it fetches both itself. With `edm.video` off a page is what it is today when it carries no media. Where: `crates/edm-core/src/{pagemedia.rs,download/fetch.rs,videopage/choices.rs}`, `crates/edm-connector-video/src/pagemedia.rs`, `connectors/resolved.rs`. Test: `pagemedia`'s own tests move with it (count them before and after); `off_a_page_is_a_page`. Done when: CI passes and `python3 scripts/sites-check.py` finds what it found before. |
 | CN6 | A connector can run a download itself | OPEN · split · after CN4d | The steps below; torrents still run in the core |
 | CN6a | The core holds the torrent session itself | OPEN · bot · M | Do: a trait `Engine` with exactly what `torrent.rs`, `run.rs` and `follow.rs` call on `Session` and `Torrent` ("Where the code is joined today"), and one implementation on `edm-torrent`. Where: `crates/edm-core/src/torrent/engine.rs`, `torrent.rs`, `torrent/{run,follow}.rs`. Test: every `torrent*.rs` test unchanged. Done when: `edm_torrent::{Session, Torrent}` are named by `engine.rs` alone, and CI passes. |
 | CN6b | The stand-in connector has no engine | OPEN · bot · after CN3b · S | Do: `engine.start` writes a small file into `dir` with `engine.status` as it goes; pause, resume, remove, `only`; by a word in the link it ends halfway. Where: `crates/edm-test-support/`. Test: its own `it_runs_pauses_and_goes_on`. Done when: CI passes. |

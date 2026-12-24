@@ -157,6 +157,7 @@ fn went(o: &mut Options, p: &mut Page, tried: &Tried, cx: &mut Context<Options>)
             .collect(),
         Ok(Resolved::Choices(all)) => all.iter().map(|c| c.label.clone()).collect(),
         Ok(Resolved::Reading(text)) => vec![text.clone()],
+        Ok(Resolved::Card(card)) => vec![card.title.clone()],
         Err(why) => {
             p.hint(why);
             Vec::new()

@@ -235,7 +235,7 @@ async fn asked(ask: Resolve) -> Result<String, Error> {
 
 /// What went wrong in the connector, as the failure the engine acts on: tried again, or its row
 /// asked about, by its kind.
-fn as_error(why: &Trouble, name: &str) -> Error {
+pub(crate) fn as_error(why: &Trouble, name: &str) -> Error {
     let words = why.words(name);
     let refused = words
         .strip_prefix("the server answered ")

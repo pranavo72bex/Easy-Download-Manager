@@ -184,4 +184,5 @@ files. It does not:
 - 2026-12-24: on a computer, EDM's own reader of video pages is the connector "Video pages" in
   Options › Connectors, a program EDM starts when a video page is read and which ends after a
   minute with nothing to do. It comes switched on. Switched off, a video page fails with "Video
-  pages is switched off", and no qualities are listed for one in Add URL.
+  pages is switched off", and no qualities are listed for one in Add URL. The same program reads
+  any other site's page for the video or sound it carries; switched off, such a page is a page.

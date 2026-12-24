@@ -8,6 +8,7 @@
 
 use edm_net::{clock, cookies, env, javascript, lock, note, redirects, Error};
 
+mod pagemedia;
 mod program;
 pub mod youtube;
 

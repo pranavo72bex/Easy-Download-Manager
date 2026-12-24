@@ -7,6 +7,7 @@
 //! line on standard output (`edm_connector::rpc`), until its input ends; or, where no other process
 //! is started, as a function ([`linked`]).
 
+use crate::pagemedia;
 use crate::youtube::{self, read_asked, Ask};
 use crate::Error;
 use edm_connector::rpc::{
@@ -216,7 +217,7 @@ impl Told {
 async fn resolve(told: &Told, ask: &Resolve) -> Answer {
     let url = ask.url.as_str();
     let list = youtube::is_list(url);
-    if !list && youtube::video_id(url).is_none() {
+    if !ask.page && !list && youtube::video_id(url).is_none() {
         return Err(Fault {
             code: NOT_MINE,
             message: "not a video page or a playlist".into(),
@@ -227,6 +228,9 @@ async fn resolve(told: &Told, ask: &Resolve) -> Answer {
             code: TRY_LATER,
             message: why,
         });
+    }
+    if ask.page {
+        return other_page(told, ask).await;
     }
     let cookies = ask.cookies.as_ref();
     // EDM sends those of YouTube's own host, whatever short link `url` is.
@@ -268,12 +272,40 @@ async fn resolve(told: &Told, ask: &Resolve) -> Answer {
     };
     match read.await {
         Ok(reading) => as_json(serde_json::to_value(Resolved::Reading(reading))),
-        Err(why) if edm_net::transient(&why) => Err(Fault {
+        Err(why) => Err(not_read(&why)),
+    }
+}
+
+/// What a page of any other site carries, or with the setting `card` what to show of it.
+async fn other_page(told: &Told, ask: &Resolve) -> Answer {
+    let card = ask.settings.0.get("card").and_then(Value::as_bool);
+    let read = async {
+        let client = told.client(ask)?;
+        if card == Some(true) {
+            let card = pagemedia::card_at(&client, &ask.url).await;
+            return Ok(card.map(Resolved::Card));
+        }
+        let media = pagemedia::media_at(&client, &ask.url).await?;
+        Ok(media.map(|media| Resolved::Targets(vec![media])))
+    };
+    match read.await {
+        Ok(Some(found)) => as_json(serde_json::to_value(found)),
+        Ok(None) => Err(Fault {
+            code: NOT_MINE,
+            message: "the page carries no video or sound".into(),
+        }),
+        Err(why) => Err(not_read(&why)),
+    }
+}
+
+fn not_read(why: &Error) -> Fault {
+    if edm_net::transient(why) {
+        return Fault {
             code: TRY_LATER,
             message: why.to_string(),
-        }),
-        Err(why) => Err(failed(why)),
+        };
     }
+    failed(why)
 }
 
 fn as_json(result: serde_json::Result<Value>) -> Answer {

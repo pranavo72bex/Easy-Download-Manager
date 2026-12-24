@@ -205,6 +205,23 @@ pub enum Resolved {
     Choices(Vec<Choice>),
     /// A video page as it was read. From `edm.video` alone.
     Reading(String),
+    /// What to show of another site's page. From `edm.video` alone.
+    Card(Card),
+}
+
+/// A video as a person knows it, before it is fetched.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Card {
+    /// Its title.
+    pub title: String,
+    /// The site it is on.
+    pub site: String,
+    /// Its length in seconds, where the page says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u64>,
+    /// The address of its picture, where the page names one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail: Option<String>,
 }
 
 /// One file to fetch.

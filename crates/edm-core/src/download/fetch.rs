@@ -327,9 +327,8 @@ async fn page_answer(
                 outcome => return outcome.map(Some),
             }
         }
-        /* Any other site's page (a link shared from an app, typed, or handed over): read for
-         * the video or sound it carries (`pagemedia`: JSON-LD, Open Graph, the page's own
-         * video tags, a player's data), which is fetched in its place under the page's title.
+        /* Any other site's page (a link shared from an app, typed, or handed over): read by
+         * `edm.video` for the video or sound it carries (`pagemedia`), which is fetched in its place under the page's title.
          * A page that carries none goes on as before, and so does one a person has said to
          * save as the page it is. */
         if !youtube && !document && !options.accept_page {
