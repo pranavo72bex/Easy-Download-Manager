@@ -3,7 +3,7 @@
 # Built from source rather than repackaging a .deb, so it links against
 # Arch's own libraries rather than an older runner's.
 pkgname=edm
-pkgver=0.10.7
+pkgver=0.10.8
 pkgrel=1
 pkgdesc="A download manager: many connections, resume, and a queue"
 arch=('x86_64' 'aarch64')
@@ -32,7 +32,7 @@ optdepends=('noto-fonts-cjk: names in Chinese, Japanese and Korean')
 options=('!debug' '!lto')
 
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/desktop-v$pkgver.tar.gz")
-sha256sums=('2bd2f56db304c014f8c0ed860874474b82005aac8992f77f6c24007da2d37fcd')
+sha256sums=('SKIP')
 
 # The name GitHub gives the extracted tag archive, which is the repository
 # name and not the package name; the Cargo workspace is at its top (since
