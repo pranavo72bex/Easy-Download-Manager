@@ -63,7 +63,15 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 Not for this release. The maintainer, 2026-12-22: "make it a plan for next release work, not for
 this release". It stands here at the maintainer's word, though it is no defect found by running.
-0.10.7 is out (2026-12-23) and the maintainer said to begin; what they allowed is in `docs/current.md`.
+
+**The maintainer said yes on 2026-12-23**, with 0.10.7 out (`desktop-v0.10.7`). Its steps
+are taken in one pull request (398). The answers:
+
+- **Begin**: the whole plan, CN9 first, then CN2 to CN8.
+- **`Cargo.lock`** may change for EDM's own new crates only. Nothing from outside, so no zip
+  reader: a connector is added from a folder.
+- **A person's own connector** is allowed beside the rule "no helper program", run with the Python
+  or Node they already have. It starts off, and switching it on warns first.
 
 All of it is one pull request (the maintainer, 2026-12-23: "do all in one PR"), one step one commit: CN9 (first) speed and size, CN2 the pure crate, CN3 running and setting
 up, CN4 `resolve`, CN5 the video connector, CN6 `engine`, CN7 the torrent connector, CN8 the
@@ -141,8 +149,8 @@ bring its own tokio, TLS and HTTP (1.5 MB in today's program, the standard libra
 download would grow; as EDM's own program started again they add only the messages. What is gained:
 a crash or a leak in them no longer reaches EDM, their memory goes back when they end, and a
 changed site touches one crate. Making EDM itself smaller and faster is CN9, which comes first. A
-new crate changes `Cargo.lock`, which `AGENTS.md` says to ask about first: the maintainer said yes
-for all of them on 2026-12-23.
+new crate changes `Cargo.lock`, which `AGENTS.md` says to ask about first: allowed on 2026-12-23 for
+EDM's own crates.
 
 ### What moves out, and what stays
 
@@ -926,7 +934,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
    for `edm-connector` also `bash scripts/kani-gentle.sh`. "CI passes" below means these.
 6. A new sentence a person can see goes through `t(…)`, into `assets/i18n` and into the help
    (`cargo xtask help-check`). A meant change of the window: `EDM_GOLDEN=write`.
-7. No `unwrap()`, `expect()` or `unsafe`. No new crate from outside beyond what `docs/current.md` allows.
+7. No `unwrap()`, `expect()` or `unsafe`. No new crate from outside.
 
 ### Steps
 
@@ -939,6 +947,8 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | CN9b | EDM's program grew by a quarter and nobody can say why | OPEN · bot · after CN9a · M | Do: the macOS arm64 program was 19,952,080 bytes in the baseline of commit `f5c9d42d` and is 24,844,960 now. Run `cargo bloat --release -p edm-gpui --crates` at both, compare, and halve the search by commit where a crate's growth is not plain. Take out what is not used; write down what is, with its size. Where: `Cargo.toml` files, `[profile.release]`; `scripts/binary-size.json`. Test: `scripts/binary-size.py`. Done when: each growth over 200 KB has its reason in `docs/current.md`, and no limit of "First" is worse for it. |
 | CN9c | Where the time to open goes is not known | OPEN · bot · after CN9a · M | Do: read the start's own marks (`EDM_FINISH_TRACE`, `finish_trace::mark`), list the stages longest first, and put off until after the first drawn frame whatever that frame does not show. One change, one measurement, one commit; one that gains less than the spread of the runs is taken back. Where: `crates/edm-shell/src/shell/start.rs`, `crates/edm-gpui/src/lib.rs`. Test: `ui-bench.py --only start` before and after, in the commit. Done when: no stage over 30 ms is left that the first frame can do without. |
 | CN9d | The everyday things are not counted in clicks | OPEN · bot · after CN9a · S | Do: count the clicks and questions from a fresh install for: a link pasted, a link clicked in the browser, a video, a torrent, pausing all, finding a finished file. Give the maintainer the table with one proposal for each that has a step it could do without; the contract holds until they say yes. Where: `scripts/human-qa.py` drives it; the table goes here. Test: none, a count. Done when: the maintainer has answered each proposal and the yeses are steps here. |
+| CN9e | At rest, EDM works harder the longer the list is: 0.2% of a core with 100 rows, 1.3% with 10,000 (`scripts/ui-bench-baselines/darwin-arm64.json`) | OPEN · bot · after CN9a · M | Do: profile the idle spell with 10,000 rows, name what goes through every row while nothing changes, and do it only when the list changes. The cause is not known yet: find it before changing anything. Where: begin at `crates/edm-gpui/src/window/list/opening.rs` (the window's clock) and `window/tick.rs`. Test: `ui-bench.py --only idle --rows 100,10000` before and after, in the commit. Done when: 10,000 rows cost no more at rest than 100, within the spread of the runs. |
+| CN9f | Small clocks run while nothing happens (read in the code, their cost not measured) | OPEN · bot · after CN9a · S | Do: measure each first, and leave one that costs nothing. Click'n'Load, when switched on (it is off at first), looks for a connection every 200 ms: wait in `accept` instead, and have `apply` connect once to end it. The computer's accent is asked for every 5 s, on Linux by starting `gdbus` each time: ask when the window comes to the front. Where: `crates/edm-shell/src/clicknload.rs`, `crates/edm-desktop-base/src/platform/accent.rs`. Test: the Click'n'Load listener test still sees the port let go; a changed accent is taken up on coming to the front. Done when: at rest neither wakes EDM by a clock, or the measurement says why it stays. |
 | CN8 | The browser, the sizes and the papers | OPEN · split | The steps below |
 | CN8a | The extension does not know what connectors take | OPEN · bot · M | Do: `CatchRules` gets `link_schemes` and `link_extensions`, optional, filled from the connectors that are on; without them the extension does as now. `PROTOCOL_VERSION` stays 2. A person's connector adds a scheme or an extension only; pages it names by domain are not watched. Where: `crates/edm-protocol/src/catching.rs`, the place in `crates/edm-shell/src/host.rs` that answers `settings.get`. Test: `an_old_reply_still_reads`, `an_old_extension_still_reads_it`. Done when: CI passes. |
 | CN8b | The extension takes magnets whatever is on | OPEN · bot · after CN8a · M | Do: leave a magnet or `.torrent` click to the browser while nothing that is on takes it; hide the video panel on YouTube while `edm.video` is off. Where: `crates/edm-catcher/src/web/page/clicks.rs` (`magnet_click`), `decide/{menu,media_panel}.rs`. Test: in `edm-catcher`: `a_magnet_is_left_when_nothing_takes_it`, `without_the_field_it_is_taken`. Done when: CI passes and the extension check in Edge does. |
