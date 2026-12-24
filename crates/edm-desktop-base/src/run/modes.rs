@@ -100,6 +100,12 @@ pub enum Mode {
     Window,
 }
 
+/// Has video pages read in this process, where none is started for it: on a phone, and in the
+/// browser's host, which answers and is gone.
+pub fn link_the_reader() {
+    edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
+}
+
 impl Mode {
     /// The mode `args` (the command line, less the program's name) ask for:
     /// the first of [`Mode`]'s variants, in their order, that they fit.
@@ -150,6 +156,7 @@ impl Mode {
                 Some(2)
             }
             Mode::Warm => {
+                link_the_reader();
                 host::warm_main(&settings::home());
                 Some(0)
             }
@@ -162,6 +169,7 @@ impl Mode {
                     eprintln!("EDM: not started for an extension EDM knows ({})", args[0]);
                     return Some(0);
                 }
+                link_the_reader();
                 host::run(&settings::home());
                 Some(0)
             }

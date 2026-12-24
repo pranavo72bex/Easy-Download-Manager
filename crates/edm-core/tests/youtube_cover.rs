@@ -10,8 +10,9 @@
 //! own case. Nothing is fetched to answer YouTube's checks: EDM cuts the
 //! player script itself (`youtube/player.rs`).
 //!
-//! The JavaScript engine is a stand-in too: a shell script named as EDM's
-//! engine host (`javascript::set_host`), which takes a request as the host
+//! The reader is asked as EDM asks it, as a program of its own (`reader`).
+//! The JavaScript engine is a stand-in too: a shell script named as that program's
+//! engine host (`examples/reader_program.rs`), which takes a request as the host
 //! does, checks it was handed the player as EDM cuts it, with EDM's call, and
 //! answers the challenges these cases carry, or fails in the way the player
 //! script it was handed asks for. What is tested is what EDM does with an
@@ -28,12 +29,14 @@ mod common;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{HeaderMap, Method, Uri};
 use axum::response::Response;
+use edm_core::connectors::rpc::{Hello, Network, PROTOCOL};
+use edm_core::connectors::{self, Chosen, Connectors};
 use edm_core::{videopage, youtube, Error, Quality};
 use serde_json::{json, Value};
 
@@ -62,6 +65,8 @@ impl Asked {
 
 struct StandIn {
     origin: String,
+    /// Asked for as long as they are held.
+    _connectors: Arc<Connectors>,
     /// The stand-in host, and the requests it was handed (`seen`).
     home: PathBuf,
     asked: Mutex<Vec<Asked>>,
@@ -110,6 +115,41 @@ window.document.querySelector("video").play();
     )
 }
 
+/// The connector for video pages as it comes with EDM, its program `examples/reader_program.rs`:
+/// the one EDM runs, but for the engine.
+fn reader(data: &Path) -> Arc<Connectors> {
+    let exe = std::env::current_exe().unwrap();
+    // target/<profile>/deps/<test>
+    let program = exe.ancestors().nth(2).unwrap();
+    let program = program.join("examples/reader_program");
+    assert!(
+        program.exists(),
+        "{} is not built: cargo build -p edm-core --example reader_program",
+        program.display()
+    );
+    let hello = Hello {
+        protocol: PROTOCOL,
+        edm: "0".into(),
+        locale: "en".into(),
+        data_dir: String::new(),
+        network: Network::default(),
+    };
+    let statuses = tokio::sync::mpsc::unbounded_channel().0;
+    let all = Connectors::new(data.to_owned(), hello, statuses).with_own_program(program);
+    let shipped = connectors::found(connectors::manifest::WITH_EDM, Path::new("/nowhere"));
+    let chosen = |found| Chosen {
+        found,
+        enabled: true,
+        cookies: true,
+        settings: Vec::new(),
+        place: None,
+    };
+    all.set(shipped.into_iter().map(chosen).collect());
+    let all = Arc::new(all);
+    all.put_in_force();
+    all
+}
+
 fn stand_in() -> &'static StandIn {
     STAND_IN.get_or_init(|| {
         // A folder of the build's own, not the system's: the stand-in lives as
@@ -147,6 +187,7 @@ fn stand_in() -> &'static StandIn {
         std::fs::write(&host, ENGINE).unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&host, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let (seen, data) = (home.join("seen"), home.join("data"));
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -156,21 +197,24 @@ fn stand_in() -> &'static StandIn {
                 .unwrap();
             runtime.block_on(async {
                 let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-                tx.send(listener.local_addr().unwrap()).unwrap();
+                let origin = format!("http://{}", listener.local_addr().unwrap());
+                std::env::set_var("EDM_NO_SECRET_STORE", "1");
+                std::env::set_var("EDM_YOUTUBE_HOST", &origin);
+                std::env::set_var("TEST_ENGINE", host);
+                std::env::set_var("SEEN", seen);
+                let connectors = reader(&data);
+                // Started here, whose runtime outlives every test's.
+                let nothing = youtube::read_playlist(None, "https://example.com/", None).await;
+                assert!(nothing.is_err());
+                tx.send((origin, connectors)).unwrap();
                 let app = axum::Router::new().fallback(handle);
                 axum::serve(listener, app).await.unwrap();
             });
         });
-        let origin = format!("http://{}", rx.recv().unwrap());
-        std::env::set_var("EDM_NO_SECRET_STORE", "1");
-        std::env::set_var("EDM_YOUTUBE_HOST", &origin);
-        edm_core::javascript::set_host(Some(edm_core::javascript::Host {
-            program: host,
-            args: Vec::new(),
-            env: vec![("SEEN".into(), home.join("seen").display().to_string())],
-        }));
+        let (origin, connectors) = rx.recv().unwrap();
         StandIn {
             origin,
+            _connectors: connectors,
             home,
             asked: Mutex::new(Vec::new()),
             calls: Mutex::new(HashMap::new()),
@@ -857,9 +901,8 @@ fn page(id: &str) -> String {
 /// `read` at `quality` in `container`, as the parsed reading.
 async fn reading(id: &str, quality: Quality, container: Option<&str>) -> Result<Value, Error> {
     let staging = tempdir();
-    let client = edm_core::client();
     youtube::read(
-        &client,
+        None,
         &page(id),
         quality,
         container,
@@ -974,13 +1017,11 @@ async fn mp4_only_and_a_codec_asked_keep_the_pictures_to_them() {
     let _env = ENV.read().await;
     stand_in();
     let staging = tempdir();
-    let client = edm_core::client();
     let read = |id: &'static str, container, mp4_only, codec| {
-        let client = client.clone();
         let staging = staging.path().to_path_buf();
         async move {
             youtube::read_at(
-                &client,
+                None,
                 &page(id),
                 Quality::Best,
                 container,
@@ -1027,7 +1068,7 @@ async fn a_sign_in_is_sent_with_the_page() {
     let sign_in = edm_core::cookies::SignIn::new(origin, "SID=t").unwrap();
     let staging = tempdir();
     youtube::read(
-        &edm_core::client(),
+        None,
         &page("signedIn001"),
         Quality::Best,
         None,
@@ -1053,7 +1094,7 @@ async fn n_values_and_a_cipher_are_unlocked_by_the_player() {
     stand_in();
     let staging = tempdir();
     let text = youtube::read(
-        &edm_core::client(),
+        None,
         &page("solvedVid01"),
         Quality::Best,
         None,
@@ -1177,7 +1218,7 @@ async fn a_live_video_is_read_as_its_live_playlist() {
     stand_in();
     let staging = tempdir();
     let text = youtube::read(
-        &edm_core::client(),
+        None,
         &page("liveHlsUrl1"),
         Quality::Best,
         None,
@@ -1297,7 +1338,7 @@ async fn a_caption_line_reads_its_track_from_the_page() {
         let language = language.to_string();
         async move {
             youtube::read_at(
-                &edm_core::client(),
+                None,
                 &page(id),
                 Quality::Best,
                 None,
@@ -1389,7 +1430,7 @@ async fn a_download_reads_through_its_proxy() {
             .await
             .unwrap_err()
             .to_string()
-            .contains("not a YouTube video address")
+            .contains("not a video page or a playlist")
     );
 }
 
@@ -1403,7 +1444,7 @@ async fn a_player_edm_cannot_cut_is_not_run() {
     stand_in();
     let staging = tempdir();
     let result = youtube::read(
-        &edm_core::client(),
+        None,
         &page("oddPlayer01"),
         Quality::Best,
         None,
@@ -1424,7 +1465,7 @@ async fn a_player_edm_cannot_cut_is_not_run() {
 
 async fn playlist(list: &str) -> Result<youtube::Playlist, Error> {
     youtube::read_playlist(
-        &edm_core::client(),
+        None,
         &format!("https://www.youtube.com/playlist?list={list}"),
         None,
     )
@@ -1437,9 +1478,7 @@ async fn playlist(list: &str) -> Result<youtube::Playlist, Error> {
 async fn a_channels_uploads_and_a_music_playlist_are_read_as_playlists() {
     let _env = ENV.read().await;
     stand_in();
-    let read = |url: &'static str| async move {
-        youtube::read_playlist(&edm_core::client(), url, None).await
-    };
+    let read = |url: &'static str| async move { youtube::read_playlist(None, url, None).await };
     for url in [
         "https://www.youtube.com/@makers",
         "https://www.youtube.com/@makers/videos",
@@ -1488,7 +1527,7 @@ async fn a_playlist_is_read_page_by_page() {
     // The person's own session for the site goes first in its cookies.
     let sign_in = edm_core::cookies::SignIn::new(&stand_in().origin, "SID=t").unwrap();
     youtube::read_playlist(
-        &edm_core::client(),
+        None,
         "https://www.youtube.com/playlist?list=PLsigned",
         Some(&sign_in),
     )
@@ -1547,12 +1586,8 @@ async fn a_playlist_that_cannot_be_read_says_why() {
         playlist("PLgone").await,
         Err(Error::Refused { status: 404, .. })
     ));
-    let not = youtube::read_playlist(
-        &edm_core::client(),
-        "https://www.youtube.com/watch?v=plainVideo1",
-        None,
-    )
-    .await;
+    let not =
+        youtube::read_playlist(None, "https://www.youtube.com/watch?v=plainVideo1", None).await;
     assert!(why(not).contains("not a YouTube playlist address"));
     // Through the page reader too: another site's address is no playlist.
     assert_eq!(

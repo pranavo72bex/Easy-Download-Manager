@@ -521,6 +521,7 @@ fn watch_page_stand_in() -> String {
 #[test]
 fn the_real_world_lists_a_youtube_video_s_qualities_from_its_page_and_keeps_them() {
     std::env::set_var("EDM_YOUTUBE_HOST", watch_page_stand_in());
+    edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
     let home = tempfile::tempdir().unwrap();
     let mut here = Here {
         home: home.path(),

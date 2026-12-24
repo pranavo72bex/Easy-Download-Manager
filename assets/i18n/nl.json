@@ -1101,7 +1101,6 @@
  "Off": "Uit",
  "Show log": "Logboek tonen",
  "{} links": "{}-links",
- "No connectors yet": "Nog geen connectors",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "Een connector is een programma naast EDM dat het bestand van een link vindt of ophaalt. De eerste hier die een link aanneemt, krijgt hem.",
  "It kept stopping. Switch it off and on to try it again.": "Hij stopte steeds. Zet hem uit en weer aan om het opnieuw te proberen.",
  "Not switched on: a script was driving the window a moment ago; click again": "Niet ingeschakeld: zojuist bestuurde een script het venster; klik opnieuw",

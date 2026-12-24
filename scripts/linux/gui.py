@@ -793,7 +793,7 @@ def options_by_hand(home):
     # Each tab is found by what is drawn at its top: the rest scrolls inside Options.
     tabs = [("General", "Language"), ("Browser", "Add EDM to your browser"), ("Folders", "Download folder"),
             ("Downloads", "Connections per file"), ("Advanced", "Network"),
-            ("Connectors", "No connectors yet"), ("Sign-ins", "Sites that need a sign-in")]
+            ("Connectors", "Video pages"), ("Sign-ins", "Sites that need a sign-in")]
     key("ctrl+comma")
     check("Ctrl+, opens Options", bool(wait_for(lambda: where("*", "General"), 10)))
 

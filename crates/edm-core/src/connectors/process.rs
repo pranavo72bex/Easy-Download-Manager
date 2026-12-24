@@ -364,6 +364,11 @@ impl Keeper {
                 }
             }
             Notice::Status(status) => drop(self.statuses.send(status)),
+            Notice::Unsolved { player } => {
+                if self.id == super::READS_PAGES {
+                    crate::youtube::note_unsolved(player);
+                }
+            }
         }
     }
 

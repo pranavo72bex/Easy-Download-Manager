@@ -1101,7 +1101,6 @@
  "Off": "Désactivé",
  "Show log": "Afficher le journal",
  "{} links": "Liens {}",
- "No connectors yet": "Aucun connecteur pour l’instant",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "Un connecteur est un programme à côté d’EDM qui trouve ou récupère le fichier d’un lien. Le premier de cette liste qui accepte un lien le reçoit.",
  "It kept stopping. Switch it off and on to try it again.": "Il s’arrêtait sans cesse. Désactivez-le puis réactivez-le pour réessayer.",
  "Not switched on: a script was driving the window a moment ago; click again": "Non activé : un script pilotait la fenêtre il y a un instant ; cliquez à nouveau",

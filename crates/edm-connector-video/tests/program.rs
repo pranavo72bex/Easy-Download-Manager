@@ -234,9 +234,8 @@ async fn a_cancelled_one_is_answered_once_and_the_end_of_its_input_ends_it() {
 
 #[test]
 fn its_manifest_is_one_edm_takes() {
-    let manifest =
-        edm_connector::manifest::validate_manifest(edm_connector_video::MANIFEST, "edm.video")
-            .unwrap();
+    let (id, text) = edm_connector::manifest::WITH_EDM[0];
+    let manifest = edm_connector::manifest::validate_manifest(text, id).unwrap();
     assert!(manifest.stays && manifest.wants_cookies());
     assert_eq!(
         (manifest.max_inflight, manifest.matchers.priority),

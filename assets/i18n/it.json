@@ -1101,7 +1101,6 @@
  "Off": "Disattivato",
  "Show log": "Mostra registro",
  "{} links": "Link {}",
- "No connectors yet": "Ancora nessun connettore",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "Un connettore è un programma accanto a EDM che trova o scarica il file di un link. Il primo qui che accetta un link lo riceve.",
  "It kept stopping. Switch it off and on to try it again.": "Continuava a fermarsi. Disattivalo e riattivalo per riprovare.",
  "Not switched on: a script was driving the window a moment ago; click again": "Non attivato: un attimo fa uno script controllava la finestra; fai di nuovo clic",

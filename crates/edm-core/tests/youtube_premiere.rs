@@ -164,6 +164,7 @@ async fn a_premiere_is_waited_for_then_recorded_as_a_live_stream() {
     let dir = tempdir();
     std::env::set_var("EDM_HOME", dir.path().join("home"));
     std::env::set_var("EDM_YOUTUBE_HOST", &origin);
+    edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
     let watch = |id: &str| format!("https://www.youtube.com/watch?v={id}");
 
     // Set to start a second from now: waited for, its row saying so, then recorded.

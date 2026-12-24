@@ -31,7 +31,12 @@ pub(crate) async fn resolved(
     if sign_in.is_some_and(|s| s.post_for(url).is_some()) {
         return Ok(None);
     }
-    let Some(id) = options.connector.clone().or_else(|| all.route(url)) else {
+    let Some(id) = options
+        .connector
+        .clone()
+        // A page is read where its download begins (`videopage`), not here as well.
+        .or_else(|| all.route(url).filter(|id| id != super::READS_PAGES))
+    else {
         return Ok(None);
     };
     let (say, mut words) = mpsc::unbounded_channel();

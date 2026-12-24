@@ -143,9 +143,6 @@ pub const TORRENT_BACKUP: &str = "torrent-before-EDM.reg";
 /// The folder unfinished downloads are staged in when Options names none.
 pub const PARTS: &str = "parts";
 
-/// The video site's players EDM has fetched, kept for the next look.
-pub const PLAYERS: &str = "players";
-
 /// The port the control port listens on, for a client on this computer to find.
 pub const CONTROL_PORT: &str = "control.port";
 

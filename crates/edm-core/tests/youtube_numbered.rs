@@ -220,6 +220,7 @@ fn stand_in() -> &'static str {
         });
         let origin = rx.recv().unwrap();
         std::env::set_var("EDM_YOUTUBE_HOST", &origin);
+        edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
         origin
     })
 }
@@ -319,7 +320,7 @@ async fn the_best_picture_served_as_numbered_pieces_is_fetched_whole_with_its_so
     // The reading picks the numbered picture, and says it is numbered pieces.
     let staging = tempdir();
     let read = youtube::read(
-        &client(),
+        None,
         &page(id),
         Quality::Best,
         None,
@@ -339,7 +340,7 @@ async fn the_best_picture_served_as_numbered_pieces_is_fetched_whole_with_its_so
     assert_eq!(pair[0]["filesize_approx"], 3_000_000);
     // A part is cut by an index, which numbered pieces have none of: the one file is taken.
     let part = youtube::read(
-        &client(),
+        None,
         &page(id),
         Quality::Best,
         None,

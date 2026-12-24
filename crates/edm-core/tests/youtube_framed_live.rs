@@ -167,6 +167,7 @@ fn stand_in() -> &'static str {
         });
         let origin = rx.recv().unwrap();
         std::env::set_var("EDM_YOUTUBE_HOST", &origin);
+        edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
         origin
     })
 }

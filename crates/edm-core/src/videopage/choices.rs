@@ -80,7 +80,7 @@ pub fn choices(described: &str) -> Vec<Choice> {
             codec: f
                 .get("vcodec")
                 .and_then(|v| v.as_str())
-                .and_then(super::provider::codec_word),
+                .and_then(edm_media::asked::codec_word),
             hdr: f
                 .get("dynamic_range")
                 .and_then(|v| v.as_str())
@@ -235,11 +235,11 @@ impl Look {
             .and_then(|v| v.as_str())
             .and_then(|mime| mime.split_once("codecs="))
             .map(|(_, c)| c.trim_matches(|ch| ch == '"' || ch == '\'' || ch == ' '))
-            .and_then(super::provider::codec_word);
+            .and_then(edm_media::asked::codec_word);
         let hdr = f
             .pointer("/colorInfo/transferCharacteristics")
             .and_then(|v| v.as_str())
-            .is_some_and(super::provider::is_hdr_transfer);
+            .is_some_and(edm_media::asked::is_hdr_transfer);
         Look { codec, hdr }
     }
 
@@ -379,20 +379,9 @@ async fn list_from_reading(
     let Some(site) = super::provider::for_page(url) else {
         return (Vec::new(), None);
     };
-    let client = match crate::proxy::route_for(proxy, url) {
-        Some(proxy) => {
-            let built =
-                reqwest::Proxy::all(proxy).and_then(|proxy| crate::builder().proxy(proxy).build());
-            match built {
-                Ok(client) => client,
-                Err(_) => return (Vec::new(), None),
-            }
-        }
-        None => crate::client(),
-    };
     // The reading names the file it would save, which the list does not use.
     let staging = std::env::temp_dir();
-    let reading = site.read_for_list(&client, url, sign_in, &staging);
+    let reading = site.read_for_list(url, proxy, sign_in, &staging);
     match tokio::time::timeout(READING_WITHIN, reading).await {
         Ok(Ok(text)) => (choices(&text), super::preview::of_described(&text)),
         Ok(Err(why)) => {

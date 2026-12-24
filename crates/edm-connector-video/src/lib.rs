@@ -11,7 +11,4 @@ use edm_net::{clock, cookies, env, javascript, lock, note, redirects, Error};
 mod program;
 pub mod youtube;
 
-pub use program::run;
-
-/// What the connector says of itself: it has no folder, so EDM reads it from here.
-pub const MANIFEST: &str = include_str!("../manifest.json");
+pub use program::{linked, run};

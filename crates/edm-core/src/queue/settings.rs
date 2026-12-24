@@ -145,6 +145,7 @@ impl DownloadList {
 
     /// The connectors its links may go to, set once; they end with it (`shut_down`).
     pub fn set_connectors(&self, all: Arc<crate::connectors::Connectors>) {
+        all.put_in_force();
         let _ = self.inner.connectors.set(all);
     }
 

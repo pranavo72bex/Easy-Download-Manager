@@ -12,6 +12,9 @@ use std::fmt;
 /// The longest manifest read, in bytes.
 pub const LONGEST: usize = 64 * 1024;
 
+/// The connectors that come with EDM, by ID and manifest: they have no folder.
+pub const WITH_EDM: &[(&str, &str)] = &[("edm.video", include_str!("../shipped/edm.video.json"))];
+
 /// What a connector says of itself: its `manifest.json`, with what it left out filled in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Manifest {

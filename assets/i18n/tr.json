@@ -1101,7 +1101,6 @@
  "Off": "Kapalı",
  "Show log": "Günlüğü göster",
  "{} links": "{} bağlantıları",
- "No connectors yet": "Henüz bağlayıcı yok",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "Bağlayıcı, bir bağlantının dosyasını bulan veya getiren, EDM’nin yanındaki bir programdır. Bağlantıyı burada onu kabul eden ilk bağlayıcı alır.",
  "It kept stopping. Switch it off and on to try it again.": "Sürekli duruyordu. Yeniden denemek için kapatıp açın.",
  "Not switched on: a script was driving the window a moment ago; click again": "Açılmadı: az önce pencereyi bir betik yönetiyordu; yeniden tıklayın",

@@ -35,7 +35,6 @@ mod choosing;
 mod clients;
 mod framing;
 mod itags;
-pub use itags::{codec_word, is_hdr_transfer};
 mod kept;
 mod pages;
 mod player;
@@ -57,9 +56,7 @@ use clients::{ask_player, sapisid_hash};
 use clients::{
     note_unsolved, player_answer, player_clients, plays, signed_in_clients, wants_sign_in,
 };
-pub use clients::{
-    served_player_clients, set_player_clients, take_unsolved_player, unsolved_players, PlayerClient,
-};
+pub use clients::{served_player_clients, set_player_clients, take_unsolved_players, PlayerClient};
 use edm_connector::reading::Framed;
 pub use edm_connector::reading::{Playlist, PlaylistEntry};
 use edm_media::asked::Quality;
@@ -83,6 +80,7 @@ use reading::{
 };
 pub use solving::answers;
 use solving::{has_n, n_solved, plain_build, reading_json, solve, unescaped, unlocked};
+pub use titles::player_in;
 use titles::{page_title, safe_title};
 
 /// The TV client this reads with today: its answers carry plain

@@ -2332,6 +2332,7 @@ dependencies = [
  "base64 0.23.1",
  "criterion",
  "edm-assets",
+ "edm-connector-video",
  "edm-core",
  "edm-protocol",
  "edm-test-support",

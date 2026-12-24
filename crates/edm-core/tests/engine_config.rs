@@ -46,7 +46,6 @@ async fn configure_puts_each_part_in_force_and_the_default_takes_it_back() {
         sound_language: "pt_BR".into(),
         prefer_h264: true,
         second_path: Some("edm-no-such-network0".into()),
-        kept_players: Some(dir.path().join("players")),
         only_through: String::new(),
         second_limit: 0,
         third_limit: 0,
@@ -62,10 +61,6 @@ async fn configure_puts_each_part_in_force_and_the_default_takes_it_back() {
     assert_eq!(edm_core::first_agent(), edm_core::USER_AGENT);
     assert_eq!(edm_core::sound_language::wanted().as_deref(), Some("pt-BR"));
     assert!(edm_core::prefer_h264::wanted());
-    assert_eq!(
-        edm_core::youtube::kept_players(),
-        Some(dir.path().join("players"))
-    );
     assert_eq!(a_download(dir.path()).await, State::Completed);
 
     // With none chosen, the second network is no reason to say anything.
@@ -80,7 +75,6 @@ async fn configure_puts_each_part_in_force_and_the_default_takes_it_back() {
     assert_eq!(edm_core::first_agent(), edm_core::IE_AGENT);
     assert_eq!(edm_core::sound_language::wanted(), None);
     assert!(!edm_core::prefer_h264::wanted());
-    assert_eq!(edm_core::youtube::kept_players(), None);
     assert_eq!(
         a_download(&dir.path().join("again")).await,
         State::Completed

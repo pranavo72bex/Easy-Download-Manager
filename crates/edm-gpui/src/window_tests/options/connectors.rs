@@ -78,7 +78,8 @@ fn the_page_is_in_the_list() {
     let mut h = world.harness();
     super::open_options(&mut h);
     super::tab(&mut h, "Connectors");
-    h.until_shown("No connectors yet");
+    h.until_shown("Video pages");
+    assert!(!h.shows("Remove…"), "it comes with EDM");
     h.until_shown("Add from a folder…");
     ok(&mut h);
 }
@@ -111,7 +112,7 @@ fn one_is_switched_off_and_stays_off() {
     ok(&mut h);
     let kept = own.kept();
     assert_eq!(kept["connectors"]["b.second"]["enabled"], false);
-    assert_eq!(kept["order"], json!(["b.second", "a.first"]));
+    assert_eq!(kept["order"], json!(["edm.video", "b.second", "a.first"]));
 }
 
 #[test]

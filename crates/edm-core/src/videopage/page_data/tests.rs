@@ -5,8 +5,8 @@
 
 use super::*;
 
-fn page(player: &str) -> String {
-    format!("<html><script>var ytInitialPlayerResponse = {player};var meta = 1;</script>")
+fn player(text: &str) -> Value {
+    serde_json::from_str(text).unwrap()
 }
 
 const PLAYABLE: &str = r#"{"playabilityStatus":{"status":"OK"},"videoDetails":{"isLive":false},
@@ -28,7 +28,7 @@ fn each_caption_track_is_a_line_after_the_sound() {
         {"baseUrl":"https://www.youtube.com/api/timedtext?v=x&lang=en","languageCode":"en","name":{"simpleText":"English"}},
         {"baseUrl":"https://www.youtube.com/api/timedtext?v=x&lang=hi&kind=asr","languageCode":"hi","kind":"asr"},
         {"baseUrl":"https://e.com/t","languageCode":"../x"}]}}}"#;
-    let list = choices_of_page(&page(player));
+    let list = choices_of_player(&self::player(player));
     let lines: Vec<(&str, &str)> = list
         .iter()
         .map(|c| (c.label.as_str(), c.quality.as_str()))
@@ -53,7 +53,7 @@ fn a_height_at_two_frame_rates_is_two_lines_from_the_pages_own_data() {
         {"itag":298,"mimeType":"video/mp4; codecs=\"avc1\"","width":1280,"height":720,"fps":60,"contentLength":"3000"},
         {"itag":135,"mimeType":"video/mp4; codecs=\"avc1\"","width":854,"height":480,"fps":30,"contentLength":"900"},
         {"itag":140,"mimeType":"audio/mp4; codecs=\"mp4a.40.2\"","averageBitrate":130000,"contentLength":"500"}]}}"#;
-    let list = choices_of_page(&page(player));
+    let list = choices_of_player(&self::player(player));
     let lines: Vec<(&str, &str)> = list
         .iter()
         .map(|c| (c.label.as_str(), c.quality.as_str()))
@@ -71,7 +71,7 @@ fn a_height_at_two_frame_rates_is_two_lines_from_the_pages_own_data() {
 
 #[test]
 fn a_pages_own_data_gives_the_list() {
-    let list = choices_of_page(&page(PLAYABLE));
+    let list = choices_of_player(&player(PLAYABLE));
     let said: Vec<(&str, &str, Option<u64>)> = list
         .iter()
         .map(|c| (c.label.as_str(), c.quality.as_str(), c.size))
@@ -97,7 +97,7 @@ fn a_portrait_videos_qualities_are_named_by_the_shorter_side() {
         {"itag":1,"mimeType":"video/mp4; codecs=\"avc1\"","width":1080,"height":1920,"contentLength":"9000"},
         {"itag":2,"mimeType":"video/mp4; codecs=\"avc1\"","width":720,"height":1280,"contentLength":"4000"},
         {"itag":140,"mimeType":"audio/mp4; codecs=\"mp4a.40.2\"","averageBitrate":130000,"contentLength":"500"}]}}"#;
-    let words: Vec<String> = choices_of_page(&page(short))
+    let words: Vec<String> = choices_of_player(&player(short))
         .into_iter()
         .map(|c| c.quality)
         .collect();
@@ -107,11 +107,9 @@ fn a_portrait_videos_qualities_are_named_by_the_shorter_side() {
 #[test]
 fn a_page_that_does_not_play_or_is_live_or_has_no_data_gives_nothing() {
     let blocked = PLAYABLE.replace(r#""status":"OK""#, r#""status":"LOGIN_REQUIRED""#);
-    assert!(choices_of_page(&page(&blocked)).is_empty());
+    assert!(choices_of_player(&player(&blocked)).is_empty());
     let live = PLAYABLE.replace(r#""isLive":false"#, r#""isLive":true"#);
-    assert!(choices_of_page(&page(&live)).is_empty());
-    assert!(choices_of_page("<html>consent</html>").is_empty());
-    assert!(choices_of_page("var ytInitialPlayerResponse = {broken").is_empty());
+    assert!(choices_of_player(&player(&live)).is_empty());
 }
 
 #[test]
@@ -159,7 +157,7 @@ fn each_line_names_its_codec_and_an_hdr_picture_says_hdr() {
         {"itag":338,"mimeType":"video/webm; codecs=\"vp09.02.40.10\"","width":1280,"height":720,"fps":60,"contentLength":"2000",
          "colorInfo":{"transferCharacteristics":"COLOR_TRANSFER_CHARACTERISTICS_ARIB_STD_B67"}},
         {"itag":140,"mimeType":"audio/mp4; codecs=\"mp4a.40.2\"","averageBitrate":130000,"contentLength":"500"}]}}"#;
-    let list = choices_of_page(&page(player));
+    let list = choices_of_player(&self::player(player));
     let labels: Vec<&str> = list.iter().map(|c| c.label.as_str()).collect();
     assert_eq!(
         labels,

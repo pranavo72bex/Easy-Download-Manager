@@ -19,9 +19,6 @@ use serde_json::Value;
 
 use super::Choice;
 
-/// How long the page's server is given to take the connection when its qualities are listed.
-const PAGE_CONNECT_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
-
 /// How long the page is given, answer and all, when its qualities are listed.
 const PAGE_WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -81,52 +78,20 @@ pub(super) async fn fetch_page(
     proxy: Option<&str>,
     sign_in: Option<&crate::cookies::SignIn>,
 ) -> Option<(Vec<Choice>, Option<super::Preview>)> {
-    // The client a download's reading asks with, given less time.
-    let mut builder = crate::builder()
-        .connect_timeout(PAGE_CONNECT_WITHIN)
-        .timeout(PAGE_WITHIN);
-    // A configuration script's choice is asked for the page's site.
-    if let Some(proxy) = crate::proxy::route_for(proxy, url) {
-        builder = builder.proxy(reqwest::Proxy::all(proxy).ok()?);
-    }
-    let client = builder.build().ok()?;
     // The page asked as a download's reading asks it (its address, agent and cookies), which
     // keeps it a moment: the download of a line picked here reads it from there, not from
     // YouTube again.
     let site = super::provider::for_page(url)?;
-    let page = site.page(&client, url, sign_in).await.ok()?;
-    let list = choices_of_page(&page);
-    (!list.is_empty()).then(|| (list, preview_of_page(&page)))
+    let page = tokio::time::timeout(PAGE_WITHIN, site.player(url, proxy, sign_in));
+    let player: Value = serde_json::from_str(&page.await.ok()?.ok()?).ok()?;
+    let list = choices_of_player(&player);
+    (!list.is_empty()).then(|| (list, super::preview::of_player(&player)))
 }
 
-/// The video's card in a watch page's player data.
-fn preview_of_page(html: &str) -> Option<super::Preview> {
-    const MARK: &str = "ytInitialPlayerResponse = ";
-    let at = html.find(MARK)?;
-    let player = serde_json::Deserializer::from_str(&html[at + MARK.len()..])
-        .into_iter::<Value>()
-        .next()?
-        .ok()?;
-    super::preview::of_player(&player)
-}
-
-/// The choices in a watch page's HTML, in the same shape and order as
+/// The choices in a watch page's player data, in the same shape and order as
 /// [`super::choices`] gives from a full reading: one per picture height,
 /// tallest first, MP4 where there is one, then the best sound alone. Empty
-/// where the page's data is absent, unplayable or live.
-pub(super) fn choices_of_page(html: &str) -> Vec<Choice> {
-    const MARK: &str = "ytInitialPlayerResponse = ";
-    let Some(at) = html.find(MARK) else {
-        return Vec::new();
-    };
-    let mut data =
-        serde_json::Deserializer::from_str(&html[at + MARK.len()..]).into_iter::<Value>();
-    let Some(Ok(player)) = data.next() else {
-        return Vec::new();
-    };
-    choices_of_player(&player)
-}
-
+/// where the data is absent, unplayable or live.
 fn choices_of_player(player: &Value) -> Vec<Choice> {
     let status = player
         .pointer("/playabilityStatus/status")

@@ -3,7 +3,7 @@
 This page is on a computer only: a phone has no connectors.
 
 "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it."
-With none, the page says "No connectors yet".
+**Video pages** comes with EDM and reads YouTube's pages: it can be switched off, not removed.
 
 One of your own is a folder with a `manifest.json` that names its program and
 the links it takes. **Add from a folder…** and **Add from a zip file…** copy

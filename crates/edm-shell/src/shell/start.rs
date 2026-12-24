@@ -142,8 +142,6 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         // a proxy every connection must go by it, and one that did not would
         // be seen by the site from this computer's own address.
         second_path: (!settings.advanced.proxy.enabled).then(|| settings.second_path.clone()),
-        // YouTube's cut players, kept between sessions under EDM's home.
-        kept_players: Some(crate::settings::home().join(edm_core::paths::PLAYERS)),
         // The one network every download is held to; the second network is then off
         // (`edm_core::configure`).
         only_through: settings.advanced.only_through.clone(),

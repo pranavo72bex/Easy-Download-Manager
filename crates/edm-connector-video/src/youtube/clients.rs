@@ -8,20 +8,7 @@
 
 use super::*;
 
-/// A client YouTube's player is asked as: EDM's own, or one the served rules name.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct PlayerClient {
-    /// Its `clientName`.
-    pub name: String,
-    /// Its `clientVersion`.
-    pub version: String,
-    /// Its number (`X-Youtube-Client-Name`).
-    pub id: String,
-    /// The User-Agent it is asked with.
-    pub agent: String,
-    /// Further fields of its `context.client`.
-    pub context: Vec<(String, String)>,
-}
+pub use edm_connector::reading::PlayerClient;
 
 /// The clients the served rules name, asked before EDM's own, in their order.
 static SERVED_CLIENTS: std::sync::Mutex<Vec<PlayerClient>> = std::sync::Mutex::new(Vec::new());
@@ -38,9 +25,8 @@ pub fn served_player_clients() -> Vec<PlayerClient> {
     crate::lock(&SERVED_CLIENTS).clone()
 }
 
-/// The player scripts whose checks were not answered this run, by id, and how many of them the
-/// window has been handed.
-static UNSOLVED: std::sync::Mutex<(Vec<String>, usize)> = std::sync::Mutex::new((Vec::new(), 0));
+/// The player scripts whose checks were not answered, by id, until EDM is told of them.
+static UNSOLVED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 /// The id of the player script at `path` (`/s/player/<id>/…`), noted as one whose checks were
 /// not answered, once.
@@ -53,24 +39,14 @@ pub(super) fn note_unsolved(path: Option<&str>) {
         return;
     };
     let mut held = crate::lock(&UNSOLVED);
-    if !held.0.iter().any(|seen| seen == player) {
-        held.0.push(player.to_string());
+    if !held.iter().any(|seen| seen == player) {
+        held.push(player.to_string());
     }
 }
 
-/// Every player script whose checks were not answered this run, by id, in the order met.
-pub fn unsolved_players() -> Vec<String> {
-    crate::lock(&UNSOLVED).0.clone()
-}
-
-/// The next player not yet handed on whose checks were not answered: for the window to ask
-/// for fresh site rules once for each, out of the weekly turn.
-pub fn take_unsolved_player() -> Option<String> {
-    let mut held = crate::lock(&UNSOLVED);
-    let (all, handed) = &mut *held;
-    let next = all.get(*handed).cloned()?;
-    *handed += 1;
-    Some(next)
+/// The player scripts noted since this was asked last.
+pub fn take_unsolved_players() -> Vec<String> {
+    std::mem::take(&mut *crate::lock(&UNSOLVED))
 }
 
 /// The TV client this reads with today: its answers carry plain addresses and want no

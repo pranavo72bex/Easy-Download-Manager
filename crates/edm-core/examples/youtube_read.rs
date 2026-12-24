@@ -26,6 +26,7 @@ async fn main() {
         eprintln!("usage: youtube_read <watch-url>...");
         std::process::exit(2);
     }
+    edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
     let staging = tempfile::tempdir().expect("no temporary folder");
     let fetch_first = edm_core::env::get_os("EDM_FETCH_FIRST").is_some();
     let client = edm_core::client();
@@ -36,7 +37,7 @@ async fn main() {
         let read = match edm_core::env::get("EDM_CODEC").as_deref() {
             Some(codec) => {
                 youtube::read_at(
-                    &client,
+                    None,
                     &url,
                     Quality::UpTo(720),
                     Some("mp4"),
@@ -50,16 +51,7 @@ async fn main() {
                 .await
             }
             None => {
-                youtube::read(
-                    &client,
-                    &url,
-                    Quality::Best,
-                    None,
-                    false,
-                    None,
-                    staging.path(),
-                )
-                .await
+                youtube::read(None, &url, Quality::Best, None, false, None, staging.path()).await
             }
         };
         let took = started.elapsed().as_secs_f64();

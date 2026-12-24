@@ -175,9 +175,6 @@ pub(super) fn connectors(
     let Some(all) = o.connectors.take() else {
         return;
     };
-    if all.is_empty() {
-        p.note(t("No connectors yet"));
-    }
     for (at, one) in all.iter().enumerate() {
         let manifest = one.found.manifest.as_ref();
         let name = manifest.map_or(&one.found.id, |m| &m.name);

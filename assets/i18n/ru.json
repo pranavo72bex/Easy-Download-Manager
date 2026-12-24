@@ -1101,7 +1101,6 @@
  "Off": "Выключен",
  "Show log": "Показать журнал",
  "{} links": "Ссылки {}",
- "No connectors yet": "Коннекторов пока нет",
  "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.": "Коннектор — это программа рядом с EDM, которая находит или загружает файл по ссылке. Ссылку получает первый в этом списке, кто её принимает.",
  "It kept stopping. Switch it off and on to try it again.": "Он постоянно останавливался. Выключите и включите его, чтобы попробовать снова.",
  "Not switched on: a script was driving the window a moment ago; click again": "Не включено: только что окном управлял скрипт; нажмите ещё раз",

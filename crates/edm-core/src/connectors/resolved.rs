@@ -14,7 +14,7 @@ use crate::probe::sanitize;
 const MOST: usize = 5_000;
 
 /// The one connector that hands over a page as it was read.
-const READS_PAGES: &str = "edm.video";
+pub(crate) const READS_PAGES: &str = "edm.video";
 
 /// The `answer` of the connector `id`, its files' names made safe; refused where EDM should not do
 /// as it says.

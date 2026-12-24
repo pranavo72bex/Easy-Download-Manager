@@ -4,20 +4,23 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The connector `edm.video` as EDM talks to it: a message a line on standard input, an answer a
-//! line on standard output (`edm_connector::rpc`), until its input ends.
+//! line on standard output (`edm_connector::rpc`), until its input ends; or, where no other process
+//! is started, as a function ([`linked`]).
 
 use crate::youtube::{self, read_asked, Ask};
 use crate::Error;
 use edm_connector::rpc::{
-    self, Bad, Fault, Hello, Message, Request, Resolve, Resolved, Welcome, FAILED, NOT_MINE,
-    PROTOCOL, TRY_LATER,
+    self, Bad, Fault, Hello, Message, Notice, Request, Resolve, Resolved, Welcome, FAILED,
+    NOT_MINE, PROTOCOL, TRY_LATER,
 };
 use edm_media::asked::Quality;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::future::Future;
 use std::io::{BufRead as _, Read as _, Write as _};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
 use tokio::task::{AbortHandle, JoinSet};
 
@@ -57,6 +60,47 @@ fn read_lines() -> mpsc::UnboundedReceiver<Vec<u8>> {
     lines
 }
 
+/// Answers `request` in the process that asks, where it starts none for it (Android, the browser's
+/// host): what came up on the way, and the answer.
+pub fn linked(request: Request) -> Pin<Box<dyn Future<Output = (Vec<Notice>, Answer)> + Send>> {
+    static TOLD: Mutex<Option<Arc<Told>>> = Mutex::new(None);
+    Box::pin(async move {
+        let answer = match request {
+            Request::Hello(hello) => {
+                *crate::lock(&TOLD) = Some(Arc::new(Told::new(hello)));
+                welcome()
+            }
+            Request::VideoClients { clients } => take_clients(clients),
+            // Its settings say the proxy and the folder, so it needs no greeting first.
+            Request::Resolve(ask) => {
+                let told = crate::lock(&TOLD).clone().unwrap_or_default();
+                resolve(&told, &ask).await
+            }
+            _ => Err(failed(NOT_THIS)),
+        };
+        (unsolved().collect(), answer)
+    })
+}
+
+const NOT_THIS: &str = "not something this connector does";
+
+fn welcome() -> Answer {
+    as_json(serde_json::to_value(Welcome {
+        protocol: PROTOCOL,
+        id: "edm.video".into(),
+    }))
+}
+
+fn take_clients(clients: Vec<youtube::PlayerClient>) -> Answer {
+    youtube::set_player_clients(clients);
+    Ok(json!({}))
+}
+
+fn unsolved() -> impl Iterator<Item = Notice> {
+    let players = youtube::take_unsolved_players().into_iter();
+    players.map(|player| Notice::Unsolved { player })
+}
+
 async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Result<()> {
     let mut told: Option<Arc<Told>> = None;
     let mut reads: JoinSet<Answer> = JoinSet::new();
@@ -71,9 +115,9 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
                     Ok(Message::Ask(number, request)) => match (*request, &told) {
                         (Request::Hello(hello), _) => {
                             told = Some(Arc::new(Told::new(hello)));
-                            let welcome = Welcome { protocol: PROTOCOL, id: "edm.video".into() };
-                            say(number, as_json(serde_json::to_value(welcome)))?;
+                            say(number, welcome())?;
                         }
+                        (Request::VideoClients { clients }, _) => say(number, take_clients(clients))?,
                         (Request::Resolve(ask), Some(told)) => {
                             let told = told.clone();
                             running.insert(number, reads.spawn(async move { resolve(&told, &ask).await }));
@@ -82,7 +126,7 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
                         (Request::Resolve(_), None) => {
                             say(number, Err(failed("asked before connector.hello")))?;
                         }
-                        _ => say(number, Err(failed("not something this connector does")))?,
+                        _ => say(number, Err(failed(NOT_THIS)))?,
                     },
                     Ok(Message::Cancel(number)) => {
                         if let Some(read) = running.remove(&number) {
@@ -104,6 +148,9 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
                 let number = running.iter().find(|(_, r)| r.id() == task).map(|(n, _)| *n);
                 if let Some(number) = number {
                     running.remove(&number);
+                    for player in unsolved() {
+                        write(&rpc::write_line(&Message::Notice(player)))?;
+                    }
                     say(number, answer)?;
                 }
             }
@@ -112,17 +159,25 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
 }
 
 fn say(number: u64, answer: Answer) -> std::io::Result<()> {
-    let line = rpc::write_line(&Message::Answer(number, answer)).or_else(|_| {
-        let why = failed("the page says more than one answer can carry");
-        rpc::write_line(&Message::Answer(number, Err(why)))
-    });
-    let line = line.map_err(|bad| std::io::Error::other(format!("{bad:?}")))?;
+    write(
+        &rpc::write_line(&Message::Answer(number, answer)).or_else(|_| {
+            let why = failed("the page says more than one answer can carry");
+            rpc::write_line(&Message::Answer(number, Err(why)))
+        }),
+    )
+}
+
+fn write(line: &Result<String, Bad>) -> std::io::Result<()> {
+    let line = line
+        .as_ref()
+        .map_err(|bad| std::io::Error::other(format!("{bad:?}")))?;
     let mut out = std::io::stdout().lock();
     out.write_all(line.as_bytes())?;
     out.flush()
 }
 
 /// What `connector.hello` said that a reading needs.
+#[derive(Default)]
 struct Told {
     proxy: Option<String>,
     data: PathBuf,
@@ -141,15 +196,18 @@ impl Told {
         }
     }
 
-    fn client(&self, url: &str) -> Result<reqwest::Client, Error> {
-        Ok(
-            match edm_net::proxy::route_for(self.proxy.as_deref(), url) {
-                Some(proxy) => edm_net::builder()
-                    .proxy(reqwest::Proxy::all(proxy)?)
-                    .build()?,
-                None => edm_net::client(),
-            },
-        )
+    /// The client for `ask`: through the proxy it names, which may be none, or the greeting's.
+    fn client(&self, ask: &Resolve) -> Result<reqwest::Client, Error> {
+        let proxy = match ask.settings.0.get("proxy") {
+            Some(own) => own.as_str().map(str::to_owned),
+            None => edm_net::proxy::route_for(self.proxy.as_deref(), &ask.url),
+        };
+        Ok(match proxy {
+            Some(proxy) => edm_net::builder()
+                .proxy(reqwest::Proxy::all(proxy)?)
+                .build()?,
+            None => edm_net::client(),
+        })
     }
 }
 
@@ -171,9 +229,11 @@ async fn resolve(told: &Told, ask: &Resolve) -> Answer {
         });
     }
     let cookies = ask.cookies.as_ref();
-    let sign_in = cookies.and_then(|c| crate::cookies::SignIn::new(url, &c.0));
+    // EDM sends those of YouTube's own host, whatever short link `url` is.
+    let sign_in =
+        cookies.and_then(|c| crate::cookies::SignIn::new(&edm_net::youtube::origin(), &c.0));
     let read = async {
-        let client = told.client(url)?;
+        let client = told.client(ask)?;
         if list {
             let list = youtube::read_playlist(&client, url, sign_in.as_ref()).await?;
             return Ok(json!(list).to_string());
@@ -182,6 +242,10 @@ async fn resolve(told: &Told, ask: &Resolve) -> Answer {
         let set = |key: &str| ask.settings.0.get(key);
         let on = |key: &str| set(key).and_then(Value::as_bool);
         let text = |key: &str| set(key).and_then(Value::as_str);
+        if on("player_only").unwrap_or(false) {
+            let page = youtube::watch_page_of(&client, url, sign_in.as_ref()).await?;
+            return Ok(youtube::player_in(&page).unwrap_or_default().to_owned());
+        }
         let quality = ask.quality.as_deref().unwrap_or_default();
         let container = Quality::container_of(quality);
         let caption = Quality::caption_of(quality);
@@ -204,6 +268,10 @@ async fn resolve(told: &Told, ask: &Resolve) -> Answer {
     };
     match read.await {
         Ok(reading) => as_json(serde_json::to_value(Resolved::Reading(reading))),
+        Err(why) if edm_net::transient(&why) => Err(Fault {
+            code: TRY_LATER,
+            message: why.to_string(),
+        }),
         Err(why) => Err(failed(why)),
     }
 }

@@ -281,19 +281,13 @@ pub fn read_playlist_later(
     url: String,
     done: impl FnOnce(Result<edm_core::videopage::Playlist, String>) + Send + 'static,
 ) {
-    let client = backend.client();
     let proxy = backend.settings().advanced.proxy.url_for_tools();
     backend.runtime.spawn(async move {
-        let got = if let Some(site) = edm_core::videopage::provider::for_list(&url) {
-            site.playlist(&client, &url, None)
-                .await
-                .map_err(|e| e.to_string())
-        } else {
-            match edm_core::videopage::read_playlist(&url, None, proxy.as_deref(), None).await {
-                Ok(Some(list)) => Ok(list),
-                Ok(None) => Err("That page is one video, not a playlist.".to_string()),
-                Err(e) => Err(e.to_string()),
-            }
+        let read = edm_core::videopage::read_playlist(&url, None, proxy.as_deref(), None);
+        let got = match read.await {
+            Ok(Some(list)) => Ok(list),
+            Ok(None) => Err("That page is one video, not a playlist.".to_string()),
+            Err(e) => Err(e.to_string()),
         };
         done(got);
     });

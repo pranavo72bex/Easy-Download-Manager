@@ -183,7 +183,6 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             "edm-core" => (
                 &[
                     "edm-connector",
-                    "edm-connector-video",
                     "edm-js",
                     "edm-media",
                     "edm-net",

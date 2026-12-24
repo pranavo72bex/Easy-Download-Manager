@@ -43,6 +43,8 @@ futures-util.workspace = true
 libc.workspace = true
 
 [dev-dependencies]
+# The reader of video pages, linked in where a test starts no program for it.
+edm-connector-video.workspace = true
 # The logins and secrets tests use.
 edm-test-support.workspace = true
 proptest.workspace = true

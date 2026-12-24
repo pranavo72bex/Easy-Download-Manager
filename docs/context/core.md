@@ -8,7 +8,7 @@ Scope: `crates/edm-core/` — the download engine. No window toolkit imports.
 - `src/plan.rs`: splits a file into ranges; `src/probe.rs`: size, name, resume support
 - `src/progress.rs`, `src/retry.rs`, `src/limit.rs`, `src/clip.rs`, `src/torrent.rs`
 - `src/extract.rs`, `src/extract/`: hostile archive handling
-- `src/videopage/`; `src/youtube.rs` re-exports the reader (`crates/edm-connector-video`) and keeps `youtube/framed/`, the framed stream's fetching
+- `src/videopage/`; `videopage/provider.rs` asks the connector `edm.video` (`crates/edm-connector-video`) for a page; `src/youtube.rs` holds the served player clients and the unsolved players, and `youtube/framed/`, the framed stream's fetching
 - `src/mp4mux.rs`, `src/mkvmux.rs`, `src/tsmux.rs`: wrappers around `edm-media`
 - Tests: `tests/common/` local server, `tests/fuzz.rs`, `tests/fixtures/`
 

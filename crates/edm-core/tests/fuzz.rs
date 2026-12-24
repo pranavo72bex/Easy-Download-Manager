@@ -318,6 +318,6 @@ proptest! {
         let mut framed = Vec::new();
         ump::put_varint(&mut framed, small);
         prop_assert_eq!(ump::varint(&framed), Some((small, framed.len())));
-        let _ = edm_core::youtube::xtag_pairs(&text);
+        let _ = edm_connector_video::youtube::xtag_pairs(&text);
     }
 }

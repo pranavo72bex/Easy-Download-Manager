@@ -12,10 +12,13 @@ use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
 
+use crate::connectors::rpc::{Hidden, Resolve, Resolved, TRY_LATER};
+use crate::connectors::{self, Trouble, READS_PAGES};
+use crate::cookies::SignIn;
 use crate::download::Options;
-pub(super) use crate::youtube::{codec_word, is_hdr_transfer};
-use crate::youtube::{read_asked, Ask, Playlist};
+use crate::youtube::Playlist;
 use crate::{Error, Quality};
+use serde_json::{json, Map};
 
 /// A boxed future, so a provider can be held as `&dyn Provider`.
 pub type Boxed<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -35,19 +38,20 @@ pub trait Provider: Sync {
     /// The address of the page that plays the video `url` names, where `url` is an embed or another
     /// form of it.
     fn video_address(&self, url: &str) -> Option<String>;
-    /// The page of the video `url` names, as it came: what lists its qualities fastest.
-    fn page<'a>(
+    /// What the page of the video `url` names says of it, as it came: what lists its qualities
+    /// fastest.
+    fn player<'a>(
         &'a self,
-        client: &'a reqwest::Client,
         url: &'a str,
-        sign_in: Option<&'a crate::cookies::SignIn>,
+        proxy: Option<&'a str>,
+        sign_in: Option<&'a SignIn>,
     ) -> Boxed<'a, Result<String, Error>>;
     /// The page read for the list of what it offers, not for a download.
     fn read_for_list<'a>(
         &'a self,
-        client: &'a reqwest::Client,
         url: &'a str,
-        sign_in: Option<&'a crate::cookies::SignIn>,
+        proxy: Option<&'a str>,
+        sign_in: Option<&'a SignIn>,
         staging: &'a Path,
     ) -> Boxed<'a, Result<String, Error>>;
     /// The page read for `options`: the formats it serves, as the text of a reading.
@@ -61,9 +65,9 @@ pub trait Provider: Sync {
     /// The videos `url` lists.
     fn playlist<'a>(
         &'a self,
-        client: &'a reqwest::Client,
         url: &'a str,
-        sign_in: Option<&'a crate::cookies::SignIn>,
+        proxy: Option<&'a str>,
+        sign_in: Option<&'a SignIn>,
     ) -> Boxed<'a, Result<Playlist, Error>>;
 }
 
@@ -85,23 +89,30 @@ impl Provider for YouTube {
     fn video_address(&self, url: &str) -> Option<String> {
         crate::youtube::video_id(url).map(|id| format!("https://www.youtube.com/watch?v={id}"))
     }
-    fn page<'a>(
+    fn player<'a>(
         &'a self,
-        client: &'a reqwest::Client,
         url: &'a str,
-        sign_in: Option<&'a crate::cookies::SignIn>,
+        proxy: Option<&'a str>,
+        sign_in: Option<&'a SignIn>,
     ) -> Boxed<'a, Result<String, Error>> {
-        Box::pin(crate::youtube::watch_page_of(client, url, sign_in))
+        Box::pin(async move {
+            let mut ask = plain(url, crate::proxy::route_for(proxy, url), sign_in);
+            set(&mut ask, "player_only", true);
+            asked(ask).await
+        })
     }
     fn read_for_list<'a>(
         &'a self,
-        client: &'a reqwest::Client,
         url: &'a str,
-        sign_in: Option<&'a crate::cookies::SignIn>,
+        proxy: Option<&'a str>,
+        sign_in: Option<&'a SignIn>,
         staging: &'a Path,
     ) -> Boxed<'a, Result<String, Error>> {
-        let best = Quality::Best;
-        Box::pin(read(client, url, best, None, false, sign_in, staging))
+        Box::pin(async move {
+            let proxy = crate::proxy::route_for(proxy, url);
+            let proxy = proxy.as_deref();
+            read(proxy, url, Quality::Best, None, false, sign_in, staging).await
+        })
     }
     fn read<'a>(
         &'a self,
@@ -118,11 +129,14 @@ impl Provider for YouTube {
     }
     fn playlist<'a>(
         &'a self,
-        client: &'a reqwest::Client,
         url: &'a str,
-        sign_in: Option<&'a crate::cookies::SignIn>,
+        proxy: Option<&'a str>,
+        sign_in: Option<&'a SignIn>,
     ) -> Boxed<'a, Result<Playlist, Error>> {
-        Box::pin(crate::youtube::read_playlist(client, url, sign_in))
+        Box::pin(async move {
+            let proxy = crate::proxy::route_for(proxy, url);
+            read_playlist(proxy.as_deref(), url, sign_in).await
+        })
     }
 }
 
@@ -150,61 +164,114 @@ async fn read_with(
     staging: &Path,
     without_numbered: bool,
 ) -> Result<String, Error> {
-    // Through the proxy named, a client of its own; else the program's shared one, not a new one
-    // for every video read.
-    let client = match options.proxy_for(url) {
-        Some(proxy) => crate::builder()
-            .proxy(reqwest::Proxy::all(proxy)?)
-            .build()?,
-        None => crate::client(),
-    };
-    let language = crate::sound_language::wanted();
-    let caption = options.caption.as_ref();
-    let ask = Ask {
-        container: options.container.as_deref(),
-        frame_rate: options.frame_rate,
-        format: options.format,
-        caption: caption.map(|(language, asr)| (language.as_str(), *asr)),
-        without_numbered,
-        language: language.as_deref(),
-        sign_in: options.sign_in.as_ref(),
-        ..plain(url, options.quality, staging)
-    };
-    read_asked(&client, &ask).await
+    let mut ask = plain(url, options.proxy_for(url), options.sign_in.as_ref());
+    ask.quality = Some(worded(
+        options.quality,
+        options.container.as_deref(),
+        options.frame_rate,
+        options.format,
+        options.caption.as_ref(),
+    ));
+    set(&mut ask, "staging", staging.to_string_lossy());
+    set(&mut ask, "without_numbered", without_numbered);
+    asked(ask).await
 }
 
-/// `url` asked for at `quality` and nothing else said, H.264 as Options has it.
-fn plain<'a>(url: &'a str, quality: Quality, staging: &'a Path) -> Ask<'a> {
-    Ask {
-        url,
-        quality,
-        container: None,
-        frame_rate: None,
-        format: None,
-        caption: None,
-        without_numbered: false,
-        mp4_only: false,
-        codec: None,
-        language: None,
-        prefer_h264: crate::prefer_h264::wanted(),
-        sign_in: None,
-        staging,
+/// `url` asked for with nothing said but what Options has: the sound's language, and H.264.
+fn plain(url: &str, proxy: Option<String>, sign_in: Option<&SignIn>) -> Resolve {
+    // Those of where YouTube is asked: `url` may be a short link on another host.
+    let asked_at = format!("{}/", crate::youtube::origin());
+    let mut ask = Resolve {
+        url: url.into(),
+        settings: Hidden(Map::new()),
+        quality: None,
+        cookies: crate::cookies::header_with(sign_in, &asked_at).map(Hidden),
+        page: false,
+    };
+    // None is said too: the connector then goes out as this address does, not as it was told first.
+    set(&mut ask, "proxy", proxy);
+    set(&mut ask, "language", crate::sound_language::wanted());
+    set(&mut ask, "prefer_h264", crate::prefer_h264::wanted());
+    ask
+}
+
+fn set(ask: &mut Resolve, key: &str, value: impl serde::Serialize) {
+    ask.settings.0.insert(key.into(), json!(value));
+}
+
+/// The one word for all of these, as a list's line has it and [`Quality`] reads it back.
+fn worded(
+    quality: Quality,
+    container: Option<&str>,
+    frame_rate: Option<u32>,
+    format: Option<u64>,
+    caption: Option<&(String, bool)>,
+) -> String {
+    if let Some((language, recognised)) = caption {
+        return format!(
+            "caption/{language}{}",
+            if *recognised { "/asr" } else { "" }
+        );
+    }
+    let container = container.unwrap_or_default();
+    let rate = frame_rate.map(|r| r.to_string()).unwrap_or_default();
+    let format = format.map(|f| format!("/f{f}")).unwrap_or_default();
+    format!("{}/{container}/{rate}{format}", quality.word())
+}
+
+/// What the connector for video pages reads for `ask`.
+async fn asked(ask: Resolve) -> Result<String, Error> {
+    match connectors::ask(READS_PAGES, ask).await {
+        Ok(Resolved::Reading(text)) => Ok(text),
+        Ok(_) => {
+            let why = "it is no reading";
+            Err(Error::Internal(format!(
+                "EDM's own reading of the page could not be read ({why})"
+            )))
+        }
+        Err((why, name)) => Err(as_error(&why, &name)),
     }
 }
 
-/// A YouTube watch page read, as `videopage::download_page` wants a reading:
+/// What went wrong in the connector, as the failure the engine acts on: tried again, or its row
+/// asked about, by its kind.
+fn as_error(why: &Trouble, name: &str) -> Error {
+    let words = why.words(name);
+    let refused = words
+        .strip_prefix("the server answered ")
+        .and_then(|rest| rest.split_once(" for "))
+        .and_then(|(status, rest)| Some((status.split(' ').next()?.parse().ok()?, rest)));
+    if let Some((status, rest)) = refused {
+        let (url, body) = rest.split_once(" — ").unwrap_or((rest, ""));
+        return Error::Refused {
+            status,
+            url: url.into(),
+            body: body.into(),
+            retry_after: None,
+        };
+    }
+    match why {
+        Trouble::Said(fault) if fault.code == TRY_LATER => {
+            Error::Connection(words.trim_start_matches("network: ").into())
+        }
+        Trouble::Ended | Trouble::Silent => Error::Connection(words),
+        _ => Error::Internal(words),
+    }
+}
+
+/// A YouTube watch page read through `proxy`, as `videopage::download_page` wants a reading:
 /// the JSON a reader of the page prints for it, chosen at `quality`.
 pub async fn read(
-    client: &reqwest::Client,
+    proxy: Option<&str>,
     url: &str,
     quality: Quality,
     container: Option<&str>,
     mp4_only: bool,
-    sign_in: Option<&crate::cookies::SignIn>,
+    sign_in: Option<&SignIn>,
     staging: &Path,
 ) -> Result<String, Error> {
     read_at(
-        client, url, quality, container, None, None, mp4_only, None, sign_in, staging,
+        proxy, url, quality, container, None, None, mp4_only, None, sign_in, staging,
     )
     .await
 }
@@ -213,7 +280,7 @@ pub async fn read(
 /// track it named (`Options::caption`).
 #[allow(clippy::too_many_arguments)]
 pub async fn read_at(
-    client: &reqwest::Client,
+    proxy: Option<&str>,
     url: &str,
     quality: Quality,
     container: Option<&str>,
@@ -221,22 +288,33 @@ pub async fn read_at(
     caption: Option<(String, bool)>,
     mp4_only: bool,
     codec: Option<&str>,
-    sign_in: Option<&crate::cookies::SignIn>,
+    sign_in: Option<&SignIn>,
     staging: &Path,
 ) -> Result<String, Error> {
-    let language = crate::sound_language::wanted();
+    let mut ask = plain(url, proxy.map(str::to_owned), sign_in);
     let caption = caption.as_ref();
-    let ask = Ask {
-        container,
-        frame_rate,
-        caption: caption.map(|(language, asr)| (language.as_str(), *asr)),
-        mp4_only,
-        codec,
-        language: language.as_deref(),
-        sign_in,
-        ..plain(url, quality, staging)
-    };
-    read_asked(client, &ask).await
+    ask.quality = Some(worded(quality, container, frame_rate, None, caption));
+    set(&mut ask, "staging", staging.to_string_lossy());
+    set(&mut ask, "mp4_only", mp4_only);
+    set(&mut ask, "codec", codec);
+    asked(ask).await
+}
+
+/// The videos the playlist or channel at `url` lists, read through `proxy`.
+pub async fn read_playlist(
+    proxy: Option<&str>,
+    url: &str,
+    sign_in: Option<&SignIn>,
+) -> Result<Playlist, Error> {
+    if !crate::youtube::is_list(url) {
+        return Err(Error::Internal("not a YouTube playlist address".into()));
+    }
+    let text = asked(plain(url, proxy.map(str::to_owned), sign_in)).await?;
+    serde_json::from_str(&text).map_err(|why| {
+        Error::Internal(format!(
+            "EDM's own reading of the page could not be read ({why})"
+        ))
+    })
 }
 
 /// The sites, in the order they are asked.
@@ -271,3 +349,6 @@ pub fn list_beside(url: &str) -> Option<String> {
 pub fn is_live_playlist(url: &str) -> bool {
     PROVIDERS.iter().any(|p| p.is_live_playlist(url))
 }
+
+#[cfg(test)]
+mod tests;

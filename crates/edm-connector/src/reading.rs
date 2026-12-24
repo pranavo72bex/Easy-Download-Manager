@@ -45,6 +45,21 @@ pub struct Pick {
     pub height: u32,
 }
 
+/// A client a video's player is asked as: the reader's own, or one the served rules name.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlayerClient {
+    /// Its `clientName`.
+    pub name: String,
+    /// Its `clientVersion`.
+    pub version: String,
+    /// Its number (`X-Youtube-Client-Name`).
+    pub id: String,
+    /// The User-Agent it is asked with.
+    pub agent: String,
+    /// Further fields of its `context.client`.
+    pub context: Vec<(String, String)>,
+}
+
 /// One video of a playlist, as its page lists it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaylistEntry {

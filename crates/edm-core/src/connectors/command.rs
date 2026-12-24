@@ -88,25 +88,35 @@ pub fn command_for(file: &Path, data: &Path) -> Result<Command, Trouble> {
         _ => Command::new(file),
     };
     settle(&mut command, data)?;
+    for name in crate::env::names_set() {
+        command.env_remove(name);
+    }
     Ok(command)
 }
 
-/// How the connector `id` that comes with EDM is started: EDM's own program again, in `data`.
-pub(super) fn own_command(id: &str, data: &Path) -> Result<Command, Trouble> {
-    let this = std::env::current_exe().map_err(|e| Trouble::NotStarted(e.to_string()))?;
-    let mut command = Command::new(this);
+/// How the connector `id` that comes with EDM is started: `program`, or else EDM's own
+/// again, in `data`. It is EDM, so it has EDM's variables.
+pub(super) fn own_command(
+    id: &str,
+    program: Option<&Path>,
+    data: &Path,
+) -> Result<Command, Trouble> {
+    let mut command = match program {
+        Some(program) => Command::new(program),
+        None => {
+            let this = std::env::current_exe();
+            Command::new(this.map_err(|e| Trouble::NotStarted(e.to_string()))?)
+        }
+    };
     command.args(["--connector", id]);
     settle(&mut command, data)?;
     Ok(command)
 }
 
-/// Has it run in `data`, which is made, and without EDM's own variables.
+/// Has it run in `data`, which is made.
 fn settle(command: &mut Command, data: &Path) -> Result<(), Trouble> {
     std::fs::create_dir_all(data).map_err(|e| Trouble::NotStarted(e.to_string()))?;
     command.current_dir(data);
-    for name in crate::env::names_set() {
-        command.env_remove(name);
-    }
     Ok(())
 }
 

@@ -115,6 +115,39 @@ pub fn speaks(tag: &str, want: &str) -> bool {
     !want.iter().all(String::is_empty) && tag.starts_with(&want)
 }
 
+/// How good a codec family is for the same picture size, for ordering formats of one height and
+/// frame rate: AV1 over VP9 over H.264. Anything else ranks lowest.
+pub fn codec_rank(codec: &str) -> u8 {
+    let codec = codec.to_ascii_lowercase();
+    if codec.starts_with("av01") || codec.starts_with("av1") {
+        3
+    } else if codec.starts_with("vp9") || codec.starts_with("vp09") {
+        2
+    } else if codec.starts_with("avc1") || codec.starts_with("h264") {
+        1
+    } else {
+        0
+    }
+}
+
+/// The word a person reads for a codec in a quality line: "H.264", "VP9" or
+/// "AV1", from the format's `codecs=` or a reader's `vcodec`; `None` for a sound, or a codec not named.
+pub fn codec_word(codec: &str) -> Option<&'static str> {
+    match codec_rank(codec) {
+        3 => Some("AV1"),
+        2 => Some("VP9"),
+        1 => Some("H.264"),
+        _ => None,
+    }
+}
+
+/// Whether a picture's colour data says it is HDR: the transfer function is PQ (SMPTE 2084) or
+/// HLG (ARIB STD-B67), as YouTube words it in `colorInfo.transferCharacteristics`.
+pub fn is_hdr_transfer(transfer: &str) -> bool {
+    let transfer = transfer.to_ascii_uppercase();
+    transfer.ends_with("SMPTEST2084") || transfer.ends_with("ARIB_STD_B67")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -131,5 +164,12 @@ mod tests {
         assert!(!speaks("est", "es"), "Estonian is not Spanish");
         assert!(!speaks("es", ""));
         assert!(!speaks("", "es"));
+    }
+
+    #[test]
+    fn at_one_size_av1_ranks_over_vp9_over_h264() {
+        assert!(codec_rank("av01.0.08M.08") > codec_rank("vp9"));
+        assert!(codec_rank("vp9") > codec_rank("avc1.640028"));
+        assert!(codec_rank("avc1.640028") > codec_rank("mp4a.40.2"));
     }
 }

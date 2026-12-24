@@ -7,6 +7,7 @@
 //! one when a link first needs it.
 
 use super::command::own_command;
+use super::linked::{ask_linked, linked, Linked};
 use super::process::{Process, Trouble};
 use super::queue_item::Standing;
 use super::resolved::checked;
@@ -17,7 +18,7 @@ use super::{ask_once, command_for, Found, Program};
 use crate::paths::CONNECTORS;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 use tokio::sync::{mpsc, watch, Semaphore};
 use tokio::time::Instant;
@@ -115,9 +116,14 @@ const LOG_LINES: usize = 20;
 /// How long its last words may take to reach its log once it has ended.
 const LOG_LAG: Duration = Duration::from_millis(300);
 
+/// The connectors asked where no row names any: for a list of qualities, or a playlist.
+static IN_FORCE: Mutex<Weak<Connectors>> = Mutex::new(Weak::new());
+
 /// Every connector on this computer.
 pub struct Connectors {
     home: PathBuf,
+    /// What is started for one that comes with EDM; none is EDM's own program.
+    own_program: Option<PathBuf>,
     hello: Mutex<Hello>,
     statuses: mpsc::UnboundedSender<Status>,
     slots: Mutex<HashMap<String, Slot>>,
@@ -134,6 +140,7 @@ impl std::fmt::Debug for Connectors {
 enum Way {
     Stays(Arc<Process>),
     Once(Box<Program>, Arc<Semaphore>),
+    Linked(Linked, Box<Hello>),
 }
 
 impl Connectors {
@@ -142,11 +149,29 @@ impl Connectors {
     pub fn new(home: PathBuf, hello: Hello, statuses: mpsc::UnboundedSender<Status>) -> Self {
         Self {
             home,
+            own_program: None,
             hello: Mutex::new(hello),
             statuses,
             slots: Mutex::default(),
             closing: watch::Sender::new(false),
         }
+    }
+
+    /// Starts `program` for those that come with EDM, where this process is not EDM's own (a test).
+    pub fn with_own_program(self, program: PathBuf) -> Self {
+        Self {
+            own_program: Some(program),
+            ..self
+        }
+    }
+
+    /// Has these asked wherever no row names any, for as long as they are held.
+    pub fn put_in_force(self: &Arc<Self>) {
+        *crate::lock(&IN_FORCE) = Arc::downgrade(self);
+    }
+
+    pub(super) fn in_force() -> Option<Arc<Self>> {
+        crate::lock(&IN_FORCE).upgrade()
     }
 
     /// Takes what is there and what was chosen now. One that changed begins afresh: its process
@@ -308,6 +333,13 @@ impl Connectors {
         match self.way(id, &mut ask)? {
             Way::Stays(mut process) => {
                 let answer = loop {
+                    // Told each time, as its process may be a new one; what it says to that is
+                    // what it says to the next.
+                    if id == super::READS_PAGES {
+                        let clients = crate::youtube::served_player_clients();
+                        let clients = Request::VideoClients { clients };
+                        let _ = process.ask(clients, said.clone()).await;
+                    }
                     let request = Request::Resolve(ask.clone());
                     let answer = process.ask(request, said.clone()).await;
                     if let Some(slot) = self.slots().get_mut(id) {
@@ -319,12 +351,13 @@ impl Connectors {
                     }
                     match self.way(id, &mut ask)? {
                         Way::Stays(next) => process = next,
-                        Way::Once(..) => break answer,
+                        Way::Once(..) | Way::Linked(..) => break answer,
                     }
                 };
                 serde_json::from_value(answer?)
                     .map_err(|e| Trouble::Rubbish(super::rpc::Bad::Shape(e.to_string())))
             }
+            Way::Linked(connector, hello) => ask_linked(connector, Some(*hello), ask).await,
             Way::Once(program, turns) => {
                 // Never closed, so there is always a turn.
                 let _turn = turns.clone().acquire_owned().await;
@@ -357,18 +390,25 @@ impl Connectors {
         if !(slot.chosen.cookies && manifest.wants_cookies()) {
             ask.cookies = None;
         }
-        ask.settings.0 = slot.chosen.settings.iter().map(json).collect();
+        ask.settings.0.extend(slot.chosen.settings.iter().map(json));
         if let Some(process) = &slot.process {
             return Ok(Way::Stays(process.clone()));
         }
 
         let data = super::data_folder(&self.home, id);
+        let hello = Hello {
+            data_dir: data.to_string_lossy().into_owned(),
+            ..crate::lock(&self.hello).clone()
+        };
+        if let (None, Some(connector)) = (&slot.chosen.found.folder, linked(id)) {
+            return Ok(Way::Linked(connector, Box::new(hello)));
+        }
         let command = match &slot.chosen.found.folder {
             Some(folder) => {
                 let file = folder.join(manifest.entrypoint.file(cfg!(windows)));
                 command_for(&file, &data)?
             }
-            None => own_command(id, &data)?,
+            None => own_command(id, self.own_program.as_deref(), &data)?,
         };
         let program = Program {
             command,
@@ -378,10 +418,6 @@ impl Connectors {
         if !manifest.stays {
             return Ok(Way::Once(Box::new(program), slot.turns.clone()));
         }
-        let hello = Hello {
-            data_dir: data.to_string_lossy().into_owned(),
-            ..crate::lock(&self.hello).clone()
-        };
         let statuses = self.statuses.clone();
         let process = Process::start(program, id, manifest.max_inflight, hello, statuses);
         let process = Arc::new(process);

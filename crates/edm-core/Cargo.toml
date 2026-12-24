@@ -12,7 +12,6 @@ publish = false
 edm-media.workspace = true
 # What a connector is and says, as pure code (`connectors.rs`).
 edm-connector.workspace = true
-edm-connector-video.workspace = true
 # EDM's network: the HTTP client, proxies, sign-ins, cookies, the stop flag, `Error`.
 edm-net.workspace = true
 # Already in the tree through reqwest; named for its chunk type.
@@ -78,6 +77,8 @@ libc.workspace = true
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_LibraryLoader", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security_Authorization", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
+# The reader of video pages, which the engine only asks as a connector (`connectors/linked.rs`).
+edm-connector-video.workspace = true
 # A gzip body that unpacks to far more than it sent (`tests/download.rs`).
 flate2.workspace = true
 # The logins and secrets tests use.

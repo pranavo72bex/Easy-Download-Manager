@@ -156,10 +156,7 @@ pub(super) fn caption_reading(
     asr: bool,
     staging: &Path,
 ) -> Result<String, Error> {
-    const MARK: &str = "ytInitialPlayerResponse = ";
-    let player: Value = page
-        .find(MARK)
-        .and_then(|at| json_object_at(page[at + MARK.len()..].trim_start()))
+    let player: Value = player_in(page)
         .and_then(|object| serde_json::from_str(object).ok())
         .ok_or_else(|| Error::Internal("the page names no captions".into()))?;
     let track = player

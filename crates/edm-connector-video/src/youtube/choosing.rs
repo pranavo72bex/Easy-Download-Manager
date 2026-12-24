@@ -301,7 +301,7 @@ pub(super) fn choose(
         .copied()
         .collect();
     // H.264 preferred: the H.264 pictures alone, where there is one.
-    let h264 = |f: &&Format| itags::codec_rank(&f.codec) == 1;
+    let h264 = |f: &&Format| edm_media::asked::codec_rank(&f.codec) == 1;
     if prefer_h264 && all.iter().any(h264) {
         all.retain(h264);
     }
@@ -337,7 +337,7 @@ pub(super) fn choose(
                         f.container == "mp4",
                         f.height,
                         f.fps,
-                        itags::codec_rank(&f.codec),
+                        edm_media::asked::codec_rank(&f.codec),
                         f.bitrate,
                     )
                 })

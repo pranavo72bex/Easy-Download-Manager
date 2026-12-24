@@ -87,6 +87,13 @@ fn each_message_reads_back() {
             row,
             delete_files: true,
         },
+        Request::VideoClients {
+            clients: vec![PlayerClient {
+                name: "TVHTML5".into(),
+                context: vec![("osName".into(), "Tizen".into())],
+                ..PlayerClient::default()
+            }],
+        },
     ];
     for request in requests {
         back(Message::Ask(1, Box::new(request)));
@@ -96,6 +103,9 @@ fn each_message_reads_back() {
         let said = "TorBox lädt es".into();
         back(Message::Notice(Notice::Progress { id, said }));
     }
+    back(Message::Notice(Notice::Unsolved {
+        player: "0a1b2c".into(),
+    }));
     back(Message::Notice(Notice::Status(Status {
         row,
         state: State::Live,

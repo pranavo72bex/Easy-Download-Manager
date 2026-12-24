@@ -9,12 +9,16 @@ use serde_json::Value;
 
 use super::{json_object_at, unescaped};
 
+/// The player's own answer in a watch page: a JSON object, as it is written there.
+pub fn player_in(html: &str) -> Option<&str> {
+    const MARK: &str = "ytInitialPlayerResponse = ";
+    json_object_at(html[html.find(MARK)? + MARK.len()..].trim_start())
+}
+
 /// The video's title as the watch page gives it: its player data's, else
 /// the page's own `<title>` without the site's name.
 pub(super) fn page_title(html: &str) -> Option<String> {
-    const MARK: &str = "ytInitialPlayerResponse = ";
-    let from_player = html.find(MARK).and_then(|at| {
-        let object = json_object_at(html[at + MARK.len()..].trim_start())?;
+    let from_player = player_in(html).and_then(|object| {
         serde_json::from_str::<Value>(object)
             .ok()?
             .pointer("/videoDetails/title")?

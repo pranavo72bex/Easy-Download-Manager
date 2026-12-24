@@ -57,7 +57,7 @@ pub fn list(queue: &DownloadList) -> (Vec<Listed>, Option<String>) {
         home.join(paths::CONNECTORS),
     );
     let (choices, unread) = Choices::load(&path);
-    let found = connectors::found(&[], &own);
+    let found = connectors::found(connectors::manifest::WITH_EDM, &own);
     let (mut chosen, refused) = choices.chosen(found, &Secrets::at(&path));
     let all = queue.connectors();
     if let Some(all) = all {
@@ -265,6 +265,8 @@ impl Choices {
     pub fn of(&self, found: &Found) -> Choice {
         self.connectors.get(&found.id).cloned().unwrap_or(Choice {
             enabled: found.folder.is_none(),
+            // EDM's own reads what only a signed-in person is shown, as it always has.
+            cookies: found.folder.is_none(),
             ..Choice::default()
         })
     }

@@ -12,6 +12,7 @@ mod command;
 mod fetch;
 mod found;
 mod install;
+mod linked;
 mod once;
 mod process;
 mod registry;
@@ -22,9 +23,12 @@ pub use command::{command_for, Program};
 pub(crate) use fetch::resolved;
 pub use found::{found, Found};
 pub use install::{install, uninstall};
+pub(crate) use linked::ask;
+pub use linked::{set_linked, Linked};
 pub use once::ask_once;
 pub use process::{Process, Trouble};
 pub use registry::{Chosen, Connectors, Tried};
+pub(crate) use resolved::READS_PAGES;
 pub use template::begin;
 
 /// Where the connector `id` keeps what it wants to, and is started; EDM's `home` holds it.
