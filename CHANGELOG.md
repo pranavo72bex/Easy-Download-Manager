@@ -6,6 +6,7 @@ the browser extension (`v*` tags) are versioned separately.
 ## Unreleased
 
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
+- Linux: on a computer with no graphics card, EDM's window is no longer black.
 
 ## App 0.10.7, Android app 0.10.7, extension 3.7.0
 
