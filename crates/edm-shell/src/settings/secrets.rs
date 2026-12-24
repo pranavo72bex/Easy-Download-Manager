@@ -112,7 +112,11 @@ impl Settings {
                 &mut login.password,
             );
         }
-        fill(proxy_name(ns), &mut self.advanced.proxy.password);
+        // Without a user name the password is never sent, and asking the store starts a program.
+        let proxy = &mut self.advanced.proxy;
+        if !proxy.username.is_empty() || !proxy.password.is_empty() {
+            fill(proxy_name(ns), &mut proxy.password);
+        }
         let note = refused.map(|why| {
             format!(
                 "the operating system's store for passwords could not be read ({why}): a \

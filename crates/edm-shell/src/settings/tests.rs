@@ -992,6 +992,15 @@ fn with_passwords() -> Settings {
     settings
 }
 
+/// Asking the store starts a program (57 ms of a Mac's start): not without a proxy's user name.
+#[test]
+fn the_store_is_not_asked_for_a_proxy_without_a_user_name() {
+    let mut read = Settings::default();
+    assert_eq!(read.take_passwords_from(&Refusing, "ns"), (false, None));
+    read.advanced.proxy.username = "bob".into();
+    assert!(read.take_passwords_from(&Refusing, "ns").1.is_some());
+}
+
 #[test]
 fn passwords_go_to_the_store_and_the_file_keeps_none() {
     let store = edm_core::secretstore::MemoryStore::default();
