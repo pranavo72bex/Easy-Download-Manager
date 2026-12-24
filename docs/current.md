@@ -199,6 +199,11 @@ files. It does not:
   the list has changed since change number `since`, or after `within` seconds (60 at most), so a
   script need not keep asking `queue.list`. The read-only token may call it; the window is not
   woken for it, and it is not answered inside a `batch` (`edm-desktop-base/src/run/control.rs`).
+- 2026-12-24: on macOS and Windows, the window put in the tray is let go and made again as it is
+  shown, with its size, place in the list, search and chosen rows: 51 MB shown and 33 MB in the
+  tray with 100 rows, on an M1 Mac (51 MB in both before). With a dialog open it is only hidden,
+  and let go once the dialog is closed. On Linux it is hidden and kept, as GPUI cannot open a
+  window unseen there (`edm-gpui/src/window/list/put_away.rs`).
 - 2026-12-24: on a computer, torrents are run by the connector "BitTorrent" in Options ›
   Connectors, EDM's own program started a second time at the first torrent. It comes switched on,
   stays while a torrent downloads or shares, and ends a minute after it has nothing left to do.

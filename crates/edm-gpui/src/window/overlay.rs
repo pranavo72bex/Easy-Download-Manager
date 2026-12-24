@@ -193,6 +193,7 @@ pub(crate) fn open_card<V: Render + 'static>(
     let Some(downloads) = view.upgrade() else {
         return;
     };
+    crate::window::list::bring_back(&downloads, cx);
     let main = downloads.read(cx).main_window();
     let _ = main.update(cx, |_, window, cx| {
         let opener = window.focused(cx);

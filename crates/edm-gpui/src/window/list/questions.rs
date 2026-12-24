@@ -371,7 +371,8 @@ impl Downloads {
         let in_front = |cx: &Context<Self>| {
             !cfg!(any(target_os = "macos", windows)) || cx.active_window() == Some(main)
         };
-        while !self.questions.sheet_open && in_front(cx) {
+        // Nor on the stand-in for a window on its way back (`put_away.rs`), which asks again.
+        while !self.questions.sheet_open && !self.system.away && in_front(cx) {
             let Some((asked, reword, live, answer)) = self.questions.sheets.pop_front() else {
                 return;
             };

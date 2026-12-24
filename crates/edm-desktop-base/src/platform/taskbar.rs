@@ -203,6 +203,11 @@ impl Taskbar {
         let _ = window;
     }
 
+    /// The main window was made again: its button shows nothing yet.
+    pub fn new_window(&mut self) {
+        self.last = None;
+    }
+
     /// Shows how far the downloads are outside the window, on macOS's Dock
     /// and Linux's launcher, when it differs from last time; nothing on
     /// Windows, whose button [`Taskbar::show`] fills.

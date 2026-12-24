@@ -149,9 +149,11 @@ impl Downloads {
     /// the update that asked.
     pub(crate) fn show_main(&mut self, cx: &mut Context<Self>) {
         self.system.hidden = false;
-        let main = self.questions.main;
+        let view = cx.entity();
         let options = self.windows.options_window;
         cx.defer(move |cx| {
+            super::bring_back(&view, cx);
+            let main = view.read(cx).questions.main;
             let _ = main.update(cx, |_, window, _| {
                 crate::platform::syswindow::show(window);
                 window.activate_window();

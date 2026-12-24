@@ -433,6 +433,8 @@ impl Harness {
     /// the main window is given the keys again where no window has them: the test platform
     /// hands them to none, and a question waits for the main window in front.
     pub(crate) fn step(&mut self) {
+        // Let go into the tray or made again since (`put_away.rs`).
+        self.window = self.view(|view| view.main_window());
         let main = self.window;
         let seen = std::mem::take(&mut self.seen);
         self.seen = self.cx.update(|cx| {
@@ -573,12 +575,8 @@ impl Harness {
     /// A choice in the tray's menu (Show EDM, Exit EDM, a command), or a click on its icon, as
     /// the tray hands it to the window (`tray_asked`). The window's tests make no system tray.
     pub(crate) fn tray(&mut self, asked: crate::platform::tray::Asked) {
-        let view = self.view.clone();
-        self.window
-            .update(&mut self.cx, |_, window, cx| {
-                view.update(cx, |view, cx| view.tray_asked(asked, window, cx))
-            })
-            .expect("the main window is open");
+        self.view
+            .update(&mut self.cx, |view, cx| view.tray_asked(asked, cx));
         self.step();
     }
 

@@ -27,19 +27,22 @@ use crate::window::theme::Theme;
 use edm_desktop_base::columns::Column;
 use edm_shell::app::places::Place;
 
-/// Runs `update` on the view in the window the loop was started in, the
-/// main window: not `WeakEntity::update_in`, which runs in whichever window
+/// Runs `update` on the view in its main window as it is now, which may have
+/// been made again since (`put_away.rs`): not `WeakEntity::update_in`, which runs in whichever window
 /// last drew the view (Download details reads it as it draws, and once that
 /// dialog closed the view had no window, and the loop ended). `None` once
 /// the window or the view is gone.
 fn in_own_window<R>(
     this: &gpui::WeakEntity<Downloads>,
-    cx: &mut gpui::AsyncWindowContext,
+    cx: &mut gpui::AsyncApp,
     update: impl FnOnce(&mut Downloads, &mut Window, &mut Context<Downloads>) -> R,
 ) -> Option<R> {
-    cx.update(|window, cx| this.update(cx, |this, cx| update(this, window, cx)).ok())
-        .ok()
-        .flatten()
+    let main = this.read_with(cx, |this, _| this.questions.main).ok()?;
+    main.update(cx, |_, window, cx| {
+        this.update(cx, |this, cx| update(this, window, cx)).ok()
+    })
+    .ok()
+    .flatten()
 }
 
 /// What ended one of the window's waits.
@@ -125,6 +128,10 @@ mod later;
 mod on_queue;
 mod opening;
 mod placing;
+mod put_away;
+pub(crate) use put_away::bring_back;
+#[cfg(test)]
+pub(crate) use put_away::StandIn;
 mod questions;
 mod refresh;
 mod removal;
@@ -231,9 +238,10 @@ impl Downloads {
             },
             threads: Default::default(),
         };
-        opening::first_settings(&mut this, window, cx);
-        opening::listen(&this, hidden, window, cx);
-        opening::read_on_wakes(woken, window, cx);
+        opening::in_window(&this, window, cx);
+        opening::first_settings(&mut this, cx);
+        opening::listen(hidden, window, cx);
+        opening::read_on_wakes(woken, cx);
         this
     }
 
@@ -257,6 +265,7 @@ impl Downloads {
             cx.notify();
         }
         self.look_for_files(cx);
+        self.let_go_later(cx);
     }
 
     /// How far the downloads are, on the taskbar button, so a minimized

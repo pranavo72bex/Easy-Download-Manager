@@ -305,12 +305,12 @@ impl Tray {
 impl Downloads {
     /// No tray on a phone: closing the window ends EDM.
     #[cfg(target_os = "android")]
-    pub(crate) fn start_tray(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    pub(crate) fn start_tray(&mut self, _: &mut Context<Self>) {}
 
     /// The tray made, its choices heard on the window's thread. Where the
     /// system will not make one, closing the window ends EDM instead.
     #[cfg(not(target_os = "android"))]
-    pub(crate) fn start_tray(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn start_tray(&mut self, cx: &mut Context<Self>) {
         // The window's tests (`harness.rs`) run off the main thread, where the system's tray
         // cannot be made, and have no system to put one in.
         if cfg!(test) {
@@ -331,13 +331,12 @@ impl Downloads {
                 return;
             }
         }
-        cx.spawn_in(window, async move |this, cx| {
+        cx.spawn(async move |this, cx| {
             while let Ok(asked) = heard.recv().await {
-                let carried = cx.update(|window, cx| {
-                    this.update(cx, |this, cx| this.tray_asked(asked, window, cx))
-                        .is_ok()
-                });
-                if !matches!(carried, Ok(true)) {
+                if this
+                    .update(cx, |this, cx| this.tray_asked(asked, cx))
+                    .is_err()
+                {
                     return;
                 }
             }
@@ -347,17 +346,17 @@ impl Downloads {
 
     /// What the tray asked, carried out.
     #[cfg(not(target_os = "android"))]
-    pub(crate) fn tray_asked(&mut self, asked: Asked, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn tray_asked(&mut self, asked: Asked, cx: &mut Context<Self>) {
         match asked {
-            Asked::Show => self.show_window(window, cx),
+            Asked::Show => self.show_main(cx),
             Asked::Quit => {
                 // Asked in the window, which is shown for it.
-                self.show_window(window, cx);
+                self.show_main(cx);
                 self.ask_quit(cx);
             }
             Asked::Run(command, shows) => {
                 if shows {
-                    self.show_window(window, cx);
+                    self.show_main(cx);
                 }
                 self.run(command, cx);
             }
@@ -392,7 +391,7 @@ impl Downloads {
             // panel that shows none: the maintainer, 2026-11-29, "even if the app tray option
             // doesnot see user can keep it running in backgroud"). Opening EDM again brings
             // the window back (`take_show_asked`), and the browser still hands it links.
-            _ => self.hide_window(window),
+            _ => self.hide_window(window, cx),
         }
         false
     }
@@ -442,22 +441,15 @@ impl Downloads {
         cx.defer(move |cx| {
             let _ = main.update(cx, |_, window, _| hide(window));
         });
+        self.let_go_later(cx);
     }
 
-    /// The window into the tray: put away, not closed, so it comes back as
-    /// it was.
-    pub(crate) fn hide_window(&mut self, window: &mut Window) {
+    /// The window into the tray: put away, and let go where it can be
+    /// (`put_away.rs`); it comes back as it was.
+    pub(crate) fn hide_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         hide(window);
         self.system.hidden = true;
-    }
-
-    /// The window back from the tray, in front.
-    #[cfg_attr(target_os = "android", allow(dead_code))]
-    pub(crate) fn show_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        crate::platform::syswindow::show(window);
-        self.system.hidden = false;
-        window.activate_window();
-        cx.activate(true);
+        self.let_go_later(cx);
     }
 }
 

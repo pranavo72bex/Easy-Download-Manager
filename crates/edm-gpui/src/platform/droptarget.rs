@@ -225,9 +225,9 @@ fn open_window(
     main: gpui::AnyWindowHandle,
     cx: &mut App,
 ) -> Option<gpui::AnyWindowHandle> {
-    let corner = main
-        .update(cx, |_, window, _| window.bounds())
-        .ok()
+    let away = view.upgrade().and_then(|v| v.read(cx).frame_away());
+    let corner = away
+        .or_else(|| main.update(cx, |_, window, _| window.bounds()).ok())
         .map(|b| {
             gpui::point(
                 (b.origin.x + b.size.width - px(SIDE + 20.0)).max(b.origin.x),

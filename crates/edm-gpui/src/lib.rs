@@ -151,7 +151,7 @@ fn boot_and_run(
 
     // Mica behind the window where it was chosen and Windows 11 can draw it
     // (Options › General, from this start).
-    let mica = edm_desktop_base::mica::use_it(backend.settings().general.mica);
+    edm_desktop_base::mica::use_it(backend.settings().general.mica);
 
     // What EDM's own drop targets take wakes the window to read it.
     {
@@ -217,7 +217,6 @@ fn boot_and_run(
             requests,
             show_asked,
             hidden,
-            mica,
             login_item,
         },
         &wake,
@@ -281,8 +280,6 @@ struct Ready {
     show_asked: Arc<std::sync::atomic::AtomicBool>,
     /// Launched by the login item: into the tray, no window yet.
     hidden: bool,
-    /// Mica behind the window.
-    mica: bool,
     /// The login item, put in step once the window is up.
     login_item: Option<boot::LoginItem>,
 }
@@ -295,7 +292,6 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
         requests,
         show_asked,
         hidden,
-        mica,
         login_item,
     } = ready;
 
@@ -330,51 +326,26 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
         // Everything at the text size chosen (View › Text size), from the
         // first frame: the theme's rem with it.
         window::zoom::start(backend.settings().text_size, cx);
-        let (least, window_bounds, display_id) = where_it_opens(cx);
+        // A login launch goes into the tray, with no window yet.
+        let kept = window::frame::kept(&edm_shell::settings::home());
+        let options = main_options(kept, !hidden, cx);
         // The list, as the window's build makes it.
         let made: std::rc::Rc<std::cell::RefCell<Option<gpui::Entity<window::list::Downloads>>>> =
             Default::default();
-        let opened = crate::window::screen::open_main_window(
-            cx,
-            WindowOptions {
-                window_bounds: Some(window_bounds),
-                display_id,
-                window_min_size: Some(least),
-                // A login launch goes into the tray, with no window yet.
-                show: !hidden,
-                // The top bar is the title bar on macOS (beside the system's
-                // traffic lights), on Windows (ending with the window's
-                // buttons) and on Linux where the desktop lets EDM draw the
-                // frame (its buttons as the desktop orders them), as a code
-                // editor's is (`titlebar.rs`).
-                titlebar: Some(window::titlebar::main_titlebar()),
-                // On Linux EDM draws the frame, so its top bar is the title bar, one bar
-                // as on macOS and Windows; the desktop may keep its own.
-                window_decorations: window::titlebar::main_decorations(),
-                // Under Mica the frame is drawn clear and the backdrop is
-                // its colour (`window::theme::frame`); the list stays solid.
-                window_background: if mica {
-                    gpui::WindowBackgroundAppearance::MicaBackdrop
-                } else {
-                    gpui::WindowBackgroundAppearance::Opaque
-                },
-                ..Default::default()
-            },
-            |window, cx| {
-                crate::window::screen::set_title(window, edm_desktop_base::taskbar::MAIN_TITLE, cx);
-                let view = cx.new(|cx| {
-                    window::list::Downloads::new(
-                        backend, woken, requests, show_asked, hidden, window, cx,
-                    )
-                });
-                *made.borrow_mut() = Some(view.clone());
-                // In gpui-component's root, as each dialog's window is: on
-                // Linux the top bar's menus are drawn in the overlay it holds,
-                // and without it a click on Tasks or Downloads would open
-                // nothing (real input).
-                cx.new(|cx| gpui_component::Root::new(view, window, cx))
-            },
-        );
+        let opened = crate::window::screen::open_main_window(cx, options, |window, cx| {
+            crate::window::screen::set_title(window, edm_desktop_base::taskbar::MAIN_TITLE, cx);
+            let view = cx.new(|cx| {
+                window::list::Downloads::new(
+                    backend, woken, requests, show_asked, hidden, window, cx,
+                )
+            });
+            *made.borrow_mut() = Some(view.clone());
+            // In gpui-component's root, as each dialog's window is: on
+            // Linux the top bar's menus are drawn in the overlay it holds,
+            // and without it a click on Tasks or Downloads would open
+            // nothing (real input).
+            cx.new(|cx| gpui_component::Root::new(view, window, cx))
+        });
         let view = match (opened, made.borrow_mut().take()) {
             (Ok(_), Some(view)) => view,
             (Err(e), _) => {
@@ -401,9 +372,43 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
     });
 }
 
+/// The main window as it is opened, at the start and again out of the tray (`put_away.rs`):
+/// where it was `kept`, if that is still on a display.
+fn main_options(
+    kept: Option<(WindowBounds, Option<u64>)>,
+    show: bool,
+    cx: &mut App,
+) -> WindowOptions {
+    let (least, window_bounds, display_id) = where_it_opens(kept, cx);
+    WindowOptions {
+        window_bounds: Some(window_bounds),
+        display_id,
+        window_min_size: Some(least),
+        show,
+        // The top bar is the title bar on macOS (beside the system's
+        // traffic lights), on Windows (ending with the window's
+        // buttons) and on Linux where the desktop lets EDM draw the
+        // frame (its buttons as the desktop orders them), as a code
+        // editor's is (`titlebar.rs`).
+        titlebar: Some(window::titlebar::main_titlebar()),
+        // On Linux EDM draws the frame, so its top bar is the title bar, one bar
+        // as on macOS and Windows; the desktop may keep its own.
+        window_decorations: window::titlebar::main_decorations(),
+        // Under Mica the frame is drawn clear and the backdrop is
+        // its colour (`window::theme::frame`); the list stays solid.
+        window_background: if edm_desktop_base::mica::in_force() {
+            gpui::WindowBackgroundAppearance::MicaBackdrop
+        } else {
+            gpui::WindowBackgroundAppearance::Opaque
+        },
+        ..Default::default()
+    }
+}
+
 /// Where the main window opens and how small it may be: where and as large as it was left,
 /// where that is still on a display; else in the middle (`frame.rs`).
 fn where_it_opens(
+    kept: Option<(WindowBounds, Option<u64>)>,
     cx: &mut App,
 ) -> (
     gpui::Size<gpui::Pixels>,
@@ -419,7 +424,7 @@ fn where_it_opens(
         .map(|display| (u64::from(display.id()), display.bounds()))
         .collect();
     let main_display = cx.primary_display().map(|display| display.bounds());
-    let kept = window::frame::kept(&edm_shell::settings::home()).and_then(|(kept, display)| {
+    let kept = kept.and_then(|(kept, display)| {
         if window::frame::DESKTOP_PLACES_IT {
             return window::frame::sized(kept, main_display?, least).map(|kept| (kept, None));
         }
