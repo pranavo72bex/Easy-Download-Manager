@@ -17,7 +17,6 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 use std::time::Duration;
 
 use axum::{body::Bytes, routing::get, Router};
-use edm_torrent::metainfo;
 use librqbit::{
     AddTorrent, AddTorrentOptions, CreateTorrentOptions, ListenerMode, ListenerOptions, Session,
     SessionOptions,
@@ -91,9 +90,8 @@ async fn main() {
     .expect("create torrent");
     let torrent_bytes = torrent.as_bytes().expect("torrent bytes");
 
-    let magnet = metainfo(&torrent_bytes)
-        .map(|m| m.magnet())
-        .unwrap_or_else(|_| format!("magnet:?xt=urn:btih:unknown&tr={announce}"));
+    let hash = torrent.info_hash().as_string();
+    let magnet = format!("magnet:?xt=urn:btih:{hash}&dn=payload&tr={announce}");
 
     let torrent_path = dir.path().join("payload.torrent");
     std::fs::write(&torrent_path, &torrent_bytes).unwrap();
