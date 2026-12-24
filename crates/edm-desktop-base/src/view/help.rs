@@ -10,115 +10,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// The guide's pages EDM carries, by name.
-const PAGES: &[(&str, &str)] = &[
-    (
-        "download-details",
-        include_str!("../../../../docs/guide/download-details.md"),
-    ),
-    (
-        "scheduler",
-        include_str!("../../../../docs/guide/scheduler.md"),
-    ),
-    ("options", include_str!("../../../../docs/guide/options.md")),
-    (
-        "options-general",
-        include_str!("../../../../docs/guide/options-general.md"),
-    ),
-    (
-        "options-downloads",
-        include_str!("../../../../docs/guide/options-downloads.md"),
-    ),
-    (
-        "options-folders",
-        include_str!("../../../../docs/guide/options-folders.md"),
-    ),
-    (
-        "options-advanced",
-        include_str!("../../../../docs/guide/options-advanced.md"),
-    ),
-    (
-        "options-browser",
-        include_str!("../../../../docs/guide/options-browser.md"),
-    ),
-    (
-        "properties",
-        include_str!("../../../../docs/guide/properties.md"),
-    ),
-    ("grabber", include_str!("../../../../docs/guide/grabber.md")),
-    (
-        "speed-limiter",
-        include_str!("../../../../docs/guide/speed-limiter.md"),
-    ),
-    ("add-url", include_str!("../../../../docs/guide/add-url.md")),
-    (
-        "failures",
-        include_str!("../../../../docs/guide/failures.md"),
-    ),
-    // Step-by-step guides to a first task.
-    (
-        "first-download",
-        include_str!("../../../../docs/guide/first-download.md"),
-    ),
-    (
-        "browser-downloads",
-        include_str!("../../../../docs/guide/browser-downloads.md"),
-    ),
-    (
-        "overnight-downloads",
-        include_str!("../../../../docs/guide/overnight-downloads.md"),
-    ),
-    // The other task guides.
-    (
-        "download-a-video",
-        include_str!("../../../../docs/guide/download-a-video.md"),
-    ),
-    (
-        "resuming",
-        include_str!("../../../../docs/guide/resuming.md"),
-    ),
-    (
-        "speed-limits",
-        include_str!("../../../../docs/guide/speed-limits.md"),
-    ),
-    (
-        "usb-stick",
-        include_str!("../../../../docs/guide/usb-stick.md"),
-    ),
-    // The smaller dialogs' own pages, for the "?" every dialog has at its foot.
-    (
-        "numbered-series",
-        include_str!("../../../../docs/guide/numbered-series.md"),
-    ),
-    (
-        "statistics",
-        include_str!("../../../../docs/guide/statistics.md"),
-    ),
-    (
-        "connections",
-        include_str!("../../../../docs/guide/connections.md"),
-    ),
-    (
-        "activity",
-        include_str!("../../../../docs/guide/activity.md"),
-    ),
-    (
-        "move-to-queue",
-        include_str!("../../../../docs/guide/move-to-queue.md"),
-    ),
-    (
-        "move-rename",
-        include_str!("../../../../docs/guide/move-rename.md"),
-    ),
-    (
-        "update-link",
-        include_str!("../../../../docs/guide/update-link.md"),
-    ),
-    (
-        "add-trackers",
-        include_str!("../../../../docs/guide/add-trackers.md"),
-    ),
-];
+use edm_assets::{unpacked, GUIDE};
 
 /// `text` with the characters HTML reads as its own escaped.
 fn escaped(text: &str) -> String {
@@ -260,14 +152,14 @@ fn step(line: &str) -> Option<(u32, &str)> {
 /// Writes the help page `name` into `home`'s `help` folder as a web page, giving its path; an
 /// error for a page EDM does not carry, or one it could not write.
 pub fn write_page(home: &Path, name: &str) -> Result<PathBuf, String> {
-    let (_, text) = PAGES
+    let (_, packed) = GUIDE
         .iter()
         .find(|(page, _)| *page == name)
         .ok_or_else(|| format!("EDM has no help page called {name}"))?;
     let folder = home.join("help");
     std::fs::create_dir_all(&folder).map_err(|e| format!("the help could not be written: {e}"))?;
     let path = folder.join(format!("{name}.html"));
-    std::fs::write(&path, page_html(text))
+    std::fs::write(&path, page_html(&unpacked(packed)))
         .map_err(|e| format!("the help could not be written: {e}"))?;
     Ok(path)
 }
@@ -312,7 +204,8 @@ pub fn search(query: &str) -> Vec<Hit> {
         return Vec::new();
     }
     let mut hits: Vec<(bool, Hit)> = Vec::new();
-    for (page, text) in PAGES {
+    for (page, packed) in GUIDE {
+        let text = unpacked(packed);
         let mut heading = String::new();
         let mut from_page = 0;
         for line in text.lines() {
@@ -407,7 +300,7 @@ mod search_tests {
             );
         }
         assert!(hits.iter().any(|h| h.page == "speed-limiter"));
-        for (page, _) in PAGES {
+        for (page, _) in GUIDE {
             assert!(hits.iter().filter(|h| h.page == *page).count() <= HITS_PER_PAGE);
         }
         // A failure sentence is found on the failures page.
@@ -512,7 +405,7 @@ mod tests {
     #[test]
     fn every_page_carried_is_written_and_an_unknown_one_is_refused() {
         let home = tempfile::tempdir().unwrap();
-        for (name, _) in PAGES {
+        for (name, _) in GUIDE {
             let path = write_page(home.path(), name).unwrap();
             assert!(
                 std::fs::read_to_string(path).unwrap().contains("<h1>"),

@@ -25,7 +25,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::fmt::Display;
 use std::sync::OnceLock;
 
-use edm_assets::{ENGLISH, TRANSLATIONS};
+use edm_assets::{unpacked, ENGLISH, TRANSLATIONS};
 
 /// Each language offered: its code, as the settings keep it, and its name
 /// in itself, as a list of languages should show it.
@@ -81,12 +81,12 @@ fn catalog(code: &str) -> Option<&'static Catalog> {
     static READ: [OnceLock<Catalog>; TRANSLATIONS.len()] =
         [const { OnceLock::new() }; TRANSLATIONS.len()];
     let at = TRANSLATIONS.iter().position(|(c, _)| *c == code)?;
-    let (_, text) = TRANSLATIONS.get(at)?;
-    let list = |text| serde_json::from_str::<Vec<String>>(text).unwrap_or_default();
+    let (_, said) = TRANSLATIONS.get(at)?;
+    let list = |packed| serde_json::from_str::<Vec<String>>(&unpacked(packed)).unwrap_or_default();
     Some(READ.get(at)?.get_or_init(|| {
         list(ENGLISH)
             .into_iter()
-            .zip(list(text))
+            .zip(list(said))
             .filter(|(_, said)| !said.is_empty())
             .collect()
     }))

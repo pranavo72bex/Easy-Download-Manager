@@ -746,7 +746,8 @@ extension that hands it the browser's downloads.
   from `assets/app-icons/` and `assets/macos/Info.plist`; its `Cargo.toml`
   holds EDM's version. What is not code is in one folder, `assets/`
   (the window's `icons/`, `app-icons/`, `i18n/`, `rules/`, `macos/`), and
-  `crates/edm-assets` compiles in what the program reads of it. The older
+  `crates/edm-assets` compiles in what the program reads of it, the words and the guide's
+  pages packed (gzip). The older
   egui window (`crates/edm-desktop`) was removed with its
   fonts and vendored patches on 2026-11-13.
   `crates/edm-safari` is the program of EDM's Safari extension (macOS), in

@@ -2090,6 +2090,9 @@ dependencies = [
 [[package]]
 name = "edm-assets"
 version = "0.10.8"
+dependencies = [
+ "flate2",
+]
 
 [[package]]
 name = "edm-catcher"

@@ -12,8 +12,13 @@
 //! - `app-icons/`: the program's own picture, for the installers and Windows' resources; the
 //!   tray's is compiled in ([`APP_ICON_32`]).
 //!
+//! And the pages of `docs/guide/` that EDM shows offline ([`GUIDE`]). They and the words travel
+//! packed ([`unpacked`]).
+//!
 //! Beside them, read by the packaging alone: `macos/` (what is merged into EDM.app's
 //! `Info.plist`).
+
+use std::io::Read as _;
 
 /// The pictures named, each at `icons/<name>.svg`, compiled in.
 macro_rules! icons {
@@ -153,34 +158,85 @@ pub const CATALOGS: [(&str, &str); 15] = [
     ("he", include_str!("../../../assets/i18n/he.json")),
 ];
 
-/// Every English text of the catalogs, once, as a JSON list (`build.rs`).
-pub const ENGLISH: &str = include_str!(concat!(env!("OUT_DIR"), "/english.json"));
+/// Every English text of the catalogs, once, as a JSON list, packed (`build.rs`).
+pub const ENGLISH: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/english.json.gz"));
 
-/// Each language's translations of [`ENGLISH`], in its order, as a JSON list; empty for one it
-/// does not have.
-pub const TRANSLATIONS: [(&str, &str); 15] = [
-    ("es", include_str!(concat!(env!("OUT_DIR"), "/es.json"))),
+/// Each language's translations of [`ENGLISH`], in its order, as a JSON list, packed; empty for
+/// one it does not have.
+pub const TRANSLATIONS: [(&str, &[u8]); 15] = [
+    (
+        "es",
+        include_bytes!(concat!(env!("OUT_DIR"), "/es.json.gz")),
+    ),
     (
         "pt-BR",
-        include_str!(concat!(env!("OUT_DIR"), "/pt-BR.json")),
+        include_bytes!(concat!(env!("OUT_DIR"), "/pt-BR.json.gz")),
     ),
-    ("fr", include_str!(concat!(env!("OUT_DIR"), "/fr.json"))),
-    ("de", include_str!(concat!(env!("OUT_DIR"), "/de.json"))),
-    ("it", include_str!(concat!(env!("OUT_DIR"), "/it.json"))),
-    ("nl", include_str!(concat!(env!("OUT_DIR"), "/nl.json"))),
-    ("pl", include_str!(concat!(env!("OUT_DIR"), "/pl.json"))),
-    ("ru", include_str!(concat!(env!("OUT_DIR"), "/ru.json"))),
-    ("id", include_str!(concat!(env!("OUT_DIR"), "/id.json"))),
-    ("tr", include_str!(concat!(env!("OUT_DIR"), "/tr.json"))),
+    (
+        "fr",
+        include_bytes!(concat!(env!("OUT_DIR"), "/fr.json.gz")),
+    ),
+    (
+        "de",
+        include_bytes!(concat!(env!("OUT_DIR"), "/de.json.gz")),
+    ),
+    (
+        "it",
+        include_bytes!(concat!(env!("OUT_DIR"), "/it.json.gz")),
+    ),
+    (
+        "nl",
+        include_bytes!(concat!(env!("OUT_DIR"), "/nl.json.gz")),
+    ),
+    (
+        "pl",
+        include_bytes!(concat!(env!("OUT_DIR"), "/pl.json.gz")),
+    ),
+    (
+        "ru",
+        include_bytes!(concat!(env!("OUT_DIR"), "/ru.json.gz")),
+    ),
+    (
+        "id",
+        include_bytes!(concat!(env!("OUT_DIR"), "/id.json.gz")),
+    ),
+    (
+        "tr",
+        include_bytes!(concat!(env!("OUT_DIR"), "/tr.json.gz")),
+    ),
     (
         "zh-CN",
-        include_str!(concat!(env!("OUT_DIR"), "/zh-CN.json")),
+        include_bytes!(concat!(env!("OUT_DIR"), "/zh-CN.json.gz")),
     ),
-    ("ja", include_str!(concat!(env!("OUT_DIR"), "/ja.json"))),
-    ("ko", include_str!(concat!(env!("OUT_DIR"), "/ko.json"))),
-    ("ar", include_str!(concat!(env!("OUT_DIR"), "/ar.json"))),
-    ("he", include_str!(concat!(env!("OUT_DIR"), "/he.json"))),
+    (
+        "ja",
+        include_bytes!(concat!(env!("OUT_DIR"), "/ja.json.gz")),
+    ),
+    (
+        "ko",
+        include_bytes!(concat!(env!("OUT_DIR"), "/ko.json.gz")),
+    ),
+    (
+        "ar",
+        include_bytes!(concat!(env!("OUT_DIR"), "/ar.json.gz")),
+    ),
+    (
+        "he",
+        include_bytes!(concat!(env!("OUT_DIR"), "/he.json.gz")),
+    ),
 ];
+
+/// The pages of `docs/guide/` EDM shows offline, by name, each packed (`build.rs`).
+pub const GUIDE: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/guide.rs"));
+
+/// The text of one of [`ENGLISH`], [`TRANSLATIONS`] or [`GUIDE`]; empty for bytes that are none.
+pub fn unpacked(packed: &[u8]) -> String {
+    let mut text = String::new();
+    match flate2::read::GzDecoder::new(packed).read_to_string(&mut text) {
+        Ok(_) => text,
+        Err(_) => String::new(),
+    }
+}
 
 /// The site rules shipped inside the app (`rules.json`), served to the extension and the
 /// engine until a newer document reaches EDM's home folder.
@@ -202,6 +258,16 @@ mod tests {
             assert_eq!(icon(path), Some(*bytes));
         }
         assert_eq!(icon("icons/none.svg"), None);
+    }
+
+    #[test]
+    fn every_packed_text_is_read_and_other_bytes_are_none() {
+        assert!(unpacked(ENGLISH).starts_with("[\""));
+        for (name, packed) in TRANSLATIONS.iter().chain(GUIDE) {
+            assert!(!unpacked(packed).is_empty(), "{name}");
+        }
+        assert_eq!(unpacked(b"plain"), "");
+        assert_eq!(unpacked(&ENGLISH[..ENGLISH.len() / 2]), "");
     }
 
     #[test]
