@@ -66,12 +66,14 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 Not for this release. The maintainer, 2026-12-22: "make it a plan for next release work, not for
 this release". It stands here at the maintainer's word, though it is no defect found by running.
 
-**The maintainer said yes on 2026-12-23**, with 0.10.7 out (`desktop-v0.10.7`). No code of it is
-written yet: that day's word was to update this plan only. The answers:
+**The maintainer said yes on 2026-12-23**, with 0.10.7 out (`desktop-v0.10.7`). Its code is
+on `cn9-speed-and-size`, not on this branch. The answers:
 
 - **Begin**, in the order of 2026-12-24: CN9, CN2, CN3, CN4, then CN10, which **releases a person's
-  own connectors**. Only then does the maintainer say whether video and torrents move out (CN5 to
-  CN8): those are the risky steps, and they do not make the download smaller.
+  own connectors**, then CN5 to CN8.
+- **Video and torrents ship as connectors in this release** (the maintainer, 2026-12-24: "yes"),
+  once FP1a and FP1b are green and CN8d's numbers are inside the limits of "First". The steps are
+  coded on `cn9-speed-and-size`.
 - **`Cargo.lock`** may change for EDM's own new crates only. Nothing from outside, so no zip
   reader: a connector is added from a folder.
 - **A person's own connector** is allowed beside the rule "no helper program", run with the Python
@@ -81,7 +83,7 @@ written yet: that day's word was to update this plan only. The answers:
   stay, for what a script cannot do.
 
 One row below is one pull request, one step one commit: CN9 (first) speed and size, CN2 the pure crate, CN3 running and setting
-up, CN4 `resolve`, CN10 the release of a person's own, and after the maintainer's word CN5 the video
+up, CN4 `resolve`, CN10 the release of a person's own, CN5 the video
 connector, CN6 `engine`, CN7 the torrent connector, CN8 the browser, sizes and papers. **To go back** at any point before CN5g or CN7d, revert the step: nothing
 a person has on disk depends on it. After them, `queue.json` still opens in the older EDM.
 
@@ -1100,7 +1102,7 @@ cost).
 | FP1 | The next release's branch, `cn9-speed-and-size`, fails its Desktop run (51580039897, commit `869254ec`, 2026-12-24) and its plan is told two ways | OPEN · split | The steps below |
 | FP1a | 64 tests fail in Coverage (Linux); those read say "`own_program` is not built", while the plain Linux tests do not fail this way | OPEN · bot · S | Do: find why the example is not at `target/llvm-cov-target/debug/examples/own_program` under `cargo llvm-cov`, and have the Coverage job build it there before the tests; do not skip the tests. Where: the Coverage job in `.github/workflows/desktop.yml`; `connectors` in `crates/edm-core/tests/common/mod.rs`. Test: `nothing_runs_until_it_is_needed` and the torrent tests, in that job. Done when: Coverage (Linux) is green with its floor unchanged. |
 | FP1b | Tests of the Options window fail on Windows (16) and Linux (4), and pass on macOS; those read time out waiting for a line ("Video quality", "First site") while the Connectors page is on screen | OPEN · bot · M | Do: find the cause first (not known; the pages changed in `da63132b`, where settings went under their connector), then mend the window or the test, whichever is wrong; no longer wait in place of a cause. Where: `crates/edm-gpui/src/window_tests/options.rs`, `window_tests/options/connectors.rs`, `crates/edm-gpui/src/harness.rs`. Test: `a_sound_language_picked_in_options_is_kept` and `a_bad_manifest_names_its_field`. Done when: Tests are green on all three systems. |
-| FP1c | This file differs on the two branches, and they conflict: here video and torrents wait for a later word (2026-12-24); on `cn9-speed-and-size` they have moved into connectors, under "do all in one PR" (2026-12-23) | OPEN · person · after FP1a, FP1b · S | Do: the maintainer says whether both ship as connectors in this release; then one plan is kept as the branches are merged. Proposed: they ship if FP1a and FP1b are green and CN8d's numbers are inside the limits of "First". Where: this file, `docs/current.md`. Test: `python3 scripts/gaps-check.py`. Done when: the answer is written above with its date, and the branches merge. |
+| FP1c | This file differs on the two branches, and they conflict: here CN2 to CN8 stand as not begun; on `cn9-speed-and-size` most of their rows are done and gone | PARTIAL · person · after FP1a, FP1b · S | Done: the maintainer's answer, both ship as connectors in this release (2026-12-24, written in "Next release: connectors"). Left: Do: merge the branches; keep that branch's connector rows and the answer, and keep G7 and this whole section from here. Not before CN8d's numbers are inside the limits of "First". Where: this file, `docs/current.md`. Test: `python3 scripts/gaps-check.py`. Done when: the branches are merged and the check passes. |
 | FP2 | A change at YouTube can go unseen, and part of its mending needs a new build | OPEN · split | The steps below |
 | FP2a | The weekly YouTube job has checked nothing in three runs (2026-12-07, 12-14, 12-21): YouTube's bot check turned GitHub's address away for all four videos | OPEN · person · S | Do: read the same four videos from a home connection each week and before each release, and write that into the release steps; take the schedule out of the job and keep its run by hand. No runner of our own on GitHub: the repository is public, and a stranger's pull request could run on it. Where: `docs/RELEASING.md`, `.github/workflows/youtube-check.yml`. Test: `EDM_FETCH_FIRST=1 cargo run --release -p edm-core --example youtube_read -- <the four addresses>` at home, each line `OK`. Done when: one such run is written down with its date, and no scheduled job is red for the bot check. |
 | FP2b | The browser name EDM asks YouTube's pages with, and the web client's version used where a page tells none, are fixed in the program; the served rules replace only the player's clients | OPEN · bot · after FP1c · S | Do: two optional fields in `YoutubeRules`, `page_agent` and `web_version`; absent or empty, EDM's own are used, so older rules and older EDMs go on as now. Where: `crates/edm-protocol/src/rules.rs`, `crates/edm-shell/src/host/served.rs`, and `PAGE_AGENT` and `WEB_CLIENT_VERSION` in `youtube.rs` (`crates/edm-core/src/`, or `crates/edm-connector-video/src/` once that branch is in; there the values must reach the connector's process). Test: `the_served_rules_name_the_page_agent_and_the_web_version` in `crates/edm-shell/src/host/served/tests.rs`, with rules that name them and rules that do not. Done when: the test passes and so does `cargo xtask test --profile ci`. |
