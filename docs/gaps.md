@@ -89,7 +89,7 @@ limit below is not committed**, even if its own tests pass.
 |---|---|---|---|
 | Opening EDM, 100 rows | No slower than CN9a's number | 0.42 s on an M1 Mac (0.39 to 0.48), 0.54 s with the file cache emptied (0.40 to 0.55); 0.36 s (0.31 to 0.42) and 0.37 s (0.35 to 0.44) after CN9c, where the build before it gave 0.46 s and 0.48 s the same hour, medians of 12, 2026-12-24; 0.67 s on the Windows laptop, from the older baseline | `ui-bench.py --only start` |
 | Click in the browser to the first request | No slower than CN9a's | On the Mac 87 ms cold (84 to 87), 51 ms warm (49 to 52) | `launch-latency.py` |
-| At rest | No connector running; memory no higher | 53 MB on the Mac (footprint, 43 to 54); 64 MB on Windows (resident), from the older baseline; 0.02% of a core on the Mac with 100 rows and with 10,000 (medians of 3), where 10,000 took 0.12% before CN9e, 2026-12-24 | `memory-check.py`, `ui-bench.py --only idle` |
+| At rest | No connector running; memory no higher | 53 MB on the Mac (footprint, 43 to 54); 64 MB on Windows (resident), from the older baseline; 0.03% of a core on the Mac with 100 rows and with 10,000 (medians of 3), where 10,000 took 0.12% before CN9e, 2026-12-24 | `memory-check.py`, `ui-bench.py --only idle` |
 | EDM's program | No larger than CN9a's | 24,043,776 bytes (macOS arm64) | `binary-size.py` |
 | A video page read | At most 200 ms longer | On the Mac 2.3 s at first (2.3 to 2.5) and 1.0 s again, by the connector's program; 2.3 s (2.3 to 2.4) and 0.95 s (0.9 to 1.0) before it. Medians of eight runs, 2026-12-24 | `examples/youtube_read.rs`, before and after |
 | A person's own connector, from nothing to a first answer | New connector…, edit, Try it: no terminal, no restart | – | CN3l |
