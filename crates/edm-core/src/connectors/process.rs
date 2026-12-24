@@ -295,7 +295,7 @@ impl Keeper {
                         return Trouble::Ended;
                     };
                     let known = |n| self.out.contains_key(&n) || (n == 0 && greeted.is_some());
-                    let message = match line.and_then(|l| rpc::read_line(&l, known)) {
+                    let message = match line.and_then(|l| rpc::read_line(&l, &known)) {
                         Ok(message) => message,
                         Err(bad) => return Trouble::Rubbish(bad),
                     };

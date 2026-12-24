@@ -120,7 +120,7 @@ async fn answer_all(
         tokio::select! {
             line = lines.recv() => {
                 let Some(line) = line else { return Ok(()) };
-                let (number, request) = match rpc::read_line(line.as_ref(), |_| false) {
+                let (number, request) = match rpc::read_line(line.as_ref(), &|_| false) {
                     Ok(Message::Ask(number, request)) => (number, *request),
                     Ok(Message::Cancel(number)) => {
                         if let Some(asked) = running.remove(&number) {

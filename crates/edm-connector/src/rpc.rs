@@ -49,9 +49,9 @@ pub enum Message {
     Notice(Notice),
 }
 
-/// What EDM asks.
+/// What EDM asks. Written on its own it is `{method: params}`, and [`write_line`] puts the two under
+/// their names: serde's own way to do that is 120 KB of the program.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "method", content = "params")]
 pub enum Request {
     /// The first message. Answered with [`Welcome`].
     #[serde(rename = "connector.hello")]
@@ -114,9 +114,8 @@ pub enum Request {
     },
 }
 
-/// What a connector says unasked.
+/// What a connector says unasked, written on its own as a [`Request`] is.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "method", content = "params")]
 pub enum Notice {
     /// Words for the row while a request runs.
     #[serde(rename = "connector.progress")]
@@ -467,11 +466,14 @@ struct Envelope {
 /// A message as its line, the end included.
 pub fn write_line(message: &Message) -> Result<String, Bad> {
     let body = match message {
-        Message::Ask(id, request) => with_id(*id, serde_json::to_value(request)),
+        Message::Ask(id, request) => call(request).map(|mut body| {
+            body["id"] = json!(id);
+            body
+        }),
         Message::Cancel(id) => Ok(json!({"method": "connector.cancel", "params": {"id": id}})),
         Message::Answer(id, Ok(result)) => Ok(json!({"id": id, "result": result})),
         Message::Answer(id, Err(fault)) => Ok(json!({"id": id, "error": fault})),
-        Message::Notice(notice) => serde_json::to_value(notice),
+        Message::Notice(notice) => call(notice),
     };
     let mut body = body.map_err(shape)?;
     body["jsonrpc"] = json!("2.0");
@@ -484,7 +486,7 @@ pub fn write_line(message: &Message) -> Result<String, Bad> {
 }
 
 /// The message a line carries. `asked` says whether an answer with this number is waited for.
-pub fn read_line(line: &[u8], asked: impl Fn(u64) -> bool) -> Result<Message, Bad> {
+pub fn read_line(line: &[u8], asked: &dyn Fn(u64) -> bool) -> Result<Message, Bad> {
     if line.len() > LONGEST {
         return Err(Bad::TooLong);
     }
@@ -505,16 +507,19 @@ pub fn read_line(line: &[u8], asked: impl Fn(u64) -> bool) -> Result<Message, Ba
             error: None,
             ..
         } => {
-            let call = json!({"method": method, "params": params});
+            let params = params.unwrap_or_default();
+            if id.is_none() && method == "connector.cancel" {
+                return params["id"]
+                    .as_u64()
+                    .map(Message::Cancel)
+                    .ok_or_else(|| Bad::Shape("connector.cancel without an id".into()));
+            }
+            let call = Json::Object(Map::from_iter([(method, params)]));
             match id {
                 Some(id) => Ok(Message::Ask(
                     id,
                     serde_json::from_value(call).map_err(shape)?,
                 )),
-                None if method == "connector.cancel" => call["params"]["id"]
-                    .as_u64()
-                    .map(Message::Cancel)
-                    .ok_or_else(|| Bad::Shape("connector.cancel without an id".into())),
                 None => Ok(Message::Notice(
                     serde_json::from_value(call).map_err(shape)?,
                 )),
@@ -541,10 +546,15 @@ pub fn read_line(line: &[u8], asked: impl Fn(u64) -> bool) -> Result<Message, Ba
     }
 }
 
-fn with_id(id: u64, body: serde_json::Result<Json>) -> serde_json::Result<Json> {
-    let mut body = body?;
-    body["id"] = json!(id);
-    Ok(body)
+/// `{method: params}` as `{"method": method, "params": params}`.
+fn call(said: &impl Serialize) -> serde_json::Result<Json> {
+    let mut one = serde_json::to_value(said)?;
+    let one = one.as_object_mut().map(std::mem::take).unwrap_or_default();
+    Ok(one
+        .into_iter()
+        .next()
+        .map(|(method, params)| json!({"method": method, "params": params}))
+        .unwrap_or_default())
 }
 
 fn shape(error: serde_json::Error) -> Bad {

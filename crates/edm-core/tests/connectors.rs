@@ -647,6 +647,25 @@ async fn no_connector_changes_nothing() {
     );
 }
 
+/// EDM at rest, and with a plain file, runs neither of the connectors that come with it; a link one
+/// takes starts that one alone.
+#[tokio::test]
+async fn nothing_runs_until_it_is_needed() {
+    let home = common::tempdir();
+    let (file, _) = serve(body(3000)).await;
+    let options = common::torrents(home.path());
+    let ran = |id: &str| home.path().join("connector-data").join(id).exists();
+    let done = edm_core::download(&edm_core::client(), &file, &options).await;
+    assert_eq!(done.unwrap().path, home.path().join("out/f.bin"));
+    assert!(!home.path().join("connector-data").exists(), "at rest");
+
+    let all = options.connectors.as_ref().unwrap();
+    let said = mpsc::unbounded_channel().0;
+    let page = file.replace("f.bin", "page");
+    let _ = all.call("edm.video", link(&page), said).await;
+    assert!(ran("edm.video") && !ran("edm.torrent"));
+}
+
 #[tokio::test]
 async fn a_pause_ends_the_asking() {
     let home = common::tempdir();

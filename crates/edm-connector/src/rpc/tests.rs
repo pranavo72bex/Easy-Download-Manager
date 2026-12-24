@@ -9,7 +9,7 @@ use serde::de::DeserializeOwned;
 fn back(message: Message) -> String {
     let line = write_line(&message).unwrap();
     assert!(line.ends_with('\n') && line.matches('\n').count() == 1);
-    assert_eq!(read_line(line.as_bytes(), |id| id == 7), Ok(message));
+    assert_eq!(read_line(line.as_bytes(), &|id| id == 7), Ok(message));
     line
 }
 
@@ -163,7 +163,7 @@ fn each_message_reads_back() {
 fn a_connector_may_leave_out_what_it_does_not_know() {
     let line =
         br#"{"jsonrpc":"2.0","id":7,"result":{"targets":[{"url":"https://example.com/a"}]}}"#;
-    let Ok(Message::Answer(7, Ok(result))) = read_line(line, |_| true) else {
+    let Ok(Message::Answer(7, Ok(result))) = read_line(line, &|_| true) else {
         panic!("not read");
     };
     let Ok(Resolved::Targets(targets)) = serde_json::from_value(result) else {
@@ -175,11 +175,11 @@ fn a_connector_may_leave_out_what_it_does_not_know() {
 
 #[test]
 fn rubbish_is_an_error() {
-    let read = |line: &str| read_line(line.as_bytes(), |id| id == 7).unwrap_err();
+    let read = |line: &str| read_line(line.as_bytes(), &|id| id == 7).unwrap_err();
     for line in ["", "\n", "hello", "{", r#"{"jsonrpc":"2.0""#] {
         assert_eq!(read(line), Bad::NotJson, "{line}");
     }
-    assert_eq!(read_line(b"\"\xff\"", |_| true), Err(Bad::NotJson));
+    assert_eq!(read_line(b"\"\xff\"", &|_| true), Err(Bad::NotJson));
     assert_eq!(read(&"[".repeat(100_000)), Bad::NotJson);
 
     for line in [
@@ -219,10 +219,10 @@ fn a_line_has_a_longest() {
     let around = write_line(&said(0)).unwrap().len();
     let longest = write_line(&said(LONGEST - around)).unwrap();
     assert_eq!(longest.len(), LONGEST);
-    assert!(read_line(longest.as_bytes(), |_| true).is_ok());
+    assert!(read_line(longest.as_bytes(), &|_| true).is_ok());
     assert_eq!(write_line(&said(LONGEST - around + 1)), Err(Bad::TooLong));
     let longer = format!(" {longest}");
-    assert_eq!(read_line(longer.as_bytes(), |_| true), Err(Bad::TooLong));
+    assert_eq!(read_line(longer.as_bytes(), &|_| true), Err(Bad::TooLong));
 }
 
 #[test]

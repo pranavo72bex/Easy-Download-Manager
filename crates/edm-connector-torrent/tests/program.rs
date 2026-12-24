@@ -152,7 +152,7 @@ impl Connector {
             .expect("it is silent")
             .unwrap()
             .expect("it ended");
-        rpc::read_line(line.as_bytes(), |_| true).unwrap()
+        rpc::read_line(line.as_bytes(), &|_| true).unwrap()
     }
 
     async fn answer(&mut self, number: u64) -> Result<Value, Fault> {

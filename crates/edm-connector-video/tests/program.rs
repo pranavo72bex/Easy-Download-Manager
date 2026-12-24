@@ -134,7 +134,7 @@ impl Connector {
     async fn answer(&mut self) -> (u64, Result<Value, Fault>) {
         let line = tokio::time::timeout(Duration::from_secs(30), self.lines.next_line());
         let line = line.await.expect("no answer").unwrap().expect("it ended");
-        match rpc::read_line(line.as_bytes(), |_| true).unwrap() {
+        match rpc::read_line(line.as_bytes(), &|_| true).unwrap() {
             Message::Answer(number, result) => (number, result),
             other => panic!("not an answer: {other:?}"),
         }

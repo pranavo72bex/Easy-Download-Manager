@@ -112,7 +112,7 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
         tokio::select! {
             line = lines.recv() => {
                 let Some(line) = line else { return Ok(()) };
-                match rpc::read_line(&line, |_| false) {
+                match rpc::read_line(&line, &|_| false) {
                     Ok(Message::Ask(number, request)) => match (*request, &told) {
                         (Request::Hello(hello), _) => {
                             told = Some(Arc::new(Told::new(hello)));
