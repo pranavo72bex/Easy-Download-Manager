@@ -103,7 +103,7 @@ struct Defaults {
 }
 
 /// The tracks of the MP4 at `path`, as the muxer reads them.
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub(crate) fn tracks_in_file(path: &Path) -> Result<Vec<Track>, Error> {
     tracks_of_input(path, 0)
 }

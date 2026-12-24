@@ -296,6 +296,7 @@ async fn a_paused_download_holds_its_place_and_can_be_resumed() {
         !q.busy().await,
         "the queue kept spinning on a paused download"
     );
+    assert!(!q.has_work().await, "a paused row is nothing to serve");
 
     // Resumed, it runs.
     q.resume(held).await;

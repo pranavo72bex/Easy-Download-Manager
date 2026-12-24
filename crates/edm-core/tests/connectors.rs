@@ -558,6 +558,10 @@ async fn off_pauses_and_on_goes_on() {
     let row = rows.get(id).await.unwrap();
     assert_eq!(row.state, edm_core::State::Paused);
     assert!(row.needs_connector && row.said.ends_with("which is off"));
+    assert!(
+        rows.has_work().await,
+        "a row held for its connector is looked at"
+    );
     assert!(!rows.held().await, "nothing to wait for while it is off");
 
     switch(true);
