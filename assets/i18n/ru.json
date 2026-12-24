@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "Передавать {} мой вход на сайт каждой ссылки, которую он берёт",
  "The program can then act as you on that site.": "Программа сможет действовать на этом сайте от вашего имени.",
  "Collapse sidebar": "Свернуть панель",
- "Expand sidebar": "Развернуть панель"
+ "Expand sidebar": "Развернуть панель",
+ "Tell {} about each finished download": "Сообщать {} о каждой завершённой загрузке",
+ "The program is given its name, place, size and link.": "Программа получает имя, расположение, размер и ссылку."
 }

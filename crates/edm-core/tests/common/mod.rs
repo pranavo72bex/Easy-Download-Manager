@@ -97,6 +97,7 @@ pub fn connectors(data: &Path) -> Arc<Connectors> {
         found,
         enabled: true,
         cookies: true,
+        finished: false,
         settings: Vec::new(),
         place: None,
     };

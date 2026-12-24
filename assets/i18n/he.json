@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "לתת ל-{} את הכניסה שלי לאתר של כל קישור שהוא מטפל בו",
  "The program can then act as you on that site.": "התוכנית תוכל אז לפעול בשמך באתר הזה.",
  "Collapse sidebar": "כיווץ סרגל הצד",
- "Expand sidebar": "הרחבת סרגל הצד"
+ "Expand sidebar": "הרחבת סרגל הצד",
+ "Tell {} about each finished download": "להודיע ל-{} על כל הורדה שהסתיימה",
+ "The program is given its name, place, size and link.": "התוכנית מקבלת את השם, המיקום, הגודל והקישור שלה."
 }

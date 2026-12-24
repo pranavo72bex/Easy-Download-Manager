@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "将我在其处理的每个链接所属网站的登录信息提供给 {}",
  "The program can then act as you on that site.": "该程序随后可以在该网站上以您的身份操作。",
  "Collapse sidebar": "收起侧边栏",
- "Expand sidebar": "展开侧边栏"
+ "Expand sidebar": "展开侧边栏",
+ "Tell {} about each finished download": "将每个已完成的下载告知 {}",
+ "The program is given its name, place, size and link.": "该程序会得到其名称、位置、大小和链接。"
 }

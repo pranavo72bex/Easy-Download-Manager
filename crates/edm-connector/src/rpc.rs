@@ -59,6 +59,9 @@ pub enum Request {
     /// What is behind a link. Answered with [`Resolved`].
     #[serde(rename = "connector.resolve")]
     Resolve(Resolve),
+    /// A download is whole. Only for one that asks for it and may have it; any answer will do.
+    #[serde(rename = "connector.finished")]
+    Finished(Finished),
     /// Start a row. Answered with [`Started`].
     #[serde(rename = "engine.start")]
     Start(Start),
@@ -112,6 +115,29 @@ pub enum Request {
         /// Them, in their order.
         clients: Vec<PlayerClient>,
     },
+}
+
+/// A download that is whole, for a connector told of each.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Finished {
+    /// The download.
+    pub finished: FinishedFile,
+    /// The connector's settings, as in [`Resolve::settings`].
+    pub settings: Hidden<Map<String, Json>>,
+}
+
+/// What a connector is told of a finished download.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FinishedFile {
+    /// What it is called.
+    pub name: String,
+    /// Where it is, in full; a folder where the download is many files.
+    pub path: String,
+    /// In bytes, where it is known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+    /// The link it came from, with no sign-in in it.
+    pub url: String,
 }
 
 /// What a connector says unasked, written on its own as a [`Request`] is.
@@ -434,8 +460,9 @@ pub enum Short {
     Error(String),
 }
 
-/// The one line a connector of the short form is given, the end included.
-pub fn write_short(ask: &Resolve) -> Result<String, Bad> {
+/// The one line a connector of the short form is given, a [`Resolve`] or a [`Finished`], the end
+/// included.
+pub fn write_short(ask: &impl Serialize) -> Result<String, Bad> {
     let mut line = serde_json::to_string(ask).map_err(shape)?;
     line.push('\n');
     if line.len() > LONGEST {

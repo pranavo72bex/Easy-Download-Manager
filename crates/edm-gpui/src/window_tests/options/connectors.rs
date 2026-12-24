@@ -203,17 +203,34 @@ fn a_saved_secret_is_not_shown() {
 
 #[test]
 fn cookies_go_only_where_a_person_allowed_them() {
+    given_only_when_allowed(
+        "cookies",
+        "Give First site my sign-in to the site of each link it takes",
+        "The program can then act as you on that site.",
+    );
+}
+
+#[test]
+fn finished_downloads_are_told_only_where_a_person_allowed_it() {
+    given_only_when_allowed(
+        "finished",
+        "Tell First site about each finished download",
+        "The program is given its name, place, size and link.",
+    );
+}
+
+/// What a manifest `wants` starts off, and only a person's own click under Configure allows it.
+fn given_only_when_allowed(want: &str, label: &str, hint: &str) {
     let _file = settings_file();
     let world = world();
     let mut h = world.harness();
     let mut wants = site("First site", json!([]));
-    wants["wants"] = json!(["cookies"]);
+    wants["wants"] = json!([want]);
     let own = Own::new(&mut h, &[("a.first", wants)]);
-    let allowed = |own: &Own| own.kept()["connectors"]["a.first"]["cookies"] == true;
-    let label = "Give First site my sign-in to the site of each link it takes";
+    let allowed = |own: &Own| own.kept()["connectors"]["a.first"][want] == true;
     open(&mut h);
     h.click("Configure");
-    h.reveal("The program can then act as you on that site.");
+    h.reveal(hint);
     assert!(!h.shows_part("Save"), "it has nothing else to set");
 
     h.click(label);

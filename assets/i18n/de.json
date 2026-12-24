@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "{} meine Anmeldung bei der Website jedes übernommenen Links geben",
  "The program can then act as you on that site.": "Das Programm kann dann auf dieser Website in Ihrem Namen handeln.",
  "Collapse sidebar": "Leiste einklappen",
- "Expand sidebar": "Leiste ausklappen"
+ "Expand sidebar": "Leiste ausklappen",
+ "Tell {} about each finished download": "{} jeden fertigen Download melden",
+ "The program is given its name, place, size and link.": "Das Programm erhält Name, Ort, Größe und Link."
 }

@@ -65,6 +65,7 @@ async fn off_says_so_in_words() {
         found,
         enabled: false,
         cookies: true,
+        finished: false,
         settings: Vec::new(),
         place: None,
     };

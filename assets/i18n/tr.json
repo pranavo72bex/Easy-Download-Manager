@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "{} aldığı her bağlantının sitesindeki oturumumu kullansın",
  "The program can then act as you on that site.": "Program bu durumda o sitede sizin adınıza işlem yapabilir.",
  "Collapse sidebar": "Kenar çubuğunu daralt",
- "Expand sidebar": "Kenar çubuğunu aç"
+ "Expand sidebar": "Kenar çubuğunu aç",
+ "Tell {} about each finished download": "Tamamlanan her indirmeyi {} programına bildir",
+ "The program is given its name, place, size and link.": "Programa adı, yeri, boyutu ve bağlantısı verilir."
 }

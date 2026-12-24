@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "{}에 처리하는 각 링크의 사이트 로그인 정보 제공",
  "The program can then act as you on that site.": "그러면 프로그램이 그 사이트에서 사용자로서 동작할 수 있습니다.",
  "Collapse sidebar": "사이드바 접기",
- "Expand sidebar": "사이드바 펼치기"
+ "Expand sidebar": "사이드바 펼치기",
+ "Tell {} about each finished download": "완료된 다운로드를 {}에 알리기",
+ "The program is given its name, place, size and link.": "프로그램에 이름, 위치, 크기, 링크가 전달됩니다."
 }

@@ -584,6 +584,10 @@ go to it.
 > you can. Read what Claude wrote before you try it or switch it on, and add
 > only connectors whose maker you trust.
 
+A connector can also be told of each finished download, once you allow it under
+**Configure**: to copy the file to a server, for example
+([how](docs/connectors.md#told-of-finished-downloads)).
+
 To add a connector someone gave you, press **Add from a folder…** and choose its
 folder. [Writing a connector](docs/connectors.md) has every field and message,
 for writing one yourself.

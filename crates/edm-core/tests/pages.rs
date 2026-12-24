@@ -179,6 +179,7 @@ async fn off_a_page_is_a_page() {
             found,
             enabled,
             cookies: false,
+            finished: false,
             settings: Vec::new(),
             place: None,
         });

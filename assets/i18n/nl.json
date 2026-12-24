@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "Geef {} mijn aanmelding bij de site van elke link die het neemt",
  "The program can then act as you on that site.": "Het programma kan dan namens u handelen op die site.",
  "Collapse sidebar": "Zijbalk inklappen",
- "Expand sidebar": "Zijbalk uitklappen"
+ "Expand sidebar": "Zijbalk uitklappen",
+ "Tell {} about each finished download": "Meld {} elke voltooide download",
+ "The program is given its name, place, size and link.": "Het programma krijgt de naam, plaats, grootte en link."
 }

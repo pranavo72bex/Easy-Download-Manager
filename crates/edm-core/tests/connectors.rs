@@ -6,10 +6,11 @@
 //! Connectors as processes: what EDM makes of one that answers, and of one that misbehaves.
 
 use axum::http::{header, HeaderMap, StatusCode, Uri};
-use edm_core::connectors::manifest::{validate_manifest, Mode};
+use edm_core::connectors::manifest::{validate_manifest, Entrypoint, Mode};
 use edm_core::connectors::queue_item::Standing;
 use edm_core::connectors::rpc::{
-    Bad, Hello, Limits, Network, Request, Resolve, Resolved, Setup, Source, Start, PROTOCOL,
+    Bad, FinishedFile, Hello, Limits, Network, Request, Resolve, Resolved, Setup, Source, Start,
+    PROTOCOL,
 };
 use edm_core::connectors::settings::{Set, Tag, Value};
 use edm_core::connectors::{
@@ -281,6 +282,7 @@ fn stays(home: &Path) -> Chosen {
         },
         enabled: true,
         cookies: false,
+        finished: false,
         settings: Vec::new(),
         place: None,
     }
@@ -360,6 +362,69 @@ async fn an_idle_one_is_started_again() {
         pass(61).await;
         tokio::time::resume();
         assert_eq!(all.standing("test.stand-in"), Standing::Active);
+    }
+}
+
+/// One of each form is told of a finished download where it asks for that and may be, and no other.
+#[tokio::test]
+async fn a_finished_download_is_told_to_those_allowed() {
+    let id = "test.stand-in";
+    let file = |url: &str| FinishedFile {
+        name: "a.zip".into(),
+        path: "/home/me/a.zip".into(),
+        size: Some(7),
+        url: url.into(),
+    };
+    for short in [true, false] {
+        let home = tempfile::tempdir().unwrap();
+        let mut one = stays(home.path());
+        if short {
+            let folder = one.found.folder.clone().unwrap();
+            let once = format!("once{}", std::env::consts::EXE_SUFFIX);
+            std::fs::copy(edm_test_support::connector_stand_in(), folder.join(&once)).unwrap();
+            let manifest = one.found.manifest.as_mut().unwrap();
+            manifest.entrypoint = Entrypoint::Same(once);
+            manifest.stays = false;
+        }
+        let all = Connectors::new(home.path().to_owned(), hello());
+        let tell = |wants: bool, allowed: bool, enabled: bool| {
+            let mut one = one.clone();
+            let asked = wants.then(|| "finished".to_owned());
+            one.found.manifest.as_mut().unwrap().wants = asked.into_iter().collect();
+            one.finished = allowed;
+            one.enabled = enabled;
+            all.set(vec![one]);
+            all.told_of_finished()
+        };
+        assert!(tell(false, true, true).is_empty());
+        assert!(tell(true, false, true).is_empty());
+        assert!(tell(true, true, false).is_empty());
+        assert_eq!(tell(true, true, true), [id]);
+
+        let told = all.tell_finished(id, file("http://a/tell")).await;
+        assert_eq!(told, Ok(()));
+        let bad = if short {
+            "http://a/error"
+        } else {
+            "http://a/rubbish"
+        };
+        assert!(all.tell_finished(id, file(bad)).await.is_err());
+        if short {
+            let log = home.path().join(format!("connectors/{id}.log"));
+            let given = || std::fs::read_to_string(&log).unwrap_or_default();
+            all.tell_finished(id, file("http://a/tell")).await.unwrap();
+            for _ in 0..200 {
+                if given().ends_with('\n') {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            assert!(
+                given().contains(r#""path":"/home/me/a.zip""#),
+                "{}",
+                given()
+            );
+        }
     }
 }
 

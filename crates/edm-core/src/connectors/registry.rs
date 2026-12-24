@@ -9,11 +9,15 @@
 use super::command::own_command;
 use super::linked::{ask_linked, linked, linked_engine, Linked};
 use super::manifest::Mode;
+use super::once::tell_once;
 use super::process::{Process, Trouble};
 use super::queue_item::Standing;
 use super::resolved::checked;
 use super::router::{route_url, Connector};
-use super::rpc::{Fault, Hello, Hidden, Request, Resolve, Resolved, Start, Started, FAILED};
+use super::rpc::{
+    Fault, Finished, FinishedFile, Hello, Hidden, Request, Resolve, Resolved, Start, Started,
+    FAILED,
+};
 use super::settings::{Value, Values};
 use super::{ask_once, command_for, Found, Program, Row};
 use crate::paths::CONNECTORS;
@@ -37,6 +41,9 @@ pub struct Chosen {
     pub enabled: bool,
     /// Whether a person lets it have the site's cookies, which its manifest has to ask for too.
     pub cookies: bool,
+    /// Whether a person lets it know of each finished download, which its manifest has to ask for
+    /// too.
+    pub finished: bool,
     /// Its settings, checked.
     pub settings: Values,
     /// Its place in the person's order, from 0.
@@ -70,6 +77,12 @@ impl Slot {
         } else {
             Standing::Active
         }
+    }
+
+    /// Whether it asks to be told of each finished download, and may be.
+    fn is_told(&self) -> bool {
+        let asks = |m: &super::manifest::Manifest| m.wants_finished();
+        self.chosen.finished && self.chosen.found.manifest.as_ref().is_ok_and(asks)
     }
 
     /// Counts an end. Once broken it stays so until a person has it tried again.
@@ -376,15 +389,84 @@ impl Connectors {
                     _ = closing.wait_for(|c| *c) => Err(Trouble::Ended),
                 };
                 if !matches!(answer, Ok(_) | Err(Trouble::Said(_))) {
-                    let mut slots = self.slots();
-                    // One that was changed meanwhile has begun afresh.
-                    if let Some(slot) = slots.get_mut(id).filter(|s| Arc::ptr_eq(&s.turns, &turns))
-                    {
-                        slot.ended();
-                    }
+                    self.count_end(id, &turns);
                 }
                 answer
             }
+        }
+    }
+
+    fn count_end(&self, id: &str, turns: &Arc<Semaphore>) {
+        // One that was changed meanwhile has begun afresh.
+        if let Some(slot) = (self.slots().get_mut(id)).filter(|s| Arc::ptr_eq(&s.turns, turns)) {
+            slot.ended();
+        }
+    }
+
+    /// The connectors to tell of a finished download ([`Connectors::tell_finished`]): those that
+    /// ask for it, may have it and work.
+    pub fn told_of_finished(&self) -> Vec<String> {
+        let mut slots = self.slots();
+        let told = slots.iter_mut().filter_map(|(id, slot)| {
+            slot.look();
+            (slot.standing() == Standing::Active && slot.is_told()).then(|| id.clone())
+        });
+        told.collect()
+    }
+
+    /// Tells the connector `id` that `file` is whole, and waits until it is done with it. An error
+    /// is in words.
+    pub async fn tell_finished(&self, id: &str, file: FinishedFile) -> Result<(), String> {
+        let told = self.tell(id, file).await;
+        // Closing EDM ends it too, which is nobody's fault.
+        if *self.closing.borrow() {
+            return Ok(());
+        }
+        told.map_err(|why| why.words(&self.name(id)))
+    }
+
+    async fn tell(&self, id: &str, finished: FinishedFile) -> Result<(), Trouble> {
+        let way = self.way(id, None)?;
+        let settings = match self.slots().get(id) {
+            // Taken back since it was listed.
+            Some(slot) if !slot.is_told() => return Ok(()),
+            Some(slot) => Hidden(slot.chosen.settings.iter().map(json).collect()),
+            None => return Ok(()),
+        };
+        let done = Finished { finished, settings };
+        match way {
+            Way::Stays(process) => {
+                let ask = |process: Arc<Process>| {
+                    let request = Request::Finished(done.clone());
+                    async move { process.ask(request, mpsc::unbounded_channel().0).await }
+                };
+                let mut answer = ask(process.clone()).await;
+                if let Some(slot) = self.slots().get_mut(id) {
+                    slot.look();
+                }
+                // Ended for want of work just as this came: it was not told, so another is.
+                if process.rested() && answer == Err(Trouble::Ended) {
+                    if let Way::Stays(next) = self.way(id, None)? {
+                        answer = ask(next).await;
+                    }
+                }
+                answer.map(drop)
+            }
+            Way::Once(program, turns) => {
+                // Never closed, so there is always a turn.
+                let _turn = turns.clone().acquire_owned().await;
+                let mut closing = self.closing.subscribe();
+                let answer = tokio::select! {
+                    answer = tell_once(*program, &done) => answer,
+                    _ = closing.wait_for(|c| *c) => Err(Trouble::Ended),
+                };
+                if !matches!(answer, Ok(()) | Err(Trouble::Said(_))) {
+                    self.count_end(id, &turns);
+                }
+                answer
+            }
+            // Those that come with EDM do not ask for it.
+            Way::Linked(..) => Ok(()),
         }
     }
 

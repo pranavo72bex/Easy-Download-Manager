@@ -47,6 +47,17 @@ fn three_fields_are_enough() {
 }
 
 #[test]
+fn one_told_of_finished_downloads_may_take_no_links() {
+    let text =
+        |wants: &str| format!(r#"{{"name": "a", "entrypoint": "a.py", "wants": [{wants}]}}"#);
+    let read = validate_manifest(&text("\"finished\""), "my.site").unwrap();
+    assert!(read.wants_finished() && !read.wants_cookies());
+    assert!(read.matchers.domains.is_empty());
+    let why = validate_manifest(&text("\"cookies\""), "my.site").unwrap_err();
+    assert_eq!(why.field, "matchers");
+}
+
+#[test]
 fn a_program_may_be_another_file_on_windows() {
     let text = r#"{ "name": "a", "entrypoint": {"windows": "tool.exe", "other": "tool"},
         "matchers": { "schemes": ["magnet"] } }"#;

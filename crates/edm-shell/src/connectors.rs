@@ -252,6 +252,8 @@ pub struct Choice {
     pub enabled: bool,
     /// It may have a site's cookies.
     pub cookies: bool,
+    /// It is told of each finished download.
+    pub finished: bool,
     /// Its settings, the secrets apart.
     pub settings: Map<String, Value>,
 }
@@ -340,6 +342,7 @@ impl Choices {
             Chosen {
                 enabled: choice.enabled,
                 cookies: choice.cookies,
+                finished: choice.finished,
                 settings,
                 place: place.and_then(|at| u16::try_from(at).ok()),
                 found,

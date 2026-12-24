@@ -82,8 +82,8 @@ started again, so **give the same files in the same order each time**.
 
 ## The manifest, field by field
 
-Only `name`, `entrypoint` and one list in `matchers` have to be there. This one
-is for a service that needs a key:
+Only `name`, `entrypoint` and one list in `matchers` have to be there; one that
+wants `finished` may leave `matchers` out. This one is for a service that needs a key:
 
 ```json
 {
@@ -116,7 +116,7 @@ is for a service that needs a key:
 | `stays` | `false` | `true` for [a program that stays](#a-program-that-stays) |
 | `max_inflight` | 1 | How many links it is asked about at once |
 | `modes` | `["resolve"]` | Leave it out: it is the only one that works yet |
-| `wants` | nothing | `["cookies"]` asks for the site's cookies. They are sent only once the person allows it under **Configure**, in Options › Connectors |
+| `wants` | nothing | `["cookies"]` asks for the site's cookies. They are sent only once the person allows it under **Configure**, in Options › Connectors. `["finished"]` asks to be [told of finished downloads](#told-of-finished-downloads), in the same way |
 
 A `.py` file is started with Python 3 and a `.js` file with Node.js. EDM brings
 neither. Any other file is started itself, so on macOS and Linux it has to be
@@ -149,6 +149,32 @@ have a `description` and a `default`.
 
 One that is not filled in and has no default is missing from `settings`, so look
 before you use it and say what is needed.
+
+## Told of finished downloads
+
+With `"wants": ["finished"]` in its manifest, and once the person allows it
+under **Configure**, a connector is told of every download that finishes,
+whichever connector or site it came from: to sort it, copy it to a server or
+tell your phone. It may leave `matchers` out if it does nothing else.
+
+It is started for each one, and reads this line in place of a link's:
+
+```json
+{"finished": {"name": "a.zip", "path": "/home/me/Downloads/a.zip", "size": 7, "url": "https://example.com/a.zip"}, "settings": {}}
+```
+
+`size` is in bytes, or `null` where it is not known; a name and password in the
+link are left out. No answer is needed. `{"error": "The server is off"}` is shown
+over the list, and the download stays finished. A `said` at least every two
+minutes says it is still at work.
+
+A connector that also takes links looks which of the two it was given:
+
+```python
+asked = json.loads(sys.stdin.readline())
+if "finished" in asked:
+    file = asked["finished"]
+```
 
 ## Where things are
 
@@ -255,6 +281,7 @@ for line in sys.stdin:
 |---|---|---|
 | `connector.hello`, first of all | `protocol` (1), `edm` (its version), `locale`, `data_dir`, `network` | `protocol` (1) and your `id`, within 5 seconds |
 | `connector.resolve` | What a short one is given | `{"targets": […]}` or `{"choices": […]}`, as above |
+| `connector.finished`, only [where it is allowed](#told-of-finished-downloads) | `finished` and `settings` | Anything, as `{}` |
 | `connector.cancel`, with no `id` | `id` of the request nobody waits for any more | None. End that request within 5 seconds, or EDM ends the program |
 
 `connector.progress` is `said` for this form. Its `id` may be left out where

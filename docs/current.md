@@ -209,6 +209,10 @@ files. It does not:
   stays while a torrent downloads or shares, and ends a minute after it has nothing left to do.
   Switched off, its torrents wait and say "Needs the BitTorrent connector, which is off". A torrent
   begun in 0.10.7 goes on where it was. On Android the engine is still inside EDM.
+- 2026-12-24: a person's own connector whose manifest has `"wants": ["finished"]` is told of each
+  finished download (name, path, size, link without its sign-in) once they allow it under Configure
+  in Options › Connectors, at the maintainer's words "Yes, with permission". What fails there is
+  said over the list; the download stays finished.
 - 2026-12-24: why the macOS arm64 program grew from 19,952,080 bytes (commit `f5c9d42d`,
   2026-11-11) to 23,790,280 (`b9053e84`). It was 24,844,960 at its largest recorded, and 0.10.7's
   24,043,776 is the size it is held to (`scripts/binary-size.json`). Code by crate, from

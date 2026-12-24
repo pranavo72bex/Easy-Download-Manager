@@ -34,6 +34,7 @@ async fn a_new_one_answers_a_link() {
         found,
         enabled: true,
         cookies: false,
+        finished: false,
         settings: Vec::new(),
         place: None,
     }]);

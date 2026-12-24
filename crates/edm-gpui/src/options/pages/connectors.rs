@@ -13,7 +13,7 @@ pub(crate) mod form;
 pub(crate) mod try_it;
 use edm_core::connectors::manifest::Matchers;
 use edm_shell::app::backend::Backend;
-use edm_shell::connectors::{Choices, Listed};
+use edm_shell::connectors::{Choice, Choices, Listed};
 
 type Alter = Box<dyn FnOnce(&mut Choices) + Send>;
 
@@ -90,8 +90,15 @@ impl Options {
         self.change_connectors(Some(Box::new(alter)), cx);
     }
 
-    /// Whether the connector `one` gets the site's cookies: kept at once, as its switch is.
-    fn allow_cookies(&mut self, one: Listed, allowed: bool, cx: &mut Context<Self>) {
+    /// Whether the connector `one` gets what it asks for, which `of` says: kept at once, as its
+    /// switch is.
+    fn allow(
+        &mut self,
+        one: Listed,
+        allowed: bool,
+        of: fn(&mut Choice) -> &mut bool,
+        cx: &mut Context<Self>,
+    ) {
         let scripted = |view: gpui::Entity<_>| scripted(&view, cx);
         if allowed && self.view.upgrade().is_some_and(scripted) {
             self.says = Some(
@@ -102,7 +109,7 @@ impl Options {
         }
         let id = one.found.id;
         let alter = move |all: &mut Choices| {
-            all.connectors.entry(id).or_insert(one.choice).cookies = allowed;
+            *of(all.connectors.entry(id).or_insert(one.choice)) = allowed;
         };
         self.change_connectors(Some(Box::new(alter)), cx);
     }

@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "Przekaż {} moje logowanie do witryny każdego obsługiwanego odnośnika",
  "The program can then act as you on that site.": "Program może wtedy działać w Twoim imieniu w tej witrynie.",
  "Collapse sidebar": "Zwiń panel boczny",
- "Expand sidebar": "Rozwiń panel boczny"
+ "Expand sidebar": "Rozwiń panel boczny",
+ "Tell {} about each finished download": "Powiadamiaj {} o każdym ukończonym pobieraniu",
+ "The program is given its name, place, size and link.": "Program otrzymuje nazwę, położenie, rozmiar i odnośnik."
 }

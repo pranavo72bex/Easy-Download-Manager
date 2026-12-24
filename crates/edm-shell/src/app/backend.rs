@@ -79,6 +79,7 @@ pub use super::platform::{chooser_here, Platform};
 pub use undo::{Undo, UNDO_FOR};
 
 mod rows;
+pub(crate) use rows::without_login;
 mod settings;
 mod undo;
 

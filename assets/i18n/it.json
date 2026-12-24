@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "Dai a {} il mio accesso al sito di ogni link che gestisce",
  "The program can then act as you on that site.": "Il programma può quindi agire a tuo nome su quel sito.",
  "Collapse sidebar": "Chiudi barra laterale",
- "Expand sidebar": "Apri barra laterale"
+ "Expand sidebar": "Apri barra laterale",
+ "Tell {} about each finished download": "Segnala a {} ogni download completato",
+ "The program is given its name, place, size and link.": "Il programma riceve nome, posizione, dimensione e link."
 }

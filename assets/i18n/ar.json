@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "امنح {} تسجيل دخولي إلى موقع كل رابط يتولاه",
  "The program can then act as you on that site.": "يمكن للبرنامج عندئذ التصرف باسمك على ذلك الموقع.",
  "Collapse sidebar": "طي الشريط الجانبي",
- "Expand sidebar": "فتح الشريط الجانبي"
+ "Expand sidebar": "فتح الشريط الجانبي",
+ "Tell {} about each finished download": "إبلاغ {} بكل تنزيل مكتمل",
+ "The program is given its name, place, size and link.": "يُعطى البرنامج اسمه ومكانه وحجمه ورابطه."
 }

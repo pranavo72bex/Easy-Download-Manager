@@ -41,6 +41,10 @@ For each one:
   cookies: "Give … my sign-in to the site of each link it takes". It starts
   off, and a click is kept at once.
   "The program can then act as you on that site."
+- **Finished downloads**, under **Configure**, only where its manifest asks for
+  them: "Tell … about each finished download". It starts off too.
+  "The program is given its name, place, size and link." What it says went wrong
+  is shown over the list; the download stays finished.
 - **Configure** opens its settings under it, where it has any; pressed again,
   it closes them and forgets what was not saved. **Save** keeps them, and so
   does closing Options with OK or Done. A value that does not fit is not

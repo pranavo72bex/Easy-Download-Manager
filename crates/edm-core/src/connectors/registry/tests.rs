@@ -31,6 +31,7 @@ fn chosen(text: &str, home: &std::path::Path, enabled: bool) -> Chosen {
         },
         enabled,
         cookies: false,
+        finished: false,
         settings: Vec::new(),
         place: None,
     }

@@ -67,6 +67,8 @@ pub struct Session {
     pub events: super::events::Events,
     /// Rows being added off the presentation's thread (`Self::adding`).
     adds: Arc<Mutex<Adds>>,
+    /// What connectors said that failed over a finished download, for the next read's problems.
+    failed_after: Arc<Mutex<Vec<String>>>,
     /// What is running, written for the browser's toolbar popup (`going.json`).
     going: super::going::Publisher,
 }
@@ -150,7 +152,7 @@ pub struct Read {
 impl Session {
     /// Reads the queue and does what follows from it that is the
     /// application's: the command a person set to run on each finished file
-    /// (Options › Downloads). Call `changes::take` before, never
+    /// (Options › Downloads), and the connectors told of it. Call `changes::take` before, never
     /// after, so a change made during the read is still owed one.
     pub fn read(&mut self, backend: &Backend, settings: &Settings) -> Read {
         // Asked before the queue is read: an adding begins only on this
@@ -165,7 +167,47 @@ impl Session {
             }
             adds.running > 0
         };
-        self.read_from(backend.snapshot(), hold_new, settings)
+        let mut read = self.read_from(backend.snapshot(), hold_new, settings);
+        read.problems
+            .append(&mut edm_core::lock(&self.failed_after));
+        self.tell_connectors(backend, &read);
+        read
+    }
+
+    /// Tells the connectors a person allowed it of each download `read` found finished, beside the
+    /// downloads: one may take its time.
+    fn tell_connectors(&self, backend: &Backend, read: &Read) {
+        let Some(all) = backend.queue.connectors() else {
+            return;
+        };
+        if read.detected.finished.is_empty() {
+            return;
+        }
+        let told = all.told_of_finished();
+        if told.is_empty() {
+            return;
+        }
+        for row in read.snapshot.rows.iter() {
+            if row.path.is_empty() || !read.detected.finished.contains(&row.id) {
+                continue;
+            }
+            let file = edm_core::connectors::rpc::FinishedFile {
+                name: row.filename.clone(),
+                path: row.path.clone(),
+                size: row.progress.total,
+                url: super::backend::without_login(&row.url),
+            };
+            for id in told.clone() {
+                let (all, file) = (all.clone(), file.clone());
+                let failed = self.failed_after.clone();
+                backend.runtime.spawn(async move {
+                    if let Err(why) = all.tell_finished(&id, file).await {
+                        edm_core::lock(&failed).push(why);
+                        super::changes::changed();
+                    }
+                });
+            }
+        }
     }
 
     /// [`Self::read`] of `snapshot`, the queue read with new rows held

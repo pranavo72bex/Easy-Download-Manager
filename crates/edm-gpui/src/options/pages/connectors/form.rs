@@ -169,7 +169,9 @@ pub(super) fn opener(
     cx: &mut Context<Options>,
 ) -> Option<gpui::Stateful<gpui::Div>> {
     let manifest = one.found.manifest.as_ref().ok()?;
-    let empty = manifest.settings_schema.is_empty() && !manifest.wants_cookies();
+    let empty = manifest.settings_schema.is_empty()
+        && !manifest.wants_cookies()
+        && !manifest.wants_finished();
     if empty && !OWN.contains(&one.found.id.as_str()) {
         return None;
     }
@@ -251,9 +253,26 @@ fn settings(
         );
         let asked = one.clone();
         p.add(switch.on_click(cx.listener(move |o, _, _, cx| {
-            o.allow_cookies(asked.clone(), !allowed, cx);
+            o.allow(asked.clone(), !allowed, |c| &mut c.cookies, cx);
         })));
         p.hint(t("The program can then act as you on that site."));
+    }
+    if manifest.wants_finished() {
+        let allowed = one.choice.finished;
+        let label = tf("Tell {} about each finished download", &[&manifest.name]);
+        p.says(&label);
+        let switch = native::switch(
+            "connector-finished",
+            label.into(),
+            allowed,
+            p.theme,
+            &p.screen,
+        );
+        let asked = one.clone();
+        p.add(switch.on_click(cx.listener(move |o, _, _, cx| {
+            o.allow(asked.clone(), !allowed, |c| &mut c.finished, cx);
+        })));
+        p.hint(t("The program is given its name, place, size and link."));
     }
     if !o.is_searched(cx) {
         own(o, p, &one.found.id, window, cx);

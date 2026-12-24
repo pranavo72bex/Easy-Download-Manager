@@ -41,7 +41,7 @@ pub struct Manifest {
     pub max_inflight: u32,
     /// Which links it takes.
     pub matchers: Matchers,
-    /// What it asks the person to allow, as `cookies`.
+    /// What it asks the person to allow: `cookies`, `finished`.
     pub wants: Vec<String>,
     /// What a person can set.
     pub settings_schema: Vec<Field>,
@@ -51,6 +51,11 @@ impl Manifest {
     /// Whether it asks for the site's cookies.
     pub fn wants_cookies(&self) -> bool {
         self.wants.iter().any(|w| w == "cookies")
+    }
+
+    /// Whether it asks to be told of each finished download.
+    pub fn wants_finished(&self) -> bool {
+        self.wants.iter().any(|w| w == "finished")
     }
 }
 
@@ -272,6 +277,8 @@ pub fn validate_manifest(text: &str, folder: &str) -> Result<Manifest, ManifestE
         return Err(wrong("max_inflight", "write a number from 1"));
     }
 
+    let wants: Vec<String> =
+        read(&all, "wants", "write a list, as [\"cookies\"]")?.unwrap_or_default();
     Ok(Manifest {
         id,
         name,
@@ -283,13 +290,14 @@ pub fn validate_manifest(text: &str, folder: &str) -> Result<Manifest, ManifestE
         modes,
         stays: read(&all, "stays", "write true or false")?.unwrap_or(false),
         max_inflight,
-        matchers: matchers_of(&all)?,
-        wants: read(&all, "wants", "write a list, as [\"cookies\"]")?.unwrap_or_default(),
+        matchers: matchers_of(&all, wants.iter().any(|w| w == "finished"))?,
+        wants,
         settings_schema: fields_of(&all)?,
     })
 }
 
-fn matchers_of(all: &Map<String, Value>) -> Result<Matchers, ManifestError> {
+/// The links it takes; there may be none only where `else_useful`.
+fn matchers_of(all: &Map<String, Value>, else_useful: bool) -> Result<Matchers, ManifestError> {
     let found: Matchers = read(
         all,
         "matchers",
@@ -301,7 +309,7 @@ fn matchers_of(all: &Map<String, Value>) -> Result<Matchers, ManifestError> {
         ("matchers.extensions", &found.extensions, "torrent"),
         ("matchers.domains", &found.domains, "example.com"),
     ];
-    if lists.iter().all(|(_, list, _)| list.is_empty()) {
+    if !else_useful && lists.iter().all(|(_, list, _)| list.is_empty()) {
         return Err(wrong(
             "matchers",
             "write which links it takes, as {\"domains\": [\"example.com\"]}",

@@ -414,7 +414,7 @@ fn full_folder(typed: &str) -> Result<std::path::PathBuf, String> {
 }
 
 /// An address with no user or password in it.
-fn without_login(url: &str) -> String {
+pub(crate) fn without_login(url: &str) -> String {
     match url::Url::parse(url) {
         Ok(mut parsed) if !parsed.username().is_empty() || parsed.password().is_some() => {
             let _ = parsed.set_username("");

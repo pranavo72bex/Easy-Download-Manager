@@ -68,6 +68,15 @@ fn each_message_reads_back() {
     let requests = [
         Request::Hello(hello()),
         Request::Resolve(resolve()),
+        Request::Finished(Finished {
+            finished: FinishedFile {
+                name: "a.zip".into(),
+                path: "/home/me/a.zip".into(),
+                size: Some(7),
+                url: "https://a.example/a.zip".into(),
+            },
+            settings: resolve().settings,
+        }),
         Request::Start(start()),
         Request::SelectFiles {
             row,

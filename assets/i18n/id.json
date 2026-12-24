@@ -1134,5 +1134,7 @@
  "Give {} my sign-in to the site of each link it takes": "Beri {} info masuk saya ke situs setiap tautan yang ditanganinya",
  "The program can then act as you on that site.": "Program itu kemudian dapat bertindak sebagai Anda di situs tersebut.",
  "Collapse sidebar": "Ciutkan bilah sisi",
- "Expand sidebar": "Luaskan bilah sisi"
+ "Expand sidebar": "Luaskan bilah sisi",
+ "Tell {} about each finished download": "Beri tahu {} tentang setiap unduhan yang selesai",
+ "The program is given its name, place, size and link.": "Program itu diberi nama, lokasi, ukuran, dan tautannya."
 }
