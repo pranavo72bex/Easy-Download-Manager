@@ -306,7 +306,7 @@ fn one_is_begun_with_a_name_and_a_site() {
     h.until("made", |h| !h.shows_part("Create"));
     h.until_shown("Holiday films");
     assert!(!h.shows_part("Not created: "));
-    let folder = own.0.join("connectors/my.holiday-films");
+    let folder = own.0.join("connectors").join("my.holiday-films");
     let opened = h.fake.opened.lock().unwrap().clone();
     assert_eq!(opened, [folder.to_string_lossy()]);
     assert!(folder.join("connector.py").is_file());
