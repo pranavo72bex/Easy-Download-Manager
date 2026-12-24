@@ -329,10 +329,22 @@ async fn an_idle_one_is_ended() {
     ));
     // Only now: a paused clock would run past the time its first answers may take.
     tokio::time::pause();
-    tokio::time::sleep(Duration::from_secs(59)).await;
+    pass(59).await;
     assert!(!process.ended());
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    pass(2).await;
     assert!(process.ended() && process.rested());
+}
+
+/// The paused clock moved on by `seconds`, one at a time. Not a sleep: Windows reads a program's
+/// pipes on a blocking thread, and tokio's paused clock stands still while one runs.
+async fn pass(seconds: u64) {
+    // Each task's turn first, to set its timers by the time before, and after each step, to act
+    // on those that ran out.
+    tokio::task::yield_now().await;
+    for _ in 0..seconds {
+        tokio::time::advance(Duration::from_secs(1)).await;
+        tokio::task::yield_now().await;
+    }
 }
 
 /// To be ended so is no failure, however often; the next link starts it again.
@@ -345,7 +357,7 @@ async fn an_idle_one_is_started_again() {
         let answer = all.call("test.stand-in", link("http://a/1"), said).await;
         assert!(is_target(&answer, "http://a/1"), "{answer:?}");
         tokio::time::pause();
-        tokio::time::sleep(Duration::from_secs(61)).await;
+        pass(61).await;
         tokio::time::resume();
         assert_eq!(all.standing("test.stand-in"), Standing::Active);
     }
@@ -807,7 +819,7 @@ async fn a_sharing_one_is_not_ended() {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     tokio::time::pause();
-    tokio::time::sleep(Duration::from_secs(61)).await;
+    pass(61).await;
     tokio::time::resume();
     // The paused clock ran past what it said meanwhile.
     while row.status() == Err(Trouble::Silent) {
@@ -825,7 +837,7 @@ async fn a_silent_row_fails_and_keeps_its_connector() {
     let (_, row) = all.start("test.stand-in", start, said).await.unwrap();
     assert_eq!(row.status(), Ok(None));
     tokio::time::pause();
-    tokio::time::sleep(Duration::from_secs(61)).await;
+    pass(61).await;
     // Not `Ended`: with a row to run it is not idle.
     assert_eq!(row.status(), Err(Trouble::Silent));
 }
