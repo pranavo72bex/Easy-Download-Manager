@@ -635,7 +635,7 @@ impl WgpuContext {
     /// 2. Compositor GPU match — the GPU the display server is rendering on
     /// 3. Device type (Discrete > Integrated > Other > Virtual > Cpu).
     ///    "Other" ranks above "Virtual" because OpenGL seems to count as "Other".
-    /// 4. Backend — prefer Vulkan/Metal/Dx12 over GL/etc.
+    /// 4. Backend — prefer Vulkan/Metal/Dx12 over GL/etc., but GL over a software Vulkan.
     #[cfg(not(target_family = "wasm"))]
     fn sort_adapters(
         adapters: &mut [wgpu::Adapter],
@@ -669,6 +669,9 @@ impl WgpuContext {
                 wgpu::DeviceType::Cpu => 4,
             };
             let backend_priority: u8 = match info.backend {
+                // dm(software-gl): Mesa's software Vulkan (lavapipe) presents nothing on Xvfb,
+                // and no check here sees it: the window stayed black. Software OpenGL draws.
+                wgpu::Backend::Vulkan if info.device_type == wgpu::DeviceType::Cpu => 2,
                 wgpu::Backend::Vulkan | wgpu::Backend::Metal | wgpu::Backend::Dx12 => 0,
                 _ => 1,
             };

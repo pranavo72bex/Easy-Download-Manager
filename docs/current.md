@@ -164,6 +164,7 @@ files. It does not:
 - 2026-12-21: Gap G10 closed — B59 requires qualities alone with no Part line, and extension code already matches; B36 passes when all browser checks pass.
 - 2026-12-22: B44 failed on Linux through `scripts/human-qa.py`, not EDM: on a slow draw it typed the link a second time beside the first, and Add URL rightly said "two links" (#381). B44 now types as every other row does (`type_address`).
 - 2026-12-22: on the phone, a tap on the floating Add URL is only its own: the card it lies over is no longer chosen or opened under it.
+- 2026-12-23: on Android the on-screen keyboard's Enter is a key press, not a line break: in Add URL it starts the download; in the phone's Options, saved as it is typed, it ends the typing and stays on the page.
 - 2026-12-22 (edge cases found going over the proofs and tests, fixed under the standing approval for bugs found): numbers at the edge of `u64` in a playlist, a manifest, a page's formats, subtitles, chapters or a schedule's time are refused or held at the most, where they crashed the read.
 - 2026-12-22: a picture-and-sound download whose speed has fallen to a byte a second or less says no time left, as a plain download does; its sum could crash as the speed neared nothing.
 - 2026-12-22: a recorded plan is used only where its ranges cover the file exactly once; a damaged one is planned afresh, so its parts start over instead of joining with bytes missing.

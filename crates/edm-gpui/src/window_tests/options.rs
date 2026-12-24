@@ -117,6 +117,28 @@ fn on_a_phone_a_change_is_in_force_at_once_and_done_closes() {
     );
 }
 
+/// A phone's Options has no Done: the keyboard's Enter ends the typing and stays on the page.
+#[cfg(feature = "phone-layout")]
+#[test]
+fn phone_layout_enter_in_options_stays_on_the_page() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_options(&mut h);
+    // On the dialog, not the bar below (a phone's Downloads tab shares the name).
+    h.click_in_dialog("Downloads");
+    h.until_shown("Files at once");
+    // Files at once, by the number in it: the box stands far from its words.
+    h.click_in_dialog("3");
+    h.key("a", &["cmd"]);
+    h.type_text("5");
+    h.key("enter", &[]);
+    h.until("the number in force", |h| {
+        kept(h).downloads.concurrency == 5
+    });
+    assert!(h.dialog_open("Options"), "Enter closed Options");
+}
+
 #[test]
 fn the_file_types_the_browser_hands_over_are_set_in_options() {
     let _file = settings_file();

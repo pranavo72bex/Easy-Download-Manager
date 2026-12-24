@@ -46,11 +46,12 @@ pub(super) fn drain(
         if event.session != SESSION.load(Ordering::Acquire) {
             continue;
         }
-        if event.kind == 4 {
+        // dm(android-enter): 5 is the keyboard's Enter, pressed as a key; 4 is Back, as Escape.
+        if let Some(key) = key_of(event.kind) {
             finish_composition(slot);
             input(PlatformInput::KeyDown(KeyDownEvent {
                 keystroke: Keystroke {
-                    key: "escape".into(),
+                    key: key.into(),
                     key_char: None,
                     modifiers: Modifiers::default(),
                 },
@@ -101,6 +102,15 @@ pub(super) fn drain(
         if current.is_none() {
             *current = Some(handler);
         }
+    }
+}
+
+/// The key an event of this kind presses; the other kinds edit text.
+fn key_of(kind: i32) -> Option<&'static str> {
+    match kind {
+        4 => Some("escape"),
+        5 => Some("enter"),
+        _ => None,
     }
 }
 
@@ -166,7 +176,14 @@ fn deletion_range(
 
 #[cfg(test)]
 mod tests {
-    use super::{deletion_range, forward_legacy_text};
+    use super::{deletion_range, forward_legacy_text, key_of};
+    #[test]
+    fn enter_and_back_are_keys_and_text_is_not() {
+        assert_eq!(key_of(5), Some("enter"));
+        assert_eq!(key_of(4), Some("escape"));
+        assert!((0..4).all(|kind| key_of(kind).is_none()));
+    }
+
     #[test]
     fn legacy_inputs_receive_commits_and_backspace_sentinels() {
         let mut received = Vec::new();

@@ -56,63 +56,23 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | G3 | The toolbar's More menu is now held for the control port on Windows and Linux (it was on macOS only); the port's side passes (`cargo test --workspace`, the Linux GUI check 99 of 99), a person's click is unseen on Windows | OPEN · person · S | Left: the More menu clicked by hand on Windows, to see the system's menu still opens for a person (macOS desktop QA 2026-12-21: B45/B55/B77/B93 all pass; Linux 2026-12-22, X11 in Docker: a real pointer's click opens it and its Start queue downloads, Wayland not tried). Done when it does. |
-| G4 | EDM draws with GPUI 0.3.12; the newest is 0.3.16, and EDM's patches do not fit it, so the weekly Next GPUI job is red (it commits nothing and blocks no release) | OPEN · person · L | Left, after 0.10.7 is out: gpui-component 0.10.0 to 0.13.0 with it (each version pins one gpui-pre); drop the Linux `x11-drop-pt` hunk (upstream has the same fix) and refit `x11/window.rs`; redo 11 refused Windows hunks (6 in `direct_write.rs`, 3 in `events.rs`, 2 in `window.rs`) and `gpui_windows.rs`: upstream took out its DirectX files (`directx_*.rs`, `shaders.hlsl`) for `graphics.rs`, so the whole window needs a look on Windows |
-
-## Release 0.10.7: what is left
-
-Written 2026-12-22, to be done 2026-12-23 (the maintainer: "we will release and test tomorrow").
-Three releases: app 0.10.7, Android 0.10.7, extension 3.7.0. **No tag is pushed and nothing is
-published yet.** Delete this section once all three are out.
-
-**Done on `f1e6ac02`** (pushed to `main`): macOS `scripts/verify.sh`, 3341 tests, none failed; the
-Mac app built as it ships, `scripts/app-check.py`; extension 3.7.0 in Edge, 109 of 109; Linux in
-Docker, `linux-check.sh` and `linux-human-qa.sh` (95 of 97 rows; B97 and B98 need Rust, which that
-container has not); the nightly fuzz run (on `9490db80`). The Android emulator check passed on an
-earlier commit only: step 5 is its test for this release.
-
-Do these in order, one test at a time. Build nothing on the Mac: test the files GitHub built.
-
-1. **The update key: made on 2026-12-23.** EDM carries the public half, GitHub's secret the private
-   one. The release job proves they are a pair: if not, it fails before anything is drafted. 0.10.1
-   to 0.10.6 refuse every manifest, so people who have them download 0.10.7 from the page.
-2. **CI green on the commit to tag.** The key is a new commit, so it needs its own
-   run. `f1e6ac02` was green, its Arch package too, but for "Every row
-   on macos-latest": GitHub had no Mac free, twice, so it never ran. It reports and does not block.
-   `gh run list --commit <commit>`
-3. **Push the app's and Android's tags**, on that commit: `desktop-v0.10.7` and `android-v0.10.7`.
-   Each makes a draft release that only the maintainer sees. Not `v3.7.0` yet: see step 7.
-4. **MacBook:** download the desktop draft (`gh release download desktop-v0.10.7`), check
-   `SHA256SUMS`, open `edm_0.10.7_aarch64.dmg` and test the app in it with
-   `EDM_BINARY=<its edm-gpui> python3 scripts/app-check.py`. Then `scripts/chrome-check.py` with the
-   same `EDM_BINARY`, `EDM_EXTENSION_ZIP=<edm-chrome-3.7.0.zip from the draft>` and `CHROME_PATH`
-   naming Edge.
-5. **Android, on the emulator:** the arm64-v8a APK from the Android draft. It must be a signed one
-   (no `-unsigned` in its name). `scripts/android-emulator-check.sh` reads EDM's folder with
-   `run-as`, which a release APK refuses: read it with `adb root` (the emulator here allows it).
-6. **Linux in Docker:** `EDM_RELEASE=desktop-v0.10.7 sh scripts/linux-human-qa.sh` (the `.deb`),
-   then the same with `EDM_PACKAGE=appimage`. Both take the draft's own extension zip.
-7. **Push the extension's tag, `v3.7.0`,** only once 4 to 6 pass. It sends 3.7.0 to Mozilla and to
-   Edge Add-ons at once, draft or not; a fix after that needs a 3.7.1.
-8. **Read the three pages, then publish:** every file there, the right one named for each device,
-   "What's new" right. `gh release edit desktop-v0.10.7 --draft=false --latest`; the other two with
-   `--draft=false --latest=false` (only the app's release may be "latest").
-9. **After:** the package managers (`docs/RELEASING.md`, "Package managers"), and the next weekly
-   benchmark: big40's `cpuMs` should be about half of the 11 s it was on 2026-12-22.
-
-**If a draft fails a test:** fix it, commit, push, wait for green CI, delete that draft and its tag,
-and tag the fixed commit. Nobody has an unpublished draft, so this harms no one.
-
-**Known, and not stopping the release:** Windows warns when the installer is first opened (no
-code-signing certificate); a person's click on the More menu is unseen on Windows (G3); the
-Windows "Every row" report, which never blocks, still lists YouTube rows it could not run there,
-Add URL's close button (B42) and a Scheduler question (B49); Firefox is not on this Mac, so the
-Firefox zip has not been tried by hand here.
+| G4 | EDM draws with GPUI 0.3.12; the newest is 0.3.16, and EDM's patches do not fit it, so the weekly Next GPUI job is red (it commits nothing and blocks no release) | OPEN · person · L | Left: gpui-component 0.10.0 to 0.13.0 with it (each version pins one gpui-pre); drop the Linux `x11-drop-pt` hunk (upstream has the same fix) and refit `x11/window.rs`; redo 11 refused Windows hunks (6 in `direct_write.rs`, 3 in `events.rs`, 2 in `window.rs`) and `gpui_windows.rs`: upstream took out its DirectX files (`directx_*.rs`, `shaders.hlsl`) for `graphics.rs`, so the whole window needs a look on Windows |
+| G5 | Android: the on-screen keyboard's Enter did nothing in Add URL (0.10.6 and 0.10.7 on the emulator, 2026-12-23); the Download button works | PARTIAL · S | Done: `GpuiInputActivity.java` sends Enter as a key press. Left: see Enter in Add URL start the download on the emulator. |
+| G6 | 0.10.7 and extension 3.7.0 are out (2026-12-23), but not everywhere people get EDM | OPEN · person · S | Left: Edge Add-ons has not been sent 3.7.0 (the maintainer cancelled the `edge` job; rerun it, or Actions › "Edge Add-ons, upload and submit"); the package managers (`docs/RELEASING.md`, "Package managers"); the next weekly benchmark, where big40's `cpuMs` should be about half of the 11 s of 2026-12-22; the Windows "Every row" report's B42 and B49. |
 
 ## Next release: connectors
 
 Not for this release. The maintainer, 2026-12-22: "make it a plan for next release work, not for
 this release". It stands here at the maintainer's word, though it is no defect found by running.
-**Take no step below while row CN1a is here.** Nothing of it is written yet.
+
+**The maintainer said yes on 2026-12-23**, with 0.10.7 out (`desktop-v0.10.7`). No code of it is
+written yet: that day's word was to update this plan only. The answers:
+
+- **Begin**: the whole plan, CN9 first, then CN2 to CN8.
+- **`Cargo.lock`** may change for EDM's own new crates only. Nothing from outside, so no zip
+  reader: a connector is added from a folder.
+- **A person's own connector** is allowed beside the rule "no helper program", run with the Python
+  or Node they already have. It starts off, and switching it on warns first.
 
 One row below is one pull request, one step one commit: CN9 (first) speed and size, CN2 the pure crate, CN3 running and setting
 up, CN4 `resolve`, CN5 the video connector, CN6 `engine`, CN7 the torrent connector, CN8 the
@@ -190,7 +150,8 @@ bring its own tokio, TLS and HTTP (1.5 MB in today's program, the standard libra
 download would grow; as EDM's own program started again they add only the messages. What is gained:
 a crash or a leak in them no longer reaches EDM, their memory goes back when they end, and a
 changed site touches one crate. Making EDM itself smaller and faster is CN9, which comes first. A
-new crate changes `Cargo.lock`, which `AGENTS.md` says to ask about first: CN1a asks once for all.
+new crate changes `Cargo.lock`, which `AGENTS.md` says to ask about first: allowed on 2026-12-23 for
+EDM's own crates.
 
 ### What moves out, and what stays
 
@@ -975,7 +936,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
    for `edm-connector` also `bash scripts/kani-gentle.sh`. "CI passes" below means these.
 6. A new sentence a person can see goes through `t(…)`, into `assets/i18n` and into the help
    (`cargo xtask help-check`). A meant change of the window: `EDM_GOLDEN=write`.
-7. No `unwrap()`, `expect()` or `unsafe`. No new crate from outside beyond what CN1a allowed.
+7. No `unwrap()`, `expect()` or `unsafe`. No new crate from outside.
 
 ### Steps
 
@@ -983,13 +944,13 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| CN1 | Leave to begin | OPEN · split | CN1a below |
-| CN1a | This release must be out, and the maintainer must say go | OPEN · person · S | Do: show the maintainer "Costs to know before starting" and ask for three words at once: begin; `Cargo.lock` may change for the new crates (and a zip reader, CN3i, or not); connectors are allowed beside the rule "no helper program", a person's own started with the Python or Node they have. Where: this file; the answer in `docs/current.md`. Test: none, a decision. Done when: this release is tagged, the answers are written and this row is deleted. |
-| CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split · after CN1a | The steps below. **Taken first**, before CN2: they need no connector |
-| CN9a | Nobody has today's numbers | OPEN · bot · after CN1a · S | Do: on a release build with nothing else running, take each line of the table in "First" three times; write the medians and the commit there, and save the baseline. Where: `python3 scripts/ui-bench.py --save-baseline`, `scripts/launch-latency.py`, `scripts/memory-check.py`, `scripts/binary-size.py`; this file. Test: none, a measurement. Done when: the table has this release's numbers for macOS; Windows' are taken on the laptop. |
+| CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
+| CN9a | Nobody has today's numbers | OPEN · bot · S | Do: on a release build with nothing else running, take each line of the table in "First" three times; write the medians and the commit there, and save the baseline. Where: `python3 scripts/ui-bench.py --save-baseline`, `scripts/launch-latency.py`, `scripts/memory-check.py`, `scripts/binary-size.py`; this file. Test: none, a measurement. Done when: the table has this release's numbers for macOS; Windows' are taken on the laptop. |
 | CN9b | EDM's program grew by a quarter and nobody can say why | OPEN · bot · after CN9a · M | Do: the macOS arm64 program was 19,952,080 bytes in the baseline of commit `f5c9d42d` and is 24,844,960 now. Run `cargo bloat --release -p edm-gpui --crates` at both, compare, and halve the search by commit where a crate's growth is not plain. Take out what is not used; write down what is, with its size. Where: `Cargo.toml` files, `[profile.release]`; `scripts/binary-size.json`. Test: `scripts/binary-size.py`. Done when: each growth over 200 KB has its reason in `docs/current.md`, and no limit of "First" is worse for it. |
 | CN9c | Where the time to open goes is not known | OPEN · bot · after CN9a · M | Do: read the start's own marks (`EDM_FINISH_TRACE`, `finish_trace::mark`), list the stages longest first, and put off until after the first drawn frame whatever that frame does not show. One change, one measurement, one commit; one that gains less than the spread of the runs is taken back. Where: `crates/edm-shell/src/shell/start.rs`, `crates/edm-gpui/src/lib.rs`. Test: `ui-bench.py --only start` before and after, in the commit. Done when: no stage over 30 ms is left that the first frame can do without. |
 | CN9d | The everyday things are not counted in clicks | OPEN · bot · after CN9a · S | Do: count the clicks and questions from a fresh install for: a link pasted, a link clicked in the browser, a video, a torrent, pausing all, finding a finished file. Give the maintainer the table with one proposal for each that has a step it could do without; the contract holds until they say yes. Where: `scripts/human-qa.py` drives it; the table goes here. Test: none, a count. Done when: the maintainer has answered each proposal and the yeses are steps here. |
+| CN9e | At rest, EDM works harder the longer the list is: 0.2% of a core with 100 rows, 1.3% with 10,000 (`scripts/ui-bench-baselines/darwin-arm64.json`) | OPEN · bot · after CN9a · M | Do: profile the idle spell with 10,000 rows, name what goes through every row while nothing changes, and do it only when the list changes. The cause is not known yet: find it before changing anything. Where: begin at `crates/edm-gpui/src/window/list/opening.rs` (the window's clock) and `window/tick.rs`. Test: `ui-bench.py --only idle --rows 100,10000` before and after, in the commit. Done when: 10,000 rows cost no more at rest than 100, within the spread of the runs. |
+| CN9f | Small clocks run while nothing happens (read in the code, their cost not measured) | OPEN · bot · after CN9a · S | Do: measure each first, and leave one that costs nothing. Click'n'Load, when switched on (it is off at first), looks for a connection every 200 ms: wait in `accept` instead, and have `apply` connect once to end it. The computer's accent is asked for every 5 s, on Linux by starting `gdbus` each time: ask when the window comes to the front. Where: `crates/edm-shell/src/clicknload.rs`, `crates/edm-desktop-base/src/platform/accent.rs`. Test: the Click'n'Load listener test still sees the port let go; a changed accent is taken up on coming to the front. Done when: at rest neither wakes EDM by a clock, or the measurement says why it stays. |
 | CN2 | The pure crate and its proofs | OPEN · split · after CN9a | The steps below; nothing uses the crate yet, so EDM does not change |
 | CN2a | No `edm-connector` crate | OPEN · bot · after CN9a · S | Do: make the crate with the five proved files above and `lib.rs`; `serde`, `serde_json` with `workspace = true`; add its arm `(&[], true, true)`, and `edm-connector` to `edm-core`'s list. Where: `crates/edm-connector/`, root `Cargo.toml`, `tooling/xtask/src/layers.rs` (`manifest_rules`). Test: `a_tie_goes_to_the_earlier_id` in `router.rs`; the layers tests. Done when: CI passes. |
 | CN2b | Kani runs `edm-core` alone | OPEN · bot · after CN2a · S | Do: add `-p edm-connector`; add its `src/**` to both path lists; add the seven proofs to the table of proved code. Where: `scripts/kani-gentle.sh`, `.github/workflows/kani.yml`, `docs/context/kani.md`. Test: plant each bug named above, see its proof fail, take it out. Done when: `bash scripts/kani-gentle.sh` passes with the seven in its output. |
@@ -1007,7 +968,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | CN3f | EDM does not start or close them | OPEN · bot · after CN3e · S | Do: load the registry at the start, pass the language and the network settings, end every process when EDM closes. Where: `crates/edm-shell/src/shell/start.rs` (`start`, `apply`), the place that calls the queue's `shut_down`. Test: `closing_ends_every_connector` in `crates/edm-shell/tests/`. Done when: CI passes. |
 | CN3g | Options has no Connectors page | OPEN · bot · after CN3f · M | Do: `Tab::Connectors`, its place in `TABS`, `tab_settings`; the list, the switch, Move up and down, Show log; not on Android. Shown only with the new switch `EDM_CONNECTORS=1` until CN8e. Where: `crates/edm-desktop-base/src/view/options.rs`; `crates/edm-gpui/src/options/pages.rs` (`built`, `summary`), `options/pages/connectors.rs`, `options/pagelist.rs`; `edm_core::env`'s table. Test: `crates/edm-gpui/src/window_tests/options/connectors.rs`: `one_is_switched_off_and_stays_off`. Done when: CI passes and `python3 scripts/human-qa.py` does. |
 | CN3h | Settings cannot be filled in | OPEN · bot · after CN3g · M | Do: the form from `settings_schema`; errors from `validate_settings` under each box; a saved secret shows "Saved", never itself. Where: `crates/edm-gpui/src/options/pages/connectors/form.rs`. Test: `each_kind_of_setting_is_drawn_and_saved`, `a_saved_secret_is_not_shown`. Done when: CI passes. |
-| CN3i | One cannot be added or removed | OPEN · bot · after CN3g · M | Do: Add from a folder: check the manifest, copy to a temporary folder beside, rename (no links followed, 200 MiB and 2,000 files at most); it starts off, and switching it on asks "This program runs with your rights". Remove asks, ends it, deletes its folder, choices and secrets. A zip only if CN1a allowed a reader; then refuse `..` and full paths in it. Where: `crates/edm-core/src/connectors/install.rs`, `options/pages/connectors.rs`. Test: `a_failed_add_leaves_nothing`, `a_new_one_starts_off`, `removing_takes_its_secrets`. Done when: CI passes. |
+| CN3i | One cannot be added or removed | OPEN · bot · after CN3g · M | Do: Add from a folder: check the manifest, copy to a temporary folder beside, rename (no links followed, 200 MiB and 2,000 files at most); it starts off, and switching it on asks "This program runs with your rights". Remove asks, ends it, deletes its folder, choices and secrets. From a folder only, never a zip. Where: `crates/edm-core/src/connectors/install.rs`, `options/pages/connectors.rs`. Test: `a_failed_add_leaves_nothing`, `a_new_one_starts_off`, `removing_takes_its_secrets`. Done when: CI passes. |
 | CN3k | One cannot be begun with a button | OPEN · bot · after CN3i, CN3j · S | Do: New connector…: a name and a site; `my.<name>` through `is_id`, a number added if the folder is there; write the two files of "A connector anyone can write" (kept as `crates/edm-core/src/connectors/template/`, `include_str!`), open the folder. Where: `crates/edm-core/src/connectors/template.rs`, `options/pages/connectors.rs`. Test: `a_new_one_answers_a_link` (made, switched on, asked; passed over where there is no Python), `a_second_of_the_name_is_apart`. Done when: CI passes. |
 | CN3l | Its writer cannot see what is wrong | OPEN · bot · after CN3k, CN4a · S | Do: Try it…: read the manifest again, ask with the link given, show the targets or choices, or the fault, and the log's last 20 lines; add no row. It works for one that is off, after the same question as switching on. Where: `Connectors::try_link` in `connectors/registry.rs`; `options/pages/connectors/try_it.rs`. Test: `trying_downloads_nothing`, `a_bad_manifest_names_its_field`. Done when: CI passes and `python3 scripts/human-qa.py` does. |
 | CN4 | A connector's answer becomes a download | OPEN · split · after CN3f | The steps below; only a person's own connectors use it so far |
@@ -1028,7 +989,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | CN5h | Android is not checked | OPEN · bot · after CN5g · S | Do: on the emulator, add a video page and a plain file; look that Options does not offer to add a connector. Check what Android's own documentation says of running programs from an app's folder, and correct "Decided". Where: `scripts/android-emulator-check.sh`. Test: that script. Done when: it passes. |
 | CN5i | The core reads other sites' pages itself | OPEN · bot · after CN5g · M | Do: move `pagemedia` to `edm-connector-video`; where an address turned out to be a page, the core asks `edm.video` with `page: true` and gets `targets` (the media, the title as its name) and, for Add URL, `card` (title, picture address); it fetches both itself. With `edm.video` off a page is what it is today when it carries no media. Where: `crates/edm-core/src/{pagemedia.rs,download/fetch.rs,videopage/choices.rs}`, `crates/edm-connector-video/src/pagemedia.rs`, `connectors/resolved.rs`. Test: `pagemedia`'s own tests move with it (count them before and after); `off_a_page_is_a_page`. Done when: CI passes and `python3 scripts/sites-check.py` finds what it found before. |
 | CN6 | A connector can run a download itself | OPEN · split · after CN4d | The steps below; torrents still run in the core |
-| CN6a | The core holds the torrent session itself | OPEN · bot · after CN1a · M | Do: a trait `Engine` with exactly what `torrent.rs`, `run.rs` and `follow.rs` call on `Session` and `Torrent` ("Where the code is joined today"), and one implementation on `edm-torrent`. Where: `crates/edm-core/src/torrent/engine.rs`, `torrent.rs`, `torrent/{run,follow}.rs`. Test: every `torrent*.rs` test unchanged. Done when: `edm_torrent::{Session, Torrent}` are named by `engine.rs` alone, and CI passes. |
+| CN6a | The core holds the torrent session itself | OPEN · bot · after CN9a · M | Do: a trait `Engine` with exactly what `torrent.rs`, `run.rs` and `follow.rs` call on `Session` and `Torrent` ("Where the code is joined today"), and one implementation on `edm-torrent`. Where: `crates/edm-core/src/torrent/engine.rs`, `torrent.rs`, `torrent/{run,follow}.rs`. Test: every `torrent*.rs` test unchanged. Done when: `edm_torrent::{Session, Torrent}` are named by `engine.rs` alone, and CI passes. |
 | CN6b | The stand-in connector has no engine | OPEN · bot · after CN3b · S | Do: `engine.start` writes a small file into `dir` with `engine.status` as it goes; pause, resume, remove, `only`; by a word in the link it ends halfway. Where: `crates/edm-test-support/`. Test: its own `it_runs_pauses_and_goes_on`. Done when: CI passes. |
 | CN6c | The engine's messages have no caller | OPEN · bot · after CN6a, CN6b, CN3d · M | Do: `Engine` a second time, over a connector: `engine.*` requests, `engine.status` to the row by its `row`; no status for 30 s fails the row in words; a process that ends fails its rows as "try again", which start again from the staged bytes. Where: `crates/edm-core/src/torrent/remote.rs`, `connectors/registry.rs`. Test: `crates/edm-core/tests/connectors.rs`: `two_rows_do_not_mix`, `ended_halfway_it_goes_on_from_its_bytes`. Done when: CI passes. |
 | CN6d | Another's engine cannot be used | OPEN · bot · after CN6c, CN4b · M | Do: a link routed to a connector whose modes hold `engine` and not `resolve` runs through it: `Update::Files` and `Update::Swarm` filled from its messages, the finished files placed by the core. The connector may write in `dir` alone: a file it names outside it is refused. Where: `crates/edm-core/src/download/fetch.rs`, `connectors/fetch.rs`. Test: `a_file_outside_its_folder_is_refused`, `it_is_placed_as_any_download`. Done when: CI passes. |

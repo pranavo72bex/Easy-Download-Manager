@@ -630,6 +630,19 @@ def connections(name):
 
 # ---------------------------------------------------------------- EDM, driven
 
+class Program(subprocess.Popen):
+    """EDM's process. An AppImage runs EDM as its child, and killing the AppImage alone leaves
+    EDM running, so a signal goes to the child; the AppImage then ends by itself."""
+
+    def send_signal(self, sig):
+        if BINARY.suffix == ".AppImage" and self.poll() is None:
+            inner = subprocess.run(["pgrep", "-P", str(self.pid)], capture_output=True, text=True).stdout.split()
+            if inner:
+                os.kill(int(inner[0]), sig)
+                return
+        super().send_signal(sig)
+
+
 class Dm:
     def __init__(self, home, headless=False):
         self.home, self.proc, self.conn, self.replies = home, None, None, None
@@ -647,7 +660,7 @@ class Dm:
             # `--headed` says, so its own picture (`ui.screenshot`) works. GPUI picks
             # Wayland whenever WAYLAND_DISPLAY is set.
             env.pop("WAYLAND_DISPLAY", None)
-        self.proc = subprocess.Popen(cmd, env=env,
+        self.proc = Program(cmd, env=env,
                                      stdout=subprocess.DEVNULL, stderr=open(WORK / "edm-stderr.txt", "a", encoding="utf-8"))
         port = self.home / "control.port"
         for _ in range(200):
@@ -668,7 +681,7 @@ class Dm:
         self.proc.wait(20)
 
     def kill(self):
-        os.kill(self.proc.pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+        self.proc.kill()
         self.proc.wait()
 
     def rows(self):

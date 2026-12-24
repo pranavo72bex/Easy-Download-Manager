@@ -86,6 +86,7 @@ public class GpuiInputActivity extends NativeActivity {
         private long session;
         private int depth;
         private boolean marked;
+        private boolean enterPressed;
 
         InputProxy() {
             super(GpuiInputActivity.this);
@@ -105,13 +106,27 @@ public class GpuiInputActivity extends NativeActivity {
                 nativeIme(session, 3, "", 1, 0);
                 return true;
             }
+            if (code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                pressEnter();
+                return true;
+            }
             return super.onKeyDown(code, event);
+        }
+
+        /** Enter as a key, not as "\n": a one-line box drops the character. A key typed in the
+         * middle of a batch follows the batch's text (endEdit). */
+        void pressEnter() {
+            depth++;
+            BaseInputConnection.removeComposingSpans(getText());
+            enterPressed = true;
+            endEdit();
         }
 
         void reset(long nextSession) {
             depth++;
             getText().clear();
             marked = false;
+            enterPressed = false;
             session = nextSession;
             depth = 0;
         }
@@ -130,6 +145,10 @@ public class GpuiInputActivity extends NativeActivity {
                     text.clear();
                     depth--;
                 }
+            }
+            if (enterPressed) {
+                enterPressed = false;
+                nativeIme(session, 5, "", 0, 0);
             }
         }
 
@@ -176,6 +195,10 @@ public class GpuiInputActivity extends NativeActivity {
                 }
                 @Override public boolean commitText(CharSequence text, int cursor) {
                     if (connectionSession != session) return false;
+                    if ("\n".contentEquals(text)) {
+                        pressEnter();
+                        return true;
+                    }
                     depth++;
                     try { return super.commitText(text, cursor); }
                     finally { endEdit(); }
@@ -213,19 +236,15 @@ public class GpuiInputActivity extends NativeActivity {
                         return true;
                     }
                     if (event.getKeyCode() == KeyEvent.KEYCODE_ENTER) {
-                        if (event.getAction() == KeyEvent.ACTION_DOWN) commitText("\n", 1);
+                        if (event.getAction() == KeyEvent.ACTION_DOWN) pressEnter();
                         return true;
                     }
                     return super.sendKeyEvent(event);
                 }
                 @Override public boolean performEditorAction(int action) {
                     if (connectionSession != session) return false;
-                    if (action == EditorInfo.IME_ACTION_DONE) {
-                        finishComposingText();
-                        nativeIme(session, 4, "", 0, 0);
-                        return true;
-                    }
-                    return commitText("\n", 1);
+                    pressEnter();
+                    return true;
                 }
             };
         }
