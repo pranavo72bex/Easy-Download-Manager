@@ -14,12 +14,19 @@
 //! reply `{"id":…,"ok":true,"result":…}` or `{"id":…,"ok":false,"error":…}`.
 //!
 //! Methods: `auth`, `batch`; `commands.list`, `command.run {id}`;
-//! `queue.list`, `downloads.add`, `downloads.pause`, `downloads.resume`,
+//! `queue.list`, `queue.wait {since, within}`, `downloads.add`, `downloads.pause`, `downloads.resume`,
 //! `downloads.cancel`, `downloads.speed_limit`; and the window's own `ui.*`:
 //! `ui.inspect`, `ui.select {ids}`, `ui.place {place}`, `ui.texts`,
 //! `ui.click`, `ui.type`, `ui.key`, `ui.scroll`, `ui.windows`, `ui.window`,
 //! `ui.move_window` and `ui.screenshot {name}` (a PNG
 //! under `<EDM home>/screenshots`).
+//!
+//! `queue.wait` answers `{"change": n}` once the list has changed, so a script
+//! need not keep asking for it: ask with no `since` for the number now, read
+//! `queue.list`, then wait with `since` that number. A change made in between
+//! answers at once; the same number back means none came `within` seconds (60
+//! at most, and where not given). A running download changes the list many
+//! times a second, so a script that wants fewer answers pauses between waits.
 //!
 //! The token is a bearer credential with no per-method authority: keep the
 //! file private and the protocol on loopback.
@@ -83,6 +90,7 @@ static CLOSING: AtomicBool = AtomicBool::new(false);
 /// Says EDM is quitting, to every connection.
 pub fn closing() {
     CLOSING.store(true, Ordering::SeqCst);
+    edm_shell::app::changes::wake_waits();
 }
 
 /// A new token, written over the old one: made at every start of EDM's own
@@ -130,8 +138,9 @@ pub fn token(home: &Path) -> std::io::Result<String> {
 }
 
 /// The methods a read-only token may call: they change nothing.
-const READ_ONLY: [&str; 4] = [
+const READ_ONLY: [&str; 5] = [
     "queue.list",
+    "queue.wait",
     "control.activity",
     "connections.recent",
     "ui.frames",
@@ -497,6 +506,11 @@ fn serve(
             continue;
         }
         activity::note(&method);
+        // Waited for on this connection's thread, never the window's.
+        if method == "queue.wait" {
+            write_reply(&mut out, &id, queue_wait(&params))?;
+            continue;
+        }
         // What only reads, answered here: the window is not woken for it.
         if let Some(answer) = window.reads.and_then(|reads| reads(&method, &params)) {
             write_reply(&mut out, &id, answer)?;
@@ -519,6 +533,27 @@ fn serve(
         let answer = wait_for(&answered, &CLOSING, ANSWER_WITHIN);
         write_reply(&mut out, &id, answer)?;
     }
+}
+
+/// `queue.wait`: the number of the list's last change, once it is not `since`.
+fn queue_wait(params: &Value) -> Result<Value, String> {
+    let number = |key: &str| match params.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_u64()
+            .map(Some)
+            .ok_or(format!("`{key}` must be a whole number")),
+    };
+    // No change has the last number there is, so without `since` the answer comes at once.
+    let since = number("since")?.unwrap_or(u64::MAX);
+    let within = number("within")?.map_or(ANSWER_WITHIN, Duration::from_secs);
+    let change = edm_shell::app::changes::wait(since, within.min(ANSWER_WITHIN), || {
+        CLOSING.load(Ordering::SeqCst)
+    });
+    if CLOSING.load(Ordering::SeqCst) {
+        return Err("EDM is closing".into());
+    }
+    Ok(json!({ "change": change }))
 }
 
 /// The window's answer; or, when EDM quits first, that it is closing.

@@ -21,7 +21,8 @@
 //!   while a presentation reads is then still owed a read afterwards.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 
 use edm_core::DownloadList;
 
@@ -36,6 +37,11 @@ pub static CHANGED: AtomicBool = AtomicBool::new(false);
 type Subscriber = Arc<dyn Fn() + Send + Sync>;
 
 static SUBSCRIBERS: Mutex<Vec<Subscriber>> = Mutex::new(Vec::new());
+
+/// How many changes there have been since EDM started, and what wakes those that [`wait`] for
+/// the next.
+static COUNT: Mutex<u64> = Mutex::new(0);
+static COUNTED: Condvar = Condvar::new();
 
 /// Makes the queue's change callback this module's: from now on every change
 /// marks [`CHANGED`] and tells each subscriber. Once per queue; a second call
@@ -54,12 +60,30 @@ pub fn subscribe(tell: impl Fn() + Send + Sync + 'static) {
 /// woken by it finds the mark set, then each subscriber.
 pub fn changed() {
     CHANGED.store(true, Ordering::Release);
+    *edm_core::lock(&COUNT) += 1;
+    COUNTED.notify_all();
     // Called outside the lock: a subscriber that subscribed another would
     // otherwise wait on itself.
     let subscribers: Vec<Subscriber> = lock().clone();
     for tell in subscribers {
         tell();
     }
+}
+
+/// Waits until the count of changes is other than `since`, `within` has passed or `stop` says so,
+/// and gives the count: at once where the queue changed since the caller was told `since`, so no
+/// change between two waits is missed.
+pub fn wait(since: u64, within: Duration, stop: impl Fn() -> bool) -> u64 {
+    let count = edm_core::lock(&COUNT);
+    let waited = COUNTED.wait_timeout_while(count, within, |now| *now == since && !stop());
+    *waited.unwrap_or_else(|e| e.into_inner()).0
+}
+
+/// Has every [`wait`] ask its `stop` again, as EDM closes.
+pub fn wake_waits() {
+    // Taken so that a wait between asking `stop` and going to sleep is not missed.
+    drop(edm_core::lock(&COUNT));
+    COUNTED.notify_all();
 }
 
 /// Clears the mark, before the queue is read, and says whether it was set.
@@ -113,5 +137,26 @@ mod tests {
         );
         assert!(take(), "the change was owed a read");
         assert!(!take(), "and taking it cleared it");
+    }
+    /// A wait ends at the next change, at once for a change already made, and when told to stop.
+    /// Other tests change the count too, so a wait that ends early is no fault here.
+    #[test]
+    fn a_wait_ends_at_a_change_a_change_already_made_and_a_stop() {
+        const LONG: Duration = Duration::from_secs(60);
+        let started = std::time::Instant::now();
+        let before = wait(u64::MAX, LONG, || false);
+        let waiting = std::thread::spawn(move || wait(before, LONG, || false));
+        changed();
+        assert_ne!(waiting.join().unwrap(), before);
+        assert_ne!(wait(before, LONG, || false), before, "already changed");
+
+        let stop = Arc::new(AtomicBool::new(false));
+        let told = Arc::clone(&stop);
+        let now = wait(u64::MAX, LONG, || false);
+        let waiting = std::thread::spawn(move || wait(now, LONG, || told.load(Ordering::SeqCst)));
+        stop.store(true, Ordering::SeqCst);
+        wake_waits();
+        waiting.join().unwrap();
+        assert!(started.elapsed() < LONG, "a wait slept its time out");
     }
 }

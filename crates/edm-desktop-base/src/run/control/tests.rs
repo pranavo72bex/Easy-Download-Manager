@@ -360,3 +360,47 @@ fn the_add_token_reads_and_adds_downloads_and_nothing_else() {
         );
     }
 }
+
+/// `queue.wait` answers once the list changes, on the port alone, and with the read token.
+#[test]
+fn a_script_waits_for_the_list_to_change() {
+    let token = "d".repeat(64);
+    let (to_window, from_net) = mpsc::channel();
+    let port = listen(0, token.clone(), to_window, || {
+        panic!("the window was woken")
+    })
+    .unwrap();
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .unwrap();
+    let mut replies = BufReader::new(stream.try_clone().unwrap());
+    let mut ask = |method: &str, params: Value| -> Value {
+        let line = json!({ "id": 1, "method": method, "params": params });
+        stream.write_all(format!("{line}\n").as_bytes()).unwrap();
+        let mut reply = String::new();
+        replies.read_line(&mut reply).unwrap();
+        serde_json::from_str(&reply).unwrap()
+    };
+    let said = ask("auth", json!({ "token": read_token_of(&token) }));
+    assert_eq!(said["ok"], true, "{said}");
+
+    let now = ask("queue.wait", json!({}))["result"]["change"].clone();
+    assert!(now.is_u64(), "{now}");
+    let changing = std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(50));
+        edm_shell::app::changes::changed();
+    });
+    let next = ask("queue.wait", json!({ "since": now }));
+    assert!(next["result"]["change"].as_u64() > now.as_u64(), "{next}");
+    changing.join().unwrap();
+
+    // None came: answered all the same, when the time is up.
+    let now = ask("queue.wait", json!({}))["result"]["change"].clone();
+    let same = ask("queue.wait", json!({ "since": now, "within": 0 }));
+    assert_eq!(same["ok"], true, "{same}");
+
+    let wrong = ask("queue.wait", json!({ "since": "now" }));
+    assert_eq!(wrong["error"], "`since` must be a whole number");
+    assert!(from_net.try_recv().is_err(), "the window was handed it");
+}

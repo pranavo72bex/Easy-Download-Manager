@@ -76,8 +76,8 @@ site, Scheduler, Speed limiter, Options. It is held together like this:
   and Options, each checked for what it does.
 - **A control protocol** (`edm-desktop-base/src/run/control.rs`): `edm-gpui --control <port>` takes
   JSON lines on loopback with a private token, to list and run commands,
-  add downloads, run a batch of up to 256 steps, read the window back and
-  take screenshots. `--headless` runs EDM with no window at all, and
+  add downloads, wait for the list to change (`queue.wait`), run a batch of up to 256 steps,
+  read the window back and take screenshots. `--headless` runs EDM with no window at all, and
   `edm-gpui mcp` serves the same as tools to an AI client over the Model
   Context Protocol.
 - **A server zoo with a ratchet**: 31 ways real

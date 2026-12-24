@@ -195,3 +195,7 @@ files. It does not:
   panel says "Collapse sidebar" beside its picture; the rail has the picture alone, "Expand
   sidebar" on hover. Options' list of pages has the same: shut, a rail of its pages' pictures
   with Find a setting, which opens the list at its field. Each stays as it was left.
+- 2026-12-24: the control port has `queue.wait {since, within}`: it answers `{"change": n}` once
+  the list has changed since change number `since`, or after `within` seconds (60 at most), so a
+  script need not keep asking `queue.list`. The read-only token may call it; the window is not
+  woken for it, and it is not answered inside a `batch` (`edm-desktop-base/src/run/control.rs`).
