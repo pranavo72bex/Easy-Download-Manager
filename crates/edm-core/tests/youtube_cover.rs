@@ -167,9 +167,13 @@ fn stand_in() -> &'static StandIn {
                 std::env::set_var("TEST_ENGINE", host);
                 std::env::set_var("SEEN", seen);
                 let connectors = common::connectors(&data);
-                // Started here, whose runtime outlives every test's.
-                let nothing = youtube::read_playlist(None, "https://example.com/", None).await;
-                assert!(nothing.is_err());
+                // Started here, whose runtime outlives every test's: by a real list's address, or
+                // it is refused unasked, and through a proxy nobody answers, for no host is up yet.
+                let list = "https://www.youtube.com/playlist?list=PLnothing";
+                let nothing = youtube::read_playlist(Some("http://127.0.0.1:1"), list, None).await;
+                assert!(
+                    matches!(nothing, Err(ref why) if !why.to_string().contains("not a YouTube"))
+                );
                 tx.send((origin, connectors)).unwrap();
                 let app = axum::Router::new().fallback(handle);
                 axum::serve(listener, app).await.unwrap();
