@@ -24,7 +24,12 @@ const CORNER: f32 = 8.0;
 const PICTURE: f32 = 18.0;
 
 /// The side panel shut to its pictures.
-pub fn rail(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl IntoElement {
+pub fn rail(
+    view: &Downloads,
+    theme: Theme,
+    screen: &Screen,
+    cx: &mut Context<Downloads>,
+) -> impl IntoElement {
     let chosen = view.list.place.clone();
     let mut buttons = Vec::new();
     // A picture is shown once: a place whose picture is already on the rail (a second queue, a
@@ -121,10 +126,29 @@ pub fn rail(view: &Downloads, theme: Theme, cx: &mut Context<Downloads>) -> impl
                 window.dispatch_action(Box::new(Run(Command::Options)), cx);
             })),
         )
+        // Under Options here as in the open panel, so a second click at one place undoes the
+        // first (the maintainer, 2026-12-24).
+        .child(div().mb(px(crate::widgets::space::S)).child(screen.mark(
+            t("Expand sidebar"),
+            expand_button(theme).on_click(cx.listener(|_, _, window, cx| {
+                window.dispatch_action(Box::new(Run(Command::ToggleCategories)), cx);
+            })),
+        )))
+}
+
+/// Expand sidebar, at the foot of the main window's rail and of Options'.
+pub(crate) fn expand_button(theme: Theme) -> gpui::Stateful<gpui::Div> {
+    button(
+        "rail-switch",
+        t("Expand sidebar").into(),
+        crate::window::toolbar::icon(Command::ToggleCategories),
+        false,
+        theme,
+    )
 }
 
 /// One of the rail's buttons: `picture`, lit where it is the place shown, `words` on hover.
-fn button(
+pub(crate) fn button(
     id: impl Into<gpui::ElementId>,
     words: SharedString,
     picture: &'static str,

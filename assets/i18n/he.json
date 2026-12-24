@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "דרוש המחבר {}, והוא נכשל שוב ושוב",
  "The {} connector takes this link": "המחבר {} מטפל בקישור הזה",
  "Give {} my sign-in to the site of each link it takes": "לתת ל-{} את הכניסה שלי לאתר של כל קישור שהוא מטפל בו",
- "The program can then act as you on that site.": "התוכנית תוכל אז לפעול בשמך באתר הזה."
+ "The program can then act as you on that site.": "התוכנית תוכל אז לפעול בשמך באתר הזה.",
+ "Collapse sidebar": "כיווץ סרגל הצד",
+ "Expand sidebar": "הרחבת סרגל הצד"
 }

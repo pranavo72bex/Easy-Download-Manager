@@ -1093,5 +1093,7 @@
  "Needs the {} connector, which keeps failing",
  "The {} connector takes this link",
  "Give {} my sign-in to the site of each link it takes",
- "The program can then act as you on that site."
+ "The program can then act as you on that site.",
+ "Collapse sidebar",
+ "Expand sidebar"
 ]

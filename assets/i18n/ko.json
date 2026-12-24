@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "{} 커넥터가 필요하지만 계속 실패합니다",
  "The {} connector takes this link": "{} 커넥터가 이 링크를 처리합니다",
  "Give {} my sign-in to the site of each link it takes": "{}에 처리하는 각 링크의 사이트 로그인 정보 제공",
- "The program can then act as you on that site.": "그러면 프로그램이 그 사이트에서 사용자로서 동작할 수 있습니다."
+ "The program can then act as you on that site.": "그러면 프로그램이 그 사이트에서 사용자로서 동작할 수 있습니다.",
+ "Collapse sidebar": "사이드바 접기",
+ "Expand sidebar": "사이드바 펼치기"
 }

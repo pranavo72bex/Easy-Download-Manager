@@ -28,7 +28,7 @@ use crate::window::zoom::px;
 mod follows;
 mod rail;
 mod width;
-pub(crate) use rail::{rail, RAIL};
+pub(crate) use rail::{button as rail_button, expand_button, rail, RAIL};
 pub use width::ResizingPanel;
 
 /// How wide the strip at the panel's right edge is that a press there drags, in points.
@@ -246,13 +246,25 @@ pub fn sidebar(
         )
         // A phone's Options is its bottom bar's: the drawer holds places only.
         .when(!crate::platform::ON_A_PHONE, |d| {
-            d.child(panel_button(
-                "sidebar-options",
-                "Options",
-                Command::Options,
-                false,
-                theme,
-                cx,
+            d.child(
+                foot_button(
+                    "sidebar-options",
+                    "Options",
+                    crate::window::toolbar::icon(Command::Options),
+                    theme,
+                )
+                .on_click(cx.listener(|_, _, window, cx| {
+                    window.dispatch_action(Box::new(Run(Command::Options)), cx);
+                })),
+            )
+        })
+        // Not in a narrow window's drawer, which has no rail to shut to.
+        .when(!view.layout.narrow.laid_out, |d| {
+            d.child(screen.mark(
+                t("Collapse sidebar"),
+                collapse_button(theme).on_click(cx.listener(|_, _, window, cx| {
+                    window.dispatch_action(Box::new(Run(Command::ToggleCategories)), cx);
+                })),
             ))
         })
         // Its bar where places lie past its foot, inside its resizing edge: a place under the
@@ -333,16 +345,14 @@ fn place_rows(
     rows
 }
 
-/// A button across the panel's head ("+ New", the reference's, in the accent) or foot (Options,
-/// quiet), running `command` as the toolbar's does.
-fn panel_button(
+/// A row at a side panel's foot (Options, Collapse sidebar), quiet: its picture (a gear for
+/// Options, the maintainer, 2026-12-14), then its words.
+fn foot_button(
     id: &'static str,
     words: &'static str,
-    command: Command,
-    main: bool,
+    picture: &'static str,
     theme: Theme,
-    cx: &mut Context<Downloads>,
-) -> impl IntoElement {
+) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
         .flex_none()
@@ -356,19 +366,24 @@ fn panel_button(
         .rounded(px(crate::widgets::native::RADIUS))
         .hover(move |b| b.bg(theme.control))
         .text_size(px(crate::widgets::native::SMALL_TEXT))
-        .when(main, |b| b.bg(theme.accent).text_color(theme.on_accent))
-        .when(!main, |b| b.text_color(theme.muted))
+        .text_color(theme.muted)
         .cursor_pointer()
-        .on_click(cx.listener(move |_, _, window, cx| {
-            window.dispatch_action(Box::new(Run(command)), cx);
-        }))
-        // Its command's picture before its words: a gear for Options (the maintainer, 2026-12-14).
         .child(crate::widgets::native::icon(
-            crate::window::toolbar::icon(command),
+            picture,
             crate::widgets::native::ICON,
-            if main { theme.on_accent } else { theme.muted },
+            theme.muted,
         ))
-        .child(t(words))
+        .child(row_words(t(words)))
+}
+
+/// Collapse sidebar, at the foot of the main window's side panel and of Options'.
+pub(crate) fn collapse_button(theme: Theme) -> gpui::Stateful<gpui::Div> {
+    foot_button(
+        "sidebar-switch",
+        "Collapse sidebar",
+        crate::window::toolbar::icon(Command::ToggleCategories),
+        theme,
+    )
 }
 
 /// A group's heading: small, in the secondary colour, a little bolder, as a source list's

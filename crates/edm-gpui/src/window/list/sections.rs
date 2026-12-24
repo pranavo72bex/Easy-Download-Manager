@@ -393,7 +393,7 @@ impl Downloads {
                         self, theme, screen, window, cx,
                     ))
                 } else {
-                    row.child(crate::window::sidebar::rail(self, theme, cx))
+                    row.child(crate::window::sidebar::rail(self, theme, screen, cx))
                 }
             })
             .child(self.list_column(theme, screen, shown, cx))

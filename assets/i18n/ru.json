@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "Нужен коннектор {}, но он постоянно даёт сбой",
  "The {} connector takes this link": "Коннектор {} берёт эту ссылку",
  "Give {} my sign-in to the site of each link it takes": "Передавать {} мой вход на сайт каждой ссылки, которую он берёт",
- "The program can then act as you on that site.": "Программа сможет действовать на этом сайте от вашего имени."
+ "The program can then act as you on that site.": "Программа сможет действовать на этом сайте от вашего имени.",
+ "Collapse sidebar": "Свернуть панель",
+ "Expand sidebar": "Развернуть панель"
 }

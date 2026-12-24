@@ -31,6 +31,7 @@ pub fn icon(command: Command) -> &'static str {
         Command::Remove => "icons/delete.svg",
         Command::DeleteCompleted => "icons/delete-completed.svg",
         Command::Options => "icons/options.svg",
+        Command::ToggleCategories => "icons/sidebar.svg",
         Command::Scheduler => "icons/scheduler.svg",
         Command::StartQueue => "icons/start-queue.svg",
         Command::StopQueue => "icons/stop-queue.svg",

@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "需要连接器 {}，但它一直出错",
  "The {} connector takes this link": "连接器 {} 会处理此链接",
  "Give {} my sign-in to the site of each link it takes": "将我在其处理的每个链接所属网站的登录信息提供给 {}",
- "The program can then act as you on that site.": "该程序随后可以在该网站上以您的身份操作。"
+ "The program can then act as you on that site.": "该程序随后可以在该网站上以您的身份操作。",
+ "Collapse sidebar": "收起侧边栏",
+ "Expand sidebar": "展开侧边栏"
 }

@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "Precisa do conector {}, que continua falhando",
  "The {} connector takes this link": "O conector {} cuida deste link",
  "Give {} my sign-in to the site of each link it takes": "Dar a {} meu login no site de cada link que ele cuida",
- "The program can then act as you on that site.": "O programa pode então agir como você nesse site."
+ "The program can then act as you on that site.": "O programa pode então agir como você nesse site.",
+ "Collapse sidebar": "Recolher barra lateral",
+ "Expand sidebar": "Abrir barra lateral"
 }

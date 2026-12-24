@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "Memerlukan konektor {}, yang terus gagal",
  "The {} connector takes this link": "Konektor {} menangani tautan ini",
  "Give {} my sign-in to the site of each link it takes": "Beri {} info masuk saya ke situs setiap tautan yang ditanganinya",
- "The program can then act as you on that site.": "Program itu kemudian dapat bertindak sebagai Anda di situs tersebut."
+ "The program can then act as you on that site.": "Program itu kemudian dapat bertindak sebagai Anda di situs tersebut.",
+ "Collapse sidebar": "Ciutkan bilah sisi",
+ "Expand sidebar": "Luaskan bilah sisi"
 }

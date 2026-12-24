@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "{} bağlayıcısı gerekiyor, ancak sürekli başarısız oluyor",
  "The {} connector takes this link": "{} bağlayıcısı bu bağlantıyı alır",
  "Give {} my sign-in to the site of each link it takes": "{} aldığı her bağlantının sitesindeki oturumumu kullansın",
- "The program can then act as you on that site.": "Program bu durumda o sitede sizin adınıza işlem yapabilir."
+ "The program can then act as you on that site.": "Program bu durumda o sitede sizin adınıza işlem yapabilir.",
+ "Collapse sidebar": "Kenar çubuğunu daralt",
+ "Expand sidebar": "Kenar çubuğunu aç"
 }

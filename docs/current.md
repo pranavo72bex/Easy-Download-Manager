@@ -190,3 +190,8 @@ files. It does not:
   minute with nothing to do. It comes switched on. Switched off, a video page fails with "Video
   pages is switched off", and no qualities are listed for one in Add URL. The same program reads
   any other site's page for the video or sound it carries; switched off, such a page is a page.
+- 2026-12-24 (the maintainer): the switch that opens and closes the side panel is at the side
+  panel's foot, under Options, on macOS, Linux and Windows; it was in the title bar. The open
+  panel says "Collapse sidebar" beside its picture; the rail has the picture alone, "Expand
+  sidebar" on hover. Options' list of pages has the same: shut, a rail of its pages' pictures
+  with Find a setting, which opens the list at its field. Each stays as it was left.

@@ -145,6 +145,7 @@ fn open_window(
                 tab,
                 typed: Typed::of(&settings),
                 opened: settings.clone(),
+                pages_shut: settings.options_pages_shut,
                 draft: settings,
                 says: None,
                 to_proxy: false,

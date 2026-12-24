@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "コネクタ {} が必要ですが、失敗を繰り返しています",
  "The {} connector takes this link": "コネクタ {} がこのリンクを扱います",
  "Give {} my sign-in to the site of each link it takes": "{} が扱う各リンクのサイトへの自分のサインインを渡す",
- "The program can then act as you on that site.": "そのプログラムは、そのサイトであなたとして操作できるようになります。"
+ "The program can then act as you on that site.": "そのプログラムは、そのサイトであなたとして操作できるようになります。",
+ "Collapse sidebar": "サイドバーを折りたたむ",
+ "Expand sidebar": "サイドバーを展開"
 }

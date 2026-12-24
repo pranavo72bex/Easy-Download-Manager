@@ -15,6 +15,7 @@ use crate::options::Options;
 
 mod connectors;
 mod folders;
+mod pages;
 mod proxy_and_advanced;
 
 /// Options opened, as Downloads › Options opens it.

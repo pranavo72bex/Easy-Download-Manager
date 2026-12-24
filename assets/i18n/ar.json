@@ -1132,5 +1132,7 @@
  "Needs the {} connector, which keeps failing": "يحتاج إلى الموصل {}، وهو يفشل باستمرار",
  "The {} connector takes this link": "الموصل {} يتولى هذا الرابط",
  "Give {} my sign-in to the site of each link it takes": "امنح {} تسجيل دخولي إلى موقع كل رابط يتولاه",
- "The program can then act as you on that site.": "يمكن للبرنامج عندئذ التصرف باسمك على ذلك الموقع."
+ "The program can then act as you on that site.": "يمكن للبرنامج عندئذ التصرف باسمك على ذلك الموقع.",
+ "Collapse sidebar": "طي الشريط الجانبي",
+ "Expand sidebar": "فتح الشريط الجانبي"
 }
