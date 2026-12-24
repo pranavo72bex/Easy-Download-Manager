@@ -167,12 +167,25 @@ impl Downloads {
                     at
                 }
             });
+        let settings = self.backend.settings();
+        let mut categories = settings.categories();
+        // The earlier rows as the last read counted them: counted again for each row looked at,
+        // a letter no name begins with held the window for seconds at 10,000 rows.
+        let mut name = |row: &Entry| {
+            edm_shell::app::names::name_it_will_get_after(
+                &self.rows,
+                row,
+                &settings.folders.download_dir,
+                &mut categories,
+                Some(self.known.earlier.get(&row.id).copied().unwrap_or(0)),
+            )
+        };
         let found = (0..count).map(|n| (from + n) % count.max(1)).find(|&at| {
             self.list
                 .shown
                 .get(at)
                 .and_then(|&r| self.rows.get(r))
-                .is_some_and(|row| self.name_shown(row).to_lowercase().starts_with(&wanted))
+                .is_some_and(|row| name(row).to_lowercase().starts_with(&wanted))
         });
         if let Some(id) = found.and_then(|at| self.id_at(at)) {
             self.list.selected = [id].into();
