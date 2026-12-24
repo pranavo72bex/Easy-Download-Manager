@@ -13,7 +13,10 @@ use std::fmt;
 pub const LONGEST: usize = 64 * 1024;
 
 /// The connectors that come with EDM, by ID and manifest: they have no folder.
-pub const WITH_EDM: &[(&str, &str)] = &[("edm.video", include_str!("../shipped/edm.video.json"))];
+pub const WITH_EDM: &[(&str, &str)] = &[
+    ("edm.video", include_str!("../shipped/edm.video.json")),
+    ("edm.torrent", include_str!("../shipped/edm.torrent.json")),
+];
 
 /// What a connector says of itself: its `manifest.json`, with what it left out filled in.
 #[derive(Debug, Clone, PartialEq)]

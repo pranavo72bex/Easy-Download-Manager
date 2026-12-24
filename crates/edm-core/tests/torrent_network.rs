@@ -161,7 +161,7 @@ async fn a_shared_torrent_announces_again_when_the_network_changes_and_waits_out
 
     // Fetched, then kept shared for long enough: nobody fetches it from EDM here.
     let dir = tempdir();
-    let mut opts = common::options(dir.path());
+    let mut opts = common::torrents(dir.path());
     opts.torrent.share = Some(edm_core::Share {
         ratio: 1.0,
         minutes: 5,
@@ -206,7 +206,8 @@ async fn a_shared_torrent_announces_again_when_the_network_changes_and_waits_out
 
     // Held with the downloads: paused, so a change of network announces nothing; the hold
     // lifted, it shares again and announces itself.
-    let queue = DownloadList::new(client(), common::options(dir.path()), 1);
+    let queue = DownloadList::new(client(), common::torrents(dir.path()), 1);
+    queue.set_connectors(common::connectors(dir.path()));
     queue.hold_for(Some(Hold::Metered));
     tokio::time::sleep(Duration::from_millis(1500)).await;
     let before = count(&seen, port);
@@ -267,7 +268,7 @@ async fn a_tracker_answering_interval_zero_is_not_asked_again_at_once() {
     )
     .await;
     let dir = tempdir();
-    let options = common::options(dir.path());
+    let options = common::torrents(dir.path());
     let control = options.control.clone();
     let magnet = magnet_of(tracker);
     let run =
@@ -313,7 +314,7 @@ async fn a_trackers_endless_answer_is_cut_off_at_the_cap() {
     let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let tracker = tracker_answering(endless, Arc::clone(&asked)).await;
     let dir = tempdir();
-    let options = common::options(dir.path());
+    let options = common::torrents(dir.path());
     let control = options.control.clone();
     let magnet = magnet_of(tracker);
     let run =

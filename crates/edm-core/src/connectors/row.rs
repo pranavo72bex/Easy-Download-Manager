@@ -56,8 +56,9 @@ impl Row {
         self.number
     }
 
-    /// How it stands; none yet is no trouble, until it has been quiet too long.
-    pub fn status(&self) -> Result<Option<Status>, Trouble> {
+    /// When it last said how it stands, and what; none yet is no trouble, until it has been quiet
+    /// too long.
+    pub fn status(&self) -> Result<Option<(Instant, Status)>, Trouble> {
         if self.stands.has_changed().is_err() {
             return Err(Trouble::Ended);
         }
@@ -66,7 +67,7 @@ impl Row {
         if !paused && at.max(self.since).elapsed() > QUIET {
             return Err(Trouble::Silent);
         }
-        Ok(status)
+        Ok(status.map(|status| (at, status)))
     }
 
     /// Asks its connector, and waits.

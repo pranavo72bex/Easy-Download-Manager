@@ -44,7 +44,7 @@ async fn a_made_up_peer_is_greeted_by_dms_engine_with_the_magnets_hash() {
     let peer = peer::peer(Vec::new()).await;
     let tracker = tracker_returning(peer.addr).await;
     let dir = common::tempdir();
-    let options = common::options(dir.path());
+    let options = common::torrents(dir.path());
     let control = options.control.clone();
     let magnet = format!("magnet:?xt=urn:btih:{hash}&tr=http://{tracker}/announce");
     let run =
@@ -87,7 +87,7 @@ async fn metadata_sent_before_the_peers_handshake_closes_that_peer_and_nothing_e
     let peer = peer::peer(vec![message]).await;
     let tracker = tracker_returning(peer.addr).await;
     let dir = common::tempdir();
-    let options = common::options(dir.path());
+    let options = common::torrents(dir.path());
     let control = options.control.clone();
     let magnet = format!("magnet:?xt=urn:btih:{hash}&tr=http://{tracker}/announce");
     let run =
@@ -161,7 +161,7 @@ async fn a_peer_sending_endless_pex_cannot_grow_the_known_peers_past_the_cap() {
     let seeder = peer::seeder(info).await;
     let tracker = tracker_returning(seeder.addr).await;
     let dir = common::tempdir();
-    let options = common::options(dir.path());
+    let options = common::torrents(dir.path());
     let control = options.control.clone();
     let magnet = format!("magnet:?xt=urn:btih:{hash}&tr=http://{tracker}/announce");
     let (tx, mut rx) = tokio::sync::mpsc::channel(64);

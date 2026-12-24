@@ -12,7 +12,7 @@
 //!
 //! The reader is asked as EDM asks it, as a program of its own (`reader`).
 //! The JavaScript engine is a stand-in too: a shell script named as that program's
-//! engine host (`examples/reader_program.rs`), which takes a request as the host
+//! engine host (`examples/own_program.rs`), which takes a request as the host
 //! does, checks it was handed the player as EDM cuts it, with EDM's call, and
 //! answers the challenges these cases carry, or fails in the way the player
 //! script it was handed asks for. What is tested is what EDM does with an
@@ -35,8 +35,7 @@ use std::time::Duration;
 use axum::body::Body;
 use axum::http::{HeaderMap, Method, Uri};
 use axum::response::Response;
-use edm_core::connectors::rpc::{Hello, Network, PROTOCOL};
-use edm_core::connectors::{self, Chosen, Connectors};
+use edm_core::connectors::Connectors;
 use edm_core::{videopage, youtube, Error, Quality};
 use serde_json::{json, Value};
 
@@ -115,40 +114,6 @@ window.document.querySelector("video").play();
     )
 }
 
-/// The connector for video pages as it comes with EDM, its program `examples/reader_program.rs`:
-/// the one EDM runs, but for the engine.
-fn reader(data: &Path) -> Arc<Connectors> {
-    let exe = std::env::current_exe().unwrap();
-    // target/<profile>/deps/<test>
-    let program = exe.ancestors().nth(2).unwrap();
-    let program = program.join("examples/reader_program");
-    assert!(
-        program.exists(),
-        "{} is not built: cargo build -p edm-core --example reader_program",
-        program.display()
-    );
-    let hello = Hello {
-        protocol: PROTOCOL,
-        edm: "0".into(),
-        locale: "en".into(),
-        data_dir: String::new(),
-        network: Network::default(),
-    };
-    let all = Connectors::new(data.to_owned(), hello).with_own_program(program);
-    let shipped = connectors::found(connectors::manifest::WITH_EDM, Path::new("/nowhere"));
-    let chosen = |found| Chosen {
-        found,
-        enabled: true,
-        cookies: true,
-        settings: Vec::new(),
-        place: None,
-    };
-    all.set(shipped.into_iter().map(chosen).collect());
-    let all = Arc::new(all);
-    all.put_in_force();
-    all
-}
-
 fn stand_in() -> &'static StandIn {
     STAND_IN.get_or_init(|| {
         // A folder of the build's own, not the system's: the stand-in lives as
@@ -201,7 +166,7 @@ fn stand_in() -> &'static StandIn {
                 std::env::set_var("EDM_YOUTUBE_HOST", &origin);
                 std::env::set_var("TEST_ENGINE", host);
                 std::env::set_var("SEEN", seen);
-                let connectors = reader(&data);
+                let connectors = common::connectors(&data);
                 // Started here, whose runtime outlives every test's.
                 let nothing = youtube::read_playlist(None, "https://example.com/", None).await;
                 assert!(nothing.is_err());

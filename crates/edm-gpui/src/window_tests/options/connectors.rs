@@ -25,14 +25,16 @@ fn taker(h: &mut Harness) -> Option<String> {
     queue.connectors().and_then(|all| all.route("magnet:?xt=1"))
 }
 
-/// The home with `connectors` in it, each a folder's name and a manifest, all switched on; it is
-/// as it was once this is dropped.
+/// The home with `connectors` in it, each a folder's name and a manifest, all switched on, and
+/// EDM's own BitTorrent off, which would take their magnet links; it is as it was once this is
+/// dropped.
 struct Own(std::path::PathBuf);
 
 impl Own {
     fn new(h: &mut Harness, connectors: &[(&str, serde_json::Value)]) -> Self {
         let own = Self(edm_shell::settings::home());
         let mut on = serde_json::Map::new();
+        on.insert("edm.torrent".into(), json!({"enabled": false}));
         for (id, manifest) in connectors {
             let folder = own.0.join("connectors").join(id);
             std::fs::create_dir_all(&folder).unwrap();
@@ -79,6 +81,7 @@ fn the_page_is_in_the_list() {
     super::open_options(&mut h);
     super::tab(&mut h, "Connectors");
     h.until_shown("Video pages");
+    h.until_shown("BitTorrent");
     assert!(!h.shows("Remove…"), "it comes with EDM");
     h.until_shown("Add from a folder…");
     ok(&mut h);
@@ -112,7 +115,10 @@ fn one_is_switched_off_and_stays_off() {
     ok(&mut h);
     let kept = own.kept();
     assert_eq!(kept["connectors"]["b.second"]["enabled"], false);
-    assert_eq!(kept["order"], json!(["edm.video", "b.second", "a.first"]));
+    assert_eq!(
+        kept["order"],
+        json!(["edm.torrent", "edm.video", "b.second", "a.first"])
+    );
 }
 
 #[test]

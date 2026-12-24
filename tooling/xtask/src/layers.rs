@@ -187,13 +187,7 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             "edm-test-support" => (&[], true, true),
             // The engine: no window, no browser.
             "edm-core" => (
-                &[
-                    "edm-connector",
-                    "edm-js",
-                    "edm-media",
-                    "edm-net",
-                    "edm-torrent",
-                ],
+                &["edm-connector", "edm-js", "edm-media", "edm-net"],
                 true,
                 false,
             ),

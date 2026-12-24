@@ -106,6 +106,11 @@ pub fn link_the_reader() {
     edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
 }
 
+/// Has torrents run in this process: on a phone, where no program of EDM's own can be started.
+pub fn link_the_torrent_engine() {
+    edm_core::connectors::set_linked_engine("edm.torrent", edm_connector_torrent::linked);
+}
+
 impl Mode {
     /// The mode `args` (the command line, less the program's name) ask for:
     /// the first of [`Mode`]'s variants, in their order, that they fit.

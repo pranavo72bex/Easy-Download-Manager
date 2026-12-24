@@ -594,7 +594,7 @@ crates/                   the app's crates, one folder each (the workspace is th
     proxy.rs              routing downloads through a proxy
     checksum.rs           verifying a finished file against a published hash
     metalink.rs           reading a list of mirrors for one file
-    torrent.rs            magnets and .torrent files, through edm-torrent's session
+    torrent.rs            magnets and .torrent files, through the connector edm.torrent
     dash.rs               DASH manifests read by EDM: templates, lists, byte ranges, the picture
                           and sound chosen (the fetching is download/dash.rs)
     stream.rs             HLS playlists
@@ -697,9 +697,11 @@ extension that hands it the browser's downloads.
   and transport-stream writers, the MP3 and GIF encoders, the AAC and AV1 readers, subtitles):
   files in, files out, no sockets and no async runtime; edm-core keeps its paths
   (`edm_core::mp4mux`) and calls it off the runtime. `crates/edm-torrent` is the one crate that
-  names librqbit, BitTorrent's engine, behind EDM's own session, torrent and stats types;
-  edm-core's `torrent.rs` drives it. `crates/edm-connector-torrent` drives it too, as the connector
-  `edm.torrent`, a program of its own that EDM does not start yet. `crates/edm-net` is how EDM reaches a server: the HTTP client
+  names librqbit, BitTorrent's engine, behind EDM's own session, torrent and stats types.
+  `crates/edm-connector-torrent` drives it, as the connector `edm.torrent`: EDM's own program
+  started with `--connector edm.torrent` at the first torrent, which edm-core's `torrent.rs` asks.
+  On Android it is linked in (`connectors::set_linked_engine`). edm-core itself does not depend on
+  either. `crates/edm-net` is how EDM reaches a server: the HTTP client
   and its TLS, proxies and the proxy script, sign-ins, cookies, the speed ceiling, the stop flag
   and `Error`, re-exported by edm-core under their old names, and EDM's clock and calendar
   (`edm_core::clock`: the local time from the system, the dates servers and people write, read

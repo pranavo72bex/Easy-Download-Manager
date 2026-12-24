@@ -8,4 +8,4 @@
 
 mod program;
 
-pub use program::run;
+pub use program::{linked, run};

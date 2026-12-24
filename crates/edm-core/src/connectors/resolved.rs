@@ -16,6 +16,9 @@ const MOST: usize = 5_000;
 /// The one connector that hands over a page as it was read.
 pub(crate) const READS_PAGES: &str = "edm.video";
 
+/// The one that runs torrents, where none a person added takes them.
+pub(crate) const RUNS_TORRENTS: &str = "edm.torrent";
+
 /// The `answer` of the connector `id`, its files' names made safe; refused where EDM should not do
 /// as it says.
 pub(super) fn checked(id: &str, mut answer: Resolved) -> Result<Resolved, Trouble> {

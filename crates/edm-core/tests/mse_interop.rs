@@ -22,7 +22,7 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use common::{options, serve};
+use common::{serve, torrents};
 
 const IMAGE: &str = "edm-libtorrent";
 
@@ -219,7 +219,7 @@ async fn a_peer_that_takes_only_encrypted_connections_seeds_to_dm() {
     let dir = common::tempdir();
     let done = tokio::time::timeout(
         Duration::from_secs(120),
-        edm_core::download_torrent(&edm_core::client(), &url, &options(dir.path()), None),
+        edm_core::download_torrent(&edm_core::client(), &url, &torrents(dir.path()), None),
     )
     .await
     .expect("EDM never got the file from the encrypted-only peer")

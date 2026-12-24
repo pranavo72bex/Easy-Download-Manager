@@ -15,7 +15,7 @@ use edm_core::connectors::settings::{Set, Tag, Value};
 use edm_core::connectors::{
     ask_once, command_for, Chosen, Connectors, Found, Process, Program, Trouble,
 };
-use edm_core::{download_through, Update};
+use edm_core::{download_torrent, Options, Update};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -358,6 +358,19 @@ fn connectors(home: &Path) -> Arc<Connectors> {
     Arc::new(all)
 }
 
+/// The stand-in as one that runs downloads, as the options of a row name it.
+fn engine(home: &Path) -> Options {
+    let mut one = stays(home);
+    one.found.manifest.as_mut().unwrap().modes = vec![Mode::Engine];
+    let all = Connectors::new(home.to_owned(), hello());
+    all.set(vec![one]);
+    Options {
+        connectors: Some(Arc::new(all)),
+        connector: Some("test.stand-in".into()),
+        ..common::options(home)
+    }
+}
+
 /// What a request was: its address's `?…`, its `X-Stand-In` and the byte it starts from.
 type Asked = Arc<Mutex<Vec<(String, bool, usize)>>>;
 
@@ -691,15 +704,14 @@ fn over(name: &str) -> Vec<u8> {
 #[tokio::test]
 async fn two_rows_do_not_mix() {
     let home = tempfile::tempdir().unwrap();
-    let all = connectors(home.path());
+    let shared = engine(home.path());
     let row = |name: &'static str, only: Option<Vec<usize>>| {
-        let mut options = common::options(home.path());
+        let mut options = shared.clone();
         options.parts_dir = home.path().join("parts").join(name);
         options.torrent.only = only;
-        let all = all.clone();
         async move {
             let url = format!("magnet:?dn={name}");
-            download_through(&all, "test.stand-in", &url, &options, None).await
+            download_torrent(&edm_core::client(), &url, &options, None).await
         }
     };
     let (a, b) = tokio::join!(row("aa", Some(vec![0])), row("bbb", None));
@@ -715,9 +727,9 @@ async fn two_rows_do_not_mix() {
 #[tokio::test]
 async fn ended_halfway_it_goes_on_from_its_bytes() {
     let home = tempfile::tempdir().unwrap();
-    let all = connectors(home.path());
-    let options = common::options(home.path());
-    let run = || download_through(&all, "test.stand-in", "magnet:?halfway=ab", &options, None);
+    let options = engine(home.path());
+    let client = edm_core::client();
+    let run = || download_torrent(&client, "magnet:?halfway=ab", &options, None);
     let said = run().await.unwrap_err().to_string();
     assert!(said.contains("try again"), "{said}");
     let staged = options.parts_dir.join("files");
@@ -731,6 +743,20 @@ async fn ended_halfway_it_goes_on_from_its_bytes() {
         std::fs::read(done.path.join("two.bin")).unwrap(),
         over("ab")
     );
+}
+
+/// "Finished", said of the first files alone, is not the end once the next ones are asked for.
+#[tokio::test]
+async fn an_old_status_does_not_end_the_next_files() {
+    let home = tempfile::tempdir().unwrap();
+    let mut options = engine(home.path());
+    options.torrent.only = Some(vec![0]);
+    options.torrent.tiers = vec![vec![0], vec![1]];
+    let client = edm_core::client();
+    let done = download_torrent(&client, "magnet:?seldom=ab", &options, None);
+    let done = done.await.unwrap();
+    let two = std::fs::read(done.path.join("two.bin")).unwrap_or_default();
+    assert_eq!((done.bytes, two), (128, over("ab")));
 }
 
 /// What starts `link` in `home`, all of it.
@@ -754,7 +780,7 @@ async fn a_sharing_one_is_not_ended() {
     let said = mpsc::unbounded_channel().0;
     let start = starts("magnet:?dn=ab", home.path());
     let (_, row) = all.start("test.stand-in", start, said).await.unwrap();
-    while !row.status().unwrap().is_some_and(|s| s.finished) {
+    while !row.status().unwrap().is_some_and(|(_, s)| s.finished) {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     tokio::time::pause();
@@ -764,7 +790,7 @@ async fn a_sharing_one_is_not_ended() {
     while row.status() == Err(Trouble::Silent) {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    assert!(matches!(row.status(), Ok(Some(s)) if s.finished));
+    assert!(matches!(row.status(), Ok(Some((_, s))) if s.finished));
 }
 
 #[tokio::test]

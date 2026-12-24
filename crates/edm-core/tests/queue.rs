@@ -2195,6 +2195,7 @@ async fn what_is_not_a_url_is_refused_at_the_one_door() {
 async fn the_queue_takes_a_magnet_but_not_a_stray_line() {
     let dir = tempdir();
     let queue = DownloadList::new(client(), common::options(dir.path()), 2);
+    queue.set_connectors(common::connectors(dir.path()));
 
     let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
     assert!(

@@ -8,7 +8,6 @@
 use super::command::{Program, Running};
 use super::process::{Trouble, GRACE, SILENCE};
 use super::rpc::{self, Fault, Resolve, Resolved, Short};
-use tokio::io::AsyncWriteExt as _;
 use tokio::sync::mpsc;
 
 /// Asks `program` what is behind a link. Its words meanwhile go to `said`. Letting go of this ends
@@ -20,14 +19,12 @@ pub async fn ask_once(
 ) -> Result<Resolved, Trouble> {
     let line = rpc::write_short(ask).map_err(Trouble::Rubbish)?;
     let Running {
-        mut child,
-        mut input,
+        mut held,
+        input,
         mut lines,
     } = program.start()?;
-    // Written by a task of its own: one that answers without reading must not be waited for.
-    tokio::spawn(async move {
-        let _ = input.write_all(line.as_bytes()).await;
-    });
+    let _ = input.send(line);
+    drop(input);
     let answer = loop {
         let line = match tokio::time::timeout(SILENCE, lines.recv()).await {
             Ok(Some(line)) => line.and_then(|l| rpc::read_short(&l)),
@@ -45,6 +42,6 @@ pub async fn ask_once(
         }
     };
     // It may have something to put away; nobody waits for that.
-    tokio::spawn(async move { tokio::time::timeout(GRACE, child.wait()).await });
+    tokio::spawn(async move { tokio::time::timeout(GRACE, held.wait()).await });
     answer
 }

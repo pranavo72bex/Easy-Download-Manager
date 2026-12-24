@@ -295,7 +295,7 @@ pub struct Limits {
     pub upload_bps: Option<u32>,
 }
 
-/// How the engine is set. The proxy and the adapter are [`Hello::network`]'s.
+/// How the engine is set. The adapter is [`Hello::network`]'s.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Setup {
     /// Only the trackers find peers.
@@ -316,6 +316,9 @@ pub struct Setup {
     /// Peers and trackers are not told which client this is.
     #[serde(default)]
     pub hide_identity: bool,
+    /// The proxy this row goes through, empty for none; left out, it is [`Hello::network`]'s.
+    #[serde(default)]
+    pub proxy: Option<Hidden<String>>,
 }
 
 /// A row has started.
@@ -330,6 +333,9 @@ pub struct Started {
     pub magnet: String,
     /// Its files.
     pub files: Vec<File>,
+    /// The address peers may connect to, where there is one.
+    #[serde(default)]
+    pub listens: Option<std::net::SocketAddr>,
 }
 
 /// One file of a row.

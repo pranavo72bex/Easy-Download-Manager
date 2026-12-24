@@ -11,14 +11,15 @@ use super::Trouble;
 use crate::cookies::SignIn;
 use crate::download::{Options, Update};
 use crate::Error;
+use std::sync::Arc;
 use tokio::sync::mpsc;
 
 #[cfg(test)]
 mod tests;
 
 /// The connector that takes `url`, and those it is one of.
-fn taker<'a>(url: &str, options: &'a Options) -> Option<(&'a super::Connectors, String)> {
-    let all = options.connectors.as_deref()?;
+fn taker<'a>(url: &str, options: &'a Options) -> Option<(&'a Arc<super::Connectors>, String)> {
+    let all = options.connectors.as_ref()?;
     let sign_in = options.sign_in.as_ref();
     // A form's answer comes from its form alone, which no connector is given.
     if sign_in.is_some_and(|s| s.post_for(url).is_some()) {
@@ -33,7 +34,10 @@ fn taker<'a>(url: &str, options: &'a Options) -> Option<(&'a super::Connectors, 
 }
 
 /// The connector that fetches `url` itself, where one does.
-pub(crate) fn runs<'a>(url: &str, options: &'a Options) -> Option<(&'a super::Connectors, String)> {
+pub(crate) fn runs<'a>(
+    url: &str,
+    options: &'a Options,
+) -> Option<(&'a Arc<super::Connectors>, String)> {
     taker(url, options).filter(|(all, id)| all.runs(id))
 }
 
@@ -153,12 +157,15 @@ fn instead(target: Target, options: &Options) -> (String, Options) {
             }
         }
     }
+    // A torrent it named is EDM's own to fetch, whoever else takes such links.
+    let torrent = crate::torrent::is_torrent(&url);
     let options = Options {
         sign_in: SignIn::with_headers(&url, &cookie.unwrap_or_default(), &headers),
         referrer,
         sound: target.audio_track_url,
         save_name: options.save_name.clone().or(target.filename),
-        connectors: None,
+        connectors: options.connectors.clone().filter(|_| torrent),
+        connector: torrent.then(|| super::RUNS_TORRENTS.to_owned()),
         // The file it named, whatever it is: a web page too.
         media: false,
         ..options.clone()

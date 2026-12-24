@@ -73,6 +73,7 @@ fn android_main(app: AndroidApp) {
     let phone = crate::phone::Phone::new(java::Jni::new(storage)).with_places(places);
     edm_desktop_base::phone::set_phone(Box::new(phone));
     edm_desktop_base::modes::link_the_reader();
+    edm_desktop_base::modes::link_the_torrent_engine();
     folders(&home, downloads);
     // EDM runs in this process now: a receiver's Retry or Stop All and a new intent find it.
     receivers::edm_started(home.clone());

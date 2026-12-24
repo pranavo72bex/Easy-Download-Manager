@@ -75,7 +75,7 @@ impl Follow {
     /// Announces the torrent again where the network changed since the last look. One not live
     /// (still checking its files, paused) announces itself when it starts, so the change is
     /// taken as seen either way. A failure is let go: the torrent goes on as it was.
-    pub(super) async fn follow(&mut self, engine: &dyn Engine) {
+    pub(super) async fn follow(&mut self, engine: &Engine) {
         let now = crate::only_through::moves();
         let asked = take_ask(&self.folder);
         if now != self.seen || asked {

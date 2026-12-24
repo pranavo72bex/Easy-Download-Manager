@@ -5,7 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
-- **Connectors**, a new page in Options on a computer: add a small program of your own that finds the file behind a link, or downloads it itself, and switch it on or off. EDM's own reader of video pages is there too, as "Video pages".
+- **Connectors**, a new page in Options on a computer: add a small program of your own that finds the file behind a link, or downloads it itself, and switch it on or off. EDM's own two are there too: "Video pages" and "BitTorrent".
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
 
 ## App 0.10.8

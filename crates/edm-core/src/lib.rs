@@ -255,8 +255,8 @@ pub use prefer_h264::set_prefer_h264;
 pub use sound_language::set_sound_language;
 
 pub use torrent::{
-    download_through, download_torrent, file_url, is_torrent, local_file, merged_files, only_files,
-    sharing, sharing_any, stop_sharing, tiers, Priority as TorrentPriority, Share, Sharing, Swarm,
+    download_torrent, file_url, is_torrent, local_file, merged_files, only_files, sharing,
+    sharing_any, stop_sharing, tiers, Priority as TorrentPriority, Share, Sharing, Swarm,
     TorrentFile, TorrentOptions, TorrentPrivacy,
 };
 

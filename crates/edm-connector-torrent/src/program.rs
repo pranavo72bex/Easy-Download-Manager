@@ -15,9 +15,11 @@ use edm_net::{only_through, proxy};
 use edm_torrent::{swarm_proxy, Session, Setup, Torrent};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::future::Future;
 use std::io::{BufRead as _, Read as _, Write as _};
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::mpsc;
@@ -59,9 +61,26 @@ pub fn run() -> std::io::Result<()> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
-    let ended = runtime.block_on(answer_all(read_lines()));
+    let ended = runtime.block_on(answer_all(read_lines(), |line: &str| {
+        let mut out = std::io::stdout().lock();
+        out.write_all(line.as_bytes())?;
+        out.flush()
+    }));
     runtime.shutdown_background();
     ended
+}
+
+/// The same inside EDM's own process, where none may be started (Android): EDM's messages come in
+/// `lines`, and the answers go to `said`.
+pub fn linked(
+    lines: mpsc::UnboundedReceiver<String>,
+    said: mpsc::UnboundedSender<String>,
+) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+    let write = move |line: &str| {
+        said.send(line.to_owned())
+            .map_err(|_| std::io::Error::other("EDM no longer listens"))
+    };
+    Box::pin(async move { drop(answer_all(lines, write).await) })
 }
 
 /// The lines of standard input, read by a thread of their own: a line half read would be lost
@@ -85,7 +104,10 @@ fn read_lines() -> mpsc::UnboundedReceiver<Vec<u8>> {
     lines
 }
 
-async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Result<()> {
+async fn answer_all(
+    mut lines: mpsc::UnboundedReceiver<impl AsRef<[u8]> + Send>,
+    mut write: impl FnMut(&str) -> std::io::Result<()> + Send,
+) -> std::io::Result<()> {
     let mut network: Option<Arc<Network>> = None;
     let mut rows: HashMap<u64, Arc<Row>> = HashMap::new();
     let mut asks: JoinSet<Did> = JoinSet::new();
@@ -98,12 +120,12 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
         tokio::select! {
             line = lines.recv() => {
                 let Some(line) = line else { return Ok(()) };
-                let (number, request) = match rpc::read_line(&line, |_| false) {
+                let (number, request) = match rpc::read_line(line.as_ref(), |_| false) {
                     Ok(Message::Ask(number, request)) => (number, *request),
                     Ok(Message::Cancel(number)) => {
                         if let Some(asked) = running.remove(&number) {
                             asked.task.abort();
-                            say(number, Err(failed("cancelled")))?;
+                            say(&mut write, number, Err(failed("cancelled")))?;
                         }
                         continue;
                     }
@@ -121,13 +143,13 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
                     Request::Hello(hello) => {
                         only_through::set_only_through(hello.network.only_through.as_deref());
                         network = Some(Arc::new(hello.network));
-                        say(number, welcome())?;
+                        say(&mut write, number, welcome())?;
                         continue;
                     }
                     Request::Start(start) => {
                         // Started before it knows the proxy, a row would go out past it.
                         let Some(network) = network.clone() else {
-                            say(number, Err(failed("asked before connector.hello")))?;
+                            say(&mut write, number, Err(failed("asked before connector.hello")))?;
                             continue;
                         };
                         asks.spawn(async move {
@@ -154,7 +176,7 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
                         let row = match row {
                             Ok(row) => row,
                             Err(why) => {
-                                say(number, Err(failed(why)))?;
+                                say(&mut write, number, Err(failed(why)))?;
                                 continue;
                             }
                         };
@@ -162,7 +184,7 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
                         if let Request::SetLimits { limits, .. } = request {
                             row.session.set_download_bps(some(limits.download_bps));
                             row.session.set_upload_bps(some(limits.upload_bps));
-                            say(number, Ok(json!({})))?;
+                            say(&mut write, number, Ok(json!({})))?;
                             continue;
                         }
                         asks.spawn(async move { Did::Answered(ask(&row, request).await) })
@@ -178,7 +200,7 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
                 // A row begun as its start was cancelled is let go here.
                 let Some(number) = number else { continue };
                 running.remove(&number);
-                say(number, match did {
+                say(&mut write, number, match did {
                     Did::Answered(answer) => answer,
                     Did::Began(place, row, started) => {
                         rows.insert(place, Arc::from(row));
@@ -189,13 +211,12 @@ async fn answer_all(mut lines: mpsc::UnboundedReceiver<Vec<u8>>) -> std::io::Res
             _ = tick.tick() => {
                 ticks = ticks.wrapping_add(1);
                 for (place, row) in &rows {
-                    write(&rpc::write_line(&Message::Notice(Notice::Status(status(*place, row)))))?;
+                    write(&notice(Notice::Status(status(*place, row)))?)?;
                 }
                 if ticks.is_multiple_of(STARTING_TICKS) {
                     for (number, _) in running.iter().filter(|(_, a)| a.starts) {
                         let said = "Looking for the torrent's files".to_owned();
-                        let notice = Notice::Progress { id: Some(*number), said };
-                        write(&rpc::write_line(&Message::Notice(notice)))?;
+                        write(&notice(Notice::Progress { id: Some(*number), said })?)?;
                     }
                 }
             }
@@ -234,9 +255,12 @@ async fn begin(network: &Network, start: &Start) -> Result<(Row, Started), Strin
     {
         return Err("a torrent's blocklist must be a file on this computer".into());
     }
-    let proxy = network.proxy.as_ref().map(|p| p.0.as_str());
-    // A swarm has no address of its own for the proxy's script to judge.
-    let proxy = swarm_proxy(proxy::route_for(proxy, "magnet:").as_deref())?;
+    let proxy = match &setup.proxy {
+        Some(own) => Some(own.0.clone()).filter(|p| !p.is_empty()),
+        // A swarm has no address of its own for the proxy's script to judge.
+        None => proxy::route_for(network.proxy.as_ref().map(|p| p.0.as_str()), "magnet:"),
+    };
+    let proxy = swarm_proxy(proxy.as_deref())?;
     let proxied = proxy.is_some();
     let source = match &start.source {
         Source::Url(link) => edm_torrent::Source::magnet(link, &start.trackers, proxied),
@@ -289,6 +313,7 @@ async fn begin(network: &Network, start: &Start) -> Result<(Row, Started), Strin
         info_hash: torrent.info_hash(),
         magnet,
         files: files.collect(),
+        listens: session.listen_addr(),
     };
     let row = Row {
         session,
@@ -353,22 +378,24 @@ fn welcome() -> Answer {
     }))
 }
 
-fn say(number: u64, answer: Answer) -> std::io::Result<()> {
-    write(
-        &rpc::write_line(&Message::Answer(number, answer)).or_else(|_| {
-            let why = failed("the torrent names more files than one answer can carry");
-            rpc::write_line(&Message::Answer(number, Err(why)))
-        }),
-    )
+fn say(
+    write: &mut impl FnMut(&str) -> std::io::Result<()>,
+    number: u64,
+    answer: Answer,
+) -> std::io::Result<()> {
+    let line = rpc::write_line(&Message::Answer(number, answer)).or_else(|_| {
+        let why = failed("the torrent names more files than one answer can carry");
+        rpc::write_line(&Message::Answer(number, Err(why)))
+    });
+    write(&line.map_err(unwritten)?)
 }
 
-fn write(line: &Result<String, Bad>) -> std::io::Result<()> {
-    let line = line
-        .as_ref()
-        .map_err(|bad| std::io::Error::other(format!("{bad:?}")))?;
-    let mut out = std::io::stdout().lock();
-    out.write_all(line.as_bytes())?;
-    out.flush()
+fn notice(notice: Notice) -> std::io::Result<String> {
+    rpc::write_line(&Message::Notice(notice)).map_err(unwritten)
+}
+
+fn unwritten(bad: Bad) -> std::io::Error {
+    std::io::Error::other(format!("{bad:?}"))
 }
 
 fn as_json(made: serde_json::Result<Value>) -> Answer {

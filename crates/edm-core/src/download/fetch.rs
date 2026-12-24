@@ -31,16 +31,13 @@ pub(super) async fn fetch_reporting(
         return Box::pin(fetch_reporting(client, &url, &options, report)).await;
     }
 
-    if let Some((all, id)) = crate::connectors::runs(url, options) {
-        let through = crate::torrent::download_through(all, &id, url, options, report);
-        return Box::pin(through).await;
-    }
-
     /* A torrent is not fetched from a server at all — there is nothing to
      * probe, no length to split into ranges, no address to resume from. It
-     * takes a path of its own, before the probe a URL over HTTP would get. */
-    if crate::torrent::is_torrent(url) {
-        return crate::torrent::download_torrent(client, url, options, report).await;
+     * takes a path of its own, before the probe a URL over HTTP would get.
+     * So does any other link a connector fetches by itself. */
+    if crate::torrent::is_torrent(url) || crate::connectors::runs(url, options).is_some() {
+        let torrent = crate::torrent::download_torrent(client, url, options, report);
+        return Box::pin(torrent).await;
     }
     // FTP has no HTTP probe either: it asks the server itself.
     if crate::ftp::is_ftp(url) {

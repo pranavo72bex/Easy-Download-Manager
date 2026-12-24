@@ -7,7 +7,7 @@
 //! one when a link first needs it.
 
 use super::command::own_command;
-use super::linked::{ask_linked, linked, Linked};
+use super::linked::{ask_linked, linked, linked_engine, Linked};
 use super::manifest::Mode;
 use super::process::{Process, Trouble};
 use super::queue_item::Standing;
@@ -439,8 +439,16 @@ impl Connectors {
             data_dir: data.to_string_lossy().into_owned(),
             ..crate::lock(&self.hello).clone()
         };
-        if let (None, Some(connector)) = (&slot.chosen.found.folder, linked(id)) {
-            return Ok(Way::Linked(connector, Box::new(hello)));
+        if slot.chosen.found.folder.is_none() {
+            if let Some(connector) = linked(id) {
+                return Ok(Way::Linked(connector, Box::new(hello)));
+            }
+            if let Some(engine) = linked_engine(id) {
+                let process = Process::linked(engine, id, manifest.max_inflight, hello);
+                let process = Arc::new(process);
+                slot.process = Some(process.clone());
+                return Ok(Way::Stays(process));
+            }
         }
         let command = match &slot.chosen.found.folder {
             Some(folder) => {

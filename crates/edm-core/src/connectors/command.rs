@@ -13,8 +13,9 @@ use std::process::Stdio;
 use tokio::io::{
     AsyncBufReadExt as _, AsyncRead, AsyncReadExt as _, AsyncWriteExt as _, BufReader,
 };
-use tokio::process::{Child, ChildStdin, Command};
+use tokio::process::{Child, Command};
 use tokio::sync::mpsc;
+use tokio::task::JoinSet;
 
 /// The longest log; then it is begun again.
 const LONGEST_LOG: usize = 1024 * 1024;
@@ -31,11 +32,29 @@ pub struct Program {
     pub secrets: Vec<String>,
 }
 
-/// A program that runs: ended when `child` is let go.
+/// A connector that runs: ended when `held` is let go.
 pub(super) struct Running {
-    pub child: Child,
-    pub input: ChildStdin,
+    pub held: Held,
+    /// What it is told; letting this go is the end of its input.
+    pub input: mpsc::UnboundedSender<String>,
     pub lines: mpsc::Receiver<Result<Vec<u8>, Bad>>,
+}
+
+/// What holds a running connector.
+pub(super) enum Held {
+    Program(Box<Child>),
+    /// One linked in: a task of EDM's own.
+    Linked(JoinSet<()>),
+}
+
+impl Held {
+    /// Waits for it to end by itself.
+    pub async fn wait(&mut self) {
+        match self {
+            Self::Program(child) => drop(child.wait().await),
+            Self::Linked(task) => drop(task.join_next().await),
+        }
+    }
 }
 
 impl Program {
@@ -50,14 +69,23 @@ impl Program {
             .command
             .spawn()
             .map_err(|e| Trouble::NotStarted(e.to_string()))?;
-        let (Some(input), Some(output), Some(errors)) =
+        let (Some(mut stdin), Some(output), Some(errors)) =
             (child.stdin.take(), child.stdout.take(), child.stderr.take())
         else {
             return Err(Trouble::Ended);
         };
         tokio::spawn(keep_log(errors, self.log, self.secrets));
+        // Written by a task of its own: a connector that does not read must not stop the watch.
+        let (input, mut to_write) = mpsc::unbounded_channel::<String>();
+        tokio::spawn(async move {
+            while let Some(line) = to_write.recv().await {
+                if stdin.write_all(line.as_bytes()).await.is_err() {
+                    break;
+                }
+            }
+        });
         Ok(Running {
-            child,
+            held: Held::Program(Box::new(child)),
             input,
             lines: read_lines(output),
         })

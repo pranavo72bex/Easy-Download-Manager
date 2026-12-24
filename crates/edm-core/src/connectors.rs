@@ -25,11 +25,12 @@ pub(crate) use fetch::{resolved, runs, telling};
 pub use found::{found, Found};
 pub use install::{install, uninstall};
 pub(crate) use linked::ask;
-pub use linked::{set_linked, Linked};
+pub use linked::{set_linked, set_linked_engine, Linked, LinkedEngine};
 pub use once::ask_once;
 pub use process::{Process, Trouble};
 pub use registry::{Chosen, Connectors, Tried};
 pub(crate) use resolved::READS_PAGES;
+pub(crate) use resolved::RUNS_TORRENTS;
 pub use row::Row;
 pub use template::begin;
 

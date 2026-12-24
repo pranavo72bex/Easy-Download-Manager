@@ -154,6 +154,7 @@ fn each_message_reads_back() {
             path: "Sintel/a.mkv".into(),
             len: 9,
         }],
+        listens: Some(([127, 0, 0, 1], 6881).into()),
     });
     result_back(Done { done: true });
 }

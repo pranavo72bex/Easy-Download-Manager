@@ -7,6 +7,7 @@
 //! what [`ConnectorSession::step`] says; [`Process`] is the way to that task.
 
 use super::command::{Program, Running};
+use super::linked::{start_engine, LinkedEngine};
 use super::queue_item::Standing;
 use super::row::Stands;
 use super::rpc::{self, Bad, Fault, Hello, Message, Notice, Request, Welcome};
@@ -16,7 +17,6 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::AsyncWriteExt as _;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
 
@@ -85,7 +85,7 @@ struct Ask {
 enum Job {
     /// EDM closes: it is ended, by force once so long has passed.
     End(Duration),
-    Ask(Ask),
+    Ask(Box<Ask>),
     Cancel(u64),
     /// How this row stands is told here from now on.
     Row(u64, watch::Sender<Stands>),
@@ -110,6 +110,20 @@ impl Drop for Cancel<'_> {
 impl Process {
     /// Starts `program` as the connector `id`, at most `max_inflight` requests at once.
     pub fn start(program: Program, id: &str, max_inflight: u32, hello: Hello) -> Self {
+        Self::over(|| program.start(), id, max_inflight, hello)
+    }
+
+    /// The same for one linked in: no process is started, and all else is alike.
+    pub(super) fn linked(engine: LinkedEngine, id: &str, max_inflight: u32, hello: Hello) -> Self {
+        Self::over(move || Ok(start_engine(engine)), id, max_inflight, hello)
+    }
+
+    fn over(
+        start: impl FnOnce() -> Result<Running, Trouble> + Send + 'static,
+        id: &str,
+        max_inflight: u32,
+        hello: Hello,
+    ) -> Self {
         let (jobs, taken) = mpsc::unbounded_channel();
         let (session, _) = ConnectorSession::new(max_inflight).step(Event::Start);
         let keeper = Keeper {
@@ -121,7 +135,7 @@ impl Process {
             rested: Arc::default(),
         };
         let rested = keeper.rested.clone();
-        tokio::spawn(keeper.run(program, hello, taken));
+        tokio::spawn(keeper.run(start, hello, taken));
         Self {
             jobs,
             next: std::sync::atomic::AtomicU64::new(1),
@@ -165,12 +179,12 @@ impl Process {
         let number = self.next.fetch_add(1, Ordering::Relaxed);
         let (answer, answered) = oneshot::channel();
         // Where it has ended this is dropped, and `answered` with it.
-        let _ = self.jobs.send(Job::Ask(Ask {
+        let _ = self.jobs.send(Job::Ask(Box::new(Ask {
             number,
             request,
             said,
             answer,
-        }));
+        })));
         (number, answered)
     }
 
@@ -201,8 +215,13 @@ struct Keeper {
 }
 
 impl Keeper {
-    async fn run(mut self, program: Program, hello: Hello, mut jobs: mpsc::UnboundedReceiver<Job>) {
-        let why = match program.start() {
+    async fn run(
+        mut self,
+        start: impl FnOnce() -> Result<Running, Trouble> + Send,
+        hello: Hello,
+        mut jobs: mpsc::UnboundedReceiver<Job>,
+    ) {
+        let why = match start() {
             Ok(running) => self.talk(running, hello, &mut jobs).await,
             Err(why) => why,
         };
@@ -231,19 +250,10 @@ impl Keeper {
         jobs: &mut mpsc::UnboundedReceiver<Job>,
     ) -> Trouble {
         let Running {
-            mut child,
-            mut input,
+            mut held,
+            input: write,
             mut lines,
         } = running;
-        // Written by a task of its own: a connector that does not read must not stop the watch.
-        let (write, mut to_write) = mpsc::unbounded_channel::<String>();
-        tokio::spawn(async move {
-            while let Some(line) = to_write.recv().await {
-                if input.write_all(line.as_bytes()).await.is_err() {
-                    break;
-                }
-            }
-        });
         let greeting = Message::Ask(0, Box::new(Request::Hello(hello)));
         match rpc::write_line(&greeting) {
             Ok(line) => drop(write.send(line)),
@@ -267,7 +277,7 @@ impl Keeper {
             };
             tokio::select! {
                 job = jobs.recv() => match job {
-                    Some(Job::Ask(ask)) => self.asked(ask),
+                    Some(Job::Ask(ask)) => self.asked(*ask),
                     Some(Job::Row(row, tell)) => drop(self.rows.insert(row, tell)),
                     Some(Job::Cancel(number)) => self.cancel(number, &write),
                     end @ (None | Some(Job::End(_))) => {
@@ -275,7 +285,7 @@ impl Keeper {
                         self.step(Event::Stop);
                         // The end of its input asks it to stop; then it is ended.
                         drop(write);
-                        let _ = tokio::time::timeout(within, child.wait()).await;
+                        let _ = tokio::time::timeout(within, held.wait()).await;
                         return Trouble::Ended;
                     }
                 },
@@ -316,7 +326,7 @@ impl Keeper {
                         jobs.close();
                         self.step(Event::Stop);
                         drop(write);
-                        let _ = tokio::time::timeout(GRACE, child.wait()).await;
+                        let _ = tokio::time::timeout(GRACE, held.wait()).await;
                         return Trouble::Ended;
                     }
                     if !self.late(&write) {

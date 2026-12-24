@@ -12,7 +12,7 @@
 //! It is an engine too (`engine.start` and the rest): a row is two files of 64 bytes, its name (what
 //! follows the link's last `=`) over and over, written a little at a time into its folder from
 //! where they end. With `halfway` in the link it ends with half written, where it began with none;
-//! with `silent` it says no status; with `outside` its files are named outside its folder.
+//! with `silent` it says no status, with `seldom` one in 1.1 seconds, of 32 bytes more; with `outside` its files are named outside its folder.
 //! With `--once`, or as a program named `once`, it is one of the short form. It says `ended` on
 //! standard error when its input ends.
 
@@ -179,6 +179,11 @@ fn run(row: u64, url: &str, name: &[u8], dir: &Path) {
     let has =
         |file: usize| std::fs::metadata(dir.join(FILES[file])).map_or(0, |m| m.len() as usize);
     let all: Vec<usize> = (0..FILES.len()).collect();
+    let (some, pause) = if url.contains("seldom") {
+        (32, 1100)
+    } else {
+        (4, 20)
+    };
     let fresh = all.iter().all(|&file| has(file) == 0);
     loop {
         let Some(asked) = rows().get(&row).cloned() else {
@@ -198,7 +203,7 @@ fn run(row: u64, url: &str, name: &[u8], dir: &Path) {
                 .copied()
                 .cycle()
                 .skip(at % name.len().max(1))
-                .take(4)
+                .take(some)
                 .collect();
             let written = std::fs::OpenOptions::new()
                 .create(true)
@@ -222,7 +227,7 @@ fn run(row: u64, url: &str, name: &[u8], dir: &Path) {
             let params = format!(r#"{{"row":{row},"state":"{state}",{counts}}}"#);
             println!(r#"{{"jsonrpc":"2.0","method":"engine.status","params":{params}}}"#);
         }
-        std::thread::sleep(Duration::from_millis(20));
+        std::thread::sleep(Duration::from_millis(pause));
     }
 }
 
