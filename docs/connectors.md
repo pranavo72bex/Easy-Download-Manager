@@ -159,7 +159,7 @@ tell your phone. It may leave `matchers` out if it does nothing else.
 
 It is started for each one, and reads this line in place of a link's:
 
-```json
+```text
 {"finished": {"name": "a.zip", "path": "/home/me/Downloads/a.zip", "size": 7, "url": "https://example.com/a.zip"}, "settings": {}}
 ```
 
