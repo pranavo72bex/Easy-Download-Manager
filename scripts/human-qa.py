@@ -2458,6 +2458,7 @@ def torrent_row_commands():
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False}), encoding="utf-8")
+    held = clipboard_held()
     edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
@@ -2497,6 +2498,9 @@ def torrent_row_commands():
             edm.quit()
         except Exception:
             edm.proc.kill()
+        # Left there, the next Add URL would open with the magnet and have it read.
+        clipboard_held()
+        clipboard_restore(held)
 
 
 def speed_limit_while_present():
