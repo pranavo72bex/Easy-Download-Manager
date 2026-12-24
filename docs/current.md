@@ -199,3 +199,23 @@ files. It does not:
   the list has changed since change number `since`, or after `within` seconds (60 at most), so a
   script need not keep asking `queue.list`. The read-only token may call it; the window is not
   woken for it, and it is not answered inside a `batch` (`edm-desktop-base/src/run/control.rs`).
+- 2026-12-24: on a computer, torrents are run by the connector "BitTorrent" in Options ›
+  Connectors, EDM's own program started a second time at the first torrent. It comes switched on,
+  stays while a torrent downloads or shares, and ends a minute after it has nothing left to do.
+  Switched off, its torrents wait and say "Needs the BitTorrent connector, which is off". A torrent
+  begun in 0.10.7 goes on where it was. On Android the engine is still inside EDM.
+- 2026-12-24: why the macOS arm64 program grew from 19,952,080 bytes (commit `f5c9d42d`,
+  2026-11-11) to 23,790,280 (`b9053e84`). It was 24,844,960 at its largest recorded, and 0.10.7's
+  24,043,776 is the size it is held to (`scripts/binary-size.json`). Code by crate, from
+  `cargo bloat --release -p edm-gpui --crates`, each growth over 200 KB:
+  - The drawing (`gpui` +307 KB) is built for speed, not size, since 2026-11-12, as are `taffy`,
+    `tokio`, `hyper` and `rustls`: 1,513,680 bytes in all when it was done (`8b79422b`), for 5%
+    fewer instructions a download.
+  - The window (`edm_gpui` +376 KB): some 1 MB of source more, most of it the dialogs, the list
+    and the pages of Options, now all drawn by GPUI.
+  - The shell (`edm_shell` +239 KB): the lists, the settings, backup and the connectors' choices.
+  - The script reader YouTube's player needs (`edm_js` +266 KB): one file of 54 KB of source in the
+    core then, a crate of its own that knows far more of the language now.
+  - The standard library (+614 KB): most likely its generic code made again for all of the above;
+    this one is inferred, not measured.
+  Taken out again: the English kept once a language (594,416 bytes, `8fcd00cb`).
