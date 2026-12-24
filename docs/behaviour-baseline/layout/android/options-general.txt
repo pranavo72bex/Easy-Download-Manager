@@ -23,6 +23,7 @@
 "Downloads" 48 232.5 124 255
 "Advanced" 48 295.5 116 318
 "Sign-ins" 48 345.5 116 368
+"Collapse sidebar" 8 508 199 536
 "General" 228 68 752 99.5
 "Auto-saved" 781 71 853 90.5
 "Appearance & Language" 240 121.5 848 141

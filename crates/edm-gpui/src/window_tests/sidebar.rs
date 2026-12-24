@@ -151,3 +151,31 @@ fn the_kinds_group_is_headed_categories_and_keeps_an_old_shut() {
         "the old heading kept"
     );
 }
+
+/// The side panel's switch is under Options: Collapse sidebar in the panel, its picture alone in
+/// the rail, at one place, so a second click there undoes the first.
+#[test]
+fn the_side_panel_is_opened_and_closed_from_under_options() {
+    let world = world();
+    let mut h = world.harness();
+    h.until_shown("Collapse sidebar");
+    let row = h.bounds_of("Collapse sidebar");
+    assert!(
+        row.top() > h.bounds_of("Main queue").bottom(),
+        "at the panel's foot, not in the title bar"
+    );
+    let at = gpui::point(row.left() + gpui::px(16.0), row.center().y);
+    h.drag(at, at, true);
+    h.until("the rail", |h| {
+        !h.view(|view| view.layout.show_sidebar)
+            && h.shows("Expand sidebar")
+            && !h.shows("Collapse sidebar")
+    });
+    h.until("the rail's switch at the same place", |h| {
+        h.bounds_of("Expand sidebar").contains(&at)
+    });
+    h.drag(at, at, true);
+    h.until("the panel", |h| {
+        h.view(|view| view.layout.show_sidebar) && h.shows("Collapse sidebar")
+    });
+}

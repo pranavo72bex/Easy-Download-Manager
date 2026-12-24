@@ -240,10 +240,6 @@ pub fn titlebar(
                 .flex()
                 .map(crate::window::mirror::row)
                 .items_center()
-                // The side panel's switch on every system, a picture alone beside the traffic
-                // lights on macOS (the maintainer, 2026-12-14: "you remove the side pannel open
-                // button in desktop mode").
-                .child(sidebar_button(view.layout.show_sidebar, theme, cx))
                 // On macOS, where the menus' titles are the system's bar's, the window's title is the
                 // place shown, as Finder titles its window with the folder shown (the maintainer's
                 // choice of 2026-11-26, "Page title", read as Finder reads it): "All downloads", a kind,
@@ -637,42 +633,8 @@ impl Downloads {
     }
 }
 
-/// A button of the bar (the side panel's switch, the search shut): its width and height, and
-/// its corners, one for both; its picture a toolbar button's (`native::ICON_TOOL`).
-const BAR_BUTTON: f32 = 28.0;
-const BAR_BUTTON_HEIGHT: f32 = 26.0;
+/// The corners of the bar's search box.
 const BAR_CORNER: f32 = native::RADIUS + 1.0;
-
-/// The button that shows or hides the categories at the window's left, as
-/// the system's sidebar button: its symbol, a highlight under the pointer.
-fn sidebar_button(_shown: bool, theme: Theme, cx: &mut Context<Downloads>) -> impl IntoElement {
-    use edm_shell::app::commands::Command;
-    let words = t(Command::ToggleCategories.label());
-    div()
-        .id("sidebar-button")
-        .flex_none()
-        .w(px(BAR_BUTTON))
-        .h(px(BAR_BUTTON_HEIGHT))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(px(BAR_CORNER))
-        .hover(|b| b.bg(theme.control))
-        .tooltip(move |window, cx| {
-            gpui_component::tooltip::Tooltip::new(gpui::SharedString::from(words)).build(window, cx)
-        })
-        // Its own click: not the bar's, whose double-click zooms the window.
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .on_click(cx.listener(|view, _, _, cx| view.run(Command::ToggleCategories, cx)))
-        .child(
-            svg()
-                .path("icons/sidebar.svg")
-                .size(px(native::ICON_TOOL))
-                // The text's colour, as the toolbar's pictures under it: in the secondary
-                // colour it read as greyed.
-                .text_color(theme.text),
-        )
-}
 
 #[cfg(test)]
 mod tests {

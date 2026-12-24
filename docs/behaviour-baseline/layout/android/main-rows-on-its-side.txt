@@ -2,11 +2,11 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 915x412]
-"Tasks" 48 7 90 29.5
-"File" 106 7 140 29.5
-"Downloads" 156 7 232 29.5
-"View" 248 7 282 29.5
-"Help" 298 7 332 29.5
+"Tasks" 20 7 62 29.5
+"File" 78 7 112 29.5
+"Downloads" 128 7 204 29.5
+"View" 220 7 254 29.5
+"Help" 270 7 304 29.5
 "Add URL" 672 53.5 723 73
 "Resume" 755 54.5 773 72.5
 "Stop" 797 54.5 815 72.5
@@ -21,8 +21,7 @@
 "1" 275 243.5 283 263
 "Archives" 48 290 116 312.5
 "1" 275 291.5 283 311
-"Unfinished" 48 354 133 376
-"3" 275 355.5 283 375
+"Collapse sidebar" 8 344 291 372
 "File name" 312 98.5 377 118
 "Size" 604.5 98.5 633.5 118
 "Status" 649.5 98.5 693.5 118

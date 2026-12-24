@@ -1093,5 +1093,7 @@
  "No video found": "Aucune vidéo trouvée",
  "Bot check needed": "Vérification anti-robot",
  "Video unavailable": "Vidéo indisponible",
- "More places": "Autres emplacements"
+ "More places": "Autres emplacements",
+ "Collapse sidebar": "Réduire le panneau",
+ "Expand sidebar": "Ouvrir le panneau"
 }
