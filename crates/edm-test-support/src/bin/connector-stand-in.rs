@@ -9,10 +9,18 @@
 //! `three&to=`: three of them),
 //! `hang`, `end`, `rubbish`, `long` (a line of 9 MiB) `noise` (1 MiB on standard error first)
 //! or `chatty` (30 lines there).
+//! It is an engine too (`engine.start` and the rest): a row is two files of 64 bytes, its name (what
+//! follows the link's last `=`) over and over, written a little at a time into its folder from
+//! where they end. With `halfway` in the link it ends with half written, where it began with none;
+//! with `silent` it says no status.
 //! With `--once`, or as a program named `once`, it is one of the short form. It says `ended` on
 //! standard error when its input ends.
 
+use std::collections::BTreeMap;
 use std::io::{BufRead as _, Write as _};
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 fn main() -> std::io::Result<()> {
     let named = |a: &String| {
@@ -32,6 +40,11 @@ fn main() -> std::io::Result<()> {
         if line.contains("\"connector.hello\"") {
             text(&line, "locale").clone_into(&mut locale);
             let result = r#"{"protocol":1,"id":"test.stand-in"}"#;
+            writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
+            continue;
+        }
+        if line.contains("\"engine.") {
+            let result = engine(&line);
             writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
             continue;
         }
@@ -94,6 +107,136 @@ fn main() -> std::io::Result<()> {
     Ok(())
 }
 
+/// The files of a row, and the length of each.
+const FILES: [&str; 2] = ["one.bin", "two.bin"];
+const LEN: usize = 64;
+
+/// What EDM last asked of a row.
+#[derive(Clone, Default)]
+struct Row {
+    paused: bool,
+    /// The files' places to write; empty is all of them.
+    only: Vec<usize>,
+}
+
+static ROWS: Mutex<BTreeMap<u64, Row>> = Mutex::new(BTreeMap::new());
+
+fn rows() -> MutexGuard<'static, BTreeMap<u64, Row>> {
+    ROWS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Does what an `engine.` line asks; its answer.
+fn engine(line: &str) -> String {
+    let Some(row) = number_of(line, "row") else {
+        return "{}".into();
+    };
+    let done = |done: bool| format!(r#"{{"done":{done}}}"#);
+    let pause = |to: bool| {
+        let mut rows = rows();
+        let was = rows
+            .get_mut(&row)
+            .map(|r| std::mem::replace(&mut r.paused, to));
+        done(was == Some(!to))
+    };
+    if line.contains("\"engine.start\"") {
+        let url = text(line, "url").to_owned();
+        let name = url.rsplit('=').next().unwrap_or_default().to_owned();
+        let dir = PathBuf::from(text(line, "dir").replace(r"\\", r"\"));
+        let (paused, only) = (false, places(line));
+        rows().insert(row, Row { paused, only });
+        let files = FILES.map(|path| format!(r#"{{"path":"{path}","len":{LEN}}}"#));
+        let files = files.join(",");
+        let started = format!(
+            r#"{{"name":"{name}","info_hash":"{row:040}","magnet":"{url}","files":[{files}]}}"#
+        );
+        std::thread::spawn(move || run(row, &url, name.as_bytes(), &dir));
+        return started;
+    }
+    if line.contains("\"engine.pause\"") {
+        return pause(true);
+    }
+    if line.contains("\"engine.resume\"") {
+        return pause(false);
+    }
+    if line.contains("\"engine.reannounce\"") {
+        return done(rows().get(&row).is_some_and(|r| !r.paused));
+    }
+    if line.contains("\"engine.select_files\"") {
+        if let Some(asked) = rows().get_mut(&row) {
+            asked.only = places(line);
+        }
+    }
+    if line.contains("\"engine.remove\"") {
+        rows().remove(&row);
+        // Its files are left whatever is asked: EDM's own staging folder goes with the row.
+    }
+    "{}".into()
+}
+
+/// Writes a row's files until it is removed, saying how it stands at each step.
+fn run(row: u64, url: &str, name: &[u8], dir: &Path) {
+    let has =
+        |file: usize| std::fs::metadata(dir.join(FILES[file])).map_or(0, |m| m.len() as usize);
+    let all: Vec<usize> = (0..FILES.len()).collect();
+    let fresh = all.iter().all(|&file| has(file) == 0);
+    loop {
+        let Some(asked) = rows().get(&row).cloned() else {
+            return;
+        };
+        let wanted = if asked.only.is_empty() {
+            &all
+        } else {
+            &asked.only
+        };
+        let total = wanted.len() * LEN;
+        let next = wanted.iter().find(|&&file| has(file) < LEN);
+        if let (Some(&file), false) = (next, asked.paused) {
+            let at = has(file);
+            let bytes: Vec<u8> = name
+                .iter()
+                .copied()
+                .cycle()
+                .skip(at % name.len().max(1))
+                .take(4)
+                .collect();
+            let written = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(dir.join(FILES[file]))
+                .and_then(|mut to| to.write_all(&bytes));
+            if written.is_err() || bytes.is_empty() {
+                return;
+            }
+        }
+        let progress: usize = wanted.iter().map(|&file| has(file)).sum();
+        if url.contains("halfway") && fresh && progress * 2 >= total {
+            std::process::exit(1);
+        }
+        let state = if asked.paused { "paused" } else { "live" };
+        let finished = progress == total;
+        let counts = format!(
+            r#""progress_bytes":{progress},"uploaded_bytes":0,"total_bytes":{total},"finished":{finished}"#
+        );
+        if !url.contains("silent") {
+            let params = format!(r#"{{"row":{row},"state":"{state}",{counts}}}"#);
+            println!(r#"{{"jsonrpc":"2.0","method":"engine.status","params":{params}}}"#);
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// The places after `only`; none where it is `null` or not there.
+fn places(line: &str) -> Vec<usize> {
+    line.split_once("\"only\":[")
+        .and_then(|(_, after)| after.split_once(']'))
+        .map(|(all, _)| {
+            all.split(',')
+                .filter_map(|n| n.trim().parse().ok())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Answers one line. The words here: `hang`, `end`, `error`, `env` (how many of EDM's variables it was
 /// given, as the file's name) and `tell` (its line, on standard error).
 fn once() -> std::io::Result<()> {
@@ -126,7 +269,12 @@ fn number(line: &str) -> Option<u64> {
     if line.contains("\"connector.cancel\"") {
         return None;
     }
-    let after = line.split_once("\"id\":")?.1;
+    number_of(line, "id")
+}
+
+/// The number called `name`.
+fn number_of(line: &str, name: &str) -> Option<u64> {
+    let after = line.split_once(&format!("\"{name}\":"))?.1;
     let end = after.find(|c: char| !c.is_ascii_digit())?;
     after[..end].parse().ok()
 }
