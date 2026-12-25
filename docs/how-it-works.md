@@ -444,6 +444,16 @@ at once rather than at the next half-second poll), answers, and exits with
 the port the browser owns. It is one-way past `download.started`: the app's
 window is where the download is.
 
+**Links from the phone** (`edm-shell/src/from_phone.rs`; decided by the maintainer, 2026-12-25).
+Off at first; on, the computer listens on the home network (port 9667) and shows a random key of
+128 bits as letters, typed once on the phone. Every message is sealed with it (ChaCha20-Poly1305)
+and refused if seen before: the computer opens each connection with 16 random bytes that the
+sealed message must be bound to, so nothing sent earlier opens again. A phone can only add links,
+which go in through the inbox as the browser's do; it can never read the list, a file or a
+setting. Anything else is closed without an answer, and so is a peer outside the private address
+ranges. Switching it off forgets the key. The key is kept as a password is, in the system's store
+where that works, and is in no exported settings and no backup.
+
 **Safari** (macOS) loads a web extension only from inside an app, and sends its
 native messages to that app's extension program rather than to a host. `scripts/safari-extension.sh`
 (`make build-safari`) puts `EDM Safari Extension.appex` into EDM.app/Contents/PlugIns: its

@@ -24,6 +24,7 @@ pub mod clicknload;
 pub mod connectors;
 mod error;
 pub mod firewall;
+pub mod from_phone;
 pub mod host;
 pub mod instance;
 pub mod lists;

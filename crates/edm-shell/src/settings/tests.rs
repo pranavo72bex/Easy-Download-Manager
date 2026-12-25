@@ -558,7 +558,17 @@ fn exported_settings_carry_no_password_and_imported_ones_keep_this_computers() {
     here.advanced.proxy.username = "proxyuser".into();
     here.advanced.proxy.password = proxy_kept.clone();
     here.downloads.on_complete = "their-program --flag".into();
+    here.browser.from_phone = true;
+    here.browser.phone_key = crate::from_phone::new_key();
     let file = here.exported();
+    assert!(!file.contains("phone"), "the phone's key or switch left in");
+    let backup = crate::backup::write(&here, &[], None).unwrap();
+    assert!(!backup.contains("phone"), "or in a backup");
+    let phone = (true, here.browser.phone_key.clone());
+    let read = here.imported(&file).unwrap().browser;
+    assert_eq!((read.from_phone, read.phone_key), phone);
+    let read = here.restored(&file).unwrap().0.browser;
+    assert_eq!((read.from_phone, read.phone_key), phone);
     assert!(!file.contains(&kept), "a password left in the file");
     assert!(!file.contains("e.com/a.zip"), "history left in the file");
     assert!(
@@ -990,6 +1000,26 @@ fn with_passwords() -> Settings {
     settings.advanced.proxy.username = "bob".into();
     settings.advanced.proxy.password = proxy_password();
     settings
+}
+
+/// The phone's key goes to the store as a password does, is read back only while links from the
+/// phone are on, and is forgotten there once they are off.
+#[test]
+fn the_phones_key_is_kept_in_the_store_and_forgotten_when_off() {
+    let store = edm_core::secretstore::MemoryStore::default();
+    let mut on = Settings::default();
+    on.browser.from_phone = true;
+    on.browser.phone_key = crate::from_phone::new_key();
+    let mut file = on.clone();
+    assert_eq!(file.move_passwords_to(&store, "ns"), None);
+    assert!(file.browser.phone_key.is_empty());
+    let mut read = file.clone();
+    read.take_passwords_from(&store, "ns");
+    assert_eq!(read.browser.phone_key, on.browser.phone_key);
+
+    Settings::default().move_passwords_to(&store, "ns");
+    file.take_passwords_from(&store, "ns");
+    assert!(file.browser.phone_key.is_empty());
 }
 
 /// Asking the store starts a program (57 ms of a Mac's start): not without a proxy's user name.

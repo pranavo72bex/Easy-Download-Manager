@@ -21,6 +21,7 @@ pub(super) fn browser(
     click_keys(p, &c);
     panel_and_sign_in(p, cx, &c);
     click_n_load(o, p, cx);
+    from_phone(o, p, cx);
 }
 
 /// Click'n'Load: links a web page hands to EDM on this computer's port 9666 (contract row B92).
@@ -36,6 +37,42 @@ fn click_n_load(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
         |s| s.browser.click_n_load = !s.browser.click_n_load,
     );
     p.hint(t("Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port."));
+}
+
+/// Links the person's own phone sends over the home network: the switch and, while it is on, what
+/// is entered on the phone once.
+fn from_phone(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
+    p.section(t("Links from your phone"));
+    let on = o.draft.browser.from_phone;
+    check(
+        p,
+        cx,
+        "from-phone",
+        t("Take links that your phone sends over the home network"),
+        on,
+        true,
+        |s| {
+            let b = &mut s.browser;
+            b.from_phone = !b.from_phone;
+            b.phone_key = if b.from_phone {
+                edm_shell::from_phone::new_key()
+            } else {
+                String::new()
+            };
+        },
+    );
+    p.hint(t("On, EDM listens on the home network for a phone that has this computer’s key. The phone can only add links; it cannot see your downloads, files or settings. Turning it off forgets the key."));
+    if !on {
+        return;
+    }
+    let addresses: Vec<String> = edm_core::interfaces()
+        .iter()
+        .map(|found| found.address.to_string())
+        .collect();
+    if !addresses.is_empty() {
+        p.words(&tf("This computer’s address: {}", &[&addresses.join(", ")]));
+    }
+    p.words(&tf("Key: {}", &[&o.draft.browser.phone_key]));
 }
 
 /// Each browser with whether its extension has talked to EDM, and Add where it has not.

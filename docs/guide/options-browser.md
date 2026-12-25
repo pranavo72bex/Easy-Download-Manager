@@ -78,3 +78,13 @@ browser** is off.
   off until you turn it on. Only this computer can reach the port." Plain
   lists and encrypted ones are read; container files (DLC, CCF, RSDF) are
   not. A request that does not name this computer as its address is refused.
+
+## Links from your phone
+
+- **Take links that your phone sends over the home network:** "On, EDM
+  listens on the home network for a phone that has this computer’s key. The
+  phone can only add links; it cannot see your downloads, files or settings.
+  Turning it off forgets the key." While it is on, two lines say what is
+  entered on the phone once: "This computer’s address: …" and "Key: …". EDM
+  listens on port 9667; a firewall that asks must allow it. Turning it on
+  again makes a new key, so the phone is given that one.

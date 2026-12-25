@@ -195,7 +195,7 @@ pub fn tab_settings(tab: Tab) -> Vec<&'static str> {
             "double_click",
             "on_close",
         ],
-        Tab::FileTypes => &["catch"],
+        Tab::FileTypes => &["catch", "click_n_load", "from_phone", "phone_key"],
         Tab::SaveTo => &[
             "categorize",
             "category_folders",

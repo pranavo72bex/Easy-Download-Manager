@@ -153,13 +153,16 @@ fn ctrl_tab_moves_from_page_to_page() {
 #[test]
 fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     use edm_desktop_base::options::{tab_settings, TABS};
-    // The two saved only while they are on.
-    let fresh = serde_json::to_value(edm_shell::Settings {
+    // Some are saved only while they are on.
+    let mut on = edm_shell::Settings {
         torrent_hide_identity: true,
         torrent_no_upnp: true,
         ..Default::default()
-    })
-    .unwrap();
+    };
+    on.browser.click_n_load = true;
+    on.browser.from_phone = true;
+    on.browser.phone_key = "ab".repeat(16);
+    let fresh = serde_json::to_value(&on).unwrap();
     for (tab, _) in TABS {
         for key in tab_settings(tab) {
             assert!(fresh.get(key).is_some(), "{key} is no setting");
@@ -170,6 +173,7 @@ fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     changed.downloads.connections = 9;
     changed.general.theme = "dark".into();
     changed.browser.catch.extensions = vec!["zzz".into()];
+    changed.browser.click_n_load = true;
     let mut h = world.harness_with(changed);
     open_options(&mut h);
     tab(&mut h, "Downloads");
@@ -185,6 +189,7 @@ fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     let (draft, types) = h.dialog(|o: &mut Options, _, _| (o.draft.clone(), o.typed.types.clone()));
     let restored = defaults.browser.catch.extensions;
     assert_eq!(draft.browser.catch.extensions, restored);
+    assert!(!draft.browser.click_n_load, "links from sites stayed on");
     assert_eq!(types, restored.join(" "));
     h.key("escape", &[]);
 }

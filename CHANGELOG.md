@@ -10,6 +10,7 @@ the browser extension (`v*` tags) are versioned separately.
 - The browser extension leaves magnet links and `.torrent` files to the browser while no connector that is on takes them, and hides its panel on YouTube while "Video pages" is off.
 - **Paste to download:** with one link copied, Ctrl+V (⌘V on a Mac) on the list starts it at once.
 - **Long lists:** typing a letter to find a download no longer freezes the window (over 7 seconds with 10,000 downloads on a Mac), and EDM at rest works no harder for a long list than a short one.
+- Options › Browser has **Links from your phone**, off at first: on, EDM takes links over the home network from a phone that has the computer's key.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
 
 ## App 0.10.8

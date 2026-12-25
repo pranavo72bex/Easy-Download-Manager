@@ -337,6 +337,35 @@ fn click_n_load_is_off_until_its_switch_is_turned_on() {
     assert!(!kept(&mut h).browser.click_n_load);
 }
 
+/// Options › Browser › Links from your phone is off in a new EDM; its switch makes a key and shows
+/// it, and turned off again forgets it. The port is not opened here, as above.
+#[test]
+fn links_from_the_phone_are_off_until_turned_on_and_off_again_forget_the_key() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let new = kept(&mut h).browser;
+    assert!(!new.from_phone && new.phone_key.is_empty());
+    open_options(&mut h);
+    h.dialog(|o: &mut crate::options::Options, _, cx| {
+        o.instant = false;
+        cx.notify();
+    });
+    tab(&mut h, "Browser");
+    let switch = "Take links that your phone sends over the home network";
+    h.reveal(switch);
+    let key = |h: &mut Harness| {
+        h.dialog::<crate::options::Options, _>(|o, _, _| o.draft.browser.phone_key.clone())
+    };
+    h.click(switch);
+    let made = key(&mut h);
+    assert!(edm_shell::from_phone::is_key(&made));
+    h.reveal(&format!("Key: {made}"));
+    h.click(switch);
+    assert!(key(&mut h).is_empty());
+    h.click("Cancel");
+}
+
 /// "Only while I’m at the computer" under the speed limit is kept from Options:
 /// off for a new EDM, on after a click, off again after another.
 #[test]

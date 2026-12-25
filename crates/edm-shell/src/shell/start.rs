@@ -124,10 +124,14 @@ fn engine_wide(settings: &Settings) -> Option<String> {
     // Click'n'Load's port, open only while the person has it on.
     let clicknload =
         crate::clicknload::apply(settings.browser.click_n_load, crate::settings::home()).err();
-    match (network, clicknload) {
-        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
-        (a, b) => a.or(b),
-    }
+    let browser = &settings.browser;
+    let key = browser.from_phone.then_some(browser.phone_key.as_str());
+    let from_phone = crate::from_phone::apply(key, crate::settings::home()).err();
+    let wrong: Vec<String> = [network, clicknload, from_phone]
+        .into_iter()
+        .flatten()
+        .collect();
+    (!wrong.is_empty()).then(|| wrong.join("; "))
 }
 
 /// The engine's program-wide settings the saved `settings` describe.

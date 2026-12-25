@@ -127,6 +127,11 @@ for two minutes, and hands it to the app with that one download, so the app can 
 form to the same address. The app keeps it in memory with the download and never writes it to
 disk; once EDM is closed it is gone, and the download is started again from its page.
 
+**Your phone.** With Options › Browser › "Take links that your phone sends over
+the home network" on (off at first), EDM listens on port 9667 for devices on your
+own network. Only one with the key shown there is answered, it can only add
+links, and what it sends is encrypted. Turning it off forgets the key.
+
 **On this computer only.** EDM listens on no network address by default. Started
 with `--control` (or `--headless --control`), it opens a port on the loopback
 address (`127.0.0.1`), which only programs on this computer can reach, and only

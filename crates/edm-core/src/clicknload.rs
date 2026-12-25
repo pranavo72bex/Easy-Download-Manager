@@ -73,7 +73,7 @@ pub fn offer(path: &str, fields: &[(String, String)]) -> Result<Offer, String> {
 
 /// The links among the lines of `text`: each an address with a scheme EDM downloads, once, at
 /// most [`MOST_LINKS`].
-fn links_in(text: &str) -> Vec<String> {
+pub fn links_in(text: &str) -> Vec<String> {
     let mut links: Vec<String> = Vec::new();
     for line in text.split(['\r', '\n', '\0']) {
         let line = line.trim();
