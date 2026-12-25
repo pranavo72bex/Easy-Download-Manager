@@ -119,3 +119,50 @@ fn the_usage_names_every_switch_orders_reads() {
         );
     }
 }
+
+/// The contract's B126: scripts rely on these from 1.0 on. A word may be added here, never taken
+/// out or renamed.
+#[test]
+fn the_words_of_the_command_line_stay() {
+    for line in [
+        "--save-to Videos https://example.com/a.zip",
+        "--name a.zip https://example.com/a.zip",
+        "--later https://example.com/a.zip",
+        "--queue Nightly https://example.com/a.zip",
+        "--quiet https://example.com/a.zip",
+        "--start-queue",
+        "--new-download",
+        "--when-done nothing",
+        "--when-done exit",
+        "--when-done sleep",
+        "--when-done hibernate",
+        "--when-done shutdown",
+        "--hidden",
+        "--headless",
+        "--register",
+        "--unregister",
+        "--version",
+        "--help",
+    ] {
+        let args = words(line);
+        assert!(!matches!(Mode::parse(&args), Mode::Typo(_)), "{line:?}");
+        assert!(super::USAGE.contains(&args[0]), "{line:?}");
+    }
+}
+
+/// The contract's B127: 0 done, 1 EDM could not (held in edm-shell's
+/// `register_and_unregister_on_the_command_line_write_and_remove_the_manifests`), 2 the words were
+/// not understood.
+#[test]
+fn the_exit_codes_stay() {
+    for (line, code) in [
+        ("--version", 0),
+        ("--help", 0),
+        ("lst", 2),
+        ("--headless lst", 2),
+        ("--register not-an-extension", 2),
+    ] {
+        let args = words(line);
+        assert_eq!(Mode::parse(&args).run(&args), Some(code), "{line:?}");
+    }
+}

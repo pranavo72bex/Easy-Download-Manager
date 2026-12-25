@@ -200,3 +200,17 @@ Recorded 2026-10-29 from the merged `main`, where every row passed.
 | B122 | Switches it on again | The downloads that waited for it go on by themselves; one stopped by hand stays stopped. Added 2026-12-24, approved by the maintainer ("Yes, add the rows") | n/a |
 | B123 | Removes one of their own connectors in Options › Connectors | "Remove…" asks first; Remove ends its program and deletes its folder, its settings, its saved passwords and all it kept. The files it fetched stay, and so do its downloads in the list: an unfinished one waits, saying "Needs the … connector, which is not on this computer", and goes on once it is added again. EDM's own two have no Remove…. Added 2026-12-24, approved by the maintainer ("Yes, add the rows") | n/a |
 | B124 | Copies one link, and nothing else, and presses Ctrl+V (⌘V on a Mac) on the list | It is added and started at once, as Add URL's Download does (B02), with no window first; one already in the list, a playlist or a video in one is treated as Add URL treats it. Several links, or a link among other words, open "Links on the clipboard" (B67); with no link the status bar says "There are no links on the clipboard." In a text field the keys paste as ever. Added 2026-12-24 at the maintainer's words "P1: paste starts it, do what is best for our applicaiton" | not documented |
+
+## What does not change from 1.0
+
+A person's scripts, connectors and saved downloads may rely on these from version 1.0 on. Each is
+held by the test it names, not by `scripts/human-qa.py`. How one of them may grow: a new field or
+word is optional, and what was written without it means what it meant before; a new version number
+is read beside the old ones, never in their place.
+
+| ID | What a person relies on | What must stay true | Held by |
+|---|---|---|---|
+| B125 | The files an earlier EDM saved: the list, the settings, the sign-ins, half-finished downloads | EDM opens those of every released version, and a half-finished download goes on from what it had. Added 2026-12-25, approved by the maintainer ("yes to both") | `files_of_every_released_version_still_open` |
+| B126 | The words of the command line that `--help` names | Each keeps its name and its meaning; a new one may be added. Added 2026-12-25, approved by the maintainer ("yes to both") | `the_words_of_the_command_line_stay`, `each_command_line_is_one_mode` |
+| B127 | The command line's exit codes | 0: done, or handed to the EDM already running; 1: EDM could not do it; 2: the words were not understood. Added 2026-12-25, approved by the maintainer ("yes to both") | `the_exit_codes_stay`, `register_and_unregister_on_the_command_line_write_and_remove_the_manifests` (its 1) |
+| B128 | A connector written for an earlier version of the protocol | EDM takes every version from 1 up to its own, and a connector may leave out any field added since. Added 2026-12-25, approved by the maintainer ("yes to both") | `a_connector_of_an_older_version_is_taken`, `a_connector_may_leave_out_what_it_does_not_know` |
