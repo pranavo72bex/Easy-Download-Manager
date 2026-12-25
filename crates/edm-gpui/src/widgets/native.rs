@@ -662,19 +662,21 @@ pub fn close_front(cx: &mut gpui::App) {
 }
 /// gpui-component's own start. On a Mac its two fonts are named first: left at its
 /// defaults, it lists every font of the system to see that they are there, about 46 ms
-/// of every start, and every Mac has both.
+/// of every start, and every Mac has both. On Android they are named too: the component
+/// asks GPUI for fonts Android has not, and GPUI panics where none of its own
+/// stand-ins is there either.
 pub fn start_components(cx: &mut gpui::App) {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "android"))]
     {
         let mut theme = gpui_component::Theme::default();
-        theme.font_family = MAC_FONT.into();
-        // Only [`mono`] writes in it, and names the font itself.
-        theme.mono_font_family = MAC_FONT.into();
+        theme.font_family = SYSTEM_FONT.into();
+        // Only [`mono`] writes in it, and names the font itself on a Mac.
+        theme.mono_font_family = SYSTEM_FONT.into();
         cx.set_global(theme);
     }
     gpui_component::init(cx);
     // A theme made before `init` has no colours of its own yet.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "android"))]
     {
         let themes = gpui_component::ThemeRegistry::global(cx);
         let light = themes.default_light_theme().clone();
@@ -686,9 +688,11 @@ pub fn start_components(cx: &mut gpui::App) {
     gpui_component::Theme::sync_system_appearance(None, cx);
 }
 
-/// The system's own font, as GPUI resolves `.SystemUIFont` on a Mac.
+/// The system's own font, as GPUI resolves `.SystemUIFont` there.
 #[cfg(target_os = "macos")]
-const MAC_FONT: &str = ".AppleSystemUIFont";
+const SYSTEM_FONT: &str = ".AppleSystemUIFont";
+#[cfg(target_os = "android")]
+const SYSTEM_FONT: &str = "Roboto";
 
 /// The system's own monospaced font, for a digest, an address or links:
 /// gpui-component's choice per system. EDM brings no font: every word on
