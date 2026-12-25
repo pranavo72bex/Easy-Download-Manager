@@ -334,6 +334,7 @@ fn big_integers() {
         ("BigInt.asUintN(8, 257n)", "1"),
         ("BigInt.asIntN(8, 255n)", "-1"),
         ("(255n).toString(16)", "ff"),
+        ("(-35n).toString(36)", "-z"),
         ("7n / 2n", "3"),
         ("-7n % 3n", "-1"),
         ("1n < 2", "true"),
@@ -781,4 +782,23 @@ fn global_functions() {
         ("typeof eval", "undefined"),
     ]);
     throws("decodeURIComponent('%')", "URIError");
+}
+
+/// Scripts that once made the interpreter panic (found 2026-12-25).
+#[test]
+fn scripts_that_once_panicked_answer_as_a_browser_does() {
+    for radix in ["0", "1", "37", "99", "-1", "NaN"] {
+        let src = format!("var e; try {{ (98n).toString({radix}) }} catch (x) {{ e = x.name }} e");
+        assert_eq!(run(&src), "RangeError", "radix {radix}");
+    }
+    check(&[
+        ("/(?:(a\\1)a)+/.exec('aaaa').join()", "aaaa,a"),
+        ("/(?=..(bc))bc(?<=\\1)/.test('bcbd')", "false"),
+        (
+            "(() => { var r = /a/; return String(new RegExp(r, { toString() { r.lastIndex = 1; return 'g' } })) })()",
+            "/a/g",
+        ),
+    ]);
+    // Only that it does not panic: see the shortcut at `Inst::BackRef`.
+    run("/(?=..(bc))bc(?<=\\1)/.test('bcbc')");
 }
