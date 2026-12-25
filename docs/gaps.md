@@ -56,7 +56,7 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | G6 | 0.10.8 for computers (2026-12-24), 0.10.7 for Android and extension 3.7.0 (2026-12-23) are out, but not everywhere people get EDM | OPEN · person · S | Left: Edge Add-ons has not been sent 3.7.0 (the maintainer cancelled the `edge` job; rerun it, or Actions › "Edge Add-ons, upload and submit"); the package managers, from 0.10.8's `edm_0.10.8_package-managers.zip` (`docs/RELEASING.md`, "Package managers"); the next weekly benchmark (Tuesday 2026-12-29), where big40's `cpuMs` should be about half of the 11 s of 2026-12-22. |
-| G9 | PR #398 (connectors) is not ready to merge. `./scripts/verify.sh --qa` passed whole on the Mac on `a784ce9e` (2026-12-25). CI on `d7c2d544` failed on the released files' test on Windows (mended in `fd762ca3`), on CodeQL's alert 402, that test's made-up passphrase (read from a file since `fd762ca3`), and on GitGuardian, whose one finding is the made-up login in `fixtures/released/0.10.6/secrets.json` | OPEN · person · M | Left, in this order: [ ] the maintainer marks GitGuardian's finding a false positive in its dashboard: it scans every commit of the PR, so no new commit clears it; [ ] the maintainer looks at CodeQL's run on `db1037df` (2026-12-25), red on code the GPUI update moved or brought: 403 and 404 (Windows credentials read through a pointer the system filled, checked first), the made-up passwords in `vendor/gpui-android`'s tests and 240 (the empty passphrase a backup is first tried with), all false positives as read, and dismisses them; [ ] CI green on the newest commit (a push cancels a run in progress; on `fd762ca3` all but GitGuardian passed; on `db1037df` both coverage jobs were under their floors too, mended by tests and by running the `phone_layout` tests in the coverage job); [ ] CN9a: the Mac's whole baseline saved (over an hour). Windows is not waited for (the maintainer, 2026-12-25). Tick each in #398 as it passes. |
+| G9 | PR #398 (connectors) is not ready to merge. `./scripts/verify.sh --qa` passed whole on the Mac on `a784ce9e` (2026-12-25). CI on `d7c2d544` failed on the released files' test on Windows (mended in `fd762ca3`), on CodeQL's alert 402, that test's made-up passphrase (read from a file since `fd762ca3`), and on GitGuardian, whose one finding is the made-up login in `fixtures/released/0.10.6/secrets.json` | OPEN · person · M | Left, in this order: [ ] the maintainer marks GitGuardian's finding a false positive in its dashboard: it scans every commit of the PR, so no new commit clears it; [ ] the maintainer dismisses CodeQL's 21 alerts on `db1037df` (2026-12-25), all false positives as read. New: 403 and 404 (Windows credentials read through a pointer the system filled, after the call is checked; 404 is a test). The other 19 are open on `main` too: 87 and 88 (made-up passwords in `vendor/gpui-android`'s tests), 240 (the empty passphrase a backup is first tried with), and 319 to 326, 332 to 334, 379 to 382 and 389 (log injection, all in `crates/edm-desktop-base/src/run/control/tests.rs`); [ ] CI green on the newest commit (a push cancels a run in progress; on `fd762ca3` all but GitGuardian passed; on `db1037df` both coverage jobs were under their floors too, mended by tests and by running the `phone_layout` tests in the coverage job); [x] the Mac's whole baseline saved (2026-12-25). Tick each in #398 as it passes. |
 
 ## Next release: connectors
 
@@ -85,17 +85,24 @@ limit below is not committed**, even if its own tests pass.
 
 | | Limit | Last measured | How |
 |---|---|---|---|
-| Opening EDM, 100 rows | No slower than CN9a's number | 0.42 s on an M1 Mac (0.39 to 0.48), 0.54 s with the file cache emptied (0.40 to 0.55); 0.36 s (0.31 to 0.42) and 0.37 s (0.35 to 0.44) after CN9c, where the build before it gave 0.46 s and 0.48 s the same hour, medians of 12, 2026-12-24; 0.67 s on the Windows laptop, from the older baseline | `ui-bench.py --only start` |
-| Click in the browser to the first request | No slower than CN9a's | On the Mac 87 ms cold (84 to 87), 51 ms warm (49 to 52) | `launch-latency.py` |
-| At rest | No connector running; memory no higher | 53 MB on the Mac (footprint, 43 to 54); 64 MB on Windows (resident), from the older baseline; 0.03% of a core on the Mac with 100 rows and with 10,000 (medians of 3), where 10,000 took 0.12% before CN9e, 2026-12-24 | `memory-check.py`, `ui-bench.py --only idle` |
-| EDM's program | No larger than CN9a's | 24,043,776 bytes (macOS arm64) | `binary-size.py` |
+| Opening EDM, 100 rows | No slower than last measured | 0.33 s on an M1 Mac (0.33 to 0.37), 0.35 s with the file cache emptied (0.35 to 0.58); 0.67 s on the Windows laptop, from the older baseline | `ui-bench.py --only start` |
+| Click in the browser to the first request | No slower than last measured | On the Mac 74 ms cold (slowest 90), 54 ms warm (slowest 61), medians of 7 | `launch-latency.py` |
+| At rest | No connector running; memory no higher | 52 MB on the Mac with 100 rows, 81 MB with 10,000 (footprint); 64 MB on Windows (resident), from the older baseline; 0.03% of a core on the Mac with 100 rows, 0.1% with 10,000 | `memory-check.py`, `ui-bench.py --only idle` |
+| EDM's program | No larger than last measured | 23,790,416 bytes (macOS arm64) | `binary-size.py` |
 | A video page read | At most 200 ms longer | On the Mac 2.3 s at first (2.3 to 2.5) and 1.0 s again, by the connector's program; 2.3 s (2.3 to 2.4) and 0.95 s (0.9 to 1.0) before it. Medians of eight runs, 2026-12-24 | `examples/youtube_read.rs`, before and after |
 | A person's own connector, from nothing to a first answer | New connector…, edit, Try it: no terminal, no restart | – | CN3l |
 | Video and torrents | Work with nothing to install, choose or allow | As today | `human-qa.py` |
 
-The Mac's numbers are medians of three runs of the release build of commit `5bc581af`, taken on
-2026-12-23. The baselines in `scripts/ui-bench-baselines/` are still of `f5c9d42d`: CN9a saves
-them again. A difference within the spread of the runs is no difference.
+The Mac's numbers are of the release build of commit `3517297c`, taken on 2026-12-25, medians of
+three runs unless the row says otherwise; `scripts/ui-bench-baselines/darwin-arm64.json` holds every
+figure. A difference within the spread of the runs is no difference. Windows' baseline is still of the
+older build, and is not waited for (the maintainer, 2026-12-25).
+
+**Higher than the baseline of November** (`f5c9d42d`), cause not looked for: the CPU with 20 downloads
+queued and 100 rows, 24.5% of a core against 16.3% (0.10.8 takes 24.7%, so it is not the connectors),
+the CPU with 300 downloads and 100 rows, 13.5% against 9.1%, and the resident memory with 10,000 rows,
+222 MB against 143 MB, where the footprint fell from 85 MB to 81 MB. The paging figures while
+downloading are not comparable: the bench measures them another way since `f4f314d7`.
 
 **Where the time to open goes** (CN9c, M1 Mac, 100 rows, 2026-12-24, medians of 15). What is left
 over 30 ms is macOS's or the frame's own: the keyboard's layout (52 ms) and AppKit's application
@@ -166,7 +173,7 @@ all): torrents are 1.3 MB of it, the YouTube reader 0.3 MB. As programs of their
 bring its own tokio, TLS and HTTP (1.5 MB in today's program, the standard library apart) and the
 download would grow; as EDM's own program started again they add only the messages. What is gained:
 a crash or a leak in them no longer reaches EDM, their memory goes back when they end, and a
-changed site touches one crate. Making EDM itself smaller and faster is CN9, which comes first. A
+changed site touches one crate. Making EDM itself smaller and faster came first ("First", above). A
 new crate changes `Cargo.lock`, which `AGENTS.md` says to ask about first: allowed on 2026-12-23 for
 EDM's own crates.
 
@@ -956,12 +963,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 
 ### Steps
 
-`CI passes` is rule 5 above. Take them in order within a row.
-
-| #   | Gap | Status | How it closes |
-|-----|-----|--------|---------------|
-| CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
-| CN9a | The stored baseline is old | OPEN · bot · S | The Mac's numbers are in "First", so the steps after this one may begin. Do: on a release build with nothing else running, save the baseline of every group (over an hour on the M1 Mac). Windows' numbers are not waited for (the maintainer, 2026-12-25). Where: `python3 scripts/ui-bench.py --save-baseline`; this file. Test: none, a measurement. Done when: the Mac's baseline is of 0.10.7 or later. |
+None is left: CN2 to CN9 are done. What the pull request still needs is row G9.
 
 ## Next release: EDM that lasts
 
@@ -973,7 +975,7 @@ red branch.
 **Not in it**: signing for Windows, the package managers, Edge Add-ons (G6 stays as it is) and
 the reading of translations.
 
-**Already a row above**, not written twice: CN9a (speed, size, rest).
+**Already above**, not written twice: speed, size and rest, the limits in "First".
 
 **Each release, the same five:**
 
