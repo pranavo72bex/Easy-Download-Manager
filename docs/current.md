@@ -218,6 +218,14 @@ files. It does not:
   clicks were turned down, each beside its line in `docs/gaps.md`.
 - 2026-12-24: the contract has connectors' own rows, B120 to B123: one added, switched off, on
   again and removed.
+- 2026-12-25: what connectors cost (CN8d), on an M1 Mac, release build of `bb6e32e7`. The program
+  is 23,161,664 bytes, 3.7% under the 24,043,776 it is held to, and is its own connector program,
+  so nothing else is installed for video and torrents. Opening with 100 rows takes 0.39 s, 0.46 s
+  with the file cache emptied (medians of 3), and rest takes 0.0% of a core and 52 MB, with no
+  connector running. A click reaches its first request in 90 ms cold and 53 ms warm, where 0.10.6
+  gave 89 and 55 in the same minutes (one pair of runs; 90 to 94 and 45 to 54 over all of the day's).
+  With one 4 MB torrent finished and shared, EDM takes 80 MB and its connector 6; 0.10.6 took 69
+  and 81 in two runs.
 - 2026-12-24: why the macOS arm64 program grew from 19,952,080 bytes (commit `f5c9d42d`,
   2026-11-11) to 23,790,280 (`b9053e84`). It was 24,844,960 at its largest recorded, and 0.10.7's
   24,043,776 is the size it is held to (`scripts/binary-size.json`). Code by crate, from
