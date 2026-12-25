@@ -94,6 +94,8 @@ $EDITOR packaging/PKGBUILD             # pkgver
 cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
 (cd crates/edm-catcher && cargo test) && sh scripts/package.sh && python3 scripts/chrome-check.py
 
+# and YouTube read from home: "Reading YouTube from home" below
+
 git commit -am "EDM 0.2.0"
 git tag desktop-v0.2.0
 git push origin main --tags
@@ -118,6 +120,24 @@ release page to carry: keep it.
 
 To build installers without releasing anything, run the workflow by hand
 (`workflow_dispatch`); the artefacts are attached to the run instead.
+
+## Reading YouTube from home
+
+Each week and before each release, from a home connection (YouTube's bot check turns
+GitHub's address away, so no job does it on a schedule):
+
+```sh
+EDM_FETCH_FIRST=1 cargo run --release -p edm-core --example youtube_read -- \
+  'https://www.youtube.com/watch?v=SkVqJ1SGeL0' 'https://www.youtube.com/watch?v=R6MlUcmOul8' \
+  'https://www.youtube.com/watch?v=aqz-KE-bpKQ' 'https://www.youtube.com/shorts/0HAETg7L15o'
+```
+
+Every video must say `OK`, with no `REFUSED` under it; do not release otherwise. Write the
+run here, newest first:
+
+| Date | Commit | From | Result |
+|---|---|---|---|
+| 2026-12-25 | `bb6e32e7` | the maintainer's Mac | 4 of 4 `OK`, all 8 streams accepted (1.7 to 2.5 s each) |
 
 ## Checking a release
 

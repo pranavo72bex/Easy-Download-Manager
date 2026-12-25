@@ -1,16 +1,16 @@
-name: YouTube, weekly
+name: YouTube, by hand
 
 # YouTube changes its player every week or two, and EDM answers the player's checks itself, as
 # reference A does: the player script cut down to what answers them (edm-connector-video youtube/player.rs),
 # run in the computer's own JavaScript engine (javascript.rs; on Windows, Windows' own, so nothing
-# is fetched or shipped for it). Every Monday, and by hand, this reads real videos through EDM's own
+# is fetched or shipped for it). Run by hand, this reads real videos through EDM's own
 # reader and asks YouTube for the first kilobyte of each stream it chose, as a download does. When a
 # video is not read, or its streams are refused, it says so in an issue (one, added to while it is
 # open) with the player that failed and EDM's words, so the cutter is put right before people find
-# it broken. A schedule runs only from the default branch (main).
+# it broken. It has no schedule: YouTube's bot check turned GitHub's address away for all four videos
+# three weeks running (December 2026), so the weekly read is made from a home connection
+# (docs/RELEASING.md, "Reading YouTube from home").
 on:
-  schedule:
-    - cron: '0 6 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
             exit 1
           }
           if ($read.Count -eq 0) {
-            # Nothing was read at all: the check is blind this week, which is worth a red run
+            # Nothing was read at all: this run was blind, which is worth a red run
             # but not an issue about EDM.
             "::warning::every video met YouTube's bot check; nothing of EDM's reader was checked"
             exit 1
@@ -73,7 +73,7 @@ jobs:
         run: |
           $said = Get-Content "$env:RUNNER_TEMP\youtube.txt" -Raw
           $body = @"
-          EDM's own YouTube reader failed this week's check ($env:RUN).
+          EDM's own YouTube reader failed the check ($env:RUN).
 
           ``````
           $said
@@ -88,7 +88,7 @@ jobs:
               cargo run -p edm-core --example youtube_read -- <watch-url>...
           "@
           Set-Content -Path "$env:RUNNER_TEMP\issue.md" -Value $body -Encoding utf8
-          $title = "YouTube: EDM's own reader failed the weekly check"
+          $title = "YouTube: EDM's own reader failed the check"
           $open = gh issue list --state open --search "in:title $title" --json number --jq '.[0].number'
           if ($open) {
             gh issue comment $open --body-file "$env:RUNNER_TEMP\issue.md"

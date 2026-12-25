@@ -13,7 +13,7 @@
 //! It reads only; nothing is downloaded. With EDM_FETCH_FIRST set, it also asks
 //! for the first kilobyte of each stream it chose, as a download does, and says
 //! whether YouTube accepted the answers to its checks (`ACCEPTED`) or refused
-//! them (`REFUSED`): the weekly check (`.github/workflows/youtube-check.yml`).
+//! them (`REFUSED`): the check by hand (`.github/workflows/youtube-check.yml`).
 //! Its staging folder is a temporary one.
 
 use edm_core::youtube;
