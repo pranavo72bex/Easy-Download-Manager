@@ -963,7 +963,6 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 |-----|-----|--------|---------------|
 | CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
 | CN9a | The stored baseline is old | OPEN · bot · S | The Mac's numbers are in "First", so the steps after this one may begin. Do: on a release build with nothing else running, save the baseline of every group (over an hour on the M1 Mac). Windows' numbers are not waited for (the maintainer, 2026-12-25). Where: `python3 scripts/ui-bench.py --save-baseline`; this file. Test: none, a measurement. Done when: the Mac's baseline is of 0.10.7 or later. |
-| CN8 | The browser, the sizes and the papers | OPEN · split | The steps below |
 
 ## Next release: EDM that lasts
 

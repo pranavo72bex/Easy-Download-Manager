@@ -137,6 +137,38 @@ impl AddUrl {
         edm_shell::from_phone::paired(&settings.browser)
     }
 
+    /// The buttons on a phone: the sheet's ✕ and a swipe close it, so no ? or Cancel, More
+    /// options… and a wide Download side by side (the maintainer, 2026-12-17: "not looking good
+    /// from mobile perspective"), and over them Send to computer once one is paired.
+    fn phone_foot(&self, theme: Theme, screen: &Screen, cx: &mut Context<Self>) -> gpui::Div {
+        let to_computer = self.computer(cx).map(|_| {
+            native::button("send", t("Send to computer").into(), false, theme, screen)
+                .w_full()
+                .on_click(cx.listener(|this, _, window, cx| this.send(window, cx)))
+        });
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(native::BUTTON_GAP))
+            .children(to_computer)
+            .child(
+                div()
+                    .w_full()
+                    .flex()
+                    .gap(px(native::BUTTON_GAP))
+                    .child(
+                        native::button("details", t("More options…").into(), false, theme, screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx))),
+                    )
+                    .child(
+                        native::button("ok", t("Download").into(), true, theme, screen)
+                            .flex_1()
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
+                    ),
+            )
+    }
+
     fn warn(&mut self, words: impl Into<SharedString>) {
         self.says = Some(words.into());
         self.good_news = false;
@@ -496,38 +528,7 @@ impl Render for AddUrl {
                         &screen,
                     )),
             ));
-        // On a phone the sheet's ✕ and a swipe close it: no ? or Cancel, More options… and a
-        // wide Download side by side (the maintainer, 2026-12-17: "not looking good from mobile
-        // perspective").
-        let phone_foot = crate::platform::ON_A_PHONE.then(|| {
-            div()
-                .w_full()
-                .flex()
-                .gap(px(native::BUTTON_GAP))
-                .child(
-                    native::button("details", t("More options…").into(), false, theme, &screen)
-                        .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx))),
-                )
-                .child(
-                    native::button("ok", t("Download").into(), true, theme, &screen)
-                        .flex_1()
-                        .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
-                )
-        });
-        let phone_foot = phone_foot.map(|foot| {
-            let to_computer = self.computer(cx).map(|_| {
-                native::button("send", t("Send to computer").into(), false, theme, &screen)
-                    .w_full()
-                    .on_click(cx.listener(|this, _, window, cx| this.send(window, cx)))
-            });
-            div()
-                .w_full()
-                .flex()
-                .flex_col()
-                .gap(px(native::BUTTON_GAP))
-                .children(to_computer)
-                .child(foot)
-        });
+        let phone_foot = crate::platform::ON_A_PHONE.then(|| self.phone_foot(theme, &screen, cx));
         // The default rightmost, Cancel beside it, as on a Mac.
         let foot = if let Some(foot) = phone_foot {
             foot
