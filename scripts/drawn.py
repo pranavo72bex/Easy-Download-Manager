@@ -93,6 +93,8 @@ def field_point(texts, origin, label):
         if browse:
             r = browse[0]["rect"]
             return [int(origin[0] + r[0] - 80), int(origin[1] + (r[1] + r[3]) / 2)]
+        if len(label) > 60:
+            return None  # a folder's sentence whose box is still below the page's edge: scroll on
     return [int(origin[0] + lx0 + 40), int(origin[1] + ly1 + 12)]
 
 

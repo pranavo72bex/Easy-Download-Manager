@@ -304,6 +304,22 @@ def click_row(match, button="1", seconds=10):
     return True
 
 
+def click_in_row(match, words):
+    """Clicks the button `words` on that row: rows of other downloads may bear the same one."""
+    at, geo = row_point(match), win_geo()
+    if not at:
+        return False
+    same = [t["rect"] for t in (ORACLE("ui.texts") or {}).get("texts") or []
+            if t.get("window") == "main" and t.get("text") == words]
+    same = [r for r in same if abs(geo["Y"] + (r[1] + r[3]) / 2 - at[1]) < 12]
+    if not same:
+        return False
+    r = same[0]
+    x("xdotool", "mousemove", "--sync", str(int(geo["X"] + (r[0] + r[2]) / 2)), str(int(geo["Y"] + (r[1] + r[3]) / 2)))
+    x("xdotool", "click", "1")
+    return True
+
+
 def toolbar(name):
     """Clicks the toolbar's `name`: its button where it fits, else its item under More, the
     menu the port's click holds and lists as it does the row menu's."""
@@ -575,6 +591,14 @@ def add_url_by_hand(url, then="Start now"):
     return click("push button", then) or missed(f"Download details' {then}")
 
 
+def shut_and_opened(what):
+    """`what` is shut to its rail and opened again from its foot, by the pointer (B105)."""
+    check(f"Collapse sidebar, at its foot, shuts {what} to its rail", click("*", "Collapse sidebar")
+          and wait_for(lambda: where("*", "Expand sidebar") and not where("*", "Collapse sidebar"), 5))
+    check("and Expand sidebar, in the same place, opens it again", click("*", "Expand sidebar")
+          and wait_for(lambda: where("*", "Collapse sidebar"), 5))
+
+
 def main_point(words, contains=False):
     """Where EDM says it drew `words` in its main window, on screen."""
     geo = win_geo()
@@ -703,6 +727,8 @@ def finished_files_by_hand(home, base, site, good, evil):
           open_options_tab("Downloads", label) and click_field(label))
     type_text(str(watched), delay=20)
     key("Tab")
+    check("the folder typed stands in its box", wait_for(lambda: where("*", str(watched)), 5),
+          str([t.get("text") for t in drawn.dialog(ORACLE)[0]][-14:]))
     click("push button", "Done")
     check("OK saves the folder", wait_for(lambda: settings_of(home).get("watch_folder") == str(watched), 10),
           str(settings_of(home).get("watch_folder")))
@@ -796,6 +822,7 @@ def options_by_hand(home):
             ("Connectors", "Video pages"), ("Sign-ins", "Sites that need a sign-in")]
     key("ctrl+comma")
     check("Ctrl+, opens Options", bool(wait_for(lambda: where("*", "General"), 10)))
+    shut_and_opened("Options' list of pages")
 
     for label, expect in tabs:
         check(f"the {label} tab, clicked, shows its settings", open_options_tab(label, expect), expect)
@@ -918,9 +945,8 @@ def human_session(home, env, app):
         check("a server answering 500 fails the row, with a reason", failed and bool(reason), f"{state_of(home, broken)}: {reason}")
         files.broken = False
         click_row(broken, seconds=5)
-        # A failed row's Resume says Retry, as a person reads it.
         check("Retry on the failed row retries, and it completes",
-              click("push button", "Retry") and finished(home, broken, 60), str(state_of(home, broken)))
+              click_in_row(broken, "Retry") and finished(home, broken, 60), str(state_of(home, broken)))
 
         print("\nright-click Properties, then stop and delete with its question")
         slow = files.url("slow-delete.bin")
@@ -983,6 +1009,7 @@ def human_session(home, env, app):
         # without their counts ("All").
         # The places' words are in the full side panel: shut, it is a rail of pictures.
         ORACLE("command.run", id="view.categories")
+        shut_and_opened("the side panel")
         check("Finished, clicked on the rail, shows the finished rows only",
               click("*", "Finished", contains=True) and wait_for(lambda: where("*", "by-hand.bin", True), 5)
               and not where("*", "one.zip", True))

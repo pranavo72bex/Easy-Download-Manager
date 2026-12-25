@@ -958,6 +958,8 @@ class Dm:
         for _ in range(40):
             if "Download details" in self.dialogs():
                 pause(0.5)
+                # Below the card's first screen on a small display: scrolled to, as a person does.
+                self.bring_into_view(then)
                 self.click(then)
                 return True
             time.sleep(0.25)
@@ -1591,14 +1593,17 @@ def walk(edm, origin):
     edm.call("ui.key", key="Escape")
     pause(0.8)
     check("B42", "Escape closes it, as Cancel does", "Add URL" not in edm.dialogs(), f"{edm.dialogs()}")
+    # Add URL is a card, so what the system does to a dialog is asked of Options, a window.
     if sys.platform == "win32":
-        edm.open_add_url()
-        win32_titles(edm.proc.pid, close="Add URL")
+        edm.open_options()
+        pause(1.5)
+        opened = "Options" in edm.dialogs()
+        win32_titles(edm.proc.pid, close="Options")
         pause(1.0)
-        check("B42", "its close button (the system's) closes it, as Cancel does",
-              "Add URL" not in edm.dialogs(), f"{edm.dialogs()}")
+        check("B42", "Options' close button (the system's) closes it",
+              opened and "Options" not in edm.dialogs(), f"{edm.dialogs()}")
     else:
-        check("B42", "its close button (the system's) closes it, as Cancel does", True,
+        check("B42", "Options' close button (the system's) closes it", True,
               "pressed on Windows only; Escape is the same path elsewhere")
     if sys.platform == "win32":
         # The dialog taken fully out of EDM's window, as Windows itself sees it: EDM's
@@ -1608,15 +1613,15 @@ def walk(edm, origin):
         pid = edm.proc.pid
         win32_move(pid, "EDM", -420, 30)
         pause(1.0)
-        edm.open_add_url()
+        edm.open_options()
         pause(1.0)
         wins = win32_windows(pid)
         aside = (titled(wins, "EDM") or {}).get("rect")
-        if aside and "Add URL" in wins:
+        if aside and "Options" in wins:
             free = aside[2] + 20
-            edm.call("ui.move_window", title="Add URL", x=free, y=40)
+            edm.call("ui.move_window", title="Options", x=free, y=40)
             pause(1.2)
-            seen = win32_windows(pid).get("Add URL", {})
+            seen = win32_windows(pid).get("Options", {})
             box = seen.get("rect")
             check("B42", "moved to a place with no overlap with EDM's window, Windows reports it there",
                   bool(box) and abs(box[0] - free) <= 16 and abs(box[1] - 40) <= 16 and not overlap(box, aside),
@@ -1628,13 +1633,13 @@ def walk(edm, origin):
                 gx = min(max(box[0] + 60, 40), box[2] - 80)
                 gy = max(box[1], 0) + 14
                 goal = (free + 40, 260)
-                win32_front(pid, "Add URL")
+                win32_front(pid, "Options")
                 pause(0.5)
                 win32_drag(gx, gy, gx + (goal[0] - box[0]), gy + (goal[1] - box[1]))
                 pause(1.5)
-                dragged = win32_windows(pid).get("Add URL", {}).get("rect")
+                dragged = win32_windows(pid).get("Options", {}).get("rect")
                 pause(2.0)
-                still = win32_windows(pid).get("Add URL", {}).get("rect")
+                still = win32_windows(pid).get("Options", {}).get("rect")
                 check("B42", "drawn by its title bar with the mouse it stands where the mouse left it, wholly outside EDM's window",
                       bool(dragged) and abs(dragged[0] - goal[0]) <= 16 and abs(dragged[1] - goal[1]) <= 16
                       and not overlap(dragged, aside) and dragged == still,
@@ -1642,8 +1647,8 @@ def walk(edm, origin):
         else:
             check("B42", "moved to a place with no overlap with EDM's window, Windows reports it there", False,
                   f"windows {list(wins)}")
-        edm.click("Cancel")
-        pause(0.8)
+        win32_titles(pid, close="Options")
+        pause(1.0)
         win32_move(pid, "EDM", 130, 130)
         pause(1.0)
     # Options holds nothing (2026-12-16): EDM's window still takes a click while it is open.
@@ -2234,8 +2239,7 @@ def only_through(edm, files):
         seen = edm.dialog_texts()
         if "Only through" not in seen:
             # Below the page's first screen in a small window: scrolled to, as a person does.
-            edm.call("ui.scroll", text="Time out a silent connection after (seconds)", lines=3)
-            pause(0.5)
+            edm.bring_into_view("Only through")
             seen = edm.dialog_texts()
         return seen
 
@@ -2250,8 +2254,12 @@ def only_through(edm, files):
             "connected, downloads wait and say so, and go on by themselves when it is back. On Windows, "
             "torrents do not start while one is chosen, and the second network is not used.")
     words = advanced_page()
-    laid_out = ("Only through" in words and "Any network" in words
-                and (note in words or note in " ".join(words)))
+    for _ in range(6):
+        if note in " ".join(words) or not edm.call("ui.scroll", text="Only through", lines=1).get("ok"):
+            break
+        pause(0.4)
+        words = edm.dialog_texts()
+    laid_out = "Only through" in words and "Any network" in words and note in " ".join(words)
     before = set(words)
     edm.click("Any network")
     pause(0.8)
