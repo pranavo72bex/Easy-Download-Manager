@@ -12,6 +12,7 @@ the browser extension (`v*` tags) are versioned separately.
 - **Long lists:** typing a letter to find a download no longer freezes the window (over 7 seconds with 10,000 downloads on a Mac), and EDM at rest works no harder for a long list than a short one.
 - Options › Browser has **Links from your phone**, off at first: on, EDM takes links over the home network from a phone that has the computer's key.
 - On Android, Add URL has **Send to computer** once the computer's address and key are in Options › Advanced. If the computer does not answer, the link stays. A link shared from another app then opens in Add URL first.
+- Escape in the search box empties it and shows the whole list again.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
 
 ## App 0.10.8

@@ -36,17 +36,6 @@ pub(crate) fn search_box(
     let shown = view.list.shown.len();
     div()
         .id("search")
-        // Escape in the box clears it and gives the keyboard back to
-        // the list.
-        .on_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
-            if event.keystroke.key == "escape" {
-                // At a phone's width, the box closed as well.
-                view.layout.narrow.searching = false;
-                view.clear_filter(window, cx);
-                window.focus(&view.focus, cx);
-                cx.stop_propagation();
-            }
-        }))
         .map(|d| match width {
             Some(width) => d.w(gpui::px(width)),
             None => d.flex_1().min_w_0(),

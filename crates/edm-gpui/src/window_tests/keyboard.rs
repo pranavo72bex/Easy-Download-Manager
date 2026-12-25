@@ -304,6 +304,26 @@ fn f3_finds_the_next_one_while_find_is_open() {
     assert_eq!(picked(&mut h), ["alphabet.bin"], "F3 with the box open");
 }
 
+/// Escape in the search box empties it and gives the keyboard back to the list. The window's
+/// own Escape (Dismiss) took the key before the box saw it, so the list stayed narrowed.
+#[test]
+fn escape_in_the_search_box_shows_the_whole_list_again() {
+    let world = world();
+    let mut h = world.harness();
+    add_later(&mut h, &world, &["alpha.bin", "beta.bin"]);
+    h.command("downloads.find");
+    h.type_text("alpha");
+    h.until("the box to narrow", |h| shown(h).len() == 1);
+    h.key("escape", &[]);
+    h.until("the whole list again", |h| shown(h).len() == 2);
+    h.key("down", &[]);
+    assert_eq!(
+        picked(&mut h).len(),
+        1,
+        "the list does not have the keyboard"
+    );
+}
+
 /// A dialog opened to be typed in takes the keyboard at once, and Enter presses its default
 /// button.
 #[test]
