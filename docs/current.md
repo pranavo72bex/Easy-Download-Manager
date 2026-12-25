@@ -241,3 +241,14 @@ files. It does not:
   - The standard library (+614 KB): most likely its generic code made again for all of the above;
     this one is inferred, not measured.
   Taken out again: the English kept once a language (594,416 bytes, `8fcd00cb`).
+- 2026-12-25: HTTP/3 is not added; measured first, it is 0.35 s faster than EDM's own connections
+  on a clean line and seven to eight times slower where packets are lost, which it was meant for. One
+  file of 8 MiB from Caddy 2.6.2, 50 Mbit/s, 40 ms there and back, packets lost on the way
+  down, medians of five in seconds; HTTP/2 and HTTP/3 by libcurl 8.14.1 (ngtcp2) on one
+  connection, EDM by its engine with its default settings:
+
+  | Packets lost | HTTP/2 | HTTP/3 | EDM |
+  |---|---|---|---|
+  | none | 1.69 | 1.60 | 1.95 |
+  | 1% | 17.28 | 15.81 | 2.14 |
+  | 3% | 31.99 | 28.68 | 3.56 |
