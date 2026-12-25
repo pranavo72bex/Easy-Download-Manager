@@ -663,9 +663,15 @@ class Dm:
         self.proc = Program(cmd, env=env,
                                      stdout=subprocess.DEVNULL, stderr=open(WORK / "edm-stderr.txt", "a", encoding="utf-8"))
         port = self.home / "control.port"
-        for _ in range(200):
-            if port.exists() and port.read_text(encoding="utf-8").strip():
-                break
+        # Three files are flushed to the disk before the port is written: on a Mac at load 110 with
+        # a nearly full disk that took over 20 seconds (2026-12-25).
+        end = time.time() + 120
+        while not (port.exists() and port.read_text(encoding="utf-8").strip()):
+            if self.proc.poll() is not None:
+                raise RuntimeError(f"EDM ended as it started, code {self.proc.returncode}: see {WORK / 'edm-stderr.txt'}")
+            if time.time() > end:
+                self.proc.kill()
+                raise RuntimeError(f"EDM wrote no control.port in 120 s; its home holds {sorted(p.name for p in self.home.iterdir())}")
             time.sleep(0.1)
         self.conn = socket.create_connection(("127.0.0.1", int(port.read_text(encoding="utf-8"))), timeout=60)
         self.replies = self.conn.makefile("r", encoding="utf-8")
