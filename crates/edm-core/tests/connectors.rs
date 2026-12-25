@@ -214,6 +214,31 @@ async fn one_line_in_one_answer_out() {
     assert_eq!(said, ["Looking"]);
 }
 
+/// Linux starts no file that is open for writing, as a program just installed can still be for a
+/// moment, in another program that EDM starts just then.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn one_just_written_is_started_when_it_is_let_go() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("a");
+    std::fs::copy(edm_test_support::connector_stand_in(), &file).unwrap();
+    let held = std::fs::OpenOptions::new()
+        .append(true)
+        .open(&file)
+        .unwrap();
+    let mut command = Command::new(&file);
+    let refused = command.spawn().unwrap_err();
+    assert_eq!(refused.kind(), std::io::ErrorKind::ExecutableFileBusy);
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(20));
+        drop(held);
+    });
+    let mut one = program(file, folder.path().join("a.log"));
+    one.command.arg("--once");
+    let answer = ask_once(one, &link("http://a/1"), mpsc::unbounded_channel().0).await;
+    assert!(is_target(&answer, "http://a/1"), "{answer:?}");
+}
+
 #[tokio::test]
 async fn no_answer_is_said_in_words() {
     let folder = tempfile::tempdir().unwrap();

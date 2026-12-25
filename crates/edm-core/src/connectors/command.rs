@@ -8,8 +8,10 @@
 
 use super::process::Trouble;
 use super::rpc::{self, Bad};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::time::Duration;
 use tokio::io::{
     AsyncBufReadExt as _, AsyncRead, AsyncReadExt as _, AsyncWriteExt as _, BufReader,
 };
@@ -65,10 +67,18 @@ impl Program {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         edm_net::no_window_async(&mut self.command);
-        let mut child = self
-            .command
-            .spawn()
-            .map_err(|e| Trouble::NotStarted(e.to_string()))?;
+        let mut tries = 0;
+        let mut child = loop {
+            match self.command.spawn() {
+                // Just installed: another program EDM starts at that moment holds the file as it
+                // was written, until it runs itself (Linux). That is over in milliseconds.
+                Err(e) if e.kind() == ErrorKind::ExecutableFileBusy && tries < 20 => {
+                    tries += 1;
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                started => break started.map_err(|e| Trouble::NotStarted(e.to_string()))?,
+            }
+        };
         let (Some(mut stdin), Some(output), Some(errors)) =
             (child.stdin.take(), child.stdout.take(), child.stderr.take())
         else {
