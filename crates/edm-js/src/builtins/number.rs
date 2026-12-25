@@ -404,6 +404,9 @@ fn install_bigint(interp: &mut Interp) {
             Value::Undefined => 10,
             v => i.to_number(&v)? as u32,
         };
+        if !(2..=36).contains(&radix) {
+            return Err(i.range_error("toString() radix must be between 2 and 36"));
+        }
         if radix == 10 {
             return Ok(Value::str(&n.to_string()));
         }

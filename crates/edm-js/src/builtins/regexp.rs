@@ -25,14 +25,16 @@ pub fn install(interp: &mut Interp) {
         |i, _, a, made| {
             let (source, flags) = match arg(a, 0) {
                 Value::Object(o) if matches!(o.borrow().class, Class::RegExp(_)) => {
-                    let Class::RegExp(r) = &o.borrow().class else {
-                        unreachable!()
+                    // Read before the flags' `toString` runs: it may change the pattern.
+                    let (source, own) = match &o.borrow().class {
+                        Class::RegExp(r) => (String::from_utf16_lossy(&r.source), r.flags.clone()),
+                        _ => unreachable!(),
                     };
                     let flags = match arg(a, 1) {
-                        Value::Undefined => r.flags.clone(),
+                        Value::Undefined => own,
                         f => i.to_rust_string(&f)?,
                     };
-                    (String::from_utf16_lossy(&r.source), flags)
+                    (source, flags)
                 }
                 Value::Undefined => ("(?:)".to_string(), String::new()),
                 v => {

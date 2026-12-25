@@ -465,6 +465,10 @@ impl Regex {
                 }
                 Inst::Save(n) => {
                     caps[*n] = Some(pos);
+                    // A group begun again has no end yet: `\1` inside it matches as empty.
+                    if n % 2 == 0 {
+                        caps[n + 1] = None;
+                    }
                     pc += 1;
                     true
                 }
@@ -503,7 +507,11 @@ impl Regex {
                     ) {
                         (Some(a), Some(b)) => {
                             let len = b - a;
+                            // shortcut: a lookbehind's text stops where it looks from, so a
+                            // group matched past there never matches in it (a browser's may);
+                            // give `run` the whole text and an end if a script needs it.
                             let hit = pos + len <= input.len()
+                                && b <= input.len()
                                 && (0..len).all(|k| self.same(input[pos + k], input[a + k]));
                             if hit {
                                 pos += len;
