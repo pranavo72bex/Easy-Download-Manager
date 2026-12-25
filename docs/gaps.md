@@ -57,7 +57,7 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 |-----|-----|--------|---------------|
 | G4 | EDM draws with GPUI 0.3.12; the newest is 0.3.16, and EDM's patches do not fit it, so the weekly Next GPUI job is red (it commits nothing and blocks no release) | OPEN · person · L | Left: gpui-component 0.10.0 to 0.13.0 with it (each version pins one gpui-pre); drop the Linux `x11-drop-pt` hunk (upstream has the same fix) and refit `x11/window.rs`; redo 11 refused Windows hunks (6 in `direct_write.rs`, 3 in `events.rs`, 2 in `window.rs`) and `gpui_windows.rs`: upstream took out its DirectX files (`directx_*.rs`, `shaders.hlsl`) for `graphics.rs`, so the whole window needs a look on Windows |
 | G6 | 0.10.7 and extension 3.7.0 are out (2026-12-23), but not everywhere people get EDM | OPEN · person · S | Left: Edge Add-ons has not been sent 3.7.0 (the maintainer cancelled the `edge` job; rerun it, or Actions › "Edge Add-ons, upload and submit"); the package managers (`docs/RELEASING.md`, "Package managers"); the next weekly benchmark, where big40's `cpuMs` should be about half of the 11 s of 2026-12-22. |
-| G9 | PR #398 (connectors) is not ready to merge. `./scripts/verify.sh --qa` passed whole on the Mac on `a784ce9e` (2026-12-25). CI on `d7c2d544` failed on the released files' test on Windows (mended in `fd762ca3`), on CodeQL's alert 402, that test's made-up passphrase (read from a file since `fd762ca3`), and on GitGuardian, whose one finding is the made-up login in `fixtures/released/0.10.6/secrets.json` | OPEN · person · M | Left, in this order: [ ] the maintainer marks GitGuardian's finding a false positive in its dashboard: it scans every commit of the PR, so no new commit clears it; [ ] CI green on the newest commit (a push cancels a run in progress; on `fd762ca3` all but GitGuardian passed); [ ] CN8d: the packages' sizes, all else in it is measured and holds; [ ] CN9a: the Mac's whole baseline saved (over an hour). Windows is not waited for (the maintainer, 2026-12-25). Tick each in #398 as it passes. |
+| G9 | PR #398 (connectors) is not ready to merge. `./scripts/verify.sh --qa` passed whole on the Mac on `a784ce9e` (2026-12-25). CI on `d7c2d544` failed on the released files' test on Windows (mended in `fd762ca3`), on CodeQL's alert 402, that test's made-up passphrase (read from a file since `fd762ca3`), and on GitGuardian, whose one finding is the made-up login in `fixtures/released/0.10.6/secrets.json` | OPEN · person · M | Left, in this order: [ ] the maintainer marks GitGuardian's finding a false positive in its dashboard: it scans every commit of the PR, so no new commit clears it; [ ] CI green on the newest commit (a push cancels a run in progress; on `fd762ca3` all but GitGuardian passed); [ ] CN9a: the Mac's whole baseline saved (over an hour). Windows is not waited for (the maintainer, 2026-12-25). Tick each in #398 as it passes. |
 
 ## Next release: connectors
 
@@ -964,7 +964,6 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 | CN9 | EDM itself is not yet as fast and light as it can be | OPEN · split | The steps below. **Taken first**, before CN2: they need no connector |
 | CN9a | The stored baseline is old | OPEN · bot · S | The Mac's numbers are in "First", so the steps after this one may begin. Do: on a release build with nothing else running, save the baseline of every group (over an hour on the M1 Mac). Windows' numbers are not waited for (the maintainer, 2026-12-25). Where: `python3 scripts/ui-bench.py --save-baseline`; this file. Test: none, a measurement. Done when: the Mac's baseline is of 0.10.7 or later. |
 | CN8 | The browser, the sizes and the papers | OPEN · split | The steps below |
-| CN8d | The size of each installed package is not measured | OPEN · bot · S | The rest is measured and inside its limits (`docs/current.md`, 2026-12-25). Do: measure the size of each package beside 0.10.8's, which needs every system's packages built: a tag does it. Where: `docs/current.md`. Test: none, a measurement. Done when: the sizes are written, and any that grew is shown to the maintainer. |
 
 ## Next release: EDM that lasts
 
@@ -976,7 +975,7 @@ red branch.
 **Not in it**: signing for Windows, the package managers, Edge Add-ons (G6 stays as it is) and
 the reading of translations.
 
-**Already rows above**, not written twice: G4 (GPUI 0.3.16), CN9a (speed, size, rest), CN8d (what connectors cost).
+**Already rows above**, not written twice: G4 (GPUI 0.3.16) and CN9a (speed, size, rest).
 
 **Each release, the same five:**
 
@@ -989,8 +988,6 @@ the reading of translations.
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | FP3 | Every GPUI upgrade means fitting EDM's patches again: three files of about 1,900 lines (`vendor/patches/gpui-pre-linux.patch`, `gpui-pre-windows.patch`, `gpui-pre-wgpu.patch`) | OPEN · person · M | After G4, so that what is offered fits the newest GPUI. Do: for each `dm(…)` topic say here whether upstream has it, would want it, or it is EDM's alone; drop the first kind, and offer the second kind one topic at a time, smallest first. Sending each is the maintainer's: it is public and under their name. Done when: every topic has its answer, and those that fit upstream are sent. |
-| FP5 | A link found on the phone cannot be sent to EDM on the computer | OPEN · split | The steps below. Home network only: no account, no server of EDM's |
-| FP5c | The phone cannot send one | OPEN · person · M | Do: "Send to computer" where a shared link is added, shown only once a computer is paired; when the computer does not answer, the link stays and the line says so. Where: `crates/edm-android/src/`, the phone's Add URL in `crates/edm-gpui/src/`, `docs/android.md`. Test: `a_link_is_kept_when_the_computer_does_not_answer`; then once from the emulator to the Mac. Done when: both pass, and a contract row is added with the maintainer's word. |
 
 ## Kani verification rules
 

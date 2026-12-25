@@ -147,7 +147,8 @@ Each line is something not yet run on a phone; this tries it for the first time.
       from where it was.
 - [x] **A shared link (N5).** Shared to EDM while EDM is closed: EDM opens and the link is added
       as a link dropped on the window is. Shared while EDM is open: it arrives at once
-      (`EdmActivity.onNewIntent`; "Checked by hand" below). Text with no link in it: nothing
+      (`EdmActivity.onNewIntent`; "Checked by hand" below). Paired with a
+      computer, one link opens in Add URL instead. Text with no link in it: nothing
       added.
 - [x] **A copied link (N5).** Options › General, "Offer to download links I copy" on. In
       Chrome, copy a link to a file, then switch to EDM: the bar "Link on your clipboard:" with
@@ -279,6 +280,14 @@ to `unlockResult` and so to `lock::answered`). To check on a phone: turn it on, 
 open it (the system's prompt, then the list); press Home, wait a minute, return (covered, asked);
 look at the recent apps (EDM's picture is blank); cancel the prompt (the cover stays, no new
 prompt until Unlock is tapped); on a phone with no screen lock set, EDM stays open.
+
+### Sending a link to the computer
+
+Options › Advanced › "Your computer" takes the computer's address and the key it shows (Options ›
+Browser there; `edm_shell::from_phone`, port 9667). Once both are set, Add URL has "Send to
+computer", and one link shared from another app opens in Add URL, to send or to download here.
+Where the computer does not answer the link stays in its field. Run once from the emulator to a
+Mac (2026-12-25): the file arrived whole, and with EDM closed on the Mac the link was kept.
 
 ### Going on once EDM is closed
 

@@ -61,9 +61,19 @@ pub fn says(
     theme: Theme,
     screen: &Screen,
 ) -> Stateful<Div> {
+    said(id, words, theme.warning, screen)
+}
+
+/// [`says`] in `color`, for a dialog that has good news to say too.
+pub fn said(
+    id: impl Into<gpui::ElementId>,
+    words: Option<SharedString>,
+    color: gpui::Rgba,
+    screen: &Screen,
+) -> Stateful<Div> {
     let region = div().id(id);
     match words {
-        Some(words) => region.child(note(words, theme.warning, screen)),
+        Some(words) => region.child(note(words, color, screen)),
         // Out of the flow, so a column's gap is not put beside it.
         None => region.absolute().size(px(1.0)),
     }

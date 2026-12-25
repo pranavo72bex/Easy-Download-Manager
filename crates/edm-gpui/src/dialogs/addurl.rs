@@ -60,6 +60,8 @@ pub struct AddUrl {
     password: Entity<InputState>,
     authorize: bool,
     says: Option<SharedString>,
+    /// What it says is good news, not a warning: sending to the computer, and sent.
+    good_news: bool,
     taken: Option<Taken>,
     /// Sending the address to the computer, on a phone.
     sending: Option<gpui::Task<()>>,
@@ -100,7 +102,7 @@ impl AddUrl {
         };
         let decided = decide(&typed, self.authorize, &login, &password, &settings, &rows);
         if let Next::Says(words) = decided.next {
-            self.says = Some(words.into());
+            self.warn(words);
             // The address keeps the keyboard, to be put right, chosen: what is typed next
             // replaces it.
             self.address.update(cx, |a, cx| {
@@ -135,6 +137,11 @@ impl AddUrl {
         edm_shell::from_phone::paired(&settings.browser)
     }
 
+    fn warn(&mut self, words: impl Into<SharedString>) {
+        self.says = Some(words.into());
+        self.good_news = false;
+    }
+
     /// Send to computer: the address goes once the computer said it took it; until then, and
     /// where it does not answer, it stays in its field.
     fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -150,10 +157,12 @@ impl AddUrl {
             .background_executor()
             .spawn(async move { edm_shell::from_phone::send(to, &key, &links) });
         self.says = Some(t("Sending to your computer…").into());
+        self.good_news = true;
         self.sending = Some(cx.spawn_in(window, async move |this, cx| {
             let sent = sent.await;
             let _ = this.update_in(cx, |this, window, cx| {
                 this.sending = None;
+                this.good_news = sent.is_some_and(|taken| taken > 0);
                 this.says = Some(
                     match sent {
                         Some(1..) => t("Sent to your computer"),
@@ -163,7 +172,7 @@ impl AddUrl {
                     .into(),
                 );
                 let same = this.address.read(cx).value().trim() == link;
-                if sent.is_some_and(|taken| taken > 0) && same {
+                if this.good_news && same {
                     // Without its Change event, which would take back what is said.
                     this.address.update(cx, |a, cx| a.set_value("", window, cx));
                 }
@@ -273,7 +282,7 @@ impl AddUrl {
         };
         match view.read(cx).backend.remember_urls(Vec::new()) {
             Ok(_) => self.forgotten = std::mem::take(&mut self.recent),
-            Err(e) => self.says = Some(e.into()),
+            Err(e) => self.warn(e),
         }
         cx.notify();
     }
@@ -286,7 +295,7 @@ impl AddUrl {
         let back = std::mem::take(&mut self.forgotten);
         match view.read(cx).backend.remember_urls(back.clone()) {
             Ok(_) => self.recent = back,
-            Err(e) => self.says = Some(e.into()),
+            Err(e) => self.warn(e),
         }
         cx.notify();
     }
@@ -470,7 +479,7 @@ impl Render for AddUrl {
                     .min_w_0()
                     .h(px(2.0 * WARNING_LINE))
                     .line_height(px(WARNING_LINE))
-                    .child(native::says(
+                    .child(native::said(
                         "addurl-says",
                         self.says
                             .clone()
@@ -479,7 +488,11 @@ impl Render for AddUrl {
                             .or_else(|| {
                                 lookalike_said(&self.address.read(cx).value()).map(Into::into)
                             }),
-                        theme,
+                        if self.good_news && self.says.is_some() {
+                            theme.muted
+                        } else {
+                            theme.warning
+                        },
                         &screen,
                     )),
             ));
@@ -580,21 +593,35 @@ pub(crate) fn unencrypted_said(url: &str) -> Option<String> {
 /// put in its address.
 pub fn open(view: WeakEntity<Downloads>, cx: &mut App) {
     // After the update that asked: the main window's view is read.
-    cx.defer(move |cx| open_now(view, cx));
+    cx.defer(move |cx| {
+        open_now(view, None, cx);
+    });
 }
 
-fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
+/// Add URL with `link`, another app's share, in its address: where the phone is paired, so the
+/// link can go to the computer instead. With Add URL already open the link is added at once, so
+/// what is typed there stays and the link is not lost.
+pub(crate) fn open_with(view: WeakEntity<Downloads>, link: String, cx: &mut App) {
+    cx.defer(move |cx| {
+        if !open_now(view.clone(), Some(link.clone()), cx) {
+            let _ = view.update(cx, |view, cx| view.add_dropped(vec![link], cx));
+        }
+    });
+}
+
+/// Whether it opened: not where it was open already.
+fn open_now(view: WeakEntity<Downloads>, link: Option<String>, cx: &mut App) -> bool {
     // Asked for again while open: the one open, as it stands.
     if crate::window::screen::bring_named(t("Add URL"), cx) {
-        return;
+        return false;
     }
     let Some(downloads) = view.upgrade() else {
-        return;
+        return false;
     };
     let recent = edm_desktop_base::add_url::recent(&downloads.read(cx).backend.settings());
     let clipboard = downloads.read(cx).backend.platform.clipboard();
-    let clipboard = clipboard
-        .and_then(|text| edm_shell::app::links::looks_downloadable(&text))
+    let link = link
+        .or_else(|| clipboard.and_then(|text| edm_shell::app::links::looks_downloadable(&text)))
         .unwrap_or_default();
     // A card over EDM's window, on a phone a sheet up from its foot (the design spec).
     let width = crate::window::overlay::CARD_WIDTH;
@@ -603,8 +630,9 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
         t("Add URL").into(),
         width,
         cx,
-        move |screen, window, cx| build(view, recent, clipboard, Some(screen), window, cx),
+        move |screen, window, cx| build(view, recent, link, Some(screen), window, cx),
     );
+    true
 }
 
 /// Add URL's view and its fields, the clipboard's link put in and chosen, the address field
@@ -667,6 +695,7 @@ fn build(
             password,
             authorize: false,
             says: None,
+            good_news: false,
             taken: None,
             sending: None,
             asking: gpui::Task::ready(()),

@@ -191,6 +191,24 @@ fn phone_layout_a_link_is_kept_when_the_computer_does_not_answer() {
     let kept = h.dialog::<crate::dialogs::addurl::AddUrl, _>(|a, _, cx| a.address_text(cx));
     assert_eq!(kept, "https://a.example/file.zip");
     assert!(h.rows().is_empty());
+
+    // Another app's share is shown first, to send or download; with Add URL open already it is
+    // added at once, and what is typed there stays.
+    h.close_dialogs();
+    let share = |h: &mut Harness, link: String| {
+        edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(link));
+        h.act(|view, cx| view.take_dropped_links(cx));
+    };
+    share(&mut h, "https://a.example/shared.zip".into());
+    h.until_shown("Send to computer");
+    let address = |h: &mut Harness| {
+        h.dialog::<crate::dialogs::addurl::AddUrl, _>(|a, _, cx| a.address_text(cx))
+    };
+    assert_eq!(address(&mut h), "https://a.example/shared.zip");
+    assert!(h.rows().is_empty());
+    share(&mut h, world.url("second.zip"));
+    h.until("the second share added", |h| h.rows().len() == 1);
+    assert_eq!(address(&mut h), "https://a.example/shared.zip");
 }
 
 #[test]

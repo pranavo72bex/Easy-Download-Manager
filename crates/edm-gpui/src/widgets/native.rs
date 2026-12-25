@@ -727,7 +727,7 @@ mod time;
 pub use destroy::{destructive, undo_line};
 pub use keys::{faced, icon, return_is_default, ringed};
 pub use measure::{figures, label_width, measure_with, small_width, text_width};
-pub use note::{cut, heading, hint, measured, note, says, HINT_PULL};
+pub use note::{cut, heading, hint, measured, note, said, says, HINT_PULL};
 pub use switch::{switch, switch_inline, SWITCH_INLINE_BEFORE};
 pub use time::{time_picked, time_picker, time_picker_of};
 pub mod numberfield;

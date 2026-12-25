@@ -122,6 +122,8 @@ above)**: see [Proxies](proxies.md).
   [Links from your phone](options-browser.md#links-from-your-phone).
 - Add URL then has a **Send to computer** button. A link your computer takes
   leaves the box; if the computer does not answer, the link stays there.
+- A link you share to EDM from another app then opens in Add URL, so you can
+  send it or download it on the phone.
 
 On a phone, the settings of [torrents](options-connectors.md#bittorrents-settings)
 follow here, under **BitTorrent**.
