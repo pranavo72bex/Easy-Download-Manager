@@ -3,10 +3,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
-"""Two things of EDM's window on Windows, pressed by the real mouse. The side panel is shut to
+"""Three things of EDM's window on Windows, pressed by the real mouse. The side panel is shut to
 its rail and opened again from under Options, and Options' list of pages the same (contract row
-B105). The toolbar's More opens the system's own menu for a person, its greyed item does
-nothing, and its Start queue downloads what waits.
+B105); Options is dragged by its title (row B42). The toolbar's More opens the system's own menu
+for a person, its greyed item does nothing, and its Start queue downloads what waits.
 
     set EDM_BINARY=target\\release\\edm-gpui.exe
     python scripts/windows-more-check.py [folder for the pictures]
@@ -44,6 +44,7 @@ for name, result, args in [
     ("GetWindowTextW", ctypes.c_int, [HWND, wintypes.LPWSTR, ctypes.c_int]),
     ("IsWindowVisible", wintypes.BOOL, [HWND]),
     ("SetWindowPos", wintypes.BOOL, [HWND, HWND] + [ctypes.c_int] * 4 + [UINT]),
+    ("GetWindowRect", wintypes.BOOL, [HWND, ctypes.POINTER(wintypes.RECT)]),
     ("GetDpiForWindow", UINT, [HWND]),
     ("ClientToScreen", wintypes.BOOL, [HWND, ctypes.POINTER(wintypes.POINT)]),
     ("SendMessageW", ctypes.c_ssize_t, [HWND, UINT, wintypes.WPARAM, wintypes.LPARAM]),
@@ -120,6 +121,25 @@ def click(at):
     time.sleep(0.05)
     user32.mouse_event(0x4, 0, 0, 0, 0)
     time.sleep(0.5)
+
+
+def drag(at, by):
+    """Presses at `at`, moves by `by` in small steps, as a hand does, and lets go."""
+    user32.SetCursorPos(int(at[0]), int(at[1]))
+    time.sleep(0.4)
+    user32.mouse_event(0x2, 0, 0, 0, 0)
+    for step in range(1, 11):
+        time.sleep(0.05)
+        user32.SetCursorPos(int(at[0] + by[0] * step / 10), int(at[1] + by[1] * step / 10))
+    time.sleep(0.2)
+    user32.mouse_event(0x4, 0, 0, 0, 0)
+    time.sleep(0.5)
+
+
+def place(hwnd):
+    rect = wintypes.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(rect))
+    return rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top
 
 
 def picture(folder, name):
@@ -208,6 +228,16 @@ def sidebar(call, pid, main, pictures):
     user32.SetWindowPos(options[0], HWND(-1), 0, 0, 0, 0, 0x1 | 0x2)  # above the main window; same size and place
     time.sleep(1)
     shut_and_open(call, options[0], "dialog", pictures)
+    # By its title, in the middle of the bar at its top (contract row B42).
+    before = place(options[0])
+    scale = user32.GetDpiForWindow(options[0]) / 96
+    drag((before[0] + before[2] / 2, before[1] + 18 * scale), (60, 40))
+    after = place(options[0])
+    if pictures:
+        picture(pictures, "dialog-dragged.png")
+    check("Options is dragged by its title, its size kept",
+          after[0] - before[0] >= 30 and after[1] - before[1] >= 20 and after[2:] == before[2:],
+          (before, after))
     user32.SendMessageW(options[0], 0x10, 0, 0)  # WM_CLOSE
     check("Options closes", wait_for(lambda: not windows(pid, lambda _, t: t == "Options")))
 

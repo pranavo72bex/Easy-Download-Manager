@@ -14,6 +14,7 @@ the browser extension (`v*` tags) are versioned separately.
 - On Android, Add URL has **Send to computer** once the computer's address and key are in Options › Advanced. If the computer does not answer, the link stays. A link shared from another app then opens in Add URL first.
 - Escape in the search box empties it and shows the whole list again.
 - A download just added can be clicked or dragged at once: a press made while its row faded in was sometimes lost.
+- On Windows, and on Linux where EDM draws its own title bar, a dialog can be dragged by its title again, and the title stands in the middle.
 - EDM's window is drawn with GPUI 0.3.0, the toolkit's newest release.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
 

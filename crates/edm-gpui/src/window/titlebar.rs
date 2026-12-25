@@ -59,28 +59,24 @@ pub(crate) fn dialog_bar_head(
         .border_b_1()
         .border_color(theme.separator)
         .children(leading)
-        // The empty space moves the window and a double-click maximizes or restores it,
-        // as the home screen's bar head does.
+        // The dialog's name, centred in the room between the leading and trailing edges, on the
+        // bar's empty space: a drag of it moves the window, as on the home screen's bar.
         .child(
-            div()
-                .h_full()
-                .flex_none()
-                .window_control_area(WindowControlArea::Drag)
-                .on_mouse_down(MouseButton::Left, |event, window, _| {
-                    if event.click_count == 2 {
-                        window.titlebar_double_click();
-                    }
-                }),
-        )
-        // The dialog's name, centred in the room between the leading and trailing edges.
-        .child(
-            div()
+            drag_space()
                 .flex_1()
                 .min_w_0()
-                .overflow_hidden()
-                .text_ellipsis()
-                .whitespace_nowrap()
-                .child(title),
+                .flex()
+                .items_center()
+                .px(px(space::M))
+                .child(
+                    div()
+                        .w_full()
+                        .text_center()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .whitespace_nowrap()
+                        .child(title),
+                ),
         )
         .children(trailing)
 }
