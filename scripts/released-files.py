@@ -30,7 +30,8 @@ HOME = pathlib.Path("/tmp/edm-released")
 SIZE = 512 * 1024
 # The test makes the same bytes, to serve the rest and compare the whole.
 DATA = bytes((i // 1024) % 251 for i in range(SIZE))
-PASSPHRASE = "made up 7"
+FIXTURES = ROOT / "crates/edm-shell/tests/fixtures/released"
+PASSPHRASE = (FIXTURES / "passphrase.txt").read_text(encoding="utf-8").strip()
 LOGIN = "made-up"
 
 
@@ -80,7 +81,7 @@ def until(what, seconds, ready):
 
 def main():
     version, program = sys.argv[1], sys.argv[2]
-    out = ROOT / "crates/edm-shell/tests/fixtures/released" / version
+    out = FIXTURES / version
     if HOME.exists():
         sys.exit(f"{HOME} is there already: look at it, then move it away")
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Server)

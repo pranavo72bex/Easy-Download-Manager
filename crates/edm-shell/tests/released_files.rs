@@ -20,7 +20,6 @@ use edm_shell::{backup, Settings};
 use serde_json::Value;
 
 const SIZE: usize = 512 * 1024;
-const PASSPHRASE: &str = "made up 7";
 
 /// The bytes the script's server sent (its `DATA`).
 fn data() -> Vec<u8> {
@@ -86,7 +85,9 @@ fn assert_kept(version: &str, saved: &Value, read: &Value, at: &str) {
         return;
     };
     for (key, value) in inner {
-        if key != "format" && !REMOVED.contains(&key.as_str()) {
+        // The script's folder is no whole path on Windows, where EDM takes its own instead.
+        let elsewhere = cfg!(windows) && key == "download_dir";
+        if key != "format" && !elsewhere && !REMOVED.contains(&key.as_str()) {
             assert_kept(version, value, &read[key], &format!("{at}/{key}"));
         }
     }
@@ -137,6 +138,7 @@ async fn files_of_every_released_version_still_open() {
     // A throw-away home leaves nothing in the person's own store of secrets.
     std::env::set_var("EDM_NO_SECRET_STORE", "1");
     let released = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/released");
+    let passphrase = std::fs::read_to_string(released.join("passphrase.txt")).unwrap();
     let mut versions = 0;
     for version in std::fs::read_dir(released).unwrap() {
         let saved = version.unwrap().path();
@@ -177,7 +179,7 @@ async fn files_of_every_released_version_still_open() {
         let text = std::fs::read_to_string(home.join("EDM.dmbackup")).unwrap();
         let mut backup = backup::read(&text).unwrap();
         assert_eq!((backup.rows(), backup.unread_rows), (502, 0), "{version}");
-        backup.open(PASSPHRASE).unwrap();
+        backup.open(passphrase.trim()).unwrap();
         assert!(backup.opened(), "{version}: the backup's sign-ins");
         let (backed_up, _) = backup.rows_for(&[]);
         assert_rows(&version, &backed_up, site);
