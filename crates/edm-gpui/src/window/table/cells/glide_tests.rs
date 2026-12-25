@@ -45,20 +45,23 @@ fn only_a_row_just_added_fades_in() {
     assert!(!list_known());
     list_read([a, b].into_iter());
     assert!(list_known());
-    assert!(!just_added(a), "a row the window opened with");
+    assert!(arrived(a).is_none(), "a row the window opened with");
     // Read again with the same rows, as a search or a scroll does: nothing is added.
     list_read([a, b].into_iter());
-    assert!(!just_added(a) && !just_added(b), "the same rows read again");
+    assert!(
+        arrived(a).is_none() && arrived(b).is_none(),
+        "the same rows read again"
+    );
     // A row that was not in the last read is added.
     list_read([a, b, c].into_iter());
-    assert!(just_added(c), "a row added since");
-    assert!(!just_added(a), "the others are as they were");
+    assert!(arrived(c).is_some(), "a row added since");
+    assert!(arrived(a).is_none(), "the others are as they were");
     // A row that comes back into the list after it left is added again, as Undo puts one back.
     list_read([a, c].into_iter());
     list_read([a, b, c].into_iter());
-    assert!(just_added(b));
+    assert!(arrived(b).is_some());
     std::thread::sleep(ARRIVING + std::time::Duration::from_millis(50));
-    assert!(!just_added(c), "once it has faded in");
+    assert!(arrived(c).is_none(), "once it has faded in");
 }
 
 /// A long list read whole, then read again with rows brought into sight, adds none, and what the
@@ -68,10 +71,10 @@ fn scrolling_a_long_list_fades_nothing_and_the_map_is_pruned() {
     let ids = || (9_200_000..9_200_200u64).collect::<Vec<_>>();
     list_read(ids().into_iter());
     list_read(ids().into_iter());
-    assert!(ids().into_iter().all(|id| !just_added(id)));
+    assert!(ids().into_iter().all(|id| arrived(id).is_none()));
     assert!(ARRIVED.with(|a| a.borrow().at.is_empty()));
     list_read(ids().into_iter().chain([9_200_999]));
-    assert!(just_added(9_200_999));
+    assert!(arrived(9_200_999).is_some());
     // The row's removal prunes its entry.
     list_read(ids().into_iter());
     assert!(

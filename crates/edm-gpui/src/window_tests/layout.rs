@@ -134,6 +134,28 @@ fn a_finished_file_dragged_out_of_the_list_is_handed_to_the_systems_drag() {
     );
 }
 
+/// A row pressed while it still fades in, and moved once it has, is dragged: the end of the
+/// fade does not lose the press.
+#[test]
+fn a_row_pressed_as_it_fades_in_is_still_dragged() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    add_later(&mut h, &world, &["file.zip"]);
+    let id = h.row("file.zip").id;
+    let at = h.bounds_of("file.zip");
+    let from = point(at.left() + px(8.0), at.center().y);
+    let to = from + point(px(48.0), px(24.0));
+    // Read as a row just added, whatever the adding above took.
+    crate::window::table::list_read(std::iter::empty());
+    crate::window::table::list_read(std::iter::once(id));
+    h.act(|_, cx| cx.refresh_windows());
+    h.drag_after(from, to, false, std::time::Duration::from_millis(250));
+    let dragging = h.cx.update(|cx| cx.has_active_drag());
+    h.release(to);
+    assert!(dragging, "the press was lost as the row finished fading in");
+}
+
 /// A column is widened by dragging its heading's right edge, as in any list, and kept at the
 /// next launch.
 #[test]
