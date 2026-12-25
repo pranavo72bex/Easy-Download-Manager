@@ -471,7 +471,7 @@ fn open_now(view: WeakEntity<Downloads>, filled: SiteFiles, cx: &mut App) {
     // Smaller on Windows, as Options is.
     let (width, height) = crate::widgets::native::WindowSize::Grabber.here();
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -534,10 +534,12 @@ fn open_now(view: WeakEntity<Downloads>, filled: SiteFiles, cx: &mut App) {
             });
             cx.new(|cx| gpui_component::Root::new(grabber, window, cx))
         },
+        move |opened, _| {
+            if let Err(e) = opened {
+                edm_core::note!(error, "edm-gpui: the Grabber could not be opened: {e}");
+            }
+        },
     );
-    if let Err(e) = opened {
-        edm_core::note!(error, "edm-gpui: the Grabber could not be opened: {e}");
-    }
 }
 
 #[cfg(test)]

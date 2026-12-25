@@ -481,7 +481,7 @@ fn open_now(view: WeakEntity<Downloads>, id: Id, cx: &mut App) {
     bounds.origin.x += px(24.0 * nth as f32);
     bounds.origin.y += px(24.0 * nth as f32);
     let watched = downloads.clone();
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -577,15 +577,13 @@ fn open_now(view: WeakEntity<Downloads>, id: Id, cx: &mut App) {
             crate::widgets::native::close_is_cancel(&properties, window, cx);
             cx.new(|cx| gpui_component::Root::new(properties, window, cx))
         },
+        move |opened, cx| match opened {
+            Ok(handle) => {
+                downloads.update(cx, |downloads, _| downloads.properties_opened(id, handle))
+            }
+            Err(e) => edm_core::note!(error, "edm-gpui: File properties could not be opened: {e}"),
+        },
     );
-    match opened {
-        Ok(handle) => {
-            downloads.update(cx, |downloads, _| {
-                downloads.properties_opened(id, handle.into())
-            });
-        }
-        Err(e) => edm_core::note!(error, "edm-gpui: File properties could not be opened: {e}"),
-    }
 }
 
 impl crate::widgets::native::CloseButton for Properties {

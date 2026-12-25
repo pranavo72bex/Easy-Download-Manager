@@ -160,9 +160,16 @@ impl Render for ActivityWindow {
 }
 
 /// Opens the window with `calls`, centred, at its size in the table.
-fn open(calls: Vec<Call>, cx: &mut App) -> Option<gpui::AnyWindowHandle> {
+fn open(
+    calls: Vec<Call>,
+    cx: &mut App,
+    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
+) {
+    if Screens::opening(t("Activity from scripts"), cx) {
+        return;
+    }
     let bounds = Bounds::centered(None, size(px(WIDTH), px(HEIGHT)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -186,17 +193,16 @@ fn open(calls: Vec<Call>, cx: &mut App) -> Option<gpui::AnyWindowHandle> {
             });
             cx.new(|cx| gpui_component::Root::new(view, window, cx))
         },
+        move |opened, cx| match opened {
+            Ok(handle) => then(handle, cx),
+            Err(e) => {
+                edm_core::note!(
+                    error,
+                    "edm-gpui: Activity from scripts could not be opened: {e}"
+                );
+            }
+        },
     );
-    match opened {
-        Ok(handle) => Some(handle.into()),
-        Err(e) => {
-            edm_core::note!(
-                error,
-                "edm-gpui: Activity from scripts could not be opened: {e}"
-            );
-            None
-        }
-    }
 }
 
 impl Downloads {
@@ -218,8 +224,9 @@ impl Downloads {
         }
         let me = cx.entity().downgrade();
         cx.defer(move |cx| {
-            let handle = open(calls, cx);
-            let _ = me.update(cx, |me, _| me.windows.activity_window = handle);
+            open(calls, cx, move |handle, cx| {
+                let _ = me.update(cx, |me, _| me.windows.activity_window = Some(handle));
+            });
         });
     }
 }

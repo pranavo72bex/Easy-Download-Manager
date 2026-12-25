@@ -349,6 +349,9 @@ pub(crate) struct Status {
     pub(crate) speeds: edm_desktop_base::statistics::SpeedsSeen,
 }
 
+/// Work that waits for the main window to be made again.
+type OnceBack = Box<dyn FnOnce(&mut gpui::App)>;
+
 /// The system's parts the window works with: the tray, the taskbar button
 /// and the clipboard.
 #[derive(Default)]
@@ -360,6 +363,10 @@ pub(crate) struct System {
     pub(crate) hidden: bool,
     /// The main window is let go: `Questions::main` is the stand-in (`put_away.rs`).
     pub(super) away: bool,
+    /// The stand-in is being made, and the main window let go once it is.
+    pub(super) letting_go: bool,
+    /// What waits for the main window to be made again.
+    pub(super) once_back: Vec<OnceBack>,
     /// The progress on the taskbar button (Windows; nothing elsewhere).
     pub(super) taskbar: edm_desktop_base::taskbar::Taskbar,
     /// The clipboard, watched where Options says (`clipwatch.rs`).

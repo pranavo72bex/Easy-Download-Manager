@@ -55,7 +55,6 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| G4 | EDM draws with GPUI 0.3.12; the newest is 0.3.16, and EDM's patches do not fit it, so the weekly Next GPUI job is red (it commits nothing and blocks no release) | OPEN · person · L | Left: gpui-component 0.10.0 to 0.13.0 with it (each version pins one gpui-pre); drop the Linux `x11-drop-pt` hunk (upstream has the same fix) and refit `x11/window.rs`; redo 11 refused Windows hunks (6 in `direct_write.rs`, 3 in `events.rs`, 2 in `window.rs`) and `gpui_windows.rs`: upstream took out its DirectX files (`directx_*.rs`, `shaders.hlsl`) for `graphics.rs`, so the whole window needs a look on Windows |
 | G6 | 0.10.8 for computers (2026-12-24), 0.10.7 for Android and extension 3.7.0 (2026-12-23) are out, but not everywhere people get EDM | OPEN · person · S | Left: Edge Add-ons has not been sent 3.7.0 (the maintainer cancelled the `edge` job; rerun it, or Actions › "Edge Add-ons, upload and submit"); the package managers, from 0.10.8's `edm_0.10.8_package-managers.zip` (`docs/RELEASING.md`, "Package managers"); the next weekly benchmark (Tuesday 2026-12-29), where big40's `cpuMs` should be about half of the 11 s of 2026-12-22. |
 | G9 | PR #398 (connectors) is not ready to merge. `./scripts/verify.sh --qa` passed whole on the Mac on `a784ce9e` (2026-12-25). CI on `d7c2d544` failed on the released files' test on Windows (mended in `fd762ca3`), on CodeQL's alert 402, that test's made-up passphrase (read from a file since `fd762ca3`), and on GitGuardian, whose one finding is the made-up login in `fixtures/released/0.10.6/secrets.json` | OPEN · person · M | Left, in this order: [ ] the maintainer marks GitGuardian's finding a false positive in its dashboard: it scans every commit of the PR, so no new commit clears it; [ ] CI green on the newest commit (a push cancels a run in progress; on `fd762ca3` all but GitGuardian passed); [ ] CN9a: the Mac's whole baseline saved (over an hour). Windows is not waited for (the maintainer, 2026-12-25). Tick each in #398 as it passes. |
 
@@ -974,7 +973,7 @@ red branch.
 **Not in it**: signing for Windows, the package managers, Edge Add-ons (G6 stays as it is) and
 the reading of translations.
 
-**Already rows above**, not written twice: G4 (GPUI 0.3.16) and CN9a (speed, size, rest).
+**Already a row above**, not written twice: CN9a (speed, size, rest).
 
 **Each release, the same five:**
 
@@ -986,7 +985,7 @@ the reading of translations.
 
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
-| FP3 | Every GPUI upgrade means fitting EDM's patches again: three files of about 1,900 lines (`vendor/patches/gpui-pre-linux.patch`, `gpui-pre-windows.patch`, `gpui-pre-wgpu.patch`) | OPEN · person · M | After G4, so that what is offered fits the newest GPUI. Do: for each `dm(…)` topic say here whether upstream has it, would want it, or it is EDM's alone; drop the first kind, and offer the second kind one topic at a time, smallest first. Sending each is the maintainer's: it is public and under their name. Done when: every topic has its answer, and those that fit upstream are sent. |
+| FP3 | Every GPUI upgrade means fitting EDM's patches again: three files (`vendor/patches/gpui_platform_linux.patch`, `gpui_platform_windows.patch`, `gpui_renderer_wgpu.patch`) | OPEN · person · S | Every topic has its answer, against upstream's main of 2026-12-25 (`vendor/README.md`, the table's last column). Do: at the GPUI release after 0.3.0 drop those upstream has by then (`x11-place`, `win-drag-out`, `dwrite-rtl`, `variable-weight`, Windows' `theme`) and look again at `mica` and `gl-limits`; the maintainer offers the rest one at a time, smallest first: `x11-drop-all`, `x11-a11y`, `software-gl`, `x11-insets`, Linux's `theme`, and `x11-drag-out` last, after a discussion there. Sending is public and under the maintainer's name. Done when: those that fit upstream are sent. |
 
 ## Kani verification rules
 

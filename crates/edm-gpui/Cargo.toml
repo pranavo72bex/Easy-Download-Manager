@@ -146,7 +146,7 @@ edm-desktop-base.workspace = true
 edm-assets.workspace = true
 gpui.workspace = true
 # Text fields and the controls core GPUI does not have, built for the same
-# GPUI (it pins gpui-pre =0.3.12).
+# GPUI (it pins gpui =0.3.0).
 gpui-component.workspace = true
 # gpui-component's own base, for text a person can select and copy (a
 # digest) as the system's labels can be; the same version it pins.

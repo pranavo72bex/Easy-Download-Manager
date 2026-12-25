@@ -1,0 +1,534 @@
+dm's change to gpui_platform_windows 0.3.0 (crates.io, Apache-2.0: Zed's own crate),
+applied to the published crate with Cargo.lock, .cargo_vcs_info.json and
+.cargo-ok removed first. Made again by `cargo xtask vendor`; explained in
+vendor/README.md. Each change in the code is marked `dm(<tag>):`, the
+tag its row in that file's table. The text before each file's section says
+what its hunks do, in order; git apply skips it.
+
+src/direct_write.rs:
+  1. dwrite-rtl: a line whose first strong letter is right to left laid out
+     right to left, in its own measured width (upstream places each run).
+  2. dwrite-rtl: `first_strong_is_rtl`.
+  3. dwrite-rtl: the test `right_to_left_runs_are_laid_out_leftward`.
+  4. dwrite-rtl: upstream's test of visual order, which held every line to a
+     left-to-right direction, given the Hebrew line's own.
+
+src/drag_out.rs (new):
+  1. win-drag-out: files dragged out of the window, made by the shell
+     (`SHDoDragDrop`) from a message posted to the window.
+
+src/events.rs:
+  1. theme: `WM_DM_APPEARANCE_CHOSEN`, the message that tells a window the
+     app chose Light or Dark.
+  2. theme and win-drag-out: the window's procedure takes that message and
+     `WM_DM_DRAG_OUT`.
+  3. theme: `follow_appearance`, moved out of the `ImmersiveColorSet` branch
+     of `handle_system_settings_changed` so both changes go through it.
+  4. win-drag-out: `handle_dm_drag_out`, which makes the drag and then ends
+     GPUI's.
+
+src/gpui_platform_windows.rs:
+  1. win-drag-out: the `drag_out` module.
+
+src/platform.rs:
+  1. theme: `Platform::set_window_appearance`, which upstream leaves empty
+     on Windows.
+
+src/util.rs:
+  1. theme: the chosen look kept, and `system_appearance` answers with it.
+
+src/window.rs:
+  1. mica: the frame spread over the whole window under Mica.
+  2. win-drag-out: `can_start_external_drag` and `start_external_drag`.
+  3. mica: `extend_frame_into_client`.
+
+diff --git a/src/direct_write.rs b/src/direct_write.rs
+index 9c55262..59cc980 100644
+--- a/src/direct_write.rs
++++ b/src/direct_write.rs
+@@ -665,6 +665,15 @@ impl DirectWriteState {
+                 layout: &text_layout,
+                 width: 0.0,
+             };
++            // dm(dwrite-rtl): a paragraph whose first strong letter is right to left reads right
++            // to left, as CoreText and cosmic-text take it, laid out in its own measured width so
++            // the origins stay finite. Text with none is untouched.
++            if first_strong_is_rtl(text) {
++                let mut metrics = DWRITE_TEXT_METRICS::default();
++                text_layout.GetMetrics(&mut metrics)?;
++                text_layout.SetMaxWidth(metrics.widthIncludingTrailingWhitespace)?;
++                text_layout.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT)?;
++            }
+             text_layout.Draw(
+                 Some((&raw mut renderer_context).cast::<c_void>().cast_const()),
+                 &components.text_renderer.0,
+@@ -1620,6 +1629,22 @@ unsafe fn slice_from_nullable<'a, T>(
+     }
+ }
+ 
++// dm(dwrite-rtl): whether the first strong letter of `text` is right to left (Hebrew, Arabic,
++// Syriac, Thaana, N'Ko, Samaritan, Mandaic and their presentation forms), the direction the
++// Unicode bidirectional algorithm gives a paragraph. A letter of any other script is left to
++// right; digits, spaces and punctuation are not strong.
++fn first_strong_is_rtl(text: &str) -> bool {
++    for character in text.chars() {
++        if character.is_alphabetic() {
++            return matches!(
++                character,
++                '\u{0590}'..='\u{08FF}' | '\u{FB1D}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}'
++            );
++        }
++    }
++    false
++}
++
+ /// Maps UTF-16 offsets to UTF-8 byte offsets in any order, since right-to-left
+ /// glyph runs visit their clusters in descending text order.
+ #[derive(Default)]
+@@ -2383,6 +2408,102 @@ mod tests {
+         Ok(())
+     }
+ 
++    // dm(dwrite-rtl): Hebrew and Arabic laid out right to left: in a run of either, each later
++    // letter stands left of the one before; a left-to-right line is placed glyph by glyph as
++    // before (the sum of advances); in a right-to-left paragraph the Latin word stands left of
++    // the Arabic one, in a left-to-right one right of the Hebrew; every glyph within the width.
++    #[test]
++    fn right_to_left_runs_are_laid_out_leftward() -> Result<()> {
++        use gpui::FontRun;
++        let platform_text_system = DirectWriteTextSystem::new()?;
++        let font = Font {
++            family: "Segoe UI".into(),
++            ..Default::default()
++        };
++        let font_id = platform_text_system.font_id(&font)?;
++        let lay_out = |text: &str| {
++            let layout = platform_text_system.layout_line(
++                text,
++                px(16.0),
++                &[FontRun {
++                    len: text.len(),
++                    font_id,
++                }],
++            );
++            // The first glyph of each character, by its place in the text.
++            let mut places: Vec<(usize, f32)> = Vec::new();
++            for run in &layout.runs {
++                for glyph in &run.glyphs {
++                    if !places.iter().any(|(index, _)| *index == glyph.index) {
++                        places.push((glyph.index, glyph.position.x.as_f32()));
++                    }
++                }
++            }
++            places.sort_by_key(|(index, _)| *index);
++            (layout, places)
++        };
++        let decreasing = |places: &[(usize, f32)], text: &str| {
++            for pair in places.windows(2) {
++                assert!(
++                    pair[1].1 < pair[0].1,
++                    "{text:?}: {pair:?} should stand left of the one before"
++                );
++            }
++        };
++
++        for text in ["שלום", "مرحبا"] {
++            let (layout, places) = lay_out(text);
++            assert!(places.len() > 1, "{text:?}: {places:?}");
++            decreasing(&places, text);
++            for (_, x) in &places {
++                assert!(
++                    *x >= -0.001 && *x < layout.width.as_f32(),
++                    "{text:?}: {places:?}"
++                );
++            }
++        }
++
++        let (layout, places) = lay_out("abc");
++        let mut x = 0.0;
++        for (index, place) in places.iter().enumerate() {
++            assert_eq!(place.0, index);
++            assert!((place.1 - x).abs() < 0.001, "abc: {places:?}");
++            x += lay_out(&"abc"[index..index + 1]).0.width.as_f32();
++        }
++        assert!((layout.width.as_f32() - x).abs() < 0.01);
++
++        let text = "abc שלום";
++        let (_, places) = lay_out(text);
++        let hebrew: Vec<_> = places
++            .iter()
++            .copied()
++            .filter(|(index, _)| *index > 3)
++            .collect();
++        decreasing(&hebrew, text);
++        assert!(places[0].1.abs() < 0.001, "{text:?}: {places:?}");
++        assert!(
++            hebrew.iter().all(|(_, x)| *x > places[2].1),
++            "{text:?}: {places:?}"
++        );
++
++        let text = "مرحبا abc";
++        let (_, places) = lay_out(text);
++        let latin = text.find('a').unwrap_or_default();
++        let a = places
++            .iter()
++            .find(|(index, _)| *index == latin)
++            .map(|place| place.1);
++        let arabic: Vec<_> = places
++            .iter()
++            .copied()
++            .filter(|(index, _)| *index < latin - 1)
++            .collect();
++        decreasing(&arabic, text);
++        let a = a.unwrap_or(f32::INFINITY);
++        assert!(arabic.iter().all(|(_, x)| *x > a), "{text:?}: {places:?}");
++        Ok(())
++    }
++
+     #[test]
+     fn rtl_runs_are_laid_out_in_visual_order() -> Result<()> {
+         let platform_text_system = DirectWriteTextSystem::new()?;
+@@ -2395,12 +2516,12 @@ mod tests {
+             .layout_line("    ", font_size, &[FontRun { font_id, len: 4 }])
+             .width;
+         // Each case lists the logical character positions in left-to-right visual
+-        // order. Lines have a left-to-right base direction.
++        // order. dm(dwrite-rtl): a line has the direction of its first strong letter.
+         for (text, visual_char_order) in [
+             ("abc", vec![0, 1, 2]),
+             ("שלום", vec![3, 2, 1, 0]),
+             ("ab שלום cd", vec![0, 1, 2, 6, 5, 4, 3, 7, 8, 9]),
+-            ("שלום abc", vec![3, 2, 1, 0, 4, 5, 6, 7]),
++            ("שלום abc", vec![5, 6, 7, 4, 3, 2, 1, 0]),
+             ("aאבb", vec![0, 2, 1, 3]),
+             ("a\tאב\tb", vec![0, 1, 3, 2, 4, 5]),
+         ] {
+diff --git a/src/drag_out.rs b/src/drag_out.rs
+new file mode 100644
+index 0000000..18351c0
+--- /dev/null
++++ b/src/drag_out.rs
+@@ -0,0 +1,103 @@
++// dm(win-drag-out): files dragged out of the window, into an Explorer folder, a mail or a
++// chat (desktop/vendor/README.md). Upstream offers a drag out on macOS and
++// Wayland only.
++//
++// The shell makes the drag: the files become shell items, the items a data
++// object (`BHID_DataObject`, what Explorer itself hands over: the paths as
++// `CF_HDROP`, the items' own formats, the drag picture), and `SHDoDragDrop`
++// runs it with the shell's own drop source. That call holds a modal loop of
++// its own until the drop lands, so it is never made inside an update of
++// GPUI's: `start` keeps the files and posts the window a message, and the
++// window's procedure makes the drag when the message comes, with nothing of
++// GPUI's borrowed, then tells GPUI the drag is over.
++
++use std::cell::RefCell;
++use std::os::windows::ffi::OsStrExt;
++use std::path::PathBuf;
++
++use windows::Win32::{
++    Foundation::{HWND, LPARAM, WPARAM},
++    System::{Com::IDataObject, Ole::DROPEFFECT_COPY, Ole::DROPEFFECT_LINK},
++    UI::{
++        Shell::{
++            BHID_DataObject, Common::ITEMIDLIST, ILCreateFromPathW, ILFree, IShellItemArray,
++            SHCreateShellItemArrayFromIDLists, SHDoDragDrop,
++        },
++        WindowsAndMessaging::{PostMessageW, WM_USER},
++    },
++};
++use windows::core::PCWSTR;
++
++/// The message a window is posted to make its drag out.
++pub(crate) const WM_DM_DRAG_OUT: u32 = WM_USER + 20;
++
++thread_local! {
++    /// The files of the drag about to be made, and the window making it.
++    /// One at a time: a person drags one thing.
++    static WAITING: RefCell<Option<(isize, Vec<PathBuf>)>> = const { RefCell::new(None) };
++}
++
++/// Keeps `files` for `hwnd`'s drag and asks the window to make it; false
++/// when there is nothing to drag or the message could not be posted.
++pub(crate) fn start(hwnd: HWND, validation_number: usize, files: &gpui::FileDragPaths) -> bool {
++    let files: Vec<PathBuf> = files.entries().iter().map(|(path, _)| path.clone()).collect();
++    if files.is_empty() {
++        return false;
++    }
++    WAITING.with(|waiting| *waiting.borrow_mut() = Some((hwnd.0 as isize, files)));
++    let posted = unsafe {
++        PostMessageW(
++            Some(hwnd),
++            WM_DM_DRAG_OUT,
++            WPARAM(validation_number),
++            LPARAM(0),
++        )
++    };
++    if posted.is_err() {
++        WAITING.with(|waiting| waiting.borrow_mut().take());
++        return false;
++    }
++    true
++}
++
++/// Makes the drag `start` asked of `hwnd`, until it lands or is given up.
++pub(crate) fn run(hwnd: HWND) {
++    let Some(files) = WAITING.with(|waiting| {
++        let mut waiting = waiting.borrow_mut();
++        match waiting.as_ref() {
++            Some((of, _)) if *of == hwnd.0 as isize => waiting.take().map(|(_, files)| files),
++            _ => None,
++        }
++    }) else {
++        return;
++    };
++    // Each file as the shell names it; a file gone meanwhile is left out.
++    let items: Vec<*mut ITEMIDLIST> = files
++        .iter()
++        .filter_map(|path| {
++            let wide: Vec<u16> = path
++                .as_os_str()
++                .encode_wide()
++                .chain(std::iter::once(0))
++                .collect();
++            let item = unsafe { ILCreateFromPathW(PCWSTR(wide.as_ptr())) };
++            (!item.is_null()).then_some(item)
++        })
++        .collect();
++    if !items.is_empty() {
++        let list: Vec<*const ITEMIDLIST> = items.iter().map(|item| item.cast_const()).collect();
++        let data = unsafe { SHCreateShellItemArrayFromIDLists(&list) }.and_then(
++            |array: IShellItemArray| unsafe {
++                array.BindToHandler::<_, IDataObject>(None, &BHID_DataObject)
++            },
++        );
++        if let Ok(data) = data {
++            // The shell's own drop source; copied, or a shortcut made where
++            // the target asks for one. Never moved: the file stays dm's.
++            let _ = unsafe { SHDoDragDrop(Some(hwnd), &data, None, DROPEFFECT_COPY | DROPEFFECT_LINK) };
++        }
++    }
++    for item in items {
++        unsafe { ILFree(Some(item.cast_const())) };
++    }
++}
+diff --git a/src/events.rs b/src/events.rs
+index b28715e..d7913c6 100644
+--- a/src/events.rs
++++ b/src/events.rs
+@@ -29,6 +29,9 @@ pub(crate) const WM_GPUI_FORCE_UPDATE_WINDOW: u32 = WM_GPUI_DOCK_MENU_ACTION + 1
+ pub(crate) const WM_GPUI_KEYBOARD_LAYOUT_CHANGED: u32 = WM_GPUI_FORCE_UPDATE_WINDOW + 1;
+ pub(crate) const WM_GPUI_GPU_DEVICE_LOST: u32 = WM_GPUI_KEYBOARD_LAYOUT_CHANGED + 1;
+ pub(crate) const WM_GPUI_DISPLAYS_CHANGED: u32 = WM_GPUI_GPU_DEVICE_LOST + 1;
++// dm(theme): the app chose Light or Dark (`Platform::set_window_appearance`). Its own message, as
++// Windows will not post `WM_SETTINGCHANGE` with the string it carries.
++pub(crate) const WM_DM_APPEARANCE_CHOSEN: u32 = WM_USER + 21;
+ pub(crate) const WM_GPUI_PRESENTABILITY_CHANGED: u32 = WM_GPUI_DISPLAYS_CHANGED + 1;
+ 
+ const SIZE_MOVE_LOOP_TIMER_ID: usize = 1;
+@@ -155,6 +158,8 @@ impl WindowsWindowInner {
+             WM_IME_COMPOSITION => self.handle_ime_composition(handle, lparam),
+             WM_SETCURSOR => self.handle_set_cursor(handle, lparam),
+             WM_SETTINGCHANGE => self.handle_system_settings_changed(handle, wparam, lparam),
++            // dm(theme): see `WM_DM_APPEARANCE_CHOSEN`.
++            WM_DM_APPEARANCE_CHOSEN => self.follow_appearance(handle),
+             WM_INPUTLANGCHANGE => self.handle_input_language_changed(),
+             WM_SHOWWINDOW => self.handle_window_visibility_changed(handle, wparam),
+             DM_POINTERHITTEST => self.handle_dm_pointer_hit_test(wparam),
+@@ -165,6 +170,8 @@ impl WindowsWindowInner {
+             }
+             #[cfg(feature = "d3d11")]
+             WM_GPUI_GPU_DEVICE_LOST => self.handle_gpui_events(handle, msg, wparam, lparam),
++            // dm(win-drag-out): a drag out of the window (`drag_out`).
++            crate::drag_out::WM_DM_DRAG_OUT => self.handle_gpui_events(handle, msg, wparam, lparam),
+             _ => None,
+         };
+         if let Some(n) = handled {
+@@ -1250,19 +1257,27 @@ impl WindowsWindowInner {
+         {
+             log::info!("System settings changed: {}", parameter_string);
+             if parameter_string.as_str() == "ImmersiveColorSet" {
+-                let new_appearance = system_appearance()
+-                    .context("unable to get system appearance when handling ImmersiveColorSet")
+-                    .log_err()?;
++                return self.follow_appearance(handle);
++            }
++        }
++        Some(0)
++    }
+ 
+-                if new_appearance != self.state.appearance.get() {
+-                    self.state.appearance.set(new_appearance);
+-                    let mut callback = self.state.callbacks.appearance_changed.take()?;
++    // dm(theme): the window's look made the one in force, the system's or the app's choice; moved out
++    // of `handle_system_theme_changed` for `WM_DM_APPEARANCE_CHOSEN` too, and the title bar's
++    // dark mode set before the callback, which may be absent yet.
++    fn follow_appearance(&self, handle: HWND) -> Option<isize> {
++        let new_appearance = system_appearance()
++            .context("unable to get system appearance when handling ImmersiveColorSet")
++            .log_err()?;
+ 
+-                    callback();
+-                    self.state.callbacks.appearance_changed.set(Some(callback));
+-                    configure_dwm_dark_mode(handle, new_appearance);
+-                }
+-            }
++        if new_appearance != self.state.appearance.get() {
++            self.state.appearance.set(new_appearance);
++            configure_dwm_dark_mode(handle, new_appearance);
++            let mut callback = self.state.callbacks.appearance_changed.take()?;
++
++            callback();
++            self.state.callbacks.appearance_changed.set(Some(callback));
+         }
+         Some(0)
+     }
+@@ -1342,10 +1357,23 @@ impl WindowsWindowInner {
+             WM_GPUI_FORCE_UPDATE_WINDOW => self.draw_window(handle, true),
+             #[cfg(feature = "d3d11")]
+             WM_GPUI_GPU_DEVICE_LOST => self.handle_device_lost(lparam),
++            crate::drag_out::WM_DM_DRAG_OUT => self.handle_dm_drag_out(handle),
+             _ => unreachable!(),
+         }
+     }
+ 
++    // dm(win-drag-out): makes the drag out `start_external_drag` asked for, with nothing
++    // of GPUI's borrowed while the shell's modal loop runs, then tells GPUI
++    // it is over, as the X11 window does (`drag_out`).
++    fn handle_dm_drag_out(&self, handle: HWND) -> Option<isize> {
++        crate::drag_out::run(handle);
++        if let Some(mut func) = self.state.callbacks.input.take() {
++            func(PlatformInput::FileDrop(FileDropEvent::Ended));
++            self.state.callbacks.input.set(Some(func));
++        }
++        Some(0)
++    }
++
+     #[cfg(feature = "d3d11")]
+     fn handle_device_lost(&self, lparam: LPARAM) -> Option<isize> {
+         if lparam.0 == 0 {
+diff --git a/src/gpui_platform_windows.rs b/src/gpui_platform_windows.rs
+index 95dc1fb..3122e15 100644
+--- a/src/gpui_platform_windows.rs
++++ b/src/gpui_platform_windows.rs
+@@ -7,6 +7,8 @@ mod direct_manipulation;
+ mod direct_write;
+ mod dispatcher;
+ mod display;
++// dm(win-drag-out): files dragged out of the window.
++mod drag_out;
+ mod events;
+ mod graphics;
+ mod keyboard;
+diff --git a/src/platform.rs b/src/platform.rs
+index e8cd2a7..e666267 100644
+--- a/src/platform.rs
++++ b/src/platform.rs
+@@ -792,6 +792,15 @@ impl Platform for WindowsPlatform {
+         system_appearance().log_err().unwrap_or_default()
+     }
+ 
++    // dm(theme): the app's Light or Dark (None: the system's), which upstream ignored on Windows. Each
++    // window is told by a message of its own (Windows will not post `WM_SETTINGCHANGE` with its
++    // string), so it takes the new look from its own message loop, outside the update that
++    // asked (desktop/vendor/README.md).
++    fn set_window_appearance(&self, appearance: Option<WindowAppearance>) {
++        choose_appearance(appearance);
++        self.post_message(WM_DM_APPEARANCE_CHOSEN, WPARAM(0), LPARAM(0));
++    }
++
+     fn open_url(&self, url: &str) {
+         if url.is_empty() {
+             return;
+diff --git a/src/util.rs b/src/util.rs
+index 10e9034..14ed4e5 100644
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -154,9 +154,28 @@ pub(crate) fn logical_point(x: f32, y: f32, scale_factor: f32) -> Point<Pixels>
+     }
+ }
+ 
++// dm(theme): the look the app chose (`Platform::set_window_appearance`), which upstream left unset on
++// Windows, so Options' Light or Dark was ignored and every window followed the system's
++// (desktop/vendor/README.md). `None` follows the system's.
++static CHOSEN_APPEARANCE: std::sync::Mutex<Option<WindowAppearance>> = std::sync::Mutex::new(None);
++
++// dm(theme): see `CHOSEN_APPEARANCE`.
++pub(crate) fn choose_appearance(appearance: Option<WindowAppearance>) {
++    *CHOSEN_APPEARANCE
++        .lock()
++        .unwrap_or_else(std::sync::PoisonError::into_inner) = appearance;
++}
++
+ // https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/apply-windows-themes
+ #[inline]
+ pub(crate) fn system_appearance() -> Result<WindowAppearance> {
++    // dm(theme): the look the app chose, where it chose one.
++    if let Some(chosen) = *CHOSEN_APPEARANCE
++        .lock()
++        .unwrap_or_else(std::sync::PoisonError::into_inner)
++    {
++        return Ok(chosen);
++    }
+     let ui_settings = UISettings::new()?;
+     let foreground_color = ui_settings.GetColorValue(UIColorType::Foreground)?;
+     // If the foreground is light, then is_color_light will evaluate to true,
+diff --git a/src/window.rs b/src/window.rs
+index 24677fa..c87a579 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -951,10 +951,14 @@ impl PlatformWindow for WindowsWindow {
+                 set_window_composition_attribute(hwnd, build_number, Some((0, 0, 0, 0)), 4);
+             }
+             WindowBackgroundAppearance::MicaBackdrop => {
++                // dm(mica): Mica behind the whole window, not only the frame Windows draws.
++                extend_frame_into_client(hwnd);
+                 // DWMSBT_MAINWINDOW => MicaBase
+                 dwm_set_window_composition_attribute(hwnd, build_number, 2);
+             }
+             WindowBackgroundAppearance::MicaAltBackdrop => {
++                // dm(mica): as for Mica.
++                extend_frame_into_client(hwnd);
+                 // DWMSBT_TABBEDWINDOW => MicaAlt
+                 dwm_set_window_composition_attribute(hwnd, build_number, 4);
+             }
+@@ -1085,6 +1089,17 @@ impl PlatformWindow for WindowsWindow {
+         self.inner.hwnd
+     }
+ 
++    // dm(win-drag-out): files dragged out of the window (`drag_out`); upstream offers it
++    // on macOS and Wayland only.
++    fn can_start_external_drag(&self) -> bool {
++        true
++    }
++
++    fn start_external_drag(&self, payload: &ExternalDragPayload) -> bool {
++        let ExternalDragPayload::Files(files) = payload;
++        crate::drag_out::start(self.inner.hwnd, self.inner.validation_number, files)
++    }
++
+     fn gpu_specs(&self) -> Option<GpuSpecs> {
+         self.state.renderer.borrow().gpu_specs().log_err()
+     }
+@@ -1630,6 +1645,21 @@ fn retrieve_window_placement(
+     Ok(placement)
+ }
+ 
++// dm(mica): Windows puts a system backdrop (Mica) behind the frame it draws itself; this window
++// draws its own title bar in the client area, where what the window leaves clear showed black.
++// Spread over the whole window (margins of -1), the backdrop is behind every clear pixel. Mica
++// is chosen for a run at its start, so an opaque window is left as upstream draws it.
++fn extend_frame_into_client(hwnd: HWND) {
++    let side = -1;
++    let margins = windows::Win32::UI::Controls::MARGINS {
++        cxLeftWidth: side,
++        cxRightWidth: side,
++        cyTopHeight: side,
++        cyBottomHeight: side,
++    };
++    unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) }.log_err();
++}
++
+ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, backdrop_type: u32) {
+     // DWMWA_SYSTEMBACKDROP_TYPE is available only on version 22621 or later
+     // using SetWindowCompositionAttributeType as a fallback

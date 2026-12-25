@@ -1042,7 +1042,7 @@ impl Platform for AndroidPlatform {
         Some(Rc::new(AndroidGestures))
     }
 
-    // dm(port-0312): `platform_info` is new in 0.3.12: Android, a native app.
+    // dm(port): `platform_info` is new in gpui-pre 0.3.12: Android, a native app.
     fn platform_info(&self) -> gpui::PlatformInfo {
         gpui::PlatformInfo {
             os: gpui::OperatingSystem::Android,
@@ -1050,7 +1050,7 @@ impl Platform for AndroidPlatform {
         }
     }
 
-    // dm(port-0312): `on_displays_changed` is new in 0.3.12. A phone has its one display; a
+    // dm(port): `on_displays_changed` is new in gpui-pre 0.3.12. A phone has its one display; a
     // rotation or a fold reaches GPUI as the window's resize, so this is never called.
     fn on_displays_changed(&self, _callback: Box<dyn FnMut()>) {}
 
@@ -1413,7 +1413,7 @@ impl Platform for SharedPlatform {
     fn gestures(&self) -> Option<Rc<dyn PlatformGestures>> {
         <AndroidPlatform as Platform>::gestures(&self.0)
     }
-    // dm(port-0312): the two calls new in 0.3.12, routed as the others are.
+    // dm(port): the two calls new in gpui-pre 0.3.12, routed as the others are.
     fn platform_info(&self) -> gpui::PlatformInfo {
         <AndroidPlatform as Platform>::platform_info(&self.0)
     }

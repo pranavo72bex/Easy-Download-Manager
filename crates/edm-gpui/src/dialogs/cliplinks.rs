@@ -322,7 +322,7 @@ fn open(
     cx.defer(move |cx| {
         let (width, height) = crate::widgets::native::WindowSize::ClipboardLinks.here();
         let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-        let opened = crate::window::screen::open_window(
+        crate::window::screen::open_window(
             cx,
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -357,13 +357,15 @@ fn open(
                 crate::widgets::native::close_is_cancel(&links, window, cx);
                 cx.new(|cx| gpui_component::Root::new(links, window, cx))
             },
+            move |opened, _| {
+                if let Err(e) = opened {
+                    edm_core::note!(
+                        error,
+                        "edm-gpui: Links on the clipboard could not be opened: {e}"
+                    );
+                }
+            },
         );
-        if let Err(e) = opened {
-            edm_core::note!(
-                error,
-                "edm-gpui: Links on the clipboard could not be opened: {e}"
-            );
-        }
     });
 }
 

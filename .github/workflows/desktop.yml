@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: 1.98.1 # as rust-toolchain.toml
+          toolchain: 1.100.1 # as rust-toolchain.toml
           components: clippy, rustfmt
 
       # Only main saves the cache; a pull request restores main's rather
@@ -180,7 +180,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: 1.98.1 # as rust-toolchain.toml
+          toolchain: 1.100.1 # as rust-toolchain.toml
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
@@ -321,7 +321,7 @@ jobs:
           }
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: 1.98.1 # as rust-toolchain.toml
+          toolchain: 1.100.1 # as rust-toolchain.toml
           targets: ${{ matrix.target }}
       # ring (rustls' cryptography) builds its C and assembly for Arm Windows
       # with clang alone, not MSVC's cl (cargo check for that target stops at
@@ -674,7 +674,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: 1.98.1 # as rust-toolchain.toml
+          toolchain: 1.100.1 # as rust-toolchain.toml
           targets: wasm32-unknown-unknown
       - name: Build the Chrome and Firefox zips
         run: sh scripts/package.sh
@@ -765,7 +765,7 @@ jobs:
       # manifest, so people update by downloading the new version.
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: 1.98.1 # as rust-toolchain.toml
+          toolchain: 1.100.1 # as rust-toolchain.toml
       - name: Sign the update manifest
         env:
           EDM_UPDATE_SIGNING_KEY: ${{ secrets.DM_UPDATE_SIGNING_KEY }}

@@ -39,8 +39,8 @@ fn phone_layout_a_link_is_kept_when_the_computer_does_not_answer() {
     // added at once, and what is typed there stays.
     h.close_dialogs();
     let share = |h: &mut Harness, link: String| {
-        edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(link));
-        h.act(|view, cx| view.take_dropped_links(cx));
+        let shared = vec![edm_desktop_base::drops::Dropped::Text(link)];
+        h.act(|view, cx| view.take_links_of(shared, cx));
     };
     share(&mut h, "https://a.example/shared.zip".into());
     h.until_shown("Send to computer");

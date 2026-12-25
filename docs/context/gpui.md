@@ -49,6 +49,6 @@ cx.spawn(async move |this, cx| {
 ```
 
 ## Do Not Hallucinate
-- Do not copy APIs from newer GPUI docs or other projects. This repo pins `gpui-pre =0.3.12` (crate name `gpui`) and `gpui-component =0.10.0`.
+- Do not copy APIs from newer GPUI docs or other projects. This repo pins `gpui =0.3.0` and `gpui-component =1.1.0`.
 - Use `div()` with `.flex()`/`.flex_col()` and `Theme` colours plus `window::zoom::px`; there are no `h_flex!`/`v_flex!` macros in this repo.
 - Change state with `Entity`/`WeakEntity::update(cx, ...)` then `cx.notify()`. Start tasks with `cx.spawn(async move |this, cx| { ... }).detach()`. Do not invent `update_global`, `Model`, `View`, or un-detached spawns.

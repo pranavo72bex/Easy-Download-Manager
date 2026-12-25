@@ -2,7 +2,7 @@
 # Cargo.toml's [workspace.lints]; this file holds what they are measured against.
 
 # The toolchain EDM is built with (rust-toolchain.toml): clippy suggests nothing newer.
-msrv = "1.98"
+msrv = "1.100"
 
 # `dbg!` is for a moment at the desk, never for a commit: it writes to the
 # terminal of whoever runs EDM, and a release has no terminal to read it in.

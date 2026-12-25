@@ -59,8 +59,8 @@ pub(super) async fn split_largest(job: &Job, judging: bool) -> Halving {
     let start_first = job.control.first_byte();
     let mut halvable = false;
     let mut slowest: Option<(usize, u64, f64)> = None;
-    for i in 0..index {
-        let l = crate::lock(&job.live[i]);
+    for (i, live) in job.live.iter().enumerate().take(index) {
+        let l = crate::lock(live);
         if !l.taken || l.left() < 2 * MIN_SPLIT {
             continue;
         }

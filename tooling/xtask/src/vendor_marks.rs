@@ -170,7 +170,7 @@ mod tests {
         let text = "Some prose with `mse` in it.\n\
                     | Tag | The change | Copy |\n\
                     | --- | --- | --- |\n\
-                    | `x11-a11y` | AccessKit | gpui-pre-linux |\n\
+                    | `x11-a11y` | AccessKit | gpui_platform_linux |\n\
                     | `mse` | Encryption | librqbit |\n\
                     | Not a tag | `theme` | elsewhere |\n";
         let tags: Vec<String> = table_tags(text).into_iter().collect();

@@ -500,6 +500,8 @@ impl Harness {
         // And every window drawn again, as a display's refresh does.
         self.cx.update(|cx| cx.refresh_windows());
         self.cx.run_until_parked();
+        // A window is made after the update that asks for it, so it may have changed since.
+        self.window = self.view(|view| view.main_window());
     }
 
     /// One wake of the window, as the queue or its clock wakes it, run until it parks, with no

@@ -201,8 +201,15 @@ impl Downloads {
                 let main = self.main_window();
                 let me = view.clone();
                 cx.defer(move |cx| {
-                    let handle = open_window(view, main, cx);
-                    let _ = me.update(cx, |me, _| me.windows.drop_window = handle);
+                    open_window(view, main, cx, move |handle, cx| {
+                        let _ = me.update(cx, |me, cx| {
+                            me.windows.drop_window = handle;
+                            // Turned off while it opened: put away again.
+                            if handle.is_some() {
+                                me.follow_drop_target(cx);
+                            }
+                        });
+                    });
                 });
                 // Not again until it has opened.
                 self.windows.drop_window = Some(self.main_window());
@@ -224,7 +231,8 @@ fn open_window(
     view: WeakEntity<Downloads>,
     main: gpui::AnyWindowHandle,
     cx: &mut App,
-) -> Option<gpui::AnyWindowHandle> {
+    then: impl FnOnce(Option<gpui::AnyWindowHandle>, &mut App) + 'static,
+) {
     let away = view.upgrade().and_then(|v| v.read(cx).frame_away());
     let corner = away
         .or_else(|| main.update(cx, |_, window, _| window.bounds()).ok())
@@ -235,7 +243,7 @@ fn open_window(
             )
         })
         .unwrap_or_else(|| gpui::point(px(200.0), px(200.0)));
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::new(
@@ -267,6 +275,6 @@ fn open_window(
             });
             cx.new(|cx| gpui_component::Root::new(target, window, cx))
         },
+        |opened, cx| then(opened.ok(), cx),
     );
-    opened.ok().map(Into::into)
 }

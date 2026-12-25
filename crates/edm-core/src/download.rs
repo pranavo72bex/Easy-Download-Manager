@@ -475,7 +475,7 @@ impl Job {
         let sample = u64::try_from(waited.as_micros()).unwrap_or(u64::MAX).max(1);
         let _ = self
             .first_byte_us
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |was| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |was| {
                 Some(if was == 0 {
                     sample
                 } else {

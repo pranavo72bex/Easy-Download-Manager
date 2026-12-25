@@ -291,15 +291,15 @@ fn several_shared_links_are_offered_one_is_added() {
     let mut h = world.harness();
     crate::platform::drops::SHARES_OFFERED.with(|s| s.set(true));
     let two = format!("{}\n{}", world.url("a.zip"), world.url("b.zip"));
-    edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(two));
-    h.act(|view, cx| view.take_dropped_links(cx));
+    let shared = vec![edm_desktop_base::drops::Dropped::Text(two)];
+    h.act(|view, cx| view.take_links_of(shared, cx));
     h.until("Links shared with EDM", |h| {
         h.dialog_open("Links shared with EDM")
     });
     assert!(h.rows().is_empty(), "the shared links were added unasked");
     h.close_dialogs();
-    edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(world.url("c.zip")));
-    h.act(|view, cx| view.take_dropped_links(cx));
+    let shared = vec![edm_desktop_base::drops::Dropped::Text(world.url("c.zip"))];
+    h.act(|view, cx| view.take_links_of(shared, cx));
     h.until("the one shared link added", |h| h.rows().len() == 1);
     crate::platform::drops::SHARES_OFFERED.with(|s| s.set(false));
 }
@@ -313,8 +313,8 @@ fn a_shared_playlist_opens_the_playlist_dialog_or_asks() {
     let mut h = world.harness();
     crate::platform::drops::SHARES_OFFERED.with(|s| s.set(true));
     let video = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLabc-_123&si=x1";
-    edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(video.into()));
-    h.act(|view, cx| view.take_dropped_links(cx));
+    let shared = vec![edm_desktop_base::drops::Dropped::Text(video.into())];
+    h.act(|view, cx| view.take_links_of(shared, cx));
     h.until_shown("This video is in a playlist");
     assert!(h.rows().is_empty(), "added before it was asked");
     h.click("This video");

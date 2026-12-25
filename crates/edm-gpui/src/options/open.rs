@@ -27,8 +27,9 @@ impl Downloads {
         let view = cx.entity().downgrade();
         let me = view.clone();
         cx.defer(move |cx| {
-            let handle = open_window(view, settings, queues, tab, cx);
-            let _ = me.update(cx, |me, _| me.windows.options_window = handle);
+            open_window(view, settings, queues, tab, cx, move |handle, cx| {
+                let _ = me.update(cx, |me, _| me.windows.options_window = Some(handle));
+            });
         });
     }
 
@@ -118,9 +119,13 @@ fn open_window(
     queues: Vec<String>,
     tab: Tab,
     cx: &mut App,
-) -> Option<gpui::AnyWindowHandle> {
+    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
+) {
+    if Screens::opening(t("Options"), cx) {
+        return;
+    }
     let bounds = Bounds::centered(None, size(px(WIDTH), px(HEIGHT)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -194,12 +199,11 @@ fn open_window(
             crate::widgets::native::close_is_cancel(&options, window, cx);
             cx.new(|cx| gpui_component::Root::new(options, window, cx))
         },
+        move |opened, cx| match opened {
+            Ok(handle) => then(handle, cx),
+            Err(e) => {
+                edm_core::note!(error, "edm-gpui: Options could not be opened: {e}");
+            }
+        },
     );
-    match opened {
-        Ok(handle) => Some(handle.into()),
-        Err(e) => {
-            edm_core::note!(error, "edm-gpui: Options could not be opened: {e}");
-            None
-        }
-    }
 }

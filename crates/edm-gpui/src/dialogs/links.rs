@@ -342,7 +342,7 @@ fn open_now(view: WeakEntity<Downloads>, request: edm_shell::host::Request, cx: 
     // Smaller on Windows, as Options is.
     let (width, height) = crate::widgets::native::WindowSize::Links.here();
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -405,11 +405,13 @@ fn open_now(view: WeakEntity<Downloads>, request: edm_shell::host::Request, cx: 
             crate::widgets::native::close_is_cancel(&links, window, cx);
             cx.new(|cx| gpui_component::Root::new(links, window, cx))
         },
+        move |opened, cx| {
+            if let Err(e) = opened {
+                edm_core::note!(error, "edm-gpui: Download links could not be opened: {e}");
+                let _ = failed.update(cx, |view, _| view.handed_closed());
+            }
+        },
     );
-    if let Err(e) = opened {
-        edm_core::note!(error, "edm-gpui: Download links could not be opened: {e}");
-        let _ = failed.update(cx, |view, _| view.handed_closed());
-    }
 }
 
 impl crate::widgets::native::CloseButton for Links {

@@ -16,7 +16,7 @@ work; from a terminal: `./gradlew installDebug -Pedm.abis=arm64-v8a` with `JAVA_
 1. **Rust,** with rustup (https://rustup.rs), if it is not there yet:
    `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 2. **Rust's Android targets,** from the repository's folder, so they go to the Rust that
-   `rust-toolchain.toml` names (1.98.1):
+   `rust-toolchain.toml` names (1.100.1):
 
    ```sh
    cd path/to/the/repository
@@ -201,7 +201,7 @@ EDM's phone app is Rust (2026-11-20, "EDM on Android with GPUI"): the
 desktop's own window, edm-gpui's (`edm_gpui::run_app`), which starts the desktop's engine and
 `edm-shell`'s `Backend` as on a computer, run from `crates/edm-android`. GPUI has no Android platform of its makers', so EDM carries one:
 `vendor/gpui-android`, gpui-mobile's Android platform at a pinned commit, moved to EDM's
-`gpui-pre` 0.3.12 (`vendor/README.md`). What only a phone has is reached
+`gpui` 0.3.0 (`vendor/README.md`). What only a phone has is reached
 through JNI. The activity is gpui-mobile's NativeActivity with two small Java classes of
 gpui-mobile's (below), packed by a minimal Gradle project; there is no Kotlin.
 
@@ -487,13 +487,13 @@ submitted. What it needs, and where EDM stands:
   not run, F-Droid's own build being its test; whoever submits checks it):
   the repository; the tag `android-v<version>` as the commit; `subdir:
   crates/edm-android/android`; `gradle: [yes]`; the NDK by version (`ndk:`, the one the
-  release run prints); `sudo` installing Rust 1.98.1 with rustup (with the three Android
+  release run prints); `sudo` installing Rust 1.100.1 with rustup (with the three Android
   targets) and cargo-ndk; and a `prebuild:` running the release job's `cargo ndk … build
   --release --locked` from the repository's root, with `gradleprops: [edm.skipCargo=true]` so Gradle does
   not build it again. `UpdateCheckMode: Tags ^android-v.*$`, which reads
   `versionName` and `versionCode` from `app/build.gradle.kts` (both literal there for that
   reason).
-- **Reproducible builds,** so F-Droid can ship EDM's own signed APK: the same Rust (1.98.1,
+- **Reproducible builds,** so F-Droid can ship EDM's own signed APK: the same Rust (1.100.1,
   `rust-toolchain.toml`), `--locked`, the same NDK, `--remap-path-prefix` for the checkout and
   cargo's folder (the release job does it), and the same Gradle and build tools. Whether two
   builds come out identical has not been tried; until then F-Droid signs with its own key.

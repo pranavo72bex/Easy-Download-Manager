@@ -328,7 +328,8 @@ pub fn ask(
     live: Option<(Live, gpui::Entity<crate::window::list::Downloads>)>,
     answer: Answer,
     cx: &mut App,
-) -> Option<gpui::AnyWindowHandle> {
+    then: impl FnOnce(Option<gpui::AnyWindowHandle>, &mut App) + 'static,
+) {
     let height = 150.0
         + 20.0 * asked.lines.len() as f32
         + if asked.named.is_some() { 20.0 } else { 0.0 }
@@ -429,9 +430,8 @@ pub fn ask(
                 }
             })
         },
-    )
-    .ok()
-    .map(Into::into)
+        |opened, cx| then(opened.ok(), cx),
+    );
 }
 
 #[cfg(test)]

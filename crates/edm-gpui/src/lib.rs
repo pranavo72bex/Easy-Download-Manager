@@ -332,43 +332,46 @@ fn windowed(ready: Ready, wake: &Arc<dyn Fn(Wake) + Send + Sync>, application: g
         // The list, as the window's build makes it.
         let made: std::rc::Rc<std::cell::RefCell<Option<gpui::Entity<window::list::Downloads>>>> =
             Default::default();
-        let opened = crate::window::screen::open_main_window(cx, options, |window, cx| {
+        let list = made.clone();
+        let build = move |window: &mut gpui::Window, cx: &mut App| {
             crate::window::screen::set_title(window, edm_desktop_base::taskbar::MAIN_TITLE, cx);
             let view = cx.new(|cx| {
                 window::list::Downloads::new(
                     backend, woken, requests, show_asked, hidden, window, cx,
                 )
             });
-            *made.borrow_mut() = Some(view.clone());
+            *list.borrow_mut() = Some(view.clone());
             // In gpui-component's root, as each dialog's window is: on
             // Linux the top bar's menus are drawn in the overlay it holds,
             // and without it a click on Tasks or Downloads would open
             // nothing (real input).
             cx.new(|cx| gpui_component::Root::new(view, window, cx))
-        });
-        let view = match (opened, made.borrow_mut().take()) {
-            (Ok(_), Some(view)) => view,
-            (Err(e), _) => {
-                edm_core::note!(error, "edm-gpui: the window could not be opened: {e}");
-                cx.quit();
-                return;
-            }
-            (Ok(_), None) => {
-                edm_core::note!(error, "edm-gpui: the window opened without its list");
-                cx.quit();
-                return;
-            }
         };
-        // The window is made (shown, or in the tray for a login launch): the
-        // login item now, on a thread of its own.
-        if let Some((item, backend, wake)) = login_item {
-            item.follow(&backend, wake);
-        }
-        wire(&view, cx);
-        // The commands themselves are the list's (`Downloads`' root element
-        // handles `window::menus::Run`), reached through the window's own dispatch,
-        // as a key or the menu bar sends them: the list keeps the keyboard.
-        cx.activate(true);
+        crate::window::screen::open_main_window(cx, options, build, move |opened, cx| {
+            let view = match (opened, made.borrow_mut().take()) {
+                (Ok(_), Some(view)) => view,
+                (Err(e), _) => {
+                    edm_core::note!(error, "edm-gpui: the window could not be opened: {e}");
+                    cx.quit();
+                    return;
+                }
+                (Ok(_), None) => {
+                    edm_core::note!(error, "edm-gpui: the window opened without its list");
+                    cx.quit();
+                    return;
+                }
+            };
+            // The window is made (shown, or in the tray for a login launch): the
+            // login item now, on a thread of its own.
+            if let Some((item, backend, wake)) = login_item {
+                item.follow(&backend, wake);
+            }
+            wire(&view, cx);
+            // The commands themselves are the list's (`Downloads`' root element
+            // handles `window::menus::Run`), reached through the window's own dispatch,
+            // as a key or the menu bar sends them: the list keeps the keyboard.
+            cx.activate(true);
+        });
     });
 }
 

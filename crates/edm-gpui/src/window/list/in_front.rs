@@ -152,21 +152,23 @@ impl Downloads {
         let view = cx.entity();
         let options = self.windows.options_window;
         cx.defer(move |cx| {
-            super::bring_back(&view, cx);
-            let main = view.read(cx).questions.main;
-            let _ = main.update(cx, |_, window, _| {
-                crate::platform::syswindow::show(window);
-                window.activate_window();
+            let list = view.clone();
+            super::bring_back(&view, cx, move |cx| {
+                let main = list.read(cx).questions.main;
+                let _ = main.update(cx, |_, window, _| {
+                    crate::platform::syswindow::show(window);
+                    window.activate_window();
+                });
+                // A dialog open over it stays in front, as a person left it:
+                // brought forward after the main window, not buried under it.
+                if let Some((dialog, _, _)) = crate::window::screen::Screens::all(cx)
+                    .into_iter()
+                    .find(|(w, _, dialog)| *dialog && Some(*w) != options)
+                {
+                    let _ = dialog.update(cx, |_, window, _| window.activate_window());
+                }
+                cx.activate(true);
             });
-            // A dialog open over it stays in front, as a person left it:
-            // brought forward after the main window, not buried under it.
-            if let Some((dialog, _, _)) = crate::window::screen::Screens::all(cx)
-                .into_iter()
-                .find(|(w, _, dialog)| *dialog && Some(*w) != options)
-            {
-                let _ = dialog.update(cx, |_, window, _| window.activate_window());
-            }
-            cx.activate(true);
         });
     }
 

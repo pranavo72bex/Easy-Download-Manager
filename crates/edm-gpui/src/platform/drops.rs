@@ -61,9 +61,13 @@ impl Downloads {
     /// links, and on Windows files too), added.
     pub(crate) fn take_dropped_links(&mut self, cx: &mut Context<Self>) {
         let dropped = edm_desktop_base::drops::take();
-        if dropped.is_empty() {
-            return;
+        if !dropped.is_empty() {
+            self.take_links_of(dropped, cx);
         }
+    }
+
+    /// The links of what was `dropped`, added or offered.
+    pub(crate) fn take_links_of(&mut self, dropped: Vec<Dropped>, cx: &mut Context<Self>) {
         let mut links = Vec::new();
         for what in dropped {
             match what {

@@ -13,6 +13,7 @@ the browser extension (`v*` tags) are versioned separately.
 - Options › Browser has **Links from your phone**, off at first: on, EDM takes links over the home network from a phone that has the computer's key.
 - On Android, Add URL has **Send to computer** once the computer's address and key are in Options › Advanced. If the computer does not answer, the link stays. A link shared from another app then opens in Add URL first.
 - Escape in the search box empties it and shows the whole list again.
+- EDM's window is drawn with GPUI 0.3.0, the toolkit's newest release.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
 
 ## App 0.10.8

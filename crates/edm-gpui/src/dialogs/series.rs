@@ -304,7 +304,7 @@ pub fn open(view: WeakEntity<Downloads>, cx: &mut App) {
         }
         let (width, height) = crate::widgets::native::WindowSize::Series.here();
         let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-        let opened = crate::window::screen::open_window(
+        crate::window::screen::open_window(
             cx,
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -353,13 +353,15 @@ pub fn open(view: WeakEntity<Downloads>, cx: &mut App) {
                 crate::widgets::native::close_is_cancel(&series, window, cx);
                 cx.new(|cx| gpui_component::Root::new(series, window, cx))
             },
+            move |opened, _| {
+                if let Err(e) = opened {
+                    edm_core::note!(
+                        error,
+                        "edm-gpui: Add numbered series could not be opened: {e}"
+                    );
+                }
+            },
         );
-        if let Err(e) = opened {
-            edm_core::note!(
-                error,
-                "edm-gpui: Add numbered series could not be opened: {e}"
-            );
-        }
     });
 }
 

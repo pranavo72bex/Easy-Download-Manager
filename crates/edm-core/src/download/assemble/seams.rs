@@ -97,7 +97,7 @@ impl Handed {
         }
         let _ = self
             .fetching
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
         self.told.notify_one();
     }
 }

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: 1.98.1 # as rust-toolchain.toml
+          toolchain: 1.100.1 # as rust-toolchain.toml
       - name: The reader
         run: cargo build --release -p edm-core --example youtube_read --locked
       - name: Read real videos, and ask for each stream's first kilobyte

@@ -226,7 +226,7 @@ this says where a download came from, without trusting the page it was downloade
 What fixes a build, and how to repeat the release job's:
 
 - **Rust**: `rust-toolchain.toml` at the repository's root pins the toolchain
-  (1.98.1 when this was written; the release jobs pin the same). rustup
+  (1.100.1 when this was written; the release jobs pin the same). rustup
   installs it on the first `cargo` in the checkout.
 - **Crates**: `Cargo.lock`, with `--locked` so nothing in it moves;
   `crates.txt` is what it resolved to for the release. The patched crates are

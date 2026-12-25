@@ -297,7 +297,7 @@ fn open_now(view: WeakEntity<Downloads>, queue: String, cx: &mut App) {
     let queues = backend.queues();
     let (width, height) = crate::widgets::native::WindowSize::Scheduler.here();
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -346,10 +346,12 @@ fn open_now(view: WeakEntity<Downloads>, queue: String, cx: &mut App) {
             crate::widgets::native::close_is_cancel(&scheduler, window, cx);
             cx.new(|cx| gpui_component::Root::new(scheduler, window, cx))
         },
+        move |opened, _| {
+            if let Err(e) = opened {
+                edm_core::note!(error, "edm-gpui: the Scheduler could not be opened: {e}");
+            }
+        },
     );
-    if let Err(e) = opened {
-        edm_core::note!(error, "edm-gpui: the Scheduler could not be opened: {e}");
-    }
 }
 
 impl crate::widgets::native::CloseButton for Scheduler {

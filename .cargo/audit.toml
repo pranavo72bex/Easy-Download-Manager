@@ -19,15 +19,9 @@ ignore = [
     # in EDM's binary, and no fault is known in it. The line goes when rav1d
     # moves off it.
     "RUSTSEC-2024-0436",
-    # "Unmaintained" (2026-11-13), none a known fault, all deep in the GPUI window toolkit
-    # with no GPUI release past them yet; each line goes when GPUI moves off its crate:
-    # instant (gpui-base, gpui-component: a timer shim; std's Instant on every system EDM
-    # builds for), rustls-pemfile (gpui-pre-reqwest, reading PEM files GPUI's assets do not
-    # use), rustybuzz and ttf-parser (usvg and fontdb, drawing GPUI's own SVG icons, which
-    # are EDM's own files, never a site's).
-    "RUSTSEC-2024-0384",
-    "RUSTSEC-2025-0134",
-    "RUSTSEC-2026-0206",
+    # ttf-parser "unmaintained" (2026-11-13; no fault known), deep in the GPUI window toolkit
+    # with no GPUI release past it yet (fontdb and cosmic-text, reading the system's fonts); the
+    # line goes when GPUI moves off it.
     "RUSTSEC-2026-0192",
     # chrono "unmaintained" (RUSTSEC-2026-0543, published 2026-11-17; no fault known, no
     # version past it). EDM's own crates no longer use it (their dates are `edm_net::clock`), but

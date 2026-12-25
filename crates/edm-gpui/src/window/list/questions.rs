@@ -377,9 +377,19 @@ impl Downloads {
                 return;
             };
             let live = live.map(|live| (live, cx.entity()));
-            let opened = crate::dialogs::question::ask(asked, reword, live, answer, cx);
-            self.questions.sheet_open = opened.is_some();
-            self.questions.question_window = opened;
+            // Before its window is made: the next question waits for this one.
+            self.questions.sheet_open = true;
+            let me = cx.entity().downgrade();
+            crate::dialogs::question::ask(asked, reword, live, answer, cx, move |opened, cx| {
+                let _ = me.update(cx, |this, cx| {
+                    if opened.is_none() {
+                        this.questions.sheet_open = false;
+                        this.show_sheets(cx);
+                    } else if this.questions.sheet_open {
+                        this.questions.question_window = opened;
+                    }
+                });
+            });
         }
     }
 
