@@ -1085,7 +1085,7 @@ nothing ships from a red branch.
 **Not in it**: signing for Windows, the package managers, Edge Add-ons (G6 stays as it is) and
 the reading of translations.
 
-**Already rows above**, not written twice: G4 (GPUI 0.3.16), G5 (Enter on Android), G7 (the side
+**Already rows above**, not written twice: G4 (GPUI 0.3.16), G7 (the side
 panel's switch), CN9a, CN9b, CN9e and CN9f (speed, size, rest), CN9d (clicks), CN8d (what connectors
 cost).
 
