@@ -118,6 +118,13 @@ list in `CHANGELOG.md`: write those in plain words before tagging. The page ends
 with the README's **Code signing policy** link, which SignPath Foundation asks every
 release page to carry: keep it.
 
+Once it is published, save the files that release writes, so that every later EDM is tested
+to open them (`crates/edm-shell/tests/released_files.rs`), and commit them:
+
+```sh
+python3 scripts/released-files.py 0.2.0 /path/to/the/released/EDM.app/Contents/MacOS/edm-gpui
+```
+
 To build installers without releasing anything, run the workflow by hand
 (`workflow_dispatch`); the artefacts are attached to the run instead.
 
