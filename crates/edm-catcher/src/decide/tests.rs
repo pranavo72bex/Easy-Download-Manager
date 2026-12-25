@@ -3319,3 +3319,128 @@ fn safari_alone_talks_to_the_app_one_message_at_a_time() {
         assert!(!one_message_at_a_time(port), "{port}");
     }
 }
+
+#[test]
+fn a_players_record_gives_its_files_streams_and_captions_once_each() {
+    use super::page_lines_for_player;
+    let page = serde_json::json!({
+        "id": "clip-778899",
+        "files": [{ "src": ["https://cdn.example/a.webm"] }],
+        "streams": [{ "src": "https://cdn.example/a.mpd" }],
+        "subtitles": [
+            "https://cdn.example/a.srt",
+            "https://cdn.example/a.vtt",
+            "https://cdn.example/a.srt",
+            "https://cdn.example/a.dfxp",
+            "https://cdn.example/words",
+            "https://cdn.example/a.png",
+        ],
+    })
+    .to_string();
+    let lines = page_lines_for_player(&page, "clip-778899");
+    let said: Vec<(&str, &str)> = lines
+        .iter()
+        .map(|l| (l.url.as_str(), l.label.as_str()))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("https://cdn.example/a.webm", "WebM file"),
+            ("https://cdn.example/a.mpd", "DASH stream"),
+            ("https://cdn.example/a.srt", "SRT file"),
+            ("https://cdn.example/a.vtt", "VTT file"),
+            ("https://cdn.example/a.dfxp", "TTML file"),
+            ("https://cdn.example/words", "SRT file"),
+        ]
+    );
+}
+
+#[test]
+fn a_page_cut_short_or_not_json_offers_nothing() {
+    use super::{page_lines, page_lines_for_player};
+    const ID: &str = "0123456789abcdef0123456789abcdef";
+    let file = format!("https://cdn.example/{ID}.mp4");
+    let seen = [file.clone()];
+    assert!(page_lines(&format!("<script {file}"), &seen).is_empty());
+    assert!(page_lines(&format!("{{\"src\":\"{file}\", oops}}"), &seen).is_empty());
+    assert!(page_lines(&format!("\"\\q{file}\""), &seen).is_empty());
+    assert!(page_lines_for_player("{\"id\":\"clip-778899\", oops}", "clip-778899").is_empty());
+}
+
+#[test]
+fn a_manifest_in_a_page_is_read_as_far_as_it_is_whole() {
+    use super::page_lines_for_player;
+    let label = |length: &str| {
+        let manifest = format!(
+            "<MPD mediaPresentationDuration=\"{length}\"><AdaptationSet>\
+             <Representation height=\"720\"><BaseURL>https://cdn.example/p.mp4</BaseURL></Representation>\
+             <Representation height=\"480\"></Representation>\
+             <Representation height=\"360\"><BaseURL>https://cdn.example/cut.mp4\
+             <Representation height=\"240\""
+        );
+        let page = serde_json::json!({ "id": "clip-778899", "dash": manifest }).to_string();
+        let lines = page_lines_for_player(&page, "clip-778899");
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0].url, "https://cdn.example/p.mp4");
+        lines[0].label.clone()
+    };
+    assert_eq!(label("PT1H2M3S"), "MP4 file, 1 h 2 min, quality 720p");
+    assert_eq!(label("PT5X"), "MP4 file, quality 720p");
+}
+
+#[test]
+fn a_playlists_addresses_are_made_whole_against_its_own() {
+    use super::{hls_master_label, hls_renditions, HLS_PLAIN};
+    let url = |base: &str, reference: &str| {
+        let body = format!("#EXTM3U\n#EXT-X-STREAM-INF:PROGRAM-ID=1\n{reference}\n");
+        let found = hls_renditions(base, &body);
+        assert_eq!(hls_master_label(&found).as_deref(), Some(HLS_PLAIN));
+        found[0].url.clone()
+    };
+    let master = "https://cdn.example/a/b/master.m3u8?t=1#x";
+    assert_eq!(url(master, "https://o.example/v"), "https://o.example/v");
+    assert_eq!(url(master, "//o.example/v"), "https://o.example/v");
+    assert_eq!(url(master, "/v?q=1"), "https://cdn.example/v?q=1");
+    assert_eq!(url(master, "../v/./?q=1"), "https://cdn.example/a/v/?q=1");
+    assert_eq!(url("https://cdn.example", "v"), "https://cdn.example/v");
+    assert_eq!(url("not an address", "v"), "v");
+    // A sound inside the picture has no address, and captions are no rendition.
+    let none = "#EXT-X-MEDIA:TYPE=AUDIO,NAME=\"a\"\n#EXT-X-MEDIA:TYPE=SUBTITLES,URI=\"s\"";
+    assert!(hls_renditions(master, none).is_empty());
+}
+
+#[test]
+fn a_dash_manifests_own_types_and_broken_tags_are_read_as_far_as_they_go() {
+    use super::{dash_label, dash_length, DASH_SOUND};
+    let of = |tag: &str| dash_label(&format!("<MPD><AdaptationSet>{tag}</AdaptationSet></MPD>"));
+    let sound = of("<Representation mimeType='audio/mp4'/>");
+    assert_eq!(sound.as_deref(), Some(DASH_SOUND));
+    let picture = of("<Representation mimeType='video/mp4' height='720'/>");
+    assert_eq!(picture.as_deref(), Some("720p DASH stream"));
+    for broken in ["height=720", "height='720"] {
+        let label = of(&format!("<Representation mimeType='video/mp4' {broken}/>"));
+        assert_eq!(label, None, "{broken}");
+    }
+    let length = |said: &str| dash_length(&format!("<MPD mediaPresentationDuration='{said}'>"));
+    assert_eq!(length("PT4M2S"), Some(242.0));
+    assert_eq!(length("PT4"), None);
+}
+
+#[test]
+fn a_ranged_answer_is_a_whole_file_only_where_type_and_name_say_so() {
+    use super::{mp4_track, ranged_of, whole_by_ranges};
+    let whole = |url: &str, mime: &str| whole_by_ranges(url, mime, 206, Some("bytes 0-9/900000"));
+    let sound = whole("https://cdn.example/s.m4a", "audio/mp4").unwrap();
+    let picture = whole("https://cdn.example/p.m4s", "video/mp4").unwrap();
+    assert!(sound.kind != picture.kind && sound.size == Some(900_000));
+    assert!(whole("https://cdn.example/p.m4s", "text/html").is_none());
+    assert!(whole("https://cdn.example/p.bin", "video/mp4").is_none());
+    let only_a_range = ranged_of("https://cdn.example/p.mp4?range=0-9", "video/mp4", None);
+    assert_eq!(only_a_range.unwrap().url, "https://cdn.example/p.mp4");
+
+    // A long box whose size is cut off, one smaller than its own header, and one to the end.
+    assert_eq!(mp4_track(b"\0\0\0\x01moov\0\0"), None);
+    assert_eq!(mp4_track(b"\0\0\0\x02moov"), None);
+    assert_eq!(mp4_track(b"\0\0\0\0moov"), None);
+    assert_eq!(mp4_track(b"\0\0\0\x01moov\0\0\0\0\0\0\0\x10"), None);
+}

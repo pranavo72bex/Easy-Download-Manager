@@ -210,7 +210,7 @@ jobs:
           # The connectors' program the tests start, which `cargo test --tests` does not build.
           cargo llvm-cov run --no-report -p edm-core --example own_program --locked </dev/null
           cargo llvm-cov --no-report --workspace --locked --ignore-run-fail
-          cargo llvm-cov --no-report -p edm-gpui --locked --ignore-run-fail --features phone-layout -- golden
+          cargo llvm-cov --no-report -p edm-gpui --locked --ignore-run-fail --features phone-layout -- golden phone_layout
           # --failure-mode all: a connector's program ended by force, as some tests do, leaves its
           # counts half written; that file is left out, which can only lower the total.
           cargo llvm-cov report --summary-only --failure-mode all --fail-under-lines "$floor" | tee coverage.txt
