@@ -73,17 +73,8 @@ pub fn options(dir: &Path) -> Options {
 
 /// The connectors that come with EDM, their program `examples/own_program.rs`.
 pub fn connectors(data: &Path) -> Arc<Connectors> {
-    let exe = std::env::current_exe().unwrap();
-    // target/<profile>/deps/<test>
-    let program = exe.ancestors().nth(2).unwrap().join(format!(
-        "examples/own_program{}",
-        std::env::consts::EXE_SUFFIX
-    ));
-    assert!(
-        program.exists(),
-        "{} is not built: cargo build -p edm-core --example own_program",
-        program.display()
-    );
+    let program =
+        edm_test_support::built("examples/own_program", "-p edm-core --example own_program");
     let hello = Hello {
         protocol: PROTOCOL,
         edm: "0".into(),
