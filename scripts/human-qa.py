@@ -1529,16 +1529,18 @@ def walk(edm, origin):
     edm.click("Stop")
     edm.wait("stopme.bin", {"paused"}, 10)
     edm.call("ui.select", ids=[r["id"]])
+    edm.call("ui.window", to="shown")  # a question waits while another program is in front
     edm.click("Delete")
-    pause(0.8)
+    edm.wait_for_text("Keep it", 5)
     asked_titles = edm.dialogs()
     asked = edm.dialog_texts()
     edm.click("Keep it")
     pause(0.6)
     still = edm.row("stopme.bin")
     edm.call("ui.select", ids=[r["id"]])
+    edm.call("ui.window", to="shown")
     edm.click("Delete")
-    pause(0.8)
+    edm.wait_for_text("Keep it", 5)
     edm.click("Remove download")
     pause(0.8)
     check("B38", "an unfinished download: Remove asks, Keep it keeps it, Remove download takes it off",
@@ -1546,7 +1548,8 @@ def walk(edm, origin):
           "Remove an unfinished download" in asked_titles and "This download isn’t finished." in " ".join(asked)
           and "Remove download" in asked and "Keep it" in asked and still and still["state"]["kind"] == "paused"
           and edm.row("stopme.bin") is None,
-          f"asked: {'This download isn' + chr(39) + 't finished' in ' '.join(asked)}; kept after Keep it: {bool(still)}")
+          f"titles: {asked_titles}; asked: {asked}; after Keep it: {still and still['state']}; "
+          f"gone after Remove download: {edm.row('stopme.bin') is None}")
     paths = [pathlib.Path(x["path"]) for x in edm.rows() if x["state"]["kind"] == "completed"]
     # From the Downloads menu: a new EDM's toolbar has no Delete completed (2026-11-26).
     edm.menu("Downloads", "Delete completed")
@@ -1859,7 +1862,8 @@ def walk(edm, origin):
           picked == "es" and shown and back == "", f"kept {picked!r}, shown {shown}, back {back!r}")
 
     # B85 and B86: a switch of Options › Connectors › Video pages and one of Options ›
-    # Downloads, each on at first (B108); a click is kept in settings.json.
+    # Downloads; a click is kept in settings.json. Off at first here: the walk's settings.json
+    # has neither key, and EDM reads such a file as one from before the two switches.
     def download_switch(key):
         try:
             saved = json.loads((edm.home / "settings.json").read_text(encoding="utf-8"))
@@ -1876,18 +1880,18 @@ def walk(edm, origin):
         page()
         edm.bring_into_view(label, turns=20)
         words = edm.dialog_texts()
-        check(row, f"{label} is there, on at first", label in words and download_switch(key) is True, f"{words[-8:]}")
+        check(row, f"{label} is there, off at first", label in words and download_switch(key) is False, f"{words[-8:]}")
         edm.click(label)
         edm.click("Done")
         pause(1.0)
-        check(row, f"{label} switched off is kept as \"{key}\" in settings.json",
-              download_switch(key) is False, f"kept {download_switch(key)}")
+        check(row, f"{label} switched on is kept as \"{key}\" in settings.json",
+              download_switch(key) is True, f"kept {download_switch(key)}")
         page()
         edm.bring_into_view(label, turns=20)
         edm.click(label)
         edm.click("Done")
         pause(1.0)
-        check(row, f"{label} switched on again is kept on", download_switch(key) is True, f"kept {download_switch(key)}")
+        check(row, f"{label} switched off again is kept off", download_switch(key) is False, f"kept {download_switch(key)}")
 
     # B67 (issue #32): Links on the clipboard has Save to, as Download links
     # has it: each file to its category's folder unless one category or one
