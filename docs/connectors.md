@@ -279,7 +279,7 @@ for line in sys.stdin:
 
 | EDM sends | `params` | The `result` to answer with |
 |---|---|---|
-| `connector.hello`, first of all | `protocol` (1), `edm` (its version), `locale`, `data_dir`, `network` | `protocol` (1) and your `id`, within 5 seconds |
+| `connector.hello`, first of all | `protocol` (1), `edm` (its version), `locale`, `data_dir`, `network` | `protocol` (1, whatever number EDM sent: the version you wrote for) and your `id`, within 5 seconds |
 | `connector.resolve` | What a short one is given | `{"targets": […]}` or `{"choices": […]}`, as above |
 | `connector.finished`, only [where it is allowed](#told-of-finished-downloads) | `finished` and `settings` | Anything, as `{}` |
 | `connector.cancel`, with no `id` | `id` of the request nobody waits for any more | None. End that request within 5 seconds, or EDM ends the program |

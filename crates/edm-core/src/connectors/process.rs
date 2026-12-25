@@ -346,7 +346,7 @@ impl Keeper {
 
     fn welcomed(&self, result: Result<Value, Fault>) -> bool {
         let welcome = result.ok().map(serde_json::from_value::<Welcome>);
-        matches!(welcome, Some(Ok(w)) if w.protocol == rpc::PROTOCOL && w.id == self.id)
+        matches!(welcome, Some(Ok(w)) if rpc::TAKEN.contains(&w.protocol) && w.id == self.id)
     }
 
     /// A row is removed once: one let go of after that is not asked of it again.

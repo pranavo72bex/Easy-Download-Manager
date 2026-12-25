@@ -171,6 +171,14 @@ fn each_message_reads_back() {
     result_back(Done { done: true });
 }
 
+/// A connector written for the first version is taken for good; one for a version EDM does not
+/// know yet is not.
+#[test]
+fn a_connector_of_an_older_version_is_taken() {
+    assert!(TAKEN.contains(&1) && TAKEN.contains(&PROTOCOL));
+    assert!(!TAKEN.contains(&0) && !TAKEN.contains(&(PROTOCOL + 1)));
+}
+
 #[test]
 fn a_connector_may_leave_out_what_it_does_not_know() {
     let line =

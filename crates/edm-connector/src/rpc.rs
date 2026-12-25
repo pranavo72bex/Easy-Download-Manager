@@ -12,6 +12,10 @@ use std::fmt;
 /// The version of these messages, as both sides say it in `connector.hello`.
 pub const PROTOCOL: u32 = 1;
 
+/// The versions EDM takes from a connector. The first stays 1: a person's own connector goes on
+/// working when [`PROTOCOL`] is raised.
+pub const TAKEN: std::ops::RangeInclusive<u32> = 1..=PROTOCOL;
+
 /// The longest line either side takes, its end included.
 pub const LONGEST: usize = 8 * 1024 * 1024;
 
@@ -192,7 +196,7 @@ pub struct Network {
 /// The connector says who it is.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Welcome {
-    /// [`PROTOCOL`].
+    /// The version it was written for, one of [`TAKEN`].
     pub protocol: u32,
     /// Its manifest's `id`.
     pub id: String,
