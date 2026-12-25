@@ -226,6 +226,25 @@ files. It does not:
   gave 89 and 55 in the same minutes (one pair of runs; 90 to 94 and 45 to 54 over all of the day's).
   With one 4 MB torrent finished and shared, EDM takes 80 MB and its connector 6; 0.10.6 took 69
   and 81 in two runs.
+- 2026-12-25: the packages with connectors (CN8d), a trial build of `fd762ca3` beside 0.10.8's
+  release. All 13 grew, by 67 to 328 KB (0.5% to 2.8%), and no limit is set for them:
+
+  | Package | 0.10.8, bytes | Now, bytes | Grew |
+  |---|---|---|---|
+  | macOS arm64 dmg | 14,285,859 | 14,352,988 | 0.5% |
+  | macOS x64 dmg | 15,423,693 | 15,526,795 | 0.7% |
+  | Windows x64 setup | 12,016,576 | 12,344,862 | 2.7% |
+  | Windows arm64 setup | 10,965,563 | 11,270,564 | 2.8% |
+  | Windows x64 portable zip | 15,518,954 | 15,776,996 | 1.7% |
+  | Windows arm64 portable zip | 14,978,077 | 15,233,077 | 1.7% |
+  | Linux x86_64 AppImage | 18,045,432 | 18,303,480 | 1.4% |
+  | Linux arm64 AppImage | 17,639,944 | 17,889,800 | 1.4% |
+  | amd64 deb | 18,406,600 | 18,624,830 | 1.2% |
+  | arm64 deb | 17,822,600 | 18,017,772 | 1.1% |
+  | x86_64 rpm | 18,854,247 | 19,082,849 | 1.2% |
+  | aarch64 rpm | 18,824,649 | 19,051,004 | 1.2% |
+  | Arch package | 18,179,399 | 18,498,532 | 1.8% |
+
 - 2026-12-24: why the macOS arm64 program grew from 19,952,080 bytes (commit `f5c9d42d`,
   2026-11-11) to 23,790,280 (`b9053e84`). It was 24,844,960 at its largest recorded, and 0.10.7's
   24,043,776 is the size it is held to (`scripts/binary-size.json`). Code by crate, from
