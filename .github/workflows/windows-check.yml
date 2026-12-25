@@ -38,7 +38,7 @@ jobs:
           EDM_BINARY: ${{ github.workspace }}\target\release\edm-gpui.exe
           PYTHONUNBUFFERED: "1"
         run: python scripts/app-check.py
-      - name: The toolbar's More, clicked by the real mouse
+      - name: The side panel's button and the toolbar's More, clicked by the real mouse
         if: ${{ !cancelled() }}
         env:
           EDM_BINARY: ${{ github.workspace }}\target\release\edm-gpui.exe
