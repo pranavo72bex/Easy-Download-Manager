@@ -397,6 +397,29 @@ impl Regex {
         a == b || (self.ignore_case && fold(a as u32, false) == fold(b as u32, false))
     }
 
+    /// Where the text group `n` matched ends when it stands at `pos` again; `None` if it does not.
+    fn back_ref(
+        &self,
+        input: &[u16],
+        pos: usize,
+        caps: &[Option<usize>],
+        n: usize,
+    ) -> Option<usize> {
+        let at = |i: usize| caps.get(i).copied().flatten();
+        let (Some(a), Some(b)) = (at(2 * n), at(2 * n + 1)) else {
+            // A group that matched nothing matches the empty string.
+            return Some(pos);
+        };
+        let len = b - a;
+        // shortcut: a lookbehind's text stops where it looks from, so a group matched past
+        // there never matches in it (a browser's may); give `run` the whole text and an end
+        // if a script needs it.
+        let hit = pos + len <= input.len()
+            && b <= input.len()
+            && (0..len).all(|k| self.same(input[pos + k], input[a + k]));
+        hit.then_some(pos + len)
+    }
+
     /// Runs the program from `pc` at `pos`; where it reaches `Match`, the position there.
     fn run(
         &self,
@@ -501,30 +524,10 @@ impl Regex {
                     (before != after) == *want
                 }
                 Inst::BackRef(n) => {
-                    match (
-                        caps.get(2 * n).copied().flatten(),
-                        caps.get(2 * n + 1).copied().flatten(),
-                    ) {
-                        (Some(a), Some(b)) => {
-                            let len = b - a;
-                            // shortcut: a lookbehind's text stops where it looks from, so a
-                            // group matched past there never matches in it (a browser's may);
-                            // give `run` the whole text and an end if a script needs it.
-                            let hit = pos + len <= input.len()
-                                && b <= input.len()
-                                && (0..len).all(|k| self.same(input[pos + k], input[a + k]));
-                            if hit {
-                                pos += len;
-                            }
-                            pc += 1;
-                            hit
-                        }
-                        // A group that matched nothing matches the empty string.
-                        _ => {
-                            pc += 1;
-                            true
-                        }
-                    }
+                    let end = self.back_ref(input, pos, caps, *n);
+                    pos = end.unwrap_or(pos);
+                    pc += 1;
+                    end.is_some()
                 }
                 Inst::Look {
                     start,
