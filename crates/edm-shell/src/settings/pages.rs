@@ -131,10 +131,14 @@ pub struct BrowserSettings {
     /// ([`crate::from_phone`]), sealed with `phone_key`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub from_phone: bool,
-    /// The key the phone was given, in letters: made as `from_phone` is turned on and empty while
-    /// it is off. Kept as a password is (`settings/secrets.rs`), in no export or backup.
+    /// The key a phone and this computer share, in letters: made as `from_phone` is turned on and
+    /// empty while it is off; on a phone, the one typed there. Kept as a password is
+    /// (`settings/secrets.rs`), in no export or backup.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub phone_key: String,
+    /// On a phone: the address of the computer that links are sent to, empty for none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub computer: String,
 }
 
 /// Options › Folders: where downloads go, sorted by kind or not, and where they are staged.

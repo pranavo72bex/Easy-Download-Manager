@@ -223,6 +223,8 @@ impl Options {
                     }
                 }
             }
+            ["computer"] => s.browser.computer = text.into(),
+            ["phone_key"] => s.browser.phone_key = text.into(),
             ["trusted_root"] => s.advanced.trusted_root = text.into(),
             ["cookies_file"] => {
                 // What was said about the file goes with it.

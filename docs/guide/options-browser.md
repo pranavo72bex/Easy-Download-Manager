@@ -87,4 +87,5 @@ browser** is off.
   Turning it off forgets the key." While it is on, two lines say what is
   entered on the phone once: "This computer’s address: …" and "Key: …". EDM
   listens on port 9667; a firewall that asks must allow it. Turning it on
-  again makes a new key, so the phone is given that one.
+  again makes a new key, so the phone is given that one. On the phone they go
+  in Options › Advanced, under [Your computer](options-advanced.md#your-computer-on-a-phone).

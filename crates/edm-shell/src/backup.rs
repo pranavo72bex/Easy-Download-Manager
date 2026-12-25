@@ -185,6 +185,7 @@ fn split(settings: &Settings, rows: &[Entry]) -> (Settings, SignIns, Vec<Entry>)
     // This computer's history, which a restore never takes (`Settings::restored`).
     plain.browser.from_phone = false;
     plain.browser.phone_key.clear();
+    plain.browser.computer.clear();
     plain.recent_urls.clear();
     plain.last_folders.clear();
     let mut kept = Vec::with_capacity(rows.len());

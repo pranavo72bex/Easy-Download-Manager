@@ -31,11 +31,28 @@ pub(super) fn advanced(
         // page's own name and summary (`pagelist::page_heading`), at every width.
         o.scroll.scroll_to_top_of_item(proxy_at + 1);
     }
-    // Elsewhere they are under BitTorrent, on the Connectors page.
     if crate::platform::ON_A_PHONE {
+        computer(o, p, window, cx);
+        // Elsewhere they are under BitTorrent, on the Connectors page.
         p.section(t("BitTorrent"));
         torrents::bittorrent(o, p, window, cx);
     }
+}
+
+/// The computer a phone's links can be sent to, as its Options › Browser shows them.
+fn computer(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<Options>) {
+    p.section(t("Your computer"));
+    let words = "The computer’s address";
+    let address = input(o, window, cx, "computer", words, 200.0, true, false, |o| {
+        o.draft.browser.computer.clone()
+    });
+    p.labelled(t(words), true, address);
+    let words = "The computer’s key";
+    let key = input(o, window, cx, "phone_key", words, 260.0, true, false, |o| {
+        o.draft.browser.phone_key.clone()
+    });
+    p.labelled(t(words), true, key);
+    p.hint(t("With both filled in, Add URL can send a link to EDM on your computer. EDM there shows them in Options › Browser › Links from your phone."));
 }
 
 /// Network: the speed limit, the attempts and the waits.

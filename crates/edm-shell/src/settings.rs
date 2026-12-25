@@ -352,6 +352,7 @@ impl Settings {
         out.advanced.proxy.password.clear();
         out.browser.from_phone = false;
         out.browser.phone_key.clear();
+        out.browser.computer.clear();
         out.recent_urls.clear();
         out.last_folders.clear();
         serde_json::to_string_pretty(&edm_core::saved::Stamped {
@@ -391,6 +392,7 @@ impl Settings {
         // This computer's own: a file neither opens its port nor names the key.
         read.browser.from_phone = self.browser.from_phone;
         read.browser.phone_key.clone_from(&self.browser.phone_key);
+        read.browser.computer.clone_from(&self.browser.computer);
         read.recent_urls.clone_from(&self.recent_urls);
         read.last_folders = self.last_folders.clone();
         // Never a program to run from someone else's file, so a settings file passed around

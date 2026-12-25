@@ -40,6 +40,7 @@ impl Settings {
         // This computer's own: a file neither opens its port nor names the key.
         read.browser.from_phone = self.browser.from_phone;
         read.browser.phone_key.clone_from(&self.browser.phone_key);
+        read.browser.computer.clone_from(&self.browser.computer);
         read.recent_urls.clone_from(&self.recent_urls);
         read.last_folders.clone_from(&self.last_folders);
         Ok((read, said))

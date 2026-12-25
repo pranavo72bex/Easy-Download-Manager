@@ -122,7 +122,7 @@ impl Settings {
         if !proxy.username.is_empty() || !proxy.password.is_empty() {
             fill(proxy_name(ns), &mut proxy.password);
         }
-        if self.browser.from_phone {
+        if self.browser.from_phone || !self.browser.computer.is_empty() {
             fill(phone_name(ns), &mut self.browser.phone_key);
         }
         let note = refused.map(|why| {

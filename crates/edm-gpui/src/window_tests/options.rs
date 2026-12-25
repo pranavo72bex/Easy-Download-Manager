@@ -163,6 +163,36 @@ fn phone_layout_enter_in_options_stays_on_the_page() {
     assert!(h.dialog_open("Options"), "Enter closed Options");
 }
 
+/// Add URL on a phone offers "Send to computer" only once a computer is paired in Options, and a
+/// link the computer does not answer for stays in its field, and says so.
+#[cfg(feature = "phone-layout")]
+#[test]
+fn phone_layout_a_link_is_kept_when_the_computer_does_not_answer() {
+    let world = world();
+    let add_url = |h: &mut Harness| {
+        *h.fake.clipboard.lock().unwrap() = Some("https://a.example/file.zip".into());
+        h.update(|_, cx| crate::dialogs::addurl::open(cx.weak_entity(), cx));
+        h.until_shown("More options…");
+    };
+    let mut h = world.harness();
+    add_url(&mut h);
+    assert!(!h.shows("Send to computer"));
+    drop(h);
+
+    let paired = world.settings_with(|s| {
+        // An address nothing listens at: loopback's, but not this computer's own 127.0.0.1.
+        s.browser.computer = "127.0.0.2".into();
+        s.browser.phone_key = edm_shell::from_phone::new_key();
+    });
+    let mut h = world.harness_with(paired);
+    add_url(&mut h);
+    h.click("Send to computer");
+    h.until_shown("Your computer did not answer. The link is still here.");
+    let kept = h.dialog::<crate::dialogs::addurl::AddUrl, _>(|a, _, cx| a.address_text(cx));
+    assert_eq!(kept, "https://a.example/file.zip");
+    assert!(h.rows().is_empty());
+}
+
 #[test]
 fn the_file_types_the_browser_hands_over_are_set_in_options() {
     let _file = settings_file();

@@ -291,6 +291,13 @@ pub fn apply(key: Option<&str>, home: PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+/// The computer a phone's links go to, from its settings: `None` until both its address and a
+/// whole key are typed.
+pub fn paired(browser: &crate::settings::BrowserSettings) -> Option<(SocketAddr, String)> {
+    let at: IpAddr = browser.computer.trim().parse().ok()?;
+    is_key(&browser.phone_key).then(|| ((at, PORT).into(), browser.phone_key.clone()))
+}
+
 /// Sends `links` to the computer at `to` with its `key`, as the phone does: how many it took.
 /// `None` where it did not answer, or not with this key.
 pub fn send(to: SocketAddr, key: &str, links: &[String]) -> Option<usize> {
@@ -389,6 +396,19 @@ mod tests {
         assert!(!is_key("") && !is_key(&key[1..]) && !is_key(&format!("{key}0")));
         assert!(!is_key(&"Z".repeat(KEY_LETTERS)));
         assert!(is_key(&"o".repeat(KEY_LETTERS)));
+    }
+
+    #[test]
+    fn a_phone_is_paired_once_it_has_an_address_and_a_whole_key() {
+        let mut browser = crate::settings::BrowserSettings::default();
+        assert!(paired(&browser).is_none());
+        browser.computer = " 192.168.1.7 ".into();
+        assert!(paired(&browser).is_none(), "no key");
+        browser.phone_key = new_key();
+        let (to, _) = paired(&browser).unwrap();
+        assert_eq!(to, ([192, 168, 1, 7], PORT).into());
+        browser.computer = "my computer".into();
+        assert!(paired(&browser).is_none(), "no address");
     }
 
     #[test]

@@ -162,6 +162,7 @@ fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     on.browser.click_n_load = true;
     on.browser.from_phone = true;
     on.browser.phone_key = "ab".repeat(16);
+    on.browser.computer = "192.168.1.7".into();
     let fresh = serde_json::to_value(&on).unwrap();
     for (tab, _) in TABS {
         for key in tab_settings(tab) {

@@ -61,6 +61,8 @@ pub struct AddUrl {
     authorize: bool,
     says: Option<SharedString>,
     taken: Option<Taken>,
+    /// Sending the address to the computer, on a phone.
+    sending: Option<gpui::Task<()>>,
     /// Asking about the address; let go of, the asking ends.
     asking: gpui::Task<()>,
     /// Addresses added here before, to pick again.
@@ -116,6 +118,59 @@ impl AddUrl {
         let _ = self.view.update(cx, |view, cx| {
             view.after_add_url(decided, details, picked, cx)
         });
+    }
+
+    #[cfg(all(test, feature = "phone-layout"))]
+    pub(crate) fn address_text(&self, cx: &App) -> String {
+        self.address.read(cx).value().to_string()
+    }
+
+    /// The computer links can be sent to: a phone's alone, once it is paired.
+    fn computer(&self, cx: &App) -> Option<(std::net::SocketAddr, String)> {
+        let view = self
+            .view
+            .upgrade()
+            .filter(|_| crate::platform::ON_A_PHONE)?;
+        let settings = view.read(cx).backend.settings();
+        edm_shell::from_phone::paired(&settings.browser)
+    }
+
+    /// Send to computer: the address goes once the computer said it took it; until then, and
+    /// where it does not answer, it stays in its field.
+    fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let link = self.address.read(cx).value().trim().to_string();
+        let Some((to, key)) = self.computer(cx).filter(|_| self.sending.is_none()) else {
+            return;
+        };
+        if link.is_empty() {
+            return;
+        }
+        let links = [link.clone()];
+        let sent = cx
+            .background_executor()
+            .spawn(async move { edm_shell::from_phone::send(to, &key, &links) });
+        self.says = Some(t("Sending to your computer…").into());
+        self.sending = Some(cx.spawn_in(window, async move |this, cx| {
+            let sent = sent.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.sending = None;
+                this.says = Some(
+                    match sent {
+                        Some(1..) => t("Sent to your computer"),
+                        Some(0) => t("Your computer cannot download this link"),
+                        None => t("Your computer did not answer. The link is still here."),
+                    }
+                    .into(),
+                );
+                let same = this.address.read(cx).value().trim() == link;
+                if sent.is_some_and(|taken| taken > 0) && same {
+                    // Without its Change event, which would take back what is said.
+                    this.address.update(cx, |a, cx| a.set_value("", window, cx));
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
     }
 
     /// The address is another: once typing rests, the connector that takes it is asked what there
@@ -446,6 +501,20 @@ impl Render for AddUrl {
                         .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
                 )
         });
+        let phone_foot = phone_foot.map(|foot| {
+            let to_computer = self.computer(cx).map(|_| {
+                native::button("send", t("Send to computer").into(), false, theme, &screen)
+                    .w_full()
+                    .on_click(cx.listener(|this, _, window, cx| this.send(window, cx)))
+            });
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(native::BUTTON_GAP))
+                .children(to_computer)
+                .child(foot)
+        });
         // The default rightmost, Cancel beside it, as on a Mac.
         let foot = if let Some(foot) = phone_foot {
             foot
@@ -599,6 +668,7 @@ fn build(
             authorize: false,
             says: None,
             taken: None,
+            sending: None,
             asking: gpui::Task::ready(()),
             recent,
             forgotten: Vec::new(),

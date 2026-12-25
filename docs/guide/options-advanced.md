@@ -114,5 +114,14 @@ downloads** (each with **Its host** and **Its port**), and the **Automatic
 configuration script address (it chooses each site's proxy, in place of the
 above)**: see [Proxies](proxies.md).
 
+## Your computer (on a phone)
+
+- **The computer’s address** and **The computer’s key:** "With both filled in,
+  Add URL can send a link to EDM on your computer. EDM there shows them in
+  Options › Browser › Links from your phone." See
+  [Links from your phone](options-browser.md#links-from-your-phone).
+- Add URL then has a **Send to computer** button. A link your computer takes
+  leaves the box; if the computer does not answer, the link stays there.
+
 On a phone, the settings of [torrents](options-connectors.md#bittorrents-settings)
 follow here, under **BitTorrent**.
