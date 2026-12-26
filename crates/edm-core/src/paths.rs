@@ -44,6 +44,28 @@ pub fn adopt_old_home(home: PathBuf, old: &str) -> PathBuf {
     }
 }
 
+/// Deletes the caches older releases kept in `home` and nothing reads any more: `readings`
+/// (yt-dlp's, to 0.8) and `players` (to 0.10.8; the video connector keeps its own now). Only the
+/// files EDM wrote there go, and a folder holding anything else stays.
+pub fn drop_old_caches(home: &Path) {
+    for (folder, written) in [
+        ("readings", &["json", "busy", "partial"][..]),
+        ("players", &["js", "partial"][..]),
+    ] {
+        let folder = home.join(folder);
+        for file in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
+            let path = file.path();
+            if path
+                .extension()
+                .is_some_and(|e| written.iter().any(|w| e == *w))
+            {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+        let _ = std::fs::remove_dir(&folder);
+    }
+}
+
 /// Everything a person sets in EDM (`Settings`).
 pub const SETTINGS: &str = "settings.json";
 
@@ -227,6 +249,29 @@ mod tests {
         assert_eq!(adopt_old_home(home.clone(), OLD_HOME_FOLDER), home);
         assert_eq!(std::fs::read_to_string(home.join(SETTINGS)).unwrap(), "{}");
         assert!(!old.exists());
+    }
+
+    #[test]
+    fn the_caches_nothing_reads_any_more_go_and_a_persons_file_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let kept = home.join(CONNECTORS).join("players");
+        for folder in [home.join("readings"), home.join("players"), kept.clone()] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        std::fs::write(home.join("readings/a.json"), "{}").unwrap();
+        std::fs::write(home.join("readings/a.busy"), "").unwrap();
+        std::fs::write(home.join("players/b.js"), "x").unwrap();
+        std::fs::write(home.join("players/notes.txt"), "mine").unwrap();
+        std::fs::write(kept.join("c.js"), "x").unwrap();
+        std::fs::write(home.join(SETTINGS), "{}").unwrap();
+        drop_old_caches(home);
+        assert!(!home.join("readings").exists());
+        assert!(!home.join("players/b.js").exists());
+        assert!(home.join("players/notes.txt").exists());
+        assert!(kept.join("c.js").exists());
+        assert!(home.join(SETTINGS).exists());
+        drop_old_caches(home);
     }
 
     #[test]

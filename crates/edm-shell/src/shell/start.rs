@@ -104,6 +104,9 @@ pub async fn start(orders: &Orders) -> Started {
         queue.start_queue(edm_core::MAIN_QUEUE).await;
     }
 
+    // Off this task, so the window does not wait for it.
+    tokio::task::spawn_blocking(|| edm_core::paths::drop_old_caches(&settings::home()));
+
     Started {
         queue,
         settings: saved,
