@@ -56,7 +56,6 @@ system); git history keeps the old rows. Add a row only for a defect found by ru
 | #   | Gap | Status | How it closes |
 |-----|-----|--------|---------------|
 | G6 | 0.10.8 for computers (2026-12-24), 0.10.7 for Android and extension 3.7.0 (2026-12-23) are out, but not everywhere people get EDM | OPEN · person · S | Left: Edge Add-ons has not been sent 3.7.0 (the maintainer cancelled the `edge` job; rerun it, or Actions › "Edge Add-ons, upload and submit"); the package managers, from 0.10.8's `edm_0.10.8_package-managers.zip` (`docs/RELEASING.md`, "Package managers"); the next weekly benchmark (Tuesday 2026-12-29), where big40's `cpuMs` should be about half of the 11 s of 2026-12-22. |
-| G9 | PR #398 (connectors) is tested and not yet merged. #402 is merged (`7c28d658`) and `main` is taken in. On `cc670cd6` (2026-12-26) `./scripts/verify.sh` passed on the Mac, 3,500 tests, and `scripts/linux-gui-check.sh` in Docker, 105 of 105. GitGuardian fails on one finding, the made-up login in `fixtures/released/0.10.6/secrets.json` | OPEN · person · M | Left: [ ] the maintainer merges #398. Done: [x] CI green on `94bc7848` (2026-12-26), GitGuardian aside, 23 checks: the merge of `main`'s dependency updates (sha2 0.11.3, android-activity 0.6.2, brotli-decompressor 6.4.2), on which `./scripts/verify.sh` passed on the Mac too, 3,500 tests; [x] GitGuardian's one finding (incident 44260083) is a false positive, a made-up login in a test file, and does not hold #398 back, at the maintainer's word (2026-12-26); its check stays red until the incident is closed in GitGuardian's dashboard, as it scans every commit of the PR; [x] CI green on `df20072c` and `3babc28d` (2026-12-26), GitGuardian aside: the tests on all three systems, coverage, CodeQL, Kani, Android and Docker; [x] `windows-check.yml` started by hand on `df20072c`, passed (run 51897410027): Escape closes Add URL, also when a Download complete window is in front, and Options is dragged by its title, its size kept; [x] a Blender film downloaded from YouTube on the Android 15 emulator (`432909e0`); [x] CodeQL's 21 alerts dismissed as false positives, each with its reason, at the maintainer's word (2026-12-25): 403 and 404, new in #398, and 19 that `main` had too; the 102 still open are all on `main`; [x] the Mac's whole baseline saved (2026-12-25). Tick each in #398 as it passes. |
 
 ## Next release: connectors
 
@@ -964,7 +963,7 @@ print(json.dumps({"targets": [link(f) for f in found["files"]]}))
 
 ### Steps
 
-None is left: CN2 to CN9 are done. What the pull request still needs is row G9.
+None is left: CN2 to CN9 are done. Pull request #398 was merged on 2026-12-26.
 
 ## Next release: EDM that lasts
 
