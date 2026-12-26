@@ -137,7 +137,7 @@ and goes on.
 | Processor | Less at rest and while downloading | Busy 24.5% of a core, 300 added at once 13.5% (rows IM2a to IM2d, IM3) | `scripts/ui-bench.py --only idle,busy,many` | 2026-12-25 |
 | Memory | Less at rest and while downloading | "Limits" below; row IM4 | `scripts/ui-bench.py --only idle`; `scripts/memory-check.py` | 2026-12-25 |
 | Program size | Fewer bytes | "Limits" below | `scripts/binary-size.py`; `cargo bloat --release -p edm-gpui --crates` | 2026-12-25 |
-| Libraries | Fewer crates in the program, by using what Rust, the system or a crate already there does; none added. One taken out changes `Cargo.lock`, which needs the maintainer's word (`AGENTS.md`) | Not counted | `cargo tree -p edm-gpui -e normal --prefix none \| sed 's/ (.*//' \| sort -u \| wc -l`; `cargo tree -d` for those there in two versions | never |
+| Libraries | No crate that is not needed, and no old one; none added ("Libraries" below the tables says which may go) | Not counted | `cargo tree -p edm-gpui -e normal --prefix none \| sed 's/ (.*//' \| sort -u \| wc -l`; `cargo tree -d` for those there in two versions | never |
 | Download speed | Less time, processor and data fetched twice | Red, row IM1 | `bench.yml`'s last run; `node bench/bench.mjs` | 2026-12-22 |
 
 | Smoother | Better means | Now | Command | Last round |
@@ -167,6 +167,19 @@ and goes on.
 | What EDM is built on | Its next versions build and pass; fewer patches of EDM's own | Three patch files (row FP3) | `vendor-next.yml`'s and `audit.yml`'s last runs | never |
 | Updates | An installed EDM can always take the next one | One signing key (row FU2) | An update from the release before, tried from start to end | never |
 
+**Libraries: which may go** (the maintainer, 2026-12-26). A library that is needed stays, even if the
+number then does not fall. Only these are taken out:
+
+- one that is not needed: nothing uses it, or Rust, the system or a crate already there does the
+  same with nothing lost;
+- an old one: an older version beside a newer one of the same crate, or one no longer maintained
+  whose work a crate already there does.
+
+For these removals a round may change `Cargo.lock` without asking; any other change to it is asked
+for first, as `AGENTS.md` says. Before one goes, look for its uses on every system (Windows, Linux,
+macOS, Android), in features, build scripts and tests. After it, `cargo xtask test --profile ci`
+passes and no limit below got worse; otherwise it stays.
+
 Beside the rounds, at each release: the Coverage job's floor (90% of lines) and
 `scripts/contract-coverage.py`'s (95%) go up or stay, and `audit.yml`'s and `vendor-next.yml`'s last
 runs are read (three patch files, row FP3).
@@ -186,7 +199,7 @@ where nothing changed, and a number that got worse is shown as it is.
 | Processor | % of a core, 20 downloads queued, 100 rows | 16.3 | 24.5 | `ui-bench.py --only busy` |
 | Memory | MB of footprint at rest, 100 rows | 53 | 52 | `ui-bench.py --only idle` |
 | Space | MB of EDM's program (macOS arm64) | 19.95 | 23.79 | `binary-size.py` |
-| Libraries | Crates in the program | not counted | not counted | "Libraries" above |
+| Libraries | Crates in the program; flat is right once only needed ones are left | not counted | not counted | "Libraries" above |
 | UI/UX | Seconds to the first frame, 100 rows | 0.43 | 0.33 | `ui-bench.py --only start` |
 | UI/UX | Clicks: the column "After that" of "Clicks" added up, a range by its larger number | not counted | not counted | "Clicks" below |
 
