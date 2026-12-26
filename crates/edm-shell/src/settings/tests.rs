@@ -1738,6 +1738,7 @@ const A_FULL_FILE: &str = r#"{
     "sort_column": "size",
     "sort_ascending": false,
     "show_categories": false,
+    "options_pages_shut": true,
     "show_toolbar": false,
     "toolbar_hidden": ["delete"],
     "site_logins": [{"host": "files.example", "username": "me", "password": "secret"}],

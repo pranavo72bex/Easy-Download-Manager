@@ -110,6 +110,9 @@ pub struct Options {
     /// At a narrow width (a phone's, or a window narrowed to one), whether the list of pages
     /// is shown, not a page: a page opens over it, with a bar back to it.
     pub(crate) pages_shown: bool,
+    /// Beside a page, the list of pages shut to a rail of their pictures
+    /// (`Settings::options_pages_shut`).
+    pub(crate) pages_shut: bool,
     /// Whether the last frame showed the list of pages alone (narrow, no page over it): its
     /// footer then has no Restore defaults, which is a page's.
     list_only: bool,
@@ -415,7 +418,8 @@ impl Render for Options {
             .filter(|(tab, _)| !(phone && *tab == options::Tab::FileTypes))
             .copied()
             .collect();
-        let mut list = (!narrow || list_only)
+        let shut = self.pages_shut && !narrow;
+        let mut list = (!shut && (!narrow || list_only))
             .then(|| self.page_list(&tabs, narrow, theme, &screen, window, cx));
         let search_input = self.search.clone();
         let search = || {
@@ -461,7 +465,8 @@ impl Render for Options {
         });
         // Beside a page, the list is the dialog's side panel, Find a setting at its top.
         let side =
-            (!narrow).then(|| crate::options::pagelist::side_panel(search(), list.take(), theme));
+            (!narrow && !shut).then(|| self.side_panel(search(), list.take(), theme, &screen, cx));
+        let rail = shut.then(|| self.page_rail(&tabs, theme, &screen, cx));
         let mut page = page;
         if phone && !list_only {
             page.push(self.phone_page_foot(theme, &screen, cx).into_any_element());
@@ -501,6 +506,7 @@ impl Render for Options {
                 .min_h_0()
                 .flex()
                 .children(side)
+                .children(rail)
                 .children(list)
                 .children(page_view),
         )

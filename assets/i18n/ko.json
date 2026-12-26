@@ -1093,5 +1093,7 @@
  "No video found": "동영상 없음",
  "Bot check needed": "봇 확인 필요",
  "Video unavailable": "동영상을 사용할 수 없음",
- "More places": "기타 위치"
+ "More places": "기타 위치",
+ "Collapse sidebar": "사이드바 접기",
+ "Expand sidebar": "사이드바 펼치기"
 }

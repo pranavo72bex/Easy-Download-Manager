@@ -1093,5 +1093,7 @@
  "No video found": "Video bulunamadı",
  "Bot check needed": "Bot denetimi gerekiyor",
  "Video unavailable": "Video kullanılamıyor",
- "More places": "Diğer yerler"
+ "More places": "Diğer yerler",
+ "Collapse sidebar": "Kenar çubuğunu daralt",
+ "Expand sidebar": "Kenar çubuğunu aç"
 }

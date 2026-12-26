@@ -1093,5 +1093,7 @@
  "No video found": "لم يُعثر على فيديو",
  "Bot check needed": "يلزم التحقق من أنك لست روبوتًا",
  "Video unavailable": "الفيديو غير متاح",
- "More places": "أماكن أخرى"
+ "More places": "أماكن أخرى",
+ "Collapse sidebar": "طي الشريط الجانبي",
+ "Expand sidebar": "فتح الشريط الجانبي"
 }

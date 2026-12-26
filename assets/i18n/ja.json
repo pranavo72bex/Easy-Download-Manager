@@ -1093,5 +1093,7 @@
  "No video found": "動画が見つからない",
  "Bot check needed": "ボット確認が必要",
  "Video unavailable": "動画を利用できない",
- "More places": "その他の場所"
+ "More places": "その他の場所",
+ "Collapse sidebar": "サイドバーを折りたたむ",
+ "Expand sidebar": "サイドバーを展開"
 }

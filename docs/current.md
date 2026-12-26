@@ -178,3 +178,8 @@ files. It does not:
   much less, so a window is the size asked, as on Wayland, macOS and Windows.
 - 2026-12-23: `scripts/human-qa.py` empties the clipboard before the walk on Linux too (macOS
   alone before), and scrolls the Scheduler and Grabber to what it checks on a short screen.
+- 2026-12-24 (the maintainer): the switch that opens and closes the side panel is at the side
+  panel's foot, under Options, on macOS, Linux and Windows; it was in the title bar. The open
+  panel says "Collapse sidebar" beside its picture; the rail has the picture alone, "Expand
+  sidebar" on hover. Options' list of pages has the same: shut, a rail of its pages' pictures
+  with Find a setting, which opens the list at its field. Each stays as it was left.

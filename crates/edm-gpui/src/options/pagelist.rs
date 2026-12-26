@@ -370,12 +370,12 @@ fn picture(tab: Tab) -> &'static str {
     }
 }
 
-/// Beside a page, the list of pages as the dialog's side panel: the main window's side panel's
-/// colour, its height, a line at its edge, Find a setting (`search`) at its top.
-pub(super) fn side_panel(search: Div, list: Option<Stateful<Div>>, theme: Theme) -> Div {
+/// The side panel's and the rail's face beside a page: the main window's side panel's colour,
+/// its height, a line at its edge.
+fn panel(wide: f32, theme: Theme) -> Div {
     div()
         .flex_none()
-        .w(px(super::PAGES_WIDTH))
+        .w(px(wide))
         .h_full()
         .flex()
         .flex_col()
@@ -388,14 +388,108 @@ pub(super) fn side_panel(search: Div, list: Option<Stateful<Div>>, theme: Theme)
             }
         })
         .border_color(theme.separator)
-        .child(
-            div()
-                .px(px(space::M))
-                .pt(px(space::L))
-                .pb(px(space::M))
-                .child(search),
+}
+
+impl Options {
+    /// Beside a page, the list of pages as the dialog's side panel: Find a setting (`search`) at
+    /// its top, Collapse sidebar at its foot, as the main window's.
+    pub(super) fn side_panel(
+        &self,
+        search: Div,
+        list: Option<Stateful<Div>>,
+        theme: Theme,
+        screen: &Screen,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        panel(super::PAGES_WIDTH, theme)
+            .child(
+                div()
+                    .px(px(space::M))
+                    .pt(px(space::L))
+                    .pb(px(space::M))
+                    .child(search),
+            )
+            .children(list)
+            .child(screen.mark(
+                t("Collapse sidebar"),
+                crate::window::sidebar::collapse_button(theme).on_click(cx.listener(
+                    |this, _, window, cx| {
+                        // The rail has no field to say what the page is narrowed to.
+                        this.search.update(cx, |s, cx| s.set_value("", window, cx));
+                        this.shut_pages(true, cx);
+                    },
+                )),
+            ))
+    }
+
+    /// The list of pages shut, as the main window's rail: Find a setting (which opens the list
+    /// at its field), each page's picture, named on hover, and Expand sidebar at the foot.
+    pub(super) fn page_rail(
+        &self,
+        tabs: &[(Tab, &'static str)],
+        theme: Theme,
+        screen: &Screen,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        use crate::window::sidebar::{expand_button, rail_button, RAIL};
+        let find = rail_button(
+            "rail-find",
+            t("Find a setting").into(),
+            "icons/search.svg",
+            false,
+            theme,
         )
-        .children(list)
+        .on_click(cx.listener(|this, _, window, cx| {
+            this.shut_pages(false, cx);
+            this.search.update(cx, |s, cx| s.focus(window, cx));
+        }));
+        let pages: Vec<_> = tabs
+            .iter()
+            .map(|&(tab, words)| {
+                let on = self.tab == tab;
+                let page = rail_button(words, t(words).into(), picture(tab), on, theme)
+                    .on_click(cx.listener(move |this, _, _, cx| this.show(tab, cx)));
+                screen.mark(t(words), page)
+            })
+            .collect();
+        panel(RAIL, theme)
+            .items_center()
+            .child(
+                div()
+                    .id("pages-rail")
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .overflow_y_scroll()
+                    .py(px(space::S))
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(space::XXS))
+                    .child(screen.mark(t("Find a setting"), find))
+                    .children(pages),
+            )
+            .child(
+                div().mb(px(space::S)).child(
+                    screen.mark(
+                        t("Expand sidebar"),
+                        expand_button(theme)
+                            .on_click(cx.listener(|this, _, _, cx| this.shut_pages(false, cx))),
+                    ),
+                ),
+            )
+    }
+
+    /// The list of pages shut or opened, and kept so for the next time.
+    fn shut_pages(&mut self, shut: bool, cx: &mut Context<Self>) {
+        self.pages_shut = shut;
+        if let Some(view) = self.view.upgrade() {
+            view.read(cx)
+                .backend
+                .keep_look(|settings| settings.options_pages_shut = shut);
+        }
+        cx.notify();
+    }
 }
 
 /// A page's name with "Auto-saved" at its trailing end where each change is in force as it

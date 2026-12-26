@@ -2,11 +2,11 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 1280x720]
-"Aufgaben" 118 8 181 29
-"Datei" 197 8 236 29
-"Downloads" 252 8 323 29
-"Ansicht" 339 8 394 29
-"Hilfe" 410 8 449 29
+"Aufgaben" 90 8 153 29
+"Datei" 169 8 208 29
+"Downloads" 224 8 295 29
+"Ansicht" 311 8 366 29
+"Hilfe" 382 8 421 29
 "URL hinzufügen" 995 54.5 1088 72.5
 "Fortsetzen" 1120 54.5 1138 72.5
 "Stopp" 1162 54.5 1180 72.5
@@ -28,6 +28,7 @@
 "Haupt-Warteschlange" 40 353.5 176 374.5
 "3" 184 355 191 373
 "Prüf-Warteschlange" 40 381.5 181 402.5
+"Leiste einklappen" 8 652 199 680
 "EDM zum Browser hinzufügen:" 244 97.5 455 118.5
 "Microsoft Edge" 478 97.5 588 118.5
 "Firefox" 626 97.5 681 118.5

@@ -2,11 +2,11 @@
 # Each word: left top right bottom, where it is seen; "hidden" where nothing of it is.
 
 [main "EDM" 1280x720]
-"Tasks" 158 16.5 236 58.5
-"File" 268 16.5 331 58.5
-"Downloads" 363 16.5 504 58.5
-"View" 536 16.5 599 58.5
-"Help" 631 16.5 694 58.5
+"Tasks" 102 16.5 180 58.5
+"File" 212 16.5 275 58.5
+"Downloads" 307 16.5 448 58.5
+"View" 480 16.5 543 58.5
+"Help" 575 16.5 638 58.5
 "Add URL" 803 109.5 896 145
 "Resume" 960 109.5 996 145.5
 "Stop" 1044 109.5 1080 145.5
@@ -21,8 +21,7 @@
 "1" 369 385.5 383 421
 "Archives" 80 438.5 205 480.5
 "1" 369 441.5 383 477
-"Unfinished" 80 526.5 236 568.5
-"3" 369 529.5 383 565
+"Collapse sidebar" 16 584 399 640
 "Add EDM to your browser:" 488 195 863 237
 "Microsoft Edge" 908 195 1127 237
 "Firefox" 517 259 627 301

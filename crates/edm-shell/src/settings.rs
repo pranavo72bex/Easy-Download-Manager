@@ -196,6 +196,9 @@ pub struct Settings {
     /// icon by default").
     #[serde(default)]
     pub show_categories: bool,
+    /// Options' list of pages shut to a rail of their pictures, kept for the next launch.
+    #[serde(default)]
+    pub options_pages_shut: bool,
     /// View › Toolbar: the toolbar shown, kept for the next launch.
     #[serde(default = "yes")]
     pub show_toolbar: bool,
@@ -637,6 +640,7 @@ impl Default for Settings {
             sort_column: String::new(),
             sort_ascending: true,
             show_categories: false,
+            options_pages_shut: false,
             show_toolbar: true,
             show_menus: false,
             show_details: false,
