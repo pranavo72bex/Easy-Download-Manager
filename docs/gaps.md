@@ -68,14 +68,7 @@ loop". An idea without either is not a row, unless the maintainer asks for it.
 | CN3 | `edm.torrent` starts a worker thread for each core (10 threads at rest on the M1 Mac), while `edm.video` starts two (4 threads) | OPEN · bot · S | Do: measure one torrent from a second `edm.torrent` on the same computer with `TOKIO_WORKER_THREADS` at 2, 4 and 8, which needs no new build: seconds, processor time and memory; then set the smallest number that loses no speed. Where: `run` in `crates/edm-connector-torrent/src/program.rs`; `tests/program.rs` beside it already runs two that fetch from one another (its files are 600 KB, take some hundred MB). Test: those tests, and the three measurements before and after in the commit. Done when: the number is set, or `docs/current.md` says why one for each core stays. |
 | CN1 | The Grabber's reading of a site (following its links, and a page's offline copy) runs inside EDM, about 1,000 lines and more, though it is not downloading | OPEN · bot · M | Do: first a plan in this row, in steps (`CN1a` …): what a connector must be able to answer that it cannot today (a list of links, page by page), and what stays (the Grabber's window, the queue); then move it into a third connector of EDM's own program, off until it is used. The window stays as it is. Where: `crates/edm-shell/src/lists/crawl.rs`, `lists/offline*`, `crates/edm-core/src/connectors/`. Test: the Grabber's own tests pass unchanged. Done when: EDM itself no longer reads pages for the Grabber, and the memory of a crawl is freed when it ends (both numbers in the commit). |
 | CN2 | YouTube's own framed streams are fetched inside EDM (`crates/edm-core/src/youtube/`, about 2,000 lines), though only `edm.video` needs them | OPEN · bot · after CN1 · L | `docs/how-it-works.md` kept them in the core because a framed format has no address to hand over; `edm.torrent` shows the other way, a connector that downloads by itself. Do: a plan in steps first, then move the fetching behind `edm.video`; HLS and DASH stay, as they serve every site. Test: the tests of `youtube/framed` pass in their new place; "Reading YouTube from home" in `docs/RELEASING.md`. Done when: `crates/edm-core` has no YouTube code left but the test of whether an address is a video page, no speed is lost, and Android still works. |
-| QL1 | The guide tells people to click **OK** in Options, and that nothing is used until they do; Options keeps each change as it is made and has only **Done**, no OK and no Cancel | OPEN · bot · S | Do: say what the window does. Where: `docs/guide/options.md` ("Changing settings"), `browser-downloads.md` step 5, `options-general.md` (it names a **Cancel**), and every other page that sends people to Options (search for `**OK**`; other windows do have an OK, so look at each); the truth is `crates/edm-gpui/src/options.rs`, where `instant` is always on. Test: each step of the changed pages done once in EDM. Done when: no page names a button that its window does not have. |
-| QL2 | How a newcomer fares on the first day is not known: "Clicks" counts steps, not where one stops and wonders | OPEN · bot · S | Do: with an empty home, do the first four things of "Clicks" as somebody who has never seen EDM, and note every place where nothing says what to do next, a word is not explained, or a wait shows nothing. Mend the words and waits; write what needs more as a `· person` row. Where: `docs/guide/first-download.md` and `browser-downloads.md` for the path; the words in `crates/edm-desktop-base/src/view/` and `assets/i18n`. Test: the same walk again; `scripts/human-qa.py`. Done when: no such place is left on the four, or each has its row. |
-| QL3 | Not every failure is known to say what to do about it: a test shows that each is recognised, not that its sentence helps | OPEN · bot · after QL2 · S | Do: for each reason, write beside it the one thing that gets the person further (try again, Update link, another folder, wait), and check that the sentence says it and that the row or its details already offer it. Where: `crates/edm-desktop-base/src/view/format/reasons.rs`, `docs/guide/failures.md`, `assets/i18n`. Test: in `view/format/tests.rs`, every reason has a section in `failures.md`. Done when: that passes and no sentence only states the fault, unless nothing can be done, which it then says. |
-| QL4 | What a person must do by hand after trouble that has passed is not counted: the network back, the computer awake, a full disk emptied, a drive plugged in again, EDM killed | OPEN · bot · after QL3 · M | Do: cause each of the five during a download, and count the clicks until it goes on and the bytes fetched twice. Where one is needed though EDM could know that the cause is gone, mend that. Where: `scripts/stress-check.py`; `crates/edm-core/src/queue/`. Test: one test for each that is mended. Done when: the five numbers stand in "Clicks", and each click left has its reason. |
-| QL5 | Whether words are cut off in the longest languages, at the largest text size and in the smallest window is not known | OPEN · bot · after QL4 · M | Do: take pictures of the main window, Add URL, Download details and each page of Options in the three languages with the longest words, at the largest Text size; mend what is cut off or overlaps by wrapping or giving room, not by moving things. Where: `crates/edm-gpui/src/`. Test: a golden picture of each place mended. Done when: every word in those pictures can be read whole, or in its tooltip. |
-| FU1 | An update must never lose a list or a setting, but only one old release's saved list is kept as a test (`queue-0.10.7`) | OPEN · bot · S | Do: add the home of 0.10.8 (list, a half-done download, settings, schedules, site rules; made by that release, with made-up addresses and no sign-ins), open it in today's EDM, and see that all of it is there and the half-done one goes on. From then on each release adds its own: say so in `docs/RELEASING.md`. Where: `crates/edm-core/tests/fixtures/`, `crates/edm-shell/src/settings/tests.rs`. Test: that one, for each kept home. Done when: it passes, and the release steps name it. |
 | FU2 | EDM takes updates signed by one key only (`SIGNING_KEY`): were it lost or stolen, no installed EDM could be moved to a new one, as happened to 0.10.1 to 0.10.6 | OPEN · person · S | Do: the maintainer makes a second key, kept apart from the first and never used until it is needed; EDM then takes a manifest signed by either. The sooner, the more installed copies know it. Where: `crates/edm-shell/src/app/update.rs`; `cargo xtask update-key`; `docs/RELEASING.md`, "The update-signing key". Test: in `app/update/tests.rs`, each key is taken and a third refused. Done when: a release carries both, and how to change over is written down. |
-| FU3 | The Android app is built for Android 15 (`compileSdk` and `targetSdk` 35); newer phones run it in the older version's manner | OPEN · bot · M | Do: read what changes for apps that target the next version, raise both numbers, and mend what differs (going back, drawing to the edges, large screens, background work). `minSdk` stays 29. Where: `crates/edm-android/android/app/build.gradle.kts`, `EdmService`, `EdmActivity`. Test: on emulators only, Android 10 and the newest: add, pause, resume, finish in the background, restart the phone. Done when: both pass. |
 
 ## The improvement loop
 
@@ -85,11 +78,12 @@ look. EDM is a download manager and gets lighter: a new feature, if one is neede
 (`docs/connectors.md`), and what is not a download manager's work moves out into connectors (rows
 `CN`). The two that come with EDM get better and lighter in every round.
 
-**A round has three parts, each its own commit:**
+**A round has four parts, each its own commit:**
 
 - **Lighter**: the area of the first table with the oldest "Last round"; of equals, the upper one.
 - **Smoother**: the same from the second table.
 - **Connectors**: the same from the third table; or, while one is open, the top step of a `CN` row.
+- **Ready for later**: the same from the fourth table.
 
 **Each part goes so:**
 
@@ -133,7 +127,12 @@ and goes on.
 | Errors and empty places | Each says what happened and what to do next | Every sign of the 37 known failures is found (a test) | Every sentence of `crates/edm-desktop-base/src/view/format/reasons.rs` and each empty list, read as a newcomer | 2026-12-26 |
 | Failures and recovery | No failed phase, no new crash | Deep fuzz green on 2026-12-26 | `scripts/stress-check.py`; `fuzz.yml`'s last run | never |
 | Keyboard | Everything reached without a mouse, and where the focus is can be seen | Not counted | Tab through each window | never |
-| Everyday things | A click, a question or a wait less | "Clicks" below; rows QL1 to QL5 | Count again; `scripts/human-qa.py` | 2026-12-24 |
+| Everyday things | A click, a question or a wait less | "Clicks" below | Count again; `scripts/human-qa.py` | 2026-12-24 |
+| The first day | A newcomer never stops and wonders | Not walked | With an empty home, do the first four things of "Clicks" as somebody who has never seen EDM; note each place where nothing says what to do next, a word is not explained or a wait shows nothing | never |
+| The guide | Every page says what the window does | Wrong on Options: `options.md`, `browser-downloads.md` step 5 and `options-general.md` name an OK or a Cancel, but it keeps each change at once and has only Done (`instant` in `crates/edm-gpui/src/options.rs`) | Do each step of the page of `docs/guide/` least lately changed, in EDM | never |
+| What to do about a failure | Its sentence says the one thing that helps, and the row offers it | Not counted: the test shows that a failure is recognised, not that its sentence helps | Each reason of `reasons.rs` beside its section in `docs/guide/failures.md` | never |
+| After trouble has passed | Fewer clicks until it goes on, and fewer bytes fetched twice | Not counted | During a download, one of: network gone and back, computer asleep, disk full, drive pulled out, EDM killed; `scripts/stress-check.py` | never |
+| Words that fit | None cut off or overlapping | Not counted | Pictures of the main window, Add URL, Download details and Options, in the three languages with the longest words, at 200% Text size and the smallest window | never |
 | Opening and lists | Less time to the first frame, a scroll, a sort, a search | "Limits" below | `scripts/ui-bench.py --only start,list`; `scripts/launch-latency.py` | 2026-12-25 |
 
 | Connectors | Better means | Now | Command | Last round |
@@ -142,6 +141,14 @@ and goes on.
 | BitTorrent (`edm.torrent`) | Less memory and processor for one torrent; it ends when idle | At rest 11.7 MB resident, 3.1 MB footprint, 10 threads, 9 ms to its first answer (M1 Mac, 2026-12-26); with a torrent not measured (row CN3) | The same of `--connector edm.torrent` with one torrent of `scripts/fixtures` or a Blender movie | never |
 | Sites and YouTube | More sites pass; none that passed fails | Sites 6 passed, 0 failed, 5 not judged (2026-12-26); YouTube 4 of 4 `OK` | `sites.yml`'s last run; "Reading YouTube from home" in `docs/RELEASING.md` | 2026-12-25 |
 
+| Ready for later | Better means | Now | Command | Last round |
+|---|---|---|---|---|
+| Lists and settings of older releases | Each release's home opens in today's EDM with nothing lost, and a half-done download goes on | One saved list kept (`crates/edm-core/tests/fixtures/queue-0.10.7`); no whole home | Make a home with the newest release (made-up addresses, no sign-ins), keep it as a fixture, and test that it opens | never |
+| Systems | EDM works on the newest and the next macOS, Windows, Linux desktops and Android as on today's | Android is built for 15 (`targetSdk` 35 in `crates/edm-android/android/app/build.gradle.kts`); the others not looked at | Read what the next version changes for apps; try it on an emulator or a test machine; `minSdk` stays 29 | never |
+| Browsers | The extension works under the rules the browsers have announced | Not looked at | The browsers' notes on extensions against `crates/edm-catcher/`; `store-check.yml`'s last run | never |
+| What EDM is built on | Its next versions build and pass; fewer patches of EDM's own | Three patch files (row FP3) | `vendor-next.yml`'s and `audit.yml`'s last runs | never |
+| Updates | An installed EDM can always take the next one | One signing key (row FU2) | An update from the release before, tried from start to end | never |
+
 Beside the rounds, at each release: the Coverage job's floor (90% of lines) and
 `scripts/contract-coverage.py`'s (95%) go up or stay, and `audit.yml`'s and `vendor-next.yml`'s last
 runs are read (three patch files, row FP3).
@@ -149,11 +156,6 @@ runs are read (three patch files, row FP3).
 **Each release** needs, besides: every scheduled job green or its reason a row here (one that can
 never pass is taken out), at least one number of "Now" better than in the release before, and the
 limits measured again.
-
-**Ready for later:** what is saved today must open in every later EDM (row FU1), and what EDM leans on
-(the systems, the browsers' extension rules, GPUI, the sites) is tried before it changes for users:
-`vendor-next.yml` and `sites.yml` do so for the last two. A new version of a system or a browser that
-is announced gets a `FU` row when its preview is out, not when people report it.
 
 ### Limits
 
