@@ -72,6 +72,98 @@ get better. Every run checks that each file arrives whole (SHA-256 verified).
 
 <sub>Measured on an Intel Core i5-6200U (2 cores, 4 threads), Windows 11, EDM home on SSD, downloads on HDD. The baseline is frozen at [reference-a-baseline.json](bench/reference-a-baseline.json); `node bench/compare.mjs` judges every run. Full harness in [bench/README.md](bench/README.md).</sub>
 
+## Better every round
+
+EDM is worked on in rounds, and each is to make it lighter and easier to use, with no feature
+added. Every round adds a bar to each graph; lower is better in all six, and a number that got
+worse is shown as it is. Release builds on one M1 Mac, medians of three runs; libraries and clicks are counted.
+
+<table>
+<tr>
+<td width="50%">
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
+xychart-beta
+  title "Processor: % of a core, 20 downloads queued"
+  x-axis ["11 Nov", "25 Dec"]
+  y-axis "% of a core" 0 --> 30
+  bar [16.3, 24.5]
+```
+
+</td>
+<td width="50%">
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
+xychart-beta
+  title "Memory: MB at rest, 100 downloads listed"
+  x-axis ["11 Nov", "25 Dec"]
+  y-axis "MB" 0 --> 60
+  bar [53, 52]
+```
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
+xychart-beta
+  title "Space: MB of EDM's program (macOS arm64)"
+  x-axis ["11 Nov", "25 Dec"]
+  y-axis "MB" 0 --> 30
+  bar [19.95, 23.79]
+```
+
+</td>
+<td width="50%">
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
+xychart-beta
+  title "Libraries: crates in the program"
+  x-axis ["26 Dec"]
+  y-axis "crates" 0 --> 600
+  bar [543]
+```
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
+xychart-beta
+  title "Opening: seconds to the first frame"
+  x-axis ["11 Nov", "25 Dec"]
+  y-axis "seconds" 0 --> 0.5
+  bar [0.43, 0.33]
+```
+
+</td>
+<td width="50%">
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
+xychart-beta
+  title "Clicks: six everyday things, added up"
+  x-axis ["26 Dec"]
+  y-axis "clicks" 0 --> 12
+  bar [9]
+```
+
+</td>
+</tr>
+</table>
+
+| Round | Commit | What it changed for you |
+|---|---|---|
+| Start, 11 Nov 2026 | `f5c9d42d` | The first measurement |
+| Start, 25 Dec 2026 | `3517297c` | EDM opens sooner; it takes more processor while downloading and its program is larger, which the first rounds are to mend. Libraries and clicks counted on 26 Dec |
+
 ## See it in action
 
 <table>

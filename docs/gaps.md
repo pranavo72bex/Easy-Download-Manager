@@ -57,7 +57,6 @@ loop". An idea without either is not a row, unless the maintainer asks for it.
 |-----|-----|--------|---------------|
 | G6 | 0.10.8 for computers (2026-12-24), 0.10.7 for Android and extension 3.7.0 (2026-12-23) are out, but not everywhere people get EDM | OPEN · person · S | Left: Edge Add-ons has not been sent 3.7.0 (the maintainer cancelled the `edge` job; rerun it, or Actions › "Edge Add-ons, upload and submit"); the package managers, from 0.10.8's `edm_0.10.8_package-managers.zip` (`docs/RELEASING.md`, "Package managers"). |
 | FP3 | Every GPUI upgrade means fitting EDM's patches again: three files (`vendor/patches/gpui_platform_linux.patch`, `gpui_platform_windows.patch`, `gpui_renderer_wgpu.patch`) | OPEN · person · S | Every topic has its answer, against upstream's main of 2026-12-25 (`vendor/README.md`, the table's last column). Do: at the GPUI release after 0.3.0 drop those upstream has by then (`x11-place`, `win-drag-out`, `dwrite-rtl`, `variable-weight`, Windows' `theme`) and look again at `mica` and `gl-limits`; the maintainer offers the rest one at a time, smallest first: `x11-drop-all`, `x11-a11y`, `software-gl`, `x11-insets`, Linux's `theme`, and `x11-drag-out` last, after a discussion there. Sending is public and under the maintainer's name. Done when: those that fit upstream are sent. |
-| IM5 | Nobody can see whether the rounds make EDM better: the numbers are in this file and in commits, and README.md has no graph | OPEN · bot · S | Do: a section "Better every round" in `README.md` with the graph described in "The graph" below, its first two points taken from the table there. Libraries and Clicks start with one point, counted on the day. Mermaid, which GitHub draws itself: no script, no picture file, no dependency. Where: `README.md`. Test: open it in a Markdown preview that draws Mermaid; each chart shows, and its last point is the number in the table. Done when: all six charts are in `README.md`, and the table under "The graph" is taken out of this file, so that the numbers are in one place. |
 | IM1 | The weekly benchmark failed on 2026-12-22: big40's `cpuMs` was 11,020 ms against 5,225 ms the run before, over the 6,420 allowed | OPEN · bot · S | Do: read the first run of `bench.yml` after 2026-12-22 (it is due on Tuesday 2026-12-29); about half of 11,020 is expected. Still over: find the cause by halving the commits between the two runs, and mend it. Where: `.github/workflows/bench.yml`, `bench/README.md`. Test: `node bench/bench.mjs big40`, before and after. Done when: the weekly job is green on `main`. |
 | IM2 | With 20 downloads queued and 100 rows EDM takes 24.5% of a core on the M1 Mac, against 16.3% at `f5c9d42d` (November); 0.10.8 takes 24.7%, so connectors are not the cause | OPEN · bot · split · M | Profiled on 2026-12-26 (`sample`, 22.5% of a core that day). Of the busy time: writing files 20.6%, opening files 17.9%, checksums 17.9%, reading each row's connections 9.0%, drawing the window about 9%. Left: the steps below. Done when: it is 16.3% or less within the spread of the runs, or `docs/current.md` says what the rest pays for. |
 | IM2a | Every connection notes how far it is four times a second, and each note makes two trips to the blocking pool, one to seek and one to write | OPEN · bot · S | Do: `open_ledger` gives an `Arc<std::fs::File>` (`into_std` of tokio's), and `put` takes it by `&`, and seeks and writes in one `spawn_blocking`; the same 20 digits, still awaited before going on, so the ledger never runs ahead of the bytes. Tried on 2026-12-26, not kept in the code: 18.9% (18.4 to 23.9) against 22.5% (22.2 to 24.6), three runs each, too few to count as proven. Where: `put` in `crates/edm-core/src/download/files.rs`, `open_ledger` in `download.rs`, and their callers in `download/ranged/`. Test: `python3 scripts/ui-bench.py --only busy --rows 100`, six runs each of the build before and after, in turns (single runs differ by up to 5 points), and edm-core's tests, the resuming ones too. Done when: the median is lower by more than the spread; otherwise it is written in `docs/current.md` as tried. |
@@ -137,7 +136,7 @@ and goes on.
 | Processor | Less at rest and while downloading | Busy 24.5% of a core, 300 added at once 13.5% (rows IM2a to IM2d, IM3) | `scripts/ui-bench.py --only idle,busy,many` | 2026-12-25 |
 | Memory | Less at rest and while downloading | "Limits" below; row IM4 | `scripts/ui-bench.py --only idle`; `scripts/memory-check.py` | 2026-12-25 |
 | Program size | Fewer bytes | "Limits" below | `scripts/binary-size.py`; `cargo bloat --release -p edm-gpui --crates` | 2026-12-25 |
-| Libraries | No crate that is not needed, and no old one; none added ("Libraries" below the tables says which may go) | Not counted | `cargo tree -p edm-gpui -e normal --prefix none \| sed 's/ (.*//' \| sort -u \| wc -l`; `cargo tree -d` for those there in two versions | never |
+| Libraries | No crate that is not needed, and no old one; none added ("Libraries" below the tables says which may go) | 543 (2026-12-26) | `cargo tree -p edm-gpui -e normal --prefix none \| sed 's/ (.*//' \| sort -u \| wc -l`; `cargo tree -d` for those there in two versions | never |
 | Download speed | Less time, processor and data fetched twice | Red, row IM1 | `bench.yml`'s last run; `node bench/bench.mjs` | 2026-12-22 |
 
 | Smoother | Better means | Now | Command | Last round |
@@ -190,34 +189,26 @@ limits measured again.
 
 ### The graph
 
-Six small charts in `README.md`, "Better every round" (row IM5 makes them), one for each number,
-since their units differ. Lower is better in all six. Every round adds one point to each, also
-where nothing changed, and a number that got worse is shown as it is.
+Six small charts in `README.md`, "Better every round", one for each number, since their units
+differ. Lower is better in all six. Every round adds one bar to each, also where nothing changed,
+and a number that got worse is shown as it is. The numbers are only there, not here as well.
 
-| Part | Number | 2026-11-11 (`f5c9d42d`) | 2026-12-25 (`3517297c`) | From |
-|---|---|---|---|---|
-| Processor | % of a core, 20 downloads queued, 100 rows | 16.3 | 24.5 | `ui-bench.py --only busy` |
-| Memory | MB of footprint at rest, 100 rows | 53 | 52 | `ui-bench.py --only idle` |
-| Space | MB of EDM's program (macOS arm64) | 19.95 | 23.79 | `binary-size.py` |
-| Libraries | Crates in the program; flat is right once only needed ones are left | not counted | not counted | "Libraries" above |
-| UI/UX | Seconds to the first frame, 100 rows | 0.43 | 0.33 | `ui-bench.py --only start` |
-| UI/UX | Clicks: the column "After that" of "Clicks" added up, a range by its larger number | not counted | not counted | "Clicks" below |
+| Part | Number | From |
+|---|---|---|
+| Processor | % of a core, 20 downloads queued, 100 rows | `ui-bench.py --only busy` |
+| Memory | MB of footprint at rest, 100 rows | `ui-bench.py --only idle` |
+| Space | MB (millions of bytes) of EDM's program (macOS arm64) | `binary-size.py` |
+| Libraries | Crates in the program, EDM's own among them; flat is right once only needed ones are left | "Libraries" in the first table |
+| UI/UX | Seconds to the first frame, 100 rows | `ui-bench.py --only start` |
+| UI/UX | Clicks: the column "After that" of "Clicks" added up | "Clicks" below |
 
-- **Every point** is the median of three runs of the release build on the same M1 Mac. Another
-  computer's number is never put on the same line.
-- **Each chart** is a Mermaid block, its scale from 0 so that a small change does not look large:
-
-  ```mermaid
-  xychart-beta
-    title "Processor: % of a core, 20 downloads queued"
-    x-axis ["11 Nov", "25 Dec"]
-    y-axis "%" 0 --> 30
-    line [16.3, 24.5]
-  ```
-
-- **Under the charts** one line for each round: its day, its commit, and what a user gains from it.
-  UI/UX work that no number shows, such as a clearer sentence, is told there.
-- **More than 12 points**: the oldest ones go, but the first stays.
+- **Every measured bar** is the median of three runs of the release build on the same M1 Mac.
+  Another computer's number is never put in the same chart.
+- **To add a round**: in each chart add its day to `x-axis` and its number to `bar`. The scale
+  starts at 0, so that a small change does not look large.
+- **In the table under the charts** each round has a row: its day, its commit, and what a user gains
+  from it. UI/UX work that no number shows, such as a clearer sentence, is told there.
+- **More than 12 bars**: the oldest ones go, but the first stays.
 
 ### Limits
 
