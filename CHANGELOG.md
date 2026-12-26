@@ -18,6 +18,7 @@ the browser extension (`v*` tags) are versioned separately.
 - EDM's window is drawn with GPUI 0.3.0, the toolkit's newest release.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
 - A YouTube video whose page came without its name is no longer saved as “- YouTube”.
+- On Linux, a key pressed just as EDM's window appears, such as Ctrl+Q, is no longer lost.
 
 ## App 0.10.8
 
