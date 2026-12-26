@@ -356,6 +356,9 @@ fn the_title_comes_from_the_page_where_the_api_gives_none() {
     let bare = "<html><head><title>Me &amp; the zoo - YouTube</title></head></html>";
     assert_eq!(page_title(bare).as_deref(), Some("Me & the zoo"));
     assert_eq!(page_title("<html></html>"), None);
+    // YouTube serves some pages with no name before its own.
+    let unnamed = "<html><head><title> - YouTube</title></head></html>";
+    assert_eq!(page_title(unnamed), None);
 }
 
 #[test]

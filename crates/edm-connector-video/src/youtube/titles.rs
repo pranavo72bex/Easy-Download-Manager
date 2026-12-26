@@ -28,8 +28,8 @@ pub(super) fn page_title(html: &str) -> Option<String> {
     from_player.or_else(|| {
         let start = html.find("<title>")? + "<title>".len();
         let end = html[start..].find("</title>")? + start;
-        let title = html[start..end].trim();
-        let title = title.strip_suffix(" - YouTube").unwrap_or(title);
+        let title = html[start..end].trim_end();
+        let title = title.strip_suffix(" - YouTube").unwrap_or(title).trim();
         let title = unescaped(title);
         (!title.is_empty()).then_some(title)
     })
