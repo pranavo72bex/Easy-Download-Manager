@@ -94,6 +94,8 @@ $EDITOR packaging/PKGBUILD             # pkgver
 cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
 (cd crates/edm-catcher && cargo test) && sh scripts/package.sh && python3 scripts/chrome-check.py
 
+# and YouTube read from home: "Reading YouTube from home" below
+
 git commit -am "EDM 0.2.0"
 git tag desktop-v0.2.0
 git push origin main --tags
@@ -116,8 +118,33 @@ list in `CHANGELOG.md`: write those in plain words before tagging. The page ends
 with the README's **Code signing policy** link, which SignPath Foundation asks every
 release page to carry: keep it.
 
+Once it is published, save the files that release writes, so that every later EDM is tested
+to open them (`crates/edm-shell/tests/released_files.rs`), and commit them:
+
+```sh
+python3 scripts/released-files.py 0.2.0 /path/to/the/released/EDM.app/Contents/MacOS/edm-gpui
+```
+
 To build installers without releasing anything, run the workflow by hand
 (`workflow_dispatch`); the artefacts are attached to the run instead.
+
+## Reading YouTube from home
+
+Each week and before each release, from a home connection (YouTube's bot check turns
+GitHub's address away, so no job does it on a schedule):
+
+```sh
+EDM_FETCH_FIRST=1 cargo run --release -p edm-core --example youtube_read -- \
+  'https://www.youtube.com/watch?v=SkVqJ1SGeL0' 'https://www.youtube.com/watch?v=R6MlUcmOul8' \
+  'https://www.youtube.com/watch?v=aqz-KE-bpKQ' 'https://www.youtube.com/shorts/0HAETg7L15o'
+```
+
+Every video must say `OK`, with no `REFUSED` under it; do not release otherwise. Write the
+run here, newest first:
+
+| Date | Commit | From | Result |
+|---|---|---|---|
+| 2026-12-25 | `bb6e32e7` | the maintainer's Mac | 4 of 4 `OK`, all 8 streams accepted (1.7 to 2.5 s each) |
 
 ## Checking a release
 
@@ -199,7 +226,7 @@ this says where a download came from, without trusting the page it was downloade
 What fixes a build, and how to repeat the release job's:
 
 - **Rust**: `rust-toolchain.toml` at the repository's root pins the toolchain
-  (1.98.1 when this was written; the release jobs pin the same). rustup
+  (1.100.1 when this was written; the release jobs pin the same). rustup
   installs it on the first `cargo` in the checkout.
 - **Crates**: `Cargo.lock`, with `--locked` so nothing in it moves;
   `crates.txt` is what it resolved to for the release. The patched crates are

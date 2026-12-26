@@ -10,7 +10,7 @@ by its path (below).
 Every copy is made the same way (gaps rows P3, A17 and X5): the published
 crate, checked against its SHA-256, with what dm's build does not use removed
 and `patches/<crate>.patch` applied. `cargo xtask vendor` makes all eight again
-(`cargo xtask vendor gpui-pre-linux` one), the same on Windows, macOS and
+(`cargo xtask vendor gpui_platform_linux` one), the same on Windows, macOS and
 Linux (`desktop/xtask/src/vendor.rs`, which holds each crate's version and
 SHA-256 and what is removed from it, and for gpui-android the repository and
 commit, fetched as GitHub's archive of it; it needs `curl`, `tar` and `git`, which
@@ -20,13 +20,13 @@ The crates are unpacked in `DM_VENDOR_WORK` where that names a folder, and
 otherwise in a new folder of the system's own, removed after.
 Each patch explains its hunks at its head, where `git apply` skips the text.
 
-Each week CI tries the next GPUI snapshot (`.github/workflows/vendor-next.yml`):
-where crates.io has a `gpui-pre` newer than the one pinned, it makes both GPUI
-copies from it with `cargo xtask vendor --version <new> gpui-pre-linux
-gpui-pre-windows` (`--version` takes a version that has no SHA-256 held, and
+Each week CI tries the next GPUI release (`.github/workflows/vendor-next.yml`):
+where crates.io has a `gpui` newer than the one pinned, it makes both GPUI
+copies from it with `cargo xtask vendor --version <new> gpui_platform_linux
+gpui_platform_windows` (`--version` takes a version that has no SHA-256 held, and
 says so) and checks `dm-gpui` on Linux with it pinned; its summary says whether
 each patch still applies and whether the build passes. It commits nothing:
-moving to the new snapshot is the change below, made by hand.
+moving to the new release is the change below, made by hand.
 Each change in a copy is marked in its code `dm(<tag>):`, the tag one row of
 the table below; `cargo xtask layers` (`desktop/xtask/src/vendor_marks.rs`)
 fails on a mark with no tag, a tag with no row and a row no mark names.
@@ -39,18 +39,17 @@ offered to the crate's makers.
 
 | Tag | The change | Copy | Marks | The other systems | Upstream told |
 | --- | --- | --- | --- | --- | --- |
-| `x11-a11y` | AccessKit told where the X11 window stands on the screen, when its adapter starts and on each move or resize; upstream defines the update and nothing calls it | gpui-pre-linux | `src/linux/x11/window.rs`, 4 | Wayland tells a program nothing of its window's place; on macOS and Windows AccessKit's adapter asks the system where the window is | not yet |
-| `x11-place` | Where a configure event resizes the window, its place asked of the X server rather than kept | gpui-pre-linux | `src/linux/x11/window.rs`, 1 | X11's configure events alone; Wayland has no place, macOS and Windows tell the window its place | not yet |
-| `links` | A dropped line that is not a file's address (a link dragged from a browser) handed on as the "path" it says, which dm reads as a link; upstream dropped it | gpui-pre-linux | `src/linux/x11/client.rs`, `src/linux/wayland/client.rs`, 1 each | macOS and Windows: dm takes links off the drag itself (its own drag methods and OLE drop target, `dm-gpui` `platform/drops.rs`) | not yet |
-| `x11-insets` | A window manager that makes a window the size asked plus its `_GTK_FRAME_EXTENTS` (COSMIC under XWayland) asked for that much less; a dialog fitted to what it holds grew without end | gpui-pre-linux | `src/linux/x11/window.rs`, 3 | Frame extents are X11's alone: Wayland's sizes are told as geometry, and macOS and Windows have their own frames | not yet |
-| `x11-drop-all` | A drop's data read whole, in pieces; upstream read its first 4 KiB | gpui-pre-linux | `src/linux/x11/client.rs`, 1 | XDND's property read is X11's alone | not yet |
-| `x11-drop-pt` | A drop's place in the window's points, not pixels | gpui-pre-linux | `src/linux/x11/client.rs`, 1 | X11's alone: Wayland's drop is in points already, and on macOS and Windows dm takes drops itself | not yet |
-| `x11-drag-out` | Files dragged out of the window on X11 (`start_external_drag`), XDND spoken as the drag's source | gpui-pre-linux | `src/linux/x11/drag_out.rs` (new), `x11.rs`, `x11/client.rs`, `x11/window.rs`, 5 | macOS and Wayland: upstream has it; Windows: `win-drag-out` | not yet |
-| `wl-copy` | A drag out on Wayland offers a copy only; upstream offered a move too | gpui-pre-linux | `src/linux/wayland/client.rs`, 1 | macOS: upstream offers other programs a copy only; X11 and Windows: dm's own drags (`x11-drag-out`, `win-drag-out`) offer copy or link | not yet |
-| `mica` | Mica behind the whole window, the frame spread over it (`DwmExtendFrameIntoClientArea`) | gpui-pre-windows | `src/window.rs`, 3 | Mica is Windows 11's backdrop; dm asks for it on Windows only | not yet |
-| `theme` | The app's own Light or Dark (`set_window_appearance`, empty upstream on Windows and Linux): on Windows each window told by `WM_DM_APPEARANCE_CHOSEN`; on Linux kept beside the desktop's look (`chosen_appearance`, `system_appearance`) and each window told at the event loop's next turn | gpui-pre-windows, gpui-pre-linux | Windows: `src/events.rs` 3, `src/platform.rs` 1, `src/util.rs` 3; Linux: `src/linux/platform.rs` 3, `src/linux/display_connection.rs` 1, `src/linux/wayland/client.rs` 2, `src/linux/x11/client.rs` 2 | macOS: upstream has it | not yet |
-| `win-drag-out` | Files dragged out of the window on Windows, made by the shell (`SHDoDragDrop`) from a posted message | gpui-pre-windows | `src/drag_out.rs` (new), `events.rs` 2, `gpui_windows.rs` 1, `window.rs` 1 | macOS and Wayland: upstream has it; X11: `x11-drag-out` | not yet |
-| `dwrite-rtl` | Right-to-left text laid out right to left (gaps row U35): a run DirectWrite marks right to left (odd bidi level) placed leftward from its origin, its glyphs in visual order, and a line whose first strong letter is right to left read right to left; upstream placed every glyph from the left in the order DirectWrite handed it, so each Arabic or Hebrew word was drawn backwards. A line with no right-to-left run is placed as before | gpui-pre-windows | `src/direct_write.rs`, 11 | macOS (CoreText) and Linux and Android (cosmic-text through gpui-pre-wgpu) take each glyph's place from the system's own layout, right to left already | not yet |
+| `x11-a11y` | AccessKit told where the X11 window stands on the screen, when its adapter starts and on each move or resize; upstream defines the update and nothing calls it | gpui_platform_linux | `src/linux/x11/window.rs`, 4 | Wayland tells a program nothing of its window's place; on macOS and Windows AccessKit's adapter asks the system where the window is | not yet; worth offering, a fix: main still defines the update and calls it nowhere |
+| `x11-place` | Where a configure event resizes the window, its place asked of the X server rather than kept | gpui_platform_linux | `src/linux/x11/window.rs`, 1 | X11's configure events alone; Wayland has no place, macOS and Windows tell the window its place | upstream's main has it (2026-12-25, after 0.3.0): drop it at the next release |
+| `links` | A dropped line that is not a file's address (a link dragged from a browser) handed on as the "path" it says, which dm reads as a link; upstream dropped it | gpui_platform_linux | `src/linux/x11/client.rs`, `src/linux/wayland/client.rs`, 1 each | macOS and Windows: dm takes links off the drag itself (its own drag methods and OLE drop target, `dm-gpui` `platform/drops.rs`) | dm's alone as it is: a link handed on as a "path" is a trick; upstream would want a dropped link in GPUI's own API, a discussion first |
+| `x11-insets` | A window manager that makes a window the size asked plus its `_GTK_FRAME_EXTENTS` (COSMIC under XWayland) asked for that much less; a dialog fitted to what it holds grew without end | gpui_platform_linux | `src/linux/x11/window.rs`, 3 | Frame extents are X11's alone: Wayland's sizes are told as geometry, and macOS and Windows have their own frames | not yet; worth offering, a fix, with steps that show it on COSMIC |
+| `x11-drop-all` | A drop's data read whole, in pieces; upstream read its first 4 KiB | gpui_platform_linux | `src/linux/x11/client.rs`, 1 | XDND's property read is X11's alone | not yet; worth offering first, the smallest fix: main still reads 4 KiB |
+| `x11-drag-out` | Files dragged out of the window on X11 (`start_external_drag`), XDND spoken as the drag's source | gpui_platform_linux | `src/linux/x11/drag_out.rs` (new), `x11.rs`, `x11/client.rs`, `x11/window.rs`, 5 | macOS and Wayland: upstream has it; Windows: `win-drag-out` | not yet; worth offering last, a feature (every other system has it on main): a discussion first |
+| `wl-copy` | A drag out on Wayland offers a copy only; upstream offered a move too | gpui_platform_linux | `src/linux/wayland/client.rs`, 1 | macOS: upstream offers other programs a copy only; X11 and Windows: dm's own drags (`x11-drag-out`, `win-drag-out`) offer copy or link | dm's alone: a program that edits files, as Zed does, may mean to move them |
+| `mica` | Mica behind the whole window, the frame spread over it (`DwmExtendFrameIntoClientArea`) | gpui_platform_windows | `src/window.rs`, 3 | Mica is Windows 11's backdrop; dm asks for it on Windows only | not yet; main sets Mica another way, so look on Windows first whether it still needs this |
+| `theme` | The app's own Light or Dark (`set_window_appearance`, empty upstream on Windows and Linux): on Windows each window told by `WM_DM_APPEARANCE_CHOSEN`; on Linux kept beside the desktop's look (`chosen_appearance`, `system_appearance`) and each window told at the event loop's next turn | gpui_platform_windows, gpui_platform_linux | Windows: `src/events.rs` 3, `src/platform.rs` 1, `src/util.rs` 3; Linux: `src/linux/platform.rs` 2, `src/linux/display_connection.rs` 1, `src/linux/wayland/client.rs` 2, `src/linux/x11/client.rs` 2 | macOS: upstream has it | Windows: upstream's main has it (2026-12-25, after 0.3.0): drop it at the next release. Linux: not yet, worth offering: main says other systems ignore the choice |
+| `win-drag-out` | Files dragged out of the window on Windows, made by the shell (`SHDoDragDrop`) from a posted message | gpui_platform_windows | `src/drag_out.rs` (new), `events.rs` 2, `gpui_platform_windows.rs` 1, `window.rs` 1 | macOS and Wayland: upstream has it; X11: `x11-drag-out` | upstream's main has it (2026-12-25, after 0.3.0): drop it at the next release |
+| `dwrite-rtl` | A line whose first strong letter is right to left read right to left (gaps row U35): upstream places right-to-left runs itself from 0.3.0, but reads every line left to right, so a Hebrew or Arabic sentence with an English word or a full stop in it came out in the wrong order | gpui_platform_windows | `src/direct_write.rs`, 4 | macOS (CoreText) and Linux and Android (cosmic-text through gpui_renderer_wgpu) take a line's direction from its text already | upstream's main has it (2026-12-25, after 0.3.0): drop it at the next release |
 | `mse` | Encrypted peer connections (Message Stream Encryption) | librqbit | `Cargo.toml` 1, `src/mse.rs` (new), `lib.rs`, `peer_connection.rs` 4, `session.rs` 1, `torrent_state/mod.rs` 1 | One crate on every system | not yet |
 | `listener` | A failed check of an incoming connection no longer stalls the others (`task_listener`) | librqbit | `src/session.rs`, 1 | One crate on every system | not yet |
 | `names` | A torrent's file names checked before any file is made | librqbit | `src/storage/filesystem/fs.rs`, 2 | One crate on every system (the danger is Windows' drive names, the check is made everywhere) | not yet |
@@ -62,7 +61,7 @@ offered to the crate's makers.
 | `numbers` | A bencoded integer or byte string's length past its type's end refused rather than read: atoi's checked readers in place of its unchecked ones, which multiplied past the end (a panic where overflow is checked, found by the nightly fuzz run on `d1::166666666666661666666666613`; elsewhere a wrapped number another client reads as the one written) | librqbit-bencode | `src/deserialize.rs`, 3 | One crate on every system | not yet |
 | `caps` | What peers and trackers can make a torrent hold, bounded: at most 5,000 peers known (PEX messages of 5,000 new addresses each grew the table without end), PEX's dropped peers not added, a tracker's answer within 30 s and no redirect to another host, and a peer with more than 500 piece requests waiting to be uploaded cut off (each counted from its request until its chunk is written: a peer reading nothing grew the queues until the write timed out) ; an HTTP tracker's answer at most 1 MiB and its next announce no sooner than 60 s, whatever interval it gives (gaps rows H10, H33, H33b, H33d, H33e) | librqbit, librqbit-tracker-comms | `src/session.rs` 1, `src/peer_connection.rs` 3, `src/torrent_state/live/mod.rs` 5, `src/torrent_state/live/peers/mod.rs` 1; tracker-comms `src/tracker_comms.rs` 3 | One crate on every system | not yet |
 | `android-only` | gpui-mobile cut to its Android platform: the manifest written again (gpui-android, no feature flags), the iOS platform, components, packages, platform views and host-driven entry removed, and what called them | gpui-android | `Cargo.toml` 1, `src/lib.rs` 1, `src/android/mod.rs` 1, `src/android/jni.rs` 5 | Android's alone | dm's alone: upstream is all of gpui-mobile |
-| `port-0312` | Moved from gpui-pre 0.3.6 to dm's 0.3.12: `platform_info`, `on_displays_changed`, `refresh_interval`, `on_display_changed` (new in the traits), `gpu_specs` an `Option`, `RequestFrameOptions`' new fields | gpui-android | `Cargo.toml` 1, `src/android/platform.rs` 3, `src/android/display.rs` 1, `src/android/window.rs` 3 | The other copies are 0.3.12's own | not yet |
+| `port` | Moved from gpui-pre 0.3.6 to dm's gpui 0.3.0: `platform_info`, `on_displays_changed`, `refresh_interval`, `on_display_changed` (new in the traits), `gpu_specs` an `Option`, `RequestFrameOptions`' new fields, GPUI's own `HeadlessAtlas` in place of `FallbackAtlas` | gpui-android | `Cargo.toml` 1, `src/android/platform.rs` 3, `src/android/display.rs` 1, `src/android/window.rs` 4 | The other copies are 0.3.0's own | not yet |
 | `android-stack` | GPUI's windows as a stack on the phone's one surface: the newest shown drawn over all of it, whatever size it asked for, and given the input; one closing uncovers the one below, drawn again in full, and puts away the keyboard its field had up; the status and navigation bars told as GPUI's safe area (`insets`); Back is Escape given to the window on top, then, where it did nothing with it, that window closed as its close button closes it, or, on the first window, the task sent to the background (`moveTaskToBack`) so downloads go on. Upstream gave every window the same surface, each taking its callbacks from the last, and Back was Escape alone | gpui-android | `src/stack.rs` (new) 1, `src/android/layers.rs` (new) 1, `src/android/window.rs` 17, `src/android/jni.rs` 1, `src/android/mod.rs` 1, `src/android/platform.rs` 1, `src/lib.rs` 1 | Android's alone: the desktops give each window a window of the system's | not yet |
 | `android-look` | The phone's own look: the window's light or dark from the phone's night mode at its first frame (upstream started Light and changed only on a later configuration change; the platform answered Dark always); the status and navigation bars' insets as the safe area (`set_system_insets`, told by dm's `DmActivity`, since NativeActivity's content rect is the whole screen when drawn edge to edge), the window laid out again when they change; the phone's `NotoSansSymbols` fonts loaded, which hold ⋮ ✕ ✓ ▸ ▾ ⋯ that Roboto lacks; each living script's font loaded under whichever name the phone ships it (`-Regular` or, from Android 12, `-VF`), where upstream named fixed files that newer phones lack, so Hindi or Thai drew as boxes | gpui-android | `src/android/window.rs` 4, `src/android/jni.rs` 3, `src/android/platform.rs` 4 | Android's alone | not yet |
 | `android-keys` | A key with a character that GPUI's key dispatch left unhandled (no binding, no action) is typed into the focused field through its input handler, as GPUI's Linux and Windows platforms do; upstream dispatched the key alone, so a hardware keyboard's (and `adb shell input`'s) typing reached no field | gpui-android | `src/android/window.rs` 2 | Android's alone | not yet |
@@ -70,17 +69,17 @@ offered to the crate's makers.
 | `android-links` | `open_url` opens the address in the app the phone has for it (`Intent(ACTION_VIEW, uri)` from the activity): Help, the Help menu's pages and About's links; upstream only logged "Intent launch not yet implemented" | gpui-android | `src/android/jni.rs` 1, `src/android/platform.rs` 1 | Android's alone | not yet |
 | `android-release-log` | A release build logs warnings and errors alone (Info in a debug build): upstream logged a heartbeat every five seconds and each lifecycle event in every build | gpui-android | `src/android/mod.rs` 1 | Android's alone | not yet |
 | `android-enter` | The on-screen keyboard's Enter pressed as a key (event kind 5 of `GpuiInputActivity`); upstream had it as the text "\n", which a one-line box drops | gpui-android | `src/android/text_input.rs`, 1 | Android's alone | not yet |
-| `gl-limits` | An OpenGL ES adapter asked for the limits it has; upstream asked every native adapter for `downlevel_defaults`, whose compute limits GLES has not, so the device was refused and the window stayed black (on the Android emulator, and phones or Linux computers without Vulkan) | gpui-pre-wgpu | `src/wgpu_context.rs`, 1 | macOS draws with Metal; Windows with DirectX | not yet |
-| `android-one-backend` | On Android one backend, chosen before the window's surface is made: Vulkan where an instance with no window finds a Vulkan adapter, else GL alone. A Vulkan surface connects Android's window at once, so where no Vulkan adapter then worked, EGL found the window "already connected" and GL failed too | gpui-pre-wgpu | `src/wgpu_context.rs`, 1 | Android's alone: a desktop's window takes a surface of each kind | not yet |
-| `software-gl` | Where no GPU is, OpenGL in software tried before Vulkan in software: Mesa's lavapipe presents nothing on Xvfb and no check sees it, so the window stayed black (the AppImage catalog's test of 0.10.7). A GPU's Vulkan still comes first | gpui-pre-wgpu | `src/wgpu_context.rs`, 1 | Linux's alone: Android has one backend, macOS draws with Metal, Windows with DirectX | not yet |
-| `variable-weight` | A variable font's weights: a face asked for at a weight its `wght` axis holds is an instance of its own, shaped, measured and drawn at that weight; upstream shaped and drew every weight of one variable file at its default, and Android 12 and up ship Roboto as one variable file, so every semibold and medium on a phone drew at 400 (gaps row 225) | gpui-pre-wgpu | `src/cosmic_text_system.rs`, 6 | macOS (CoreText) and Windows (DirectWrite) pick a variable font's weight themselves | not yet |
+| `gl-limits` | An OpenGL ES adapter asked for the limits it has; upstream asked every native adapter for `downlevel_defaults`, whose compute limits GLES has not, so the device was refused and the window stayed black (on the Android emulator, and phones or Linux computers without Vulkan) | gpui_renderer_wgpu | `src/wgpu_context.rs`, 1 | macOS draws with Metal; Windows with DirectX | not yet; 0.3.0 asks a lesser OpenGL adapter for fewer limits itself, so try the emulator without this first |
+| `android-one-backend` | On Android one backend, chosen before the window's surface is made: Vulkan where an instance with no window finds a Vulkan adapter, else GL alone. A Vulkan surface connects Android's window at once, so where no Vulkan adapter then worked, EGL found the window "already connected" and GL failed too | gpui_renderer_wgpu | `src/wgpu_context.rs`, 1 | Android's alone: a desktop's window takes a surface of each kind | dm's alone: GPUI has no Android of its makers' |
+| `software-gl` | Where no GPU is, OpenGL in software tried before Vulkan in software: Mesa's lavapipe presents nothing on Xvfb and no check sees it, so the window stayed black (the AppImage catalog's test of 0.10.7). A GPU's Vulkan still comes first | gpui_renderer_wgpu | `src/wgpu_context.rs`, 1 | Linux's alone: Android has one backend, macOS draws with Metal, Windows with DirectX | not yet; worth offering, a fix: main still tries software Vulkan first |
+| `variable-weight` | A variable font's weights: a face asked for at a weight its `wght` axis holds is an instance of its own, shaped, measured and drawn at that weight; upstream shaped and drew every weight of one variable file at its default, and Android 12 and up ship Roboto as one variable file, so every semibold and medium on a phone drew at 400 (gaps row 225) | gpui_renderer_wgpu | `src/cosmic_text_system.rs`, 5 | macOS (CoreText) and Windows (DirectWrite) pick a variable font's weight themselves | upstream's main has it (2026-12-25, after 0.3.0): drop it at the next release |
 | `sha1` | `sha1-ring` backed by the pure-Rust sha1 and sha2 crates rather than aws-lc-rs | librqbit-sha1-wrapper | `Cargo.toml` 1, `src/lib.rs` 2 | One crate on every system | not yet |
 
-## gpui-pre-wgpu (Android's renderer)
+## gpui_renderer_wgpu (Android's renderer)
 
-`gpui-pre-wgpu/` is the crate published on crates.io at 0.3.12, GPUI's wgpu
+`gpui_renderer_wgpu/` is the crate published on crates.io at 0.3.0, GPUI's wgpu
 renderer, which Linux and Android draw with; dm's change is in
-`patches/gpui-pre-wgpu.patch` (rows `gl-limits`, `android-one-backend`,
+`patches/gpui_renderer_wgpu.patch` (rows `gl-limits`, `android-one-backend`,
 `software-gl` and `variable-weight` above). Removed: its `Cargo.lock`, `.cargo_vcs_info.json` and `.cargo-ok`.
 Found on 2026-11-20 running dm on the Android emulator: before the change the
 window stayed black with "No GPU adapter found that can configure the display
@@ -194,19 +193,20 @@ FIPS 180 "abc" vector for SHA-1, fed in two parts, is added beside upstream's
 SHA-256 one (`cargo test --features sha1-ring --no-default-features` here).
 Licence Apache-2.0, as published.
 
-## gpui-pre-linux 0.3.12
+## gpui_platform_linux 0.3.0
 
-`gpui-pre-linux/` is the crate published on crates.io at 0.3.12 (Zed's
-`gpui_linux` crate as the gpui-pre snapshot of zed@d2a4fb6 publishes it;
+`gpui_platform_linux/` is the crate published on crates.io at 0.3.0 (GPUI's own
+Linux platform, published by its makers since 2026-12-09; until then dm used
+the `gpui-pre` snapshots, which stopped at 0.3.16;
 licence Apache-2.0, its `LICENSE-APACHE`), with dm's change in
-`patches/gpui-pre-linux.patch` (14 hunks in five files, one of them new). It is
-the version the GPUI window (`crates/dm-gpui`, pinned `gpui-pre` 0.3.12) is
+`patches/gpui_platform_linux.patch` (25 hunks in seven files, one of them new). It is
+the version the GPUI window (`crates/dm-gpui`, pinned `gpui` 0.3.0) is
 built with on Linux. Removed: the crate's `Cargo.lock`, `.cargo_vcs_info.json`
-and `.cargo-ok`; `Cargo.toml.orig` is kept. The other `gpui-pre-*` crates are
-used as published. To move to another snapshot: change `GPUI_VERSION` and the
-two GPUI SHA-256s in `xtask/src/vendor.rs` (with the version
+and `.cargo-ok`; `Cargo.toml.orig` is kept. The other `gpui_*` crates are
+used as published. To move to another release: change `GPUI_VERSION` and the
+three GPUI SHA-256s in `xtask/src/vendor.rs` (with the version
 `desktop/Cargo.toml` pins, which a test of that file holds them to), run
-`cargo xtask vendor gpui-pre-linux gpui-pre-windows`, mend any hunk `git apply` refuses, and write each patch again as the
+`cargo xtask vendor gpui_platform_linux gpui_platform_windows gpui_renderer_wgpu`, mend any hunk `git apply` refuses, and write each patch again as the
 `git diff` from the published crate (with the same files removed) to the
 mended copy, keeping the text at the patch's head.
 
@@ -244,9 +244,8 @@ dropped "path" it says, which dm reads as a link
 link dragged from Firefox onto the window did nothing. Checked with real
 drags: `scripts/linux-drag-check.sh` (X11) and
 `scripts/linux-wayland-drag-check.sh`. On X11 the drop's data is read whole,
-in pieces (upstream read its first 4 KiB; `dm(x11-drop-all)`), and the drop's
-place is in the window's points (upstream left it in pixels, twice as far on
-a 2x screen; `dm(x11-drop-pt)`).
+in pieces (upstream read its first 4 KiB; `dm(x11-drop-all)`). The drop's
+place in the window's points, once dm's change, is upstream's own from 0.3.0.
 
 Files dragged out of a window (`dm(x11-drag-out)`: `src/linux/x11/drag_out.rs`, new, and
 `x11.rs`, `src/linux/x11/window.rs` and `client.rs`): upstream hands an
@@ -264,14 +263,15 @@ the Linux pass: `scripts/linux-drag-check.sh` and
 `scripts/linux-wayland-drag-check.sh` dragging out of the GPUI window
 (docs/gaps.md G10).
 
-## gpui-pre-windows 0.3.12
+## gpui_platform_windows 0.3.0
 
-`gpui-pre-windows/` is the crate published on crates.io at 0.3.12 (Zed's
-`gpui_windows` crate from the same snapshot; licence Apache-2.0, its
-`LICENSE-APACHE`), with dm's change in `patches/gpui-pre-windows.patch` (11
-hunks in six files, one of them new). It is the version the GPUI window is
-built with on Windows. Removed and kept as for `gpui-pre-linux`, and moved to
-another snapshot with it. macOS builds the published `gpui-pre-macos`
+`gpui_platform_windows/` is the crate published on crates.io at 0.3.0 (GPUI's own
+Windows platform; its renderer is a crate of its own, `gpui_renderer_d3d11`,
+used as published; licence Apache-2.0, its
+`LICENSE-APACHE`), with dm's change in `patches/gpui_platform_windows.patch` (16
+hunks in seven files, one of them new). It is the version the GPUI window is
+built with on Windows. Removed and kept as for `gpui_platform_linux`, and moved to
+another release with it. macOS builds the published `gpui_platform_macos`
 unchanged.
 
 Mica behind the whole window (`dm(mica)` in `window.rs`,
@@ -300,7 +300,7 @@ turn (`insert_idle`), outside the update that chose it, as the Windows copy's ow
 message does; a window opened later takes it from `common.appearance`.
 
 Files dragged out of the window (`dm(win-drag-out)`: `src/drag_out.rs`, and changes in
-`gpui_windows.rs`, `window.rs`, `events.rs`): upstream offers GPUI's
+`gpui_platform_windows.rs`, `window.rs`, `events.rs`): upstream offers GPUI's
 `start_external_drag` on macOS and Wayland only, so a finished download could
 not be dragged from the Windows window into Explorer, a mail or a chat (dm's
 gaps row G10). The window now takes it: the files become shell items, the
@@ -326,23 +326,25 @@ their no-op features, the platform views, the host-driven `SurfaceView`
 entry, the example and its screenshots, CI and notes), and applies
 `patches/gpui-android.patch`. It is not on crates.io, so `desktop/Cargo.toml`
 names it by its path in `[workspace.dependencies]` (and in `exclude`), not
-through `[patch.crates-io]`; its manifest pins `gpui-pre` and
-`gpui-pre-wgpu` at `=0.3.12`, as the other copies' manifests pin theirs.
+through `[patch.crates-io]`; its manifest pins `gpui` and
+`gpui_renderer_wgpu` at `=0.3.0`, as the other copies' manifests pin theirs.
 
 What it is: `AndroidPlatform` (GPUI's `Platform`) over android-activity 0.6's
-NativeActivity, the window from the `ANativeWindow` drawn by gpui-pre-wgpu
+NativeActivity, the window from the `ANativeWindow` drawn by gpui_renderer_wgpu
 (Vulkan, else GLES), text by cosmic-text from the system's fonts, touch as
 pointer events with fling momentum, frames paced by the Choreographer, the
 soft keyboard through gpui-mobile's Java `GpuiInputActivity` and file
 prompts through `GpuiPathPicker` (`desktop/crates/dm-android/java`,
 docs/android.md).
 
-Moved from upstream's `gpui-pre` 0.3.6 to 0.3.12 (`dm(port-0312)`): the
+Moved from upstream's `gpui-pre` 0.3.6 to dm's `gpui` 0.3.0 (`dm(port)`): the
 traits gained `Platform::platform_info` (Android, native) and
 `on_displays_changed` (a phone's one display: never called),
 `PlatformDisplay::refresh_interval` (none: the NDK window does not say, and
 frames follow the vsync), `PlatformWindow::on_display_changed` (never
-called); the renderer's `gpu_specs` became an `Option`; and
+called); the renderer's `gpu_specs` became an `Option`; `PlatformAtlas` gained
+three calls, so GPUI's own `HeadlessAtlas` takes the place of upstream's
+`FallbackAtlas`; and
 `RequestFrameOptions` gained `signal_at` and `signal_source`, which only
 GPUI's `profiler` feature reads (left at their defaults). Checked with
 `cargo check --target aarch64-linux-android -p gpui-android`; not yet

@@ -174,7 +174,8 @@ async fn a_sound_is_kept_on_the_row_only_if_it_is_a_web_address() {
                 .into_iter()
                 .find(|e| e.id == id)
                 .unwrap()
-                .sound,
+                .sound
+                .clone(),
         );
     }
     assert_eq!(
@@ -296,10 +297,15 @@ async fn a_paused_download_holds_its_place_and_can_be_resumed() {
         !q.busy().await,
         "the queue kept spinning on a paused download"
     );
+    assert!(!q.has_work().await, "a paused row is nothing to serve");
 
     // Resumed, it runs.
     q.resume(held).await;
     assert_eq!(q.get(held).await.unwrap().state, DownloadState::Queued);
+    assert!(
+        q.has_work().await,
+        "the last answer is not kept over a change"
+    );
     q.run().await;
     assert_eq!(q.get(held).await.unwrap().state, DownloadState::Completed);
 }
@@ -2195,6 +2201,7 @@ async fn what_is_not_a_url_is_refused_at_the_one_door() {
 async fn the_queue_takes_a_magnet_but_not_a_stray_line() {
     let dir = tempdir();
     let queue = DownloadList::new(client(), common::options(dir.path()), 2);
+    queue.set_connectors(common::connectors(dir.path()));
 
     let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
     assert!(

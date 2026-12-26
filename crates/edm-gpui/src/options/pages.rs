@@ -3,12 +3,12 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Options' six pages (B43), each setting with its words and the
+//! Options' seven pages (B43), each setting with its words and the
 //! explanation under it: check boxes, the system's pop-ups and fields,
 //! sections under bold headings. A field's text goes into the draft as it
 //! is typed (`Options::put`); a check box, a pop-up or a button changes the
 //! draft at once. On Windows: who opens magnet links and `.torrent` files
-//! (Browser) and Dial Up / VPN (Advanced).
+//! (Connectors) and Dial Up / VPN (Advanced).
 
 use edm_desktop_base::i18n::{t, tf};
 use edm_desktop_base::options::{self, Tab};
@@ -25,6 +25,7 @@ use crate::window::zoom::px;
 
 mod advanced;
 mod browser;
+pub(crate) mod connectors;
 mod downloads;
 mod folders;
 mod general;
@@ -34,6 +35,7 @@ mod phone_rules;
 mod sign_ins;
 mod torrents;
 mod trusted_root;
+mod video;
 
 /// A field for a number.
 const NUMBER: f32 = native::NUMBER_FIELD;
@@ -165,6 +167,37 @@ impl Page {
         if let Some(k) = self.kinds.last_mut() {
             *k = Kind::Attached;
         }
+    }
+
+    /// [`Page::show`], for the item last added.
+    fn show_last(&mut self, scroll: &gpui::ScrollHandle, wanted: &mut bool) {
+        self.show(self.items.len().saturating_sub(1), scroll, wanted);
+    }
+
+    /// Scrolls the page just far enough to show the item at `at`, where `wanted`: what a
+    /// click opened low on a page stood under its edge, and nothing seemed to happen.
+    fn show(&mut self, at: usize, scroll: &gpui::ScrollHandle, wanted: &mut bool) {
+        if at >= self.items.len() || !std::mem::take(wanted) {
+            return;
+        }
+        let item = self.items.remove(at);
+        let scroll = scroll.clone();
+        let measure =
+            move |at: gpui::Bounds<gpui::Pixels>, window: &mut Window, cx: &mut gpui::App| {
+                let under = at.bottom() - scroll.bounds().bottom();
+                if under > gpui::px(0.0) {
+                    let to = scroll.offset() - gpui::point(gpui::px(0.0), under);
+                    window.defer(cx, move |window, _| {
+                        scroll.set_offset(to);
+                        window.refresh();
+                    });
+                }
+            };
+        let measured = gpui::canvas(measure, |_, _, _, _| {})
+            .absolute()
+            .size_full();
+        let shown = div().relative().child(item).child(measured);
+        self.items.insert(at, shown.into_any_element());
     }
 
     /// Cards a page has so far: one per heading, and one without a title for rows before the first.
@@ -447,6 +480,7 @@ fn built(
         Tab::SaveTo => folders::folders(o, &mut p, window, cx),
         Tab::Downloads => downloads::downloads(o, &mut p, window, cx),
         Tab::Advanced => advanced::advanced(o, &mut p, window, cx),
+        Tab::Connectors => connectors::connectors(o, &mut p, window, cx),
         Tab::SiteLogins => sign_ins::sign_ins(o, &mut p, window, cx),
     }
     p
@@ -499,7 +533,7 @@ pub(crate) fn search(
 ) -> Vec<AnyElement> {
     let wanted = wanted.trim().to_lowercase();
     let mut found = Vec::new();
-    for (tab, name) in options::TABS {
+    for (tab, name) in o.tabs() {
         let page = built(o, tab, theme, window, cx);
         let mut hits = page
             .items
@@ -649,6 +683,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
                 s.advanced.only_through = found.name.clone();
             }
         }
+        "connector" => o.pick_connector(pick.item, i),
         "proxy-kind" => {
             if let Some(kind) = proxy_kinds().get(i) {
                 let p = &mut s.advanced.proxy;

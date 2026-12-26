@@ -61,9 +61,9 @@ pub(crate) enum Source {
 /// The version of librqbit and its SHA-1 wrapper the copies are made from.
 pub(crate) const LIBRQBIT_VERSION: &str = "9.1.0";
 
-/// The version of the GPUI copies: the one edm-gpui pins (`gpui-pre =0.3.12` in
+/// The version of the GPUI copies: the one edm-gpui pins (`gpui =0.3.0` in
 /// `Cargo.toml`).
-pub(crate) const GPUI_VERSION: &str = "0.3.12";
+pub(crate) const GPUI_VERSION: &str = "0.3.0";
 
 /// Removed from the librqbit crates: their own lock file (EDM's is `Cargo.lock`), cargo's
 /// marks, the web interface (the `webui` feature), test torrents, examples and the manifest as
@@ -121,23 +121,23 @@ pub(crate) const CRATES: [Vendored; 8] = [
         source: Source::CratesIo,
     },
     Vendored {
-        name: "gpui-pre-linux",
+        name: "gpui_platform_linux",
         version: GPUI_VERSION,
-        sha256: "54bab418d0b7c027af9495f278619b46887362b3bd6446e246c87c5b0fa167df",
+        sha256: "661f1ddbc3dd778f083f4bdffc931dfc13ad02c6d4c1b6b434c4b85dbcf12f51",
         remove: GPUI_REMOVE,
         source: Source::CratesIo,
     },
     Vendored {
-        name: "gpui-pre-windows",
+        name: "gpui_platform_windows",
         version: GPUI_VERSION,
-        sha256: "7201762420222d5b5ce5bdf0056996199212a3349bfb2457a3a0238c688681f3",
+        sha256: "95287a8a84146797f782a341fabb59650cb433cb24c5b02711406c3a5b30b700",
         remove: GPUI_REMOVE,
         source: Source::CratesIo,
     },
     Vendored {
-        name: "gpui-pre-wgpu",
+        name: "gpui_renderer_wgpu",
         version: GPUI_VERSION,
-        sha256: "dc76608d385f6d0dcbad44504b1bf669dac3b7d7ffa2885acdb7c1c358caf852",
+        sha256: "4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60",
         remove: GPUI_REMOVE,
         source: Source::CratesIo,
     },
@@ -261,7 +261,7 @@ fn usage() -> String {
     )
 }
 
-/// Whether `version` is written as crates.io writes one (`0.3.12`, `1.0.0-rc.1+build`): it goes
+/// Whether `version` is written as crates.io writes one (`0.3.0`, `1.0.0-rc.1+build`): it goes
 /// into an address and a file name.
 fn plain_version(version: &str) -> bool {
     !version.is_empty()
@@ -469,9 +469,9 @@ mod tests {
         let wanted = [
             "librqbit",
             "librqbit-sha1-wrapper",
-            "gpui-pre-linux",
-            "gpui-pre-windows",
-            "gpui-pre-wgpu",
+            "gpui_platform_linux",
+            "gpui_platform_windows",
+            "gpui_renderer_wgpu",
             "gpui-android",
             "librqbit-bencode",
             "librqbit-tracker-comms",
@@ -554,8 +554,8 @@ mod tests {
     #[test]
     fn a_crate_is_fetched_from_crates_ios_static_address() {
         assert_eq!(
-            crate_url("gpui-pre-linux", "0.3.12"),
-            "https://static.crates.io/crates/gpui-pre-linux/gpui-pre-linux-0.3.12.crate"
+            crate_url("gpui_platform_linux", "0.3.0"),
+            "https://static.crates.io/crates/gpui_platform_linux/gpui_platform_linux-0.3.0.crate"
         );
     }
 
@@ -577,7 +577,7 @@ mod tests {
             "gpui-mobile-5fd54f4554263ae06753e90472c7f2e2ff5d7495"
         );
         let linux = CRATES[2];
-        assert_eq!(unpacked(&linux, "0.3.12"), "gpui-pre-linux-0.3.12");
+        assert_eq!(unpacked(&linux, "0.3.0"), "gpui_platform_linux-0.3.0");
         assert!(android.remove.contains(&"src/ios") && android.remove.contains(&"example"));
     }
 
@@ -594,24 +594,24 @@ mod tests {
         let all = parse(&[]).expect("all");
         assert_eq!(all.crates, CRATES.to_vec());
         assert_eq!(all.version, None);
-        let two = parse(&words(&["gpui-pre-windows", "librqbit"])).expect("two");
+        let two = parse(&words(&["gpui_platform_windows", "librqbit"])).expect("two");
         assert_eq!(two.crates, vec![CRATES[3], CRATES[0]]);
-        assert!(parse(&words(&["gpui-pre"])).is_err());
+        assert!(parse(&words(&["gpui"])).is_err());
         assert!(parse(&words(&["--force"])).is_err());
     }
 
     #[test]
     fn another_version_is_for_the_crates_named_and_written_as_crates_io_writes_one() {
-        let next = parse(&words(&["--version", "0.3.13", "gpui-pre-linux"])).expect("next");
-        assert_eq!(next.version.as_deref(), Some("0.3.13"));
+        let next = parse(&words(&["--version", "0.3.1", "gpui_platform_linux"])).expect("next");
+        assert_eq!(next.version.as_deref(), Some("0.3.1"));
         assert_eq!(next.crates, vec![CRATES[2]]);
-        let joined = parse(&words(&["gpui-pre-windows", "--version=0.4.0-rc.1"])).expect("rc");
+        let joined = parse(&words(&["gpui_platform_windows", "--version=0.4.0-rc.1"])).expect("rc");
         assert_eq!(joined.version.as_deref(), Some("0.4.0-rc.1"));
-        assert!(parse(&words(&["--version", "0.3.13"])).is_err());
+        assert!(parse(&words(&["--version", "0.3.1"])).is_err());
         assert!(parse(&words(&["--version", "0.2.0", "gpui-android"])).is_err());
-        assert!(parse(&words(&["gpui-pre-linux", "--version"])).is_err());
+        assert!(parse(&words(&["gpui_platform_linux", "--version"])).is_err());
         for bad in ["../x", "0.3/1", "", "v1", "1 2", "1.0?x=1"] {
-            let line = words(&["--version", bad, "gpui-pre-linux"]);
+            let line = words(&["--version", bad, "gpui_platform_linux"]);
             assert!(parse(&line).is_err(), "{bad:?}");
         }
     }

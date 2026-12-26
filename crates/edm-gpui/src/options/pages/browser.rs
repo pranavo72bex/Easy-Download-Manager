@@ -15,16 +15,13 @@ pub(super) fn browser(
     cx: &mut Context<Options>,
 ) {
     extensions(o, p, cx);
-    // Who opens magnet links and .torrent files: Windows keeps that, not
-    // the browser.
-    #[cfg(windows)]
-    handlers(o, p, cx);
     let c = o.draft.browser.catch.clone();
     menu_items(p, cx, &c);
     catching(o, p, window, cx, &c);
     click_keys(p, &c);
     panel_and_sign_in(p, cx, &c);
     click_n_load(o, p, cx);
+    from_phone(o, p, cx);
 }
 
 /// Click'n'Load: links a web page hands to EDM on this computer's port 9666 (contract row B92).
@@ -40,6 +37,42 @@ fn click_n_load(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
         |s| s.browser.click_n_load = !s.browser.click_n_load,
     );
     p.hint(t("Some sites with link lists send them to a download manager listening on port 9666 of this computer. On, any page you open can add downloads to EDM this way, so it is off until you turn it on. Only this computer can reach the port."));
+}
+
+/// Links the person's own phone sends over the home network: the switch and, while it is on, what
+/// is entered on the phone once.
+fn from_phone(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
+    p.section(t("Links from your phone"));
+    let on = o.draft.browser.from_phone;
+    check(
+        p,
+        cx,
+        "from-phone",
+        t("Take links that your phone sends over the home network"),
+        on,
+        true,
+        |s| {
+            let b = &mut s.browser;
+            b.from_phone = !b.from_phone;
+            b.phone_key = if b.from_phone {
+                edm_shell::from_phone::new_key()
+            } else {
+                String::new()
+            };
+        },
+    );
+    p.hint(t("On, EDM listens on the home network for a phone that has this computer’s key. The phone can only add links; it cannot see your downloads, files or settings. Turning it off forgets the key."));
+    if !on {
+        return;
+    }
+    let addresses: Vec<String> = edm_core::interfaces()
+        .iter()
+        .map(|found| found.address.to_string())
+        .collect();
+    if !addresses.is_empty() {
+        p.words(&tf("This computer’s address: {}", &[&addresses.join(", ")]));
+    }
+    p.words(&tf("Key: {}", &[&o.draft.browser.phone_key]));
 }
 
 /// Each browser with whether its extension has talked to EDM, and Add where it has not.
@@ -314,120 +347,4 @@ fn panel_and_sign_in(p: &mut Page, cx: &mut Context<Options>, c: &edm_protocol::
     );
     p.hint(t("Files that need you signed in come to EDM too. Your sign-in goes with that one download and is forgotten after it. Off: only the sites you turn on in the extension’s menu send it."));
     p.note(t("Your browser picks this up the next time it sends EDM a download. Its right-click menu sends any link either way."));
-}
-
-/// Who opens magnet links and `.torrent` files on this computer (Windows),
-/// as the Browser page says it: each with a button that makes it EDM where
-/// it is not, and one that gives it back to the program that had it. Read
-/// beside the window as the page opens, and again after a change.
-#[cfg(windows)]
-fn handlers(o: &mut Options, p: &mut Page, cx: &mut Context<Options>) {
-    use edm_shell::register::{self, Owner};
-    let screen = p.screen.clone();
-    if o.handlers.is_none() && !o.handlers_asked {
-        o.handlers_asked = true;
-        cx.spawn(async move |this, cx| {
-            let found = cx
-                .background_executor()
-                .spawn(async {
-                    (
-                        register::magnet_owner(register::run_reg),
-                        register::torrent_owner(register::run_reg),
-                    )
-                })
-                .await;
-            let _ = this.update(cx, |o, cx| {
-                o.handlers = Some(found);
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-    let home = edm_shell::settings::home();
-    for magnet in [true, false] {
-        let owner = o.handlers.map(|(m, t)| if magnet { m } else { t });
-        let backup = if magnet {
-            register::magnet_backup(&home)
-        } else {
-            register::torrent_backup(&home)
-        };
-        let said = match owner {
-            None => t("Looking…"),
-            Some(Owner::Dm) => "EDM",
-            Some(Owner::Other) => t("another program"),
-            Some(Owner::Nobody) => t("nothing yet"),
-            Some(Owner::WindowsChoice) => t("the app chosen in Windows’ Default apps"),
-        };
-        let mut row = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(px(native::LABEL_GAP))
-            .child(screen.label(if magnet {
-                t("Magnet links open with:")
-            } else {
-                t(".torrent files open with:")
-            }))
-            .child(
-                div()
-                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child(screen.label(said)),
-            );
-        if matches!(owner, Some(Owner::Other | Owner::Nobody)) {
-            let take = if magnet {
-                t("Use EDM for magnet links")
-            } else {
-                t("Use EDM for .torrent files")
-            };
-            let backup = backup.clone();
-            row = row.child(
-                button(p, ("take-handler", usize::from(magnet)), take).on_click(cx.listener(
-                    move |o, _, _, cx| {
-                        let done =
-                            std::env::current_exe()
-                                .map_err(|e| e.to_string())
-                                .and_then(|exe| {
-                                    if magnet {
-                                        register::take_magnet_windows(
-                                            &exe,
-                                            &backup,
-                                            register::run_reg,
-                                        )
-                                    } else {
-                                        register::take_torrent_windows(
-                                            &exe,
-                                            &backup,
-                                            register::run_reg,
-                                        )
-                                    }
-                                });
-                        o.handlers_changed(done, cx);
-                    },
-                )),
-            );
-        }
-        if owner == Some(Owner::Dm) && backup.is_file() {
-            let give = if magnet {
-                t("Give magnet links back")
-            } else {
-                t("Give .torrent files back")
-            };
-            row = row.child(
-                button(p, ("give-handler", usize::from(magnet)), give).on_click(cx.listener(
-                    move |o, _, _, cx| {
-                        let done = if magnet {
-                            register::give_back_magnet_windows(&backup, register::run_reg)
-                        } else {
-                            register::give_back_torrent_windows(&backup, register::run_reg)
-                        };
-                        o.handlers_changed(done, cx);
-                    },
-                )),
-            );
-        }
-        p.add(row);
-    }
-    p.note(t("EDM keeps what another program had, and can give it back. Where Windows’ Default apps has a choice, that choice decides: change it in Settings, Apps, Default apps."));
-    // Windows' own chooser at a first magnet click is its question, not EDM's.
-    p.note(t("The first magnet link you click may make Windows ask which app opens it: choose EDM there. EDM can’t answer for you."));
 }

@@ -43,7 +43,8 @@
 "Folders" 40 107.5 95 128.5
 "Downloads" 40 137.5 111 158.5
 "Advanced" 40 180.5 103 201.5
-"Sign-ins" 40 210.5 103 231.5
+"Connectors" 40 210.5 118 231.5
+"Sign-ins" 40 240.5 103 261.5
 "Collapse sidebar" 8 499 199 527
 "Downloads" 228 16 758 45.5
 "Auto-saved" 787 19 853 37
@@ -59,16 +60,12 @@
 "Files at once" 245 188 681 209
 "3" 693 186.5 783 210.5
 "How many files download at the same time." 245 208.5 725 226.5
-"Video quality" 245 249 685 270
-"Best available" 707 249 817 270
-"Sound language" 245 290 677 311
-"The video’s own" 699 290 817 311
-"Where a video has its sound in several languages, this one is taken; where none speaks it, the video’s own." 245 310.5 725 346.5
-"Start the Main queue when EDM opens" 245 369.5 803 390.5
-"Downloads waiting in the Main queue start without a click." 245 390.5 725 408.5
-"Embed subtitles in videos from player pages" 245 431.5 803 452.5
-"A video’s subtitles are saved inside its file, to turn on in your player." 245 452.5 725 488.5
-"Save streams that arrive as .ts as MP4" 245 511.5 803 531
+"Start the Main queue when EDM opens" 245 249.5 803 270.5
+"Downloads waiting in the Main queue start without a click." 245 270.5 725 288.5
+"More connections while each is slow (up to 64)" 245 311.5 803 332.5
+"Where a server holds each connection to a low speed, EDM opens more than the number above, while every one added raises the speed. A site with its own limit keeps it." 245 332.5 725 386.5
+"Queues with their own limit" 245 436.5 843 457.5
+"Add a queue limit" 260 471 393 492
 "?" 28 557.5 36 578.5
 "Restore defaults" 67 557.5 192 578.5
 "Done" 804 557.5 836 578.5

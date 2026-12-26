@@ -300,16 +300,3 @@ impl Ask<'_> {
         w.finish()
     }
 }
-
-/// The pairs a format's `xtags` of the player's answer hold, where it is written as the
-/// stream writes it (base64 of a message of repeated 1: {1 the name, 2 the value}).
-pub fn xtag_pairs(written: &str) -> Vec<(String, String)> {
-    let Some(bytes) = super::decoded(written) else {
-        return Vec::new();
-    };
-    Message(&bytes)
-        .all_bytes(1)
-        .map(Message)
-        .filter_map(|pair| Some((pair.text(1)?.to_string(), pair.text(2)?.to_string())))
-        .collect()
-}

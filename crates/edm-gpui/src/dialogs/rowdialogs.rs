@@ -34,7 +34,7 @@ pub(super) fn open_window<V: Render + crate::widgets::native::CloseButton>(
 ) {
     cx.defer(move |cx| {
         let bounds = Bounds::centered(None, size(px(width), px(160.0)), cx);
-        let opened = crate::window::screen::open_window(
+        crate::window::screen::open_window(
             cx,
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -61,10 +61,12 @@ pub(super) fn open_window<V: Render + crate::widgets::native::CloseButton>(
                     }
                 }
             },
+            move |opened, _| {
+                if let Err(e) = opened {
+                    edm_core::note!(error, "edm-gpui: {title} could not be opened: {e}");
+                }
+            },
         );
-        if let Err(e) = opened {
-            edm_core::note!(error, "edm-gpui: {title} could not be opened: {e}");
-        }
     });
 }
 

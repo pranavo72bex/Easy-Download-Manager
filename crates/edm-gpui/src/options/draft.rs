@@ -12,6 +12,9 @@ impl Options {
     /// What was typed in field `key` put into the draft. A number out of
     /// its range is held to it; one that is not a number is left as it was.
     pub(crate) fn put(&mut self, key: &str, text: &str) {
+        if self.put_connector(key, text) || self.put_begun(key, text) || self.put_trial(key, text) {
+            return;
+        }
         let parts: Vec<&str> = key.split('.').collect();
         let parts = parts.as_slice();
         let put = self.put_general(parts, text)
@@ -220,6 +223,8 @@ impl Options {
                     }
                 }
             }
+            ["computer"] => s.browser.computer = text.into(),
+            ["phone_key"] => s.browser.phone_key = text.into(),
             ["trusted_root"] => s.advanced.trusted_root = text.into(),
             ["cookies_file"] => {
                 // What was said about the file goes with it.

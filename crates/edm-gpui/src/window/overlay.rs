@@ -188,28 +188,31 @@ pub(crate) fn open_card<V: Render + 'static>(
     title: SharedString,
     width: f32,
     cx: &mut App,
-    build: impl FnOnce(Screen, &mut Window, &mut App) -> Entity<V>,
+    build: impl FnOnce(Screen, &mut Window, &mut App) -> Entity<V> + 'static,
 ) {
     let Some(downloads) = view.upgrade() else {
         return;
     };
-    let main = downloads.read(cx).main_window();
-    let _ = main.update(cx, |_, window, cx| {
-        let opener = window.focused(cx);
-        let screen = Screen::default();
-        let made = build(screen.clone(), window, cx);
-        let _ = view.update(cx, |downloads, cx| {
-            downloads.open_overlay(
-                Overlay {
-                    view: made.into(),
-                    title,
-                    screen,
-                    opener,
-                    width,
-                },
-                window,
-                cx,
-            )
+    let list = downloads.clone();
+    crate::window::list::bring_back(&downloads, cx, move |cx| {
+        let main = list.read(cx).main_window();
+        let _ = main.update(cx, |_, window, cx| {
+            let opener = window.focused(cx);
+            let screen = Screen::default();
+            let made = build(screen.clone(), window, cx);
+            let _ = view.update(cx, |downloads, cx| {
+                downloads.open_overlay(
+                    Overlay {
+                        view: made.into(),
+                        title,
+                        screen,
+                        opener,
+                        width,
+                    },
+                    window,
+                    cx,
+                )
+            });
         });
     });
 }

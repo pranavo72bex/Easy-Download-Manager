@@ -74,6 +74,7 @@ pub async fn start(orders: &Orders) -> Started {
         saved.downloads.concurrency,
     );
     queue.client_built_with(&saved.advanced.proxy, saved.read_timeout(), built_at);
+    notices.extend(crate::connectors::start(&saved, &queue));
     // Before anything can serve the queue: applying it from a spawned task
     // raced the scheduler, and a scheduled queue ran at launch.
     queue.set_schedule(saved.schedule.clone());
@@ -123,10 +124,14 @@ fn engine_wide(settings: &Settings) -> Option<String> {
     // Click'n'Load's port, open only while the person has it on.
     let clicknload =
         crate::clicknload::apply(settings.browser.click_n_load, crate::settings::home()).err();
-    match (network, clicknload) {
-        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
-        (a, b) => a.or(b),
-    }
+    let browser = &settings.browser;
+    let key = browser.from_phone.then_some(browser.phone_key.as_str());
+    let from_phone = crate::from_phone::apply(key, crate::settings::home()).err();
+    let wrong: Vec<String> = [network, clicknload, from_phone]
+        .into_iter()
+        .flatten()
+        .collect();
+    (!wrong.is_empty()).then(|| wrong.join("; "))
 }
 
 /// The engine's program-wide settings the saved `settings` describe.
@@ -135,14 +140,12 @@ fn engine_config(settings: &Settings) -> edm_core::EngineConfig {
         identify_as_dm: settings.identify_as_dm,
         // The language a dubbed video's sound is taken in.
         sound_language: settings.downloads.sound_language.clone(),
-        // Options › Downloads › "Prefer H.264"; off takes the tallest picture.
+        // The Video pages connector's "Prefer H.264"; off takes the tallest picture.
         prefer_h264: settings.downloads.prefer_h264,
         // The second network, where one is chosen and no proxy is on: through
         // a proxy every connection must go by it, and one that did not would
         // be seen by the site from this computer's own address.
         second_path: (!settings.advanced.proxy.enabled).then(|| settings.second_path.clone()),
-        // YouTube's cut players, kept between sessions under EDM's home.
-        kept_players: Some(crate::settings::home().join(edm_core::paths::PLAYERS)),
         // The one network every download is held to; the second network is then off
         // (`edm_core::configure`).
         only_through: settings.advanced.only_through.clone(),
@@ -240,6 +243,9 @@ pub async fn apply(
         .set_options(settings.options(settings.parts_dir(), current.limiter))
         .await;
 
+    if let Some(connectors) = queue.connectors() {
+        connectors.greet(crate::connectors::hello(settings));
+    }
     queue.set_concurrency(settings.downloads.concurrency);
     // The slow hours' limit where they are in force now.
     queue

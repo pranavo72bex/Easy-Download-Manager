@@ -14,7 +14,7 @@ impl DownloadList {
         crate::only_through::watch_sleep();
         DownloadList {
             inner: Arc::new(Inner {
-                slots: Mutex::new(HashMap::new()),
+                slots: Mutex::new(slots::Slots::default()),
                 order: Mutex::new(Vec::new()),
                 next_id: AtomicU64::new(1),
                 options: std::sync::Mutex::new(options),
@@ -29,6 +29,7 @@ impl DownloadList {
                 leaving: std::sync::Mutex::new(Vec::new()),
                 scheduling: AtomicBool::new(false),
                 closing: AtomicBool::new(false),
+                connectors: std::sync::OnceLock::new(),
                 asks_same: AtomicBool::new(false),
                 kick: tokio::sync::Notify::new(),
                 rechecking: AtomicBool::new(false),
@@ -122,10 +123,15 @@ impl DownloadList {
     }
 
     pub(super) async fn insert(&self, url: &str, referrer: String) -> Id {
+        self.put(self.slot(url, referrer)).await
+    }
+
+    /// A row not in the list yet, so all of it is set before a run can begin.
+    pub(super) fn slot(&self, url: &str, referrer: String) -> Slot {
         // A WebDAV address is kept as the web address it is fetched from.
         let url = &*crate::webdav::as_web(url);
         let id = self.inner.next_id.fetch_add(1, Ordering::SeqCst);
-        let slot = Slot {
+        Slot {
             entry: Arc::new(Entry {
                 id,
                 url: url.to_string(),
@@ -140,54 +146,40 @@ impl DownloadList {
                 filename: String::new(),
                 finished_at: None,
                 category: None,
-                checksum: None,
                 verified: false,
-                disguised: None,
-                kept_sha256: None,
                 mirrors: 0,
                 path: String::new(),
                 referrer,
                 paused_by_schedule: false,
-                description: String::new(),
                 queue: String::new(),
-                save_dir: None,
-                save_name: None,
                 accept_page: false,
                 validator: None,
-                quality: None,
-                sound: None,
-                delete_after: None,
                 parts_dir: String::new(),
                 began_in: String::new(),
-                cookies: String::new(),
                 cookies_once: false,
-                headers: Vec::new(),
-                replaces: None,
-                speed_limit: 0,
-                slices: 0,
-                stalled: String::new(),
                 fresh_link: false,
-                title_hint: None,
-                torrent_files: Default::default(),
-                said: String::new(),
-                magnet: None,
-                trackers: Vec::new(),
                 server: None,
                 round_trip_ms: 0,
-                post: None,
                 posted: false,
                 fail_kind: None,
                 keep_no_record: false,
                 accept_same: false,
+                target: None,
+                kept_sha256: None,
+                rare: super::rare::none(),
+                needs_connector: false,
             }),
             control: Control::new(),
             task: None,
             outside_schedule: false,
             retrying: None,
             swarm: None,
-            own_limit: crate::limit::Limiter::unlimited(),
-        };
+            own_limit: None,
+        }
+    }
 
+    pub(super) async fn put(&self, slot: Slot) -> Id {
+        let id = slot.entry.id;
         self.inner.slots.lock().await.insert(id, slot);
         self.inner.order.lock().await.push(id);
         id

@@ -521,6 +521,7 @@ fn watch_page_stand_in() -> String {
 #[test]
 fn the_real_world_lists_a_youtube_video_s_qualities_from_its_page_and_keeps_them() {
     std::env::set_var("EDM_YOUTUBE_HOST", watch_page_stand_in());
+    edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
     let home = tempfile::tempdir().unwrap();
     let mut here = Here {
         home: home.path(),
@@ -541,4 +542,25 @@ fn the_real_world_lists_a_youtube_video_s_qualities_from_its_page_and_keeps_them
         Some(listed),
         "the reading is kept for the next ask"
     );
+}
+
+/// The host as a browser starts it, in a process of its own: this test binary, whose standard
+/// input is shut, so the host ends at once and has answered nothing.
+#[test]
+fn the_host_ends_when_the_browser_shuts_its_input() {
+    const HOME: &str = "EDM_TEST_HOST_HOME";
+    if let Some(home) = std::env::var_os(HOME) {
+        super::run(Path::new(&home));
+        return;
+    }
+    let home = tempfile::tempdir().unwrap();
+    let ran = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "--nocapture"])
+        .arg("host::coverage_tests::the_host_ends_when_the_browser_shuts_its_input")
+        .env(HOME, home.path())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert!(ran.status.success(), "{ran:?}");
+    assert!(String::from_utf8_lossy(&ran.stdout).contains("1 passed"));
 }

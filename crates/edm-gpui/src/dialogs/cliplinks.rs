@@ -273,6 +273,26 @@ impl Downloads {
         self.offer_links(found, "Links on the clipboard", cx);
     }
 
+    /// Paste on the list: one link and nothing else is started at once, as Add URL's Download
+    /// starts it; anything else is as Add links from clipboard.
+    pub(crate) fn paste(&mut self, cx: &mut gpui::Context<Self>) {
+        use edm_desktop_base::add_url::{decide, Next};
+        let text = self.backend.platform.clipboard().unwrap_or_default();
+        let link = text.trim();
+        if edm_shell::app::links::links_in(&text) != [link] {
+            return self.add_from_clipboard(cx);
+        }
+        let settings = self.backend.settings();
+        let decided = decide(link, false, "", "", &settings, &self.rows);
+        if let Next::Says(words) = &decided.next {
+            self.say(words.to_string());
+        }
+        if self.system.clipboard.offered.as_deref() == Some(link) {
+            self.system.clipboard.dismiss_all();
+        }
+        self.after_add_url(decided, false, None, cx);
+    }
+
     /// `found` offered to tick under `title`, one already in the list unticked and said so.
     pub(crate) fn offer_links(
         &mut self,
@@ -302,7 +322,7 @@ fn open(
     cx.defer(move |cx| {
         let (width, height) = crate::widgets::native::WindowSize::ClipboardLinks.here();
         let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-        let opened = crate::window::screen::open_window(
+        crate::window::screen::open_window(
             cx,
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -337,13 +357,15 @@ fn open(
                 crate::widgets::native::close_is_cancel(&links, window, cx);
                 cx.new(|cx| gpui_component::Root::new(links, window, cx))
             },
+            move |opened, _| {
+                if let Err(e) = opened {
+                    edm_core::note!(
+                        error,
+                        "edm-gpui: Links on the clipboard could not be opened: {e}"
+                    );
+                }
+            },
         );
-        if let Err(e) = opened {
-            edm_core::note!(
-                error,
-                "edm-gpui: Links on the clipboard could not be opened: {e}"
-            );
-        }
     });
 }
 

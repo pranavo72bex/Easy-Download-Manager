@@ -334,6 +334,15 @@ pub fn inline_url(click: &PanelClick) -> Result<String, String> {
     web_address(&click.src)
 }
 
+/// Why a clicked magnet link stays with the browser, where the app is there and nothing in it that
+/// is on takes one. An app that does not say what it takes is given it, as before.
+pub fn magnet_left(app: &App) -> Option<&'static str> {
+    let App::Present { rules, .. } = app else {
+        return None;
+    };
+    rules.takes_magnets().err().map(|left| left.reason())
+}
+
 /// The magnet a clicked link names, if it names a torrent.
 pub fn magnet_url(click: &PanelClick) -> Result<String, String> {
     if click.kind != MAGNET_MESSAGE {

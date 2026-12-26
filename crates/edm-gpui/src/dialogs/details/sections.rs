@@ -132,43 +132,13 @@ impl Details {
                             let words = file_info::chip_words(choice).replace('\n', " · ");
                             let picked_quality = choice.quality.clone();
                             let picked_label = choice.label.clone();
-                            div()
-                                .id(("quality", i))
-                                .px(px(space::L))
-                                .py(px(space::S))
-                                // A finger's least on a phone.
-                                .when(crate::platform::ON_A_PHONE, |d| {
-                                    d.min_h(px(native::CONTROL))
-                                })
-                                .flex()
-                                .items_center()
-                                .gap(px(space::S))
-                                .rounded(px(space::CORNER_L))
-                                .border_1()
-                                // Picked: the accent's blue with white words and a tick; the
-                                // others outlined in the hairline.
-                                .when(on, |d| {
-                                    d.bg(theme.bar)
-                                        .border_color(theme.bar)
-                                        .text_color(gpui::white())
-                                        .child(
-                                            gpui::svg()
-                                                .path("icons/check.svg")
-                                                .size(px(native::ICON_SMALL))
-                                                .text_color(gpui::white()),
-                                        )
-                                })
-                                .when(!on, |d| {
-                                    d.bg(theme.window)
-                                        .border_color(theme.separator)
-                                        .hover(move |s| s.bg(theme.control))
-                                })
-                                .child(screen.label(words))
-                                .on_click(cx.listener(move |this, _, _, cx| {
+                            quality_chip(i, words, on, theme, screen).on_click(cx.listener(
+                                move |this, _, _, cx| {
                                     this.quality = Some(picked_quality.clone());
                                     this.label = Some(picked_label.clone());
                                     cx.notify();
-                                }))
+                                },
+                            ))
                         }),
                     );
                     div()
@@ -610,4 +580,46 @@ impl Details {
             ],
         )
     }
+}
+
+/// One quality to pick, the `i`th: a click is its caller's.
+pub(crate) fn quality_chip(
+    i: usize,
+    words: String,
+    on: bool,
+    theme: Theme,
+    screen: &Screen,
+) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(("quality", i))
+        .px(px(space::L))
+        .py(px(space::S))
+        // A finger's least on a phone.
+        .when(crate::platform::ON_A_PHONE, |d| {
+            d.min_h(px(native::CONTROL))
+        })
+        .flex()
+        .items_center()
+        .gap(px(space::S))
+        .rounded(px(space::CORNER_L))
+        .border_1()
+        // Picked: the accent's blue with white words and a tick; the others outlined in the
+        // hairline.
+        .when(on, |d| {
+            d.bg(theme.bar)
+                .border_color(theme.bar)
+                .text_color(gpui::white())
+                .child(
+                    gpui::svg()
+                        .path("icons/check.svg")
+                        .size(px(native::ICON_SMALL))
+                        .text_color(gpui::white()),
+                )
+        })
+        .when(!on, |d| {
+            d.bg(theme.window)
+                .border_color(theme.separator)
+                .hover(move |s| s.bg(theme.control))
+        })
+        .child(screen.label(words))
 }

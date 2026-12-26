@@ -93,13 +93,26 @@ impl ListView {
             anchor: None,
             cursor: None,
             typed: (String::new(), None),
-            filter: cx.new(|cx| {
-                gpui_component::input::InputState::new(window, cx)
-                    .placeholder(edm_desktop_base::i18n::t("Search downloads"))
-            }),
+            filter: search_box("", window, cx),
             filter_text: String::new(),
         }
     }
+}
+
+/// The search box, made for `window`, holding `words`.
+pub(super) fn search_box(
+    words: &str,
+    window: &mut Window,
+    cx: &mut Context<Downloads>,
+) -> gpui::Entity<gpui_component::input::InputState> {
+    cx.new(|cx| {
+        let mut input = gpui_component::input::InputState::new(window, cx)
+            .placeholder(edm_desktop_base::i18n::t("Search downloads"));
+        if !words.is_empty() {
+            input.set_value(words.to_string(), window, cx);
+        }
+        input
+    })
 }
 
 /// What the last read of the application worked out for drawing, kept so
@@ -336,6 +349,9 @@ pub(crate) struct Status {
     pub(crate) speeds: edm_desktop_base::statistics::SpeedsSeen,
 }
 
+/// Work that waits for the main window to be made again.
+type OnceBack = Box<dyn FnOnce(&mut gpui::App)>;
+
 /// The system's parts the window works with: the tray, the taskbar button
 /// and the clipboard.
 #[derive(Default)]
@@ -345,6 +361,12 @@ pub(crate) struct System {
     pub(crate) tray: Option<crate::platform::tray::Tray>,
     /// The window is put away in the tray.
     pub(crate) hidden: bool,
+    /// The main window is let go: `Questions::main` is the stand-in (`put_away.rs`).
+    pub(super) away: bool,
+    /// The stand-in is being made, and the main window let go once it is.
+    pub(super) letting_go: bool,
+    /// What waits for the main window to be made again.
+    pub(super) once_back: Vec<OnceBack>,
     /// The progress on the taskbar button (Windows; nothing elsewhere).
     pub(super) taskbar: edm_desktop_base::taskbar::Taskbar,
     /// The clipboard, watched where Options says (`clipwatch.rs`).

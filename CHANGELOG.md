@@ -5,7 +5,20 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- **Connectors**, a new page in Options on a computer: add a small program of your own that finds the file behind a link, or downloads it itself, and switch it on or off. EDM's own two are there too: "Video pages" and "BitTorrent". One of yours can also be told of each finished download, once you allow it.
+- **The settings of videos and torrents** are now under their connector on that page: press **Configure**. General, Downloads, Advanced and Browser keep what is for every download. On Android they stay where they were.
+- The browser extension leaves magnet links and `.torrent` files to the browser while no connector that is on takes them, and hides its panel on YouTube while "Video pages" is off.
+- **Paste to download:** with one link copied, Ctrl+V (⌘V on a Mac) on the list starts it at once.
+- **Long lists:** typing a letter to find a download no longer freezes the window (over 7 seconds with 10,000 downloads on a Mac), and EDM at rest works no harder for a long list than a short one.
+- Options › Browser has **Links from your phone**, off at first: on, EDM takes links over the home network from a phone that has the computer's key.
+- On Android, Add URL has **Send to computer** once the computer's address and key are in Options › Advanced. If the computer does not answer, the link stays. A link shared from another app then opens in Add URL first.
+- Escape in the search box empties it and shows the whole list again.
+- A download just added can be clicked or dragged at once: a press made while its row faded in was sometimes lost.
+- On Windows, and on Linux where EDM draws its own title bar, a dialog can be dragged by its title again, and the title stands in the middle.
+- EDM's window is drawn with GPUI 0.3.0, the toolkit's newest release.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.
+- A YouTube video whose page came without its name is no longer saved as “- YouTube”.
+- On Linux, a key pressed just as EDM's window appears, such as Ctrl+Q, is no longer lost.
 
 ## App 0.10.8
 

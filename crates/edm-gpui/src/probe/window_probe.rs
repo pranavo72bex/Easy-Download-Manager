@@ -18,6 +18,10 @@ impl WindowProbe for Probe<'_, '_> {
                     .into(),
             );
         }
+        // Shown in this same update, and made again after it (`put_away.rs`).
+        if self.view.frame_away().is_some() {
+            return Err("EDM's window is still opening: ask again".into());
+        }
         Ok(())
     }
 
@@ -293,7 +297,10 @@ impl WindowProbe for Probe<'_, '_> {
             let inner = Bounds::new(point(outer.origin.x, outer.origin.y + top), inside);
             (rect_of(outer), rect_of(inner))
         };
-        let main = Some(frames(self.window).0);
+        let main = Some(match self.view.frame_away() {
+            Some(frame) => rect_of(frame),
+            None => frames(self.window).0,
+        });
         // Its title as it stands: what the system says, else what EDM last set.
         let main_title = Some(self.window.window_title())
             .filter(|title| !title.is_empty())
@@ -359,7 +366,7 @@ impl WindowProbe for Probe<'_, '_> {
                 if self.view.system.tray.is_none() {
                     return Err("there is no tray to keep EDM in here".into());
                 }
-                self.view.hide_window(self.window);
+                self.view.hide_window(self.window, self.cx);
                 Ok(())
             }
             // The close button, pressed: what Options says it does (`close_asked`).

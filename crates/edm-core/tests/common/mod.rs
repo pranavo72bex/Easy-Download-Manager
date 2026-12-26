@@ -16,7 +16,10 @@ pub use edm_test_support::secrets;
 
 use std::net::SocketAddr;
 use std::path::Path;
+use std::sync::Arc;
 
+use edm_core::connectors::rpc::{Hello, Network, PROTOCOL};
+use edm_core::connectors::{self, Chosen, Connectors};
 use edm_core::{Categories, Control, Limiter, Options};
 
 /// The options a test downloads with, and the one place a new field is added.
@@ -46,6 +49,10 @@ pub fn options(dir: &Path) -> Options {
         server_dates: false,
         retry_wait: 0,
         same_files: None,
+        connectors: None,
+        target: None,
+        connector: None,
+        picked: None,
         frame_rate: None,
         caption: None,
         format: None,
@@ -61,6 +68,41 @@ pub fn options(dir: &Path) -> Options {
         },
         system_proxy: false,
         title_hint: None,
+    }
+}
+
+/// The connectors that come with EDM, their program `examples/own_program.rs`.
+pub fn connectors(data: &Path) -> Arc<Connectors> {
+    let program =
+        edm_test_support::built("examples/own_program", "-p edm-core --example own_program");
+    let hello = Hello {
+        protocol: PROTOCOL,
+        edm: "0".into(),
+        locale: "en".into(),
+        data_dir: String::new(),
+        network: Network::default(),
+    };
+    let all = Connectors::new(data.to_owned(), hello).with_own_program(program);
+    let shipped = connectors::found(connectors::manifest::WITH_EDM, Path::new("/nowhere"));
+    let chosen = |found| Chosen {
+        found,
+        enabled: true,
+        cookies: true,
+        finished: false,
+        settings: Vec::new(),
+        place: None,
+    };
+    all.set(shipped.into_iter().map(chosen).collect());
+    let all = Arc::new(all);
+    all.put_in_force();
+    all
+}
+
+/// [`options`] with those, for a torrent.
+pub fn torrents(dir: &Path) -> Options {
+    Options {
+        connectors: Some(connectors(dir)),
+        ..options(dir)
     }
 }
 

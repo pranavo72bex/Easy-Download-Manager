@@ -88,9 +88,13 @@ fn a_question_is_shown_with_download_complete_in_front() {
         view.windows.complete.insert(first);
         cx.entity().downgrade()
     });
-    let complete = h.cx.update(|cx| crate::dialogs::complete::open(list, cx));
-    h.view(|view| view.windows.complete_window = complete);
+    h.cx.update(|cx| {
+        crate::dialogs::complete::open(list.clone(), cx, move |handle, cx| {
+            let _ = list.update(cx, |view, _| view.windows.complete_window = Some(handle));
+        })
+    });
     h.until("Download complete", |h| h.dialog_open("Download complete"));
+    let complete = h.view(|view| view.windows.complete_window);
     let complete = complete.expect("Download complete");
     let in_front = |h: &mut Harness, window| h.cx.update(|cx| cx.active_window()) == Some(window);
     h.cx.update(|cx| {

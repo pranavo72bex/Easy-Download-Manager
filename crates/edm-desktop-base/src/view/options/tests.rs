@@ -130,6 +130,39 @@ fn restore_defaults_puts_back_one_page_alone() {
     );
 }
 
+/// What only videos and torrents have goes back with the Connectors page, and with no other.
+#[test]
+fn restore_defaults_on_connectors_puts_back_videos_and_torrents() {
+    let fresh = Settings::default();
+    let mut draft = Settings {
+        torrent_share: !fresh.torrent_share,
+        torrent_no_upnp: true,
+        ..fresh.clone()
+    };
+    draft.downloads.subtitles = !fresh.downloads.subtitles;
+    draft.general.ask_panel_downloads = !fresh.general.ask_panel_downloads;
+    for tab in [Tab::General, Tab::Downloads, Tab::Advanced] {
+        let same = restore_defaults(tab, &draft);
+        assert!(same.torrent_share == draft.torrent_share, "{tab:?}");
+        assert!(
+            same.downloads.subtitles == draft.downloads.subtitles,
+            "{tab:?}"
+        );
+        assert!(
+            same.general.ask_panel_downloads == draft.general.ask_panel_downloads,
+            "{tab:?}"
+        );
+    }
+    let back = restore_defaults(Tab::Connectors, &draft);
+    assert_eq!(back.torrent_share, fresh.torrent_share);
+    assert!(!back.torrent_no_upnp, "saved only while on");
+    assert_eq!(back.downloads.subtitles, fresh.downloads.subtitles);
+    assert_eq!(
+        back.general.ask_panel_downloads,
+        fresh.general.ask_panel_downloads
+    );
+}
+
 #[test]
 fn a_kinds_usual_port_follows_the_kind_and_a_typed_one_stays() {
     use edm_core::ProxyKind as Kind;

@@ -17,3 +17,6 @@ serde_json.workspace = true
 [dev-dependencies]
 # The logins and secrets tests use.
 edm-test-support.workspace = true
+
+[lints]
+workspace = true

@@ -63,7 +63,10 @@ check() {
   # that cannot be checked in a headless chroot is one nobody checks.
   # Without debug info or incremental files: a check() that needs several
   # gigabytes more than the build ran a small build machine out of disk.
-  CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --frozen -p edm-core
+  export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
+  # The connector the tests start, which testing one crate does not build.
+  cargo build --frozen -p edm-test-support
+  cargo test --frozen -p edm-core
 }
 
 package() {

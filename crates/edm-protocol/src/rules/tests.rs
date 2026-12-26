@@ -195,3 +195,24 @@ fn youtube_clients_are_read_and_the_broken_ones_left_out() {
     let plain = Rules::parse(&format!(r#"{{"format": {RULES_FORMAT}, "revision": 1}}"#)).unwrap();
     assert!(plain.youtube.clients.is_empty());
 }
+
+/// The page agent and the web version are read, and one no header can carry is as none.
+#[test]
+fn a_page_agent_or_web_version_no_header_can_carry_is_left_out() {
+    let read = |agent: &str, version: &str| {
+        let doc = serde_json::json!({
+            "format": RULES_FORMAT,
+            "revision": 9,
+            "youtube": {"page_agent": agent, "web_version": version},
+        });
+        let rules = Rules::parse(&doc.to_string()).expect("a document");
+        (rules.youtube.page_agent, rules.youtube.web_version)
+    };
+    assert_eq!(
+        read(" Browser/1 ", "2.1"),
+        ("Browser/1".into(), "2.1".into())
+    );
+    let none = (String::new(), String::new());
+    assert_eq!(read("a\nb", "2\r1"), none);
+    assert_eq!(read("Bröwser", &"2".repeat(MAX_FINDER_TEXT + 1)), none);
+}

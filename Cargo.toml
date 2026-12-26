@@ -14,15 +14,17 @@ resolver = "2"
 members = ["crates/*", "tooling/xtask"]
 # A patched copy, used through [patch.crates-io] (gpui-android, which crates.io has not, by its
 # path below), not a member.
-exclude = ["vendor/librqbit", "vendor/librqbit-sha1-wrapper", "vendor/librqbit-bencode", "vendor/librqbit-tracker-comms", "vendor/gpui-pre-linux", "vendor/gpui-pre-windows", "vendor/gpui-pre-wgpu", "vendor/gpui-android"]
+exclude = ["vendor/librqbit", "vendor/librqbit-sha1-wrapper", "vendor/librqbit-bencode", "vendor/librqbit-tracker-comms", "vendor/gpui_platform_linux", "vendor/gpui_platform_windows", "vendor/gpui_renderer_wgpu", "vendor/gpui-android"]
 
 # Every dependency's version, once: a crate names it with `x.workspace = true`
 # and adds its own features there; `cargo xtask layers` refuses a version written in a crate.
 # Features here are the ones every crate using it asks for.
 [workspace.dependencies]
 # EDM's own crates.
-edm-android = { path = "crates/edm-android" }
 edm-assets = { path = "crates/edm-assets" }
+edm-connector = { path = "crates/edm-connector" }
+edm-connector-torrent = { path = "crates/edm-connector-torrent" }
+edm-connector-video = { path = "crates/edm-connector-video" }
 edm-core = { path = "crates/edm-core" }
 edm-desktop-base = { path = "crates/edm-desktop-base" }
 # The window, a library too (`edm_gpui::run_app`): the phone's app opens it.
@@ -65,10 +67,10 @@ futures-channel = "0.3"
 futures-lite = "2"
 futures-util = "0.3"
 getrandom = "0.4"
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-gpui-base = "=0.10.0"
-gpui-component = "=0.10.0"
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.12" }
+gpui = { version = "=0.3.0" }
+gpui-base = "=1.1.0"
+gpui-component = "=1.1.0"
+gpui_platform = { version = "=0.3.0" }
 hyper = { version = "1", features = ["server", "http2"] }
 hyper-util = { version = "0.1", features = ["server-auto", "tokio", "service", "http2"] }
 # The phone's calls into Android (edm-android): the version gpui-android and
@@ -183,26 +185,29 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.rustls]
 opt-level = 3
-# The shipped window's drawing: GPUI's frame (gpui-pre), its layout (taffy)
+# The shipped window's drawing: GPUI's frame (gpui), its layout (taffy)
 # and each system's window, renderer and text. On macOS the window is
-# gpui-pre-macos and the Metal renderer and the text are gpui-pre-apple; on
-# Linux the window is gpui-pre-linux and the renderer and text gpui-pre-wgpu;
-# on Windows all three are gpui-pre-windows. Not gpui-component or GPUI's
+# gpui_platform_macos and the Metal renderer and the text are gpui_platform_apple; on
+# Linux the window is gpui_platform_linux and the renderer and text gpui_renderer_wgpu;
+# on Windows the window and text are gpui_platform_windows, the renderer
+# gpui_renderer_d3d11. Not gpui-component or GPUI's
 # small helper crates (sum-tree and the like): the 2026-11-11 trial that had
 # them grew the binary 11 % for nothing measured.
-[profile.release.package.gpui-pre]
+[profile.release.package.gpui]
 opt-level = 3
 [profile.release.package.taffy]
 opt-level = 3
-[profile.release.package.gpui-pre-macos]
+[profile.release.package.gpui_platform_macos]
 opt-level = 3
-[profile.release.package.gpui-pre-apple]
+[profile.release.package.gpui_platform_apple]
 opt-level = 3
-[profile.release.package.gpui-pre-linux]
+[profile.release.package.gpui_platform_linux]
 opt-level = 3
-[profile.release.package.gpui-pre-wgpu]
+[profile.release.package.gpui_renderer_wgpu]
 opt-level = 3
-[profile.release.package.gpui-pre-windows]
+[profile.release.package.gpui_platform_windows]
+opt-level = 3
+[profile.release.package.gpui_renderer_d3d11]
 opt-level = 3
 
 # Debug builds carry no debug symbols for dependencies, so gpui and the external crates take far
@@ -214,19 +219,21 @@ debug = false
 # and painting of a screenful of rows took about 120 ms of a 168 ms frame on the Windows laptop
 #, so the window tests timed GPUI rather than EDM, which stays at opt-level 0
 # with its debug assertions. Built once per target folder; not EDM's own crates.
-[profile.dev.package.gpui-pre]
+[profile.dev.package.gpui]
 opt-level = 2
 [profile.dev.package.taffy]
 opt-level = 2
-[profile.dev.package.gpui-pre-macos]
+[profile.dev.package.gpui_platform_macos]
 opt-level = 2
-[profile.dev.package.gpui-pre-apple]
+[profile.dev.package.gpui_platform_apple]
 opt-level = 2
-[profile.dev.package.gpui-pre-linux]
+[profile.dev.package.gpui_platform_linux]
 opt-level = 2
-[profile.dev.package.gpui-pre-wgpu]
+[profile.dev.package.gpui_renderer_wgpu]
 opt-level = 2
-[profile.dev.package.gpui-pre-windows]
+[profile.dev.package.gpui_platform_windows]
+opt-level = 2
+[profile.dev.package.gpui_renderer_d3d11]
 opt-level = 2
 # The passphrase of a backup and of the sealed sign-ins is stretched 600,000 rounds of
 # SHA-256 (`secretstore::passphrase`): at opt-level 0 a debug build took about 18 s to back
@@ -244,6 +251,12 @@ overflow-checks = true
 [profile.release.package.edm-torrent]
 overflow-checks = true
 [profile.release.package.edm-js]
+overflow-checks = true
+[profile.release.package.edm-connector]
+overflow-checks = true
+[profile.release.package.edm-connector-torrent]
+overflow-checks = true
+[profile.release.package.edm-connector-video]
 overflow-checks = true
 [profile.release.package.edm-protocol]
 overflow-checks = true
@@ -293,6 +306,6 @@ librqbit = { path = "vendor/librqbit" }
 librqbit-sha1-wrapper = { path = "vendor/librqbit-sha1-wrapper" }
 librqbit-bencode = { path = "vendor/librqbit-bencode" }
 librqbit-tracker-comms = { path = "vendor/librqbit-tracker-comms" }
-gpui-pre-linux = { path = "vendor/gpui-pre-linux" }
-gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
-gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
+gpui_platform_linux = { path = "vendor/gpui_platform_linux" }
+gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
+gpui_renderer_wgpu = { path = "vendor/gpui_renderer_wgpu" }

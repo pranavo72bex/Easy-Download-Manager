@@ -41,7 +41,7 @@ async fn main() -> ExitCode {
         sigs = vec!["AOq0QJ8wRQIhAJ2bQ2dOTmZQqkLXvq0VvMcSiY8yZ7LKzJbLf3zuYJ3eAiB8Hc2hFJ2y5yQy"];
     }
     let started = std::time::Instant::now();
-    match edm_core::youtube::answers(&player, &ns, &sigs).await {
+    match edm_connector_video::youtube::answers(&player, &ns, &sigs).await {
         Ok((n, sig)) => {
             for value in &ns {
                 println!(

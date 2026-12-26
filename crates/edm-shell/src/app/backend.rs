@@ -79,6 +79,7 @@ pub use super::platform::{chooser_here, Platform};
 pub use undo::{Undo, UNDO_FOR};
 
 mod rows;
+pub(crate) use rows::without_login;
 mod settings;
 mod undo;
 
@@ -190,7 +191,7 @@ impl Backend {
         })
     }
 
-    fn block_on<T>(&self, work: impl std::future::Future<Output = T>) -> T {
+    pub(crate) fn block_on<T>(&self, work: impl std::future::Future<Output = T>) -> T {
         crate::app::costs::waited();
         self.runtime.block_on(work)
     }

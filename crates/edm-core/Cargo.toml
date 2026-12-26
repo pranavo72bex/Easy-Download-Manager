@@ -10,6 +10,8 @@ publish = false
 [dependencies]
 # EDM's own media code: the muxers, the MP3 and GIF encoders, the decoders.
 edm-media.workspace = true
+# What a connector is and says, as pure code (`connectors.rs`).
+edm-connector.workspace = true
 # EDM's network: the HTTP client, proxies, sign-ins, cookies, the stop flag, `Error`.
 edm-net.workspace = true
 # Already in the tree through reqwest; named for its chunk type.
@@ -56,9 +58,6 @@ aes.workspace = true
 cbc.workspace = true
 # Seals the file of a row's secrets under a key the operating system's store keeps (`secretstore.rs`).
 chacha20poly1305.workspace = true
-# BitTorrent, the one kind of download the browser side cannot do at all: an
-# extension has no sockets. Its engine (librqbit) behind EDM's own words.
-edm-torrent.workspace = true
 tokio-util.workspace = true
 dirs.workspace = true
 
@@ -73,6 +72,10 @@ libc.workspace = true
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_LibraryLoader", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security_Authorization", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
+# The engine of torrents, which the engine only asks as a connector (`connectors/linked.rs`).
+edm-connector-torrent.workspace = true
+# The reader of video pages, which the engine only asks as a connector (`connectors/linked.rs`).
+edm-connector-video.workspace = true
 # A gzip body that unpacks to far more than it sent (`tests/download.rs`).
 flate2.workspace = true
 # The logins and secrets tests use.

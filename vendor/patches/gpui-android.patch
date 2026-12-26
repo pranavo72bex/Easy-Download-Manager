@@ -2,7 +2,7 @@ dm's change to gpui-mobile at commit 5fd54f4554263ae06753e90472c7f2e2ff5d7495
 (https://github.com/itsbalamurali/gpui-mobile, GitHub's archive of the
 commit; GPL-3.0-or-later OR AGPL-3.0-or-later OR Apache-2.0, taken by dm
 under GPL-3.0-or-later), which makes gpui-android: its Android platform
-alone, at dm's gpui-pre 0.3.12. Applied to the archive's folder with
+alone, at dm's gpui 0.3.0. Applied to the archive's folder with
 GPUI_ANDROID_REMOVE (desktop/xtask/src/vendor.rs) removed first. Made again
 by `cargo xtask vendor gpui-android`; explained in desktop/vendor/README.md.
 Each change in the code is marked `dm(<tag>):`, the tag its row in that
@@ -10,12 +10,12 @@ file's table. The text before each file's section says what its hunks do, in
 order; git apply skips it.
 
 Cargo.toml:
-  1. android-only and port-0312: the manifest written again: the crate named
+  1. android-only and port: the manifest written again: the crate named
      gpui-android (lib gpui_android), its Android dependencies alone, no
-     feature flags or profiles, gpui-pre and gpui-pre-wgpu at =0.3.12.
+     feature flags or profiles, gpui and gpui_renderer_wgpu at =0.3.0.
 
 src/android/display.rs:
-  1. port-0312: `PlatformDisplay::refresh_interval`, none reported.
+  1. port: `PlatformDisplay::refresh_interval`, none reported.
 
 src/android/jni.rs:
   1. android-only: `set_host_platform` removed with host.rs.
@@ -38,27 +38,27 @@ src/android/mod.rs:
      android-stack: the `layers` module.
 
 src/android/platform.rs:
-  1. port-0312: `Platform::platform_info` and `on_displays_changed`, on
+  1. port: `Platform::platform_info` and `on_displays_changed`, on
      AndroidPlatform.
   2-3. android-stack: `open_window` makes each window a layer over the
      others (shown or not as GPUI asks), not the first window again.
-  4. port-0312: the same two on SharedPlatform.
+  4. port: the same two on SharedPlatform.
 
 src/android/window.rs:
   1. android-stack: `repaint_in_full`, for a window uncovered.
-  2. port-0312: the renderer's `gpu_specs` is an Option.
+  2. port: the renderer's `gpu_specs` is an Option.
   3. android-stack: the window's id and layer, and `opened`.
   4. android-stack: its Drop taking it off the stack.
   5. android-stack: visible only on top.
   6. android-stack: `insets`, the status and navigation bars as GPUI's
      safe area.
   7. android-stack: `activate` raises the window; active only on top.
-  8. android-stack: frames to the window's layer; port-0312:
+  8. android-stack: frames to the window's layer; port:
      `RequestFrameOptions`' new fields, by default.
   9. android-stack: touches and keys to the window's layer, a key with
      GPUI's result, which Back reads.
   10. android-stack: active status and visibility to the window's layer.
-  11. android-stack: size to the window's layer; port-0312:
+  11. android-stack: size to the window's layer; port:
      `PlatformWindow::on_display_changed`, never called; android-stack:
      `on_should_close` kept for Back.
   12. android-stack: `on_close` kept for Back.
@@ -96,10 +96,11 @@ src/android/window.rs:
   android-look: the phone's appearance from the first frame, and the safe
   area from the content rect and the bars' insets, laid out again when it
   changes; android-keys: a character key nothing took typed into the
-  focused field.
+  focused field; port: GPUI's own `HeadlessAtlas` until the renderer is
+  made, in place of upstream's `FallbackAtlas`, which is removed.
 
 diff --git a/Cargo.toml b/Cargo.toml
-index f99ddc3..2e755f3 100644
+index f99ddc3..57765a8 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -1,134 +1,52 @@
@@ -116,7 +117,7 @@ index f99ddc3..2e755f3 100644
 +# dm(android-only): the manifest written again for the copy: dm's name for it, its
 +# Android dependencies alone, no feature flags, no profiles (dm's are in
 +# desktop/Cargo.toml).
-+# dm(port-0312): gpui-pre and gpui-pre-wgpu at dm's pin, 0.3.12 (upstream
++# dm(port): gpui and gpui_renderer_wgpu at dm's pin, 0.3.0 (upstream
 +# pinned 0.3.6).
  [package]
 -name = "gpui-mobile"
@@ -219,7 +220,7 @@ index f99ddc3..2e755f3 100644
 -font-kit = { package = "zed-font-kit", version = "0.14.1-zed" }
 -
 -# ── Android ──────────────────────────────────────────────────────────────────
-+gpui = { package = "gpui-pre", version = "=0.3.12", default-features = false }
++gpui = { version = "=0.3.0", default-features = false }
  
  [target.'cfg(target_os = "android")'.dependencies]
 -# JNI / NDK bindings
@@ -247,7 +248,7 @@ index f99ddc3..2e755f3 100644
 -gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.6" }
 -
 -# rustc-hash is required by the PlatformKeyboardMapper trait signature
-+gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.12" }
++gpui_wgpu = { package = "gpui_renderer_wgpu", version = "=0.3.0" }
  rustc-hash = "2"
 -uuid       = { version = "1", features = ["v5"] }
 -
@@ -269,14 +270,14 @@ index f99ddc3..2e755f3 100644
 -debug     = true
 +uuid = { version = "1", features = ["v5"] }
 diff --git a/src/android/display.rs b/src/android/display.rs
-index 9a227a1..38b1062 100644
+index 9a227a1..53ab145 100644
 --- a/src/android/display.rs
 +++ b/src/android/display.rs
 @@ -223,6 +223,13 @@ impl fmt::Debug for AndroidDisplay {
  // ── impl PlatformDisplay ──────────────────────────────────────────────────────
  
  impl PlatformDisplay for AndroidDisplay {
-+    // dm(port-0312): `refresh_interval` is new in 0.3.12. The NDK's window says nothing of the
++    // dm(port): `refresh_interval` is new in gpui-pre 0.3.12. The NDK's window says nothing of the
 +    // display's rate, and frames are paced by the Choreographer's vsync (`frame_source`), so
 +    // none is reported, as the trait allows.
 +    fn refresh_interval(&self) -> Option<std::time::Duration> {
@@ -966,7 +967,7 @@ index 1811cc4..bbd8d9a 100644
          );
          log::info!("gpui-android logger initialised");
 diff --git a/src/android/platform.rs b/src/android/platform.rs
-index 0cdea3a..f1a1b17 100644
+index 0cdea3a..f03196e 100644
 --- a/src/android/platform.rs
 +++ b/src/android/platform.rs
 @@ -200,6 +200,31 @@ pub struct AndroidPlatform {
@@ -1062,7 +1063,7 @@ index 0cdea3a..f1a1b17 100644
          Some(Rc::new(AndroidGestures))
      }
  
-+    // dm(port-0312): `platform_info` is new in 0.3.12: Android, a native app.
++    // dm(port): `platform_info` is new in gpui-pre 0.3.12: Android, a native app.
 +    fn platform_info(&self) -> gpui::PlatformInfo {
 +        gpui::PlatformInfo {
 +            os: gpui::OperatingSystem::Android,
@@ -1070,7 +1071,7 @@ index 0cdea3a..f1a1b17 100644
 +        }
 +    }
 +
-+    // dm(port-0312): `on_displays_changed` is new in 0.3.12. A phone has its one display; a
++    // dm(port): `on_displays_changed` is new in gpui-pre 0.3.12. A phone has its one display; a
 +    // rotation or a fold reaches GPUI as the window's resize, so this is never called.
 +    fn on_displays_changed(&self, _callback: Box<dyn FnMut()>) {}
 +
@@ -1123,7 +1124,7 @@ index 0cdea3a..f1a1b17 100644
      fn gestures(&self) -> Option<Rc<dyn PlatformGestures>> {
          <AndroidPlatform as Platform>::gestures(&self.0)
      }
-+    // dm(port-0312): the two calls new in 0.3.12, routed as the others are.
++    // dm(port): the two calls new in gpui-pre 0.3.12, routed as the others are.
 +    fn platform_info(&self) -> gpui::PlatformInfo {
 +        <AndroidPlatform as Platform>::platform_info(&self.0)
 +    }
@@ -1185,10 +1186,24 @@ index 756928d..bc4ff0d 100644
      fn legacy_inputs_receive_commits_and_backspace_sentinels() {
          let mut received = Vec::new();
 diff --git a/src/android/window.rs b/src/android/window.rs
-index efd697a..e8e35f1 100644
+index efd697a..e5b05cb 100644
 --- a/src/android/window.rs
 +++ b/src/android/window.rs
-@@ -197,6 +197,15 @@ pub type ResizeCallback = Box<dyn FnMut(Size<DevicePixels>, f32) + Send + 'stati
+@@ -35,10 +35,9 @@
+ use anyhow::{Context as _, Result};
+ use futures::channel::oneshot;
+ use gpui::{
+-    self, AtlasKey, AtlasTile, Capslock, DispatchEventResult, GpuSpecs, Modifiers, PlatformAtlas,
+-    PlatformDisplay, PlatformInputHandler, PlatformWindow, PromptButton, PromptLevel,
+-    RequestFrameOptions, WindowBackgroundAppearance, WindowBounds, WindowControlArea,
+-    WindowVisibility,
++    self, Capslock, DispatchEventResult, GpuSpecs, Modifiers, PlatformAtlas, PlatformDisplay,
++    PlatformInputHandler, PlatformWindow, PromptButton, PromptLevel, RequestFrameOptions,
++    WindowBackgroundAppearance, WindowBounds, WindowControlArea, WindowVisibility,
+ };
+ use gpui_wgpu::{wgpu, GpuContext, WgpuRenderer, WgpuSurfaceConfig};
+ use parking_lot::Mutex;
+@@ -197,6 +196,15 @@ pub type ResizeCallback = Box<dyn FnMut(Size<DevicePixels>, f32) + Send + 'stati
  /// Called when the window is destroyed (surface lost).
  pub type CloseCallback = Box<dyn FnOnce() + Send + 'static>;
  
@@ -1204,7 +1219,7 @@ index efd697a..e8e35f1 100644
  /// Called when the window appearance (light/dark) changes.
  pub type AppearanceCallback = Box<dyn FnMut(WindowAppearance) + Send + 'static>;
  
-@@ -219,7 +228,7 @@ pub enum WindowAppearance {
+@@ -219,7 +227,7 @@ pub enum WindowAppearance {
  /// These represent the areas of the screen occupied by system UI elements
  /// (status bar, navigation bar, camera notch, etc.) that the app content
  /// should avoid drawing into — or at least pad/account for.
@@ -1213,7 +1228,7 @@ index efd697a..e8e35f1 100644
  pub struct SafeAreaInsets {
      /// Top inset in device pixels (status bar / camera notch).
      pub top: f32,
-@@ -391,7 +400,9 @@ impl AndroidWindow {
+@@ -391,7 +399,9 @@ impl AndroidWindow {
              height,
              scale_factor,
              safe_area_insets: SafeAreaInsets::default(),
@@ -1224,7 +1239,7 @@ index efd697a..e8e35f1 100644
              is_active: true,
              transparent,
              surface_window_addr,
-@@ -997,11 +1008,14 @@ impl AndroidWindow {
+@@ -997,11 +1007,14 @@ impl AndroidWindow {
          content_bottom: i32,
      ) {
          let mut state = self.state.lock();
@@ -1243,7 +1258,7 @@ index efd697a..e8e35f1 100644
          };
          log::info!(
              "safe_area_insets updated: top={:.0} bottom={:.0} left={:.0} right={:.0} (physical px)",
-@@ -1010,7 +1024,20 @@ impl AndroidWindow {
+@@ -1010,7 +1023,20 @@ impl AndroidWindow {
              insets.left,
              insets.right,
          );
@@ -1264,17 +1279,17 @@ index efd697a..e8e35f1 100644
      }
  
      // ── state queries ─────────────────────────────────────────────────────────
-@@ -1032,7 +1059,8 @@ impl AndroidWindow {
+@@ -1032,7 +1058,8 @@ impl AndroidWindow {
      /// Returns GPU specs from the renderer, if available.
      pub fn gpu_specs(&self) -> Option<GpuSpecs> {
          let state = self.state.lock();
 -        state.renderer.as_ref().map(|r| r.gpu_specs())
-+        // dm(port-0312): the renderer's `gpu_specs` is an `Option` in 0.3.12.
++        // dm(port): the renderer's `gpu_specs` is an `Option` in gpui-pre 0.3.12.
 +        state.renderer.as_ref().and_then(|r| r.gpu_specs())
      }
  
      /// Whether the window is currently active / visible.
-@@ -1190,17 +1218,37 @@ pub struct AndroidPlatformWindow {
+@@ -1190,17 +1217,37 @@ pub struct AndroidPlatformWindow {
      ime_input_callback:
          Arc<Mutex<Box<dyn FnMut(gpui::PlatformInput) -> DispatchEventResult + Send>>>,
      title: String,
@@ -1312,7 +1327,7 @@ index efd697a..e8e35f1 100644
          }
      }
  
-@@ -1210,6 +1258,14 @@ impl AndroidPlatformWindow {
+@@ -1210,6 +1257,14 @@ impl AndroidPlatformWindow {
      }
  }
  
@@ -1327,7 +1342,7 @@ index efd697a..e8e35f1 100644
  impl HasWindowHandle for AndroidPlatformWindow {
      fn window_handle(
          &self,
-@@ -1257,7 +1313,8 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1257,7 +1312,8 @@ impl PlatformWindow for AndroidPlatformWindow {
      }
  
      fn visibility(&self) -> WindowVisibility {
@@ -1337,7 +1352,7 @@ index efd697a..e8e35f1 100644
              WindowVisibility::Visible
          } else {
              WindowVisibility::Hidden
-@@ -1273,6 +1330,22 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1273,6 +1329,22 @@ impl PlatformWindow for AndroidPlatformWindow {
          self.bounds().size
      }
  
@@ -1360,7 +1375,7 @@ index efd697a..e8e35f1 100644
      fn resize(&mut self, _size: gpui::Size<gpui::Pixels>) {
          // Android windows are resized by the system, not the application.
          // No-op: the system controls window size.
-@@ -1342,12 +1415,14 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1342,12 +1414,14 @@ impl PlatformWindow for AndroidPlatformWindow {
      }
  
      fn activate(&self) {
@@ -1378,7 +1393,7 @@ index efd697a..e8e35f1 100644
      }
  
      fn is_hovered(&self) -> bool {
-@@ -1403,20 +1478,28 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1403,20 +1477,28 @@ impl PlatformWindow for AndroidPlatformWindow {
          let send_callback = Mutex::new(send_callback);
  
          let force_render_once = Arc::clone(&self.window.force_render_once);
@@ -1412,7 +1427,7 @@ index efd697a..e8e35f1 100644
 +                cb(RequestFrameOptions {
 +                    require_presentation: false,
 +                    force_render: text_dirty || surface_new,
-+                    // dm(port-0312): 0.3.12's frame-request timestamp and its source, which only
++                    // dm(port): gpui-pre 0.3.12's frame-request timestamp and its source, which only
 +                    // GPUI's `profiler` feature reads: none taken, a vsync callback's by default.
 +                    ..Default::default()
 +                });
@@ -1421,7 +1436,7 @@ index efd697a..e8e35f1 100644
      }
  
      fn on_input(&self, callback: Box<dyn FnMut(gpui::PlatformInput) -> DispatchEventResult>) {
-@@ -1459,99 +1542,134 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1459,99 +1541,134 @@ impl PlatformWindow for AndroidPlatformWindow {
              };
              let mut active_touches = HashMap::new();
              let mut fling_guard = crate::fling_guard::FlingGuard::new();
@@ -1636,7 +1651,7 @@ index efd697a..e8e35f1 100644
          }
      }
  
-@@ -1562,24 +1680,32 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1562,24 +1679,32 @@ impl PlatformWindow for AndroidPlatformWindow {
          // On Android, this callback is always invoked on the main thread.
          let send_callback: Box<dyn FnMut(bool) + Send> = unsafe { std::mem::transmute(callback) };
          let send_callback = Mutex::new(send_callback);
@@ -1681,7 +1696,7 @@ index efd697a..e8e35f1 100644
      }
  
      fn on_hover_status_change(&self, callback: Box<dyn FnMut(bool)>) {
-@@ -1594,24 +1720,33 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1594,24 +1719,33 @@ impl PlatformWindow for AndroidPlatformWindow {
          let send_callback: Box<dyn FnMut(gpui::Size<gpui::Pixels>, f32) + Send> =
              unsafe { std::mem::transmute(callback) };
          let send_callback = Arc::new(Mutex::new(send_callback));
@@ -1717,7 +1732,7 @@ index efd697a..e8e35f1 100644
  
 -    fn on_should_close(&self, _callback: Box<dyn FnMut() -> bool>) {
 -        // Android app lifecycle is managed by the system.
-+    // dm(port-0312): `on_display_changed` is new in 0.3.12; the window never leaves the
++    // dm(port): `on_display_changed` is new in gpui-pre 0.3.12; the window never leaves the
 +    // phone's one display.
 +    fn on_display_changed(&self, _callback: Box<dyn FnMut()>) {}
 +
@@ -1727,7 +1742,7 @@ index efd697a..e8e35f1 100644
      }
  
      fn on_hit_test_window_control(&self, _callback: Box<dyn FnMut() -> Option<WindowControlArea>>) {
-@@ -1619,13 +1754,9 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1619,13 +1753,9 @@ impl PlatformWindow for AndroidPlatformWindow {
      }
  
      fn on_close(&self, callback: Box<dyn FnOnce()>) {
@@ -1744,7 +1759,7 @@ index efd697a..e8e35f1 100644
      }
  
      fn on_appearance_changed(&self, callback: Box<dyn FnMut()>) {
-@@ -1635,10 +1766,14 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1635,10 +1765,14 @@ impl PlatformWindow for AndroidPlatformWindow {
          // On Android, this callback is always invoked on the main thread.
          let send_callback: Box<dyn FnMut() + Send> = unsafe { std::mem::transmute(callback) };
          let send_callback = Mutex::new(send_callback);
@@ -1763,7 +1778,95 @@ index efd697a..e8e35f1 100644
      }
  
      fn frame_waker(&self) -> Option<Rc<dyn Fn()>> {
-@@ -1923,6 +2058,20 @@ impl WindowList {
+@@ -1665,7 +1799,9 @@ impl PlatformWindow for AndroidPlatformWindow {
+     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
+         self.window
+             .sprite_atlas()
+-            .unwrap_or_else(|| Arc::new(FallbackAtlas::new()))
++            // dm(port): GPUI's own atlas without pixels, new in 0.3.0, in place of upstream's
++            // `FallbackAtlas`, until the renderer is made.
++            .unwrap_or_else(|| Arc::new(gpui::HeadlessAtlas::default()))
+     }
+ 
+     fn is_subpixel_rendering_supported(&self) -> bool {
+@@ -1801,76 +1937,6 @@ impl PlatformWindow for AndroidPlatformWindow {
+     }
+ }
+ 
+-// ── Fallback atlas ────────────────────────────────────────────────────────────
+-
+-/// A minimal fallback `PlatformAtlas` used only when the renderer is not
+-/// available (e.g. before the wgpu surface is created).  Once the
+-/// `gpui_wgpu::WgpuRenderer` is initialised, `sprite_atlas()` returns the
+-/// real `WgpuAtlas` from the renderer instead.
+-struct FallbackAtlas {
+-    state: Mutex<FallbackAtlasState>,
+-}
+-
+-struct FallbackAtlasState {
+-    next_id: u32,
+-    tiles: HashMap<AtlasKey, AtlasTile>,
+-}
+-
+-impl FallbackAtlas {
+-    fn new() -> Self {
+-        Self {
+-            state: Mutex::new(FallbackAtlasState {
+-                next_id: 1,
+-                tiles: HashMap::new(),
+-            }),
+-        }
+-    }
+-}
+-
+-impl PlatformAtlas for FallbackAtlas {
+-    fn get_or_insert_with<'a>(
+-        &self,
+-        key: AtlasKey,
+-        build: &mut dyn FnMut() -> anyhow::Result<
+-            Option<(gpui::Size<gpui::DevicePixels>, std::borrow::Cow<'a, [u8]>)>,
+-        >,
+-    ) -> anyhow::Result<Option<AtlasTile>> {
+-        let mut state = self.state.lock();
+-
+-        if let Some(tile) = state.tiles.get(&key) {
+-            return Ok(Some(tile.clone()));
+-        }
+-
+-        let data = build()?;
+-        if let Some((size, _pixels)) = data {
+-            let id = state.next_id;
+-            state.next_id += 1;
+-
+-            let tile = AtlasTile {
+-                texture_id: gpui::AtlasTextureId {
+-                    index: 0,
+-                    kind: gpui::AtlasTextureKind::Monochrome,
+-                },
+-                tile_id: gpui::TileId(id),
+-                padding: 0,
+-                bounds: gpui::Bounds {
+-                    origin: gpui::point(gpui::DevicePixels(0), gpui::DevicePixels(0)),
+-                    size,
+-                },
+-            };
+-
+-            state.tiles.insert(key, tile.clone());
+-            Ok(Some(tile))
+-        } else {
+-            Ok(None)
+-        }
+-    }
+-
+-    fn remove(&self, key: &AtlasKey) {
+-        self.state.lock().tiles.remove(key);
+-    }
+-}
+-
+ // ── WindowList helper ─────────────────────────────────────────────────────────
+ 
+ /// Tracks all live `AndroidWindow` instances in the process.
+@@ -1923,6 +1989,20 @@ impl WindowList {
  
  // ── tests ─────────────────────────────────────────────────────────────────────
  

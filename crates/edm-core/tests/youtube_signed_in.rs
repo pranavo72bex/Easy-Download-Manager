@@ -201,6 +201,7 @@ async fn a_video_that_wants_a_sign_in_is_read_with_the_browsers_session() {
     // EDM's data folder, and the stand-in.
     std::env::set_var("EDM_HOME", dir.path().join("home"));
     std::env::set_var("EDM_YOUTUBE_HOST", &origin);
+    edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
     let session = format!("SID={SID}; HSID=h; SAPISID={SAPISID}; __Secure-3PAPISID={SAPISID}");
 
     // Without a session: today's refusal in YouTube's words, and no ask signed in.

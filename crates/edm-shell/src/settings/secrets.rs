@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The Sign-ins' and the proxy's passwords, kept in the operating system's store instead of
+//! The Sign-ins' and the proxy's passwords and the phone's key, kept in the operating system's store instead of
 //! `settings.json` where the store works (`edm_core::secretstore`).
 //!
 //! In memory the settings keep their passwords as they always did, so nothing else changes. On
@@ -19,7 +19,7 @@ use super::Settings;
 
 /// The store to use: the system's, never in this crate's own tests (they must leave nothing in a
 /// person's store; `edm_core` cannot see this crate's `cfg(test)`).
-pub(super) fn store() -> Option<&'static dyn SecretStore> {
+pub(crate) fn store() -> Option<&'static dyn SecretStore> {
     if cfg!(test) {
         None
     } else {
@@ -33,6 +33,10 @@ fn login_name(ns: &str, host: &str, user: &str) -> String {
 
 fn proxy_name(ns: &str) -> String {
     format!("dm:proxy:{ns}")
+}
+
+fn phone_name(ns: &str) -> String {
+    format!("dm:phone:{ns}")
 }
 
 impl Settings {
@@ -68,6 +72,7 @@ impl Settings {
         }
         let proxy = proxy_name(ns);
         keep(proxy, &mut self.advanced.proxy.password);
+        keep(phone_name(ns), &mut self.browser.phone_key);
         refused.map(|why| {
             format!(
                 "the operating system's store for passwords could not be used ({why}): the \
@@ -112,7 +117,14 @@ impl Settings {
                 &mut login.password,
             );
         }
-        fill(proxy_name(ns), &mut self.advanced.proxy.password);
+        // Without a user name the password is never sent, and asking the store starts a program.
+        let proxy = &mut self.advanced.proxy;
+        if !proxy.username.is_empty() || !proxy.password.is_empty() {
+            fill(proxy_name(ns), &mut proxy.password);
+        }
+        if self.browser.from_phone || !self.browser.computer.is_empty() {
+            fill(phone_name(ns), &mut self.browser.phone_key);
+        }
         let note = refused.map(|why| {
             format!(
                 "the operating system's store for passwords could not be read ({why}): a \

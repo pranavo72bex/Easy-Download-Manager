@@ -216,37 +216,46 @@ pub(crate) fn list_known() -> bool {
     ARRIVED.with(|a| a.borrow().known.is_some())
 }
 
-/// Whether row `id` was added moments ago (and so fades in): a read brought it less than
-/// [`ARRIVING`] ago. A row scrolled or searched into sight later does not fade.
-pub(crate) fn just_added(id: u64) -> bool {
+/// How far row `id` has faded in, from 0 to 1, where it was added moments ago: a read brought
+/// it less than [`ARRIVING`] ago. A row scrolled or searched into sight later does not fade.
+pub(crate) fn arrived(id: u64) -> Option<f32> {
     if STILL.load(std::sync::atomic::Ordering::Relaxed) {
-        return false;
+        return None;
     }
     ARRIVED.with(|a| {
         a.borrow()
             .at
             .get(&id)
-            .is_some_and(|at| at.elapsed() < ARRIVING)
+            .map(|at| at.elapsed().as_secs_f32() / ARRIVING.as_secs_f32())
+            .filter(|part| *part < 1.0)
     })
 }
 
 /// `row`, faded in over [`ARRIVING`] where it was just added, and out where it is being taken
-/// off the list ([`leaving`]); as it is otherwise.
-pub(crate) fn arriving<E: IntoElement + gpui::Styled + 'static>(id: u64, row: E) -> AnyElement {
-    use gpui::{Animation, AnimationExt};
-    if left(id).is_some() {
-        return leaving(id, row);
+/// off the list ([`left`]), then out of sight until the list is read again; as it is otherwise.
+///
+/// The row itself is given its opacity, not wrapped in GPUI's animation: the wrapper's id is
+/// part of the row's own, so as it came off, GPUI forgot a press on the row, and the click or
+/// drag begun with it was lost.
+pub(crate) fn arriving<E: ParentElement + gpui::Styled + IntoElement>(id: u64, row: E) -> E {
+    let ease = gpui::ease_out_quint();
+    let (opacity, moving) = match (left(id), arrived(id)) {
+        (Some(gone), _) => (1.0 - ease(gone), gone < 1.0),
+        (None, Some(part)) => (ease(part), true),
+        (None, None) => return row,
+    };
+    let row = row.opacity(opacity);
+    if !moving {
+        return row;
     }
-    if !just_added(id) {
-        return row.into_any_element();
-    }
-    row.with_animation(
-        gpui::ElementId::Name(format!("arrive-{id}").into()),
-        // An enter eases out.
-        Animation::new(ARRIVING).with_easing(gpui::ease_out_quint()),
-        |row, delta| row.opacity(delta),
+    row.child(
+        gpui::canvas(
+            |_, window, _| window.request_animation_frame(),
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_0(),
     )
-    .into_any_element()
 }
 
 thread_local! {
@@ -363,23 +372,6 @@ fn left(id: u64) -> Option<f32> {
             .get(&id)
             .map(|at| (at.elapsed().as_secs_f32() / LEAVING_FOR.as_secs_f32()).min(1.0))
     })
-}
-
-/// `row` fading out where it is being taken off the list, and gone from sight once it has
-/// until the list is read again; as it is otherwise.
-fn leaving<E: IntoElement + gpui::Styled + 'static>(id: u64, row: E) -> AnyElement {
-    use gpui::{Animation, AnimationExt};
-    match left(id) {
-        None => row.into_any_element(),
-        Some(done) if done >= 1.0 => row.opacity(0.0).into_any_element(),
-        Some(done) => row
-            .with_animation(
-                gpui::ElementId::Name(format!("leave-{id}").into()),
-                Animation::new(LEAVING_FOR.mul_f32(1.0 - done)).with_easing(gpui::ease_out_quint()),
-                move |row, delta| row.opacity((1.0 - done) * (1.0 - delta)),
-            )
-            .into_any_element(),
-    }
 }
 
 /// A download's state as a mark told by its shape: a play mark while it runs,

@@ -1,0 +1,17 @@
+{
+  "manifest": 1,
+  "id": "edm.video",
+  "name": "Video pages",
+  "version": "1",
+  "description": "Reads YouTube's video pages and playlists",
+  "author": "EDM",
+  "entrypoint": "edm-connector-video",
+  "modes": ["resolve"],
+  "stays": true,
+  "max_inflight": 4,
+  "matchers": {
+    "domains": ["youtube.com", "youtu.be", "youtube-nocookie.com"],
+    "priority": 100
+  },
+  "wants": ["cookies"]
+}

@@ -15,8 +15,11 @@ pub(super) fn downloads(
     cx: &mut Context<Options>,
 ) {
     connections(o, p, window, cx);
-    files_and_quality(o, p, window, cx);
-    sound_language(o, p);
+    files_at_once(o, p, window, cx);
+    // Elsewhere they are under Video pages, on the Connectors page a phone has not.
+    if crate::platform::ON_A_PHONE {
+        video::video(o, p, cx);
+    }
     let s = o.draft.clone();
     switches(p, cx, &s);
     queue_limits(o, p, window, cx, &s);
@@ -95,14 +98,8 @@ fn connections(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Cont
     );
 }
 
-/// Files at once, and the videos' quality.
-fn files_and_quality(
-    o: &mut Options,
-    p: &mut Page,
-    window: &mut Window,
-    cx: &mut Context<Options>,
-) {
-    let (theme, screen) = (p.theme, p.screen.clone());
+/// Files at once.
+fn files_at_once(o: &mut Options, p: &mut Page, window: &mut Window, cx: &mut Context<Options>) {
     let files = input(
         o,
         window,
@@ -116,61 +113,9 @@ fn files_and_quality(
     );
     p.setting(t("Files at once"), true, files);
     p.hint(t("How many files download at the same time."));
-    let qualities = edm_desktop_base::file_info::QUALITIES;
-    let quality_at = qualities
-        .iter()
-        .position(|(v, _)| *v == o.draft.downloads.stream_quality);
-    let quality_words = quality_at
-        .map(|i| t(qualities[i].1))
-        .unwrap_or_else(|| t("Best available"));
-    p.setting(
-        t("Video quality"),
-        true,
-        popup::button(
-            "quality",
-            quality_words.into(),
-            qualities
-                .iter()
-                .map(|(_, l)| SharedString::from(t(l)))
-                .collect(),
-            quality_at,
-            theme,
-            &screen,
-        ),
-    );
 }
 
-/// The language a video's sound is taken in, under its quality: the video's own
-/// first, then each language by its own name. A value `settings.json` has that the list lacks
-/// is shown as itself, and kept until another is picked.
-fn sound_language(o: &Options, p: &mut Page) {
-    let (theme, screen) = (p.theme, p.screen.clone());
-    let now = &o.draft.downloads.sound_language;
-    let at = options::sound_language_at(now);
-    let words: SharedString = match at {
-        Some(0) => t("The video’s own").into(),
-        Some(i) => options::SOUND_LANGUAGES
-            .get(i - 1)
-            .map_or_else(|| now.clone(), |(_, name)| name.to_string())
-            .into(),
-        None => now.clone().into(),
-    };
-    let choices: Vec<SharedString> = std::iter::once(SharedString::from(t("The video’s own")))
-        .chain(
-            options::SOUND_LANGUAGES
-                .iter()
-                .map(|(_, name)| SharedString::from(*name)),
-        )
-        .collect();
-    p.setting(
-        t("Sound language"),
-        true,
-        popup::button("sound-language", words, choices, at, theme, &screen),
-    );
-    p.hint(t("Where a video has its sound in several languages, this one is taken; where none speaks it, the video’s own."));
-}
-
-/// The switches: the Main queue at launch, subtitles and streams as MP4.
+/// The switches: the Main queue at launch, and more connections while each is slow.
 fn switches(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     check(
         p,
@@ -183,42 +128,6 @@ fn switches(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     );
     p.hint(t(
         "Downloads waiting in the Main queue start without a click.",
-    ));
-    check(
-        p,
-        cx,
-        "subtitles",
-        t("Embed subtitles in videos from player pages"),
-        s.downloads.subtitles,
-        true,
-        |s| s.downloads.subtitles = !s.downloads.subtitles,
-    );
-    p.hint(t(
-        "A video’s subtitles are saved inside its file, to turn on in your player.",
-    ));
-    check(
-        p,
-        cx,
-        "remux-ts",
-        t("Save streams that arrive as .ts as MP4"),
-        s.downloads.remux_ts,
-        true,
-        |s| s.downloads.remux_ts = !s.downloads.remux_ts,
-    );
-    p.hint(t(
-        "Streamed videos are saved as MP4 files, which more players open.",
-    ));
-    check(
-        p,
-        cx,
-        "prefer-h264",
-        t("Prefer H.264"),
-        s.downloads.prefer_h264,
-        true,
-        |s| s.downloads.prefer_h264 = !s.downloads.prefer_h264,
-    );
-    p.hint(t(
-        "Above 1080p a video often comes as AV1 or VP9, which some players cannot open. With this on, the tallest H.264 picture is taken instead.",
     ));
     check(
         p,

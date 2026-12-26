@@ -94,6 +94,11 @@ fn copies_waiting_in_the_list_each_get_their_own_name() {
     for name in ["other.pdf", "other (1).pdf", "other (2).pdf"] {
         h.until_shown(name);
     }
+    // Typed over the list, a name is found as it is shown.
+    h.select("other.pdf");
+    h.type_text("other (2");
+    let last = h.row("other (2).pdf").id;
+    assert!(h.view(|view| view.list.selected.iter().eq([&last])));
 }
 
 /// A file saved a minute ago, so the folder's reader does not take it for one still being

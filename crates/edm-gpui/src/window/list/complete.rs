@@ -52,8 +52,9 @@ impl Downloads {
         {
             let me = cx.entity().downgrade();
             cx.defer(move |cx| {
-                let handle = crate::dialogs::complete::open(me.clone(), cx);
-                let _ = me.update(cx, |view, _| view.windows.complete_window = handle);
+                crate::dialogs::complete::open(me.clone(), cx, move |handle, cx| {
+                    let _ = me.update(cx, |view, _| view.windows.complete_window = Some(handle));
+                });
             });
         }
     }

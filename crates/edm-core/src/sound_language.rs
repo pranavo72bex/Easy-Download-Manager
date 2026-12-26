@@ -33,35 +33,4 @@ pub fn wanted() -> Option<String> {
         .clone()
 }
 
-/// Whether a track named `tag` (`es-US`, `es_419`, `ES`) speaks the language `want` asks: each
-/// of `want`'s parts is the track's, in order, whatever their case. `es` is spoken by `es-US`
-/// and `es-419`; `pt-BR` by `pt-BR` alone, not by `pt` or `pt-PT`.
-pub fn speaks(tag: &str, want: &str) -> bool {
-    let parts = |text: &str| {
-        text.trim()
-            .split(['-', '_'])
-            .map(str::to_ascii_lowercase)
-            .collect::<Vec<_>>()
-    };
-    let (tag, want) = (parts(tag), parts(want));
-    !want.iter().all(String::is_empty) && tag.starts_with(&want)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_language_is_spoken_by_its_regions_and_a_region_by_itself_alone() {
-        assert!(speaks("es-US", "es"));
-        assert!(speaks("es_419", "ES"));
-        assert!(speaks("es", "es"));
-        assert!(speaks("pt-BR", "pt-br"));
-        assert!(!speaks("pt", "pt-BR"));
-        assert!(!speaks("pt-PT", "pt-BR"));
-        assert!(!speaks("en-US", "es"));
-        assert!(!speaks("est", "es"), "Estonian is not Spanish");
-        assert!(!speaks("es", ""));
-        assert!(!speaks("", "es"));
-    }
-}
+pub use edm_media::asked::speaks;

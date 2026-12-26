@@ -27,11 +27,17 @@ pub(super) async fn fetch_reporting(
         return paired_or_page(client, url, sound, options, report).await;
     }
 
+    if let Some((url, options)) = crate::connectors::resolved(url, options, &report).await? {
+        return Box::pin(fetch_reporting(client, &url, &options, report)).await;
+    }
+
     /* A torrent is not fetched from a server at all — there is nothing to
      * probe, no length to split into ranges, no address to resume from. It
-     * takes a path of its own, before the probe a URL over HTTP would get. */
-    if crate::torrent::is_torrent(url) {
-        return crate::torrent::download_torrent(client, url, options, report).await;
+     * takes a path of its own, before the probe a URL over HTTP would get.
+     * So does any other link a connector fetches by itself. */
+    if crate::torrent::is_torrent(url) || crate::connectors::runs(url, options).is_some() {
+        let torrent = crate::torrent::download_torrent(client, url, options, report);
+        return Box::pin(torrent).await;
     }
     // FTP has no HTTP probe either: it asks the server itself.
     if crate::ftp::is_ftp(url) {
@@ -323,9 +329,8 @@ async fn page_answer(
                 outcome => return outcome.map(Some),
             }
         }
-        /* Any other site's page (a link shared from an app, typed, or handed over): read for
-         * the video or sound it carries (`pagemedia`: JSON-LD, Open Graph, the page's own
-         * video tags, a player's data), which is fetched in its place under the page's title.
+        /* Any other site's page (a link shared from an app, typed, or handed over): read by
+         * `edm.video` for the video or sound it carries (`pagemedia`), which is fetched in its place under the page's title.
          * A page that carries none goes on as before, and so does one a person has said to
          * save as the page it is. */
         if !youtube && !document && !options.accept_page {

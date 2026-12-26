@@ -124,3 +124,88 @@ async fn a_page_named_as_a_document_behind_a_referrer_is_fetched_by_dm() {
     .unwrap();
     assert_eq!(std::fs::read(&done.path).unwrap(), PAGE.as_bytes());
 }
+
+/// Another site's page that names its video: with "Video pages" on, the video is fetched under the
+/// page's title, with the page as its referrer and the cookie the page set; with it off, the page
+/// is a page.
+#[tokio::test(flavor = "multi_thread")]
+async fn off_a_page_is_a_page() {
+    use axum::http::{HeaderMap, StatusCode};
+    use axum::response::IntoResponse;
+    use edm_core::connectors::rpc::{Hello, Network, PROTOCOL};
+    use edm_core::connectors::{self, Chosen, Connectors};
+    let _turn = ONE_AT_A_TIME.lock().await;
+    const CLIP: &[u8] = b"the clip's own bytes";
+    const CLIP_PAGE: &str = r#"<!doctype html><meta property="og:title" content="A clip">
+        <meta property="og:image" content="/a.jpg"><video src="/files/42.mp4"></video>"#;
+    let page = || async {
+        let headers = [
+            ("content-type", "text/html"),
+            ("set-cookie", "seen=1; Path=/"),
+        ];
+        (headers, CLIP_PAGE)
+    };
+    let clip = |headers: HeaderMap| async move {
+        let sent = |name| {
+            headers
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("")
+        };
+        if !sent("referer").ends_with("/clip") || sent("cookie") != "seen=1" {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        ([("content-type", "video/mp4")], CLIP).into_response()
+    };
+    let site = Router::new()
+        .route("/clip", get(page))
+        .route("/files/42.mp4", get(clip));
+    let url = format!("http://{}/clip", serve(site).await);
+    connectors::set_linked("edm.video", edm_connector_video::linked);
+
+    let home = tempdir();
+    let hello = Hello {
+        protocol: PROTOCOL,
+        edm: "0".into(),
+        locale: "en".into(),
+        data_dir: String::new(),
+        network: Network::default(),
+    };
+    let all = std::sync::Arc::new(Connectors::new(home.path().into(), hello));
+    all.put_in_force();
+    let switch = |enabled| {
+        let shipped = connectors::found(connectors::manifest::WITH_EDM, home.path());
+        let chosen = shipped.into_iter().map(|found| Chosen {
+            found,
+            enabled,
+            cookies: false,
+            finished: false,
+            settings: Vec::new(),
+            place: None,
+        });
+        all.set(chosen.collect());
+    };
+    let list = || edm_core::videopage::list_choices_previewed(&url, None, None, None);
+
+    switch(true);
+    let dir = tempdir();
+    let done = edm_core::download(&edm_core::client(), &url, &options(dir.path()))
+        .await
+        .unwrap();
+    assert_eq!(std::fs::read(&done.path).unwrap(), CLIP);
+    assert_eq!(done.path.file_name().unwrap(), "A clip.mp4");
+    let card = list().await.unwrap().1.unwrap();
+    assert_eq!(card.title, "A clip");
+    assert!(card.thumbnail.unwrap().ends_with("/a.jpg"));
+
+    switch(false);
+    let dir = tempdir();
+    let err = edm_core::download(&edm_core::client(), &url, &options(dir.path()))
+        .await
+        .unwrap_err();
+    assert!(
+        err.to_string().contains("web page rather than the file"),
+        "{err}"
+    );
+    assert_eq!(list().await.unwrap(), (Vec::new(), None));
+}

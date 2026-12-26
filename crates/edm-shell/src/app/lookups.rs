@@ -14,6 +14,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use edm_core::connectors::rpc::{Choice, Hidden, Resolve, Resolved};
+
 use crate::app::backend::Backend;
 
 /// How long a server may take to say what a file is.
@@ -279,19 +281,13 @@ pub fn read_playlist_later(
     url: String,
     done: impl FnOnce(Result<edm_core::videopage::Playlist, String>) + Send + 'static,
 ) {
-    let client = backend.client();
     let proxy = backend.settings().advanced.proxy.url_for_tools();
     backend.runtime.spawn(async move {
-        let got = if let Some(site) = edm_core::videopage::provider::for_list(&url) {
-            site.playlist(&client, &url, None)
-                .await
-                .map_err(|e| e.to_string())
-        } else {
-            match edm_core::videopage::read_playlist(&url, None, proxy.as_deref(), None).await {
-                Ok(Some(list)) => Ok(list),
-                Ok(None) => Err("That page is one video, not a playlist.".to_string()),
-                Err(e) => Err(e.to_string()),
-            }
+        let read = edm_core::videopage::read_playlist(&url, None, proxy.as_deref(), None);
+        let got = match read.await {
+            Ok(Some(list)) => Ok(list),
+            Ok(None) => Err("That page is one video, not a playlist.".to_string()),
+            Err(e) => Err(e.to_string()),
         };
         done(got);
     });
@@ -359,3 +355,33 @@ pub fn list_choices_later(
 
 #[cfg(test)]
 mod tests;
+
+/// The name of the connector that takes `url`, and what it offers to choose from: none where it
+/// offers nothing or does not answer, which the download then says. Letting go of the second ends
+/// the asking.
+pub fn connector_choices(
+    backend: &Backend,
+    url: &str,
+) -> Option<(
+    String,
+    impl std::future::Future<Output = Vec<Choice>> + use<>,
+)> {
+    let all = backend.queue.connectors()?.clone();
+    let id = all.route(url)?;
+    let name = all.name(&id);
+    let ask = Resolve {
+        url: url.to_owned(),
+        settings: Hidden::default(),
+        quality: None,
+        cookies: None,
+        page: false,
+    };
+    let asked = crate::connectors::while_held(backend, async move {
+        let answer = all.call(&id, ask, tokio::sync::mpsc::unbounded_channel().0);
+        match tokio::time::timeout(CHOICES_WITHIN, answer).await {
+            Ok(Ok(Resolved::Choices(choices))) => choices,
+            _ => Vec::new(),
+        }
+    });
+    Some((name, async move { asked.await.unwrap_or_default() }))
+}

@@ -154,11 +154,18 @@ impl Render for ConnectionsWindow {
 }
 
 /// Opens the window with `hosts`, centred, at its size in the table.
-fn open(hosts: Vec<Contact>, cx: &mut App) -> Option<gpui::AnyWindowHandle> {
+fn open(
+    hosts: Vec<Contact>,
+    cx: &mut App,
+    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
+) {
+    if Screens::opening(t("What EDM connected to"), cx) {
+        return;
+    }
     // The same on every system: a list of names and numbers.
     let (width, height) = (WIDTH, HEIGHT);
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -182,17 +189,16 @@ fn open(hosts: Vec<Contact>, cx: &mut App) -> Option<gpui::AnyWindowHandle> {
             });
             cx.new(|cx| gpui_component::Root::new(view, window, cx))
         },
+        move |opened, cx| match opened {
+            Ok(handle) => then(handle, cx),
+            Err(e) => {
+                edm_core::note!(
+                    error,
+                    "edm-gpui: What EDM connected to could not be opened: {e}"
+                );
+            }
+        },
     );
-    match opened {
-        Ok(handle) => Some(handle.into()),
-        Err(e) => {
-            edm_core::note!(
-                error,
-                "edm-gpui: What EDM connected to could not be opened: {e}"
-            );
-            None
-        }
-    }
 }
 
 impl Downloads {
@@ -214,8 +220,9 @@ impl Downloads {
         }
         let me = cx.entity().downgrade();
         cx.defer(move |cx| {
-            let handle = open(hosts, cx);
-            let _ = me.update(cx, |me, _| me.windows.connections_window = handle);
+            open(hosts, cx, move |handle, cx| {
+                let _ = me.update(cx, |me, _| me.windows.connections_window = Some(handle));
+            });
         });
     }
 }

@@ -139,50 +139,90 @@ impl DownloadList {
         if !accepted(url) {
             return None;
         }
-        let id = self.insert(url, with.referrer.trim().to_string()).await;
-        let mut own_limit = None;
-        if let Some(slot) = self.inner.slots.lock().await.get_mut(&id) {
-            if with.speed_limit > 0 {
-                slot.entry_mut().speed_limit = with.speed_limit;
-                own_limit = Some(slot.own_limit.clone());
-            }
-            slot.entry_mut().slices = with.slices;
-            slot.entry_mut().description = with.description;
-            slot.entry_mut().queue = with.queue;
-            slot.entry_mut().save_dir = with.save_dir.filter(|d| !d.trim().is_empty());
-            slot.entry_mut().save_name = with.save_name.filter(|n| !n.trim().is_empty());
-            slot.entry_mut().title_hint = with.title_hint.filter(|t| !t.trim().is_empty());
-            slot.entry_mut().quality = with.quality.filter(|q| !q.trim().is_empty());
-            slot.entry_mut().sound = with
-                .sound
-                .map(|s| s.trim().to_string())
-                .filter(|s| s.starts_with("https://") || s.starts_with("http://"));
-            slot.entry_mut().delete_after = with.delete_after.filter(|s| *s > 0);
-            slot.entry_mut().cookies = with.cookies.trim().to_string();
-            slot.entry_mut().headers = crate::cookies::kept_headers(&with.headers);
-            slot.entry_mut().cookies_once = with.cookies_once
-                && !(slot.entry.cookies.is_empty() && slot.entry.headers.is_empty());
-            slot.entry_mut().replaces = with.replaces.filter(|p| !p.trim().is_empty());
-            slot.entry_mut().keep_no_record = with.keep_no_record;
-            slot.entry_mut().accept_same = with.accept_same;
-            // A form's answer: the form for its own address only.
-            if let Some(post) = with.post.filter(|p| p.url == url) {
-                slot.entry_mut().posted = true;
-                slot.entry_mut().post = Some(post);
-            }
-            if with.checksum.is_some() {
-                slot.entry_mut().checksum = with.checksum;
-            }
-            if with.later {
-                slot.hold(false);
-            }
+        let mut slot = self.slot(url, with.referrer.trim().to_string());
+        slot.entry_mut().speed_limit = with.speed_limit;
+        slot.entry_mut().slices = with.slices;
+        slot.entry_mut().description = with.description;
+        slot.entry_mut().queue = with.queue;
+        slot.entry_mut().save_dir = with.save_dir.filter(|d| !d.trim().is_empty());
+        slot.entry_mut().save_name = with.save_name.filter(|n| !n.trim().is_empty());
+        slot.entry_mut().title_hint = with.title_hint.filter(|t| !t.trim().is_empty());
+        slot.entry_mut().quality = with.quality.filter(|q| !q.trim().is_empty());
+        slot.entry_mut().sound = with
+            .sound
+            .map(|s| s.trim().to_string())
+            .filter(|s| s.starts_with("https://") || s.starts_with("http://"));
+        slot.entry_mut().delete_after = with.delete_after.filter(|s| *s > 0);
+        slot.entry_mut().cookies = with.cookies.trim().to_string();
+        slot.entry_mut().headers = crate::cookies::kept_headers(&with.headers);
+        slot.entry_mut().cookies_once =
+            with.cookies_once && !(slot.entry.cookies.is_empty() && slot.entry.headers.is_empty());
+        slot.entry_mut().replaces = with.replaces.filter(|p| !p.trim().is_empty());
+        slot.entry_mut().keep_no_record = with.keep_no_record;
+        slot.entry_mut().accept_same = with.accept_same;
+        // A form's answer: the form for its own address only.
+        if let Some(post) = with.post.filter(|p| p.url == url) {
+            slot.entry_mut().posted = true;
+            slot.entry_mut().post = Some(post);
         }
-        if let Some(limiter) = own_limit {
-            limiter
-                .set_rate(with.speed_limit.saturating_mul(crate::KB))
-                .await;
+        if with.checksum.is_some() {
+            slot.entry_mut().checksum = with.checksum;
         }
-        Some(id)
+        if with.later {
+            slot.hold(false);
+        }
+        super::rare::share(slot.entry_mut());
+        Some(self.put(slot).await)
+    }
+
+    /// Notes `connector` as the one that named the files of `first`'s link, called `names`, and
+    /// adds those after the first as rows after it: in its queue and folder, sent what it is sent.
+    pub(super) async fn add_beside(
+        &self,
+        first: &Entry,
+        connector: String,
+        names: Vec<Option<String>>,
+    ) {
+        let mut others = Vec::new();
+        for (at, name) in (0..).zip(names).skip(1) {
+            let mut slot = self.slot(&first.url, first.referrer.clone());
+            let row = slot.entry_mut();
+            row.target = Some(at);
+            row.connector = Some(connector.clone());
+            row.filename = name.unwrap_or_default();
+            row.queue = first.queue.clone();
+            row.save_dir = first.save_dir.clone();
+            row.description = first.description.clone();
+            row.quality = first.quality.clone();
+            row.title_hint = first.title_hint.clone();
+            row.cookies = first.cookies.clone();
+            row.headers = first.headers.clone();
+            row.cookies_once = first.cookies_once;
+            row.delete_after = first.delete_after;
+            row.keep_no_record = first.keep_no_record;
+            row.slices = first.slices;
+            row.speed_limit = first.speed_limit;
+            others.push(slot);
+        }
+        let ids: Vec<Id> = others.iter().map(|slot| slot.entry.id).collect();
+        let slots = others.into_iter().map(|slot| (slot.entry.id, slot));
+        // Under one lock, so a saved list never has the first without the others.
+        let mut all = self.inner.slots.lock().await;
+        if let Some(slot) = all.get_mut(&first.id) {
+            if !ids.is_empty() {
+                slot.entry_mut().target = Some(0);
+            }
+            slot.entry_mut().connector = Some(connector);
+        }
+        all.extend(slots);
+        drop(all);
+        let mut order = self.inner.order.lock().await;
+        let after = order.iter().position(|id| *id == first.id);
+        let after = after.map_or(order.len(), |at| at + 1);
+        order.splice(after..after, ids);
+        drop(order);
+        self.save().await;
+        self.kick();
     }
 
     /// Changes something about a row and writes the queue, if the row exists.
@@ -423,6 +463,9 @@ impl DownloadList {
                 slot.entry_mut().forget_sign_in();
             }
             slot.entry_mut().url = url;
+            slot.entry_mut().target = None;
+            slot.entry_mut().connector = None;
+            slot.has_its_connector();
             true
         })
         .await

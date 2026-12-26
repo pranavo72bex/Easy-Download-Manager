@@ -269,11 +269,20 @@ fn homely(path: &str, home: Option<std::path::PathBuf>) -> String {
 }
 
 /// Opens "Download complete", in the corner above the status bar.
-pub fn open(view: WeakEntity<Downloads>, cx: &mut App) -> Option<gpui::AnyWindowHandle> {
-    let downloads = view.upgrade()?;
+pub fn open(
+    view: WeakEntity<Downloads>,
+    cx: &mut App,
+    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
+) {
+    let Some(downloads) = view.upgrade() else {
+        return;
+    };
+    if Screens::opening(t("Download complete"), cx) {
+        return;
+    }
     let (width, height) = crate::widgets::native::WindowSize::Complete.here();
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -308,8 +317,16 @@ pub fn open(view: WeakEntity<Downloads>, cx: &mut App) -> Option<gpui::AnyWindow
             crate::widgets::native::close_is_cancel(&complete, window, cx);
             cx.new(|cx| gpui_component::Root::new(complete, window, cx))
         },
+        |opened, cx| match opened {
+            Ok(handle) => then(handle, cx),
+            Err(e) => {
+                edm_core::note!(
+                    error,
+                    "edm-gpui: Download complete could not be opened: {e}"
+                )
+            }
+        },
     );
-    opened.ok().map(Into::into)
 }
 
 impl crate::widgets::native::CloseButton for Complete {

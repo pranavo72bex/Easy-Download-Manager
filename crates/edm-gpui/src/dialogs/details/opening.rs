@@ -132,8 +132,24 @@ fn hear_server(
 /// Opens Download details for `urls` typed in Add URL (several: a batch,
 /// in one).
 pub fn open(view: WeakEntity<Downloads>, urls: Vec<String>, cx: &mut App) {
+    open_picked(view, urls, None, cx);
+}
+
+/// [`open`], with what was picked in Add URL of a connector's choices.
+pub fn open_picked(
+    view: WeakEntity<Downloads>,
+    urls: Vec<String>,
+    picked: Option<edm_core::connectors::rpc::Choice>,
+    cx: &mut App,
+) {
+    let (quality, label) = picked.map(|c| (c.id, c.label)).unzip();
+    let handed = Handed {
+        quality,
+        label,
+        ..Handed::default()
+    };
     // After the update that asked: the main window's view is read.
-    cx.defer(move |cx| open_now(view, urls, Handed::default(), cx));
+    cx.defer(move |cx| open_now(view, urls, handed, cx));
 }
 
 /// Opens Download details for a download the browser handed over, with

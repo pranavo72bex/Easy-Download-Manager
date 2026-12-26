@@ -337,6 +337,7 @@ async fn a_youtube_page_is_read_and_fetched_by_edm_with_no_video_helper() {
     let dir = tempdir();
     // The stand-in.
     std::env::set_var("EDM_YOUTUBE_HOST", &origin);
+    edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
 
     let page = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
     let done = videopage::download_page(&client(), page, &options(dir.path()), None)

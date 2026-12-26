@@ -3,51 +3,34 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! [`download_torrent`]'s phases: what the torrent is added from, its files checked, the
+//! [`download_torrent`]'s phases: the `.torrent` it is added from, its files checked, the
 //! transfer sampled until it is whole, and what is left once it is.
 
-use edm_torrent::Torrent;
-
 use super::*;
+use crate::connectors::rpc::File;
 
-/// What the torrent is added from: a magnet, a `.torrent` on this computer, or one fetched.
-pub(super) async fn source_of(
+/// The `.torrent` that `url` is of: one on this computer, or one fetched; none for any other link.
+pub(super) async fn metainfo_of(
     client: &reqwest::Client,
     url: &str,
     options: &Options,
-    proxied: bool,
-) -> Result<Source, Error> {
-    let add = if is_magnet(url) {
-        // In the spelling the engine looks for: it matches `magnet:` exactly.
-        let rest = url.trim().get(7..).unwrap_or_default();
-        let magnet = magnet_with_trackers(&format!("magnet:{rest}"), &options.torrent.trackers);
-        Source::Magnet(if proxied {
-            tcp_trackers_of_magnet(&magnet)?
-        } else {
-            magnet
-        })
-    } else if let Some(path) = local_file(url) {
+) -> Result<Option<Vec<u8>>, Error> {
+    if is_magnet(url) || !is_torrent(url) {
+        return Ok(None);
+    }
+    let bytes = if let Some(path) = local_file(url) {
         // A .torrent on this computer, opened with EDM from a file manager.
-        let bytes = tokio::fs::read(&path).await.map_err(|e| {
+        tokio::fs::read(&path).await.map_err(|e| {
             Error::Internal(format!(
                 "could not read the torrent file {}: {e}",
                 path.display()
             ))
-        })?;
-        let bytes = with_trackers(&bytes, &options.torrent.trackers)?;
-        Source::File(
-            if proxied {
-                tcp_trackers_of(&bytes)?
-            } else {
-                bytes
-            }
-            .into(),
-        )
+        })?
     } else {
-        // Fetched with EDM's client rather than librqbit's, so a .torrent
+        // Fetched with EDM's client rather than the connector's, so a .torrent
         // behind a proxy is reachable exactly as a file would be, and with
         // the page's referrer, so one served only to its own page is too.
-        let bytes = crate::download::or_stop(
+        crate::download::or_stop(
             &options.control,
             fetch_metainfo(
                 client,
@@ -56,29 +39,14 @@ pub(super) async fn source_of(
                 options.sign_in.as_ref(),
             ),
         )
-        .await?;
-        let bytes = with_trackers(&bytes, &options.torrent.trackers)?;
-        Source::File(
-            if proxied {
-                tcp_trackers_of(&bytes)?
-            } else {
-                bytes
-            }
-            .into(),
-        )
+        .await?
     };
-    Ok(add)
+    Ok(Some(bytes))
 }
 
-/// Tells the row the magnet link of what the torrent is added from, for Copy magnet link: a magnet
-/// as it came, a `.torrent`'s own.
-pub(super) async fn tell_magnet(report: Option<&Sender<Update>>, add: &Source) {
-    let Some(report) = report else { return };
-    let magnet = match add {
-        Source::Magnet(magnet) => Some(magnet.clone()),
-        Source::File(bytes) => edm_torrent::metainfo(bytes).ok().map(|m| m.magnet()),
-    };
-    if let Some(magnet) = magnet {
+/// Tells the row the `magnet` link of its torrent, for Copy magnet link.
+pub(super) async fn tell_magnet(report: Option<&Sender<Update>>, magnet: Option<String>) {
+    if let (Some(report), Some(magnet)) = (report, magnet.filter(|m| is_magnet(m))) {
         let _ = report.send(Update::Magnet(magnet)).await;
     }
 }
@@ -86,9 +54,7 @@ pub(super) async fn tell_magnet(report: Option<&Sender<Update>>, add: &Source) {
 /// Its files, once known: refused where one would land outside its folder, or where a
 /// digest is asked of several; told to the row for a person to choose from.
 pub(super) async fn check_files(
-    session: &Session,
-    handle: &Torrent,
-    token: &CancellationToken,
+    engine: &Engine,
     options: &Options,
     report: Option<&Sender<Update>>,
 ) -> Result<(), Error> {
@@ -96,13 +62,10 @@ pub(super) async fn check_files(
      * drive, a stream suffix or a device name would land outside the folder
      * the files go in. Refused as soon as the list is known. The torrent is
      * removed without deleting files: a delete would act on that path. */
-    let escaping = handle
-        .files()
-        .map(|files| files.iter().any(|file| !plain_torrent_path(&file.relative)))
-        .unwrap_or(false);
+    let outside = |file: &File| !plain_torrent_path(Path::new(&file.path));
+    let escaping = engine.files.iter().any(outside);
     if escaping {
-        let _ = session.forget(handle.id(), false).await;
-        token.cancel();
+        let _ = engine.forget(false).await;
         return Err(Error::Internal(
             "the torrent names a file outside its own folder, so it was not downloaded".into(),
         ));
@@ -110,20 +73,16 @@ pub(super) async fn check_files(
 
     // Its files, once known, for a person to choose from.
     if let Some(tx) = report {
-        let files = handle
-            .files()
-            .map(|files| {
-                files
-                    .iter()
-                    .map(|file| TorrentFile {
-                        name: file.relative.to_string_lossy().replace('\\', "/"),
-                        size: file.len,
-                        wanted: true,
-                        priority: Priority::Normal,
-                    })
-                    .collect::<Vec<_>>()
+        let files: Vec<TorrentFile> = engine
+            .files
+            .iter()
+            .map(|file| TorrentFile {
+                name: file.path.replace('\\', "/"),
+                size: file.len,
+                wanted: true,
+                priority: Priority::Normal,
             })
-            .unwrap_or_default();
+            .collect();
         if !files.is_empty() {
             let _ = tx.send(Update::Files(files)).await;
         }
@@ -131,10 +90,9 @@ pub(super) async fn check_files(
 
     // A digest is for one file: refused as soon as the metadata shows more,
     // rather than after the whole tree was fetched for nothing.
-    let several = handle.files().map(|files| files.len() > 1).unwrap_or(false);
+    let several = engine.files.len() > 1;
     if several && options.checksum.is_some() {
-        let _ = session.forget(handle.id(), true).await;
-        token.cancel();
+        let _ = engine.forget(true).await;
         return Err(Error::Internal(
             "a checksum cannot be checked over a torrent of several files".into(),
         ));
@@ -143,29 +101,19 @@ pub(super) async fn check_files(
 }
 
 /// Every wanted file's bytes, where the files' priorities differ: the row's total.
-pub(super) fn tiered_total(handle: &Torrent, tiers: &[Vec<usize>]) -> Option<u64> {
-    (tiers.len() > 1)
-        .then(|| {
-            handle
-                .files()
-                .map(|files| {
-                    tiers
-                        .iter()
-                        .flatten()
-                        .filter_map(|&i| files.get(i).map(|f| f.len))
-                        .sum::<u64>()
-                })
-                .ok()
-        })
-        .flatten()
+pub(super) fn tiered_total(engine: &Engine, tiers: &[Vec<usize>]) -> Option<u64> {
+    (tiers.len() > 1).then(|| {
+        let wanted = tiers.iter().flatten();
+        wanted
+            .filter_map(|&i| engine.files.get(i).map(|f| f.len))
+            .sum()
+    })
 }
 
 /// Samples the transfer until every tier is whole, reporting as it goes: a pause or a
 /// cancel honoured between samples, and the shared ceiling followed as it changes.
 pub(super) async fn transfer(
-    session: &Session,
-    handle: &Torrent,
-    token: &CancellationToken,
+    engine: &Engine,
     options: &Options,
     report: Option<&Sender<Update>>,
     tiers: &[Vec<usize>],
@@ -191,9 +139,8 @@ pub(super) async fn transfer(
         match options.control.check() {
             Ok(()) => {}
             Err(stop) => {
-                token.cancel();
                 if matches!(stop, Error::Cancelled) {
-                    let _ = session.forget(handle.id(), true).await;
+                    let _ = engine.forget(true).await;
                 }
                 return Err(stop);
             }
@@ -207,27 +154,25 @@ pub(super) async fn transfer(
         // second's allowance, and set twice a second it let a torrent run at
         // three times its share.
         let cap = download_cap(options).await;
-        if session.download_bps() != cap {
-            session.set_download_bps(cap);
+        if engine.download_bps() != cap {
+            engine.set_download_bps(cap);
         }
 
-        let stats = handle.stats();
+        let stats = engine.stats()?;
 
         // The name is known only once the metadata is, which for a magnet
         // means after the first peers answer. Sent as soon as it is, so the
         // row stops showing the info-hash and starts showing the name.
         if !named {
-            if let Some(name) = handle.name() {
-                if let Some(tx) = report {
-                    let _ = tx
-                        .send(Update::Named {
-                            category: category::classify(&name, None),
-                            name,
-                        })
-                        .await;
-                }
-                named = true;
+            if let Some(tx) = report {
+                let _ = tx
+                    .send(Update::Named {
+                        category: category::classify(&engine.name, None),
+                        name: engine.name.clone(),
+                    })
+                    .await;
             }
+            named = true;
         }
 
         if let Some(tx) = report {
@@ -273,21 +218,19 @@ pub(super) async fn transfer(
             tier += 1;
             let asked: std::collections::HashSet<usize> =
                 tiers[..=tier].iter().flatten().copied().collect();
-            if let Err(e) = session.ask_for(handle, &asked).await {
-                token.cancel();
-                return Err(Error::Internal(format!(
+            engine.ask_for(&asked).await.map_err(|e| {
+                Error::Internal(format!(
                     "the torrent's next files could not be asked for: {e}"
-                )));
-            }
+                ))
+            })?;
         }
         if let State::Error = stats.state {
-            token.cancel();
             return Err(Error::Internal(
                 stats.error.unwrap_or_else(|| "the torrent failed".into()),
             ));
         }
 
-        follow.follow(session, handle).await;
+        follow.follow(engine).await;
         tokio::time::sleep(TICK).await;
     }
     Ok(())
@@ -296,52 +239,41 @@ pub(super) async fn transfer(
 /// The finished torrent's name, its size and where its engine put it, the files a person
 /// left out removed.
 pub(super) fn finished_files(
-    handle: &Torrent,
+    engine: &Engine,
     options: &Options,
 ) -> Result<(String, u64, PathBuf), Error> {
-    let name = handle.name().unwrap_or_else(|| handle.info_hash());
-    let bytes = handle.stats().total_bytes;
+    let name = engine.name.clone();
+    let bytes = engine.stats()?.total_bytes;
 
-    /* Where the engine put it, read from the handle rather than guessed from
+    /* Where the engine put it, read from the engine rather than guessed from
      * the name: one file is written straight into the output folder under
      * its own name, and only a tree gets a folder named for the torrent. */
-    let staged = handle
-        .files()
-        .map(|files| match files.as_slice() {
-            [only] => handle.output_folder().join(&only.relative),
-            _ => handle.output_folder().to_path_buf(),
-        })
-        .map_err(|e| Error::Internal(format!("the finished torrent has no metadata: {e}")))?;
+    let staged = match engine.files.as_slice() {
+        [only] => engine.dir.join(&only.path),
+        _ => engine.dir.clone(),
+    };
 
     /* The files left out are not the person's: pieces they share with a
      * wanted file leave them partly written, and moved with the rest they
      * would look like files that were fetched. */
     // Every tier's files: `only` is the first tier's alone where there are several.
     if let Some(only) = &options.torrent.wanted() {
-        if let Ok(files) = handle.files() {
-            for (i, file) in files.iter().enumerate() {
-                if !only.contains(&i) {
-                    let _ = std::fs::remove_file(handle.output_folder().join(&file.relative));
-                }
+        for (i, file) in engine.files.iter().enumerate() {
+            if !only.contains(&i) {
+                let _ = std::fs::remove_file(engine.dir.join(&file.path));
             }
         }
     }
     Ok((name, bytes, staged))
 }
 
-/// Shared from where it now is, where the person keeps finished torrents shared.
-pub(super) fn share_finished(
-    options: &Options,
-    url: &str,
-    again: Option<Source>,
-    staged: &Path,
-    path: &Path,
-    bytes: u64,
-) {
+/// Shares what `ask` fetched into `staged`, where the person keeps finished torrents shared.
+pub(super) fn share_finished(options: &Options, mut ask: Ask, staged: &Path, finished: &Finished) {
+    let path = finished.path.as_path();
     // Shared from where it now is, where the person keeps finished torrents shared. Not
     // where the file was renamed on the way (a name already taken): the torrent names it
     // otherwise, and its engine would start a fresh file under that name.
-    if let (Some(share), Some(again)) = (options.torrent.share, again) {
+    if let Some(share) = options.torrent.share {
         let folder = if staged.is_dir() || path.is_dir() {
             Some(path.to_path_buf())
         } else if path.file_name() == staged.file_name() {
@@ -350,17 +282,19 @@ pub(super) fn share_finished(
             None
         };
         if let Some(folder) = folder {
-            keep_sharing(
-                path.to_path_buf(),
-                folder,
-                again,
-                options.torrent.wanted(),
-                bytes,
-                share,
-                options.proxy_for(url),
-                options.torrent.no_public_discovery,
-                options.torrent.privacy,
-            );
+            ask.start.dir = folder.to_string_lossy().into_owned();
+            ask.start.only = options.torrent.wanted();
+            // Nothing is fetched: the files are whole, or the sharing ends.
+            ask.start.limits = Limits {
+                download_bps: Some(1),
+                upload_bps: u32::try_from(share.upload_kbps.saturating_mul(crate::KB))
+                    .ok()
+                    .filter(|bps| *bps > 0),
+            };
+            ask.start.setup.blocklist_url = None;
+            ask.start.setup.dht_nodes = None;
+            let at = options.parts_dir.with_extension("torrent");
+            keep_sharing(path.to_path_buf(), ask, at, finished.bytes, share);
         }
     }
 }

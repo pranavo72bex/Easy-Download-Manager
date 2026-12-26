@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: 1.98.1 # as rust-toolchain.toml
+          toolchain: 1.100.1 # as rust-toolchain.toml
       - name: EDM
         # The runner has no graphics driver: GPUI draws through Direct3D 11
         # on Windows' own software adapter (WARP), which needs nothing beside
@@ -38,7 +38,7 @@ jobs:
           EDM_BINARY: ${{ github.workspace }}\target\release\edm-gpui.exe
           PYTHONUNBUFFERED: "1"
         run: python scripts/app-check.py
-      - name: The toolbar's More, clicked by the real mouse
+      - name: The side panel's button and the toolbar's More, clicked by the real mouse
         if: ${{ !cancelled() }}
         env:
           EDM_BINARY: ${{ github.workspace }}\target\release\edm-gpui.exe

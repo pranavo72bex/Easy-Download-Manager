@@ -12,7 +12,7 @@
 #![cfg(windows)]
 
 mod common;
-use common::{options, tempdir};
+use common::{tempdir, torrents};
 use std::time::Duration;
 
 /// A bencoded torrent of one file in a folder, named `file`, five bytes long.
@@ -47,7 +47,7 @@ async fn a_torrent_naming_a_drive_makes_no_file_on_it() {
     let url = edm_core::file_url(&torrent).unwrap();
     let outcome = tokio::time::timeout(
         Duration::from_secs(15),
-        edm_core::download_torrent(&edm_core::client(), &url, &options(&out), None),
+        edm_core::download_torrent(&edm_core::client(), &url, &torrents(&out), None),
     )
     .await;
     let made_outside = escaped.exists();

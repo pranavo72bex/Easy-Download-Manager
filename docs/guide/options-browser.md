@@ -11,23 +11,6 @@ does. See [Options](options.md) for how the window works.
 · last heard … ago"; where it has not, **Add** opens the page to add the
 extension. **Check now** looks again, after you add or remove one.
 
-## Magnet links and .torrent files (Windows)
-
-**Magnet links open with:** and **.torrent files open with:** say which
-program Windows opens them with: EDM, **another program**, **nothing yet**,
-or **the app chosen in Windows’ Default apps**. It says **Looking…** while
-it asks Windows.
-
-- **Use EDM for magnet links** and **Use EDM for .torrent files** make EDM the
-  program that opens them.
-- **Give magnet links back** and **Give .torrent files back** return them to
-  the program that had them before.
-- "EDM keeps what another program had, and can give it back. Where Windows'
-  Default apps has a choice, that choice decides: change it in Settings,
-  Apps, Default apps."
-- "The first magnet link you click may make Windows ask which app opens it:
-  choose EDM there. EDM can't answer for you."
-
 ## The right-click menu
 
 **Items EDM adds to the browser’s right-click menu:** turn an item off to take
@@ -95,3 +78,14 @@ browser** is off.
   off until you turn it on. Only this computer can reach the port." Plain
   lists and encrypted ones are read; container files (DLC, CCF, RSDF) are
   not. A request that does not name this computer as its address is refused.
+
+## Links from your phone
+
+- **Take links that your phone sends over the home network:** "On, EDM
+  listens on the home network for a phone that has this computer’s key. The
+  phone can only add links; it cannot see your downloads, files or settings.
+  Turning it off forgets the key." While it is on, two lines say what is
+  entered on the phone once: "This computer’s address: …" and "Key: …". EDM
+  listens on port 9667; a firewall that asks must allow it. Turning it on
+  again makes a new key, so the phone is given that one. On the phone they go
+  in Options › Advanced, under [Your computer](options-advanced.md#your-computer-on-a-phone).

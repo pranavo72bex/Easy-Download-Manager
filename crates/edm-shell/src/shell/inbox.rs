@@ -267,7 +267,7 @@ pub async fn watch_inbox(
          * drained, so awaiting it stopped this loop reading the inbox for as
          * long as anything was downloading — which is exactly when a browser
          * hand-off arrives. Started only when nobody is serving the queue. */
-        if !queue.scheduling() {
+        if !queue.scheduling() && queue.has_work().await {
             wake(&queue);
         }
         wait_for_inbox(bell.as_ref()).await;

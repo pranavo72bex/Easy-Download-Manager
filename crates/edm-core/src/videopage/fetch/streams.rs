@@ -320,7 +320,8 @@ pub(super) fn merge_progress(
                 | Update::Swarm(_)
                 | Update::Files(_)
                 | Update::Magnet(_)
-                | Update::Server { .. } => {}
+                | Update::Server { .. }
+                | Update::Targets { .. } => {}
             }
         }
     });

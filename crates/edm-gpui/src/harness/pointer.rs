@@ -445,6 +445,17 @@ impl Harness {
         to: gpui::Point<gpui::Pixels>,
         release: bool,
     ) {
+        self.drag_after(from, to, release, std::time::Duration::ZERO);
+    }
+
+    /// [`Harness::drag`], the button held still for `held` before the pointer moves.
+    pub(crate) fn drag_after(
+        &mut self,
+        from: gpui::Point<gpui::Pixels>,
+        to: gpui::Point<gpui::Pixels>,
+        release: bool,
+        held: std::time::Duration,
+    ) {
         use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, PlatformInput};
         let main = self.window;
         let none = Modifiers::default();
@@ -472,6 +483,10 @@ impl Harness {
             }),
         );
         self.step();
+        if !held.is_zero() {
+            std::thread::sleep(held);
+            self.step();
+        }
         for step in 1..=8 {
             let at = from + (to - from) * (step as f32 / 8.0);
             send(

@@ -663,9 +663,15 @@ class Dm:
         self.proc = Program(cmd, env=env,
                                      stdout=subprocess.DEVNULL, stderr=open(WORK / "edm-stderr.txt", "a", encoding="utf-8"))
         port = self.home / "control.port"
-        for _ in range(200):
-            if port.exists() and port.read_text(encoding="utf-8").strip():
-                break
+        # Three files are flushed to the disk before the port is written: on a Mac at load 110 with
+        # a nearly full disk that took over 20 seconds (2026-12-25).
+        end = time.time() + 120
+        while not (port.exists() and port.read_text(encoding="utf-8").strip()):
+            if self.proc.poll() is not None:
+                raise RuntimeError(f"EDM ended as it started, code {self.proc.returncode}: see {WORK / 'edm-stderr.txt'}")
+            if time.time() > end:
+                self.proc.kill()
+                raise RuntimeError(f"EDM wrote no control.port in 120 s; its home holds {sorted(p.name for p in self.home.iterdir())}")
             time.sleep(0.1)
         self.conn = socket.create_connection(("127.0.0.1", int(port.read_text(encoding="utf-8"))), timeout=60)
         self.replies = self.conn.makefile("r", encoding="utf-8")
@@ -952,6 +958,8 @@ class Dm:
         for _ in range(40):
             if "Download details" in self.dialogs():
                 pause(0.5)
+                # Below the card's first screen on a small display: scrolled to, as a person does.
+                self.bring_into_view(then)
                 self.click(then)
                 return True
             time.sleep(0.25)
@@ -1529,16 +1537,18 @@ def walk(edm, origin):
     edm.click("Stop")
     edm.wait("stopme.bin", {"paused"}, 10)
     edm.call("ui.select", ids=[r["id"]])
+    edm.call("ui.window", to="shown")  # a question waits while another program is in front
     edm.click("Delete")
-    pause(0.8)
+    edm.wait_for_text("Keep it", 5)
     asked_titles = edm.dialogs()
     asked = edm.dialog_texts()
     edm.click("Keep it")
     pause(0.6)
     still = edm.row("stopme.bin")
     edm.call("ui.select", ids=[r["id"]])
+    edm.call("ui.window", to="shown")
     edm.click("Delete")
-    pause(0.8)
+    edm.wait_for_text("Keep it", 5)
     edm.click("Remove download")
     pause(0.8)
     check("B38", "an unfinished download: Remove asks, Keep it keeps it, Remove download takes it off",
@@ -1546,7 +1556,8 @@ def walk(edm, origin):
           "Remove an unfinished download" in asked_titles and "This download isn’t finished." in " ".join(asked)
           and "Remove download" in asked and "Keep it" in asked and still and still["state"]["kind"] == "paused"
           and edm.row("stopme.bin") is None,
-          f"asked: {'This download isn' + chr(39) + 't finished' in ' '.join(asked)}; kept after Keep it: {bool(still)}")
+          f"titles: {asked_titles}; asked: {asked}; after Keep it: {still and still['state']}; "
+          f"gone after Remove download: {edm.row('stopme.bin') is None}")
     paths = [pathlib.Path(x["path"]) for x in edm.rows() if x["state"]["kind"] == "completed"]
     # From the Downloads menu: a new EDM's toolbar has no Delete completed (2026-11-26).
     edm.menu("Downloads", "Delete completed")
@@ -1582,14 +1593,17 @@ def walk(edm, origin):
     edm.call("ui.key", key="Escape")
     pause(0.8)
     check("B42", "Escape closes it, as Cancel does", "Add URL" not in edm.dialogs(), f"{edm.dialogs()}")
+    # Add URL is a card, so what the system does to a dialog is asked of Options, a window.
     if sys.platform == "win32":
-        edm.open_add_url()
-        win32_titles(edm.proc.pid, close="Add URL")
+        edm.open_options()
+        pause(1.5)
+        opened = "Options" in edm.dialogs()
+        win32_titles(edm.proc.pid, close="Options")
         pause(1.0)
-        check("B42", "its close button (the system's) closes it, as Cancel does",
-              "Add URL" not in edm.dialogs(), f"{edm.dialogs()}")
+        check("B42", "Options' close button (the system's) closes it",
+              opened and "Options" not in edm.dialogs(), f"{edm.dialogs()}")
     else:
-        check("B42", "its close button (the system's) closes it, as Cancel does", True,
+        check("B42", "Options' close button (the system's) closes it", True,
               "pressed on Windows only; Escape is the same path elsewhere")
     if sys.platform == "win32":
         # The dialog taken fully out of EDM's window, as Windows itself sees it: EDM's
@@ -1599,15 +1613,15 @@ def walk(edm, origin):
         pid = edm.proc.pid
         win32_move(pid, "EDM", -420, 30)
         pause(1.0)
-        edm.open_add_url()
+        edm.open_options()
         pause(1.0)
         wins = win32_windows(pid)
         aside = (titled(wins, "EDM") or {}).get("rect")
-        if aside and "Add URL" in wins:
+        if aside and "Options" in wins:
             free = aside[2] + 20
-            edm.call("ui.move_window", title="Add URL", x=free, y=40)
+            edm.call("ui.move_window", title="Options", x=free, y=40)
             pause(1.2)
-            seen = win32_windows(pid).get("Add URL", {})
+            seen = win32_windows(pid).get("Options", {})
             box = seen.get("rect")
             check("B42", "moved to a place with no overlap with EDM's window, Windows reports it there",
                   bool(box) and abs(box[0] - free) <= 16 and abs(box[1] - 40) <= 16 and not overlap(box, aside),
@@ -1619,13 +1633,13 @@ def walk(edm, origin):
                 gx = min(max(box[0] + 60, 40), box[2] - 80)
                 gy = max(box[1], 0) + 14
                 goal = (free + 40, 260)
-                win32_front(pid, "Add URL")
+                win32_front(pid, "Options")
                 pause(0.5)
                 win32_drag(gx, gy, gx + (goal[0] - box[0]), gy + (goal[1] - box[1]))
                 pause(1.5)
-                dragged = win32_windows(pid).get("Add URL", {}).get("rect")
+                dragged = win32_windows(pid).get("Options", {}).get("rect")
                 pause(2.0)
-                still = win32_windows(pid).get("Add URL", {}).get("rect")
+                still = win32_windows(pid).get("Options", {}).get("rect")
                 check("B42", "drawn by its title bar with the mouse it stands where the mouse left it, wholly outside EDM's window",
                       bool(dragged) and abs(dragged[0] - goal[0]) <= 16 and abs(dragged[1] - goal[1]) <= 16
                       and not overlap(dragged, aside) and dragged == still,
@@ -1633,8 +1647,8 @@ def walk(edm, origin):
         else:
             check("B42", "moved to a place with no overlap with EDM's window, Windows reports it there", False,
                   f"windows {list(wins)}")
-        edm.click("Cancel")
-        pause(0.8)
+        win32_titles(pid, close="Options")
+        pause(1.0)
         win32_move(pid, "EDM", 130, 130)
         pause(1.0)
     # Options holds nothing (2026-12-16): EDM's window still takes a click while it is open.
@@ -1672,8 +1686,8 @@ def walk(edm, origin):
     first = "Speed limit (KB/s, 0 for none)"
     # What is drawn before the first setting: the tabs, then the page's first heading.
     before = words[:words.index(first)] if first in words else []
-    tabs = ("General", "Browser", "Folders", "Downloads", "Advanced", "Sign-ins")
-    check("B43", "Options has six tabs with Advanced among them, and no Network or Proxy tab",
+    tabs = ("General", "Browser", "Folders", "Downloads", "Advanced", "Connectors", "Sign-ins")
+    check("B43", "Options has seven tabs with Advanced among them, and no Network or Proxy tab",
           bool(before) and all(tab in before for tab in tabs) and before.count("Network") == 1 and "Proxy" not in before,
           f"{before}")
     check("B43", "Advanced opens on the connection's settings, under their heading",
@@ -1813,7 +1827,7 @@ def walk(edm, origin):
           all(w in words for w in ("Text size", "60%", "80%", "100%", "120%")) and picked == 0.8
           and 0 < smaller < medium, f"{words[:12]} / {picked} / {smaller}")
 
-    # B68: Options › Downloads has a Sound language pop-up under
+    # B68: Options › Connectors › Video pages has a Sound language pop-up under
     # Video quality, the video's own at first, with its note; Español picked
     # there is kept with OK as "es" in settings.json and shown on the pop-up
     # when Options opens again, then the video's own is put back. Which track
@@ -1826,29 +1840,17 @@ def walk(edm, origin):
             return None
         return saved.get("sound_language", "")
 
-    def downloads_page():
-        edm.open_options()
-        for _ in range(40):
-            if "Options" in edm.dialogs():
-                break
-            time.sleep(0.1)
-        pause(0.8)
-        edm.click("Downloads")
-        pause(0.8)
-        seen = edm.dialog_texts()
-        if "Sound language" not in seen:
-            # Below the page's first screen in a small window: scrolled to, as a person does.
-            edm.call("ui.scroll", text="Video quality", lines=3)
-            pause(0.5)
-            seen = edm.dialog_texts()
-        return seen
+    def videos_page():
+        connector_settings(edm, "Video pages")
+        edm.bring_into_view("Sound language", turns=20)
+        return edm.dialog_texts()
 
     sound_note = ("Where a video has its sound in several languages, this one is taken; "
                   "where none speaks it, the video’s own.")
-    words = downloads_page()
+    words = videos_page()
     laid_out = ("Video quality" in words and "Sound language" in words
                 and words.index("Video quality") < words.index("Sound language"))
-    check("B68", "Options › Downloads has Sound language under Video quality, the video's own at first, with its note",
+    check("B68", "Options › Connectors › Video pages has Sound language under Video quality, the video's own at first, with its note",
           laid_out and "The video’s own" in words
           and (sound_note in words or sound_note in " ".join(words)), f"{words}")
     edm.click("The video’s own")
@@ -1858,7 +1860,7 @@ def walk(edm, origin):
     edm.click("Done")
     pause(1.0)
     picked = sound_language()
-    words = downloads_page()
+    words = videos_page()
     shown = "Español" in words
     edm.click("Español")
     pause(0.6)
@@ -1870,8 +1872,9 @@ def walk(edm, origin):
     check("B68", "Español picked is kept with OK as \"es\", shown when Options opens again; the video's own puts back \"\"",
           picked == "es" and shown and back == "", f"kept {picked!r}, shown {shown}, back {back!r}")
 
-    # B85 and B86: the two switches at the end of Options ›
-    # Downloads, off at first; ticked and OK'd each is kept in settings.json.
+    # B85 and B86: a switch of Options › Connectors › Video pages and one of Options ›
+    # Downloads; a click is kept in settings.json. Off at first here: the walk's settings.json
+    # has neither key, and EDM reads such a file as one from before the two switches.
     def download_switch(key):
         try:
             saved = json.loads((edm.home / "settings.json").read_text(encoding="utf-8"))
@@ -1879,43 +1882,27 @@ def walk(edm, origin):
             return None
         return saved.get(key, False)
 
-    switches = (("B85", "prefer_h264", "Prefer H.264"),
-                ("B86", "connections_auto", "More connections while each is slow (up to 64)"))
-    def scroll_to_switches():
-        # Turned on until both switches are drawn, over the last words of the page in sight.
-        for _ in range(12):
-            seen = edm.dialog_texts()
-            if all(label in seen for _, _, label in switches):
-                return
-            over = next((t for t in reversed(seen) if len(t) > 3 and t not in ("Options", "Cancel", "OK", "Done", "Restore defaults")), None)
-            if not over or not edm.call("ui.scroll", text=over, lines=6).get("ok"):
-                return
-            pause(0.4)
+    def downloads_page():
+        options_page(edm, "Downloads")
 
-    words = downloads_page()
-    scroll_to_switches()
-    words = edm.dialog_texts()
-    check("B85", "Options › Downloads ends with Prefer H.264, and B86's More connections while each is slow, off at first",
-          all(label in words for _, _, label in switches)
-          and all(not download_switch(key) for _, key, _ in switches), f"{words[-8:]}")
-    for _, _, label in switches:
+    for row, key, label, page in (
+            ("B85", "prefer_h264", "Prefer H.264", videos_page),
+            ("B86", "connections_auto", "More connections while each is slow (up to 64)", downloads_page)):
+        page()
+        edm.bring_into_view(label, turns=20)
+        words = edm.dialog_texts()
+        check(row, f"{label} is there, off at first", label in words and download_switch(key) is False, f"{words[-8:]}")
         edm.click(label)
-        pause(0.4)
-    edm.click("Done")
-    pause(1.0)
-    ticked = [download_switch(key) for _, key, _ in switches]
-    for row, key, label in switches:
-        check(row, f"{label} ticked and OK'd is kept as \"{key}\" in settings.json",
-              download_switch(key) is True, f"kept {ticked}")
-    downloads_page()
-    scroll_to_switches()
-    for _, _, label in switches:
+        edm.click("Done")
+        pause(1.0)
+        check(row, f"{label} switched on is kept as \"{key}\" in settings.json",
+              download_switch(key) is True, f"kept {download_switch(key)}")
+        page()
+        edm.bring_into_view(label, turns=20)
         edm.click(label)
-        pause(0.4)
-    edm.click("Done")
-    pause(1.0)
-    check("B85", "ticked off again, both are kept off",
-          not any(download_switch(key) for _, key, _ in switches), f"{[download_switch(k) for _, k, _ in switches]}")
+        edm.click("Done")
+        pause(1.0)
+        check(row, f"{label} switched off again is kept off", download_switch(key) is False, f"kept {download_switch(key)}")
 
     # B67 (issue #32): Links on the clipboard has Save to, as Download links
     # has it: each file to its category's folder unless one category or one
@@ -2252,8 +2239,7 @@ def only_through(edm, files):
         seen = edm.dialog_texts()
         if "Only through" not in seen:
             # Below the page's first screen in a small window: scrolled to, as a person does.
-            edm.call("ui.scroll", text="Time out a silent connection after (seconds)", lines=3)
-            pause(0.5)
+            edm.bring_into_view("Only through")
             seen = edm.dialog_texts()
         return seen
 
@@ -2268,8 +2254,12 @@ def only_through(edm, files):
             "connected, downloads wait and say so, and go on by themselves when it is back. On Windows, "
             "torrents do not start while one is chosen, and the second network is not used.")
     words = advanced_page()
-    laid_out = ("Only through" in words and "Any network" in words
-                and (note in words or note in " ".join(words)))
+    for _ in range(6):
+        if note in " ".join(words) or not edm.call("ui.scroll", text="Only through", lines=1).get("ok"):
+            break
+        pause(0.4)
+        words = edm.dialog_texts()
+    laid_out = "Only through" in words and "Any network" in words and note in " ".join(words)
     before = set(words)
     edm.click("Any network")
     pause(0.8)
@@ -2308,28 +2298,41 @@ def only_through(edm, files):
     check("B77", "Any network puts it back", kept() == "", f"kept {kept()!r}")
 
 
-def options_lines_added_2026_12_05(edm):
-    """B91 and B93 (H18): the lines Options › Advanced gained, read as
-    a person reads the page, scrolled to; the settings they keep are the unit and window tests'."""
+def options_page(edm, page):
+    """Opens Options at `page`."""
     edm.open_options()
     for _ in range(40):
         if "Options" in edm.dialogs():
             break
         time.sleep(0.1)
     pause(0.8)
-    edm.click("Advanced")
+    edm.click(page)
     pause(0.8)
+
+
+def connector_settings(edm, name):
+    """Opens the settings of one of EDM's own two connectors: BitTorrent stands first on the
+    page, and `nth` counts from the end."""
+    options_page(edm, "Connectors")
+    edm.call("ui.click", text="Configure", nth=0 if name == "Video pages" else 1)
+    pause(0.8)
+
+
+def options_lines_added_2026_12_05(edm):
+    """B91 and B93 (H18): the lines BitTorrent's settings and Options › Advanced gained, read as
+    a person reads the page, scrolled to; the settings they keep are the unit and window tests'."""
+    connector_settings(edm, "BitTorrent")
     # Turned over the page's own words, not the pages' list beside them (its middle word).
     edm.bring_into_view("Lets peers reach EDM through the router, so torrents go faster. Off, EDM still downloads, reaching peers itself. Not used behind a proxy or with no public discovery.", turns=40)
     words = edm.dialog_texts()
-    # B93's line stands higher on the page, its note above it: on the way back up the note
-    # comes into view last.
+    edm.click("Advanced")
+    pause(0.8)
     edm.bring_into_view("Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.", turns=40)
     words += [w for w in edm.dialog_texts() if w not in words]
     edm.click("Done")
     pause(0.6)
     joined = " ".join(words)
-    check("B91", "Options › Advanced › BitTorrent has \"Tell peers as little as possible about EDM\" and \"Ask the router to open a port for torrents\", each with its note",
+    check("B91", "Options › Connectors › BitTorrent has \"Tell peers as little as possible about EDM\" and \"Ask the router to open a port for torrents\", each with its note",
           "Tell peers as little as possible about EDM" in words
           and "Ask the router to open a port for torrents" in words
           and "Peers and trackers are given a plain name and a random id" in joined
@@ -2458,6 +2461,7 @@ def torrent_row_commands():
     (home / "settings.json").write_text(json.dumps({
         "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
         "show_complete": False}), encoding="utf-8")
+    held = clipboard_held()
     edm = Dm(home, headless=HEADLESS)
     edm.start()
     try:
@@ -2497,6 +2501,9 @@ def torrent_row_commands():
             edm.quit()
         except Exception:
             edm.proc.kill()
+        # Left there, the next Add URL would open with the magnet and have it read.
+        clipboard_held()
+        clipboard_restore(held)
 
 
 def speed_limit_while_present():

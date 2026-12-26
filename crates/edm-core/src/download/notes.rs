@@ -86,9 +86,21 @@ pub const PREMIERE_NOTES: [&str; 4] = [
     PREMIERE_NOT_BEGUN,
 ];
 
+/// A row's connector, `{}` by name, is switched off.
+pub const CONNECTOR_OFF: &str = "Needs the {} connector, which is off";
+
+/// A row's connector, `{}` by its ID, is not there any more.
+pub const CONNECTOR_GONE: &str = "Needs the {} connector, which is not on this computer";
+
+/// A row's connector, `{}` by name, ended or gave no answer several times.
+pub const CONNECTOR_BROKEN: &str = "Needs the {} connector, which keeps failing";
+
 /// Every note a download may put on its row, so the window has each in every language; a note
-/// with a number says it as `{}`. From the sixth come [`PREMIERE_NOTES`].
-pub const NOTES: [&str; 9] = [
+/// with a number or a name says it as `{}`. The last four are [`PREMIERE_NOTES`].
+pub const NOTES: [&str; 12] = [
+    CONNECTOR_OFF,
+    CONNECTOR_GONE,
+    CONNECTOR_BROKEN,
     PROTECTED_ABOVE,
     LIVE_PIECES_GONE,
     CHECKED_BESIDE,
@@ -107,7 +119,7 @@ mod tests {
     /// The premiere's notes are the last four, and no two notes say the same.
     #[test]
     fn the_notes_are_named_once_each_in_order() {
-        assert_eq!(NOTES[5..], PREMIERE_NOTES[..]);
+        assert_eq!(NOTES[8..], PREMIERE_NOTES[..]);
         for (i, note) in NOTES.iter().enumerate() {
             assert!(!NOTES[i + 1..].contains(note), "{note}");
         }

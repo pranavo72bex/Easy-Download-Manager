@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Options' rules, for every window: its six pages (B43) and the settings
+//! Options' rules, for every window: its seven pages (B43) and the settings
 //! each puts back with Restore defaults, the lists a person types as words,
 //! what OK keeps (only what Options changed, over what is in force now) and
 //! what it refuses, with the page to show the reason on. The pages' fields
@@ -27,17 +27,20 @@ pub enum Tab {
     Downloads,
     /// The expert settings, in one page: the connection's and the proxy's.
     Advanced,
+    /// The programs beside EDM that find or fetch a link's file.
+    Connectors,
     /// The Sign-ins page.
     SiteLogins,
 }
 
 /// Every page of Options, with the name it shows.
-pub const TABS: [(Tab, &str); 6] = [
+pub const TABS: [(Tab, &str); 7] = [
     (Tab::General, "General"),
     (Tab::FileTypes, "Browser"),
     (Tab::SaveTo, "Folders"),
     (Tab::Downloads, "Downloads"),
     (Tab::Advanced, "Advanced"),
+    (Tab::Connectors, "Connectors"),
     (Tab::SiteLogins, "Sign-ins"),
 ];
 
@@ -60,7 +63,7 @@ pub const CONNECTION_PRESETS: [(&str, u32); 5] = [
     ("Maximum (32)", 32),
 ];
 
-/// Options › Downloads' sound languages: the setting's value (a language tag)
+/// The sound languages of Options › Connectors › Video pages: the setting's value (a language tag)
 /// and the language's own name, untranslated, as the window's languages are named. The pop-up
 /// offers "The video’s own" (an empty value) above them.
 pub const SOUND_LANGUAGES: [(&str, &str); 16] = [
@@ -82,7 +85,7 @@ pub const SOUND_LANGUAGES: [(&str, &str); 16] = [
     ("nl", "Nederlands"),
 ];
 
-/// Where the sound language `value` stands in Options › Downloads' pop-up: 0 for the video's
+/// Where the sound language `value` stands in its pop-up: 0 for the video's
 /// own (empty), then each of [`SOUND_LANGUAGES`] in turn; none for a value the list lacks,
 /// which the pop-up shows as itself and keeps.
 pub fn sound_language_at(value: &str) -> Option<usize> {
@@ -95,7 +98,7 @@ pub fn sound_language_at(value: &str) -> Option<usize> {
         .map(|i| i + 1)
 }
 
-/// The sound language at `index` of Options › Downloads' pop-up, as [`sound_language_at`]
+/// The sound language at `index` of its pop-up, as [`sound_language_at`]
 /// counts: empty for the video's own; none past the list's end.
 pub fn sound_language_of(index: usize) -> Option<&'static str> {
     match index {
@@ -139,9 +142,42 @@ pub fn sound_words(event: &str) -> &'static str {
 
 /// The settings each tab of Options edits, by the names they are saved under:
 /// what its Restore defaults puts back. Sign-ins hold a person's own logins,
-/// which are not a default to go back to.
-pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
-    match tab {
+/// which are not a default to go back to. Those of videos and torrents are on the Connectors
+/// page, and on a phone, which has none, on the pages of downloads.
+pub fn tab_settings(tab: Tab) -> Vec<&'static str> {
+    let place = |on_a_phone| {
+        if cfg!(target_os = "android") {
+            on_a_phone
+        } else {
+            Tab::Connectors
+        }
+    };
+    let moved: [(Tab, &[&str]); 3] = [
+        (place(Tab::General), &["ask_panel_downloads"]),
+        (
+            place(Tab::Downloads),
+            &[
+                "prefer_h264",
+                "remux_ts",
+                "sound_language",
+                "stream_quality",
+                "subtitles",
+            ],
+        ),
+        (
+            place(Tab::Advanced),
+            &[
+                "peer_blocklist",
+                "torrent_hide_identity",
+                "torrent_no_upnp",
+                "torrent_share",
+                "torrent_share_minutes",
+                "torrent_share_ratio",
+                "torrent_upload_limit",
+            ],
+        ),
+    ];
+    let own: &[&str] = match tab {
         Tab::General => &[
             "language",
             "theme",
@@ -152,7 +188,6 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "mica",
             "show_complete",
             "watch_clipboard",
-            "ask_panel_downloads",
             "ask_caught_downloads",
             "offer_new_link",
             "lock_edm",
@@ -160,7 +195,13 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "double_click",
             "on_close",
         ],
-        Tab::FileTypes => &["catch"],
+        Tab::FileTypes => &[
+            "catch",
+            "click_n_load",
+            "computer",
+            "from_phone",
+            "phone_key",
+        ],
         Tab::SaveTo => &[
             "categorize",
             "category_folders",
@@ -178,15 +219,10 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "not_roaming",
             "on_complete",
             "on_metered",
-            "prefer_h264",
             "queue_limits",
             "queue_starts",
             "recheck_hours",
-            "remux_ts",
-            "sound_language",
             "start_queue_on_launch",
-            "stream_quality",
-            "subtitles",
             "watch_folder",
             "wifi_only",
         ],
@@ -200,8 +236,13 @@ pub fn tab_settings(tab: Tab) -> &'static [&'static str] {
             "site_rules",
             "speed_limit",
         ],
-        Tab::SiteLogins => &[],
-    }
+        Tab::Connectors | Tab::SiteLogins => &[],
+    };
+    let moved = moved.iter().filter(|(place, _)| *place == tab);
+    own.iter()
+        .chain(moved.flat_map(|(_, keys)| *keys))
+        .copied()
+        .collect()
 }
 
 /// The settings in force now, with only the settings Options changed taken
@@ -307,9 +348,11 @@ pub fn restore_defaults(tab: Tab, draft: &Settings) -> Settings {
         return draft.clone();
     };
     for key in tab_settings(tab) {
-        if let Some(value) = fresh.get(*key) {
-            now.insert((*key).to_string(), value.clone());
-        }
+        match fresh.get(key) {
+            Some(value) => now.insert(key.to_string(), value.clone()),
+            // Some are saved only while they are on.
+            None => now.remove(key),
+        };
     }
     serde_json::from_value(serde_json::Value::Object(now)).unwrap_or_else(|_| draft.clone())
 }

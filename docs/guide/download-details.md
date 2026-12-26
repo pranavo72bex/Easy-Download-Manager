@@ -6,7 +6,7 @@ and whether it starts now or waits in a queue. It opens:
 - after **OK** in [Add URL](add-url.md);
 - for a download your browser hands over, when **Options › General › Ask
   where to save browser downloads** is on, and for a video from a page
-  when **Ask where to save videos** is on;
+  when **Options › Connectors › Video pages › Ask where to save videos** is on;
 - for a link you copy, when **Options › General › Offer to download links
   I copy** is on and you click **Download** on the offer above the list
   (or at once, with **Take a copied link at once, without offering it
@@ -42,21 +42,12 @@ says **From** and the browser's name. With several addresses it says **and
 - **Quality:** for a video page or a YouTube video. It says "Reading the
   video's qualities…" and then shows each quality as a button, with its
   size where known ("1080p MP4" over "275.0 MB"; "Sound only" for the
-  sound alone). The one picked at first follows **Options › Downloads ›
-  Video quality**. For a download the browser's video panel handed over,
+  sound alone). The one picked at first follows **Options › Connectors ›
+  Video pages › Video quality**. For a download the browser's video panel handed over,
   where the window lists no qualities itself, this row shows the quality
   you picked in the panel. If the page turns out to hold
   several videos, Download details closes and [Playlist](playlist.md)
   opens instead.
-- **Part:** shown for a YouTube video, for a download the browser handed
-  over, or when a part is already asked for.
-  - **Only a part of the video:** tick it and give **from** and **to** as
-    minutes and seconds (`m:ss`, such as 4:10 and 4:45).
-  - Where the link starts partway in, the row says "This link starts at
-    …" with a **From …** button, which ticks the box and fills **from**.
-  - **Shape** (with a part): **As it is**, **Vertical 9:16** or **Square
-    1:1**.
-  - **Part as** (where the part can be made a GIF): **Video** or **GIF**.
 - **Size:** "Checking…" while EDM asks the server, then the size and the
   free space where it is going ("12.4 MB · 80.1 GB free"). It turns to the
   warning colour when the file will not fit. A video page says "Known once

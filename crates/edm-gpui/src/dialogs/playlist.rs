@@ -427,7 +427,7 @@ fn open_now(view: WeakEntity<Downloads>, url: String, read: Option<Playlist>, cx
     let queues = backend.queues();
     let (width, height) = crate::widgets::native::WindowSize::Playlist.here();
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -489,10 +489,12 @@ fn open_now(view: WeakEntity<Downloads>, url: String, read: Option<Playlist>, cx
             crate::widgets::native::close_is_cancel(&playlist, window, cx);
             cx.new(|cx| gpui_component::Root::new(playlist, window, cx))
         },
+        move |opened, _| {
+            if let Err(e) = opened {
+                edm_core::note!(error, "edm-gpui: Playlist could not be opened: {e}");
+            }
+        },
     );
-    if let Err(e) = opened {
-        edm_core::note!(error, "edm-gpui: Playlist could not be opened: {e}");
-    }
 }
 
 impl crate::widgets::native::CloseButton for PlaylistWindow {

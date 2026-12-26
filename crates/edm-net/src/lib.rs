@@ -37,6 +37,8 @@ pub mod decode;
 
 pub mod dns;
 
+pub mod env;
+
 pub mod error;
 
 pub mod hex;
@@ -68,6 +70,8 @@ pub mod second_path;
 pub mod trust;
 
 pub mod wipe;
+/// YouTube's addresses, and where it is.
+pub mod youtube;
 
 /// The tests' logins and secrets, never written in the code.
 #[cfg(test)]

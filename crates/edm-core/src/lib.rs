@@ -28,6 +28,7 @@ pub use edm_net::clock;
 pub use edm_net::contacted;
 
 mod checksum;
+pub mod connectors;
 pub mod sandbox;
 
 pub(crate) use edm_net::only_through;
@@ -53,12 +54,12 @@ pub mod lookalike;
 mod engine_config;
 
 // Every `EDM_` switch of the environment, in one table, and the one way to read one.
-pub mod env;
+pub use edm_net::env;
 
 // A file-storage service's share address, turned into the file's.
 
 // The video a web page carries, read from the page, for any site (the maintainer, 2026-11-21).
-pub mod pagemedia;
+mod pagemedia;
 
 pub use edm_media::fmp4;
 
@@ -206,9 +207,9 @@ pub use download::{
     download, download_reporting, free_name, free_space, is_plain_internet,
     most_part_writes_at_once, names_a_document, nth_free_name, nth_free_name_with,
     read_not_written, slow_part_writes_to, thrashing_part_writes_at, Finished, HostLimit, Options,
-    Room, Update, CHECKED_BESIDE, CHECKED_BESIDE_PLAIN, LIVE_PIECES_GONE, NOTES, PARTS_LEFT_OUT,
-    PREMIERE_IN_A_MOMENT, PREMIERE_IN_HOURS, PREMIERE_IN_MINUTES, PREMIERE_NOTES,
-    PREMIERE_NOT_BEGUN, PROTECTED_ABOVE,
+    Room, Update, CHECKED_BESIDE, CHECKED_BESIDE_PLAIN, CONNECTOR_BROKEN, CONNECTOR_GONE,
+    CONNECTOR_OFF, LIVE_PIECES_GONE, NOTES, PARTS_LEFT_OUT, PREMIERE_IN_A_MOMENT,
+    PREMIERE_IN_HOURS, PREMIERE_IN_MINUTES, PREMIERE_NOTES, PREMIERE_NOT_BEGUN, PROTECTED_ABOVE,
 };
 
 pub use download::same::{SameFile, SameFiles, SAME_FILE};

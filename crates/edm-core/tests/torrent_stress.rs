@@ -180,6 +180,10 @@ fn options(out: &Path) -> Options {
         server_dates: false,
         retry_wait: 0,
         same_files: None,
+        connectors: Some(common::connectors(out)),
+        target: None,
+        connector: None,
+        picked: None,
         frame_rate: None,
         caption: None,
         format: None,
@@ -358,7 +362,8 @@ async fn paths_outside_the_folder() {
     ];
     for (label, name, path) in hostile {
         let bytes = hostile_torrent(name, path);
-        edm_torrent::metainfo(&bytes).unwrap_or_else(|e| panic!("{label} is no torrent: {e:?}"));
+        librqbit::torrent_from_bytes(&bytes)
+            .unwrap_or_else(|e| panic!("{label} is no torrent: {e:?}"));
         let (_t, url) = file_url(&bytes);
         let base = tempdir();
         let out = base.path().join("out");

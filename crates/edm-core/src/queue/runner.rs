@@ -26,6 +26,13 @@ impl DownloadList {
             .any(|s| matches!(s.entry.state, State::Queued | State::Running))
     }
 
+    /// Whether a scheduler would find anything to do: a row running or in line, or one held for
+    /// the schedule, the download limit or a connector. The rows are walked only where they may
+    /// have changed since the last look.
+    pub async fn has_work(&self) -> bool {
+        self.inner.slots.lock().await.any_waits()
+    }
+
     /// Serves the queue until nothing is left running or waiting.
     ///
     /// Polled rather than event-driven: the states that make a download
@@ -97,8 +104,10 @@ impl DownloadList {
         }
         self.release_from_schedule().await;
 
+        let changed;
         let claimed: Vec<(Id, String, Control)> = {
             let mut slots = self.inner.slots.lock().await;
+            changed = self.look_at_connectors(&mut slots);
             let order = self.inner.order.lock().await;
 
             // A row paused or cancelled whose task has not yet let go still
@@ -180,6 +189,9 @@ impl DownloadList {
         };
 
         if claimed.is_empty() {
+            if changed {
+                self.save().await;
+            }
             return;
         }
         for (id, url, control) in claimed {
@@ -189,6 +201,25 @@ impl DownloadList {
             }
         }
         self.save().await;
+    }
+
+    /// Holds the rows in line whose connector cannot be asked, and puts back those held for one
+    /// that can be again. Whether there was any.
+    fn look_at_connectors(&self, slots: &mut HashMap<Id, Slot>) -> bool {
+        let mut changed = false;
+        for slot in slots.values_mut() {
+            let held = slot.entry.needs_connector && slot.entry.state == State::Paused;
+            if !held && slot.entry.state != State::Queued {
+                continue;
+            }
+            match self.waits_for_connector(&slot.entry) {
+                None if held => slot.requeue(),
+                Some(why) if !held || why != slot.entry.said => slot.wait_for_connector(why),
+                _ => continue,
+            }
+            changed = true;
+        }
+        changed
     }
 
     /// Stops everything the schedule is not letting run.
@@ -294,6 +325,7 @@ impl DownloadList {
                 // Compared before its body with what is already here.
                 let asks = inner.asks_same.load(Ordering::SeqCst);
                 options.same_files = same_files_for(asks, &slots, id);
+                options.connectors = inner.connectors.get().cloned();
             }
 
             // What an earlier run already staged, which the download limit
@@ -435,13 +467,17 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
     }
     options.save_name = slot.entry.save_name.clone();
     options.title_hint = slot.entry.title_hint.clone();
+    options.target = slot.entry.target;
+    options.connector = slot.entry.connector.clone();
     options.accept_page = slot.entry.accept_page;
     if slot.entry.slices > 0 {
         options.connections = slot.entry.slices as usize;
         options.slices_by_size = false;
     }
     // Its own limit as well as the one every download shares.
-    options.limiter = options.limiter.chained(&slot.own_limit);
+    let own_limit = crate::limit::Limiter::new(slot.entry.speed_limit.saturating_mul(crate::KB));
+    options.limiter = options.limiter.chained(&own_limit);
+    slot.own_limit = Some(Box::new(own_limit));
     // Sent as Referer where the row carries one, which is the
     // downloads a browser handed over.
     options.referrer = (!slot.entry.referrer.is_empty()).then(|| slot.entry.referrer.clone());
@@ -449,6 +485,7 @@ fn options_from_row(slot: &mut Slot, options: &mut Options, own_parts: &std::pat
     options.categories.site = crate::category::host_of(&slot.entry.url);
     options.sound = slot.entry.sound.clone();
     // The quality picked in the browser's panel, over the setting.
+    options.picked = slot.entry.quality.clone();
     if let Some(quality) = &slot.entry.quality {
         options.quality = crate::stream::Quality::named(quality);
         options.container = crate::stream::Quality::container_of(quality);
@@ -529,6 +566,15 @@ async fn watch_run(
             crate::download::Update::Note(said) => {
                 if slot.entry.said != said {
                     slot.entry_mut().said = said;
+                }
+            }
+            crate::download::Update::Targets { connector, names } => {
+                // Not where it was stopped meanwhile: its next run says so again.
+                if slot.entry.state == State::Running && slot.control.is(&this_run) {
+                    let first = Arc::clone(&slot.entry);
+                    drop(slots);
+                    queue.add_beside(&first, connector, names).await;
+                    continue;
                 }
             }
             crate::download::Update::Magnet(magnet) => {

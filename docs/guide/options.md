@@ -2,20 +2,21 @@
 
 Options holds EDM's settings. On macOS open it from **EDM › Settings…** or ⌘,
 (comma), as every Mac program's settings; on Windows and Linux from
-**Downloads › Options**, the toolbar's **Options** button, or Ctrl+, (comma). It has six pages, listed at
+**Downloads › Options**, the toolbar's **Options** button, or Ctrl+, (comma). It has seven pages, listed at
 its left (on a phone, a list of their own):
 
 - [General](options-general.md): language, looks, starting, sounds, pop-ups
   and the list.
-- [Browser](options-browser.md): which downloads EDM takes from your browser,
-  and who opens magnet links and `.torrent` files.
+- [Browser](options-browser.md): which downloads EDM takes from your browser.
 - [Folders](options-folders.md): where downloads are saved, and sorting
   them by kind.
 - [Downloads](options-downloads.md): connections, how many files at once,
-  video quality, queues and what happens when a download finishes.
+  queues and what happens when a download finishes.
 - [Advanced](options-advanced.md): the network (speed limit, attempts,
-  time-outs), sites with rules of their own, the proxy and
-  BitTorrent.
+  time-outs), sites with rules of their own and the proxy.
+- [Connectors](options-connectors.md): the programs that find or fetch a
+  link's file, with the settings of videos and torrents. A phone has no such
+  page: these are on General, Downloads and Advanced there.
 - [Sign-ins](options-sign-ins.md): a user and password for a site.
 
 ## Finding a setting

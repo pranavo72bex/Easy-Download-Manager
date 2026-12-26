@@ -76,8 +76,8 @@ site, Scheduler, Speed limiter, Options. It is held together like this:
   and Options, each checked for what it does.
 - **A control protocol** (`edm-desktop-base/src/run/control.rs`): `edm-gpui --control <port>` takes
   JSON lines on loopback with a private token, to list and run commands,
-  add downloads, run a batch of up to 256 steps, read the window back and
-  take screenshots. `--headless` runs EDM with no window at all, and
+  add downloads, wait for the list to change (`queue.wait`), run a batch of up to 256 steps,
+  read the window back and take screenshots. `--headless` runs EDM with no window at all, and
   `edm-gpui mcp` serves the same as tools to an AI client over the Model
   Context Protocol.
 - **A server zoo with a ratchet**: 31 ways real
@@ -253,8 +253,10 @@ registered with `--register`.
 
 The few programs of the system's own that EDM starts, each behind one named function in its
 crate's `platform` module, and why each is a program and not a call. EDM itself (the
-native host starting the window, Safari's relay starting the host), a program a person names (run
-when the queue is done or on a finished file, Open with's application) and a test's stand-in are
+native host starting the window, Safari's relay starting the host, its two connectors, which are
+EDM's own program with `--connector`), a program a person names (run when the queue is done or on a
+finished file, Open with's application, a connector of their own that is switched on: Python 3 or
+Node.js for its `.py` or `.js`, `connectors.md`) and a test's stand-in are
 not in this list.
 
 | Program | System | Function | What for | Why a program |
@@ -442,6 +444,17 @@ at once rather than at the next half-second poll), answers, and exits with
 the port the browser owns. It is one-way past `download.started`: the app's
 window is where the download is.
 
+**Links from the phone** (`edm-shell/src/from_phone.rs`; decided by the maintainer, 2026-12-25).
+Off at first; on, the computer listens on the home network (port 9667) and shows a random key of
+128 bits as letters, typed once on the phone. Every message is sealed with it (ChaCha20-Poly1305)
+and refused if seen before: the computer opens each connection with 16 random bytes that the
+sealed message must be bound to, so nothing sent earlier opens again. A phone can only add links,
+which go in through the inbox as the browser's do; it can never read the list, a file or a
+setting. Anything else is closed without an answer, and so is a peer outside the private address
+ranges. The phone keeps a link in Add URL until the computer has said it took it. Switching it
+off forgets the key. The key is kept as a password is, in the system's store
+where that works, and is in no exported settings and no backup.
+
 **Safari** (macOS) loads a web extension only from inside an app, and sends its
 native messages to that app's extension program rather than to a host. `scripts/safari-extension.sh`
 (`make build-safari`) puts `EDM Safari Extension.appex` into EDM.app/Contents/PlugIns: its
@@ -594,7 +607,7 @@ crates/                   the app's crates, one folder each (the workspace is th
     proxy.rs              routing downloads through a proxy
     checksum.rs           verifying a finished file against a published hash
     metalink.rs           reading a list of mirrors for one file
-    torrent.rs            magnets and .torrent files, through edm-torrent's session
+    torrent.rs            magnets and .torrent files, through the connector edm.torrent
     dash.rs               DASH manifests read by EDM: templates, lists, byte ranges, the picture
                           and sound chosen (the fetching is download/dash.rs)
     stream.rs             HLS playlists
@@ -688,12 +701,20 @@ extension that hands it the browser's downloads.
   video-page handling), and on macOS the allocator the GPUI window runs with
   (`memory`: large blocks go back to the system when freed). `crates/edm-js` is EDM's own
   JavaScript interpreter (YouTube's player checks, proxy scripts), of no dependencies;
-  edm-core runs its JavaScript there. `crates/edm-media` is EDM's own media code (the MP4, Matroska
+  edm-core runs its JavaScript there. `crates/edm-connector` is what a connector is to EDM (its ID,
+  its settings, which one a link goes to, what a reading says), proved with Kani. `crates/edm-connector-video` reads
+  YouTube's pages and lists, and any other site's page for the media it carries, as the connector `edm.video`: EDM's own program started with
+  `--connector edm.video`, which edm-core asks (`videopage/provider.rs`) and whose readings it
+  fetches. On Android and in the browser's host no program is started for it: it is linked in
+  (`connectors::set_linked`). edm-core itself does not depend on it. `crates/edm-media` is EDM's own media code (the MP4, Matroska
   and transport-stream writers, the MP3 and GIF encoders, the AAC and AV1 readers, subtitles):
   files in, files out, no sockets and no async runtime; edm-core keeps its paths
   (`edm_core::mp4mux`) and calls it off the runtime. `crates/edm-torrent` is the one crate that
-  names librqbit, BitTorrent's engine, behind EDM's own session, torrent and stats types;
-  edm-core's `torrent.rs` drives it. `crates/edm-net` is how EDM reaches a server: the HTTP client
+  names librqbit, BitTorrent's engine, behind EDM's own session, torrent and stats types.
+  `crates/edm-connector-torrent` drives it, as the connector `edm.torrent`: EDM's own program
+  started with `--connector edm.torrent` at the first torrent, which edm-core's `torrent.rs` asks.
+  On Android it is linked in (`connectors::set_linked_engine`). edm-core itself does not depend on
+  either. `crates/edm-net` is how EDM reaches a server: the HTTP client
   and its TLS, proxies and the proxy script, sign-ins, cookies, the speed ceiling, the stop flag
   and `Error`, re-exported by edm-core under their old names, and EDM's clock and calendar
   (`edm_core::clock`: the local time from the system, the dates servers and people write, read
@@ -738,7 +759,8 @@ extension that hands it the browser's downloads.
   from `assets/app-icons/` and `assets/macos/Info.plist`; its `Cargo.toml`
   holds EDM's version. What is not code is in one folder, `assets/`
   (the window's `icons/`, `app-icons/`, `i18n/`, `rules/`, `macos/`), and
-  `crates/edm-assets` compiles in what the program reads of it. The older
+  `crates/edm-assets` compiles in what the program reads of it, the words and the guide's
+  pages packed (gzip). The older
   egui window (`crates/edm-desktop`) was removed with its
   fonts and vendored patches on 2026-11-13.
   `crates/edm-safari` is the program of EDM's Safari extension (macOS), in

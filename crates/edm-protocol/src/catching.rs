@@ -92,6 +92,17 @@ pub struct CatchRules {
     /// (reference A lets its menu items be chosen).
     #[serde(alias = "hidden_menus", skip_serializing_if = "Vec::is_empty")]
     pub hidden_menus: Vec<String>,
+    /// The kinds of address, as `magnet`, that a connector switched on takes. The app fills it as
+    /// the browser asks; `None`, from an older app or in the settings file, says nothing.
+    #[serde(alias = "link_schemes", skip_serializing_if = "Option::is_none")]
+    pub link_schemes: Option<Vec<String>>,
+    /// The file types, as `torrent`, that a connector switched on takes; `None` as above.
+    #[serde(alias = "link_extensions", skip_serializing_if = "Option::is_none")]
+    pub link_extensions: Option<Vec<String>>,
+    /// The sites whose video panel is hidden, as the connector that reads them is off. The app
+    /// fills it as above.
+    #[serde(alias = "panel_off_hosts", skip_serializing_if = "Vec::is_empty")]
+    pub panel_off_hosts: Vec<String>,
 }
 
 /// The items EDM adds to the browser's right-click menu: id and words, as the extension makes
@@ -211,6 +222,9 @@ impl Default for CatchRules {
             sign_in_everywhere: false,
             off_browsers: Vec::new(),
             hidden_menus: Vec::new(),
+            link_schemes: None,
+            link_extensions: None,
+            panel_off_hosts: Vec::new(),
         }
     }
 }
@@ -246,6 +260,8 @@ pub enum Left {
     TooSmall,
     /// Not one of the file types the app catches.
     NotAFileType,
+    /// A torrent or a magnet link, and no connector that is on takes it.
+    NothingTakesIt,
 }
 
 impl Left {
@@ -256,6 +272,7 @@ impl Left {
             Left::SkippedHost => "that site is on EDM's list of sites to leave alone",
             Left::TooSmall => "smaller than EDM's minimum size to catch",
             Left::NotAFileType => "not one of the file types EDM catches",
+            Left::NothingTakesIt => "no connector that is on in EDM takes it",
         }
     }
 }
@@ -278,6 +295,14 @@ impl CatchRules {
             .off_browsers
             .iter()
             .any(|off| off.trim().eq_ignore_ascii_case(browser))
+    }
+
+    /// Whether the app wants a clicked magnet link.
+    pub fn takes_magnets(&self) -> Result<(), Left> {
+        match &self.link_schemes {
+            Some(taken) if !taken.iter().any(|one| one == "magnet") => Err(Left::NothingTakesIt),
+            _ => Ok(()),
+        }
     }
 
     /// Whether the app wants this download.
@@ -303,6 +328,19 @@ impl CatchRules {
         if skipped {
             return Err(Left::SkippedHost);
         }
+        // The name the browser chose, then the URL's, then what the server
+        // said it was sending: a `download?id=5` that is a PDF is still a PDF.
+        let kinds = [
+            extension_of(base_name(download.filename)),
+            extension_of(base_name(path_of(download.url))),
+            extension_for_mime(download.mime).map(str::to_string),
+        ];
+        let is = |kind: &str| kinds.iter().flatten().any(|one| one == kind);
+        if let Some(taken) = &self.link_extensions {
+            if is("torrent") && !taken.iter().any(|one| one == "torrent") {
+                return Err(Left::NothingTakesIt);
+            }
+        }
         if every_type {
             return Ok(());
         }
@@ -324,14 +362,10 @@ impl CatchRules {
         if wanted.is_empty() {
             return Ok(());
         }
-        // The name the browser chose, then the URL's, then what the server
-        // said it was sending: a `download?id=5` that is a PDF is still a PDF.
-        let kinds = [
-            extension_of(base_name(download.filename)),
-            extension_of(base_name(path_of(download.url))),
-            extension_for_mime(download.mime).map(str::to_string),
-        ];
-        if kinds.iter().flatten().any(|kind| wanted.contains(kind)) {
+        // A person's connector adds its types to the list they chose; `torrent` is on that list or
+        // was taken off it by them.
+        let mut added = self.link_extensions.iter().flatten();
+        if wanted.iter().any(|kind| is(kind)) || added.any(|kind| kind != "torrent" && is(kind)) {
             Ok(())
         } else {
             Err(Left::NotAFileType)

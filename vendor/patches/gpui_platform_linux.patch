@@ -1,0 +1,904 @@
+dm's change to gpui_platform_linux 0.3.0 (crates.io, Apache-2.0: Zed's own crate),
+applied to the published crate with Cargo.lock, .cargo_vcs_info.json and
+.cargo-ok removed first. Made again by `cargo xtask vendor`; explained in
+vendor/README.md. Each change in the code is marked `dm(<tag>):`, the
+tag its row in that file's table. The text before each file's section says
+what its hunks do, in order; git apply skips it.
+
+src/linux/wayland/client.rs:
+  1. wl-copy: a drag out of the window offers a copy only, not a move.
+  2. links: a dropped line that is not a file's address (a link dragged from
+     a browser) is handed on as the "path" it says; upstream dropped it.
+
+src/linux/x11/client.rs:
+  1. x11-drag-out: the `_DM_DRAG_ENDED` message ends GPUI's drag.
+  2. x11-drop-all: the drop's data read whole, in pieces (upstream read its
+     first 4 KiB); links as in wayland/client.rs.
+
+src/linux/x11/drag_out.rs (new):
+  1. x11-drag-out: XDND spoken as a drag's source, on a connection and a
+     thread of its own, handing the files over as `text/uri-list`.
+
+src/linux/x11/window.rs:
+  1. x11-drag-out: the `_DM_DRAG_ENDED` atom.
+  2. x11-place: where a configure event resized the window, its place is
+     asked of the X server.
+  3. x11-a11y: `set_bounds` tells AccessKit where the window now is.
+  4. x11-a11y: `dm_a11y_bounds`, upstream's `a11y_update_window_bounds` body
+     moved where `set_bounds` and `a11y_init` can call it.
+  5. x11-drag-out: `can_start_external_drag` and `start_external_drag`.
+  6. x11-a11y: `a11y_init` tells AccessKit at once.
+  7. x11-a11y: `a11y_update_window_bounds` calls `dm_a11y_bounds`.
+  8. x11-insets: the size last asked, and whether the window manager adds the
+     frame's insets to it, kept by the window.
+  9. x11-insets: `set_bounds` sees a size answered with the insets added and
+     asks again without them.
+  10. x11-insets: `resize` asks for that much less from then on.
+
+src/linux/x11.rs:
+  1. x11-drag-out: the `drag_out` module.
+
+Also in wayland/client.rs, x11/client.rs, platform.rs and display_connection.rs:
+  theme: the app's own Light or Dark kept beside the desktop's look (the hunks
+  were in the copy and missing here until 2026-12-23).
+
+diff --git a/src/linux/display_connection.rs b/src/linux/display_connection.rs
+index d7849d0..ac25c88 100644
+--- a/src/linux/display_connection.rs
++++ b/src/linux/display_connection.rs
+@@ -154,6 +154,11 @@ impl DisplayConnection {
+         dispatch!(self, connection => connection.window_stack(), headless => None)
+     }
+ 
++    // dm(theme): the look in force, for every window open now.
++    pub(crate) fn set_appearance(&self) {
++        dispatch!(self, connection => connection.set_appearance(), headless => ())
++    }
++
+     pub(crate) fn set_cursor_style(&self, style: CursorStyle) {
+         dispatch!(self, connection => connection.set_cursor_style(style), headless => ())
+     }
+diff --git a/src/linux/platform.rs b/src/linux/platform.rs
+index f5d8bcc..a0ae0cb 100644
+--- a/src/linux/platform.rs
++++ b/src/linux/platform.rs
+@@ -89,6 +89,11 @@ pub(crate) struct LinuxCommon {
+     pub(crate) foreground_executor: ForegroundExecutor,
+     pub(crate) text_system: Arc<dyn PlatformTextSystem>,
+     pub(crate) appearance: WindowAppearance,
++    // dm(theme): the desktop's own look (the portal's colour scheme), and the one the app chose
++    // (`Platform::set_window_appearance`), which wins over it while it is set. Upstream left
++    // the choice unset on Linux, so Options' Light and Dark did nothing there.
++    pub(crate) system_appearance: WindowAppearance,
++    pub(crate) chosen_appearance: Option<WindowAppearance>,
+     pub(crate) auto_hide_scrollbars: bool,
+     pub(crate) button_layout: WindowButtonLayout,
+     pub(crate) text_scale_factor: f32,
+@@ -140,6 +145,8 @@ impl LinuxCommon {
+             foreground_executor: ForegroundExecutor::new(dispatcher),
+             text_system,
+             appearance: WindowAppearance::Light,
++            system_appearance: WindowAppearance::Light,
++            chosen_appearance: None,
+             auto_hide_scrollbars: false,
+             button_layout: WindowButtonLayout::linux_default(),
+             text_scale_factor: 1.0,
+@@ -1149,6 +1156,16 @@ impl Platform for LinuxPlatform {
+         self.with_common(|common| common.appearance)
+     }
+ 
++    // dm(theme): the look the app chose, or none for the desktop's: every window takes it now,
++    // and a window opened later takes it from `common.appearance`.
++    fn set_window_appearance(&self, appearance: Option<WindowAppearance>) {
++        self.with_common(|common| {
++            common.chosen_appearance = appearance;
++            common.appearance = appearance.unwrap_or(common.system_appearance);
++        });
++        self.connection.borrow().set_appearance();
++    }
++
+     fn button_layout(&self) -> Option<WindowButtonLayout> {
+         Some(self.with_common(|common| common.button_layout))
+     }
+diff --git a/src/linux/wayland/client.rs b/src/linux/wayland/client.rs
+index 8b509e8..8890eeb 100644
+--- a/src/linux/wayland/client.rs
++++ b/src/linux/wayland/client.rs
+@@ -700,7 +700,10 @@ impl WaylandClientStatePtr {
+         let source =
+             data_device_manager.create_data_source(&state.globals.qh, DataSourceKind::Drag);
+         source.offer(FILE_LIST_MIME_TYPE.to_string());
+-        source.set_actions(DndAction::Copy | DndAction::Move);
++        // dm(wl-copy): copied, never moved: a file manager that takes a move would
++        // carry the download away from where dm saved it, and its row would
++        // say the file is gone (macOS offers outside the program a copy only).
++        source.set_actions(DndAction::Copy);
+         data_device.start_drag(Some(&source), surface, None, serial.as_raw());
+ 
+         state.external_drag = Some(ExternalDrag {
+@@ -1165,10 +1168,17 @@ impl WaylandConnection {
+                         if let Some(client) = client.0.upgrade() {
+                             let mut client = client.borrow_mut();
+ 
+-                            client.common.borrow_mut().appearance = appearance;
++                            // dm(theme): the desktop's look, shown unless the app chose one.
++                            let shown = {
++                                let mut common = client.common.borrow_mut();
++                                common.system_appearance = appearance;
++                                common.appearance =
++                                    common.chosen_appearance.unwrap_or(appearance);
++                                common.appearance
++                            };
+ 
+                             for window in client.windows.values_mut() {
+-                                window.set_appearance(appearance);
++                                window.set_appearance(shown);
+                             }
+                         }
+                     }
+@@ -1527,6 +1537,27 @@ impl WaylandConnection {
+         None
+     }
+ 
++    // dm(theme): the look the app chose, for every window open now: told at the event loop's
++    // next turn, outside the update that chose it, which a window's redraw would re-enter (as
++    // the Windows backend posts a message of its own). The look is read when that turn comes,
++    // not when it was asked for: the desktop's own word can arrive in between (the portal
++    // answering after the app said "the desktop's"), and the window kept the older one, light
++    // on a dark desktop while every dialog opened later was dark.
++    pub(crate) fn set_appearance(&self) {
++        let state = Rc::downgrade(&self.0);
++        let loop_handle = self.0.borrow().loop_handle.clone();
++        loop_handle.insert_idle(move |_| {
++            let Some(state) = state.upgrade() else {
++                return;
++            };
++            let appearance = state.borrow().common.borrow().appearance;
++            let windows: Vec<_> = state.borrow().windows.values().cloned().collect();
++            for mut window in windows {
++                window.set_appearance(appearance);
++            }
++        });
++    }
++
+     pub(crate) fn compositor_name(&self) -> &'static str {
+         "Wayland"
+     }
+@@ -2965,15 +2996,20 @@ impl Dispatch<wl_data_device::WlDataDevice, ()> for WaylandClientStatePtr {
+                                 }
+                             };
+ 
++                            // dm(links): a file's address becomes its path, as before;
++                            // any other address (a link dragged from a browser)
++                            // is handed on as the "path" it says, for the
++                            // application to read as a link. Upstream turned
++                            // every link away, and a drop of one did nothing.
+                             let paths: SmallVec<[_; 2]> = file_list
+                                 .lines()
+-                                .filter_map(|path| Url::parse(path).log_err())
+-                                .filter_map(|url| match url.to_file_path() {
+-                                    Ok(url) => Some(url),
+-                                    Err(()) => {
+-                                        log::error!("Failed turn {url:?} into a file path");
+-                                        None
+-                                    }
++                                .map(str::trim)
++                                .filter(|line| !line.is_empty() && !line.starts_with('#'))
++                                .map(|line| {
++                                    Url::parse(line)
++                                        .ok()
++                                        .and_then(|url| url.to_file_path().ok())
++                                        .unwrap_or_else(|| std::path::PathBuf::from(line))
+                                 })
+                                 .collect();
+                             let position = Point::new(x.into(), y.into());
+diff --git a/src/linux/x11.rs b/src/linux/x11.rs
+index f9b9727..f6820b1 100644
+--- a/src/linux/x11.rs
++++ b/src/linux/x11.rs
+@@ -1,6 +1,8 @@
+ mod client;
+ mod clipboard;
+ mod display;
++// dm(x11-drag-out): files dragged out of a window (desktop/vendor/README.md).
++mod drag_out;
+ mod event;
+ mod window;
+ mod xim_handler;
+diff --git a/src/linux/x11/client.rs b/src/linux/x11/client.rs
+index 044fee8..82153af 100644
+--- a/src/linux/x11/client.rs
++++ b/src/linux/x11/client.rs
+@@ -610,9 +610,15 @@ impl X11Client {
+                     };
+                     match event {
+                         XDPEvent::WindowAppearance(appearance) => {
+-                            client.with_common(|common| common.appearance = appearance);
++                            // dm(theme): the desktop's look, shown unless the app chose one.
++                            let shown = client.with_common(|common| {
++                                common.system_appearance = appearance;
++                                common.appearance =
++                                    common.chosen_appearance.unwrap_or(appearance);
++                                common.appearance
++                            });
+                             for window in client.0.borrow_mut().windows.values_mut() {
+-                                window.window.set_appearance(appearance);
++                                window.window.set_appearance(shown);
+                             }
+                         }
+                         XDPEvent::ButtonLayout(layout_str) => {
+@@ -922,6 +928,12 @@ impl X11Client {
+                     return Some(());
+                 }
+ 
++                // dm(x11-drag-out): a drag out of this window is over (`drag_out`).
++                if event.type_ == self.0.borrow().atoms._DM_DRAG_ENDED {
++                    window.handle_input(PlatformInput::FileDrop(FileDropEvent::Ended));
++                    return Some(());
++                }
++
+                 let mut state = self.0.borrow_mut();
+                 if atom == state.atoms._NET_WM_SYNC_REQUEST {
+                     window.state.borrow_mut().last_sync_counter =
+@@ -1005,31 +1017,50 @@ impl X11Client {
+             Event::SelectionNotify(event) => {
+                 let window = self.get_window(event.requestor)?;
+                 let state = self.0.borrow_mut();
+-                let reply = get_reply(
+-                    || "Failed to get XDND_DATA",
+-                    state.xcb_connection.get_property(
+-                        false,
+-                        event.requestor,
+-                        state.atoms.XDND_DATA,
+-                        AtomEnum::ANY,
+-                        0,
+-                        1024,
+-                    ),
+-                )
+-                .log_err();
+-                let Some(reply) = reply else {
++                // dm(x11-drop-all): the whole of what was dropped, not its first 4 KiB (a
++                // drop of many links, or of a page's text, was cut short), in
++                // pieces until the server says nothing is left.
++                let mut value = Vec::new();
++                for _ in 0..64 {
++                    let Some(reply) = get_reply(
++                        || "Failed to get XDND_DATA",
++                        state.xcb_connection.get_property(
++                            false,
++                            event.requestor,
++                            state.atoms.XDND_DATA,
++                            AtomEnum::ANY,
++                            (value.len() / 4) as u32,
++                            16 * 1024,
++                        ),
++                    )
++                    .log_err() else {
++                        break;
++                    };
++                    value.extend_from_slice(&reply.value);
++                    if reply.bytes_after == 0 {
++                        break;
++                    }
++                }
++                if value.is_empty() {
+                     return Some(());
+-                };
+-                if let Ok(file_list) = str::from_utf8(&reply.value) {
++                }
++                {
++                    // A character cut in two loses itself, not the drop.
++                    let file_list = String::from_utf8_lossy(&value);
++                    // dm(links): a file's address becomes its path, as before; any
++                    // other line (a link dragged from a browser, offered as
++                    // `text/uri-list` or as text) is handed on as the "path"
++                    // it says, for the application to read as a link. Upstream
++                    // turned every link away, and a drop of one did nothing.
+                     let paths: SmallVec<[_; 2]> = file_list
+                         .lines()
+-                        .filter_map(|path| Url::parse(path).log_err())
+-                        .filter_map(|url| match url.to_file_path() {
+-                            Ok(url) => Some(url),
+-                            Err(()) => {
+-                                log::error!("Failed turn {url:?} into a file path");
+-                                None
+-                            }
++                        .map(str::trim)
++                        .filter(|line| !line.is_empty() && !line.starts_with('#'))
++                        .map(|line| {
++                            Url::parse(line)
++                                .ok()
++                                .and_then(|url| url.to_file_path().ok())
++                                .unwrap_or_else(|| std::path::PathBuf::from(line))
+                         })
+                         .collect();
+                     let input = PlatformInput::FileDrop(FileDropEvent::Entered {
+@@ -1896,6 +1927,32 @@ impl X11Client {
+         })
+     }
+ 
++    // dm(theme): the look the app chose, for every window open now: told at the event loop's
++    // next turn, outside the update that chose it, which a window's redraw would re-enter (as
++    // the Windows backend posts a message of its own). The look is read when that turn comes,
++    // not when it was asked for: the desktop's own word can arrive in between (the portal
++    // answering after the app said "the desktop's"), and the window kept the older one, light
++    // on a dark desktop while every dialog opened later was dark.
++    pub(crate) fn set_appearance(&self) {
++        let state = Rc::downgrade(&self.0);
++        let loop_handle = self.0.borrow().loop_handle.clone();
++        loop_handle.insert_idle(move |_| {
++            let Some(state) = state.upgrade() else {
++                return;
++            };
++            let appearance = state.borrow().common.borrow().appearance;
++            let windows: Vec<_> = state
++                .borrow()
++                .windows
++                .values()
++                .map(|window| window.window.clone())
++                .collect();
++            for mut window in windows {
++                window.set_appearance(appearance);
++            }
++        });
++    }
++
+     pub(crate) fn window_stack(&self) -> Option<Vec<AnyWindowHandle>> {
+         let state = self.0.borrow();
+         let root = state.xcb_connection.setup().roots[state.x_root_index].root;
+diff --git a/src/linux/x11/drag_out.rs b/src/linux/x11/drag_out.rs
+new file mode 100644
+index 0000000..c3b55eb
+--- /dev/null
++++ b/src/linux/x11/drag_out.rs
+@@ -0,0 +1,328 @@
++// dm(x11-drag-out): files dragged out of a window on X11, into a file manager, a mail or a
++// chat (`PlatformWindow::start_external_drag`, which upstream has on macOS and
++// Wayland only). XDND is spoken as the drag's source on a connection of its
++// own, on a thread of its own, so the window's event loop goes on drawing
++// while the pointer is out: the press's grab the window's connection holds is
++// let go of, the pointer taken on the root window, the window under it told a
++// file is coming and asked whether it takes one, and on release it is handed
++// the files as `text/uri-list`. When the drag is over, the window that started
++// it is sent `_DM_DRAG_ENDED`, which the client turns into
++// `FileDropEvent::Ended`, as the other systems end a platform drag.
++
++use std::time::{Duration, Instant};
++
++use gpui::FileDragPaths;
++use x11rb::{
++    CURRENT_TIME, NONE,
++    connection::Connection,
++    protocol::{
++        Event,
++        xinput::ConnectionExt as _,
++        xproto::{
++            self, AtomEnum, ClientMessageEvent, ConnectionExt as _, CreateWindowAux, EventMask,
++            GrabMode, GrabStatus, PropMode, SelectionNotifyEvent, WindowClass,
++        },
++    },
++    wrapper::ConnectionExt as _,
++    xcb_ffi::XCBConnection,
++};
++
++/// The master pointer, whose XInput 2 grab the press that began the drag
++/// holds on the window's connection.
++const MASTER_POINTER: u16 = 2;
++
++/// The `text/uri-list` a drop hands over: each file as a `file://` address.
++pub(crate) fn uri_list(paths: &FileDragPaths) -> String {
++    paths
++        .entries()
++        .iter()
++        .filter_map(|(path, _)| url::Url::from_file_path(path).ok())
++        .fold(String::new(), |mut list, url| {
++            list.push_str(url.as_str());
++            list.push_str("\r\n");
++            list
++        })
++}
++
++/// Starts the drag of `list` out of `from`, whose connection `window_xcb`
++/// holds the press's grab. False when the display cannot be reached, so the
++/// drag stays inside the window.
++pub(crate) fn start(window_xcb: &XCBConnection, from: xproto::Window, list: String) -> bool {
++    if list.is_empty() {
++        return false;
++    }
++    let Ok((conn, screen)) = XCBConnection::connect(None) else {
++        log::warn!("drag out: the display could not be reached");
++        return false;
++    };
++    // Both grabs the press made: the core pointer's and XInput 2's.
++    window_xcb.ungrab_pointer(CURRENT_TIME).ok();
++    window_xcb
++        .xinput_xi_ungrab_device(CURRENT_TIME, MASTER_POINTER)
++        .ok();
++    window_xcb.flush().ok();
++    std::thread::Builder::new()
++        .name("drag-out".into())
++        .spawn(move || {
++            if let Err(e) = drag(&conn, screen, &list) {
++                log::warn!("drag out: {e}");
++            }
++            ended(&conn, from);
++        })
++        .is_ok()
++}
++
++/// Tells the window the drag began in that it is over.
++fn ended(conn: &XCBConnection, to: xproto::Window) {
++    let Ok(atom) = atom(conn, "_DM_DRAG_ENDED") else {
++        return;
++    };
++    send(conn, to, atom, [0; 5]).ok();
++}
++
++type Failure = Box<dyn std::error::Error>;
++
++fn atom(conn: &XCBConnection, name: &str) -> Result<u32, Failure> {
++    Ok(conn.intern_atom(false, name.as_bytes())?.reply()?.atom)
++}
++
++struct Atoms {
++    aware: u32,
++    selection: u32,
++    enter: u32,
++    leave: u32,
++    position: u32,
++    status: u32,
++    drop: u32,
++    finished: u32,
++    copy: u32,
++    uri_list: u32,
++}
++
++fn atoms(conn: &XCBConnection) -> Result<Atoms, Failure> {
++    Ok(Atoms {
++        aware: atom(conn, "XdndAware")?,
++        selection: atom(conn, "XdndSelection")?,
++        enter: atom(conn, "XdndEnter")?,
++        leave: atom(conn, "XdndLeave")?,
++        position: atom(conn, "XdndPosition")?,
++        status: atom(conn, "XdndStatus")?,
++        drop: atom(conn, "XdndDrop")?,
++        finished: atom(conn, "XdndFinished")?,
++        copy: atom(conn, "XdndActionCopy")?,
++        uri_list: atom(conn, "text/uri-list")?,
++    })
++}
++
++/// The XDND-aware window under the pointer, and its protocol version: down
++/// from the root through the windows the point is in, to the first that
++/// says it takes drops (a window manager's frame does not; the program's
++/// window inside it does).
++fn target_at(
++    conn: &XCBConnection,
++    root: u32,
++    skip: u32,
++    x: i16,
++    y: i16,
++    aware: u32,
++) -> Option<(u32, u32)> {
++    let mut window = root;
++    for _ in 0..16 {
++        if window != root && window != skip {
++            let version = conn
++                .get_property(false, window, aware, AtomEnum::ATOM, 0, 1)
++                .ok()?
++                .reply()
++                .ok()?;
++            if let Some(v) = version.value32().and_then(|mut v| v.next()) {
++                return Some((window, v));
++            }
++        }
++        let child = conn
++            .translate_coordinates(root, window, x, y)
++            .ok()?
++            .reply()
++            .ok()?
++            .child;
++        if child == NONE {
++            return None;
++        }
++        window = child;
++    }
++    None
++}
++
++fn send(conn: &XCBConnection, to: u32, kind: u32, data: [u32; 5]) -> Result<(), Failure> {
++    let event = ClientMessageEvent::new(32, to, kind, data);
++    conn.send_event(false, to, EventMask::NO_EVENT, event)?;
++    conn.flush()?;
++    Ok(())
++}
++
++fn drag(conn: &XCBConnection, screen: usize, list: &str) -> Result<(), Failure> {
++    let root = conn.setup().roots.get(screen).ok_or("no screen")?.root;
++    let atoms = atoms(conn)?;
++    let source = conn.generate_id()?;
++    conn.create_window(
++        0,
++        source,
++        root,
++        -10,
++        -10,
++        1,
++        1,
++        0,
++        WindowClass::INPUT_ONLY,
++        0,
++        &CreateWindowAux::new().override_redirect(1),
++    )?;
++    conn.map_window(source)?;
++    conn.set_selection_owner(source, atoms.selection, CURRENT_TIME)?;
++    // The pointer, for as long as the drag lasts; the window's grab was let
++    // go of just before, and that may take a moment to land.
++    let mut grabbed = false;
++    for _ in 0..50 {
++        let reply = conn
++            .grab_pointer(
++                false,
++                root,
++                EventMask::POINTER_MOTION | EventMask::BUTTON_RELEASE,
++                GrabMode::ASYNC,
++                GrabMode::ASYNC,
++                NONE,
++                NONE,
++                CURRENT_TIME,
++            )?
++            .reply()?;
++        if reply.status == GrabStatus::SUCCESS {
++            grabbed = true;
++            break;
++        }
++        std::thread::sleep(Duration::from_millis(10));
++    }
++    if !grabbed {
++        conn.destroy_window(source)?;
++        conn.flush()?;
++        return Err("the pointer could not be taken".into());
++    }
++    let _ = conn.grab_keyboard(false, root, CURRENT_TIME, GrabMode::ASYNC, GrabMode::ASYNC);
++    conn.flush()?;
++
++    let mut target: Option<(u32, u32)> = None;
++    let mut accepted = false;
++    let mut waiting = false;
++    let mut dropped = false;
++    let mut finished = false;
++    let started = Instant::now();
++    let mut drop_at: Option<Instant> = None;
++    loop {
++        // Bounded: a drag held for minutes, or a target that never says it
++        // is done, ends the drag rather than holding the pointer.
++        if started.elapsed() > Duration::from_secs(300)
++            || drop_at.is_some_and(|at| at.elapsed() > Duration::from_secs(5))
++            || finished
++        {
++            break;
++        }
++        let Some(event) = conn.poll_for_event()? else {
++            std::thread::sleep(Duration::from_millis(5));
++            continue;
++        };
++        match event {
++            Event::MotionNotify(e) if !dropped => {
++                let under = target_at(conn, root, source, e.root_x, e.root_y, atoms.aware);
++                if under.map(|t| t.0) != target.map(|t| t.0) {
++                    if let Some((old, _)) = target {
++                        send(conn, old, atoms.leave, [source, 0, 0, 0, 0])?;
++                    }
++                    target = under;
++                    accepted = false;
++                    waiting = false;
++                    if let Some((new, version)) = target {
++                        let version = version.min(5);
++                        send(
++                            conn,
++                            new,
++                            atoms.enter,
++                            [source, version << 24, atoms.uri_list, 0, 0],
++                        )?;
++                    }
++                }
++                if let Some((window, _)) = target
++                    && !waiting
++                {
++                    let at = ((e.root_x as u32) << 16) | (e.root_y as u16 as u32);
++                    send(
++                        conn,
++                        window,
++                        atoms.position,
++                        [source, 0, at, e.time, atoms.copy],
++                    )?;
++                    waiting = true;
++                }
++            }
++            Event::ClientMessage(e) if e.type_ == atoms.status => {
++                let data = e.data.as_data32();
++                accepted = data.get(1).is_some_and(|f| f & 1 == 1);
++                waiting = false;
++            }
++            Event::ClientMessage(e) if e.type_ == atoms.finished => {
++                finished = true;
++            }
++            Event::ButtonRelease(e) if !dropped => match target {
++                Some((window, _)) if accepted => {
++                    send(conn, window, atoms.drop, [source, 0, e.time, 0, 0])?;
++                    dropped = true;
++                    drop_at = Some(Instant::now());
++                    // The pointer goes back while the target asks.
++                    conn.ungrab_pointer(CURRENT_TIME)?;
++                    conn.ungrab_keyboard(CURRENT_TIME)?;
++                    conn.flush()?;
++                }
++                Some((window, _)) => {
++                    send(conn, window, atoms.leave, [source, 0, 0, 0, 0])?;
++                    break;
++                }
++                None => break,
++            },
++            // Escape: the drag is called off.
++            Event::KeyPress(e) if !dropped && e.detail == 9 => {
++                if let Some((window, _)) = target {
++                    send(conn, window, atoms.leave, [source, 0, 0, 0, 0])?;
++                }
++                break;
++            }
++            Event::SelectionRequest(e) if e.selection == atoms.selection => {
++                let property = if e.target == atoms.uri_list {
++                    conn.change_property8(
++                        PropMode::REPLACE,
++                        e.requestor,
++                        e.property,
++                        atoms.uri_list,
++                        list.as_bytes(),
++                    )?;
++                    e.property
++                } else {
++                    NONE
++                };
++                let reply = SelectionNotifyEvent {
++                    response_type: xproto::SELECTION_NOTIFY_EVENT,
++                    sequence: 0,
++                    time: e.time,
++                    requestor: e.requestor,
++                    selection: e.selection,
++                    target: e.target,
++                    property,
++                };
++                conn.send_event(false, e.requestor, EventMask::NO_EVENT, reply)?;
++                conn.flush()?;
++            }
++            _ => {}
++        }
++    }
++    let _ = conn.ungrab_pointer(CURRENT_TIME);
++    let _ = conn.ungrab_keyboard(CURRENT_TIME);
++    let _ = conn.destroy_window(source);
++    let _ = conn.flush();
++    Ok(())
++}
+diff --git a/src/linux/x11/window.rs b/src/linux/x11/window.rs
+index f86d609..e71dfcf 100644
+--- a/src/linux/x11/window.rs
++++ b/src/linux/x11/window.rs
+@@ -83,6 +83,8 @@ x11rb::atom_manager! {
+         _GTK_FRAME_EXTENTS,
+         _GTK_EDGE_CONSTRAINTS,
+         _NET_CLIENT_LIST_STACKING,
++        // dm(x11-drag-out): a drag out of the window is over (`drag_out`).
++        _DM_DRAG_ENDED,
+     }
+ }
+ 
+@@ -290,6 +292,10 @@ pub struct X11WindowState {
+     edge_constraints: Option<EdgeConstraints>,
+     pub handle: AnyWindowHandle,
+     last_insets: [u32; 4],
++    // dm(x11-insets): the size last asked of the window manager, until it answers, and whether it answers
++    // with the frame's insets added.
++    asked_size: Option<(u32, u32)>,
++    adds_insets: bool,
+     accesskit_adapter: Option<accesskit_unix::Adapter>,
+ }
+ 
+@@ -858,6 +864,8 @@ impl X11WindowState {
+                 client_side_decorations_supported,
+                 decorations: WindowDecorations::Server,
+                 last_insets: [0, 0, 0, 0],
++                asked_size: None,
++                adds_insets: false,
+                 edge_constraints: None,
+                 accesskit_adapter: None,
+                 counter_id: sync_request_counter,
+@@ -1314,6 +1322,31 @@ impl X11WindowStatePtr {
+     pub fn set_bounds(&self, bounds: Bounds<i32>) -> anyhow::Result<()> {
+         let (is_resize, content_size, scale_factor) = {
+             let mut state = self.state.borrow_mut();
++            // dm(x11-insets): COSMIC under XWayland makes a window the size asked for plus its
++            // `_GTK_FRAME_EXTENTS`. A dialog fitted to what it holds asked again from that and
++            // grew without end. Seen once, that much less is asked for, now and from here on.
++            let got = (bounds.size.width as u32, bounds.size.height as u32);
++            let was = state.bounds.size.to_device_pixels(state.scale_factor);
++            if got != (was.width.0 as u32, was.height.0 as u32) {
++                if let Some((width, height)) = state.asked_size.take() {
++                    let [left, right, top, bottom] = state.last_insets;
++                    let (x, y) = (left + right, top + bottom);
++                    if x > 0 && y > 0 && got == (width + x, height + y) {
++                        state.adds_insets = true;
++                        check_reply(
++                            || "X11 ConfigureWindow without the insets failed.",
++                            self.xcb.configure_window(
++                                self.x_window,
++                                &xproto::ConfigureWindowAux::new()
++                                    .width(width.saturating_sub(x).max(1))
++                                    .height(height.saturating_sub(y).max(1)),
++                            ),
++                        )
++                        .log_err();
++                        xcb_flush(&self.xcb);
++                    }
++                }
++            }
+             let bounds = bounds.map(|f| px(f as f32 / state.scale_factor));
+ 
+             let is_resize = bounds.size.width != state.bounds.size.width
+@@ -1323,6 +1356,20 @@ impl X11WindowStatePtr {
+             // because it contains wrong values.
+             if is_resize {
+                 state.bounds.size = bounds.size;
++                // dm(x11-place): where the window now stands, asked of the X server: a
++                // window manager that moves a window as it resizes it (openbox,
++                // keeping it on the screen) left the old origin here, and a
++                // screen reader and every click aimed from it missed by as much.
++                if let Ok(Ok(at)) = self
++                    .xcb
++                    .translate_coordinates(self.x_window, state.x_root_window, 0, 0)
++                    .map(|cookie| cookie.reply())
++                {
++                    state.bounds.origin = Point {
++                        x: px(at.dst_x as f32 / state.scale_factor),
++                        y: px(at.dst_y as f32 / state.scale_factor),
++                    };
++                }
+             } else {
+                 state.bounds = bounds;
+             }
+@@ -1341,6 +1388,11 @@ impl X11WindowStatePtr {
+             result
+         };
+ 
++        // dm(x11-a11y): AccessKit is told where the window now is, so a screen reader
++        // finds each control on the screen, not as if the window stood at
++        // its top-left corner (nothing called `a11y_update_window_bounds`).
++        self.dm_a11y_bounds();
++
+         let mut callbacks = self.callbacks.borrow_mut();
+         if let Some(ref mut fun) = callbacks.resize {
+             fun(content_size, scale_factor)
+@@ -1365,6 +1417,37 @@ impl X11WindowStatePtr {
+         }
+     }
+ 
++    /// dm(x11-a11y): the window's frame and inside, on the screen, told to AccessKit.
++    pub(crate) fn dm_a11y_bounds(&self) {
++        let mut state = self.state.borrow_mut();
++        let scale = state.scale_factor;
++        let bounds = state.bounds;
++        let [left, right, top, bottom] = state.last_insets;
++
++        let x = f32::from(bounds.origin.x);
++        let y = f32::from(bounds.origin.y);
++        let width = f32::from(bounds.size.width);
++        let height = f32::from(bounds.size.height);
++
++        let outer = accesskit::Rect {
++            x0: (x * scale) as f64,
++            y0: (y * scale) as f64,
++            x1: ((x + width) * scale) as f64,
++            y1: ((y + height) * scale) as f64,
++        };
++
++        let inner = accesskit::Rect {
++            x0: (x * scale) as f64 + left as f64,
++            y0: (y * scale) as f64 + top as f64,
++            x1: ((x + width) * scale) as f64 - right as f64,
++            y1: ((y + height) * scale) as f64 - bottom as f64,
++        };
++
++        if let Some(adapter) = state.accesskit_adapter.as_mut() {
++            adapter.set_root_window_bounds(outer, inner);
++        }
++    }
++
+     pub fn set_active(&self, focus: bool) {
+         let callback = self.callbacks.borrow_mut().active_status_change.take();
+         if let Some(mut fun) = callback {
+@@ -1467,10 +1550,19 @@ impl PlatformWindow for X11Window {
+     }
+ 
+     fn resize(&mut self, size: Size<Pixels>) {
+-        let state = self.0.state.borrow();
++        let mut state = self.0.state.borrow_mut();
+         let size = size.to_device_pixels(state.scale_factor);
+-        let width = size.width.0 as u32;
+-        let height = size.height.0 as u32;
++        let mut width = size.width.0 as u32;
++        let mut height = size.height.0 as u32;
++        // dm(x11-insets): a window manager that adds the insets (`set_bounds`) is asked for that much less.
++        if state.adds_insets {
++            let [left, right, top, bottom] = state.last_insets;
++            width = width.saturating_sub(left + right).max(1);
++            height = height.saturating_sub(top + bottom).max(1);
++            state.asked_size = None;
++        } else {
++            state.asked_size = Some((width, height));
++        }
+ 
+         check_reply(
+             || {
+@@ -1859,6 +1951,17 @@ impl PlatformWindow for X11Window {
+         .log_err();
+     }
+ 
++    // dm(x11-drag-out): files dragged out of the window (`drag_out`); upstream offers it
++    // on macOS and Wayland only.
++    fn can_start_external_drag(&self) -> bool {
++        true
++    }
++
++    fn start_external_drag(&self, payload: &gpui::ExternalDragPayload) -> bool {
++        let gpui::ExternalDragPayload::Files(paths) = payload;
++        super::drag_out::start(&self.0.xcb, self.0.x_window, super::drag_out::uri_list(paths))
++    }
++
+     fn start_window_move(&self) {
+         const MOVERESIZE_MOVE: u32 = 8;
+         self.send_moveresize(MOVERESIZE_MOVE).log_err();
+@@ -2028,6 +2131,8 @@ impl PlatformWindow for X11Window {
+             accesskit_unix::Adapter::new(activation_handler, action_handler, deactivation_handler);
+ 
+         self.0.state.borrow_mut().accesskit_adapter = Some(adapter);
++        // dm(x11-a11y): from the start, not only after the window first moves.
++        self.0.dm_a11y_bounds();
+     }
+ 
+     fn a11y_tree_update(&self, tree_update: accesskit::TreeUpdate) {
+@@ -2038,33 +2143,8 @@ impl PlatformWindow for X11Window {
+     }
+ 
+     fn a11y_update_window_bounds(&self) {
+-        let mut state = self.0.state.borrow_mut();
+-        let scale = state.scale_factor;
+-        let bounds = state.bounds;
+-        let [left, right, top, bottom] = state.last_insets;
+-
+-        let x = f32::from(bounds.origin.x);
+-        let y = f32::from(bounds.origin.y);
+-        let width = f32::from(bounds.size.width);
+-        let height = f32::from(bounds.size.height);
+-
+-        let outer = accesskit::Rect {
+-            x0: (x * scale) as f64,
+-            y0: (y * scale) as f64,
+-            x1: ((x + width) * scale) as f64,
+-            y1: ((y + height) * scale) as f64,
+-        };
+-
+-        let inner = accesskit::Rect {
+-            x0: (x * scale) as f64 + left as f64,
+-            y0: (y * scale) as f64 + top as f64,
+-            x1: ((x + width) * scale) as f64 - right as f64,
+-            y1: ((y + height) * scale) as f64 - bottom as f64,
+-        };
+-
+-        if let Some(adapter) = state.accesskit_adapter.as_mut() {
+-            adapter.set_root_window_bounds(outer, inner);
+-        }
++        // dm(x11-a11y): shared with `set_bounds` and `a11y_init`.
++        self.0.dm_a11y_bounds();
+     }
+ }
+ 

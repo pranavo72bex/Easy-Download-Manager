@@ -80,7 +80,7 @@ pub fn choices(described: &str) -> Vec<Choice> {
             codec: f
                 .get("vcodec")
                 .and_then(|v| v.as_str())
-                .and_then(crate::youtube::codec_word),
+                .and_then(edm_media::asked::codec_word),
             hdr: f
                 .get("dynamic_range")
                 .and_then(|v| v.as_str())
@@ -235,11 +235,11 @@ impl Look {
             .and_then(|v| v.as_str())
             .and_then(|mime| mime.split_once("codecs="))
             .map(|(_, c)| c.trim_matches(|ch| ch == '"' || ch == '\'' || ch == ' '))
-            .and_then(crate::youtube::codec_word);
+            .and_then(edm_media::asked::codec_word);
         let hdr = f
             .pointer("/colorInfo/transferCharacteristics")
             .and_then(|v| v.as_str())
-            .is_some_and(crate::youtube::is_hdr_transfer);
+            .is_some_and(edm_media::asked::is_hdr_transfer);
         Look { codec, hdr }
     }
 
@@ -353,16 +353,7 @@ pub async fn list_choices_previewed(
         return Ok(list_from_reading(url, proxy, sign_in).await);
     }
     // Another site: no qualities from here, but the card its page names.
-    let client = match crate::proxy::route_for(proxy, url) {
-        Some(proxy) => reqwest::Proxy::all(proxy)
-            .and_then(|proxy| crate::builder().proxy(proxy).build())
-            .ok(),
-        None => Some(crate::client()),
-    };
-    let card = match client {
-        Some(client) => crate::pagemedia::card_at(&client, url).await,
-        None => None,
-    };
+    let card = crate::pagemedia::card_at(url, crate::proxy::route_for(proxy, url)).await;
     Ok((Vec::new(), card))
 }
 
@@ -376,28 +367,12 @@ async fn list_from_reading(
     proxy: Option<&str>,
     sign_in: Option<&crate::cookies::SignIn>,
 ) -> (Vec<Choice>, Option<super::Preview>) {
-    let client = match crate::proxy::route_for(proxy, url) {
-        Some(proxy) => {
-            let built =
-                reqwest::Proxy::all(proxy).and_then(|proxy| crate::builder().proxy(proxy).build());
-            match built {
-                Ok(client) => client,
-                Err(_) => return (Vec::new(), None),
-            }
-        }
-        None => crate::client(),
+    let Some(site) = super::provider::for_page(url) else {
+        return (Vec::new(), None);
     };
     // The reading names the file it would save, which the list does not use.
     let staging = std::env::temp_dir();
-    let reading = crate::youtube::read(
-        &client,
-        url,
-        crate::Quality::Best,
-        None,
-        false,
-        sign_in,
-        &staging,
-    );
+    let reading = site.read_for_list(url, proxy, sign_in, &staging);
     match tokio::time::timeout(READING_WITHIN, reading).await {
         Ok(Ok(text)) => (choices(&text), super::preview::of_described(&text)),
         Ok(Err(why)) => {

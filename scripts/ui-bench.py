@@ -35,7 +35,7 @@ group by group (`--only` picks groups; all of them by default):
   busy     busy   the CPU over 30 s with 20 downloads queued at 1 MB/s each (EDM runs as many at
                   once as its setting allows, 3 by default)
            busy_page, busy_page_worst: with `list` too, the list paged through in an EDM started
-                  again with 60 downloads at 1 MB/s running at once
+                  again with 60 downloads added, 10 of them running at 1 MB/s (EDM's most)
   idle     idle_frames: how many times the window was drawn in the idle spell (GPUI's
                   `ui.frames`), none where nothing changed; list_frames: drawn over 100
                   `queue.list` asks, none (they are answered on the port's thread)
@@ -101,6 +101,8 @@ GROUPS = ("start", "idle", "list", "busy", "many", "transfer")
 BASELINES = HERE / "ui-bench-baselines"
 # A wheel's line, as the GPUI window turns one (`ui.scroll`'s `lines`).
 LINE_PX = 40
+# How a row's name starts: the seeded ones, and those added while EDM runs (newest on top).
+ROW_NAMES = ("bench", "busy")
 # What each figure is, for the table: its label and its unit.
 METRICS = {
     "cold": ("Start, file cache emptied", "s"),
@@ -118,8 +120,8 @@ METRICS = {
     "find": ("Find next", "s"),
     "unfilter": ("Search box emptied", "s"),
     "busy": ("CPU, 20 downloads", "%"),
-    "busy_page": ("Paging, 60 downloading, median", "s"),
-    "busy_page_worst": ("Paging, 60 downloading, worst", "s"),
+    "busy_page": ("Paging, 10 of 60 downloading, median", "s"),
+    "busy_page_worst": ("Paging, 10 of 60 downloading, worst", "s"),
     "many_answer": ("Answer, 300 downloads, median", "s"),
     "many_worst": ("Answer, 300 downloads, worst", "s"),
     "many_cpu": ("CPU, 300 downloads", "%"),
@@ -222,7 +224,7 @@ def texts(edm):
 def names(edm):
     """The seeded rows' names on screen, top to bottom: what a scroll changes, and a
     download's progress does not."""
-    return [t["text"] for t in sorted(drawn(edm), key=lambda t: t["rect"][1]) if t["text"].startswith("bench")]
+    return [t["text"] for t in sorted(drawn(edm), key=lambda t: t["rect"][1]) if t["text"].startswith(ROW_NAMES)]
 
 
 def until(what, seconds=60, step=0.02):
@@ -263,6 +265,9 @@ def seed(root, base, rows):
 
 def fresh(root, home, name, settings=None, window=True):
     """An EDM on a copy of the seeded home, not yet started."""
+    # The local server's ceiling on what it serves holds for each EDM, not the whole bench:
+    # past it nothing more is served, and a transfer waited out its five minutes.
+    sc.Stats.reset()
     edm = sc.EDM(root, settings, name=name, window=window)
     shutil.rmtree(edm.home, ignore_errors=True)
     shutil.copytree(home, edm.home)
@@ -309,7 +314,7 @@ def page_through(edm, rows):
     rows are on screen; the times, and whether its end was reached (a scroll that moves
     nothing)."""
     to_top(edm, rows)
-    seeded = sorted((t for t in drawn(edm) if t["text"].startswith("bench")), key=lambda t: t["rect"][1])
+    seeded = sorted((t for t in drawn(edm) if t["text"].startswith(ROW_NAMES)), key=lambda t: t["rect"][1])
     if len(seeded) < 2:
         return [], False
     row_px = max(1.0, seeded[1]["rect"][1] - seeded[0]["rect"][1])
@@ -475,13 +480,13 @@ def run_once(root, base, home, rows, idle, run, groups):
         finish(edm)
 
     if "busy" in groups and "list" in groups:
-        # Paged through while 60 downloads update at once.
-        edm = fresh(root, home, f"busy60-{rows}-{run}", {"concurrency": 60})
+        # Paged through with 60 downloads added, as many running as EDM allows.
+        edm = fresh(root, home, f"busy60-{rows}-{run}", {"concurrency": 10})
         try:
             first_frame(edm)
             edm.add([f"{base}/f/busy60-{rows}-{run}-{i}/{200 * MB}/busy{i}.bin?rate={MB}" for i in range(60)])
             time.sleep(5)
-            steps, _ = page_through(edm, rows)
+            steps, _ = page_through(edm, rows + 60)
             if steps:
                 took["busy_page"], took["busy_page_worst"] = statistics.median(steps), max(steps)
         finally:
@@ -571,12 +576,12 @@ def main():
             home = seed(root, base, rows)
             runs = []
             for run in range(args.runs):
-                # The local server's ceiling on what it serves holds for each run, not the whole
-                # bench: without this the later runs' downloads were cut off.
-                sc.Stats.reset()
                 took = run_once(root, base, home, rows, args.idle, run, groups)
                 print(f"  {rows} rows, run {run + 1}: " + json.dumps(
                     {k: (round(v, 3) if isinstance(v, float) else v) for k, v in took.items()}), flush=True)
+                missing = [k for k in METRICS if k not in took]
+                if missing:
+                    print("  not measured: " + ", ".join(missing), flush=True)
                 runs.append(took)
             results[rows] = summarise(runs)
             every[rows] = runs

@@ -6,25 +6,26 @@
 //! BitTorrent, the one kind of download the browser side cannot do at all.
 //!
 //! An extension has no sockets, so a magnet link is the clearest case of
-//! something only the desktop engine can take. This wraps `librqbit` (through `edm-torrent`,
-//! the one crate that names it) in the
+//! something only the desktop engine can take. The engine is a connector's (`edm.torrent`, or one
+//! a person added); this gives it the
 //! same shape as the HTTP downloader: given a URL and the shared `Options`,
 //! it reports progress and returns a `Finished`, so the queue drives a
 //! torrent exactly as it drives a file and nothing above this line has to
 //! know the difference.
 //!
-//! One session per torrent, torn down by a cancellation token when the row is
-//! paused or cancelled. That is heavier than a single shared session, but it
-//! keeps a torrent's whole lifetime inside one call the queue already knows
-//! how to start, pause and resume — a paused torrent's files stay on disk and
-//! a fresh run resumes from them.
+//! A torrent's whole lifetime is one call the queue already knows how to start, pause and
+//! resume: the connector lets go of it as the call ends, a paused torrent's files stay on disk,
+//! and a fresh run resumes from them.
 
 use std::num::NonZeroU32;
 use std::time::{Duration, Instant};
 
 use std::path::{Path, PathBuf};
 
-use edm_torrent::{Session, Setup, Source, State};
+use crate::connectors::queue_item::Standing;
+use crate::connectors::rpc::{Hidden, Limits, Setup, Source, Start, State, Status};
+use crate::connectors::{runs, telling, Trouble, RUNS_TORRENTS};
+use engine::{Ask, Engine};
 use futures_util::StreamExt;
 use tokio::sync::mpsc::Sender;
 use tokio_util::sync::CancellationToken;
@@ -34,11 +35,12 @@ use crate::{category, Error};
 
 mod blocklist;
 mod chosen;
+mod engine;
 mod follow;
 mod placing;
 pub(crate) mod republish;
 mod run;
-mod trackers;
+mod staging;
 use blocklist::blocklist_file;
 pub use chosen::{Share, TorrentPrivacy};
 pub(crate) use follow::{ask_announce, hold_sharing};
@@ -49,7 +51,6 @@ use placing::copy_across;
 use placing::folder_name;
 use placing::place;
 use run::*;
-use trackers::{magnet_with_trackers, tcp_trackers_of, tcp_trackers_of_magnet, with_trackers};
 
 /// A torrent's swarm as its engine last saw it: shown beside the bytes, as
 /// a torrent has peers where a file has connections.
@@ -76,7 +77,7 @@ impl Swarm {
 
     /// The swarm as the engine's sample counts it, with the upload speed since
     /// the sample before (`before`, `dt` seconds earlier).
-    fn of(stats: &edm_torrent::Stats, before: Option<u64>, dt: f64) -> Swarm {
+    fn of(stats: &Status, before: Option<u64>, dt: f64) -> Swarm {
         let connected = stats.peers_connected.unwrap_or(0);
         let uploaded = stats.uploaded_bytes;
         Swarm {
@@ -312,9 +313,9 @@ fn refused_here(url: &str, options: &Options) -> Result<(), Error> {
     if let Some(why) = options.no_route_through_system_proxy(url, "a torrent") {
         return Err(Error::Internal(why));
     }
-    // Held to one network, a torrent's every socket is bound to its adapter
-    // (`held_to`); on Windows the library cannot bind to an adapter, so a
-    // torrent is not started there rather than sent around it.
+    // Held to one network, a torrent's every socket is bound to its adapter; on Windows the
+    // library cannot bind to an adapter, so a torrent is not started there rather than sent
+    // around it.
     if let Some(name) = crate::only_through::only_through().filter(|_| cfg!(windows)) {
         return Err(Error::Internal(crate::only_through::refused_words(
             "a torrent",
@@ -324,151 +325,137 @@ fn refused_here(url: &str, options: &Options) -> Result<(), Error> {
     Ok(())
 }
 
-/// The adapter a torrent's sockets are bound to: Only through's, where one is chosen. On Windows
-/// none (`refused_here` keeps the torrent off the network there).
-fn held_to() -> Option<String> {
-    crate::only_through::only_through().filter(|_| !cfg!(windows))
-}
-
 /// How often the row is redrawn while a torrent transfers.
 const TICK: Duration = Duration::from_millis(500);
 
-/// Runs one torrent to completion, reporting as it goes.
+/// Has a connector run the download at `url` to completion, reporting as it goes.
 ///
 /// `client` is EDM's own, so a `.torrent` fetched over HTTP goes through
-/// whatever proxy the file downloads use. The swarm is librqbit's to reach,
-/// and it is told the proxy too where it can use one — SOCKS5 — and refused
-/// where it cannot, rather than announcing to trackers and peers directly on
-/// a machine configured to make no direct connection.
+/// whatever proxy the file downloads use. The swarm is the connector's to reach,
+/// and it is told the proxy too: it uses SOCKS5, and refuses any other rather than announcing to
+/// trackers and peers directly on a machine configured to make no direct connection.
 pub async fn download_torrent(
     client: &reqwest::Client,
     url: &str,
     options: &Options,
     report: Option<Sender<Update>>,
 ) -> Result<Finished, Error> {
-    refused_here(url, options)?;
-    let connect = swarm_proxy(options.proxy_for(url).as_deref())?;
-    let proxied = connect.is_some();
-    // Behind a proxy, or asked to keep to the trackers: no DHT, no local discovery.
-    let private = proxied || options.torrent.no_public_discovery;
+    if is_torrent(url) {
+        refused_here(url, options)?;
+    }
+    // Without a connector there is no engine: none is built into EDM.
+    let missing = || Error::Internal(Trouble::NotOn(Standing::Missing).words("BitTorrent"));
+    let (all, id) = match runs(url, options) {
+        Some(found) => found,
+        None => {
+            let all = options.connectors.as_ref().ok_or_else(missing)?;
+            (all, RUNS_TORRENTS.to_owned())
+        }
+    };
 
     /* Staged like every other download, under its own parts directory, and
      * moved into the download folder only when whole. Written straight into
      * the download folder, a paused torrent's half-fetched files would sit
      * there looking finished, and removing the row would leave them: the
      * queue clears a row's parts directory, and a torrent's would be empty. */
-    let output = options.parts_dir.clone();
-    tokio::fs::create_dir_all(&output)
-        .await
-        .map_err(Error::Disk)?;
-
-    // The whole session shuts down when this is cancelled, which is how a
-    // pause or a cancel stops every socket at once rather than leaving peers
-    // connected to a download nobody is watching.
-    let token = CancellationToken::new();
+    let dir = staging::staging(&options.parts_dir).map_err(Error::Disk)?;
     // This torrent's claim on the shared ceiling, given back on every exit.
     let _share = options.limiter.share();
     // The peers never to connect to, where a list is set.
     let blocklist_url = match &options.torrent.blocklist {
-        Some(address) => Some(
-            crate::download::or_stop(
-                &options.control,
-                blocklist_file(client, address, &options.parts_dir),
-            )
-            .await?,
-        ),
+        Some(address) => {
+            let list = blocklist_file(client, address, &options.parts_dir);
+            Some(crate::download::or_stop(&options.control, list).await?)
+        }
         None => None,
     };
-    /* No state file of the engine's: EDM's queue is the record of what to
-     * resume. The DHT on, for magnets with no tracker; off behind a proxy, and
-     * local discovery with it: both are UDP, which a SOCKS5 connection cannot
-     * carry, so they went out directly with the info-hash and the real
-     * address. A magnet then needs a tracker. */
-    let session = Session::start(Setup {
-        output: output.clone(),
+    let metainfo = metainfo_of(client, url, options).await?;
+    let magnet = metainfo.is_none().then(|| url.to_owned());
+    run::tell_magnet(report.as_ref(), magnet).await;
+
+    let proxy = options.proxy_for(url);
+    let torrent = &options.torrent;
+    let private = torrent.no_public_discovery;
+    let setup = Setup {
         private,
         // Reachable by peers while it downloads, as phone torrent apps are: only the peers EDM
         // dialled were used, and seeders behind a router of their own never reached it. Not behind
         // a proxy, which would show the real address.
-        listen: !proxied,
+        listen: proxy.is_none(),
         // The router asked to forward that port (UPnP), on the public network alone.
-        upnp: !private && !options.torrent.privacy.no_upnp,
-        hide_identity: options.torrent.privacy.hide_identity,
-        dht_nodes: (!private)
-            .then(|| options.torrent.dht_nodes.clone())
-            .flatten(),
+        upnp: !private && !torrent.privacy.no_upnp,
+        dht_nodes: torrent
+            .dht_nodes
+            .as_ref()
+            .filter(|_| !private)
+            .map(|file| file.to_string_lossy().into_owned()),
         blocklist_url,
-        cancel: token.clone(),
-        download_bps: download_cap(options).await,
-        upload_bps: None,
-        socks5: connect,
-        bind_device: held_to(),
-    })
-    .await
-    .map_err(|e| Error::Internal(format!("the torrent engine would not start: {e}")))?;
-
-    // Dropped on every exit, so a paused or failed torrent does not leave a
-    // session listening on a port for the life of the process.
-    let _guard = CancelOnDrop(token.clone());
-
-    let add = source_of(client, url, options, proxied).await?;
-    run::tell_magnet(report.as_ref(), &add).await;
-
-    // What it was added from, to add it again over the finished files when it is
-    // kept shared.
-    let again: Option<Source> = options.torrent.share.map(|_| add.clone());
+        hide_identity: torrent.privacy.hide_identity,
+        proxy: Some(Hidden(proxy.unwrap_or_default())),
+    };
+    let ask = Ask {
+        all: all.clone(),
+        id,
+        start: Start {
+            // Numbered as it is started.
+            row: 0,
+            source: Source::Url(url.to_owned()),
+            dir: dir.to_string_lossy().into_owned(),
+            only: torrent.only.clone(),
+            trackers: torrent.trackers.clone(),
+            limits: Limits {
+                download_bps: download_cap(options).await.map(NonZeroU32::get),
+                upload_bps: None,
+            },
+            setup,
+        },
+        metainfo,
+    };
 
     /* Raced against the row's control: a magnet's metadata comes from its
-     * peers, and with no peer answering the add waits with no end. Awaited
-     * on its own, a pause or a cancel of such a magnet never took effect.
-     * Stopped here, the guard below cancels the token, which shuts the
-     * session and its half-made lookup down with it. */
-    let added = crate::download::or_stop(&options.control, async {
-        // Over the files already on disk (`Session::add`); the files a person left ticked,
-        // where they left some out.
-        follow::add_following(&session, add, options.torrent.only.clone())
-            .await
-            .map_err(|e| Error::Internal(format!("the torrent could not be added: {e}")))
-    })
-    .await?;
-    let handle = added.ok_or_else(|| Error::Internal("the torrent produced no handle".into()))?;
+     * peers, and with no peer answering the start waits with no end. Stopped here,
+     * the connector is told to let its half-made lookup go. */
+    let (say, words) = tokio::sync::mpsc::unbounded_channel();
+    let at = options.parts_dir.join("metainfo.torrent");
+    let engine = telling(options, &report, ask.start(&at, say), words).await?;
+    run::tell_magnet(report.as_ref(), Some(engine.magnet.clone())).await;
 
-    check_files(&session, &handle, &token, options, report.as_ref()).await?;
+    let (finished, staged) = run_to_end(engine, options, report.as_ref()).await?;
+    share_finished(options, ask, &staged, &finished);
+    Ok(finished)
+}
+
+/// Sees `engine`'s torrent to its end and puts what is whole in its place: what finished, and
+/// where it was staged.
+async fn run_to_end(
+    engine: Engine,
+    options: &Options,
+    report: Option<&Sender<Update>>,
+) -> Result<(Finished, PathBuf), Error> {
+    check_files(&engine, options, report).await?;
 
     /* Tier by tier where the files' priorities differ: the library counts
      * only the files asked for, so the row's total is every wanted file's,
      * and its "finished" ends a tier rather than the torrent. */
     let tiers = options.torrent.tiers.clone();
-    let tiered_total = tiered_total(&handle, &tiers);
+    let tiered_total = tiered_total(&engine, &tiers);
 
-    transfer(
-        &session,
-        &handle,
-        &token,
-        options,
-        report.as_ref(),
-        &tiers,
-        tiered_total,
-    )
-    .await?;
+    transfer(&engine, options, report, &tiers, tiered_total).await?;
 
-    let (name, bytes, staged) = finished_files(&handle, options)?;
+    let (name, bytes, staged) = finished_files(&engine, options)?;
 
-    // Forgotten by the session, files kept, so nothing holds them open
+    // Let go of by the engine, files kept, so nothing holds them open
     // while they are moved into place.
-    let id = handle.id();
-    drop(handle);
-    session
-        .forget(id, false)
+    engine
+        .forget(false)
         .await
         .map_err(|e| Error::Internal(format!("the finished torrent could not be released: {e}")))?;
-    drop(session);
 
     let (path, category, verified, left_behind) = place(&staged, &name, options).await?;
+    // Empty now, so the queue clears the parts folder that holds it.
+    let _ = tokio::fs::remove_dir(&engine.dir).await;
 
-    share_finished(options, url, again, &staged, &path, bytes);
-
-    Ok(Finished {
+    let finished = Finished {
         left_behind,
         disguised: None,
         path,
@@ -480,7 +467,8 @@ pub async fn download_torrent(
         category,
         verified,
         mirrors: 0,
-    })
+    };
+    Ok((finished, staged))
 }
 
 /// Shares a finished torrent's files from where they are until its share is
@@ -488,21 +476,7 @@ pub async fn download_torrent(
 /// files are the person's from the start. The session never fetches: files that
 /// are no longer the torrent's whole end the sharing rather than being fetched
 /// again.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "each is one part of what the finished download leaves to share"
-)]
-fn keep_sharing(
-    path: PathBuf,
-    folder: PathBuf,
-    again: Source,
-    only: Option<Vec<usize>>,
-    size: u64,
-    share: Share,
-    proxy: Option<String>,
-    no_public_discovery: bool,
-    privacy: TorrentPrivacy,
-) {
+fn keep_sharing(path: PathBuf, ask: Ask, at: PathBuf, size: u64, share: Share) {
     if share.ratio <= 0.0 || share.minutes == 0 || size == 0 {
         return;
     }
@@ -518,20 +492,9 @@ fn keep_sharing(
     tokio::spawn(async move {
         // One that ends early (files moved or changed, no session) ends quietly: the row is
         // complete either way, and only its "Sharing" goes.
-        let ran_its_course = share_until(
-            &path,
-            folder,
-            again,
-            only,
-            size,
-            share,
-            proxy,
-            no_public_discovery,
-            privacy,
-            &token,
-        )
-        .await
-        .unwrap_or(false);
+        let ran_its_course = share_until(&path, ask, &at, size, share, &token)
+            .await
+            .unwrap_or(false);
         token.cancel();
         republish::leave(&path);
         // Nothing reads the files now: on a phone they go where other apps see them (row N9).
@@ -541,52 +504,19 @@ fn keep_sharing(
 
 /// The sharing itself: until `share` is done, the token is cancelled, or the
 /// files stop being the torrent's whole.
-#[allow(clippy::too_many_arguments)]
 async fn share_until(
     path: &Path,
-    folder: PathBuf,
-    again: Source,
-    only: Option<Vec<usize>>,
+    ask: Ask,
+    at: &Path,
     size: u64,
     share: Share,
-    proxy: Option<String>,
-    no_public_discovery: bool,
-    privacy: TorrentPrivacy,
     token: &CancellationToken,
 ) -> Result<bool, Error> {
-    let connect = swarm_proxy(proxy.as_deref())?;
-    let proxied = connect.is_some();
-    let private = proxied || no_public_discovery;
-    let upload_bps = u32::try_from(share.upload_kbps.saturating_mul(crate::KB))
-        .ok()
-        .and_then(NonZeroU32::new);
-    // As the download's own session (see there): no UDP behind a proxy.
-    let session = Session::start(Setup {
-        output: folder.clone(),
-        private,
-        // Reachable by peers: sharing is what the person turned on. Not behind a proxy, which
-        // would show the real address.
-        listen: !proxied,
-        upnp: !private && !privacy.no_upnp,
-        hide_identity: privacy.hide_identity,
-        dht_nodes: None,
-        blocklist_url: None,
-        cancel: token.clone(),
-        // Nothing is fetched: the files are whole, or the sharing ends.
-        download_bps: NonZeroU32::new(1),
-        upload_bps,
-        socks5: connect,
-        bind_device: held_to(),
-    })
-    .await
-    .map_err(|e| Error::Internal(format!("its session would not start: {e}")))?;
-    let _guard = CancelOnDrop(token.clone());
-    let added = session
-        .add(again, only, Some(&folder))
-        .await
-        .map_err(|e| Error::Internal(format!("it could not be added again: {e}")))?;
-    let handle = added.ok_or_else(|| Error::Internal("it produced no handle".into()))?;
-    let listening = session.listen_addr();
+    let (say, _) = tokio::sync::mpsc::unbounded_channel();
+    let engine = tokio::select! {
+        () = token.cancelled() => return Ok(false),
+        engine = ask.start(at, say) => engine?,
+    };
     let mut deadline = Instant::now() + Duration::from_secs(share.minutes.saturating_mul(60));
     let goal = (size as f64 * share.ratio).ceil() as u64;
     let mut follow = Follow::new(PathBuf::new());
@@ -597,14 +527,14 @@ async fn share_until(
         if token.is_cancelled() {
             break;
         }
-        let stats = handle.stats();
+        let stats = engine.stats()?;
         match stats.state {
             State::Initializing => {}
             State::Error => {
                 break;
             }
             _ if !stats.finished => {
-                let _ = session.forget(handle.id(), false).await;
+                let _ = engine.forget(false).await;
                 return Err(Error::Internal("its files are no longer whole".into()));
             }
             _ => {}
@@ -614,7 +544,7 @@ async fn share_until(
             *sharing = Sharing {
                 sent,
                 size,
-                listening,
+                listening: engine.listens,
             };
         }
         if sent >= goal || (held_since.is_none() && Instant::now() >= deadline) {
@@ -623,22 +553,22 @@ async fn share_until(
         }
         if sharing_held() {
             // Paused while live, each tick: one still checking its files is paused once live.
-            let _ = session.pause(&handle).await;
+            let _ = engine.pause().await;
             held_since.get_or_insert_with(Instant::now);
         } else if let Some(since) = held_since.take() {
             // The time held is not counted, and started again it announces itself afresh.
             deadline += since.elapsed();
-            let _ = session.resume(&handle).await;
+            let _ = engine.resume().await;
             follow.settle();
         } else {
-            follow.follow(&session, &handle).await;
+            follow.follow(&engine).await;
         }
         tokio::select! {
             () = token.cancelled() => break,
             () = tokio::time::sleep(TICK) => {}
         }
     }
-    let _ = session.forget(handle.id(), false).await;
+    let _ = engine.forget(false).await;
     Ok(done)
 }
 
@@ -648,32 +578,6 @@ fn high_water(before: Option<u64>, progress: u64, total: Option<u64>) -> u64 {
     progress
         .min(total.unwrap_or(u64::MAX))
         .max(before.unwrap_or(0))
-}
-
-/// How the swarm is reached when a proxy is configured.
-///
-/// The engine can carry trackers and peers over SOCKS5 and nothing else. An
-/// HTTP proxy cannot carry a peer connection, so a torrent on a machine with
-/// one configured is refused with the reason rather than sent out around it.
-fn swarm_proxy(proxy: Option<&str>) -> Result<Option<String>, Error> {
-    let Some(proxy) = proxy else {
-        return Ok(None);
-    };
-    /* The engine names SOCKS5 `socks5://` and refuses `socks5h://`, which is
-     * what EDM's settings hand out so names resolve at the proxy. Peers are
-     * addresses already; only a tracker's name differs between the two. */
-    let proxy = match proxy.strip_prefix("socks5h://") {
-        Some(rest) => format!("socks5://{rest}"),
-        None => proxy.to_string(),
-    };
-    if !proxy.starts_with("socks5://") {
-        return Err(Error::Internal(
-            "a torrent can only go through a SOCKS5 proxy; the configured proxy is not one, \
-             and BitTorrent will not go around it"
-                .into(),
-        ));
-    }
-    Ok(Some(proxy))
 }
 
 /// The shared download ceiling, in the shape the engine wants it.
@@ -724,16 +628,6 @@ async fn fetch_metainfo(
         body.extend_from_slice(&chunk);
     }
     Ok(body)
-}
-
-/// Cancels the session's token however the download ends, including a panic
-/// or an early return, so no path can leave a torrent's sockets open.
-struct CancelOnDrop(CancellationToken);
-
-impl Drop for CancelOnDrop {
-    fn drop(&mut self) {
-        self.0.cancel();
-    }
 }
 
 #[cfg(test)]

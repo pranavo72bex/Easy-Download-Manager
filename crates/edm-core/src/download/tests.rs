@@ -194,7 +194,7 @@ fn automatic_connections_raise_the_ceiling_but_not_past_a_sites_limit() {
     assert_eq!(off.connections_ceiling_for("https://dl.slow.example/f"), 2);
 }
 
-fn options_in(dir: &Path) -> Options {
+pub(crate) fn options_in(dir: &Path) -> Options {
     Options {
         connections: 1,
         control: Control::new(),
@@ -220,6 +220,10 @@ fn options_in(dir: &Path) -> Options {
         server_dates: false,
         retry_wait: 0,
         same_files: None,
+        connectors: None,
+        target: None,
+        connector: None,
+        picked: None,
         frame_rate: None,
         caption: None,
         format: None,

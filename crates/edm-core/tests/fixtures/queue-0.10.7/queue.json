@@ -1,0 +1,45 @@
+[
+  {
+    "id": 1,
+    "url": "{MAGNET}",
+    "state": {
+      "kind": "paused"
+    },
+    "progress": {
+      "downloaded": 65536,
+      "total": 131072,
+      "speed": 0.0,
+      "eta": null
+    },
+    "filename": "half.bin",
+    "finished_at": null,
+    "category": "other",
+    "checksum": null,
+    "verified": false,
+    "mirrors": 0,
+    "path": "",
+    "referrer": "",
+    "paused_by_schedule": false,
+    "description": "",
+    "queue": "",
+    "save_dir": null,
+    "save_name": null,
+    "title_hint": null,
+    "accept_page": false,
+    "validator": null,
+    "quality": null,
+    "sound": null,
+    "parts_dir": "{HOME}/parts/1",
+    "began_in": "{HOME}/out",
+    "cookies": "",
+    "replaces": null,
+    "torrent_files": [
+      {
+        "name": "half.bin",
+        "size": 131072,
+        "wanted": true
+      }
+    ],
+    "magnet": "{MAGNET}"
+  }
+]

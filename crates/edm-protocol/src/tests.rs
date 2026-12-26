@@ -267,10 +267,16 @@ fn the_rules_cross_as_written_and_read_from_either_spelling() {
             sign_in_everywhere: true,
             off_browsers: vec!["Brave".into()],
             hidden_menus: vec!["edm-media".into()],
+            link_schemes: Some(vec!["magnet".into()]),
+            link_extensions: Some(Vec::new()),
+            panel_off_hosts: vec!["youtube.com".into()],
         },
     });
     let frame = reply.to_frame();
     assert_eq!(frame["catch"]["videoPanel"], false);
+    assert_eq!(frame["catch"]["linkSchemes"], json!(["magnet"]));
+    assert_eq!(frame["catch"]["linkExtensions"], json!([]));
+    assert_eq!(frame["catch"]["panelOffHosts"], json!(["youtube.com"]));
     assert_eq!(frame["catch"]["signInEverywhere"], true);
     assert_eq!(frame["catch"]["minSizeKb"], 5);
     assert_eq!(frame["catch"]["keepKey"], "ctrl");
@@ -293,6 +299,44 @@ fn the_rules_cross_as_written_and_read_from_either_spelling() {
         "a sign-in goes only where chosen"
     );
     assert!(typed.extensions.is_empty(), "no list chosen is every type");
+}
+
+/// An app from before the connectors names none of what they take, and that is not "nothing".
+#[test]
+fn an_old_reply_still_reads() {
+    let mut frame = Reply::Settings(SettingsReply::default()).to_frame();
+    assert_eq!(frame["catch"].get("linkSchemes"), None);
+    assert_eq!(frame["catch"].get("linkExtensions"), None);
+    frame["catch"]["minSizeKb"] = json!(7);
+    let Ok(Reply::Settings(SettingsReply { rules })) = Reply::from_frame(&frame) else {
+        panic!("not read")
+    };
+    assert_eq!(rules.min_size_kb, 7);
+    assert_eq!((rules.link_schemes, rules.link_extensions), (None, None));
+}
+
+/// An extension from before them reads the rest: `Old` is what it knows of the rules.
+#[test]
+fn an_old_extension_still_reads_it() {
+    #[derive(serde::Deserialize)]
+    #[serde(default, rename_all = "camelCase")]
+    #[derive(Default)]
+    struct Old {
+        enabled: bool,
+        #[serde(alias = "skip_hosts")]
+        skip_hosts: Vec<String>,
+    }
+    let rules = CatchRules {
+        skip_hosts: vec!["e.com".into()],
+        link_schemes: Some(vec!["magnet".into()]),
+        link_extensions: Some(vec!["torrent".into()]),
+        ..CatchRules::default()
+    };
+    let frame = Reply::Settings(SettingsReply { rules }).to_frame();
+    assert!(frame["protocolVersion"].as_u64().unwrap() <= 2);
+    let old: Old = serde_json::from_value(frame["catch"].clone()).unwrap();
+    assert!(old.enabled);
+    assert_eq!(old.skip_hosts, ["e.com"]);
 }
 
 #[test]
@@ -787,12 +831,16 @@ fn each_reason_a_download_is_left_is_said() {
         Left::SkippedHost,
         Left::TooSmall,
         Left::NotAFileType,
+        Left::NothingTakesIt,
     ]
     .map(Left::reason);
-    for (reason, word) in
-        said.iter()
-            .zip(["turned off", "leave alone", "minimum size", "file types"])
-    {
+    for (reason, word) in said.iter().zip([
+        "turned off",
+        "leave alone",
+        "minimum size",
+        "file types",
+        "connector",
+    ]) {
         assert!(reason.contains(word), "{reason}");
     }
 }
@@ -1172,4 +1220,65 @@ fn an_act_is_known_only_with_a_row_where_it_needs_one() {
         Request::from_frame(&frame),
         Ok(Request::Act(act(act_does::CLEAR_FINISHED, None)))
     );
+}
+
+#[test]
+fn what_a_server_says_it_sends_names_the_usual_file_type() {
+    for (mime, kind) in [
+        ("application/zip", "zip"),
+        ("application/x-rar-compressed", "rar"),
+        ("application/x-7z-compressed", "7z"),
+        ("application/gzip", "gz"),
+        ("application/x-tar", "tar"),
+        ("application/x-bzip2", "bz2"),
+        ("application/x-xz", "xz"),
+        ("application/zstd", "zst"),
+        ("Application/PDF; charset=binary", "pdf"),
+        ("application/epub+zip", "epub"),
+        ("application/x-msdownload", "exe"),
+        ("application/x-msi", "msi"),
+        ("application/x-apple-diskimage", "dmg"),
+        ("application/vnd.debian.binary-package", "deb"),
+        ("application/x-rpm", "rpm"),
+        ("application/vnd.android.package-archive", "apk"),
+        ("application/x-iso9660-image", "iso"),
+        ("application/x-bittorrent", "torrent"),
+        ("video/mp4", "mp4"),
+        ("video/x-matroska", "mkv"),
+        ("video/webm", "webm"),
+        ("video/quicktime", "mov"),
+        ("video/x-msvideo", "avi"),
+        ("audio/mpeg", "mp3"),
+        ("audio/flac", "flac"),
+        ("audio/x-wav", "wav"),
+        ("audio/x-m4a", "m4a"),
+        ("audio/ogg", "ogg"),
+    ] {
+        assert_eq!(crate::extension_for_mime(mime), Some(kind), "{mime}");
+    }
+    assert_eq!(crate::extension_for_mime("text/html"), None);
+}
+
+#[test]
+fn magnets_and_torrents_are_left_where_no_connector_takes_them() {
+    let taking = |schemes: Option<&[&str]>, kinds: Option<&[&str]>| {
+        let owned = |list: &[&str]| list.iter().map(|one| one.to_string()).collect();
+        CatchRules {
+            link_schemes: schemes.map(owned),
+            link_extensions: kinds.map(owned),
+            ..CatchRules::default()
+        }
+    };
+    let torrent = file("https://e.com/x.torrent");
+    // An older app says nothing of either, and takes both.
+    let older = taking(None, None);
+    assert_eq!(older.takes_magnets(), Ok(()));
+    assert_eq!(older.catches(&torrent), Ok(()));
+    let on = taking(Some(&["magnet"]), Some(&["torrent"]));
+    assert_eq!(on.takes_magnets(), Ok(()));
+    assert_eq!(on.catches(&torrent), Ok(()));
+    let off = taking(Some(&[]), Some(&[]));
+    assert_eq!(off.takes_magnets(), Err(Left::NothingTakesIt));
+    assert_eq!(off.takes(&torrent, true), Err(Left::NothingTakesIt));
+    assert_eq!(off.catches(&file("https://e.com/x.zip")), Ok(()));
 }

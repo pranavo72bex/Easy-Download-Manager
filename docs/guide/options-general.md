@@ -74,12 +74,11 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
 - **Take a copied link at once, without offering it first:** a link you copy
   opens Download details straight away instead of being offered in a bar.
   Greyed while the one above is off.
-- **Ask where to save videos:** "Shows Download details before a video from
-  a page starts." Off, a video you pick in the browser's **Download video**
-  starts without asking.
 - **Ask where to save browser downloads:** "Shows Download details before a
   download from your browser starts." Off, a download the browser hands over
   starts at once.
+- On a phone, **Ask where to save videos** stands here too: see
+  [Video pages' settings](options-connectors.md#video-pages-settings).
 - **Start downloading while Download details is open:** "The file is fetched
   while you choose where it goes; Start now puts it there, Cancel removes
   it."

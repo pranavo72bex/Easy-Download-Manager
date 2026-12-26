@@ -31,6 +31,30 @@ fn links_on_the_clipboard_are_picked_and_put_in_the_main_queue() {
         .all(|r| r.queue == edm_core::MAIN_QUEUE && r.state == State::Paused));
 }
 
+/// Paste on the list starts the one link copied at once, and not twice; several open their list.
+#[test]
+fn a_link_pasted_on_the_list_starts_at_once_and_several_are_picked() {
+    let world = world();
+    let mut h = world.harness();
+    let link = world.url("file.zip");
+    clip(&mut h, &format!(" {link}\n"));
+    h.key("v", &["cmd"]);
+    h.until("the row done", |h| {
+        h.rows().iter().any(|r| r.state == State::Completed)
+    });
+    assert!(!h.dialog_open("Links on the clipboard"));
+    h.close_dialogs();
+    h.key("v", &["cmd"]);
+    assert_eq!(h.rows().len(), 1, "added twice");
+    h.close_dialogs();
+    clip(&mut h, &format!("{link} {}", world.url("other.pdf")));
+    h.key("v", &["cmd"]);
+    h.until("Links on the clipboard", |h| {
+        h.dialog_open("Links on the clipboard")
+    });
+    assert_eq!(h.rows().len(), 1);
+}
+
 /// Add links from clipboard offers an address already in the list unticked and says so.
 #[test]
 fn a_clipboard_link_already_listed_is_offered_unticked() {
@@ -267,15 +291,15 @@ fn several_shared_links_are_offered_one_is_added() {
     let mut h = world.harness();
     crate::platform::drops::SHARES_OFFERED.with(|s| s.set(true));
     let two = format!("{}\n{}", world.url("a.zip"), world.url("b.zip"));
-    edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(two));
-    h.act(|view, cx| view.take_dropped_links(cx));
+    let shared = vec![edm_desktop_base::drops::Dropped::Text(two)];
+    h.act(|view, cx| view.take_links_of(shared, cx));
     h.until("Links shared with EDM", |h| {
         h.dialog_open("Links shared with EDM")
     });
     assert!(h.rows().is_empty(), "the shared links were added unasked");
     h.close_dialogs();
-    edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(world.url("c.zip")));
-    h.act(|view, cx| view.take_dropped_links(cx));
+    let shared = vec![edm_desktop_base::drops::Dropped::Text(world.url("c.zip"))];
+    h.act(|view, cx| view.take_links_of(shared, cx));
     h.until("the one shared link added", |h| h.rows().len() == 1);
     crate::platform::drops::SHARES_OFFERED.with(|s| s.set(false));
 }
@@ -289,8 +313,8 @@ fn a_shared_playlist_opens_the_playlist_dialog_or_asks() {
     let mut h = world.harness();
     crate::platform::drops::SHARES_OFFERED.with(|s| s.set(true));
     let video = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLabc-_123&si=x1";
-    edm_desktop_base::drops::arrived(edm_desktop_base::drops::Dropped::Text(video.into()));
-    h.act(|view, cx| view.take_dropped_links(cx));
+    let shared = vec![edm_desktop_base::drops::Dropped::Text(video.into())];
+    h.act(|view, cx| view.take_links_of(shared, cx));
     h.until_shown("This video is in a playlist");
     assert!(h.rows().is_empty(), "added before it was asked");
     h.click("This video");

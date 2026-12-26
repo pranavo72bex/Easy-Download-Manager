@@ -29,8 +29,11 @@ each one, without a connection.
   [Folders](guide/options-folders.md),
   [Downloads](guide/options-downloads.md),
   [Advanced](guide/options-advanced.md),
-  [Sign-ins](guide/options-sign-ins.md).
-- **Adding downloads:** [Add URL](guide/add-url.md),
+  [Sign-ins](guide/options-sign-ins.md),
+  [Connectors](guide/options-connectors.md), and
+  [writing a connector](connectors.md).
+- **Adding downloads** (quickest: copy a link, then Ctrl+V or ⌘V on the list):
+  [Add URL](guide/add-url.md),
   [Download details](guide/download-details.md),
   [Playlist](guide/playlist.md), [Download links](guide/download-links.md),
   [Links on the clipboard](guide/clipboard-links.md),
@@ -120,8 +123,8 @@ over.
 ## Torrents
 
 Click a magnet link or open a `.torrent` file and EDM downloads it.
-**Options › Browser** shows which program opens magnet links and `.torrent`
-files, with a button to make it EDM. The first torrent makes Windows ask
+On Windows, **Options › Connectors › BitTorrent › Configure** shows which program
+opens magnet links and `.torrent` files, with a button to make it EDM. The first torrent makes Windows ask
 whether EDM may use the network: allow it and other peers can reach EDM, so
 torrents go faster.
 

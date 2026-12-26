@@ -423,7 +423,8 @@ fn keep_pipes_from_children() {
 #[cfg(not(windows))]
 fn keep_pipes_from_children() {}
 
-/// The catch rules in the app's settings file, read without touching it.
+/// The catch rules in the app's settings file, and what the connectors that are on take, read
+/// without touching them.
 ///
 /// Not `Settings::load`, which moves an unreadable file aside: this process
 /// is the browser's, starts on every download, and has no window to say it
@@ -434,6 +435,7 @@ pub fn catch_rules(home: &Path) -> CatchRules {
     // The app brings a saved list up to date as it starts; the browser asks
     // for it whether or not the app has.
     rules.bring_up_to_date();
+    crate::connectors::tell(home, &mut rules);
     rules
 }
 

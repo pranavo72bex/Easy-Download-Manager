@@ -344,7 +344,7 @@ fn open_now(
     let (width, _) = native::WindowSize::AddUrl.here();
     let height = if typed { 400.0 } else { 330.0 };
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -411,14 +411,16 @@ fn open_now(
             native::close_is_cancel(&dialog, window, cx);
             cx.new(|cx| gpui_component::Root::new(dialog, window, cx))
         },
+        move |opened, _| {
+            if let Err(e) = opened {
+                edm_core::note!(
+                    error,
+                    "edm-gpui: {} could not be opened: {e}",
+                    title(restore)
+                );
+            }
+        },
     );
-    if let Err(e) = opened {
-        edm_core::note!(
-            error,
-            "edm-gpui: {} could not be opened: {e}",
-            title(restore)
-        );
-    }
 }
 
 impl native::CloseButton for BackupDialog {

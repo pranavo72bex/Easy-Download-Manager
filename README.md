@@ -150,6 +150,7 @@ Then click any download link: it lands in EDM.
 | **Your downloads in the browser's toolbar** | The extension's popup lists what EDM is fetching, how far and how fast, and its last failure. |
 | **Torrents** | Magnet links and `.torrent` files: peers found in seconds, the files you tick, sharing only when you turn it on. |
 | **Checked files** | Each download's SHA-256 in its Properties, and a box to check it against the one a site gives. |
+| **Connectors of your own** | A small program that finds the file on a site EDM does not know. Claude can write it for you ([how](#make-your-own-connector)). |
 | **On your phone too** | The same app on Android 10 and newer: share a link to it from any app ([more](#on-your-phone-android)). |
 
 ## Screenshots
@@ -475,10 +476,6 @@ It appears in EDM instead of in the browser, and downloads there.
   for videos; its row says so.
 - **Hide the video panel:** click its **×**: **Hide for now**, or **Never on
   this site**.
-- **Only a part of a video:** in EDM, **Add URL** with the video's address,
-  and in Download details tick **Only a part of the video** and give from
-  and to, such as 4:10 and 4:45. Only that part is fetched, as the site's
-  own picture and sound, cut to the second. (YouTube today.)
 - **A playlist or a channel:** **Add URL** with a YouTube or YouTube Music
   playlist address lists its videos with a tick each; pick the quality, or
   sound alone, and start. A channel's address (`/@name`, `/channel/…`,
@@ -487,7 +484,8 @@ It appears in EDM instead of in the browser, and downloads there.
   connected, **Catch downloads** on or off, the video panel on this site on
   or off, and **Open EDM**. It never downloads anything by itself.
 - **Download a link:** right-click it and choose **Download link with EDM**.
-- **Add a link by hand:** in EDM, click **Add URL** and paste it. Web
+- **Add a link by hand:** copy it and press **Ctrl+V** (**⌘V** on a Mac) on
+  EDM's list, or click **Add URL** and paste it. Web
   (`https://`), FTP (`ftp://`) and magnet links all work.
 - **Drag a link** from the browser onto EDM's window to download it.
 - **Unzip a finished download:** right-click a `.zip` in EDM's list and choose
@@ -517,6 +515,83 @@ It appears in EDM instead of in the browser, and downloads there.
   Bahasa Indonesia, Türkçe, 简体中文, 日本語 or 한국어. EDM starts in your
   computer's language when it has it. Chinese, Japanese and Korean are drawn
   in your computer's own font for them.
+
+## Make your own connector
+
+A connector is a small program beside EDM that finds the file behind a link.
+You give EDM a page's link, the connector answers with the file's address, and
+EDM downloads it. You can have Claude write one for a site you use. It needs a
+computer with [Python 3](https://www.python.org/downloads/), and an EDM that
+has **Options › Connectors**.
+
+**1. Ask Claude.** Fill in the first three lines and paste this into
+[Claude](https://claude.ai):
+
+````text
+Write a connector for Easy Download Manager (EDM) for this site.
+
+Site: example.com
+A page I would paste into EDM: https://example.com/item/7
+The file it should download, or how I get it by hand: the "Download" button on that page
+
+A connector is a folder with two files.
+
+1. manifest.json, for example:
+{ "name": "My site", "entrypoint": "connector.py", "matchers": { "domains": ["example.com"] } }
+- Leave out "id".
+- "domains" are plain host names, with no https:// and no slash. Subdomains are included.
+- If I must give a key or an option, add "settings_schema", a list such as
+  [{ "key": "api_key", "type": "secret", "label": "API key" }]
+  "type" is bool, string, int, select or secret. A select also has
+  "options": [{ "value": "a", "label": "The first" }]. A secret has no "default".
+
+2. connector.py, Python 3.9 or newer, standard library only. EDM starts it once for each link.
+- It reads one line of JSON from standard input:
+  {"url": "https://example.com/item/7", "settings": {}}
+  "settings" holds what I filled in; a setting I left empty may be missing.
+  "quality" is there too, but only after I made a choice.
+- It prints JSON to standard output, one object on each line, and nothing else:
+  {"said": "Looking for the file"}  what it is doing, as often as needed; print it with flush=True
+  and then exactly one of these, which ends it:
+  {"targets": [{"url": "https://files.example.com/7.zip"}]}  the file, or several files
+  {"choices": [{"id": "hd", "label": "HD, 1.2 GB"}]}  I choose one, and EDM starts it again with "quality": "hd"
+  {"error": "Sign in first"}  it failed, in words I can understand
+- A target's "url" is http, https or ftp. It may also have "filename", "headers"
+  (an object, such as {"Referer": "https://example.com/"}) and "size" in bytes.
+- For the same link, give the same files in the same order every time.
+- It must not download the file itself: EDM does that.
+- Give each network request a timeout of 30 seconds, and turn every failure into an "error" line.
+- Notes for debugging go to standard error, never to standard output.
+
+Do not guess how the site works. If you cannot open the page, tell me what to copy from it for you.
+Do not get around a paywall, a sign-in or copy protection.
+Give me both files in full. Then explain in plain words what the program connects to and what it sends.
+````
+
+**2. Add it to EDM.** In **Options › Connectors** press **New connector…**,
+give a name and the site, and press **Create**. EDM makes a folder with a
+`manifest.json` and a `connector.py`, and opens it. Replace what is in both
+with what Claude wrote.
+
+**3. Try it.** Press **Try it…** and paste a link: EDM shows what the connector
+answered, and downloads nothing. If something is wrong, give Claude the
+message and what **Show log** says, and put its new files in the same folder.
+
+**4. Switch it on.** It is off until you do. From then on, that site's links
+go to it.
+
+> [!WARNING]
+> A connector runs as a program of yours: it can read, change and send whatever
+> you can. Read what Claude wrote before you try it or switch it on, and add
+> only connectors whose maker you trust.
+
+A connector can also be told of each finished download, once you allow it under
+**Configure**: to copy the file to a server, for example
+([how](docs/connectors.md#told-of-finished-downloads)).
+
+To add a connector someone gave you, press **Add from a folder…** and choose its
+folder. [Writing a connector](docs/connectors.md) has every field and message,
+for writing one yourself.
 
 ## More
 
@@ -777,6 +852,7 @@ for the ones carried here with changes.
 ## Documentation
 
 - [User guide](docs/user-guide.md): queues, the Scheduler, the Grabber, a page's links and torrents
+- [Writing a connector](docs/connectors.md)
 - [How it works](docs/how-it-works.md)
 - [Testing](docs/testing.md)
 - [Where to start changing it](AGENTS.md)

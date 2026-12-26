@@ -4,6 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 use super::*;
+use crate::connectors::queue_item::{plan_item_action, Act, Standing, Wish};
 
 impl DownloadList {
     /// What to call whenever the queue changes. One at a time: a second
@@ -142,6 +143,32 @@ impl DownloadList {
         *crate::lock(&self.inner.queue_schedules) = schedules;
     }
 
+    /// The connectors its links may go to, set once; they end with it (`shut_down`).
+    pub fn set_connectors(&self, all: Arc<crate::connectors::Connectors>) {
+        all.put_in_force();
+        let _ = self.inner.connectors.set(all);
+    }
+
+    /// The connectors; none before [`Self::set_connectors`].
+    pub fn connectors(&self) -> Option<&Arc<crate::connectors::Connectors>> {
+        self.inner.connectors.get()
+    }
+
+    /// Why `row` cannot run now, in one of [`crate::NOTES`]: its connector is off, gone or broken.
+    pub(super) fn waits_for_connector(&self, row: &Entry) -> Option<String> {
+        let (all, id) = (self.connectors()?, row.connector.as_deref()?);
+        let standing = all.standing(id);
+        if plan_item_action(standing, Wish::Run) != Act::ConnectorUnavailable {
+            return None;
+        }
+        let why = match standing {
+            Standing::Disabled => crate::CONNECTOR_OFF,
+            Standing::Missing => crate::CONNECTOR_GONE,
+            _ => crate::CONNECTOR_BROKEN,
+        };
+        Some(why.replace("{}", &all.name(id)))
+    }
+
     /// Sets the schedule.
     pub fn set_schedule(&self, schedule: Schedule) {
         *crate::lock(&self.inner.schedule) = schedule;
@@ -159,14 +186,17 @@ impl DownloadList {
     }
 
     /// Whether any row is held by the schedule or the download limit, and
-    /// so waits for one of them to let it go rather than for a person.
+    /// so waits for one of them to let it go rather than for a person; or was held for a
+    /// connector that can be asked again.
     pub async fn held(&self) -> bool {
-        self.inner
-            .slots
-            .lock()
-            .await
-            .values()
-            .any(|s| s.entry.paused_by_schedule && s.entry.state == State::Paused)
+        let mut slots = self.inner.slots.lock().await;
+        slots.any_waits()
+            && slots.values().any(|s| {
+                s.entry.state == State::Paused
+                    && (s.entry.paused_by_schedule
+                        || (s.entry.needs_connector
+                            && self.waits_for_connector(&s.entry).is_none()))
+            })
     }
 
     /// How long until downloading goes on, while the allowance is spent.
@@ -264,9 +294,11 @@ impl DownloadList {
             slot.entry_mut().speed_limit = kb_per_second;
             slot.own_limit.clone()
         };
-        limiter
-            .set_rate(kb_per_second.saturating_mul(crate::KB))
-            .await;
+        if let Some(limiter) = limiter {
+            limiter
+                .set_rate(kb_per_second.saturating_mul(crate::KB))
+                .await;
+        }
         self.save().await;
     }
 }

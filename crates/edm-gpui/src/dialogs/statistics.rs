@@ -289,10 +289,17 @@ impl Render for StatisticsWindow {
 }
 
 /// Opens Statistics with `figures`, centred, at its size in the table.
-fn open(figures: Statistics, cx: &mut App) -> Option<gpui::AnyWindowHandle> {
+fn open(
+    figures: Statistics,
+    cx: &mut App,
+    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
+) {
+    if Screens::opening(t("Statistics"), cx) {
+        return;
+    }
     let (width, height) = native::WindowSize::Statistics.here();
     let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -316,14 +323,13 @@ fn open(figures: Statistics, cx: &mut App) -> Option<gpui::AnyWindowHandle> {
             });
             cx.new(|cx| gpui_component::Root::new(view, window, cx))
         },
+        move |opened, cx| match opened {
+            Ok(handle) => then(handle, cx),
+            Err(e) => {
+                edm_core::note!(error, "edm-gpui: Statistics could not be opened: {e}");
+            }
+        },
     );
-    match opened {
-        Ok(handle) => Some(handle.into()),
-        Err(e) => {
-            edm_core::note!(error, "edm-gpui: Statistics could not be opened: {e}");
-            None
-        }
-    }
 }
 
 impl Downloads {
@@ -342,8 +348,9 @@ impl Downloads {
         let figures = Statistics::now(self.rows.iter().map(|r| &**r), &self.status.speeds);
         let me = cx.entity().downgrade();
         cx.defer(move |cx| {
-            let handle = open(figures, cx);
-            let _ = me.update(cx, |me, _| me.windows.statistics_window = handle);
+            open(figures, cx, move |handle, cx| {
+                let _ = me.update(cx, |me, _| me.windows.statistics_window = Some(handle));
+            });
         });
     }
 }

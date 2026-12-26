@@ -131,6 +131,7 @@ fn stand_in() -> &'static str {
         });
         let origin = rx.recv().unwrap();
         std::env::set_var("EDM_YOUTUBE_HOST", &origin);
+        edm_core::connectors::set_linked("edm.video", edm_connector_video::linked);
         origin
     })
 }
@@ -490,7 +491,7 @@ async fn a_format_with_an_address_is_taken_before_the_framed_stream() {
     let address = page("framedMixed");
     let reading = |text: String| serde_json::from_str::<serde_json::Value>(&text).unwrap();
     let at_720 = youtube::read(
-        &client(),
+        None,
         &address,
         Quality::UpTo(720),
         None,
@@ -508,7 +509,7 @@ async fn a_format_with_an_address_is_taken_before_the_framed_stream() {
     assert!(at_720.get("dm_framed").is_none());
     // At 1080, only the framed stream has it: both formats from there.
     let best = youtube::read(
-        &client(),
+        None,
         &address,
         Quality::Best,
         None,

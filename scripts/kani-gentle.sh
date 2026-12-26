@@ -4,7 +4,7 @@
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 #
-# Runs the Kani proofs of edm-core gently, so a laptop stays usable:
+# Runs the Kani proofs of edm-core and edm-connector gently, so a laptop stays usable:
 #   bash scripts/kani-gentle.sh                  every proof (CI, `verify.sh --kani`)
 #   bash scripts/kani-gentle.sh verify_backoff   one
 #
@@ -18,7 +18,7 @@ if ! command -v cargo-kani >/dev/null 2>&1; then
   exit 2
 fi
 
-args=(-p edm-core -Z function-contracts -Z stubbing -Z unstable-options
+args=(-p edm-core -p edm-connector -Z function-contracts -Z stubbing -Z unstable-options
   --harness-timeout 300s --default-unwind 3 --output-format terse -j 1)
 if [ $# -gt 0 ]; then
   args+=(--harness "$1")

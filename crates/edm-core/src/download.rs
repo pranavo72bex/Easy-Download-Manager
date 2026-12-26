@@ -190,6 +190,14 @@ pub struct Options {
     /// The finished files the same file is asked about before its body is fetched
     /// (`same::already_here`); `None` asks nothing.
     pub same_files: Option<Arc<same::SameFiles>>,
+    /// The connectors asked first who takes the link; `None`, and EDM fetches it itself.
+    pub connectors: Option<Arc<crate::connectors::Connectors>>,
+    /// Which of the files the connector names is fetched (`Entry::target`).
+    pub target: Option<u32>,
+    /// What a person picked of the connector's choices, by its ID.
+    pub picked: Option<String>,
+    /// The connector that named it, asked again; `None`, and the one that takes the link is.
+    pub connector: Option<String>,
 }
 
 /// One place the same bytes can be fetched from.
@@ -467,7 +475,7 @@ impl Job {
         let sample = u64::try_from(waited.as_micros()).unwrap_or(u64::MAX).max(1);
         let _ = self
             .first_byte_us
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |was| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |was| {
                 Some(if was == 0 {
                     sample
                 } else {
@@ -686,4 +694,4 @@ pub(crate) fn html_name(name: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

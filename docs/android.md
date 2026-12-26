@@ -16,7 +16,7 @@ work; from a terminal: `./gradlew installDebug -Pedm.abis=arm64-v8a` with `JAVA_
 1. **Rust,** with rustup (https://rustup.rs), if it is not there yet:
    `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 2. **Rust's Android targets,** from the repository's folder, so they go to the Rust that
-   `rust-toolchain.toml` names (1.98.1):
+   `rust-toolchain.toml` names (1.100.1):
 
    ```sh
    cd path/to/the/repository
@@ -147,7 +147,8 @@ Each line is something not yet run on a phone; this tries it for the first time.
       from where it was.
 - [x] **A shared link (N5).** Shared to EDM while EDM is closed: EDM opens and the link is added
       as a link dropped on the window is. Shared while EDM is open: it arrives at once
-      (`EdmActivity.onNewIntent`; "Checked by hand" below). Text with no link in it: nothing
+      (`EdmActivity.onNewIntent`; "Checked by hand" below). Paired with a
+      computer, one link opens in Add URL instead. Text with no link in it: nothing
       added.
 - [x] **A copied link (N5).** Options › General, "Offer to download links I copy" on. In
       Chrome, copy a link to a file, then switch to EDM: the bar "Link on your clipboard:" with
@@ -200,7 +201,7 @@ EDM's phone app is Rust (2026-11-20, "EDM on Android with GPUI"): the
 desktop's own window, edm-gpui's (`edm_gpui::run_app`), which starts the desktop's engine and
 `edm-shell`'s `Backend` as on a computer, run from `crates/edm-android`. GPUI has no Android platform of its makers', so EDM carries one:
 `vendor/gpui-android`, gpui-mobile's Android platform at a pinned commit, moved to EDM's
-`gpui-pre` 0.3.12 (`vendor/README.md`). What only a phone has is reached
+`gpui` 0.3.0 (`vendor/README.md`). What only a phone has is reached
 through JNI. The activity is gpui-mobile's NativeActivity with two small Java classes of
 gpui-mobile's (below), packed by a minimal Gradle project; there is no Kotlin.
 
@@ -279,6 +280,14 @@ to `unlockResult` and so to `lock::answered`). To check on a phone: turn it on, 
 open it (the system's prompt, then the list); press Home, wait a minute, return (covered, asked);
 look at the recent apps (EDM's picture is blank); cancel the prompt (the cover stays, no new
 prompt until Unlock is tapped); on a phone with no screen lock set, EDM stays open.
+
+### Sending a link to the computer
+
+Options › Advanced › "Your computer" takes the computer's address and the key it shows (Options ›
+Browser there; `edm_shell::from_phone`, port 9667). Once both are set, Add URL has "Send to
+computer", and one link shared from another app opens in Add URL, to send or to download here.
+Where the computer does not answer the link stays in its field. Run once from the emulator to a
+Mac (2026-12-25): the file arrived whole, and with EDM closed on the Mac the link was kept.
 
 ### Going on once EDM is closed
 
@@ -398,7 +407,11 @@ http://10.0.2.2:8765/edm-ci-probe.bin`), and needs the file whole (its SHA-256) 
 minutes in one of the folders EDM downloads to (`Download/EDM`, the app's own folder on shared
 storage, or `files/` read through `run-as`), nothing of EDM's in logcat's crash buffer, and EDM
 still running. EDM is stopped before the share, so the share starts it (a share to a running EDM
-is N5's `onNewIntent`, on the checklist below). The artifact holds `screen.png`, `logcat.txt`, `activity.txt`, `gfxinfo.txt`,
+is N5's `onNewIntent`, on the checklist below). With `EDM_VIDEO_PAGE` set to a video page's
+address it shares that page too, and needs the row completed within five minutes, the file in
+`Download/EDM` with the SHA-256 EDM noted, and no process of EDM's user but EDM itself ("Video
+pages" is linked in). CI leaves it out: it needs the internet, and YouTube refuses the runners at
+times. The artifact holds `screen.png`, `logcat.txt`, `activity.txt`, `gfxinfo.txt`,
 `surfaces.txt`, `notifications.txt`, `server.log` and the emulator's log.
 
 ### Checked by hand on a phone or the emulator
@@ -408,6 +421,10 @@ The script does not reach these; each needs a run with its result written down:
 - [x] A link shared while EDM is open (`am start -a android.intent.action.SEND -t text/plain
   --es android.intent.extra.TEXT <url>` with EDM in front) reaches the window's Add at once,
   once (seen 2026-11-22 on a phone); a `.torrent` the same way, not yet.
+- [x] The on-screen keyboard's Enter in Add URL starts the download (seen 2026-12-24 on the
+  emulator, API 35).
+- [x] Options has no Connectors page and offers no way to add one (seen 2026-12-24 on the
+  emulator, API 35).
 - [ ] A download started, then Home and the screen off for ten minutes: it goes on (`adb shell
   dumpsys activity services com.edm.android` shows `EdmService` foreground, type dataSync); the
   ongoing notification is the service's; when nothing runs the service and the notification go.
@@ -470,13 +487,13 @@ submitted. What it needs, and where EDM stands:
   not run, F-Droid's own build being its test; whoever submits checks it):
   the repository; the tag `android-v<version>` as the commit; `subdir:
   crates/edm-android/android`; `gradle: [yes]`; the NDK by version (`ndk:`, the one the
-  release run prints); `sudo` installing Rust 1.98.1 with rustup (with the three Android
+  release run prints); `sudo` installing Rust 1.100.1 with rustup (with the three Android
   targets) and cargo-ndk; and a `prebuild:` running the release job's `cargo ndk … build
   --release --locked` from the repository's root, with `gradleprops: [edm.skipCargo=true]` so Gradle does
   not build it again. `UpdateCheckMode: Tags ^android-v.*$`, which reads
   `versionName` and `versionCode` from `app/build.gradle.kts` (both literal there for that
   reason).
-- **Reproducible builds,** so F-Droid can ship EDM's own signed APK: the same Rust (1.98.1,
+- **Reproducible builds,** so F-Droid can ship EDM's own signed APK: the same Rust (1.100.1,
   `rust-toolchain.toml`), `--locked`, the same NDK, `--remap-path-prefix` for the checkout and
   cargo's folder (the release job does it), and the same Gradle and build tools. Whether two
   builds come out identical has not been tried; until then F-Droid signs with its own key.
@@ -545,7 +562,7 @@ follows. A row that needs what is not built yet says so (N5, N6, N7, N17).
 
 | ID | A person does | What must happen | Reference A |
 |---|---|---|---|
-| P01 | Shares a link from another app (a browser's Share › EDM) while EDM is not open | EDM opens and adds the download at once; it starts, its card shows its progress, and a notification "EDM added a download" names it. The file lands in `Download/EDM`, which the Files app shows. With N7's Add sheet, the sheet opens instead, as Download details does (B02) | no phone app; as B02 and B03 |
+| P01 | Shares a link from another app (a browser's Share › EDM) while EDM is not open | EDM opens and adds the download at once; it starts, its card shows its progress, and a notification "Download finished" names the file at the end. The file lands in `Download/EDM`, which the Files app shows. With N7's Add sheet, the sheet opens instead, as Download details does (B02) | no phone app; as B02 and B03 |
 | P02 | Shares a link while EDM is already open | The same as P01, in the open EDM (`EdmActivity.onNewIntent`, N5; coded, not run) | no phone app; as P01 |
 | P03 | Shares text with no link in it | Nothing is added; a notification "EDM added nothing" (or "EDM could not add it") says why | no phone app; as B01 |
 | P04 | Opens a magnet link (taps it in a browser, picks EDM) | EDM opens and adds the torrent; its name appears once its metadata arrives, and it downloads as the desktop's torrents do | no phone app; EDM's own torrent rows |

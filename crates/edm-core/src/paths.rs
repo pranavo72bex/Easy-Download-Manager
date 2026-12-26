@@ -125,6 +125,12 @@ pub const INBOX_RETRY_PREFIX: &str = "retry-";
 /// All).
 pub const INBOX_STOP_ALL: &str = "stop-all";
 
+/// The folder of a person's own connectors, each in a folder with its ID as the name.
+pub const CONNECTORS: &str = "connectors";
+
+/// Which connectors are on, in what order, and how they are set.
+pub const CONNECTORS_FILE: &str = "connectors.json";
+
 /// The file whose lock says EDM is running.
 pub const INSTANCE_LOCK: &str = "instance.lock";
 
@@ -136,9 +142,6 @@ pub const TORRENT_BACKUP: &str = "torrent-before-EDM.reg";
 
 /// The folder unfinished downloads are staged in when Options names none.
 pub const PARTS: &str = "parts";
-
-/// The video site's players EDM has fetched, kept for the next look.
-pub const PLAYERS: &str = "players";
 
 /// The port the control port listens on, for a client on this computer to find.
 pub const CONTROL_PORT: &str = "control.port";

@@ -308,6 +308,9 @@ impl DownloadList {
         self.inner.unwritten.store(true, Ordering::SeqCst);
         self.save().await;
         self.flush().await;
+        if let Some(connectors) = self.connectors() {
+            connectors.close(within).await;
+        }
         left
     }
 
@@ -345,6 +348,12 @@ impl DownloadList {
                 return false;
             }
             slot.requeue();
+            if let Some(why) = self.waits_for_connector(&slot.entry) {
+                slot.wait_for_connector(why);
+                drop(slots);
+                self.save().await;
+                return true;
+            }
             slot.entry_mut().state = State::Running;
             slot.outside_schedule = true;
             (slot.entry.url.clone(), slot.control.clone())
@@ -375,7 +384,7 @@ impl DownloadList {
                 // too: left the schedule's, the window opening started it
                 // again, undoing the "Pause all" that came after.
                 if slot.entry.state == State::Paused {
-                    if std::mem::take(&mut slot.entry_mut().paused_by_schedule) {
+                    if slot.now_a_persons() {
                         paused += 1;
                     }
                     continue;
@@ -403,6 +412,7 @@ impl DownloadList {
                 // started: Resume all is for what was stopped, and started
                 // a file put aside on purpose.
                 let for_later = !slot.entry.paused_by_schedule
+                    && !slot.entry.needs_connector
                     && !slot.entry.queue.is_empty()
                     && slot.entry.progress.downloaded == 0;
                 if for_later {
@@ -529,8 +539,6 @@ impl DownloadList {
                     continue;
                 }
                 let id = entry.id;
-                let own_limit =
-                    crate::limit::Limiter::new(entry.speed_limit.saturating_mul(crate::KB));
                 slots.insert(
                     id,
                     Slot {
@@ -540,7 +548,7 @@ impl DownloadList {
                         outside_schedule: false,
                         retrying: None,
                         swarm: None,
-                        own_limit,
+                        own_limit: None,
                     },
                 );
                 let at = at.min(order.len());

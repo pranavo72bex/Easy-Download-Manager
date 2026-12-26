@@ -4,6 +4,9 @@ Add URL takes the address of something to download. Open it with **Tasks ›
 Add URL…**, the toolbar's **Add URL** button, the tray icon's **Add URL…**,
 or Ctrl+N (⌘N on macOS).
 
+Quicker still: with one link copied, press **Ctrl+V** (**⌘V** on a Mac) on the
+list, and it starts.
+
 If the clipboard holds a link when it opens, the link is already in
 **Address**, selected, so a link you paste or type replaces it. Asked for
 again while it is open, Add URL comes to the front as it stands.
@@ -20,11 +23,14 @@ again while it is open, Add URL comes to the front as it stands.
 - **Recent:** the addresses you added here before, newest first, to pick
   again. Shown only when there are some. An address whose query holds a
   password, token, key, signature or session is never kept here.
+- "The … connector takes this link": a [connector](options-connectors.md) says
+  what is behind the address. It is asked once you stop typing. Where it offers
+  several, **Quality** lists them: click one. Its first is taken otherwise.
 - **Clear history:** forgets the Recent list.
 - **Needs a sign-in:** tick it to show **User name** and **Password**. The
   login and password go into the address EDM downloads.
 - **Cancel:** closes Add URL and adds nothing.
-- **Details:** opens [Download details](download-details.md) for the address,
+- **More options…:** opens [Download details](download-details.md) for the address,
   to choose its folder or name, or to add it for later.
 - **Download:** sends the address on (see below).
 

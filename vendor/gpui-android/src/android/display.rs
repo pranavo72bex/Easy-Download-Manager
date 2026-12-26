@@ -223,7 +223,7 @@ impl fmt::Debug for AndroidDisplay {
 // ── impl PlatformDisplay ──────────────────────────────────────────────────────
 
 impl PlatformDisplay for AndroidDisplay {
-    // dm(port-0312): `refresh_interval` is new in 0.3.12. The NDK's window says nothing of the
+    // dm(port): `refresh_interval` is new in gpui-pre 0.3.12. The NDK's window says nothing of the
     // display's rate, and frames are paced by the Choreographer's vsync (`frame_source`), so
     // none is reported, as the trait allows.
     fn refresh_interval(&self) -> Option<std::time::Duration> {

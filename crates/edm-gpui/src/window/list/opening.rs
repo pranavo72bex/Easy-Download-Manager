@@ -8,13 +8,8 @@
 
 use super::*;
 
-/// The view `this` as the settings say it was left, and the window it is in made ready: its
-/// tray, its close button, its links dropped, and the queue read.
-pub(super) fn first_settings(
-    this: &mut Downloads,
-    window: &mut Window,
-    cx: &mut Context<Downloads>,
-) {
+/// The view `this` as the settings say it was left, the tray made and the queue read.
+pub(super) fn first_settings(this: &mut Downloads, cx: &mut Context<Downloads>) {
     // The sort the person left the list in.
     let settings = this.backend.settings();
     this.list.sort = edm_desktop_base::columns::kept_sort(&settings);
@@ -32,9 +27,19 @@ pub(super) fn first_settings(
     this.watch_clipboard(settings.general.watch_clipboard);
     crate::window::theme::follow(&settings.general.theme, cx);
     crate::window::theme::choose_accent(&settings.general.accent);
-    window.focus(&this.focus, cx);
     // The tray, and the close button that keeps EDM in it.
-    this.start_tray(window, cx);
+    this.start_tray(cx);
+    // A finished row's file is looked for off this thread from now on
+    // (`look_for_files`), not asked of the disk as it is drawn.
+    edm_desktop_base::rows::set_looked(Vec::new());
+    this.read();
+}
+
+/// The window the view `this` is in made ready, at the start and each time it is made again
+/// (`put_away.rs`): the keys on the list, its close button, its links dropped, the search box,
+/// the window in front or moved, and the system's colours.
+pub(super) fn in_window(this: &Downloads, window: &mut Window, cx: &mut Context<Downloads>) {
+    window.focus(&this.focus, cx);
     // A link dragged from a browser is taken, as files are.
     crate::platform::drops::take_links(window);
     let me = cx.entity().downgrade();
@@ -48,25 +53,6 @@ pub(super) fn first_settings(
         false,
         cx,
     );
-    // A finished row's file is looked for off this thread from now on
-    // (`look_for_files`), not asked of the disk as it is drawn.
-    edm_desktop_base::rows::set_looked(Vec::new());
-    this.read();
-}
-
-/// What the view `this` listens to in its window: the search box, the window in front, put
-/// away or moved, the application quitting, and the system's colours. `hidden` for a login
-/// launch into the tray.
-pub(super) fn listen(
-    this: &Downloads,
-    hidden: bool,
-    window: &mut Window,
-    cx: &mut Context<Downloads>,
-) {
-    // One task on the window's thread: each wake is one read, a burst of
-    // queue changes one read a quarter of a second later.
-    // Redrawn in the system's colours when the person switches between
-    // light and dark.
     // The list narrowed as one types in the top bar's search box;
     // Return there chooses the first row it leaves.
     cx.subscribe_in(
@@ -100,6 +86,26 @@ pub(super) fn listen(
         }
     })
     .detach();
+    // Its frame as it moves and is resized, kept as EDM quits.
+    cx.observe_window_bounds(window, |this, window, cx| {
+        this.windows.frame = window.window_bounds();
+        this.windows.display = window.display(cx).map(|d| u64::from(d.id()));
+    })
+    .detach();
+    // Redrawn in the system's colours when the person switches between
+    // light and dark.
+    cx.observe_window_appearance(window, |_, window, cx| {
+        // The text fields and menus (gpui-component's) follow too.
+        gpui_component::Theme::sync_system_appearance(Some(window), cx);
+        crate::window::follow_motion_later(cx);
+        cx.notify();
+    })
+    .detach();
+}
+
+/// What is heard once, whatever becomes of the window: a login launch into the tray (`hidden`)
+/// that shows no tray, and the application quitting.
+pub(super) fn listen(hidden: bool, window: &mut Window, cx: &mut Context<Downloads>) {
     // A login launch into the tray: GPUI's X11 windows are shown however
     // they were asked to open, so it is put away there once its first
     // frame is drawn (GPUI has mapped it on its own connection by then).
@@ -110,7 +116,7 @@ pub(super) fn listen(
     // a while later (a panel that never came), its window opens rather
     // than EDM running unseen.
     if hidden {
-        cx.spawn_in(window, async move |this, cx| {
+        cx.spawn(async move |this, cx| {
             cx.background_executor().timer(HIDDEN_WAIT).await;
             let _ = this.update(cx, |this, cx| {
                 if this.system.tray.is_none() || !edm_desktop_base::tray::host_showing() {
@@ -120,12 +126,6 @@ pub(super) fn listen(
         })
         .detach();
     }
-    // Its frame as it moves and is resized, kept as EDM quits.
-    cx.observe_window_bounds(window, |this, window, cx| {
-        this.windows.frame = window.window_bounds();
-        this.windows.display = window.display(cx).map(|d| u64::from(d.id()));
-    })
-    .detach();
     // GPUI ending EDM without Exit: on Windows, the session ending (a
     // logoff, a shutdown or restart) quits GPUI from its own window, which
     // ends the process as soon as this returns. The downloads are stopped
@@ -138,23 +138,12 @@ pub(super) fn listen(
         async {}
     })
     .detach();
-    cx.observe_window_appearance(window, |_, window, cx| {
-        // The text fields and menus (gpui-component's) follow too.
-        gpui_component::Theme::sync_system_appearance(Some(window), cx);
-        crate::window::follow_motion_later(cx);
-        cx.notify();
-    })
-    .detach();
 }
 
 /// The task on the window's thread that reads the queue each time `woken` says, and on the
 /// view's clock.
-pub(super) fn read_on_wakes(
-    woken: edm_desktop_base::wakes::Woken,
-    window: &mut Window,
-    cx: &mut Context<Downloads>,
-) {
-    cx.spawn_in(window, async move |this, cx| {
+pub(super) fn read_on_wakes(woken: edm_desktop_base::wakes::Woken, cx: &mut Context<Downloads>) {
+    cx.spawn(async move |this, cx| {
         // When the window last looked: its clock runs from there. The first look is at once,
         // so the tick's work due at opening (finished downloads older than Options' days
         // forgotten, B70) is not left for the idle clock's first look, 30 s on.

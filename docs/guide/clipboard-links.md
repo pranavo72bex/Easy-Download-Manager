@@ -11,6 +11,10 @@ On a phone, sharing several links to EDM from another app opens the same list
 as **Links shared with EDM**, so you pick which to download; one shared link is
 added at once.
 
+With one link copied and nothing else, **Ctrl+V** (**⌘V** on a Mac) on the
+list starts it at once, as **Download** in [Add URL](add-url.md) does, and this
+window does not open. With several links it opens.
+
 If the clipboard holds no link, the window does not open and the status bar
 says "There are no links on the clipboard."
 

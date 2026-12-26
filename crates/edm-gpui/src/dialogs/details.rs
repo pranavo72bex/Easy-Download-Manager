@@ -39,7 +39,8 @@ pub(crate) use card::DETAILS_CARD;
 mod opening;
 mod sections;
 
-pub use opening::{open, open_handed};
+pub use opening::{open, open_handed, open_picked};
+pub(crate) use sections::quality_chip;
 
 use sections::Look;
 
@@ -207,7 +208,7 @@ impl Details {
                 .map(|name| edm_core::stream_titled(&name, Some(&self.handed.title), None));
         }
         // A web page that is not YouTube's: the engine reads it for its video and names the
-        // file after the page's title (`edm_core::pagemedia`), so neither the address's host
+        // file after the page's title (`edm.video`), so neither the address's host
         // ("vt.tiktok.com") nor the page's own name is offered as the file's.
         if found.page && !self.video_page() {
             found.name = None;

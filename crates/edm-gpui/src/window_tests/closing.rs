@@ -155,3 +155,99 @@ fn the_close_question_is_asked_once_and_the_answer_is_kept() {
     h.until("Exit to quit", |_| crate::dialogs::question::is_quitting());
     assert_eq!(h.view(|v| v.backend.settings().general.on_close), "exit");
 }
+
+/// In the tray the window itself is let go, for its memory (macOS and Windows; a Linux window is
+/// hidden and kept): the browser is answered meanwhile, and the window that comes back has the
+/// place, the search and the row chosen that the closed one had, and takes keys and clicks.
+#[test]
+fn the_window_let_go_in_the_tray_comes_back_with_its_place_search_and_choice() {
+    use crate::platform::tray::Asked;
+    use serde_json::json;
+    let world = world();
+    let mut h = world.harness();
+    let add = |h: &mut crate::harness::Harness, names: [&str; 2]| {
+        let urls = names.map(|name| world.url(name));
+        h.call("downloads.add", json!({ "urls": urls, "later": true }))
+            .unwrap();
+    };
+    add(&mut h, ["alpha.zip", "beta.zip"]);
+    h.until("two rows", |h| h.rows().len() == 2);
+    h.call("ui.place", json!({ "place": "queue:Main queue" }))
+        .unwrap();
+    h.select_by_port("alpha.zip");
+    h.command("downloads.find");
+    h.type_text("alp");
+    let left = |h: &mut crate::harness::Harness| {
+        h.view(|v| {
+            (
+                v.list.place.clone(),
+                v.list.selected.clone(),
+                v.list.filter_text.clone(),
+                v.list.shown.len(),
+            )
+        })
+    };
+    let before = left(&mut h);
+    assert_eq!((before.2.as_str(), before.3), ("alp", 1));
+    let first = h.window;
+    for _ in 0..2 {
+        let was = h.window;
+        assert!(!h.close_window());
+        let open = h.cx.update(|cx| cx.windows());
+        let goes = cfg!(any(target_os = "macos", windows));
+        assert_eq!(!open.contains(&was), goes, "the window in the tray");
+        assert_eq!(open.len(), 1, "EDM has one window to go on in");
+        // The harness holds the list too, which in EDM only its window does.
+        let holds = open[0].downcast::<crate::window::list::StandIn>();
+        assert_eq!(holds.is_some(), goes, "the list held while away");
+        // It goes on with its work, and refuses what no one would see.
+        h.call("ui.inspect", json!({})).unwrap();
+        assert!(h.call("ui.click", json!({ "text": "Add URL" })).is_err());
+        h.tray(Asked::Show);
+        assert_eq!(h.cx.update(|cx| cx.windows()).len(), 1);
+        assert_eq!(left(&mut h), before);
+    }
+    if cfg!(any(target_os = "macos", windows)) {
+        assert_ne!(h.window, first);
+    }
+    // The box holds the words, and narrows by what is typed after them.
+    h.command("downloads.find");
+    h.type_text("beta");
+    assert_eq!(left(&mut h).2, "beta");
+    h.click("Add URL");
+    assert!(h.dialog_open("Add URL"));
+    h.key("escape", &[]);
+    // The close button of the window that came back is heard too.
+    assert!(!h.close_window());
+    assert!(h.view(|v| v.system.hidden));
+    // What the browser hands over while EDM is in the tray opens the window for its question.
+    h.act(|_, cx| {
+        let view = cx.entity().downgrade();
+        cx.defer(move |cx| {
+            crate::window::overlay::open_card(view, "A card".into(), 300.0, cx, |_, _, cx| {
+                gpui::AppContext::new(cx, |_| gpui::EmptyView)
+            })
+        });
+    });
+    if cfg!(any(target_os = "macos", windows)) {
+        assert!(!h.view(|v| v.system.hidden), "a card opened out of sight");
+    }
+}
+
+/// A window with a dialog of EDM's open beside it is hidden and kept, the dialog being its own;
+/// it is let go once the dialog is closed.
+#[test]
+#[cfg(any(target_os = "macos", windows))]
+fn a_window_in_the_tray_is_kept_while_a_dialog_is_open() {
+    let world = world();
+    let mut h = world.harness();
+    h.command("downloads.options");
+    h.until("Options", |h| h.dialogs().len() == 1);
+    let main = h.window;
+    assert!(!h.close_window());
+    assert!(h.cx.update(|cx| cx.windows()).contains(&main));
+    h.close_dialogs();
+    h.until("the window to go", |h| {
+        !h.cx.update(|cx| cx.windows()).contains(&main)
+    });
+}

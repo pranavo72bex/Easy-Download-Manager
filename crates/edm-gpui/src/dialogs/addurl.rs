@@ -9,13 +9,17 @@
 //! and B02); where it sends the address is the main window's
 //! (`Downloads::after_add_url`).
 
+use edm_core::connectors::rpc::Choice;
 use edm_desktop_base::add_url::{decide, Next};
-use edm_desktop_base::i18n::t;
+use edm_desktop_base::i18n::{t, tf};
+use edm_shell::app::lookups::connector_choices;
 use gpui::{div, prelude::*, App, Context, Entity, KeyDownEvent, SharedString, WeakEntity, Window};
 use gpui_component::input::{InputEvent, InputState};
 
+use crate::dialogs::details::quality_chip;
 use crate::widgets::native;
 use crate::widgets::popup::{self, Pick};
+use crate::widgets::space;
 use crate::window::list::Downloads;
 use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
@@ -23,6 +27,30 @@ use crate::window::zoom::px;
 
 /// The height of one line of Add URL's warning; two are kept, as most wrap once.
 const WARNING_LINE: f32 = 18.0;
+
+/// How long typing rests before a connector is asked about the address.
+const TYPING_RESTS: std::time::Duration = std::time::Duration::from_millis(400);
+
+/// A form as macOS lays one out: the labels right-aligned in a column of their own, this wide, and
+/// every control in a second.
+fn labels_width() -> f32 {
+    native::label_width(&[
+        t("Address"),
+        t("Recent"),
+        t("User name"),
+        t("Password"),
+        t("Quality"),
+    ])
+}
+
+/// The connector that takes the address.
+struct Taken {
+    name: String,
+    choices: Vec<Choice>,
+    /// Which of them is picked; the first until a person picks another, as the connector put it
+    /// there.
+    picked: usize,
+}
 
 /// The Add URL window's view.
 pub struct AddUrl {
@@ -32,6 +60,13 @@ pub struct AddUrl {
     password: Entity<InputState>,
     authorize: bool,
     says: Option<SharedString>,
+    /// What it says is good news, not a warning: sending to the computer, and sent.
+    good_news: bool,
+    taken: Option<Taken>,
+    /// Sending the address to the computer, on a phone.
+    sending: Option<gpui::Task<()>>,
+    /// Asking about the address; let go of, the asking ends.
+    asking: gpui::Task<()>,
     /// Addresses added here before, to pick again.
     recent: Vec<String>,
     /// What Clear history forgot, for Undo.
@@ -67,7 +102,7 @@ impl AddUrl {
         };
         let decided = decide(&typed, self.authorize, &login, &password, &settings, &rows);
         if let Next::Says(words) = decided.next {
-            self.says = Some(words.into());
+            self.warn(words);
             // The address keeps the keyboard, to be put right, chosen: what is typed next
             // replaces it.
             self.address.update(cx, |a, cx| {
@@ -79,9 +114,169 @@ impl AddUrl {
         }
         self.done = true;
         self.close(window, cx);
-        let _ = self
+        let picked = self.taken.take().and_then(|mut taken| {
+            (taken.picked < taken.choices.len()).then(|| taken.choices.swap_remove(taken.picked))
+        });
+        let _ = self.view.update(cx, |view, cx| {
+            view.after_add_url(decided, details, picked, cx)
+        });
+    }
+
+    #[cfg(all(test, feature = "phone-layout"))]
+    pub(crate) fn address_text(&self, cx: &App) -> String {
+        self.address.read(cx).value().to_string()
+    }
+
+    /// The computer links can be sent to: a phone's alone, once it is paired.
+    fn computer(&self, cx: &App) -> Option<(std::net::SocketAddr, String)> {
+        let view = self
             .view
-            .update(cx, |view, cx| view.after_add_url(decided, details, cx));
+            .upgrade()
+            .filter(|_| crate::platform::ON_A_PHONE)?;
+        let settings = view.read(cx).backend.settings();
+        edm_shell::from_phone::paired(&settings.browser)
+    }
+
+    /// The buttons on a phone: the sheet's ✕ and a swipe close it, so no ? or Cancel, More
+    /// options… and a wide Download side by side (the maintainer, 2026-12-17: "not looking good
+    /// from mobile perspective"), and over them Send to computer once one is paired.
+    fn phone_foot(&self, theme: Theme, screen: &Screen, cx: &mut Context<Self>) -> gpui::Div {
+        let to_computer = self.computer(cx).map(|_| {
+            native::button("send", t("Send to computer").into(), false, theme, screen)
+                .w_full()
+                .on_click(cx.listener(|this, _, window, cx| this.send(window, cx)))
+        });
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(native::BUTTON_GAP))
+            .children(to_computer)
+            .child(
+                div()
+                    .w_full()
+                    .flex()
+                    .gap(px(native::BUTTON_GAP))
+                    .child(
+                        native::button("details", t("More options…").into(), false, theme, screen)
+                            .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx))),
+                    )
+                    .child(
+                        native::button("ok", t("Download").into(), true, theme, screen)
+                            .flex_1()
+                            .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
+                    ),
+            )
+    }
+
+    fn warn(&mut self, words: impl Into<SharedString>) {
+        self.says = Some(words.into());
+        self.good_news = false;
+    }
+
+    /// Send to computer: the address goes once the computer said it took it; until then, and
+    /// where it does not answer, it stays in its field.
+    fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let link = self.address.read(cx).value().trim().to_string();
+        let Some((to, key)) = self.computer(cx).filter(|_| self.sending.is_none()) else {
+            return;
+        };
+        if link.is_empty() {
+            return;
+        }
+        let links = [link.clone()];
+        let sent = cx
+            .background_executor()
+            .spawn(async move { edm_shell::from_phone::send(to, &key, &links) });
+        self.says = Some(t("Sending to your computer…").into());
+        self.good_news = true;
+        self.sending = Some(cx.spawn_in(window, async move |this, cx| {
+            let sent = sent.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.sending = None;
+                this.good_news = sent.is_some_and(|taken| taken > 0);
+                this.says = Some(
+                    match sent {
+                        Some(1..) => t("Sent to your computer"),
+                        Some(0) => t("Your computer cannot download this link"),
+                        None => t("Your computer did not answer. The link is still here."),
+                    }
+                    .into(),
+                );
+                let same = this.address.read(cx).value().trim() == link;
+                if this.good_news && same {
+                    // Without its Change event, which would take back what is said.
+                    this.address.update(cx, |a, cx| a.set_value("", window, cx));
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    /// The address is another: once typing rests, the connector that takes it is asked what there
+    /// is to choose.
+    fn look(&mut self, cx: &mut Context<Self>) {
+        if self.taken.take().is_some() {
+            cx.notify();
+        }
+        self.asking = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(TYPING_RESTS).await;
+            let asked = this.update(cx, |this, cx| {
+                let view = this.view.upgrade()?;
+                let url = this.address.read(cx).value().trim().to_string();
+                let (name, choices) = connector_choices(&view.read(cx).backend, &url)?;
+                this.taken = Some(Taken {
+                    name,
+                    choices: Vec::new(),
+                    picked: 0,
+                });
+                cx.notify();
+                Some(choices)
+            });
+            let Ok(Some(choices)) = asked else {
+                return;
+            };
+            let choices = choices.await;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(taken) = &mut this.taken {
+                    taken.choices = choices;
+                }
+                cx.notify();
+            });
+        });
+    }
+
+    /// Which connector takes the address, and what it offers.
+    fn taken_rows(
+        &self,
+        width: f32,
+        theme: Theme,
+        screen: &Screen,
+        cx: &mut Context<Self>,
+    ) -> Vec<gpui::Div> {
+        let Some(taken) = &self.taken else {
+            return Vec::new();
+        };
+        let said = tf("The {} connector takes this link", &[&taken.name]);
+        let said = div().text_color(theme.muted).child(screen.label(said));
+        let mut rows = vec![native::row(None, width, screen, said)];
+        if !taken.choices.is_empty() {
+            let chips = taken.choices.iter().enumerate().map(|(i, choice)| {
+                let on = i == taken.picked;
+                quality_chip(i, choice.label.clone(), on, theme, screen).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        if let Some(taken) = &mut this.taken {
+                            taken.picked = i;
+                        }
+                        cx.notify();
+                    },
+                ))
+            });
+            let chips = div().flex().flex_wrap().gap(px(space::M)).children(chips);
+            rows.push(native::row(Some(t("Quality")), width, screen, chips));
+        }
+        rows
     }
 
     /// Cancel, Escape or the close button: nothing added.
@@ -107,6 +302,7 @@ impl AddUrl {
             self.address
                 .update(cx, |a, cx| a.set_value(url, window, cx));
             self.says = None;
+            self.look(cx);
             cx.notify();
         }
     }
@@ -118,7 +314,7 @@ impl AddUrl {
         };
         match view.read(cx).backend.remember_urls(Vec::new()) {
             Ok(_) => self.forgotten = std::mem::take(&mut self.recent),
-            Err(e) => self.says = Some(e.into()),
+            Err(e) => self.warn(e),
         }
         cx.notify();
     }
@@ -131,7 +327,7 @@ impl AddUrl {
         let back = std::mem::take(&mut self.forgotten);
         match view.read(cx).backend.remember_urls(back.clone()) {
             Ok(_) => self.recent = back,
-            Err(e) => self.says = Some(e.into()),
+            Err(e) => self.warn(e),
         }
         cx.notify();
     }
@@ -251,10 +447,7 @@ impl Render for AddUrl {
         }
         let screen = self.screen.clone();
         let authorize = self.authorize;
-        // A form as macOS lays one out: the labels right-aligned in a
-        // column of their own, every control in a second.
-        let labels = [t("Address"), t("Recent"), t("User name"), t("Password")];
-        let width = native::label_width(&labels);
+        let width = labels_width();
         let (recent, unforget) = self.recent_rows(width, theme, &screen, cx);
         let body = native::body(theme)
             .child(native::row(
@@ -271,6 +464,7 @@ impl Render for AddUrl {
             ))
             .children(recent)
             .children(unforget)
+            .children(self.taken_rows(width, theme, &screen, cx))
             .child(native::row(
                 None,
                 width,
@@ -317,7 +511,7 @@ impl Render for AddUrl {
                     .min_w_0()
                     .h(px(2.0 * WARNING_LINE))
                     .line_height(px(WARNING_LINE))
-                    .child(native::says(
+                    .child(native::said(
                         "addurl-says",
                         self.says
                             .clone()
@@ -326,28 +520,15 @@ impl Render for AddUrl {
                             .or_else(|| {
                                 lookalike_said(&self.address.read(cx).value()).map(Into::into)
                             }),
-                        theme,
+                        if self.good_news && self.says.is_some() {
+                            theme.muted
+                        } else {
+                            theme.warning
+                        },
                         &screen,
                     )),
             ));
-        // On a phone the sheet's ✕ and a swipe close it: no ? or Cancel, More options… and a
-        // wide Download side by side (the maintainer, 2026-12-17: "not looking good from mobile
-        // perspective").
-        let phone_foot = crate::platform::ON_A_PHONE.then(|| {
-            div()
-                .w_full()
-                .flex()
-                .gap(px(native::BUTTON_GAP))
-                .child(
-                    native::button("details", t("More options…").into(), false, theme, &screen)
-                        .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx))),
-                )
-                .child(
-                    native::button("ok", t("Download").into(), true, theme, &screen)
-                        .flex_1()
-                        .on_click(cx.listener(|this, _, window, cx| this.ok(window, cx))),
-                )
-        });
+        let phone_foot = crate::platform::ON_A_PHONE.then(|| self.phone_foot(theme, &screen, cx));
         // The default rightmost, Cancel beside it, as on a Mac.
         let foot = if let Some(foot) = phone_foot {
             foot
@@ -413,21 +594,35 @@ pub(crate) fn unencrypted_said(url: &str) -> Option<String> {
 /// put in its address.
 pub fn open(view: WeakEntity<Downloads>, cx: &mut App) {
     // After the update that asked: the main window's view is read.
-    cx.defer(move |cx| open_now(view, cx));
+    cx.defer(move |cx| {
+        open_now(view, None, cx);
+    });
 }
 
-fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
+/// Add URL with `link`, another app's share, in its address: where the phone is paired, so the
+/// link can go to the computer instead. With Add URL already open the link is added at once, so
+/// what is typed there stays and the link is not lost.
+pub(crate) fn open_with(view: WeakEntity<Downloads>, link: String, cx: &mut App) {
+    cx.defer(move |cx| {
+        if !open_now(view.clone(), Some(link.clone()), cx) {
+            let _ = view.update(cx, |view, cx| view.add_dropped(vec![link], cx));
+        }
+    });
+}
+
+/// Whether it opened: not where it was open already.
+fn open_now(view: WeakEntity<Downloads>, link: Option<String>, cx: &mut App) -> bool {
     // Asked for again while open: the one open, as it stands.
     if crate::window::screen::bring_named(t("Add URL"), cx) {
-        return;
+        return false;
     }
     let Some(downloads) = view.upgrade() else {
-        return;
+        return false;
     };
     let recent = edm_desktop_base::add_url::recent(&downloads.read(cx).backend.settings());
     let clipboard = downloads.read(cx).backend.platform.clipboard();
-    let clipboard = clipboard
-        .and_then(|text| edm_shell::app::links::looks_downloadable(&text))
+    let link = link
+        .or_else(|| clipboard.and_then(|text| edm_shell::app::links::looks_downloadable(&text)))
         .unwrap_or_default();
     // A card over EDM's window, on a phone a sheet up from its foot (the design spec).
     let width = crate::window::overlay::CARD_WIDTH;
@@ -436,8 +631,9 @@ fn open_now(view: WeakEntity<Downloads>, cx: &mut App) {
         t("Add URL").into(),
         width,
         cx,
-        move |screen, window, cx| build(view, recent, clipboard, Some(screen), window, cx),
+        move |screen, window, cx| build(view, recent, link, Some(screen), window, cx),
     );
+    true
 }
 
 /// Add URL's view and its fields, the clipboard's link put in and chosen, the address field
@@ -478,27 +674,41 @@ fn build(
             cx.subscribe_in(
                 input,
                 window,
-                |this: &mut AddUrl, _, event, window, cx| match event {
+                |this: &mut AddUrl, input, event, window, cx| match event {
                     InputEvent::PressEnter { .. } => this.ok(window, cx),
-                    InputEvent::Change if this.says.take().is_some() => cx.notify(),
+                    InputEvent::Change => {
+                        if *input == this.address {
+                            this.look(cx);
+                        }
+                        if this.says.take().is_some() {
+                            cx.notify();
+                        }
+                    }
                     _ => {}
                 },
             )
             .detach();
         }
-        AddUrl {
+        let mut this = AddUrl {
             view,
             address: address.clone(),
             login,
             password,
             authorize: false,
             says: None,
+            good_news: false,
+            taken: None,
+            sending: None,
+            asking: gpui::Task::ready(()),
             recent,
             forgotten: Vec::new(),
             done: false,
             screen,
             in_window,
-        }
+        };
+        // The clipboard's link.
+        this.look(cx);
+        this
     })
 }
 

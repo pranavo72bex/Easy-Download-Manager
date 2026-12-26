@@ -13,32 +13,14 @@ How EDM fetches, and what happens around a download. See
   and turn Auto off, as typing a number does; the one in force is marked. The
   status bar's **Slices: Auto** pill steps through Auto, 2, 8, 16 and 32.
 - **Files at once:** "How many files download at the same time."
-
-A site that allows fewer connections can be given its own number: see
-**Sites with their own connection limit:** in
-[Options › Advanced](options-advanced.md).
-
-## Videos
-
-- **Video quality:** the quality a video is downloaded at unless you pick
-  another: **Best available**, **Up to 1080p**, **Up to 720p**, **Up to
-  480p** or **Audio only**. See [Videos and their qualities](videos.md).
-- **Sound language:** **The video’s own** (at first), or a language by its
-  own name: English, Español, Français, Deutsch and others. "Where a video
-  has its sound in several languages, this one is taken; where none speaks
-  it, the video's own." A dubbed video (a YouTube video with dubs, or a
-  stream offering several sound tracks) is saved with the one chosen.
-- **Embed subtitles in videos from player pages:** "A video's subtitles are
-  saved inside its file, to turn on in your player."
-- **Save streams that arrive as .ts as MP4:** "Streamed videos are saved as
-  MP4 files, which more players open."
-- **Prefer H.264:** on at first. "Above 1080p a video often comes as AV1 or
-  VP9, which some players cannot open. With this on, the tallest H.264
-  picture is taken instead."
 - **More connections while each is slow (up to 64):** on at first. "Where a
   server holds each connection to a low speed, EDM opens more than the number
   above, while every one added raises the speed. A site with its own limit
   keeps it."
+
+A site that allows fewer connections can be given its own number: see
+**Sites with their own connection limit:** in
+[Options › Advanced](options-advanced.md).
 
 ## Queues
 
@@ -101,7 +83,8 @@ A site that allows fewer connections can be given its own number: see
   again." Their rows say "Waiting: the battery is low". 0,
   the setting at first, never waits.
 
-On a phone, four more lines follow, each off at first:
+On a phone, the settings of [videos](options-connectors.md#video-pages-settings)
+stand on this page too, and four more lines follow, each off at first:
 
 - **Wi-Fi only:** "On mobile data, downloads wait, and go on by themselves
   on Wi-Fi." Their rows say "Waiting: the phone is not on Wi-Fi".

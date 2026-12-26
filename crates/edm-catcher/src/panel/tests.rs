@@ -98,6 +98,16 @@ fn keys_move_through_the_list_and_escape_backs_out() {
     assert_eq!(act(Key::Other, Focus::Go, 3), Act::Nothing);
     assert_eq!(Key::of("Tab", true), Key::ShiftTab);
     assert_eq!(Key::of("Esc", false), Key::Escape);
+    for (said, key) in [
+        ("ArrowDown", Key::Down),
+        ("ArrowUp", Key::Up),
+        ("Home", Key::Home),
+        ("End", Key::End),
+        ("Tab", Key::Tab),
+        ("a", Key::Other),
+    ] {
+        assert_eq!(Key::of(said, false), key, "{said}");
+    }
 }
 
 #[test]
@@ -187,4 +197,8 @@ fn a_layer_in_another_shadow_tree_is_still_the_players() {
     );
     assert!(!composed_within(3, &4, parent, 64));
     assert!(!composed_within(1, &2, parent, 64));
+    assert!(
+        !composed_within(6, &2, parent, 1),
+        "no further than the limit"
+    );
 }

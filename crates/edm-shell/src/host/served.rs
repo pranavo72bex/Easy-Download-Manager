@@ -44,8 +44,8 @@ pub fn adopt(home: &Path, text: &str) -> Result<bool, crate::Error> {
 /// Hands the served rules' YouTube clients to the engine, asked before its own: at
 /// start, and again when a newer document is kept.
 pub fn apply(home: &Path) {
-    let clients = served(home)
-        .youtube
+    let youtube = served(home).youtube;
+    let clients = youtube
         .clients
         .into_iter()
         .map(|c| edm_core::youtube::PlayerClient {
@@ -56,7 +56,11 @@ pub fn apply(home: &Path) {
             context: c.context.into_iter().collect(),
         })
         .collect();
-    edm_core::youtube::set_player_clients(clients);
+    edm_core::youtube::set_served(edm_core::youtube::Served {
+        clients,
+        page_agent: youtube.page_agent,
+        web_version: youtube.web_version,
+    });
 }
 
 /// The home folder's document, if it is there and is one.

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Options, a window of its own with six pages (B43) and their words, laid
+//! Options, a window of its own with seven pages (B43) and their words, laid
 //! out as macOS's own settings are: the pages as a tab view's segments at
 //! the top, each setting a check box, a pop-up or a field, with what it
 //! does under it, in sections under bold headings. OK keeps only what
@@ -19,7 +19,7 @@ pub(crate) use instant::help_page;
 /// Opening Options from the main window, and putting what it keeps in force there.
 mod open;
 mod pagelist;
-/// Its six pages (B43).
+/// Its seven pages (B43).
 pub(crate) mod pages;
 
 use std::collections::HashMap;
@@ -116,6 +116,19 @@ pub struct Options {
     /// Whether the last frame showed the list of pages alone (narrow, no page over it): its
     /// footer then has no Restore defaults, which is a page's.
     list_only: bool,
+    /// The connectors, the first asked first; none until they are read, and none where the page
+    /// is not shown.
+    pub(crate) connectors: Option<Vec<edm_shell::connectors::Listed>>,
+    /// The settings of a connector being filled in.
+    pub(crate) form: Option<pages::connectors::form::Form>,
+    /// The question asked under a connector, by its ID.
+    pub(crate) asked: Option<(String, pages::connectors::Asked)>,
+    /// The new connector being named.
+    pub(crate) begun: Option<pages::connectors::begun::Begun>,
+    /// The connector being tried with a link.
+    pub(crate) trial: Option<pages::connectors::try_it::Trial>,
+    /// A click opened something on the Connectors page: the page scrolls to it once drawn.
+    pub(crate) to_opened: bool,
 }
 
 /// Whether `text` is a number as a number box holds one.
@@ -138,15 +151,24 @@ impl Options {
             return field.clone();
         }
         let text = value(self);
-        if is_number(&text) {
+        let connector = key.starts_with("connector.");
+        // A connector's form says itself what is wrong with a number.
+        if is_number(&text) && !connector {
             self.numbers.insert(key.to_string());
         }
         // A site rule's headers say how they are typed while the field is empty.
-        let hint = key.ends_with(".headers");
+        let hint = if connector {
+            self.connector_hint(key)
+        } else if key == pages::connectors::begun::SITE {
+            Some("example.com")
+        } else {
+            key.ends_with(".headers")
+                .then(|| t("Name: value | Name: value"))
+        };
         let field = cx.new(|cx| {
             let mut input = InputState::new(window, cx).masked(masked);
-            if hint {
-                input = input.placeholder(t("Name: value | Name: value"));
+            if let Some(hint) = hint {
+                input = input.placeholder(hint);
             }
             input.set_value(text, window, cx);
             input
@@ -349,6 +371,7 @@ impl Options {
             }
             Ok(wanted) => match view.update(cx, |view, cx| view.apply_settings(wanted, cx)) {
                 Ok(()) => {
+                    self.save_connector(cx);
                     self.done = true;
                     window.remove_window();
                 }
@@ -368,19 +391,39 @@ impl Options {
     /// The page `by` places after the one shown (before it where negative), round the end,
     /// as Ctrl+Tab and Ctrl+Shift+Tab and the arrows on the pages' strip move.
     pub(crate) fn step_page(&mut self, by: isize, cx: &mut Context<Self>) {
-        let count = options::TABS.len() as isize;
-        let at = options::TABS
+        let tabs = self.tabs();
+        let count = tabs.len() as isize;
+        let at = tabs
             .iter()
             .position(|(tab, _)| *tab == self.tab)
             .unwrap_or(0) as isize;
         let next = (at + by).rem_euclid(count) as usize;
-        if let Some((tab, _)) = options::TABS.get(next) {
+        if let Some((tab, _)) = tabs.get(next) {
             self.show(*tab, cx);
         }
     }
 
+    /// The pages there are, with their names.
+    pub(crate) fn tabs(&self) -> Vec<(Tab, &'static str)> {
+        let shown = |tab| match tab {
+            // No browser extension reaches EDM on a phone, and no program runs beside it there.
+            Tab::FileTypes | Tab::Connectors => !crate::platform::ON_A_PHONE,
+            _ => true,
+        };
+        let all = options::TABS.into_iter();
+        all.filter(|(tab, _)| shown(*tab)).collect()
+    }
+
+    /// Whether the search box has something in it.
+    fn is_searched(&self, cx: &gpui::App) -> bool {
+        !self.search.read(cx).value().trim().is_empty()
+    }
+
     /// Another page shown, from its top.
     pub(crate) fn show(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        if tab == Tab::Connectors {
+            self.change_connectors(None, cx);
+        }
         self.pages_shown = false;
         if self.tab != tab {
             self.tab = tab;
@@ -411,13 +454,8 @@ impl Render for Options {
         } else {
             crate::options::pages::page(self, theme, window, cx)
         };
-        // A phone's Options has no Browser page: no browser extension reaches EDM there.
         let phone = crate::platform::ON_A_PHONE;
-        let tabs: Vec<(options::Tab, &'static str)> = options::TABS
-            .iter()
-            .filter(|(tab, _)| !(phone && *tab == options::Tab::FileTypes))
-            .copied()
-            .collect();
+        let tabs = self.tabs();
         let shut = self.pages_shut && !narrow;
         let mut list = (!shut && (!narrow || list_only))
             .then(|| self.page_list(&tabs, narrow, theme, &screen, window, cx));

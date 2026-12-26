@@ -173,7 +173,8 @@ mod tests {
     fn the_youtube_format_tables_agree() {
         use std::collections::BTreeMap;
         let app =
-            std::fs::read_to_string(root().join("crates/edm-core/src/youtube/itags.rs")).unwrap();
+            std::fs::read_to_string(root().join("crates/edm-connector-video/src/youtube/itags.rs"))
+                .unwrap();
         let mut ours = BTreeMap::new();
         for line in app.lines() {
             let line = line.trim();

@@ -734,6 +734,64 @@ fn a_caught_hand_off_at_the_new_version_is_answered_at_the_old() {
     assert_eq!(reply["type"], "download.started");
 }
 
+/// The rules where nothing was chosen, BitTorrent's connector being on.
+fn untouched() -> CatchRules {
+    CatchRules {
+        link_schemes: Some(vec!["magnet".into()]),
+        link_extensions: Some(vec!["torrent".into()]),
+        ..CatchRules::default()
+    }
+}
+
+/// The browser hears what the connectors that are on take: a person's own adds its schemes and
+/// file types, never the sites it names, and one that is off adds nothing.
+#[test]
+fn the_extension_is_told_what_the_connectors_take() {
+    let home = tempfile::tempdir().unwrap();
+    let own = home.path().join("connectors/me.own");
+    std::fs::create_dir_all(&own).unwrap();
+    let manifest = r#"{"manifest": 1, "id": "me.own", "name": "Own", "version": "1",
+        "entrypoint": "run", "modes": ["resolve"],
+        "matchers": {"schemes": ["ed2k"], "extensions": ["nzb"], "domains": ["e.com"]}}"#;
+    std::fs::write(own.join("manifest.json"), manifest).unwrap();
+    std::fs::write(own.join("run"), "").unwrap();
+    let told = || {
+        let rules = catch_rules(home.path());
+        assert!(!serde_json::to_string(&rules).unwrap().contains("e.com"));
+        (rules.link_schemes.unwrap(), rules.link_extensions.unwrap())
+    };
+    let lists = |scheme: &str, kind: &str| (vec![scheme.to_owned()], vec![kind.to_owned()]);
+    assert_eq!(
+        told(),
+        lists("magnet", "torrent"),
+        "a person's own begins off"
+    );
+
+    let file = home.path().join("connectors.json");
+    let chosen =
+        r#"{"connectors": {"edm.torrent": {"enabled": false}, "me.own": {"enabled": true}}}"#;
+    std::fs::write(&file, chosen).unwrap();
+    assert_eq!(told(), lists("ed2k", "nzb"));
+
+    // Where the reader of video pages is off, so is the panel on its sites, unless another reads
+    // them.
+    let hidden = || catch_rules(home.path()).panel_off_hosts;
+    assert!(hidden().is_empty());
+    let off = r#"{"connectors": {"edm.video": {"enabled": false}, "me.own": {"enabled": true}}}"#;
+    std::fs::write(&file, off).unwrap();
+    assert_eq!(
+        hidden(),
+        ["youtube.com", "youtu.be", "youtube-nocookie.com"]
+    );
+    let reads = manifest.replace("e.com", "youtube.com");
+    std::fs::write(own.join("manifest.json"), reads).unwrap();
+    assert_eq!(hidden(), ["youtu.be", "youtube-nocookie.com"]);
+
+    std::fs::write(&file, "{ oops").unwrap();
+    assert_eq!(told(), lists("magnet", "torrent"));
+    assert_eq!(std::fs::read(&file).unwrap(), b"{ oops", "read only");
+}
+
 #[test]
 fn the_extension_is_sent_the_catch_rules_in_the_apps_settings() {
     let dir = tempfile::tempdir().unwrap();
@@ -743,9 +801,7 @@ fn the_extension_is_sent_the_catch_rules_in_the_apps_settings() {
     let (reply, _) = ask(dir.path(), asked.clone(), true, Ok(()));
     assert_eq!(
         reply,
-        Some(Reply::Settings(SettingsReply {
-            rules: CatchRules::default()
-        }))
+        Some(Reply::Settings(SettingsReply { rules: untouched() }))
     );
 
     std::fs::write(
@@ -766,9 +822,7 @@ fn the_extension_is_sent_the_catch_rules_in_the_apps_settings() {
     let (reply, _) = ask(dir.path(), asked, true, Ok(()));
     assert_eq!(
         reply,
-        Some(Reply::Settings(SettingsReply {
-            rules: CatchRules::default()
-        }))
+        Some(Reply::Settings(SettingsReply { rules: untouched() }))
     );
     assert!(dir.path().join("settings.json").exists());
 }

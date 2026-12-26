@@ -40,7 +40,9 @@ pub use persist::saved_rows;
 mod query;
 pub use query::SharedRead;
 mod queues;
+mod rare;
 pub use queues::queue_names;
+pub use rare::Rare;
 mod recheck;
 mod runner;
 mod settings;
@@ -131,20 +133,13 @@ pub struct Entry {
     /// What it was sorted as. Known only once it has been assembled.
     #[serde(default)]
     pub category: Option<Category>,
-    /// A digest it is expected to have, if one was given.
-    #[serde(default)]
-    pub checksum: Option<Checksum>,
-    /// Whether that digest was checked and matched.
-    #[serde(default)]
-    pub verified: bool,
-    /// What the finished file really is where its name says otherwise ("a Windows program"
-    /// for a `.jpg` that is one); `None` where they agree.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub disguised: Option<String>,
     /// The finished file's SHA-256 as it was when it finished, worked out just after: what a later
     /// check compares with, so years later EDM can say whether it changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kept_sha256: Option<String>,
+    /// Whether the digest it was to have was checked and matched.
+    #[serde(default)]
+    pub verified: bool,
     /// How many mirrors the bytes came from. More than one only where a
     /// Metalink named others that agreed about the file.
     #[serde(default)]
@@ -168,24 +163,10 @@ pub struct Entry {
     /// a person had paused — never started again by the window opening.
     #[serde(default)]
     pub paused_by_schedule: bool,
-
-    /// A person's note on the row: the Note column.
-    #[serde(default)]
-    pub description: String,
     /// The named queue this row waits in — "Main queue" and
     /// the rest. Empty is none: a download started now rather than later.
     #[serde(default)]
     pub queue: String,
-    /// Where to save this one, if not the download folder: the folder chosen
-    /// in the "Download details" dialog. Overrides category sorting.
-    #[serde(default)]
-    pub save_dir: Option<String>,
-    /// The name to save it under, if a person chose one over the server's.
-    #[serde(default)]
-    pub save_name: Option<String>,
-    /// The title of the page the link was found on, to name a file whose own name says nothing.
-    #[serde(default)]
-    pub title_hint: Option<String>,
     /// Whether a person said yes to saving a web page that answered for the
     /// file as an HTML page (`Options::accept_page`).
     #[serde(default)]
@@ -194,18 +175,6 @@ pub struct Entry {
     /// recheck queue compares against to tell whether it changed.
     #[serde(default)]
     pub validator: Option<String>,
-    /// The quality picked for this one in the browser's video panel, in
-    /// `Quality::named`'s words; `None` is the setting's.
-    #[serde(default)]
-    pub quality: Option<String>,
-    /// The address of a separate sound track for the picture at `url`, from a
-    /// player that fetched them apart; both are fetched and joined.
-    #[serde(default)]
-    pub sound: Option<String>,
-    /// Seconds after it finishes that its file goes to the Trash and the
-    /// row with it ("Delete file after"); `None` keeps it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub delete_after: Option<u64>,
     /// Where this row's parts are staged, recorded when it first started,
     /// so the folder in the settings can change without stranding them.
     /// Empty until then.
@@ -217,59 +186,16 @@ pub struct Entry {
     /// Empty until then, and unused where `save_dir` names a folder.
     #[serde(default)]
     pub began_in: String,
-    /// The `Cookie` header the browser handed over with this download, for
-    /// a site a person switched that on for; sent on every request of this
-    /// row's, so a resume reaches the server signed in. Empty for none.
-    #[serde(default)]
-    pub cookies: String,
     /// The cookies were for this download alone (a video page's session
     /// the browser sends with every video): dropped once it completes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cookies_once: bool,
-    /// The request headers the browser sent (a bearer token and the like),
-    /// sent to this row's own server on every request, held like `cookies`
-    /// (outside the journal, dropped with a one-off sign-in).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub headers: Vec<(String, String)>,
-    /// The finished file a recheck found changed on its server, kept until
-    /// the new version is whole and then replaced by it. Fetched beside it
-    /// rather than after deleting it: a server that fails halfway through
-    /// the new version left a person with neither.
-    #[serde(default)]
-    pub replaces: Option<String>,
-    /// This download's own speed limit in KB/s, beside the one every
-    /// download shares; zero for none.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub speed_limit: u64,
-    /// The range slices picked for this download alone (Download details' Slices); zero is the
-    /// setting's.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub slices: u64,
-    /// Why a paused row stopped by itself: its disk filled, or its folder's
-    /// drive went. Empty for any other pause. It goes on, from the parts it
-    /// has, once there is room, or from another folder (`relocate`).
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub stalled: String,
     /// A row from the browser whose address has expired (a signed link that
     /// ran out): failed, but waiting for the browser to hand over a fresh
     /// address for the same file, which takes its place and goes on from the
     /// parts already staged (`DownloadList::adopt_fresh_link`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub fresh_link: bool,
-    /// A torrent's files, once its metadata is known, each with whether it
-    /// is fetched (Properties). Shared: a row is copied each time it changes while a list read
-    /// earlier still holds it, four times a second while it downloads, and a torrent's list of
-    /// thousands of files was copied with it every time.
-    #[serde(default, skip_serializing_if = "no_files")]
-    pub torrent_files: std::sync::Arc<Vec<crate::torrent::TorrentFile>>,
-    /// What the download said of itself beside its state (`download::Update::Note`), in
-    /// English; kept with the row once it finishes.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub said: String,
-    /// A torrent's magnet link: the one it was added from, or the one its `.torrent` makes
-    /// (`download::Update::Magnet`), for Copy magnet link.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub magnet: Option<String>,
     /// The address the server answered from, and the shortest milliseconds its answers took to
     /// begin (`download::Update::Server`). Held in memory only.
     #[serde(skip)]
@@ -277,14 +203,6 @@ pub struct Entry {
     /// Milliseconds the shortest of its answers took to begin; 0 where none was seen.
     #[serde(skip)]
     pub round_trip_ms: u32,
-    /// Trackers a person added to a torrent beside its own, announced to
-    /// whenever it is added to the engine.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub trackers: Vec<String>,
-    /// The form this download is the answer to, sent again to fetch it. Held
-    /// in memory only: a form can hold what a person typed.
-    #[serde(skip)]
-    pub post: Option<crate::cookies::Posted>,
     /// Whether it is a form's answer, kept on disk: after a restart, with the
     /// form gone, it is said to be started again from its page rather than
     /// asked for in a way the server never answered with the file.
@@ -307,10 +225,17 @@ pub struct Entry {
     /// again; left out of the queue file when false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub accept_same: bool,
-}
-
-fn is_zero(n: &u64) -> bool {
-    *n == 0
+    /// Which of the files a connector named for this link this row is, from 0, where it named
+    /// more than one: the connector is asked again at each start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<u32>,
+    /// Paused by EDM because that connector cannot be asked now, as `said` says; it goes on by
+    /// itself once it can.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_connector: bool,
+    /// What few rows have set, read and written as the row's own fields.
+    #[serde(flatten, deserialize_with = "rare::shared")]
+    pub rare: Arc<Rare>,
 }
 
 /// How one connection of a download is getting on: its range of the file
@@ -343,9 +268,18 @@ fn is_zero_network(network: &u8) -> bool {
 }
 
 impl Entry {
+    /// Whether it holds a sign-in, asked before one is taken out: a change to a row with none
+    /// would give it a block of its own ([`Rare`]).
+    fn has_sign_in(&self) -> bool {
+        !self.cookies.is_empty() || !self.headers.is_empty()
+    }
+
     /// The row's sign-in let go: its cookies and request headers written over with zeros, then
     /// emptied, where a plain `clear` left them readable in freed memory.
     pub(crate) fn forget_sign_in(&mut self) {
+        if !self.has_sign_in() {
+            return;
+        }
         edm_net::wipe::string(&mut self.cookies);
         for (_, value) in &mut self.headers {
             edm_net::wipe::string(value);
@@ -385,13 +319,16 @@ impl Entry {
     /// still `!self.cookies.is_empty()` on the row itself.
     #[must_use]
     pub fn redacted(&self) -> Entry {
-        Entry {
+        let mut row = Entry {
             url: shown_url(&self.url),
-            cookies: String::new(),
-            headers: Vec::new(),
-            post: None,
             ..self.clone()
+        };
+        if row.has_sign_in() || row.post.is_some() {
+            row.cookies = String::new();
+            row.headers = Vec::new();
+            row.post = None;
         }
+        row
     }
 }
 
@@ -495,14 +432,10 @@ struct Slot {
     retrying: Option<(u32, u32, String, std::time::Instant)>,
     /// A running torrent's swarm at its last sample; none once it stops.
     swarm: Option<crate::torrent::Swarm>,
-    /// This row's own speed limit (`Entry::speed_limit`), chained to the
-    /// shared one while it runs, so a change reaches it at once.
-    own_limit: crate::limit::Limiter,
-}
-
-/// Whether a row lists no torrent files (`Entry::torrent_files`), left out of the queue file.
-fn no_files(files: &std::sync::Arc<Vec<crate::torrent::TorrentFile>>) -> bool {
-    files.is_empty()
+    /// This row's own speed limit (`Rare::speed_limit`), chained to the
+    /// shared one while it runs, so a change reaches it at once. Made when it
+    /// starts: most rows of a long list never do.
+    own_limit: Option<Box<crate::limit::Limiter>>,
 }
 
 impl Slot {
@@ -535,6 +468,30 @@ impl Slot {
         self.stopped_moving();
         self.entry_mut().paused_by_schedule = by_schedule;
         self.outside_schedule = false;
+        self.has_its_connector();
+    }
+
+    /// Held until its connector can be asked again; `why` is what it says meanwhile.
+    fn wait_for_connector(&mut self, why: String) {
+        self.hold(false);
+        self.entry_mut().needs_connector = true;
+        self.entry_mut().said = why;
+    }
+
+    /// Waits for its connector no more. Whether it did.
+    fn has_its_connector(&mut self) -> bool {
+        if !self.entry.needs_connector {
+            return false;
+        }
+        self.entry_mut().needs_connector = false;
+        self.entry_mut().said.clear();
+        true
+    }
+
+    /// Held by EDM, it is held by a person now, who alone puts it back. Whether EDM held it.
+    fn now_a_persons(&mut self) -> bool {
+        let schedules = std::mem::take(&mut self.entry_mut().paused_by_schedule);
+        self.has_its_connector() || schedules
     }
 }
 
@@ -554,6 +511,7 @@ impl Slot {
         self.entry_mut().stalled.clear();
         self.entry_mut().fresh_link = false;
         self.outside_schedule = false;
+        self.has_its_connector();
         // About the run this one replaces.
         self.retrying = None;
     }
@@ -576,7 +534,7 @@ impl Slot {
 /// locks cannot be held across an `.await` at all: clippy's
 /// `await_holding_lock` refuses it, and CI refuses its warnings.
 struct Inner {
-    slots: Mutex<HashMap<Id, Slot>>,
+    slots: Mutex<slots::Slots>,
     /// Insertion order, so the queue is served in the order it was given.
     order: Mutex<Vec<Id>>,
     next_id: AtomicU64,
@@ -613,6 +571,8 @@ struct Inner {
     scheduling: AtomicBool,
     /// Set as EDM ends (`DownloadList::shut_down`): nothing starts after it.
     closing: AtomicBool,
+    /// The connectors, once EDM's start has set them.
+    connectors: std::sync::OnceLock<Arc<crate::connectors::Connectors>>,
     /// Whether a download of the same file as one already here stops before its body for a
     /// person to be asked: set by a window, never where nobody is asked.
     asks_same: AtomicBool,
@@ -734,3 +694,4 @@ mod redacted_tests;
 
 #[cfg(test)]
 mod folder_tests;
+mod slots;

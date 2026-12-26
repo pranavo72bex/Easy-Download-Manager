@@ -60,6 +60,11 @@ pub struct YoutubeRules {
     /// The clients to ask as, in order: the next is asked where one is answered with anything
     /// but a video that plays. The reader's own client is asked after them all.
     pub clients: Vec<YoutubeClient>,
+    /// The browser (User-Agent) YouTube's pages are asked as. Empty: the reader's own.
+    pub page_agent: String,
+    /// The web client's version where a page names none ("2.20261020.00.00"). Empty: the
+    /// reader's own.
+    pub web_version: String,
 }
 
 /// One client YouTube's player is asked as.
@@ -300,6 +305,15 @@ impl Rules {
                     .iter()
                     .all(|text| text.len() <= MAX_FINDER_TEXT && !text.contains(['\r', '\n']))
         });
+        // Both go into a request's headers: one that cannot is as one not given.
+        for text in [&mut self.youtube.page_agent, &mut self.youtube.web_version] {
+            *text = text.trim().to_string();
+            if text.len() > MAX_FINDER_TEXT
+                || !text.chars().all(|c| c == ' ' || c.is_ascii_graphic())
+            {
+                text.clear();
+            }
+        }
         self.sites.retain(|site| {
             !site.host.is_empty()
                 && !site.host.contains(['/', ':', ' '])

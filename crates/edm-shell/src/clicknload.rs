@@ -26,8 +26,21 @@ const MOST_REQUEST: usize = 1024 * 1024;
 /// How long a connection may take to send its request.
 const READ_WITHIN: Duration = Duration::from_secs(5);
 
-/// How often a listener whose switch was turned off looks for it.
-const LOOK: Duration = Duration::from_millis(200);
+/// How long a listener whose port gives an error waits before it asks again.
+const AFTER_ERROR: Duration = Duration::from_millis(200);
+
+/// A running listener. It sleeps until a page connects, so ending it connects once.
+pub struct Listener {
+    port: u16,
+    off: Arc<AtomicBool>,
+}
+
+impl Listener {
+    fn end(self) {
+        self.off.store(true, Ordering::Release);
+        let _ = TcpStream::connect(("127.0.0.1", self.port));
+    }
+}
 
 /// What EDM answers a request, and the links it took from it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -147,10 +160,10 @@ fn read_request(stream: &mut TcpStream) -> Option<(String, String)> {
 /// Answers the connections on `listener` until `off` is set, giving each request's links to
 /// `give`. One connection at a time: a page sends one request and goes.
 fn serve(listener: TcpListener, off: &AtomicBool, give: &(dyn Fn(Vec<String>) + Send + Sync)) {
-    while !off.load(Ordering::Relaxed) {
+    while !off.load(Ordering::Acquire) {
         match listener.accept() {
+            Ok(_) if off.load(Ordering::Acquire) => return,
             Ok((mut stream, _)) => {
-                let _ = stream.set_nonblocking(false);
                 let Some((head, body)) = read_request(&mut stream) else {
                     continue;
                 };
@@ -161,8 +174,7 @@ fn serve(listener: TcpListener, off: &AtomicBool, give: &(dyn Fn(Vec<String>) + 
                     give(said.links);
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(LOOK),
-            Err(_) => std::thread::sleep(LOOK),
+            Err(_) => std::thread::sleep(AFTER_ERROR),
         }
     }
 }
@@ -172,18 +184,17 @@ fn serve(listener: TcpListener, off: &AtomicBool, give: &(dyn Fn(Vec<String>) + 
 pub fn listen(
     port: u16,
     give: impl Fn(Vec<String>) + Send + Sync + 'static,
-) -> std::io::Result<(u16, Arc<AtomicBool>)> {
+) -> std::io::Result<Listener> {
     let listener = TcpListener::bind(("127.0.0.1", port))?;
-    listener.set_nonblocking(true)?;
     let port = listener.local_addr()?.port();
     let off = Arc::new(AtomicBool::new(false));
     let ended = Arc::clone(&off);
     std::thread::spawn(move || serve(listener, &ended, &give));
-    Ok((port, off))
+    Ok(Listener { port, off })
 }
 
 /// The listener now running, if one is.
-static RUNNING: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
+static RUNNING: Mutex<Option<Listener>> = Mutex::new(None);
 
 /// Puts Click'n'Load in force: listening on [`PORT`] where `on` and it is not already, handing
 /// links to the running EDM (the inbox under `home`); not listening where not `on`. Why not, in
@@ -192,15 +203,15 @@ pub fn apply(on: bool, home: PathBuf) -> Result<(), String> {
     let mut running = edm_core::lock(&RUNNING);
     match (on, running.is_some()) {
         (true, false) => {
-            let (_, off) = listen(PORT, move |links| {
+            let listener = listen(PORT, move |links| {
                 crate::shell::opened_by_system(&home, &links);
             })
             .map_err(|e| format!("Click’n’Load could not listen on port {PORT}: {e}"))?;
-            *running = Some(off);
+            *running = Some(listener);
         }
         (false, true) => {
-            if let Some(off) = running.take() {
-                off.store(true, Ordering::Relaxed);
+            if let Some(listener) = running.take() {
+                listener.end();
             }
         }
         _ => {}
@@ -263,10 +274,11 @@ mod tests {
     fn a_listener_hands_over_links_over_a_real_connection_and_stops_when_turned_off() {
         let (links, got) = mpsc::channel();
         let links = Mutex::new(links);
-        let (port, off) = listen(0, move |l| {
+        let listener = listen(0, move |l| {
             let _ = links.lock().map(|s| s.send(l));
         })
         .unwrap();
+        let port = listener.port;
         let body = "urls=http%3A%2F%2Fa.example%2Fone%0Aftp%3A%2F%2Fb.example%2Ftwo";
         let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
         write!(
@@ -282,10 +294,10 @@ mod tests {
         let handed = got.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(handed, ["http://a.example/one", "ftp://b.example/two"]);
         // Turned off, the port is let go.
-        off.store(true, Ordering::Relaxed);
+        listener.end();
         let mut freed = false;
         for _ in 0..50 {
-            std::thread::sleep(LOOK);
+            std::thread::sleep(Duration::from_millis(20));
             if TcpStream::connect(("127.0.0.1", port)).is_err() {
                 freed = true;
                 break;
@@ -296,7 +308,8 @@ mod tests {
 
     #[test]
     fn a_request_over_the_cap_or_that_never_ends_is_dropped() {
-        let (port, off) = listen(0, |_| panic!("nothing was sent")).unwrap();
+        let listener = listen(0, |_| panic!("nothing was sent")).unwrap();
+        let port = listener.port;
         let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
         write!(
             stream,
@@ -306,6 +319,6 @@ mod tests {
         let mut said = Vec::new();
         let _ = stream.read_to_end(&mut said);
         assert!(said.is_empty(), "an oversized request got an answer");
-        off.store(true, Ordering::Relaxed);
+        listener.end();
     }
 }

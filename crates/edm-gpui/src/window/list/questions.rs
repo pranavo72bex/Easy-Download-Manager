@@ -74,6 +74,7 @@ impl Downloads {
         &mut self,
         decided: edm_desktop_base::add_url::Decided,
         details: bool,
+        picked: Option<edm_core::connectors::rpc::Choice>,
         cx: &mut Context<Self>,
     ) {
         use edm_desktop_base::add_url::Next;
@@ -87,7 +88,21 @@ impl Downloads {
             Next::Says(_) => {}
             // Paste and go (the maintainer, 2026-12-16): added and started at once, into the
             // folder its kind goes to, with the name the server gives.
-            Next::Details(addresses) if details => crate::dialogs::details::open(me, addresses, cx),
+            Next::Details(addresses) if details => {
+                crate::dialogs::details::open_picked(me, addresses, picked, cx)
+            }
+            Next::Details(addresses) if picked.is_some() => {
+                let with = edm_core::AddOptions {
+                    quality: picked.map(|c| c.id),
+                    ..Default::default()
+                };
+                match self.backend.add_with(&addresses[0], with) {
+                    Ok(_) => {
+                        self.read();
+                    }
+                    Err(e) => self.say(e.to_string()),
+                }
+            }
             Next::Details(addresses) => match self.backend.add(&addresses.join("\n")) {
                 Ok(added) => {
                     if !added.skipped.is_empty() {
@@ -356,14 +371,25 @@ impl Downloads {
         let in_front = |cx: &Context<Self>| {
             !cfg!(any(target_os = "macos", windows)) || cx.active_window() == Some(main)
         };
-        while !self.questions.sheet_open && in_front(cx) {
+        // Nor on the stand-in for a window on its way back (`put_away.rs`), which asks again.
+        while !self.questions.sheet_open && !self.system.away && in_front(cx) {
             let Some((asked, reword, live, answer)) = self.questions.sheets.pop_front() else {
                 return;
             };
             let live = live.map(|live| (live, cx.entity()));
-            let opened = crate::dialogs::question::ask(asked, reword, live, answer, cx);
-            self.questions.sheet_open = opened.is_some();
-            self.questions.question_window = opened;
+            // Before its window is made: the next question waits for this one.
+            self.questions.sheet_open = true;
+            let me = cx.entity().downgrade();
+            crate::dialogs::question::ask(asked, reword, live, answer, cx, move |opened, cx| {
+                let _ = me.update(cx, |this, cx| {
+                    if opened.is_none() {
+                        this.questions.sheet_open = false;
+                        this.show_sheets(cx);
+                    } else if this.questions.sheet_open {
+                        this.questions.question_window = opened;
+                    }
+                });
+            });
         }
     }
 

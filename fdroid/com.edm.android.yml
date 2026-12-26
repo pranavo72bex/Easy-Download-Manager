@@ -26,7 +26,7 @@ Builds:
     sudo:
       - apt-get update
       - apt-get install -y curl build-essential
-      - curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.98.1
+      - curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1
       - . $HOME/.cargo/env
       - rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
       - cargo install cargo-ndk --locked

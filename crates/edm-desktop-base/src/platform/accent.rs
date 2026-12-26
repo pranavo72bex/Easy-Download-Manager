@@ -3,14 +3,8 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The computer's accent colour, for every window: Windows keeps the whole palette its own
-//! programs take their accent brushes from (three lighter shades, the accent, three darker);
-//! macOS and Linux give one colour, and the shades are made from it; a phone none EDM can read.
-//! Read on a thread of its own every few seconds, as the system theme is. Each colour is kept as plain red, green and
-//! blue.
-
-use std::sync::{Mutex, Once};
-use std::time::Duration;
+//! An accent colour's shades: three lighter and three darker, made from the one a person chose
+//! in Options. Each colour is kept as plain red, green and blue.
 
 use crate::contrast::Rgb;
 
@@ -31,122 +25,6 @@ pub struct Palette {
     pub dark2: Rgb,
     /// The darkest shade, three steps darker than `base`.
     pub dark3: Rgb,
-}
-
-static FOUND: Mutex<Option<Palette>> = Mutex::new(None);
-
-/// How often the computer is asked again for its accent, which a person may change while EDM
-/// runs.
-const ASK_EVERY: Duration = Duration::from_secs(5);
-
-/// The computer's accent, where it says one.
-pub fn system() -> Option<Palette> {
-    static WATCH: Once = Once::new();
-    WATCH.call_once(|| {
-        *edm_core::lock(&FOUND) = ask();
-        let _ = std::thread::Builder::new()
-            .name("edm-accent".into())
-            .spawn(|| loop {
-                std::thread::sleep(ASK_EVERY);
-                *edm_core::lock(&FOUND) = ask();
-            });
-    });
-    *edm_core::lock(&FOUND)
-}
-
-#[cfg(windows)]
-fn ask() -> Option<Palette> {
-    let bytes = crate::autostart::registry::binary(
-        r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent",
-        "AccentPalette",
-    )?;
-    from_windows(&bytes)
-}
-
-#[cfg(target_os = "macos")]
-fn ask() -> Option<Palette> {
-    use objc2_app_kit::{NSColor, NSColorSpace};
-    let accent = NSColor::controlAccentColor();
-    let srgb = accent.colorUsingColorSpace(&NSColorSpace::sRGBColorSpace())?;
-    from_unit(
-        srgb.redComponent(),
-        srgb.greenComponent(),
-        srgb.blueComponent(),
-    )
-}
-
-/// None a phone gives EDM: the window keeps its own accent.
-#[cfg(target_os = "android")]
-fn ask() -> Option<Palette> {
-    None
-}
-
-#[cfg(not(any(windows, target_os = "macos", target_os = "android")))]
-fn ask() -> Option<Palette> {
-    let reply = crate::system_theme::run(
-        "gdbus",
-        &[
-            "call",
-            "--session",
-            "--dest",
-            "org.freedesktop.portal.Desktop",
-            "--object-path",
-            "/org/freedesktop/portal/desktop",
-            "--method",
-            "org.freedesktop.portal.Settings.ReadOne",
-            "org.freedesktop.appearance",
-            "accent-color",
-        ],
-    )?;
-    from_portal(&reply)
-}
-
-/// Windows' AccentPalette: eight colours of four bytes (red, green, blue,
-/// alpha), lightest first, the accent fourth.
-#[cfg_attr(not(windows), allow(dead_code))]
-fn from_windows(bytes: &[u8]) -> Option<Palette> {
-    let colour = |n: usize| {
-        let c = bytes.get(n * 4..n * 4 + 3)?;
-        Some([c[0], c[1], c[2]])
-    };
-    Some(Palette {
-        light3: colour(0)?,
-        light2: colour(1)?,
-        light1: colour(2)?,
-        base: colour(3)?,
-        dark1: colour(4)?,
-        dark2: colour(5)?,
-        dark3: colour(6)?,
-    })
-}
-
-/// The desktop portal's `accent-color`, `(<(0.21, 0.52, 0.89)>,)`: three
-/// parts from 0 to 1. One out of that range means none was chosen.
-#[cfg_attr(
-    any(windows, target_os = "macos", target_os = "android"),
-    allow(dead_code)
-)]
-fn from_portal(reply: &str) -> Option<Palette> {
-    let inner = reply.rsplit('(').next()?.split(')').next()?;
-    let parts: Vec<f64> = inner
-        .split(',')
-        .filter_map(|p| p.trim().parse::<f64>().ok())
-        .collect();
-    match parts[..] {
-        [r, g, b] => from_unit(r, g, b),
-        _ => None,
-    }
-}
-
-/// One colour given as parts from 0 to 1.
-#[cfg_attr(any(windows, target_os = "android"), allow(dead_code))]
-fn from_unit(r: f64, g: f64, b: f64) -> Option<Palette> {
-    let ok = |v: f64| (0.0..=1.0).contains(&v);
-    if !(ok(r) && ok(g) && ok(b)) {
-        return None;
-    }
-    let byte = |v: f64| (v * 255.0).round() as u8;
-    Some(from_one([byte(r), byte(g), byte(b)]))
 }
 
 /// The shades of one accent, made as Windows makes them near enough: its
@@ -232,27 +110,6 @@ fn rgb(h: f32, s: f32, l: f32) -> Rgb {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn windows_palette_is_read_lightest_first() {
-        let mut bytes = Vec::new();
-        for n in 0..8u8 {
-            bytes.extend([n, n, n, 0xff]);
-        }
-        let palette = from_windows(&bytes).unwrap();
-        assert_eq!(palette.light3, [0, 0, 0]);
-        assert_eq!(palette.base, [3, 3, 3]);
-        assert_eq!(palette.dark3, [6, 6, 6]);
-        assert_eq!(from_windows(&bytes[..20]), None);
-    }
-
-    #[test]
-    fn the_portal_says_a_colour_or_none_chosen() {
-        let chosen = from_portal("(<(0.2078, 0.5176, 0.8941)>,)").unwrap();
-        assert_eq!(chosen.base, [53, 132, 228]);
-        assert_eq!(from_portal("(<(-1.0, -1.0, -1.0)>,)"), None);
-        assert_eq!(from_portal("nonsense"), None);
-    }
 
     /// The shades keep the accent's hue, lighter and darker in step.
     #[test]

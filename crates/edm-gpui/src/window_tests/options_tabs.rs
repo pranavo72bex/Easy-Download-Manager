@@ -153,10 +153,20 @@ fn ctrl_tab_moves_from_page_to_page() {
 #[test]
 fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     use edm_desktop_base::options::{tab_settings, TABS};
-    let fresh = serde_json::to_value(edm_shell::Settings::default()).unwrap();
+    // Some are saved only while they are on.
+    let mut on = edm_shell::Settings {
+        torrent_hide_identity: true,
+        torrent_no_upnp: true,
+        ..Default::default()
+    };
+    on.browser.click_n_load = true;
+    on.browser.from_phone = true;
+    on.browser.phone_key = "ab".repeat(16);
+    on.browser.computer = "192.168.1.7".into();
+    let fresh = serde_json::to_value(&on).unwrap();
     for (tab, _) in TABS {
         for key in tab_settings(tab) {
-            assert!(fresh.get(*key).is_some(), "{key} is no setting");
+            assert!(fresh.get(key).is_some(), "{key} is no setting");
         }
     }
     let world = world();
@@ -164,6 +174,7 @@ fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     changed.downloads.connections = 9;
     changed.general.theme = "dark".into();
     changed.browser.catch.extensions = vec!["zzz".into()];
+    changed.browser.click_n_load = true;
     let mut h = world.harness_with(changed);
     open_options(&mut h);
     tab(&mut h, "Downloads");
@@ -179,6 +190,7 @@ fn restore_defaults_puts_a_tab_back_and_only_that_tab() {
     let (draft, types) = h.dialog(|o: &mut Options, _, _| (o.draft.clone(), o.typed.types.clone()));
     let restored = defaults.browser.catch.extensions;
     assert_eq!(draft.browser.catch.extensions, restored);
+    assert!(!draft.browser.click_n_load, "links from sites stayed on");
     assert_eq!(types, restored.join(" "));
     h.key("escape", &[]);
 }
@@ -221,7 +233,8 @@ fn every_page_is_in_view_at_the_smallest_options() {
     h.until("Options at Windows' size", |h| {
         h.dialog(|_: &mut Options, window, _| f32::from(window.viewport_size().height) <= hgt + 1.0)
     });
-    for (_, words) in edm_desktop_base::options::TABS {
+    let tabs = h.dialog(|o: &mut Options, _, _| o.tabs());
+    for (_, words) in tabs {
         assert!(h.shows(words), "{words} out of view: {:?}", h.texts());
     }
     h.key("escape", &[]);

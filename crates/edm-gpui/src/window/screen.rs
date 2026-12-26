@@ -148,11 +148,20 @@ pub struct Screens(
     /// The dialogs drawn inside a window over its content (`window::overlay`), each with its
     /// own words and title: the port lists them as dialogs, though they are no window.
     Vec<(AnyWindowHandle, Screen, SharedString)>,
+    // The titles of the windows asked for and not made yet.
+    Vec<SharedString>,
 );
 
 impl Global for Screens {}
 
 impl Screens {
+    /// Whether a window titled `title` was asked for and is not made yet: GPUI makes a window
+    /// after the update that asks, and one asked for again meanwhile would be a second.
+    pub fn opening(title: &str, cx: &App) -> bool {
+        cx.try_global::<Screens>()
+            .is_some_and(|s| s.4.iter().any(|t| t.as_ref() == title))
+    }
+
     /// `screen` is `window`'s (`dialog` if it is a dialog's).
     pub fn register(window: AnyWindowHandle, screen: Screen, dialog: bool, cx: &mut App) {
         let screens = cx.default_global::<Screens>();
@@ -296,6 +305,9 @@ pub fn bring_named(name: &str, cx: &mut App) -> bool {
         let _ = handle.update(cx, |_, window, _| window.activate_window());
         return true;
     }
+    if Screens::opening(name, cx) {
+        return true;
+    }
     let open = Screens::all(cx).into_iter().find(|(handle, _, dialog)| {
         *dialog && Screens::name_of(*handle, cx).is_some_and(|n| n.as_ref() == name)
     });
@@ -325,12 +337,16 @@ pub const APP_ID: &str = "EDM";
 /// dock showed a second, generic icon beside EDM's.
 /// And on X11 a dialog stands where it asked to (over EDM's window, B42), as
 /// on macOS and Windows, not where the window manager finds room.
+///
+/// The window is made after the update that asks for it; `then` is told of it, or why there
+/// is none.
 pub fn open_window<V: 'static + gpui::Render>(
     cx: &mut App,
     options: gpui::WindowOptions,
-    build: impl FnOnce(&mut gpui::Window, &mut App) -> gpui::Entity<V>,
-) -> gpui::Result<gpui::WindowHandle<V>> {
-    open(cx, options, build, true)
+    build: impl FnOnce(&mut gpui::Window, &mut App) -> gpui::Entity<V> + 'static,
+    then: impl FnOnce(gpui::Result<AnyWindowHandle>, &mut App) + 'static,
+) {
+    open(cx, options, build, then, true)
 }
 
 /// Opens EDM's main window as `open_window` opens a dialog's, but where the
@@ -338,17 +354,19 @@ pub fn open_window<V: 'static + gpui::Render>(
 pub fn open_main_window<V: 'static + gpui::Render>(
     cx: &mut App,
     options: gpui::WindowOptions,
-    build: impl FnOnce(&mut gpui::Window, &mut App) -> gpui::Entity<V>,
-) -> gpui::Result<gpui::WindowHandle<V>> {
-    open(cx, options, build, false)
+    build: impl FnOnce(&mut gpui::Window, &mut App) -> gpui::Entity<V> + 'static,
+    then: impl FnOnce(gpui::Result<AnyWindowHandle>, &mut App) + 'static,
+) {
+    open(cx, options, build, then, false)
 }
 
 fn open<V: 'static + gpui::Render>(
     cx: &mut App,
     mut options: gpui::WindowOptions,
-    build: impl FnOnce(&mut gpui::Window, &mut App) -> gpui::Entity<V>,
+    build: impl FnOnce(&mut gpui::Window, &mut App) -> gpui::Entity<V> + 'static,
+    then: impl FnOnce(gpui::Result<AnyWindowHandle>, &mut App) + 'static,
     dialog: bool,
-) -> gpui::Result<gpui::WindowHandle<V>> {
+) {
     let title = options.titlebar.as_ref().and_then(|t| t.title.clone());
     // One bar: EDM draws the dialog's title bar (title plus minimize, maximize/restore and
     // close) like the home screen. On Windows the system's title bar is transparent so this is
@@ -385,7 +403,11 @@ fn open<V: 'static + gpui::Render>(
     let asked_at = (dialog && crate::window::frame::DESKTOP_PLACES_IT)
         .then(|| options.window_bounds.map(|b| b.get_bounds().origin))
         .flatten();
-    let opened = cx.open_window(options, |window, cx| {
+    let title = title.filter(|t| !t.is_empty());
+    if let Some(title) = &title {
+        cx.default_global::<Screens>().4.push(title.clone());
+    }
+    let opened = cx.open_window(options, move |window, cx| {
         #[cfg(not(any(target_os = "macos", windows)))]
         if let Some(at) = asked_at {
             // Refused on Wayland, which places windows itself.
@@ -394,17 +416,28 @@ fn open<V: 'static + gpui::Render>(
         #[cfg(any(target_os = "macos", windows))]
         let _ = asked_at;
         build(window, cx)
-    })?;
-    let handle: AnyWindowHandle = opened.into();
-    if let Some(title) = title.filter(|t| !t.is_empty()) {
-        if Screens::name_of(handle, cx).is_none() {
-            Screens::named(handle, title.clone(), cx);
-        }
-        if Screens::title_of(handle, cx).is_none() {
-            Screens::titled(handle, title, cx);
-        }
-    }
-    Ok(opened)
+    });
+    cx.spawn(async move |cx| {
+        let opened = opened.await.map(AnyWindowHandle::from);
+        cx.update(|cx| {
+            if let Some(title) = title {
+                let opening = &mut cx.default_global::<Screens>().4;
+                if let Some(at) = opening.iter().position(|t| *t == title) {
+                    opening.remove(at);
+                }
+                if let Ok(handle) = opened {
+                    if Screens::name_of(handle, cx).is_none() {
+                        Screens::named(handle, title.clone(), cx);
+                    }
+                    if Screens::title_of(handle, cx).is_none() {
+                        Screens::titled(handle, title, cx);
+                    }
+                }
+            }
+            then(opened, cx);
+        });
+    })
+    .detach();
 }
 
 /// `bounds` with its corner on a whole point. Centred on a screen whose free part is an odd

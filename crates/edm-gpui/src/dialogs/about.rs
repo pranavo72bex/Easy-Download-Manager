@@ -246,9 +246,13 @@ fn open_small<V: Render + 'static>(
     width: f32,
     cx: &mut App,
     build: impl FnOnce(gpui::FocusHandle, Screen) -> V + 'static,
-) -> Option<gpui::AnyWindowHandle> {
+    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
+) {
+    if Screens::opening(t(title), cx) {
+        return;
+    }
     let bounds = Bounds::centered(None, size(px(width), px(200.0)), cx);
-    let opened = crate::window::screen::open_window(
+    crate::window::screen::open_window(
         cx,
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -266,14 +270,13 @@ fn open_small<V: Render + 'static>(
             let view = cx.new(|_| build(focus, screen));
             cx.new(|cx| gpui_component::Root::new(view, window, cx))
         },
+        move |opened, cx| match opened {
+            Ok(handle) => then(handle, cx),
+            Err(e) => {
+                edm_core::note!(error, "edm-gpui: {title} could not be opened: {e}");
+            }
+        },
     );
-    match opened {
-        Ok(handle) => Some(handle.into()),
-        Err(e) => {
-            edm_core::note!(error, "edm-gpui: {title} could not be opened: {e}");
-            None
-        }
-    }
 }
 
 impl Downloads {
@@ -292,13 +295,20 @@ impl Downloads {
         let checked = self.threads.checked.clone();
         let me = cx.entity().downgrade();
         cx.defer(move |cx| {
-            let handle = open_small("About EDM", 420.0, cx, move |focus, screen| About {
-                view,
-                checked,
-                focus,
-                screen,
-            });
-            let _ = me.update(cx, |me, _| me.windows.about_window = handle);
+            open_small(
+                "About EDM",
+                420.0,
+                cx,
+                move |focus, screen| About {
+                    view,
+                    checked,
+                    focus,
+                    screen,
+                },
+                move |handle, cx| {
+                    let _ = me.update(cx, |me, _| me.windows.about_window = Some(handle));
+                },
+            );
         });
     }
 
@@ -467,12 +477,19 @@ impl Downloads {
         }
         let me = cx.entity().downgrade();
         cx.defer(move |cx| {
-            let handle = open_small("Tip of the day", 460.0, cx, |focus, screen| Tip {
-                at: 0,
-                focus,
-                screen,
-            });
-            let _ = me.update(cx, |me, _| me.windows.tip_window = handle);
+            open_small(
+                "Tip of the day",
+                460.0,
+                cx,
+                |focus, screen| Tip {
+                    at: 0,
+                    focus,
+                    screen,
+                },
+                move |handle, cx| {
+                    let _ = me.update(cx, |me, _| me.windows.tip_window = Some(handle));
+                },
+            );
         });
     }
 }

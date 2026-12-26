@@ -59,13 +59,15 @@ pub(super) fn local_storage() -> Option<JsValue> {
 /// panel is off everywhere where they say so.
 pub(super) const RULES_KEY: &str = "dm.catch";
 
-/// Whether the rules, as stored, turn the panel off everywhere; applied at
+/// Whether the rules, as stored, turn the panel off everywhere or on this site; applied at
 /// once, and hidden where it shows.
 pub(super) fn apply_rules(rules: &JsValue) {
     let off = Reflect::get(rules, &"videoPanel".into())
         .ok()
         .and_then(|v| v.as_bool())
-        .is_some_and(|on| !on);
+        .is_some_and(|on| !on)
+        || Reflect::get(rules, &"panelOffHosts".into())
+            .is_ok_and(|sites| decide::panel_off(&list_of(&sites), &top_page()));
     OFF_ALL.with(|c| c.set(off));
     if off {
         hide();

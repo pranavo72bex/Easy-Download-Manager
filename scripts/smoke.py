@@ -103,6 +103,24 @@ def native_host(env):
     ok(f"answers a browser as its native host ({answer.get('type', '?')})")
 
 
+def connector(env):
+    """EDM's own program as each connector that comes with it: greeted, it says who it is, and it
+    ends when its input does."""
+    hello = {"jsonrpc": "2.0", "id": 0, "method": "connector.hello", "params": {
+        "protocol": 1, "edm": "0", "locale": "en", "data_dir": env["EDM_HOME"], "network": {}}}
+    for its_id in ("edm.video", "edm.torrent"):
+        done = subprocess.run([str(BINARY), "--connector", its_id], input=json.dumps(hello).encode() + b"\n",
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=30)
+        try:
+            said = json.loads(done.stdout)["result"]["id"]
+        except (ValueError, KeyError, TypeError):
+            said = None
+        if done.returncode != 0 or said != its_id:
+            fail(f"no answer as the connector {its_id} (exit {done.returncode}): "
+                 f"{(done.stdout + done.stderr).decode(errors='replace')[:300]}")
+        ok(f"runs its connector {its_id}")
+
+
 def window(env):
     """The window opens: what the libraries a package must name are for.
     Wherever there is a display — always on macOS and Windows, on Linux
@@ -167,6 +185,7 @@ def main():
     app = None
     try:
         native_host(env)
+        connector(env)
         window(env)
 
         # The window check above was ended hard, which leaves its port file

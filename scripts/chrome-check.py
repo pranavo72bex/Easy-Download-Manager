@@ -659,6 +659,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 # (a cookie banner's) must not hand EDM a list of torrents (security review,
                 # 2026-11-07). One goes to EDM, as one opens in a browser.
                 '<p><button id="m8" onclick="for(var i=0;i<5;i++)window.open(\'magnet:?xt=urn:btih:0000000000000000000000000000000000abc02\'+i+\'&dn=flood\'+i)">8</button></p>'
+                '<p><a id="m9" href="magnet:?xt=urn:btih:0000000000000000000000000000000000abc030&dn=left">9</a></p>'
             ).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
@@ -2258,7 +2259,7 @@ def main():
         # The same size from a fast server: no connection is opened that it
         # did not need (the host's own probe and the app's one), and EDM starts
         # at once: the time from the click to EDM's first request for it.
-        starts = []
+        starts, spare = [], []
         for name in ("quick.bin", "quick2.bin", "quick3.bin"):
             mark = len(requests)
             began = time.monotonic()
@@ -2270,9 +2271,12 @@ def main():
             served = max(r.get("ended", r["t"]) for r in asked) - min(r["t"] for r in asked) if asked else 0
             # A busy computer's server is not fast: past 0.18 s (the engine's HELP_AFTER and
             # HELP_WATCH) EDM may rightly open helping connections.
-            check(f"{name}, from a fast server, is fetched on no more connections than it needs",
-                  done and (len(ports) <= 2 or served > 0.18),
-                  f"{len(ports)} of EDM's connections, sent in {served:.2f} s")
+            check(f"{name}, from a fast server, arrives whole", done, f"sent in {served:.2f} s")
+            spare.append(len(ports) if served <= 0.18 else 0)
+        # Two of the three: a stall while EDM reads what the server has already sent does not
+        # show in `served`, and opened a helper once in 40 runs of CI (2026-12-25).
+        check("small files from a fast server are fetched on no more connections than they need",
+              sum(n <= 2 for n in spare) >= 2, f"{spare} of EDM's connections")
         starts.sort()
         check("EDM's first request comes soon after the click (the doorbell, not the half-second poll)",
               starts[1] < (1000 if sys.platform == "win32" else 700), f"{', '.join(f'{s:.0f} ms' for s in starts)} (median {starts[1]:.0f} ms)")
@@ -2582,6 +2586,22 @@ def main():
               (again or popup.evaluate(status_of) or "")[:200])
         badge = wait_for(lambda: worker.evaluate("chrome.action.getBadgeText({})") == "" or None, 10)
         check("and the '!' goes", badge is True, repr(worker.evaluate("chrome.action.getBadgeText({})")))
+
+        # 8b. With the torrent connector switched off in EDM, a clicked magnet stays with the browser.
+        choices = engine_home / "connectors.json"
+        choices.write_text(json.dumps({"connectors": {"edm.torrent": {"enabled": False}}}), encoding="utf-8")
+        worker.evaluate("dmReady.then(m => m.forget_app())")
+        tab = open_tab(base, f"{origin}/magnets.html")
+        loaded(tab, "/magnets.html", "#m9")
+        press_element(tab, "m9", centre=True)
+        def left():
+            worker.drain(1)
+            return [l for l in worker.logged("info") if "magnet is left to the browser: no connector" in l]
+        said = wait_for(left, 20)
+        check("with the torrent connector off, a clicked magnet stays with the browser",
+              said and not [r for r in queue_rows(engine_home) if "dn=left" in r.get("url", "")], f"{said}")
+        choices.unlink()
+        worker.evaluate("dmReady.then(m => m.forget_app())")
 
         # 8. Errors.
         worker.drain(1)

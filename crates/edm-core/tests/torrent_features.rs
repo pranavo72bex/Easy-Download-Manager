@@ -75,12 +75,18 @@ impl Swarm {
 
 /// A seeder and tracker on loopback serving `files` under `name`.
 async fn swarm(name: &str, files: &[(&str, Vec<u8>)]) -> Swarm {
-    swarm_with(name, files, false).await
+    swarm_with(name, files, false, 0..0).await
 }
 
 /// [`swarm`], its seeder taking only encrypted connections where
-/// `encrypted_only` says (as clients set to require encryption do).
-async fn swarm_with(name: &str, files: &[(&str, Vec<u8>)], encrypted_only: bool) -> Swarm {
+/// `encrypted_only` says (as clients set to require encryption do), and without the pieces of
+/// its first file that `lacks` touches.
+async fn swarm_with(
+    name: &str,
+    files: &[(&str, Vec<u8>)],
+    encrypted_only: bool,
+    lacks: std::ops::Range<usize>,
+) -> Swarm {
     let seed = tempdir();
     let root = if files.len() == 1 {
         seed.path().to_path_buf()
@@ -152,6 +158,9 @@ async fn swarm_with(name: &str, files: &[(&str, Vec<u8>)], encrypted_only: bool)
         torrent.info_hash().as_string(),
         urlencode(&announce)
     );
+    let mut has = files[0].1.clone();
+    has[lacks].fill(0);
+    std::fs::write(root.join(files[0].0), has).unwrap();
     let out_folder = if files.len() == 1 {
         seed.path().to_path_buf()
     } else {
@@ -225,6 +234,10 @@ fn options(dir: &Path) -> Options {
         server_dates: false,
         retry_wait: 0,
         same_files: None,
+        connectors: Some(common::connectors(dir)),
+        target: None,
+        connector: None,
+        picked: None,
         frame_rate: None,
         caption: None,
         format: None,
@@ -502,6 +515,43 @@ async fn a_single_file_torrent_is_sorted_into_its_category_folder() {
     println!("VERIFY category: {}", done.path.display());
 }
 
+/// `fixtures/queue-0.10.7`: what EDM 0.10.7 left of this torrent, paused with its first half.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_row_from_the_last_release_goes_on() {
+    let _shared = TIMING.read().await;
+    let half = 64 * 1024;
+    let data = bytes(2 * half, 31);
+    // The seeder has the other half only: the first can come from the staged bytes alone.
+    let s = swarm_with("half.bin", &[("half.bin", data.clone())], false, 0..half).await;
+    let left = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/queue-0.10.7");
+    let dir = tempdir();
+    let (store, staged) = (dir.path().join("queue.json"), dir.path().join("parts/1"));
+    std::fs::create_dir_all(&staged).unwrap();
+    std::fs::copy(left.join("parts/1/half.bin"), staged.join("half.bin")).unwrap();
+    let home = dir.path().to_str().unwrap().replace('\\', "/");
+    let rows = std::fs::read_to_string(left.join("queue.json")).unwrap();
+    let rows = rows.replace("{HOME}", &home).replace("{MAGNET}", &s.magnet);
+    std::fs::write(&store, rows).unwrap();
+
+    let q = DownloadList::new(client(), options(dir.path()), 1);
+    q.set_connectors(common::connectors(dir.path()));
+    q.persist_to(store).await;
+    q.resume(1).await;
+    let row = tokio::time::timeout(Duration::from_secs(60), async {
+        loop {
+            q.run().await;
+            let row = q.get(1).await.unwrap();
+            if row.state == State::Completed {
+                break row;
+            }
+            assert!(!matches!(row.state, State::Failed(_)), "{:?}", row.state);
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    });
+    let row = row.await.expect("it did not go on from its bytes");
+    assert_eq!(std::fs::read(&row.path).unwrap(), data);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_magnet_through_the_queue_completes_and_removing_a_paused_one_clears_its_files() {
     let _shared = TIMING.read().await;
@@ -509,6 +559,7 @@ async fn a_magnet_through_the_queue_completes_and_removing_a_paused_one_clears_i
     let s = swarm("queued.bin", &[("queued.bin", data.clone())]).await;
     let dir = tempdir();
     let q = DownloadList::new(client(), options(dir.path()), 2);
+    q.set_connectors(common::connectors(dir.path()));
     let id = q.add(&s.magnet).await.expect("the queue refused a magnet");
     let deadline = Instant::now() + Duration::from_secs(60);
     loop {
@@ -582,6 +633,7 @@ async fn a_file_left_out_of_a_torrent_is_not_fetched() {
     let s = swarm("pair", &[("keep.bin", keep.clone()), ("skip.bin", skip)]).await;
     let dir = tempdir();
     let q = DownloadList::new(client(), options(dir.path()), 2);
+    q.set_connectors(common::connectors(dir.path()));
     // Slow, so it is still running when its files are known.
     q.set_speed_limit(256 * 1024).await;
     let id = q.add(&s.torrent_url).await.unwrap();
@@ -852,6 +904,7 @@ async fn a_torrents_high_file_is_whole_before_its_low_one_starts() {
     .await;
     let dir = tempdir();
     let q = DownloadList::new(client(), options(dir.path()), 2);
+    q.set_connectors(common::connectors(dir.path()));
     // Next to nothing until the priorities are set: the files are listed
     // while the torrent runs with every file wanted.
     q.set_speed_limit(1024).await;
@@ -959,7 +1012,13 @@ async fn a_torrents_high_file_is_whole_before_its_low_one_starts() {
 async fn a_seeder_that_takes_only_encrypted_connections_is_reached() {
     let _shared = TIMING.read().await;
     let data = bytes(3 * 1024 * 1024, 51);
-    let s = swarm_with("encrypted.bin", &[("encrypted.bin", data.clone())], true).await;
+    let s = swarm_with(
+        "encrypted.bin",
+        &[("encrypted.bin", data.clone())],
+        true,
+        0..0,
+    )
+    .await;
     let dir = tempdir();
     let done = tokio::time::timeout(
         Duration::from_secs(90),
@@ -980,6 +1039,7 @@ async fn a_torrent_from_the_web_keeps_its_magnet_link_on_its_row() {
     let s = swarm("kept.bin", &[("kept.bin", bytes(64 * 1024, 12))]).await;
     let dir = tempdir();
     let q = DownloadList::new(client(), options(dir.path()), 2);
+    q.set_connectors(common::connectors(dir.path()));
     let id = q.add(&s.torrent_url).await.expect("the queue refused it");
     let deadline = Instant::now() + Duration::from_secs(60);
     let kept = loop {
@@ -1013,6 +1073,7 @@ async fn a_torrent_from_the_web_keeps_its_magnet_link_on_its_row() {
 async fn trackers_typed_for_a_torrent_are_kept_on_its_row() {
     let dir = tempdir();
     let q = DownloadList::new(client(), options(dir.path()), 2);
+    q.set_connectors(common::connectors(dir.path()));
     let later = || edm_core::AddOptions {
         later: true,
         ..Default::default()

@@ -18,6 +18,12 @@
 # whole in one of the places EDM downloads to. What it saw stays in `out/`: the screen
 # (screen.png), logcat, the activity's and the window's dumps, the server's log.
 #
+# EDM_VIDEO_PAGE=<address of a video page>: that page is shared too, and its video must arrive
+# whole with no process but EDM's own, since "Video pages" is linked in on Android. It needs the
+# internet, and YouTube refuses the runners at times, so CI leaves it out:
+#
+#   EDM_VIDEO_PAGE='https://www.youtube.com/watch?v=SkVqJ1SGeL0' bash scripts/android-emulator-check.sh …
+#
 # Needs adb on PATH with one emulator connected, and python3. The APK must be a debug one:
 # `run-as` reads EDM's private folder.
 
@@ -72,7 +78,21 @@ sh_adb dumpsys SurfaceFlinger --list > "$out/surfaces.txt" || true
 grep -q "$pkg" "$out/surfaces.txt" || echo "::warning::no surface named $pkg in SurfaceFlinger's list"
 
 adb exec-out screencap -p > "$out/screen.png"
-adb exec-out screencap > "$out/screen.raw"
+# An emulator short of memory sends the raw screen cut short, which read as a blank window
+# (android-v0.10.7's first run): taken again until every pixel is there.
+whole=
+for _ in 1 2 3 4 5; do
+    adb exec-out screencap > "$out/screen.raw" || true
+    if python3 - "$out/screen.raw" <<'PY'
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+width, height = struct.unpack_from("<II", data) if len(data) >= 8 else (0, 0)
+sys.exit(0 if width * height and len(data) >= 12 + width * height * 4 else 1)
+PY
+    then whole=1; break; fi
+    sleep 3
+done
+[ -n "$whole" ] || fail "the emulator never sent its whole screen (screen.raw)"
 # The raw screen: width, height and format (and, from API 28, a colour space), then RGBA; the
 # pixels are its last width x height x 4 bytes, whatever the header's size. The status bar and
 # the navigation bar (the top 6 % and the bottom 8 %) are left out: the system draws them over
@@ -121,7 +141,10 @@ sleep 1
 adb shell am force-stop "$pkg"
 # An earlier run's probe is taken away first: left in place, EDM saves this run's beside it as
 # "edm-ci-probe (1).bin" and the find below reads the old one (seen on a reused emulator).
+# Out of Android's index as well: a delete as root leaves its entry there, and the next file of
+# that name is then refused its place in Download.
 sh_adb "rm -f /sdcard/Download/EDM/Other/edm-ci-probe*.bin" || true
+sh_adb "content delete --uri content://media/external/file --where \"_data like '%/EDM/Other/edm-ci-probe%'\"" || true
 adb shell am start -W -a android.intent.action.SEND -t text/plain \
     --es android.intent.extra.TEXT "http://10.0.2.2:$port/$probe" -n "$pkg/$activity"
 
@@ -146,8 +169,47 @@ grep -q "GET /$probe" "$out/server.log" || fail "EDM never asked the server for 
 [ "$got" = "$want" ] || fail "$found is not the served file (sha256 $got, not $want)"
 echo "the shared link downloaded whole: $found"
 sh_adb dumpsys notification --noredact > "$out/notifications.txt" || true
-grep -q "EDM added a download" "$out/notifications.txt" \
-    || echo "::warning::no \"EDM added a download\" notification (notifications.txt)"
+grep -q "Download finished" "$out/notifications.txt" \
+    || echo "::warning::no \"Download finished\" notification (notifications.txt)"
+
+# 3. A video page, read by the connector "Video pages" inside EDM's own process.
+if [ -n "${EDM_VIDEO_PAGE:-}" ]; then
+    # The page's newest row in EDM's list: "<id> <state> <SHA-256> <path>", or nothing.
+    video_row() {
+        adb exec-out run-as "$pkg" cat files/EDM/queue.json | python3 -c '
+import json, sys
+rows = [r for r in json.load(sys.stdin) if r["url"] == sys.argv[1]]
+if rows:
+    r = max(rows, key=lambda r: r["id"])
+    print(r["id"], r["state"]["kind"], r["kept_sha256"] or "-", r.get("path") or "")
+' "$EDM_VIDEO_PAGE" 2>/dev/null || true
+    }
+    before=$(video_row | cut -d' ' -f1)
+    adb shell am force-stop "$pkg"
+    adb shell am start -W -a android.intent.action.SEND -t text/plain \
+        --es android.intent.extra.TEXT "'$EDM_VIDEO_PAGE'" -n "$pkg/$activity"
+    id='' state='' kept='' path=''
+    for _ in $(seq 1 150); do
+        pid=$(sh_adb pidof "$pkg" || true)
+        [ -n "$pid" ] || fail "EDM's process ended during the video page (logcat.txt)"
+        uid=$(sh_adb "stat -c %u /proc/$pid")
+        others=$(sh_adb "ps -A -o UID,PID,ARGS" | awk -v u="$uid" -v p="$pid" '$1 == u && $2 != p')
+        [ -z "$others" ] || fail "EDM started another program for the video page: $others"
+        read -r id state kept path <<< "$(video_row)" || true
+        if [ -n "$id" ] && [ "$id" != "$before" ]; then
+            case "$state" in completed | failed) break ;; esac
+        fi
+        sleep 2
+    done
+    [ -n "$id" ] && [ "$id" != "$before" ] || fail "the video page never came into EDM's list"
+    [ "$state" = completed ] || fail "the video page's download is \"$state\", not completed, after five minutes"
+    # EDM hashes the joined file as it finishes it; Download must hold those same bytes.
+    got=$(sh_adb "sha256sum '$path'" | cut -d' ' -f1 || true)
+    [ "$got" = "$kept" ] || fail "$path is not the file EDM finished (sha256 $got, not $kept)"
+    echo "the video page downloaded whole, in EDM's own process: $path"
+else
+    echo "::notice::no video page was tried (EDM_VIDEO_PAGE is not set)"
+fi
 
 adb logcat -d -b crash > "$out/logcat-crash.txt" || true
 if grep -q "$pkg" "$out/logcat-crash.txt"; then

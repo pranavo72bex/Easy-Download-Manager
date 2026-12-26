@@ -3,13 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
-"""The toolbar's More on Windows, opened by the real mouse: the system's own menu opens for a
-person, its greyed item does nothing, and its Start queue downloads what waits.
+"""Three things of EDM's window on Windows, pressed by the real mouse. The side panel is shut to
+its rail and opened again from under Options, and Options' list of pages the same (contract row
+B105); Options is dragged by its title (row B42). The toolbar's More opens the system's own menu
+for a person, its greyed item does nothing, and its Start queue downloads what waits.
 
     set EDM_BINARY=target\\release\\edm-gpui.exe
-    python scripts/windows-more-check.py [folder for a picture of the open menu]
+    python scripts/windows-more-check.py [folder for the pictures]
 
-The control port only says where More is drawn; every press is the pointer's. It moves the
+The control port only says where words are drawn; every press is the pointer's. It moves the
 mouse for a few seconds, so leave it alone meanwhile.
 """
 
@@ -42,6 +44,7 @@ for name, result, args in [
     ("GetWindowTextW", ctypes.c_int, [HWND, wintypes.LPWSTR, ctypes.c_int]),
     ("IsWindowVisible", wintypes.BOOL, [HWND]),
     ("SetWindowPos", wintypes.BOOL, [HWND, HWND] + [ctypes.c_int] * 4 + [UINT]),
+    ("GetWindowRect", wintypes.BOOL, [HWND, ctypes.POINTER(wintypes.RECT)]),
     ("GetDpiForWindow", UINT, [HWND]),
     ("ClientToScreen", wintypes.BOOL, [HWND, ctypes.POINTER(wintypes.POINT)]),
     ("SendMessageW", ctypes.c_ssize_t, [HWND, UINT, wintypes.WPARAM, wintypes.LPARAM]),
@@ -120,6 +123,25 @@ def click(at):
     time.sleep(0.5)
 
 
+def drag(at, by):
+    """Presses at `at`, moves by `by` in small steps, as a hand does, and lets go."""
+    user32.SetCursorPos(int(at[0]), int(at[1]))
+    time.sleep(0.4)
+    user32.mouse_event(0x2, 0, 0, 0, 0)
+    for step in range(1, 11):
+        time.sleep(0.05)
+        user32.SetCursorPos(int(at[0] + by[0] * step / 10), int(at[1] + by[1] * step / 10))
+    time.sleep(0.2)
+    user32.mouse_event(0x4, 0, 0, 0, 0)
+    time.sleep(0.5)
+
+
+def place(hwnd):
+    rect = wintypes.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(rect))
+    return rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top
+
+
 def picture(folder, name):
     path = pathlib.Path(folder).resolve() / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -159,6 +181,67 @@ def state_of(home, url):
     return next((r["state"]["kind"] for r in rows if r.get("url") == url), None)
 
 
+def on_screen(hwnd, at):
+    """A point of `hwnd`'s content, as EDM counts it, on screen."""
+    scale = user32.GetDpiForWindow(hwnd) / 96
+    corner = wintypes.POINT(0, 0)
+    user32.ClientToScreen(hwnd, ctypes.byref(corner))
+    return corner.x + at[0] * scale, corner.y + at[1] * scale
+
+
+def shut_and_open(call, hwnd, window, pictures):
+    """Clicks `window`'s ("main" or "dialog") Collapse sidebar, then the rail's Expand sidebar."""
+    def at(words):
+        texts = [t for t in call("ui.texts").get("texts") or [] if t.get("window") == window]
+        return drawn.point(texts, (0, 0), words)
+
+    def press(words):
+        there = wait_for(lambda: at(words))
+        if there:
+            click(on_screen(hwnd, there))
+
+    # A window may open with its rail: then it is opened first.
+    if wait_for(lambda: at("Collapse sidebar") or at("Expand sidebar")) and at("Expand sidebar"):
+        press("Expand sidebar")
+    for words, then in (("Collapse sidebar", "Expand sidebar"), ("Expand sidebar", "Collapse sidebar")):
+        if pictures:
+            picture(pictures, f"{window}-{words.split()[0].lower()}.png")
+        press(words)
+        check(f"{window}: a click on {words} leaves {then} in its place",
+              wait_for(lambda: at(then) and not at(words), 5), (at(words), at(then)))
+    return at("Collapse sidebar")
+
+
+def sidebar(call, pid, main, pictures):
+    user32.SetWindowPos(main, HWND(-1), 10, 10, 1000, 700, 0)
+    time.sleep(2)
+    button = shut_and_open(call, main, "main", pictures)
+    if not check("Collapse sidebar is drawn", button):
+        return
+    named = [t for t in call("ui.texts").get("texts") or [] if "sidebar" in t.get("text", "")]
+    check("one button only, so none in the title bar", len(named) == 1, named)
+    # The port does not list Options' words there: it is the row above, 36 px up.
+    click(on_screen(main, (button[0], button[1] - 36)))
+    options = wait_for(lambda: windows(pid, lambda _, t: t == "Options"))
+    if not check("a click on the row above opens Options", options):
+        return
+    user32.SetWindowPos(options[0], HWND(-1), 0, 0, 0, 0, 0x1 | 0x2)  # above the main window; same size and place
+    time.sleep(1)
+    shut_and_open(call, options[0], "dialog", pictures)
+    # By its title, in the middle of the bar at its top (contract row B42).
+    before = place(options[0])
+    scale = user32.GetDpiForWindow(options[0]) / 96
+    drag((before[0] + before[2] / 2, before[1] + 18 * scale), (60, 40))
+    after = place(options[0])
+    if pictures:
+        picture(pictures, "dialog-dragged.png")
+    check("Options is dragged by its title, its size kept",
+          after[0] - before[0] >= 30 and after[1] - before[1] >= 20 and after[2:] == before[2:],
+          (before, after))
+    user32.SendMessageW(options[0], 0x10, 0, 0)  # WM_CLOSE
+    check("Options closes", wait_for(lambda: not windows(pid, lambda _, t: t == "Options")))
+
+
 def run(home, site, url, pictures):
     app = subprocess.Popen([os.environ["EDM_BINARY"], "--control", "0"],
                            env=dict(os.environ, EDM_HOME=str(home)), stdout=subprocess.DEVNULL)
@@ -168,18 +251,14 @@ def run(home, site, url, pictures):
         if not check("EDM opens its window", main):
             return
         main = main[0]
+        sidebar(call, app.pid, main, pictures)
         # Narrow, so that some buttons go under More, and above whatever else is open.
         user32.SetWindowPos(main, HWND(-1), 60, 40, 700, 600, 0)
         time.sleep(2)
 
         def more():
             at = drawn.main_point(call, (0, 0), "More")
-            if not at:
-                return None
-            scale = user32.GetDpiForWindow(main) / 96
-            corner = wintypes.POINT(0, 0)
-            user32.ClientToScreen(main, ctypes.byref(corner))
-            return corner.x + at[0] * scale, corner.y + at[1] * scale
+            return on_screen(main, at) if at else None
 
         call("downloads.add", urls=[url], later=True)
         waiting = wait_for(lambda: state_of(home, url))

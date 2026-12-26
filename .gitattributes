@@ -14,3 +14,5 @@
 *.jar binary
 # cmd.exe misreads a batch file's labels with \n alone (the Gradle wrapper's gradlew.bat).
 *.bat text eol=crlf
+# What a released EDM wrote, byte for byte (queue.journal names queue.json by its hash).
+crates/edm-shell/tests/fixtures/released/** -text

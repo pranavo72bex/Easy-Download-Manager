@@ -64,14 +64,6 @@ pub enum Laid {
     Plain(AnyElement),
 }
 
-impl IntoElement for Paragraph {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for Paragraph {
     type RequestLayoutState = Laid;
     type PrepaintState = ();

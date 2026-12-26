@@ -43,6 +43,7 @@ you can check it for yourself. To report a hole: [SECURITY.md](../../SECURITY.md
 | Your saved passwords and cookies read from EDM's files | Sealed with the system's own store (Windows' Credential Manager, the macOS Keychain, Linux's Secret Service, the phone's hardware key); with no store, kept in a file only your account can read | `edm-core/tests/queue.rs` (`a_sealed_file_of_secrets_with_no_store_to_open_it_is_said_and_kept_aside`) |
 | Another Android app pointing EDM at EDM's own files | Only another app's `content://` address is read, never `file://` or EDM's own | `edm-android/src/shared.rs` tests |
 | The Android app asking for more than it needs, or opening a part to other apps | Every permission and open component held to a kept list, checked on each release | `cargo xtask android-manifest`, `crates/edm-android/android/manifest-kept.txt` |
+| A device on your network adding downloads as if it were your phone, or repeating what your phone sent | Links from a phone are off at first; on, only a message sealed with the computer's key and made for that one connection is read, and it can only add links | `edm-shell/src/from_phone.rs` (`only_a_paired_phone_adds_a_link`) |
 | A fake EDM APK | Its signing certificate's SHA-256 is in the README; the release fails if it changes | `.github/workflows/android.yml` |
 
 ### A hostile peer (torrents)

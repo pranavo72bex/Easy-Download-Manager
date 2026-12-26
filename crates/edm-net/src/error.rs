@@ -425,6 +425,75 @@ pub(crate) fn worth_saying(body: &str, status: u16) -> String {
     }
 }
 
+/// Whether trying the same thing again could plausibly work.
+///
+/// Every 5xx except 501, plus the three 4xx that mean "later". A shorter hand-written list drops 425, 507,
+/// 509 and Cloudflare's 52x, and a server having a bad day is not an answer.
+pub fn transient(error: &Error) -> bool {
+    match error {
+        Error::Refused { status, .. } => {
+            matches!(status, 408 | 425 | 429) || (*status >= 500 && *status != 501)
+        }
+        // A connection that dropped or timed out says nothing about whether
+        // the file is there. A body cut off mid-stream arrives as a body or
+        // decode error, not a request error, and was the commonest drop of
+        // all: one reset on one range failed the whole download.
+        Error::Network(e) => {
+            !unreadable_response(e)
+                && !untrusted_certificate(e)
+                && (e.is_timeout()
+                    || e.is_connect()
+                    || e.is_request()
+                    || e.is_body()
+                    || e.is_decode())
+        }
+        // A connection that stopped short deserves another go.
+        Error::Incomplete { .. } => true,
+        Error::Connection(_) => true,
+        // Stopping was asked for, not suffered.
+        Error::Paused | Error::Cancelled => false,
+        // Disk errors, a changed file, a dishonest server: all answers.
+        _ => false,
+    }
+}
+
+/// Whether the server's answer could not be read as HTTP at all (headers
+/// beyond any limit, a malformed status line or header): asking again gets the
+/// same bytes, so waiting between tries only held a failure back for minutes.
+/// Read from the HTTP library's own words: they come from outside EDM, and the library gives
+/// these failures no kind of their own to match on.
+fn unreadable_response(error: &reqwest::Error) -> bool {
+    let mut source: Option<&(dyn std::error::Error + 'static)> = Some(error);
+    while let Some(e) = source {
+        let said = e.to_string().to_ascii_lowercase();
+        if said.contains("message head is too large")
+            || said.contains("invalid http")
+            || said.contains("invalid header")
+            || said.contains("invalid status")
+        {
+            return true;
+        }
+        source = e.source();
+    }
+    false
+}
+
+/// Whether the connection was refused over the server's certificate (expired,
+/// for another name, from an issuer nobody trusts): it arrives as a failed
+/// connection, but asking again meets the same certificate, and two minutes
+/// of retries only held back the reason. The TLS library's words, as
+/// `unreadable_response` reads the HTTP library's.
+fn untrusted_certificate(error: &reqwest::Error) -> bool {
+    let mut source: Option<&(dyn std::error::Error + 'static)> = Some(error);
+    while let Some(e) = source {
+        if e.to_string().to_ascii_lowercase().contains("certificate") {
+            return true;
+        }
+        source = e.source();
+    }
+    false
+}
+
 /// A network failure as a person reads it. "network: error sending request
 /// for url (…): client error (Connect): dns error: …" was what a mistyped
 /// address showed; the cause is said first now, plainly, and the system's

@@ -101,12 +101,11 @@ pub fn playlist_of(described: &str) -> Option<Playlist> {
 pub async fn read_playlist(
     url: &str,
     _referrer: Option<&str>,
-    _proxy: Option<&str>,
-    _sign_in: Option<&crate::cookies::SignIn>,
+    proxy: Option<&str>,
+    sign_in: Option<&crate::cookies::SignIn>,
 ) -> Result<Option<Playlist>, Error> {
     if let Some(site) = super::provider::for_list(url) {
-        let client = crate::client();
-        return site.playlist(&client, url, _sign_in).await.map(Some);
+        return site.playlist(url, proxy, sign_in).await.map(Some);
     }
     Ok(None)
 }

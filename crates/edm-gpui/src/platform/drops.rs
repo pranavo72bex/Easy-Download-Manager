@@ -61,9 +61,13 @@ impl Downloads {
     /// links, and on Windows files too), added.
     pub(crate) fn take_dropped_links(&mut self, cx: &mut Context<Self>) {
         let dropped = edm_desktop_base::drops::take();
-        if dropped.is_empty() {
-            return;
+        if !dropped.is_empty() {
+            self.take_links_of(dropped, cx);
         }
+    }
+
+    /// The links of what was `dropped`, added or offered.
+    pub(crate) fn take_links_of(&mut self, dropped: Vec<Dropped>, cx: &mut Context<Self>) {
         let mut links = Vec::new();
         for what in dropped {
             match what {
@@ -80,6 +84,15 @@ impl Downloads {
         }
         if shares_are_offered() && self.shared_list(&links, cx) {
             return;
+        }
+        // A phone paired with a computer: the link is shown first, to download here or send there.
+        if let [link] = links.as_slice() {
+            let paired = shares_are_offered()
+                && edm_shell::from_phone::paired(&self.backend.settings().browser).is_some();
+            if paired && !link.starts_with("file:") {
+                crate::dialogs::addurl::open_with(cx.weak_entity(), link.clone(), cx);
+                return;
+            }
         }
         self.add_dropped(links, cx);
     }
@@ -103,7 +116,7 @@ impl Downloads {
         true
     }
 
-    fn add_dropped(&mut self, links: Vec<String>, cx: &mut Context<Self>) {
+    pub(crate) fn add_dropped(&mut self, links: Vec<String>, cx: &mut Context<Self>) {
         if links.is_empty() {
             // A drop with no link in it was ignored without a word.
             self.say(t(DROP_HINT).into());

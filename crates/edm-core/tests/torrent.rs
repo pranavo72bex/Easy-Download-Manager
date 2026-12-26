@@ -191,6 +191,10 @@ async fn a_torrent_is_fetched_from_a_real_swarm() {
         server_dates: false,
         retry_wait: 0,
         same_files: None,
+        connectors: Some(common::connectors(out.path())),
+        target: None,
+        connector: None,
+        picked: None,
         frame_rate: None,
         caption: None,
         format: None,
@@ -263,7 +267,7 @@ async fn a_torrent_behind_an_http_proxy_is_refused_rather_than_sent_around_it() 
     let out = tempdir();
     let options = Options {
         proxy: Some("http://proxy.example:8080".into()),
-        ..common::options(out.path())
+        ..common::torrents(out.path())
     };
     let err = download_torrent(
         &client(),
@@ -282,7 +286,7 @@ async fn a_torrent_behind_an_http_proxy_is_refused_rather_than_sent_around_it() 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_magnet_with_no_peers_stops_when_paused() {
     let dir = tempdir();
-    let options = common::options(dir.path());
+    let options = common::torrents(dir.path());
     let control = options.control.clone();
     let run = tokio::spawn(async move {
         download_torrent(
@@ -314,9 +318,10 @@ async fn failed_with(bytes: &[u8]) -> String {
     std::fs::write(&file, bytes).unwrap();
     let options = Options {
         connections: 1,
-        ..common::options(dir.path())
+        ..common::torrents(dir.path())
     };
     let queue = edm_core::DownloadList::new(client(), options, 1);
+    queue.set_connectors(common::connectors(dir.path()));
     let url = url::Url::from_file_path(&file).unwrap().to_string();
     let id = queue.add(&url).await.expect("the row");
     let running = queue.clone();
@@ -472,7 +477,7 @@ async fn a_torrent_behind_a_socks5_proxy_reaches_its_tracker_and_peer_only_throu
     let out = tempdir();
     let options = Options {
         proxy: Some(format!("socks5://{proxy}")),
-        ..common::options(out.path())
+        ..common::torrents(out.path())
     };
     let control = options.control.clone();
     let magnet = format!(
@@ -535,7 +540,7 @@ async fn a_torrent_started_again_counts_what_is_on_disk() {
     let url = edm_core::file_url(&file).unwrap();
 
     let dir = tempdir();
-    let options = common::options(dir.path());
+    let options = common::torrents(dir.path());
     // Half of it written by the run that was killed: the first four pieces, the rest zeros.
     let mut half = payload.clone();
     half[128 * 1024..].fill(0);

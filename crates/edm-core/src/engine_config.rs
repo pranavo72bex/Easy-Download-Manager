@@ -11,7 +11,7 @@
 //! alone. [`trust_bench_ca`] and [`use_bench_dns`] come before all of it: the benchmark's
 //! certificate and its DNS server, put in force before the first client is built.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// The engine's program-wide settings. The default is the engine as it starts: a browser's name
 /// first, each video's own sound, no connection to wait for, one network and cut players kept in
@@ -46,9 +46,6 @@ pub struct EngineConfig {
     /// one
     /// of no bytes, or none given, is none.
     pub network_allowances: Vec<crate::quota::Allowance>,
-    /// The folder YouTube's cut players are kept in between sessions; `None` keeps
-    /// them in memory only.
-    pub kept_players: Option<PathBuf>,
     /// The one network every download is held to (Options › Advanced › Network › Only through), by
     /// its adapter's name; empty for any. Chosen, the second network is off:
     /// a connection on it would leave by another network.
@@ -62,7 +59,6 @@ impl std::fmt::Debug for EngineConfig {
             .field("sound_language", &self.sound_language)
             .field("prefer_h264", &self.prefer_h264)
             .field("second_path", &self.second_path)
-            .field("kept_players", &self.kept_players)
             .field("only_through", &self.only_through)
             .field("second_limit", &self.second_limit)
             .field("third_limit", &self.third_limit)
@@ -82,7 +78,6 @@ pub fn configure(config: &EngineConfig) -> Result<(), String> {
     crate::agents::set_identify_as_dm(config.identify_as_dm);
     crate::sound_language::set_sound_language(&config.sound_language);
     crate::prefer_h264::set_prefer_h264(config.prefer_h264);
-    crate::youtube::set_kept_players(config.kept_players.clone());
     // Downloads held to one network: no second one beside it.
     let only = config.only_through.trim();
     crate::only_through::set_only_through(Some(only));

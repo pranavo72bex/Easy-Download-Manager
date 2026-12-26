@@ -44,3 +44,6 @@ web-sys = { workspace = true, features = [
 # The logins and secrets tests use.
 edm-test-support.workspace = true
 proptest.workspace = true
+
+[lints]
+workspace = true

@@ -11,7 +11,7 @@
 use std::path::Path;
 
 /// The table's file, from the repository's root.
-const TABLE: &str = "crates/edm-core/src/env.rs";
+const TABLE: &str = "crates/edm-net/src/env.rs";
 
 /// The source folders read besides each crate's `src` (`workspace::sources`): the tests, examples
 /// and benches of the crates that reach edm-core (edm-js's, below it, read `EDM_JS_FILE`
@@ -195,9 +195,9 @@ mod tests {
         assert!(!is_test(Path::new("edm-shell/src/settings.rs")));
         assert!(!is_test(Path::new("edm-core/src/contest.rs")));
         assert!(is_table(Path::new(
-            r"C:\EDM\desktop\crates\edm-core\src\env.rs"
+            r"C:\EDM\desktop\crates\edm-net\src\env.rs"
         )));
-        assert!(!is_table(Path::new("crates/edm-core/src/envelope.rs")));
+        assert!(!is_table(Path::new("crates/edm-net/src/envelope.rs")));
     }
 
     /// The tree as it is: every `EDM_` read goes through the table.

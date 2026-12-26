@@ -178,8 +178,96 @@ files. It does not:
   much less, so a window is the size asked, as on Wayland, macOS and Windows.
 - 2026-12-23: `scripts/human-qa.py` empties the clipboard before the walk on Linux too (macOS
   alone before), and scrolls the Scheduler and Grabber to what it checks on a short screen.
+- 2026-12-23: for the next release's connectors (`docs/gaps.md`), the maintainer allows `Cargo.lock`
+  to change for EDM's own new crates alone, so a connector is added from a folder and never from a
+  zip file, and a person's own connector to run with the Python or Node they have: the one exception
+  to "no helper program". EDM's own two stay EDM's own program.
+- 2026-12-24: on a computer, the settings only videos or torrents have stand under their connector
+  in Options › Connectors, opened with Configure (B43), at the maintainer's words "Setting should be move to connector as well. for example there is torrent related settings or video download related which is specific to them should move to connector. only keep the settings which is speicific to download manager."
+  They keep their names in `settings.json`. A phone keeps them on General, Downloads and Advanced.
+- 2026-12-24: on a computer, EDM's own reader of video pages is the connector "Video pages" in
+  Options › Connectors, a program EDM starts when a video page is read and which ends after a
+  minute with nothing to do. It comes switched on. Switched off, a video page fails with "Video
+  pages is switched off", and no qualities are listed for one in Add URL. The same program reads
+  any other site's page for the video or sound it carries; switched off, such a page is a page.
 - 2026-12-24 (the maintainer): the switch that opens and closes the side panel is at the side
   panel's foot, under Options, on macOS, Linux and Windows; it was in the title bar. The open
   panel says "Collapse sidebar" beside its picture; the rail has the picture alone, "Expand
   sidebar" on hover. Options' list of pages has the same: shut, a rail of its pages' pictures
   with Find a setting, which opens the list at its field. Each stays as it was left.
+- 2026-12-24: the control port has `queue.wait {since, within}`: it answers `{"change": n}` once
+  the list has changed since change number `since`, or after `within` seconds (60 at most), so a
+  script need not keep asking `queue.list`. The read-only token may call it; the window is not
+  woken for it, and it is not answered inside a `batch` (`edm-desktop-base/src/run/control.rs`).
+- 2026-12-24: on macOS and Windows, the window put in the tray is let go and made again as it is
+  shown, with its size, place in the list, search and chosen rows: 51 MB shown and 33 MB in the
+  tray with 100 rows, on an M1 Mac (51 MB in both before). With a dialog open it is only hidden,
+  and let go once the dialog is closed. On Linux it is hidden and kept, as GPUI cannot open a
+  window unseen there (`edm-gpui/src/window/list/put_away.rs`).
+- 2026-12-24: on a computer, torrents are run by the connector "BitTorrent" in Options ›
+  Connectors, EDM's own program started a second time at the first torrent. It comes switched on,
+  stays while a torrent downloads or shares, and ends a minute after it has nothing left to do.
+  Switched off, its torrents wait and say "Needs the BitTorrent connector, which is off". A torrent
+  begun in 0.10.7 goes on where it was. On Android the engine is still inside EDM.
+- 2026-12-24: a person's own connector whose manifest has `"wants": ["finished"]` is told of each
+  finished download (name, path, size, link without its sign-in) once they allow it under Configure
+  in Options › Connectors, at the maintainer's words "Yes, with permission". What fails there is
+  said over the list; the download stays finished.
+- 2026-12-24: Ctrl+V or ⌘V on the list with one link copied starts it at once (B124), at the
+  maintainer's words "P1: paste starts it, do what is best for our applicaiton". The two other ideas for fewer
+  clicks were turned down, each beside its line in `docs/gaps.md`.
+- 2026-12-24: the contract has connectors' own rows, B120 to B123: one added, switched off, on
+  again and removed.
+- 2026-12-25: what connectors cost (CN8d), on an M1 Mac, release build of `bb6e32e7`. The program
+  is 23,161,664 bytes, 3.7% under the 24,043,776 it is held to, and is its own connector program,
+  so nothing else is installed for video and torrents. Opening with 100 rows takes 0.39 s, 0.46 s
+  with the file cache emptied (medians of 3), and rest takes 0.0% of a core and 52 MB, with no
+  connector running. A click reaches its first request in 90 ms cold and 53 ms warm, where 0.10.6
+  gave 89 and 55 in the same minutes (one pair of runs; 90 to 94 and 45 to 54 over all of the day's).
+  With one 4 MB torrent finished and shared, EDM takes 80 MB and its connector 6; 0.10.6 took 69
+  and 81 in two runs.
+- 2026-12-25: the packages with connectors (CN8d), a trial build of `fd762ca3` beside 0.10.8's
+  release. All 13 grew, by 67 to 328 KB (0.5% to 2.8%), and no limit is set for them:
+
+  | Package | 0.10.8, bytes | Now, bytes | Grew |
+  |---|---|---|---|
+  | macOS arm64 dmg | 14,285,859 | 14,352,988 | 0.5% |
+  | macOS x64 dmg | 15,423,693 | 15,526,795 | 0.7% |
+  | Windows x64 setup | 12,016,576 | 12,344,862 | 2.7% |
+  | Windows arm64 setup | 10,965,563 | 11,270,564 | 2.8% |
+  | Windows x64 portable zip | 15,518,954 | 15,776,996 | 1.7% |
+  | Windows arm64 portable zip | 14,978,077 | 15,233,077 | 1.7% |
+  | Linux x86_64 AppImage | 18,045,432 | 18,303,480 | 1.4% |
+  | Linux arm64 AppImage | 17,639,944 | 17,889,800 | 1.4% |
+  | amd64 deb | 18,406,600 | 18,624,830 | 1.2% |
+  | arm64 deb | 17,822,600 | 18,017,772 | 1.1% |
+  | x86_64 rpm | 18,854,247 | 19,082,849 | 1.2% |
+  | aarch64 rpm | 18,824,649 | 19,051,004 | 1.2% |
+  | Arch package | 18,179,399 | 18,498,532 | 1.8% |
+
+- 2026-12-24: why the macOS arm64 program grew from 19,952,080 bytes (commit `f5c9d42d`,
+  2026-11-11) to 23,790,280 (`b9053e84`). It was 24,844,960 at its largest recorded, and 0.10.7's
+  24,043,776 is the size it is held to (`scripts/binary-size.json`). Code by crate, from
+  `cargo bloat --release -p edm-gpui --crates`, each growth over 200 KB:
+  - The drawing (`gpui` +307 KB) is built for speed, not size, since 2026-11-12, as are `taffy`,
+    `tokio`, `hyper` and `rustls`: 1,513,680 bytes in all when it was done (`8b79422b`), for 5%
+    fewer instructions a download.
+  - The window (`edm_gpui` +376 KB): some 1 MB of source more, most of it the dialogs, the list
+    and the pages of Options, now all drawn by GPUI.
+  - The shell (`edm_shell` +239 KB): the lists, the settings, backup and the connectors' choices.
+  - The script reader YouTube's player needs (`edm_js` +266 KB): one file of 54 KB of source in the
+    core then, a crate of its own that knows far more of the language now.
+  - The standard library (+614 KB): most likely its generic code made again for all of the above;
+    this one is inferred, not measured.
+  Taken out again: the English kept once a language (594,416 bytes, `8fcd00cb`).
+- 2026-12-25: HTTP/3 is not added; measured first, it is 0.35 s faster than EDM's own connections
+  on a clean line and seven to eight times slower where packets are lost, which it was meant for. One
+  file of 8 MiB from Caddy 2.6.2, 50 Mbit/s, 40 ms there and back, packets lost on the way
+  down, medians of five in seconds; HTTP/2 and HTTP/3 by libcurl 8.14.1 (ngtcp2) on one
+  connection, EDM by its engine with its default settings:
+
+  | Packets lost | HTTP/2 | HTTP/3 | EDM |
+  |---|---|---|---|
+  | none | 1.69 | 1.60 | 1.95 |
+  | 1% | 17.28 | 15.81 | 2.14 |
+  | 3% | 31.99 | 28.68 | 3.56 |

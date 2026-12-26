@@ -159,6 +159,8 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             "edm-assets" => (&[], true, true),
             // EDM's own JavaScript: the language alone, no window and no sockets.
             "edm-js" => (&[], true, true),
+            // What a connector is, decided without files, sockets or processes.
+            "edm-connector" => (&[], true, true),
             // EDM's own media code: files in, files out; nothing of EDM's, no window,
             // no sockets and no async runtime.
             "edm-media" => (&[], true, true),
@@ -168,12 +170,24 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             // EDM's network: how a server is reached, whatever is fetched; edm-js
             // runs the proxy script. No window.
             "edm-net" => (&["edm-js"], true, false),
+            // BitTorrent as a connector: no window, and nothing of the core's.
+            "edm-connector-torrent" => (
+                &["edm-connector", "edm-js", "edm-net", "edm-torrent"],
+                true,
+                false,
+            ),
+            // The reader of video pages: no window, and nothing of the core's.
+            "edm-connector-video" => (
+                &["edm-connector", "edm-js", "edm-media", "edm-net"],
+                true,
+                false,
+            ),
             // What the tests share: nothing of EDM's, and no crate may ship it, as
             // none lists it among those it may depend on (only `[dev-dependencies]` name it).
             "edm-test-support" => (&[], true, true),
             // The engine: no window, no browser.
             "edm-core" => (
-                &["edm-js", "edm-media", "edm-net", "edm-torrent"],
+                &["edm-connector", "edm-js", "edm-media", "edm-net"],
                 true,
                 false,
             ),
@@ -182,7 +196,14 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
             // What the desktop program does that is not drawing: any window
             // may use it, so it uses none.
             "edm-desktop-base" => (
-                &["edm-assets", "edm-core", "edm-protocol", "edm-shell"],
+                &[
+                    "edm-assets",
+                    "edm-connector-torrent",
+                    "edm-connector-video",
+                    "edm-core",
+                    "edm-protocol",
+                    "edm-shell",
+                ],
                 true,
                 false,
             ),
