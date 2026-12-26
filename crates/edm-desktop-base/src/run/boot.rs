@@ -166,8 +166,6 @@ pub fn start(
     edm_core::use_bench_dns();
     // One client for the engine's one-off requests, on this one runtime.
     edm_core::share_one_client();
-    // YouTube's cut players are kept under EDM's home from `shell::start` on, with the rest of
-    // what the engine is told for the whole program (`edm_core::configure`).
     crate::signals::on_signal(&runtime, {
         let wake = Arc::clone(&wake);
         move || wake(Wake::Now)

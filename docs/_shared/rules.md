@@ -192,10 +192,11 @@ Repeat this cycle continuously:
 
 Use this loop until the project is genuinely complete.
 
-**Stop condition.** If docs/gaps.md has no open rows, do not invent work and do
-not keep cycling: run `cargo test --workspace` once, confirm it passes and
-`git status` is clean, report that, and stop. Only a defect found by running
-something (a failing test or check, a reproduced bug) justifies a new row.
+**Stop condition.** If docs/gaps.md has no open row a bot may take, take a round of its
+"The improvement loop". Do not invent work: when that section says to stop, run
+`cargo test --workspace` once, confirm it passes and `git status` is clean, report
+that, and stop. Only a defect found by running something (a failing test or check, a
+reproduced bug) or a number measured in that loop justifies a new row.
 Keep changes to existing behaviour out of unrelated tasks, and run
 `cargo test --workspace` before each commit (the privacy check reads comments).
 

@@ -797,6 +797,27 @@ extension that hands it the browser's downloads.
   container; `docs/testing.md` lists them.
 - `shared/naming-cases.json` holds the filename cases the engine is held to.
 
+## Why connectors are built so
+
+Decided with the maintainer in December 2026. How to write one is in [connectors.md](connectors.md).
+
+| About | Decision | Why |
+|---|---|---|
+| Form | A child process, its standard error kept in a log. Two forms: **short** (the default: started for one link, reads one line, prints one answer, ends) and **staying** (`"stays": true`: JSON-RPC 2.0, one message a line; the shipped two) | A crash stops the connector, not EDM; any language. A person's needs no loop, no ids and no `hello` |
+| The built-in two | EDM's own program started again, as `--connector edm.video` or `--connector edm.torrent`, as `--warm-reading` is today. Never a second file. Ended after 60 s with nothing to do | The download does not grow by a second TLS, HTTP and tokio; nothing new to package, sign, update or let through a firewall |
+| `crates/edm-connector` | Pure: no files, sockets, clock, tokio or `unsafe`. `serde`, `serde_json` only | Provable, and the connectors' own programs share it |
+| The supervisor | `crates/edm-core/src/connectors.rs` and `connectors/`; `edm_core::connectors` re-exports `edm_connector`, so the shell and the window name only the core | The core starts downloads; fewer crates in `layers.rs` |
+| Video | The connector *reads a page*. HLS, DASH, joining (`mkvmux`, `mp4mux`, `tsmux`), `videopage/fetch*` and `youtube/framed`'s fetching **stay in the core** | They serve any site's streams the extension catches. A framed format has no address of its own, so it cannot be handed over as an HTTP link |
+| Which addresses are a video page | Pure functions kept in the core, asked only while `edm.video` is on | The window asks on every key typed; a process cannot be asked that often |
+| Torrents | The line is drawn at `edm_torrent::Session`. Staging, naming, placing, tiers, sharing goals and the queue stay in the core | `crates/edm-core/src/torrent.rs` then changes little, and Android's publishing still works |
+| A connector fails on a link | The row fails with its words. EDM does **not** try the next connector by itself | A private link must not be sent to a second service unasked |
+| A connector is off or gone | The row is Paused, with one more optional field saying which. No new `State` | An older EDM must still read `queue.json` |
+| A person's own connector | Starts **off**. Switching it on asks first: "This program runs with your rights" | It is **not** sandboxed: `sandbox.rs` holds one thread, on Linux only. The path checks stop a bad manifest, not a bad program |
+| Cookies and sign-ins | Never sent, unless the manifest has `"wants": ["cookies"]` and the person allowed it | They are a person's accounts |
+| Secrets | In `edm_core::secretstore`, sent only on standard input. Never in arguments, the environment, `connectors.json` or a log | Other programs can read those |
+| Android | The two connectors are linked in as libraries behind the same traits; a person's own are not offered | [Android 10 and later](https://developer.android.com/about/versions/10/behavior-changes-10) refuse `execve()` on a file in the app's own writable folder, for an app that targets API 29 or later (EDM targets 35) |
+| Protocol to the browser | Stays version 2. What is new is an optional field | Old extensions stay |
+
 ## Licence
 
 GPL-3.0-or-later, with the attribution terms of section 7(b) — see [LICENSE](../LICENSE) and [NOTICE](../NOTICE).

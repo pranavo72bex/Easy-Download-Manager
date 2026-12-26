@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The connector as a program of its own, for its tests: EDM ships it as its own program started
-//! again (`docs/gaps.md`, "Decided").
+//! again (`docs/how-it-works.md`, "Why connectors are built so").
 
 fn main() -> std::io::Result<()> {
     edm_connector_video::run()

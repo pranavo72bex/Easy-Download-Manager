@@ -69,6 +69,33 @@ fn a_count_ahead_of_the_parts_is_shared_by_the_pieces_under_way() {
     );
 }
 
+/// A sign with a capital in it was never found (the failure is read in lower case), so an expired
+/// link and five others showed the engine's own sentence. Something follows each, as in a real one.
+#[test]
+fn every_sign_of_a_failure_is_found() {
+    for (signs, plain) in REASONS {
+        for sign in signs {
+            assert_eq!(reason(&format!("{sign}.")), Some(plain), "{sign}");
+        }
+    }
+    for (raw, plain) in [
+        (
+            "the server answered 410 Gone for http://a/x",
+            "this link no longer works",
+        ),
+        (
+            "disk: There is not enough space on the disk. (os error 112)",
+            "the disk is full",
+        ),
+        (
+            "disk: Access is denied. (os error 5)",
+            "EDM isn’t allowed to save in that folder",
+        ),
+    ] {
+        assert_eq!(reason(raw), Some(plain), "{raw}");
+    }
+}
+
 /// The network library's words for a cut connection are said
 /// plainly; what EDM does not know is left as it was.
 #[test]

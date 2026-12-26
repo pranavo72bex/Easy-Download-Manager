@@ -19,7 +19,7 @@ pub const REASONS: [(&[&str], &str); 37] = [
     // First: the failure text of a row waiting for a fresh address also names
     // the refusal that expired it (`edm_core::LINK_EXPIRED`).
     (
-        &["EDM is waiting for the browser to hand over a new one"],
+        &["edm is waiting for the browser to hand over a new one"],
         "this link has expired",
     ),
     // Second: a download waiting for the one network downloads are held to (edm-net's
@@ -97,7 +97,13 @@ pub const REASONS: [(&[&str], &str); 37] = [
         "this video is copy-protected (DRM), so only the site’s own player can play it",
     ),
     (
-        &["no space left", "os error 28", "disk full"],
+        &[
+            "no space left",
+            "os error 28",
+            "disk full",
+            // Windows' own words: its error numbers mean other things elsewhere.
+            "not enough space on the disk",
+        ],
         "the disk is full",
     ),
     (
@@ -105,11 +111,11 @@ pub const REASONS: [(&[&str], &str); 37] = [
         "the file is too big for this drive, which can’t hold files over 4 GB (FAT32)",
     ),
     (
-        &["disk: permission denied", "os error 13"],
+        &["disk: permission denied", "disk: access is denied", "os error 13"],
         "EDM isn’t allowed to save in that folder",
     ),
     (
-        &["the server answered 404"],
+        &["the server answered 404", "the server answered 410"],
         "this link no longer works",
     ),
     (
@@ -137,7 +143,7 @@ pub const REASONS: [(&[&str], &str); 37] = [
     // A file's own errors, as `edm_core::file_error` words them.
     (&["it is not there"], "it is not there"),
     (
-        &["EDM is not allowed to use it"],
+        &["edm is not allowed to use it"],
         "EDM is not allowed to use it",
     ),
     (
@@ -170,7 +176,7 @@ pub const REASONS: [(&[&str], &str); 37] = [
     (
         &[
             "that is a web page",
-            "EDM found no video",
+            "edm found no video",
         ],
         "EDM found no video on this page",
     ),
@@ -193,17 +199,17 @@ pub const REASONS: [(&[&str], &str); 37] = [
             "the player names no stream",
             "no stream at that quality",
             "the page names no player script",
-            "the player API answered no JSON",
+            "the player api answered no json",
             "a stream with no address",
             "a cipher with no",
             "the signature was not solved",
             "the solver",
-            "no JavaScript engine",
+            "no javascript engine",
         ],
         VIDEO_NOT_GOT,
     ),
     (
-        &["an encrypted stream EDM cannot record"],
+        &["an encrypted stream edm cannot record"],
         "EDM can’t record this kind of encrypted stream",
     ),
     // Last: the specific failures above say more.
