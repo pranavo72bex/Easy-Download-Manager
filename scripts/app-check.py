@@ -609,9 +609,12 @@ def main():
             return call("ui.inspect")["result"]["dialogs"]
         # The Add URL the command check opened, once it is drawn.
         check("Add URL is drawn", soon(lambda: "Address" in on_screen()))
-        before = open_dialogs()
-        human("ui.key", key="Escape")
-        closed = soon(lambda: "Add URL" not in open_dialogs())
+        # The downloads above may have put Download complete in front, which takes the first
+        # Escape: each press must close a window, until Add URL's turn.
+        closed = True
+        while closed and "Add URL" in (before := open_dialogs()):
+            human("ui.key", key="Escape")
+            closed = soon(lambda: any(title not in open_dialogs() for title in before))
         check("a dialog is closed by Escape", closed)
         if not closed:
             print(f"        dialogs before {before}, after {open_dialogs()}")
