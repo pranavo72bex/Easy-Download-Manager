@@ -276,3 +276,13 @@ files. It does not:
   connectors' plan is done and gone from it; its decisions are in `docs/how-it-works.md`. The
   maintainer: "make the continuous improvement tasks in such a way that we continuously make
   improvement in the application".
+- 2026-12-26: EDM itself gets no new feature and no new package; one that is needed is a connector.
+  What is not a download manager's work moves out into connectors, and each round of the loop
+  improves one thing in use, one in memory, disk space or processor, and one of EDM's own two
+  connectors. The maintainer: "we will make application light weight by moving unwanted things other
+  than download manager into connectors".
+- 2026-12-26, round one. Disk space: EDM deletes `readings` (yt-dlp's cache, to 0.8) and `players`
+  (to 0.10.8; `edm.video` keeps its own) from its home at the start: 4.15 of 4.2 MB on the
+  maintainer's Mac. Failures: six signs in `view/format/reasons.rs` had capitals and were compared
+  with a failure in lower case, so an expired link, among others, was shown without its plain reason
+  and next step; a 410, and Windows' own words for a full disk and a folder not allowed, are known now.

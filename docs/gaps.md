@@ -61,47 +61,77 @@ loop". An idea without either is not a row, unless the maintainer asks for it.
 | IM2 | With 20 downloads queued and 100 rows EDM takes 24.5% of a core on the M1 Mac, against 16.3% at `f5c9d42d` (November); 0.10.8 takes 24.7%, so connectors are not the cause | OPEN · bot · M | Do: profile the busy spell, name what grew, and mend that alone; the cause is not known. Where: begin at `crates/edm-gpui/src/window/tick.rs` and `window/list/refresh.rs`. Test: `python3 scripts/ui-bench.py --only busy --rows 100`, before and after, both in the commit. Done when: it is 16.3% or less within the spread of the runs, or `docs/current.md` says what the rest pays for. |
 | IM3 | With 300 downloads added at once and 100 rows EDM takes 13.5% of a core on the M1 Mac, against 9.1% at `f5c9d42d` | OPEN · bot · after IM2 · S | Do: measure again once IM2 is closed, as the cause may be the same; if it is still higher, profile it and mend it. Where: as IM2, and `crates/edm-core/src/queue/`. Test: `python3 scripts/ui-bench.py --only many --rows 100`, before and after. Done when: it is 9.1% or less within the spread of the runs, or `docs/current.md` says what the rest pays for. |
 | IM4 | With 10,000 rows EDM's resident memory on the M1 Mac is 222 MB, against 143 MB at `f5c9d42d`; the footprint fell from 85 to 81 MB, so it may be only pages the system can take back | OPEN · bot · S | Do: compare the regions of both (`vmmap -summary`), and say which grew and whether it is EDM's own; mend it only if it is. Where: `scripts/ui-bench.py` starts EDM with the rows; `crates/edm-core/src/memory.rs` is the allocator. Test: `python3 scripts/ui-bench.py --only idle --rows 10000`, before and after. Done when: it is 143 MB or less, or `docs/current.md` says what the difference is. |
+| CN1 | The Grabber's reading of a site (following its links, and a page's offline copy) runs inside EDM, about 1,000 lines and more, though it is not downloading | OPEN · bot · M | Do: first a plan in this row, in steps (`CN1a` …): what a connector must be able to answer that it cannot today (a list of links, page by page), and what stays (the Grabber's window, the queue); then move it into a third connector of EDM's own program, off until it is used. The window stays as it is. Where: `crates/edm-shell/src/lists/crawl.rs`, `lists/offline*`, `crates/edm-core/src/connectors/`. Test: the Grabber's own tests pass unchanged. Done when: EDM itself no longer reads pages for the Grabber, and the memory of a crawl is freed when it ends (both numbers in the commit). |
+| CN2 | YouTube's own framed streams are fetched inside EDM (`crates/edm-core/src/youtube/`, about 2,000 lines), though only `edm.video` needs them | OPEN · bot · after CN1 · L | `docs/how-it-works.md` kept them in the core because a framed format has no address to hand over; `edm.torrent` shows the other way, a connector that downloads by itself. Do: a plan in steps first, then move the fetching behind `edm.video`; HLS and DASH stay, as they serve every site. Test: the tests of `youtube/framed` pass in their new place; "Reading YouTube from home" in `docs/RELEASING.md`. Done when: `crates/edm-core` has no YouTube code left but the test of whether an address is a video page, no speed is lost, and Android still works. |
 
 ## The improvement loop
 
-How EDM keeps getting better once the rows above are done. The maintainer, 2026-12-26: "make the
-continuous improvement tasks in such a way that we continuously make improvement in the
-application". One round is one area and one improvement:
+How EDM keeps getting better. The maintainer, 2026-12-26: no more features and no more packages in
+EDM itself; the loop makes what is there work smoother, with no significant change to the window's
+look. EDM is a download manager and gets lighter: a new feature, if one is needed, is a connector
+(`docs/connectors.md`), and what is not a download manager's work moves out into connectors (rows
+`CN`). The two that come with EDM get better and lighter in every round.
 
-1. **Pick** the area below with the oldest "Last round"; of equals, the upper one.
-2. **Measure** it with its command, on a release build with nothing else running, medians of three
-   runs. This is the "before".
-3. **Find** the one worst thing the command shows: a failure, a number worse than "Now", or the
-   largest cost in a profile. Write it as a row above (`IM` and the next number), with the number
-   in it.
-4. **Mend** it as the rows of this file are mended: its test first, the smallest change, then the
-   same command again. This is the "after".
-5. **Keep** the change only if the "after" is better by more than the spread of the runs and no
-   limit below got worse. Otherwise take it out, and write what was tried in `docs/current.md`, so
-   that nobody tries it twice.
-6. **Raise the bar**: write the new number in "Now" (and the baseline or floor file the command
-   reads), put the day in "Last round", delete the row, commit both numbers. "Now" only gets better;
-   making it worse needs the maintainer's word.
+**A round has three parts, each its own commit:**
 
-Nothing found is an answer too: put the day in "Last round" and take the next area. **Stop** when
-every area has had a round since the last release and none found anything; the next release, or a
-red scheduled job, starts it again.
+- **Lighter**: the area of the first table with the oldest "Last round"; of equals, the upper one.
+- **Smoother**: the same from the second table.
+- **Connectors**: the same from the third table; or, while one is open, the top step of a `CN` row.
 
-**Not allowed in a round:** a new feature, or anything under "Not wanted" in `docs/current.md`; a
-new dependency; a change to what a person sees or to `docs/behaviour-contract.md`. A round that
-needs one writes the row `· person` with its proposal, and takes the next area.
+**Each part goes so:**
 
-| Area | Better means | Now | Command | Last round |
+1. **Measure** with the area's command, on a release build with nothing else running, medians of
+   three runs. This is the "before". For "Smoother", do the thing by hand or through the control
+   port as well, and count its steps and waits.
+2. **Find** the one worst thing: a failure, a number worse than "Now", the largest cost in a
+   profile, a file nothing reads, a wait with nothing said, words that do not say what to do next.
+   What is not mended at once is written as a row above (`IM` and the next number).
+3. **Mend** it at its cause: its test first, the smallest change, code taken out before code put in.
+4. **Measure again** with the same command. Keep the change only if it is better by more than the
+   spread of the runs and no limit below got worse; otherwise take it out, and write what was tried
+   in `docs/current.md`, so that nobody tries it twice.
+5. **Raise the bar**: the new number in "Now" (and in the baseline or floor file the command reads),
+   the day in "Last round", both numbers in the commit. "Now" only gets better; making it worse
+   needs the maintainer's word.
+
+Then the next round. Nothing found is an answer too: put the day in "Last round" and go on.
+**Stop** when every area has had a round since the last release and none found anything; the next
+release, or a red scheduled job, starts it again.
+
+**Allowed in "Smoother" without asking:** a clearer sentence, a wait shown or shortened, focus and
+keys that go where they should, a mistake that can be undone, an accessible name, text that no
+longer cuts off or jumps. Changed words are changed in every file of `assets/i18n`.
+
+**Not allowed in a round:** a feature in EDM itself, an option, a page or a dependency; anything under "Not
+wanted" in `docs/current.md`; a button, menu or panel moved, added or restyled; a change to
+`docs/behaviour-contract.md`. A round that needs one writes the row `· person` with its proposal,
+and goes on.
+
+| Lighter | Better means | Now | Command | Last round |
 |---|---|---|---|---|
-| Sites and YouTube | More sites pass; none that passed fails | Sites 6 passed, 0 failed, 5 not judged (2026-12-26); YouTube 4 of 4 `OK` | `sites.yml`'s last run; "Reading YouTube from home" in `docs/RELEASING.md` | 2026-12-25 |
-| Failures and recovery | No failed phase, no new crash | Deep fuzz green on 2026-12-26 | `scripts/stress-check.py`; `fuzz.yml`'s last run | never |
-| Tests | The floor goes up | 90% of lines; 95% of what the extension and EDM say to each other | `desktop.yml`'s Coverage job (`docs/coverage-floor.txt`); `scripts/contract-coverage.py` | never |
+| Disk space | Fewer bytes in EDM's home, and nothing left behind by a deleted download or an older EDM | The maintainer's home: 4.2 MB, 4.15 of them two dead caches that go at the next start | `du -ak` of a home after `scripts/human-qa.py`; a listing of the person's own home, names and sizes only | 2026-12-26 |
+| Processor | Less at rest and while downloading | Busy 24.5% of a core, 300 added at once 13.5% (rows IM2, IM3) | `scripts/ui-bench.py --only idle,busy,many` | 2026-12-25 |
+| Memory | Less at rest and while downloading | "Limits" below; row IM4 | `scripts/ui-bench.py --only idle`; `scripts/memory-check.py` | 2026-12-25 |
+| Program size | Fewer bytes | "Limits" below | `scripts/binary-size.py`; `cargo bloat --release -p edm-gpui --crates` | 2026-12-25 |
 | Download speed | Less time, processor and data fetched twice | Red, row IM1 | `bench.yml`'s last run; `node bench/bench.mjs` | 2026-12-22 |
-| Ease of use | A click or a question less | "Clicks" below | Count again; `scripts/human-qa.py` | 2026-12-24 |
+
+| Smoother | Better means | Now | Command | Last round |
+|---|---|---|---|---|
+| Errors and empty places | Each says what happened and what to do next | Every sign of the 37 known failures is found (a test) | Every sentence of `crates/edm-desktop-base/src/view/format/reasons.rs` and each empty list, read as a newcomer | 2026-12-26 |
+| Failures and recovery | No failed phase, no new crash | Deep fuzz green on 2026-12-26 | `scripts/stress-check.py`; `fuzz.yml`'s last run | never |
+| Keyboard and screen reader | Everything reached and named without a mouse | Not counted | Tab through each window; `ui.texts` of the control port | never |
+| Everyday things | A click, a question or a wait less | "Clicks" below | Count again; `scripts/human-qa.py` | 2026-12-24 |
 | Opening and lists | Less time to the first frame, a scroll, a sort, a search | "Limits" below | `scripts/ui-bench.py --only start,list`; `scripts/launch-latency.py` | 2026-12-25 |
-| Processor and memory | Less at rest and while downloading | "Limits" below; rows IM2 to IM4 | `scripts/ui-bench.py --only idle,busy,many`; `scripts/memory-check.py` | 2026-12-25 |
-| Size | Fewer bytes | "Limits" below | `scripts/binary-size.py`; `cargo bloat --release -p edm-gpui --crates` | 2026-12-25 |
-| Outside risk | A patch, a dependency or an advisory less | Three patch files, row FP3 | `audit.yml`'s and `vendor-next.yml`'s last runs; `vendor/README.md` | 2026-12-25 |
+
+| Connectors | Better means | Now | Command | Last round |
+|---|---|---|---|---|
+| Video pages (`edm.video`) | Less memory and time for one page read; it ends when idle | Not measured | Resident memory and time of `--connector edm.video` while it reads one page | never |
+| BitTorrent (`edm.torrent`) | Less memory and processor for one torrent; it ends when idle | Not measured | The same of `--connector edm.torrent` with one torrent of `scripts/fixtures` or a Blender movie | never |
+| Sites and YouTube | More sites pass; none that passed fails | Sites 6 passed, 0 failed, 5 not judged (2026-12-26); YouTube 4 of 4 `OK` | `sites.yml`'s last run; "Reading YouTube from home" in `docs/RELEASING.md` | 2026-12-25 |
+
+Beside the rounds, at each release: the Coverage job's floor (90% of lines) and
+`scripts/contract-coverage.py`'s (95%) go up or stay, and `audit.yml`'s and `vendor-next.yml`'s last
+runs are read (three patch files, row FP3).
 
 **Each release** needs, besides: every scheduled job green or its reason a row here (one that can
 never pass is taken out), at least one number of "Now" better than in the release before, and the
