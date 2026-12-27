@@ -286,3 +286,10 @@ files. It does not:
   maintainer's Mac. Failures: six signs in `view/format/reasons.rs` had capitals and were compared
   with a failure in lower case, so an expired link, among others, was shown without its plain reason
   and next step; a 410, and Windows' own words for a full disk and a folder not allowed, are known now.
+- 2026-12-27, tried and not kept (rows IM2a and IM2b of `docs/gaps.md`), each six runs before and
+  after in turns, `scripts/ui-bench.py --only busy --rows 100`, on the M1 Mac with other programs
+  running. A connection's ledger note written in one trip to the blocking pool in place of two:
+  median 23.9% of a core (19.6 to 34.4) against 23.6% (21.5 to 26.7); in four more pairs it took
+  less processor time each time, by less than the runs differ. The part file's size asked only
+  where the ledger says nothing, and a one-connection download no longer read ten times a second:
+  30.8% (30.1 to 34.7) against 30.7% (23.1 to 32.5).
