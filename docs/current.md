@@ -327,3 +327,9 @@ files. It does not:
   8,060 ms of CPU, so a figure read without its spread can look like a change when it is the
   harness's noise. Checked: `BENCH_REPS=3 node bench/bench.mjs big40` writes 3 runs,
   `BENCH_REPS=1` writes 1, and `node bench/against-last.mjs --self-test` passes.
+- 2026-12-27, row CN1 planned in steps in `docs/gaps.md` (CN1a to CN1e). `edm.crawl` will be the
+  third connector of EDM's own program, off until used: it reads a site's pages and saves an
+  offline copy, and answers page by page with `connector.pages`. The Grabber's window, `Search`,
+  `Crawled`, `CrawlWatch`, saved searches and the queue stay in EDM, and the Grabber's own tests
+  stay as they are. What a connector cannot answer today is a site read: `connector.resolve`
+  answers only one link's files. Left: CN1a to CN1e, each its own commit.
