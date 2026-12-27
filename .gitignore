@@ -14,6 +14,13 @@ human-shots/
 .env
 .env.*
 !.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.p8
+*.pem
+*.key
 
 # Internal QA notes and screenshots, kept on the tester's computer; the
 # Docker QA suite itself (qa/run.sh and what it builds) is in the repository.
