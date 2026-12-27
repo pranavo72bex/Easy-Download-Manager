@@ -289,7 +289,7 @@ async fn edms_variables_are_not_passed() {
     assert_eq!(all[0].filename.as_deref(), Some("0"));
 }
 
-/// The stand-in as a person's connector in `home`, for the links of a.example, switched on.
+/// The stand-in as a person's connector in `home`, for the links of a.localhost, switched on.
 fn stays(home: &Path) -> Chosen {
     let id = "test.stand-in";
     let folder = home.join("connectors").join(id);
@@ -297,7 +297,7 @@ fn stays(home: &Path) -> Chosen {
     let file = format!("a{}", std::env::consts::EXE_SUFFIX);
     std::fs::copy(edm_test_support::connector_stand_in(), folder.join(&file)).unwrap();
     let text = format!(
-        r#"{{"name":"A","entrypoint":"{file}","stays":true,"matchers":{{"domains":["a.example"]}}}}"#
+        r#"{{"name":"A","entrypoint":"{file}","stays":true,"matchers":{{"domains":["a.localhost"]}}}}"#
     );
     Chosen {
         found: Found {
@@ -519,7 +519,7 @@ async fn a_resolved_link_is_downloaded() {
     let options = common::options(home.path());
     let rows = edm_core::DownloadList::new(edm_core::client(), options, 1);
     rows.set_connectors(connectors(home.path()));
-    let link = format!("http://a.example/?to={file}");
+    let link = format!("http://a.localhost/?to={file}");
     let id = rows.add(&link).await.unwrap();
     rows.run().await;
     let row = rows.get(id).await.unwrap();
@@ -548,7 +548,7 @@ async fn a_resumed_one_is_resolved_again_and_keeps_its_bytes() {
     options.connections = 1;
     options.connectors = Some(connectors(home.path()));
     options.limiter = edm_core::Limiter::new(1 << 20);
-    let link = format!("http://a.example/?to={file}");
+    let link = format!("http://a.localhost/?to={file}");
     let control = options.control.clone();
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(1500)).await;
@@ -577,7 +577,7 @@ async fn three(home: &Path) -> (edm_core::DownloadList, String, Asked) {
     let (file, asked) = serve(body(3000)).await;
     let rows = edm_core::DownloadList::new(edm_core::client(), common::options(home), 1);
     rows.set_connectors(connectors(home));
-    let link = format!("http://a.example/?three&to={file}");
+    let link = format!("http://a.localhost/?three&to={file}");
     let with = edm_core::AddOptions {
         queue: "Mine".into(),
         save_dir: Some(home.join("mine").display().to_string()),
@@ -631,7 +631,7 @@ async fn asked_again(home: &Path) -> (edm_core::DownloadList, edm_core::Id, impl
     let rows = edm_core::DownloadList::new(edm_core::client(), common::options(home), 1);
     rows.set_connectors(Arc::clone(&all));
     let id = rows
-        .add(&format!("http://a.example/?to={file}"))
+        .add(&format!("http://a.localhost/?to={file}"))
         .await
         .unwrap();
     rows.run().await;
@@ -697,7 +697,7 @@ async fn an_old_queue_file_reads_the_same() {
     let list = || edm_core::DownloadList::new(edm_core::client(), common::options(home.path()), 1);
     let first = list();
     first.persist_to(store.clone()).await;
-    first.add("http://b.example/f.bin").await.unwrap();
+    first.add("http://b.localhost/f.bin").await.unwrap();
     first.flush().await;
     let old = std::fs::read_to_string(&store).unwrap();
     for word in ["connector", "target"] {
@@ -717,7 +717,7 @@ async fn the_picked_choice_is_asked_for() {
     let (file, _) = serve(body(3000)).await;
     let rows = edm_core::DownloadList::new(edm_core::client(), common::options(home.path()), 1);
     rows.set_connectors(connectors(home.path()));
-    let link = format!("http://a.example/?pick&to={file}");
+    let link = format!("http://a.localhost/?pick&to={file}");
     let with = edm_core::AddOptions {
         quality: Some("large".into()),
         ..Default::default()
@@ -779,7 +779,7 @@ async fn a_pause_ends_the_asking() {
     options.connectors = Some(connectors(home.path()));
     let control = options.control.clone();
     let client = edm_core::client();
-    let row = edm_core::download(&client, "http://a.example/hang", &options);
+    let row = edm_core::download(&client, "http://a.localhost/hang", &options);
     let pause = async {
         tokio::time::sleep(Duration::from_millis(300)).await;
         control.pause();
@@ -803,7 +803,7 @@ async fn trying_downloads_nothing() {
     let id = "test.stand-in";
 
     let tried = all
-        .try_link(id, &format!("http://a.example/?to={file}"))
+        .try_link(id, &format!("http://a.localhost/?to={file}"))
         .await;
     let Ok(Resolved::Targets(targets)) = &tried.answer else {
         panic!("{tried:?}");
@@ -812,12 +812,12 @@ async fn trying_downloads_nothing() {
     assert!(tried.takes);
     assert_eq!(tried.log, ["ended"]);
     assert!(asked.lock().unwrap().is_empty(), "the file was fetched");
-    assert_eq!(all.route("http://a.example/1"), None, "it is still off");
+    assert_eq!(all.route("http://a.localhost/1"), None, "it is still off");
 
-    let tried = all.try_link(id, "http://b.example/chatty").await;
+    let tried = all.try_link(id, "http://b.localhost/chatty").await;
     assert!(tried.answer.is_ok() && !tried.takes, "{tried:?}");
     assert_eq!((tried.log.len(), tried.log[0].as_str()), (20, "11"));
-    let tried = all.try_link(id, "http://a.example/end").await;
+    let tried = all.try_link(id, "http://a.localhost/end").await;
     assert!(tried.answer.is_err(), "{tried:?}");
 }
 
@@ -948,7 +948,7 @@ async fn it_is_placed_as_any_download() {
     let home = tempfile::tempdir().unwrap();
     let options = run_by_connector(home.path()).await;
     let (tell, mut told) = mpsc::channel(256);
-    let link = "http://a.example/?dn=abc";
+    let link = "http://a.localhost/?dn=abc";
     let done = edm_core::download_reporting(&edm_core::client(), link, &options, Some(tell)).await;
     let done = done.unwrap();
     assert_eq!(done.path, options.dest_dir.join("abc"));
@@ -977,7 +977,7 @@ async fn it_is_placed_as_any_download() {
 async fn a_file_outside_its_folder_is_refused() {
     let home = tempfile::tempdir().unwrap();
     let options = run_by_connector(home.path()).await;
-    let link = "http://a.example/?outside=abc";
+    let link = "http://a.localhost/?outside=abc";
     let said = edm_core::download(&edm_core::client(), link, &options).await;
     let said = said.unwrap_err().to_string();
     assert!(said.contains("outside its own folder"), "{said}");

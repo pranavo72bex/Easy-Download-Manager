@@ -288,7 +288,8 @@ impl Connectors {
         ask: Resolve,
         said: mpsc::UnboundedSender<String>,
     ) -> Result<Resolved, Trouble> {
-        checked(id, self.answer(id, ask, said).await?)
+        let link = ask.url.clone();
+        checked(id, &link, self.answer(id, ask, said).await?)
     }
 
     /// Asks the connector `id`, afresh and whether or not it is on, what is behind `link`. Nothing

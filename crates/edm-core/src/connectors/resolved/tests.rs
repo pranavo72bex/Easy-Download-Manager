@@ -7,7 +7,32 @@ use super::*;
 use serde_json::{json, Value};
 
 fn answer(id: &str, json: Value) -> Result<Resolved, String> {
-    checked(id, serde_json::from_value(json).unwrap()).map_err(|e| e.words("My site"))
+    answer_to("https://example.com/item/7", id, json)
+}
+
+fn answer_to(link: &str, id: &str, json: Value) -> Result<Resolved, String> {
+    checked(id, link, serde_json::from_value(json).unwrap()).map_err(|e| e.words("My site"))
+}
+
+#[test]
+fn a_public_link_does_not_lead_into_the_home_network() {
+    let of = |link: &str, target: Value| answer_to(link, "my.site", json!({ "targets": [target] }));
+    let public = "https://example.com/item/7";
+    for inside in [
+        "http://192.168.1.1/f",
+        "http://localhost/f",
+        "ftp://[::1]/f",
+    ] {
+        assert!(of(public, json!({ "url": inside })).is_err(), "{inside}");
+        let sound = json!({"url": "https://cdn.example/f", "audio_track_url": inside});
+        assert!(of(public, sound).is_err(), "{inside}");
+        for link in ["http://192.168.1.9/item", "magnet:?xt=urn:btih:1"] {
+            assert!(
+                of(link, json!({ "url": inside })).is_ok(),
+                "{link} {inside}"
+            );
+        }
+    }
 }
 
 fn target(json: Value) -> Result<Target, String> {
