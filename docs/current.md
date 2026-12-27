@@ -332,4 +332,12 @@ files. It does not:
   offline copy, and answers page by page with `connector.pages`. The Grabber's window, `Search`,
   `Crawled`, `CrawlWatch`, saved searches and the queue stay in EDM, and the Grabber's own tests
   stay as they are. What a connector cannot answer today is a site read: `connector.resolve`
-  answers only one link's files. Left: CN1a to CN1e, each its own commit.
+  answers only one link's files. Left: CN1b to CN1e, each its own commit.
+- 2026-12-27, CN1a: `edm-connector::rpc` has `connector.crawl` and `connector.copy`, and a
+  connector says how far a site read has come with `connector.pages` (pages read, files found).
+  `connector.crawl` asks for a site read with the Grabber search's scope (start page with its
+  login, types, depth, other sites, include, exclude, minutes, smallest and largest KB) and is
+  answered with the files found, the pages read and whether it stopped; `connector.copy` adds the
+  folder to save an offline copy into and is answered with the pages, files and start file saved.
+  `connector.cancel` stops either and it still answers with what it had. Checked: `cargo test -p
+  edm-connector` (21 tests) and `cargo test -p edm-core --lib connectors` (18 tests).

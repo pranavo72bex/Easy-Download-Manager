@@ -402,6 +402,15 @@ impl Keeper {
                     let _ = out.said.send(said.clone());
                 }
             }
+            Notice::Pages { id, .. } => {
+                let meant = self
+                    .out
+                    .iter_mut()
+                    .filter(|(n, _)| id.is_none_or(|i| i == **n));
+                for (_, out) in meant.filter(|(_, out)| out.answer.is_some()) {
+                    out.until = Instant::now() + SILENCE;
+                }
+            }
             Notice::Status(status) => {
                 if let Some(row) = self.rows.get(&status.row) {
                     row.send_replace((Instant::now(), Some(status)));

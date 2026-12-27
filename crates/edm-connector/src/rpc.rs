@@ -63,6 +63,14 @@ pub enum Request {
     /// What is behind a link. Answered with [`Resolved`].
     #[serde(rename = "connector.resolve")]
     Resolve(Resolve),
+    /// Read a site's pages for the files it links to. Answered with [`Crawled`]; a
+    /// `connector.cancel` stops it and it still answers with what it found, `stopped` true.
+    #[serde(rename = "connector.crawl")]
+    Crawl(CrawlAsk),
+    /// Save a site's pages and what they need for offline reading, under `folder`. Answered with
+    /// [`Copied`]; a `connector.cancel` stops it and it still answers with what it saved.
+    #[serde(rename = "connector.copy")]
+    Copy(CopyAsk),
     /// A download is whole. Only for one that asks for it and may have it; any answer will do.
     #[serde(rename = "connector.finished")]
     Finished(Finished),
@@ -156,6 +164,18 @@ pub enum Notice {
     /// How a row stands: at least once a second while it runs.
     #[serde(rename = "engine.status")]
     Status(Status),
+    /// How far a site read has come: pages read and files found. At least once a second while it
+    /// runs. From `edm.crawl` alone.
+    #[serde(rename = "connector.pages")]
+    Pages {
+        /// The request it is about. It may be left out where only one runs.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        id: Option<u64>,
+        /// Pages read so far.
+        pages: usize,
+        /// Files found so far.
+        files: usize,
+    },
     /// A video player whose checks could not be answered. From `edm.video` alone.
     #[serde(rename = "video.unsolved")]
     Unsolved {
@@ -219,6 +239,77 @@ pub struct Resolve {
     /// The link is a page already seen. For `edm.video` alone.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub page: bool,
+}
+
+/// What a connector is asked to read of a site: the Grabber's search, as the connector reads it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CrawlAsk {
+    /// The start page, with the login Options › Sign-ins keeps for the site where it has one.
+    pub page: String,
+    /// File types wanted, without dots; empty takes every file.
+    #[serde(default)]
+    pub types: Vec<String>,
+    /// Pages past the start page to read; 0 reads the start page alone.
+    #[serde(default)]
+    pub depth: u8,
+    /// Read pages on other sites than the start page's too.
+    #[serde(default)]
+    pub other_sites: bool,
+    /// Only files whose path has one of these in it; empty is any.
+    #[serde(default)]
+    pub include: Vec<String>,
+    /// Files and pages whose path has one of these in it are left out.
+    #[serde(default)]
+    pub exclude: Vec<String>,
+    /// Minutes to read pages for before it stops with what it has; 0 is no limit but the page
+    /// most.
+    #[serde(default)]
+    pub minutes: u64,
+    /// Smallest file in KB to keep; 0 is any.
+    #[serde(default)]
+    pub min_kb: u64,
+    /// Largest file in KB to keep; 0 is any.
+    #[serde(default)]
+    pub max_kb: u64,
+    /// The connector's settings by their keys.
+    #[serde(default)]
+    pub settings: Hidden<Map<String, Json>>,
+}
+
+/// What a connector is asked to save for offline reading: a site read, written under `folder`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CopyAsk {
+    /// The site's scope, as [`CrawlAsk`].
+    #[serde(flatten)]
+    pub scope: CrawlAsk,
+    /// The folder to write the pages and the files they need into.
+    pub folder: String,
+}
+
+/// What a site read found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Crawled {
+    /// The files' addresses, each once, in the order they were found.
+    pub files: Vec<String>,
+    /// How many pages were read.
+    pub pages: usize,
+    /// Whether it stopped at its time limit or was cancelled, with pages left to read.
+    #[serde(default)]
+    pub stopped: bool,
+}
+
+/// What an offline copy saved.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Copied {
+    /// How many pages were saved.
+    pub pages: usize,
+    /// How many files the pages need were saved beside them.
+    pub resources: usize,
+    /// The start page's saved file, to open first.
+    pub index: String,
+    /// Whether it stopped early with more to read.
+    #[serde(default)]
+    pub stopped: bool,
 }
 
 /// What is behind a link: one of these.

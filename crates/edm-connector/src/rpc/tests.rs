@@ -45,6 +45,29 @@ fn resolve() -> Resolve {
     }
 }
 
+fn crawl_ask() -> CrawlAsk {
+    let settings = json!({"proxy": "socks5://127.0.0.1:1080"});
+    CrawlAsk {
+        page: "https://example.com/".into(),
+        types: vec!["zip".into(), "pdf".into()],
+        depth: 2,
+        other_sites: true,
+        include: vec!["2026".into()],
+        exclude: vec!["skip".into()],
+        minutes: 5,
+        min_kb: 10,
+        max_kb: 500,
+        settings: Hidden(settings.as_object().unwrap().clone()),
+    }
+}
+
+fn copy_ask() -> CopyAsk {
+    CopyAsk {
+        scope: crawl_ask(),
+        folder: "/tmp/site".into(),
+    }
+}
+
 fn start() -> Start {
     Start {
         row: 3,
@@ -69,6 +92,8 @@ fn each_message_reads_back() {
     let requests = [
         Request::Hello(hello()),
         Request::Resolve(resolve()),
+        Request::Crawl(crawl_ask()),
+        Request::Copy(copy_ask()),
         Request::Finished(Finished {
             finished: FinishedFile {
                 name: "a.zip".into(),
@@ -114,6 +139,13 @@ fn each_message_reads_back() {
     for id in [None, Some(1)] {
         let said = "TorBox lädt es".into();
         back(Message::Notice(Notice::Progress { id, said }));
+    }
+    for id in [None, Some(1)] {
+        back(Message::Notice(Notice::Pages {
+            id,
+            pages: 3,
+            files: 12,
+        }));
     }
     back(Message::Notice(Notice::Unsolved {
         player: "0a1b2c".into(),
@@ -169,6 +201,47 @@ fn each_message_reads_back() {
         listens: Some(([127, 0, 0, 1], 6881).into()),
     });
     result_back(Done { done: true });
+    result_back(Crawled {
+        files: vec![
+            "https://example.com/a.zip".into(),
+            "https://example.com/b.zip".into(),
+        ],
+        pages: 3,
+        stopped: false,
+    });
+    result_back(Copied {
+        pages: 2,
+        resources: 9,
+        index: "/tmp/site/index.html".into(),
+        stopped: true,
+    });
+}
+
+/// A crawl and a copy go by their method names, and a copy carries its folder beside the scope.
+#[test]
+fn a_crawl_and_a_copy_are_asked_by_name() {
+    let line = write_line(&Message::Ask(1, Box::new(Request::Crawl(crawl_ask())))).unwrap();
+    let json: Json = serde_json::from_str(&line).unwrap();
+    assert_eq!(json["method"], "connector.crawl");
+    assert_eq!(json["params"]["page"], "https://example.com/");
+    assert_eq!(json["params"]["depth"], 2);
+    assert_eq!(json["params"]["min_kb"], 10);
+    let line = write_line(&Message::Ask(2, Box::new(Request::Copy(copy_ask())))).unwrap();
+    let json: Json = serde_json::from_str(&line).unwrap();
+    assert_eq!(json["method"], "connector.copy");
+    assert_eq!(json["params"]["page"], "https://example.com/");
+    assert_eq!(json["params"]["folder"], "/tmp/site");
+    let notice = Message::Notice(Notice::Pages {
+        id: None,
+        pages: 1,
+        files: 2,
+    });
+    let line = write_line(&notice).unwrap();
+    let json: Json = serde_json::from_str(&line).unwrap();
+    assert_eq!(json["method"], "connector.pages");
+    assert_eq!(json["params"]["pages"], 1);
+    assert_eq!(json["params"]["files"], 2);
+    assert!(json["params"].get("id").is_none());
 }
 
 /// A connector written for the first version is taken for good; one for a version EDM does not
