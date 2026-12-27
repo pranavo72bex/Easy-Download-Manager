@@ -94,6 +94,21 @@ pub(super) async fn ask_linked(
         .map_err(|e| Trouble::Rubbish(Bad::Shape(e.to_string())))
 }
 
+/// Asks `connector` a request of one, greeting it first where there is a greeting; its answer.
+pub(super) async fn ask_linked_request(
+    connector: Linked,
+    hello: Option<Hello>,
+    request: Request,
+) -> Result<Value, Trouble> {
+    if let Some(hello) = hello {
+        connector(Request::Hello(hello))
+            .await
+            .1
+            .map_err(Trouble::Said)?;
+    }
+    connector(request).await.1.map_err(Trouble::Said)
+}
+
 /// Asks the connector `id` what is behind a link, wherever EDM is run: by the connectors in force,
 /// or as it was linked in where there are none. Its name comes with what went wrong.
 pub(crate) async fn ask(id: &str, ask: Resolve) -> Result<Resolved, (Trouble, String)> {

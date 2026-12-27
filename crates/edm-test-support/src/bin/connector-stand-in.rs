@@ -33,9 +33,20 @@ fn main() -> std::io::Result<()> {
     }
     let mut out = std::io::stdout();
     let mut locale = String::new();
+    // A crawl it is holding for a stop: its request's number.
+    let mut held: Option<u64> = None;
     for line in std::io::stdin().lock().lines() {
         let line = line?;
-        // No number: connector.cancel, or not for this program.
+        if line.contains("\"connector.cancel\"") {
+            if let Some(asked) = held.take() {
+                if number_of(&line, "id") == Some(asked) {
+                    let result = Stop::answer();
+                    writeln!(out, r#"{{"jsonrpc":"2.0","id":{asked},"result":{result}}}"#)?;
+                }
+            }
+            continue;
+        }
+        // No number: not for this program.
         let Some(id) = number(&line) else { continue };
         if line.contains("\"connector.hello\"") {
             text(&line, "locale").clone_into(&mut locale);
@@ -45,6 +56,31 @@ fn main() -> std::io::Result<()> {
         }
         if line.contains("\"engine.") {
             let result = engine(&line);
+            writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
+            continue;
+        }
+        if line.contains("\"connector.crawl\"") {
+            let page = text(&line, "page").to_owned();
+            let pages = format!(r#"{{"id":{id},"pages":1,"files":2}}"#);
+            writeln!(
+                out,
+                r#"{{"jsonrpc":"2.0","method":"connector.pages","params":{pages}}}"#
+            )?;
+            if page.contains("hold") {
+                held = Some(id);
+                continue;
+            }
+            let stopped = page.contains("stopped");
+            let files = r#"["https://example.com/a.zip","https://example.com/b.zip"]"#;
+            let result = format!(r#"{{"files":{files},"pages":3,"stopped":{stopped}}}"#);
+            writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
+            continue;
+        }
+        if line.contains("\"connector.copy\"") {
+            let folder = text(&line, "folder").to_owned();
+            let result = format!(
+                r#"{{"pages":2,"resources":9,"index":"{folder}/index.html","stopped":false}}"#
+            );
             writeln!(out, r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)?;
             continue;
         }
@@ -268,6 +304,15 @@ fn once() -> std::io::Result<()> {
     println!(r#"{{"targets":[{{"url":"{url}","filename":"{name}"}}]}}"#);
     println!("this is not read");
     Ok(())
+}
+
+/// What a crawl stopped after one page answers.
+struct Stop;
+
+impl Stop {
+    fn answer() -> &'static str {
+        r#"{"files":["https://example.com/partial.zip"],"pages":1,"stopped":true}"#
+    }
 }
 
 /// The message's own number. Read by hand: this crate has the standard library alone.

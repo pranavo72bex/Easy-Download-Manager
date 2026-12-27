@@ -19,6 +19,9 @@ pub const READS_PAGES: &str = "edm.video";
 /// The one that runs torrents, where none a person added takes them.
 pub const RUNS_TORRENTS: &str = "edm.torrent";
 
+/// The one that reads a site's pages and copies them for offline reading.
+pub const READS_SITES: &str = "edm.crawl";
+
 /// The `answer` of the connector `id` about `link`, its files' names made safe; refused where EDM
 /// should not do as it says.
 pub(super) fn checked(id: &str, link: &str, mut answer: Resolved) -> Result<Resolved, Trouble> {

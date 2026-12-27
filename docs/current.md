@@ -341,3 +341,10 @@ files. It does not:
   folder to save an offline copy into and is answered with the pages, files and start file saved.
   `connector.cancel` stops either and it still answers with what it had. Checked: `cargo test -p
   edm-connector` (21 tests) and `cargo test -p edm-core --lib connectors` (18 tests).
+- 2026-12-27, CN1b: `edm-core`'s connectors can ask a staying connector to `connector.crawl` or
+  `connector.copy` (`Connectors::crawl`, `Connectors::copy`), pass its `connector.pages` counts to
+  a watcher, and send `connector.cancel` when a stop is asked for while keeping the answer it
+  gives with what it found. The connector's settings reach a crawl and a copy as they do a
+  resolve. Checked: `cargo test -p edm-core --test connectors` (36 tests, including a crawl, a
+  copy, the pages watcher and a stop), `cargo test -p edm-core --lib connectors` (18 tests),
+  `cargo test -p edm-connector` (21 tests), and clippy on the three changed crates.

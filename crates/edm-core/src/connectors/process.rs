@@ -80,6 +80,8 @@ struct Ask {
     request: Request,
     said: mpsc::UnboundedSender<String>,
     answer: oneshot::Sender<Result<Value, Trouble>>,
+    /// Where a site read tells how many pages and files it has found, where the asker watches.
+    pages: Option<watch::Sender<(usize, usize)>>,
 }
 
 enum Job {
@@ -165,17 +167,47 @@ impl Process {
         request: Request,
         said: mpsc::UnboundedSender<String>,
     ) -> Result<Value, Trouble> {
-        let (number, answered) = self.send(request, said);
+        let (number, answered) = self.send(request, said, None);
         let _cancel = Cancel(self, number);
         answered.await.unwrap_or(Err(Trouble::Ended))
     }
 
-    /// Asks it, and does not wait.
-    pub(super) fn tell(&self, request: Request) {
-        self.send(request, mpsc::unbounded_channel().0);
+    /// Asks it, and waits, telling `pages` how many pages and files a site read has found. A
+    /// [`Stopper`] stops it, and it still answers with what it had; letting go of the future
+    /// cancels too.
+    pub fn ask_stoppable<'a>(
+        &'a self,
+        request: Request,
+        said: mpsc::UnboundedSender<String>,
+        pages: Option<watch::Sender<(usize, usize)>>,
+    ) -> (
+        Stopper,
+        impl std::future::Future<Output = Result<Value, Trouble>> + Send + 'a,
+    ) {
+        let (number, answered) = self.send(request, said, pages);
+        let cancel = Cancel(self, number);
+        let stopper = Stopper {
+            jobs: self.jobs.clone(),
+            number,
+        };
+        let future = async move {
+            let _cancel = cancel;
+            answered.await.unwrap_or(Err(Trouble::Ended))
+        };
+        (stopper, future)
     }
 
-    fn send(&self, request: Request, said: mpsc::UnboundedSender<String>) -> (u64, Answered) {
+    /// Asks it, and does not wait.
+    pub(super) fn tell(&self, request: Request) {
+        self.send(request, mpsc::unbounded_channel().0, None);
+    }
+
+    fn send(
+        &self,
+        request: Request,
+        said: mpsc::UnboundedSender<String>,
+        pages: Option<watch::Sender<(usize, usize)>>,
+    ) -> (u64, Answered) {
         let number = self.next.fetch_add(1, Ordering::Relaxed);
         let (answer, answered) = oneshot::channel();
         // Where it has ended this is dropped, and `answered` with it.
@@ -184,6 +216,7 @@ impl Process {
             request,
             said,
             answer,
+            pages,
         })));
         (number, answered)
     }
@@ -199,9 +232,27 @@ impl Process {
 /// A request sent and not yet answered.
 struct Out {
     said: mpsc::UnboundedSender<String>,
-    /// None once it is cancelled or out of time.
+    /// None once it is out of time; kept through a stop, which still answers.
     answer: Option<oneshot::Sender<Result<Value, Trouble>>>,
     until: Instant,
+    /// Where a site read tells how many pages and files it has found.
+    pages: Option<watch::Sender<(usize, usize)>>,
+    /// It was told to stop and has [`GRACE`] to answer with what it had.
+    stopping: bool,
+}
+
+/// Stops a request in a connector, which still answers with what it had.
+#[derive(Clone)]
+pub struct Stopper {
+    jobs: mpsc::UnboundedSender<Job>,
+    number: u64,
+}
+
+impl Stopper {
+    /// Tells it to stop at its next page and answer with what it found.
+    pub fn stop(&self) {
+        let _ = self.jobs.send(Job::Cancel(self.number));
+    }
 }
 
 struct Keeper {
@@ -376,6 +427,8 @@ impl Keeper {
                 said: ask.said,
                 answer: Some(ask.answer),
                 until: Instant::now() + SILENCE,
+                pages: ask.pages,
+                stopping: false,
             };
             self.out.insert(ask.number, out);
         }
@@ -402,13 +455,16 @@ impl Keeper {
                     let _ = out.said.send(said.clone());
                 }
             }
-            Notice::Pages { id, .. } => {
+            Notice::Pages { id, pages, files } => {
                 let meant = self
                     .out
                     .iter_mut()
                     .filter(|(n, _)| id.is_none_or(|i| i == **n));
-                for (_, out) in meant.filter(|(_, out)| out.answer.is_some()) {
+                for (_, out) in meant {
                     out.until = Instant::now() + SILENCE;
+                    if let Some(tell) = &out.pages {
+                        tell.send_replace((pages, files));
+                    }
                 }
             }
             Notice::Status(status) => {
@@ -424,11 +480,15 @@ impl Keeper {
         }
     }
 
-    /// Tells it to stop one request, and gives it [`GRACE`] for that.
+    /// Tells it to stop one request, and gives it [`GRACE`] for that. Its answer is kept: a site
+    /// read answers with what it had when it was stopped.
     fn cancel(&mut self, number: u64, write: &mpsc::UnboundedSender<String>) {
         self.waiting.retain(|ask| ask.number != number);
         if let Some(out) = self.out.get_mut(&number) {
-            out.answer = None;
+            if out.stopping {
+                return;
+            }
+            out.stopping = true;
             out.until = Instant::now() + GRACE;
             if let Ok(line) = rpc::write_line(&Message::Cancel(number)) {
                 let _ = write.send(line);
@@ -442,6 +502,9 @@ impl Keeper {
         let late = self.out.iter_mut().filter(|(_, out)| out.until <= now);
         let mut silent = Vec::new();
         for (number, out) in late {
+            if out.stopping {
+                return false;
+            }
             let Some(answer) = out.answer.take() else {
                 return false;
             };

@@ -102,7 +102,7 @@ async fn cookies_go_only_where_they_are_asked_for_and_allowed() {
         all.set(vec![chosen]);
         let mut ask = link();
         ask.cookies = Some(Hidden("a=b".to_owned()));
-        all.way("my.a", Some(&mut ask)).unwrap();
+        all.way("my.a", Fill::Resolve(&mut ask)).unwrap();
         assert_eq!(ask.cookies.is_some(), wants && allowed);
     }
 }

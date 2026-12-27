@@ -9,8 +9,8 @@ use axum::http::{header, HeaderMap, StatusCode, Uri};
 use edm_core::connectors::manifest::{validate_manifest, Entrypoint, Mode};
 use edm_core::connectors::queue_item::Standing;
 use edm_core::connectors::rpc::{
-    Bad, FinishedFile, Hello, Limits, Network, Request, Resolve, Resolved, Setup, Source, Start,
-    PROTOCOL,
+    Bad, Copied, CopyAsk, CrawlAsk, Crawled, FinishedFile, Hello, Limits, Network, Request,
+    Resolve, Resolved, Setup, Source, Start, PROTOCOL,
 };
 use edm_core::connectors::settings::{Set, Tag, Value};
 use edm_core::connectors::{
@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::process::Command;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 mod common;
 
@@ -372,6 +372,74 @@ async fn pass(seconds: u64) {
         tokio::time::advance(Duration::from_secs(1)).await;
         tokio::task::yield_now().await;
     }
+}
+
+/// A site read and an offline copy go to the connector, which says how far it has come.
+#[tokio::test]
+async fn a_connector_can_be_asked_to_read_a_site_and_copy_it() {
+    let home = tempfile::tempdir().unwrap();
+    let id = "test.stand-in";
+    let all = Connectors::new(home.path().to_owned(), hello());
+    all.set(vec![stays(home.path())]);
+    let (say, _said) = mpsc::unbounded_channel();
+    let (pages, mut seen) = watch::channel((0usize, 0usize));
+    let (_tell, stop) = watch::channel(false);
+    let ask = CrawlAsk {
+        page: "http://a/".into(),
+        ..CrawlAsk::default()
+    };
+    let found: Crawled = all
+        .crawl(id, ask, say.clone(), Some(pages), stop.clone())
+        .await
+        .unwrap();
+    assert_eq!(found.pages, 3);
+    assert!(!found.stopped);
+    assert_eq!(
+        found.files,
+        ["https://example.com/a.zip", "https://example.com/b.zip"]
+    );
+    assert_eq!(*seen.borrow_and_update(), (1, 2));
+
+    let ask = CopyAsk {
+        scope: CrawlAsk {
+            page: "http://a/".into(),
+            ..CrawlAsk::default()
+        },
+        folder: "/tmp/site".into(),
+    };
+    let copied: Copied = all.copy(id, ask, say, None, stop).await.unwrap();
+    assert_eq!(copied.pages, 2);
+    assert_eq!(copied.resources, 9);
+    assert_eq!(copied.index, "/tmp/site/index.html");
+    assert!(!copied.stopped);
+}
+
+/// Stopping a site read keeps what it had found.
+#[tokio::test]
+async fn stopping_a_site_read_keeps_what_it_found() {
+    let home = tempfile::tempdir().unwrap();
+    let id = "test.stand-in";
+    let all = Connectors::new(home.path().to_owned(), hello());
+    all.set(vec![stays(home.path())]);
+    let (say, _said) = mpsc::unbounded_channel();
+    let (pages, mut seen) = watch::channel((0usize, 0usize));
+    let (tell, stop) = watch::channel(false);
+    let ask = CrawlAsk {
+        page: "http://a/hold".into(),
+        ..CrawlAsk::default()
+    };
+    let reading = all.crawl(id, ask, say, Some(pages), stop);
+    tokio::pin!(reading);
+    tokio::select! {
+        _ = seen.changed() => {}
+        answer = &mut reading => panic!("answered before stopping: {answer:?}"),
+    }
+    assert_eq!(*seen.borrow_and_update(), (1, 2));
+    tell.send(true).unwrap();
+    let found = reading.await.unwrap();
+    assert!(found.stopped);
+    assert_eq!(found.pages, 1);
+    assert_eq!(found.files, ["https://example.com/partial.zip"]);
 }
 
 /// To be ended so is no failure, however often; the next link starts it again.

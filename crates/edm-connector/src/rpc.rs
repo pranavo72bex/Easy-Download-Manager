@@ -242,7 +242,7 @@ pub struct Resolve {
 }
 
 /// What a connector is asked to read of a site: the Grabber's search, as the connector reads it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CrawlAsk {
     /// The start page, with the login Options › Sign-ins keeps for the site where it has one.
     pub page: String,

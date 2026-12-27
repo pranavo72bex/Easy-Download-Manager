@@ -7,16 +7,16 @@
 //! one when a link first needs it.
 
 use super::command::own_command;
-use super::linked::{ask_linked, linked, linked_engine, Linked};
+use super::linked::{ask_linked, ask_linked_request, linked, linked_engine, Linked};
 use super::manifest::Mode;
 use super::once::tell_once;
-use super::process::{Process, Trouble};
+use super::process::{Process, Stopper, Trouble};
 use super::queue_item::Standing;
 use super::resolved::checked;
 use super::router::{route_url, Connector};
 use super::rpc::{
-    Fault, Finished, FinishedFile, Hello, Hidden, Request, Resolve, Resolved, Start, Started,
-    FAILED,
+    Copied, CopyAsk, CrawlAsk, Crawled, Fault, Finished, FinishedFile, Hello, Hidden, Request,
+    Resolve, Resolved, Start, Started, FAILED,
 };
 use super::settings::{Value, Values};
 use super::{ask_once, command_for, Found, Program, Row};
@@ -154,6 +154,14 @@ enum Way {
     Stays(Arc<Process>),
     Once(Box<Program>, Arc<Semaphore>),
     Linked(Linked, Box<Hello>),
+}
+
+/// What `way` fills into a request from the connector's settings.
+enum Fill<'a> {
+    Nothing,
+    Resolve(&'a mut Resolve),
+    Crawl(&'a mut CrawlAsk),
+    Copy(&'a mut CopyAsk),
 }
 
 impl Connectors {
@@ -353,7 +361,7 @@ impl Connectors {
         mut ask: Resolve,
         said: mpsc::UnboundedSender<String>,
     ) -> Result<Resolved, Trouble> {
-        match self.way(id, Some(&mut ask))? {
+        match self.way(id, Fill::Resolve(&mut ask))? {
             Way::Stays(mut process) => {
                 let answer = loop {
                     // Told each time, as its process may be a new one; what it says to that is
@@ -371,7 +379,7 @@ impl Connectors {
                     if !(process.rested() && answer == Err(Trouble::Ended)) {
                         break answer;
                     }
-                    match self.way(id, Some(&mut ask))? {
+                    match self.way(id, Fill::Resolve(&mut ask))? {
                         Way::Stays(next) => process = next,
                         Way::Once(..) | Way::Linked(..) => break answer,
                     }
@@ -426,7 +434,7 @@ impl Connectors {
     }
 
     async fn tell(&self, id: &str, finished: FinishedFile) -> Result<(), Trouble> {
-        let way = self.way(id, None)?;
+        let way = self.way(id, Fill::Nothing)?;
         let settings = match self.slots().get(id) {
             // Taken back since it was listed.
             Some(slot) if !slot.is_told() => return Ok(()),
@@ -446,7 +454,7 @@ impl Connectors {
                 }
                 // Ended for want of work just as this came: it was not told, so another is.
                 if process.rested() && answer == Err(Trouble::Ended) {
-                    if let Way::Stays(next) = self.way(id, None)? {
+                    if let Way::Stays(next) = self.way(id, Fill::Nothing)? {
                         answer = ask(next).await;
                     }
                 }
@@ -478,7 +486,7 @@ impl Connectors {
         said: mpsc::UnboundedSender<String>,
     ) -> Result<(Started, Row), Trouble> {
         loop {
-            let Way::Stays(process) = self.way(id, None)? else {
+            let Way::Stays(process) = self.way(id, Fill::Nothing)? else {
                 let message = format!("{} cannot run a download", self.name(id));
                 return Err(Trouble::Said(Fault {
                     code: FAILED,
@@ -496,9 +504,103 @@ impl Connectors {
         }
     }
 
-    /// What a request to the connector `id` goes to; `ask` is given its settings, and loses the
-    /// cookies it may not have.
-    fn way(&self, id: &str, ask: Option<&mut Resolve>) -> Result<Way, Trouble> {
+    /// Reads the site `ask` names with the connector `id`, telling `pages` how many pages and
+    /// files it has found and `said` its words. `stop` stops it, and it still answers with what
+    /// it had.
+    pub async fn crawl(
+        &self,
+        id: &str,
+        mut ask: CrawlAsk,
+        said: mpsc::UnboundedSender<String>,
+        pages: Option<watch::Sender<(usize, usize)>>,
+        stop: watch::Receiver<bool>,
+    ) -> Result<Crawled, Trouble> {
+        loop {
+            let answer = match self.way(id, Fill::Crawl(&mut ask))? {
+                Way::Stays(process) => {
+                    let (stopper, answered) = process.ask_stoppable(
+                        Request::Crawl(ask.clone()),
+                        said.clone(),
+                        pages.clone(),
+                    );
+                    let watching = tokio::spawn(wait_for_stop(stop.clone(), stopper));
+                    let answer = answered.await;
+                    watching.abort();
+                    if let Some(slot) = self.slots().get_mut(id) {
+                        slot.look();
+                    }
+                    // Ended for want of work just as this came: another is asked.
+                    if process.rested() && answer == Err(Trouble::Ended) {
+                        continue;
+                    }
+                    answer
+                }
+                Way::Linked(connector, hello) => {
+                    ask_linked_request(connector, Some(*hello), Request::Crawl(ask.clone())).await
+                }
+                Way::Once(..) => {
+                    let message = format!("{} cannot read a site", self.name(id));
+                    return Err(Trouble::Said(Fault {
+                        code: FAILED,
+                        message,
+                    }));
+                }
+            };
+            let answer = answer?;
+            return serde_json::from_value(answer)
+                .map_err(|e| Trouble::Rubbish(super::rpc::Bad::Shape(e.to_string())));
+        }
+    }
+
+    /// Saves the site `ask` names for offline reading under its folder with the connector `id`,
+    /// as [`Self::crawl`] watches and stops it.
+    pub async fn copy(
+        &self,
+        id: &str,
+        mut ask: CopyAsk,
+        said: mpsc::UnboundedSender<String>,
+        pages: Option<watch::Sender<(usize, usize)>>,
+        stop: watch::Receiver<bool>,
+    ) -> Result<Copied, Trouble> {
+        loop {
+            let answer = match self.way(id, Fill::Copy(&mut ask))? {
+                Way::Stays(process) => {
+                    let (stopper, answered) = process.ask_stoppable(
+                        Request::Copy(ask.clone()),
+                        said.clone(),
+                        pages.clone(),
+                    );
+                    let watching = tokio::spawn(wait_for_stop(stop.clone(), stopper));
+                    let answer = answered.await;
+                    watching.abort();
+                    if let Some(slot) = self.slots().get_mut(id) {
+                        slot.look();
+                    }
+                    if process.rested() && answer == Err(Trouble::Ended) {
+                        continue;
+                    }
+                    answer
+                }
+                Way::Linked(connector, hello) => {
+                    ask_linked_request(connector, Some(*hello), Request::Copy(ask.clone())).await
+                }
+                Way::Once(..) => {
+                    let message = format!("{} cannot save a site's pages", self.name(id));
+                    return Err(Trouble::Said(Fault {
+                        code: FAILED,
+                        message,
+                    }));
+                }
+            };
+            let answer = answer?;
+            return serde_json::from_value(answer)
+                .map_err(|e| Trouble::Rubbish(super::rpc::Bad::Shape(e.to_string())));
+        }
+    }
+
+    /// What a request to the connector `id` goes to; `fill` is given its settings, and a resolve
+    /// loses the cookies it may not have.
+    fn way(&self, id: &str, fill: Fill) -> Result<Way, Trouble> {
         let mut slots = self.slots();
         let slot = slots.get_mut(id).ok_or(Trouble::NotOn(Standing::Missing))?;
         slot.look();
@@ -506,11 +608,23 @@ impl Connectors {
         let (Standing::Active, Ok(manifest)) = (standing, &slot.chosen.found.manifest) else {
             return Err(Trouble::NotOn(standing));
         };
-        if let Some(ask) = ask {
-            if !(slot.chosen.cookies && manifest.wants_cookies()) {
-                ask.cookies = None;
+        match fill {
+            Fill::Nothing => {}
+            Fill::Resolve(ask) => {
+                if !(slot.chosen.cookies && manifest.wants_cookies()) {
+                    ask.cookies = None;
+                }
+                ask.settings.0.extend(slot.chosen.settings.iter().map(json));
             }
-            ask.settings.0.extend(slot.chosen.settings.iter().map(json));
+            Fill::Crawl(ask) => {
+                ask.settings.0.extend(slot.chosen.settings.iter().map(json));
+            }
+            Fill::Copy(ask) => {
+                ask.scope
+                    .settings
+                    .0
+                    .extend(slot.chosen.settings.iter().map(json));
+            }
         }
         if let Some(process) = &slot.process {
             return Ok(Way::Stays(process.clone()));
@@ -572,6 +686,19 @@ fn secret(set: &super::settings::Set) -> Option<String> {
     match &set.value {
         Value::Secret(secret) => Some(secret.reveal().to_owned()),
         _ => None,
+    }
+}
+
+/// Waits until `stop` says so, and then stops `stopper`.
+async fn wait_for_stop(mut stop: watch::Receiver<bool>, stopper: Stopper) {
+    loop {
+        if *stop.borrow() {
+            stopper.stop();
+            return;
+        }
+        if stop.changed().await.is_err() {
+            return;
+        }
     }
 }
 

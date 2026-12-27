@@ -27,9 +27,9 @@ pub use install::{install, uninstall};
 pub(crate) use linked::ask;
 pub use linked::{set_linked, set_linked_engine, Linked, LinkedEngine};
 pub use once::ask_once;
-pub use process::{Process, Trouble};
+pub use process::{Process, Stopper, Trouble};
 pub use registry::{Chosen, Connectors, Tried};
-pub use resolved::{READS_PAGES, RUNS_TORRENTS};
+pub use resolved::{READS_PAGES, READS_SITES, RUNS_TORRENTS};
 pub use row::Row;
 pub use template::begin;
 
