@@ -34,7 +34,9 @@
 //   BENCH_EDM_CONNECTIONS  EDM's connections setting (default: EDM's own; 16 for the 16-connection group)
 //   BENCH_REFA_DIR        where reference A saves (default: <work>/refa)
 //   BENCH_CEILING_DIR     where `ceiling` writes (default: EDM's download folder)
-//   BENCH_REPS            repetitions for fast, per_conn and flaky
+//   BENCH_REPS            repetitions for every scenario but the ceiling (default: each one's own,
+//                          below: fast 3, per_conn, flaky, wan, lossy, slowname 2, outage 1,
+//                         batch, big40 2)
 //   BENCH_REFC_REPS       repetitions for reference C's seven (default 7)
 //   BENCH_TAG             suffix for the result files' names
 //   BENCH_CURL            curl for `selftest` (default: Windows' own on Windows)
@@ -633,9 +635,9 @@ const SC = {
   fast:     { size: 512 * MiB, label: '512 MiB, local server, no limit', reps: Number(process.env.BENCH_REPS || 3), timeoutMs: 300000 },
   per_conn: { size: 64 * MiB, perConn: 1 * MiB, label: '64 MiB, each connection 1 MiB/s', reps: Number(process.env.BENCH_REPS || 2), timeoutMs: 240000 },
   flaky:    { size: 64 * MiB, total: 8 * MiB, cut: [256 * 1024, 3 * MiB], label: '64 MiB at 8 MiB/s, every connection cut after 0.25-3 MiB', reps: Number(process.env.BENCH_REPS || 2), timeoutMs: 300000 },
-  outage:   { size: 64 * MiB, total: 8 * MiB, outage: { at: 0.3, ms: 15000 }, label: '64 MiB at 8 MiB/s, all connections fail for 15 s at 30%', reps: 1, timeoutMs: 300000 },
-  batch:    { size: 2 * MiB, files: 24, perConn: 2 * MiB, label: '24 files of 2 MiB, each connection 2 MiB/s, all added at once', reps: 2, timeoutMs: 300000 },
-  big40:    { size: 512 * MiB, total: 40 * MiB, label: '512 MiB at 40 MiB/s in all', reps: 2, timeoutMs: 300000 },
+  outage:   { size: 64 * MiB, total: 8 * MiB, outage: { at: 0.3, ms: 15000 }, label: '64 MiB at 8 MiB/s, all connections fail for 15 s at 30%', reps: Number(process.env.BENCH_REPS || 1), timeoutMs: 300000 },
+  batch:    { size: 2 * MiB, files: 24, perConn: 2 * MiB, label: '24 files of 2 MiB, each connection 2 MiB/s, all added at once', reps: Number(process.env.BENCH_REPS || 2), timeoutMs: 300000 },
+  big40:    { size: 512 * MiB, total: 40 * MiB, label: '512 MiB at 40 MiB/s in all', reps: Number(process.env.BENCH_REPS || 2), timeoutMs: 300000 },
   // Added after the baseline was frozen (gaps row W2): what a person's line adds. Reference A has
   // no numbers on these yet (compare.mjs: "no baseline yet"), so they are asked by name, not run by
   // default. The line is bench/shaper.mjs: 40 ms each way (an 80 ms round trip, a connection's

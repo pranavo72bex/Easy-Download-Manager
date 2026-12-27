@@ -43,6 +43,10 @@ node bench/compare.mjs                               # judges the newest folder 
   `ceiling` was run on the same computer into the same results folder.
 - **16 connections**: `BENCH_EDM_CONNECTIONS=16 node bench/bench.mjs per_conn flaky fast`. Those
   results are judged against the `connections16` group.
+- **More repetitions**: `BENCH_REPS=5 node bench/bench.mjs` runs every scenario but the ceiling that
+  many times (each one's own default otherwise: `fast` 3, `per_conn`, `flaky`, `wan`, `lossy`,
+  `slowname`, `batch` and `big40` 2, `outage` 1). The weekly job asks for 3, so that every median
+  it judges is the middle of three runs and not the mean of two.
 - **Beside reference A** (Windows, the maintainer's computer): copy `local.example.json` to
   `local.json` and fill it in. `bench.mjs` then runs both apps in turn. Each repetition swaps which
   goes first, and `compare.mjs` prints reference A's number from the same run beside each row.

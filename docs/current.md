@@ -319,3 +319,11 @@ files. It does not:
   whole list; one such answer takes EDM to 178 MB for a moment, and macOS leaves the freed pages
   counted as resident. The window never asks for it, only scripts do. The script now measures
   first. The figures in `ui-bench-baselines` are still from the old order.
+- 2026-12-27: the benchmark harness, from what the weekly job's red runs showed. `BENCH_REPS` reached
+  only some scenarios: `outage`, `batch` and `big40` ignored it, so the job's `BENCH_REPS=3` took
+  two runs of `big40` and judged their mean (10,970 and 11,020 ms of CPU, row IM1) as a median.
+  They take it now, their own defaults unchanged. And `against-last.mjs` prints this run's own
+  spread beside each figure: on 2026-12-16 three identical `flaky` runs gave 2,260, 2,300 and
+  8,060 ms of CPU, so a figure read without its spread can look like a change when it is the
+  harness's noise. Checked: `BENCH_REPS=3 node bench/bench.mjs big40` writes 3 runs,
+  `BENCH_REPS=1` writes 1, and `node bench/against-last.mjs --self-test` passes.

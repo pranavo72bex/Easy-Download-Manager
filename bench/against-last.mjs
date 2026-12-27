@@ -74,10 +74,15 @@ export function judge(now, last, tolerance = 20) {
     const judged = spec.judged || null; // idle: memory and CPU only
     for (const m of B.metrics) {
       if (m.info || (judged && !judged.includes(m.key))) continue;
-      const cur = median(runs.filter((r) => r.ok).map((r) => r[m.key]));
+      const here = runs.filter((r) => r.ok).map((r) => r[m.key]).filter((x) => x != null);
+      const cur = median(here);
       const old = median(before.filter((r) => r.ok).map((r) => r[m.key]));
       if (cur == null && old == null) continue;
-      const row = { metric: m.key, unit: m.unit, now: cur, last: old };
+      // This run's own spread: the best and worst of its whole runs. A figure worse than the last
+      // run's to read beside it, as a spread wider than the change says the harness saw noise,
+      // not EDM getting worse (big40's cpuMs on 2026-12-22 against 2026-12-16's nine runs).
+      const row = { metric: m.key, unit: m.unit, now: cur, last: old,
+        nowBest: here.length ? Math.min(...here) : null, nowWorst: here.length ? Math.max(...here) : null };
       const scaled = m.time && spec.scaleByCeiling;
       if (cur == null || old == null) row.verdict = cur == null ? 'not sampled now' : 'not sampled then';
       else if (scaled && factor === null) row.verdict = 'not compared: no ceiling';
@@ -105,8 +110,11 @@ export function markdown(report, now, last) {
     o.push(`### ${s.scenario}${s.label ? `: ${s.label}` : ''} (EDM runs ${s.dmRuns}, whole ${s.whole})`, '');
     if (s.ceiling) o.push(`Ceiling now ${n(s.ceiling.here)} s, then ${n(s.ceiling.then)} s: last times x ${s.ceiling.factor == null ? '-' : s.ceiling.factor.toFixed(3)}`, '');
     if (s.note) { o.push(s.note, ''); continue; }
-    o.push('| Parameter | Last (here) | Allowed | Now | Change | Verdict |', '|---|---:|---:|---:|---:|---|');
-    for (const r of s.rows) o.push(`| ${r.metric}${r.unit ? ` (${r.unit})` : ''} | ${n(r.lastHere ?? r.last)} | ${n(r.allowed)} | ${n(r.now)} | ${r.by == null ? '-' : `${r.by > 0 ? '+' : ''}${r.by}%`} | ${r.verdict === 'WORSE' ? '**WORSE**' : r.verdict} |`);
+    o.push('| Parameter | Last (here) | Allowed | Now | This run\'s spread | Change | Verdict |', '|---|---:|---:|---:|---:|---:|---|');
+    for (const r of s.rows) {
+      const spread = r.nowBest == null || r.nowWorst == null || r.nowBest === r.nowWorst ? '-' : `${n(r.nowBest)} to ${n(r.nowWorst)}`;
+      o.push(`| ${r.metric}${r.unit ? ` (${r.unit})` : ''} | ${n(r.lastHere ?? r.last)} | ${n(r.allowed)} | ${n(r.now)} | ${spread} | ${r.by == null ? '-' : `${r.by > 0 ? '+' : ''}${r.by}%`} | ${r.verdict === 'WORSE' ? '**WORSE**' : r.verdict} |`);
+    }
     o.push('');
   }
   o.push(report.worse.length ? `**Worse than the last run (${report.worse.length}):**\n\n- ${report.worse.join('\n- ')}` : 'No parameter is worse than the last run beyond the tolerance.');
