@@ -441,6 +441,9 @@ def run_once(root, base, home, rows, idle, run, groups):
             drawn_before = frames(edm)
             time.sleep(idle)
             took["idle"] = 100 * (cpu_seconds(edm.proc.pid) - before) / idle
+            # Before the list is asked for below: one answer of 10,000 rows is 100 MB for a moment,
+            # which only a script ever asks for.
+            took["rss"], took["footprint"] = resident_mb(edm.proc.pid)
             # Nothing changed, so nothing is drawn (the window counts its frames).
             drawn_after = frames(edm)
             if drawn_before is not None and drawn_after is not None:
@@ -451,7 +454,6 @@ def run_once(root, base, home, rows, idle, run, groups):
                 listed = frames(edm)
                 if listed is not None:
                     took["list_frames"] = listed - drawn_after
-            took["rss"], took["footprint"] = resident_mb(edm.proc.pid)
 
         if "list" in groups:
             before = names(edm)

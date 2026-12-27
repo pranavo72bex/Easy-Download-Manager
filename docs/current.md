@@ -311,6 +311,11 @@ files. It does not:
   25.5 and 28.5% at 81 to 86 MB/s, against 19.2 and 19.9% at 97 MB/s. The default went from 8
   connections to 32 since, which explains part of row IM2, not all; the rest has no known cause yet.
 - 2026-12-27: `edm.torrent` runs two worker threads, not one for each core. A 2 GB torrent from one
-  peer on the same computer (M1 Mac, 10 cores), four runs each in turns with 2, 4, 8 and 10
+  peer on the same computer (M1 Mac, 8 cores), four runs each in turns with 2, 4, 8 and 10
   workers: 4.5 s (4.0 to 5.0, read every half second), 5.6 to 6.1 s of processor time and 12 to
   14 MB resident whatever the number. At rest 4 threads for 10, and 2.0 MB of footprint for 2.2.
+- 2026-12-27, row IM4: with 10,000 rows EDM rests at 126 MB resident and 68 MB of footprint (M1
+  Mac), not 222 and 81. `ui-bench.py --only idle` measured after asking the control port for the
+  whole list; one such answer takes EDM to 178 MB for a moment, and macOS leaves the freed pages
+  counted as resident. The window never asks for it, only scripts do. The script now measures
+  first. The figures in `ui-bench-baselines` are still from the old order.
