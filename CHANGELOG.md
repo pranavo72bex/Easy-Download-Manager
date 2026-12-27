@@ -3,7 +3,7 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
-## Unreleased
+## App 0.10.9, Android app 0.10.9, extension 3.8.0
 
 - **Connectors**, a new page in Options on a computer: add a small program of your own that finds the file behind a link, or downloads it itself, and switch it on or off. EDM's own two are there too: "Video pages" and "BitTorrent". One of yours can also be told of each finished download, once you allow it.
 - **The settings of videos and torrents** are now under their connector on that page: press **Configure**. General, Downloads, Advanced and Browser keep what is for every download. On Android they stay where they were.
@@ -16,6 +16,7 @@ the browser extension (`v*` tags) are versioned separately.
 - A download just added can be clicked or dragged at once: a press made while its row faded in was sometimes lost.
 - On Windows, and on Linux where EDM draws its own title bar, a dialog can be dragged by its title again, and the title stands in the middle.
 - **Failures say what to do again:** an expired link, a file that is gone from its site, a full disk or a folder Windows does not allow, and some video failures showed only "Download failed" or raw words. Each has its plain reason and next step now.
+- **Safer connectors:** a page on the internet can no longer have a connector send EDM to an address inside your home network, such as your router.
 - EDM deletes two caches that older versions left in its folder and nothing reads any more.
 - EDM's window is drawn with GPUI 0.3.0, the toolkit's newest release.
 - Android: the on-screen keyboard's Enter works in EDM's boxes: in Add URL it starts the download. In Options it ends the typing and stays on the page.

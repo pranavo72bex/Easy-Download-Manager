@@ -103,8 +103,8 @@ android {
         targetSdk = 35
         // Raised by one at each release (a tag android-v<versionName>): Android and F-Droid
         // take an update only with a higher one. A number, not computed, so F-Droid reads it.
-        versionCode = 7
-        versionName = "0.10.7"
+        versionCode = 8
+        versionName = "0.10.9"
         // The activity's `android.app.lib_name`: libedm_android.so without `lib` and `.so`.
         manifestPlaceholders["nativeLibraryName"] = "edm_android"
     }
