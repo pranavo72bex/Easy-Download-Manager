@@ -542,12 +542,15 @@ def resources_over_100_downloads():
             edm.add(*[url(n, 200_000) for n in names])
             for n in names:
                 exact(edm.wait(f"/f/{n}?", seconds=120), n, 200_000)
+        # Tokio keeps an idle blocking thread for 10 s: counted sooner, the two numbers say how many
+        # were busy at once, and not whether any stayed behind.
+        settle = 12
         wave(0)
-        time.sleep(2)
+        time.sleep(settle)
         base = edm.pid_stats()
         for i in range(1, 5):
             wave(i)
-        time.sleep(3)
+        time.sleep(settle)
         end = edm.pid_stats()
         check(end[1] <= base[1] + 8, f"open files grew {base[1]} -> {end[1]} over 80 downloads")
         if base[2]:
