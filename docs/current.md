@@ -293,3 +293,15 @@ files. It does not:
   less processor time each time, by less than the runs differ. The part file's size asked only
   where the ledger says nothing, and a one-connection download no longer read ten times a second:
   30.8% (30.1 to 34.7) against 30.7% (23.1 to 32.5).
+- 2026-12-27, where the time of `ui-bench.py --only busy --rows 100` goes (`sample`, 20 s, waiting
+  left out; it counts time in a call, not processor time): writing 62%, reading the network 10%,
+  opening files 9%, checksums 5%. Writing is the download itself, about 80 MB/s in pieces of about
+  52 KB; a larger buffer was measured before and gained nothing (`attempt.rs`). Of the opens, half
+  are a connection's own file and ledger, opened at each new request; a third is the window reading
+  the ledgers for the row's slices, twice a second; the rest is the plan and the ledgers read at a
+  split. None is opened for nothing.
+- 2026-12-27: a finished file's SHA-256 is worked out for Properties ("Unchanged since it
+  finished"), so it stays. But a file given a SHA-256 to be checked against was read whole twice,
+  once for the check and once for that; now the checked digest is kept and the second read is gone
+  (`keep_digest_later`). One checked by a published checksum file, a Metalink or the server's own
+  header is still read twice: `Finished` does not say which digest it passed.

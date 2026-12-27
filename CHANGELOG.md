@@ -3,6 +3,10 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- A file you gave a SHA-256 for is read once when it finishes, not twice: less work for the disk after a large download.
+
 ## App 0.10.9, Android app 0.10.9, extension 3.8.0
 
 ### New in the app

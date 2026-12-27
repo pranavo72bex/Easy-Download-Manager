@@ -9,14 +9,29 @@
 use std::time::Duration;
 
 use axum::routing::get;
-use edm_core::{client, DownloadList, State};
-use sha2::{Digest, Sha256};
+use edm_core::{client, Checksum, DownloadList, State};
+use sha2::{Digest, Sha256, Sha512};
 
 mod common;
 use common::{options, serve, tempdir};
 
 #[tokio::test]
 async fn a_finished_files_digest_is_kept_on_its_row() {
+    kept_with(|_| None).await;
+}
+
+/// Checked against its SHA-256 that digest is kept; against another hash, still the SHA-256.
+#[tokio::test]
+async fn a_checked_files_sha256_is_kept_whatever_it_was_checked_with() {
+    kept_with(|body| Checksum::parse(&hex(&Sha256::digest(body)))).await;
+    kept_with(|body| Checksum::parse(&hex(&Sha512::digest(body)))).await;
+}
+
+fn hex(digest: &[u8]) -> String {
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+async fn kept_with(given: impl Fn(&[u8]) -> Option<Checksum>) {
     let body: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
     let served = body.clone();
     let addr = serve(axum::Router::new().route(
@@ -30,13 +45,14 @@ async fn a_finished_files_digest_is_kept_on_its_row() {
     let dir = tempdir();
     let q = DownloadList::new(client(), options(dir.path()), 1);
     let id = q.add(&format!("http://{addr}/kept.bin")).await.unwrap();
+    let given = given(&body);
+    let checked = given.is_some();
+    q.set_checksum(id, given).await;
     q.run().await;
     let row = q.get(id).await.unwrap();
     assert_eq!(row.state, State::Completed, "{row:?}");
-    let wanted: String = Sha256::digest(&body)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    assert_eq!(row.verified, checked);
+    let wanted = hex(&Sha256::digest(&body));
     let began = std::time::Instant::now();
     let kept = loop {
         if let Some(kept) = q.get(id).await.and_then(|r| r.kept_sha256.clone()) {
@@ -50,6 +66,9 @@ async fn a_finished_files_digest_is_kept_on_its_row() {
     };
     assert_eq!(kept, wanted);
 
+    if checked {
+        return;
+    }
     // Finished in the usual way, a row has no block of its own for what few rows have.
     let row = q.get(id).await.unwrap();
     let read: edm_core::Entry =

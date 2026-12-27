@@ -107,29 +107,37 @@ impl DownloadList {
             other => (other, None),
         };
         let finished_at = outcome.as_ref().ok().map(|f| f.path.clone());
+        // The digest it was just checked against, where that is the one to keep.
+        let checked = (options.checksum.as_ref())
+            .filter(|_| outcome.as_ref().is_ok_and(|f| f.verified))
+            .filter(|c| c.algorithm == crate::checksum::Algorithm::Sha256)
+            .map(|c| c.expected.clone());
         let recorded = self
             .record_outcome(id, ran_with, outcome, stalled, replaces.as_deref())
             .await;
         if let (true, Some(path)) = (recorded, finished_at) {
-            self.keep_digest_later(id, path);
+            self.keep_digest_later(id, path, checked);
         }
         recorded
     }
 
     /// The finished file's SHA-256 worked out after its row says Completed, off the queue's
     /// lock and on the heavy work's threads, and kept on the row: a row is never
-    /// held back from Completed while a large file is read again.
-    fn keep_digest_later(&self, id: Id, path: std::path::PathBuf) {
+    /// held back from Completed while a large file is read again. Not read at all where it has
+    /// just been `checked` against its SHA-256.
+    fn keep_digest_later(&self, id: Id, path: std::path::PathBuf, checked: Option<String>) {
         let list = self.clone();
         tokio::spawn(async move {
-            let Ok(hex) = crate::checksum::digest_until(
-                &path,
-                crate::checksum::Algorithm::Sha256,
-                &crate::Control::new(),
-            )
-            .await
-            else {
-                return;
+            let hex = match checked {
+                Some(hex) => hex,
+                None => {
+                    let sha256 = crate::checksum::Algorithm::Sha256;
+                    let control = crate::Control::new();
+                    match crate::checksum::digest_until(&path, sha256, &control).await {
+                        Ok(hex) => hex,
+                        Err(_) => return,
+                    }
+                }
             };
             {
                 let mut slots = list.inner.slots.lock().await;
@@ -417,5 +425,34 @@ impl DownloadList {
         // that just finished a download.
         drop(slots);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The file is not there to be read: the digest it was checked against is kept without it.
+    #[tokio::test]
+    async fn a_file_just_checked_is_not_read_again_for_its_digest() {
+        let dir = tempfile::tempdir().unwrap();
+        let options = crate::download::tests::options_in(dir.path());
+        let q = DownloadList::new(crate::client(), options, 1);
+        let id = q.add("http://127.0.0.1:9/a.bin").await.unwrap();
+        let path = dir.path().join("a.bin");
+        let shown = path.to_string_lossy().into_owned();
+        let mut slots = q.inner.slots.lock().await;
+        slots.get_mut(&id).unwrap().entry_mut().path = shown;
+        drop(slots);
+        q.keep_digest_later(id, path, Some("ab".repeat(32)));
+        let kept = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                if let Some(kept) = q.get(id).await.unwrap().kept_sha256.clone() {
+                    break kept;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        });
+        assert_eq!(kept.await.unwrap(), "ab".repeat(32));
     }
 }
