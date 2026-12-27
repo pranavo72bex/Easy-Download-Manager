@@ -305,3 +305,12 @@ files. It does not:
   once for the check and once for that; now the checked digest is kept and the second read is gone
   (`keep_digest_later`). One checked by a published checksum file, a Metalink or the server's own
   header is still read twice: `Finished` does not say which digest it passed.
+- 2026-12-27, today's code against `f5c9d42d` (November) with the same work: three downloads at
+  once, 15 s, two or three runs each in turns, other programs running, stopped before its end. With 8
+  connections each: 12.7 and 13.9% of a core at 25 MB/s, against 10.5 to 11.2% at 30 MB/s; with 32:
+  25.5 and 28.5% at 81 to 86 MB/s, against 19.2 and 19.9% at 97 MB/s. The default went from 8
+  connections to 32 since, which explains part of row IM2, not all; the rest has no known cause yet.
+- 2026-12-27: `edm.torrent` runs two worker threads, not one for each core. A 2 GB torrent from one
+  peer on the same computer (M1 Mac, 10 cores), four runs each in turns with 2, 4, 8 and 10
+  workers: 4.5 s (4.0 to 5.0, read every half second), 5.6 to 6.1 s of processor time and 12 to
+  14 MB resident whatever the number. At rest 4 threads for 10, and 2.0 MB of footprint for 2.2.

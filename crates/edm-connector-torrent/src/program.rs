@@ -59,6 +59,8 @@ struct Asked {
 /// Answers EDM until its input ends, which is how it is asked to stop.
 pub fn run() -> std::io::Result<()> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
+        // One for each core gained nothing at 450 MB/s (docs/current.md, 2026-12-27).
+        .worker_threads(2)
         .enable_all()
         .build()?;
     let ended = runtime.block_on(answer_all(read_lines(), |line: &str| {
