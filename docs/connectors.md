@@ -71,7 +71,7 @@ after a choice.
 
 | Field | |
 |---|---|
-| `url` | The file's address: `http`, `https` or `ftp`. Anything else is refused |
+| `url` | The file's address: `http`, `https` or `ftp`. Anything else is refused, and so is an address inside the home network (`192.168.…`, `localhost`) for a web link that is out on the internet |
 | `filename` | What to call it. Left out, EDM finds the name itself |
 | `headers` | Sent with the request, as `{"Referer": "https://example.com/"}` |
 | `audio_track_url` | The sound's address, where a video has it apart; EDM joins the two |

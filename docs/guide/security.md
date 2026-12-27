@@ -11,6 +11,7 @@ you can check it for yourself. To report a hole: [SECURITY.md](../../SECURITY.md
 | The attack | What EDM does | The test that holds it |
 |---|---|---|
 | A redirect, or a name that resolves, into your own network (your router, a printer, `localhost`) | Refused, unless you typed that address yourself | `edm-net/src/redirects/tests.rs` (`a_redirect_inward_from_a_public_address_is_refused_and_no_other_is`), `edm-net/src/dns/tests.rs` (`a_name_that_answers_public_then_inside_is_refused_when_it_turns`) |
+| A page that has a connector send EDM into your own network | Refused, unless the link itself is in your network or is a magnet link | `edm-core/src/connectors/resolved/tests.rs` (`a_public_link_does_not_lead_into_the_home_network`) |
 | A file name that climbs out of your download folder (`../../`), or a device name on Windows | Made safe before anything is written | security test S1; `edm-core/src/naming/tests.rs` |
 | An HTTPS download sent on to plain HTTP | Refused | security test S4 |
 | Your sign-in or cookies sent on to another site by a redirect | Not sent; only the page's origin crosses as `Referer` | `edm-net/src/redirects/tests.rs` (`a_referer_crosses_hosts_as_its_origin_alone`) |

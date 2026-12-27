@@ -19,16 +19,16 @@ pub const READS_PAGES: &str = "edm.video";
 /// The one that runs torrents, where none a person added takes them.
 pub const RUNS_TORRENTS: &str = "edm.torrent";
 
-/// The `answer` of the connector `id`, its files' names made safe; refused where EDM should not do
-/// as it says.
-pub(super) fn checked(id: &str, mut answer: Resolved) -> Result<Resolved, Trouble> {
+/// The `answer` of the connector `id` about `link`, its files' names made safe; refused where EDM
+/// should not do as it says.
+pub(super) fn checked(id: &str, link: &str, mut answer: Resolved) -> Result<Resolved, Trouble> {
     let refused = |why: &str| Err(Trouble::Rubbish(Bad::Shape(why.into())));
     match &mut answer {
         Resolved::Targets(all) if all.is_empty() => return refused("targets is empty"),
         Resolved::Targets(all) if all.len() > MOST => return refused("more than 5,000 targets"),
         Resolved::Targets(all) => {
             for target in all {
-                if let Err(why) = check(target) {
+                if let Err(why) = check(link, target) {
                     return refused(why);
                 }
             }
@@ -46,9 +46,16 @@ pub(super) fn checked(id: &str, mut answer: Resolved) -> Result<Resolved, Troubl
     Ok(answer)
 }
 
-fn check(target: &mut Target) -> Result<(), &'static str> {
-    if !is_fetched(&target.url) || !target.audio_track_url.as_deref().is_none_or(is_fetched) {
+fn check(link: &str, target: &mut Target) -> Result<(), &'static str> {
+    let sound = target.audio_track_url.as_deref();
+    if !is_fetched(&target.url) || !sound.is_none_or(is_fetched) {
         return Err("an address that is not http, https or ftp");
+    }
+    // The connector may only repeat what a page out on the internet named. A magnet link names no
+    // server, so its file may well be on a machine at home.
+    let inside = |to: &str| is_fetched(link) && crate::redirects::named_inside(link, to);
+    if inside(&target.url) || sound.is_some_and(inside) {
+        return Err("an address inside your own network, for a link that is not");
     }
     let split = |text: &String| text.contains(['\r', '\n', '\0']);
     if target.headers.0.iter().any(|(k, v)| split(k) || split(v)) {
