@@ -474,7 +474,7 @@ These live in crates below `edm-core`, which have no way to call Blood yet. Do
 recipe C only, and **do not** connect them. Only the Blood line of section 7 is
 needed.
 
-- [ ] **Task 8.** `encode` and `decode` in `crates/edm-net/src/hex.rs` →
+- [x] **Task 8.** `encode` and `decode` in `crates/edm-net/src/hex.rs` →
   `text/hex.blood`.
 - [ ] **Task 9.** `is_id` and `is_inside` in `crates/edm-connector/src/manifest.rs` →
   `files/manifest.blood`.

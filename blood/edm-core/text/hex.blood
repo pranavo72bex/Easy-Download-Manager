@@ -1,0 +1,42 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Bytes as lower-case hexadecimal text, and back.
+
+namespace edm.core.hex
+
+priv fn hex_value(c: u8) -> Option<u64> {
+    if c >= 48 && c <= 57 { Option.Some((c - 48).to_u64()) }
+    else if c >= 97 && c <= 102 { Option.Some((c - 97 + 10).to_u64()) }
+    else if c >= 65 && c <= 70 { Option.Some((c - 65 + 10).to_u64()) }
+    else { Option.None }
+}
+
+/// `bytes` as lower-case hexadecimal, two digits to a byte.
+pub fn encode(bytes: Vec<u8>) -> str {
+    std.enc.hex_str(std.Vec.view_of(bytes))
+}
+
+/// The bytes `text` spells, or None when it has an odd length or a
+/// character that is not a hexadecimal digit (either case is read).
+pub fn decode(text: str) -> Option<Vec<u8>> {
+    let digits = std.bytes.of_str(text)
+    if digits.len() % 2 != 0 {
+        return Option.None
+    }
+    let out: Vec<u8> = Vec.new<u8>()
+    for i in 0..(digits.len() / 2) {
+        let hi = match hex_value(digits[i * 2]) {
+            .Some(v) => v
+            .None => return Option.None
+        }
+        let lo = match hex_value(digits[i * 2 + 1]) {
+            .Some(v) => v
+            .None => return Option.None
+        }
+        out.push(((hi * 16 + lo).to_u8()))
+    }
+    Option.Some(out)
+}
