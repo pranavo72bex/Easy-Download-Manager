@@ -32,6 +32,14 @@ pub(super) fn count(index: usize, bytes: u64) {
 /// What an attempt read and did not write: what it took off its answer, with what it was handed
 /// to write first, less what it wrote and what it handed on to the range after it.
 pub(super) fn left_unwritten(received: u64, written: u64, handed_on: u64) -> u64 {
+    #[cfg(feature = "blood")]
+    return crate::blood::left_unwritten(received, written, handed_on);
+    #[cfg(not(feature = "blood"))]
+    left_unwritten_in_rust(received, written, handed_on)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn left_unwritten_in_rust(received: u64, written: u64, handed_on: u64) -> u64 {
     received.saturating_sub(written.saturating_add(handed_on))
 }
 

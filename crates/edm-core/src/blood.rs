@@ -41,6 +41,7 @@ extern "C" {
     ) -> u32;
     fn edm_retry_backoff(attempt: u32, asked: u32, asked_ms: u64) -> u64;
     fn edm_disguised(name: *const u8, name_len: usize, head: *const u8, head_len: usize) -> u32;
+    fn edm_left_unwritten(received: u64, written: u64, handed_on: u64) -> u64;
 }
 
 fn kind(state: &State) -> u32 {
@@ -413,4 +414,9 @@ pub(crate) fn ledger_text(done: u64) -> String {
 
 pub(crate) fn ledger_done(said: &str) -> Option<u64> {
     number(Rule::LedgerDone, said)
+}
+
+pub(crate) fn left_unwritten(received: u64, written: u64, handed_on: u64) -> u64 {
+    // SAFETY: takes and returns plain numbers.
+    unsafe { edm_left_unwritten(received, written, handed_on) }
 }

@@ -564,3 +564,9 @@ pub fn disguised(name: [u8], head: [u8]) -> u32 {
         _ => 5u32
     }
 }
+
+/// The bytes an attempt read and did not write.
+@export("edm_left_unwritten")
+pub fn left_unwritten(received: u64, written: u64, handed_on: u64) -> u64 {
+    edm.core.unwritten.left_unwritten(received, written, handed_on)
+}

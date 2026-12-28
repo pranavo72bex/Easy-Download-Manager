@@ -57,6 +57,7 @@ type TextRule =
 type Backoff = unsafe extern "C" fn(u32, u32, u64) -> u64;
 type Disguised = unsafe extern "C" fn(*const u8, usize, *const u8, usize) -> u32;
 type Asks = unsafe extern "C" fn(u32) -> u32;
+type LeftUnwritten = unsafe extern "C" fn(u64, u64, u64) -> u64;
 
 fn symbol(library: *mut c_void, name: &str) -> *mut c_void {
     let c_name = CString::new(name).unwrap();
@@ -209,6 +210,22 @@ fn blood_answers_as_rust_does() {
             std::mem::transmute::<*mut c_void, Disguised>(symbol(library, "edm_disguised")),
         )
     };
+    // SAFETY: as above.
+    let left_unwritten = unsafe {
+        std::mem::transmute::<*mut c_void, LeftUnwritten>(symbol(library, "edm_left_unwritten"))
+    };
+    let some = [0, 1, 4096, 1 << 20, u64::MAX - 1, u64::MAX];
+    for a in some {
+        for b in some {
+            for c in some {
+                // SAFETY: takes and returns plain numbers.
+                let blood = unsafe { left_unwritten(a, b, c) };
+                let rust = download::unwritten::left_unwritten_in_rust(a, b, c);
+                assert_eq!(blood, rust, "left_unwritten: {a}, {b}, {c}");
+            }
+        }
+    }
+
     text_rules_agree(rule);
     stream_rules_agree(rule, library);
 

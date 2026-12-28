@@ -49,6 +49,9 @@ files. It does not:
   blocked on Phase 5; screenshot comparison stays a human-QA gate).
 - 2026-12-28: ran `one_folder` in Blood (rule 33): Rust now calls Blood through
   the C ABI, with `one_folder_in_rust` kept; parity checks pass.
+- 2026-12-28: ran `left_unwritten` in Blood (`edm_left_unwritten`): Rust now
+  calls Blood through the C ABI, with `left_unwritten_in_rust` kept; parity
+  checks pass.
 
 ## Changes since 2026-12-15
 
