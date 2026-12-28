@@ -10,7 +10,7 @@
 
 namespace edm.ui
 
-@derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About }
+@derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Properties }
 
 /// A box whose choices are listed over the sheet.
 @derive(Copy, Eq) pub enum Pick { Menu, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year }
@@ -515,6 +515,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
         .Options => ("Options", 880.0, 632.0)
         .Scheduler => ("Scheduler", 720.0, 582.0)
         .About => ("About EDM", 420.0, 297.0)
+        .Properties => ("Properties", 640.0, 520.0)
     }
     let slim = vp.w < edm.core.layout.NARROW_BELOW
     let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
@@ -532,6 +533,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
                 .Options => options_sheet(mut v, s, p, slim)
                 .Scheduler => scheduler_sheet(mut v, s, p, slim)
                 .About => about_sheet(mut v, p)
+                .Properties => properties_sheet(mut v, s, p, slim)
             }
         }
     }
@@ -566,4 +568,39 @@ priv fn choices(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: 
         }
     }
     v.describe_dialog()
+}
+
+
+priv fn properties_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool) {
+    let head = ink(mut v, p.text, 14.0, ui.FACE_SEMIBOLD)
+    let words = ink(mut v, p.text)
+    let muted = ink(mut v, p.muted)
+    v.col("properties", ui.Box { gap: 10.0, pad: ui.Insets.all(16.0) }) { mut v =>
+        v.text("properties-head", "Properties", head)
+        v.row("name-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            cell(mut v, "name-label", "Name", 80.0, words)
+            v.row("name-value", ui.Box {}) { mut v => v.text("name-text", "download", words) }
+        }
+        across(mut v, "name-line", p)
+        v.row("status-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            cell(mut v, "status-label", "Status", 80.0, words)
+            v.row("status-value", ui.Box {}) { mut v => v.text("status-text", "Queued", muted) }
+        }
+        across(mut v, "status-line", p)
+        v.row("size-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            cell(mut v, "size-label", "Size", 80.0, words)
+            v.row("size-value", ui.Box {}) { mut v => v.text("size-text", "—", muted) }
+        }
+        across(mut v, "size-line", p)
+        v.row("location-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            cell(mut v, "location-label", "Save to", 80.0, words)
+            v.row("location-value", ui.Box {}) { mut v => v.text("location-text", "Downloads", muted) }
+        }
+        across(mut v, "location-line", p)
+        v.row("address-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            cell(mut v, "address-label", "Address", 80.0, words)
+            v.row("address-value", ui.Box {}) { mut v => v.text("address-text", "https://example.com/file", muted) }
+        }
+        across(mut v, "address-line", p)
+    }
 }
