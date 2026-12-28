@@ -507,6 +507,7 @@ fn saved_answer(rule: u32, a: str, b: str) -> Option<str> {
         }
         36u32 => edm.core.lookalike.written_host(a)
         37u32 => Option.Some("${edm.core.metalink.rank_of(Option.Some(a.clone()), Option.Some(b.clone()))}")
+        38u32 => Option.Some(edm.core.clicknload.key_of(a))
         _ => Option.None
     }
 }

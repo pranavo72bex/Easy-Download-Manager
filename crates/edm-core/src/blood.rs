@@ -133,6 +133,7 @@ enum Rule {
     IsObject,
     WrittenHost,
     RankFrom,
+    KeyOf,
 }
 
 /// What `rule` answers for `a` and `b`; `None` where its answer is none (or no).
@@ -200,6 +201,10 @@ pub(crate) fn rank_from(priority: &str, preference: &str) -> i64 {
     text(Rule::RankFrom, priority, preference)
         .and_then(|r| r.parse().ok())
         .unwrap_or(crate::metalink::UNRANKED)
+}
+
+pub(crate) fn key_of(jk: &str) -> String {
+    text(Rule::KeyOf, jk, "").unwrap_or_default()
 }
 
 pub(crate) fn is_ftp(url: &str) -> bool {

@@ -96,7 +96,26 @@ pub fn links_in(text: &str) -> Vec<String> {
 
 /// The key `jk` (a function that returns it in hex, as `function f(){ return '3132…';}`) holds,
 /// as sixteen bytes.
-fn key_of(jk: &str) -> Result<[u8; 16], String> {
+pub fn key_of(jk: &str) -> Result<[u8; 16], String> {
+    #[cfg(feature = "blood")]
+    {
+        let said = crate::blood::key_of(jk);
+        if let Some(msg) = said.strip_prefix('!') {
+            return Err(msg.to_string());
+        }
+        let mut key = [0u8; 16];
+        for (at, byte) in key.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&said[at * 2..at * 2 + 2], 16)
+                .map_err(|_| "the key is not in hex".to_string())?;
+        }
+        Ok(key)
+    }
+    #[cfg(not(feature = "blood"))]
+    key_of_in_rust(jk)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn key_of_in_rust(jk: &str) -> Result<[u8; 16], String> {
     let after = jk
         .split_once("return")
         .map(|(_, rest)| rest)

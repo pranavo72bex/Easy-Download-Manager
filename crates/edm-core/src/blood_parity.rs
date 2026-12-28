@@ -517,6 +517,10 @@ fn text_rules_agree(blood: TextRule) {
             35 => yes(crate::saved::is_object_in_rust(a.as_bytes())),
             36 => crate::lookalike::written_host_in_rust(a).map(str::to_string),
             37 => Some(metalink::rank_from_in_rust(a, b).to_string()),
+            38 => Some(match crate::clicknload::key_of_in_rust(a) {
+                Ok(key) => key.iter().map(|b| format!("{:02x}", b)).collect(),
+                Err(msg) => format!("!{}", msg),
+            }),
             _ => schedule::minutes_in_rust(a).map(|n| n.to_string()),
         }
     };
@@ -531,7 +535,7 @@ fn text_rules_agree(blood: TextRule) {
         }
     };
     for a in &texts {
-        for rule in (1..=19).chain([33, 34, 35, 36, 37]) {
+        for rule in (1..=19).chain([33, 34, 35, 36, 37, 38]) {
             match rule {
                 10 | 13 | 14 => seconds.iter().for_each(|b| compare(rule, a, b)),
                 18 | 37 => LINES.iter().for_each(|b| compare(rule, a, b)),
