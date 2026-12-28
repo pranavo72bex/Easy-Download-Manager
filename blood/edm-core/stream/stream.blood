@@ -156,7 +156,7 @@ priv fn trim_comma_space(s: str) -> str {
 priv fn lines(text: str) -> Vec<str> {
     let out: Vec<str> = Vec.new<str>()
     for row in std.text.lines(text) {
-        let t = row.trim()
+        let t = edm.core.space.trim(row)
         if !t.is_empty() {
             out.push(t.clone())
         }
@@ -206,7 +206,7 @@ pub fn attributes(tag: str) -> Vec<(str, str)> {
     while !rest.is_empty() {
         let equals = find_byte(rest, 61) ?? break
         let raw_name = rest[0..equals].clone()
-        let name = ascii_upper(trim_comma_space(raw_name.trim()))
+        let name = ascii_upper(trim_comma_space(edm.core.space.trim(raw_name)))
         let after = rest[equals + 1..].clone()
         let value = ""
         let next = ""
@@ -234,7 +234,7 @@ pub fn attributes(tag: str) -> Vec<(str, str)> {
                 }
             }
         }
-        out.push((name, value.trim().clone()))
+        out.push((name, edm.core.space.trim(value).clone()))
         rest = trim_comma_space(next)
     }
     out
@@ -304,7 +304,7 @@ pub fn target_duration(media: str) -> u64 {
         if row.starts_with("#EXT-X-TARGETDURATION:") {
             let colon = find_byte(row, 58) ?? 21u64
             let value = row[colon + 1..].clone()
-            let parsed = std.num.parse_u64(value.trim()) ?? 0u64
+            let parsed = std.num.parse_u64(edm.core.space.trim(value)) ?? 0u64
             if parsed >= 1 && parsed <= 60 {
                 return parsed
             }
@@ -318,8 +318,8 @@ pub fn target_duration(media: str) -> u64 {
 /// scrambling: any key format but `identity`, or a key address that is not
 /// one EDM can fetch.
 pub fn protected_key(format: str, uri: str) -> bool {
-    let fmt_trim = format.trim()
-    let uri_lower = ascii_lower(uri.trim())
+    let fmt_trim = edm.core.space.trim(format)
+    let uri_lower = ascii_lower(edm.core.space.trim(uri))
     let bad_format = !fmt_trim.is_empty() && !std.text.eq_ignore_ascii_case(fmt_trim, "identity")
     let fetchable = uri_lower.starts_with("http://") || uri_lower.starts_with("https://") || !uri_lower.contains(":")
     bad_format || !fetchable
@@ -335,7 +335,7 @@ pub fn iv_for(key: Key, sequence: u64) -> Vec<u8> {
     }
     match key.iv {
         .Some(declared) => {
-            let trimmed = declared.trim().clone()
+            let trimmed = edm.core.space.trim(declared).clone()
             let hex = if trimmed.starts_with("0x") || trimmed.starts_with("0X") {
                 trimmed[2..].clone()
             } else {
@@ -410,7 +410,7 @@ pub fn speaks(tag: str, want: str) -> bool {
 /// Lowercased language parts, split on `-` and `_`.
 priv fn parts(text: str) -> Vec<str> {
     let out: Vec<str> = Vec.new<str>()
-    let trimmed = text.trim()
+    let trimmed = edm.core.space.trim(text)
     let start = 0u64
     for i in 0..trimmed.len() {
         let b = trimmed.byte(i)
@@ -432,7 +432,7 @@ pub fn picture_only(codecs: str) -> bool {
     let all_ok = true
     let count = 0u32
     for raw in codecs.split(",") {
-        let c = ascii_lower(raw.trim().clone())
+        let c = ascii_lower(edm.core.space.trim(raw).clone())
         let family = match find_byte(c, 46) {
             .Some(dot) => c[0..dot].clone()
             .None => c.clone()
@@ -491,7 +491,7 @@ priv fn sound_track(line: str) -> bool {
 /// Whether a track is marked `DEFAULT=YES`.
 priv fn is_default(track: str) -> bool {
     match attribute(track, "DEFAULT") {
-        .Some(d) => std.text.eq_ignore_ascii_case(d.trim(), "YES")
+        .Some(d) => std.text.eq_ignore_ascii_case(edm.core.space.trim(d), "YES")
         .None => false
     }
 }
@@ -607,7 +607,7 @@ pub fn beyond_dm(master: Option<str>, audio_group: Option<str>, media: str, want
         let upper = ascii_upper(line)
         if upper.starts_with("#EXT-X-KEY") {
             sealing = match attribute(line, "METHOD") {
-                .Some(m) => std.text.eq_ignore_ascii_case(m.trim(), "AES-128")
+                .Some(m) => std.text.eq_ignore_ascii_case(edm.core.space.trim(m), "AES-128")
                 .None => false
             }
         } else if upper.starts_with("#EXT-X-MAP") && sealing {

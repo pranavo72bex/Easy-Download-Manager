@@ -223,7 +223,7 @@ pub fn Custom.takes(this: Custom, name: str, host: str) -> bool {
         let any = false
         for i in 0..this.extensions.len() {
             let e = this.extensions[i].clone()
-            let e = e.trim()
+            let e = edm.core.space.trim(e)
             let e = if e.starts_with(".") { e[1..].clone() } else { e.clone() }
             if ascii_lower(e) == extension {
                 any = true
@@ -238,7 +238,7 @@ pub fn Custom.takes(this: Custom, name: str, host: str) -> bool {
         let any = false
         for i in 0..this.sites.len() {
             let site = this.sites[i].clone()
-            let site = site.trim()
+            let site = edm.core.space.trim(site)
             let site = if site.starts_with("*.") { site[2..].clone() } else { site.clone() }
             let site = ascii_lower(site)
             if !site.is_empty() && (host_lower == site || host_lower.ends_with(".${site}")) {
@@ -252,7 +252,7 @@ pub fn Custom.takes(this: Custom, name: str, host: str) -> bool {
 
 /// A folder name that stays one folder under the download folder.
 pub fn one_folder(name: str) -> bool {
-    let trimmed = name.trim()
+    let trimmed = edm.core.space.trim(name)
     let here = !trimmed.is_empty()
         && !trimmed.contains("/")
         && !trimmed.contains("\\")
@@ -264,7 +264,7 @@ pub fn one_folder(name: str) -> bool {
 /// Whether a folder name can be made on every computer EDM runs on: `None`
 /// when it can, or the reason it cannot.
 pub fn portable_folder(name: str) -> Option<str> {
-    let trimmed = name.trim()
+    let trimmed = edm.core.space.trim(name)
     if trimmed.is_empty() {
         return Option.Some("it is empty")
     }
@@ -273,14 +273,14 @@ pub fn portable_folder(name: str) -> Option<str> {
     }
     for c in trimmed.chars() {
         let bad = c == 60 || c == 62 || c == 58 || c == 34 || c == 124 || c == 63 || c == 42
-        if bad || c < 32 || c == 127 {
+        if bad || c < 32 || (c >= 127 && c < 160) {
             return Option.Some("it holds a character Windows cannot use in a name: < > : \" | ? *")
         }
     }
-    if name.ends_with(".") {
+    if trimmed.ends_with(".") {
         return Option.Some("Windows cannot make a name ending in a dot")
     }
-    if edm.core.probe.reserved_on_windows(name) {
+    if edm.core.probe.reserved_on_windows(trimmed) {
         return Option.Some("Windows keeps that name for a device")
     }
     Option.None
@@ -381,7 +381,7 @@ pub fn Categories.place(this: Categories, root: str, category: Category, name: s
         return root.clone()
     }
     match this.custom_for(name, this.site) {
-        .Some(custom) => join(root, custom.name.trim())
+        .Some(custom) => join(root, edm.core.space.trim(custom.name))
         .None => this.destination(root, category)
     }
 }
@@ -403,7 +403,7 @@ pub fn Categories.destination(this: Categories, root: str, category: Category) -
             if i < this.folders.len() {
                 let name = this.folders[i].clone()
                 if one_folder(name) {
-                    return join(root, name.trim())
+                    return join(root, edm.core.space.trim(name))
                 }
             }
             root.clone()

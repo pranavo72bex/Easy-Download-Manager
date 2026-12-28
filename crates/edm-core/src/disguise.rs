@@ -55,6 +55,14 @@ const NOT_PROGRAMS: &[&str] = &[
 /// otherwise: `Some("a Windows program")` for `photo.jpg` that begins `MZ`. `None` where the
 /// name claims nothing (no ending, or one that may be a program) or the contents agree.
 pub fn disguised(name: &str, head: &[u8]) -> Option<&'static str> {
+    #[cfg(feature = "blood")]
+    return crate::blood::disguised(name, head);
+    #[cfg(not(feature = "blood"))]
+    disguised_in_rust(name, head)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn disguised_in_rust(name: &str, head: &[u8]) -> Option<&'static str> {
     let ending = Path::new(name)
         .extension()?
         .to_string_lossy()

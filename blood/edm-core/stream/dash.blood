@@ -213,7 +213,7 @@ priv fn iso_part(text: str, date: bool) -> Option<f64> {
 
 /// `PT1H2M3.5S` in seconds.
 pub fn iso_seconds(text: str) -> Option<f64> {
-    let t = text.trim()
+    let t = edm.core.space.trim(text)
     if !t.starts_with("P") {
         return Option.None
     }
@@ -304,7 +304,7 @@ pub fn fill(template: str, id: str, bandwidth: u64, number: u64, time: u64) -> O
 
 /// A manifest's byte range, both ends inclusive.
 pub fn byte_range(text: str) -> Option<(u64, u64)> {
-    let t = text.trim()
+    let t = edm.core.space.trim(text)
     let dash = find_byte(t, 45) ?? return Option.None
     if dash + 1 >= t.len() {
         return Option.None
@@ -315,11 +315,11 @@ pub fn byte_range(text: str) -> Option<(u64, u64)> {
     if find_byte(b_text, 45).is_some() {
         return Option.None
     }
-    let a = std.num.parse_u64(a_text.trim()) catch {
+    let a = std.num.parse_u64(edm.core.space.trim(a_text)) catch {
         std.Malformed { .. } => return Option.None,
         std.Overflow { .. } => return Option.None,
     }
-    let b = std.num.parse_u64(b_text.trim()) catch {
+    let b = std.num.parse_u64(edm.core.space.trim(b_text)) catch {
         std.Malformed { .. } => return Option.None,
         std.Overflow { .. } => return Option.None,
     }
@@ -334,7 +334,7 @@ pub fn byte_range(text: str) -> Option<(u64, u64)> {
 pub fn fits(codecs: str, webm: bool) -> Fits {
     let all = Fits { mp4: true, matroska: true }
     for raw in codecs.split(",") {
-        let codec = raw.trim()
+        let codec = edm.core.space.trim(raw)
         if codec.len() > 0 {
             let one = fits_one(codec, webm)
             all = Fits { mp4: all.mp4 && one.mp4, matroska: all.matroska && one.matroska }

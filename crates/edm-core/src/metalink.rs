@@ -44,6 +44,14 @@ pub struct Metalink {
 
 /// Whether this names a mirror list rather than a file.
 pub fn is_metalink(url: &str, content_type: Option<&str>) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::is_metalink(url, content_type);
+    #[cfg(not(feature = "blood"))]
+    is_metalink_in_rust(url, content_type)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn is_metalink_in_rust(url: &str, content_type: Option<&str>) -> bool {
     let path = url
         .split(['?', '#'])
         .next()
@@ -215,6 +223,14 @@ pub fn parse(xml: &str) -> Option<Metalink> {
 
 /// Namespaced documents are common, and `metalink:file` is still a file.
 fn local_name(raw: &str) -> String {
+    #[cfg(feature = "blood")]
+    return crate::blood::local_name(raw);
+    #[cfg(not(feature = "blood"))]
+    local_name_in_rust(raw)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn local_name_in_rust(raw: &str) -> String {
     let name = raw.to_ascii_lowercase();
     name.rsplit(':').next().unwrap_or(&name).to_string()
 }

@@ -31,7 +31,7 @@ pub enum Algorithm {
 
 /// The algorithm a digest of this length must be, where that is unambiguous.
 pub fn from_digest_length(hex: str) -> Option<Algorithm> {
-    match hex.trim().len() {
+    match edm.core.space.trim(hex).len() {
         8 => Option.Some(Algorithm.Crc32)
         32 => Option.Some(Algorithm.Md5)
         40 => Option.Some(Algorithm.Sha1)
@@ -135,7 +135,7 @@ priv fn rfind_byte(s: str, needle: u8) -> Option<u64> {
 /// Reads `sha256:abc…`, `SHA256=abc…`, or a bare digest whose length says
 /// what it is. Returns `None` where the name and the length disagree.
 pub fn parse(text: str) -> Option<Checksum> {
-    let trimmed = text.trim()
+    let trimmed = edm.core.space.trim(text)
     let colon = find_byte(trimmed, 58)
     let equals = find_byte(trimmed, 61)
     let cut = match (colon, equals) {
@@ -151,14 +151,14 @@ pub fn parse(text: str) -> Option<Checksum> {
         _ => Option<u64>.None,
     }
     let name: Option<str> = match cut {
-        .Some(pos) => Option.Some(ascii_lower(trimmed[0..pos].trim()))
+        .Some(pos) => Option.Some(ascii_lower(edm.core.space.trim(trimmed[0..pos])))
         .None => Option.None
     }
     let digest_part = match cut {
         .Some(pos) => trimmed[pos + 1..].clone()
         .None => trimmed.clone()
     }
-    let digest = ascii_lower(digest_part.trim())
+    let digest = ascii_lower(edm.core.space.trim(digest_part))
     if digest.is_empty() || !all_hex(digest) {
         return Option.None
     }
@@ -192,7 +192,7 @@ priv fn fits(digest: str, algorithm: Algorithm) -> bool {
 /// How a listed name names the file: as itself (`Some(true)`), in another
 /// folder (`Some(false)`), or not at all (`None`).
 priv fn names_this(listed: str, names: Vec<str>) -> Option<bool> {
-    let trimmed = listed.trim()
+    let trimmed = edm.core.space.trim(listed)
     let l = if trimmed.starts_with("./") {
         trimmed[2..].clone()
     } else {
@@ -221,7 +221,7 @@ priv fn names_this(listed: str, names: Vec<str>) -> Option<bool> {
 /// A line after the `#` comments, blank lines and a byte-order mark are
 /// dropped; `None` where nothing is left.
 priv fn useful_line(line: str) -> Option<str> {
-    let t = line.trim()
+    let t = edm.core.space.trim(line)
     let t = if t.starts_with("\u{feff}") {
         t[3..].clone()
     } else {
@@ -244,12 +244,12 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
         // BSD and OpenSSL: `SHA256 (name) = digest`, `SHA256(name)= digest`.
         let tagged: Option<(str, str, str)> = match rfind_byte(line, 61) {
             .Some(eq) => {
-                let head = line[0..eq].trim_end()
+                let head = edm.core.space.trim_end(line[0..eq])
                 if head.ends_with(")") {
                     let inner = head[0..head.len() - 1].clone()
                     match find_byte(inner, 40) {
                         .Some(open) => {
-                            let tag0 = inner[0..open].trim()
+                            let tag0 = edm.core.space.trim(inner[0..open])
                             let tag1 = ascii_lower(tag0).replace("-", "")
                             let tag = if tag1.starts_with("sha2") {
                                 let bits = tag1[4..].clone()
@@ -265,7 +265,7 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
                             if bad {
                                 Option.None
                             } else {
-                                Option.Some((tag, inner[open + 1..].clone(), line[eq + 1..].trim()))
+                                Option.Some((tag, inner[open + 1..].clone(), edm.core.space.trim(line[eq + 1..])))
                             }
                         }
                         .None => Option.None
@@ -293,13 +293,13 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
                     .Some(ws) => {
                         digest = line[0..ws].clone()
                         let rest = line[ws + 1..].clone()
-                        let rest = rest.trim_start()
+                        let rest = edm.core.space.trim_start(rest)
                         let name = if rest.starts_with("*") {
                             rest[1..].clone()
                         } else {
                             rest.clone()
                         }
-                        if name.trim().is_empty() {
+                        if edm.core.space.trim(name).is_empty() {
                             named = if alone { Option.Some(true) } else { Option.None }
                         } else {
                             named = names_this(name, names)
@@ -357,14 +357,14 @@ priv fn find_whitespace(s: str) -> Option<u64> {
 /// `sha-512`, `sha` for SHA-1, `md5`) and its value in base64; `None` for a
 /// hash EDM does not know or a value that is not that hash's length.
 pub fn header_digest(name: str, value: str) -> Option<Checksum> {
-    let algorithm = match ascii_lower(name.trim()) {
+    let algorithm = match ascii_lower(edm.core.space.trim(name)) {
         "sha-512" => Algorithm.Sha512
         "sha-256" => Algorithm.Sha256
         "sha" => Algorithm.Sha1
         "md5" => Algorithm.Md5
         _ => return Option.None
     }
-    let trimmed = value.trim()
+    let trimmed = edm.core.space.trim(value)
     let unpadded = trimmed.clone()
     while unpadded.ends_with("=") {
         unpadded = unpadded[0..unpadded.len() - 1].clone()
@@ -407,7 +407,7 @@ priv fn header_values(headers: Vec<(str, str)>, lower_name: str) -> str {
 /// not the file's. None is taken from an answer sent compressed.
 pub fn from_headers(headers: Vec<(str, str)>, whole: bool) -> Option<Checksum> {
     for (name, value) in headers {
-        if ascii_lower(name) == "content-encoding" && !std.text.eq_ignore_ascii_case(value.trim(), "identity") {
+        if ascii_lower(name) == "content-encoding" && !std.text.eq_ignore_ascii_case(edm.core.space.trim(value), "identity") {
             return Option.None
         }
     }
@@ -419,8 +419,8 @@ pub fn from_headers(headers: Vec<(str, str)>, whole: bool) -> Option<Checksum> {
                 let nm = member[0..eq].clone()
                 let raw = member[eq + 1..].clone()
                 let value = match find_byte(raw, 59) {
-                    .Some(semi) => raw[0..semi].trim()
-                    .None => raw.trim()
+                    .Some(semi) => edm.core.space.trim(raw[0..semi])
+                    .None => edm.core.space.trim(raw)
                 }
                 if value.starts_with(":") && value.ends_with(":") && value.len() >= 2 {
                     let inner = value[1..value.len() - 1].clone()

@@ -79,7 +79,7 @@ priv fn is_default_port(scheme: str, port: str) -> bool {
 /// A web or FTP address without the user and password it may carry; none
 /// for anything else (a magnet, a file on this computer).
 priv fn plain(address: str) -> Option<str> {
-    let trimmed = address.trim()
+    let trimmed = edm.core.space.trim(address)
     let at = find_str(trimmed, "://") ?? return Option.None
     let scheme = ascii_lower(trimmed[0..at].clone())
     if scheme != "http" && scheme != "https" && scheme != "ftp" && scheme != "ftps" {

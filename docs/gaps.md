@@ -291,10 +291,10 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 ### Phase 5 — Replace Rust `edm-core` internals
 
 - [~] Switch `edm-core` calls to Blood behind the ABI, crate by crate:
-  planner, row-state and WebDAV rules done behind the off-by-default `blood`
-  feature; it stays off because Blood cannot build for every system EDM ships on
+  the rules listed at the top of `docs/blood-migration.md` done behind the
+  off-by-default `blood` feature; it stays off because Blood cannot build for every system EDM ships on
 - [~] Differential parity fixtures shared by Rust and Blood tests for each
-  ported module: `scripts/blood-parity.sh` covers the three rules above
+  ported module: `scripts/blood-parity.sh` covers the rules above
 - [x] Keep `edm-connector`, `edm-media`, `edm-js`, `edm-torrent`,
   `edm-connector-torrent`, `edm-connector-video` behind FFI until each has a
   Blood replacement that passes parity

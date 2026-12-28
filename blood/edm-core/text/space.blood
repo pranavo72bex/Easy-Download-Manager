@@ -1,0 +1,54 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! White space as Rust's `str::trim` has it. Blood's own `trim` knows only the
+//! ASCII kinds, so a name copied from a page kept its no-break spaces.
+namespace edm.core.space
+
+/// Whether a code point is Unicode white space, as Rust's `char::is_whitespace` has it.
+pub fn is_space(c: u64) -> bool {
+    (c >= 9 && c <= 13) || c == 32 || c == 0x85 || c == 0xa0 || c == 0x1680
+        || (c >= 0x2000 && c <= 0x200a) || c == 0x2028 || c == 0x2029 || c == 0x202f
+        || c == 0x205f || c == 0x3000
+}
+
+/// Where the text of `s` starts and ends without the white space around it.
+fn bounds(s: str) -> (u64, u64) {
+    let start = s.len()
+    let end: u64 = 0
+    let i: u64 = 0
+    for c in s.chars() {
+        let from = i
+        i = i + 1
+        while i < s.len() && !s.is_char_boundary(i) {
+            i = i + 1
+        }
+        if !is_space(c.to_u64()) {
+            if start > from {
+                start = from
+            }
+            end = i
+        }
+    }
+    if end == 0 { (0u64, 0u64) } else { (start, end) }
+}
+
+/// `s` without the white space at both ends.
+pub fn trim(s: str) -> str {
+    let (start, end) = bounds(s)
+    s[start..end].clone()
+}
+
+/// `s` without the white space at its start.
+pub fn trim_start(s: str) -> str {
+    let (start, end) = bounds(s)
+    if end == 0 { "" } else { s[start..].clone() }
+}
+
+/// `s` without the white space at its end.
+pub fn trim_end(s: str) -> str {
+    let (_, end) = bounds(s)
+    s[0..end].clone()
+}

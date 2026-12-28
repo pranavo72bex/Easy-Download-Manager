@@ -6,8 +6,13 @@
 //! Rules answered by `blood/edm-core` through its C ABI (`abi/abi.blood`). The planner's
 //! are in `plan/blood.rs`.
 
+use crate::category::Category;
+use crate::checksum::{Algorithm, Checksum};
+use crate::ftp::Listed;
 use crate::queue::State;
+use crate::retry::RETRY_AFTER_MOST;
 use std::borrow::Cow;
+use std::time::Duration;
 
 extern "C" {
     fn edm_state_settled(state: u32) -> u32;
@@ -20,6 +25,18 @@ extern "C" {
         room: usize,
         out_len: *mut u64,
     ) -> u32;
+    fn edm_text(
+        rule: u32,
+        a: *const u8,
+        a_len: usize,
+        b: *const u8,
+        b_len: usize,
+        out: *mut u8,
+        room: usize,
+        out_len: *mut u64,
+    ) -> u32;
+    fn edm_retry_backoff(attempt: u32, asked: u32, asked_ms: u64) -> u64;
+    fn edm_disguised(name: *const u8, name_len: usize, head: *const u8, head_len: usize) -> u32;
 }
 
 fn kind(state: &State) -> u32 {
@@ -68,4 +85,210 @@ pub(crate) fn as_web(url: &str) -> Cow<'_, str> {
     assert_eq!(status, 0, "the Blood core refused a WebDAV address");
     out.truncate(said as usize);
     Cow::Owned(String::from_utf8_lossy(&out).into_owned())
+}
+
+/// The rules `edm_text` answers, by the number `abi.blood` knows each by.
+#[derive(Clone, Copy)]
+#[repr(u32)]
+enum Rule {
+    IsFtp = 1,
+    ReplyCode,
+    EpsvPort,
+    PasvPort,
+    NumberIn,
+    ParseMlsd,
+    ParseList,
+    MimeEssence,
+    ReservedOnWindows,
+    IsMetalink,
+    LocalName,
+    IsMeaningless,
+    TitleName,
+    Classify,
+    ByName,
+    PortableFolder,
+    Checksum,
+    HeaderDigest,
+    Minutes,
+}
+
+/// What `rule` answers for `a` and `b`; `None` where its answer is none (or no).
+fn text(rule: Rule, a: &str, b: &str) -> Option<String> {
+    // `:` grows to ` -` in a title, and a flag joins each listed name; the rest is fixed words.
+    let mut out = vec![0u8; 2 * a.len() + b.len() + 256];
+    let mut said = 0u64;
+    // SAFETY: every pointer is to a live local, passed with its own length, and none overlap.
+    let status = unsafe {
+        edm_text(
+            rule as u32,
+            a.as_ptr(),
+            a.len(),
+            b.as_ptr(),
+            b.len(),
+            out.as_mut_ptr(),
+            out.len(),
+            &mut said,
+        )
+    };
+    if status == 3 {
+        return None;
+    }
+    assert_eq!(status, 0, "the Blood core refused a text rule");
+    out.truncate(said as usize);
+    Some(String::from_utf8_lossy(&out).into_owned())
+}
+
+fn yes(rule: Rule, a: &str, b: &str) -> bool {
+    text(rule, a, b).is_some()
+}
+
+fn number<T: std::str::FromStr>(rule: Rule, a: &str) -> Option<T> {
+    text(rule, a, "")?.parse().ok()
+}
+
+pub(crate) fn is_ftp(url: &str) -> bool {
+    yes(Rule::IsFtp, url, "")
+}
+
+pub(crate) fn reply_code(line: &str) -> Option<(u16, bool)> {
+    let said = text(Rule::ReplyCode, line, "")?;
+    let last = said.ends_with(' ');
+    Some((said.trim_end_matches([' ', '-']).parse().ok()?, last))
+}
+
+pub(crate) fn epsv_port(reply: &str) -> Option<u16> {
+    number(Rule::EpsvPort, reply)
+}
+
+pub(crate) fn pasv_port(reply: &str) -> Option<u16> {
+    number(Rule::PasvPort, reply)
+}
+
+pub(crate) fn number_in(reply: &str) -> Option<u64> {
+    number(Rule::NumberIn, reply)
+}
+
+fn listed(rule: Rule, listing: &str) -> Vec<Listed> {
+    text(rule, listing, "")
+        .unwrap_or_default()
+        .split_terminator('\n')
+        .filter_map(|line| {
+            let folder = line.starts_with('d');
+            let name = line.get(1..)?.to_string();
+            Some(Listed { name, folder })
+        })
+        .collect()
+}
+
+pub(crate) fn parse_mlsd(listing: &str) -> Vec<Listed> {
+    listed(Rule::ParseMlsd, listing)
+}
+
+pub(crate) fn parse_list(listing: &str) -> Vec<Listed> {
+    listed(Rule::ParseList, listing)
+}
+
+pub(crate) fn mime_essence(content_type: Option<&str>) -> String {
+    text(Rule::MimeEssence, content_type.unwrap_or(""), "").unwrap_or_default()
+}
+
+pub(crate) fn reserved_on_windows(name: &str) -> bool {
+    yes(Rule::ReservedOnWindows, name, "")
+}
+
+pub(crate) fn is_metalink(url: &str, content_type: Option<&str>) -> bool {
+    yes(Rule::IsMetalink, url, content_type.unwrap_or(""))
+}
+
+pub(crate) fn local_name(raw: &str) -> String {
+    text(Rule::LocalName, raw, "").unwrap_or_default()
+}
+
+pub(crate) fn is_meaningless(name: &str) -> bool {
+    yes(Rule::IsMeaningless, name, "")
+}
+
+pub(crate) fn title_name(title: &str, extension: &str) -> Option<String> {
+    text(Rule::TitleName, title, extension)
+}
+
+fn category(rule: Rule, filename: &str, content_type: &str) -> Option<Category> {
+    let folder = text(rule, filename, content_type)?;
+    Category::ALL.into_iter().find(|c| c.folder() == folder)
+}
+
+pub(crate) fn classify(filename: &str, content_type: Option<&str>) -> Category {
+    category(Rule::Classify, filename, content_type.unwrap_or("")).unwrap_or(Category::Other)
+}
+
+pub(crate) fn by_name(filename: &str) -> Option<Category> {
+    category(Rule::ByName, filename, "")
+}
+
+pub(crate) fn portable_folder(name: &str) -> Result<(), &'static str> {
+    const WHY: [&str; 5] = [
+        "it is empty",
+        "it is not one folder",
+        "it holds a character Windows cannot use in a name: < > : \" | ? *",
+        "Windows cannot make a name ending in a dot",
+        "Windows keeps that name for a device",
+    ];
+    match text(Rule::PortableFolder, name, "") {
+        None => Ok(()),
+        Some(why) => Err(WHY
+            .into_iter()
+            .find(|known| *known == why)
+            .unwrap_or("it cannot be a folder's name")),
+    }
+}
+
+fn digest(rule: Rule, a: &str, b: &str) -> Option<Checksum> {
+    let said = text(rule, a, b)?;
+    let (name, expected) = said.split_once(' ')?;
+    let algorithm = [
+        Algorithm::Crc32,
+        Algorithm::Md5,
+        Algorithm::Sha1,
+        Algorithm::Sha256,
+        Algorithm::Sha512,
+    ]
+    .into_iter()
+    .find(|a| a.name() == name)?;
+    Some(Checksum {
+        algorithm,
+        expected: expected.to_string(),
+    })
+}
+
+pub(crate) fn checksum(written: &str) -> Option<Checksum> {
+    digest(Rule::Checksum, written, "")
+}
+
+pub(crate) fn header_digest(name: &str, value: &str) -> Option<Checksum> {
+    digest(Rule::HeaderDigest, name, value)
+}
+
+pub(crate) fn minutes(time: &str) -> Option<u32> {
+    number(Rule::Minutes, time)
+}
+
+pub(crate) fn disguised(name: &str, head: &[u8]) -> Option<&'static str> {
+    // SAFETY: a live string and slice, passed with their own lengths and only read.
+    let what = unsafe { edm_disguised(name.as_ptr(), name.len(), head.as_ptr(), head.len()) };
+    match what {
+        1 => Some("a Windows program"),
+        2 => Some("a Linux program"),
+        3 => Some("a macOS program"),
+        4 => Some("an Android app’s code"),
+        5 => Some("a script"),
+        _ => None,
+    }
+}
+
+pub(crate) fn backoff(attempt: u32, retry_after: Option<Duration>) -> Duration {
+    let asked = retry_after.map(|asked| asked.min(RETRY_AFTER_MOST).as_millis() as u64);
+    // SAFETY: takes and returns plain numbers.
+    Duration::from_millis(unsafe {
+        edm_retry_backoff(attempt, asked.is_some().into(), asked.unwrap_or(0))
+    })
 }

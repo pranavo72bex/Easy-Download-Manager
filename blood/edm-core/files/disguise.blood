@@ -99,11 +99,11 @@ priv fn not_programs() -> Vec<str> {
 /// The extension of a file name as `Path::extension` gives it: the part after
 /// the last `.` of the final path part, where there is a name before a dot.
 priv fn extension(name: str) -> Option<str> {
-    // Take the final path part after `/` or `\`.
+    // Take the final path part after `/`, as macOS and Linux part a path.
     let start = 0u64
     for i in 0..name.len() {
         let b = name.byte(i)
-        if b == 47 || b == 92 {
+        if b == 47 {
             start = i + 1
         }
     }

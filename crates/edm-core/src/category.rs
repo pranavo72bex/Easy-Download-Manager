@@ -144,6 +144,14 @@ const BY_EXTENSION: &[(&str, Category)] = &[
 /// URL with no extension at all, and putting all of it in `Other` defeats
 /// the feature for exactly the downloads people most want sorted.
 pub fn classify(filename: &str, content_type: Option<&str>) -> Category {
+    #[cfg(feature = "blood")]
+    return crate::blood::classify(filename, content_type);
+    #[cfg(not(feature = "blood"))]
+    classify_in_rust(filename, content_type)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn classify_in_rust(filename: &str, content_type: Option<&str>) -> Category {
     if let Some(category) = by_name(filename) {
         return category;
     }
@@ -173,6 +181,14 @@ pub fn classify(filename: &str, content_type: Option<&str>) -> Category {
 /// that does not say — none, `.php`, `.bin` — is placed by what the server
 /// says of it.
 pub fn by_name(filename: &str) -> Option<Category> {
+    #[cfg(feature = "blood")]
+    return crate::blood::by_name(filename);
+    #[cfg(not(feature = "blood"))]
+    by_name_in_rust(filename)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn by_name_in_rust(filename: &str) -> Option<Category> {
     let extension = extension_of(filename);
     BY_EXTENSION
         .iter()
@@ -253,6 +269,14 @@ pub fn one_folder(name: &str) -> bool {
 /// Windows, after the whole file had arrived. A name already saved
 /// that works here is kept ([`one_folder`]); this is not applied to it.
 pub fn portable_folder(name: &str) -> Result<(), &'static str> {
+    #[cfg(feature = "blood")]
+    return crate::blood::portable_folder(name);
+    #[cfg(not(feature = "blood"))]
+    portable_folder_in_rust(name)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn portable_folder_in_rust(name: &str) -> Result<(), &'static str> {
     let name = name.trim();
     if name.is_empty() {
         return Err("it is empty");

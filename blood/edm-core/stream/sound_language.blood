@@ -22,12 +22,12 @@ priv fn ascii_lower(s: str) -> str {
 
 /// Trims both ends (ASCII spaces).
 priv fn trim(s: str) -> str {
-    s.trim()
+    edm.core.space.trim(s)
 }
 
 /// The language tag to keep, if any: `None` for "original" or empty.
 pub fn normalize(tag: str) -> Option<str> {
-    let t = tag.trim()
+    let t = edm.core.space.trim(tag)
     if t.is_empty() {
         return Option.None
     }

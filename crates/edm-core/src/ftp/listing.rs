@@ -84,6 +84,14 @@ pub(super) const MAX_LISTING: usize = 4 * 1024 * 1024;
 
 /// An `MLSD` listing: `facts; name` a line, the type a fact.
 pub(super) fn parse_mlsd(text: &str) -> Vec<Listed> {
+    #[cfg(feature = "blood")]
+    return crate::blood::parse_mlsd(text);
+    #[cfg(not(feature = "blood"))]
+    parse_mlsd_in_rust(text)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn parse_mlsd_in_rust(text: &str) -> Vec<Listed> {
     text.lines()
         .filter_map(|line| {
             let (facts, name) = line.split_once(' ')?;
@@ -109,6 +117,14 @@ pub(super) fn parse_mlsd(text: &str) -> Vec<Listed> {
 /// A `LIST` listing as Unix servers write it (`drwxr-xr-x 2 u g 4096 Jan 1
 /// 00:00 name`) or Windows ones (`01-01-24 12:00AM <DIR> name`).
 pub(super) fn parse_list(text: &str) -> Vec<Listed> {
+    #[cfg(feature = "blood")]
+    return crate::blood::parse_list(text);
+    #[cfg(not(feature = "blood"))]
+    parse_list_in_rust(text)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn parse_list_in_rust(text: &str) -> Vec<Listed> {
     text.lines()
         .filter_map(|line| {
             let words: Vec<&str> = line.split_whitespace().collect();

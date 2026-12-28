@@ -397,7 +397,7 @@ pub fn redacted(move row: Row) -> Row {
 priv fn keep_nonempty(value: Option<str>) -> Option<str> {
     match value {
         .Some(text) => {
-            if text.trim().is_empty() {
+            if edm.core.space.trim(text).is_empty() {
                 Option.None
             } else {
                 Option.Some(text.clone())
@@ -411,7 +411,7 @@ priv fn keep_nonempty(value: Option<str>) -> Option<str> {
 priv fn sound_of(value: Option<str>) -> Option<str> {
     match value {
         .Some(raw) => {
-            let trimmed = raw.trim()
+            let trimmed = edm.core.space.trim(raw)
             if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
                 Option.Some(trimmed.clone())
             } else {
@@ -426,7 +426,7 @@ priv fn sound_of(value: Option<str>) -> Option<str> {
 /// before the row is put on the list. Request header filtering
 /// (`cookies::kept_headers`) and WebDAV address rewriting stay in Rust.
 pub fn apply_options(move row: Row, move with: AddOptions) -> Row {
-    row.referrer = with.referrer.trim().clone()
+    row.referrer = edm.core.space.trim(with.referrer).clone()
     row.speed_limit = with.speed_limit
     row.slices = with.slices
     row.description = with.description.clone()
@@ -440,7 +440,7 @@ pub fn apply_options(move row: Row, move with: AddOptions) -> Row {
         .Some(seconds) if seconds > 0 => Option.Some(seconds),
         _ => Option<u64>.None,
     }
-    row.cookies = with.cookies.trim().clone()
+    row.cookies = edm.core.space.trim(with.cookies).clone()
     row.headers = with.headers.clone()
     let signed_in = !row.cookies.is_empty() || row.headers.len() > 0
     row.cookies_once = with.cookies_once && signed_in

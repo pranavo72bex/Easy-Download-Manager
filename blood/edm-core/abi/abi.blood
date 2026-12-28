@@ -324,21 +324,136 @@ pub fn webdav_is_webdav(url: [u8]) -> u32 {
 
 /// Rewrites a WebDAV address to its web form. Writes the result (NUL-terminated)
 /// into `out` and its byte length (excluding NUL) into `out_len`. Returns 0 on
-/// success, 2 if the output buffer is too small.
+/// success, 1 if `url` is not UTF-8, 2 if the output buffer is too small.
 @export("edm_webdav_as_web")
 pub fn webdav_as_web(url: [u8], mut out: [u8], mut out_len: u64) -> u32 {
     let s = std.text.from_utf8_slice(url) ?? return 1u32
-    let result = edm.core.webdav.as_web(s)
-    let bytes = std.bytes.of_str(result)
+    write_text(edm.core.webdav.as_web(s), mut out, mut out_len)
+}
+
+/// Writes `text`, NUL-terminated, into `out` and its length (excluding NUL) into
+/// `out_len`. Returns 0, or 2 where `out` is too small.
+fn write_text(text: str, mut out: [u8], mut out_len: u64) -> u32 {
+    let bytes = std.bytes.of_str(text)
     if bytes.len() + 1 > out.len() {
         return 2u32
     }
-    let i = 0u64
-    while i < bytes.len() {
+    for i in 0..bytes.len() {
         out[i] = bytes[i]
-        i = i + 1
     }
     out[bytes.len()] = 0
     out_len = bytes.len()
     0u32
+}
+
+// ---------------------------------------------------------------------------
+// The text rules, through one export.
+// ---------------------------------------------------------------------------
+
+/// A yes or no as an answer: empty text, or none.
+fn yes(answer: bool) -> Option<str> {
+    if answer { Option.Some("") } else { Option.None }
+}
+
+/// A digest as an answer: `sha256 <hex>`.
+fn digest(found: Option<edm.core.checksum.Checksum>) -> Option<str> {
+    let sum = found ?? return Option.None
+    Option.Some("${sum.algorithm.name()} ${sum.expected}")
+}
+
+/// A folder's listing as an answer: a line each, `d` or `f` before the name.
+fn listing(entries: Vec<edm.core.ftp.Listed>) -> Option<str> {
+    let out = ""
+    for entry in entries {
+        out.push(if entry.folder { "d" } else { "f" })
+        out.push(entry.name)
+        out.push("\n")
+    }
+    Option.Some(out)
+}
+
+/// The FTP rules, 1 to 7.
+fn ftp_answer(rule: u32, a: str) -> Option<str> {
+    match rule {
+        1u32 => yes(edm.core.ftp.is_ftp(a))
+        2u32 => {
+            let (code, last) = edm.core.ftp.reply_code(a) ?? return Option.None
+            Option.Some(if last { "${code} " } else { "${code}-" })
+        }
+        3u32 => {
+            let port = edm.core.ftp.epsv_port(a) ?? return Option.None
+            Option.Some("${port}")
+        }
+        4u32 => {
+            let port = edm.core.ftp.pasv_port(a) ?? return Option.None
+            Option.Some("${port}")
+        }
+        5u32 => {
+            let number = edm.core.ftp.number_in(a) ?? return Option.None
+            Option.Some("${number}")
+        }
+        6u32 => listing(edm.core.ftp.parse_mlsd(a))
+        7u32 => listing(edm.core.ftp.parse_list(a))
+        _ => Option.None
+    }
+}
+
+/// The rules on names, types, digests and times, 8 to 19.
+fn name_answer(rule: u32, a: str, b: str) -> Option<str> {
+    match rule {
+        8u32 => Option.Some(edm.core.probe.mime_essence(Option.Some(a.clone())))
+        9u32 => yes(edm.core.probe.reserved_on_windows(a))
+        10u32 => yes(edm.core.metalink.is_metalink(a, Option.Some(b.clone())))
+        11u32 => Option.Some(edm.core.metalink.local_name(a))
+        12u32 => yes(edm.core.naming.is_meaningless(a))
+        13u32 => edm.core.naming.title_name(a, b)
+        14u32 => Option.Some(edm.core.category.classify(a, Option.Some(b.clone())).folder())
+        15u32 => {
+            let kind = edm.core.category.by_name(a) ?? return Option.None
+            Option.Some(kind.folder())
+        }
+        16u32 => edm.core.category.portable_folder(a)
+        17u32 => digest(edm.core.checksum.parse(a))
+        18u32 => digest(edm.core.checksum.header_digest(a, b))
+        19u32 => {
+            let minutes = edm.core.schedule.minutes(a) ?? return Option.None
+            Option.Some("${minutes}")
+        }
+        _ => Option.None
+    }
+}
+
+/// Answers text rule `rule` (numbered in `crates/edm-core/src/blood.rs`) for `a` and `b`.
+/// Writes the answer as [`webdav_as_web`] does. Returns 0 on success, 1 if either is not
+/// UTF-8, 2 if `out` is too small, 3 where the rule's answer is none.
+@export("edm_text")
+pub fn text_rule(rule: u32, a: [u8], b: [u8], mut out: [u8], mut out_len: u64) -> u32 {
+    let first = std.text.from_utf8_slice(a) ?? return 1u32
+    let second = std.text.from_utf8_slice(b) ?? return 1u32
+    let answer = if rule <= 7 { ftp_answer(rule, first) } else { name_answer(rule, first, second) }
+    let text = answer ?? return 3u32
+    write_text(text, mut out, mut out_len)
+}
+
+/// The wait before attempt `attempt`, in milliseconds. `asked_ms` is what the server
+/// asked for, where `asked` is not 0.
+@export("edm_retry_backoff")
+pub fn retry_backoff(attempt: u32, asked: u32, asked_ms: u64) -> u64 {
+    edm.core.retry.backoff(attempt, if asked == 0 { Option.None } else { Option.Some(asked_ms) })
+}
+
+/// What kind of program the file named `name` that begins with `head` is, where its name
+/// says otherwise: 1 Windows, 2 Linux, 3 macOS, 4 Android, 5 a script; 0 where nothing is
+/// disguised.
+@export("edm_disguised")
+pub fn disguised(name: [u8], head: [u8]) -> u32 {
+    let text = std.text.from_utf8_slice(name) ?? return 0u32
+    let what = edm.core.disguise.disguised(text, head) ?? return 0u32
+    match what {
+        "a Windows program" => 1u32
+        "a Linux program" => 2u32
+        "a macOS program" => 3u32
+        "an Android app’s code" => 4u32
+        _ => 5u32
+    }
 }

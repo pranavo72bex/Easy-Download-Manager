@@ -547,3 +547,11 @@ files. It does not:
   Scheduler and About besides Add URL. It shows sample rows, is not joined to the
   engine, and keeps nothing after it closes. What does nothing yet, and which
   systems Blood can build for, is in `docs/blood-migration.md`.
+- 2026-12-28, a title name cut between letters: a video named from a page title
+  over 120 bytes long stopped EDM's download with a crash where byte 120 fell
+  inside a letter of several bytes (Japanese, emoji). It is cut before that letter.
+- 2026-12-28, Blood migration: `--features blood` also runs the FTP reply and
+  listing rules, file types and categories, title names, digests, disguised
+  programs, scheduler times and the retry wait in Blood. Comparing the two found
+  the Blood versions wrong on white space other than a plain space and on several
+  names and FTP replies; they now answer as Rust does. Still off by default.

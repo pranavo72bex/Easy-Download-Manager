@@ -9,6 +9,7 @@
 use crate::plan::{pieces_in_rust as pieces, plan_in_rust as plan, Segment, MIN_SEGMENT};
 use crate::queue::State;
 use crate::webdav::{as_web_in_rust, is_webdav_in_rust};
+use crate::{category, checksum, disguise, ftp, metalink, naming, probe, retry, schedule};
 use std::ffi::{c_char, c_int, c_void, CString};
 
 const RTLD_NOW: c_int = 2;
@@ -50,6 +51,10 @@ type Cut = unsafe extern "C" fn(
 ) -> u32;
 type IsWebdav = unsafe extern "C" fn(*const u8, usize) -> u32;
 type AsWeb = unsafe extern "C" fn(*const u8, usize, *mut u8, usize, *mut u64) -> u32;
+type TextRule =
+    unsafe extern "C" fn(u32, *const u8, usize, *const u8, usize, *mut u8, usize, *mut u64) -> u32;
+type Backoff = unsafe extern "C" fn(u32, u32, u64) -> u64;
+type Disguised = unsafe extern "C" fn(*const u8, usize, *const u8, usize) -> u32;
 type Asks = unsafe extern "C" fn(u32) -> u32;
 
 fn symbol(library: *mut c_void, name: &str) -> *mut c_void {
@@ -194,4 +199,309 @@ fn blood_answers_as_rust_does() {
             "as_web: {url}"
         );
     }
+
+    // SAFETY: as above.
+    let (rule, backoff, disguised) = unsafe {
+        (
+            std::mem::transmute::<*mut c_void, TextRule>(symbol(library, "edm_text")),
+            std::mem::transmute::<*mut c_void, Backoff>(symbol(library, "edm_retry_backoff")),
+            std::mem::transmute::<*mut c_void, Disguised>(symbol(library, "edm_disguised")),
+        )
+    };
+    text_rules_agree(rule);
+
+    for attempt in (0..40).chain([u32::MAX]) {
+        for asked in [
+            None,
+            Some(0),
+            Some(1),
+            Some(700),
+            Some(20_000),
+            Some(60_000),
+        ] {
+            // SAFETY: takes and returns plain numbers.
+            let ms = unsafe { backoff(attempt, asked.is_some().into(), asked.unwrap_or(0)) };
+            let wait = |ms| std::time::Duration::from_millis(ms);
+            let rust = retry::backoff_in_rust(attempt, asked.map(wait));
+            assert_eq!(wait(ms), rust, "backoff: {attempt}, {asked:?}");
+        }
+    }
+
+    let kinds = [
+        None,
+        Some("a Windows program"),
+        Some("a Linux program"),
+        Some("a macOS program"),
+        Some("an Android app’s code"),
+        Some("a script"),
+    ];
+    let heads: [&[u8]; 9] = [
+        b"",
+        b"M",
+        b"MZ\x90\xff",
+        b"\x7fELF",
+        &[0xfe, 0xed, 0xfa, 0xce],
+        &[0xcf, 0xfa, 0xed, 0xfe, 7],
+        &[0xca, 0xfe, 0xba, 0xbe],
+        b"dex\n035",
+        b"#!/bin/sh",
+    ];
+    for name in NAMES {
+        for head in heads {
+            // SAFETY: a live string and slice, passed with their own lengths and only read.
+            let what = unsafe { disguised(name.as_ptr(), name.len(), head.as_ptr(), head.len()) };
+            assert_eq!(
+                kinds[what as usize],
+                disguise::disguised_in_rust(name, head),
+                "disguised: {name:?}, {head:?}"
+            );
+        }
+    }
+}
+
+/// File names, titles and folder names; the endings lists are added to these.
+const NAMES: &[&str] = &[
+    "",
+    " ",
+    ".",
+    "..",
+    " .. ",
+    ".bashrc",
+    ".jpg",
+    "a.",
+    "a.JPG",
+    "photo.jpg.exe",
+    "a\\b.jpg",
+    "x\\.pdf",
+    "日本.mp4",
+    "é.İ",
+    "setup.bin",
+    "My-Installer v2.bin",
+    "uninstall.bin",
+    "éinstall.bin",
+    "CON",
+    "con.tar.gz",
+    " nul ",
+    "NUL\u{a0}.txt",
+    "com¹",
+    "LPT9.",
+    "Docs: work",
+    "a\u{85}b",
+    "a\u{7f}b",
+    "\u{a0}work\u{3000}",
+    "work. ",
+    "a/b",
+    "video.mp4",
+    "VIDEO",
+    "0123.mp4",
+    "deadbeefdeadbeef.ts",
+    "3f2504e0-4f89-11d3-9a0c-0305e82c3301.mp4",
+    "aB3dE5gH7jK9.mp4",
+    "aB3dE5gH7jK9é.mp4",
+    "abcdefghijk1.mp4",
+    "ABCDEFGHIJK1.mp4",
+    "A film: part 1 / \"two\"",
+    "  many   spaces  ... ",
+    "?? .hidden",
+    "\u{1}  lead",
+    "a:",
+    "tab\there\t",
+    "aux.b",
+];
+
+/// FTP replies and listings, addresses, types, digests and times.
+const LINES: &[&str] = &[
+    "ftp://h/f",
+    "FTPS://h",
+    "ftp:/h",
+    "ftpé://h",
+    "ftps:/é",
+    "230 ok",
+    "230-more",
+    "230",
+    "23",
+    "+23 x",
+    "999 x",
+    "099 x",
+    "23é x",
+    "230x",
+    "213 1048576",
+    "213 +5 ",
+    "213 -5",
+    "213\u{a0}7",
+    "213 \u{a0}7\u{3000}",
+    "213 18446744073709551616",
+    "229 Entering Extended Passive Mode (|||6446|)",
+    "229 (||| 6446 |)",
+    "229 (|||+21|)",
+    "229 (|||65536|)",
+    "229 (éééé21é)",
+    "229 (ééé21é)",
+    "229 (日日日21日)",
+    "229 ()",
+    "229 (",
+    "229 (|||21",
+    "227 Entering Passive Mode (10,0,0,1,4,1)",
+    "227 10,0,0,1,4,1",
+    "227 (10,0,0,1,256,1)",
+    "227 (10,0,0,1,4)",
+    "227 (10,0,0,1,4,1,99999)",
+    "227 (99999,0,0,1,4,1)",
+    "22é1,2,3,4,5,6",
+    "227 (é1,2,3,4,5,6)",
+    "type=file;size=3; a b.txt\r\ntype=dir; sub\ntype=cdir; .\nType=DIR; é日",
+    "type =dir; a\ntype= dir; b\n;type=dir; c\ntype=dir;",
+    "type=a=b; x\nsize=1;type=file; y\n\ntype=file;  z",
+    "drwxr-xr-x 2 u g 4096 Jan 1 00:00 sub\n-rw-r--r-- 1 u g 9 Jan 1 00:00 a  b.txt",
+    "lrwxrwxrwx 1 u g 9 Jan 1 00:00 link -> target\ndrwxr-xr-x 2 u g 4096 Jan 1 00:00 ..",
+    "-rw-r--r--\u{a0}1 u\u{3000}g 9 Jan 1 00:00 é\u{2003}x",
+    "01-01-24  12:00AM  <DIR>  My Files\r\n01-01-24 12:00AM 12 f.txt\r\ntotal 8",
+    "-rw-r--r-- 1 u g 9 Jan 1 00:00 ",
+    "http://h/f.meta4?x#y",
+    "http://h/f.METALINK",
+    "http://h/f?a=.meta4",
+    "application/Metalink4+xml; charset=utf-8",
+    "metalink:file",
+    "a:b:File",
+    "Video/MP4 ; x=y",
+    "audio",
+    "image/png",
+    "\u{a0}text/html\u{a0};",
+    "sha-256",
+    " SHA ",
+    "md5",
+    "sha-512",
+    "1B2M2Y8AsgTpgAmY7PhCfg==",
+    "1B2M2Y8AsgTpgAmY7PhCfh==",
+    "1B2M2Y8AsgTpgAmY7PhCfg",
+    "1B2M2Y8AsgTp\ngAmY7PhCfg==",
+    "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+    "2jmj7l5rSw0yVb/vlWAYkK/YBwk=",
+    "d41d8cd98f00b204e9800998ecf8427e",
+    "MD5: D41D8CD98F00B204E9800998ECF8427E",
+    "sha256=d41d8cd98f00b204e9800998ecf8427e",
+    "crc:00000000",
+    "crc32=0000000g",
+    "x:00000000",
+    "md5:\u{a0}d41d8cd98f00b204e9800998ecf8427e\u{3000}",
+    ":00000000",
+    "sha1=da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "09:30",
+    " 9 : 5 ",
+    "+9:+5",
+    "24:00",
+    "23:60",
+    "9",
+    "9:5:1",
+    "\u{3000}9:05",
+    "-1:00",
+];
+
+/// Every ending either table of `category` or `disguise` could hold, and some neither does.
+const ENDINGS: &str = "mp4 mkv avi mov wmv flv webm m4v mpg mpeg 3gp ts mp3 flac wav aac ogg m4a wma \
+    opus aiff alac pdf doc docx xls xlsx ppt pptx txt rtf odt ods odp epub mobi csv md exe msi dmg \
+    pkg deb rpm appimage apk run snap flatpak zip rar 7z tar gz bz2 xz zst iso tgz cab jpg jpeg png \
+    gif bmp svg webp tif tiff heic avif ico bin php js torrent m3u8";
+
+/// Every rule behind `edm_text`, each text against each. The numbers are `Rule`'s, in `blood.rs`.
+fn text_rules_agree(blood: TextRule) {
+    let mut texts: Vec<String> = NAMES
+        .iter()
+        .chain(LINES)
+        .map(|t| (*t).to_string())
+        .collect();
+    texts.extend(ENDINGS.split_whitespace().map(|e| format!("a.{e}")));
+    // A long title, with letters of one to four bytes and a space around byte 120.
+    for letter in ["x", "é", "日", "🎬"] {
+        for before in 114..122 {
+            let head = "a".repeat(before);
+            texts.push(format!("{head}{}", letter.repeat(9)));
+            texts.push(format!("{head} {}", letter.repeat(9)));
+            texts.push(format!("one two. {head}{}", letter.repeat(9)));
+        }
+    }
+    let seconds = [
+        "",
+        "mp4",
+        "é",
+        "video/mp4",
+        "AUDIO/x;y",
+        "image/png",
+        "text/html",
+        "application/metalink+xml",
+    ];
+
+    let yes = |answer: bool| answer.then(String::new);
+    let digest = |found: Option<checksum::Checksum>| {
+        found.map(|c| format!("{} {}", c.algorithm.name(), c.expected))
+    };
+    let listing = |entries: Vec<ftp::Listed>| {
+        let line = |e: &ftp::Listed| format!("{}{}\n", if e.folder { 'd' } else { 'f' }, e.name);
+        Some(entries.iter().map(line).collect::<String>())
+    };
+    let rust = |rule: u32, a: &str, b: &str| -> Option<String> {
+        match rule {
+            1 => yes(ftp::is_ftp_in_rust(a)),
+            2 => ftp::reply_code_in_rust(a)
+                .map(|(code, last)| format!("{code}{}", if last { ' ' } else { '-' })),
+            3 => ftp::epsv_port_in_rust(a).map(|n| n.to_string()),
+            4 => ftp::pasv_port_in_rust(a).map(|n| n.to_string()),
+            5 => ftp::number_in_in_rust(a).map(|n| n.to_string()),
+            6 => listing(ftp::parse_mlsd_in_rust(a)),
+            7 => listing(ftp::parse_list_in_rust(a)),
+            8 => Some(probe::mime_essence_in_rust(Some(a))),
+            9 => yes(probe::reserved_on_windows_in_rust(a)),
+            10 => yes(metalink::is_metalink_in_rust(a, Some(b))),
+            11 => Some(metalink::local_name_in_rust(a)),
+            12 => yes(naming::is_meaningless_in_rust(a)),
+            13 => naming::title_name_in_rust(a, b),
+            14 => Some(category::classify_in_rust(a, Some(b)).folder().to_string()),
+            15 => category::by_name_in_rust(a).map(|c| c.folder().to_string()),
+            16 => category::portable_folder_in_rust(a)
+                .err()
+                .map(str::to_string),
+            17 => digest(checksum::Checksum::parse_in_rust(a)),
+            18 => digest(checksum::header_digest_in_rust(a, b)),
+            _ => schedule::minutes_in_rust(a).map(|n| n.to_string()),
+        }
+    };
+    let mut wrong = Vec::new();
+    let mut compare = |rule: u32, a: &str, b: &str| {
+        let mut out = vec![0u8; 2 * a.len() + b.len() + 256];
+        let mut said = 0u64;
+        // SAFETY: every pointer is to a live local, passed with its own length, and none overlap.
+        let status = unsafe {
+            blood(
+                rule,
+                a.as_ptr(),
+                a.len(),
+                b.as_ptr(),
+                b.len(),
+                out.as_mut_ptr(),
+                out.len(),
+                &mut said,
+            )
+        };
+        let answer = match status {
+            0 => Some(String::from_utf8_lossy(&out[..said as usize]).into_owned()),
+            3 => None,
+            _ => Some(format!("status {status}")),
+        };
+        let expected = rust(rule, a, b);
+        if answer != expected {
+            wrong.push(format!(
+                "rule {rule}, {a:?}, {b:?}: Blood {answer:?}, Rust {expected:?}"
+            ));
+        }
+    };
+    for a in &texts {
+        for rule in 1..=19 {
+            match rule {
+                10 | 13 | 14 => seconds.iter().for_each(|b| compare(rule, a, b)),
+                18 => LINES.iter().for_each(|b| compare(rule, a, b)),
+                _ => compare(rule, a, ""),
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

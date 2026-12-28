@@ -31,12 +31,12 @@ pub fn is_time(text: str) -> bool {
 
 /// Minutes past local midnight, or `None` if that is not a time.
 pub fn minutes(text: str) -> Option<u32> {
-    let parts = text.trim().split(":")
+    let parts = edm.core.space.trim(text).split(":")
     if parts.len() != 2 {
         return Option.None
     }
-    let h = std.num.parse_u32(parts[0].trim()) ?? return Option.None
-    let m = std.num.parse_u32(parts[1].trim()) ?? return Option.None
+    let h = std.num.parse_u32(edm.core.space.trim(parts[0])) ?? return Option.None
+    let m = std.num.parse_u32(edm.core.space.trim(parts[1])) ?? return Option.None
     if h >= 24 || m >= 60 {
         return Option.None
     }
@@ -56,7 +56,7 @@ pub fn days_from_ce(y: i32, month: u8, day: u8) -> i64 {
 
 /// Parses `YYYY-MM-DD HH:MM` into ((year, month, day), hour, minute).
 pub fn ymd_hm(s: str) -> Option<((i32, u8, u8), u32, u32)> {
-    let t = s.trim()
+    let t = edm.core.space.trim(s)
     let sp = t.split(" ")
     if sp.len() != 2 {
         return Option.None

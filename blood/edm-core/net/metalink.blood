@@ -59,10 +59,13 @@ pub fn is_metalink(url: str, content_type: Option<str>) -> bool {
 /// Namespaced documents are common, and `metalink:file` is still a file.
 pub fn local_name(raw: str) -> str {
     let lower = ascii_lower(raw)
-    match find_byte(lower, 58) {
-        .Some(colon) => lower[colon + 1..].clone()
-        .None => lower
+    let start: u64 = 0
+    for i in 0..lower.len() {
+        if lower.byte(i) == 58 {
+            start = i + 1
+        }
     }
+    lower[start..].clone()
 }
 
 /// An integer in decimal, or None where it is not one.
@@ -106,7 +109,7 @@ pub fn rank_of(priority: Option<str>, preference: Option<str>) -> i64 {
 
 /// Whether EDM can fetch a mirror: HTTP or HTTPS only.
 pub fn usable(url: str) -> bool {
-    let lower = ascii_lower(url.trim())
+    let lower = ascii_lower(edm.core.space.trim(url))
     lower.starts_with("http://") || lower.starts_with("https://")
 }
 
@@ -120,7 +123,7 @@ pub fn hash_from(named: str, body: str) -> Option<edm.core.checksum.Checksum> {
             std.text.push_char(mut cleaned, std.text.Char(c))
         }
     }
-    let name = ascii_lower(named.trim()).replace("-", "")
+    let name = ascii_lower(edm.core.space.trim(named)).replace("-", "")
     match edm.core.checksum.parse("${name}:${cleaned}") {
         .Some(found) => Option.Some(found)
         .None => edm.core.checksum.parse(cleaned)

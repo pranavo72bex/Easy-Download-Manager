@@ -69,6 +69,17 @@ priv fn find_byte(s: str, needle: u8) -> Option<u64> {
     Option.None
 }
 
+/// Byte index of the last occurrence of `needle`, if any.
+priv fn rfind_byte(s: str, needle: u8) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
 /// The stem of `name`: the part before its last `.`.
 priv fn stem_of(name: str) -> str {
     match last_dot(name) {
@@ -183,11 +194,11 @@ priv fn reserved(stem: str) -> bool {
 
 /// Builds a safe file name from a page title and a file extension.
 pub fn title_name(title: str, extension: str) -> Option<str> {
-    let s = title.trim().replace(":", " -")
+    let s = edm.core.space.trim(title).replace(":", " -")
     let filtered = ""
     for c in s.chars() {
         let forbidden = c == 92 || c == 47 || c == 42 || c == 63 || c == 34 || c == 60 || c == 62 || c == 124
-        let control = c < 32 || c == 127
+        let control = c < 32 || (c >= 127 && c < 160)
         if !control && !forbidden {
             std.text.push_char(mut filtered, std.text.Char(c))
         }
@@ -205,11 +216,10 @@ pub fn title_name(title: str, extension: str) -> Option<str> {
             last_space = false
         }
     }
-    let trimmed = out.trim()
-    let trimmed = trim_end_matches_in(trimmed, ". ")
+    let trimmed = trim_end_matches_in(out, ". ")
     let final = if trimmed.len() > 120 {
         let cut = trimmed[0..trimmed.floor_char_boundary(120)]
-        match find_byte(cut, 32) {
+        match rfind_byte(cut, 32) {
             .Some(pos) => {
                 let head = cut[0..pos].clone()
                 trim_end_matches_in(head, ". ")

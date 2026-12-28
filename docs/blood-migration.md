@@ -1,9 +1,12 @@
 # Rust to Blood migration: crate map, C ABI, Phase 1
 
 Status: Phase 1 and Phase 2 core scaffold, plus UI layout Phase 1. Rust
-remains the shipping implementation: `edm-core` calls Blood for the planner,
-the row-state rules and the WebDAV rules only when built with its `blood`
-feature, which is off by default. The browser extension is untouched.
+remains the shipping implementation: `edm-core` calls Blood only when built
+with its `blood` feature, which is off by default. With it on, Blood answers
+for the planner, row states, WebDAV addresses, FTP replies and listings, file
+types and categories, Windows' reserved names, metalink names, names made from
+titles, written and header digests, disguised programs, scheduler times and the
+wait between retries. The browser extension is untouched.
 
 ## 1. Crate map
 
@@ -307,6 +310,7 @@ per domain, each test file beside its source. Namespaces stay flat
 | `files/` | names, paths, categories, checksum, disguise, mark of the web |
 | `stream/` | HLS, DASH, sound language |
 | `layout/` | the window's layout numbers |
+| `text/` | white space, as Rust's `trim` has it |
 
 Files:
 
@@ -449,6 +453,13 @@ and WebDAV address answers with this crate's own, over sizes around every bounda
 and beyond, resumable and not. State transitions have no single Rust function
 to compare with (they live in `queue/actions.rs`, `adopt.rs` and `runner.rs`),
 so `queue/state_tests.blood` alone covers them.
+
+The rules that read and write text share one export, `edm_text`, numbered by
+`Rule` in `crates/edm-core/src/blood.rs`. Each is compared over the same list of
+names, titles, replies, digests and times, with letters of two to four bytes and
+white space other than a plain space among them. Ported to Blood but not called
+yet: the HLS and DASH readers, sound languages, the ledger, seams, progress, the
+plan record, saved rows, the queue, quotas, paths, checksum lists and layout.
 
 ### Benchmark suite
 

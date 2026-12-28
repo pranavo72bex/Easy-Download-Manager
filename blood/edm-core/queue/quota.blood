@@ -117,7 +117,7 @@ pub fn Meter.kept(m: Meter) -> str {
 
 /// Reads a decimal number, as Rust's `str::parse::<u64>` does.
 priv fn parse_number(text: str) -> Option<u64> {
-    let trimmed = text.trim()
+    let trimmed = edm.core.space.trim(text)
     let digits = if trimmed.starts_with("+") {
         trimmed[1..].clone()
     } else {
@@ -144,7 +144,7 @@ pub fn Meter.restore(mut m: Meter, text: str) {
     let words = text.split(" ")
     let items: Vec<str> = Vec.new<str>()
     for word in words {
-        let trimmed = word.trim()
+        let trimmed = edm.core.space.trim(word)
         if !trimmed.is_empty() {
             items.push(trimmed.clone())
         }
