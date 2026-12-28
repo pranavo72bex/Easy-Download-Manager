@@ -1,0 +1,157 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! EDM's own icons, drawn from the same path data as `assets/icons/*.svg`
+//! (24 x 24, round strokes; circles and rectangles written as paths).
+
+namespace edm.ui.icon
+
+pub const PLACE_ALL: str = "M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 15.5v2.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-2.5"
+pub const PLACE_UNFINISHED: str = "M3 12a9.0 9.0 0 1 0 18 0a9.0 9.0 0 1 0 -18 0M12 7.5V12l3 2"
+pub const PLACE_FINISHED: str = "M3 12a9.0 9.0 0 1 0 18 0a9.0 9.0 0 1 0 -18 0M8 12.25l2.75 2.75L16.25 9.5"
+pub const PLACE_QUEUE: str = "M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"
+pub const PLACE_TORRENTS: str = "M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4"
+pub const KIND_VIDEOS: str = "M5.5 5h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5zM10 9.25v5.5l4.75-2.75z"
+pub const KIND_ARCHIVES: str = "M4.5 4h15a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-15a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5zM5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"
+pub const KIND_AUDIO: str = "M9 17.5V6l10-2v11.5M4 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M14 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"
+pub const KIND_DOCUMENTS: str = "M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5zM13.5 3v5.5H19M9 13h6M9 16.5h4"
+pub const OPTIONS: str = "M19.06 10.60 L19.18 11.49 L21.40 12.07 L21.23 13.76 L18.94 13.90 L17.99 16.00 L17.44 16.72 L18.59 18.70 L17.28 19.77 L15.57 18.25 L13.40 19.06 L12.51 19.18 L11.93 21.40 L10.24 21.23 L10.10 18.94 L8.00 17.99 L7.28 17.44 L5.30 18.59 L4.23 17.28 L5.75 15.57 L4.94 13.40 L4.82 12.51 L2.60 11.93 L2.77 10.24 L5.06 10.10 L6.01 8.00 L6.56 7.28 L5.41 5.30 L6.72 4.23 L8.43 5.75 L10.60 4.94 L11.49 4.82 L12.07 2.60 L13.76 2.77 L13.90 5.06 L16.00 6.01 L16.72 6.56 L18.70 5.41 L19.77 6.72 L18.25 8.43ZM9.25 12a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0"
+pub const SIDEBAR: str = "M6 4h12a3.0 3.0 0 0 1 3.0 3.0v10a3.0 3.0 0 0 1 -3.0 3.0h-12a3.0 3.0 0 0 1 -3.0 -3.0v-10a3.0 3.0 0 0 1 3.0 -3.0zM9.5 4v16"
+pub const SEARCH: str = "M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M20 20l-4.25-4.25"
+pub const PLUS: str = "M12 5v14M5 12h14"
+pub const RESUME: str = "M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6z"
+pub const STOP: str = "M7.75 5h1a1.25 1.25 0 0 1 1.25 1.25v11.5a1.25 1.25 0 0 1 -1.25 1.25h-1a1.25 1.25 0 0 1 -1.25 -1.25v-11.5a1.25 1.25 0 0 1 1.25 -1.25zM15.25 5h1a1.25 1.25 0 0 1 1.25 1.25v11.5a1.25 1.25 0 0 1 -1.25 1.25h-1a1.25 1.25 0 0 1 -1.25 -1.25v-11.5a1.25 1.25 0 0 1 1.25 -1.25z"
+pub const DELETE: str = "M4 7h16M9.5 7V5.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V7M6 7l.9 12.1a2 2 0 0 0 2 1.9h6.2a2 2 0 0 0 2-1.9L18 7M10 11v5.5M14 11v5.5"
+pub const MENU: str = "M4 7h16M4 12h16M4 17h16"
+pub const OPEN: str = "M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"
+pub const CHEVRON_UP_DOWN: str = "M8 9.5l4-4 4 4M8 14.5l4 4 4-4"
+pub const CLOSE: str = "M6.5 6.5l11 11M17.5 6.5l-11 11"
+pub const MORE: str = "M5.5 12h.01M12 12h.01M18.5 12h.01"
+pub const MORE_VERTICAL: str = "M12 5.5h.01M12 12h.01M12 18.5h.01"
+pub const ALERT: str = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7.5v5M12 16.25h.01"
+pub const DOT: str = "M12 12h.01"
+
+/// The stroke of every icon in `assets/icons`, in the icon's own 24 units.
+pub const LINE: f32 = 1.75
+/// The stroke that turns a zero-length line into one of the "more" dots.
+pub const DOTS: f32 = 3.2
+
+@derive(Copy) struct Reader { at: u64 = 0u64 }
+
+priv fn is_number(b: u8) -> bool { (b >= 48u8 && b <= 57u8) || b == 45u8 || b == 46u8 }
+
+/// The next number, or none where a command letter or the end comes next. "1.52.85" is two.
+priv fn Reader.number(mut r: Reader, d: str) -> Option<f32> {
+    while r.at < d.len() && (d.byte(r.at) == 32u8 || d.byte(r.at) == 44u8) { r.at += 1u64 }
+    if r.at >= d.len() || !is_number(d.byte(r.at)) { return .None }
+    let negative = d.byte(r.at) == 45u8
+    if negative { r.at += 1u64 }
+    let value: f32 = 0.0
+    let place: f32 = 0.0
+    while r.at < d.len() {
+        let b = d.byte(r.at)
+        if b == 46u8 {
+            if place > 0.0 { break }
+            place = 1.0
+        } else if b >= 48u8 && b <= 57u8 {
+            let digit = (b - 48u8).to_f32()
+            if place > 0.0 {
+                place = place / 10.0
+                value = value + digit * place
+            } else { value = value * 10.0 + digit }
+        } else { break }
+        r.at += 1u64
+    }
+    .Some(if negative { 0.0 - value } else { value })
+}
+
+/// Lines along an SVG arc of one radius, from `a` to `b`.
+priv fn arc(mut c: ui.canvas.Ctx, a: ui.canvas.Pt, b: ui.canvas.Pt, radius: f32, large: bool, sweep: bool, k: f32, st: ui.canvas.StrokeStyle) {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let far = std.f32.sqrt(dx * dx + dy * dy)
+    if far == 0.0 { return }
+    let r = if radius * 2.0 < far { far / 2.0 } else { radius }
+    let off = std.f32.sqrt(r * r - far * far / 4.0) / far * (if large == sweep { -1.0 } else { 1.0 })
+    let cx = (a.x + b.x) / 2.0 - dy * off
+    let cy = (a.y + b.y) / 2.0 + dx * off
+    let from = std.f32.atan2(a.y - cy, a.x - cx)
+    let turn = std.f32.atan2(b.y - cy, b.x - cx) - from
+    let full: f32 = 6.2831855
+    if sweep && turn < 0.0 { turn = turn + full }
+    if !sweep && turn > 0.0 { turn = turn - full }
+    let last = a
+    for i in 1..=12 {
+        let at = from + turn * i.to_f32() / 12.0
+        let next = ui.canvas.Pt.new(cx + r * std.f32.cos(at), cy + r * std.f32.sin(at))
+        c.line(ui.canvas.Pt.new(last.x * k, last.y * k), ui.canvas.Pt.new(next.x * k, next.y * k), st)
+        last = next
+    }
+}
+
+/// Draws path data `d` into `c`, `side` points wide. Reads the commands the icons use:
+/// M L H V A Z, either case. Anything else ends the drawing.
+pub fn paint(mut c: ui.canvas.Ctx, d: str, side: f32, width: f32, ink: ui.Color) {
+    let k = side / 24.0
+    let st = ui.canvas.StrokeStyle { width: width * k, ink, caps: ui.CAP_ROUND }
+    let r = Reader {}
+    let at = ui.canvas.Pt.new(0.0, 0.0)
+    let start = at
+    let cmd = 0u8
+    while r.at < d.len() {
+        if d.byte(r.at) == 32u8 { r.at += 1u64 ; continue }
+        if !is_number(d.byte(r.at)) {
+            cmd = d.byte(r.at)
+            r.at += 1u64
+        }
+        let relative = cmd >= 97u8
+        let ox: f32 = if relative { at.x } else { 0.0 }
+        let oy: f32 = if relative { at.y } else { 0.0 }
+        let upper = if relative { cmd - 32u8 } else { cmd }
+        let to = at
+        if upper == 90u8 {
+            to = start
+        } else if upper == 72u8 {
+            let .Some(x) = r.number(d) else { return }
+            to = ui.canvas.Pt.new(ox + x, at.y)
+        } else if upper == 86u8 {
+            let .Some(y) = r.number(d) else { return }
+            to = ui.canvas.Pt.new(at.x, oy + y)
+        } else if upper == 77u8 || upper == 76u8 || upper == 65u8 {
+            let radius: f32 = 0.0
+            let large = false
+            let sweep = false
+            if upper == 65u8 {
+                radius = r.number(d) ?? 0.0
+                let _ = r.number(d)
+                let _ = r.number(d)
+                large = (r.number(d) ?? 0.0) != 0.0
+                sweep = (r.number(d) ?? 0.0) != 0.0
+            }
+            let .Some(x) = r.number(d) else { return }
+            let .Some(y) = r.number(d) else { return }
+            to = ui.canvas.Pt.new(ox + x, oy + y)
+            if upper == 65u8 {
+                arc(mut c, at, to, radius, large, sweep, k, st)
+                at = to
+                continue
+            }
+            if upper == 77u8 {
+                at = to
+                start = to
+                cmd = if relative { 108u8 } else { 76u8 }
+                continue
+            }
+        } else { return }
+        c.line(ui.canvas.Pt.new(at.x * k, at.y * k), ui.canvas.Pt.new(to.x * k, to.y * k), st)
+        at = to
+    }
+}
+
+/// An icon as a decorative leaf: whatever holds it carries the name a screen reader says.
+pub fn draw<Msg>(mut v: ui.View<Msg>, key: str, path: str, side: f32, ink: ui.Color, width: f32 = LINE) {
+    v.canvas_static(key, ui.Size { w: side, h: side }) { mut c => paint(mut c, path, side, width, ink) }
+    v.decorative()
+}

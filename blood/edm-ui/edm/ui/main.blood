@@ -3,11 +3,10 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Blood port of the EDM desktop main window, drawn with `pkg/ui`.
-//!
-//! Matches the Rust GPUI shell: title bar, places sidebar, downloads table
-//! with proper columns, status bar. Uses the same layout numbers from
-//! `edm.core.layout`.
+//! EDM's main window in Blood, drawn with `pkg/ui` to match the pictures in `docs/`:
+//! `screenshot-dark.png`, `screenshot.png`, `addurl-dark.png` and, below
+//! `NARROW_BELOW`, `phone.png`. It runs on made-up rows: it is not joined to the
+//! engine yet (`docs/blood-migration.md`).
 
 namespace edm.ui
 
@@ -15,194 +14,660 @@ namespace edm.ui
     PickPlace { ix: u64 }
     SearchChanged { text: str }
     PickDownload { id: u64 }
+    /// A row's own button: pause, resume or try again.
+    RowAction { id: u64 }
+    Resume
+    Pause
+    Delete
+    HideNotice
+    RetryAll
+    OpenAdd
+    CloseAdd
+    AddressChanged { text: str }
+    ToggleSignIn
+    AddDownload
 }
+
+@derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document }
 
 pub struct Entry {
     pub id: u64
     pub name: str
-    pub size: str
-    pub status: str
-    pub time_left: str
-    pub rate: str
-    pub kind: str
-    pub progress: f32
+    pub kind: Kind
+    pub state: edm.core.state.State
+    pub size: str = "—"
+    /// "10% · 1.4 MB/s" while it runs.
+    pub going: str = ""
+    pub time_left: str = ""
+    /// Of 1000.
+    pub done: u64 = 0u64
 }
 
 pub struct State {
+    light: bool = false
     selected_place: u64 = 0u64
     search: str = ""
     selected: Option<u64> = Option.None
     downloads: Vec<Entry> = Vec.new<Entry>()
+    /// "1.4 MB/s", all running downloads together.
+    rate: str = ""
+    free: str = ""
+    connections: u64 = 32u64
+    notice_hidden: bool = false
+    adding: bool = false
+    address: str = ""
+    sign_in: bool = false
 }
 
-priv const PLACES: [str; 6] = [
-    "Downloads", "Completed", "Unfinished", "Videos", "Torrents", "Trash"
-]
+pub const ALL: u64 = 0u64
+pub const VIDEOS: u64 = 1u64
+pub const ARCHIVES: u64 = 2u64
+pub const UNFINISHED: u64 = 3u64
+pub const FINISHED: u64 = 4u64
+pub const QUEUE: u64 = 5u64
 
-fn sample_downloads() -> Vec<Entry> {
+const TITLE_BAR: f32 = 38.0
+const TOOLBAR: f32 = 52.0
+const RAIL: f32 = 52.0
+const NOTICE: f32 = 36.0
+const ROW: f32 = 54.0
+const STATUS_BAR: f32 = 36.0
+const TEXT: f32 = 13.0
+const SMALL: f32 = 11.5
+/// The name column at its least, and a row's margins.
+const NAME_AND_GAPS: f32 = 188.0
+/// Between the words of Size and Status; the columns' own widths hold it.
+const STATUS_GAP: f32 = 17.0
+const SLICE_COLUMNS: u64 = 16u64
+
+pub fn place_name(ix: u64) -> str {
+    match ix { 0 => "All downloads", 1 => "Videos", 2 => "Archives", 3 => "Unfinished", 4 => "Finished", _ => "Queue" }
+}
+
+priv fn place_icon(ix: u64) -> str {
+    match ix {
+        0 => edm.ui.icon.PLACE_ALL
+        1 => edm.ui.icon.KIND_VIDEOS
+        2 => edm.ui.icon.KIND_ARCHIVES
+        3 => edm.ui.icon.PLACE_UNFINISHED
+        4 => edm.ui.icon.PLACE_FINISHED
+        _ => edm.ui.icon.PLACE_QUEUE
+    }
+}
+
+priv fn kind_icon(kind: Kind) -> str {
+    match kind {
+        .Video => edm.ui.icon.KIND_VIDEOS
+        .Archive => edm.ui.icon.KIND_ARCHIVES
+        .Audio => edm.ui.icon.KIND_AUDIO
+        .Document => edm.ui.icon.KIND_DOCUMENTS
+    }
+}
+
+priv fn kind_of(name: str) -> Kind {
+    let n = std.text.ascii_lower_str(name)
+    if n.ends_with(".mp4") || n.ends_with(".mkv") || n.ends_with(".webm") || n.ends_with(".mov") { return .Video }
+    if n.ends_with(".mp3") || n.ends_with(".flac") || n.ends_with(".m4a") || n.ends_with(".wav") { return .Audio }
+    if n.ends_with(".zip") || n.ends_with(".iso") || n.ends_with(".7z") || n.ends_with(".gz") { return .Archive }
+    .Document
+}
+
+/// The rows of `docs/screenshot-dark.png`.
+pub fn sample_downloads() -> Vec<Entry> {
     let rows = Vec.new<Entry>()
-    rows.push(Entry { id: 1, name: "Ubuntu-24.04-desktop-amd64.iso", size: "2.4 GB", status: "Downloading", time_left: "12:04", rate: "3.1 MB/s", kind: "archive", progress: 0.37 })
-    rows.push(Entry { id: 2, name: "EDM-setup-0.9.12.msi", size: "48 MB", status: "Paused", time_left: "—", rate: "—", kind: "program", progress: 0.62 })
-    rows.push(Entry { id: 3, name: "sample-video.mp4", size: "780 MB", status: "Completed", time_left: "—", rate: "—", kind: "video", progress: 1.0 })
+    rows.push(Entry { id: 1, name: "gone.iso", kind: .Archive, state: .Failed("Link no longer works") })
+    rows.push(Entry { id: 2, name: "later.mkv", kind: .Video, state: .Queued })
+    rows.push(Entry { id: 3, name: "large.iso", kind: .Archive, state: .Running, size: "50.3 MB", going: "10% · 1.4 MB/s", time_left: "46s", done: 100 })
+    rows.push(Entry { id: 4, name: "file.zip", kind: .Archive, state: .Completed, size: "262.1 KB", done: 1000 })
     rows
 }
 
-pub fn draw(s: State, mut v: ui.View<Msg>) {
-    let t = ui.Theme.light()
-    let sidebar_w = edm.core.layout.SIDEBAR_WIDTH.default_width
-    let header_h = edm.core.layout.HEADER_HEIGHT
+/// Whether the chosen place and the search box let a row through.
+pub fn State.shows(s: State, e: Entry) -> bool {
+    let finished = e.state is .Completed
+    let here = match s.selected_place {
+        0 => true
+        1 => e.kind == .Video
+        2 => e.kind == .Archive
+        3 => !finished
+        4 => finished
+        _ => e.state is .Queued
+    }
+    here && (s.search.is_empty() || std.text.ascii_lower_str(e.name).contains(std.text.ascii_lower_str(s.search)))
+}
 
-    let root_style = v.style(ui.Style { bg: .Some(t.bg) })
-    v.col("root", ui.Box { w: .Fill, h: .Fill, style: root_style, gap: 0.0 }) { mut v =>
+pub fn State.failed(s: State) -> u64 {
+    let n = 0u64
+    for e in s.downloads { if e.state is .Failed(_) { n += 1u64 } }
+    n
+}
 
-        // Title bar (height 38, matching GPUI HEIGHT).
-        let bar_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
-        v.row("titlebar", ui.Box { w: .Fill, h: .Fixed(38.0), style: bar_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 6.0) }) { mut v =>
-            v.text("title", "EDM", ui.StyleId.none())
-            // Menu titles (Windows/Linux style).
-            v.text("menu-file", "File", ui.StyleId.none())
-            v.text("menu-downloads", "Downloads", ui.StyleId.none())
-            v.text("menu-tasks", "Tasks", ui.StyleId.none())
-            v.text("menu-view", "View", ui.StyleId.none())
-            v.spacer("sp", ui.Sizing.Fill, ui.Sizing.Fixed { pt: 0.0 })
-            v.field("search", "Search", s.search, ui.FieldSpec {}, |move txt| Msg.SearchChanged { text: txt })
+priv fn State.has_selected(s: State, want: (Entry) -> bool from { want }) -> bool {
+    let .Some(id) = s.selected else { return false }
+    for e in s.downloads { if e.id == id { return want(e) } }
+    false
+}
+
+pub fn State.can_resume(s: State) -> bool { s.has_selected() { e => e.state is .Paused | .Failed(_) } }
+pub fn State.can_pause(s: State) -> bool { s.has_selected() { e => e.state is .Running | .Queued } }
+/// A running download is paused before it is deleted.
+pub fn State.can_delete(s: State) -> bool { s.has_selected() { e => !(e.state is .Running) } }
+
+/// "4 downloads · 1 downloading at 1.4 MB/s · 1 queued · 2.73 GB free"
+pub fn State.summary(s: State) -> str {
+    let running = 0u64
+    let queued = 0u64
+    for e in s.downloads {
+        if e.state is .Running { running += 1u64 }
+        if e.state is .Queued { queued += 1u64 }
+    }
+    let n = s.downloads.len()
+    let all = if n == 1u64 { "1 download" } else { "$n downloads" }
+    let going = if running == 0u64 { "Nothing downloading" } else if s.rate.is_empty() { "$running downloading" } else { "$running downloading at ${s.rate}" }
+    let waiting = if queued == 0u64 { "" } else { " · $queued queued" }
+    let free = if s.free.is_empty() { "" } else { " · ${s.free} free" }
+    "$all · $going$waiting$free"
+}
+
+priv fn ink(mut v: ui.View<Msg>, color: ui.Color, size: f32 = TEXT, face: u8 = ui.FACE_REGULAR) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(color), font: ui.Font.sized(size, face) })
+}
+
+priv fn across(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
+    let st = v.style(ui.Style { bg: .Some(p.line) })
+    v.rect(key, ui.Box { w: .Fill, h: .Fixed(1.0), style: st })
+}
+
+priv fn down(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
+    let st = v.style(ui.Style { bg: .Some(p.line) })
+    v.rect(key, ui.Box { w: .Fixed(1.0), h: .Fill, style: st })
+}
+
+/// An outlined or filled pill with words in it.
+priv fn pill(mut v: ui.View<Msg>, key: str, label: str, w: f32, h: f32, p: edm.ui.palette.Palette, filled: bool, move msg: Msg) {
+    let st = v.style(ui.Style {
+        bg: .Some(if filled { p.action } else { p.body })
+        hover_bg: .Some(if filled { p.action.with_alpha(0.9) } else { p.hover })
+        border: .Some(if filled { p.action } else { p.line })
+        border_w: 1.0
+        radius: h / 2.0
+        color: .Some(if filled { p.on_action } else { p.text })
+        font: ui.Font.aligned(TEXT, ui.FACE_REGULAR, .Center)
+    })
+    v.button_box(key, label, .Fixed(w), .Fixed(h), st, move msg)
+}
+
+/// A square button with a picture. With no message it is drawn dimmed and does nothing.
+priv fn picture_button(mut v: ui.View<Msg>, key: str, name: str, path: str, side: f32, picture: f32, st: ui.StyleId, color: ui.Color, move msg: Option<Msg>, width: f32 = edm.ui.icon.LINE) {
+    v.row(key, ui.Box { w: .Fixed(side), h: .Fixed(side), style: st, align: .Center, justify: .Center }) { mut v =>
+        edm.ui.icon.draw(mut v, "picture", path, picture, color, width)
+    }
+    if move msg is .Some(m) {
+        v.on_click(move m)
+        v.describe_click_label(name)
+    }
+}
+
+priv fn toolbar_button(mut v: ui.View<Msg>, key: str, name: str, path: str, p: edm.ui.palette.Palette, on: bool, move msg: Msg) {
+    let st = v.style(ui.Style {
+        border: .Some(if on { p.line } else { p.off_line }), border_w: 1.0, radius: 8.0
+        hover_bg: if on { Option.Some(p.hover) } else { Option.None }
+    })
+    let act: Option<Msg> = if on { Option.Some(move msg) } else { Option.None }
+    picture_button(mut v, key, name, path, 34.0, 18.0, st, if on { p.text } else { p.off }, move act)
+}
+
+priv fn search_box(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: ui.Sizing) {
+    let st = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 6.0 })
+    let field = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.field), color: .Some(if s.search.is_empty() { p.muted } else { p.text }), caret_ink: .Some(p.accent) })
+    v.row("search-box", ui.Box { w, h: .Fixed(34.0), style: st, align: .Center, gap: 4.0, pad: ui.Insets { left: 10.0, right: 4.0 } }) { mut v =>
+        edm.ui.icon.draw(mut v, "search-picture", edm.ui.icon.SEARCH, 15.0, p.muted)
+        v.field("search", "Search downloads", s.search, ui.FieldSpec { h: .Fixed(30.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: field }) { move text => Msg.SearchChanged { text } }
+    }
+}
+
+priv fn toolbar(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let muted = ink(mut v, p.muted)
+    v.row("toolbar", ui.Box { h: .Fixed(TOOLBAR - 1.0), style: bar, gap: 8.0, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+        search_box(mut v, s, p, .Fixed(280.0))
+        v.spacer("toolbar-room", .Fill, .Fixed(1.0))
+        if s.selected is .Some(_) {
+            v.row("selected-words", ui.Box { w: .Hug }) { mut v => v.text("selected", "1 selected", muted) }
         }
-
-        // Body: sidebar + table.
-        v.row("body", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
-            // Sidebar (width 208 default, matching GPUI).
-            let side_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
-            v.col("sidebar", ui.Box { w: .Fixed(sidebar_w), h: .Fill, style: side_style, gap: 2.0, pad: ui.Insets.all(8.0) }) { mut v =>
-                // Group heading: "Categories".
-                v.text("group-categories", "Categories", ui.StyleId.none())
-                for i in 0..6u64 {
-                    let label = PLACES[i]
-                    let chosen = i == s.selected_place
-                    let place_style = if chosen {
-                        v.style(ui.Style { bg: .Some(t.surface) })
-                    } else {
-                        v.style(ui.Style { bg: .None })
-                    }
-                    // Chosen bar at the leading edge.
-                    v.row("place-row-${i}", ui.Box { w: .Fill, h: .Fixed(28.0), style: place_style, gap: 4.0, align: .Center }) { mut v =>
-                        if chosen {
-                            let bar_style = v.style(ui.Style { bg: .Some(t.border), radius: 1.0 })
-                            v.rect("place-bar-${i}", ui.Box { w: .Fixed(3.0), h: .Fill, style: bar_style })
-                        }
-                        // Kind picture (text placeholder).
-                        let icon = match i {
-                            0u64 => "📁", // All
-                            1u64 => "✓", // Completed
-                            2u64 => "⏳", // Unfinished
-                            3u64 => "🎬", // Videos
-                            4u64 => "📊", // Torrents
-                            _ => "🗑", // Trash
-                        }
-                        v.text("place-icon-${i}", icon, ui.StyleId.none())
-                        v.button_styled("place-${i}", label, place_style, Msg.PickPlace { ix: i })
-                        // Count (right-aligned).
-                        v.text("place-count-${i}", "3", ui.StyleId.none())
-                    }
-                }
-                // Foot: Options button.
-                v.text("sidebar-options", "Options", ui.StyleId.none())
-            }
-
-            // Downloads table.
-            v.col("table", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
-                // Header (height 38).
-                let head_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
-                v.row("header", ui.Box { w: .Fill, h: .Fixed(header_h), style: head_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
-                    v.text("h-name", "Name", ui.StyleId.none())
-                    v.text("h-size", "Size", ui.StyleId.none())
-                    v.text("h-status", "Status", ui.StyleId.none())
-                    v.text("h-time", "Time left", ui.StyleId.none())
-                    v.text("h-rate", "Rate", ui.StyleId.none())
-                }
-                // Body.
-                if s.downloads.len() == 0 {
-                    v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
-                        v.text("empty-msg", "No downloads yet", ui.StyleId.none())
-                        v.text("empty-hint", "Add a URL or drag a file here", ui.StyleId.none())
-                    }
-                } else {
-                    for i in 0..s.downloads.len() {
-                        let entry = s.downloads[i]
-                        let chosen = match s.selected { .Some(id) => id == entry.id, .None => false }
-                        let row_style = if chosen {
-                            v.style(ui.Style { bg: .Some(t.surface) })
-                        } else if i % 2 == 1 {
-                            v.style(ui.Style { bg: .Some(t.bg) })
-                        } else {
-                            v.style(ui.Style { bg: .None })
-                        }
-                        v.row("row-${entry.id}", ui.Box { w: .Fill, h: .Fixed(54.0), style: row_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
-                            // Chosen row: soft fill + chosen bar at leading edge.
-                            if chosen {
-                                let chosen_bar_style = v.style(ui.Style { bg: .Some(t.border), radius: 1.0 })
-                                v.rect("chosen-bar-${entry.id}", ui.Box { w: .Fixed(3.0), h: .Fill, style: chosen_bar_style })
-                            }
-                            // Kind picture at the start of each row.
-                            let kind_picture = match entry.kind {
-                                "video" => "▶",
-                                "archive" => "📦",
-                                "program" => "⚙",
-                                _ => "📄"
-                            }
-                            v.text("cell-kind-${entry.id}", kind_picture, ui.StyleId.none())
-                            // Name cell with progress bar below.
-                            v.col("name-cell-${entry.id}", ui.Box { w: .Fill, h: .Fill, gap: 2.0, justify: .Center }) { mut v =>
-                                v.text("cell-name-${entry.id}", entry.name, ui.StyleId.none())
-                                // Progress bar: filled portion + background.
-                                let bar_bg_style = v.style(ui.Style { bg: .Some(t.bg), radius: 2.0 })
-                                let bar_fill_style = v.style(ui.Style { bg: .Some(t.surface), radius: 2.0 })
-                                v.row("progress-row-${entry.id}", ui.Box { w: .Fill, h: .Fixed(4.0), gap: 0.0 }) { mut v =>
-                                    let fill_w = entry.progress * 120.0
-                                    v.rect("progress-fill-${entry.id}", ui.Box { w: .Fixed(fill_w), h: .Fixed(4.0), style: bar_fill_style })
-                                    v.rect("progress-bg-${entry.id}", ui.Box { w: .Fill, h: .Fixed(4.0), style: bar_bg_style })
-                                }
-                            }
-                            v.text("cell-size-${entry.id}", entry.size, ui.StyleId.none())
-                            v.text("cell-status-${entry.id}", entry.status, ui.StyleId.none())
-                            v.text("cell-time-${entry.id}", entry.time_left, ui.StyleId.none())
-                            v.text("cell-rate-${entry.id}", entry.rate, ui.StyleId.none())
-                        }
-                    }
-                }
-            }
+        let add = v.style(ui.Style { bg: .Some(p.action), hover_bg: .Some(p.action.with_alpha(0.9)), radius: 17.0 })
+        let words = ink(mut v, p.on_action, 12.0, ui.FACE_SEMIBOLD)
+        v.row("add", ui.Box { w: .Fixed(104.0), h: .Fixed(34.0), style: add, gap: 7.0, align: .Center, justify: .Center }) { mut v =>
+            edm.ui.icon.draw(mut v, "add-picture", edm.ui.icon.PLUS, 17.0, p.on_action)
+            v.row("add-words", ui.Box { w: .Hug }) { mut v => v.text("add-text", "Add URL", words) }
         }
+        v.on_click(Msg.OpenAdd)
+        v.describe_click_label("Add URL")
+        toolbar_button(mut v, "resume", "Resume", edm.ui.icon.RESUME, p, s.can_resume(), Msg.Resume)
+        toolbar_button(mut v, "pause", "Pause", edm.ui.icon.STOP, p, s.can_pause(), Msg.Pause)
+        toolbar_button(mut v, "delete", "Delete", edm.ui.icon.DELETE, p, s.can_delete(), Msg.Delete)
+        let still = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 8.0 })
+        picture_button(mut v, "menu", "Menu", edm.ui.icon.MENU, 34.0, 18.0, still, p.text, .None)
+    }
+}
 
-        // Status bar (height 36, matching GPUI HEIGHT).
-        let status_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
-        v.row("statusbar", ui.Box { w: .Fill, h: .Fixed(36.0), style: status_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
-            // Parts: download count, what's going on, speed limit.
-            let count = s.downloads.len()
-            let download_part = if count == 1 { "1 download" } else { "${count} downloads" }
-            let going = "Nothing downloading"
-            v.text("status-part-1", download_part, ui.StyleId.none())
-            v.text("status-part-2", "· ${going}", ui.StyleId.none())
-            // Slices pill.
-            v.text("status-slices", "Connections: Auto", ui.StyleId.none())
-            v.spacer("status-sp", ui.Sizing.Fill, ui.Sizing.Fixed { pt: 0.0 })
-            // Speed limiter pill.
-            v.text("status-speed", "Speed limiter: Unlimited", ui.StyleId.none())
-            // Undo button.
-            v.text("status-undo", "Undo", ui.StyleId.none())
+priv fn rail(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let line = v.style(ui.Style { bg: .Some(p.line) })
+    v.col("rail", ui.Box { w: .Fixed(RAIL - 1.0), h: .Fill, style: bar, gap: 2.0, align: .Center, pad: ui.Insets { top: 6.0, bottom: 6.0 } }) { mut v =>
+        for ix in 0..6u64 {
+            if ix == UNFINISHED || ix == QUEUE {
+                v.row("rail-part-$ix", ui.Box { h: .Fixed(9.0), align: .Center, justify: .Center }) { mut v =>
+                    v.rect("rail-line", ui.Box { w: .Fixed(24.0), h: .Fixed(1.0), style: line })
+                }
+            }
+            let chosen = s.selected_place == ix
+            let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if chosen { p.chosen_place } else { p.hover }), radius: 8.0 })
+            picture_button(mut v, "place-$ix", place_name(ix), place_icon(ix), 36.0, 18.0, st, if chosen { p.accent } else { p.muted }, .Some(Msg.PickPlace { ix }))
+        }
+        // Not joined to anything yet, so they take no click: docs/blood-migration.md lists them.
+        let still = ui.StyleId.none()
+        picture_button(mut v, "more", "More", edm.ui.icon.MORE, 36.0, 18.0, still, p.muted, .None, edm.ui.icon.DOTS)
+        v.spacer("rail-room", .Fixed(1.0), .Fill)
+        picture_button(mut v, "options", "Options", edm.ui.icon.OPTIONS, 36.0, 18.0, still, p.muted, .None)
+        picture_button(mut v, "sidebar", "Sidebar", edm.ui.icon.SIDEBAR, 36.0, 18.0, still, p.muted, .None)
+    }
+}
+
+priv fn notice(mut v: ui.View<Msg>, failed: u64, p: edm.ui.palette.Palette) {
+    let words = ink(mut v, p.text)
+    v.row("notice", ui.Box { h: .Fixed(NOTICE), gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+        edm.ui.icon.draw(mut v, "notice-picture", edm.ui.icon.ALERT, 20.0, p.failed)
+        v.row("notice-words", ui.Box { w: .Hug }) { mut v =>
+            v.text("notice-text", if failed == 1u64 { "1 download didn’t finish" } else { "$failed downloads didn’t finish" }, words)
+        }
+        v.describe_live_polite()
+        pill(mut v, "hide", "Hide", 80.0, 24.0, p, false, Msg.HideNotice)
+        pill(mut v, "retry-all", "Retry all", 80.0, 24.0, p, false, Msg.RetryAll)
+    }
+}
+
+/// The blocks under a running name, one for each connection, each stronger as its share
+/// arrives (Rust: `table/slices.rs`).
+priv fn slices(mut v: ui.View<Msg>, done: u64, rows: u64, columns: u64, under: ui.Color) {
+    let level = 0.18 + 0.82 * done.to_f32() / 1000.0
+    let block = v.style(ui.Style {
+        bg: .Some(under.mix_srgb(ui.Color.from_rgb(edm.ui.palette.SLICE, 1.0), level))
+        border: .Some(ui.Color.from_rgb(edm.ui.palette.SLICE_LINE, 1.0)), border_w: 1.0, radius: 2.5
+    })
+    v.col("slices", ui.Box { gap: 2.5 }) { mut v =>
+        for y in 0..rows {
+            v.row("line-$y", ui.Box { gap: 2.5 }) { mut v =>
+                for x in 0..columns { v.rect("block-$x", ui.Box { w: .Fixed(10.0), h: .Fixed(10.0), style: block }) }
+            }
         }
     }
 }
 
-pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
-    match move msg {
-        Msg.PickPlace { ix } => s.selected_place = ix
-        Msg.SearchChanged { text } => s.search = text
-        Msg.PickDownload { id } => s.selected = Option.Some(id)
+priv struct Said { path: str, color: ui.Color, words: str, ink: ui.Color, width: f32 = edm.ui.icon.LINE }
+
+priv fn said(e: Entry, p: edm.ui.palette.Palette) -> Said {
+    match e.state {
+        .Queued => Said { path: edm.ui.icon.STOP, color: p.muted, words: "Queued", ink: p.text }
+        .Running => Said { path: edm.ui.icon.DOT, color: p.text, words: e.going.clone(), ink: p.text, width: 16.0 }
+        .Paused => Said { path: edm.ui.icon.STOP, color: p.muted, words: "Paused", ink: p.text }
+        .Completed => Said { path: edm.ui.icon.PLACE_FINISHED, color: p.complete, words: "Complete", ink: p.muted }
+        .Failed(why) => Said { path: edm.ui.icon.ALERT, color: p.failed, words: why.clone(), ink: p.failed }
+        .Cancelled => Said { path: edm.ui.icon.CLOSE, color: p.muted, words: "Cancelled", ink: p.muted }
     }
-    move cmds
+}
+
+priv fn row_button(mut v: ui.View<Msg>, e: Entry, p: edm.ui.palette.Palette, side: f32, st: ui.StyleId) {
+    let going = e.state is .Running
+    if e.state is .Cancelled {
+        v.spacer("no-action", .Fixed(side), .Fixed(side))
+        return
+    }
+    if e.state is .Completed {
+        picture_button(mut v, "action", "Open ${e.name}", edm.ui.icon.OPEN, side, side * 0.38, ui.StyleId.none(), p.muted, .None)
+        return
+    }
+    picture_button(mut v, "action", if going { "Pause ${e.name}" } else { "Resume ${e.name}" }, if going { edm.ui.icon.STOP } else { edm.ui.icon.RESUME }, side, side * 0.44, st, if going { p.text } else { p.muted }, .Some(Msg.RowAction { id: e.id }))
+}
+
+priv fn cell(mut v: ui.View<Msg>, key: str, words: str, w: f32, st: ui.StyleId, justify: ui.Justify = .Start) {
+    v.row(key, ui.Box { w: .Fixed(w), justify }) { mut v => v.text("words", words, st) }
+}
+
+/// Status takes a third of the room the other columns leave, up to twice its least.
+priv fn status_width(room: f32) -> f32 {
+    let columns = [edm.core.layout.Column.Name, .Size, .Status, .TimeLeft]
+    let least = edm.core.layout.column_width(.Status) ?? 108.0
+    let others = (edm.core.layout.column_width(.Size) ?? 72.0) + (edm.core.layout.column_width(.TimeLeft) ?? 68.0) + edm.core.layout.ROW_ACTION
+    least - STATUS_GAP + 8.0 + edm.core.layout.status_growth(columns[0..columns.len()], .None, std.num.max(0.0, room - others - least - NAME_AND_GAPS))
+}
+
+priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f32) {
+    let size_w = edm.core.layout.column_width(.Size) ?? 72.0
+    let time_w = edm.core.layout.column_width(.TimeLeft) ?? 68.0
+    let status_w = status_width(room)
+    let head = ink(mut v, p.muted, SMALL)
+    v.row("header", ui.Box { h: .Fixed(edm.core.layout.HEADER_HEIGHT - 1.0), align: .Center, pad: ui.Insets { left: 12.0, right: 4.0 } }) { mut v =>
+        v.row("h-name", ui.Box {}) { mut v => v.text("words", "File name", head) }
+        cell(mut v, "h-size", "Size", size_w, head, .End)
+        v.spacer("h-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
+        cell(mut v, "h-status", "Status", status_w, head)
+        cell(mut v, "h-time", "Time left", time_w, head, .End)
+        v.spacer("h-action", .Fixed(edm.core.layout.ROW_ACTION + 8.0), .Fixed(1.0))
+    }
+    across(mut v, "header-line", p)
+    let name = ink(mut v, p.text)
+    let muted = ink(mut v, p.muted)
+    let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
+    let action = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
+    v.scroll("rows", ui.Box { h: .Fill, gap: 2.0, pad: ui.Insets { left: 4.0, right: 4.0, top: 1.0 } }) { mut v =>
+        let at = 0u64
+        for e in s.downloads {
+            if !s.shows(e) { continue }
+            let chosen = s.selected == Option.Some(e.id)
+            let bg = if chosen { p.chosen } else if at % 2u64 == 1u64 { p.alternate } else { p.body }
+            let st = v.style(ui.Style { bg: .Some(bg), radius: 7.0 })
+            let look = said(e, p)
+            let words = ink(mut v, look.ink)
+            let picture = if chosen { p.text } else { p.muted }
+            v.row("row-${e.id}", ui.Box { h: .Fixed(ROW - 2.0), style: st, align: .Center }) { mut v =>
+                if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(42.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(42.0)) }
+                v.spacer("before-kind", .Fixed(5.0), .Fixed(1.0))
+                edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 16.0, picture)
+                v.spacer("after-kind", .Fixed(8.0), .Fixed(1.0))
+                v.col("name-cell", ui.Box { gap: 3.0 }) { mut v =>
+                    v.text("name", e.name, name)
+                    if e.state is .Running { slices(mut v, e.done, 2u64, SLICE_COLUMNS, bg) }
+                }
+                cell(mut v, "size", e.size, size_w, if e.state is .Completed { muted } else { name }, .End)
+                v.spacer("status-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
+                v.row("status", ui.Box { w: .Fixed(status_w), gap: 4.0, align: .Center }) { mut v =>
+                    edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
+                    v.text("status-words", look.words, words)
+                }
+                cell(mut v, "time", e.time_left, time_w, name, .End)
+                v.spacer("action-gap", .Fixed(8.0), .Fixed(1.0))
+                row_button(mut v, e, p, edm.core.layout.ROW_ACTION, action)
+            }
+            v.on_click(Msg.PickDownload { id: e.id })
+            v.describe_click_label(e.name)
+            at += 1u64
+        }
+    }
+}
+
+priv fn empty(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, searched: bool) {
+    let head = ink(mut v, p.text, 15.0, ui.FACE_SEMIBOLD)
+    let muted = ink(mut v, p.muted, TEXT, ui.FACE_REGULAR)
+    v.col("empty", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
+        edm.ui.icon.draw(mut v, "empty-picture", edm.ui.icon.PLACE_ALL, 32.0, p.muted)
+        if searched {
+            v.text("empty-head", "Nothing here matches", head)
+        } else {
+            v.text("empty-head", "No downloads yet", head)
+            v.text("empty-words", "Add URL, paste a link, or send one from your browser.", muted)
+        }
+    }
+}
+
+priv fn State.any_shown(s: State) -> bool {
+    for e in s.downloads { if s.shows(e) { return true } }
+    false
+}
+
+priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
+    v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
+        v.text("title", place_name(s.selected_place), title)
+    }
+    across(mut v, "title-line", p)
+    toolbar(mut v, s, p)
+    across(mut v, "toolbar-line", p)
+    v.row("body", ui.Box { h: .Fill }) { mut v =>
+        rail(mut v, s, p)
+        down(mut v, "rail-edge", p)
+        v.col("content", ui.Box { h: .Fill }) { mut v =>
+            let failed = s.failed()
+            if failed > 0u64 && !s.notice_hidden {
+                notice(mut v, failed, p)
+                across(mut v, "notice-line", p)
+            }
+            if s.any_shown() { table(mut v, s, p, w - RAIL) } else { empty(mut v, p, !s.downloads.is_empty()) }
+        }
+    }
+    across(mut v, "status-line", p)
+    let small = ink(mut v, p.muted, SMALL)
+    v.row("statusbar", ui.Box { h: .Fixed(STATUS_BAR - 1.0), style: bar, align: .Center, gap: 5.0, pad: ui.Insets.xy(16.0, 0.0) }) { mut v =>
+        v.row("summary-words", ui.Box { w: .Hug }) { mut v => v.text("summary", s.summary(), small) }
+        let tag = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 10.0, pad: ui.Insets.xy(7.0, 0.0) })
+        v.row("connections", ui.Box { w: .Hug, h: .Fixed(20.0), style: tag, align: .Center }) { mut v => v.text("words", "Connections: ${s.connections}", small) }
+        v.row("limiter", ui.Box { w: .Hug, h: .Fixed(20.0), style: tag, align: .Center, gap: 3.0 }) { mut v =>
+            v.text("words", "Speed limiter", small)
+            edm.ui.icon.draw(mut v, "picture", edm.ui.icon.CHEVRON_UP_DOWN, 12.0, p.muted)
+        }
+    }
+}
+
+/// A phone, or a window drawn in below `NARROW_BELOW`: cards, with the round button over them.
+priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let title = ink(mut v, p.text, 18.0, ui.FACE_SEMIBOLD)
+    let count = ink(mut v, p.muted, 12.0)
+    let n = s.downloads.len()
+    v.col("head", ui.Box { style: bar, gap: 8.0, pad: ui.Insets { left: 12.0, right: 12.0, top: TITLE_BAR, bottom: 8.0 } }) { mut v =>
+        v.text("title", place_name(s.selected_place), title)
+        v.text("count", if n == 1u64 { "1 download" } else { "$n downloads" }, count)
+        search_box(mut v, s, p, .Fill)
+    }
+    across(mut v, "head-line", p)
+    v.row("filters", ui.Box { gap: 8.0, pad: ui.Insets.xy(12.0, 6.0) }) { mut v =>
+        for ix in [ALL, UNFINISHED, FINISHED] {
+            let chosen = s.selected_place == ix
+            let label = if ix == ALL { "All" } else { place_name(ix) }
+            let st = v.style(ui.Style {
+                bg: .Some(if chosen { p.chosen } else { p.body }), hover_bg: .Some(if chosen { p.chosen } else { p.hover })
+                border: .Some(p.line), border_w: 1.0, radius: 20.0
+            })
+            let words = ink(mut v, if chosen { p.accent } else { p.text }, TEXT, ui.FACE_MEDIUM)
+            v.row("filter-$ix", ui.Box { w: .Hug, h: .Fixed(40.0), style: st, align: .Center, pad: ui.Insets.xy(13.0, 0.0) }) { mut v =>
+                v.text("words", label, words)
+            }
+            v.on_click(Msg.PickPlace { ix })
+            v.describe_click_label(label)
+        }
+    }
+    v.stack("cards-and-button", ui.Box { h: .Fill }) { mut v =>
+        if !s.any_shown() { empty(mut v, p, !s.downloads.is_empty()) } else { cards(mut v, s, p) }
+        v.col("float", ui.Box { h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(16.0) }) { mut v =>
+            let round = v.style(ui.Style { bg: .Some(p.action), hover_bg: .Some(p.action.with_alpha(0.9)), radius: edm.core.layout.FLOATING / 2.0 })
+            picture_button(mut v, "add", "Add URL", edm.ui.icon.PLUS, edm.core.layout.FLOATING, 24.0, round, p.on_action, .Some(Msg.OpenAdd))
+        }
+    }
+    across(mut v, "tabs-line", p)
+    v.row("tabs", ui.Box { h: .Fixed(56.0), style: bar }) { mut v =>
+        let videos = s.selected_place == VIDEOS
+        tab(mut v, "Downloads", edm.ui.icon.PLACE_ALL, p, !videos, .Some(Msg.PickPlace { ix: ALL }))
+        tab(mut v, "Videos", edm.ui.icon.KIND_VIDEOS, p, videos, .Some(Msg.PickPlace { ix: VIDEOS }))
+        tab(mut v, "Torrents", edm.ui.icon.PLACE_TORRENTS, p, false, .None)
+        tab(mut v, "Options", edm.ui.icon.OPTIONS, p, false, .None)
+    }
+}
+
+priv fn tab(mut v: ui.View<Msg>, name: str, path: str, p: edm.ui.palette.Palette, chosen: bool, move msg: Option<Msg>) {
+    let words = ink(mut v, if chosen { p.text } else { p.muted }, 11.0, if chosen { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR })
+    let lit = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, radius: 14.0 })
+    v.col("tab-$name", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 3.0 }) { mut v =>
+        v.row("lit", ui.Box { w: .Fixed(50.0), h: .Fixed(28.0), style: lit, align: .Center, justify: .Center }) { mut v =>
+            edm.ui.icon.draw(mut v, "picture", path, 20.0, if chosen { p.accent } else { p.muted })
+        }
+        v.row("name", ui.Box { justify: .Center }) { mut v => v.text("words", name, words) }
+    }
+    if move msg is .Some(m) {
+        v.on_click(move m)
+        v.describe_click_label(name)
+    }
+}
+
+priv fn cards(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let name = ink(mut v, p.text, edm.core.layout.CARD_NAME_TEXT_PHONE, ui.FACE_MEDIUM)
+    let time = ink(mut v, p.muted, 12.0)
+    let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
+    let tile = v.style(ui.Style { bg: .Some(p.tile), radius: 10.0 })
+    let round = v.style(ui.Style { bg: .Some(p.field), hover_bg: .Some(p.hover), border: .Some(p.line), border_w: 1.0, radius: edm.core.layout.CARD_QUICK / 2.0 })
+    v.scroll("cards", ui.Box { h: .Fill }) { mut v =>
+        for e in s.downloads {
+            if !s.shows(e) { continue }
+            let chosen = s.selected == Option.Some(e.id)
+            let st = v.style(ui.Style { bg: .Some(if chosen { p.chosen } else { p.body }) })
+            let look = said(e, p)
+            let words = ink(mut v, look.ink, 12.0)
+            v.row("card-${e.id}", ui.Box { h: .Fixed(edm.core.layout.card_height(true) - 1.0), style: st, align: .Center, gap: 8.0, pad: ui.Insets { right: 12.0 } }) { mut v =>
+                if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(68.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(68.0)) }
+                v.row("tile", ui.Box { w: .Fixed(edm.core.layout.CARD_TILE), h: .Fixed(edm.core.layout.CARD_TILE), style: tile, align: .Center, justify: .Center }) { mut v =>
+                    edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 22.0, p.accent)
+                }
+                v.col("words", ui.Box { gap: 6.0, align: .Start }) { mut v =>
+                    v.row("name-line", ui.Box { align: .Center }) { mut v =>
+                        v.row("name-room", ui.Box {}) { mut v => v.text("name", e.name, name) }
+                        cell(mut v, "time", e.time_left, 44.0, time, .End)
+                    }
+                    if e.state is .Running { slices(mut v, e.done, 1u64, 11u64, if chosen { p.chosen } else { p.body }) }
+                    v.row("status", ui.Box { gap: 5.0, align: .Center }) { mut v =>
+                        edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
+                        v.text("status-words", if e.state is .Completed { "Complete · ${e.size}" } else { look.words }, words)
+                    }
+                }
+                row_button(mut v, e, p, edm.core.layout.CARD_QUICK, round)
+            }
+            v.on_click(Msg.PickDownload { id: e.id })
+            v.describe_click_label(e.name)
+            across(mut v, "card-line-${e.id}", p)
+        }
+    }
+}
+
+priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
+    let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+    let title = ink(mut v, p.text, 16.0, ui.FACE_BOLD)
+    let words = ink(mut v, p.text)
+    let address = v.style(ui.Style { bg: .Some(p.bar), border: .Some(p.off), border_w: 1.0, radius: 5.0, color: .Some(if s.address.is_empty() { p.muted } else { p.text }), caret_ink: .Some(p.text), pad: ui.Insets.xy(7.0, 0.0) })
+    let track = v.style(ui.Style { bg: .Some(if s.sign_in { p.action } else { p.line }), border: .Some(p.muted), border_w: 1.0, radius: 9.0, pad: ui.Insets.xy(2.0, 0.0) })
+    let knob = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)), radius: 7.0 })
+    v.col("dim", ui.Box { h: .Fill, style: dim, align: .Center, justify: .Center }) { mut v =>
+        v.col("add-card", ui.Box { w: .Fixed(std.num.min(480.0, w - 24.0)), h: .Fixed(247.0), style: card }) { mut v =>
+            v.row("add-head", ui.Box { h: .Fixed(48.0), align: .Center, pad: ui.Insets { left: 21.0, right: 16.0 } }) { mut v =>
+                v.row("add-title-room", ui.Box {}) { mut v => v.text("add-title", "Add URL", title) }
+                let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
+                picture_button(mut v, "add-close", "Close", edm.ui.icon.CLOSE, 32.0, 18.0, st, p.muted, .Some(Msg.CloseAdd))
+            }
+            across(mut v, "add-head-line", p)
+            v.col("add-body", ui.Box { h: .Fill, gap: 10.0, pad: ui.Insets { left: 21.0, right: 21.0, top: 20.0 } }) { mut v =>
+                v.row("address-line", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                    cell(mut v, "address-label", "Address", 66.0, words)
+                    v.field("address", "https://", s.address, ui.FieldSpec { h: .Fixed(24.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: address }) { move text => Msg.AddressChanged { text } }
+                }
+                v.row("sign-in", ui.Box { gap: 7.0, align: .Center, pad: ui.Insets { left: 76.0 } }) { mut v =>
+                    v.row("track", ui.Box { w: .Fixed(32.0), h: .Fixed(18.0), style: track, align: .Center, justify: if s.sign_in { .End } else { .Start } }) { mut v =>
+                        v.rect("knob", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0), style: knob })
+                    }
+                    v.text("sign-in-words", "Needs a sign-in", words)
+                }
+                v.on_click(Msg.ToggleSignIn)
+                v.describe_switch(s.sign_in)
+                v.describe_click_label("Needs a sign-in")
+            }
+            across(mut v, "add-foot-line", p)
+            v.row("add-foot", ui.Box { h: .Fixed(56.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(21.0, 0.0) }) { mut v =>
+                // No click yet: docs/blood-migration.md.
+                let outline = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+                v.row("help", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "?", words) }
+                v.spacer("add-foot-room", .Fill, .Fixed(1.0))
+                pill(mut v, "cancel", "Cancel", 80.0, 24.0, p, false, Msg.CloseAdd)
+                v.row("more-options", ui.Box { w: .Fixed(120.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "More options…", words) }
+                pill(mut v, "download", "Download", 89.0, 24.0, p, true, Msg.AddDownload)
+            }
+        }
+    }
+    v.describe_dialog()
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let p = edm.ui.palette.of(s.light)
+    let w = v.vp().w
+    let body = v.style(ui.Style { bg: .Some(p.body) })
+    v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
+        v.col("window", ui.Box { h: .Fill }) { mut v =>
+            if w < edm.core.layout.NARROW_BELOW { narrow(mut v, s, p) } else { wide(mut v, s, p, w) }
+        }
+        if s.adding { add_dialog(mut v, s, p, w) }
+    }
+}
+
+/// Moves one row by EDM's own rules. The figures of a run end with it.
+priv fn Entry.apply(mut e: Entry, event: edm.core.state.Event) {
+    e.state = edm.core.state.apply(e.state, event)
+    if !(e.state is .Running) {
+        e.going = ""
+        e.time_left = ""
+    }
+}
+
+priv fn State.move_row(mut s: State, id: u64) {
+    for e in mut s.downloads {
+        if e.id != id { continue }
+        match e.state {
+            .Running => e.apply(.Pause)
+            .Failed(_) => e.apply(.Retry)
+            .Queued => e.apply(.StartNow)
+            .Paused => e.apply(.Resume)
+            .Completed => {}
+            .Cancelled => {}
+        }
+    }
+}
+
+priv fn State.add(mut s: State) {
+    let url = "${s.address.trim()}"
+    if !(url.starts_with("https://") || url.starts_with("http://")) { return }
+    let id = 1u64
+    for e in s.downloads { if e.id >= id { id = e.id + 1u64 } }
+    let last = edm.core.probe.last_path_segment(url)
+    let name = if last.is_empty() { "download" } else { last }
+    let kind = kind_of(name)
+    s.downloads.push(Entry { id, name, kind, state: .Queued })
+    s.selected = .Some(id)
+    s.adding = false
+    s.address = ""
+    s.sign_in = false
+}
+
+pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .PickPlace { ix } => s.selected_place = ix
+        .SearchChanged { text } => s.search = text
+        .PickDownload { id } => s.selected = .Some(id)
+        .RowAction { id } => s.move_row(id)
+        .Resume => if s.can_resume() && s.selected is .Some(id) { s.move_row(id) }
+        .Pause => if s.can_pause() && s.selected is .Some(id) {
+            for e in mut s.downloads { if e.id == id { e.apply(.Pause) } }
+        }
+        .Delete => if s.can_delete() && s.selected is .Some(id) {
+            s.downloads.retain() { e => e.id != id }
+            s.selected = .None
+        }
+        .HideNotice => s.notice_hidden = true
+        .RetryAll => for e in mut s.downloads { if e.state is .Failed(_) { e.apply(.Retry) } }
+        .OpenAdd => s.adding = true
+        .CloseAdd => s.adding = false
+        .AddressChanged { text } => s.address = text
+        .ToggleSignIn => s.sign_in = !s.sign_in
+        .AddDownload => s.add()
+    }
 }
 
 pub fn main() -> u8 {
-    let state = State {}
-    state.downloads = sample_downloads()
-    provide { ui.WindowHost } { ui.run("EDM", 960.0, 640.0, state, draw, on) }
+    let state = State { downloads: sample_downloads(), selected: .Some(3u64), rate: "1.4 MB/s", free: "2.73 GB" }
+    provide { ui.WindowHost } { ui.app.run("EDM", 900.0, 600.0, move state, draw, on) }
 }
