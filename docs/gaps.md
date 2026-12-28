@@ -387,6 +387,7 @@ write "human-QA not run" in the commit message.
 | `edm_... is not exported` | The `@export("edm_...")` line is missing or misspelled in DOOR. |
 | `the Blood core refused a text rule` | The rule was given bytes that are not text. See task 4. |
 | `function ... is private` | Put `pub(crate)` on that Rust function or `mod`. |
+| `moved_read_param` in Blood | Write `.clone()` after the name it complains about. |
 | `is not bound` in Blood | Wrong name. Check the `namespace` line of the file you call. |
 | `is never used` | The `cfg_attr` line of recipe A step 4 is missing. |
 | `no space left on device` | Run `cargo clean`, then start the check again. |
@@ -439,17 +440,30 @@ Do them in this order.
   The new front function returns `Option<String>`, since Blood makes a new text;
   the `_in_rust` one keeps `Option<&str>` and the front adds `.map(str::to_string)`.
   Then fix the one place that uses it, `lookalike_host`, in the same file.
-- [ ] **Task 6.** `rank_of` in `metalink.rs`: first split the Rust function. Keep
-  reading the two attributes in Rust, and move the arithmetic to
-  `rank_from(priority: Option<&str>, preference: Option<&str>) -> i64`. Run the
-  Rust tests. Then use recipe A on `rank_from`. An empty text and a missing one
-  both mean "no rank", so send a missing one as `""`.
+- [ ] **Task 6.** `rank_of` in `metalink.rs`. Do these in order:
+  1. In `blood/edm-core/net/metalink.blood`, change `-9223372036854774800` to
+     `-9223372036854774807`. The old number is a small mistake: it gives a wrong
+     answer for the seven numbers between them.
+  2. Split the Rust function. `rank_of(tag)` keeps reading the two attributes,
+     each with `.unwrap_or_default()`, so a missing one becomes `""`. The rest
+     moves to `rank_from_in_rust(priority: &str, preference: &str) -> i64`.
+     `rank_of` then switches between Blood and Rust as in recipe A step 4.
+     Make `UNRANKED` `pub(crate)`.
+  3. DOOR (rename `_b` to `b` in `saved_answer`):
+     `37u32 => Option.Some("${edm.core.metalink.rank_of(Option.Some(a.clone()), Option.Some(b.clone()))}")`
+  4. CALLER:
+     `text(Rule::RankFrom, priority, preference).and_then(|r| r.parse().ok()).unwrap_or(crate::metalink::UNRANKED)`
+  5. CHECK: `37 => Some(metalink::rank_from_in_rust(a, b).to_string()),`. Change
+     `18 => LINES.iter()` to `18 | 37 => LINES.iter()`, so that both texts vary, and
+     add `"+5"`, `"-3"`, `"-9223372036854774801"` and `"-9223372036854775808"` to
+     `LINES`.
 
 **Part 2. Write new rules in Blood, then connect them**
 
 - [ ] **Task 7.** `key_of` in `clicknload.rs`: recipe C as `net/clicknload.blood`,
   then recipe A. Answer the key as 32 lower-case hex letters. Keep the three
-  error messages word for word: answer `"!"` and the message for an error.
+  error messages word for word: answer `"!"` and the message for an error. Rust
+  accepts `+1` as a pair of hex letters, so Blood must too.
 
 **Part 3. Write new rules in Blood only**
 
