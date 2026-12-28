@@ -480,7 +480,7 @@ needed.
   `files/manifest.blood`.
 - [ ] **Task 10.** `timestamp`, then `plain`, then `iso639_2`, then `parse_vtt` in
   `crates/edm-media/src/subtitles.rs` → `stream/subtitles.blood`. One commit each.
-- [ ] **Task 11.** `headers_from_text` and `headers_as_text` in
+- [x] **Task 11.** `headers_from_text` and `headers_as_text` in
   `crates/edm-net/src/cookies.rs` → `net/headers.blood`.
 
 **Part 4. Join the Blood window to the real engine**

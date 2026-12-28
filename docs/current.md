@@ -66,6 +66,8 @@ files. It does not:
   Blood only; no connection.
 - 2026-12-28: wrote `is_id` and `is_inside` in Blood (`files/manifest.blood`),
   Blood only; no connection.
+- 2026-12-28: wrote `headers_from_text` and `headers_as_text` in Blood
+  (`net/headers.blood`), Blood only; no connection.
 
 ## Changes since 2026-12-15
 
