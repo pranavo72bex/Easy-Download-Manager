@@ -58,6 +58,8 @@ files. It does not:
   the C ABI, with `is_object_in_rust` kept; parity checks pass.
 - 2026-12-28: ran `written_host` in Blood (rule 36): Rust now calls Blood
   through the C ABI, with `written_host_in_rust` kept; parity checks pass.
+- 2026-12-28: ran `rank_of` in Blood (rule 37): Rust now calls Blood through
+  the C ABI, with `rank_from_in_rust` kept; parity checks pass.
 
 ## Changes since 2026-12-15
 

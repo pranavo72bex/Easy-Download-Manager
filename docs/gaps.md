@@ -443,7 +443,7 @@ agreed. Use the rule numbers in order: 33, 34, 35, 36, 37.
   The new front function returns `Option<String>`, since Blood makes a new text;
   the `_in_rust` one keeps `Option<&str>` and the front adds `.map(str::to_string)`.
   Then fix the one place that uses it, `lookalike_host`, in the same file.
-- [ ] **Task 6.** `rank_of` in `metalink.rs`. Do these in order:
+- [x] **Task 6.** `rank_of` in `metalink.rs`. Do these in order:
   1. In `blood/edm-core/net/metalink.blood`, change `-9223372036854774800` to
      `-9223372036854774807`. The old number is a small mistake: it gives a wrong
      answer for the six numbers from `-9223372036854774801` to `-9223372036854774806`.
