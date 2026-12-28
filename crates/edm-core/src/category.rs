@@ -251,6 +251,14 @@ impl Custom {
 /// This decides whether a saved name is loaded and used; a name being made
 /// or renamed in Options is held to [`portable_folder`] as well.
 pub fn one_folder(name: &str) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::one_folder(name);
+    #[cfg(not(feature = "blood"))]
+    one_folder_in_rust(name)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn one_folder_in_rust(name: &str) -> bool {
     // Judged as it will be used, trimmed: " .. " passed as a name and was
     // joined as "..", the folder above the download folder.
     let name = name.trim();

@@ -496,6 +496,14 @@ fn stream_answer(rule: u32, a: str, b: str) -> Option<str> {
     }
 }
 
+/// The rules on saved names, 33 and up.
+fn saved_answer(rule: u32, a: str, _b: str) -> Option<str> {
+    match rule {
+        33u32 => yes(edm.core.category.one_folder(a))
+        _ => Option.None
+    }
+}
+
 /// An ISO 8601 duration in seconds; not a number where the text is none.
 @export("edm_iso_seconds")
 pub fn iso_seconds(text: [u8]) -> f64 {
@@ -524,8 +532,10 @@ pub fn text_rule(rule: u32, a: [u8], b: [u8], mut out: [u8], mut out_len: u64) -
             ftp_answer(rule, first)
         } else if rule < 20 {
             name_answer(rule, first, second)
-        } else {
+        } else if rule <= 32 {
             stream_answer(rule, first, second)
+        } else {
+            saved_answer(rule, first, second)
         }
     }
     let text = answer ?? return 3u32

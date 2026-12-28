@@ -7,7 +7,8 @@ for the planner, row states, WebDAV addresses, FTP replies and listings, file
 types and categories, Windows' reserved names, metalink names, names made from
 titles, written and header digests, disguised programs, scheduler times, the
 wait between retries, HLS and DASH playlist and manifest reading (not the
-XML, the address joining or the piece lists) and the resume ledger's text. The browser extension is untouched.
+XML, the address joining or the piece lists), the resume ledger's text, and
+whether a saved name is one folder. The browser extension is untouched.
 
 ## 1. Crate map
 

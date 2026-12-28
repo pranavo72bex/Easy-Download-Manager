@@ -127,6 +127,7 @@ enum Rule {
     Fits,
     LedgerText,
     LedgerDone,
+    OneFolder,
 }
 
 /// What `rule` answers for `a` and `b`; `None` where its answer is none (or no).
@@ -170,6 +171,12 @@ fn yes(rule: Rule, a: &str, b: &str) -> bool {
 
 fn number<T: std::str::FromStr>(rule: Rule, a: &str) -> Option<T> {
     text(rule, a, "")?.parse().ok()
+}
+
+pub(crate) fn one_folder(name: &str) -> bool {
+    // Windows also refuses names it cannot make; the Blood rule does not know the system.
+    yes(Rule::OneFolder, name, "")
+        && (!cfg!(windows) || crate::category::portable_folder(name).is_ok())
 }
 
 pub(crate) fn is_ftp(url: &str) -> bool {

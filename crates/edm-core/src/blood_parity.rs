@@ -488,6 +488,7 @@ fn text_rules_agree(blood: TextRule) {
                 .map(str::to_string),
             17 => digest(checksum::Checksum::parse_in_rust(a)),
             18 => digest(checksum::header_digest_in_rust(a, b)),
+            33 => yes(category::one_folder_in_rust(a)),
             _ => schedule::minutes_in_rust(a).map(|n| n.to_string()),
         }
     };
@@ -502,7 +503,7 @@ fn text_rules_agree(blood: TextRule) {
         }
     };
     for a in &texts {
-        for rule in 1..=19 {
+        for rule in (1..=19).chain([33]) {
             match rule {
                 10 | 13 | 14 => seconds.iter().for_each(|b| compare(rule, a, b)),
                 18 => LINES.iter().for_each(|b| compare(rule, a, b)),
