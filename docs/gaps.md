@@ -566,27 +566,124 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   `MACOSX_DEPLOYMENT_TARGET=15.0`.
   Done when, in an empty home, a link added in the Blood window downloads,
   pauses, resumes and can be removed.
-- [ ] **Task 17.** Draw what is missing, one per commit: the Properties window, then
-  each Options page after General. `docs/current.md` says what each one does.
-  `properties_sheet` is only a placeholder with fixed words that nothing opens.
+- [~] **Task 17.** Make the Blood window look and work as the GPUI one. Done so far:
+  the main window, the toolbar's and the limiter's menus, the side panel, and
+  Properties (drawn inside the main window). The rest is tasks 18 to 31.
 
-**Where the Blood window differs from the GPUI one** (both run on the same six
-downloads, macOS, dark, 900 by 600, 2026-12-28). The list, rail, notice and status
-bar of the main window look the same. Still missing:
+**Part 5. Finish the Blood window** (written down 2026-12-28)
 
-- Properties, every Options page after General, the right-click menus, and the Speed
-  limiter settings window (its item in the limiter's menu is greyed).
-- Scheduler and About have nothing that opens them: GPUI keeps them in the macOS menu
-  bar, which the Blood window does not have.
-- The toolbar's and the limiter's menus are drawn inside the window; GPUI's are the
-  system's own.
-- Options and Scheduler answers are not saved; only the theme is read from the
-  settings, light or dark (the system's own choice draws dark).
-- Sorting by a header, choosing several rows, a person's own
-  categories and queues, Torrents, and "+1 message" beside the notice.
-- The window's place and size are not remembered.
-- The Blood window's own words are English only.
-- Clipboard and notifications (task 13).
+One task, one commit, in this order. The maintainer's rule: it must look **and work**
+exactly like the GPUI window. A button that is drawn but does nothing is not done.
+
+How to do any of them:
+
+1. Read the GPUI file named in the task, then `docs/current.md` on the same subject.
+   Copy its words, order, sizes and rules; do not invent any.
+2. The Blood window is `blood/edm-ui/edm/ui/`: `main.blood` (state `State`, messages
+   `Msg`, `on`, `draw`, the loop in `main`), `sheets.blood` (Options, Scheduler, About,
+   pop-up choices), `properties.blood` (the best example to copy: it is told values,
+   edits them, saves only what changed), `palette.blood`, `icon.blood`.
+3. `on` cannot call Rust. It pushes a `PendingOrder`, and the loop in `main` sends it.
+4. The Rust side is `crates/edm-window-abi/src/` (`lib.rs`, `services.rs`,
+   `properties.rs`). Reuse `edm-shell` and `edm-desktop-base`; do not write a rule
+   twice. Text crosses as lines of `name<TAB>value`. Test it in `tests/bridge.rs`.
+   Never call `register::ensure_and_say` or `login_item.follow` from it.
+5. Add tests at the end of `main_tests.blood`; never change one already there.
+   If Blood and Rust differ, Blood is wrong.
+
+Checks for this part, from the repository's root. Never run two `blood` commands at once:
+
+```sh
+export PATH="$HOME/.blood/bin:$PATH" CARGO_TARGET_DIR="$HOME/.cache/cargo-target" MACOSX_DEPLOYMENT_TARGET=15.0
+cargo test --quiet -p edm-window-abi && cargo clippy --quiet -p edm-window-abi --all-targets -- -D warnings
+cargo build --quiet -p edm-window-abi -p edm-gpui
+mkdir -p blood/edm-ui/cargo-debug /tmp/edm-compare   # cargo-debug is not in git
+cp ~/.cache/cargo-target/debug/libedm_window_abi.dylib blood/edm-ui/cargo-debug/
+(cd blood/edm-ui && blood check && blood lint && blood test | tail -n 2)
+(cd blood/edm-ui && blood build edm.ui.main -o /tmp/edm-compare/edm-ui)
+python3 scripts/blood-window-compare.py /tmp/edm-compare/edm-ui /tmp/edm-compare
+cargo fmt --all
+```
+
+Forget the `cp` and the window runs the old Rust code. The last script writes `gpui.png`
+and `blood.png`: look at both. `file.properties 6` after it opens GPUI's Properties of
+the failed download first. To picture a Blood state, build a copy that starts in it, then
+put the source back.
+
+Blood facts that cost time: `match` has no ranges; there is no `panic`, so in a test
+write `else { assert false; return }`; a parameter that is kept needs `move`;
+`Cmds.items` is private, use `cmds.pop()`; a key binding must be inside the overlay it
+belongs to; `blood show <full name>` prints any library definition, `ui.app.*` too.
+
+- [ ] **Task 18. Properties, Options, Scheduler and About as windows of their own.** GPUI
+  opens each as a separate system window; Blood draws them inside the main one, where a
+  finished download's Properties has to be scrolled. Blood can open more windows: this was
+  read in its library, not tried yet. Plan:
+  - Add `Sheet { which }` to `Win`, and in `main` declare one `sh.window_with(...)` for
+    each open sheet, with `sh.on_close(...)` straight after it. `draw` in the loop already
+    gets the window's id.
+  - Several can be open at once, so replace `State.sheet` in that mode by a list, and make
+    Close, Cancel and Escape name the window they shut. Pop-up choices (`Pick`) must be
+    drawn in the window they were pressed in.
+  - Keep today's drawing inside the main window as the default (`State.apart = false`):
+    the tests and the phone layout use it. `main` sets `apart` to true.
+  - Sizes: Properties 560 wide and as tall as its content (`widgets/fit.rs`), Options
+    `WIDTH` by `HEIGHT` of `options.rs` and never under 360 by 420, Scheduler 720 by 520.
+    A standard Blood window cannot be resized by us later, but raising its `min` makes it
+    grow on macOS and Windows; use that when the SHA-256 lines arrive.
+  - Check: which window a `cmds.focus` sent from the timer goes to (Properties must
+    open with the keyboard in its field), closing the main window with another open, and
+    asking for a window already open (GPUI brings it to the front).
+- [ ] **Task 19. Small differences in Properties** (`dialogs/properties.rs`): the eye button
+  that shows the password; the box borders are brighter than GPUI's; the focused field has
+  no ring; lines are closer together (GPUI steps 29 points a line, Blood about 23.5).
+  GPUI can also have Properties open for several downloads, each 24 points further
+  down and across; Blood holds one, and opening another loses what was typed. The SHA-256
+  text cannot be selected, and the password field has no Undo.
+- [ ] **Task 20. Right-click menu of a row.** Groups and order: `ROW` in
+  `window/reach.rs`; words: `window/rowmenu.rs`; what applies:
+  `edm_shell::app::commands::applies`. An item that does not apply is greyed, a group with
+  nothing to offer is left out, and "Delete file after" is added when there is a file.
+  Properties is its last item. First check that a right press reaches Blood (`.Down
+  { button, .. }`, `button is .Right`). It opens at the pointer and stays on screen.
+- [ ] **Task 21. Options: the page list and saving.** GPUI's pages, in order: General,
+  Browser, Folders, Downloads, Advanced, Connectors, Sign-ins (`TABS` in
+  `edm-desktop-base/src/view/options.rs`). Draw the list, the switching and the "Find a
+  setting" search (`options/pagelist.rs`), and give the bridge a read and a write of the
+  settings through `Backend::settings` and `Backend::set_settings_from`. Each change is in
+  force as it is made (`options/instant.rs`). Then make General really save: today Show
+  menu bar, Open at sign-in, On close and Address already added are only remembered.
+- [ ] **Task 22. Options › Browser**: `options/pages/browser.rs`.
+- [ ] **Task 23. Options › Folders**: `options/pages/folders.rs`.
+- [ ] **Task 24. Options › Downloads**: `options/pages/downloads.rs`, with
+  `network_allowance.rs`.
+- [ ] **Task 25. Options › Advanced**: `options/pages/advanced.rs`, with
+  `trusted_root.rs`. The longest page: two commits are fine.
+- [ ] **Task 26. Options › Connectors**: `options/pages/connectors.rs`, with `video.rs`,
+  `torrents.rs` and the form that adds and tries a connector. Two commits are fine.
+- [ ] **Task 27. Options › Sign-ins**: `options/pages/sign_ins.rs`. Never write a password
+  to a log or a test's output.
+- [ ] **Task 28. Scheduler, About and the speed limiter's settings.** Save the Scheduler's
+  answers (`dialogs/scheduler.rs`); today they are only remembered. Draw the limiter's
+  settings window (`dialogs/limiter.rs`); its menu item is greyed today. Nothing opens
+  Scheduler or About: GPUI keeps them in the macOS menu bar (`window/menus.rs`), which
+  Blood does not have. Find out whether Blood can make a menu bar; if not, ask the
+  maintainer where they should go.
+- [ ] **Task 29. The list.** Sorting by a header; choosing several rows (Shift, Command,
+  select all) and acting on them; a person's own categories and queues in the side
+  panel; Torrents and Grabber projects; "+1 message" beside the notice; the empty list's
+  "Drop a link…" line; the address field's focus ring.
+- [ ] **Task 30. The window itself.** Remember its place and size (`window.json`); follow
+  the system's light or dark (it draws dark today); the 13 languages besides English;
+  clipboard and notifications (task 13).
+- [ ] **Task 31. Last checks before any switch.** Light theme and phone width beside GPUI,
+  real clicks and typing by a person, `scripts/human-qa.py`, memory and speed beside GPUI.
+  None of these has been run on the Blood window. The other dialogs of GPUI's
+  `crates/edm-gpui/src/dialogs/` (download details, complete, batch links, grabber,
+  statistics, backup and more) are not drawn either: list them as tasks here first.
+
+One difference to accept or ask about: the toolbar's and the limiter's menus are drawn
+inside the window, and GPUI's are the system's own.
 
 `cargo xtask layers` fails on `crates/edm-core/src/dash.rs` (834 lines, limit 800)
 and `crates/edm-core/src/blood_parity.rs` (two functions over 150 lines, and
@@ -845,7 +942,7 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 - [~] Wire GPUI layout to read Blood layout rules through the ABI (blocked on
   Phase 5 switch; needs human-qa run in a visible window after the change)
 - [~] Blood dialogs: Add URL modal, Scheduler, Options (General page) and About
-  drawn, answers in memory only; Properties and the other Options pages not
+  drawn, answers in memory only; Properties works; what is left is tasks 18 to 31
 - [~] All 14 languages / localization strings in Blood (blocked on the
   dialog/UI wire-up)
 - [~] Blood menus, sheets, drawers and animations (blocked on the GPUI wire-up)

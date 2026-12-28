@@ -594,3 +594,7 @@ files. It does not:
   queue and Stop queue; the side panel opens, shuts, folds its groups and is dragged wider, all
   kept in the settings GPUI reads (`edm_window_run`); the Connections and Speed limiter pills
   work; Escape shuts what is on top.
+- 2026-12-28, Blood window: Properties opens from a double click on a row that failed or, where
+  Options says so, on a finished one. It shows and edits what GPUI's does and saves only what
+  was changed (`edm_window_properties`, `edm_window_keep_properties`). It is still drawn inside
+  the main window. The rest of the Blood window is tasks 18 to 31 of `docs/gaps.md`.

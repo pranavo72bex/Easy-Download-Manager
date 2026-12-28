@@ -19,7 +19,9 @@ use edm_desktop_base::{columns, format, i18n, rows};
 use edm_shell::app::backend::Platform;
 use edm_shell::app::commands::{limited, Command};
 
+mod properties;
 mod services;
+pub use properties::{edm_window_keep_properties, edm_window_properties};
 use services::Services;
 
 struct State {
@@ -86,6 +88,11 @@ pub extern "C" fn edm_window_open() -> i32 {
         }
     });
     result.unwrap_or(2)
+}
+
+/// The engine, while the window is open.
+fn backend() -> Option<edm_shell::app::backend::Backend> {
+    STATE.lock().ok()?.as_ref().map(|st| st.backend.clone())
 }
 
 /// `text` on one line and in one part: a tab or line break in it would split the row.
@@ -229,7 +236,8 @@ pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
 /// Writes the status bar's words into `out` (up to `room` bytes) and returns the number of
 /// bytes needed, between tabs: how the downloads go, the free space, connections, theme,
 /// whether the side panel is open (1), its width, the speed limit in KB/s, whether the
-/// connections are chosen by themselves (1), and the panel's shut groups, a bit each.
+/// connections are chosen by themselves (1), the panel's shut groups, a bit each, and what a
+/// double click on a finished download does (`open`, `folder` or `properties`).
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
@@ -251,7 +259,7 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
             .filter(|(_, group)| is_shut(&settings.shut_groups, group))
             .fold(0, |bits, (i, _)| bits | 1 << i);
         let text = format!(
-            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}",
+            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}\t{}",
             going_said(&edm_shell::app::rules::tally(&backend.snapshot().rows)),
             settings.downloads.connections,
             plain(&settings.general.theme),
@@ -259,6 +267,7 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
             settings.sidebar_width.round(),
             settings.advanced.speed_limit,
             u8::from(settings.downloads.slices_auto),
+            plain(&settings.general.double_click),
         );
         hand_over(&text, out, room)
     });
@@ -327,7 +336,8 @@ pub extern "C" fn edm_window_add(text: *const u8, len: usize) -> i32 {
 }
 
 /// Acts on download `id`: 1 pause, 2 resume, 3 retry, 4 start outside
-/// schedule, 5 remove, 6 open the file. Returns 0 for done, 1 for refused.
+/// schedule, 5 remove, 6 open the file, 7 its Properties open, 8 show it in its folder, 9 copy
+/// its details. Returns 0 for done, 1 for refused.
 #[no_mangle]
 pub extern "C" fn edm_window_act(id: u64, what: u32) -> i32 {
     let result = std::panic::catch_unwind(|| {
@@ -374,6 +384,26 @@ pub extern "C" fn edm_window_act(id: u64, what: u32) -> i32 {
                 {
                     0
                 }
+                _ => 1,
+            },
+            7 => {
+                properties::opened(id);
+                0
+            }
+            8 => match backend.row(id) {
+                Some(row)
+                    if !row.path.is_empty()
+                        && edm_shell::shell::reveal_in_folder(&row.path).is_ok() =>
+                {
+                    0
+                }
+                _ => 1,
+            },
+            9 => match backend
+                .row(id)
+                .and_then(|row| properties::details(&backend, &row))
+            {
+                Some((text, _)) if services::copy(&text) => 0,
                 _ => 1,
             },
             _ => 1,

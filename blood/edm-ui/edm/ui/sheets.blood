@@ -13,7 +13,7 @@ namespace edm.ui
 @derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Properties }
 
 /// A box whose choices are listed over the sheet.
-@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year }
+@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
 
 @derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours }
 
@@ -100,6 +100,8 @@ fn Pick.count(p: Pick, s: State) -> u64 {
         .Day => days_in(s.hours.month, s.hours.year)
         .Month => 12u64
         .Year => 5u64
+        .DeleteAfter => 4u64
+        .Priority { ix: _ } => 3u64
     }
 }
 
@@ -125,6 +127,8 @@ fn Pick.name(p: Pick, ix: u64) -> str {
         .Day => "${ix + 1u64}"
         .Month => month_name(ix + 1u64)
         .Year => "${FIRST_YEAR + ix}"
+        .DeleteAfter => match ix { 0 => "Never", 1 => "10 minutes", 2 => "1 hour", _ => "1 day" }
+        .Priority { ix: _ } => match ix { 0 => "High", 1 => "Normal", _ => "Low" }
     }
 }
 
@@ -144,6 +148,8 @@ fn Pick.now(p: Pick, s: State) -> Option<u64> {
         .Day => .Some(s.hours.day - 1u64)
         .Month => .Some(s.hours.month - 1u64)
         .Year => .Some(s.hours.year - FIRST_YEAR)
+        .DeleteAfter => .Some(s.props.delete_now())
+        .Priority { ix } => .Some(s.props.priority(ix))
     }
 }
 
@@ -171,6 +177,8 @@ fn State.choose(mut s: State, ix: u64) {
         .Day => s.hours.day = ix + 1u64
         .Month => s.hours.month = ix + 1u64
         .Year => s.hours.year = FIRST_YEAR + ix
+        .DeleteAfter => s.props.delete = .Some(ix)
+        .Priority { ix: file } => if file < s.props.priorities.len() { s.props.priorities[file] = ix }
     }
     s.hours.day = std.num.min(s.hours.day, days_in(s.hours.month, s.hours.year))
 }
@@ -211,6 +219,10 @@ priv fn select(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.pal
     if on {
         v.on_click(Msg.OpenPick { pick })
         v.describe_click_label("$name: $now")
+        v.on_input({ move e => match e.kind {
+            .Down { button, clicks: _ } => if button is .Left { ui.Reply.Send(Msg.OpenPickAt { pick, at: Place { x: e.rect.x, y: e.rect.y, w: e.rect.w, h: e.rect.h } }) } else { .Pass }
+            _ => .Pass
+        } })
     }
 }
 
@@ -531,7 +543,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
         .Options => ("Options", 880.0, 632.0)
         .Scheduler => ("Scheduler", 720.0, 582.0)
         .About => ("About EDM", 420.0, 297.0)
-        .Properties => ("Properties", 640.0, 520.0)
+        .Properties => ("File properties", 560.0, 453.0)
     }
     let slim = vp.w < edm.core.layout.NARROW_BELOW
     let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
@@ -550,14 +562,14 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
                 .Options => options_sheet(mut v, s, p, slim)
                 .Scheduler => scheduler_sheet(mut v, s, p, slim)
                 .About => about_sheet(mut v, p)
-                .Properties => properties_sheet(mut v, s, p, slim)
+                .Properties => properties_sheet(mut v, s, p)
             }
         }
     }
     v.describe_dialog()
 }
 
-/// The choices of a pressed box, in the middle of the window. A press beside them puts it away.
+/// The choices of a pressed box, at that box, or in the middle of the window when the keyboard opened it. A press beside them puts it away.
 priv fn choices(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: Pick) {
     let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.25)), overlay: true })
     let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.off), border_w: 1.0, radius: 8.0 })
@@ -565,13 +577,24 @@ priv fn choices(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: 
     let n = pick.count(s)
     let now = pick.now(s)
     let h = std.num.min(n.to_f32() * 28.0 + 10.0, std.num.min(320.0, v.vp().h - 16.0))
+    let w: f32 = 210.0
+    let room = ui.Insets.all(0.0)
+    if s.anchor is .Some(at) {
+        dim = v.style(ui.Style { overlay: true })
+        w = std.num.max(at.w, 100.0)
+        for ix in 0..n { w = std.num.max(w, v.measure_text(pick.name(ix), ui.Font.sized(TEXT, ui.FACE_REGULAR)).ceil() + 46.0) }
+        let below = at.y + at.h + 2.0
+        let top = if below + h <= v.vp().h - 8.0 { below } else { std.num.max(8.0, at.y - h - 2.0) }
+        room = ui.Insets { left: std.num.max(8.0, std.num.min(at.x, v.vp().w - w - 8.0)), top }
+    }
+    let middle = s.anchor is .None
     v.stack("choices-dim", ui.Box { h: .Fill, style: dim }) { mut v =>
         v.key(.Escape, ui.Mods {}, Msg.ClosePick)
         v.rect("beside", ui.Box { h: .Fill })
         v.on_click(Msg.ClosePick)
         v.describe_click_label("Close")
-        v.col("choices-room", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
-            v.scroll("choices", ui.Box { w: .Fixed(210.0), h: .Fixed(h), style: card, pad: ui.Insets.all(4.0) }) { mut v =>
+        v.col("choices-room", ui.Box { h: .Fill, align: if middle { .Center } else { .Start }, justify: if middle { .Center } else { .Start }, pad: room }) { mut v =>
+            v.scroll("choices", ui.Box { w: .Fixed(w), h: .Fixed(h), style: card, pad: ui.Insets.all(4.0) }) { mut v =>
                 for ix in 0..n {
                     let chosen = now == Option.Some(ix)
                     let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen) } else { Option.None }, hover_bg: .Some(p.hover), radius: 5.0 })
@@ -586,41 +609,6 @@ priv fn choices(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: 
         }
     }
     v.describe_dialog()
-}
-
-
-priv fn properties_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool) {
-    let head = ink(mut v, p.text, 14.0, ui.FACE_SEMIBOLD)
-    let words = ink(mut v, p.text)
-    let muted = ink(mut v, p.muted)
-    v.col("properties", ui.Box { gap: 10.0, pad: ui.Insets.all(16.0) }) { mut v =>
-        v.text("properties-head", "Properties", head)
-        v.row("name-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
-            cell(mut v, "name-label", "Name", 80.0, words)
-            v.row("name-value", ui.Box {}) { mut v => v.text("name-text", "download", words) }
-        }
-        across(mut v, "name-line", p)
-        v.row("status-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
-            cell(mut v, "status-label", "Status", 80.0, words)
-            v.row("status-value", ui.Box {}) { mut v => v.text("status-text", "Queued", muted) }
-        }
-        across(mut v, "status-line", p)
-        v.row("size-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
-            cell(mut v, "size-label", "Size", 80.0, words)
-            v.row("size-value", ui.Box {}) { mut v => v.text("size-text", "—", muted) }
-        }
-        across(mut v, "size-line", p)
-        v.row("location-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
-            cell(mut v, "location-label", "Save to", 80.0, words)
-            v.row("location-value", ui.Box {}) { mut v => v.text("location-text", "Downloads", muted) }
-        }
-        across(mut v, "location-line", p)
-        v.row("address-row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
-            cell(mut v, "address-label", "Address", 80.0, words)
-            v.row("address-value", ui.Box {}) { mut v => v.text("address-text", "https://example.com/file", muted) }
-        }
-        across(mut v, "address-line", p)
-    }
 }
 
 /// Whether a menu's item can act now.

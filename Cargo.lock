@@ -2186,6 +2186,7 @@ dependencies = [
 name = "edm-window-abi"
 version = "0.10.9"
 dependencies = [
+ "arboard",
  "edm-core",
  "edm-desktop-base",
  "edm-shell",

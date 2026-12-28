@@ -7,8 +7,8 @@ use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
 use edm_window_abi::{
-    edm_window_act, edm_window_add, edm_window_close, edm_window_open, edm_window_rows,
-    edm_window_run, edm_window_status,
+    edm_window_act, edm_window_add, edm_window_close, edm_window_keep_properties, edm_window_open,
+    edm_window_properties, edm_window_rows, edm_window_run, edm_window_status,
 };
 
 const BODY: &[u8] = b"what the file holds";
@@ -49,6 +49,87 @@ fn said() -> Vec<String> {
     text.split('\t').map(str::to_string).collect()
 }
 
+/// What Properties says of `id`, each line's parts, with `against` to check the file with.
+fn properties(id: u64, against: &str) -> Vec<Vec<String>> {
+    let mut out = vec![0; 65536];
+    let (text, room) = (out.as_mut_ptr(), against.len());
+    let needed = edm_window_properties(id, against.as_ptr(), room, text, 65536) as usize;
+    let text = String::from_utf8(out[..needed].to_vec()).unwrap();
+    text.lines()
+        .map(|line| line.split('\t').map(str::to_string).collect())
+        .collect()
+}
+
+/// Asks for Properties' line `name` until it says something but "Working it out…".
+fn told(id: u64, against: &str, name: &str) -> Vec<String> {
+    let began = Instant::now();
+    loop {
+        let lines = properties(id, against);
+        if let Some(line) = lines
+            .iter()
+            .find(|l| l[0] == name && l.last().unwrap() != "Working it out…")
+        {
+            return line[1..].to_vec();
+        }
+        assert!(
+            began.elapsed() < Duration::from_secs(20),
+            "no {name}: {lines:?}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn save(id: u64, text: &str) -> i32 {
+    edm_window_keep_properties(id, text.as_ptr(), text.len())
+}
+
+/// Properties of a finished download, and of one that waits.
+fn properties_are_told_and_kept(done: u64, link: &str) {
+    let sha = "0da18e4d10d6ac7b0a1ffaac4f1bbfa6a5fd4ffe2f0e6b6ea1c30e5b1a7fd8d2";
+    assert_eq!(edm_window_act(done, 7), 0);
+    assert_eq!(told(done, "", "status"), ["Complete"]);
+    let digest = told(done, "", "sha");
+    assert_eq!((digest[0].as_str(), digest[1].len()), ("digest", 64));
+    assert_eq!(told(done, &digest[1], "check"), ["good", "It matches."]);
+    assert_eq!(told(done, sha, "check"), ["warning", "It does not match."]);
+    assert!(!properties(done, "").iter().any(|l| l[0] == "editable"));
+    // A note alone: nothing else of it changes.
+    assert_eq!(save(done, "note\tkeep me\ndelete\t2"), 0);
+    assert_eq!(told(done, "", "kept"), [""]);
+    assert_eq!(told(done, "", "note"), ["keep me"]);
+    assert_eq!(told(done, "", "delete"), ["2"]);
+    assert_eq!(told(done, "", "address"), [link]);
+    // How it went is said once.
+    assert!(!properties(done, "").iter().any(|l| l[0] == "kept"));
+
+    assert_eq!(edm_window_run(3, 0), 0);
+    let waits = link.replace("a%09b.bin", "waits.zip");
+    assert_eq!(edm_window_add(waits.as_ptr(), waits.len()), 0);
+    let id = row().unwrap()[0].parse().unwrap();
+    assert_eq!(edm_window_act(id, 1), 0);
+    assert_eq!(told(id, "", "editable"), ["1"]);
+    let given = "login\tme\npassword\tp@ss\nagent\tMine/1\nheaders\tX-A: 1 | X-B: 2";
+    assert_eq!(save(id, given), 0);
+    assert_eq!(told(id, "", "kept"), [""]);
+    for (name, value) in [
+        ("address", &*waits),
+        ("login", "me"),
+        ("password", "p@ss"),
+        ("agent", "Mine/1"),
+        ("headers", "X-A: 1 | X-B: 2"),
+    ] {
+        assert_eq!(told(id, "", name), [value], "{name}");
+    }
+    // Refused, with why, and as it was.
+    assert_eq!(save(id, "address\tnot an address"), 0);
+    assert!(!told(id, "", "refused")[0].is_empty());
+    assert_eq!(told(id, "", "address"), [waits]);
+    assert_eq!(edm_window_act(id, 5), 0);
+    assert!(properties(id, "").is_empty());
+    assert_eq!(save(id, "note\tgone"), 1);
+    assert_eq!(edm_window_run(2, 0), 0);
+}
+
 #[test]
 fn a_link_downloads_and_the_window_opens_twice() {
     let home = tempfile::tempdir().unwrap();
@@ -86,8 +167,10 @@ fn a_link_downloads_and_the_window_opens_twice() {
     assert_eq!((&*newer[2], &*newer[7]), ("newer.zip", "4"));
     assert_eq!(edm_window_act(newer[0].parse().unwrap(), 5), 0);
 
+    properties_are_told_and_kept(done[0].parse().unwrap(), &link);
+
     // The menus, the side panel and the status bar's two buttons, each kept as it is said.
-    assert_eq!(said()[4..], ["0", "208", "0", "0", "0"]);
+    assert_eq!(said()[4..], ["0", "208", "0", "0", "0", "open"]);
     for (what, value) in [
         (1, 0),
         (2, 0),
@@ -101,11 +184,11 @@ fn a_link_downloads_and_the_window_opens_twice() {
         assert_eq!(edm_window_run(what, value), 0, "{what}");
     }
     assert_eq!(said()[2], "8");
-    assert_eq!(said()[4..], ["1", "400", "256", "0", "2"]);
+    assert_eq!(said()[4..], ["1", "400", "256", "0", "2", "open"]);
     for (what, value) in [(4, 0), (6, 1), (7, 0), (8, 0)] {
         assert_eq!(edm_window_run(what, value), 0, "{what}");
     }
-    assert_eq!(said()[4..], ["0", "400", "0", "1", "0"]);
+    assert_eq!(said()[4..], ["0", "400", "0", "1", "0", "open"]);
     // On again, at the limit it had.
     assert_eq!(edm_window_run(8, 0), 0);
     assert_eq!(said()[6], "256");

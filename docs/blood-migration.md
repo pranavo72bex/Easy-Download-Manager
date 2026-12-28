@@ -103,12 +103,12 @@ do change the window.
 
 Not drawn: "+1 message", the empty list's "Drop a link…" line, the phone
 header's menu and search buttons and the cards' ⋮, the address field's focus
-ring, Properties, the other dialogs, and the 13 languages besides English.
+ring, the other dialogs, and the 13 languages besides English.
 
 Not moved yet:
 
 - Text measurement and the widened `own_width` rule (needs fonts and layout).
-- Joining the window to the engine, and replacing `edm-gpui`.
+- The rest of the window (`docs/gaps.md`, tasks 18 to 31), and replacing `edm-gpui`.
 
 ## 2. C ABI contract
 

@@ -17,6 +17,7 @@ edm-core.workspace = true
 edm-shell.workspace = true
 edm-desktop-base.workspace = true
 tokio.workspace = true
+arboard.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

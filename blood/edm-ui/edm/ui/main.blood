@@ -17,11 +17,13 @@ extern service Lib {
     fn add(text: [u8]) -> i32 = "edm_window_add"
     fn act(id: u64, what: u32) -> i32 = "edm_window_act"
     fn run(what: u32, value: u32) -> i32 = "edm_window_run"
+    fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 = "edm_window_properties"
+    fn keep_properties(id: u64, text: [u8]) -> i32 = "edm_window_keep_properties"
 }
 
 @derive(Copy, Eq) pub enum Win { Main }
 
-@derive(Eq) pub enum Msg {
+pub enum Msg {
     Tick
     PickPlace { ix: u64 }
     SearchChanged { text: str }
@@ -56,6 +58,19 @@ extern service Lib {
     /// A group of the side panel shut or opened: 0 Categories, 1 Queues.
     ToggleGroup { ix: u64 }
     StepConnections
+    /// A row pressed twice.
+    OpenRow { id: u64 }
+    /// A box pressed at `at`: its choices open there.
+    OpenPickAt { pick: Pick, at: Place }
+    TypeAnswer { ix: u64, text: str }
+    TypePassword { change: ui.FieldChange }
+    TypeAgainst { text: str }
+    FlipFile { ix: u64 }
+    KeepProperties
+    /// Properties' Open.
+    OpenKept
+    CopyDetails
+    Hint { at: Option<Place> }
 }
 
 @derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document, Program, Picture, Other }
@@ -65,6 +80,7 @@ extern service Lib {
     Act { id: u64, what: u32 }
     /// A command of the window's own, as `edm_window_run` numbers them.
     Run { what: u32, value: u32 }
+    Keep { id: u64, text: str }
 }
 
 pub struct Entry {
@@ -118,6 +134,14 @@ pub struct State {
     saved_hours: Hours = Hours {}
     /// The saved hours as the core's own rules read them.
     schedule: edm.core.schedule.Schedule = no_hours()
+    props: Properties = Properties {}
+    /// The box whose choices are open, when it was pressed.
+    anchor: Option<Place> = Option.None
+    /// What was just done, in the status bar for `said_ticks` more.
+    said: str = ""
+    said_ticks: u64 = 0u64
+    /// What a second press does on a finished row: open, folder or properties.
+    double_click: str = "open"
 }
 
 /// The workspace's version, as `crates/edm-gpui/Cargo.toml` has it.
@@ -280,8 +304,9 @@ pub fn State.summary(s: State) -> str {
     let going = if running == 0u64 { "Nothing downloading" } else if s.rate.is_empty() { "$running downloading" } else { "$running downloading at ${s.rate}" }
     let waiting = if queued == 0u64 { "" } else { " · $queued queued" }
     let free = if s.free.is_empty() { "" } else { " · ${s.free} free" }
-    if !s.going.is_empty() { return "$all · ${s.going}$free" }
-    "$all · $going$waiting$free"
+    let said = if s.said.is_empty() { "" } else { " · ${s.said}" }
+    if !s.going.is_empty() { return "$all · ${s.going}$said$free" }
+    "$all · $going$waiting$said$free"
 }
 
 priv fn ink(mut v: ui.View<Msg>, color: ui.Color, size: f32 = TEXT, face: u8 = ui.FACE_REGULAR) -> ui.StyleId {
@@ -299,6 +324,14 @@ priv fn down(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
 }
 
 /// An outlined or filled pill with words in it.
+/// A second press on the row just drawn opens it.
+priv fn opens_twice(mut v: ui.View<Msg>, id: u64) {
+    v.on_input({ move e => match e.kind {
+        .Down { button, clicks } => if button is .Left && clicks == 2u32 { ui.Reply.Send(Msg.OpenRow { id }) } else { .Pass }
+        _ => .Pass
+    } })
+}
+
 priv fn pill(mut v: ui.View<Msg>, key: str, label: str, w: f32, h: f32, p: edm.ui.palette.Palette, filled: bool, move msg: Msg) {
     let st = v.style(ui.Style {
         bg: .Some(if filled { p.action } else { p.body })
@@ -618,6 +651,7 @@ priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f3
             }
             v.on_click(Msg.PickDownload { id: e.id })
             v.describe_click_label(e.name)
+            opens_twice(mut v, e.id)
             at += 1u64
         }
     }
@@ -783,6 +817,7 @@ priv fn cards(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
             }
             v.on_click(Msg.PickDownload { id: e.id })
             v.describe_click_label(e.name)
+            opens_twice(mut v, e.id)
             across(mut v, "card-line-${e.id}", p)
         }
     }
@@ -845,6 +880,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
         }
         if s.adding { add_dialog(mut v, s, p, w) }
         if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
+        if s.sheet is .Some(.Properties) { status_hint(mut v, s, p) }
         if s.picking is .Some(pick) {
             if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
         }
@@ -890,9 +926,9 @@ priv fn State.add(mut s: State) {
     s.sign_in = false
 }
 
-pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
-        .Tick => {}
+        .Tick => s.tick(mut cmds)
         .PickPlace { ix } => s.selected_place = ix
         .SearchChanged { text } => s.search = text
         .PickDownload { id } => s.selected = .Some(id)
@@ -942,7 +978,10 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
         .AddDownload => s.add()
         .OpenSheet { sheet } => s.open_sheet(sheet)
         .CloseSheet => s.sheet = .None
-        .OpenPick { pick } => s.picking = .Some(pick)
+        .OpenPick { pick } => {
+            s.picking = .Some(pick)
+            s.anchor = .None
+        }
         .ClosePick => s.picking = .None
         .Choose { ix } => s.choose(ix)
         .Flip { which } => s.flip(which)
@@ -980,6 +1019,28 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
             if next > 0u64 { s.connections = next }
             s.run(7u32, next.to_u32())
         }
+        .OpenRow { id } => s.open_row(id)
+        .OpenPickAt { pick, at } => {
+            s.picking = .Some(pick)
+            s.anchor = .Some(at)
+        }
+        .TypeAnswer { ix, text } => if ix < s.props.now.len() {
+            s.props.now[ix] = text
+            s.props.error = ""
+        }
+        .TypePassword { change } => if s.props.known {
+            s.props.type_password(change)
+            s.props.error = ""
+        }
+        .TypeAgainst { text } => s.props.against = text
+        .FlipFile { ix } => if ix < s.props.wanted.len() { s.props.wanted[ix] = !s.props.wanted[ix] }
+        .KeepProperties => s.keep_properties()
+        .OpenKept => s.pending.push(PendingOrder.Act { id: s.props.id, what: 6u32 })
+        .CopyDetails => s.pending.push(PendingOrder.Act { id: s.props.id, what: 9u32 })
+        .Hint { at } => {
+            if at is .None || s.props.hint is .None { s.props.hint_ticks = 0u64 }
+            s.props.hint = at
+        }
     }
 }
 
@@ -997,14 +1058,22 @@ pub fn main() -> u8 {
             sh.window(.Main, "EDM", 900.0, 600.0)
             sh.every("tick", std.time.millis(250i64), Msg.Tick)
         }, { _w, st, mut v => draw(st, mut v) }, on) {
+            let copied = false
+            let refused = false
             for o in s.pending {
                 match o {
                     .Add { text } => { let _ = Lib.add(std.bytes.of_str(text)) }
-                    .Act { id, what } => { let _ = Lib.act(id, what) }
+                    .Act { id, what } => { if Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
                     .Run { what, value } => { let _ = Lib.run(what, value) }
+                    .Keep { id, text } => { if Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
                 }
             }
             s.pending.clear()
+            if copied { s.say(s.props.told("copied") ?? "") }
+            if refused {
+                s.props.saving = false
+                s.props.error = "EDM could not save this."
+            }
             let buf = Vec.new<u8>()
             buf.resize_u8(4194304u64, 0u8)
             let needed = Lib.rows(mut buf)
@@ -1019,6 +1088,15 @@ pub fn main() -> u8 {
             let said = Lib.status(mut words)
             if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
             defer keep(words)
+            if s.sheet is .Some(.Properties) {
+                let told = Vec.new<u8>()
+                told.resize_u8(1048576u64, 0u8)
+                let long = Lib.properties(s.props.id, std.bytes.of_str(s.props.against), mut told)
+                if long <= 0 { s.hear_properties("") } else if long.to_u64() <= told.len() {
+                    s.hear_properties(std.text.from_utf8_lossy(told[0..long.to_u64()]))
+                }
+                defer keep(told)
+            }
         }
         if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }
     }
@@ -1039,6 +1117,7 @@ pub fn State.hear(mut s: State, line: str) {
     s.limit = std.num.parse_u64(parts[6]) ?? 0u64
     s.auto = parts[7] == "1"
     s.shut = std.num.parse_u64(parts[8]) ?? 0u64
+    if parts.len() > 9u64 { s.double_click = parts[9].clone() }
 }
 
 priv fn keep<T>(_v: T) {}
