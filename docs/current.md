@@ -64,6 +64,8 @@ files. It does not:
   the C ABI, with `key_of_in_rust` kept; parity checks pass.
 - 2026-12-28: wrote `encode` and `decode` in Blood (`text/hex.blood`),
   Blood only; no connection.
+- 2026-12-28: wrote `is_id` and `is_inside` in Blood (`files/manifest.blood`),
+  Blood only; no connection.
 
 ## Changes since 2026-12-15
 

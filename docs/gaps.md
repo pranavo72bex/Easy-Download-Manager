@@ -476,7 +476,7 @@ needed.
 
 - [x] **Task 8.** `encode` and `decode` in `crates/edm-net/src/hex.rs` →
   `text/hex.blood`.
-- [ ] **Task 9.** `is_id` and `is_inside` in `crates/edm-connector/src/manifest.rs` →
+- [x] **Task 9.** `is_id` and `is_inside` in `crates/edm-connector/src/manifest.rs` →
   `files/manifest.blood`.
 - [ ] **Task 10.** `timestamp`, then `plain`, then `iso639_2`, then `parse_vtt` in
   `crates/edm-media/src/subtitles.rs` → `stream/subtitles.blood`. One commit each.
