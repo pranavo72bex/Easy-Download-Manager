@@ -1,0 +1,11 @@
+//! Unit tests for probe pure rules.
+
+namespace edm.core.probe_tests
+
+test "last path segment is read from a url" {
+    assert edm.core.probe.last_path_segment("https://e.com/a/b/c.zip") == "c.zip"
+    assert edm.core.probe.last_path_segment("https://e.com/") == ""
+    assert edm.core.probe.last_path_segment("https://e.com/a/b/") == "b"
+    assert edm.core.probe.last_path_segment("https://e.com/a.zip?q=1#x") == "a.zip"
+    assert edm.core.probe.last_path_segment("not a url") == "not a url"
+}

@@ -507,3 +507,5 @@ ledger rules cross the boundary.
 - 2026-12-28: extended `blood/edm-core/ftp.blood` with `Listed`, `parse_mlsd`,
   `parse_list` (pure FTP listing parsers) and a ported test; 188 core tests
   pass, `blood check` and `blood lint` (0 findings) clean.
+- 2026-12-28: added `last_path_segment` to `blood/edm-core/probe.blood` plus
+  `probe_tests.blood`; 189 core tests pass, `blood check`/`lint` clean.

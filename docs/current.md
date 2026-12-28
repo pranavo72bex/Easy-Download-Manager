@@ -41,6 +41,8 @@ files. It does not:
 - 2026-12-28: ported FTP listing parsers `parse_mlsd` and `parse_list` (plus
   `Listed`) from `crates/edm-core/src/ftp/listing.rs` into
   `blood/edm-core/ftp.blood`; 188 core tests pass, `blood check`/`lint` clean.
+- 2026-12-28: ported `last_path_segment` from `crates/edm-core/src/probe.rs`
+  into `blood/edm-core/probe.blood` with `probe_tests.blood`; 189 core tests pass.
 
 ## Changes since 2026-12-15
 

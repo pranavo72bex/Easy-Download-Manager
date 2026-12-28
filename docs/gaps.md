@@ -110,8 +110,8 @@ calls in Rust (or behind the ABI) until Phase 3.
 - [x] Categories: `Category`, `classify`, `by_name`, `Custom`, `one_folder`,
   `portable_folder`, `host_of`, `Categories` (category.blood; Rust
   `category.rs`)
-- [x] Probe rules: `mime_essence`, `reserved_on_windows` (probe.blood; Rust
-  `probe.rs`)
+- [x] Probe rules: `mime_essence`, `reserved_on_windows`, `last_path_segment`
+  (probe.blood; Rust `probe.rs`)
 - [x] Sound language: `normalize` (sound_language.blood; Rust
   `sound_language.rs`)
 - [x] Schedule arithmetic: `Schedule`, `is_time`, `minutes`, `open_at`,
