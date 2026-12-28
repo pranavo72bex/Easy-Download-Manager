@@ -439,7 +439,7 @@ agreed. Use the rule numbers in order: 33, 34, 35, 36, 37.
   `if rule == 35u32 { return yes(edm.core.saved.is_object(a)) }`.
   CALLER: `answer(Rule::IsObject, json, "").is_some()`.
   CHECK: `35 => yes(crate::saved::is_object_in_rust(a.as_bytes())),`.
-- [ ] **Task 5.** `written_host` in `lookalike.rs`: recipe A, number 36, "a text or nothing".
+- [x] **Task 5.** `written_host` in `lookalike.rs`: recipe A, number 36, "a text or nothing".
   The new front function returns `Option<String>`, since Blood makes a new text;
   the `_in_rust` one keeps `Option<&str>` and the front adds `.map(str::to_string)`.
   Then fix the one place that uses it, `lookalike_host`, in the same file.
