@@ -94,7 +94,7 @@ pub fn rank_of(priority: Option<str>, preference: Option<str>) -> i64 {
         .Some(v) => {
             match parse_i64(v) {
                 .Some(p) => {
-                    if p < -9223372036854774800 {
+                    if p < -9223372036854774807 {
                         return std.i64.MAX
                     }
                     return 1000 - p
