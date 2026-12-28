@@ -1,0 +1,65 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for the quota meter, ported from `crates/edm-core/src/quota.rs`.
+
+namespace edm.core.quota_tests
+
+test "the allowance is spent and comes back after its period" {
+    let start: u64 = 1_000_000
+    let meter = edm.core.quota.Meter.new()
+    edm.core.quota.Meter.set(mut meter, edm.core.quota.Allowance { bytes: 1000, period_ms: 3600 * 1000 })
+    assert edm.core.quota.Meter.spent(mut meter, start).is_none()
+    edm.core.quota.Meter.add(mut meter, 600, start)
+    assert edm.core.quota.Meter.spent(mut meter, start).is_none()
+    edm.core.quota.Meter.add(mut meter, 400, start + 60 * 1000)
+    assert edm.core.quota.Meter.spent(mut meter, start + 60 * 1000) == Option.Some(3540 * 1000)
+    let later = start + 3600 * 1000
+    assert edm.core.quota.Meter.spent(mut meter, later).is_none()
+    assert edm.core.quota.Meter.used(meter) == 0
+}
+
+test "what is used survives a restart" {
+    let start: u64 = 1_000_000
+    let allowance = edm.core.quota.Allowance { bytes: 1000, period_ms: 3600 * 1000 }
+    let meter = edm.core.quota.Meter.new()
+    edm.core.quota.Meter.set(mut meter, allowance)
+    edm.core.quota.Meter.add(mut meter, 1000, start)
+    let again = edm.core.quota.Meter.new()
+    edm.core.quota.Meter.set(mut again, allowance)
+    edm.core.quota.Meter.restore(mut again, edm.core.quota.Meter.kept(meter))
+    assert edm.core.quota.Meter.spent(mut again, start).is_some()
+    assert edm.core.quota.Meter.spent(mut again, start + 3600 * 1000).is_none()
+    edm.core.quota.Meter.restore(mut again, "rubbish")
+    assert edm.core.quota.Meter.used(again) == 0
+}
+
+test "a small step back of the clock keeps the period" {
+    let now: u64 = 1_000_000
+    let meter = edm.core.quota.Meter.new()
+    edm.core.quota.Meter.set(mut meter, edm.core.quota.Allowance { bytes: 1000, period_ms: 3600 * 1000 })
+    edm.core.quota.Meter.add(mut meter, 1000, now)
+    let back = now - 2 * 1000
+    assert edm.core.quota.Meter.spent(mut meter, back).is_some()
+    assert edm.core.quota.Meter.used(meter) == 1000
+}
+
+test "no allowance is no cap" {
+    let meter = edm.core.quota.Meter.new()
+    let now: u64 = 1_000_000
+    edm.core.quota.Meter.add(mut meter, u64.MAX, now)
+    assert edm.core.quota.Meter.spent(mut meter, now).is_none()
+}
+
+
+test "a period begun in the future is stale" {
+    let now: u64 = 1_000_000
+    let future = now + 40u64 * 365 * 24 * 3600 * 1000
+    let meter = edm.core.quota.Meter.new()
+    edm.core.quota.Meter.set(mut meter, edm.core.quota.Allowance { bytes: 1000, period_ms: 3600 * 1000 })
+    edm.core.quota.Meter.add(mut meter, 1000, future)
+    assert edm.core.quota.Meter.spent(mut meter, now).is_none()
+    assert edm.core.quota.Meter.used(meter) == 0
+}

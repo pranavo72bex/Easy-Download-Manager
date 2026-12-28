@@ -1,0 +1,43 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for server families, ported from
+//! `crates/edm-core/src/queue/family.rs`.
+
+namespace edm.core.family_tests
+
+/// Two customers of a shared host are not one family.
+test "two customers of a shared host are not one family" {
+    for (a, b) in [
+        ("https://victim.s3.amazonaws.com/f.zip", "https://evil.s3.amazonaws.com/f.zip"),
+        ("https://victim.github.io/f.zip", "https://evil.github.io/f.zip"),
+        ("https://d1.cloudfront.net/f.zip", "https://d2.cloudfront.net/f.zip"),
+        ("https://a.blob.core.windows.net/f", "https://b.blob.core.windows.net/f")
+    ] {
+        assert !edm.core.family.same_family(a, b)
+    }
+    assert edm.core.family.same_family("https://victim.s3.amazonaws.com/f.zip?sig=1", "https://victim.s3.amazonaws.com/f.zip?sig=2")
+}
+
+/// Servers of one site are a family and other sites are not.
+test "servers of one site are a family and other sites are not" {
+    assert edm.core.family.same_family("https://cdn1.example.com/a?x=1", "https://dl.example.com/b")
+    assert edm.core.family.same_family("http://127.0.0.1:80/a", "http://127.0.0.1:9/b")
+    assert edm.core.family.same_family("https://a.shop.example.co.uk/x", "https://b.shop.example.co.uk/y")
+    assert !edm.core.family.same_family("https://example.com/a", "https://example.org/a")
+    assert !edm.core.family.same_family("https://one.example.co.uk/a", "https://two.other.co.uk/a")
+    assert !edm.core.family.same_family("http://10.0.0.1/a", "http://10.0.0.2/a")
+    assert !edm.core.family.same_family("not a url", "https://example.com/")
+    assert edm.core.family.same_family("https://a.example.com./x", "https://b.example.com/y")
+    assert !edm.core.family.same_family("https://evil.com./a", "https://victim.com./a")
+}
+
+/// The same file path on the same family is the same resource, whatever its
+/// query says.
+test "the same path on one family is the same resource" {
+    assert edm.core.family.same_path("https://cdn1.example.com/a?x=1", "https://dl.example.com/a?sig=2")
+    assert !edm.core.family.same_path("https://cdn1.example.com/a", "https://dl.example.com/b")
+    assert !edm.core.family.same_path("https://example.com/a", "https://example.org/a")
+}

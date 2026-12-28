@@ -1,0 +1,135 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A range's ledger: how many of its bytes are on disk, written down beside
+//! the plan.
+//!
+//! Phase 2 port of `ledger_path`, `put`, `read_ledger`, `synced_path`,
+//! `read_synced` and `mark_synced` from `crates/edm-core/src/download/files.rs`.
+//! The text format is pure and tested here; the file calls run on the
+//! `std.sys.Fs` effect, so tests read and write them in memory.
+
+namespace edm.core.ledger
+
+/// Every ledger is this many decimal digits, zero-padded. Written over the
+/// last in one write, so a shorter number never leaves a longer one's tail
+/// behind it (which would read as more than is there, and so as bytes that
+/// were never fetched).
+pub const WIDTH: u64 = 20
+
+/// The decimal digits of `done`, zero-padded to [`WIDTH`].
+pub fn encode(done: u64) -> str {
+    let digits = ""
+    std.text.push_u64(mut digits, done)
+    let out = ""
+    for _ in 0..WIDTH.saturating_sub(digits.len()) {
+        out.push("0")
+    }
+    out.push(digits)
+    out
+}
+
+/// The number a ledger's text says, if it says one that reads.
+///
+/// Trimmed, then a run of decimal digits under a `u64`, as Rust's
+/// `str::parse::<u64>` reads it (a leading `+` allowed). An empty or damaged
+/// ledger reads as nothing, which is safe: a ledger behind the bytes costs a
+/// fetch, never a wrong file.
+pub fn decode(text: str) -> Option<u64> {
+    let trimmed = text.trim()
+    let digits = if trimmed.starts_with("+") {
+        trimmed[1..].clone()
+    } else {
+        trimmed.clone()
+    }
+    if digits.is_empty() {
+        return Option.None
+    }
+    for i in 0..digits.len() {
+        let b = digits.byte(i)
+        if b < 48 || b > 57 {
+            return Option.None
+        }
+    }
+    let parsed = std.num.parse_u64(digits) catch {
+        std.Malformed { .. } => return Option.None,
+        std.Overflow { .. } => return Option.None,
+    }
+    Option.Some(parsed)
+}
+
+/// Four digits of `index`, as a range's ledger and synced note are named.
+pub fn index_text(index: u64) -> str {
+    let digits = ""
+    std.text.push_u64(mut digits, index)
+    let out = ""
+    for _ in 0..4u64.saturating_sub(digits.len()) {
+        out.push("0")
+    }
+    out.push(digits)
+    out
+}
+
+/// The ledger of range `index`: how many of its bytes are on disk, in
+/// decimal. In one shared file, where every range's region exists from the
+/// start, no file's length can say it, so it is written down.
+/// The Rust side joins `done-{index:04}`; this joins the same name.
+pub fn ledger_path(parts_dir: str, index: u64) -> str {
+    std.path.join(parts_dir, "done-${index_text(index)}")
+}
+
+/// Where a range's last stop wrote down how much of it is on the disk itself,
+/// not only handed to the system: `done-0003.synced`, beside its ledger.
+pub fn synced_path(parts_dir: str, index: u64) -> str {
+    std.path.join(parts_dir, "done-${index_text(index)}.synced")
+}
+
+/// Writes down how much of a range is on disk. Always [`WIDTH`] digits, over
+/// the whole ledger in one write.
+pub fn put(parts_dir: str, index: u64, done: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.write(ledger_path(parts_dir, index), std.bytes.of_str(encode(done)))?
+}
+
+/// What range `index`'s ledger says, if it has one that reads.
+pub fn read_ledger(parts_dir: str, index: u64) -> Option<u64> needs { std.sys.Fs } {
+    let path = ledger_path(parts_dir, index)
+    let there = std.sys.Fs.exists(path) catch {
+        std.sys.IoError { .. } => return Option.None,
+    }
+    if !there {
+        return Option.None
+    }
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => return Option.None,
+        std.Malformed { .. } => return Option.None,
+    }
+    decode(text)
+}
+
+/// Writes down that `done` bytes of range `index` are on the disk itself.
+/// Called only once they are synced.
+pub fn mark_synced(parts_dir: str, index: u64, done: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    // A note that cannot be written costs the check it would have saved,
+    // never a wrong file: the ledger alone is still safe. The caller may
+    // ignore the failure, as Rust does with `let _ =`.
+    std.sys.Fs.write(synced_path(parts_dir, index), std.bytes.of_str(encode(done)))?
+}
+
+/// How much of range `index` a stop put on the disk before writing it down,
+/// if one did. A note cut short reads as less, or as nothing: never as more.
+pub fn read_synced(parts_dir: str, index: u64) -> Option<u64> needs { std.sys.Fs } {
+    let path = synced_path(parts_dir, index)
+    let there = std.sys.Fs.exists(path) catch {
+        std.sys.IoError { .. } => return Option.None,
+    }
+    if !there {
+        return Option.None
+    }
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => return Option.None,
+        std.Malformed { .. } => return Option.None,
+    }
+    decode(text)
+}

@@ -1,0 +1,113 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! C ABI exports for the Blood core, so the Rust shell can call it.
+//!
+//! These wrap the pure Blood rules behind C types. The Rust GPUI renderer
+//! reads the layout rules through these exports instead of its own copy.
+
+namespace edm.core.abi
+
+/// Maps a Blood state to the ABI's state kind.
+fn state_to_kind(s: edm.core.state.State) -> u32 {
+    match s {
+        edm.core.state.State.Queued => 0u32,
+        edm.core.state.State.Running => 1u32,
+        edm.core.state.State.Paused => 2u32,
+        edm.core.state.State.Completed => 3u32,
+        edm.core.state.State.Failed(_) => 4u32,
+        edm.core.state.State.Cancelled => 5u32,
+    }
+}
+
+/// Maps an ABI state kind to a Blood state.
+fn state_from_kind(k: u32) -> edm.core.state.State {
+    match k {
+        0u32 => edm.core.state.State.Queued,
+        1u32 => edm.core.state.State.Running,
+        2u32 => edm.core.state.State.Paused,
+        3u32 => edm.core.state.State.Completed,
+        4u32 => edm.core.state.State.Failed(""),
+        5u32 => edm.core.state.State.Cancelled,
+        _ => edm.core.state.State.Queued,
+    }
+}
+
+/// Maps an ABI event kind to a Blood event, using `reason` for a failed run.
+fn event_from_kind(k: u32, reason: [u8]) -> edm.core.state.Event {
+    let text = std.text.from_utf8_slice(reason) ?? ""
+    match k {
+        0u32 => edm.core.state.Event.Start,
+        1u32 => edm.core.state.Event.StartNow,
+        2u32 => edm.core.state.Event.Pause,
+        3u32 => edm.core.state.Event.Resume,
+        4u32 => edm.core.state.Event.Retry,
+        5u32 => edm.core.state.Event.Cancel,
+        6u32 => edm.core.state.Event.FinishOk,
+        7u32 => {
+            let failure = if text == "paused" {
+                edm.core.state.Failure.Paused
+            } else if text == "cancelled" {
+                edm.core.state.Failure.Cancelled
+            } else {
+                edm.core.state.Failure.Other(text.clone())
+            }
+            edm.core.state.Event.FinishFailed(failure)
+        },
+        8u32 => edm.core.state.Event.ShutDown,
+        9u32 => edm.core.state.Event.Adopt,
+        _ => edm.core.state.Event.Start,
+    }
+}
+
+/// Applies one event to a state.
+@export("edm_state_apply")
+pub fn state_apply(state: u32, event: u32, reason: [u8]) -> u32 {
+    let s = state_from_kind(state)
+    let e = event_from_kind(event, reason)
+    state_to_kind(edm.core.state.apply(s, e))
+}
+
+/// Whether a state is settled.
+@export("edm_state_settled")
+pub fn state_settled(state: u32) -> u32 {
+    if edm.core.state.State.settled(state_from_kind(state)) { 1u32 } else { 0u32 }
+}
+
+/// Whether a state is clearable.
+@export("edm_state_clearable")
+pub fn state_clearable(state: u32) -> u32 {
+    if edm.core.state.State.clearable(state_from_kind(state)) { 1u32 } else { 0u32 }
+}
+
+/// Exposes the sidebar's default width.
+@export("edm_layout_sidebar_default")
+pub fn layout_sidebar_default() -> f32 {
+    edm.core.layout.SIDEBAR_WIDTH.default_width
+}
+
+/// Exposes the table header height.
+@export("edm_layout_header_height")
+pub fn layout_header_height() -> f32 {
+    edm.core.layout.HEADER_HEIGHT
+}
+
+/// Exposes the narrow threshold.
+@export("edm_layout_narrow_below")
+pub fn layout_narrow_below() -> f32 {
+    edm.core.layout.NARROW_BELOW
+}
+
+/// Exposes the least window width.
+@export("edm_layout_least_width")
+pub fn layout_least_width() -> f32 {
+    edm.core.layout.LEAST_WIDTH
+}
+
+/// Exposes the ledger width.
+@export("edm_ledger_width")
+pub fn ledger_width() -> u64 {
+    edm.core.ledger.WIDTH
+}

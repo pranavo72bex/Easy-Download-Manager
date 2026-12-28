@@ -1,0 +1,94 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for naming, ported from `crates/edm-core/src/naming/tests.rs`.
+
+namespace edm.core.naming_tests
+
+test "gifpaiwya is meaningless" {
+    assert edm.core.naming.is_meaningless("GiFPAi8WYAEgiBu.mp4")
+}
+
+test "long base64ish hash is meaningless" {
+    assert edm.core.naming.is_meaningless("o4DPxfQfIIk3KMBHYxVIEGxCCEuyk9deAAzL6j.mp4")
+}
+
+test "generic video is meaningless" {
+    assert edm.core.naming.is_meaningless("video.mp4")
+}
+
+test "all digits is meaningless" {
+    assert edm.core.naming.is_meaningless("123456789.mp4")
+}
+
+test "hex hash is meaningless" {
+    assert edm.core.naming.is_meaningless("3f2a9c1e7b8d4a6f9c0e1d2b3a4c5d6e.mp4")
+}
+
+test "uuid is meaningless" {
+    assert edm.core.naming.is_meaningless("0b6d3c1a-7e2f-4a8b-9c1d-2e3f4a5b6c7d.mp4")
+}
+
+test "setup installer is not meaningless" {
+    assert !edm.core.naming.is_meaningless("setup-installer.exe")
+}
+
+test "big buck bunny is not meaningless" {
+    assert !edm.core.naming.is_meaningless("BigBuckBunny720p.mp4")
+}
+
+test "report 2026 is not meaningless" {
+    assert !edm.core.naming.is_meaningless("Report2026_Final.pdf")
+}
+
+test "holiday photos is not meaningless" {
+    assert !edm.core.naming.is_meaningless("holiday photos.zip")
+}
+
+test "nasa is not meaningless" {
+    assert !edm.core.naming.is_meaningless("NASA.mp4")
+}
+
+test "title with colon and special chars" {
+    let name = edm.core.naming.title_name("NASA on X: \"Everybody, wave!\" / Moon", "mp4")
+    assert name.is_some()
+    assert (name ?? "") == "NASA on X - Everybody, wave! Moon.mp4"
+}
+
+test "con is reserved" {
+    assert edm.core.naming.title_name("CON", "mp4").is_none()
+}
+
+test "long title cut at word boundary" {
+    let title = "word ".repeat(30)
+    let name = edm.core.naming.title_name(title.trim(), "mp4")
+    assert name.is_some()
+    assert (name ?? "").len() <= 125
+}
+
+test "empty title gives none" {
+    assert edm.core.naming.title_name("", "mp4").is_none()
+    assert edm.core.naming.title_name("   ", "mp4").is_none()
+}
+
+test "header name beats everything" {
+    let name = edm.core.naming.choose(Option.Some("report.pdf"), "https://cdn.example.com/3f2a9c1e7b8d4a6f.pdf", Option.Some("My Report"), "pdf")
+    assert name == "report.pdf"
+}
+
+test "hash url name with title takes the title" {
+    let name = edm.core.naming.choose(Option<str>.None, "https://x.com/GiFPAi8WYAEgiBu.mp4", Option.Some("NASA on X: \"Everybody, wave!\""), "mp4")
+    assert name.starts_with("NASA on X")
+}
+
+test "real url name beats the title" {
+    let name = edm.core.naming.choose(Option<str>.None, "https://example.com/BigBuckBunny720p.mp4", Option.Some("My video"), "mp4")
+    assert name == "BigBuckBunny720p.mp4"
+}
+
+test "no title keeps url name" {
+    let name = edm.core.naming.choose(Option<str>.None, "https://cdn.example.com/3f2a9c1e7b8d4a6f.mp4", Option<str>.None, "mp4")
+    assert name == "3f2a9c1e7b8d4a6f.mp4"
+}

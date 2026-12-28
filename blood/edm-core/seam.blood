@@ -1,0 +1,180 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The joins between ranges: where a resumed range is asked from again, how
+//! much of its end is checked, and what a seam asked afresh must show.
+//!
+//! Phase 2 port of the join-boundary rules in
+//! `crates/edm-core/src/download/ranged/attempt.rs` and
+//! `crates/edm-core/src/download/assemble/seams.rs`. The requests, the
+//! claims and the trace stay in the effects layer; the arithmetic and the
+//! verdict are pure and tested here.
+
+namespace edm.core.seam
+
+/// How much of a part's end is fetched again and compared on a resume: more
+/// than a filesystem leaves unwritten at a power cut, little enough to cost
+/// nothing beside the rest.
+pub const RESUME_CHECK: u64 = 64 * 1024
+
+/// How many bytes before each range boundary are fetched as an overlap and
+/// compared at assembly: reference A overlaps 64 bytes at each seam.
+pub const LEAD_BYTES: u64 = 64
+
+/// How much of each side of a seam, and of the file's end, is fetched a
+/// second time and compared with what the connections wrote.
+pub const SEAM_WINDOW: u64 = 512
+
+/// Where a request for range `start` begins, and what of it is a check.
+@derive(Copy, Eq, Show)
+pub struct Join {
+    /// The first byte to ask for.
+    pub from: u64
+    /// The bytes before `start` asked for as a lead, to compare with the
+    /// range before this one: fewer than [`LEAD_BYTES`] near the file's start.
+    pub lead_n: u64
+    /// How many bytes at the end of what is on disk are asked for again and
+    /// compared: 0 where this run wrote them itself.
+    pub check: u64
+    /// Whether the request is a lead at all: a range after the first, with
+    /// nothing in it yet, that did not carry on from the range before.
+    pub lead: bool
+}
+
+/// What a range's part and its server allow at a join.
+@derive(Copy, Eq, Show)
+pub struct Resume {
+    /// Whether the server answered range requests.
+    pub resumable: bool
+    /// Whether this run wrote the bytes on disk itself. A reconnect within
+    /// one run goes on from them; a ledger an earlier run wrote does not.
+    pub trusted: bool
+}
+
+/// How much of a range's end is asked for again and compared, given what its
+/// ledger says is on disk.
+///
+/// Only for a ledger an earlier run wrote: a reconnect within this run goes
+/// on from bytes this run put there. A server that does not serve ranges is
+/// never checked, as it is fetched from byte 0 anyway.
+pub fn check_span(already: u64, r: Resume) -> u64 {
+    if r.resumable && !r.trusted {
+        std.num.min(already, RESUME_CHECK)
+    } else {
+        0
+    }
+}
+
+/// Where range `index`, which starts at `start` and whose ledger says
+/// `already` bytes are on disk, is asked from.
+///
+/// A range after the first, starting fresh, asks for up to [`LEAD_BYTES`]
+/// more at its front: the bytes of the range before it, checked at
+/// assembly. Not one read on from the range before: those bytes came in the
+/// same answer.
+pub fn join_point(
+    start: u64,
+    already: u64,
+    r: Resume,
+    index: u64,
+    carried_on: bool,
+) -> Join {
+    let lead = r.resumable && index > 0 && already == 0 && start > 0 && !carried_on
+    let check = check_span(already, r)
+    let from = if lead {
+        start.saturating_sub(LEAD_BYTES)
+    } else {
+        start.saturating_add(already).saturating_sub(check)
+    }
+    let lead_n = if lead { start - from } else { 0 }
+    Join { from, lead_n, check, lead }
+}
+
+/// Whether a probe's first answer, which stops short of the file's end, may
+/// be read on into this range: only where the request began at byte 0 with
+/// nothing on disk, so the answer is the file's own start.
+pub fn probe_allowed(j: Join, already: u64) -> bool {
+    j.from == 0 && already == 0
+}
+
+/// The span asked again either side of the seam at `seam`, between two
+/// ranges of `low_span` and `high_span` bytes: the last of the range before
+/// and the first of the range after, no more than a seam window a side.
+pub fn seam_span(seam: u64, low_span: u64, high_span: u64) -> (u64, u64) {
+    let before = std.num.min(low_span, SEAM_WINDOW)
+    let after = std.num.min(high_span, SEAM_WINDOW)
+    (seam - before, seam + after - 1)
+}
+
+/// The span asked again for the file's end: its last bytes, no more than a
+/// seam window.
+pub fn end_span(end: u64, span: u64) -> (u64, u64) {
+    (end + 1 - std.num.min(span, SEAM_WINDOW), end)
+}
+
+/// What a span asked for again showed.
+@derive(Copy, Eq, Show)
+pub enum Look {
+    /// The bytes on disk.
+    Same,
+    /// Other bytes, or another version of the file.
+    Differs,
+    /// Nothing either way: the request failed, or was answered otherwise
+    /// than as the range. `refused` where the server turned it away.
+    Unproven(bool),
+}
+
+/// What a span asked again got back.
+@derive(Copy, Eq, Show)
+pub struct Answer {
+    /// The answer's status.
+    pub status: u16
+    /// Whether the request was made under the file's validator (`If-Range`).
+    pub conditional: bool
+    /// The answer's claimed length, where it said one.
+    pub content_length: Option<u64>
+    /// How many bytes the span is: `high - low + 1`.
+    pub wanted: u64
+    /// How many bytes came.
+    pub got_len: u64
+    /// Whether the bytes that came are the bytes on disk.
+    pub same: bool
+}
+
+/// The verdict for a span of `wanted` bytes, from the answer's status, its
+/// claimed length, the bytes that came and whether they are the bytes on
+/// disk.
+///
+/// Asked under the validator, the whole file instead of the range
+/// (`OK` where an answer as a range is `PARTIAL_CONTENT`) is the server
+/// saying the file is no longer that version. A 429 or a 503 is a refusal,
+/// and no more checks are asked after one; anything else unproven proves
+/// nothing and is let pass.
+pub fn look(a: Answer) -> Look {
+    if a.conditional && a.status == 200 {
+        return Look.Differs
+    }
+    if a.status != 206 {
+        return Look.Unproven(a.status == 429 || a.status == 503)
+    }
+    if a.content_length is .Some(claimed) {
+        if claimed != a.wanted {
+            return Look.Unproven(false)
+        }
+    }
+    if a.got_len != a.wanted {
+        return Look.Unproven(false)
+    }
+    if a.same {
+        Look.Same
+    } else {
+        Look.Differs
+    }
+}
+
+/// Whether a verdict is a refusal, after which no more checks are asked.
+pub fn refused(l: Look) -> bool {
+    l is .Unproven(true)
+}

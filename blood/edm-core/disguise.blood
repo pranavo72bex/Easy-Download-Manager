@@ -1,0 +1,146 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A finished file that is a program while its name says a picture, a film, a
+//! document or an archive: read from its first bytes, which a program's system
+//! reads to run it, whatever the name says. Nothing is sent anywhere; nothing
+//! is changed in the file.
+//!
+//! Phase 2 port of `program_in` and `disguised` from
+//! `crates/edm-core/src/disguise.rs`. Reading the file's head stays with the
+//! effects layer; these rules are pure and tested here.
+
+namespace edm.core.disguise
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// Whether `head` begins with the bytes `magic`.
+priv fn starts(head: [u8], magic: [u8]) -> bool {
+    if head.len() < magic.len() {
+        return false
+    }
+    for i in 0..magic.len() {
+        if head[i] != magic[i] {
+            return false
+        }
+    }
+    true
+}
+
+/// Whether `head` begins with the byte sequence `a`, `b`, `c`, `d`.
+priv fn starts4(head: [u8], a: u8, b: u8, c: u8, d: u8) -> bool {
+    head.len() >= 4 && head[0] == a && head[1] == b && head[2] == c && head[3] == d
+}
+
+/// What `head` (a file's first bytes) says the file runs as, in words for the
+/// row: a Windows, Linux or macOS program, an Android app’s code, or a script.
+/// `None` for anything else.
+pub fn program_in(head: [u8]) -> Option<str> {
+    if starts(head, std.Vec.view_of(std.bytes.of_str("MZ"))) {
+        return Option.Some("a Windows program")
+    }
+    if starts(head, std.Vec.view_of(std.bytes.of_str("\u{7f}ELF"))) {
+        return Option.Some("a Linux program")
+    }
+    if starts4(head, 0xfe, 0xed, 0xfa, 0xce)
+        || starts4(head, 0xfe, 0xed, 0xfa, 0xcf)
+        || starts4(head, 0xce, 0xfa, 0xed, 0xfe)
+        || starts4(head, 0xcf, 0xfa, 0xed, 0xfe)
+        || starts4(head, 0xca, 0xfe, 0xba, 0xbe)
+    {
+        // 0xcafebabe is a universal macOS program and also Java's class file: both run.
+        return Option.Some("a macOS program")
+    }
+    if starts(head, std.Vec.view_of(std.bytes.of_str("dex\n"))) {
+        return Option.Some("an Android app’s code")
+    }
+    if starts(head, std.Vec.view_of(std.bytes.of_str("#!"))) {
+        return Option.Some("a script")
+    }
+    Option.None
+}
+
+/// The endings that name something a person opens to look at or listen to,
+/// never to run: a file so named that is a program is one in disguise.
+priv fn not_programs() -> Vec<str> {
+    let list: Vec<str> = Vec.new<str>()
+    // Pictures.
+    for e in ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "heic", "avif", "svg", "ico"] {
+        list.push(e.clone())
+    }
+    // Sound and film.
+    for e in ["mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "wma", "mp4", "m4v", "mkv", "webm", "mov", "avi", "wmv", "flv", "3gp", "ts"] {
+        list.push(e.clone())
+    }
+    // Documents.
+    for e in ["pdf", "txt", "rtf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "csv", "epub", "md"] {
+        list.push(e.clone())
+    }
+    // Archives (a program meant to unpack itself is named `.exe`).
+    for e in ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "iso"] {
+        list.push(e.clone())
+    }
+    list
+}
+
+/// The extension of a file name as `Path::extension` gives it: the part after
+/// the last `.` of the final path part, where there is a name before a dot.
+priv fn extension(name: str) -> Option<str> {
+    // Take the final path part after `/` or `\`.
+    let start = 0u64
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if b == 47 || b == 92 {
+            start = i + 1
+        }
+    }
+    let base = name[start..].clone()
+    if base.is_empty() || base == "." || base == ".." {
+        return Option.None
+    }
+    let last: Option<u64> = Option.None
+    for i in 0..base.len() {
+        if base.byte(i) == 46 {
+            last = Option.Some(i)
+        }
+    }
+    let dot = last ?? return Option.None
+    // A dot at the first byte (.bashrc) names no ending.
+    if dot == 0 {
+        return Option.None
+    }
+    Option.Some(base[dot + 1..].clone())
+}
+
+/// What the file named `name` whose first bytes are `head` really is, where
+/// its name says otherwise: `Some("a Windows program")` for `photo.jpg` that
+/// begins `MZ`. `None` where the name claims nothing (no ending, or one that
+/// may be a program) or the contents agree.
+pub fn disguised(name: str, head: [u8]) -> Option<str> {
+    let ending = ascii_lower(extension(name) ?? return Option.None)
+    let list = not_programs()
+    let listed = for i in 0..list.len() {
+        if list[i] == ending {
+            break true
+        }
+    } else {
+        false
+    }
+    if !listed {
+        return Option.None
+    }
+    program_in(head)
+}

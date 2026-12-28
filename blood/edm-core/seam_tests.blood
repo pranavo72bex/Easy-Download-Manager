@@ -1,0 +1,121 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for the join-boundary rules, ported from the resume-check and
+//! seam tests in `crates/edm-core/src/download/ranged/attempt.rs` and
+//! `crates/edm-core/src/download/assemble/seams.rs`.
+
+namespace edm.core.seam_tests
+
+priv fn joined(resumable: bool, trusted: bool) -> edm.core.seam.Resume {
+    edm.core.seam.Resume { resumable, trusted }
+}
+
+test "a resumed range asks again for its last 64 KiB, and no more" {
+    let earlier = joined(true, false)
+    assert edm.core.seam.check_span(0, earlier) == 0
+    assert edm.core.seam.check_span(4096, earlier) == 4096
+    assert edm.core.seam.check_span(64 * 1024, earlier) == 64 * 1024
+    // A range of more than the check: only its end is asked again.
+    assert edm.core.seam.check_span(120 * 1024 * 1024, earlier) == 64 * 1024
+    // Bytes this run wrote itself need no check.
+    assert edm.core.seam.check_span(1 << 20, joined(true, true)) == 0
+    // A server that does not serve ranges is fetched from byte 0.
+    assert edm.core.seam.check_span(1 << 20, joined(false, false)) == 0
+}
+
+test "a resumed range is asked from the last byte it can trust" {
+    // 1 MiB in, the last 64 KiB of it asked again.
+    let j = edm.core.seam.join_point(4 << 20, 1 << 20, joined(true, false), 3, false)
+    assert j.from == (4 << 20) + (1 << 20) - (64 * 1024)
+    assert j.check == 64 * 1024
+    assert !j.lead
+    assert j.lead_n == 0
+    // Within this run the range goes on from what it put there.
+    let live = edm.core.seam.join_point(4 << 20, 1 << 20, joined(true, true), 3, false)
+    assert live.from == (4 << 20) + (1 << 20)
+    assert live.check == 0
+}
+
+test "a range starting fresh asks for the 64 bytes before it" {
+    let j = edm.core.seam.join_point(4 << 20, 0, joined(true, false), 3, false)
+    assert j.lead
+    assert j.lead_n == edm.core.seam.LEAD_BYTES
+    assert j.from == (4 << 20) - edm.core.seam.LEAD_BYTES
+    assert j.check == 0
+    // The first range has nothing before it.
+    let first = edm.core.seam.join_point(0, 0, joined(true, false), 0, false)
+    assert !first.lead
+    assert first.from == 0
+    // One read on from the range before has its bytes already.
+    assert !edm.core.seam.join_point(4 << 20, 0, joined(true, false), 3, true).lead
+    // A server that does not serve ranges is asked from its start.
+    assert !edm.core.seam.join_point(4 << 20, 0, joined(false, false), 3, false).lead
+}
+
+test "a range near the file's start leads with fewer than 64 bytes" {
+    let j = edm.core.seam.join_point(32, 0, joined(true, false), 1, false)
+    assert j.lead
+    assert j.lead_n == 32
+    assert j.from == 0
+}
+
+test "a probe is read on only from the file's own start" {
+    let fresh = edm.core.seam.join_point(0, 0, joined(true, false), 0, false)
+    assert edm.core.seam.probe_allowed(fresh, 0)
+    assert !edm.core.seam.probe_allowed(fresh, 4096)
+    let later = edm.core.seam.join_point(4 << 20, 0, joined(true, false), 3, false)
+    assert !edm.core.seam.probe_allowed(later, 0)
+}
+
+test "a seam is a window either side of the join" {
+    // Two ranges of 4 MiB each, joined at byte 4 MiB.
+    assert edm.core.seam.seam_span(4 << 20, 4 << 20, 4 << 20) ==
+        ((4 << 20) - 512, (4 << 20) + 511)
+    // A short range: no more than the range itself.
+    assert edm.core.seam.seam_span(1024, 1024, 100) == (1024 - 512, 1123)
+    // The file's end: its last window, at most.
+    assert edm.core.seam.end_span((8 << 20) - 1, 4 << 20) ==
+        ((8 << 20) - 512, (8 << 20) - 1)
+    assert edm.core.seam.end_span(99, 100) == (0, 99)
+}
+
+priv fn answer(
+    status: u16,
+    conditional: bool,
+    content_length: Option<u64>,
+    got_len: u64,
+    same: bool,
+) -> edm.core.seam.Answer {
+    edm.core.seam.Answer { status, conditional, content_length, wanted: 1024, got_len, same }
+}
+
+test "a seam shows the bytes, other bytes, or nothing" {
+    assert edm.core.seam.look(answer(206, false, Option.Some(1024), 1024, true)) ==
+        edm.core.seam.Look.Same
+    assert edm.core.seam.look(answer(206, false, Option.None, 1024, false)) ==
+        edm.core.seam.Look.Differs
+    // Another version of the file: the whole file answered under the validator.
+    assert edm.core.seam.look(answer(200, true, Option.None, 1024, true)) ==
+        edm.core.seam.Look.Differs
+    // A 200 with no validator proves nothing either way.
+    assert edm.core.seam.look(answer(200, false, Option.None, 1024, true)) ==
+        edm.core.seam.Look.Unproven(false)
+    // A refusal, and a failed request.
+    assert edm.core.seam.look(answer(429, false, Option.None, 0, false)) ==
+        edm.core.seam.Look.Unproven(true)
+    assert edm.core.seam.look(answer(503, false, Option.None, 0, false)) ==
+        edm.core.seam.Look.Unproven(true)
+    assert edm.core.seam.look(answer(500, false, Option.None, 0, false)) ==
+        edm.core.seam.Look.Unproven(false)
+    // Answered as a range, but short: unproven, not a finding.
+    assert edm.core.seam.look(answer(206, false, Option.Some(10), 10, true)) ==
+        edm.core.seam.Look.Unproven(false)
+    assert edm.core.seam.look(answer(206, false, Option.None, 10, true)) ==
+        edm.core.seam.Look.Unproven(false)
+    assert edm.core.seam.refused(edm.core.seam.Look.Unproven(true))
+    assert !edm.core.seam.refused(edm.core.seam.Look.Unproven(false))
+    assert !edm.core.seam.refused(edm.core.seam.Look.Differs)
+}

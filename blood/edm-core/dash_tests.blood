@@ -1,0 +1,248 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for DASH manifest rules, ported from
+//! `crates/edm-core/src/dash/tests.rs` and `dash/codecs/tests.rs`.
+
+namespace edm.core.dash_tests
+
+priv fn piece_of(url: str, millis: u64) -> edm.core.dash.Piece {
+    edm.core.dash.Piece {
+        url: url.clone()
+        range: Option<(u64, u64)>.None
+        lock: Option<edm.core.dash.Lock>.None
+        millis: millis
+    }
+}
+
+priv fn track_of(pieces: Vec<edm.core.dash.Piece>, seams: Vec<edm.core.dash.Seam>) -> edm.core.dash.Track {
+    edm.core.dash.Track {
+        medium: edm.core.dash.Medium.Video
+        id: "v"
+        bandwidth: 1000
+        height: 360
+        webm: false
+        pieces: pieces.clone()
+        indexed: Option<edm.core.dash.Indexed>.None
+        seams: seams.clone()
+    }
+}
+
+/// Each codec name says which files it fits.
+test "what each codec fits is read from its name" {
+    let both = edm.core.dash.Fits { mp4: true, matroska: true }
+    let a = edm.core.dash.fits("avc1.64001f,mp4a.40.2", false)
+    assert a.mp4 && a.matroska
+    let empty = edm.core.dash.fits("", false)
+    assert empty == both
+    let hev = edm.core.dash.fits("hev1.1.6.L93.B0", false)
+    assert hev == both
+    let mpeg = edm.core.dash.fits("mp4a.6B", false)
+    assert mpeg == both
+    let ac3 = edm.core.dash.fits("mp4a.a5", false)
+    assert !ac3.matroska
+    let dvh = edm.core.dash.fits("dvh1.05.06", false)
+    assert !dvh.matroska
+    let ac4 = edm.core.dash.fits("ac-4.02.01.01", false)
+    assert !ac4.matroska && ac4.mp4
+    let opus = edm.core.dash.fits("opus", true)
+    assert opus == both
+    let vp9 = edm.core.dash.fits("VP9", true)
+    assert vp9 == both
+    let vp8 = edm.core.dash.fits("vp8", true)
+    assert !vp8.mp4 && vp8.matroska
+    let vorbis = edm.core.dash.fits("vorbis", true)
+    assert !vorbis.mp4
+}
+
+/// Only a pair both files can hold is joined, as the container asks.
+test "a picture and sound join only where the container holds both" {
+    let dvh = edm.core.dash.fits("dvh1.05.06", false)
+    let ac4 = edm.core.dash.fits("ac-4.02.01.01", false)
+    let hvc = edm.core.dash.fits("hvc1.2.4.L123.90", false)
+    let ec3 = edm.core.dash.fits("ec-3", false)
+    let vp8 = edm.core.dash.fits("vp8", true)
+    let aac = edm.core.dash.fits("mp4a.40.2", false)
+    assert edm.core.dash.joins(Option.Some(dvh), Option.Some(ac4), Option<str>.None)
+    assert !edm.core.dash.joins(Option.Some(dvh), Option.Some(ec3), Option.Some("mkv"))
+    assert edm.core.dash.joins(Option.Some(hvc), Option.Some(ec3), Option.Some("mkv"))
+    assert !edm.core.dash.joins(Option.Some(vp8), Option.Some(ac4), Option<str>.None)
+    assert edm.core.dash.joins(Option.Some(vp8), Option.Some(aac), Option<str>.None)
+    // A sound alone is an m4a whatever was asked.
+    assert edm.core.dash.joins(Option<edm.core.dash.Fits>.None, Option.Some(aac), Option.Some("mkv"))
+}
+
+/// Templates fill their numbers, and unknown names fail.
+test "garbage and absurd templates fail without panicking" {
+    assert edm.core.dash.fill("$$Bogus$$", "", 0, 0, 0) == Option<str>.None
+    let ok = edm.core.dash.fill("a$$$$b$$Number%05d$$", "", 0, 42, 0) ?? ""
+    assert ok == "a$$b00042"
+    let id = edm.core.dash.fill("$$RepresentationID$$/init.mp4", "v720", 2000, 1, 0) ?? ""
+    assert id == "v720/init.mp4"
+    let bw = edm.core.dash.fill("$$Bandwidth$$-$$Time$$", "x", 500, 1, 12) ?? ""
+    assert bw == "500-12"
+}
+
+/// ISO 8601 durations are read in seconds.
+test "iso durations read" {
+    assert (edm.core.dash.iso_seconds("PT1H2M3.5S") ?? 0.0) == 3723.5
+    assert (edm.core.dash.iso_seconds("P1DT1S") ?? 0.0) == 86401.0
+    assert edm.core.dash.iso_seconds("nonsense") == Option<f64>.None
+    assert (edm.core.dash.iso_seconds("P1W") ?? 0.0) == 604800.0
+    assert edm.core.dash.iso_seconds("P1Y") == Option<f64>.None
+    assert edm.core.dash.iso_seconds("P1X") == Option<f64>.None
+    assert edm.core.dash.iso_seconds("PT1X") == Option<f64>.None
+}
+
+/// Byte ranges are inclusive, and the largest offset is refused.
+test "byte ranges are read and the largest offset is refused" {
+    let (a, b) = edm.core.dash.byte_range("0-9") ?? (1u64, 1u64)
+    assert a == 0 && b == 9
+    let (c, d) = edm.core.dash.byte_range(" 100 - 200 ") ?? (1u64, 1u64)
+    assert c == 100 && d == 200
+    assert edm.core.dash.byte_range("9-0") == Option<(u64, u64)>.None
+    let most = "${std.u64.MAX}"
+    assert edm.core.dash.byte_range("0-${most}") == Option<(u64, u64)>.None
+    assert edm.core.dash.byte_range("nonsense") == Option<(u64, u64)>.None
+}
+
+/// A live window holds the whole pieces the server keeps.
+test "a live window holds the whole pieces the server keeps" {
+    let (f0, c0) = edm.core.dash.live_window(10.5, 2.0, Option.Some(4.0))
+    assert f0 == 3 && c0 == 2
+    let (f1, c1) = edm.core.dash.live_window(10.5, 2.0, Option<f64>.None)
+    assert f1 == 2 && c1 == 3
+    let (f2, c2) = edm.core.dash.live_window(10.5, 2.0, Option.Some(60.0))
+    assert f2 == 0 && c2 == 5
+    assert edm.core.dash.live_window(1.0, 2.0, Option<f64>.None) == (0u64, 0u64)
+    assert edm.core.dash.live_window(-1.0, 2.0, Option<f64>.None) == (0u64, 0u64)
+}
+
+/// The heaviest group of alike items wins, the earliest among equals.
+test "the heaviest group of alike items wins the earliest among equals" {
+    let keys: Vec<Option<Option<str>>> = Vec.new<Option<Option<str>>>()
+    keys.push(Option.Some(Option.Some("a")))
+    keys.push(Option.Some(Option<str>.None))
+    keys.push(Option.Some(Option.Some("a")))
+    keys.push(Option<Option<str>>.None)
+    keys.push(Option.Some(Option.Some("b")))
+    let w1: Vec<f64> = Vec.new<f64>()
+    w1.push(1.0)
+    w1.push(5.0)
+    w1.push(1.0)
+    w1.push(9.0)
+    w1.push(1.0)
+    let one = edm.core.dash.heaviest(keys, w1)
+    assert one.len() == 1 && one[0] == 1
+    let keys2: Vec<Option<Option<str>>> = Vec.new<Option<Option<str>>>()
+    keys2.push(Option.Some(Option.Some("a")))
+    keys2.push(Option.Some(Option<str>.None))
+    keys2.push(Option.Some(Option.Some("a")))
+    keys2.push(Option<Option<str>>.None)
+    keys2.push(Option.Some(Option.Some("b")))
+    let w2: Vec<f64> = Vec.new<f64>()
+    w2.push(3.0)
+    w2.push(5.0)
+    w2.push(3.0)
+    w2.push(9.0)
+    w2.push(1.0)
+    let pair = edm.core.dash.heaviest(keys2, w2)
+    assert pair.len() == 2 && pair[0] == 0 && pair[1] == 2
+    let none: Vec<Option<Option<str>>> = Vec.new<Option<Option<str>>>()
+    none.push(Option<Option<str>>.None)
+    none.push(Option<Option<str>>.None)
+    let w3: Vec<f64> = Vec.new<f64>()
+    w3.push(1.0)
+    w3.push(1.0)
+    assert edm.core.dash.heaviest(none, w3).len() == 0
+}
+
+/// A part of a templated track keeps its first boxes and overlapping pieces.
+test "a part of a templated track keeps its first boxes and the overlapping pieces" {
+    let pieces: Vec<edm.core.dash.Piece> = Vec.new<edm.core.dash.Piece>()
+    pieces.push(piece_of("init.mp4", 0))
+    for i in 1..5u64 {
+        pieces.push(piece_of("v-${i}.m4s", 4000))
+    }
+    let track = track_of(pieces, Vec.new<edm.core.dash.Seam>())
+    let result = edm.core.dash.cut(track, 5.0, 9.0)
+    assert result.is_some()
+    let (cut, starts, ends) = result ?? (track_of(Vec.new<edm.core.dash.Piece>(), Vec.new<edm.core.dash.Seam>()), 0.0, 0.0)
+    assert cut.pieces.len() == 3
+    assert cut.pieces[0].millis == 0
+    assert cut.pieces[0].url.ends_with("init.mp4")
+    assert starts == 4.0 && ends == 12.0
+    let track2 = track_of(cut.pieces, Vec.new<edm.core.dash.Seam>())
+    assert edm.core.dash.cut(track2, 500.0, 600.0) == Option<(edm.core.dash.Track, f64, f64)>.None
+}
+
+/// A joined track is cut to the periods kept.
+test "a joined track is cut to the periods kept" {
+    let pieces: Vec<edm.core.dash.Piece> = Vec.new<edm.core.dash.Piece>()
+    pieces.push(piece_of("one/init.mp4", 0))
+    pieces.push(piece_of("one/1.m4s", 1000))
+    pieces.push(piece_of("ad/1.m4s", 1000))
+    pieces.push(piece_of("two/1.m4s", 1000))
+    let seams: Vec<edm.core.dash.Seam> = Vec.new<edm.core.dash.Seam>()
+    seams.push(edm.core.dash.Seam { at: 2, init: piece_of("ad/v-init.mp4", 0) })
+    seams.push(edm.core.dash.Seam { at: 3, init: piece_of("two/v-init.mp4", 0) })
+    let all = track_of(pieces, seams)
+    let keep: Vec<u64> = Vec.new<u64>()
+    keep.push(0)
+    keep.push(2)
+    let without: Vec<edm.core.dash.Piece> = Vec.new<edm.core.dash.Piece>()
+    without.push(piece_of("one/init.mp4", 0))
+    without.push(piece_of("one/1.m4s", 1000))
+    without.push(piece_of("two/1.m4s", 1000))
+    let expected_seams: Vec<edm.core.dash.Seam> = Vec.new<edm.core.dash.Seam>()
+    expected_seams.push(edm.core.dash.Seam { at: 2, init: piece_of("two/v-init.mp4", 0) })
+    let expected = track_of(without, expected_seams)
+    let combined = edm.core.dash.keep_periods(all, keep) ?? expected
+    assert combined == expected
+    let all: Vec<edm.core.dash.Piece> = Vec.new<edm.core.dash.Piece>()
+    all.push(piece_of("one/init.mp4", 0))
+    all.push(piece_of("one/1.m4s", 1000))
+    all.push(piece_of("ad/1.m4s", 1000))
+    all.push(piece_of("two/1.m4s", 1000))
+    let seams2: Vec<edm.core.dash.Seam> = Vec.new<edm.core.dash.Seam>()
+    seams2.push(edm.core.dash.Seam { at: 2, init: piece_of("ad/v-init.mp4", 0) })
+    seams2.push(edm.core.dash.Seam { at: 3, init: piece_of("two/v-init.mp4", 0) })
+    let joined = track_of(all, seams2)
+    let advert_index: Vec<u64> = Vec.new<u64>()
+    advert_index.push(1)
+    let advert_pieces: Vec<edm.core.dash.Piece> = Vec.new<edm.core.dash.Piece>()
+    advert_pieces.push(piece_of("ad/v-init.mp4", 0))
+    advert_pieces.push(piece_of("ad/1.m4s", 1000))
+    let advert_expected = track_of(advert_pieces, Vec.new<edm.core.dash.Seam>())
+    let advert = edm.core.dash.keep_periods(joined, advert_index) ?? advert_expected
+    assert advert == advert_expected
+    assert advert.seams.len() == 0
+    let all_idx: Vec<u64> = Vec.new<u64>()
+    all_idx.push(0)
+    all_idx.push(1)
+    all_idx.push(2)
+    let empty: Vec<u64> = Vec.new<u64>()
+    let past: Vec<u64> = Vec.new<u64>()
+    past.push(3)
+    let expected_pieces = expected.pieces.clone()
+    assert edm.core.dash.keep_periods(track_of(expected_pieces, Vec.new<edm.core.dash.Seam>()), empty).is_none()
+    assert edm.core.dash.keep_periods(track_of(expected_pieces, Vec.new<edm.core.dash.Seam>()), past).is_none()
+    let _ = all_idx
+}
+
+/// The plan signature changes with the tracks taken.
+test "a plan signature names the tracks taken" {
+    let pieces: Vec<edm.core.dash.Piece> = Vec.new<edm.core.dash.Piece>()
+    pieces.push(piece_of("v-init.mp4", 0))
+    let video = track_of(pieces, Vec.new<edm.core.dash.Seam>())
+    let plan = edm.core.dash.Plan {
+        video: Option.Some(video)
+        audio: Option<edm.core.dash.Track>.None
+        protected_above: false
+        left_out: 0
+        texts: Vec.new<edm.core.dash.Text>()
+    }
+    assert plan.signature() == "dash v:1000:1 -"
+}

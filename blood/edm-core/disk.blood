@@ -1,0 +1,121 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Fewer connections writing at once where the disk cannot keep up.
+//!
+//! Phase 2 port of `Sample`, `Try` and `Governor` from
+//! `crates/edm-core/src/download/ranged/disk.rs`. The semaphore, timers and
+//! write counting stay in the effects layer; the decision rule is pure.
+
+namespace edm.core.disk
+
+/// The most writers there ever are: the permits a download starts with.
+pub const MOST: u64 = 1024
+
+/// How many writers, on average, are inside a write at once for the disk to be
+/// said to be queueing them.
+pub const QUEUED: f64 = 2.0
+
+/// Under this many writers inside a write at once, on average, the disk is not
+/// the limit.
+pub const IDLE: f64 = 0.5
+
+/// How much the whole rate must rise for fewer writers to be kept.
+pub const HELPED: f64 = 1.05
+
+/// How many windows to wait before fewer writers are tried again after a try
+/// that did not help.
+pub const COOL: u32 = 10
+
+/// The longest wait between tries after a try that did not help.
+pub const COOL_MOST: u32 = 160
+
+/// What one look, a window or more, showed.
+@derive(Copy)
+pub struct Sample {
+    /// How many writers were inside a write at once, on average.
+    pub in_writes: f64
+    /// The whole download's rate, in bytes a second.
+    pub rate: f64
+    /// How many connections are at work.
+    pub connections: u64
+    /// How many windows it was looked at for.
+    pub windows: u32
+}
+
+/// A try at fewer writers, to be judged by the rate it gives.
+@derive(Copy)
+pub struct Try {
+    pub before: f64
+    /// What the limit was, to go back to.
+    pub was: u64
+    /// Windows still to pass before it is judged: the first after a change is
+    /// a moment of change.
+    pub settle: u32
+}
+
+/// Decides, window by window, how many writers to let in.
+@derive(Copy)
+pub struct Governor {
+    pub limit: u64
+    pub trying: Option<Try>
+    pub cool: u32
+    pub next_cool: u32
+}
+
+/// A new governor at [`MOST`], not yet cooling down.
+pub fn Governor.new() -> Governor {
+    Governor {
+        limit: MOST
+        trying: Option.None
+        cool: 0
+        next_cool: COOL
+    }
+}
+
+/// The new limit on writers after a window, or `None` to leave it.
+pub fn Governor.step(mut g: Governor, seen: Sample) -> Option<u64> {
+    if g.trying is .Some(trying) {
+        if trying.settle > 0 {
+            g.trying = Option.Some(Try {
+                before: trying.before
+                was: trying.was
+                settle: trying.settle - 1
+            })
+            return Option.None
+        }
+        g.trying = Option.None
+        if seen.rate < trying.before * HELPED {
+            // It did not help: given back, and not tried again for a while.
+            g.limit = trying.was
+            g.cool = g.next_cool
+            g.next_cool = std.num.min(g.next_cool * 2, COOL_MOST)
+            return Option.Some(g.limit)
+        }
+        // It did: kept, and a try that fails later waits no longer than the first.
+        g.next_cool = COOL
+    }
+    g.cool = g.cool.saturating_sub(seen.windows)
+    if g.limit < MOST && seen.in_writes < IDLE {
+        // The disk keeps up with what is left of the writes: no reason to keep
+        // them back.
+        g.limit = MOST
+        g.trying = Option.None
+        return Option.Some(g.limit)
+    }
+    let at_least_one = std.num.max(seen.connections, 1)
+    let allowed = std.num.min(g.limit, at_least_one)
+    if g.cool == 0 && seen.in_writes >= QUEUED && allowed > 1 {
+        let was = g.limit
+        g.limit = std.num.max(allowed / 2, 1)
+        g.trying = Option.Some(Try {
+            before: seen.rate
+            was
+            settle: 1
+        })
+        return Option.Some(g.limit)
+    }
+    Option.None
+}

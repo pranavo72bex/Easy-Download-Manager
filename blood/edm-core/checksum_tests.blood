@@ -1,0 +1,217 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for published checksums, ported from
+//! `crates/edm-core/src/checksum/tests.rs` and `checksum.rs`.
+
+namespace edm.core.checksum_tests
+
+priv fn repeat(text: str, n: u64) -> str {
+    let out = ""
+    for _ in 0..n {
+        out.push(text)
+    }
+    out
+}
+
+priv fn names_one(name: str) -> Vec<str> {
+    let names: Vec<str> = Vec.new<str>()
+    names.push(name.clone())
+    names
+}
+
+priv fn headers(move pairs: Vec<(str, str)>) -> Vec<(str, str)> {
+    pairs
+}
+
+priv fn want(algorithm: edm.core.checksum.Algorithm, expected: str) -> Option<edm.core.checksum.Checksum> {
+    Option.Some(edm.core.checksum.Checksum { algorithm: algorithm, expected: expected.clone() })
+}
+
+/// A bare digest is recognised by its length; what a release page gives.
+test "a bare digest is recognised by its length" {
+    let sha256 = repeat("e", 64)
+    let parsed = edm.core.checksum.parse(sha256) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert parsed.algorithm == edm.core.checksum.Algorithm.Sha256
+    assert parsed.expected == sha256
+
+    let md5 = edm.core.checksum.parse(repeat("a", 32)) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert md5.algorithm == edm.core.checksum.Algorithm.Md5
+    let sha512 = edm.core.checksum.parse(repeat("a", 128)) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert sha512.algorithm == edm.core.checksum.Algorithm.Sha512
+    let sha1 = edm.core.checksum.parse(repeat("b", 40)) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert sha1.algorithm == edm.core.checksum.Algorithm.Sha1
+    let crc = edm.core.checksum.parse("CRC32:CBF43926") ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert crc.algorithm == edm.core.checksum.Algorithm.Crc32
+}
+
+/// A named digest is taken at its word; the hash is kept as lower case.
+test "a named digest is taken at its word" {
+    let parsed = edm.core.checksum.parse("sha256:${repeat("A", 64)}") ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert parsed.algorithm == edm.core.checksum.Algorithm.Sha256
+    assert parsed.expected == repeat("a", 64)
+
+    let sha512 = edm.core.checksum.parse("SHA-512=${repeat("b", 128)}") ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert sha512.algorithm == edm.core.checksum.Algorithm.Sha512
+}
+
+/// A name that disagrees with the length is refused: a check that can never
+/// pass is reported as a corrupt download.
+test "a name that disagrees with the length is refused" {
+    assert edm.core.checksum.parse("sha256:${repeat("a", 32)}") == Option<edm.core.checksum.Checksum>.None
+    assert edm.core.checksum.parse("sha1:${repeat("c", 64)}") == Option<edm.core.checksum.Checksum>.None
+}
+
+/// Nonsense is not a checksum.
+test "nonsense is not a checksum" {
+    for text in ["", "   ", "not a hash", "sha999:abc", repeat("z", 64)] {
+        assert edm.core.checksum.parse(text) == Option<edm.core.checksum.Checksum>.None
+    }
+}
+
+/// A file of one digest is read bare or naming the file; a list only where
+/// it names it.
+test "a checksum file gives the digest it lists for this file" {
+    let sha = repeat("ab", 32)
+    let want = edm.core.checksum.Checksum {
+        algorithm: edm.core.checksum.Algorithm.Sha256
+        expected: sha
+    }
+    for text in [
+        want.expected.clone(),
+        "${want.expected}\r\n",
+        "${std.text.ascii_upper_str(want.expected)}  EDM.zip\n",
+        "${want.expected} *EDM.zip",
+        "${want.expected}  ./EDM.zip",
+        "SHA256 (EDM.zip) = ${want.expected}"
+    ] {
+        let got = edm.core.checksum.listed_for(text, edm.core.checksum.Algorithm.Sha256, names_one("EDM.zip"), true)
+        assert got == Option.Some(want.clone())
+    }
+    let list = "# release\n${repeat("cd", 32)}  other.zip\n${want.expected}  dist/EDM.zip\n${repeat("ef", 32)}  EDM.zip.asc\n"
+    let got = edm.core.checksum.listed_for(list, edm.core.checksum.Algorithm.Sha256, names_one("EDM.zip"), false)
+    assert got == Option.Some(want.clone())
+    for text in [
+        "SHA256(EDM.zip)= ${want.expected}",
+        "SHA2-256(EDM.zip)= ${want.expected}"
+    ] {
+        let got = edm.core.checksum.listed_for(text, edm.core.checksum.Algorithm.Sha256, names_one("EDM.zip"), false)
+        assert got == Option.Some(want.clone())
+    }
+    let bracket = "SHA256 (EDM (1).zip) = ${want.expected}"
+    let got = edm.core.checksum.listed_for(bracket, edm.core.checksum.Algorithm.Sha256, names_one("EDM (1).zip"), false)
+    assert got == Option.Some(want.clone())
+    // A GNU name holding `=` is still a GNU line.
+    let eqname = "${want.expected}  a=b.zip"
+    let got = edm.core.checksum.listed_for(eqname, edm.core.checksum.Algorithm.Sha256, names_one("a=b.zip"), false)
+    assert got == Option.Some(want.clone())
+    // The file named itself wins over the same name in another folder.
+    let both = "${repeat("cd", 32)}  linux/EDM.zip\n${want.expected}  EDM.zip\n"
+    let got = edm.core.checksum.listed_for(both, edm.core.checksum.Algorithm.Sha256, names_one("EDM.zip"), false)
+    assert got == Option.Some(want.clone())
+    // Two folders' files of that name that differ: neither is taken.
+    let two = "${repeat("cd", 32)}  linux/EDM.zip\n${want.expected}  windows/EDM.zip\n"
+    let got = edm.core.checksum.listed_for(two, edm.core.checksum.Algorithm.Sha256, names_one("EDM.zip"), false)
+    assert got == Option<edm.core.checksum.Checksum>.None
+    // A bare digest says nothing of which file a list means.
+    let got = edm.core.checksum.listed_for(want.expected, edm.core.checksum.Algorithm.Sha256, names_one("EDM.zip"), false)
+    assert got == Option<edm.core.checksum.Checksum>.None
+    // Another file's digest, a digest of the wrong length, and a page are
+    // not this one's.
+    for text in [
+        "${want.expected}  other.zip",
+        repeat("ab", 20),
+        "MD5 (EDM.zip) = ${want.expected}",
+        "<!doctype html><title>Not found</title>"
+    ] {
+        let got = edm.core.checksum.listed_for(text, edm.core.checksum.Algorithm.Sha256, names_one("EDM.zip"), true)
+        assert got == Option<edm.core.checksum.Checksum>.None
+    }
+    let sha1 = edm.core.checksum.listed_for("${repeat("1", 40)}  EDM.zip", edm.core.checksum.Algorithm.Sha1, names_one("EDM.zip"), true) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert sha1.algorithm == edm.core.checksum.Algorithm.Sha1
+}
+
+/// The SHA-256, SHA-512 and MD5 of "abc", as hex and as base64.
+const ABC_SHA256: str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+const ABC_SHA512: str = "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+const ABC_MD5: str = "900150983cd24fb0d6963f7d28e17f72"
+const ABC_SHA256_B64: str = "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+const ABC_SHA512_B64: str = "3a81oZNherrMQXNJriBBMRLm+k6JqX6iCp7u5ktV05ohkpkqJ0/BqDa6PCOj/uu9RU1EI2Q86A4qmslPpUyknw=="
+const ABC_MD5_B64: str = "kAFQmDzST7DWlj99KOF/cg=="
+
+/// Each of the three headers gives the file's digest in hex.
+test "a digest header of each kind is read" {
+    let repr = "sha-256=:${ABC_SHA256_B64}:"
+    let got = edm.core.checksum.from_headers(headers([("Repr-Digest", repr)]), true)
+    assert got == want(edm.core.checksum.Algorithm.Sha256, ABC_SHA256)
+    let legacy = "SHA-512=${ABC_SHA512_B64}"
+    let got = edm.core.checksum.from_headers(headers([("Digest", legacy)]), true)
+    assert got == want(edm.core.checksum.Algorithm.Sha512, ABC_SHA512)
+    let got = edm.core.checksum.from_headers(headers([("Content-MD5", ABC_MD5_B64)]), true)
+    assert got == want(edm.core.checksum.Algorithm.Md5, ABC_MD5)
+    // Without its padding, with parameters, and in a second header line.
+    let unpadded = "SHA-256=${ABC_SHA256_B64}"
+    let unpadded = unpadded[0..unpadded.len() - 1].clone()
+    let got = edm.core.checksum.from_headers(headers([("Digest", unpadded)]), true)
+    assert got == want(edm.core.checksum.Algorithm.Sha256, ABC_SHA256)
+    let second = "sha-256=:${ABC_SHA256_B64}:;x=1"
+    let got = edm.core.checksum.from_headers(headers([("Repr-Digest", "unixsum=:AAAA:"), ("Repr-Digest", second)]), true)
+    assert got == want(edm.core.checksum.Algorithm.Sha256, ABC_SHA256)
+}
+
+/// The strongest hash offered is taken, a `Repr-Digest` before the older
+/// forms at one strength.
+test "the strongest digest offered is taken" {
+    let several = "md5=:${ABC_MD5_B64}:, sha-512=:${ABC_SHA512_B64}:, sha-256=:${ABC_SHA256_B64}:"
+    let found = edm.core.checksum.from_headers(headers([("Repr-Digest", several)]), true) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert found.algorithm == edm.core.checksum.Algorithm.Sha512
+    assert found.expected == ABC_SHA512
+
+    let legacy = "MD5=${ABC_MD5_B64}, SHA-256=${ABC_SHA256_B64}"
+    let found = edm.core.checksum.from_headers(headers([("Digest", legacy), ("Content-MD5", ABC_MD5_B64)]), true) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert found.algorithm == edm.core.checksum.Algorithm.Sha256
+    assert found.expected == ABC_SHA256
+
+    // At one strength the `Repr-Digest`'s is taken, whichever header came first.
+    let other = "wJqjMkY9cT9vl7fM0OoM2YmyMzV3vP8M0OoM2YmyMzU="
+    let found = edm.core.checksum.from_headers(headers([("Digest", "SHA-256=${other}"), ("Repr-Digest", "sha-256=:${ABC_SHA256_B64}:")]), true) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert found.expected == ABC_SHA256
+}
+
+/// A hash EDM does not know, a value of the wrong length, or one that is not
+/// base64 is passed over; a part of the file has no digest but its
+/// `Repr-Digest`, and a compressed answer none.
+test "a digest that is not the file's is not taken" {
+    let wrong_len = "sha-256=:${ABC_MD5_B64}:"
+    let not_b64 = "unpadded"
+    for (name, value) in [
+        ("Repr-Digest", "unixsum=:AAAA:"),
+        ("Repr-Digest", wrong_len),
+        ("Repr-Digest", not_b64),
+        ("Digest", "SHA-256=${ABC_SHA256}"),
+        ("Digest", "SHA-256=not*base64"),
+        ("Digest", "CRC32C=AQIDBA=="),
+        ("Content-MD5", ABC_SHA256_B64),
+        ("Want-Repr-Digest", "sha-256=1")
+    ] {
+        let got = edm.core.checksum.from_headers(headers([(name.clone(), value.clone())]), true)
+        assert got == Option<edm.core.checksum.Checksum>.None
+    }
+    let legacy = [("Digest", "SHA-256=${ABC_SHA256_B64}"), ("Content-MD5", ABC_MD5_B64)]
+    for (name, value) in legacy {
+        let got = edm.core.checksum.from_headers(headers([(name.clone(), value.clone())]), false)
+        assert got == Option<edm.core.checksum.Checksum>.None
+    }
+    let repr = "sha-256=:${ABC_SHA256_B64}:"
+    let got = edm.core.checksum.from_headers(headers([("Repr-Digest", repr.clone())]), false) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert got.expected == ABC_SHA256
+    let got = edm.core.checksum.from_headers(headers([("Repr-Digest", repr.clone()), ("Content-Encoding", "identity")]), true) ?? edm.core.checksum.Checksum { algorithm: edm.core.checksum.Algorithm.Crc32, expected: "" }
+    assert got.expected == ABC_SHA256
+    for coding in ["gzip", "br", "zstd"] {
+        let got = edm.core.checksum.from_headers(headers([("Repr-Digest", repr.clone()), ("Digest", "SHA-256=${ABC_SHA256_B64}"), ("Content-Encoding", coding.clone())]), true)
+        assert got == Option<edm.core.checksum.Checksum>.None
+    }
+}
+

@@ -1,0 +1,73 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The plan a set of staged parts was fetched under, and its validation.
+//!
+//! Phase 2 port of `Recorded`, `covers_once` and `Recorded::segments` from
+//! `crates/edm-core/src/plan.rs`. File reading and writing stay behind the
+//! effects layer; this module keeps the pure validation that refuses a
+//! damaged or mismatched plan.
+
+namespace edm.core.plan_record
+
+/// The plan a set of staged parts was fetched under.
+///
+/// Part files and ledgers are matched to ranges by index, and an index says
+/// nothing about the offset it was written at. The plan is written down when
+/// the parts are first staged and read back before they are adopted, so a
+/// resume finishes the plan it started rather than the one the settings now
+/// suggest.
+@derive(Eq, Show)
+pub struct Recorded {
+    /// The file's size, where the server said.
+    pub size: Option<u64>
+    /// Whether the server answered range requests.
+    pub resumable: bool
+    /// `(start, end)` of each range, in part-file order.
+    pub ranges: Vec<(u64, u64)>
+    /// The ETag or Last-Modified of the file the parts are bytes of.
+    pub validator: Option<str>
+}
+
+/// Whether `ranges`, in the file's order, hold every byte of a file of `size`
+/// bytes (to `u64::MAX` where that is unknown) exactly once. An empty file's
+/// one range is `(0, 0)`.
+pub fn covers_once(ranges: [(u64, u64)], size: Option<u64>) -> bool {
+    let last = match size {
+        .Some(length) => length.saturating_sub(1),
+        .None => std.u64.MAX,
+    }
+    let next: Option<u64> = Option.Some(0)
+    for range in ranges {
+        let (start, end) = range
+        let .Some(expected) = next else {
+            return false
+        }
+        if expected != start || end < start {
+            return false
+        }
+        next = if end == std.u64.MAX {
+            Option.None
+        } else {
+            Option.Some(end + 1)
+        }
+    }
+    if ranges.len() == 0 {
+        return false
+    }
+    let last_range = ranges[ranges.len() - 1]
+    last_range.1 == last
+}
+
+/// The segments this plan describes, none of them started: what is on disk is
+/// adopted afterwards, from the files themselves.
+pub fn Recorded.segments(r: Recorded) -> Vec<edm.core.plan.Segment> {
+    let out = Vec.new<edm.core.plan.Segment>()
+    for range in r.ranges {
+        let (start, end) = range
+        out.push(edm.core.plan.Segment { start, end, done: 0 })
+    }
+    out
+}

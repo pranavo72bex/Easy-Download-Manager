@@ -1,0 +1,94 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for the range ledger, ported from the ledger tests in
+//! `crates/edm-core/src/download/files.rs` and `queue/preview_tests.rs`.
+
+namespace edm.core.ledger_tests
+
+test "a ledger is always twenty digits" {
+    assert edm.core.ledger.encode(0) == "00000000000000000000"
+    assert edm.core.ledger.encode(1) == "00000000000000000001"
+    assert edm.core.ledger.encode(1234) == "00000000000000001234"
+    assert edm.core.ledger.encode(std.u64.MAX) == "18446744073709551615"
+    assert edm.core.ledger.encode(512 * 1024).len() == edm.core.ledger.WIDTH
+}
+
+test "a ledger reads back as the number it says" {
+    assert (edm.core.ledger.decode("00000000000000001234") ?? 0) == 1234
+    // Trimmed, as Rust's `str::parse` reads it.
+    assert (edm.core.ledger.decode(" 42\n") ?? 0) == 42
+    assert (edm.core.ledger.decode("+7") ?? 0) == 7
+    assert (edm.core.ledger.decode("0") ?? 1) == 0
+    assert (edm.core.ledger.decode("18446744073709551615") ?? 0) == std.u64.MAX
+    // A number past a u64, and text that is not one, reads as nothing.
+    assert edm.core.ledger.decode("18446744073709551616").is_none()
+    assert edm.core.ledger.decode("").is_none()
+    assert edm.core.ledger.decode("    ").is_none()
+    assert edm.core.ledger.decode("12x").is_none()
+    assert edm.core.ledger.decode("-1").is_none()
+    assert edm.core.ledger.decode("1_000").is_none()
+}
+
+test "a ledger cut short reads as less, never as more" {
+    // A torn write leaves the leading digits: a number behind the bytes.
+    assert (edm.core.ledger.decode("00000000000000001234") ?? 0) == 1234
+    assert (edm.core.ledger.decode("0000000000000000123") ?? 0) == 123
+    // The format never lets a shorter number leave a longer one's tail behind.
+    assert edm.core.ledger.encode(5).ends_with("00005")
+    assert edm.core.ledger.encode(5).len() == 20
+}
+
+test "a ledger and its synced note are named by the range's index" {
+    assert edm.core.ledger.index_text(0) == "0000"
+    assert edm.core.ledger.index_text(3) == "0003"
+    assert edm.core.ledger.index_text(9999) == "9999"
+    // Rust's `{index:04}` does not cut a longer index short either.
+    assert edm.core.ledger.index_text(12345) == "12345"
+    assert edm.core.ledger.ledger_path("/parts", 3).ends_with("done-0003")
+    assert edm.core.ledger.synced_path("/parts", 3).ends_with("done-0003.synced")
+}
+
+test "a ledger is written over, never ahead of the bytes" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/parts")?
+        assert edm.core.ledger.read_ledger("/parts", 0).is_none()
+        edm.core.ledger.put("/parts", 0, 512 * 1024)?
+        assert edm.core.ledger.read_ledger("/parts", 0) == Option.Some(512 * 1024)
+        // A shorter mark over a longer one: the whole 20 digits are written.
+        edm.core.ledger.put("/parts", 0, 7)?
+        assert edm.core.ledger.read_ledger("/parts", 0) == Option.Some(7)
+        // Each range has a ledger of its own.
+        assert edm.core.ledger.read_ledger("/parts", 1).is_none()
+        edm.core.ledger.put("/parts", 1, 4096)?
+        assert edm.core.ledger.read_ledger("/parts", 1) == Option.Some(4096)
+        assert edm.core.ledger.read_ledger("/parts", 0) == Option.Some(7)
+    }
+}
+
+test "a synced note is read only where a stop wrote one" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/parts")?
+        assert edm.core.ledger.read_synced("/parts", 2).is_none()
+        edm.core.ledger.put("/parts", 2, 8192)?
+        // A ledger alone says nothing about the disk itself.
+        assert edm.core.ledger.read_synced("/parts", 2).is_none()
+        edm.core.ledger.mark_synced("/parts", 2, 8192)?
+        assert edm.core.ledger.read_synced("/parts", 2) == Option.Some(8192)
+        // The note goes with its ledger's range alone.
+        assert edm.core.ledger.read_synced("/parts", 3).is_none()
+    }
+}
+
+test "a damaged ledger on disk reads as nothing or as less" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/parts")?
+        std.sys.Fs.write(edm.core.ledger.ledger_path("/parts", 0), b"\0\0\0")?
+        assert edm.core.ledger.read_ledger("/parts", 0).is_none()
+        // A power cut that left a shorter number behind: safe, and behind.
+        std.sys.Fs.write(edm.core.ledger.ledger_path("/parts", 1), b"0000000000000000123")?
+        assert edm.core.ledger.read_ledger("/parts", 1) == Option.Some(123)
+    }
+}

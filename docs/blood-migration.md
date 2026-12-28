@@ -1,0 +1,442 @@
+# Rust to Blood migration: crate map, C ABI, Phase 1
+
+Status: Phase 1 and Phase 2 core scaffold, plus UI layout Phase 1. Rust
+remains the shipping implementation. No Rust crate has been changed yet,
+and the browser extension is untouched.
+
+## 1. Crate map
+
+Migration status:
+
+- **(a) Port to Blood now**: this work moves into `blood/edm-core` and is
+  tested in Blood.
+- **(b) Wrap behind C ABI**: keep the Rust crate and call it through the
+  `edm_core` ABI until the Blood core has parity.
+- **(c) Keep as thin Rust shell**: UI, platform, extension and boot code stay
+  in Rust for now and call the core through the ABI.
+
+| Crate | What it is | Status | Why |
+| --- | --- | --- | --- |
+| `edm-core` | Download engine: ranges, resume ledgers, queue, scheduler, checksum, HLS/DASH, mux calls | **(a)** | The product core. Phase 1 covers `plan` and `State`; the ranged downloader, ledger and queue runner come next. |
+| `edm-net` | HTTP/TLS client, proxies, sign-ins, cookies, limits, error types | **(a)** | The Blood downloader needs the same network rules. Port the pure pieces first; keep Rust as fallback until parity. Blood's `pkg/tls` and crypto are pre-alpha and unaudited, so do not remove the Rust network path early. |
+| `edm-connector` | What a connector is, link routing, connector messages | **(b)** | Small pure crate. Wrap it first, then port once the core connector boundary is stable. |
+| `edm-media` | MP4/MKV/TS muxers, MP3/GIF code and decoders | **(b)** | Separate media engine. Keep Rust behind FFI until the core downloader is finished. |
+| `edm-js` | JavaScript interpreter for YouTube player checks | **(b)** | Separate engine used by `edm-core::youtube`. Keep Rust behind FFI. |
+| `edm-torrent` | BitTorrent engine over `librqbit` | **(b)** | Separate engine, per migration constraint 3. Keep Rust behind FFI. |
+| `edm-connector-torrent` | BitTorrent connector process | **(b)** | Same as `edm-torrent`. |
+| `edm-connector-video` | Video page reader (YouTube and other pages) | **(b)** | Separate video engine, per migration constraint 3. Keep Rust behind FFI. |
+| `edm-catcher` | Browser extension logic (WASM) | **(c)** | Extension must stay untouched in this migration. Keep the Rust/WASM build. |
+| `edm-safari` | Safari extension wrapper | **(c)** | Extension code stays untouched. |
+| `edm-protocol` | Native-messaging message shapes shared by extension and app | **(c)** | The extension speaks these bytes. Keep the Rust implementation until the Blood core speaks the same protocol natively. |
+| `edm-gpui` | GPUI window: table, sidebar, Android card layout | **(c)** | Keep the thin GPUI shell intact until the Blood core reaches parity. |
+| `edm-shell` | Desktop app logic that is not the window | **(c)** | Becomes the Rust adapter that calls the Blood core ABI. |
+| `edm-desktop-base` | Desktop boot and shared app setup | **(c)** | Same shell role as `edm-shell`. |
+| `edm-android` | Android NativeActivity glue and phone layout entry | **(c)** | Keep the Android shell and its UI behavior unchanged for now. |
+| `edm-assets` | Assets compiled into the binary | **(c)** | Build-time Rust helper. Not a migration target. |
+| `edm-test-support` | Shared test fixtures and secrets for Rust tests | **(c)** | Test-only support for Rust crates that remain. |
+
+Order of work:
+
+1. Phase 1 (done): byte-range splitter and download state machine in Blood
+   with unit tests.
+2. Phase 2 (done as pure Blood): plan-record validation, unwritten-byte
+   accounting, and the adaptive disk writer governor. The live ledger file
+   I/O, join-boundary network checks and ABI exports remain.
+3. Phase 3: one ranged HTTP download behind the ABI, then multi-connection
+   adaptive scaling and work stealing.
+4. Phase 4: queue, scheduler, per-site limits, SHA-256 verification, proxies.
+5. Phase 5: replace Rust `edm-core` internals crate by crate; keep the Rust
+   GPUI shell and all separate engines behind FFI until each has a Blood
+   replacement that passes parity.
+6. Phase 6: move the UI layout rules to Blood first (done for widths, classes,
+   sidebar bounds and column widths), then replace GPUI drawing with a Blood
+   UI that matches the desktop table/sidebar and Android card layout.
+
+## UI migration status
+
+The pure layout numbers and rules are in `blood/edm-core/layout.blood`, with
+tests taken from the Rust GPUI tests. A new Blood UI package, `blood/edm-ui`,
+now draws the main window (title bar, places sidebar, downloads table header
+and status bar) with `pkg/ui`, using those same layout numbers, and ships
+headless tests plus a native build. The Rust GPUI renderer still draws the
+shipping app with its own code, so the layout and behaviour do not change
+until parity is proven.
+
+What moved to Blood so far:
+
+- Width classes and thresholds: `NARROW_BELOW = 600`, `EXPANDED_FROM = 840`,
+  `LEAST_WIDTH = 360`, and `width_class_at`.
+- Sidebar bounds: `SIDEBAR_WIDTH` 150 to 400, default 208, whole points,
+  non-finite falls back to 208; `PHONE_DRAWER = 300`.
+- Card sizes for the phone layout: 80 on a phone, 84 on a narrowed desktop,
+  tile 44, quick button 40, floating Add button 56, long press 500 ms.
+- Table layout: header height 38, row action 32, column default widths,
+  column drag bounds 24 to 800, Status growth rule, numeric columns and
+  column priority order.
+
+Not moved yet:
+
+- Text measurement and the widened `own_width` rule (needs fonts and layout).
+- Drawing, input, scrolling, menus, sheets, drawers and animations.
+- Replacing `edm-gpui` with Blood's `pkg/ui`.
+
+Next UI step: expose the Blood layout rules through the C ABI and make the
+Rust GPUI layout read them, so one implementation controls both. After that,
+build the Blood desktop table/sidebar and Android card tree behind the same
+ABI and compare screenshots and layout metrics with the GPUI build before
+switching the default.
+
+## 2. C ABI contract (draft for review)
+
+The boundary keeps Rust and Blood independent: C types only, no Rust or
+Blood layout assumptions, explicit ownership, and no panics across the
+boundary. Blood `@repr(C)` structs and `@export` functions generate the same
+shapes.
+
+### Scalar types and versioning
+
+- `uint64_t` for byte offsets, counts, IDs, and timestamps.
+- `int32_t` for status codes; `0` is success, negative is an error.
+- `uint32_t` for ABI version and flags.
+- `EDM_ABI_VERSION = 1`.
+- Every struct starts with `uint32_t struct_size` so later fields can be
+  added without breaking old callers.
+
+### Error codes
+
+```c
+typedef enum EdmStatus {
+    EDM_OK = 0,
+    EDM_ERR_INVALID_ARGUMENT = -1,
+    EDM_ERR_NO_MEMORY = -2,
+    EDM_ERR_NOT_FOUND = -3,
+    EDM_ERR_IO = -4,
+    EDM_ERR_NETWORK = -5,
+    EDM_ERR_PAUSED = -6,
+    EDM_ERR_CANCELLED = -7,
+    EDM_ERR_INCOMPLETE = -8,
+    EDM_ERR_CHECKSUM = -9,
+    EDM_ERR_INTERNAL = -10,
+} EdmStatus;
+```
+
+A function also writes an owned UTF-8 message through
+`EdmError { uint32_t struct_size; EdmStatus code; char *message; }` when the
+caller passes a non-null `EdmError *`. The caller frees `message` with
+`edm_string_free`.
+
+### Ranges and plans
+
+```c
+typedef struct EdmSegment {
+    uint32_t struct_size;
+    uint64_t start;   // inclusive
+    uint64_t end;     // inclusive
+    uint64_t done;    // bytes on disk from start
+} EdmSegment;
+
+typedef struct EdmPlanRequest {
+    uint32_t struct_size;
+    uint32_t flags;       // bit 0: resumable, bit 1: size known
+    uint64_t size;        // ignored when bit 1 is clear
+    uint64_t connections;
+} EdmPlanRequest;
+
+typedef struct EdmPlan {
+    uint32_t struct_size;
+    uint32_t count;
+    EdmSegment *segments; // owned by the plan
+} EdmPlan;
+```
+
+Exports:
+
+```c
+EdmStatus edm_plan(const EdmPlanRequest *req, EdmPlan *out, EdmError *err);
+EdmStatus edm_pieces(const EdmPlanRequest *req, EdmPlan *out, EdmError *err);
+void edm_plan_free(EdmPlan *plan);
+void edm_string_free(char *text);
+```
+
+Rules:
+
+- An unknown size is `flags` bit 1 clear; the plan is one range
+  `[0, UINT64_MAX]`.
+- A zero-byte file is one range `[0, 0]`.
+- Non-resumable files are one range `[0, size - 1]`.
+- Output arrays are allocated by Blood and freed only by `edm_plan_free`.
+- No pointer from a request is retained after the call returns.
+
+### Download states and events
+
+The state enum matches `queue::State`. The reason text is omitted from the
+enum and passed beside it to keep the layout stable.
+
+```c
+typedef enum EdmStateKind {
+    EDM_STATE_QUEUED = 0,
+    EDM_STATE_RUNNING = 1,
+    EDM_STATE_PAUSED = 2,
+    EDM_STATE_COMPLETED = 3,
+    EDM_STATE_FAILED = 4,
+    EDM_STATE_CANCELLED = 5,
+} EdmStateKind;
+
+typedef enum EdmEventKind {
+    EDM_EVENT_START = 0,
+    EDM_EVENT_START_NOW = 1,
+    EDM_EVENT_PAUSE = 2,
+    EDM_EVENT_RESUME = 3,
+    EDM_EVENT_RETRY = 4,
+    EDM_EVENT_CANCEL = 5,
+    EDM_EVENT_FINISH_OK = 6,
+    EDM_EVENT_FINISH_FAILED = 7,
+    EDM_EVENT_SHUT_DOWN = 8,
+    EDM_EVENT_ADOPT = 9,
+} EdmEventKind;
+
+typedef struct EdmState {
+    uint32_t struct_size;
+    EdmStateKind kind;
+    const char *reason; // UTF-8, null unless kind == EDM_STATE_FAILED
+} EdmState;
+
+EdmStateKind edm_state_apply(EdmStateKind state, EdmEventKind event,
+                             const char *reason);
+int32_t edm_state_settled(EdmStateKind state);
+int32_t edm_state_clearable(EdmStateKind state);
+```
+
+State rules stay identical to Rust: settled rows ignore pause and cancel;
+retry acts only on failed; resume only on paused; shutdown maps running and
+paused to queued; adopt maps running and queued to paused; finish-failed
+keeps paused and cancelled separate and puts other errors into failed.
+
+### Progress callbacks
+
+The Blood core pushes progress to the Rust UI; the UI never polls inside a
+lock.
+
+```c
+typedef struct EdmProgress {
+    uint32_t struct_size;
+    uint64_t downloaded;
+    uint64_t total;
+    uint64_t speed_bytes_per_sec; // rounded; 0 when unknown
+    uint64_t eta_seconds;         // 0 when unknown
+    uint32_t flags;               // bit 0: total known, bit 1: total estimated,
+                                  // bit 2: eta known
+} EdmProgress;
+
+typedef void (*EdmProgressCallback)(void *user_data,
+                                    uint64_t download_id,
+                                    const EdmProgress *progress);
+
+typedef struct EdmCallbacks {
+    uint32_t struct_size;
+    void *user_data;
+    EdmProgressCallback on_progress;
+} EdmCallbacks;
+```
+
+Callback rules:
+
+- Called on a core worker thread, never while a core lock is held.
+- The `EdmProgress` pointer is valid only for the call; copy it if kept.
+- The callback must not call `edm_download_*` functions synchronously.
+- `user_data` stays owned by Rust and must outlive the download handle.
+
+### Download handle surface (Phase 3 target)
+
+```c
+typedef struct EdmDownload EdmDownload;
+
+EdmDownload *edm_download_new(const char *url, const EdmOptions *options,
+                              const EdmCallbacks *callbacks, EdmError *err);
+EdmStatus edm_download_start(EdmDownload *download);
+EdmStatus edm_download_pause(EdmDownload *download);
+EdmStatus edm_download_cancel(EdmDownload *download);
+const EdmState *edm_download_state(const EdmDownload *download);
+void edm_download_free(EdmDownload *download);
+```
+
+Threading: calls on one handle are serialized by the core; callbacks run on
+the engine's thread pool. `edm_download_free` blocks until callbacks stop.
+Ownership rules are documented in the generated header before these
+functions ship.
+
+## 3. Phase 1 Blood implementation
+
+Files:
+
+- `blood/edm-core/package.blood`: Blood package `edm_core`.
+- `blood/edm-core/plan.blood`: port of `Segment`, `MIN_SEGMENT`,
+  `MAX_CONNECTIONS`, `slices_for`, `plan`, `ranges`, `PIECES_PER_CONNECTION`,
+  `MAX_PIECES`, `pieces`.
+- `blood/edm-core/plan_tests.blood`: tests ported from
+  `crates/edm-core/src/plan/tests.rs`, plus clamp, span overflow and pieces
+  cap tests.
+- `blood/edm-core/state.blood`: port of `queue::State`, `settled`,
+  `clearable`, and pure transitions for start, start-now, pause, resume,
+  retry, cancel, finish, shutdown and adopt.
+- `blood/edm-core/state_tests.blood`: state and transition unit tests.
+
+Run (after the Phase 2 and layout files are included):
+
+```sh
+export PATH="$HOME/.blood/bin:$PATH"
+cd blood/edm-core
+blood test
+blood check
+blood lint
+```
+
+Phase 2 core files added:
+
+- `blood/edm-core/plan_record.blood`: `Recorded`, `covers_once` and
+  `Recorded.segments`, ported from `plan.rs`.
+- `blood/edm-core/unwritten.blood`: `left_unwritten`, ported from
+  `download/unwritten.rs`.
+- `blood/edm-core/disk.blood`: `Sample`, `Try` and `Governor` from
+  `download/ranged/disk.rs`, with the same window-by-window writer limit rule.
+- `blood/edm-core/ledger.blood`: `WIDTH`, `encode`, `decode`, `index_text`,
+  `ledger_path`, `synced_path`, `put`, `read_ledger`, `mark_synced`,
+  `read_synced` (range ledger text format and file I/O over `std.sys.Fs`),
+  ported from `download/files.rs`.
+- `blood/edm-core/abi.blood`: C ABI exports (`edm_state_apply`, `edm_state_settled`,
+  `edm_state_clearable`, layout constants, `edm_ledger_width`) behind `@export`,
+  with a generated header; builds as `cdylib`.
+- `blood/edm-core/quota.blood`: `Allowance`, `Meter`, `STALE_AHEAD_MS` (quota meter) ported from `quota.rs`.
+- `blood/edm-core/category.blood`: `Category`, `classify`, `by_name`, `Custom::takes`, `one_folder`, `portable_folder`, `host_of`, `Categories` ported from `category.rs`.
+- `blood/edm-core/probe.blood`: `mime_essence`, `reserved_on_windows` ported from `probe.rs`.
+- `blood/edm-core/sound_language.blood`: `normalize` ported from `sound_language.rs`.
+- `blood/edm-core/schedule.blood`: `Schedule`, `is_time`, `minutes`, `open_at`, `open_now`, `once_over`, `minutes_until_next_start`, `days_from_ce`, `ymd_hm` ported from `schedule.rs`.
+- `blood/edm-core/retry.blood`: `backoff` (ms), `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS` ported from `retry.rs`.
+- `blood/edm-core/naming.blood`: `is_meaningless`, `title_name`, `choose`, `last_path_segment` ported from `naming.rs`.
+- `blood/edm-core/progress.blood`: `Progress`, `Meter`, `WEIGHT`, `fraction` ported from `progress.rs`.
+- `blood/edm-core/seam.blood`: `RESUME_CHECK`, `LEAD_BYTES`, `SEAM_WINDOW`,
+  `Join`, `Resume`, `Answer`, `Look`, `check_span`, `join_point`,
+  `probe_allowed`, `seam_span`, `end_span`, `look`, `refused` (join-boundary
+  verification and seam verdicts), ported from `download/ranged/attempt.rs`
+  and `download/assemble/seams.rs`.
+- Sibling `*_tests.blood` files for each, ported from the Rust tests.
+- `blood/edm-core/checksum.blood`: `Algorithm`, `from_digest_length`,
+  `strength`, `Checksum`, `BESIDE`, `LISTS`, `parse`, `listed_for`,
+  `header_digest`, `from_headers` and `*_tests` ported from
+  `crates/edm-core/src/checksum.rs` (hashing the file stays in Rust).
+- `blood/edm-core/disguise.blood`: `program_in`, `disguised` and tests
+  ported from `disguise.rs` (reading the file's head stays in Rust).
+- `blood/edm-core/motw.blood`: `zone_text`, `quarantine_text` and tests
+  ported from `motw.rs` (writing the stream or attribute stays in Rust).
+- `blood/edm-core/family.blood`: `same_family`, `same_path` and tests
+  ported from `queue/family.rs`.
+- `blood/edm-core/paths.blood`: disk names and path helpers `journal`,
+  `secrets`, `quota`, `recheck_at`, `unreadable`, with tests ported from
+  `paths.rs` (moving or deleting folders stays in Rust).
+- `blood/edm-core/stream.blood`: `Kind`, `Quality`, `Key`, `Variant`,
+  `PROTECTED`, `kind_of`, `attributes`, `attribute`, `container_of_head`,
+  `is_live`, `target_duration`, `protected_key`, `iv_for`, `speaks`,
+  `picture_only`, `audio_uri`, `ungrouped_audio_uri`, `beyond_dm`, `pick`
+  with tests ported from `stream.rs`, `stream/master.rs`,
+  `stream/tags.rs` and `stream/reddit_tests.rs` (address join, playlist
+  parsing and decryption stay in Rust).
+- `blood/edm-core/dash.blood`: `Piece`, `Lock`, `Medium`, `Track`, `Seam`,
+  `Indexed`, `Text`, `Plan`, `Plan.signature`, `playing_time`,
+  `iso_seconds`, `fill`, `byte_range`, `Fits`, `fits`, `joins`,
+  `live_window`, `heaviest`, `cut`, `keep_periods` with tests ported from
+  `dash.rs`, `dash/codecs.rs`, `dash/periods.rs` and `dash/pieces.rs`
+  (XML reading, URL join and DASH downloading stay in Rust).
+- `blood/edm-core/saved.blood`: `is_object`, `format_of` with tests ported
+  from `saved.rs` (JSON read and write stay in Rust).
+- `blood/edm-core/metalink.blood`: `is_metalink`, `local_name`, `rank_of`,
+  `usable`, `hash_from`, `strongest` with tests ported from `metalink.rs`
+  (XML reading stays in Rust).
+
+UI layout file added:
+
+- `blood/edm-core/layout.blood` and `layout_tests.blood`.
+
+Expected: 161 tests passed, check ok, 0 lint findings (the DASH, saved and
+metalink ports bring the count from 144 to 161).
+
+## 4. Parity checks and benchmark verification
+
+### Differential parity before wiring
+
+Before Phase 2 exports are used, run a differential check between Rust and
+Blood on the same inputs:
+
+1. Add a small Rust test helper that prints `(size, connections, resumable)`
+   and the planned `(start, end)` pairs, plus state transitions, as JSON.
+2. Add a Blood test or small binary that reads the same cases and prints the
+   same JSON.
+3. Compare outputs for boundary sizes: `0`, `MIN_SEGMENT - 1`, `MIN_SEGMENT`,
+   `20 MB`, exact multiples, remainders, `u64::MAX` unknown size, and
+   `connections` values `0`, `1`, `8`, `64`, `1000`.
+4. Feed the existing Rust tests and the new Blood tests from the same shared
+   fixture table (`shared/naming-cases.json` is the pattern) so both sides
+   cannot drift.
+
+### Benchmark suite
+
+`bench/compare.mjs` judges a results folder against the frozen reference A
+baseline (`bench/reference-a-baseline.json`). It does not compare two EDM
+builds against each other.
+
+Once the Blood downloader is wired behind the ABI:
+
+1. Build the app with the Blood core and run the benchmark harness:
+
+```sh
+node bench/bench.mjs
+```
+
+   The harness writes results under `bench/results/<folder>/` and prints the
+   folder it used.
+
+2. Judge the new results against the frozen floors:
+
+```sh
+node bench/compare.mjs <results-folder>
+```
+
+   Exit status `0` means every judged parameter is better than reference A's
+   floor. `1` means a parameter is worse, a file was not whole, or a
+   machine-bound scenario has no `ceiling` result. `2` means the baseline was
+   changed or there is nothing to judge.
+
+3. For a machine-bound scenario, run the ceiling case on the same computer
+   first so time floors scale by the measured ceiling:
+
+```sh
+node bench/bench.mjs ceiling
+```
+
+4. Compare against the last accepted Blood-core build, not only the frozen
+   baseline:
+
+```sh
+node bench/against-last.mjs
+```
+
+5. Required parity gates before replacing a Rust path:
+   - every scenario's files are whole (`whole == dmRuns`);
+   - `compare.mjs` reports no `WORSE` row;
+   - `bench/against-last.mjs` shows the Blood core within the run spread of
+     the Rust core it replaces;
+   - memory and CPU stay within the gaps baseline;
+   - pause/resume, crash/resume ledgers and proxy/auth scenarios pass their
+     existing tests.
+
+Never edit `bench/reference-a-baseline.json`; it is hash-pinned in
+`bench/compare.mjs`.
+
+## 5. Open questions for review
+
+1. Should `edm-net` be ported with `edm-core` or kept behind the Rust network
+   stack longer, given that Blood's TLS/crypto are marked pre-alpha and
+   unaudited?
+2. Should the ABI expose only the plan/state functions in Phase 2, or also a
+   1-connection download handle to prove the callback and error paths early?
+3. Should `edm-connector` move to Blood before or after the ranged downloader
+   reaches parity?

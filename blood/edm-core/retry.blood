@@ -1,0 +1,51 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! When to try again: pure backoff calculation.
+//!
+//! Phase 2 port of `backoff` and `MAX_ATTEMPTS` from
+//! `crates/edm-core/src/retry.rs`. Wait durations are in milliseconds.
+
+namespace edm.core.retry
+
+/// After this many attempts a segment is failing for a reason waiting will not fix.
+pub const MAX_ATTEMPTS: u32 = 5
+
+/// The longest wait before an attempt where the server said how long to wait.
+pub const RETRY_AFTER_MOST_MS: u64 = 60_000
+
+/// How long to wait before attempt `attempt` (zero-based), in milliseconds.
+/// `retry_after_ms` is what the server asked for, if it did.
+pub fn backoff(attempt: u32, retry_after_ms: Option<u64>) -> u64 {
+    let jitter_ms = (attempt.to_u64() * 137) % 400
+    match retry_after_ms {
+        .Some(asked) => {
+            let grown_ms = match attempt {
+                0 => 500u64,
+                1 => 1_000u64,
+                2 => 2_000u64,
+                3 => 4_000u64,
+                4 => 8_000u64,
+                5 => 16_000u64,
+                6 => 32_000u64,
+                _ => 64_000u64,
+            } + jitter_ms
+            let asked_capped = if asked > RETRY_AFTER_MOST_MS { RETRY_AFTER_MOST_MS } else { asked }
+            let chosen = if grown_ms > asked_capped { grown_ms } else { asked_capped }
+            if chosen > RETRY_AFTER_MOST_MS { RETRY_AFTER_MOST_MS } else { chosen }
+        }
+        .None => {
+            let base_ms = match attempt {
+                0 => 500u64,
+                1 => 1_000u64,
+                2 => 2_000u64,
+                3 => 4_000u64,
+                4 => 8_000u64,
+                _ => 15_000u64,
+            }
+            base_ms + jitter_ms
+        }
+    }
+}

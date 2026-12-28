@@ -1,0 +1,194 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The Mark of the Web: on Windows, a downloaded file carries where it came
+//! from in a `Zone.Identifier` stream beside it, so SmartScreen and Office
+//! still treat it as from the internet. On macOS the same is the
+//! `com.apple.quarantine` attribute, which Gatekeeper reads.
+//!
+//! Phase 2 port of `zone_text`, `plain` and `quarantine_text` from
+//! `crates/edm-core/src/motw.rs`. Writing the stream or attribute stays with
+//! the effects layer.
+
+namespace edm.core.motw
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// The byte index of the first `needle` in `s`, if any.
+priv fn find_str(s: str, needle: str) -> Option<u64> {
+    let n = needle.len()
+    if n == 0 || s.len() < n {
+        return Option.None
+    }
+    for i in 0..(s.len() - n + 1) {
+        let ok = true
+        for j in 0..n {
+            if s.byte(i + j) != needle.byte(j) {
+                ok = false
+            }
+        }
+        if ok {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// The byte index of the last `needle` in `s`, if any.
+priv fn rfind_byte(s: str, needle: u8) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
+/// Whether `s` had a line break written into it.
+priv fn has_line_break(s: str) -> bool {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 13 || b == 10 {
+            return true
+        }
+    }
+    false
+}
+
+/// Whether a port is the scheme's own and is written without it.
+priv fn is_default_port(scheme: str, port: str) -> bool {
+    (scheme == "http" && port == "80")
+        || (scheme == "https" && port == "443")
+        || ((scheme == "ftp" || scheme == "ftps") && port == "21")
+}
+
+/// A web or FTP address without the user and password it may carry; none
+/// for anything else (a magnet, a file on this computer).
+priv fn plain(address: str) -> Option<str> {
+    let trimmed = address.trim()
+    let at = find_str(trimmed, "://") ?? return Option.None
+    let scheme = ascii_lower(trimmed[0..at].clone())
+    if scheme != "http" && scheme != "https" && scheme != "ftp" && scheme != "ftps" {
+        return Option.None
+    }
+    let rest = trimmed[at + 3..].clone()
+    let auth_end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 {
+            auth_end = i
+            break
+        }
+    }
+    let authority = rest[0..auth_end].clone()
+    let hostport = match rfind_byte(authority, 64) {
+        .Some(pos) => authority[pos + 1..].clone()
+        .None => authority.clone(),
+    }
+    if hostport.is_empty() {
+        return Option.None
+    }
+    let host = ""
+    let port = ""
+    let bracketed = hostport.starts_with("[")
+    if bracketed {
+        let close = rfind_byte(hostport, 93) ?? return Option.None
+        host = ascii_lower(hostport[0..close + 1].clone())
+        if close + 1 < hostport.len() {
+            if hostport.byte(close + 1) != 58 {
+                return Option.None
+            }
+            port = hostport[close + 2..].clone()
+        }
+    } else {
+        match rfind_byte(hostport, 58) {
+            .Some(pos) => {
+                host = ascii_lower(hostport[0..pos].clone())
+                port = hostport[pos + 1..].clone()
+            }
+            .None => {
+                host = ascii_lower(hostport)
+                port = ""
+            }
+        }
+    }
+    if host.is_empty() {
+        return Option.None
+    }
+    let tail = if auth_end < rest.len() {
+        rest[auth_end..].clone()
+    } else {
+        "/"
+    }
+    let tail = if tail.starts_with("/") || tail.starts_with("?") || tail.starts_with("#") {
+        if !tail.starts_with("/") {
+            "/${tail}"
+        } else {
+            tail.clone()
+        }
+    } else {
+        tail.clone()
+    }
+    let port_part = if port.is_empty() || is_default_port(scheme, port) {
+        ""
+    } else {
+        ":${port}"
+    }
+    let text = "${scheme}://${host}${port_part}${tail}"
+    if has_line_break(text) {
+        return Option.None
+    }
+    Option.Some(text)
+}
+
+/// The stream's text: the internet zone, and the page and file addresses,
+/// each without any sign-in written into it.
+pub fn zone_text(url: str, referrer: str) -> str {
+    let text = "[ZoneTransfer]\r\nZoneId=3\r\n"
+    match plain(referrer) {
+        .Some(page) => text = "${text}ReferrerUrl=${page}\r\n"
+        .None => {}
+    }
+    match plain(url) {
+        .Some(file) => text = "${text}HostUrl=${file}\r\n"
+        .None => {}
+    }
+    text
+}
+
+/// The attribute's value: downloaded (flag 0083), when in hex seconds, and
+/// by whom.
+pub fn quarantine_text(seconds: u64) -> str {
+    let rev = ""
+    if seconds == 0 {
+        std.text.push_char(mut rev, std.text.Char(48u32))
+    } else {
+        let n = seconds
+        while n > 0 {
+            let d = n % 16
+            let ch = if d < 10 { 48 + d } else { 97 + d - 10 }
+            std.text.push_char(mut rev, std.text.Char(ch.to_u32()))
+            n = n / 16
+        }
+    }
+    // Digits were taken from the low end; put them back high end first.
+    let out = ""
+    for i in 0..rev.len() {
+        std.text.push_char(mut out, std.text.Char(rev.byte(rev.len() - 1 - i).to_u32()))
+    }
+    "0083;${out};EDM;"
+}

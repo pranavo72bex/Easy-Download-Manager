@@ -1,0 +1,223 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Pure layout rules taken from the Rust GPUI window, with the same values.
+//!
+//! Phase 1 of the UI move: the width classes, sidebar bounds, card sizes and
+//! table column widths are ported to Blood first, so the Rust GPUI renderer
+//! and the future Blood UI read the same numbers. Drawing stays in GPUI until
+//! the Blood UI can call these rules through the ABI; the layout behaviour
+//! does not change.
+
+namespace edm.core.layout
+
+/// The width, in logical points, below which the window is laid out as a
+/// phone's.
+pub const NARROW_BELOW: f32 = 600.0
+
+/// The least width the main window may be made on the desktop.
+pub const LEAST_WIDTH: f32 = 360.0
+
+/// The floating Add URL button's size.
+pub const FLOATING: f32 = 56.0
+
+/// How long a press is held on a card before it is the card's menu.
+pub const LONG_PRESS_MS: u64 = 500
+
+/// The width, in logical points, from which the window is expanded.
+pub const EXPANDED_FROM: f32 = 840.0
+
+/// A card's height on a phone.
+pub const CARD_HEIGHT_PHONE: f32 = 80.0
+
+/// A card's height on a desktop window narrowed to the phone layout.
+pub const CARD_HEIGHT_DESKTOP: f32 = 84.0
+
+/// A card's name text size on a phone.
+pub const CARD_NAME_TEXT_PHONE: f32 = 15.0
+
+/// A card's name text size on a desktop window narrowed to the phone layout.
+pub const CARD_NAME_TEXT_DESKTOP: f32 = 16.0
+
+/// A card's state and figures text size on a desktop narrowed window.
+pub const CARD_META_TEXT: f32 = 13.0
+
+/// The tile of the file's kind at a card's start.
+pub const CARD_TILE: f32 = 44.0
+
+/// The round Stop or Resume button.
+pub const CARD_QUICK: f32 = 40.0
+
+/// The least a card's name is drawn.
+pub const CARD_NAME_LEAST: f32 = 64.0
+
+/// How far a finger may move from where it pressed a card and still be holding it.
+pub const CARD_MOVED_FROM_PRESS: f32 = 10.0
+
+/// The side panel's width on a phone (the drawer).
+pub const PHONE_DRAWER: f32 = 300.0
+
+/// The header's height of the desktop table.
+pub const HEADER_HEIGHT: f32 = 38.0
+
+/// The room at a row's end for its one action button.
+pub const ROW_ACTION: f32 = 32.0
+
+/// The narrowest a column is dragged to.
+pub const COLUMN_NARROWEST: f32 = 24.0
+
+/// The widest a column is dragged to.
+pub const COLUMN_WIDEST: f32 = 800.0
+
+/// The most Status grows to, as a share of its least width.
+pub const STATUS_GROWS_TO: f32 = 2.0
+
+/// What a window's width alone says of its layout.
+@derive(Copy, Eq, Show)
+pub enum WidthClass {
+    /// Under [`NARROW_BELOW`]: a phone's layout.
+    Compact
+    /// From [`NARROW_BELOW`] to [`EXPANDED_FROM`].
+    Medium
+    /// [`EXPANDED_FROM`] and over.
+    Expanded
+}
+
+/// The class of a window `width` points wide.
+pub fn width_class_at(width: f32) -> WidthClass {
+    if width < NARROW_BELOW {
+        WidthClass.Compact
+    } else if width < EXPANDED_FROM {
+        WidthClass.Medium
+    } else {
+        WidthClass.Expanded
+    }
+}
+
+/// The bounds a panel's edge is held between.
+@derive(Copy)
+pub struct PanelWidths {
+    /// The narrowest its edge is dragged to.
+    pub least: f32
+    /// A new install's, and an older settings file's.
+    pub default_width: f32
+    /// The widest its edge is dragged to.
+    pub most: f32
+}
+
+/// The side panel's widths: 208 points by default, dragged between 150 and 400.
+pub const SIDEBAR_WIDTH: PanelWidths = PanelWidths {
+    least: 150.0
+    default_width: 208.0
+    most: 400.0
+}
+
+/// `width` held between the least and the most, in whole points; one that is
+/// no number is the default.
+pub fn PanelWidths.held(p: PanelWidths, width: f32) -> f32 {
+    if !width.is_finite() {
+        return p.default_width
+    }
+    std.num.clamp(width, p.least, p.most).round()
+}
+
+/// The desktop table's columns.
+@derive(Copy, Eq, Show)
+pub enum Column {
+    Name
+    Queue
+    Size
+    Status
+    TimeLeft
+    Rate
+    LastTry
+    Description
+    Referrer
+    Folder
+}
+
+/// A column's width in points; the file name takes what the others leave.
+pub fn column_width(column: Column) -> Option<f32> {
+    match column {
+        .Name => Option.None
+        // The queue's name, where it was a dot.
+        .Queue => Option.Some(72.0)
+        .Size => Option.Some(72.0)
+        // Its least: "Complete" and a percentage with their marks.
+        .Status => Option.Some(108.0)
+        .TimeLeft => Option.Some(68.0)
+        .Rate => Option.Some(84.0)
+        // Its own: as wide as its heading and a date of another year.
+        .LastTry => Option.Some(96.0)
+        .Description => Option.Some(140.0)
+        .Referrer => Option.Some(140.0)
+        .Folder => Option.Some(140.0)
+    }
+}
+
+/// A column's width: the one a person gave it, else its own; none for the
+/// name, which takes what the others leave.
+pub fn width_of(column: Column, given: Option<f32>) -> Option<f32> {
+    let .Some(own) = column_width(column) else {
+        return Option.None
+    }
+    match given {
+        .Some(chosen) => Option.Some(std.num.clamp(chosen, COLUMN_NARROWEST, COLUMN_WIDEST)),
+        .None => Option.Some(own),
+    }
+}
+
+/// Whether Status is one of the shown columns.
+priv fn has_status(columns: [Column]) -> bool {
+    for column in columns {
+        if column == Column.Status {
+            return true
+        }
+    }
+    false
+}
+
+/// How much wider than its least Status is drawn where the columns at their
+/// least leave `free` points: a third of them (the name takes two), up to
+/// [`STATUS_GROWS_TO`] times its least; none where it is hidden or a person
+/// gave it a width.
+pub fn status_growth(columns: [Column], status_given: Option<f32>, free: f32) -> f32 {
+    if !has_status(columns) || status_given is .Some(_) {
+        return 0.0
+    }
+    let least = width_of(Column.Status, status_given) ?? 0.0
+    std.num.min(free / 3.0, least * (STATUS_GROWS_TO - 1.0))
+}
+
+/// Whether a column's figures stand against its right edge.
+pub fn numeric(column: Column) -> bool {
+    match column {
+        .Size => true,
+        .TimeLeft => true,
+        .Rate => true,
+        _ => false,
+    }
+}
+
+/// A column's place when the list is short of room, the first kept longest.
+pub fn priority(column: Column) -> u8 {
+    match column {
+        .Name => 0
+        .Status => 1
+        .Size => 2
+        .Rate => 3
+        .TimeLeft => 4
+        .LastTry => 5
+        .Queue => 6
+        .Description => 7
+        .Referrer => 8
+        .Folder => 9
+    }
+}
+
+/// A card's height in points for a phone or a narrowed desktop window.
+pub fn card_height(on_phone: bool) -> f32 {
+    if on_phone { CARD_HEIGHT_PHONE } else { CARD_HEIGHT_DESKTOP }
+}

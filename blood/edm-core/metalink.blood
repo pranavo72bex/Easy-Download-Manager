@@ -1,0 +1,144 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Metalink mirror lists: kind check, ranking of mirrors, hash text and tag
+//! names. The pure rules from `crates/edm-core/src/metalink.rs`. XML reading
+//! and fetching stay with the effects layer.
+
+namespace edm.core.metalink
+
+/// Rank given to a mirror that states no preference at all.
+pub const UNRANKED: i64 = 500
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// The byte index of the first `needle` in `s`, if any.
+priv fn find_byte(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// Whether this names a mirror list rather than a file.
+pub fn is_metalink(url: str, content_type: Option<str>) -> bool {
+    let end = url.len()
+    for i in 0..url.len() {
+        let b = url.byte(i)
+        if b == 63 || b == 35 {
+            end = i
+            break
+        }
+    }
+    let path = ascii_lower(url[0..end].clone())
+    if path.ends_with(".meta4") || path.ends_with(".metalink") {
+        return true
+    }
+    let mime = match content_type {
+        .Some(t) => ascii_lower(t)
+        .None => ""
+    }
+    mime.contains("application/metalink")
+}
+
+/// Namespaced documents are common, and `metalink:file` is still a file.
+pub fn local_name(raw: str) -> str {
+    let lower = ascii_lower(raw)
+    match find_byte(lower, 58) {
+        .Some(colon) => lower[colon + 1..].clone()
+        .None => lower
+    }
+}
+
+/// An integer in decimal, or None where it is not one.
+priv fn parse_i64(text: str) -> Option<i64> {
+    let value = std.num.parse_i64(text) catch {
+        std.Malformed { .. } => return Option.None,
+        std.Overflow { .. } => return Option.None,
+    }
+    Option.Some(value)
+}
+
+/// Both rankings, turned into one where smaller is better.
+pub fn rank_of(priority: Option<str>, preference: Option<str>) -> i64 {
+    match priority {
+        .Some(v) => {
+            match parse_i64(v) {
+                .Some(p) => {
+                    return p
+                }
+                .None => {}
+            }
+        }
+        .None => {}
+    }
+    match preference {
+        .Some(v) => {
+            match parse_i64(v) {
+                .Some(p) => {
+                    if p < -9223372036854774800 {
+                        return std.i64.MAX
+                    }
+                    return 1000 - p
+                }
+                .None => {}
+            }
+        }
+        .None => {}
+    }
+    UNRANKED
+}
+
+/// Whether EDM can fetch a mirror: HTTP or HTTPS only.
+pub fn usable(url: str) -> bool {
+    let lower = ascii_lower(url.trim())
+    lower.starts_with("http://") || lower.starts_with("https://")
+}
+
+/// The digest in a `<hash>` element: the algorithm as named and the hex text.
+/// `sha-256` and `sha256` both appear; whitespace in the text is dropped.
+pub fn hash_from(named: str, body: str) -> Option<edm.core.checksum.Checksum> {
+    let cleaned = ""
+    for c in body.chars() {
+        let space = c == 32 || c == 9 || c == 10 || c == 13
+        if !space {
+            std.text.push_char(mut cleaned, std.text.Char(c))
+        }
+    }
+    let name = ascii_lower(named.trim()).replace("-", "")
+    match edm.core.checksum.parse("${name}:${cleaned}") {
+        .Some(found) => Option.Some(found)
+        .None => edm.core.checksum.parse(cleaned)
+    }
+}
+
+/// The strongest digest offered, keeping the first of equal strength.
+pub fn strongest(hashes: Vec<edm.core.checksum.Checksum>) -> Option<edm.core.checksum.Checksum> {
+    let best: Option<edm.core.checksum.Checksum> = Option.None
+    for i in 0..hashes.len() {
+        let len = hashes[i].expected.len()
+        let better = match best.clone() {
+            .Some(b) => len > b.expected.len()
+            .None => true
+        }
+        if better {
+            best = Option.Some(hashes[i].clone())
+        }
+    }
+    best
+}

@@ -1,0 +1,47 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests ported from `a_plan_that_does_not_cover_its_file_once_is_not_read`
+//! in `crates/edm-core/src/plan/tests.rs`.
+
+namespace edm.core.plan_record_tests
+
+test "valid plans cover the file once" {
+    let most = std.u64.MAX
+    // Ranges are checked in the file's order (the reader sorts a split plan first).
+    assert edm.core.plan_record.covers_once([(0, 24), (25, 49), (50, 99)], Option.Some(100))
+    assert !edm.core.plan_record.covers_once([(0, 24), (50, 99), (25, 49)], Option.Some(100))
+    assert edm.core.plan_record.covers_once([(0, 0)], Option.Some(0))
+    assert edm.core.plan_record.covers_once([(0, most)], Option.None)
+}
+
+test "damaged plans are refused" {
+    let most = std.u64.MAX
+    assert !edm.core.plan_record.covers_once([], Option.Some(100))
+    assert !edm.core.plan_record.covers_once([(0, 49), (51, 99)], Option.Some(100))
+    assert !edm.core.plan_record.covers_once([(0, 50), (50, 99)], Option.Some(100))
+    assert !edm.core.plan_record.covers_once([(0, 98)], Option.Some(100))
+    assert !edm.core.plan_record.covers_once([(0, 100)], Option.Some(100))
+    assert !edm.core.plan_record.covers_once([(9, 3), (0, 99)], Option.Some(100))
+    assert !edm.core.plan_record.covers_once([(0, most), (0, 99)], Option.Some(100))
+    assert !edm.core.plan_record.covers_once([(0, 9)], Option.None)
+}
+
+test "recorded segments start untouched" {
+    let r = edm.core.plan_record.Recorded {
+        size: Option.Some(100)
+        resumable: true
+        ranges: [(0, 49), (50, 99)]
+        validator: Option.None
+    }
+    let segs = r.segments()
+    assert segs.len() == 2
+    assert segs[0].start == 0
+    assert segs[0].end == 49
+    assert segs[0].done == 0
+    assert segs[1].start == 50
+    assert segs[1].end == 99
+    assert segs[1].done == 0
+}

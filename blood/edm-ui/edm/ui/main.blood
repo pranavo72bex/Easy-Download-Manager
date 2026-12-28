@@ -1,0 +1,93 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Blood port of the EDM desktop main window, drawn with `pkg/ui`.
+//!
+//! This keeps the same UI design as the Rust GPUI shell (title bar, places
+//! sidebar, downloads table, status bar) while moving the drawing to Blood.
+//! Layout numbers come from `edm.core.layout`, so the Rust GPUI renderer and
+//! this Blood UI agree on widths, heights and column sizes.
+
+namespace edm.ui
+
+@derive(Eq) pub enum Msg {
+    PickPlace { ix: u64 }
+    SearchChanged { text: str }
+}
+
+pub struct State {
+    selected_place: u64 = 0u64
+    search: str = ""
+}
+
+/// The places shown in the sidebar (mirrors the Rust places list).
+priv const PLACES: [str; 6] = [
+    "Downloads", "Completed", "Unfinished", "Videos", "Torrents", "Trash"
+]
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.light()
+    let sidebar_w = edm.core.layout.SIDEBAR_WIDTH.default_width
+    let header_h = edm.core.layout.HEADER_HEIGHT
+
+    let root_style = v.style(ui.Style { bg: .Some(t.bg) })
+    v.col("root", ui.Box { w: .Fill, h: .Fill, style: root_style, gap: 0.0 }) { mut v =>
+
+        // Title bar.
+        let bar_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
+        v.row("titlebar", ui.Box { w: .Fill, h: .Fixed(36.0), style: bar_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 6.0) }) { mut v =>
+            v.text("title", "EDM", ui.StyleId.none())
+            v.spacer("sp", ui.Sizing.Fill, ui.Sizing.Fixed { pt: 0.0 })
+            v.field("search", "Search", s.search, ui.FieldSpec {}, |move txt| Msg.SearchChanged { text: txt })
+        }
+
+        // Body: sidebar + table.
+        v.row("body", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+            // Sidebar.
+            let side_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
+            v.col("sidebar", ui.Box { w: .Fixed(sidebar_w), h: .Fill, style: side_style, gap: 2.0, pad: ui.Insets.all(8.0) }) { mut v =>
+                for i in 0..6u64 {
+                    let label = PLACES[i]
+                    v.button_styled("place-${i}", label, ui.StyleId.none(), Msg.PickPlace { ix: i })
+                }
+            }
+
+            // Downloads table.
+            v.col("table", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+                // Header.
+                let head_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
+                v.row("header", ui.Box { w: .Fill, h: .Fixed(header_h), style: head_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+                    v.text("h-name", "Name", ui.StyleId.none())
+                    v.text("h-size", "Size", ui.StyleId.none())
+                    v.text("h-status", "Status", ui.StyleId.none())
+                    v.text("h-time", "Time left", ui.StyleId.none())
+                    v.text("h-rate", "Rate", ui.StyleId.none())
+                }
+                // Empty state.
+                v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                    v.text("empty-msg", "No downloads yet", ui.StyleId.none())
+                }
+            }
+        }
+
+        // Status bar.
+        let status_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
+        v.row("statusbar", ui.Box { w: .Fill, h: .Fixed(24.0), style: status_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+            v.text("status", "0 downloads", ui.StyleId.none())
+        }
+    }
+}
+
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        Msg.PickPlace { ix } => s.selected_place = ix
+        Msg.SearchChanged { text } => s.search = text
+    }
+    move cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("EDM", 960.0, 640.0, State {}, draw, on) }
+}

@@ -1,0 +1,115 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests ported from `crates/edm-core/src/plan/tests.rs` and
+//! `crates/edm-core/src/plan.rs` (the Kani postconditions).
+
+namespace edm.core.plan_tests
+
+test "auto slices grow with the file" {
+    let mb: u64 = 1024 * 1024
+    assert edm.core.plan.slices_for(5 * mb) == 2
+    assert edm.core.plan.slices_for(100 * mb) == 32
+    assert edm.core.plan.slices_for(4096 * mb) == 32
+}
+
+test "splits into the asked for number" {
+    let s = edm.core.plan.plan(Option.Some(80 * edm.core.plan.MIN_SEGMENT), 8, true)
+    assert s.len() == 8
+    assert s[0].start == 0
+    // Contiguous, with no byte in two ranges and none in none.
+    for i in 1..s.len() {
+        assert s[i].start == s[i - 1].end + 1
+    }
+    assert s[s.len() - 1].end == 80 * edm.core.plan.MIN_SEGMENT - 1
+}
+
+test "covers every byte when the size does not divide evenly" {
+    let size = 10 * edm.core.plan.MIN_SEGMENT + 7
+    let s = edm.core.plan.plan(Option.Some(size), 8, true)
+    let covered = 0
+    for seg in s {
+        covered += seg.span()
+    }
+    assert covered == size
+}
+
+test "a small file is not split into slivers" {
+    let s = edm.core.plan.plan(Option.Some(edm.core.plan.MIN_SEGMENT / 2), 8, true)
+    assert s.len() == 1
+}
+
+test "a server without ranges gets one connection" {
+    let s = edm.core.plan.plan(Option.Some(100 * edm.core.plan.MIN_SEGMENT), 8, false)
+    assert s.len() == 1
+    assert s[0].start == 0
+    assert s[0].end == 100 * edm.core.plan.MIN_SEGMENT - 1
+}
+
+test "an unknown length is streamed whole" {
+    let s = edm.core.plan.plan(Option.None, 8, true)
+    assert s.len() == 1
+    assert s[0].start == 0
+    assert s[0].end == std.u64.MAX
+}
+
+test "an empty file still has something to do" {
+    let s = edm.core.plan.plan(Option.Some(0), 8, true)
+    assert s.len() == 1
+    assert s[0].start == 0
+    assert s[0].end == 0
+}
+
+test "connections clamp to one and sixty four" {
+    let size = 200 * edm.core.plan.MIN_SEGMENT
+    assert edm.core.plan.plan(Option.Some(size), 0, true).len() == 1
+    assert edm.core.plan.plan(Option.Some(size), 1000, true).len() == 64
+}
+
+test "span cursor and finished handle a full width range" {
+    let seg = edm.core.plan.Segment { start: 0, end: std.u64.MAX, done: 0 }
+    assert seg.span() == std.u64.MAX
+    assert seg.cursor() == 0
+    assert !seg.finished()
+    let seg = edm.core.plan.Segment { start: 0, end: std.u64.MAX, done: std.u64.MAX }
+    assert seg.finished()
+    let seg = edm.core.plan.Segment { start: 10, end: 19, done: 3 }
+    assert seg.span() == 10
+    assert seg.cursor() == 13
+    assert !seg.finished()
+}
+
+test "pieces tile the file exactly and respect limits" {
+    let size = 80 * edm.core.plan.MIN_SEGMENT
+    let s = edm.core.plan.pieces(Option.Some(size), 8, true)
+    assert s.len() == 32
+    let covered = 0
+    for i in 0..s.len() {
+        if i > 0 {
+            assert s[i].start == s[i - 1].end + 1
+        }
+        covered += s[i].span()
+    }
+    assert s[0].start == 0
+    assert s[s.len() - 1].end == size - 1
+    assert covered == size
+}
+
+test "pieces fall back to one range when there is nothing to refine" {
+    let size = 100 * edm.core.plan.MIN_SEGMENT
+    assert edm.core.plan.pieces(Option.Some(size), 8, false).len() == 1
+    assert edm.core.plan.pieces(Option.None, 8, true).len() == 1
+    assert edm.core.plan.pieces(Option.Some(0), 8, true).len() == 1
+    let small = edm.core.plan.pieces(Option.Some(edm.core.plan.MIN_SEGMENT / 2), 8, true)
+    assert small.len() == 1
+}
+
+test "pieces are capped at one hundred twenty eight" {
+    let size = 1000 * edm.core.plan.MIN_SEGMENT
+    let s = edm.core.plan.pieces(Option.Some(size), 64, true)
+    assert s.len() == 128
+    assert s[0].start == 0
+    assert s[s.len() - 1].end == size - 1
+}

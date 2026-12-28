@@ -1,0 +1,97 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The format number each JSON object EDM saves carries: `"format": N`.
+//! The pure rules from `crates/edm-core/src/saved.rs`. Reading and writing
+//! JSON values stays with the Rust serialization layer.
+
+namespace edm.core.saved
+
+/// Whether the bytes hold a JSON object, by the first character that is not
+/// ASCII whitespace.
+pub fn is_object(json: [u8]) -> bool {
+    for i in 0..json.len() {
+        let b = json[i]
+        if !is_space(b) {
+            return b == 123
+        }
+    }
+    false
+}
+
+/// Whether `b` is an ASCII space character.
+priv fn is_space(b: u8) -> bool {
+    b == 32 || b == 9 || b == 10 || b == 13
+}
+
+/// The format number a saved file says it is in: 0 where it says none (a file
+/// from before the numbers, a bare list, or not JSON).
+pub fn format_of(json: [u8]) -> u32 {
+    if !is_object(json) {
+        return 0u32
+    }
+    let depth = 0u32
+    let i = 0u64
+    while i < json.len() {
+        let b = json[i]
+        if b == 34 {
+            let start = i + 1
+            let escaped = false
+            i = i + 1
+            while i < json.len() {
+                let c = json[i]
+                if escaped {
+                    escaped = false
+                } else if c == 92 {
+                    escaped = true
+                } else if c == 34 {
+                    break
+                }
+                i = i + 1
+            }
+            if i >= json.len() {
+                return 0u32
+            }
+            let key = std.text.from_utf8_slice(json[start..i]) ?? ""
+            if depth == 1 && key == "format" {
+                i = i + 1
+                while i < json.len() && is_space(json[i]) {
+                    i = i + 1
+                }
+                if i >= json.len() || json[i] != 58 {
+                    return 0u32
+                }
+                i = i + 1
+                while i < json.len() && is_space(json[i]) {
+                    i = i + 1
+                }
+                let digits_start = i
+                while i < json.len() && json[i] >= 48 && json[i] <= 57 {
+                    i = i + 1
+                }
+                if i == digits_start {
+                    return 0u32
+                }
+                let digits = std.text.from_utf8_slice(json[digits_start..i]) ?? ""
+                let parsed = std.num.parse_u64(digits) catch {
+                    std.Malformed { .. } => return 0u32,
+                    std.Overflow { .. } => return 0u32,
+                }
+                if parsed > 4294967295 {
+                    return 0u32
+                }
+                return parsed.to_u32()
+            }
+        } else if b == 123 {
+            depth = depth + 1
+        } else if b == 125 {
+            if depth > 0 {
+                depth = depth - 1
+            }
+        }
+        i = i + 1
+    }
+    0u32
+}

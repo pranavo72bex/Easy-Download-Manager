@@ -1,0 +1,33 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Headless tests for the Blood main window: it draws a frame, and its layout
+//! numbers match the Rust GPUI shell through `edm.core.layout`.
+
+namespace edm.ui.main_tests
+
+test "the main window draws a frame headless" {
+    let app = edm.ui.State {}
+    let sh = ui.Window.headless(.Dark)
+    let w = ui.Scene.open<edm.ui.Msg>(128, 960.0, 640.0)
+    w.prefer(.Instant)
+    let k = w.step_with(app, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert !(k is .Idle)
+    assert sh.core.presented == 1u64
+}
+
+test "the main window uses the shared layout numbers" {
+    assert edm.core.layout.SIDEBAR_WIDTH.default_width == 208.0
+    assert edm.core.layout.HEADER_HEIGHT == 38.0
+    assert edm.core.layout.NARROW_BELOW == 600.0
+    assert edm.core.layout.LEAST_WIDTH == 360.0
+}
+
+test "picking a place changes the selected place" {
+    let s = edm.ui.State {}
+    let cmds = ui.Cmds<edm.ui.Msg>.new()
+    let _ = edm.ui.on(mut s, move edm.ui.Msg.PickPlace { ix: 3 }, move cmds)
+    assert s.selected_place == 3u64
+}

@@ -1,0 +1,30 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for the Mark of the Web text, ported from
+//! `crates/edm-core/src/motw.rs`.
+
+namespace edm.core.motw_tests
+
+/// The mark names the internet zone and no sign-in.
+test "the mark names the internet zone and no sign-in" {
+    let secret = "s3cr3t-motw"
+    let signed = "https://me:${secret}@files.example/a.exe?x=1"
+    let text = edm.core.motw.zone_text(signed, "https://files.example/page")
+    assert text.starts_with("[ZoneTransfer]\r\nZoneId=3\r\n")
+    assert text.contains("HostUrl=https://files.example/a.exe?x=1\r\n")
+    assert text.contains("ReferrerUrl=https://files.example/page\r\n")
+    assert !text.contains(secret) && !text.contains("me@")
+    let magnet = edm.core.motw.zone_text("magnet:?xt=urn:btih:abc", "")
+    assert magnet == "[ZoneTransfer]\r\nZoneId=3\r\n"
+}
+
+/// The quarantine value names the download flag, the time in hex and who
+/// marked the file.
+test "the quarantine value names the flag, the time and EDM" {
+    assert edm.core.motw.quarantine_text(0) == "0083;0;EDM;"
+    assert edm.core.motw.quarantine_text(255) == "0083;ff;EDM;"
+    assert edm.core.motw.quarantine_text(4096) == "0083;1000;EDM;"
+}

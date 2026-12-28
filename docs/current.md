@@ -341,3 +341,103 @@ files. It does not:
   folder to save an offline copy into and is answered with the pages, files and start file saved.
   `connector.cancel` stops either and it still answers with what it had. Checked: `cargo test -p
   edm-connector` (21 tests) and `cargo test -p edm-core --lib connectors` (18 tests).
+
+- 2026-12-27, Rust-to-Blood migration Phase 1: `blood/edm-core` is a Blood
+  package with the byte-range splitter (`plan`, `pieces`, `Segment`,
+  `slices_for`) ported from `crates/edm-core/src/plan.rs` and the download
+  state machine (`State`, `settled`, `clearable`, pure transitions) ported
+  from `queue::State` and the queue actions. `docs/blood-migration.md` holds
+  the crate map, the draft C ABI contract and the parity/benchmark
+  verification steps. Checked: `cd blood/edm-core && blood test` (22 tests
+  passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate,
+  extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration Phase 2 (pure core) and UI layout
+  Phase 1: added `blood/edm-core/plan_record.blood` (`Recorded`,
+  `covers_once`, `segments`), `unwritten.blood` (`left_unwritten`),
+  `disk.blood` (`Sample`, `Try`, `Governor` adaptive writer limit) and
+  `layout.blood` (width classes, sidebar bounds, card sizes, table column
+  widths, Status growth, column priority). Each has sibling `*_tests.blood`
+  tests ported from the Rust tests. The Rust GPUI renderer is unchanged, so
+  the UI layout and behaviour stay the same. Checked: `cd blood/edm-core &&
+  blood test` (38 tests passed), `blood check` (ok), `blood lint` (0
+  findings). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration Phase 2 (range ledger and join boundaries): added `blood/edm-core/ledger.blood` (range ledger text format and file I/O over `std.sys.Fs`: `WIDTH`, `encode`, `decode`, `index_text`, `ledger_path`, `synced_path`, `put`, `read_ledger`, `mark_synced`, `read_synced`) and `blood/edm-core/seam.blood` (join-boundary verification and seam verdicts: `RESUME_CHECK`, `LEAD_BYTES`, `SEAM_WINDOW`, `Join`, `Resume`, `Answer`, `Look`, `check_span`, `join_point`, `probe_allowed`, `seam_span`, `end_span`, `look`, `refused`). `mark_synced` is failable with `fails { std.sys.IoError }`, as Rust's `let _ =` leaves the failure to the caller. Sibling `*_tests.blood` files ported from the Rust tests. Checked: `cd blood/edm-core && blood test` (52 tests passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline was changed. The UI design is unchanged; the Rust GPUI renderer still draws with its own code.
+
+- 2026-12-27, Rust-to-Blood migration UI Phase 1 (Blood UI shell): added `blood/edm-ui`, a Blood package that draws the main window (title bar with search, places sidebar, downloads table header and empty state, status bar) with `pkg/ui`, reusing the layout numbers from `blood/edm-core/layout.blood` (sidebar width 208, table header height 38, narrow threshold 600, least width 360). Added `blood/workspace.blood` so `edm-ui` depends on `edm-core` by path. Headless tests pass (1 frame presented, layout numbers, place selection) and a native build succeeds. The Rust GPUI renderer is unchanged, so the shipping UI design and behaviour do not change. Checked: `cd blood/edm-ui && blood test` (55 tests passed across the workspace), `blood check` (ok), `blood lint` (0 findings), `blood build edm.ui.main` (ok). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration C ABI: added `blood/edm-core/abi.blood` exporting the state machine (`edm_state_apply`, `edm_state_settled`, `edm_state_clearable`), layout constants (`edm_layout_sidebar_default`, `edm_layout_header_height`, `edm_layout_narrow_below`, `edm_layout_least_width`) and `edm_ledger_width` through `@export`, with `ffi: Ffi { symbols: ["*"] }` in `package.blood`. The generated header declares them and `blood build edm.core.abi --emit cdylib` produces `/tmp/libedm.so`. This is the boundary the Rust GPUI shell can use to read the Blood layout rules. Checked: `blood test` (55 passed), `blood check` (ok), `blood lint` (0 findings), `blood build` (ok). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration Phase 2 (quota and progress): added `blood/edm-core/quota.blood` (`Allowance`, `Meter`, `STALE_AHEAD_MS`, `roll`, `add`, `spent`, `used`, `kept`, `restore`) and `blood/edm-core/progress.blood` (`Progress`, `Meter`, `WEIGHT`, `fraction`, `sample`, `steady_eta`, `eta`) with sibling `*_tests.blood` files ported from the Rust tests. Time is passed as milliseconds (quota) and seconds (progress), so the rules are pure and testable. Checked: `blood test` (73 passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration Phase 2 (naming): added `blood/edm-core/naming.blood` (`is_meaningless`, `title_name`, `choose`, `last_path_segment`) and `naming_tests.blood` ported from the Rust tests. Checked: `blood test` (92 passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration Phase 2 (retry): added `blood/edm-core/retry.blood` (`backoff` in ms, `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS`) and `retry_tests.blood`. Checked: `blood test` (98 passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration Phase 2 (category and probe helpers): added `blood/edm-core/category.blood` (`Category`, `classify`, `by_name`, `Custom`, `one_folder`, `portable_folder`, `host_of`, `Categories`) and `blood/edm-core/probe.blood` (`mime_essence`, `reserved_on_windows`) with tests. Checked: `blood test` (107 passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration Phase 2 (sound language): added `blood/edm-core/sound_language.blood` (`normalize`) and tests. Checked: `blood test` (109 passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-27, Rust-to-Blood migration Phase 2 (schedule): added `blood/edm-core/schedule.blood` and `schedule_tests.blood` porting the pure schedule arithmetic. Checked: `blood test` (115 passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (checksum rules): added
+  `blood/edm-core/checksum.blood` (`Algorithm`, `from_digest_length`,
+  `strength`, `Checksum`, `BESIDE`, `LISTS`, `parse`, `listed_for`,
+  `header_digest`, `from_headers`) with `checksum_tests.blood` ported from
+  the Rust tests. Marked `Algorithm`, `Category`, `progress::Meter` and
+  `quota::Meter` as `@derive(Copy)` and removed the shadowed names and
+  needless literal copies, so `blood lint` reports 0 findings. Checked: `cd
+  blood/edm-core && blood test` (123 passed), `blood check` (ok), `blood lint`
+  (0 findings). No Rust crate, extension file or baseline was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (safety and file helpers):
+  added `blood/edm-core/disguise.blood` (`program_in`, `disguised`),
+  `motw.blood` (`zone_text`, `quarantine_text`), `family.blood`
+  (`same_family`, `same_path`) and `paths.blood` (disk names and path
+  helpers `journal`, `secrets`, `quota`, `recheck_at`, `unreadable`), each
+  with a sibling `*_tests.blood` ported from the Rust tests. Reading the
+  file's head, writing the Mark of the Web and moving folders stay in Rust.
+  Checked: `cd blood/edm-core && blood test` (132 passed), `blood check`
+  (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline
+  was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (stream manifest rules):
+  added `blood/edm-core/stream.blood` (`Kind`, `Quality`, `Key`, `Variant`,
+  `PROTECTED`, `kind_of`, `attributes`, `attribute`, `container_of_head`,
+  `is_live`, `target_duration`, `protected_key`, `iv_for`, `speaks`,
+  `picture_only`, `audio_uri`, `ungrouped_audio_uri`, `beyond_dm`, `pick`)
+  with `stream_tests.blood` ported from the Rust tests. Address join,
+  playlist parsing and decryption stay in Rust. Checked: `cd blood/edm-core
+  && blood test` (144 passed), `blood check` (ok), `blood lint` (0
+  findings). No Rust crate, extension file or baseline   was changed.
+
+- 2026-12-28, migration roadmap: rewrote the migration status section in
+  `docs/gaps.md` as a full roadmap with checkboxes for every remaining step.
+  It lists the done modules, the remaining pure core ports, the C ABI and
+  live downloader, queues/scheduler, the Rust core replacement, the desktop
+  and Android UI, and the parity and packaging gates. No code changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (DASH manifest rules): added
+  `blood/edm-core/dash.blood` (`Piece`, `Lock`, `Medium`, `Track`, `Seam`,
+  `Indexed`, `Text`, `Plan`, `Plan.signature`, `playing_time`, `iso_seconds`,
+  `fill`, `byte_range`, `Fits`, `fits`, `joins`, `live_window`, `heaviest`,
+  `cut`, `keep_periods`) with `dash_tests.blood` ported from the Rust tests.
+  XML reading, URL join and DASH downloading stay in Rust. Checked: `cd
+  blood/edm-core && blood test` (154 passed), `blood check` (ok), `blood lint`
+  (0 findings). Marked the DASH roadmap item done in `docs/gaps.md`. No Rust
+  crate, extension file or baseline was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (saved format numbers): added
+  `blood/edm-core/saved.blood` (`is_object`, `format_of`) and
+  `saved_tests.blood` ported from `saved.rs`. JSON read and write stay in
+  Rust. Checked: `cd blood/edm-core && blood test` (155 passed), `blood check`
+  (ok), `blood lint` (0 findings). No Rust crate, extension file or baseline
+  was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (metalink rules): added
+  `blood/edm-core/metalink.blood` (`is_metalink`, `local_name`, `rank_of`,
+  `usable`, `hash_from`, `strongest`) and `metalink_tests.blood` ported from
+  `metalink.rs`. XML reading stays in Rust. Checked: `cd blood/edm-core &&
+  blood test` (161 passed), `blood check` (ok), `blood lint` (0 findings). No
+  Rust crate, extension file or baseline was changed.

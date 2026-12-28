@@ -1,0 +1,467 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Published checksums: which hash a digest names, reading the forms release
+//! pages and checksum files use, and picking a digest from a server's
+//! headers.
+//!
+//! Phase 2 port of `Algorithm`, `Checksum::parse`, `BESIDE`, `LISTS`,
+//! `listed_for`, `from_headers` and `header_digest` from
+//! `crates/edm-core/src/checksum.rs`. Hashing the file itself stays with the
+//! effects layer; these rules are pure and tested here.
+
+namespace edm.core.checksum
+
+/// A hash a download can be checked against.
+@derive(Copy, Eq, Show)
+pub enum Algorithm {
+    /// CRC-32 (8 hex digits): tells a damaged file, not a forged one.
+    Crc32
+    /// MD5 (128 bits).
+    Md5
+    /// SHA-1 (160 bits).
+    Sha1
+    /// SHA-256.
+    Sha256
+    /// SHA-512.
+    Sha512
+}
+
+/// The algorithm a digest of this length must be, where that is unambiguous.
+pub fn from_digest_length(hex: str) -> Option<Algorithm> {
+    match hex.trim().len() {
+        8 => Option.Some(Algorithm.Crc32)
+        32 => Option.Some(Algorithm.Md5)
+        40 => Option.Some(Algorithm.Sha1)
+        64 => Option.Some(Algorithm.Sha256)
+        128 => Option.Some(Algorithm.Sha512)
+        _ => Option.None
+    }
+}
+
+/// The algorithm's name as a person writes it (`sha256`).
+pub fn Algorithm.name(this: Algorithm) -> str {
+    match this {
+        .Crc32 => "crc32"
+        .Md5 => "md5"
+        .Sha1 => "sha1"
+        .Sha256 => "sha256"
+        .Sha512 => "sha512"
+    }
+}
+
+/// How much one hash is trusted beside another.
+pub fn strength(a: Algorithm) -> u32 {
+    match a {
+        .Sha512 => 4
+        .Sha256 => 3
+        .Sha1 => 2
+        .Md5 => 1
+        .Crc32 => 0
+    }
+}
+
+/// A digest a download is expected to have.
+@derive(Eq, Show)
+pub struct Checksum {
+    /// The hash that was used.
+    pub algorithm: Algorithm
+    /// Lower-case hex, without any `sha256:` prefix.
+    pub expected: str
+}
+
+/// The endings a checksum file of one file is published under beside it,
+/// strongest hash first.
+pub const BESIDE: [(str, Algorithm); 4] = [
+    ("sha256", Algorithm.Sha256),
+    ("sha512", Algorithm.Sha512),
+    ("sha1", Algorithm.Sha1),
+    ("md5", Algorithm.Md5),
+]
+
+/// The lists of a whole folder's digests a release publishes beside its
+/// files, strongest hash first.
+pub const LISTS: [(str, Algorithm); 2] = [
+    ("SHA256SUMS", Algorithm.Sha256),
+    ("SHA512SUMS", Algorithm.Sha512),
+]
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// Whether every character of `s` is an ASCII hex digit.
+priv fn all_hex(s: str) -> bool {
+    for i in 0..s.len() {
+        if !std.text.is_ascii_hexdigit(s.byte(i)) {
+            return false
+        }
+    }
+    true
+}
+
+/// The byte index of the first `needle` in `s`, if any.
+priv fn find_byte(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// The byte index of the last `needle` in `s`, if any.
+priv fn rfind_byte(s: str, needle: u8) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
+/// Reads `sha256:abc…`, `SHA256=abc…`, or a bare digest whose length says
+/// what it is. Returns `None` where the name and the length disagree.
+pub fn parse(text: str) -> Option<Checksum> {
+    let trimmed = text.trim()
+    let colon = find_byte(trimmed, 58)
+    let equals = find_byte(trimmed, 61)
+    let cut = match (colon, equals) {
+        (.Some(c), .Some(e)) => {
+            if c < e {
+                Option.Some(c)
+            } else {
+                Option.Some(e)
+            }
+        }
+        (.Some(c), .None) => Option.Some(c),
+        (.None, .Some(e)) => Option.Some(e),
+        _ => Option<u64>.None,
+    }
+    let name: Option<str> = match cut {
+        .Some(pos) => Option.Some(ascii_lower(trimmed[0..pos].trim()))
+        .None => Option.None
+    }
+    let digest_part = match cut {
+        .Some(pos) => trimmed[pos + 1..].clone()
+        .None => trimmed.clone()
+    }
+    let digest = ascii_lower(digest_part.trim())
+    if digest.is_empty() || !all_hex(digest) {
+        return Option.None
+    }
+    let by_length = from_digest_length(digest) ?? return Option.None
+    let algorithm = match name {
+        .Some(n) => match n {
+            "crc32" => Algorithm.Crc32
+            "crc" => Algorithm.Crc32
+            "md5" => Algorithm.Md5
+            "sha1" => Algorithm.Sha1
+            "sha-1" => Algorithm.Sha1
+            "sha256" => Algorithm.Sha256
+            "sha-256" => Algorithm.Sha256
+            "sha512" => Algorithm.Sha512
+            "sha-512" => Algorithm.Sha512
+            _ => return Option.None
+        }
+        .None => by_length
+    }
+    if algorithm != by_length {
+        return Option.None
+    }
+    Option.Some(Checksum { algorithm: algorithm, expected: digest })
+}
+
+/// Whether a listed digest fits `algorithm`: hex of that hash's length.
+priv fn fits(digest: str, algorithm: Algorithm) -> bool {
+    all_hex(digest) && from_digest_length(digest) == Option.Some(algorithm)
+}
+
+/// How a listed name names the file: as itself (`Some(true)`), in another
+/// folder (`Some(false)`), or not at all (`None`).
+priv fn names_this(listed: str, names: Vec<str>) -> Option<bool> {
+    let trimmed = listed.trim()
+    let l = if trimmed.starts_with("./") {
+        trimmed[2..].clone()
+    } else {
+        trimmed.clone()
+    }
+    for i in 0..names.len() {
+        if !names[i].is_empty() && names[i] == l {
+            return Option.Some(true)
+        }
+    }
+    let base = match rfind_byte(l, 47) {
+        .Some(slash) => l[slash + 1..].clone()
+        .None => match rfind_byte(l, 92) {
+            .Some(back) => l[back + 1..].clone()
+            .None => l.clone()
+        }
+    }
+    for i in 0..names.len() {
+        if !names[i].is_empty() && names[i] == base {
+            return Option.Some(false)
+        }
+    }
+    Option.None
+}
+
+/// A line after the `#` comments, blank lines and a byte-order mark are
+/// dropped; `None` where nothing is left.
+priv fn useful_line(line: str) -> Option<str> {
+    let t = line.trim()
+    let t = if t.starts_with("\u{feff}") {
+        t[3..].clone()
+    } else {
+        t.clone()
+    }
+    if t.is_empty() || t.starts_with("#") {
+        Option.None
+    } else {
+        Option.Some(t)
+    }
+}
+
+/// The digest a checksum file of `algorithm` publishes for a file called one
+/// of `names`. `alone` is true for a file of one digest, which may hold the
+/// bare digest or name the file; a list must name it.
+pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool) -> Option<Checksum> {
+    let elsewhere: Vec<str> = Vec.new<str>()
+    for raw in std.text.lines(text) {
+        let line = useful_line(raw) ?? continue
+        // BSD and OpenSSL: `SHA256 (name) = digest`, `SHA256(name)= digest`.
+        let tagged: Option<(str, str, str)> = match rfind_byte(line, 61) {
+            .Some(eq) => {
+                let head = line[0..eq].trim_end()
+                if head.ends_with(")") {
+                    let inner = head[0..head.len() - 1].clone()
+                    match find_byte(inner, 40) {
+                        .Some(open) => {
+                            let tag0 = inner[0..open].trim()
+                            let tag1 = ascii_lower(tag0).replace("-", "")
+                            let tag = if tag1.starts_with("sha2") {
+                                let bits = tag1[4..].clone()
+                                if bits == "256" || bits == "512" {
+                                    "sha${bits}"
+                                } else {
+                                    tag1.clone()
+                                }
+                            } else {
+                                tag1.clone()
+                            }
+                            let bad = tag.is_empty() || !all_alnum(tag)
+                            if bad {
+                                Option.None
+                            } else {
+                                Option.Some((tag, inner[open + 1..].clone(), line[eq + 1..].trim()))
+                            }
+                        }
+                        .None => Option.None
+                    }
+                } else {
+                    Option.None
+                }
+            }
+            .None => Option.None
+        }
+        let digest = ""
+        let named: Option<bool> = Option.None
+        match tagged {
+            .Some((tag, name, d)) => {
+                if tag != algorithm.name() {
+                    continue
+                }
+                digest = d
+                named = names_this(name, names)
+            }
+            .None => {
+                // GNU: the digest, then the name after a space and, in
+                // binary mode, a `*`.
+                match find_whitespace(line) {
+                    .Some(ws) => {
+                        digest = line[0..ws].clone()
+                        let rest = line[ws + 1..].clone()
+                        let rest = rest.trim_start()
+                        let name = if rest.starts_with("*") {
+                            rest[1..].clone()
+                        } else {
+                            rest.clone()
+                        }
+                        if name.trim().is_empty() {
+                            named = if alone { Option.Some(true) } else { Option.None }
+                        } else {
+                            named = names_this(name, names)
+                        }
+                    }
+                    .None => {
+                        digest = line.clone()
+                        named = if alone { Option.Some(true) } else { Option.None }
+                    }
+                }
+            }
+        }
+        if !fits(digest, algorithm) {
+            continue
+        }
+        match named {
+            .Some(true) => return Option.Some(Checksum { algorithm: algorithm, expected: ascii_lower(digest) })
+            .Some(false) => elsewhere.push(ascii_lower(digest))
+            .None => {}
+        }
+    }
+    let first = elsewhere.get(0) ?? return Option.None
+    for d in elsewhere {
+        if d != first {
+            return Option.None
+        }
+    }
+    Option.Some(Checksum { algorithm: algorithm, expected: first.clone() })
+}
+
+/// Whether `s` holds only ASCII letters and digits, and is not empty.
+priv fn all_alnum(s: str) -> bool {
+    if s.is_empty() {
+        return false
+    }
+    for i in 0..s.len() {
+        if !std.text.is_ascii_alnum(s.byte(i)) {
+            return false
+        }
+    }
+    true
+}
+
+/// The byte index of the first ASCII whitespace in `s`, if any.
+priv fn find_whitespace(s: str) -> Option<u64> {
+    for i in 0..s.len() {
+        if std.text.is_ascii_space(s.byte(i)) {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// One digest a header names, by its hash's registered name (`sha-256`,
+/// `sha-512`, `sha` for SHA-1, `md5`) and its value in base64; `None` for a
+/// hash EDM does not know or a value that is not that hash's length.
+pub fn header_digest(name: str, value: str) -> Option<Checksum> {
+    let algorithm = match ascii_lower(name.trim()) {
+        "sha-512" => Algorithm.Sha512
+        "sha-256" => Algorithm.Sha256
+        "sha" => Algorithm.Sha1
+        "md5" => Algorithm.Md5
+        _ => return Option.None
+    }
+    let trimmed = value.trim()
+    let unpadded = trimmed.clone()
+    while unpadded.ends_with("=") {
+        unpadded = unpadded[0..unpadded.len() - 1].clone()
+    }
+    let input = std.bytes.of_str(unpadded)
+    let decoded = std.enc.base64_decode_vec(std.Vec.view_of(input), std.enc.Base64.StandardNoPad) catch {
+        std.Malformed { .. } => return Option.None
+    }
+    let expected = std.enc.hex_str(std.Vec.view_of(decoded))
+    if from_digest_length(expected) != Option.Some(algorithm) {
+        return Option.None
+    }
+    Option.Some(Checksum { algorithm: algorithm, expected: expected })
+}
+
+/// The values of header `lower_name`, joined with a comma, from a list of
+/// `(name, value)` pairs (names are compared without case).
+priv fn header_values(headers: Vec<(str, str)>, lower_name: str) -> str {
+    let out = ""
+    let first = true
+    for (name, value) in headers {
+        if ascii_lower(name) == lower_name {
+            if !first {
+                out.push(",")
+            }
+            out.push(value)
+            first = false
+        }
+    }
+    out
+}
+
+/// The digest a server's answer gives for the whole file it sends, where it
+/// gives one: `Repr-Digest` (`sha-256=:…:`), the older `Digest` (`SHA-256=…`)
+/// and `Content-MD5`, each in base64. The strongest hash offered is taken, a
+/// `Repr-Digest` before the others at the same strength.
+///
+/// `whole` says the answer's body is the whole file: `Digest` and
+/// `Content-MD5` describe the body sent, so on a part of the file they are
+/// not the file's. None is taken from an answer sent compressed.
+pub fn from_headers(headers: Vec<(str, str)>, whole: bool) -> Option<Checksum> {
+    for (name, value) in headers {
+        if ascii_lower(name) == "content-encoding" && !std.text.eq_ignore_ascii_case(value.trim(), "identity") {
+            return Option.None
+        }
+    }
+    let offered: Vec<Checksum> = Vec.new<Checksum>()
+    // RFC 9530: a dictionary of `name=:base64:`, any parameters after a `;`.
+    for member in header_values(headers, "repr-digest").split(",") {
+        match find_byte(member, 61) {
+            .Some(eq) => {
+                let nm = member[0..eq].clone()
+                let raw = member[eq + 1..].clone()
+                let value = match find_byte(raw, 59) {
+                    .Some(semi) => raw[0..semi].trim()
+                    .None => raw.trim()
+                }
+                if value.starts_with(":") && value.ends_with(":") && value.len() >= 2 {
+                    let inner = value[1..value.len() - 1].clone()
+                    match header_digest(nm, inner) {
+                        .Some(found) => offered.push(found)
+                        .None => {}
+                    }
+                }
+            }
+            .None => {}
+        }
+    }
+    if whole {
+        // RFC 3230: `name=base64`, the name in any case.
+        for member in header_values(headers, "digest").split(",") {
+            match find_byte(member, 61) {
+                .Some(eq) => {
+                    let nm = member[0..eq].clone()
+                    let value = member[eq + 1..].clone()
+                    match header_digest(nm, value) {
+                        .Some(found) => offered.push(found)
+                        .None => {}
+                    }
+                }
+                .None => {}
+            }
+        }
+        match header_digest("md5", header_values(headers, "content-md5")) {
+            .Some(found) => offered.push(found)
+            .None => {}
+        }
+    }
+    // The first of the strongest.
+    let best: Option<Checksum> = Option.None
+    let best_strength = 0u32
+    for found in offered {
+        let s = strength(found.algorithm)
+        if best.is_none() || s > best_strength {
+            best = Option.Some(found.clone())
+            best_strength = s
+        }
+    }
+    best
+}

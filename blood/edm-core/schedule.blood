@@ -1,0 +1,229 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! When the queue is allowed to run: pure schedule arithmetic.
+
+namespace edm.core.schedule
+
+/// A window in the local week.
+@derive(Eq, Show)
+pub struct Schedule {
+    pub enabled: bool
+    pub from: str
+    pub to: str
+    pub days: Vec<u8>
+    pub once_at: Option<str>
+}
+
+priv fn on_days(days: Vec<u8>, day: u8) -> bool {
+    if days.len() == 0 {
+        return true
+    }
+    days.contains(day)
+}
+
+/// Whether `text` is a time a schedule can use, `HH:MM` in 24 hours.
+pub fn is_time(text: str) -> bool {
+    minutes(text).is_some()
+}
+
+/// Minutes past local midnight, or `None` if that is not a time.
+pub fn minutes(text: str) -> Option<u32> {
+    let parts = text.trim().split(":")
+    if parts.len() != 2 {
+        return Option.None
+    }
+    let h = std.num.parse_u32(parts[0].trim()) ?? return Option.None
+    let m = std.num.parse_u32(parts[1].trim()) ?? return Option.None
+    if h >= 24 || m >= 60 {
+        return Option.None
+    }
+    Option.Some(h * 60 + m)
+}
+
+/// Days from the civil epoch (proleptic Gregorian) for a (year, month, day).
+pub fn days_from_ce(y: i32, month: u8, day: u8) -> i64 {
+    let yi = if month <= 2 { y - 1 } else { y }
+    let era = if yi >= 0 { yi / 400 } else { (yi - 399) / 400 }
+    let yoe = yi - era * 400
+    let m = if month > 2 { month - 3 } else { month + 9 }
+    let doy = (153 * m.to_i32() + 2) / 5 + (day.to_i32() - 1)
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    era.to_i64() * 146097 + doe.to_i64() - 719468
+}
+
+/// Parses `YYYY-MM-DD HH:MM` into ((year, month, day), hour, minute).
+pub fn ymd_hm(s: str) -> Option<((i32, u8, u8), u32, u32)> {
+    let t = s.trim()
+    let sp = t.split(" ")
+    if sp.len() != 2 {
+        return Option.None
+    }
+    let date_parts = sp[0].split("-")
+    if date_parts.len() != 3 {
+        return Option.None
+    }
+    let time_parts = sp[1].split(":")
+    if time_parts.len() != 2 {
+        return Option.None
+    }
+    let y = std.num.parse_i32(date_parts[0]) ?? return Option.None
+    let mo = std.num.parse_u32(date_parts[1]) ?? return Option.None
+    let d = std.num.parse_u32(date_parts[2]) ?? return Option.None
+    let h = std.num.parse_u32(time_parts[0]) ?? return Option.None
+    let mi = std.num.parse_u32(time_parts[1]) ?? return Option.None
+    if mo < 1 || mo > 12 || d < 1 || d > 31 || h >= 24 || mi >= 60 {
+        return Option.None
+    }
+    Option.Some(((y, mo.to_u8(), d.to_u8()), h, mi))
+}
+
+/// The span a once-only run covers, as (start, end) in minutes since the
+/// calendar's day one; `None` where `once_at` or the times are not usable.
+pub fn once_span(sched: Schedule) -> Option<(i64, i64)> {
+    let ((y, mo, d), h, mi) = ymd_hm(sched.once_at ?? "")?
+    let to = minutes(sched.to)?
+    let from = (h * 60 + mi).to_i64()
+    let day = days_from_ce(y, mo, d)
+    let start = day * 24 * 60 + from
+    let end_day = if to.to_i64() > from { day } else { day + 1 }
+    Option.Some((start, end_day * 24 * 60 + to.to_i64()))
+}
+
+/// Minutes since the calendar's day one for a given date and minute of day.
+pub fn since_day_one(today: (i32, u8, u8), minute_of_day: u32) -> Option<i64> {
+    let (y, mo, d) = today
+    let day = days_from_ce(y, mo, d)
+    Option.Some(day * 24 * 60 + minute_of_day.to_i64())
+}
+
+/// Whether the queue may run now, for a given day and minute.
+pub fn Schedule.open_at(this: Schedule, weekday: u8, minute_of_day: u32) -> bool {
+    if !this.enabled {
+        return true
+    }
+    let from = minutes(this.from)
+    let to = minutes(this.to)
+    let (Some(f), Some(t)) = (from, to) else {
+        return true
+    }
+    if f == t {
+        return true
+    }
+    if f < t {
+        on_days(this.days, weekday) && minute_of_day >= f && minute_of_day < t
+    } else {
+        if minute_of_day >= f {
+            on_days(this.days, weekday)
+        } else if minute_of_day < t {
+            on_days(this.days, (weekday + 6) % 7)
+        } else {
+            false
+        }
+    }
+}
+
+/// `open_at`, with a once-only date honoured.
+pub fn Schedule.open_now(this: Schedule, today: (i32, u8, u8), weekday: u8, minute_of_day: u32) -> bool {
+    if !this.enabled {
+        return true
+    }
+    let span = once_span(this)
+    let now = since_day_one(today, minute_of_day)
+    match (span, now) {
+        (.Some((start, end)), .Some(n)) => n >= start && n < end
+        _ => this.open_at(weekday, minute_of_day)
+    }
+}
+
+/// Whether a once-only date has been and gone.
+pub fn Schedule.once_over(this: Schedule, today: (i32, u8, u8), minute_of_day: u32) -> bool {
+    let span = once_span(this)
+    let now = since_day_one(today, minute_of_day)
+    match (span, now) {
+        (.Some((_, end)), .Some(n)) => n >= end
+        _ => false
+    }
+}
+
+/// Minutes until the next start.
+pub fn minutes_until_next_start(
+    sched: Schedule,
+    starts: Vec<u32>,
+    today: (i32, u8, u8),
+    weekday: u8,
+    minute_of_day: u32
+) -> Option<u32> {
+    let once: Option<u32> = if sched.enabled {
+        match once_span(sched) {
+            .Some((start, _)) => {
+                match since_day_one(today, minute_of_day) {
+                    .Some(now) => {
+                        let diff = start - now
+                        if diff > 0 {
+                            Option.Some(diff.to_u32())
+                        } else {
+                            Option.None
+                        }
+                    }
+                    .None => Option.None
+                }
+            }
+            .None => Option.None
+        }
+    } else {
+        Option.None
+    }
+    let window = if sched.enabled && once.is_none() {
+        match (minutes(sched.from), minutes(sched.to)) {
+            (.Some(f), .Some(t)) if f != t => Option.Some(f)
+            _ => Option<u32>.None
+        }
+    } else {
+        Option<u32>.None
+    }
+    let soonest: Option<u32> = Option.None
+    for ahead in 0u32..=7u32 {
+        let day = ((weekday.to_u32() + ahead) % 7).to_u8()
+        let at: Vec<u32> = Vec.new<u32>()
+        for m in starts {
+            if m < 24 * 60 {
+                at.push(m)
+            }
+        }
+        if window.is_some() && on_days(sched.days, day) {
+            match window {
+                .Some(f) => at.push(f)
+                .None => {}
+            }
+        }
+        for m in at {
+            let total = ahead * 24 * 60 + m
+            let until_raw = if total >= minute_of_day { Option.Some(total - minute_of_day) } else { Option<u32>.None }
+            match until_raw {
+                .Some(u) if u > 0 => {
+                    soonest = Option.Some(match soonest {
+                        .Some(s) if s < u => s
+                        _ => u
+                    })
+                }
+                _ => {}
+            }
+        }
+        match soonest {
+            .Some(s) if s <= (ahead + 1) * 24 * 60 => {
+                break
+            }
+            _ => {}
+        }
+    }
+    match once {
+        .Some(u) => Option.Some(match soonest {
+            .Some(s) if s < u => s
+            _ => u
+        })
+        .None => soonest
+    }
+}

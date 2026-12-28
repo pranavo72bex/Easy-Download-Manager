@@ -1,0 +1,91 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests ported from the Rust GPUI layout tests in
+//! `window/narrow.rs`, `window/sidebar.rs`, `window/table/tests.rs` and the
+//! sidebar bounds in `edm-shell/src/settings/tests.rs`.
+
+namespace edm.core.layout_tests
+
+test "the desktop widths stay the desktop" {
+    assert edm.core.layout.width_class_at(640.0) != edm.core.layout.WidthClass.Compact
+    assert edm.core.layout.width_class_at(edm.core.layout.NARROW_BELOW) != edm.core.layout.WidthClass.Compact
+    assert edm.core.layout.width_class_at(412.0) == edm.core.layout.WidthClass.Compact
+    assert edm.core.layout.width_class_at(edm.core.layout.LEAST_WIDTH) == edm.core.layout.WidthClass.Compact
+    assert edm.core.layout.LEAST_WIDTH < edm.core.layout.NARROW_BELOW
+    assert edm.core.layout.NARROW_BELOW < 640.0
+}
+
+test "the width alone gives three classes" {
+    assert edm.core.layout.width_class_at(edm.core.layout.LEAST_WIDTH) == edm.core.layout.WidthClass.Compact
+    assert edm.core.layout.width_class_at(edm.core.layout.NARROW_BELOW - 0.5) == edm.core.layout.WidthClass.Compact
+    assert edm.core.layout.width_class_at(edm.core.layout.NARROW_BELOW) == edm.core.layout.WidthClass.Medium
+    assert edm.core.layout.width_class_at(edm.core.layout.EXPANDED_FROM - 0.5) == edm.core.layout.WidthClass.Medium
+    assert edm.core.layout.width_class_at(edm.core.layout.EXPANDED_FROM) == edm.core.layout.WidthClass.Expanded
+    assert edm.core.layout.width_class_at(1920.0) == edm.core.layout.WidthClass.Expanded
+}
+
+test "the panels edge is held between its least and most" {
+    let w = edm.core.layout.SIDEBAR_WIDTH
+    assert w.default_width == 208.0
+    assert w.held(0.0) == 150.0
+    assert w.held(-40.0) == 150.0
+    assert w.held(260.4) == 260.0
+    assert w.held(9000.0) == 400.0
+    assert w.held(f32.NAN) == 208.0
+}
+
+test "column default widths match the GPUI table" {
+    assert edm.core.layout.column_width(edm.core.layout.Column.Name) is .None
+    assert edm.core.layout.column_width(edm.core.layout.Column.Queue) == Option.Some(72.0)
+    assert edm.core.layout.column_width(edm.core.layout.Column.Size) == Option.Some(72.0)
+    assert edm.core.layout.column_width(edm.core.layout.Column.Status) == Option.Some(108.0)
+    assert edm.core.layout.column_width(edm.core.layout.Column.TimeLeft) == Option.Some(68.0)
+    assert edm.core.layout.column_width(edm.core.layout.Column.Rate) == Option.Some(84.0)
+    assert edm.core.layout.column_width(edm.core.layout.Column.LastTry) == Option.Some(96.0)
+    assert edm.core.layout.column_width(edm.core.layout.Column.Description) == Option.Some(140.0)
+    assert edm.core.layout.column_width(edm.core.layout.Column.Referrer) == Option.Some(140.0)
+    assert edm.core.layout.column_width(edm.core.layout.Column.Folder) == Option.Some(140.0)
+}
+
+test "a given column width is clamped between narrowest and widest" {
+    assert edm.core.layout.width_of(edm.core.layout.Column.Size, Option.Some(5.0)) == Option.Some(24.0)
+    assert edm.core.layout.width_of(edm.core.layout.Column.Size, Option.Some(9000.0)) == Option.Some(800.0)
+    assert edm.core.layout.width_of(edm.core.layout.Column.Size, Option.Some(120.0)) == Option.Some(120.0)
+    assert edm.core.layout.width_of(edm.core.layout.Column.Name, Option.Some(120.0)) is .None
+}
+
+test "status grows by a third of the spare room and the name by the rest" {
+    let shown = [edm.core.layout.Column.Name, edm.core.layout.Column.Size, edm.core.layout.Column.Status]
+    let none: Option<f32> = Option.None
+    let least: f32 = 108.0
+    assert edm.core.layout.status_growth(shown, none, 90.0) == 30.0
+    assert edm.core.layout.status_growth(shown, none, 0.0) == 0.0
+    // At most twice its least, however wide the window.
+    assert edm.core.layout.status_growth(shown, none, 10000.0) == least
+    assert edm.core.layout.status_growth([edm.core.layout.Column.Name, edm.core.layout.Column.Size], none, 90.0) == 0.0
+    let given: Option<f32> = Option.Some(150.0)
+    assert edm.core.layout.status_growth(shown, given, 90.0) == 0.0
+}
+
+test "numeric and priority match the table" {
+    assert edm.core.layout.numeric(edm.core.layout.Column.Size)
+    assert edm.core.layout.numeric(edm.core.layout.Column.TimeLeft)
+    assert edm.core.layout.numeric(edm.core.layout.Column.Rate)
+    assert !edm.core.layout.numeric(edm.core.layout.Column.Name)
+    assert edm.core.layout.priority(edm.core.layout.Column.Name) == 0
+    assert edm.core.layout.priority(edm.core.layout.Column.Status) == 1
+    assert edm.core.layout.priority(edm.core.layout.Column.Folder) == 9
+}
+
+test "card and bar sizes match the GPUI window" {
+    assert edm.core.layout.card_height(true) == 80.0
+    assert edm.core.layout.card_height(false) == 84.0
+    assert edm.core.layout.FLOATING == 56.0
+    assert edm.core.layout.LONG_PRESS_MS == 500
+    assert edm.core.layout.PHONE_DRAWER == 300.0
+    assert edm.core.layout.HEADER_HEIGHT == 38.0
+    assert edm.core.layout.ROW_ACTION == 32.0
+}

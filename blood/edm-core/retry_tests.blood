@@ -1,0 +1,44 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for retry backoff, ported from `crates/edm-core/src/retry/tests.rs`.
+
+namespace edm.core.retry_tests
+
+test "backoff grows with the attempt" {
+    let first = edm.core.retry.backoff(0, Option<u64>.None)
+    let later = edm.core.retry.backoff(3, Option<u64>.None)
+    assert later > first
+}
+
+test "backoff is at least 500 ms" {
+    for attempt in 0u32..20 {
+        assert edm.core.retry.backoff(attempt, Option<u64>.None) >= 500
+    }
+}
+
+test "backoff without retry after stays under 15400 ms" {
+    for attempt in 0u32..20 {
+        assert edm.core.retry.backoff(attempt, Option<u64>.None) < 15_400
+    }
+}
+
+test "backoff believes retry after within reason" {
+    let asked = 10_000
+    let wait = edm.core.retry.backoff(0, Option.Some(asked))
+    assert wait >= asked
+    assert wait <= edm.core.retry.RETRY_AFTER_MOST_MS
+}
+
+test "backoff caps an hour long retry after" {
+    let wait = edm.core.retry.backoff(0, Option.Some(3_600_000))
+    assert wait == edm.core.retry.RETRY_AFTER_MOST_MS
+}
+
+test "backoff with retry after still grows with the attempt" {
+    let early = edm.core.retry.backoff(0, Option.Some(1))
+    let late = edm.core.retry.backoff(4, Option.Some(1))
+    assert late > early
+}
