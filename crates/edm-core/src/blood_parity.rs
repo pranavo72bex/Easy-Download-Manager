@@ -6,7 +6,7 @@
 //! The Blood core's C ABI against this crate, answer for answer. Run by
 //! `scripts/blood-parity.sh`, which builds the library and names it in `EDM_BLOOD_ABI`.
 
-use crate::plan::{pieces, plan, Segment, MIN_SEGMENT};
+use crate::plan::{pieces_in_rust as pieces, plan_in_rust as plan, Segment, MIN_SEGMENT};
 use crate::queue::State;
 use std::ffi::{c_char, c_int, c_void, CString};
 

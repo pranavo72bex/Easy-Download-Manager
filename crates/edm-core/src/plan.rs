@@ -10,6 +10,9 @@
 //! arithmetic is small, so it lives on its own where it can be reasoned about
 //! without a socket in the way.
 
+#[cfg(feature = "blood")]
+mod blood;
+
 use std::path::Path;
 
 /// One piece of the file, as a byte range that includes both ends.
@@ -106,6 +109,15 @@ pub fn slices_for(size: u64) -> usize {
     ))
 )]
 pub fn plan(size: Option<u64>, connections: usize, resumable: bool) -> Vec<Segment> {
+    #[cfg(feature = "blood")]
+    return blood::cut(blood::edm_plan, size, connections, resumable);
+    #[cfg(not(feature = "blood"))]
+    plan_in_rust(size, connections, resumable)
+}
+
+/// [`plan`] as Rust works it out.
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn plan_in_rust(size: Option<u64>, connections: usize, resumable: bool) -> Vec<Segment> {
     // An unknown length cannot be divided. It is streamed to its end instead,
     // which is what a browser would have done unaided.
     let Some(size) = size else {
@@ -311,6 +323,19 @@ pub const MAX_PIECES: u64 = 128;
     ))
 )]
 pub fn pieces(size: Option<u64>, connections: usize, resumable: bool) -> Vec<Segment> {
+    #[cfg(feature = "blood")]
+    return blood::cut(blood::edm_pieces, size, connections, resumable);
+    #[cfg(not(feature = "blood"))]
+    pieces_in_rust(size, connections, resumable)
+}
+
+/// [`pieces`] as Rust works it out.
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn pieces_in_rust(
+    size: Option<u64>,
+    connections: usize,
+    resumable: bool,
+) -> Vec<Segment> {
     let Some(size) = size else {
         return vec![Segment {
             start: 0,

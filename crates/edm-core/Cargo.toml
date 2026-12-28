@@ -7,6 +7,11 @@ edition = "2021"
 # (deny.toml).
 publish = false
 
+[features]
+# The range planner from `blood/edm-core` in place of the Rust one. Off by default: Blood has no
+# static library for Windows, Intel Macs or Android, which EDM ships.
+blood = []
+
 [dependencies]
 # EDM's own media code: the muxers, the MP3 and GIF encoders, the decoders.
 edm-media.workspace = true
