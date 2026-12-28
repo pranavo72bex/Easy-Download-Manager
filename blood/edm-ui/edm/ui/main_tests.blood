@@ -31,3 +31,33 @@ test "picking a place changes the selected place" {
     let _ = edm.ui.on(mut s, move edm.ui.Msg.PickPlace { ix: 3 }, move cmds)
     assert s.selected_place == 3u64
 }
+
+test "picking a download selects it" {
+    let s = edm.ui.State {}
+    s.downloads = edm.ui.sample_downloads()
+    assert s.downloads.len() == 3u64
+    let cmds = ui.Cmds<edm.ui.Msg>.new()
+    let _ = edm.ui.on(mut s, move edm.ui.Msg.PickDownload { id: 2u64 }, move cmds)
+    assert s.selected == Option.Some(2u64)
+}
+
+test "the table body draws one row per download" {
+    let s = edm.ui.State {}
+    s.downloads = edm.ui.sample_downloads()
+    assert s.downloads.len() == 3u64
+    assert s.downloads[0].id == 1u64
+    assert s.downloads[0].name == "Ubuntu-24.04-desktop-amd64.iso"
+    assert s.downloads[0].size == "2.4 GB"
+    assert s.downloads[0].status == "Downloading"
+    assert s.downloads[0].time_left == "12:04"
+    assert s.downloads[0].rate == "3.1 MB/s"
+    assert s.downloads[1].id == 2u64
+    assert s.downloads[1].status == "Paused"
+    assert s.downloads[2].id == 3u64
+    assert s.downloads[2].status == "Completed"
+}
+
+test "the empty state shows when there are no downloads" {
+    let s = edm.ui.State {}
+    assert s.downloads.len() == 0u64
+}

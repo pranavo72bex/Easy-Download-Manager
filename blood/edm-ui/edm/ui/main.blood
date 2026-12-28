@@ -9,23 +9,81 @@
 //! sidebar, downloads table, status bar) while moving the drawing to Blood.
 //! Layout numbers come from `edm.core.layout`, so the Rust GPUI renderer and
 //! this Blood UI agree on widths, heights and column sizes.
+//!
+//! Phase 6 step 1: the downloads table body now draws one row per download
+//! (name, size, status, time left, rate), with row selection. Until the core
+//! is wired through the ABI, the entries are sample data.
 
 namespace edm.ui
 
 @derive(Eq) pub enum Msg {
     PickPlace { ix: u64 }
     SearchChanged { text: str }
+    PickDownload { id: u64 }
+}
+
+/// One download row, as the GPUI table's `Entry` shows it.
+pub struct Entry {
+    /// The download's id, never reused.
+    pub id: u64
+    /// The file's name.
+    pub name: str
+    /// The file's size, as formatted words.
+    pub size: str
+    /// The row's state in words.
+    pub status: str
+    /// Seconds left, as words ("—" where unknown).
+    pub time_left: str
+    /// The current transfer rate, as words ("—" where unknown).
+    pub rate: str
 }
 
 pub struct State {
     selected_place: u64 = 0u64
     search: str = ""
+    /// The chosen download's id, or none.
+    selected: Option<u64> = Option.None
+    /// The rows the table shows, in order.
+    downloads: Vec<Entry> = Vec.new<Entry>()
 }
 
 /// The places shown in the sidebar (mirrors the Rust places list).
 priv const PLACES: [str; 6] = [
     "Downloads", "Completed", "Unfinished", "Videos", "Torrents", "Trash"
 ]
+
+/// A row's height, in points: 54, matching the GPUI shell (`list.rs`).
+pub const ROW_HEIGHT: f32 = 54.0
+
+/// Sample downloads, shown until the Blood core is wired through the ABI.
+fn sample_downloads() -> Vec<Entry> {
+    let rows = Vec.new<Entry>()
+    rows.push(Entry {
+        id: 1
+        name: "Ubuntu-24.04-desktop-amd64.iso"
+        size: "2.4 GB"
+        status: "Downloading"
+        time_left: "12:04"
+        rate: "3.1 MB/s"
+    })
+    rows.push(Entry {
+        id: 2
+        name: "EDM-setup-0.9.12.msi"
+        size: "48 MB"
+        status: "Paused"
+        time_left: "—"
+        rate: "—"
+    })
+    rows.push(Entry {
+        id: 3
+        name: "sample-video.mp4"
+        size: "780 MB"
+        status: "Completed"
+        time_left: "—"
+        rate: "—"
+    })
+    rows
+}
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     let t = ui.Theme.light()
@@ -65,9 +123,31 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                     v.text("h-time", "Time left", ui.StyleId.none())
                     v.text("h-rate", "Rate", ui.StyleId.none())
                 }
-                // Empty state.
-                v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
-                    v.text("empty-msg", "No downloads yet", ui.StyleId.none())
+                // Body: one row per download, or the empty state.
+                if s.downloads.len() == 0 {
+                    v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                        v.text("empty-msg", "No downloads yet", ui.StyleId.none())
+                    }
+                } else {
+                    for i in 0..s.downloads.len() {
+                        let entry = s.downloads[i]
+                        let chosen = match s.selected {
+                            .Some(id) => id == entry.id
+                            .None => false
+                        }
+                        let row_style = if chosen {
+                            v.style(ui.Style { bg: .Some(t.surface) })
+                        } else {
+                            v.style(ui.Style { bg: .None })
+                        }
+                        v.row("row-${entry.id}", ui.Box { w: .Fill, h: .Fixed(ROW_HEIGHT), style: row_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+                            v.text("cell-name-${entry.id}", entry.name, ui.StyleId.none())
+                            v.text("cell-size-${entry.id}", entry.size, ui.StyleId.none())
+                            v.text("cell-status-${entry.id}", entry.status, ui.StyleId.none())
+                            v.text("cell-time-${entry.id}", entry.time_left, ui.StyleId.none())
+                            v.text("cell-rate-${entry.id}", entry.rate, ui.StyleId.none())
+                        }
+                    }
                 }
             }
         }
@@ -75,7 +155,8 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
         // Status bar.
         let status_style = v.style(ui.Style { bg: .Some(t.surface), border: .Some(t.border) })
         v.row("statusbar", ui.Box { w: .Fill, h: .Fixed(24.0), style: status_style, gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
-            v.text("status", "0 downloads", ui.StyleId.none())
+            let count = s.downloads.len()
+            v.text("status", "${count} downloads", ui.StyleId.none())
         }
     }
 }
@@ -84,10 +165,13 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
     match move msg {
         Msg.PickPlace { ix } => s.selected_place = ix
         Msg.SearchChanged { text } => s.search = text
+        Msg.PickDownload { id } => s.selected = Option.Some(id)
     }
     move cmds
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } { ui.run("EDM", 960.0, 640.0, State {}, draw, on) }
+    let state = State {}
+    state.downloads = sample_downloads()
+    provide { ui.WindowHost } { ui.run("EDM", 960.0, 640.0, state, draw, on) }
 }

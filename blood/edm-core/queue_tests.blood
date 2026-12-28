@@ -1,0 +1,353 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for queue row rules, ported from the tests in
+//! `crates/edm-core/src/queue.rs` and `queue/*.rs`.
+
+namespace edm.core.queue_tests
+
+priv fn row_of(id: u64, url: str, state: edm.core.state.State) -> edm.core.queue.Row {
+    edm.core.queue.Row {
+        id: id
+        url: url.clone()
+        state: state.clone()
+        downloaded: 0
+        total: Option<u64>.None
+        speed: 0.0
+        eta: Option<f64>.None
+        filename: ""
+        finished_at: Option<u64>.None
+        queue: ""
+        path: ""
+        referrer: ""
+        paused_by_schedule: false
+        needs_connector: false
+        accept_page: false
+        validator: Option<str>.None
+        parts_dir: ""
+        began_in: ""
+        cookies_once: false
+        fresh_link: false
+        posted: false
+        post_url: Option<str>.None
+        keep_no_record: false
+        accept_same: false
+        delete_after: Option<u64>.None
+        replaces: Option<str>.None
+        description: ""
+        save_dir: Option<str>.None
+        save_name: Option<str>.None
+        title_hint: Option<str>.None
+        quality: Option<str>.None
+        sound: Option<str>.None
+        speed_limit: 0
+        slices: 0
+        cookies: ""
+        headers: Vec.new<(str, str)>()
+        stalled: ""
+    }
+}
+
+priv fn add_default() -> edm.core.queue.AddOptions {
+    edm.core.queue.AddOptions {
+        referrer: ""
+        description: ""
+        queue: ""
+        save_dir: Option<str>.None
+        save_name: Option<str>.None
+        title_hint: Option<str>.None
+        later: false
+        quality: Option<str>.None
+        sound: Option<str>.None
+        delete_after: Option<u64>.None
+        cookies: ""
+        cookies_once: false
+        headers: Vec.new<(str, str)>()
+        replaces: Option<str>.None
+        speed_limit: 0
+        slices: 0
+        fresh_link_ok: false
+        post: Option<str>.None
+        keep_no_record: false
+        accept_same: false
+    }
+}
+
+/// What a list says of a download with its secrets left out.
+test "a redacted row carries no secret and keeps the rest" {
+    let row = row_of(7, "https://me:pa55@files.example/a.zip", edm.core.state.State.Paused)
+    row.filename = "a.zip"
+    row.description = "the big one"
+    row.cookies = "sid=1"
+    let headers: Vec<(str, str)> = Vec.new<(str, str)>()
+    headers.push(("Authorization", "Bearer t"))
+    row.headers = headers
+    row.post_url = Option.Some("https://files.example/form")
+    let shown = edm.core.queue.redacted(move row)
+    assert shown.cookies.is_empty() && shown.headers.len() == 0 && shown.post_url.is_none()
+    assert shown.url == "https://me:•••@files.example/a.zip"
+    assert shown.id == 7 && shown.filename == "a.zip" && shown.description == "the big one"
+    // An address with no password is kept as it is.
+    assert edm.core.queue.shown_url("https://files.example/a.zip") == "https://files.example/a.zip"
+    assert edm.core.queue.shown_url("https://me:@files.example/a.zip") == "https://me:•••@files.example/a.zip"
+    assert edm.core.queue.shown_url("not a url") == "not a url"
+}
+
+/// A row taken in touches no file here.
+test "a row taken in touches no file here" {
+    let running = row_of(7, "http://127.0.0.1:9/a.bin", edm.core.state.State.Running)
+    running.filename = "a.bin"
+    running.downloaded = 5
+    running.total = Option.Some(10u64)
+    running.speed = 3.0
+    running.eta = Option.Some(4.0)
+    running.parts_dir = "/elsewhere/parts/7"
+    running.began_in = "/elsewhere"
+    running.stalled = "disk full"
+    running.delete_after = Option.Some(60u64)
+    running.replaces = Option.Some("/elsewhere/a.bin")
+    running.paused_by_schedule = true
+    running.needs_connector = true
+    running.post_url = Option.Some("https://files.example/form")
+    let taken = edm.core.queue.adopted(move running, 40)
+    assert taken.id == 40 && taken.state == edm.core.state.State.Paused
+    assert taken.downloaded == 0
+    assert taken.parts_dir.is_empty() && taken.began_in.is_empty() && taken.stalled.is_empty()
+    assert taken.delete_after.is_none() && taken.replaces.is_none() && taken.post_url.is_none()
+    assert !taken.paused_by_schedule && !taken.needs_connector
+    assert taken.speed == 0.0 && taken.eta.is_none()
+    let done = row_of(7, "http://127.0.0.1:9/a.bin", edm.core.state.State.Completed)
+    done.downloaded = 5
+    done.speed = 3.0
+    done.delete_after = Option.Some(60u64)
+    done.replaces = Option.Some("/elsewhere/a.bin")
+    let kept = edm.core.queue.adopted(move done, 41)
+    assert kept.id == 41 && kept.state == edm.core.state.State.Completed
+    assert kept.downloaded == 5
+    assert kept.speed == 0.0
+    assert kept.delete_after.is_none() && kept.replaces.is_none()
+    let queued = row_of(7, "http://127.0.0.1:9/a.bin", edm.core.state.State.Queued)
+    let waiting = edm.core.queue.adopted(move queued, 42)
+    assert waiting.state == edm.core.state.State.Paused
+}
+
+/// A finished row follows its files to where the phone put them.
+test "a finished row follows its files to where the phone put them" {
+    let moved: Vec<(str, str)> = Vec.new<(str, str)>()
+    moved.push(("/e/files/Download/EDM/Sintel", "/s/Download/EDM/Sintel"))
+    let done = row_of(1, "magnet:?xt=urn:btih:abc", edm.core.state.State.Completed)
+    done.path = "/e/files/Download/EDM/Sintel"
+    assert edm.core.queue.moved_to(done, moved) == Option.Some("/s/Download/EDM/Sintel")
+    let other = row_of(1, "magnet:?xt=urn:btih:abc", edm.core.state.State.Completed)
+    other.path = "/e/files/Download/EDM/Cosmos"
+    assert edm.core.queue.moved_to(other, moved).is_none()
+    let paused = row_of(1, "magnet:?xt=urn:btih:abc", edm.core.state.State.Paused)
+    paused.path = "/e/files/Download/EDM/Sintel"
+    assert edm.core.queue.moved_to(paused, moved).is_none()
+}
+
+/// Finished downloads older than a limit are forgotten, except where kept.
+test "only old finished rows without a delete time are forgotten" {
+    let done = row_of(1, "https://files.example/a", edm.core.state.State.Completed)
+    done.finished_at = Option.Some(100u64)
+    assert edm.core.queue.forgettable(done, 200)
+    let recheck = row_of(2, "https://files.example/a", edm.core.state.State.Completed)
+    recheck.finished_at = Option.Some(100u64)
+    recheck.queue = edm.core.queue.RECHECK_QUEUE
+    assert !edm.core.queue.forgettable(recheck, 200)
+    let deleting = row_of(3, "https://files.example/a", edm.core.state.State.Completed)
+    deleting.finished_at = Option.Some(100u64)
+    deleting.delete_after = Option.Some(60u64)
+    assert !edm.core.queue.forgettable(deleting, 200)
+    let undated = row_of(4, "https://files.example/a", edm.core.state.State.Completed)
+    assert !edm.core.queue.forgettable(undated, 200)
+    let exact = row_of(5, "https://files.example/a", edm.core.state.State.Completed)
+    exact.finished_at = Option.Some(200u64)
+    assert !edm.core.queue.forgettable(exact, 200)
+    let paused = row_of(6, "https://files.example/a", edm.core.state.State.Paused)
+    paused.finished_at = Option.Some(100u64)
+    assert !edm.core.queue.forgettable(paused, 200)
+}
+
+/// "Delete file after" counts down from the finish time.
+test "delete after is due from the finish time" {
+    let done = row_of(1, "https://files.example/a", edm.core.state.State.Completed)
+    done.finished_at = Option.Some(100u64)
+    done.delete_after = Option.Some(60u64)
+    assert done.delete_due_in(120) == Option.Some(40u64)
+    assert done.delete_due_in(160) == Option.Some(0u64)
+    assert done.delete_due_in(0) == Option.Some(160u64)
+    let none = row_of(2, "https://files.example/a", edm.core.state.State.Completed)
+    none.finished_at = Option.Some(100u64)
+    assert none.delete_due_in(120).is_none()
+    let paused = row_of(3, "https://files.example/a", edm.core.state.State.Paused)
+    paused.finished_at = Option.Some(100u64)
+    paused.delete_after = Option.Some(60u64)
+    assert paused.delete_due_in(120).is_none()
+    let undated = row_of(4, "https://files.example/a", edm.core.state.State.Completed)
+    undated.delete_after = Option.Some(60u64)
+    assert undated.delete_due_in(120).is_none()
+}
+
+/// The queues a window lists: the two named ones first, then each other one.
+test "queue names start with the main and recheck queues" {
+    let rows: Vec<edm.core.queue.Row> = Vec.new<edm.core.queue.Row>()
+    let a = row_of(1, "https://files.example/a", edm.core.state.State.Queued)
+    rows.push(a)
+    let b = row_of(2, "https://files.example/b", edm.core.state.State.Queued)
+    b.queue = "Work"
+    rows.push(b)
+    let c = row_of(3, "https://files.example/c", edm.core.state.State.Queued)
+    c.queue = edm.core.queue.RECHECK_QUEUE
+    rows.push(c)
+    let d = row_of(4, "https://files.example/d", edm.core.state.State.Queued)
+    d.queue = "Work"
+    rows.push(d)
+    let e = row_of(5, "https://files.example/e", edm.core.state.State.Queued)
+    e.queue = "Movies"
+    rows.push(e)
+    let names = edm.core.queue.queue_names(rows)
+    assert names.len() == 4
+    assert names[0] == "Main queue" && names[1] == "Recheck queue"
+    assert names[2] == "Work" && names[3] == "Movies"
+}
+
+/// Only HTTP and HTTPS are web schemes, whatever the case.
+test "only http and https addresses are web schemes" {
+    assert edm.core.queue.web_scheme("http://files.example/a")
+    assert edm.core.queue.web_scheme("HTTPS://files.example/a")
+    assert edm.core.queue.web_scheme("Http://files.example/a")
+    assert !edm.core.queue.web_scheme("ftp://files.example/a")
+    assert !edm.core.queue.web_scheme("javascript:alert(1)")
+    assert !edm.core.queue.web_scheme("magnet:?xt=urn:btih:abc")
+    assert !edm.core.queue.web_scheme("")
+}
+
+/// Only what both sides know is compared.
+test "a changed validator or length says the file is different" {
+    let row = row_of(1, "https://files.example/a", edm.core.state.State.Completed)
+    row.validator = Option.Some("etag-1")
+    row.total = Option.Some(100u64)
+    assert edm.core.queue.differs(row, Option.Some("etag-2"), Option.Some(100u64))
+    assert edm.core.queue.differs(row, Option.Some("etag-1"), Option.Some(101u64))
+    assert !edm.core.queue.differs(row, Option.Some("etag-1"), Option.Some(100u64))
+    assert !edm.core.queue.differs(row, Option.Some("etag-1"), Option<u64>.None)
+    assert edm.core.queue.differs(row, Option<str>.None, Option.Some(101u64))
+    let bare = row_of(2, "https://files.example/a", edm.core.state.State.Completed)
+    assert !edm.core.queue.differs(bare, Option.Some("etag-2"), Option.Some(5u64))
+}
+
+/// Every hold has its own English words.
+test "every hold says why downloads wait" {
+    assert edm.core.queue.ALL.len() == 5
+    assert edm.core.queue.Hold.Metered.said() == "the connection is metered"
+    assert edm.core.queue.Hold.Battery.said() == "the battery is low"
+    assert edm.core.queue.Hold.NotWifi.said() == "the phone is not on Wi-Fi"
+    assert edm.core.queue.Hold.Roaming.said() == "the phone is roaming"
+    assert edm.core.queue.Hold.DataSaver.said() == "Data Saver is on"
+}
+
+/// Add options are trimmed and filtered as `add_unsaved` does.
+test "add options are trimmed and filtered onto a new row" {
+    let url = "http://127.0.0.1:9/a.bin"
+    let base = row_of(3, url, edm.core.state.State.Queued)
+    let with = add_default()
+    with.referrer = "  https://files.example/page  "
+    with.description = "the big one"
+    with.queue = "Work"
+    with.save_dir = Option.Some("   ")
+    with.save_name = Option.Some("a.zip")
+    with.title_hint = Option.Some("")
+    with.quality = Option.Some("720p")
+    with.sound = Option.Some(" http://files.example/audio ")
+    with.delete_after = Option.Some(0u64)
+    with.cookies = "  sid=1  "
+    with.cookies_once = true
+    let headers: Vec<(str, str)> = Vec.new<(str, str)>()
+    headers.push(("X-Test", "1"))
+    with.headers = headers
+    with.replaces = Option.Some("  ")
+    with.speed_limit = 100
+    with.slices = 4
+    with.post = Option.Some(url.clone())
+    with.keep_no_record = true
+    with.accept_same = true
+    with.later = true
+    let row = edm.core.queue.apply_options(move base, move with)
+    assert row.referrer == "https://files.example/page"
+    assert row.description == "the big one" && row.queue == "Work"
+    assert row.save_dir.is_none()
+    assert row.save_name == Option.Some("a.zip") && row.title_hint.is_none()
+    assert row.quality == Option.Some("720p")
+    assert row.sound == Option.Some("http://files.example/audio")
+    assert row.delete_after.is_none()
+    assert row.cookies == "sid=1" && row.headers.len() == 1
+    assert row.cookies_once
+    assert row.replaces.is_none()
+    assert row.speed_limit == 100 && row.slices == 4
+    assert row.posted && row.post_url == Option.Some(url)
+    assert row.keep_no_record && row.accept_same
+    assert row.state == edm.core.state.State.Paused
+    assert !row.paused_by_schedule && row.speed == 0.0 && row.eta.is_none()
+}
+
+/// Further add option rules: sound schemes, delete after, cookies once, post.
+test "add option edges keep or drop what the dialog allows" {
+    let base = row_of(1, "http://127.0.0.1:9/a.bin", edm.core.state.State.Queued)
+    let with = add_default()
+    with.sound = Option.Some("ftp://files.example/audio")
+    with.delete_after = Option.Some(60u64)
+    with.cookies_once = true
+    with.post = Option.Some("http://127.0.0.1:9/other")
+    with.replaces = Option.Some("old.bin")
+    with.save_dir = Option.Some("/saved")
+    let row = edm.core.queue.apply_options(move base, move with)
+    assert row.sound.is_none()
+    assert row.delete_after == Option.Some(60u64)
+    assert !row.cookies_once
+    assert !row.posted && row.post_url.is_none()
+    assert row.replaces == Option.Some("old.bin")
+    assert row.save_dir == Option.Some("/saved")
+    assert row.state == edm.core.state.State.Queued
+    let base2 = row_of(2, "http://127.0.0.1:9/a.bin", edm.core.state.State.Queued)
+    let with2 = add_default()
+    with2.sound = Option.Some("https://files.example/audio")
+    let row2 = edm.core.queue.apply_options(move base2, move with2)
+    assert row2.sound == Option.Some("https://files.example/audio")
+    let base3 = row_of(3, "http://127.0.0.1:9/a.bin", edm.core.state.State.Queued)
+    let with3 = add_default()
+    with3.cookies = "sid=1"
+    with3.cookies_once = true
+    let row3 = edm.core.queue.apply_options(move base3, move with3)
+    assert row3.cookies_once
+}
+
+/// Sign-in presence covers cookies and headers.
+test "cookies or headers count as a sign-in" {
+    let bare = row_of(1, "https://files.example/a", edm.core.state.State.Paused)
+    assert !edm.core.queue.has_sign_in(bare)
+    let cookies = row_of(2, "https://files.example/a", edm.core.state.State.Paused)
+    cookies.cookies = "sid=1"
+    assert edm.core.queue.has_sign_in(cookies)
+    let headers = row_of(3, "https://files.example/a", edm.core.state.State.Paused)
+    let list: Vec<(str, str)> = Vec.new<(str, str)>()
+    list.push(("Authorization", "Bearer t"))
+    headers.headers = list
+    assert edm.core.queue.has_sign_in(headers)
+}
+
+/// The journal's first line names the file it was written over.
+test "the journal base is the file length and its FNV-1a hash" {
+    let empty: Vec<u8> = Vec.new<u8>()
+    assert edm.core.queue.base_of(empty) == "0:cbf29ce484222325"
+    let a: Vec<u8> = Vec.new<u8>()
+    a.push(97)
+    assert edm.core.queue.base_of(a) == "1:af63dc4c8601ec8c"
+    let hello: Vec<u8> = Vec.new<u8>()
+    for b in [104u8, 101, 108, 108, 111] {
+        hello.push(b)
+    }
+    assert edm.core.queue.base_of(hello) == "5:a430d84680aabd0b"
+}

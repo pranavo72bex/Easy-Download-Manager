@@ -351,13 +351,34 @@ Phase 2 core files added:
 - `blood/edm-core/metalink.blood`: `is_metalink`, `local_name`, `rank_of`,
   `usable`, `hash_from`, `strongest` with tests ported from `metalink.rs`
   (XML reading stays in Rust).
+- `blood/edm-core/webdav.blood`: `is_webdav`, `as_web` and `scheme_of`
+  (`webdav://`, `davs://`, `dav://`, `webdavs://` over `http://`/`https://`)
+  with `webdav_tests.blood` ported from `webdav.rs`. Fully self-contained,
+  no external deps.
+- `blood/edm-core/queue.blood`: `Row`, `AddOptions`, `MAIN_QUEUE`,
+  `RECHECK_QUEUE`, `Hold`, `ALL`, `queue_names`, `adopted`, `delete_due_in`,
+  `forgettable`, `moved_to`, `differs`, `has_sign_in`, `shown_url`, `redacted`,
+  `apply_options`, `base_of` and `web_scheme` with `queue_tests.blood` ported
+  from `queue.rs` and `queue/{adopt,edit,files,forget,inspect,journal,list,
+  persist,query,queues,rare,settings,slots}.rs`. The runner, JSON, file I/O,
+  URL host normalization, header filtering and the queue runner stay in Rust.
+  Fixed: `base_of` FNV-1a now wraps (`wrapping_mul`), `differs` compares both
+  validator and length only when both sides know them, and `apply_options`
+  clones `post` before moving it.
 
 UI layout file added:
 
 - `blood/edm-core/layout.blood` and `layout_tests.blood`.
 
-Expected: 161 tests passed, check ok, 0 lint findings (the DASH, saved and
-metalink ports bring the count from 144 to 161).
+UI shell added:
+
+- `blood/edm-ui/edm/ui/main.blood`: `Entry`, sample downloads, the table
+  body draws one row per download (name, size, status, time left, rate) with
+  row selection, and the status bar shows the download count.
+- `blood/edm-ui/edm/ui/main_tests.blood`: frame draw, layout numbers, place
+  selection, download selection, entry fields, empty state.
+
+Expected: 180 core tests + 3 UI tests passed, check ok, 0 lint findings.
 
 ## 4. Parity checks and benchmark verification
 

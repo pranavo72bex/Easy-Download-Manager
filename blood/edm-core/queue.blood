@@ -229,8 +229,8 @@ pub fn web_scheme(url: str) -> bool {
 /// each other one where it first appears.
 pub fn queue_names(rows: Vec<Row>) -> Vec<str> {
     let names: Vec<str> = Vec.new<str>()
-    names.push(MAIN_QUEUE)
-    names.push(RECHECK_QUEUE)
+    names.push(MAIN_QUEUE.clone())
+    names.push(RECHECK_QUEUE.clone())
     for i in 0..rows.len() {
         let name = rows[i].queue.clone()
         if !name.is_empty() && !names.contains(name) {
@@ -244,7 +244,7 @@ pub fn queue_names(rows: Vec<Row>) -> Vec<str> {
 /// file here: a finished row keeps where its file was written but not "Delete
 /// file after"; an unfinished one starts again from nothing, paused; and a
 /// newer version a recheck was fetching replaces nothing.
-pub fn adopted(mut row: Row, id: u64) -> Row {
+pub fn adopted(move row: Row, id: u64) -> Row {
     row.id = id
     if row.state != edm.core.state.State.Completed {
         if row.state == edm.core.state.State.Running || row.state == edm.core.state.State.Queued {
@@ -271,7 +271,7 @@ pub fn adopted(mut row: Row, id: u64) -> Row {
 pub fn Row.delete_due_in(row: Row, now: u64) -> Option<u64> {
     let after = row.delete_after
     let finished = row.finished_at
-    let state = row.state
+    let state = row.state.clone()
     let .Some(seconds) = after else {
         return Option.None
     }
@@ -295,7 +295,7 @@ pub fn forgettable(row: Row, before: u64) -> bool {
     }
     let not_recheck = row.queue != RECHECK_QUEUE
     let no_delete = row.delete_after.is_none()
-    match row.state {
+    match row.state.clone() {
         .Completed => old && not_recheck && no_delete,
         _ => false,
     }
@@ -381,7 +381,7 @@ pub fn shown_url(url: str) -> str {
 /// This row as it may be shown or sent anywhere but its own server: its
 /// sign-in (cookies and request headers) and its form body taken out, and a
 /// password in its address masked.
-pub fn redacted(mut row: Row) -> Row {
+pub fn redacted(move row: Row) -> Row {
     let url = row.url.clone()
     row.url = shown_url(url)
     let secret = !row.cookies.is_empty() || row.headers.len() > 0 || row.post_url.is_some()
@@ -400,7 +400,7 @@ priv fn keep_nonempty(value: Option<str>) -> Option<str> {
             if text.trim().is_empty() {
                 Option.None
             } else {
-                Option.Some(text)
+                Option.Some(text.clone())
             }
         }
         .None => Option.None,
@@ -413,7 +413,7 @@ priv fn sound_of(value: Option<str>) -> Option<str> {
         .Some(raw) => {
             let trimmed = raw.trim()
             if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
-                Option.Some(trimmed)
+                Option.Some(trimmed.clone())
             } else {
                 Option.None
             }
@@ -425,12 +425,12 @@ priv fn sound_of(value: Option<str>) -> Option<str> {
 /// Applies "Download details" options to a new row, as `add_unsaved` does
 /// before the row is put on the list. Request header filtering
 /// (`cookies::kept_headers`) and WebDAV address rewriting stay in Rust.
-pub fn apply_options(mut row: Row, with: AddOptions) -> Row {
-    row.referrer = with.referrer.trim()
+pub fn apply_options(move row: Row, move with: AddOptions) -> Row {
+    row.referrer = with.referrer.trim().clone()
     row.speed_limit = with.speed_limit
     row.slices = with.slices
-    row.description = with.description
-    row.queue = with.queue
+    row.description = with.description.clone()
+    row.queue = with.queue.clone()
     row.save_dir = keep_nonempty(with.save_dir)
     row.save_name = keep_nonempty(with.save_name)
     row.title_hint = keep_nonempty(with.title_hint)
@@ -440,7 +440,7 @@ pub fn apply_options(mut row: Row, with: AddOptions) -> Row {
         .Some(seconds) if seconds > 0 => Option.Some(seconds),
         _ => Option<u64>.None,
     }
-    row.cookies = with.cookies.trim()
+    row.cookies = with.cookies.trim().clone()
     row.headers = with.headers.clone()
     let signed_in = !row.cookies.is_empty() || row.headers.len() > 0
     row.cookies_once = with.cookies_once && signed_in
@@ -448,11 +448,11 @@ pub fn apply_options(mut row: Row, with: AddOptions) -> Row {
     row.keep_no_record = with.keep_no_record
     row.accept_same = with.accept_same
     // A form's answer: the form for its own address only.
-    match with.post {
+    match with.post.clone() {
         .Some(form) => {
             if form == row.url {
                 row.posted = true
-                row.post_url = Option.Some(form)
+                row.post_url = Option.Some(form.clone())
             }
         }
         .None => {}
@@ -472,7 +472,7 @@ pub fn base_of(bytes: Vec<u8>) -> str {
     let hash: u64 = 0xcbf29ce484222325
     for i in 0..bytes.len() {
         hash = hash ^ bytes[i].to_u64()
-        hash = hash * 0x100000001b3
+        hash = hash.wrapping_mul(0x100000001b3)
     }
     let raw: Vec<u8> = Vec.new<u8>()
     for i in 0..8u64 {

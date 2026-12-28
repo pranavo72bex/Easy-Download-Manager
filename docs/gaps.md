@@ -146,11 +146,12 @@ calls in Rust (or behind the ABI) until Phase 3.
   + `dash_tests.blood` (154 tests total); Rust `dash.rs`,
   `dash/{codecs,periods,pieces}.rs` (XML reading, URL join, playlist
   fetching and joining stay in Rust)
-- [ ] Queue helpers: `Id`, `Entry`, `Hold`, `AddOptions`, `Connection`,
+- [~] Queue helpers: `Id`, `Entry`, `Hold`, `AddOptions`, `Connection`,
   queue names, show/edit/adopt/forget/recheck/list/persist/query/slots/waits
-  -> `queue.blood`; Rust `queue.rs`,
+  -> `queue.blood` + `queue_tests.blood`; Rust `queue.rs`,
   `queue/{actions,adopt,edit,files,forget,inspect,journal,list,persist,query,queues,rare,recheck,settings,slots,waits}.rs`
-  (the runner and network calls stay in Rust)
+  (the runner and network calls stay in Blood `queue.blood`, ported and tested;
+   the queue runner and network calls stay in Rust until Phase 3)
 - [ ] Queue waits and timing rules -> `queue_waits.blood`; Rust
   `queue/waits.rs`, `queue/slots.rs`
 - [x] Metalink rules: `is_metalink`, `local_name`, `rank_of`, `usable`,
@@ -176,7 +177,8 @@ calls in Rust (or behind the ABI) until Phase 3.
   `finish_trace.rs`, `heavy.rs`
 - [ ] Platform program locations rules -> `platform.blood`; Rust
   `platform.rs`, `platform/programs.rs`
-- [ ] WebDAV address and method rules -> `webdav.blood`; Rust `webdav.rs`
+- [x] WebDAV address rules -> `webdav.blood` + `webdav_tests.blood`;
+  Rust `webdav.rs` (`is_webdav`, `as_web`, `scheme_of`)
 - [ ] FTP protocol rules: reply parsing, listing, target, session state ->
   `ftp.blood`; Rust `ftp.rs`, `ftp/{reply,listing,target,session}.rs`
   (FTP sockets stay in Rust)
@@ -249,7 +251,8 @@ calls in Rust (or behind the ABI) until Phase 3.
 ### Phase 6 — Desktop and Android UI
 
 - [~] Blood UI shell: `blood/edm-ui` draws title bar, places sidebar,
-  downloads table header and status bar with `pkg/ui` using layout.blood
+  downloads table header, table body with per-download rows and selection,
+  and status bar with `pkg/ui` using layout.blood
 - [ ] Wire GPUI layout to read Blood layout rules through the ABI (requires
   human-qa run in a visible window after the change)
 - [ ] Blood dialogs: Add URL modal (address, sign-in hint, Cancel/Start)

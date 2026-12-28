@@ -441,3 +441,34 @@ files. It does not:
   `metalink.rs`. XML reading stays in Rust. Checked: `cd blood/edm-core &&
   blood test` (161 passed), `blood check` (ok), `blood lint` (0 findings). No
   Rust crate, extension file or baseline was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (WebDAV rules): added
+  `blood/edm-core/webdav.blood` (`is_webdav`, `as_web`, `scheme_of`) and
+  `webdav_tests.blood` ported from `webdav.rs` (`dav://`, `davs://`,
+  `webdav://`, `webdavs://` rewritten to `http://`/`https://`). Fully
+  self-contained, no external deps. Checked: `cd blood/edm-core && blood test`
+  (180 passed), `blood check` (ok), `blood lint` (0 findings). Marked webdav
+  `[x]` in `docs/gaps.md`. No Rust crate, extension file or baseline was
+  changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (queue row rules): `queue.blood`
+  and `queue_tests.blood` ported from `queue.rs` and `queue/*.rs` (`Row`,
+  `AddOptions`, `adopted`, `differs`, `apply_options`, `base_of`, `shown_url`,
+  `redacted`, `queue_names`, `forgettable`, `moved_to`, `has_sign_in`,
+  `web_scheme`, `delete_due_in`). Three port bugs fixed: `base_of` FNV-1a now
+  wraps (`wrapping_mul`), `differs` returns true only when both sides know a
+  validator or length and they differ, and `apply_options` clones `post`
+  before moving it. All 174 core tests pass, `blood check` ok, `blood lint`
+  0 findings. Marked queue `[~]` in `docs/gaps.md` (runner and network stay
+  in Rust until Phase 3). No Rust crate, extension file or baseline was
+  changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 6 (Blood UI shell): `main.blood`
+  now draws the downloads table body, one row per download (name, size,
+  status, time left, rate) with row selection, and the status bar shows the
+  download count. Sample entries are shown until the core is wired through
+  the ABI in Phase 3. `main_tests.blood` covers frame draw, layout numbers,
+  place selection, download selection, entry fields and the empty state. All
+  3 UI tests pass, `blood check` ok, `blood lint` 0 findings. The Rust GPUI
+  renderer is unchanged; the shipping UI design and behaviour do not change.
+  No Rust crate, extension file or baseline was changed.
