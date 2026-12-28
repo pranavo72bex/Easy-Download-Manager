@@ -10,7 +10,18 @@
 
 namespace edm.ui
 
-@derive(Eq) pub enum Msg {
+extern service Lib {
+    fn open() -> i32 = "edm_window_open"
+    fn close() = "edm_window_close"
+    fn rows(mut out: [u8]) -> i64 = "edm_window_rows"
+    fn add(text: [u8]) -> i32 = "edm_window_add"
+    fn act(id: u64, what: u32) -> i32 = "edm_window_act"
+}
+
+@derive(Copy, Eq, Storable) pub enum Win { Main }
+
+@derive(Eq, Clone, Storable) pub enum Msg {
+    Tick
     PickPlace { ix: u64 }
     SearchChanged { text: str }
     PickDownload { id: u64 }
@@ -42,6 +53,11 @@ namespace edm.ui
 
 @derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document }
 
+@derive(Storable) pub enum PendingOrder {
+    Add { text: str }
+    Act { id: u64, what: u32 }
+}
+
 pub struct Entry {
     pub id: u64
     pub name: str
@@ -61,6 +77,7 @@ pub struct State {
     search: str = ""
     selected: Option<u64> = Option.None
     downloads: Vec<Entry> = Vec.new<Entry>()
+    pending: Vec<PendingOrder> = Vec.new<PendingOrder>()
     /// "1.4 MB/s", all running downloads together.
     rate: str = ""
     free: str = ""
@@ -661,6 +678,7 @@ priv fn State.add(mut s: State) {
     let name = if last.is_empty() { "download" } else { last }
     let kind = kind_of(name)
     s.downloads.push(Entry { id, name, kind, state: .Queued })
+    s.pending.push(PendingOrder.Add { text: url.clone() })
     s.selected = .Some(id)
     s.adding = false
     s.address = ""
@@ -669,20 +687,48 @@ priv fn State.add(mut s: State) {
 
 pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
     match move msg {
+        .Tick => {}
         .PickPlace { ix } => s.selected_place = ix
         .SearchChanged { text } => s.search = text
         .PickDownload { id } => s.selected = .Some(id)
-        .RowAction { id } => s.move_row(id)
-        .Resume => if s.can_resume() && s.selected is .Some(id) { s.move_row(id) }
+        .RowAction { id } => {
+            for e in s.downloads {
+                if e.id != id { continue }
+                let what: u32 = match e.state {
+                    .Running => 1u32
+                    .Paused => 2u32
+                    .Failed(_) => 3u32
+                    .Queued => 4u32
+                    _ => 0u32
+                }
+                if what != 0u32 { s.pending.push(PendingOrder.Act { id, what }) }
+            }
+            s.move_row(id)
+        }
+        .Resume => if s.can_resume() && s.selected is .Some(id) {
+            for e in s.downloads {
+                if e.id != id { continue }
+                let what: u32 = if e.state is .Paused { 2u32 } else { 3u32 }
+                s.pending.push(PendingOrder.Act { id, what })
+            }
+            s.move_row(id)
+        }
         .Pause => if s.can_pause() && s.selected is .Some(id) {
+            s.pending.push(PendingOrder.Act { id, what: 1u32 })
             for e in mut s.downloads { if e.id == id { e.apply(.Pause) } }
         }
         .Delete => if s.can_delete() && s.selected is .Some(id) {
+            s.pending.push(PendingOrder.Act { id, what: 5u32 })
             s.downloads.retain() { e => e.id != id }
             s.selected = .None
         }
         .HideNotice => s.notice_hidden = true
-        .RetryAll => for e in mut s.downloads { if e.state is .Failed(_) { e.apply(.Retry) } }
+        .RetryAll => for e in mut s.downloads {
+            if e.state is .Failed(_) {
+                s.pending.push(PendingOrder.Act { id: e.id, what: 3u32 })
+                e.apply(.Retry)
+            }
+        }
         .OpenAdd => s.adding = true
         .CloseAdd => s.adding = false
         .AddressChanged { text } => s.address = text
@@ -711,6 +757,64 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
 }
 
 pub fn main() -> u8 {
-    let state = State { downloads: sample_downloads(), selected: .Some(3u64), rate: "1.4 MB/s", free: "2.73 GB" }
-    provide { ui.WindowHost } { ui.app.run("EDM", 900.0, 600.0, move state, draw, on) }
+    provide { ui.WindowHost, Lib } {
+        let opened = Lib.open()
+        if opened != 0 { return opened.to_u8() }
+        let s = State {}
+        let r = ui.app.Runner.open<Win, Msg>()
+        defer r.close()
+        defer Lib.close()
+        while r.next(mut s, { _s, mut sh =>
+            sh.window(.Main, "EDM", 900.0, 600.0)
+            sh.every("tick", std.time.millis(250i64), Msg.Tick)
+        }, { _w, st, mut v => draw(st, mut v) }, on) {
+            for o in s.pending {
+                match o {
+                    .Add { text } => { let _ = Lib.add(std.bytes.of_str(text)) }
+                    .Act { id, what } => { let _ = Lib.act(id, what) }
+                }
+            }
+            s.pending.clear()
+            let mut buf = Vec.new<u8>()
+            buf.resize_u8(4194304u64, 0u8)
+            let needed = Lib.rows(mut buf)
+            if needed >= 0 && needed.to_u64() <= buf.len() {
+                s.downloads = parse_rows(buf, needed.to_u64())
+            }
+            defer keep(buf)
+        }
+        if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }
+    }
+}
+
+priv fn keep<T>(_v: T) {}
+
+priv fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
+    let out = Vec.new<Entry>()
+    if needed == 0u64 { return out }
+    let text = std.text.from_utf8_lossy(buf[0..needed])
+    let lines = text.split("\n")
+    for line in lines {
+        if line.is_empty() { continue }
+        let parts = line.split("\t")
+        if parts.len() < 7 { continue }
+        let id = std.num.parse_u64(parts[0]) ?? continue
+        let state_num = std.num.parse_u64(parts[1]) ?? 0u64
+        let name = parts[2].clone()
+        let size = parts[3].clone()
+        let going = parts[4].clone()
+        let time_left = parts[5].clone()
+        let done = std.num.parse_u64(parts[6]) ?? 0u64
+        let state = match state_num {
+            0u64 => edm.core.state.State.Queued
+            1u64 => edm.core.state.State.Running
+            2u64 => edm.core.state.State.Paused
+            3u64 => edm.core.state.State.Completed
+            4u64 => edm.core.state.State.Failed("")
+            _ => edm.core.state.State.Cancelled
+        }
+        let kind = kind_of(name.clone())
+        out.push(Entry { id, name, kind, state, size, going, time_left, done })
+    }
+    out
 }

@@ -1,6 +1,10 @@
 Package {
     name: "edm_ui"
     entry: "edm.ui.main"
+    ffi: Ffi {
+        symbols: ["*"]
+        macos: Link { libs: ["edm_window_abi"], lib_dirs: ["/Users/pranav.jha/.cache/cargo-target/debug"], ld_flags: ["-Wl,-rpath,/Users/pranav.jha/.cache/cargo-target/debug"] }
+    }
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }

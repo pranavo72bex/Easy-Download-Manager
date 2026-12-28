@@ -2183,6 +2183,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "edm-window-abi"
+version = "0.10.9"
+dependencies = [
+ "edm-core",
+ "edm-desktop-base",
+ "edm-shell",
+]
+
+[[package]]
 name = "either"
 version = "1.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
