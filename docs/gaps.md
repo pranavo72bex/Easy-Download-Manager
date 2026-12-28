@@ -382,7 +382,7 @@ write "human-QA not run" in the commit message.
 
 | What you see | What to do |
 | --- | --- |
-| `rule 33, "x", "": Blood A, Rust B` | The Blood rule is wrong for the text `x`. Fix RULE and add that text to RULE TEST. |
+| `rule 33, "x", "": Blood ..., Rust ...` | The Blood rule is wrong for the text `x`. Fix RULE and add that text to RULE TEST. |
 | Every text of one rule is wrong | The number differs between DOOR, CALLER and CHECK. |
 | `edm_... is not exported` | The `@export("edm_...")` line is missing or misspelled in DOOR. |
 | `the Blood core refused a text rule` | The rule was given bytes that are not text. See task 4. |
@@ -415,6 +415,9 @@ Do them in this order.
 
 **Part 1. Connect rules that are already in Blood**
 
+All six were tried on 2026-12-28 with the edits written here, and Blood and Rust
+agreed. Use the rule numbers in order: 33, 34, 35, 36, 37.
+
 - [ ] **Task 1.** `one_folder`: recipe A, copy it exactly.
 - [ ] **Task 2.** `left_unwritten`: recipe B, copy it exactly.
 - [ ] **Task 3.** `quarantine_text` in `motw.rs`: recipe A. It takes a number, so
@@ -436,14 +439,14 @@ Do them in this order.
   `if rule == 35u32 { return yes(edm.core.saved.is_object(a)) }`.
   CALLER: `answer(Rule::IsObject, json, "").is_some()`.
   CHECK: `35 => yes(crate::saved::is_object_in_rust(a.as_bytes())),`.
-- [ ] **Task 5.** `written_host` in `lookalike.rs`: recipe A, "a text or nothing".
+- [ ] **Task 5.** `written_host` in `lookalike.rs`: recipe A, number 36, "a text or nothing".
   The new front function returns `Option<String>`, since Blood makes a new text;
   the `_in_rust` one keeps `Option<&str>` and the front adds `.map(str::to_string)`.
   Then fix the one place that uses it, `lookalike_host`, in the same file.
 - [ ] **Task 6.** `rank_of` in `metalink.rs`. Do these in order:
   1. In `blood/edm-core/net/metalink.blood`, change `-9223372036854774800` to
      `-9223372036854774807`. The old number is a small mistake: it gives a wrong
-     answer for the seven numbers between them.
+     answer for the six numbers from `-9223372036854774801` to `-9223372036854774806`.
   2. Split the Rust function. `rank_of(tag)` keeps reading the two attributes,
      each with `.unwrap_or_default()`, so a missing one becomes `""`. The rest
      moves to `rank_from_in_rust(priority: &str, preference: &str) -> i64`.
