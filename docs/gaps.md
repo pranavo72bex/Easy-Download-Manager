@@ -574,11 +574,15 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
 downloads, macOS, dark, 900 by 600, 2026-12-28). The list, rail, notice and status
 bar of the main window look the same. Still missing:
 
-- Properties, every Options page after General, and the menus: More, the toolbar's
-  menu, a row's right-click menu, Speed limiter and Connections.
+- Properties, every Options page after General, the right-click menus, and the Speed
+  limiter settings window (its item in the limiter's menu is greyed).
+- Scheduler and About have nothing that opens them: GPUI keeps them in the macOS menu
+  bar, which the Blood window does not have.
+- The toolbar's and the limiter's menus are drawn inside the window; GPUI's are the
+  system's own.
 - Options and Scheduler answers are not saved; only the theme is read from the
   settings, light or dark (the system's own choice draws dark).
-- Sorting by a header, choosing several rows, the wide sidebar, a person's own
+- Sorting by a header, choosing several rows, a person's own
   categories and queues, Torrents, and "+1 message" beside the notice.
 - The window's place and size are not remembered.
 - The Blood window's own words are English only.

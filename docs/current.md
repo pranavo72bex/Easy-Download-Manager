@@ -590,3 +590,7 @@ files. It does not:
   engine's runtime ended as the window opened), and now do. It shows the newest first, the same
   status words, kinds, progress squares, speed and free space, opens a finished file from
   its row, and ends on a quit signal. What it still lacks is listed in `docs/gaps.md`, task 17.
+- 2026-12-28, Blood window: the toolbar's menu opens under its button with Stop all, Start
+  queue and Stop queue; the side panel opens, shuts, folds its groups and is dragged wider, all
+  kept in the settings GPUI reads (`edm_window_run`); the Connections and Speed limiter pills
+  work; Escape shuts what is on top.

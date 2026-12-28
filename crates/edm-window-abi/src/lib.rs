@@ -17,6 +17,7 @@ use edm_desktop_base::desktop::Desktop;
 use edm_desktop_base::wakes::{self, Wakes};
 use edm_desktop_base::{columns, format, i18n, rows};
 use edm_shell::app::backend::Platform;
+use edm_shell::app::commands::{limited, Command};
 
 mod services;
 use services::Services;
@@ -212,11 +213,12 @@ pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
                 String::new()
             };
             lines.push(format!(
-                "{}\t{state_num}\t{}\t{size}\t{}\t{}\t{done}\t{kind}\t{slices}",
+                "{}\t{state_num}\t{}\t{size}\t{}\t{}\t{done}\t{kind}\t{slices}\t{}",
                 row.id,
                 plain(&name),
                 plain(&status_said(row)),
                 time_said(row),
+                plain(&row.queue),
             ));
         }
         hand_over(&lines.join("\n"), out, room)
@@ -225,7 +227,9 @@ pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
 }
 
 /// Writes the status bar's words into `out` (up to `room` bytes) and returns the number of
-/// bytes needed: how the downloads go, the free space, connections and theme, between tabs.
+/// bytes needed, between tabs: how the downloads go, the free space, connections, theme,
+/// whether the side panel is open (1), its width, the speed limit in KB/s, whether the
+/// connections are chosen by themselves (1), and the panel's shut groups, a bit each.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
@@ -241,11 +245,20 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
         let free = edm_core::free_space(&settings.folders.download_dir)
             .map(format::bytes)
             .unwrap_or_default();
+        let shut = GROUPS
+            .iter()
+            .enumerate()
+            .filter(|(_, group)| is_shut(&settings.shut_groups, group))
+            .fold(0, |bits, (i, _)| bits | 1 << i);
         let text = format!(
-            "{}\t{free}\t{}\t{}",
+            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}",
             going_said(&edm_shell::app::rules::tally(&backend.snapshot().rows)),
             settings.downloads.connections,
             plain(&settings.general.theme),
+            u8::from(settings.show_categories),
+            settings.sidebar_width.round(),
+            settings.advanced.speed_limit,
+            u8::from(settings.downloads.slices_auto),
         );
         hand_over(&text, out, room)
     });
@@ -365,6 +378,99 @@ pub extern "C" fn edm_window_act(id: u64, what: u32) -> i32 {
             },
             _ => 1,
         }
+    });
+    result.unwrap_or(1)
+}
+
+/// The side panel's groups that shut, each with the names it is kept under (the first is
+/// written), as the Rust window's `sidebar/width.rs`.
+const GROUPS: [&[&str]; 2] = [&["Categories", "All downloads"], &["Queues"]];
+
+fn is_shut(shut: &[String], group: &[&str]) -> bool {
+    shut.iter()
+        .any(|kept| group.iter().any(|name| kept.eq_ignore_ascii_case(name)))
+}
+
+/// Runs a command of the window's own: 1 stop all, 2 start and 3 stop a queue (`value` 1 is the
+/// recheck queue, else the main one), 4 open the side panel (1) or shut it (0), 5 its width,
+/// 6 shut or open its group `value`, 7 connections (0 is Auto), 8 the speed limiter (0 on or
+/// off, 1 low, 2 medium, 3 high, 4 full speed). Returns 0 for done, 1 for refused.
+#[no_mangle]
+pub extern "C" fn edm_window_run(what: u32, value: u32) -> i32 {
+    let result = panic::catch_unwind(|| {
+        let backend = match STATE.lock() {
+            Ok(guard) => match guard.as_ref() {
+                Some(st) => st.backend.clone(),
+                None => return 1,
+            },
+            Err(_) => return 1,
+        };
+        let queue = if value == 1 {
+            edm_core::RECHECK_QUEUE
+        } else {
+            edm_core::MAIN_QUEUE
+        };
+        let mut settings = backend.settings();
+        match what {
+            1 => {
+                backend.pause_all();
+                return 0;
+            }
+            2 => {
+                backend.start_queue(queue);
+                return 0;
+            }
+            3 => {
+                backend.stop_queue(queue);
+                return 0;
+            }
+            4 => {
+                backend.keep_look(|look| look.show_categories = value == 1);
+                return 0;
+            }
+            5 => {
+                let wide = edm_shell::settings::SIDEBAR_WIDTH.held(value as f32);
+                backend.keep_look(|look| look.sidebar_width = wide);
+                return 0;
+            }
+            6 => {
+                let Some(group) = GROUPS.get(value as usize) else {
+                    return 1;
+                };
+                backend.keep_look(|look| {
+                    if is_shut(&look.shut_groups, group) {
+                        look.shut_groups
+                            .retain(|kept| !is_shut(std::slice::from_ref(kept), group));
+                    } else {
+                        look.shut_groups.push(group[0].to_string());
+                    }
+                });
+                return 0;
+            }
+            7 => {
+                settings.downloads.slices_auto = value == 0;
+                if value > 0 {
+                    settings.downloads.connections = value as usize;
+                }
+            }
+            8 => {
+                let command = match value {
+                    0 => Command::SpeedLimiterToggle,
+                    1 => Command::SpeedLow,
+                    2 => Command::SpeedMedium,
+                    3 => Command::SpeedHigh,
+                    4 => Command::SpeedUnlimited,
+                    _ => return 1,
+                };
+                let mut last = settings.last_speed_limit;
+                match limited(command, &settings, &mut last) {
+                    Some(wanted) => settings = wanted,
+                    None => return 1,
+                }
+            }
+            _ => return 1,
+        }
+        i32::from(backend.set_settings(settings).is_err())
     });
     result.unwrap_or(1)
 }

@@ -230,3 +230,80 @@ test "the engine's rows and words are shown as it gave them" {
     send(mut s, .RowAction { id: 8u64 })
     assert s.pending[0] == edm.ui.PendingOrder.Act { id: 8u64, what: 6u32 }
 }
+
+test "the menu button lists the commands under it and runs them" {
+    let s = sample()
+    click(mut s, 900.0, 600.0, 875.0, 63.0)
+    assert s.picking is .Some(.More)
+    // A press beside it puts it away and reaches nothing behind it.
+    click(mut s, 900.0, 600.0, 25.0, 152.0)
+    assert s.picking is .None && s.selected_place == edm.ui.ALL
+    click(mut s, 900.0, 600.0, 875.0, 63.0)
+    click(mut s, 900.0, 600.0, 800.0, 104.0)
+    assert s.picking is .None
+    assert s.pending[0] == edm.ui.PendingOrder.Run { what: 1u32, value: 0u32 }
+    send(mut s, .PickPlace { ix: edm.ui.RECHECK })
+    send(mut s, .OpenPick { pick: .More })
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.pending[1] == edm.ui.PendingOrder.Run { what: 2u32, value: 1u32 }
+    // Nothing to stop: greyed.
+    let none = edm.ui.State {}
+    send(mut none, .OpenPick { pick: .More })
+    send(mut none, .Choose { ix: 0u64 })
+    assert none.pending.is_empty()
+}
+
+test "the side panel opens, picks, shuts its groups, resizes and collapses" {
+    let s = sample()
+    click(mut s, 900.0, 600.0, 25.0, 539.0)
+    assert s.panel
+    assert s.pending[0] == edm.ui.PendingOrder.Run { what: 4u32, value: 1u32 }
+    // Under Categories: All, then Videos.
+    click(mut s, 900.0, 600.0, 100.0, 171.0)
+    assert s.selected_place == edm.ui.VIDEOS
+    click(mut s, 900.0, 600.0, 60.0, 118.0)
+    assert s.shut == 1u64
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(512, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Down { x: 205.0, y: 300.0 }, edm.ui.draw, on)
+    scene.input_with(mut s, ui.Input.Move { x: 260.0, y: 300.0 }, edm.ui.draw, on)
+    assert s.resizing && s.panel_width == 260.0
+    scene.input_with(mut s, ui.Input.Up { x: 260.0, y: 300.0 }, edm.ui.draw, on)
+    assert s.pending[2] == edm.ui.PendingOrder.Run { what: 5u32, value: 260u32 }
+    click(mut s, 900.0, 600.0, 100.0, 541.0)
+    assert !s.panel
+}
+
+test "the connections step round and the limiter's menu sets a speed" {
+    let s = sample()
+    s.hear("Nothing downloading\t5 GB\t32\tdark\t1\t300\t1024\t0\t2")
+    assert s.panel && s.panel_width == 300.0 && s.limit == 1024u64 && s.shut == 2u64
+    for want in [0u32, 2u32, 8u32, 16u32, 32u32] {
+        s.pending.clear()
+        send(mut s, .StepConnections)
+        assert s.pending[0] == edm.ui.PendingOrder.Run { what: 7u32, value: want }
+    }
+    s.pending.clear()
+    send(mut s, .OpenPick { pick: .Speed })
+    click(mut s, 900.0, 600.0, 1.0, 1.0)
+    assert s.picking is .None
+    send(mut s, .OpenPick { pick: .Speed })
+    send(mut s, .Choose { ix: 3u64 })
+    assert s.pending[0] == edm.ui.PendingOrder.Run { what: 8u32, value: 3u32 }
+}
+
+test "escape puts away the menu, then the sheet" {
+    let s = sample()
+    s.sheet = .Some(.Options)
+    s.picking = .Some(.Theme)
+    for _ in 0..2 {
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        assert s.sheet is .Some(_)
+        scene.input_with(mut s, ui.Input.Key { key: .Escape }, edm.ui.draw, on)
+        assert s.picking is .None
+    }
+    assert s.sheet is .None
+}

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use edm_window_abi::{
     edm_window_act, edm_window_add, edm_window_close, edm_window_open, edm_window_rows,
-    edm_window_status,
+    edm_window_run, edm_window_status,
 };
 
 const BODY: &[u8] = b"what the file holds";
@@ -41,6 +41,14 @@ fn row() -> Option<Vec<String>> {
         .map(|line| line.split('\t').map(str::to_string).collect())
 }
 
+/// The status bar's parts.
+fn said() -> Vec<String> {
+    let mut out = vec![0; 512];
+    let needed = edm_window_status(out.as_mut_ptr(), out.len()) as usize;
+    let text = String::from_utf8(out[..needed].to_vec()).unwrap();
+    text.split('\t').map(str::to_string).collect()
+}
+
 #[test]
 fn a_link_downloads_and_the_window_opens_twice() {
     let home = tempfile::tempdir().unwrap();
@@ -68,7 +76,7 @@ fn a_link_downloads_and_the_window_opens_twice() {
         assert!(began.elapsed() < Duration::from_secs(20), "stuck: {row:?}");
         std::thread::sleep(Duration::from_millis(50));
     };
-    assert_eq!(done.len(), 9, "{done:?}");
+    assert_eq!(done.len(), 10, "{done:?}");
     assert!(done[4].starts_with("Complete"), "{done:?}");
 
     // The newest on top, and a kind of its own.
@@ -78,10 +86,32 @@ fn a_link_downloads_and_the_window_opens_twice() {
     assert_eq!((&*newer[2], &*newer[7]), ("newer.zip", "4"));
     assert_eq!(edm_window_act(newer[0].parse().unwrap(), 5), 0);
 
-    let mut said = vec![0; 512];
-    let needed = edm_window_status(said.as_mut_ptr(), said.len()) as usize;
-    let said = String::from_utf8(said[..needed].to_vec()).unwrap();
-    assert_eq!(said.split('\t').count(), 4, "{said}");
+    // The menus, the side panel and the status bar's two buttons, each kept as it is said.
+    assert_eq!(said()[4..], ["0", "208", "0", "0", "0"]);
+    for (what, value) in [
+        (1, 0),
+        (2, 0),
+        (3, 1),
+        (4, 1),
+        (5, 9000),
+        (6, 1),
+        (7, 8),
+        (8, 1),
+    ] {
+        assert_eq!(edm_window_run(what, value), 0, "{what}");
+    }
+    assert_eq!(said()[2], "8");
+    assert_eq!(said()[4..], ["1", "400", "256", "0", "2"]);
+    for (what, value) in [(4, 0), (6, 1), (7, 0), (8, 0)] {
+        assert_eq!(edm_window_run(what, value), 0, "{what}");
+    }
+    assert_eq!(said()[4..], ["0", "400", "0", "1", "0"]);
+    // On again, at the limit it had.
+    assert_eq!(edm_window_run(8, 0), 0);
+    assert_eq!(said()[6], "256");
+    for (what, value) in [(0, 0), (6, 2), (8, 5), (9, 0)] {
+        assert_eq!(edm_window_run(what, value), 1, "{what}");
+    }
 
     // Too small a buffer is left alone, and says what it needs.
     let mut small = [7u8; 4];

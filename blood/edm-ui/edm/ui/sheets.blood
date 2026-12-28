@@ -13,7 +13,7 @@ namespace edm.ui
 @derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Properties }
 
 /// A box whose choices are listed over the sheet.
-@derive(Copy, Eq) pub enum Pick { Menu, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year }
+@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year }
 
 @derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours }
 
@@ -88,6 +88,8 @@ pub fn Hours.has_day(h: Hours, d: u64) -> bool { (h.days >> d) & 1u64 == 1u64 }
 fn Pick.count(p: Pick, s: State) -> u64 {
     match p {
         .Menu => 3u64
+        .More => 3u64
+        .Speed => 6u64
         .Theme => 2u64
         .OnClose => 3u64
         .Duplicate => 3u64
@@ -104,6 +106,15 @@ fn Pick.count(p: Pick, s: State) -> u64 {
 fn Pick.name(p: Pick, ix: u64) -> str {
     match p {
         .Menu => match ix { 0 => "Options", 1 => "Scheduler", _ => "About EDM" }
+        .More => match ix { 0 => "Stop all", 1 => "Start queue", _ => "Stop queue" }
+        .Speed => match ix {
+            0 => "Limit speed"
+            1 => "Low speed (256 KB/s)"
+            2 => "Medium speed (1 MB/s)"
+            3 => "High speed (4 MB/s)"
+            4 => "Full speed"
+            _ => "Speed limiter settings…"
+        }
         .Theme => if ix == 0u64 { "Dark" } else { "Light" }
         .OnClose => match ix { 0 => "Ask me", 1 => "Keep running in the tray", _ => "Exit EDM" }
         .Duplicate => match ix { 0 => "Show it", 1 => "Download again", _ => "Replace the old file" }
@@ -121,6 +132,8 @@ fn Pick.name(p: Pick, ix: u64) -> str {
 fn Pick.now(p: Pick, s: State) -> Option<u64> {
     match p {
         .Menu => .None
+        .More => .None
+        .Speed => .None
         .Theme => .Some(if s.light { 1u64 } else { 0u64 })
         .OnClose => .Some(s.prefs.on_close)
         .Duplicate => .Some(s.prefs.duplicate)
@@ -143,8 +156,11 @@ fn State.open_sheet(mut s: State, sheet: Sheet) {
 fn State.choose(mut s: State, ix: u64) {
     let .Some(p) = s.picking else { return }
     s.picking = .None
+    if !s.can_choose(p, ix) { return }
     match p {
         .Menu => s.open_sheet(match ix { 0 => Sheet.Options, 1 => Sheet.Scheduler, _ => Sheet.About })
+        .More => s.run(ix.to_u32() + 1u32, if s.selected_place == RECHECK { 1u32 } else { 0u32 })
+        .Speed => s.run(8u32, ix.to_u32())
         .Theme => s.light = ix == 1u64
         .OnClose => s.prefs.on_close = ix
         .Duplicate => s.prefs.duplicate = ix
@@ -522,6 +538,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
     let card = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
     let title = ink(mut v, p.muted, TEXT, ui.FACE_BOLD)
     v.col("sheet-dim", ui.Box { h: .Fill, style: dim, align: .Center, justify: .Center, pad: ui.Insets { top: TITLE_BAR } }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.CloseSheet)
         v.col("sheet-card", ui.Box { w: .Fixed(std.num.min(w, vp.w - 16.0)), h: .Fixed(std.num.min(h, vp.h - TITLE_BAR - 8.0)), style: card }) { mut v =>
             v.row("sheet-head", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 20.0, right: 6.0 } }) { mut v =>
                 v.row("sheet-title", ui.Box {}) { mut v => v.text("words", name, title) }
@@ -549,6 +566,7 @@ priv fn choices(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: 
     let now = pick.now(s)
     let h = std.num.min(n.to_f32() * 28.0 + 10.0, std.num.min(320.0, v.vp().h - 16.0))
     v.stack("choices-dim", ui.Box { h: .Fill, style: dim }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.ClosePick)
         v.rect("beside", ui.Box { h: .Fill })
         v.on_click(Msg.ClosePick)
         v.describe_click_label("Close")
@@ -603,4 +621,65 @@ priv fn properties_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palett
         }
         across(mut v, "address-line", p)
     }
+}
+
+/// Whether a menu's item can act now.
+priv fn State.can_choose(s: State, p: Pick, ix: u64) -> bool {
+    match p {
+        .More => {
+            if ix > 0u64 { return true }
+            for e in s.downloads { if e.state is .Running | .Queued { return true } }
+            false
+        }
+        // The limiter's own settings are not drawn yet: docs/gaps.md.
+        .Speed => ix < 5u64
+        _ => true
+    }
+}
+
+/// Whether the speed limiter's item is the one in force.
+priv fn State.ticked(s: State, ix: u64) -> bool {
+    match ix { 0 => s.limit > 0u64, 1 => s.limit == 256u64, 2 => s.limit == 1024u64, 3 => s.limit == 4096u64, 4 => s.limit == 0u64, _ => false }
+}
+
+/// A button's menu, at that button: More hangs under the toolbar's last one, the speed
+/// limiter's stands on the status bar. A press beside it puts it away.
+priv fn menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: Pick) {
+    let over = v.style(ui.Style { overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 8.0 })
+    let more = pick is .More
+    let w: f32 = if more { 160.0 } else { 220.0 }
+    let left = if more { v.vp().w - 8.0 - w } else { std.num.min(limiter_left(mut v, s), v.vp().w - 8.0 - w) }
+    let room = if more { ui.Insets { left, top: TITLE_BAR + TOOLBAR - 5.0 } } else { ui.Insets { left, bottom: STATUS_BAR } }
+    v.stack("menu-over", ui.Box { h: .Fill, style: over }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.ClosePick)
+        v.rect("beside", ui.Box { h: .Fill })
+        v.on_click(Msg.ClosePick)
+        v.describe_click_label("Close")
+        v.col("menu-room", ui.Box { h: .Fill, justify: if more { .Start } else { .End }, pad: room }) { mut v =>
+            v.col("menu", ui.Box { w: .Fixed(w), style: card, pad: ui.Insets.all(4.0) }) { mut v =>
+                for ix in 0..pick.count(s) {
+                    if !more && (ix == 1u64 || ix == 5u64) {
+                        v.col("part-$ix", ui.Box { h: .Fixed(9.0), justify: .Center }) { mut v => across(mut v, "line", p) }
+                    }
+                    let on = s.can_choose(pick, ix)
+                    let st = v.style(ui.Style { hover_bg: if on { Option.Some(p.hover) } else { Option.None }, radius: 5.0 })
+                    let words = ink(mut v, if on { p.text } else { p.off })
+                    v.row("item-$ix", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                        if !more {
+                            v.row("tick-room", ui.Box { w: .Fixed(20.0), align: .Center }) { mut v =>
+                                if s.ticked(ix) { edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 12.0, p.accent, 2.4) }
+                            }
+                        }
+                        v.text("words", pick.name(ix), words)
+                    }
+                    if on {
+                        v.on_click(Msg.Choose { ix })
+                        v.describe_click_label(pick.name(ix))
+                    }
+                }
+            }
+        }
+    }
+    v.describe_dialog()
 }

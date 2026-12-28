@@ -41,6 +41,8 @@ pub const MORE: str = "M5.5 12h.01M12 12h.01M18.5 12h.01"
 pub const MORE_VERTICAL: str = "M12 5.5h.01M12 12h.01M12 18.5h.01"
 pub const ALERT: str = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7.5v5M12 16.25h.01"
 pub const DOT: str = "M12 12h.01"
+pub const CHEVRON_DOWN: str = "M6 9l6 6 6-6"
+pub const CHEVRON_UP: str = "M6 15l6-6 6 6"
 
 /// The stroke of every icon in `assets/icons`, in the icon's own 24 units.
 pub const LINE: f32 = 1.75
