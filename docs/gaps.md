@@ -14,67 +14,6 @@ CONSTRAINTS & GROUND RULES
    - Model network I/O, disk flushes, retries/backoffs, and progress events as algebraic effects.
    - Manage per-chunk file handles and active socket states with linear/affine types to prevent leaked handles or lost resume checkpoints.
 
-STEP 1 — AUDIT & CREATE gaps.md
-Before writing any Blood code, inspect the entire repository and create a `gaps.md` file in the repo root. Map every real feature, crate, and UI component to a checkbox item with its status:
-- `[ ]` Not started
-- `[~]` In progress / wrapped behind C ABI
-- `[x]` Ported to Blood and verified against Rust baseline
-
-Organize `gaps.md` into these sections (updating each line with the exact real Rust file/crate paths you find):
-1. Core Download Engine
-   - Multi-connection HTTP/HTTPS fetcher (up to 16 connections per file)
-   - Adaptive connection scaling (add connections only while throughput improves)
-   - Work-stealing (finished part splits and takes half of the slowest active part)
-   - Crash/resume persistence (continuous disk writes + byte-offset journal)
-   - Join-boundary verification (re-fetch and compare boundary bytes across every join)
-   - HTTP & SOCKS5 proxy support, auth credentials, and cookie handling
-   - SHA-256 verification (auto/manual hash check in Properties)
-   - Single-connection fallback for servers without byte-range support
-2. Specialized Engines (keep behind C FFI until core reaches parity)
-   - FTP / FTPS engine
-   - BitTorrent engine (magnet links, .torrent files, selective file ticks, optional seeding)
-   - Video / page grabber (including YouTube picture + audio muxing)
-   - HLS / DASH stream playlist engine
-3. Queues, Scheduler & Limits
-   - Download queues & concurrency limits
-   - Scheduler (days/hours active windows, sleep/shutdown actions after completion)
-   - Global speed limit & per-site speed limit
-   - Per-site folders & automatic category sorting
-   - Clipboard monitoring / Add URL flow
-4. Desktop UI Parity (GPUI shell -> Blood core)
-   - Main window: title bar with search, left places/navigation sidebar, downloads table (size, status, time left, speed)
-   - Add URL modal (address field, "Needs a sign-in", Cancel/Start)
-   - Properties dialog (checksum display & verification box, chunk/connection details)
-   - Scheduler dialog (queues, active hours/days, post-download action)
-   - Options window (General: language, theme light/dark, text size, startup/update check, searchable settings)
-   - All 14 languages / localization strings
-5. Android UI Parity
-   - Card-based download list with filter pills
-   - Bottom sheet menus & Add Link button
-   - Share-intent receiver (links, magnet links, .torrent files)
-   - Background downloading (screen off / app switch / restart recovery)
-6. Browser Extension Integration
-   - Native messaging host (stdin/stdout length-prefixed JSON)
-   - Extension popup status feed (active downloads, progress, speed, last failure)
-   - Alt-click bypass & file-type interception rules
-7. Performance, Benchmarks & Verification
-   - Pass all `bench/compare.mjs` scenarios against `reference-a-baseline.json` (fast, per_conn, flaky, outage, big40, idle <= 18.2 MB working set)
-   - Fuzz tests (`fuzz/`) & SHA-256 integrity checks
-   - Packaging targets (Windows x64/ARM, macOS Apple Silicon/Intel, Linux deb/rpm/AppImage/Arch, Android APKs)
-
-STEP 2 — CRATE MAP & C-ABI CONTRACT
-1. Classify every crate in `crates/` into:
-   - (a) Port to Blood first
-   - (b) Wrap behind C ABI for now
-   - (c) Keep as thin Rust/GPUI shell
-2. Design the minimal C-ABI header/contract between the Rust GPUI frontend and the Blood core engine (types, structs, error codes, progress callbacks, ownership rules).
-
-STEP 3 — PHASE 1 IMPLEMENTATION
-1. Port the smallest self-contained core piece (the byte-range chunk splitter, work-stealing math, and download state machine) into Blood.
-2. Add unit tests verifying identical edge-case behavior to the Rust implementation.
-3. Update `gaps.md` to mark completed items `[x]` and in-progress items `[~]`.
-
-Stop after Step 3 and present `gaps.md`, the crate map, the C-ABI contract, and the Phase 1 Blood code + test results for review before proceeding to Phase 2.
 ## Step-by-step guide: how to do the migration
 
 Follow this guide from top to bottom. It is written so that any person or any
@@ -132,11 +71,14 @@ Use this when the rule takes one or two texts and answers yes/no, a text or a
 number. The example is task 1, `one_folder`. These exact edits were tried on
 2026-12-28 and passed every check.
 
+Tasks 1 and 2, used as examples in recipes A and B, are finished: their code is in the
+files, so do not add it again. For a new rule the next free number is **39**.
+
 **Step 1. Make sure the rule is in Blood.** For task 1 it already is:
 `blood/edm-core/files/category.blood`. If not, do recipe C first.
 
-**Step 2. DOOR.** Every text rule has a number. 1 to 32 are used, so
-`one_folder` gets 33, and each later rule gets the next number. Just above the
+**Step 2. DOOR.** Every text rule has a number. `one_folder` got 33, and
+each later rule gets the next number. Just above the
 comment `/// An ISO 8601 duration in seconds`, add:
 
 ```blood
@@ -167,7 +109,7 @@ to this:
         }
 ```
 
-You do this only once. For later rules, add one line to `saved_answer`:
+This is already in place. For later rules, add one line to `saved_answer`:
 
 | The rule answers | Write |
 | --- | --- |
@@ -238,7 +180,7 @@ and add its number to the loop near the end of the same function:
         for rule in (1..=19).chain([33]) {
 ```
 
-The next rule makes it `.chain([33, 34])`. If your rule reads a special kind of
+It now ends at 38; add your number after it. If your rule reads a special kind of
 text (JSON, a number, an address), also add 5 to 10 such texts to the `LINES`
 list, good and broken ones.
 
@@ -359,7 +301,6 @@ Rust to Blood, the parts that go wrong most:
 | `saved.format_of` | broken JSON (`{"format":1,`), `1.0`, the same key twice |
 
 The first four need Rust's address reader and the last needs its JSON reader.
-In this document `[x]` beside them means "written in Blood", not "same as Rust".
 
 ### 7. Checks (after every task)
 
@@ -385,7 +326,7 @@ write "human-QA not run" in the commit message.
 | `rule 33, "x", "": Blood ..., Rust ...` | The Blood rule is wrong for the text `x`. Fix RULE and add that text to RULE TEST. |
 | Every text of one rule is wrong | The number differs between DOOR, CALLER and CHECK. |
 | `edm_... is not exported` | The `@export("edm_...")` line is missing or misspelled in DOOR. |
-| `the Blood core refused a text rule` | The rule was given bytes that are not text. See task 4. |
+| `the Blood core refused a text rule` | The rule was given bytes that are not text. See how rule 35 (`is_object`) is done. |
 | `function ... is private` | Put `pub(crate)` on that Rust function or `mod`. |
 | `moved_read_param` in Blood | Write `.clone()` after the name it complains about. |
 | `is not bound` in Blood | Wrong name. Check the `namespace` line of the file you call. |
@@ -395,7 +336,8 @@ write "human-QA not run" in the commit message.
 
 ### 8. Finish the task
 
-1. Tick the task below: `[ ]` becomes `[x]`.
+1. Delete the task from the list below, and its line in the roadmap if it has one. This
+   file holds open work only.
 2. Add the rule to the list at the top of `docs/blood-migration.md`.
 3. Add one dated line at the end of `docs/current.md`.
 4. Commit only your files, on this computer only:
@@ -411,62 +353,7 @@ write "human-QA not run" in the commit message.
 
 ### 9. Task list
 
-Do them in this order.
-
-**Part 1. Connect rules that are already in Blood**
-
-All six were tried on 2026-12-28 with the edits written here, and Blood and Rust
-agreed. Use the rule numbers in order: 33, 34, 35, 36, 37.
-
-- [x] **Task 1.** `one_folder`: recipe A, copy it exactly.
-- [x] **Task 2.** `left_unwritten`: recipe B, copy it exactly.
-- [x] **Task 3.** `quarantine_text` in `motw.rs`: recipe A. It takes a number, so
-  send it as text. DOOR:
-
-  ```blood
-          34u32 => {
-              let seconds = std.num.parse_u64(a) ?? return Option.None
-              Option.Some(edm.core.motw.quarantine_text(seconds))
-          }
-  ```
-
-  CALLER: `text(Rule::QuarantineText, &seconds.to_string(), "").unwrap_or_default()`.
-  CHECK: `34 => a.parse().ok().map(crate::motw::quarantine_text_in_rust),` and add
-  `"0"`, `"1700000000"` and `"18446744073709551615"` to `LINES`.
-- [x] **Task 4.** `is_object` in `saved.rs`: recipe A, but it takes bytes that may
-  not be text. In DOOR do not use `saved_answer`. Change `if rule == 21u32 {` to
-  `if rule == 21u32 || rule == 35u32 {`, and begin `bytes_answer` with
-  `if rule == 35u32 { return yes(edm.core.saved.is_object(a)) }`.
-  CALLER: `answer(Rule::IsObject, json, "").is_some()`.
-  CHECK: `35 => yes(crate::saved::is_object_in_rust(a.as_bytes())),`.
-- [x] **Task 5.** `written_host` in `lookalike.rs`: recipe A, number 36, "a text or nothing".
-  The new front function returns `Option<String>`, since Blood makes a new text;
-  the `_in_rust` one keeps `Option<&str>` and the front adds `.map(str::to_string)`.
-  Then fix the one place that uses it, `lookalike_host`, in the same file.
-- [x] **Task 6.** `rank_of` in `metalink.rs`. Do these in order:
-  1. In `blood/edm-core/net/metalink.blood`, change `-9223372036854774800` to
-     `-9223372036854774807`. The old number is a small mistake: it gives a wrong
-     answer for the six numbers from `-9223372036854774801` to `-9223372036854774806`.
-  2. Split the Rust function. `rank_of(tag)` keeps reading the two attributes,
-     each with `.unwrap_or_default()`, so a missing one becomes `""`. The rest
-     moves to `rank_from_in_rust(priority: &str, preference: &str) -> i64`.
-     `rank_of` then switches between Blood and Rust as in recipe A step 4.
-     Make `UNRANKED` `pub(crate)`.
-  3. DOOR (rename `_b` to `b` in `saved_answer`):
-     `37u32 => Option.Some("${edm.core.metalink.rank_of(Option.Some(a.clone()), Option.Some(b.clone()))}")`
-  4. CALLER:
-     `text(Rule::RankFrom, priority, preference).and_then(|r| r.parse().ok()).unwrap_or(crate::metalink::UNRANKED)`
-  5. CHECK: `37 => Some(metalink::rank_from_in_rust(a, b).to_string()),`. Change
-     `18 => LINES.iter()` to `18 | 37 => LINES.iter()`, so that both texts vary, and
-     add `"+5"`, `"-3"`, `"-9223372036854774801"` and `"-9223372036854775808"` to
-     `LINES`.
-
-**Part 2. Write new rules in Blood, then connect them**
-
-- [x] **Task 7.** `key_of` in `clicknload.rs`: recipe C as `net/clicknload.blood`,
-  then recipe A. Answer the key as 32 lower-case hex letters. Keep the three
-  error messages word for word: answer `"!"` and the message for an error. Rust
-  accepts `+1` as a pair of hex letters, so Blood must too.
+Open tasks only, in order; finished ones are deleted, so numbers are missing.
 
 **Part 3. Write new rules in Blood only**
 
@@ -474,35 +361,17 @@ These live in crates below `edm-core`, which have no way to call Blood yet. Do
 recipe C only, and **do not** connect them. Only the Blood line of section 7 is
 needed.
 
-- [x] **Task 8.** `encode` and `decode` in `crates/edm-net/src/hex.rs` →
-  `text/hex.blood`.
-- [x] **Task 9.** `is_id` and `is_inside` in `crates/edm-connector/src/manifest.rs` →
-  `files/manifest.blood`.
 - [~] **Task 10.** `timestamp`, then `plain`, then `iso639_2`, then `parse_vtt` in
   `crates/edm-media/src/subtitles.rs` → `stream/subtitles.blood`. One commit each.
-  (Not done: `parse_vtt` is a stub returning an empty list, and none of the four has
+  (Written so far as `stream/{timestamp,plain,iso639_2,parse_vtt}.blood`. Not done:
+  `parse_vtt` is a stub returning an empty list, and none of the four has
   a `_tests.blood`.)
-- [x] **Task 11.** `headers_from_text` and `headers_as_text` in
-  `crates/edm-net/src/cookies.rs` → `net/headers.blood`.
 
 **Part 4. Join the Blood window to the real engine**
 
-`blood/edm-ui` draws the window but shows made-up rows. These tasks are harder;
-use a stronger model or a person if tasks 1 to 7 were difficult. The plan below
-has been designed but not built; only the Blood loop of task 16 was tried.
+`blood/edm-ui` now shows and controls real downloads through `crates/edm-window-abi`.
 Never test with your own downloads: set `EDM_HOME` to a new empty folder.
 
-- [x] **Task 12.** Make an empty crate `crates/edm-window-abi`. Copy the
-  `[package]` shape of `crates/edm-gpui/Cargo.toml` (same version and licence,
-  `publish = false`), with `crate-type = ["cdylib", "lib"]`. It may use only
-  `edm-core`, `edm-shell` and `edm-desktop-base`. Tell the layer check in
-  `tooling/xtask/src/layers.rs`, beside `"edm-gpui"`:
-
-  ```rust
-            "edm-window-abi" => (&["edm-core", "edm-desktop-base", "edm-shell"], true, false),
-  ```
-
-  Done when `cargo build -p edm-window-abi` and `cargo xtask layers` pass.
 - [~] **Task 13.** Add `edm_window_open() -> i32` and `edm_window_close()`. Follow
   `run_app` and `boot_and_run` in `crates/edm-gpui/src/lib.rs`, in this order:
   `shell::orders`, `boot::claim`, `wakes::pair`, `boot::start`, `i18n::set`,
@@ -516,59 +385,11 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   every exported function in `std::panic::catch_unwind`: a Rust panic must never
   reach Blood. Done when a test opens and closes it twice in an empty home.
   (Not done: the clipboard and notifications in `src/services.rs` do nothing.)
-- [x] **Task 14.** Add `edm_window_rows(out, room) -> i64`. It writes one line for
-  each download, with a tab between the parts:
-  `id, state (0-5), name, size, going, time left, done (0-1000), kind, ranges`. The state
-  numbers are those of `kind` in `crates/edm-core/src/blood.rs`. Read
-  `backend.snapshot()`, call the same `rows::set_*` functions as
-  `crates/edm-gpui/src/window/list/refresh.rs`, and take the words from
-  `rows::status_of` and `rows::size_of`. Replace tabs, line breaks and other
-  control characters in a name with a space. Return the length needed; write
-  nothing if `room` is too small. Done when a test reads back a name with a tab
-  in it, and a too-small buffer.
-- [x] **Task 15.** Add `edm_window_add(text, len) -> i32` (`backend.add`) and
-  `edm_window_act(id, what) -> i32`: 1 pause, 2 resume, 3 retry,
-  4 `start_outside_schedule`, 5 `remove`, 6 open the file (`shell::open_file`).
-  Return 0 for done and 1 for refused, also for an unknown id or number.
-- [x] **Task 16.** Join the Blood side, in `blood/edm-ui/edm/ui/main.blood`. In
-  `package.blood` name the library under `ffi`. Replace `sample_downloads()` in
-  `main` with rows read from the library, four times a second. This loop was
-  tried and works:
 
-  ```blood
-  extern service Lib {
-      fn rows(mut out: [u8]) -> i64 = "edm_window_rows"
-      fn add(text: [u8]) -> i32 = "edm_window_add"
-  }
-
-  @derive(Copy, Eq) pub enum Win { Main }
-
-  pub fn main() -> u8 {
-      provide { ui.WindowHost, Lib } {
-          let s = State {}
-          let r = ui.app.Runner.open<Win, Msg>()
-          defer r.close()
-          while r.next(mut s, { _s, mut sh =>
-              sh.window(.Main, "EDM", 900.0, 600.0)
-              sh.every("tick", std.time.millis(250i64), Msg.Tick)
-          }, draw, on) {
-              // read the rows here, and send what the person clicked
-          }
-          if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }
-      }
-  }
-  ```
-
-  Here `draw` takes `(WinId, State, mut ui.View<Msg>)`, and `Msg` also needs
-  `Clone` and `Storable` in its `@derive`. The function `on` cannot call the
-  library, so it saves each order in a list in `State`, and the loop sends the
-  list and empties it. Keep every test in `main_tests.blood` as it is. Build with
-  `MACOSX_DEPLOYMENT_TARGET=15.0`.
-  Done when, in an empty home, a link added in the Blood window downloads,
-  pauses, resumes and can be removed.
 - [~] **Task 17.** Make the Blood window look and work as the GPUI one. Done so far:
   the main window, the toolbar's and the limiter's menus, the side panel, and
-  Properties (drawn inside the main window). The rest is tasks 18 to 31.
+  Properties (drawn inside the main window). The rest is tasks 18 to 31: do those, and
+  delete this one with the last of them.
 
 **Part 5. Finish the Blood window** (written down 2026-12-28)
 
@@ -705,7 +526,7 @@ When Blood gets a new version, run section 2 again before anything else.
 
 ```text
 Read AGENTS.md, then "Step-by-step guide" in docs/gaps.md.
-Do the first task in section 9 that is not ticked, and only that one.
+Do the first task in section 9 marked [ ], and only that one.
 Obey the seven rules in section 1. Open each file before you edit it.
 Run every check in section 7 and show me the last lines of each.
 If a check fails, use the table in section 7. Do not edit Rust tests.
@@ -714,71 +535,24 @@ When all pass, do section 8 and stop.
 
 ## Rust-to-Blood migration status and full roadmap
 
-Legend: `[x]` ported to Blood and tested against the Rust tests; `[~]` wrapped
-behind the C ABI or partly ported; `[ ]` not started.
+Legend: `[~]` wrapped behind the C ABI or partly ported; `[ ]` not started.
+Finished rows are deleted; `docs/blood-migration.md` says what Blood does today.
 
 How to work: follow the step-by-step guide above; its task list says what is
-next. The lists below are the record of what is done. Keep file I/O, sockets,
+next. The lists below are what is still open. Keep file I/O, sockets,
 subprocesses and platform calls in Rust (or behind the ABI) until Phase 3.
 
 ### Phase 1 and 2 — Core engine (blood/edm-core)
 
-- [x] Plan and ranges: `Segment`, `slices_for`, `plan`, `ranges`, `pieces`
-  (plan.blood + plan_tests.blood; Rust `plan.rs`)
-- [x] Download states and transitions: `State`, start/pause/resume/retry/cancel/
-  finish/shutdown/adopt (state.blood + state_tests.blood; Rust `queue.rs`,
-  `queue/actions.rs`)
-- [x] Plan record validation and unwritten-byte accounting: `Recorded`,
-  `covers_once`, `left_unwritten` (plan_record.blood, unwritten.blood)
-- [x] Adaptive disk writer governor: `Sample`, `Try`, `Governor` (disk.blood;
-  Rust `download/ranged/disk.rs`)
-- [x] Range ledger text format and file I/O: `WIDTH`, `encode`, `decode`,
-  `ledger_path`, `put`, `read_ledger`, `mark_synced`, `read_synced`
-  (ledger.blood; Rust `download/files.rs`)
-- [x] Join-boundary seam rules: `Join`, `Resume`, `Answer`, `Look`,
-  `check_span`, `join_point`, `seam_span`, `look`, `refused` (seam.blood;
-  Rust `download/ranged/attempt.rs`, `download/assemble/seams.rs`)
-- [x] Quota meter: `Allowance`, `Meter`, `STALE_AHEAD_MS` (quota.blood;
-  Rust `quota.rs`)
-- [x] Categories: `Category`, `classify`, `by_name`, `Custom`, `one_folder`,
-  `portable_folder`, `host_of`, `Categories` (category.blood; Rust
-  `category.rs`)
-- [x] Probe rules: `mime_essence`, `reserved_on_windows`, `last_path_segment`
-  (probe.blood; Rust `probe.rs`)
-- [x] Sound language: `normalize` (sound_language.blood; Rust
-  `sound_language.rs`)
-- [x] Schedule arithmetic: `Schedule`, `is_time`, `minutes`, `open_at`,
-  `open_now`, `once_over`, `minutes_until_next_start`, `days_from_ce`,
-  `ymd_hm` (schedule.blood; Rust `schedule.rs`)
-- [x] Retry backoff: `backoff`, `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS`
-  (retry.blood; Rust `retry.rs`)
-- [x] Naming: `is_meaningless`, `title_name`, `choose`, `last_path_segment`
-  (naming.blood; Rust `naming.rs`)
-- [x] Progress meter: `Progress`, `Meter`, `WEIGHT`, `fraction` (progress.blood;
-  Rust `progress.rs`)
-- [x] Checksum rules: `Algorithm`, `parse`, `listed_for`, `header_digest`,
-  `from_headers` (checksum.blood; hashing stays in Rust, Rust `checksum.rs`)
-- [x] Safety and file helpers: disguised program check (disguise.blood),
-  Mark of the Web text (motw.blood), server families (family.blood), disk
-  names and path helpers (paths.blood)
-- [x] Stream manifest rules: HLS kind, tag attributes, container from head
-  bytes, live/target duration, key protection, IV, rendition picking, audio
-  track choice, manifest seam checks (stream.blood; Rust `stream.rs`,
-  `stream/master.rs`, `stream/tags.rs`)
-- [x] Layout numbers and rules: width classes, sidebar bounds, phone card
-  sizes, table columns (layout.blood; Rust `crates/edm-gpui` layout code)
-- [x] C ABI scaffold: `edm_state_apply`, `edm_state_settled`,
-  `edm_state_clearable`, layout constants, `edm_ledger_width` (abi.blood)
+- [~] Rules written in Blood that do not answer as Rust does (section 6):
+  `category.host_of`, `family.same_family`, `family.same_path`, `queue.shown_url`,
+  `motw.zone_text`, `saved.format_of`
+- [~] Rules written and tested in Blood that Rust does not call yet: `quota.rs`,
+  `progress.rs`, `sound_language.rs`, the disk governor (`download/ranged/disk.rs`),
+  the seam rules (`download/ranged/attempt.rs`, `download/assemble/seams.rs`)
 
 ### Phase 2 remaining — pure ports, one loop each
 
-- [x] DASH manifest rules (pure): `Piece`, `Lock`, `Medium`, `Track`, `Seam`,
-  `Indexed`, `Text`, `Plan`, `Plan.signature`, `playing_time`,
-  `iso_seconds`, `fill`, `byte_range`, `Fits`, `fits`, `joins`,
-  `live_window`, `heaviest`, `cut`, `keep_periods` -> `blood/edm-core/stream/dash.blood`
-  + `dash_tests.blood` (154 tests total); Rust `dash.rs`,
-  `dash/{codecs,periods,pieces}.rs` (XML reading, URL join, playlist
-  fetching and joining stay in Rust)
 - [~] Queue helpers: `Id`, `Entry`, `Hold`, `AddOptions`, `Connection`,
   queue names, show/edit/adopt/forget/recheck/list/persist/query/slots/waits
   -> `queue.blood` + `queue_tests.blood`; Rust `queue.rs`,
@@ -789,11 +563,6 @@ subprocesses and platform calls in Rust (or behind the ABI) until Phase 3.
   `queue/waits.rs`, `queue/slots.rs`
   (builds on ported `queue.blood` types `Hold`/`Slots`/`State`; timing + clock
   reads stay in Rust until Phase 3)
-- [x] Metalink rules: `is_metalink`, `local_name`, `rank_of`, `usable`,
-  `hash_from`, `strongest` -> `metalink.blood` + `metalink_tests.blood`;
-  Rust `metalink.rs` (XML reading stays in Rust)
-- [x] Saved file format numbers: `is_object`, `format_of` -> `saved.blood`
-  + `saved_tests.blood`; Rust `saved.rs` (JSON read/write stays in Rust)
 - [~] Engine config: `EngineConfig`, `check_chosen_root`, switches ->
   `engine_config.blood`; Rust `engine_config.rs`, `env.rs`
   (trust-file I/O and env reads stay in Rust until Phase 3)
@@ -802,7 +571,7 @@ subprocesses and platform calls in Rust (or behind the ABI) until Phase 3.
   `written_host` ported and tested; `lookalike_host`/`honest` need URL parsing
   and IDNA/Punycode, which stay in Rust until Phase 3)
 - [~] Click'n'Load payload rules -> `clicknload.blood`; Rust `clicknload.rs`
-  (pure `form_fields`/`links_in`/`key_of` can port; AES-128-CBC + base64 decrypt
+  (`key_of` is done; `form_fields` can port, `links_in` needs Rust's address reader; AES-128-CBC + base64 decrypt
   needs Blood crypto, which is pre-alpha, so stays in Rust until Phase 3)
 - [~] Page media extraction rules -> `pagemedia.blood`; Rust `pagemedia.rs`
   (connector RPC + tokio/reqwest/serde_json stay in Rust until Phase 3)
@@ -826,8 +595,6 @@ subprocesses and platform calls in Rust (or behind the ABI) until Phase 3.
 - [~] Platform program locations rules -> `platform.blood`; Rust
   `platform.rs`, `platform/programs.rs`
   (system program calls stay in Rust until Phase 3)
-- [x] WebDAV address rules -> `webdav.blood` + `webdav_tests.blood`;
-  Rust `webdav.rs` (`is_webdav`, `as_web`, `scheme_of`)
 - [~] FTP protocol rules: reply parsing, listing, target, session state ->
   `ftp.blood`; Rust `ftp.rs`, `ftp/{reply,listing,target,session}.rs`
   (`is_ftp`, `reply_code`, `epsv_port`, `pasv_port`, `number_in`, `parse_mlsd`,
@@ -880,12 +647,6 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 
 ### Phase 3 — C ABI and live downloader
 
-- [x] Extend the C ABI header: plan and pieces exports, error contract and
-  `edm_string_free` (abi.blood, docs/blood-migration.md section 2).
-  `edm_plan`, `edm_pieces`, `edm_plan_free`, `edm_string_free` exported and a
-  C header generated by `blood build --emit-header`. All buffers caller-owned;
-  the `EdmError` struct was dropped in favour of `(status, err_msg out-param)`
-  which is equivalent and simpler across the FFI.
 - [~] Export the download handle: `edm_download_new/start/pause/cancel/state/free`,
   progress callback on a worker thread, no lock held in callbacks.
   `state`/`settled`/`clearable` already exported; `new/start/pause/cancel` need
@@ -929,20 +690,15 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 - [~] Differential parity fixtures shared by Rust and Blood tests for each
   ported module: `scripts/blood-parity.sh` covers
   every rule Rust calls in Blood
-- [x] Keep `edm-connector`, `edm-media`, `edm-js`, `edm-torrent`,
-  `edm-connector-torrent`, `edm-connector-video` behind FFI until each has a
-  Blood replacement that passes parity
-- [x] Keep `edm-catcher`, `edm-safari`, `edm-protocol` (extension bytes)
-  untouched; same length-prefixed JSON native-messaging protocol
 
 ### Phase 6 — Desktop and Android UI
 
-- [~] Blood UI shell: `blood/edm-ui` draws the main window and the phone's cards
-  after the reference pictures, on sample rows; not joined to the engine
+- [~] Blood UI shell: `blood/edm-ui` draws the main window, joined to the engine, and
+  the phone's cards; what is left is tasks 18 to 31
 - [~] Wire GPUI layout to read Blood layout rules through the ABI (blocked on
   Phase 5 switch; needs human-qa run in a visible window after the change)
-- [~] Blood dialogs: Add URL modal, Scheduler, Options (General page) and About
-  drawn, answers in memory only; Properties works; what is left is tasks 18 to 31
+- [~] Blood dialogs: Add URL and Properties work; Scheduler, Options (General page)
+  and About are drawn, answers in memory only; what is left is tasks 18 to 31
 - [~] All 14 languages / localization strings in Blood (blocked on the
   dialog/UI wire-up)
 - [~] Blood menus, sheets, drawers and animations (blocked on the GPUI wire-up)
@@ -969,7 +725,7 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 
 ## Deletion roadmap (Rust -> Blood, one module at a time)
 
-Status legend: `[x]` Blood pure logic ported and tested; `[~]` partial; `[ ]` not started.
+`[ ]`: the Rust module is still there.
 Deletion rule: a Rust module is deleted only after (a) its Blood pure logic passes
 `blood test`/`check`/`lint`, (b) its FFI exports are added to `abi.blood` and a
 header is generated, (c) every Rust call site is switched to the FFI call, and
