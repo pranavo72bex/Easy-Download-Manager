@@ -161,7 +161,10 @@ calls in Rust (or behind the ABI) until Phase 3.
   + `saved_tests.blood`; Rust `saved.rs` (JSON read/write stays in Rust)
 - [ ] Engine config: `EngineConfig`, `check_chosen_root`, switches ->
   `engine_config.blood`; Rust `engine_config.rs`, `env.rs`
-- [ ] Lookalike and URL checks -> `lookalike.blood`; Rust `lookalike.rs`
+- [~] Lookalike and URL checks -> `lookalike.blood` + `lookalike_tests.blood`;
+  Rust `lookalike.rs` (`script_of`, `is_lookalike_latin`, `label_disguised`,
+  `written_host` ported and tested; `lookalike_host`/`honest` need URL parsing
+  and IDNA/Punycode, which stay in Rust until Phase 3)
 - [ ] Click'n'Load payload rules -> `clicknload.blood`; Rust `clicknload.rs`
 - [ ] Page media extraction rules -> `pagemedia.blood`; Rust `pagemedia.rs`
 - [ ] Codec preference: `prefer_h264` choice rule -> `prefer_h264.blood`; Rust

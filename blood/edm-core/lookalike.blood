@@ -1,0 +1,167 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A host name that looks like another: written in letters of another alphabet
+//! that look like Latin ones ("аpple.com" with a Cyrillic "а"), it reads as the
+//! site it copies. Such a host is shown in its `xn--` form, which cannot pass for
+//! the real one, as browsers do.
+//!
+//! Phase 2 port of the pure lookalike rules from
+//! `crates/edm-core/src/lookalike.rs`: `script_of`, `is_lookalike_latin`,
+//! `label_disguised` and `written_host`. IDNA/Punycode conversion of a disguised
+//! host (the `xn--` form) and full URL parsing stay with the Rust layer
+//! (`lookalike_host`, `honest`), so those entry points are not ported here.
+
+namespace edm.core.lookalike
+
+/// The alphabets a host's letters are told apart by.
+@derive(Copy, Eq) pub enum Script {
+    Latin
+    Cyrillic
+    Greek
+    Armenian
+    /// Digits, the hyphen, and every other alphabet: they neither disguise nor are disguised.
+    Other
+}
+
+/// The script of a code point `cp`.
+pub fn script_of(cp: u64) -> Script {
+    if (cp >= 0x41u64 && cp <= 0x5Au64) || (cp >= 0x61u64 && cp <= 0x7Au64)
+        || (cp >= 0xC0u64 && cp <= 0x24Fu64) || (cp >= 0x1E00u64 && cp <= 0x1EFFu64)
+    {
+        Script.Latin
+    } else if (cp >= 0x400u64 && cp <= 0x52Fu64) || (cp >= 0x1C80u64 && cp <= 0x1C8Fu64)
+        || (cp >= 0x2DE0u64 && cp <= 0x2DFFu64) || (cp >= 0xA640u64 && cp <= 0xA69Fu64)
+    {
+        Script.Cyrillic
+    } else if (cp >= 0x370u64 && cp <= 0x3FFu64) || (cp >= 0x1F00u64 && cp <= 0x1FFFu64) {
+        Script.Greek
+    } else if cp >= 0x530u64 && cp <= 0x58Fu64 {
+        Script.Armenian
+    } else {
+        Script.Other
+    }
+}
+
+/// Cyrillic and Greek letters that look like a Latin one, as code points.
+pub const LOOKS_LATIN: str = "\u{430}\u{435}\u{43e}\u{440}\u{441}\u{443}\u{445}\u{445}\u{456}\u{458}\u{455}\u{501}\u{51b}\u{51d}\u{4bb}\u{4cf}\u{44c}\u{432}\u{43a}\u{43c}\u{43d}\u{442}\u{410}\u{412}\u{415}\u{41a}\u{41c}\u{41d}\u{41e}\u{420}\u{421}\u{422}\u{423}\u{425}\u{406}\u{408}\u{405}\u{51c}\u{3b1}\u{3b2}\u{3b5}\u{3b9}\u{3ba}\u{3bd}\u{3bf}\u{3c1}\u{3c4}\u{3c5}\u{3c7}\u{3bf}\u{391}\u{392}\u{395}\u{396}\u{397}\u{399}\u{39a}\u{39c}\u{39d}\u{39f}\u{3a1}\u{3a4}\u{3a5}\u{3a7}";
+
+/// Whether a code point is one of the Latin-lookalike letters.
+pub fn is_lookalike_latin(cp: u64) -> bool {
+    for c in LOOKS_LATIN.chars() {
+        if c.to_u64() == cp {
+            return true
+        }
+    }
+    false
+}
+
+/// Whether one label of a host disguises itself, under a top-level domain in `tld_script`.
+pub fn label_disguised(label: str, tld_script: Script) -> bool {
+    let seen_cyr = false
+    let seen_gre = false
+    let seen_arm = false
+    let seen_lat = false
+    for c in label.chars() {
+        let s = script_of(c.to_u64())
+        if s == Script.Cyrillic {
+            seen_cyr = true
+        } else if s == Script.Greek {
+            seen_gre = true
+        } else if s == Script.Armenian {
+            seen_arm = true
+        } else if s == Script.Latin {
+            seen_lat = true
+        }
+    }
+    // Latin mixed with a lookalike alphabet.
+    if seen_lat && (seen_cyr || seen_gre || seen_arm) {
+        return true
+    }
+    // Wholly in one lookalike alphabet, every letter a Latin one's double, under a top-level
+    // domain of another alphabet.
+    let first = Script.Other
+    let have_first = false
+    let all_same = true
+    for c in label.chars() {
+        let s = script_of(c.to_u64())
+        if s == Script.Other {
+            continue
+        }
+        if !have_first {
+            first = s
+            have_first = true
+        } else if s != first {
+            all_same = false
+        }
+    }
+    if have_first && all_same && (first == Script.Cyrillic || first == Script.Greek)
+        && tld_script != first
+    {
+        for c in label.chars() {
+            let cp = c.to_u64()
+            if script_of(cp) == first && !is_lookalike_latin(cp) {
+                return false
+            }
+        }
+        return true
+    }
+    false
+}
+
+/// The host of `url` as written: after the scheme's `//` and any sign-in, before the port,
+/// the path, the query or the fragment.
+pub fn written_host(url: str) -> Option<str> {
+    let scheme_end = 0u64
+    let found = false
+    let i = 0u64
+    while i + 3 <= url.len() {
+        if url.byte(i) == 58 && url.byte(i + 1) == 47 && url.byte(i + 2) == 47 {
+            scheme_end = i + 3
+            found = true
+            break
+        }
+        i = i + 1
+    }
+    if !found {
+        return Option.None
+    }
+    // End of the authority: the first of / ? // after the scheme, measured in url.
+    let j = scheme_end
+    while j < url.len() {
+        let b = url.byte(j)
+        if b == 47 || b == 63 || b == 35 {
+            break
+        }
+        j = j + 1
+    }
+    let authority_end = j
+    // Drop any userinfo (`user@host`): keep what is after the last `@`.
+    let host_start = scheme_end
+    let k = scheme_end
+    while k < authority_end {
+        if url.byte(k) == 64 {
+            host_start = k + 1
+        }
+        k = k + 1
+    }
+    // Drop an optional port (`host:port`): keep what is before the last `:`. An IPv6
+    // address in brackets keeps its brackets (and its port).
+    let colon_pos = authority_end
+    if host_start < authority_end && url.byte(host_start) != 91 {
+        let mm = host_start
+        while mm < authority_end {
+            if url.byte(mm) == 58 {
+                colon_pos = mm
+            }
+            mm = mm + 1
+        }
+    }
+    let host_end = colon_pos
+    if host_start >= host_end {
+        return Option.None
+    }
+    Option.Some(url[host_start..host_end].clone())
+}

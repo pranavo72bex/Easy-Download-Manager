@@ -442,6 +442,16 @@ files. It does not:
   blood test` (161 passed), `blood check` (ok), `blood lint` (0 findings). No
   Rust crate, extension file or baseline was changed.
 
+- 2026-12-28, Rust-to-Blood migration Phase 2 (lookalike rules): added
+  `blood/edm-core/lookalike.blood` (`Script`, `script_of`,
+  `is_lookalike_latin`, `label_disguised`, `written_host`) and
+  `lookalike_tests.blood` ported from `lookalike.rs`. IDNA/Punycode `xn--`
+  conversion and full URL parsing (`lookalike_host`, `honest`) need the Rust
+  `url` crate, so they stay in Rust until Phase 3; only the pure rules are
+  ported here. Checked: `cd blood/edm-core && blood test` (185 passed),
+  `blood check` (ok), `blood lint` (0 findings). Marked lookalike `[~]` in
+  `docs/gaps.md`. No Rust crate, extension file or baseline was changed.
+
 - 2026-12-28, Rust-to-Blood migration Phase 2 (WebDAV rules): added
   `blood/edm-core/webdav.blood` (`is_webdav`, `as_web`, `scheme_of`) and
   `webdav_tests.blood` ported from `webdav.rs` (`dav://`, `davs://`,

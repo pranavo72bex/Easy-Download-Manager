@@ -355,6 +355,10 @@ Phase 2 core files added:
   (`webdav://`, `davs://`, `dav://`, `webdavs://` over `http://`/`https://`)
   with `webdav_tests.blood` ported from `webdav.rs`. Fully self-contained,
   no external deps.
+- `blood/edm-core/lookalike.blood`: `Script`, `script_of`, `is_lookalike_latin`,
+  `label_disguised` and `written_host` with `lookalike_tests.blood` ported from
+  `lookalike.rs`. The IDNA/Punycode `xn--` conversion and full URL parsing
+  (`lookalike_host`, `honest`) stay with the Rust layer until Phase 3.
 - `blood/edm-core/queue.blood`: `Row`, `AddOptions`, `MAIN_QUEUE`,
   `RECHECK_QUEUE`, `Hold`, `ALL`, `queue_names`, `adopted`, `delete_due_in`,
   `forgettable`, `moved_to`, `differs`, `has_sign_in`, `shown_url`, `redacted`,
@@ -378,7 +382,7 @@ UI shell added:
 - `blood/edm-ui/edm/ui/main_tests.blood`: frame draw, layout numbers, place
   selection, download selection, entry fields, empty state.
 
-Expected: 180 core tests + 3 UI tests passed, check ok, 0 lint findings.
+Expected: 185 core tests + 3 UI tests passed, check ok, 0 lint findings.
 
 ## 4. Parity checks and benchmark verification
 
