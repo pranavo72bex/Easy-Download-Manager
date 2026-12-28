@@ -62,9 +62,17 @@ fn event_from_kind(k: u32, reason: [u8]) -> edm.core.state.Event {
     }
 }
 
-/// Applies one event to a state.
+/// The highest state and event numbers the ABI knows.
+const LAST_STATE: u32 = 5
+const LAST_EVENT: u32 = 9
+
+/// Applies one event to a state. A number this version does not know changes
+/// nothing: read as "queued" or "start", it would restart a finished row.
 @export("edm_state_apply")
 pub fn state_apply(state: u32, event: u32, reason: [u8]) -> u32 {
+    if state > LAST_STATE || event > LAST_EVENT {
+        return state
+    }
     let s = state_from_kind(state)
     let e = event_from_kind(event, reason)
     state_to_kind(edm.core.state.apply(s, e))
@@ -172,99 +180,14 @@ pub const FLAG_RESUMABLE: u32 = 1
 /// `flags` bit 1: the content length is known.
 pub const FLAG_SIZE_KNOWN: u32 = 2
 
-/// One untouched range `[start, end]`.
-fn one(start: u64, end: u64) -> Vec<EdmSegment> {
-    let out = Vec.new<EdmSegment>()
-    out.push(EdmSegment {
-        struct_size: std.mem.size_of<EdmSegment>().to_u32()
-        start
-        end
-        done: 0
-    })
-    out
+/// The size a request names, or `None` where it is not known.
+fn size_of_request(req: EdmPlanRequest) -> Option<u64> {
+    if (req.flags & FLAG_SIZE_KNOWN) != 0 { .Some(req.size) } else { .None }
 }
 
-/// Cuts `size` bytes into exactly `count` contiguous ranges.
-fn ranges(size: u64, count: u64) -> Vec<EdmSegment> {
-    let each = size / count
-    let out = Vec.new<EdmSegment>()
-    let start = 0u64
-    let i = 0u64
-    while i < count {
-        let end = if i == count - 1 { size - 1 } else { start + each - 1 }
-        out.push(EdmSegment {
-            struct_size: std.mem.size_of<EdmSegment>().to_u32()
-            start
-            end
-            done: 0
-        })
-        start = end + 1
-        i = i + 1
-    }
-    out
-}
-
-/// Port of `plan`: cuts a file into at most `connections` ranges.
-fn plan_segments(req: EdmPlanRequest) -> Vec<EdmSegment> {
-    let size_known = (req.flags & FLAG_SIZE_KNOWN) != 0
-    let resumable = (req.flags & FLAG_RESUMABLE) != 0
-    if !size_known {
-        return one(0, std.u64.MAX)
-    }
-    let length = req.size
-    if length == 0 {
-        return one(0, 0)
-    }
-    if !resumable {
-        return one(0, length - 1)
-    }
-    let wanted = std.num.clamp(req.connections, 1u64, edm.core.plan.MAX_CONNECTIONS)
-    let by_size = length / edm.core.plan.MIN_SEGMENT
-    let allowed = if by_size < 1 { 1u64 } else { by_size }
-    let count = std.num.min(wanted, allowed)
-    ranges(length, count)
-}
-
-/// Port of `pieces`: cuts a file into `PIECES_PER_CONNECTION` pieces each.
-fn pieces_segments(req: EdmPlanRequest) -> Vec<EdmSegment> {
-    let size_known = (req.flags & FLAG_SIZE_KNOWN) != 0
-    let resumable = (req.flags & FLAG_RESUMABLE) != 0
-    if !size_known {
-        return one(0, std.u64.MAX)
-    }
-    let length = req.size
-    if length == 0 {
-        return one(0, 0)
-    }
-    let wanted = std.num.clamp(req.connections, 1u64, edm.core.plan.MAX_CONNECTIONS)
-    let by_size_raw = length / edm.core.plan.MIN_SEGMENT
-    let by_size = if by_size_raw < 1 { 1u64 } else { by_size_raw }
-    if !resumable || std.num.min(wanted, by_size) <= 1 {
-        return ranges(length, 1)
-    }
-    let wanted_pieces = wanted * edm.core.plan.PIECES_PER_CONNECTION
-    let count = std.num.min(std.num.min(wanted_pieces, edm.core.plan.MAX_PIECES), by_size)
-    ranges(length, count)
-}
-
-/// Writes `segs` into the caller's `segments` buffer. Returns how many were
-/// written, or `EDM_ERR_NO_MEMORY` if the buffer is too small.
-fn write_segments(
-    segs: Vec<EdmSegment>,
-    mut segments: [EdmSegment],
-    mut out_count: u64,
-) -> EdmStatus {
-    let need = segs.len()
-    if need > segments.len() {
-        return EdmStatus.EDM_ERR_NO_MEMORY
-    }
-    let i = 0u64
-    while i < need {
-        segments[i] = segs[i]
-        i = i + 1
-    }
-    out_count = need
-    EdmStatus.EDM_OK
+/// Whether a request's download may be resumed.
+fn is_resumable(req: EdmPlanRequest) -> bool {
+    (req.flags & FLAG_RESUMABLE) != 0
 }
 
 /// Copies `text` into the caller's `err_msg` buffer, NUL-terminated, and
@@ -290,9 +213,52 @@ fn set_error(
     EdmStatus.EDM_OK
 }
 
-/// Cuts a file into ranges. `segments` is caller-owned storage with at least
-/// as many slots as the plan needs; `out_count` receives how many were
-/// written. On failure `err_msg` receives a NUL-terminated message.
+/// Checks the request and the buffer, before anything is planned.
+fn check_request(
+    req: EdmPlanRequest,
+    slots: u64,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    if req.struct_size.to_u64() < std.mem.size_of<EdmPlanRequest>() {
+        let _ = set_error("plan request struct_size is too small", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_INVALID_ARGUMENT
+    }
+    if slots == 0 {
+        let _ = set_error("segment buffer is empty", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_INVALID_ARGUMENT
+    }
+    EdmStatus.EDM_OK
+}
+
+/// Writes `segs` into the caller's `segments`. `out_count` receives how many
+/// slots the plan needs, also when the buffer is too small for them.
+fn write_segments(
+    segs: Vec<edm.core.plan.Segment>,
+    mut segments: [EdmSegment],
+    mut out_count: u64,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    out_count = segs.len()
+    if segs.len() > segments.len() {
+        let _ = set_error("segment buffer is too small", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_NO_MEMORY
+    }
+    for i in 0..segs.len() {
+        segments[i] = EdmSegment {
+            struct_size: std.mem.size_of<EdmSegment>().to_u32()
+            start: segs[i].start
+            end: segs[i].end
+            done: segs[i].done
+        }
+    }
+    EdmStatus.EDM_OK
+}
+
+/// Cuts a file into ranges. `segments` is caller-owned storage;
+/// `MAX_CONNECTIONS` slots always suffice. On failure `err_msg` receives a
+/// NUL-terminated message.
 @export("edm_plan")
 pub fn edm_plan(
     req: EdmPlanRequest,
@@ -301,21 +267,16 @@ pub fn edm_plan(
     mut err_msg: [u8],
     mut out_len: u64,
 ) -> EdmStatus {
-    if segments.len() == 0 {
-        let _ = set_error("plan buffer is empty", mut err_msg, mut out_len)
-        return EdmStatus.EDM_ERR_INVALID_ARGUMENT
+    let status = check_request(req, segments.len(), mut err_msg, mut out_len)
+    if status != EdmStatus.EDM_OK {
+        return status
     }
-    let segs = plan_segments(req)
-    if segs.len() > segments.len() {
-        let _ = set_error("plan buffer too small", mut err_msg, mut out_len)
-        return EdmStatus.EDM_ERR_NO_MEMORY
-    }
-    let _ = write_segments(segs, mut segments, mut out_count)
-    EdmStatus.EDM_OK
+    let segs = edm.core.plan.plan(size_of_request(req), req.connections, is_resumable(req))
+    write_segments(segs, mut segments, mut out_count, mut err_msg, mut out_len)
 }
 
 /// Cuts a file into pieces (finer ranges for work-stealing). Same shape as
-/// [`edm_plan`].
+/// [`edm_plan`]; `MAX_PIECES` slots always suffice.
 @export("edm_pieces")
 pub fn edm_pieces(
     req: EdmPlanRequest,
@@ -324,17 +285,12 @@ pub fn edm_pieces(
     mut err_msg: [u8],
     mut out_len: u64,
 ) -> EdmStatus {
-    if segments.len() == 0 {
-        let _ = set_error("pieces buffer is empty", mut err_msg, mut out_len)
-        return EdmStatus.EDM_ERR_INVALID_ARGUMENT
+    let status = check_request(req, segments.len(), mut err_msg, mut out_len)
+    if status != EdmStatus.EDM_OK {
+        return status
     }
-    let segs = pieces_segments(req)
-    if segs.len() > segments.len() {
-        let _ = set_error("pieces buffer too small", mut err_msg, mut out_len)
-        return EdmStatus.EDM_ERR_NO_MEMORY
-    }
-    let _ = write_segments(segs, mut segments, mut out_count)
-    EdmStatus.EDM_OK
+    let segs = edm.core.plan.pieces(size_of_request(req), req.connections, is_resumable(req))
+    write_segments(segs, mut segments, mut out_count, mut err_msg, mut out_len)
 }
 
 /// Frees a plan previously handed out by the core. In this release every

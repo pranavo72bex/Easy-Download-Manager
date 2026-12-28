@@ -70,9 +70,9 @@ test "finish maps errors to paused cancelled or failed" {
     assert edm.core.state.apply(edm.core.state.State.Running, other) == edm.core.state.State.Failed("disk full")
 }
 
-test "shutdown puts running and paused rows back in line" {
+test "shutdown puts a running row back in line and leaves a paused one" {
     assert edm.core.state.shutdown(edm.core.state.State.Running) == edm.core.state.State.Queued
-    assert edm.core.state.shutdown(edm.core.state.State.Paused) == edm.core.state.State.Queued
+    assert edm.core.state.shutdown(edm.core.state.State.Paused) == edm.core.state.State.Paused
     assert edm.core.state.shutdown(edm.core.state.State.Completed) == edm.core.state.State.Completed
     assert edm.core.state.shutdown(edm.core.state.State.Failed("x")) == edm.core.state.State.Failed("x")
     assert edm.core.state.shutdown(edm.core.state.State.Cancelled) == edm.core.state.State.Cancelled

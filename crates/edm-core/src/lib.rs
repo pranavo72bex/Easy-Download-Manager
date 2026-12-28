@@ -107,6 +107,9 @@ pub mod paths;
 
 mod plan;
 
+#[cfg(all(test, unix))]
+mod blood_parity;
+
 mod probe;
 
 mod progress;

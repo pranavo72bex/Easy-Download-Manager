@@ -142,7 +142,7 @@ calls in Rust (or behind the ABI) until Phase 3.
 - [x] DASH manifest rules (pure): `Piece`, `Lock`, `Medium`, `Track`, `Seam`,
   `Indexed`, `Text`, `Plan`, `Plan.signature`, `playing_time`,
   `iso_seconds`, `fill`, `byte_range`, `Fits`, `fits`, `joins`,
-  `live_window`, `heaviest`, `cut`, `keep_periods` -> `blood/edm-core/dash.blood`
+  `live_window`, `heaviest`, `cut`, `keep_periods` -> `blood/edm-core/stream/dash.blood`
   + `dash_tests.blood` (154 tests total); Rust `dash.rs`,
   `dash/{codecs,periods,pieces}.rs` (XML reading, URL join, playlist
   fetching and joining stay in Rust)
@@ -258,17 +258,19 @@ behind the ABI while only the pure plan/state/ledger rules cross the boundary.
 - [~] Export the download handle: `edm_download_new/start/pause/cancel/state/free`,
   progress callback on a worker thread, no lock held in callbacks.
   `state`/`settled`/`clearable` already exported; `new/start/pause/cancel` need
-  an HTTP client + sockets which Blood 0.0.25 lacks (raw TCP only via
-  `std.sys.Net`), so they stay in Rust behind the ABI until Phase 3+.
+  the downloader itself, whose network side waits for the TLS decision in
+  `docs/blood-migration.md`, so they stay in Rust behind the ABI until Phase 3+.
 - [~] One ranged HTTP download in Blood behind the ABI; compare files and
-  ledgers with the Rust path. Blocked: Blood 0.0.25 has no HTTP client or TLS.
+  ledgers with the Rust path. Waits for a decision: Blood's TLS
+  is unaudited (`docs/blood-migration.md`, Phase 3).
 - [~] Multi-connection adaptive scaling (up to 16 connections, add only while
   throughput improves) and work stealing (split and take half of the slowest
   part). Pure math ported (`plan`/`pieces`/`Segment`); live scheduling needs
   the HTTP downloader.
 - [~] Single-connection fallback for servers without byte-range support.
 - [~] Proxy support (HTTP and SOCKS5), auth credentials and cookies through
-  the Blood path. Blocked: no HTTP client / TLS / SOCKS in Blood 0.0.25.
+  the Blood path. Blocked: no proxy or SOCKS found in
+  Blood 0.0.25's packages, and its TLS is unaudited.
 - [~] Resume after crash: ledger writes and seam verification wired. Ledger
   rules ported (`ledger.blood`); live resume needs the HTTP downloader.
 - [~] SHA-256 verification in the Blood path (manual and auto). Blocked: no

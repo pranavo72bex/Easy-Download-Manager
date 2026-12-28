@@ -88,7 +88,7 @@ pub enum Event {
     FinishOk
     /// The download ended with an error.
     FinishFailed(Failure)
-    /// EDM is closing: a running or paused row goes back in line.
+    /// EDM is closing: a running row goes back in line.
     ShutDown
     /// A saved queue was read at start: a running or queued row is paused.
     Adopt
@@ -140,13 +140,10 @@ pub fn finish_failed(failure: Failure) -> State {
     }
 }
 
-/// The state after EDM closes: running and paused rows go back in line.
+/// The state after EDM closes: a running row goes back in line. A paused row
+/// stays paused, or the next start would undo the person's pause.
 pub fn shutdown(state: State) -> State {
-    match state {
-        .Running => State.Queued,
-        .Paused => State.Queued,
-        _ => state,
-    }
+    if state is .Running { State.Queued } else { state }
 }
 
 /// The state after a saved queue is adopted: running and queued rows pause.

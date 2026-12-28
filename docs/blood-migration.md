@@ -54,7 +54,7 @@ Order of work:
 
 ## UI migration status
 
-The pure layout numbers and rules are in `blood/edm-core/layout.blood`, with
+The pure layout numbers and rules are in `blood/edm-core/layout/layout.blood`, with
 tests taken from the Rust GPUI tests. A new Blood UI package, `blood/edm-ui`,
 now draws the main window (title bar, places sidebar, downloads table header
 and status bar) with `pkg/ui`, using those same layout numbers, and ships
@@ -173,6 +173,10 @@ Rules:
 - Output buffers are caller-owned: the shell provides `segments` and
   `err_msg` storage and reads `out_count`/`out_len`. Nothing is allocated
   by Blood, so `edm_plan_free` is a no-op in this release.
+- `EDM_ERR_INVALID_ARGUMENT`: the request's `struct_size` is smaller than
+  `EdmPlanRequest`, or there are no slots. `EDM_ERR_NO_MEMORY`: too few slots,
+  and `out_count` says how many are needed. 64 slots always suffice for
+  `edm_plan`, 128 for `edm_pieces`.
 - No pointer from a request is retained after the call returns.
 
 ### Download states and events
@@ -203,21 +207,20 @@ typedef enum EdmEventKind {
     EDM_EVENT_ADOPT = 9,
 } EdmEventKind;
 
-typedef struct EdmState {
-    uint32_t struct_size;
-    EdmStateKind kind;
-    const char *reason; // UTF-8, null unless kind == EDM_STATE_FAILED
-} EdmState;
-
-EdmStateKind edm_state_apply(EdmStateKind state, EdmEventKind event,
-                             const char *reason);
-int32_t edm_state_settled(EdmStateKind state);
-int32_t edm_state_clearable(EdmStateKind state);
+uint32_t edm_state_apply(uint32_t state, uint32_t event,
+                         const uint8_t *reason, size_t reason_len);
+uint32_t edm_state_settled(uint32_t state);
+uint32_t edm_state_clearable(uint32_t state);
 ```
 
+`reason` is UTF-8 and read only for `EDM_EVENT_FINISH_FAILED`: `paused` and
+`cancelled` give those states, anything else gives failed. The shell keeps the
+failure's words beside the state.
+
 State rules stay identical to Rust: settled rows ignore pause and cancel;
-retry acts only on failed; resume only on paused; shutdown maps running and
-paused to queued; adopt maps running and queued to paused; finish-failed
+retry acts only on failed; resume only on paused; shutdown maps running to
+queued and leaves a paused row paused; a state or event number the core does
+not know changes nothing; adopt maps running and queued to paused; finish-failed
 keeps paused and cancelled separate and puts other errors into failed.
 
 ### Progress callbacks
@@ -275,19 +278,33 @@ functions ship.
 
 ## 3. Phase 1 Blood implementation
 
+Folders follow [bloodshot](https://github.com/anomalyco/bloodshot): one folder
+per domain, each test file beside its source. Namespaces stay flat
+(`edm.core.plan`), so moving a file changes no caller.
+
+| Folder | Holds |
+|---|---|
+| `abi/` | the C exports, and nothing that decides |
+| `transfer/` | plan, plan record, ledger, seam, disk, progress, retry |
+| `queue/` | state, queue, schedule, quota, saved rows |
+| `net/` | probe, FTP, WebDAV, metalink, lookalike rules |
+| `files/` | names, paths, categories, checksum, disguise, mark of the web |
+| `stream/` | HLS, DASH, sound language |
+| `layout/` | the window's layout numbers |
+
 Files:
 
 - `blood/edm-core/package.blood`: Blood package `edm_core`.
-- `blood/edm-core/plan.blood`: port of `Segment`, `MIN_SEGMENT`,
+- `blood/edm-core/transfer/plan.blood`: port of `Segment`, `MIN_SEGMENT`,
   `MAX_CONNECTIONS`, `slices_for`, `plan`, `ranges`, `PIECES_PER_CONNECTION`,
   `MAX_PIECES`, `pieces`.
-- `blood/edm-core/plan_tests.blood`: tests ported from
+- `blood/edm-core/transfer/plan_tests.blood`: tests ported from
   `crates/edm-core/src/plan/tests.rs`, plus clamp, span overflow and pieces
   cap tests.
-- `blood/edm-core/state.blood`: port of `queue::State`, `settled`,
+- `blood/edm-core/queue/state.blood`: port of `queue::State`, `settled`,
   `clearable`, and pure transitions for start, start-now, pause, resume,
   retry, cancel, finish, shutdown and adopt.
-- `blood/edm-core/state_tests.blood`: state and transition unit tests.
+- `blood/edm-core/queue/state_tests.blood`: state and transition unit tests.
 
 Run (after the Phase 2 and layout files are included):
 
@@ -301,73 +318,73 @@ blood lint
 
 Phase 2 core files added:
 
-- `blood/edm-core/plan_record.blood`: `Recorded`, `covers_once` and
+- `blood/edm-core/transfer/plan_record.blood`: `Recorded`, `covers_once` and
   `Recorded.segments`, ported from `plan.rs`.
-- `blood/edm-core/unwritten.blood`: `left_unwritten`, ported from
+- `blood/edm-core/transfer/unwritten.blood`: `left_unwritten`, ported from
   `download/unwritten.rs`.
-- `blood/edm-core/disk.blood`: `Sample`, `Try` and `Governor` from
+- `blood/edm-core/transfer/disk.blood`: `Sample`, `Try` and `Governor` from
   `download/ranged/disk.rs`, with the same window-by-window writer limit rule.
-- `blood/edm-core/ledger.blood`: `WIDTH`, `encode`, `decode`, `index_text`,
+- `blood/edm-core/transfer/ledger.blood`: `WIDTH`, `encode`, `decode`, `index_text`,
   `ledger_path`, `synced_path`, `put`, `read_ledger`, `mark_synced`,
   `read_synced` (range ledger text format and file I/O over `std.sys.Fs`),
   ported from `download/files.rs`.
-- `blood/edm-core/abi.blood`: C ABI exports (`edm_state_apply`, `edm_state_settled`,
+- `blood/edm-core/abi/abi.blood`: C ABI exports (`edm_state_apply`, `edm_state_settled`,
   `edm_state_clearable`, layout constants, `edm_ledger_width`) behind `@export`,
   with a generated header; builds as `cdylib`.
-- `blood/edm-core/quota.blood`: `Allowance`, `Meter`, `STALE_AHEAD_MS` (quota meter) ported from `quota.rs`.
-- `blood/edm-core/category.blood`: `Category`, `classify`, `by_name`, `Custom::takes`, `one_folder`, `portable_folder`, `host_of`, `Categories` ported from `category.rs`.
-- `blood/edm-core/probe.blood`: `mime_essence`, `reserved_on_windows` ported from `probe.rs`.
-- `blood/edm-core/sound_language.blood`: `normalize` ported from `sound_language.rs`.
-- `blood/edm-core/schedule.blood`: `Schedule`, `is_time`, `minutes`, `open_at`, `open_now`, `once_over`, `minutes_until_next_start`, `days_from_ce`, `ymd_hm` ported from `schedule.rs`.
-- `blood/edm-core/retry.blood`: `backoff` (ms), `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS` ported from `retry.rs`.
-- `blood/edm-core/naming.blood`: `is_meaningless`, `title_name`, `choose`, `last_path_segment` ported from `naming.rs`.
-- `blood/edm-core/progress.blood`: `Progress`, `Meter`, `WEIGHT`, `fraction` ported from `progress.rs`.
-- `blood/edm-core/seam.blood`: `RESUME_CHECK`, `LEAD_BYTES`, `SEAM_WINDOW`,
+- `blood/edm-core/queue/quota.blood`: `Allowance`, `Meter`, `STALE_AHEAD_MS` (quota meter) ported from `quota.rs`.
+- `blood/edm-core/files/category.blood`: `Category`, `classify`, `by_name`, `Custom::takes`, `one_folder`, `portable_folder`, `host_of`, `Categories` ported from `category.rs`.
+- `blood/edm-core/net/probe.blood`: `mime_essence`, `reserved_on_windows` ported from `probe.rs`.
+- `blood/edm-core/stream/sound_language.blood`: `normalize` ported from `sound_language.rs`.
+- `blood/edm-core/queue/schedule.blood`: `Schedule`, `is_time`, `minutes`, `open_at`, `open_now`, `once_over`, `minutes_until_next_start`, `days_from_ce`, `ymd_hm` ported from `schedule.rs`.
+- `blood/edm-core/transfer/retry.blood`: `backoff` (ms), `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS` ported from `retry.rs`.
+- `blood/edm-core/files/naming.blood`: `is_meaningless`, `title_name`, `choose`, `last_path_segment` ported from `naming.rs`.
+- `blood/edm-core/transfer/progress.blood`: `Progress`, `Meter`, `WEIGHT`, `fraction` ported from `progress.rs`.
+- `blood/edm-core/transfer/seam.blood`: `RESUME_CHECK`, `LEAD_BYTES`, `SEAM_WINDOW`,
   `Join`, `Resume`, `Answer`, `Look`, `check_span`, `join_point`,
   `probe_allowed`, `seam_span`, `end_span`, `look`, `refused` (join-boundary
   verification and seam verdicts), ported from `download/ranged/attempt.rs`
   and `download/assemble/seams.rs`.
 - Sibling `*_tests.blood` files for each, ported from the Rust tests.
-- `blood/edm-core/checksum.blood`: `Algorithm`, `from_digest_length`,
+- `blood/edm-core/files/checksum.blood`: `Algorithm`, `from_digest_length`,
   `strength`, `Checksum`, `BESIDE`, `LISTS`, `parse`, `listed_for`,
   `header_digest`, `from_headers` and `*_tests` ported from
   `crates/edm-core/src/checksum.rs` (hashing the file stays in Rust).
-- `blood/edm-core/disguise.blood`: `program_in`, `disguised` and tests
+- `blood/edm-core/files/disguise.blood`: `program_in`, `disguised` and tests
   ported from `disguise.rs` (reading the file's head stays in Rust).
-- `blood/edm-core/motw.blood`: `zone_text`, `quarantine_text` and tests
+- `blood/edm-core/files/motw.blood`: `zone_text`, `quarantine_text` and tests
   ported from `motw.rs` (writing the stream or attribute stays in Rust).
-- `blood/edm-core/family.blood`: `same_family`, `same_path` and tests
+- `blood/edm-core/files/family.blood`: `same_family`, `same_path` and tests
   ported from `queue/family.rs`.
-- `blood/edm-core/paths.blood`: disk names and path helpers `journal`,
+- `blood/edm-core/files/paths.blood`: disk names and path helpers `journal`,
   `secrets`, `quota`, `recheck_at`, `unreadable`, with tests ported from
   `paths.rs` (moving or deleting folders stays in Rust).
-- `blood/edm-core/stream.blood`: `Kind`, `Quality`, `Key`, `Variant`,
+- `blood/edm-core/stream/stream.blood`: `Kind`, `Quality`, `Key`, `Variant`,
   `PROTECTED`, `kind_of`, `attributes`, `attribute`, `container_of_head`,
   `is_live`, `target_duration`, `protected_key`, `iv_for`, `speaks`,
   `picture_only`, `audio_uri`, `ungrouped_audio_uri`, `beyond_dm`, `pick`
   with tests ported from `stream.rs`, `stream/master.rs`,
   `stream/tags.rs` and `stream/reddit_tests.rs` (address join, playlist
   parsing and decryption stay in Rust).
-- `blood/edm-core/dash.blood`: `Piece`, `Lock`, `Medium`, `Track`, `Seam`,
+- `blood/edm-core/stream/dash.blood`: `Piece`, `Lock`, `Medium`, `Track`, `Seam`,
   `Indexed`, `Text`, `Plan`, `Plan.signature`, `playing_time`,
   `iso_seconds`, `fill`, `byte_range`, `Fits`, `fits`, `joins`,
   `live_window`, `heaviest`, `cut`, `keep_periods` with tests ported from
   `dash.rs`, `dash/codecs.rs`, `dash/periods.rs` and `dash/pieces.rs`
   (XML reading, URL join and DASH downloading stay in Rust).
-- `blood/edm-core/saved.blood`: `is_object`, `format_of` with tests ported
+- `blood/edm-core/queue/saved.blood`: `is_object`, `format_of` with tests ported
   from `saved.rs` (JSON read and write stay in Rust).
-- `blood/edm-core/metalink.blood`: `is_metalink`, `local_name`, `rank_of`,
+- `blood/edm-core/net/metalink.blood`: `is_metalink`, `local_name`, `rank_of`,
   `usable`, `hash_from`, `strongest` with tests ported from `metalink.rs`
   (XML reading stays in Rust).
-- `blood/edm-core/webdav.blood`: `is_webdav`, `as_web` and `scheme_of`
+- `blood/edm-core/net/webdav.blood`: `is_webdav`, `as_web` and `scheme_of`
   (`webdav://`, `davs://`, `dav://`, `webdavs://` over `http://`/`https://`)
   with `webdav_tests.blood` ported from `webdav.rs`. Fully self-contained,
   no external deps.
-- `blood/edm-core/lookalike.blood`: `Script`, `script_of`, `is_lookalike_latin`,
+- `blood/edm-core/net/lookalike.blood`: `Script`, `script_of`, `is_lookalike_latin`,
   `label_disguised` and `written_host` with `lookalike_tests.blood` ported from
   `lookalike.rs`. The IDNA/Punycode `xn--` conversion and full URL parsing
   (`lookalike_host`, `honest`) stay with the Rust layer until Phase 3.
-- `blood/edm-core/queue.blood`: `Row`, `AddOptions`, `MAIN_QUEUE`,
+- `blood/edm-core/queue/queue.blood`: `Row`, `AddOptions`, `MAIN_QUEUE`,
   `RECHECK_QUEUE`, `Hold`, `ALL`, `queue_names`, `adopted`, `delete_due_in`,
   `forgettable`, `moved_to`, `differs`, `has_sign_in`, `shown_url`, `redacted`,
   `apply_options`, `base_of` and `web_scheme` with `queue_tests.blood` ported
@@ -380,7 +397,7 @@ Phase 2 core files added:
 
 UI layout file added:
 
-- `blood/edm-core/layout.blood` and `layout_tests.blood`.
+- `blood/edm-core/layout/layout.blood` and `layout_tests.blood`.
 
 UI shell added:
 
@@ -401,29 +418,23 @@ are marked `[~]` in `docs/gaps.md`: their pure logic can port, but file I/O,
 sockets, platform calls, crypto (SHA-256/AES/base64/IDNA) and `static` globals
 stay in Rust behind the C ABI until Phase 3.
 
-Blood 0.0.25 provides `std.sys.Fs` (file I/O, already used by `ledger.blood`)
-and `std.sys.Net` (raw TCP listen/accept/recv/send), but has **no HTTP client,
-no TLS, and no crypto**. Phase 3's ranged HTTP downloader therefore cannot be
-ported faithfully until Blood gains HTTP/TLS/crypto, or until those stay in Rust
-behind the ABI while only the pure plan/state/ledger rules cross the boundary.
+What Phase 3 can use of Blood 0.0.25 is under "Phase 3 — capability boundary".
 
 ## 4. Parity checks and benchmark verification
 
 ### Differential parity before wiring
 
-Before Phase 2 exports are used, run a differential check between Rust and
-Blood on the same inputs:
+```sh
+./scripts/blood-parity.sh
+```
 
-1. Add a small Rust test helper that prints `(size, connections, resumable)`
-   and the planned `(start, end)` pairs, plus state transitions, as JSON.
-2. Add a Blood test or small binary that reads the same cases and prints the
-   same JSON.
-3. Compare outputs for boundary sizes: `0`, `MIN_SEGMENT - 1`, `MIN_SEGMENT`,
-   `20 MB`, exact multiples, remainders, `u64::MAX` unknown size, and
-   `connections` values `0`, `1`, `8`, `64`, `1000`.
-4. Feed the existing Rust tests and the new Blood tests from the same shared
-   fixture table (`shared/naming-cases.json` is the pattern) so both sides
-   cannot drift.
+It builds the C library and has `crates/edm-core/src/blood_parity.rs` compare
+its `edm_plan`, `edm_pieces`, `edm_state_settled` and `edm_state_clearable`
+answers with this crate's own, over sizes around every boundary (0, one
+`MIN_SEGMENT`, 20 MB, the piece cap, `u64::MAX`, unknown), 0 to 65 connections
+and beyond, resumable and not. State transitions have no single Rust function
+to compare with (they live in `queue/actions.rs`, `adopt.rs` and `runner.rs`),
+so `queue/state_tests.blood` alone covers them.
 
 ### Benchmark suite
 
@@ -481,15 +492,21 @@ Never edit `bench/reference-a-baseline.json`; it is hash-pinned in
 
 ## Phase 3 — capability boundary (Blood 0.0.25)
 
-The C ABI plan/pieces exports are complete (`edm_plan`, `edm_pieces`,
-`edm_plan_free`, `edm_string_free`; header generated by
-`blood build --emit-header`). The live downloader is **not** yet ported to
-Blood: Blood 0.0.25 provides `std.sys.Fs` (file I/O) and raw `std.sys.Net` TCP
-(listen/accept/recv/send), but has **no HTTP client, no TLS, and no crypto**
-(SHA-256/AES/base64/IDNA). Until Blood gains HTTP/TLS/crypto, the ranged
-HTTP downloader, multi-connection scaling, proxies, resume verification and
-SHA-256 verification stay in Rust behind the ABI. Only the pure plan/state/
-ledger rules cross the boundary.
+The C ABI plan/pieces exports are complete (`edm_plan`, `edm_pieces`; header
+generated by `blood build --emit-header`). The live downloader is not ported.
+
+Blood 0.0.25 does ship what it needs: an HTTP client with streamed bodies
+(`pkg/http`), TLS (`pkg/tls`) and SHA-256 (`std.crypto.Sha256`). An earlier
+version of this page said it did not. What stands in the way:
+
+- Blood's README calls its cryptography and TLS unaudited: "Do not use them in
+  production". Moving HTTPS there would lower EDM's security.
+- The package index shows no HTTP proxy or SOCKS support, which EDM has.
+- None of it has been tried with EDM: ranges, redirects, speed and memory are
+  unmeasured.
+
+So sockets, TLS and proxies stay in Rust, which hands bytes to the Blood core,
+until the maintainer decides otherwise (question 1 below).
 
 ## 5. Open questions for review
 
@@ -501,13 +518,13 @@ ledger rules cross the boundary.
 3. Should `edm-connector` move to Blood before or after the ranged downloader
    reaches parity?
 
-- 2026-12-28: added `blood/edm-core/ftp.blood` with `is_ftp`, `reply_code`,
+- 2026-12-28: added `blood/edm-core/net/ftp.blood` with `is_ftp`, `reply_code`,
   `epsv_port`, `pasv_port`, `number_in` and `ftp_tests.blood`. FTP listing,
   target and session rules stay in Rust until Phase 3.
-- 2026-12-28: extended `blood/edm-core/ftp.blood` with `Listed`, `parse_mlsd`,
+- 2026-12-28: extended `blood/edm-core/net/ftp.blood` with `Listed`, `parse_mlsd`,
   `parse_list` (pure FTP listing parsers) and a ported test; 188 core tests
   pass, `blood check` and `blood lint` (0 findings) clean.
-- 2026-12-28: added `last_path_segment` to `blood/edm-core/probe.blood` plus
+- 2026-12-28: added `last_path_segment` to `blood/edm-core/net/probe.blood` plus
   `probe_tests.blood`; 189 core tests pass, `blood check`/`lint` clean.
 - 2026-12-28: marked Phase 4 items `[~]` in `docs/gaps.md` (pure parts ported,
   runtime blocked on Phase 3 capabilities).

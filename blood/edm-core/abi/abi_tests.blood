@@ -1,0 +1,18 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.abi_tests
+
+test "a state or event number from a newer version changes nothing" {
+    let none = std.bytes.of_str("")
+    assert edm.core.abi.state_apply(99, 0, none) == 99
+    assert edm.core.abi.state_apply(3, 99, none) == 3
+    assert edm.core.abi.state_apply(0, 0, none) == 1
+}
+
+test "closing leaves a paused row paused" {
+    assert edm.core.abi.state_apply(2, 8, std.bytes.of_str("")) == 2
+    assert edm.core.abi.state_apply(1, 8, std.bytes.of_str("")) == 0
+}
