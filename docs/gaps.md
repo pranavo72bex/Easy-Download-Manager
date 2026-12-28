@@ -528,7 +528,7 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   `edm_window_act(id, what) -> i32`: 1 pause, 2 resume, 3 retry,
   4 `start_outside_schedule`, 5 `remove`, 6 open the file (`shell::open_file`).
   Return 0 for done and 1 for refused, also for an unknown id or number.
-- [ ] **Task 16.** Join the Blood side, in `blood/edm-ui/edm/ui/main.blood`. In
+- [x] **Task 16.** Join the Blood side, in `blood/edm-ui/edm/ui/main.blood`. In
   `package.blood` name the library under `ffi`. Replace `sample_downloads()` in
   `main` with rows read from the library, four times a second. This loop was
   tried and works:

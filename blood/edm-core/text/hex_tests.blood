@@ -10,7 +10,7 @@ test "bytes round trip through text" {
     for i in 0..256u64 {
         all.push(i.to_u8())
     }
-    let enc = edm.core.hex.encode(all.clone())
+    let enc = edm.core.hex.encode(all)
     let dec = edm.core.hex.decode(enc)
     assert dec == Option.Some(all)
     let small: Vec<u8> = Vec.new<u8>()

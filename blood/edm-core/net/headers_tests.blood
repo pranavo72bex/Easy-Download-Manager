@@ -25,7 +25,7 @@ test "headers round trip through text" {
     let headers: Vec<(str, str)> = Vec.new<(str, str)>()
     headers.push(("Accept", "text/html"))
     headers.push(("X-Test", "a, b"))
-    let text = edm.core.headers.headers_as_text(headers.clone())
+    let text = edm.core.headers.headers_as_text(headers)
     let back = edm.core.headers.headers_from_text(text)
     assert back == headers
 }

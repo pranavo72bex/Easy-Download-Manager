@@ -224,7 +224,11 @@ pub extern "C" fn edm_window_act(id: u64, what: u32) -> i32 {
                 0
             }
             6 => match backend.row(id) {
-                Some(row) if !row.path.is_empty() && edm_shell::shell::open_file(&row.path).is_ok() => 0,
+                Some(row)
+                    if !row.path.is_empty() && edm_shell::shell::open_file(&row.path).is_ok() =>
+                {
+                    0
+                }
                 _ => 1,
             },
             _ => 1,

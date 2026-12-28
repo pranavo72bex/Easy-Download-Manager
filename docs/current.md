@@ -585,3 +585,4 @@ files. It does not:
 - 2026-12-28, Blood migration: added `crates/edm-window-abi` with `edm_window_open`,
   `edm_window_close`, `edm_window_rows`, `edm_window_add` and `edm_window_act`
   (tasks 12-15); the Blood window can now drive the engine through this ABI.
+- 2026-12-28, Blood migration: joined the Blood window to the engine (task 16); it now reads rows from edm-window-abi four times a second, and Add/Pause/Resume/Retry/Remove go through edm_window_add/act. Builds with MACOSX_DEPLOYMENT_TARGET=15.0.

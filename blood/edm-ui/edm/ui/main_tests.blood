@@ -26,7 +26,8 @@ test "the main window uses the shared layout numbers" {
 }
 
 priv fn sample() -> edm.ui.State {
-    edm.ui.State { downloads: edm.ui.sample_downloads(), selected: .Some(3u64), rate: "1.4 MB/s", free: "2.73 GB" }
+    edm.ui.State {     downloads: edm.ui.sample_downloads(), selected: .Some(3u64), rate: "1.4 MB/s", free: "2.73 GB" }
+
 }
 
 priv fn send(mut s: edm.ui.State, move msg: edm.ui.Msg) {

@@ -18,9 +18,9 @@ extern service Lib {
     fn act(id: u64, what: u32) -> i32 = "edm_window_act"
 }
 
-@derive(Copy, Eq, Storable) pub enum Win { Main }
+@derive(Copy, Eq) pub enum Win { Main }
 
-@derive(Eq, Clone, Storable) pub enum Msg {
+@derive(Eq) pub enum Msg {
     Tick
     PickPlace { ix: u64 }
     SearchChanged { text: str }
@@ -53,7 +53,7 @@ extern service Lib {
 
 @derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document }
 
-@derive(Storable) pub enum PendingOrder {
+@derive(Eq) pub enum PendingOrder {
     Add { text: str }
     Act { id: u64, what: u32 }
 }
@@ -775,7 +775,7 @@ pub fn main() -> u8 {
                 }
             }
             s.pending.clear()
-            let mut buf = Vec.new<u8>()
+            let buf = Vec.new<u8>()
             buf.resize_u8(4194304u64, 0u8)
             let needed = Lib.rows(mut buf)
             if needed >= 0 && needed.to_u64() <= buf.len() {
@@ -813,7 +813,7 @@ priv fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
             4u64 => edm.core.state.State.Failed("")
             _ => edm.core.state.State.Cancelled
         }
-        let kind = kind_of(name.clone())
+        let kind = kind_of(name)
         out.push(Entry { id, name, kind, state, size, going, time_left, done })
     }
     out
