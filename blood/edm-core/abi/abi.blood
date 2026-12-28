@@ -505,6 +505,7 @@ fn saved_answer(rule: u32, a: str, _b: str) -> Option<str> {
             let seconds = std.num.parse_u64(a) ?? return Option.None
             Option.Some(edm.core.motw.quarantine_text(seconds))
         }
+        36u32 => edm.core.lookalike.written_host(a)
         _ => Option.None
     }
 }

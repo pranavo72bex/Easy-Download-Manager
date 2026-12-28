@@ -88,7 +88,15 @@ pub fn lookalike_host(url: &str) -> Option<(String, String)> {
 
 /// The host as the address writes it: after the scheme's `//` and any sign-in, before the port,
 /// the path, the query or the fragment.
-fn written_host(url: &str) -> Option<&str> {
+pub fn written_host(url: &str) -> Option<String> {
+    #[cfg(feature = "blood")]
+    return crate::blood::written_host(url);
+    #[cfg(not(feature = "blood"))]
+    written_host_in_rust(url).map(str::to_string)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn written_host_in_rust(url: &str) -> Option<&str> {
     let rest = &url[url.find("://")? + 3..];
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..end];

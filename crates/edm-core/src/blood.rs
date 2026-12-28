@@ -131,6 +131,7 @@ enum Rule {
     OneFolder,
     QuarantineText,
     IsObject,
+    WrittenHost,
 }
 
 /// What `rule` answers for `a` and `b`; `None` where its answer is none (or no).
@@ -188,6 +189,10 @@ pub(crate) fn quarantine_text(seconds: u64) -> String {
 
 pub(crate) fn is_object(json: &[u8]) -> bool {
     answer(Rule::IsObject, json, "").is_some()
+}
+
+pub(crate) fn written_host(url: &str) -> Option<String> {
+    text(Rule::WrittenHost, url, "")
 }
 
 pub(crate) fn is_ftp(url: &str) -> bool {
