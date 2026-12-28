@@ -5,8 +5,9 @@ remains the shipping implementation: `edm-core` calls Blood only when built
 with its `blood` feature, which is off by default. With it on, Blood answers
 for the planner, row states, WebDAV addresses, FTP replies and listings, file
 types and categories, Windows' reserved names, metalink names, names made from
-titles, written and header digests, disguised programs, scheduler times and the
-wait between retries. The browser extension is untouched.
+titles, written and header digests, disguised programs, scheduler times, the
+wait between retries, HLS and DASH playlist and manifest reading (not the
+XML, the address joining or the piece lists) and the resume ledger's text. The browser extension is untouched.
 
 ## 1. Crate map
 
@@ -457,9 +458,15 @@ so `queue/state_tests.blood` alone covers them.
 The rules that read and write text share one export, `edm_text`, numbered by
 `Rule` in `crates/edm-core/src/blood.rs`. Each is compared over the same list of
 names, titles, replies, digests and times, with letters of two to four bytes and
-white space other than a plain space among them. Ported to Blood but not called
-yet: the HLS and DASH readers, sound languages, the ledger, seams, progress, the
-plan record, saved rows, the queue, quotas, paths, checksum lists and layout.
+white space other than a plain space among them. Of HLS and DASH, what is wired is
+the kind of an address, the container of a first piece, live and target duration,
+protected keys, picture-only codecs, the sound rendition, codec fits, template
+filling, byte ranges, durations and the live window. Ported to Blood but not
+called yet: sound languages (`speaks` lives in `edm-media`), the DASH period and
+plan rules, seams, progress, the plan record, the queue and saved rows (what is
+left there holds state or reads JSON and addresses as the `serde_json` and `url`
+crates do, which the Blood versions of `shown_url` and `format_of` do not),
+quotas, paths, checksum lists and layout.
 
 ### Benchmark suite
 

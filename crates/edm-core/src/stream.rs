@@ -22,6 +22,8 @@ mod master;
 
 use master::audio_uri;
 pub use master::{audio_playlist, pick, subtitle_renditions, ungrouped_audio_playlist, variants};
+#[cfg(test)]
+pub(crate) use master::{audio_uri_in_rust, picture_only_in_rust, ungrouped_audio_uri_in_rust};
 
 /// What a manifest URL turns out to be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,6 +36,14 @@ pub enum Kind {
 
 /// Whether this names a manifest rather than a file.
 pub fn kind_of(url: &str, content_type: Option<&str>) -> Option<Kind> {
+    #[cfg(feature = "blood")]
+    return crate::blood::kind_of(url, content_type);
+    #[cfg(not(feature = "blood"))]
+    kind_of_in_rust(url, content_type)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn kind_of_in_rust(url: &str, content_type: Option<&str>) -> Option<Kind> {
     let path = url
         .split(['?', '#'])
         .next()
@@ -446,6 +456,14 @@ pub fn media_playlist(
 /// tag that carries its timestamp). `None` where the bytes say none of
 /// these, and the playlist's own words decide.
 pub fn container_of_head(head: &[u8]) -> Option<&'static str> {
+    #[cfg(feature = "blood")]
+    return crate::blood::container_of_head(head);
+    #[cfg(not(feature = "blood"))]
+    container_of_head_in_rust(head)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn container_of_head_in_rust(head: &[u8]) -> Option<&'static str> {
     let adts = |at: usize| {
         matches!(
             (head.get(at), head.get(at + 1)),
@@ -586,6 +604,14 @@ pub fn iv_for(key: &Key, sequence: u64) -> [u8; 16] {
 /// Whether a media playlist is still being added to: a live stream, with no
 /// end tag and not said to be a finished video.
 pub fn is_live(media: &str) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::is_live(media);
+    #[cfg(not(feature = "blood"))]
+    is_live_in_rust(media)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn is_live_in_rust(media: &str) -> bool {
     let upper = media.to_ascii_uppercase();
     !upper.contains("#EXT-X-ENDLIST") && !upper.contains("#EXT-X-PLAYLIST-TYPE:VOD")
 }
@@ -594,6 +620,14 @@ pub fn is_live(media: &str) -> bool {
 /// in seconds: how often it is worth asking for it again. Six where it does
 /// not say, as the specification's examples have it.
 pub fn target_duration(media: &str) -> u64 {
+    #[cfg(feature = "blood")]
+    return crate::blood::target_duration(media);
+    #[cfg(not(feature = "blood"))]
+    target_duration_in_rust(media)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn target_duration_in_rust(media: &str) -> u64 {
     lines(media)
         .iter()
         .find_map(|l| {
@@ -613,6 +647,14 @@ pub const PROTECTED: &str =
 /// scrambling: any key format but `identity`, or a key address that is not
 /// one EDM can fetch (FairPlay's `skd://`, a `data:` licence blob).
 fn protected_key(format: &str, uri: &str) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::protected_key(format, uri);
+    #[cfg(not(feature = "blood"))]
+    protected_key_in_rust(format, uri)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn protected_key_in_rust(format: &str, uri: &str) -> bool {
     let format = format.trim();
     let uri = uri.trim().to_ascii_lowercase();
     (!format.is_empty() && !format.eq_ignore_ascii_case("identity"))

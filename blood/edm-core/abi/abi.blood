@@ -426,11 +426,108 @@ fn name_answer(rule: u32, a: str, b: str) -> Option<str> {
 /// Answers text rule `rule` (numbered in `crates/edm-core/src/blood.rs`) for `a` and `b`.
 /// Writes the answer as [`webdav_as_web`] does. Returns 0 on success, 1 if either is not
 /// UTF-8, 2 if `out` is too small, 3 where the rule's answer is none.
+fn bytes_answer(rule: u32, a: [u8]) -> Option<str> {
+    let name = edm.core.stream.container_of_head(a) ?? return Option.None
+    Option.Some(name)
+}
+
+/// `b` as an optional wish: "=fr" asks for fr, "" for nothing.
+fn wanted(b: str) -> Option<str> {
+    if b.starts_with("=") { Option.Some(b[1..].clone()) } else { Option.None }
+}
+
+fn bit(flag: bool) -> str {
+    if flag { "1" } else { "0" }
+}
+
+fn stream_answer(rule: u32, a: str, b: str) -> Option<str> {
+    match rule {
+        20u32 => {
+            let kind = edm.core.stream.kind_of(a, Option.Some(b.clone())) ?? return Option.None
+            match kind {
+                edm.core.stream.Kind.Hls => Option.Some("h")
+                edm.core.stream.Kind.Dash => Option.Some("d")
+            }
+        }
+        22u32 => yes(edm.core.stream.is_live(a))
+        23u32 => Option.Some("${edm.core.stream.target_duration(a)}")
+        24u32 => yes(edm.core.stream.protected_key(a, b))
+        25u32 => yes(edm.core.stream.picture_only(a))
+        26u32 => {
+            // `b` is the group, then a line break and the wish where there is one.
+            let parts = b.split("\n")
+            let want: Option<str> = if parts.len() > 1 { wanted(parts[1].clone()) } else { Option.None }
+            edm.core.stream.audio_uri(a, parts[0].clone(), want)
+        }
+        27u32 => edm.core.stream.ungrouped_audio_uri(a, wanted(b))
+        28u32 => {
+            let range = edm.core.dash.byte_range(a) ?? return Option.None
+            let (first, last) = range
+            Option.Some("${first} ${last}")
+        }
+        29u32 => {
+            // `b` is "bandwidth number time id": the id comes last, as it may hold spaces.
+            let parts = b.split(" ")
+            let id = ""
+            for i in 3..parts.len() {
+                if i > 3 {
+                    id.push(" ")
+                }
+                id.push(parts[i])
+            }
+            let bandwidth = std.num.parse_u64(parts[0]) ?? return Option.None
+            let number = std.num.parse_u64(parts[1]) ?? return Option.None
+            let time = std.num.parse_u64(parts[2]) ?? return Option.None
+            edm.core.dash.fill(a, id, bandwidth, number, time)
+        }
+        30u32 => {
+            let fits = edm.core.dash.fits(a, b == "w")
+            Option.Some("${bit(fits.mp4)}${bit(fits.matroska)}")
+        }
+        31u32 => {
+            let done = std.num.parse_u64(a) ?? return Option.None
+            Option.Some(edm.core.ledger.encode(done))
+        }
+        32u32 => {
+            let done = edm.core.ledger.decode(a) ?? return Option.None
+            Option.Some("${done}")
+        }
+        _ => Option.None
+    }
+}
+
+/// An ISO 8601 duration in seconds; not a number where the text is none.
+@export("edm_iso_seconds")
+pub fn iso_seconds(text: [u8]) -> f64 {
+    let unread = 0.0 / 0.0
+    let said = std.text.from_utf8_slice(text) ?? return unread
+    edm.core.dash.iso_seconds(said) ?? unread
+}
+
+/// The first live piece and how many there are; a `depth` of 0 or less is none.
+@export("edm_live_window")
+pub fn live_window(elapsed: f64, piece: f64, depth: f64, mut first: u64, mut count: u64) {
+    let kept: Option<f64> = if depth > 0.0 { Option.Some(depth) } else { Option.None }
+    let (from, many) = edm.core.dash.live_window(elapsed, piece, kept)
+    first = from
+    count = many
+}
+
 @export("edm_text")
 pub fn text_rule(rule: u32, a: [u8], b: [u8], mut out: [u8], mut out_len: u64) -> u32 {
-    let first = std.text.from_utf8_slice(a) ?? return 1u32
-    let second = std.text.from_utf8_slice(b) ?? return 1u32
-    let answer = if rule <= 7 { ftp_answer(rule, first) } else { name_answer(rule, first, second) }
+    let answer = if rule == 21u32 {
+        bytes_answer(rule, a)
+    } else {
+        let first = std.text.from_utf8_slice(a) ?? return 1u32
+        let second = std.text.from_utf8_slice(b) ?? return 1u32
+        if rule <= 7 {
+            ftp_answer(rule, first)
+        } else if rule < 20 {
+            name_answer(rule, first, second)
+        } else {
+            stream_answer(rule, first, second)
+        }
+    }
     let text = answer ?? return 3u32
     write_text(text, mut out, mut out_len)
 }

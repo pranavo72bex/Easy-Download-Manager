@@ -555,3 +555,7 @@ files. It does not:
   programs, scheduler times and the retry wait in Blood. Comparing the two found
   the Blood versions wrong on white space other than a plain space and on several
   names and FTP replies; they now answer as Rust does. Still off by default.
+- 2026-12-28, Blood migration: `--features blood` also reads HLS and DASH playlist
+  and manifest values and writes the resume ledger in Blood. Comparing found the
+  Blood target duration and live window wrong on unreadable and very large
+  values; they now answer as Rust does. The queue stays in Rust.

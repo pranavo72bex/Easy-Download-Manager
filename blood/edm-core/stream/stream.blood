@@ -304,11 +304,9 @@ pub fn target_duration(media: str) -> u64 {
         if row.starts_with("#EXT-X-TARGETDURATION:") {
             let colon = find_byte(row, 58) ?? 21u64
             let value = row[colon + 1..].clone()
-            let parsed = std.num.parse_u64(edm.core.space.trim(value)) ?? 0u64
-            if parsed >= 1 && parsed <= 60 {
-                return parsed
-            }
-            return 6u64
+            // A line that holds no number is passed over, not taken as the answer.
+            let parsed = std.num.parse_u64(edm.core.space.trim(value)) ?? continue
+            return if parsed >= 1 && parsed <= 60 { parsed } else { 6u64 }
         }
     }
     6u64

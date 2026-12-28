@@ -10,6 +10,7 @@ use crate::plan::{pieces_in_rust as pieces, plan_in_rust as plan, Segment, MIN_S
 use crate::queue::State;
 use crate::webdav::{as_web_in_rust, is_webdav_in_rust};
 use crate::{category, checksum, disguise, ftp, metalink, naming, probe, retry, schedule};
+use crate::{dash, download, stream};
 use std::ffi::{c_char, c_int, c_void, CString};
 
 const RTLD_NOW: c_int = 2;
@@ -209,6 +210,7 @@ fn blood_answers_as_rust_does() {
         )
     };
     text_rules_agree(rule);
+    stream_rules_agree(rule, library);
 
     for attempt in (0..40).chain([u32::MAX]) {
         for asked in [
@@ -403,6 +405,30 @@ const ENDINGS: &str = "mp4 mkv avi mov wmv flv webm m4v mpg mpeg 3gp ts mp3 flac
     pkg deb rpm appimage apk run snap flatpak zip rar 7z tar gz bz2 xz zst iso tgz cab jpg jpeg png \
     gif bmp svg webp tif tiff heic avif ico bin php js torrent m3u8";
 
+/// What `edm_text` says, with room for any answer these texts can have.
+fn ask(blood: TextRule, rule: u32, a: &[u8], b: &str) -> Option<String> {
+    let mut out = vec![0u8; 16 * (a.len() + b.len()) + 256];
+    let mut said = 0u64;
+    // SAFETY: every pointer is to a live local, passed with its own length, and none overlap.
+    let status = unsafe {
+        blood(
+            rule,
+            a.as_ptr(),
+            a.len(),
+            b.as_ptr(),
+            b.len(),
+            out.as_mut_ptr(),
+            out.len(),
+            &mut said,
+        )
+    };
+    match status {
+        0 => Some(String::from_utf8_lossy(&out[..said as usize]).into_owned()),
+        3 => None,
+        _ => Some(format!("status {status}")),
+    }
+}
+
 /// Every rule behind `edm_text`, each text against each. The numbers are `Rule`'s, in `blood.rs`.
 fn text_rules_agree(blood: TextRule) {
     let mut texts: Vec<String> = NAMES
@@ -467,26 +493,7 @@ fn text_rules_agree(blood: TextRule) {
     };
     let mut wrong = Vec::new();
     let mut compare = |rule: u32, a: &str, b: &str| {
-        let mut out = vec![0u8; 2 * a.len() + b.len() + 256];
-        let mut said = 0u64;
-        // SAFETY: every pointer is to a live local, passed with its own length, and none overlap.
-        let status = unsafe {
-            blood(
-                rule,
-                a.as_ptr(),
-                a.len(),
-                b.as_ptr(),
-                b.len(),
-                out.as_mut_ptr(),
-                out.len(),
-                &mut said,
-            )
-        };
-        let answer = match status {
-            0 => Some(String::from_utf8_lossy(&out[..said as usize]).into_owned()),
-            3 => None,
-            _ => Some(format!("status {status}")),
-        };
+        let answer = ask(blood, rule, a.as_bytes(), b);
         let expected = rust(rule, a, b);
         if answer != expected {
             wrong.push(format!(
@@ -504,4 +511,238 @@ fn text_rules_agree(blood: TextRule) {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The HLS, DASH, saved-list and ledger rules.
+fn stream_rules_agree(blood: TextRule, library: *mut c_void) {
+    let master = "#EXTM3U\n\
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",LANGUAGE=\"en-US\",NAME=\"English\",DEFAULT=YES,URI=\"en.m3u8\"\n\
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",LANGUAGE=\"fra\",NAME=\"Français, VF\",URI=\"fr.m3u8\"\n\
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"b\",LANGUAGE=\"de\",CHARACTERISTICS=\"public.accessibility.describes-video\",URI=\"de-ad.m3u8\"\n\
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"b\",LANGUAGE=\"de\",URI=\"de.m3u8\"\n\
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"c\",NAME=\"silent\"\n\
+#EXT-X-STREAM-INF:BANDWIDTH=1,AUDIO=\"a\"\nv.m3u8\n";
+    let playlists = [
+        "",
+        master,
+        "#EXTM3U\n#EXT-X-ENDLIST",
+        "#ext-x-playlist-type:vod",
+        "  #EXT-X-TARGETDURATION: 10 \r\nx.ts",
+        "#EXT-X-TARGETDURATION:0",
+        "#EXT-X-TARGETDURATION:61",
+        "#EXT-X-TARGETDURATION:+4",
+        "#EXT-X-TARGETDURATION:x\n#EXT-X-TARGETDURATION:9",
+    ];
+    let wants = [
+        None,
+        Some("en"),
+        Some("fr"),
+        Some("de"),
+        Some("ja"),
+        Some(""),
+    ];
+    let short = [
+        "",
+        "identity",
+        "IDENTITY",
+        " com.apple.streamingkeydelivery ",
+        "skd://k",
+        "data:text/plain,x",
+        "HTTPS://h/k",
+        "key.bin",
+        "/k?a=1",
+        "avc1.64001f",
+        "mp4a.40.2,avc1",
+        "vp09.00,opus",
+        "wvtt",
+        "hvc1, ec-3",
+        "vorbis",
+        "stpp.ttml.im1t",
+        "AVC1",
+        ",",
+        "0-99",
+        " 5 - 9 ",
+        "9-5",
+        "+1-2",
+        "0-18446744073709551615",
+        "1-2-3",
+        "PT1H2M3.5S",
+        "P1DT12H",
+        "P1W",
+        "P1Y",
+        "PT",
+        "P",
+        "T1S",
+        "PT1.2.3S",
+        "P-1D",
+        " PT0S ",
+        "PT1e3S",
+        "en",
+        "1",
+        "00000000000000000042",
+        " 7\n",
+        "-1",
+        "18446744073709551616",
+        "http://u:p@h.example/x y?q=1#f",
+        "http://u@h/é",
+        "ftp://a%40b:c@h/",
+        "https://xn--pple-43d.com/",
+        "https://аpple.com/x",
+        "magnet:?xt=urn:btih:ab",
+        "not a url",
+        "http://[::1]:8080/",
+        "x.MPD?y",
+        "a.m3u8#t",
+        "a.m3u",
+    ];
+    let templates = [
+        "",
+        "a$$b",
+        "$RepresentationID$/$Number%05d$.m4s",
+        "$Time$_$Bandwidth$",
+        "$Number%099d$",
+        "$Number%5d$",
+        "$Nope$",
+        "$Number",
+        "é$Number$é",
+        "$RepresentationID$$RepresentationID$$RepresentationID$$RepresentationID$",
+    ];
+    let long_id = "i d".repeat(200);
+
+    let same = |rule: u32, a: &str, b: &str, rust: Option<String>, wrong: &mut Vec<String>| {
+        let said = ask(blood, rule, a.as_bytes(), b);
+        if said != rust {
+            wrong.push(format!(
+                "rule {rule} {a:?} {b:?}: Rust {rust:?}, Blood {said:?}"
+            ));
+        }
+    };
+    let yes = |answer: bool| answer.then(String::new);
+    let wish = |want: Option<&str>| want.map(|w| format!("={w}")).unwrap_or_default();
+    let mut wrong = Vec::new();
+
+    for text in playlists.iter().chain(&short) {
+        same(22, text, "", yes(stream::is_live_in_rust(text)), &mut wrong);
+        let target = stream::target_duration_in_rust(text).to_string();
+        same(23, text, "", Some(target), &mut wrong);
+        for want in wants {
+            for group in ["a", "b", "c", "d"] {
+                let b = format!("{group}\n{}", wish(want));
+                let rust = stream::audio_uri_in_rust(text, group, want);
+                same(26, text, &b, rust, &mut wrong);
+            }
+            let rust = stream::ungrouped_audio_uri_in_rust(text, want);
+            same(27, text, &wish(want), rust, &mut wrong);
+        }
+    }
+    for a in short {
+        let kind = |k| match k {
+            stream::Kind::Hls => "h".to_string(),
+            stream::Kind::Dash => "d".to_string(),
+        };
+        for b in ["", "application/DASH+XML", "audio/x-mpegURL", "video/mp4"] {
+            let rust = stream::kind_of_in_rust(a, Some(b)).map(kind);
+            same(20, a, b, rust, &mut wrong);
+        }
+        for b in short {
+            same(
+                24,
+                a,
+                b,
+                yes(stream::protected_key_in_rust(a, b)),
+                &mut wrong,
+            );
+        }
+        same(25, a, "", yes(stream::picture_only_in_rust(a)), &mut wrong);
+        let range = dash::byte_range_in_rust(a).map(|(x, y)| format!("{x} {y}"));
+        same(28, a, "", range, &mut wrong);
+        for webm in [false, true] {
+            let fits = dash::fits_in_rust(a, webm);
+            let said = format!("{}{}", u8::from(fits.mp4), u8::from(fits.matroska));
+            same(30, a, if webm { "w" } else { "" }, Some(said), &mut wrong);
+        }
+        let done = download::ledger_done_in_rust(a).map(|n| n.to_string());
+        same(32, a, "", done, &mut wrong);
+    }
+    for template in templates {
+        for id in ["v1", "", &long_id] {
+            let rust = dash::fill_in_rust(template, id, 500, 7, u64::MAX);
+            let b = format!("500 7 {} {id}", u64::MAX);
+            same(29, template, &b, rust, &mut wrong);
+        }
+    }
+    for done in [0, 1, 42, u64::MAX] {
+        let text = download::ledger_text_in_rust(done);
+        same(31, &done.to_string(), "", Some(text), &mut wrong);
+    }
+
+    let heads: [&[u8]; 12] = [
+        b"",
+        b"G",
+        b"\x47\x00",
+        b"\0\0\0\x18ftypiso5",
+        b"\0\0\0\x18sidx",
+        b"\xff\xf1\x50",
+        b"\xff\xfb\x90",
+        b"ID3\x04\0\0\0\0\0\x02ab\xff\xf1",
+        b"ID3\x04\0\x10\0\0\0\x00abcdefghij\xff\xf9",
+        b"ID3\x04\0\0\xff\xff\xff\xff",
+        b"ID3",
+        b"WEBVTT",
+    ];
+    for head in heads {
+        let rust = stream::container_of_head_in_rust(head).map(str::to_string);
+        let said = ask(blood, 21, head, "");
+        if said != rust {
+            wrong.push(format!("head {head:?}: Rust {rust:?}, Blood {said:?}"));
+        }
+    }
+    // SAFETY: the types are those `abi.blood` exports.
+    let iso: unsafe extern "C" fn(*const u8, usize) -> f64 =
+        unsafe { std::mem::transmute(symbol(library, "edm_iso_seconds")) };
+    for text in short {
+        // SAFETY: a live string, passed with its own length.
+        let said = unsafe { iso(text.as_ptr(), text.len()) };
+        let rust = dash::iso_seconds_in_rust(text);
+        if (!said.is_nan()).then_some(said) != rust {
+            wrong.push(format!("duration {text:?}: Rust {rust:?}, Blood {said}"));
+        }
+    }
+    // SAFETY: as above.
+    let window: unsafe extern "C" fn(f64, f64, f64, *mut u64, *mut u64) =
+        unsafe { std::mem::transmute(symbol(library, "edm_live_window")) };
+    let times = [
+        -1.0,
+        0.0,
+        0.5,
+        2.0,
+        7.0,
+        3600.0,
+        1e12,
+        1e301,
+        f64::INFINITY,
+        f64::NAN,
+    ];
+    for elapsed in times {
+        for piece in times {
+            for depth in times {
+                let (mut first, mut count) = (0, 0);
+                // SAFETY: both pointers are to live locals.
+                unsafe { window(elapsed, piece, depth, &mut first, &mut count) };
+                let rust = dash::live_window_in_rust(elapsed, piece, Some(depth));
+                if (first, count) != rust {
+                    wrong.push(format!(
+                        "window {elapsed} {piece} {depth}: Rust {rust:?}, Blood {:?}",
+                        (first, count)
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} differ: {:#?}",
+        wrong.len(),
+        &wrong[..wrong.len().min(20)]
+    );
 }

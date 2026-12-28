@@ -144,7 +144,8 @@ priv fn find_byte(s: str, needle: u8) -> Option<u64> {
 
 /// The positive floor of `x`, where `x` is finite and not huge.
 priv fn floor_pos(x: f64) -> f64 {
-    x.to_u64().to_f64()
+    // Past u64 every f64 is already whole, and the cast would cap it.
+    if x < 1.8e19 { x.to_u64().to_f64() } else { x }
 }
 
 /// The plan's signature: it changes when what would be fetched changes.
@@ -414,15 +415,15 @@ pub fn joins(video: Option<Fits>, audio: Option<Fits>, container: Option<str>) -
 /// The numbered pieces of a live period that have been made whole: the first
 /// index and how many, kept to the server's depth (three where it says none).
 pub fn live_window(elapsed: f64, piece: f64, depth: Option<f64>) -> (u64, u64) {
-    let ok_elapsed = elapsed > 0.0 && elapsed < 1.0e300
-    let ok_piece = piece > 0.0 && piece < 1.0e300
+    let ok_elapsed = elapsed > 0.0 && elapsed - elapsed == 0.0
+    let ok_piece = piece > 0.0 && piece - piece == 0.0
     if !ok_elapsed || !ok_piece {
         return (0, 0)
     }
     let made = floor_pos(elapsed / piece)
     let kept = match depth {
         .Some(d) => {
-            if d > 0.0 && d < 1.0e300 {
+            if d > 0.0 && d - d == 0.0 {
                 std.num.max(floor_pos(d / piece), 1.0)
             } else {
                 3.0

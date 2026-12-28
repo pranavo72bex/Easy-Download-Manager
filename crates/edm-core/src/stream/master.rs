@@ -28,6 +28,14 @@ fn describes_video(track: &str) -> bool {
 /// `want`ed, the group's track speaking it (`LANGUAGE`) comes first: a plain one before one
 /// describing the picture, the default among them before the rest.
 pub(super) fn audio_uri(master: &str, group: &str, want: Option<&str>) -> Option<String> {
+    #[cfg(feature = "blood")]
+    return crate::blood::audio_uri(master, group, want);
+    #[cfg(not(feature = "blood"))]
+    audio_uri_in_rust(master, group, want)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn audio_uri_in_rust(master: &str, group: &str, want: Option<&str>) -> Option<String> {
     let rows = lines(master);
     let tracks: Vec<&str> = rows
         .iter()
@@ -55,6 +63,14 @@ pub fn ungrouped_audio_playlist(master: &str, variant: &Variant, base: &str) -> 
 /// The address [`ungrouped_audio_playlist`] takes, as written: among every sound rendition of
 /// the master that has an address, whatever its group.
 pub(super) fn ungrouped_audio_uri(master: &str, want: Option<&str>) -> Option<String> {
+    #[cfg(feature = "blood")]
+    return crate::blood::ungrouped_audio_uri(master, want);
+    #[cfg(not(feature = "blood"))]
+    ungrouped_audio_uri_in_rust(master, want)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn ungrouped_audio_uri_in_rust(master: &str, want: Option<&str>) -> Option<String> {
     let rows = lines(master);
     let tracks: Vec<&str> = rows
         .iter()
@@ -74,6 +90,14 @@ fn sound_track(line: &str) -> bool {
 /// picture's codec (H.264, HEVC, Dolby Vision, VP8, VP9, AV1, MPEG-4 Part 2) or a text's
 /// (WebVTT, TTML), one of them a picture's. A codec not known here may be a sound, so it is not.
 pub(super) fn picture_only(codecs: &str) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::picture_only(codecs);
+    #[cfg(not(feature = "blood"))]
+    picture_only_in_rust(codecs)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn picture_only_in_rust(codecs: &str) -> bool {
     const PICTURES: &[&str] = &[
         "avc1", "avc3", "hvc1", "hev1", "dvh1", "dvhe", "dva1", "dvav", "vp8", "vp08", "vp9",
         "vp09", "av01", "mp4v",

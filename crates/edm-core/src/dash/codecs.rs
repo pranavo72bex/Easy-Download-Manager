@@ -17,14 +17,22 @@ use super::Candidate;
 
 /// Which of the files EDM writes a track can go into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Fits {
-    pub(super) mp4: bool,
-    pub(super) matroska: bool,
+pub(crate) struct Fits {
+    pub(crate) mp4: bool,
+    pub(crate) matroska: bool,
 }
 
 /// What a track whose `codecs` the manifest names fits, in a WebM or an MP4: every codec it
 /// lists must.
 pub(super) fn fits(codecs: &str, webm: bool) -> Fits {
+    #[cfg(feature = "blood")]
+    return crate::blood::fits(codecs, webm);
+    #[cfg(not(feature = "blood"))]
+    fits_in_rust(codecs, webm)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn fits_in_rust(codecs: &str, webm: bool) -> Fits {
     codecs
         .split(',')
         .map(str::trim)

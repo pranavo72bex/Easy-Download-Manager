@@ -287,6 +287,14 @@ pub(crate) fn entity_text(entity: &quick_xml::events::BytesRef) -> String {
 
 /// `PT1H2M3.5S` in seconds.
 fn iso_seconds(text: &str) -> Option<f64> {
+    #[cfg(feature = "blood")]
+    return crate::blood::iso_seconds(text);
+    #[cfg(not(feature = "blood"))]
+    iso_seconds_in_rust(text)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn iso_seconds_in_rust(text: &str) -> Option<f64> {
     let rest = text.trim().strip_prefix('P')?;
     let (date, time) = rest.split_once('T').unwrap_or((rest, ""));
     let mut total = 0.0;
@@ -363,6 +371,20 @@ fn join(base: &str, relative: &str) -> Result<String, Error> {
 /// `$Number%05d$`-style substitution. `$$` is a dollar sign. Unknown
 /// identifiers make the template unreadable.
 fn fill(template: &str, id: &str, bandwidth: u64, number: u64, time: u64) -> Option<String> {
+    #[cfg(feature = "blood")]
+    return crate::blood::fill(template, id, bandwidth, number, time);
+    #[cfg(not(feature = "blood"))]
+    fill_in_rust(template, id, bandwidth, number, time)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn fill_in_rust(
+    template: &str,
+    id: &str,
+    bandwidth: u64,
+    number: u64,
+    time: u64,
+) -> Option<String> {
     let mut out = String::new();
     let mut parts = template.split('$');
     out.push_str(parts.next()?);
@@ -398,6 +420,14 @@ fn fill(template: &str, id: &str, bandwidth: u64, number: u64, time: u64) -> Opt
 
 /// A manifest's byte range, both ends inclusive; its length can be counted in a `u64`.
 fn byte_range(text: &str) -> Option<(u64, u64)> {
+    #[cfg(feature = "blood")]
+    return crate::blood::byte_range(text);
+    #[cfg(not(feature = "blood"))]
+    byte_range_in_rust(text)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn byte_range_in_rust(text: &str) -> Option<(u64, u64)> {
     let (a, b) = text.trim().split_once('-')?;
     let (a, b) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
     (a <= b && b < u64::MAX).then_some((a, b))
@@ -787,6 +817,12 @@ fn protected_tallest(root: &Node) -> u32 {
 }
 
 mod codecs;
+#[cfg(test)]
+pub(crate) use codecs::fits_in_rust;
+#[cfg(feature = "blood")]
+pub(crate) use codecs::Fits;
+#[cfg(test)]
+pub(crate) use periods::live_window_in_rust;
 mod periods;
 mod pieces;
 mod texts;

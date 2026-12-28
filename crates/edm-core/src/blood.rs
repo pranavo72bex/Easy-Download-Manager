@@ -8,9 +8,11 @@
 
 use crate::category::Category;
 use crate::checksum::{Algorithm, Checksum};
+use crate::dash::Fits;
 use crate::ftp::Listed;
 use crate::queue::State;
 use crate::retry::RETRY_AFTER_MOST;
+use crate::stream::Kind;
 use std::borrow::Cow;
 use std::time::Duration;
 
@@ -25,6 +27,8 @@ extern "C" {
         room: usize,
         out_len: *mut u64,
     ) -> u32;
+    fn edm_iso_seconds(text: *const u8, len: usize) -> f64;
+    fn edm_live_window(elapsed: f64, piece: f64, depth: f64, first: *mut u64, count: *mut u64);
     fn edm_text(
         rule: u32,
         a: *const u8,
@@ -110,32 +114,54 @@ enum Rule {
     Checksum,
     HeaderDigest,
     Minutes,
+    KindOf,
+    ContainerOfHead,
+    IsLive,
+    TargetDuration,
+    ProtectedKey,
+    PictureOnly,
+    AudioUri,
+    UngroupedAudioUri,
+    ByteRange,
+    Fill,
+    Fits,
+    LedgerText,
+    LedgerDone,
 }
 
 /// What `rule` answers for `a` and `b`; `None` where its answer is none (or no).
 fn text(rule: Rule, a: &str, b: &str) -> Option<String> {
-    // `:` grows to ` -` in a title, and a flag joins each listed name; the rest is fixed words.
+    answer(rule, a.as_bytes(), b)
+}
+
+fn answer(rule: Rule, a: &[u8], b: &str) -> Option<String> {
+    // Enough for most answers; a template or an address that grows is asked again.
     let mut out = vec![0u8; 2 * a.len() + b.len() + 256];
-    let mut said = 0u64;
-    // SAFETY: every pointer is to a live local, passed with its own length, and none overlap.
-    let status = unsafe {
-        edm_text(
-            rule as u32,
-            a.as_ptr(),
-            a.len(),
-            b.as_ptr(),
-            b.len(),
-            out.as_mut_ptr(),
-            out.len(),
-            &mut said,
-        )
-    };
-    if status == 3 {
-        return None;
+    loop {
+        let mut said = 0u64;
+        // SAFETY: every pointer is to a live local, passed with its own length, and none overlap.
+        let status = unsafe {
+            edm_text(
+                rule as u32,
+                a.as_ptr(),
+                a.len(),
+                b.as_ptr(),
+                b.len(),
+                out.as_mut_ptr(),
+                out.len(),
+                &mut said,
+            )
+        };
+        match status {
+            2 => out.resize(out.len() * 4, 0),
+            3 => return None,
+            _ => {
+                assert_eq!(status, 0, "the Blood core refused a text rule");
+                out.truncate(said as usize);
+                return Some(String::from_utf8_lossy(&out).into_owned());
+            }
+        }
     }
-    assert_eq!(status, 0, "the Blood core refused a text rule");
-    out.truncate(said as usize);
-    Some(String::from_utf8_lossy(&out).into_owned())
 }
 
 fn yes(rule: Rule, a: &str, b: &str) -> bool {
@@ -291,4 +317,93 @@ pub(crate) fn backoff(attempt: u32, retry_after: Option<Duration>) -> Duration {
     Duration::from_millis(unsafe {
         edm_retry_backoff(attempt, asked.is_some().into(), asked.unwrap_or(0))
     })
+}
+
+pub(crate) fn kind_of(url: &str, content_type: Option<&str>) -> Option<Kind> {
+    match text(Rule::KindOf, url, content_type.unwrap_or_default())?.as_str() {
+        "d" => Some(Kind::Dash),
+        _ => Some(Kind::Hls),
+    }
+}
+
+pub(crate) fn container_of_head(head: &[u8]) -> Option<&'static str> {
+    let said = answer(Rule::ContainerOfHead, head, "")?;
+    ["ts", "mp4", "aac"].into_iter().find(|name| *name == said)
+}
+
+pub(crate) fn is_live(media: &str) -> bool {
+    yes(Rule::IsLive, media, "")
+}
+
+pub(crate) fn target_duration(media: &str) -> u64 {
+    number(Rule::TargetDuration, media).unwrap_or(6)
+}
+
+pub(crate) fn protected_key(format: &str, uri: &str) -> bool {
+    yes(Rule::ProtectedKey, format, uri)
+}
+
+pub(crate) fn picture_only(codecs: &str) -> bool {
+    yes(Rule::PictureOnly, codecs, "")
+}
+
+fn wish(want: Option<&str>) -> String {
+    want.map(|tag| format!("={tag}")).unwrap_or_default()
+}
+
+pub(crate) fn audio_uri(master: &str, group: &str, want: Option<&str>) -> Option<String> {
+    text(Rule::AudioUri, master, &format!("{group}\n{}", wish(want)))
+}
+
+pub(crate) fn ungrouped_audio_uri(master: &str, want: Option<&str>) -> Option<String> {
+    text(Rule::UngroupedAudioUri, master, &wish(want))
+}
+
+pub(crate) fn iso_seconds(text: &str) -> Option<f64> {
+    // SAFETY: the pointer is to a live string, passed with its own length.
+    let seconds = unsafe { edm_iso_seconds(text.as_ptr(), text.len()) };
+    (!seconds.is_nan()).then_some(seconds)
+}
+
+pub(crate) fn byte_range(range: &str) -> Option<(u64, u64)> {
+    let said = text(Rule::ByteRange, range, "")?;
+    let (first, last) = said.split_once(' ')?;
+    Some((first.parse().ok()?, last.parse().ok()?))
+}
+
+pub(crate) fn fill(
+    template: &str,
+    id: &str,
+    bandwidth: u64,
+    number: u64,
+    time: u64,
+) -> Option<String> {
+    text(
+        Rule::Fill,
+        template,
+        &format!("{bandwidth} {number} {time} {id}"),
+    )
+}
+
+pub(crate) fn fits(codecs: &str, webm: bool) -> Fits {
+    let said = text(Rule::Fits, codecs, if webm { "w" } else { "" }).unwrap_or_default();
+    Fits {
+        mp4: said.starts_with('1'),
+        matroska: said.ends_with('1'),
+    }
+}
+
+pub(crate) fn live_window(elapsed: f64, piece: f64, depth: Option<f64>) -> (u64, u64) {
+    let (mut first, mut count) = (0, 0);
+    // SAFETY: both pointers are to live locals.
+    unsafe { edm_live_window(elapsed, piece, depth.unwrap_or(0.0), &mut first, &mut count) };
+    (first, count)
+}
+
+pub(crate) fn ledger_text(done: u64) -> String {
+    text(Rule::LedgerText, &done.to_string(), "").unwrap_or_default()
+}
+
+pub(crate) fn ledger_done(said: &str) -> Option<u64> {
+    number(Rule::LedgerDone, said)
 }
