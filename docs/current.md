@@ -582,3 +582,6 @@ files. It does not:
   and manifest values and writes the resume ledger in Blood. Comparing found the
   Blood target duration and live window wrong on unreadable and very large
   values; they now answer as Rust does. The queue stays in Rust.
+- 2026-12-28, Blood migration: added `crates/edm-window-abi` with `edm_window_open`,
+  `edm_window_close`, `edm_window_rows`, `edm_window_add` and `edm_window_act`
+  (tasks 12-15); the Blood window can now drive the engine through this ABI.

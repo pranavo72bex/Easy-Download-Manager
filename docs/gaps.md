@@ -491,7 +491,7 @@ use a stronger model or a person if tasks 1 to 7 were difficult. The plan below
 has been designed but not built; only the Blood loop of task 16 was tried.
 Never test with your own downloads: set `EDM_HOME` to a new empty folder.
 
-- [ ] **Task 12.** Make an empty crate `crates/edm-window-abi`. Copy the
+- [x] **Task 12.** Make an empty crate `crates/edm-window-abi`. Copy the
   `[package]` shape of `crates/edm-gpui/Cargo.toml` (same version and licence,
   `publish = false`), with `crate-type = ["cdylib", "lib"]`. It may use only
   `edm-core`, `edm-shell` and `edm-desktop-base`. Tell the layer check in
@@ -502,7 +502,7 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   ```
 
   Done when `cargo build -p edm-window-abi` and `cargo xtask layers` pass.
-- [ ] **Task 13.** Add `edm_window_open() -> i32` and `edm_window_close()`. Follow
+- [x] **Task 13.** Add `edm_window_open() -> i32` and `edm_window_close()`. Follow
   `run_app` and `boot_and_run` in `crates/edm-gpui/src/lib.rs`, in this order:
   `shell::orders`, `boot::claim`, `wakes::pair`, `boot::start`, `i18n::set`,
   `signals::on_session_end`. Then run `headless::run(backend.clone(), None, &woken)`
@@ -514,7 +514,7 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   Return 0 for started, 1 for "another EDM runs", 2 for failed. Wrap the body of
   every exported function in `std::panic::catch_unwind`: a Rust panic must never
   reach Blood. Done when a test opens and closes it twice in an empty home.
-- [ ] **Task 14.** Add `edm_window_rows(out, room) -> i64`. It writes one line for
+- [x] **Task 14.** Add `edm_window_rows(out, room) -> i64`. It writes one line for
   each download, with a tab between the parts:
   `id, state (0-5), name, size, going, time left, done (0-1000)`. The state
   numbers are those of `kind` in `crates/edm-core/src/blood.rs`. Read
@@ -524,7 +524,7 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   control characters in a name with a space. Return the length needed; write
   nothing if `room` is too small. Done when a test reads back a name with a tab
   in it, and a too-small buffer.
-- [ ] **Task 15.** Add `edm_window_add(text, len) -> i32` (`backend.add`) and
+- [x] **Task 15.** Add `edm_window_add(text, len) -> i32` (`backend.add`) and
   `edm_window_act(id, what) -> i32`: 1 pause, 2 resume, 3 retry,
   4 `start_outside_schedule`, 5 `remove`, 6 open the file (`shell::open_file`).
   Return 0 for done and 1 for refused, also for an unknown id or number.

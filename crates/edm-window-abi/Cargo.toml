@@ -1,0 +1,21 @@
+[package]
+name = "edm-window-abi"
+version = "0.10.9"
+authors = ["pranavo72bex"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+description = "C ABI window bridge for the Blood window: opens EDM's window and hands it rows."
+publish = false
+
+[lib]
+name = "edm_window_abi"
+path = "src/lib.rs"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+edm-core.workspace = true
+edm-shell.workspace = true
+edm-desktop-base.workspace = true
+
+[lints]
+workspace = true
