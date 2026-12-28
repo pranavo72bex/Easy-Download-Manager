@@ -427,6 +427,7 @@ fn name_answer(rule: u32, a: str, b: str) -> Option<str> {
 /// Writes the answer as [`webdav_as_web`] does. Returns 0 on success, 1 if either is not
 /// UTF-8, 2 if `out` is too small, 3 where the rule's answer is none.
 fn bytes_answer(rule: u32, a: [u8]) -> Option<str> {
+    if rule == 35u32 { return yes(edm.core.saved.is_object(a)) }
     let name = edm.core.stream.container_of_head(a) ?? return Option.None
     Option.Some(name)
 }
@@ -527,7 +528,7 @@ pub fn live_window(elapsed: f64, piece: f64, depth: f64, mut first: u64, mut cou
 
 @export("edm_text")
 pub fn text_rule(rule: u32, a: [u8], b: [u8], mut out: [u8], mut out_len: u64) -> u32 {
-    let answer = if rule == 21u32 {
+    let answer = if rule == 21u32 || rule == 35u32 {
         bytes_answer(rule, a)
     } else {
         let first = std.text.from_utf8_slice(a) ?? return 1u32

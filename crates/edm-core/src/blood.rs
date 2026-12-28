@@ -130,6 +130,7 @@ enum Rule {
     LedgerDone,
     OneFolder,
     QuarantineText,
+    IsObject,
 }
 
 /// What `rule` answers for `a` and `b`; `None` where its answer is none (or no).
@@ -183,6 +184,10 @@ pub(crate) fn one_folder(name: &str) -> bool {
 
 pub(crate) fn quarantine_text(seconds: u64) -> String {
     text(Rule::QuarantineText, &seconds.to_string(), "").unwrap_or_default()
+}
+
+pub(crate) fn is_object(json: &[u8]) -> bool {
+    answer(Rule::IsObject, json, "").is_some()
 }
 
 pub(crate) fn is_ftp(url: &str) -> bool {
