@@ -420,7 +420,7 @@ agreed. Use the rule numbers in order: 33, 34, 35, 36, 37.
 
 - [x] **Task 1.** `one_folder`: recipe A, copy it exactly.
 - [x] **Task 2.** `left_unwritten`: recipe B, copy it exactly.
-- [ ] **Task 3.** `quarantine_text` in `motw.rs`: recipe A. It takes a number, so
+- [x] **Task 3.** `quarantine_text` in `motw.rs`: recipe A. It takes a number, so
   send it as text. DOOR:
 
   ```blood

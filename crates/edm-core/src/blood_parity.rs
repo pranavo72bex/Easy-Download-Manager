@@ -414,6 +414,9 @@ const LINES: &[&str] = &[
     "9:5:1",
     "\u{3000}9:05",
     "-1:00",
+    "0",
+    "1700000000",
+    "18446744073709551615",
 ];
 
 /// Every ending either table of `category` or `disguise` could hold, and some neither does.
@@ -506,6 +509,7 @@ fn text_rules_agree(blood: TextRule) {
             17 => digest(checksum::Checksum::parse_in_rust(a)),
             18 => digest(checksum::header_digest_in_rust(a, b)),
             33 => yes(category::one_folder_in_rust(a)),
+            34 => a.parse().ok().map(crate::motw::quarantine_text_in_rust),
             _ => schedule::minutes_in_rust(a).map(|n| n.to_string()),
         }
     };
@@ -520,7 +524,7 @@ fn text_rules_agree(blood: TextRule) {
         }
     };
     for a in &texts {
-        for rule in (1..=19).chain([33]) {
+        for rule in (1..=19).chain([33, 34]) {
             match rule {
                 10 | 13 | 14 => seconds.iter().for_each(|b| compare(rule, a, b)),
                 18 => LINES.iter().for_each(|b| compare(rule, a, b)),

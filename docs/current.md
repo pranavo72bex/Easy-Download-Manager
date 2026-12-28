@@ -52,6 +52,8 @@ files. It does not:
 - 2026-12-28: ran `left_unwritten` in Blood (`edm_left_unwritten`): Rust now
   calls Blood through the C ABI, with `left_unwritten_in_rust` kept; parity
   checks pass.
+- 2026-12-28: ran `quarantine_text` in Blood (rule 34): Rust now calls Blood
+  through the C ABI, with `quarantine_text_in_rust` kept; parity checks pass.
 
 ## Changes since 2026-12-15
 
