@@ -1,0 +1,29 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A cue's text without WebVTT's tags and with its entities read.
+
+namespace edm.core.plain
+
+pub fn plain(text: str) -> str {
+    let out = ""
+    let in_tag = false
+    for c in text.chars() {
+        if c == 60 {  // <
+            in_tag = true
+        } else if c == 62 && in_tag {  // >
+            in_tag = false
+        } else if !in_tag {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out = out.replace("&lt;", "<")
+    out = out.replace("&gt;", ">")
+    out = out.replace("&nbsp;", "\u{a0}")
+    out = out.replace("&lrm;", "\u{200e}")
+    out = out.replace("&rlm;", "\u{200f}")
+    out = out.replace("&amp;", "&")
+    out
+}

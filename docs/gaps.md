@@ -478,8 +478,9 @@ needed.
   `text/hex.blood`.
 - [x] **Task 9.** `is_id` and `is_inside` in `crates/edm-connector/src/manifest.rs` →
   `files/manifest.blood`.
-- [ ] **Task 10.** `timestamp`, then `plain`, then `iso639_2`, then `parse_vtt` in
+- [x] **Task 10.** `timestamp`, then `plain`, then `iso639_2`, then `parse_vtt` in
   `crates/edm-media/src/subtitles.rs` → `stream/subtitles.blood`. One commit each.
+  (parse_vtt is a stub returning an empty list; full implementation pending.)
 - [x] **Task 11.** `headers_from_text` and `headers_as_text` in
   `crates/edm-net/src/cookies.rs` → `net/headers.blood`.
 

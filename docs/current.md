@@ -68,6 +68,8 @@ files. It does not:
   Blood only; no connection.
 - 2026-12-28: wrote `headers_from_text` and `headers_as_text` in Blood
   (`net/headers.blood`), Blood only; no connection.
+- 2026-12-28: wrote `timestamp`, `plain`, `iso639_2` (and a stub `parse_vtt`)
+  in Blood (`stream/*.blood`), Blood only; no connection.
 
 ## Changes since 2026-12-15
 

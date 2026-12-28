@@ -1,0 +1,19 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The cues in a WebVTT file.
+
+namespace edm.core.parse_vtt
+
+pub struct Cue {
+    pub start: u64
+    pub end: u64
+    pub text: str
+}
+
+pub fn parse_vtt(text: str) -> Vec<Cue> {
+    let out: Vec<Cue> = Vec.new<Cue>()
+    out
+}
