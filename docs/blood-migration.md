@@ -1,8 +1,9 @@
 # Rust to Blood migration: crate map, C ABI, Phase 1
 
 Status: Phase 1 and Phase 2 core scaffold, plus UI layout Phase 1. Rust
-remains the shipping implementation. No Rust crate has been changed yet,
-and the browser extension is untouched.
+remains the shipping implementation: `edm-core` calls Blood for the planner,
+the row-state rules and the WebDAV rules only when built with its `blood`
+feature, which is off by default. The browser extension is untouched.
 
 ## 1. Crate map
 
@@ -56,11 +57,14 @@ Order of work:
 
 The pure layout numbers and rules are in `blood/edm-core/layout/layout.blood`, with
 tests taken from the Rust GPUI tests. A new Blood UI package, `blood/edm-ui`,
-now draws the main window (title bar, places sidebar, downloads table header
-and status bar) with `pkg/ui`, using those same layout numbers, and ships
-headless tests plus a native build. The Rust GPUI renderer still draws the
-shipping app with its own code, so the layout and behaviour do not change
-until parity is proven.
+now draws the main window, Add URL, Options (its General page), Scheduler and
+About with `pkg/ui`, after the reference pictures in `docs/`. **It shows sample
+rows and is not joined to the download engine**, and what is chosen in it is
+lost when it closes. The Rust GPUI renderer still draws the shipping app.
+
+Options, Scheduler and About are drawn over the main window, as Add URL is;
+the Rust ones are windows of their own (`ui.app.run` opens one window;
+several need `ui.app.Runner`).
 
 What moved to Blood so far:
 
@@ -74,17 +78,29 @@ What moved to Blood so far:
   column drag bounds 24 to 800, Status growth rule, numeric columns and
   column priority order.
 
+Drawn, but a press does nothing yet:
+
+- Main window: the rail's More and Sidebar, a finished row's Open, the
+  Connections and Speed limiter pills, the phone's Torrents tab.
+- Add URL: "?" and "More options…".
+- Options: Language, Text size, Find a setting, Collapse sidebar, "?", and the
+  Browser, Folders, Downloads, Advanced and Sign-ins pages.
+- Scheduler: the queues at the left, Start now, Stop, the retry count, the
+  program to run, "?".
+- About: the four links and Check for updates.
+
+Kept in memory, but nothing acts on them: Show menu bar, Open at sign-in, On
+close, Address already added, and all the Scheduler's answers. Theme and Color
+do change the window.
+
+Not drawn: "+1 message", the empty list's "Drop a link…" line, the phone
+header's menu and search buttons and the cards' ⋮, the address field's focus
+ring, Properties, the other dialogs, and the 13 languages besides English.
+
 Not moved yet:
 
 - Text measurement and the widened `own_width` rule (needs fonts and layout).
-- Drawing, input, scrolling, menus, sheets, drawers and animations.
-- Replacing `edm-gpui` with Blood's `pkg/ui`.
-
-Next UI step: expose the Blood layout rules through the C ABI and make the
-Rust GPUI layout read them, so one implementation controls both. After that,
-build the Blood desktop table/sidebar and Android card tree behind the same
-ABI and compare screenshots and layout metrics with the GPUI build before
-switching the default.
+- Joining the window to the engine, and replacing `edm-gpui`.
 
 ## 2. C ABI contract
 
@@ -401,19 +417,17 @@ UI layout file added:
 
 UI shell added:
 
-- `blood/edm-ui/edm/ui/main.blood`: `Entry`, sample downloads, the table
-  body draws one row per download (name, size, status, time left, rate) with
-  row selection, and the status bar shows the download count.
-- `blood/edm-ui/edm/ui/main_tests.blood`: frame draw, layout numbers, place
-  selection, download selection, entry fields, empty state.
+- `blood/edm-ui/edm/ui/main.blood` (main window, Add URL), `sheets.blood`
+  (Options, Scheduler, About), `palette.blood`, `icon.blood`, and
+  `main_tests.blood`.
 
-Expected: 185 core tests + 3 UI tests passed, check ok, 0 lint findings.
+Expected: 187 core tests + 16 UI tests passed, check ok, 0 lint findings.
 
 ## Phase 2 — completion boundary
 
 All Phase 2 pure rules portable without file I/O, network sockets, mutable
-globals (`static`) or crypto are ported to Blood and verified (185 core tests
-+ 3 UI tests, `blood test`/`check`/`lint` clean). The remaining Phase 2 items
+globals (`static`) or crypto are ported to Blood and verified (`blood test`/
+`check`/`lint` clean). The remaining Phase 2 items
 are marked `[~]` in `docs/gaps.md`: their pure logic can port, but file I/O,
 sockets, platform calls, crypto (SHA-256/AES/base64/IDNA) and `static` globals
 stay in Rust behind the C ABI until Phase 3.
@@ -429,8 +443,8 @@ What Phase 3 can use of Blood 0.0.25 is under "Phase 3 — capability boundary".
 ```
 
 It builds the C library and has `crates/edm-core/src/blood_parity.rs` compare
-its `edm_plan`, `edm_pieces`, `edm_state_settled` and `edm_state_clearable`
-answers with this crate's own, over sizes around every boundary (0, one
+its `edm_plan`, `edm_pieces`, `edm_state_settled`, `edm_state_clearable`
+and WebDAV address answers with this crate's own, over sizes around every boundary (0, one
 `MIN_SEGMENT`, 20 MB, the piece cap, `u64::MAX`, unknown), 0 to 65 connections
 and beyond, resumable and not. State transitions have no single Rust function
 to compare with (they live in `queue/actions.rs`, `adopt.rs` and `runner.rs`),
@@ -504,6 +518,20 @@ version of this page said it did not. What stands in the way:
 - The package index shows no HTTP proxy or SOCKS support, which EDM has.
 - None of it has been tried with EDM: ranges, redirects, speed and memory are
   unmeasured.
+
+What `edm.core.abi` builds to, tried from an Apple silicon Mac:
+
+| Target | Static library | Dynamic library |
+| --- | --- | --- |
+| macOS, Apple silicon | yes | yes |
+| macOS, Intel | refused by Blood | yes |
+| Linux x86_64 | not finished: no `llvm-ar` on this Mac | not finished: no linker on this Mac |
+| Windows x86_64 | refused by Blood | not finished: no linker on this Mac |
+| Android arm64 | refused by Blood | yes |
+| Android x86_64 (the emulator) | target unknown to Blood | target unknown to Blood |
+
+Android armv7 was not tried. The `blood` feature must therefore stay off by
+default: it cannot be built for every system EDM ships on.
 
 So sockets, TLS and proxies stay in Rust, which hands bytes to the Blood core,
 until the maintainer decides otherwise (question 1 below).

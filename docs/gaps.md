@@ -236,16 +236,14 @@ calls in Rust (or behind the ABI) until Phase 3.
 
 All Phase 2 pure rules that are portable without file I/O, network sockets,
 mutable globals (`static`) or crypto are ported to Blood and verified
-(185 core tests + 3 UI tests, `blood test`/`check`/`lint` clean). The remaining
+(`blood test`/`check`/`lint` clean). The remaining
 Phase 2 items are marked `[~]`: their pure logic can be ported, but file I/O,
 sockets, platform calls, crypto (SHA-256/AES/base64/IDNA) and `static` globals
 stay in Rust behind the C ABI until Phase 3.
 
-Blood 0.0.25 provides `std.sys.Fs` (file I/O, already used by `ledger.blood`)
-and `std.sys.Net` (raw TCP listen/accept/recv/send), but has **no HTTP client,
-no TLS, and no crypto**. Phase 3's ranged HTTP downloader therefore cannot be
-ported faithfully until Blood gains HTTP/TLS/crypto, or until those stay in Rust
-behind the ABI while only the pure plan/state/ledger rules cross the boundary.
+Blood 0.0.25 has HTTP, TLS and SHA-256 packages, but its TLS is unaudited and
+no proxy or SOCKS support was found, so the network stays in Rust while the pure
+plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 
 ### Phase 3 — C ABI and live downloader
 
@@ -273,8 +271,8 @@ behind the ABI while only the pure plan/state/ledger rules cross the boundary.
   Blood 0.0.25's packages, and its TLS is unaudited.
 - [~] Resume after crash: ledger writes and seam verification wired. Ledger
   rules ported (`ledger.blood`); live resume needs the HTTP downloader.
-- [~] SHA-256 verification in the Blood path (manual and auto). Blocked: no
-  SHA-256/crypto in Blood 0.0.25; hashing stays in Rust.
+- [~] SHA-256 verification in the Blood path (manual and auto). Blood 0.0.25
+  has `std.crypto.Sha256`, unaudited; hashing stays in Rust with the downloader.
 - [~] Per-site and global speed limits in the Blood path. Needs the live
   downloader and a monotonic clock.
 
@@ -292,10 +290,11 @@ behind the ABI while only the pure plan/state/ledger rules cross the boundary.
 
 ### Phase 5 — Replace Rust `edm-core` internals
 
-- [~] Switch `edm-core` calls to Blood behind the ABI, crate by crate
-  (blocked on Phase 3 HTTP/TLS/crypto and ABI handle exports)
+- [~] Switch `edm-core` calls to Blood behind the ABI, crate by crate:
+  planner, row-state and WebDAV rules done behind the off-by-default `blood`
+  feature; it stays off because Blood cannot build for every system EDM ships on
 - [~] Differential parity fixtures shared by Rust and Blood tests for each
-  ported module (blocked on the switch above)
+  ported module: `scripts/blood-parity.sh` covers the three rules above
 - [x] Keep `edm-connector`, `edm-media`, `edm-js`, `edm-torrent`,
   `edm-connector-torrent`, `edm-connector-video` behind FFI until each has a
   Blood replacement that passes parity
@@ -304,13 +303,12 @@ behind the ABI while only the pure plan/state/ledger rules cross the boundary.
 
 ### Phase 6 — Desktop and Android UI
 
-- [~] Blood UI shell: `blood/edm-ui` draws title bar, places sidebar,
-  downloads table header, table body with per-download rows and selection,
-  and status bar with `pkg/ui` using layout.blood
+- [~] Blood UI shell: `blood/edm-ui` draws the main window and the phone's cards
+  after the reference pictures, on sample rows; not joined to the engine
 - [~] Wire GPUI layout to read Blood layout rules through the ABI (blocked on
   Phase 5 switch; needs human-qa run in a visible window after the change)
-- [~] Blood dialogs: Add URL modal, Properties, Scheduler, Options (blocked on
-  the GPUI wire-up above)
+- [~] Blood dialogs: Add URL modal, Scheduler, Options (General page) and About
+  drawn, answers in memory only; Properties and the other Options pages not
 - [~] All 14 languages / localization strings in Blood (blocked on the
   dialog/UI wire-up)
 - [~] Blood menus, sheets, drawers and animations (blocked on the GPUI wire-up)
@@ -366,5 +364,5 @@ Order (simplest pure modules first):
 19. [ ] `seam` (`Join`, `Resume`, `Answer`, `Look`, `check_span`, ...).
 20. [ ] `ledger` (`WIDTH`, `encode`, `decode`, `put`, `read_ledger`, ...).
 
-Blocked until Phase 3 (HTTP/TLS/crypto/static globals):
+Waiting on Phase 3 (the TLS and proxy decision, static globals):
 - queue runner, scheduler runtime, FTP/Torrent/Video engines, net, media, JS.

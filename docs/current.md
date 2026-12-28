@@ -540,3 +540,10 @@ files. It does not:
   `edm-core`. Blood 0.0.25 has HTTP, TLS and SHA-256 packages, contrary to the
   entries above, but its TLS is unaudited, so the network stays in Rust. EDM
   itself still runs the Rust code only.
+- 2026-12-28, Blood migration: `edm-core` built with `--features blood` runs the
+  planner, the row-state rules and the WebDAV rules in Blood; the feature is off
+  by default, so EDM as shipped still runs the Rust code only. The Blood window
+  (`blood/edm-ui`) now follows the reference pictures and has Options (General),
+  Scheduler and About besides Add URL. It shows sample rows, is not joined to the
+  engine, and keeps nothing after it closes. What does nothing yet, and which
+  systems Blood can build for, is in `docs/blood-migration.md`.
