@@ -26,6 +26,18 @@ namespace edm.ui
     AddressChanged { text: str }
     ToggleSignIn
     AddDownload
+    OpenSheet { sheet: Sheet }
+    CloseSheet
+    OpenPick { pick: Pick }
+    ClosePick
+    Choose { ix: u64 }
+    Flip { which: Switch }
+    PickAccent { ix: u64 }
+    RestorePrefs
+    FlipDay { d: u64 }
+    SetOnce { once: bool }
+    SetAfter { ix: u64 }
+    SaveHours
 }
 
 @derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document }
@@ -57,7 +69,17 @@ pub struct State {
     adding: bool = false
     address: str = ""
     sign_in: bool = false
+    sheet: Option<Sheet> = Option.None
+    picking: Option<Pick> = Option.None
+    prefs: Prefs = Prefs {}
+    hours: Hours = Hours {}
+    saved_hours: Hours = Hours {}
+    /// The saved hours as the core's own rules read them.
+    schedule: edm.core.schedule.Schedule = no_hours()
 }
+
+/// The workspace's version, as `crates/edm-gpui/Cargo.toml` has it.
+const VERSION: str = "0.10.9"
 
 pub const ALL: u64 = 0u64
 pub const VIDEOS: u64 = 1u64
@@ -246,8 +268,8 @@ priv fn toolbar(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
         toolbar_button(mut v, "resume", "Resume", edm.ui.icon.RESUME, p, s.can_resume(), Msg.Resume)
         toolbar_button(mut v, "pause", "Pause", edm.ui.icon.STOP, p, s.can_pause(), Msg.Pause)
         toolbar_button(mut v, "delete", "Delete", edm.ui.icon.DELETE, p, s.can_delete(), Msg.Delete)
-        let still = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 8.0 })
-        picture_button(mut v, "menu", "Menu", edm.ui.icon.MENU, 34.0, 18.0, still, p.text, .None)
+        let still = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 8.0, hover_bg: .Some(p.hover) })
+        picture_button(mut v, "menu", "Menu", edm.ui.icon.MENU, 34.0, 18.0, still, p.text, .Some(Msg.OpenPick { pick: .Menu }))
     }
 }
 
@@ -269,7 +291,7 @@ priv fn rail(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
         let still = ui.StyleId.none()
         picture_button(mut v, "more", "More", edm.ui.icon.MORE, 36.0, 18.0, still, p.muted, .None, edm.ui.icon.DOTS)
         v.spacer("rail-room", .Fixed(1.0), .Fill)
-        picture_button(mut v, "options", "Options", edm.ui.icon.OPTIONS, 36.0, 18.0, still, p.muted, .None)
+        picture_button(mut v, "options", "Options", edm.ui.icon.OPTIONS, 36.0, 18.0, ui.StyleId.none(), p.muted, .Some(Msg.OpenSheet { sheet: .Options }))
         picture_button(mut v, "sidebar", "Sidebar", edm.ui.icon.SIDEBAR, 36.0, 18.0, still, p.muted, .None)
     }
 }
@@ -490,7 +512,7 @@ priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
         tab(mut v, "Downloads", edm.ui.icon.PLACE_ALL, p, !videos, .Some(Msg.PickPlace { ix: ALL }))
         tab(mut v, "Videos", edm.ui.icon.KIND_VIDEOS, p, videos, .Some(Msg.PickPlace { ix: VIDEOS }))
         tab(mut v, "Torrents", edm.ui.icon.PLACE_TORRENTS, p, false, .None)
-        tab(mut v, "Options", edm.ui.icon.OPTIONS, p, false, .None)
+        tab(mut v, "Options", edm.ui.icon.OPTIONS, p, false, .Some(Msg.OpenSheet { sheet: .Options }))
     }
 }
 
@@ -594,7 +616,7 @@ priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: 
 }
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
-    let p = edm.ui.palette.of(s.light)
+    let p = s.palette()
     let w = v.vp().w
     let body = v.style(ui.Style { bg: .Some(p.body) })
     v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
@@ -602,6 +624,8 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             if w < edm.core.layout.NARROW_BELOW { narrow(mut v, s, p) } else { wide(mut v, s, p, w) }
         }
         if s.adding { add_dialog(mut v, s, p, w) }
+        if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
+        if s.picking is .Some(pick) { choices(mut v, s, p, pick) }
     }
 }
 
@@ -664,6 +688,25 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
         .AddressChanged { text } => s.address = text
         .ToggleSignIn => s.sign_in = !s.sign_in
         .AddDownload => s.add()
+        .OpenSheet { sheet } => s.open_sheet(sheet)
+        .CloseSheet => s.sheet = .None
+        .OpenPick { pick } => s.picking = .Some(pick)
+        .ClosePick => s.picking = .None
+        .Choose { ix } => s.choose(ix)
+        .Flip { which } => s.flip(which)
+        .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix }
+        .RestorePrefs => {
+            s.prefs = Prefs {}
+            s.light = false
+        }
+        .FlipDay { d } => if d < 7u64 { s.hours.days = s.hours.days ^ (1u64 << d) }
+        .SetOnce { once } => s.hours.once = once
+        .SetAfter { ix } => s.hours.after = ix
+        .SaveHours => {
+            s.saved_hours = s.hours.clone()
+            s.schedule = s.saved_hours.schedule()
+            s.sheet = .None
+        }
     }
 }
 

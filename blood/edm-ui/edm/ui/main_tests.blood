@@ -140,3 +140,71 @@ test "an icon's path draws its lines, and run-together numbers are two" {
     edm.ui.icon.paint(mut c, "M1 1L20 20", 24.0, 1.75, ui.Color.from_rgb(0xffffffu32, 1.0))
     assert c.len() * 2u64 == two * 3u64
 }
+
+test "options change what they say and restore defaults" {
+    let s = sample()
+    send(mut s, .OpenPick { pick: .Menu })
+    send(mut s, .Choose { ix: 0u64 })
+    assert s.sheet is .Some(.Options)
+    assert s.picking is .None
+    send(mut s, .OpenPick { pick: .Theme })
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.light
+    send(mut s, .PickAccent { ix: 7u64 })
+    send(mut s, .PickAccent { ix: 9u64 })
+    assert s.prefs.accent == 7u64
+    send(mut s, .RestorePrefs)
+    assert s.prefs.accent == 0u64
+    assert !s.light
+}
+
+test "the scheduler keeps its answers on save only" {
+    let s = sample()
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    send(mut s, .Flip { which: .Hours })
+    send(mut s, .CloseSheet)
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    assert !s.hours.enabled
+    send(mut s, .Flip { which: .Hours })
+    send(mut s, .FlipDay { d: 0u64 })
+    send(mut s, .SaveHours)
+    assert s.schedule.open_at(1u8, 120u32)
+    assert !s.schedule.open_at(1u8, 420u32)
+    assert !s.schedule.open_at(0u8, 120u32)
+}
+
+test "a date stays inside its month" {
+    let s = sample()
+    send(mut s, .OpenPick { pick: .Day })
+    send(mut s, .Choose { ix: 30u64 })
+    send(mut s, .OpenPick { pick: .Month })
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.hours.day == 28u64
+    s.hours.once = true
+    assert s.hours.schedule().once_at == Option.Some("2026-02-28 01:00")
+}
+
+test "every sheet draws at the reference and the phone size" {
+    for size in [(900.0f32, 600.0f32), (900.0f32, 660.0f32), (420.0f32, 800.0f32), (360.0f32, 480.0f32)] {
+        let (w, h) = size
+        for which in [edm.ui.Sheet.Options, edm.ui.Sheet.Scheduler, edm.ui.Sheet.About] {
+            let s = sample()
+            s.sheet = .Some(which)
+            click(mut s, w, h, 1.0, 1.0)
+            assert s.sheet == Option.Some(which)
+        }
+    }
+}
+
+test "every accent keeps words readable" {
+    for light in [false, true] {
+        for ix in 0..9u64 {
+            let s = sample()
+            s.light = light
+            s.prefs.accent = ix
+            let p = s.palette()
+            assert edm.ui.palette.contrast(p.accent, p.body) >= 4.5
+            assert edm.ui.palette.contrast(p.on_action, p.action) >= 4.5
+        }
+    }
+}

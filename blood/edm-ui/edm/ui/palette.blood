@@ -58,3 +58,37 @@ pub fn of(light: bool) -> Palette {
         failed: hex(0xe28a88u32), complete: hex(0x8ee4bau32), hover: hex(0x232327u32), tile: hex(0x232b3au32)
     }
 }
+
+priv fn channel(rgb: u32, at: u32, end: f32, part: f32) -> u8 {
+    let from = ((rgb >> at) & 255u32).to_f32()
+    (from + (end - from) * part + 0.5).to_u8()
+}
+
+/// `rgb` moved this part of the way to white or to black.
+priv fn toward(rgb: u32, end: f32, part: f32) -> ui.Color {
+    ui.Color.srgb(channel(rgb, 16u32, end, part), channel(rgb, 8u32, end, part), channel(rgb, 0u32, end, part), 1.0)
+}
+
+priv fn luminance(c: ui.Color) -> f32 { 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+
+pub fn contrast(a: ui.Color, b: ui.Color) -> f32 {
+    let (x, y) = (luminance(a), luminance(b))
+    (std.num.max(x, y) + 0.05) / (std.num.min(x, y) + 0.05)
+}
+
+/// The palette with a chosen accent, by the rule of `tinted` in the Rust window's `theme/tint.rs`:
+/// words take its first shade that reads at 4.5 to 1 on the window, buttons the first their
+/// words read on, and where none does EDM's own stays.
+pub fn tinted(light: bool, rgb: u32) -> Palette {
+    let p = of(light)
+    let accent: Option<ui.Color> = .None
+    let action: Option<ui.Color> = .None
+    for part in (if light { [0.0f32, 0.13f32, 0.31f32, 0.5f32] } else { [0.0f32, 0.25f32, 0.465f32, 0.66f32] }) {
+        let shade = toward(rgb, if light { 0.0 } else { 255.0 }, part)
+        if accent is .None && contrast(shade, p.bar) >= 4.5 && contrast(shade, p.body) >= 4.5 { accent = .Some(shade) }
+        if action is .None && contrast(shade, p.on_action) >= 4.5 { action = .Some(shade) }
+    }
+    p.accent = accent ?? p.accent
+    p.action = action ?? p.action
+    p
+}
