@@ -27,7 +27,7 @@ use crate::checksum::Checksum;
 
 /// Rank given to a mirror that states no preference at all: worse than
 /// anything explicitly preferred, better than anything explicitly deferred.
-const UNRANKED: i64 = 500;
+pub(crate) const UNRANKED: i64 = 500;
 
 /// What a Metalink says about the one file EDM will fetch.
 #[derive(Debug, Clone, PartialEq)]
@@ -244,10 +244,28 @@ fn attribute(tag: &quick_xml::events::BytesStart, name: &str) -> Option<String> 
 
 /// Both rankings, turned into one where smaller is better.
 fn rank_of(tag: &quick_xml::events::BytesStart) -> i64 {
-    if let Some(priority) = attribute(tag, "priority").and_then(|v| v.parse::<i64>().ok()) {
+    let priority = attribute(tag, "priority").unwrap_or_default();
+    let preference = attribute(tag, "preference").unwrap_or_default();
+    rank_from(&priority, &preference)
+}
+
+/// Both rankings, turned into one where smaller is better, as text.
+pub fn rank_from(priority: &str, preference: &str) -> i64 {
+    #[cfg(feature = "blood")]
+    return crate::blood::rank_from(priority, preference);
+    #[cfg(not(feature = "blood"))]
+    rank_from_in_rust(priority, preference)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn rank_from_in_rust(priority: &str, preference: &str) -> i64 {
+    if let Ok(priority) = priority.parse::<i64>() {
         return priority;
     }
-    if let Some(preference) = attribute(tag, "preference").and_then(|v| v.parse::<i64>().ok()) {
+    if let Ok(preference) = preference.parse::<i64>() {
+        if preference < -9223372036854774807 {
+            return i64::MAX;
+        }
         return 1000i64.saturating_sub(preference);
     }
     UNRANKED

@@ -417,6 +417,10 @@ const LINES: &[&str] = &[
     "0",
     "1700000000",
     "18446744073709551615",
+    "+5",
+    "-3",
+    "-9223372036854774801",
+    "-9223372036854775808",
 ];
 
 /// Every ending either table of `category` or `disguise` could hold, and some neither does.
@@ -512,6 +516,7 @@ fn text_rules_agree(blood: TextRule) {
             34 => a.parse().ok().map(crate::motw::quarantine_text_in_rust),
             35 => yes(crate::saved::is_object_in_rust(a.as_bytes())),
             36 => crate::lookalike::written_host_in_rust(a).map(str::to_string),
+            37 => Some(metalink::rank_from_in_rust(a, b).to_string()),
             _ => schedule::minutes_in_rust(a).map(|n| n.to_string()),
         }
     };
@@ -526,10 +531,10 @@ fn text_rules_agree(blood: TextRule) {
         }
     };
     for a in &texts {
-        for rule in (1..=19).chain([33, 34, 35, 36]) {
+        for rule in (1..=19).chain([33, 34, 35, 36, 37]) {
             match rule {
                 10 | 13 | 14 => seconds.iter().for_each(|b| compare(rule, a, b)),
-                18 => LINES.iter().for_each(|b| compare(rule, a, b)),
+                18 | 37 => LINES.iter().for_each(|b| compare(rule, a, b)),
                 _ => compare(rule, a, ""),
             }
         }

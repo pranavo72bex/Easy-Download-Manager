@@ -132,6 +132,7 @@ enum Rule {
     QuarantineText,
     IsObject,
     WrittenHost,
+    RankFrom,
 }
 
 /// What `rule` answers for `a` and `b`; `None` where its answer is none (or no).
@@ -193,6 +194,12 @@ pub(crate) fn is_object(json: &[u8]) -> bool {
 
 pub(crate) fn written_host(url: &str) -> Option<String> {
     text(Rule::WrittenHost, url, "")
+}
+
+pub(crate) fn rank_from(priority: &str, preference: &str) -> i64 {
+    text(Rule::RankFrom, priority, preference)
+        .and_then(|r| r.parse().ok())
+        .unwrap_or(crate::metalink::UNRANKED)
 }
 
 pub(crate) fn is_ftp(url: &str) -> bool {

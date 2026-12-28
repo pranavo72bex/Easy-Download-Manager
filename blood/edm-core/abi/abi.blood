@@ -498,7 +498,7 @@ fn stream_answer(rule: u32, a: str, b: str) -> Option<str> {
 }
 
 /// The rules on saved names, 33 and up.
-fn saved_answer(rule: u32, a: str, _b: str) -> Option<str> {
+fn saved_answer(rule: u32, a: str, b: str) -> Option<str> {
     match rule {
         33u32 => yes(edm.core.category.one_folder(a))
         34u32 => {
@@ -506,6 +506,7 @@ fn saved_answer(rule: u32, a: str, _b: str) -> Option<str> {
             Option.Some(edm.core.motw.quarantine_text(seconds))
         }
         36u32 => edm.core.lookalike.written_host(a)
+        37u32 => Option.Some("${edm.core.metalink.rank_of(Option.Some(a.clone()), Option.Some(b.clone()))}")
         _ => Option.None
     }
 }
