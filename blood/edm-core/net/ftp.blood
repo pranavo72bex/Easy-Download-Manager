@@ -39,19 +39,7 @@ priv fn eq_ignore_ascii_case(a: str, b: str) -> bool {
 /// Whether this is an FTP address EDM fetches itself: `ftp://`, or `ftps://`
 /// for FTP over TLS, whatever the case of the scheme.
 pub fn is_ftp(url: str) -> bool {
-    if url.len() >= 6u64 {
-        let prefix = url[0..6u64]
-        if eq_ignore_ascii_case(prefix, "ftp://") {
-            return true
-        }
-    }
-    if url.len() >= 7u64 {
-        let prefix = url[0..7u64]
-        if eq_ignore_ascii_case(prefix, "ftps://") {
-            return true
-        }
-    }
-    false
+    edm.core.webdav.starts_with_ascii_case(url, "ftp://") || edm.core.webdav.starts_with_ascii_case(url, "ftps://")
 }
 
 /// Byte index of the first `needle` in `s`, if any.
@@ -67,7 +55,7 @@ priv fn find_byte(s: str, needle: u8) -> Option<u64> {
 /// A reply's code, and whether this line ends it (`"230 "`) or more lines
 /// follow (`"230-"`). None for a line that is neither.
 pub fn reply_code(line: str) -> Option<(u16, bool)> {
-    if line.len() < 3u64 {
+    if line.len() < 3u64 || !line.is_char_boundary(3u64) {
         return Option.None
     }
     let code_text = line[0..3u64]

@@ -8,6 +8,7 @@
 
 use crate::plan::{pieces_in_rust as pieces, plan_in_rust as plan, Segment, MIN_SEGMENT};
 use crate::queue::State;
+use crate::webdav::{as_web_in_rust, is_webdav_in_rust};
 use std::ffi::{c_char, c_int, c_void, CString};
 
 const RTLD_NOW: c_int = 2;
@@ -47,6 +48,8 @@ type Cut = unsafe extern "C" fn(
     usize,
     *mut u64,
 ) -> u32;
+type IsWebdav = unsafe extern "C" fn(*const u8, usize) -> u32;
+type AsWeb = unsafe extern "C" fn(*const u8, usize, *mut u8, usize, *mut u64) -> u32;
 type Asks = unsafe extern "C" fn(u32) -> u32;
 
 fn symbol(library: *mut c_void, name: &str) -> *mut c_void {
@@ -99,12 +102,14 @@ fn blood_answers_as_rust_does() {
     let library = unsafe { dlopen(path.as_ptr(), RTLD_NOW) };
     assert!(!library.is_null(), "the library did not load");
     // SAFETY: the signatures are those of the generated header, `edm_abi.h`.
-    let (blood_plan, blood_pieces, settled, clearable) = unsafe {
+    let (blood_plan, blood_pieces, settled, clearable, is_dav, as_web) = unsafe {
         (
             std::mem::transmute::<*mut c_void, Cut>(symbol(library, "edm_plan")),
             std::mem::transmute::<*mut c_void, Cut>(symbol(library, "edm_pieces")),
             std::mem::transmute::<*mut c_void, Asks>(symbol(library, "edm_state_settled")),
             std::mem::transmute::<*mut c_void, Asks>(symbol(library, "edm_state_clearable")),
+            std::mem::transmute::<*mut c_void, IsWebdav>(symbol(library, "edm_webdav_is_webdav")),
+            std::mem::transmute::<*mut c_void, AsWeb>(symbol(library, "edm_webdav_as_web")),
         )
     };
 
@@ -142,7 +147,51 @@ fn blood_answers_as_rust_does() {
     for (kind, state) in (0u32..).zip(&states) {
         // SAFETY: both take and return a plain number.
         let (is_settled, is_clearable) = unsafe { (settled(kind), clearable(kind)) };
-        assert_eq!(is_settled != 0, state.settled(), "settled: {state:?}");
-        assert_eq!(is_clearable != 0, state.clearable(), "clearable: {state:?}");
+        assert_eq!(
+            is_settled != 0,
+            state.settled_in_rust(),
+            "settled: {state:?}"
+        );
+        assert_eq!(
+            is_clearable != 0,
+            state.clearable_in_rust(),
+            "clearable: {state:?}"
+        );
+    }
+
+    // Letters of two to four bytes are laid across every length a scheme is cut at.
+    let mut urls: Vec<String> = ["", "dav:/host", "https://host/davs://x", "dávs://x"]
+        .map(String::from)
+        .to_vec();
+    for scheme in ["dav", "DAVS", "WebDAV", "webdavs", "ftp"] {
+        for rest in ["", "h", "nas.local/a b.zip?x=1#top", "höst/日本/🎬.mkv"] {
+            urls.push(format!("{scheme}://{rest}"));
+        }
+    }
+    for before in 0..12 {
+        urls.extend(["é", "日", "🎬"].map(|c| format!("{}{c}{c}", "d".repeat(before))));
+    }
+    for url in urls {
+        // SAFETY: a live string, passed with its own length and only read.
+        let dav = unsafe { is_dav(url.as_ptr(), url.len()) };
+        assert_eq!(dav != 0, is_webdav_in_rust(&url), "is_webdav: {url}");
+        let mut out = vec![0u8; url.len() + 2];
+        let mut said = 0u64;
+        // SAFETY: every pointer is to a live local, passed with its own length.
+        let status = unsafe {
+            as_web(
+                url.as_ptr(),
+                url.len(),
+                out.as_mut_ptr(),
+                out.len(),
+                &mut said,
+            )
+        };
+        assert_eq!(status, 0, "as_web: {url}");
+        assert_eq!(
+            std::str::from_utf8(&out[..said as usize]).unwrap(),
+            as_web_in_rust(&url),
+            "as_web: {url}"
+        );
     }
 }

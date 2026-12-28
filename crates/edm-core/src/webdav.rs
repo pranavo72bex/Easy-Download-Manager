@@ -32,12 +32,28 @@ fn scheme_of(url: &str) -> Option<(usize, &'static str)> {
 
 /// Whether `url` is a WebDAV address: `dav://`, `davs://`, `webdav://` or `webdavs://`.
 pub fn is_webdav(url: &str) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::is_webdav(url);
+    #[cfg(not(feature = "blood"))]
+    is_webdav_in_rust(url)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn is_webdav_in_rust(url: &str) -> bool {
     scheme_of(url).is_some_and(|(len, _)| url.len() > len)
 }
 
 /// `url` as the web address it is fetched from: a WebDAV one over `http://` or `https://`,
 /// anything else as it was.
 pub fn as_web(url: &str) -> Cow<'_, str> {
+    #[cfg(feature = "blood")]
+    return crate::blood::as_web(url);
+    #[cfg(not(feature = "blood"))]
+    as_web_in_rust(url)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn as_web_in_rust(url: &str) -> Cow<'_, str> {
     match scheme_of(url) {
         Some((len, over)) if url.len() > len => Cow::Owned(format!("{over}://{}", &url[len..])),
         _ => Cow::Borrowed(url),

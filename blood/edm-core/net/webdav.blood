@@ -15,19 +15,14 @@
 
 namespace edm.core.webdav
 
-/// Whether `a` equals `b` ignoring ASCII case, byte by byte.
-fn eq_ignore_ascii_case(a: str, b: str) -> bool {
-    if a.len() != b.len() {
-        return false
-    }
-    for i in 0..a.len() {
-        let ca = a.byte(i)
-        let cb = b.byte(i)
-        let la = if ca >= 65 && ca <= 90 { ca + 32 } else { ca }
-        let lb = if cb >= 65 && cb <= 90 { cb + 32 } else { cb }
-        if la != lb {
-            return false
-        }
+/// Whether `s` starts with `prefix` (in small letters), whatever the ASCII case. Compares bytes: a slice of
+/// `s` as long as `prefix` could end inside a letter of several bytes.
+pub fn starts_with_ascii_case(s: str, prefix: str) -> bool {
+    if s.len() < prefix.len() { return false }
+    for i in 0..prefix.len() {
+        let c = s.byte(i)
+        let small = if c >= 65 && c <= 90 { c + 32 } else { c }
+        if small != prefix.byte(i) { return false }
     }
     true
 }
@@ -35,30 +30,10 @@ fn eq_ignore_ascii_case(a: str, b: str) -> bool {
 /// The scheme prefix of `url` and what it is fetched over, where it is a WebDAV one.
 /// Returns the prefix length and the web scheme (`http` or `https`).
 fn scheme_of(url: str) -> Option<(u64, str)> {
-    if url.len() >= 10u64 {
-        let prefix = url[0..10u64]
-        if eq_ignore_ascii_case(prefix, "webdavs://") {
-            return Option.Some((10u64, "https"))
-        }
-    }
-    if url.len() >= 9u64 {
-        let prefix = url[0..9u64]
-        if eq_ignore_ascii_case(prefix, "webdav://") {
-            return Option.Some((9u64, "http"))
-        }
-    }
-    if url.len() >= 7u64 {
-        let prefix = url[0..7u64]
-        if eq_ignore_ascii_case(prefix, "davs://") {
-            return Option.Some((7u64, "https"))
-        }
-    }
-    if url.len() >= 6u64 {
-        let prefix = url[0..6u64]
-        if eq_ignore_ascii_case(prefix, "dav://") {
-            return Option.Some((6u64, "http"))
-        }
-    }
+    if starts_with_ascii_case(url, "webdavs://") { return Option.Some((10u64, "https")) }
+    if starts_with_ascii_case(url, "webdav://") { return Option.Some((9u64, "http")) }
+    if starts_with_ascii_case(url, "davs://") { return Option.Some((7u64, "https")) }
+    if starts_with_ascii_case(url, "dav://") { return Option.Some((6u64, "http")) }
     Option.None
 }
 
@@ -75,22 +50,12 @@ pub fn is_webdav(url: str) -> bool {
 /// `url` as the web address it is fetched from: a WebDAV one over `http://` or
 /// `https://`, anything else as it was.
 pub fn as_web(url: str) -> str {
-    let len_url = url.len()
-    if len_url > 10u64 && eq_ignore_ascii_case(url[0..10u64], "webdavs://") {
-        let tail = url[10..]
-        return "https://${tail}"
+    match scheme_of(url) {
+        .Some((len, over)) => {
+            if url.len() == len { return url.clone() }
+            let tail = url[len..]
+            "${over}://${tail}"
+        }
+        .None => url.clone()
     }
-    if len_url > 9u64 && eq_ignore_ascii_case(url[0..9u64], "webdav://") {
-        let tail = url[9..]
-        return "http://${tail}"
-    }
-    if len_url > 7u64 && eq_ignore_ascii_case(url[0..7u64], "davs://") {
-        let tail = url[7..]
-        return "https://${tail}"
-    }
-    if len_url > 6u64 && eq_ignore_ascii_case(url[0..6u64], "dav://") {
-        let tail = url[6..]
-        return "http://${tail}"
-    }
-    url.clone()
 }

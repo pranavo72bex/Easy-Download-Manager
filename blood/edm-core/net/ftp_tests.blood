@@ -48,3 +48,8 @@ test "replies are read as ftp writes them" {
     assert edm.core.ftp.number_in("213 1048576") == Option.Some(1048576u64)
     assert edm.core.ftp.number_in("213") == Option.None
 }
+
+test "letters of several bytes in an address or a reply are no trouble" {
+    assert !edm.core.ftp.is_ftp("dddd🎬🎬")
+    assert edm.core.ftp.reply_code("22é ok") is .None
+}

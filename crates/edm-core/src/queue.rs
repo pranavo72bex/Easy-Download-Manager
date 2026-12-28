@@ -96,6 +96,14 @@ pub enum State {
 impl State {
     /// Whether this download still wants the queue's attention.
     pub fn settled(&self) -> bool {
+        #[cfg(feature = "blood")]
+        return crate::blood::settled(self);
+        #[cfg(not(feature = "blood"))]
+        self.settled_in_rust()
+    }
+
+    #[cfg_attr(feature = "blood", allow(dead_code))]
+    pub(crate) fn settled_in_rust(&self) -> bool {
         matches!(self, State::Completed | State::Failed(_) | State::Cancelled)
     }
 
@@ -103,6 +111,14 @@ impl State {
     /// finished: its staged parts are what Retry resumes from, so it stays,
     /// parts and all, until a person removes it on purpose.
     pub fn clearable(&self) -> bool {
+        #[cfg(feature = "blood")]
+        return crate::blood::clearable(self);
+        #[cfg(not(feature = "blood"))]
+        self.clearable_in_rust()
+    }
+
+    #[cfg_attr(feature = "blood", allow(dead_code))]
+    pub(crate) fn clearable_in_rust(&self) -> bool {
         matches!(self, State::Completed | State::Cancelled)
     }
 }

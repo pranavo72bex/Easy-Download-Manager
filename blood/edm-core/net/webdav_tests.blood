@@ -42,3 +42,10 @@ test "anything else is left alone" {
     assert !edm.core.webdav.is_webdav("dávs://x")
     assert edm.core.webdav.as_web("dávs://x") == "dávs://x"
 }
+
+test "a letter of several bytes where a longer scheme would end is no trouble" {
+    assert edm.core.webdav.is_webdav("DAVS://höst/日本")
+    assert edm.core.webdav.as_web("DAVS://höst/日本") == "https://höst/日本"
+    assert !edm.core.webdav.is_webdav("ddddd🎬🎬")
+    assert edm.core.webdav.as_web("ddddd🎬🎬") == "ddddd🎬🎬"
+}

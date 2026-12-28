@@ -107,6 +107,8 @@ pub mod paths;
 
 mod plan;
 
+#[cfg(feature = "blood")]
+mod blood;
 #[cfg(all(test, unix))]
 mod blood_parity;
 
