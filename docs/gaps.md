@@ -478,9 +478,10 @@ needed.
   `text/hex.blood`.
 - [x] **Task 9.** `is_id` and `is_inside` in `crates/edm-connector/src/manifest.rs` →
   `files/manifest.blood`.
-- [x] **Task 10.** `timestamp`, then `plain`, then `iso639_2`, then `parse_vtt` in
+- [~] **Task 10.** `timestamp`, then `plain`, then `iso639_2`, then `parse_vtt` in
   `crates/edm-media/src/subtitles.rs` → `stream/subtitles.blood`. One commit each.
-  (parse_vtt is a stub returning an empty list; full implementation pending.)
+  (Not done: `parse_vtt` is a stub returning an empty list, and none of the four has
+  a `_tests.blood`.)
 - [x] **Task 11.** `headers_from_text` and `headers_as_text` in
   `crates/edm-net/src/cookies.rs` → `net/headers.blood`.
 
@@ -502,7 +503,7 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   ```
 
   Done when `cargo build -p edm-window-abi` and `cargo xtask layers` pass.
-- [x] **Task 13.** Add `edm_window_open() -> i32` and `edm_window_close()`. Follow
+- [~] **Task 13.** Add `edm_window_open() -> i32` and `edm_window_close()`. Follow
   `run_app` and `boot_and_run` in `crates/edm-gpui/src/lib.rs`, in this order:
   `shell::orders`, `boot::claim`, `wakes::pair`, `boot::start`, `i18n::set`,
   `signals::on_session_end`. Then run `headless::run(backend.clone(), None, &woken)`
@@ -514,9 +515,10 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   Return 0 for started, 1 for "another EDM runs", 2 for failed. Wrap the body of
   every exported function in `std::panic::catch_unwind`: a Rust panic must never
   reach Blood. Done when a test opens and closes it twice in an empty home.
+  (Not done: the clipboard and notifications in `src/services.rs` do nothing.)
 - [x] **Task 14.** Add `edm_window_rows(out, room) -> i64`. It writes one line for
   each download, with a tab between the parts:
-  `id, state (0-5), name, size, going, time left, done (0-1000)`. The state
+  `id, state (0-5), name, size, going, time left, done (0-1000), kind, ranges`. The state
   numbers are those of `kind` in `crates/edm-core/src/blood.rs`. Read
   `backend.snapshot()`, call the same `rows::set_*` functions as
   `crates/edm-gpui/src/window/list/refresh.rs`, and take the words from
@@ -566,6 +568,25 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   pauses, resumes and can be removed.
 - [ ] **Task 17.** Draw what is missing, one per commit: the Properties window, then
   each Options page after General. `docs/current.md` says what each one does.
+  `properties_sheet` is only a placeholder with fixed words that nothing opens.
+
+**Where the Blood window differs from the GPUI one** (both run on the same six
+downloads, macOS, dark, 900 by 600, 2026-12-28). The list, rail, notice and status
+bar of the main window look the same. Still missing:
+
+- Properties, every Options page after General, and the menus: More, the toolbar's
+  menu, a row's right-click menu, Speed limiter and Connections.
+- Options and Scheduler answers are not saved; only the theme is read from the
+  settings, light or dark (the system's own choice draws dark).
+- Sorting by a header, choosing several rows, the wide sidebar, a person's own
+  categories and queues, Torrents, and "+1 message" beside the notice.
+- The window's place and size are not remembered.
+- The Blood window's own words are English only.
+- Clipboard and notifications (task 13).
+
+`cargo xtask layers` fails on `crates/edm-core/src/dash.rs` (834 lines, limit 800)
+and `crates/edm-core/src/blood_parity.rs` (two functions over 150 lines, and
+`EDM_BLOOD_ABI` read directly and not listed in `edm_core::env::SWITCHES`).
 
 ### 10. Do not start these: they are blocked
 

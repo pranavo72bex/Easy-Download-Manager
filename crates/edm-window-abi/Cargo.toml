@@ -16,6 +16,10 @@ crate-type = ["cdylib", "lib"]
 edm-core.workspace = true
 edm-shell.workspace = true
 edm-desktop-base.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

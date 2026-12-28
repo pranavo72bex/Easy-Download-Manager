@@ -5,8 +5,7 @@
 
 //! EDM's main window in Blood, drawn with `pkg/ui` to match the pictures in `docs/`:
 //! `screenshot-dark.png`, `screenshot.png`, `addurl-dark.png` and, below
-//! `NARROW_BELOW`, `phone.png`. It runs on made-up rows: it is not joined to the
-//! engine yet (`docs/blood-migration.md`).
+//! `NARROW_BELOW`, `phone.png`. Its rows are the engine's, through `crates/edm-window-abi`.
 
 namespace edm.ui
 
@@ -14,6 +13,7 @@ extern service Lib {
     fn open() -> i32 = "edm_window_open"
     fn close() = "edm_window_close"
     fn rows(mut out: [u8]) -> i64 = "edm_window_rows"
+    fn status(mut out: [u8]) -> i64 = "edm_window_status"
     fn add(text: [u8]) -> i32 = "edm_window_add"
     fn act(id: u64, what: u32) -> i32 = "edm_window_act"
 }
@@ -51,7 +51,7 @@ extern service Lib {
     SaveHours
 }
 
-@derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document }
+@derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document, Program, Picture, Other }
 
 @derive(Eq) pub enum PendingOrder {
     Add { text: str }
@@ -69,6 +69,8 @@ pub struct Entry {
     pub time_left: str = ""
     /// Of 1000.
     pub done: u64 = 0u64
+    /// Each range's share of 1000 while it runs in two or more.
+    pub slices: Vec<u64> = Vec.new<u64>()
 }
 
 pub struct State {
@@ -81,6 +83,8 @@ pub struct State {
     /// "1.4 MB/s", all running downloads together.
     rate: str = ""
     free: str = ""
+    /// How the downloads go in the engine's own words; empty for made-up rows.
+    going: str = ""
     connections: u64 = 32u64
     notice_hidden: bool = false
     adding: bool = false
@@ -104,6 +108,11 @@ pub const ARCHIVES: u64 = 2u64
 pub const UNFINISHED: u64 = 3u64
 pub const FINISHED: u64 = 4u64
 pub const QUEUE: u64 = 5u64
+pub const AUDIO: u64 = 6u64
+pub const DOCUMENTS: u64 = 7u64
+pub const APPS: u64 = 8u64
+pub const PICTURES: u64 = 9u64
+pub const OTHER: u64 = 10u64
 
 const TITLE_BAR: f32 = 38.0
 const TOOLBAR: f32 = 52.0
@@ -120,7 +129,8 @@ const STATUS_GAP: f32 = 17.0
 const SLICE_COLUMNS: u64 = 16u64
 
 pub fn place_name(ix: u64) -> str {
-    match ix { 0 => "All downloads", 1 => "Videos", 2 => "Archives", 3 => "Unfinished", 4 => "Finished", _ => "Queue" }
+    match ix { 0 => "All downloads", 1 => "Videos", 2 => "Archives", 3 => "Unfinished", 4 => "Finished", 5 => "Queue"
+        6 => "Audio", 7 => "Documents", 8 => "Apps", 9 => "Pictures", _ => "Other" }
 }
 
 priv fn place_icon(ix: u64) -> str {
@@ -130,7 +140,12 @@ priv fn place_icon(ix: u64) -> str {
         2 => edm.ui.icon.KIND_ARCHIVES
         3 => edm.ui.icon.PLACE_UNFINISHED
         4 => edm.ui.icon.PLACE_FINISHED
-        _ => edm.ui.icon.PLACE_QUEUE
+        5 => edm.ui.icon.PLACE_QUEUE
+        6 => edm.ui.icon.KIND_AUDIO
+        7 => edm.ui.icon.KIND_DOCUMENTS
+        8 => edm.ui.icon.KIND_APPS
+        9 => edm.ui.icon.KIND_PICTURES
+        _ => edm.ui.icon.KIND_OTHER
     }
 }
 
@@ -140,6 +155,9 @@ priv fn kind_icon(kind: Kind) -> str {
         .Archive => edm.ui.icon.KIND_ARCHIVES
         .Audio => edm.ui.icon.KIND_AUDIO
         .Document => edm.ui.icon.KIND_DOCUMENTS
+        .Program => edm.ui.icon.KIND_APPS
+        .Picture => edm.ui.icon.KIND_PICTURES
+        .Other => edm.ui.icon.KIND_OTHER
     }
 }
 
@@ -149,6 +167,33 @@ priv fn kind_of(name: str) -> Kind {
     if n.ends_with(".mp3") || n.ends_with(".flac") || n.ends_with(".m4a") || n.ends_with(".wav") { return .Audio }
     if n.ends_with(".zip") || n.ends_with(".iso") || n.ends_with(".7z") || n.ends_with(".gz") { return .Archive }
     .Document
+}
+
+/// The kind a place lists; none for one that is no kind.
+priv fn place_kind(ix: u64) -> Option<Kind> {
+    match ix {
+        1 => .Some(.Video)
+        2 => .Some(.Archive)
+        6 => .Some(.Audio)
+        7 => .Some(.Document)
+        8 => .Some(.Program)
+        9 => .Some(.Picture)
+        10 => .Some(.Other)
+        _ => .None
+    }
+}
+
+/// The rail's places in the Rust sidebar's order: a kind is there while a download is of it.
+priv fn State.places(s: State) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    out.push(ALL)
+    for ix in [VIDEOS, AUDIO, DOCUMENTS, APPS, ARCHIVES, PICTURES, OTHER] {
+        let held = s.selected_place == ix
+        for e in s.downloads { if place_kind(ix) == Option.Some(e.kind) { held = true } }
+        if held { out.push(ix) }
+    }
+    for ix in [UNFINISHED, FINISHED, QUEUE] { out.push(ix) }
+    out
 }
 
 /// The rows of `docs/screenshot-dark.png`.
@@ -166,11 +211,10 @@ pub fn State.shows(s: State, e: Entry) -> bool {
     let finished = e.state is .Completed
     let here = match s.selected_place {
         0 => true
-        1 => e.kind == .Video
-        2 => e.kind == .Archive
         3 => !finished
         4 => finished
-        _ => e.state is .Queued
+        5 => e.state is .Queued
+        _ => place_kind(s.selected_place) == Option.Some(e.kind)
     }
     here && (s.search.is_empty() || std.text.ascii_lower_str(e.name).contains(std.text.ascii_lower_str(s.search)))
 }
@@ -200,11 +244,13 @@ pub fn State.summary(s: State) -> str {
         if e.state is .Running { running += 1u64 }
         if e.state is .Queued { queued += 1u64 }
     }
-    let n = s.downloads.len()
+    let n = 0u64
+    for e in s.downloads { if s.shows(e) { n += 1u64 } }
     let all = if n == 1u64 { "1 download" } else { "$n downloads" }
     let going = if running == 0u64 { "Nothing downloading" } else if s.rate.is_empty() { "$running downloading" } else { "$running downloading at ${s.rate}" }
     let waiting = if queued == 0u64 { "" } else { " · $queued queued" }
     let free = if s.free.is_empty() { "" } else { " · ${s.free} free" }
+    if !s.going.is_empty() { return "$all · ${s.going}$free" }
     "$all · $going$waiting$free"
 }
 
@@ -294,7 +340,7 @@ priv fn rail(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     let bar = v.style(ui.Style { bg: .Some(p.bar) })
     let line = v.style(ui.Style { bg: .Some(p.line) })
     v.col("rail", ui.Box { w: .Fixed(RAIL - 1.0), h: .Fill, style: bar, gap: 2.0, align: .Center, pad: ui.Insets { top: 6.0, bottom: 6.0 } }) { mut v =>
-        for ix in 0..6u64 {
+        for ix in s.places() {
             if ix == UNFINISHED || ix == QUEUE {
                 v.row("rail-part-$ix", ui.Box { h: .Fixed(9.0), align: .Center, justify: .Center }) { mut v =>
                     v.rect("rail-line", ui.Box { w: .Fixed(24.0), h: .Fixed(1.0), style: line })
@@ -326,33 +372,61 @@ priv fn notice(mut v: ui.View<Msg>, failed: u64, p: edm.ui.palette.Palette) {
     }
 }
 
-/// The blocks under a running name, one for each connection, each stronger as its share
-/// arrives (Rust: `table/slices.rs`).
-priv fn slices(mut v: ui.View<Msg>, done: u64, rows: u64, columns: u64, under: ui.Color) {
-    let level = 0.18 + 0.82 * done.to_f32() / 1000.0
-    let block = v.style(ui.Style {
-        bg: .Some(under.mix_srgb(ui.Color.from_rgb(edm.ui.palette.SLICE, 1.0), level))
-        border: .Some(ui.Color.from_rgb(edm.ui.palette.SLICE_LINE, 1.0)), border_w: 1.0, radius: 2.5
-    })
+/// The blocks under a name, each stronger as its share arrives (Rust: `table/slices.rs`): one
+/// for each range, or ten filled in turn where there are not two. `ink` is a stopped row's.
+priv fn slices(mut v: ui.View<Msg>, e: Entry, ink: ui.Color, under: ui.Color) {
+    let shares = Vec.new<f32>()
+    if e.slices.len() >= 2u64 {
+        for share in e.slices { shares.push(share.to_f32() / 1000.0) }
+    } else {
+        for i in 0..10u64 { shares.push(std.num.min(1.0, std.num.max(0.0, e.done.to_f32() / 100.0 - i.to_f32()))) }
+    }
+    let n = shares.len()
+    // More than two lines' worth are two longer lines of narrower blocks.
+    let columns = std.num.max(SLICE_COLUMNS, (n + 1u64) / 2u64)
+    let w = (SLICE_COLUMNS.to_f32() * 12.5 - 2.5 * columns.to_f32()) / columns.to_f32()
+    let running = e.state is .Running
     v.col("slices", ui.Box { gap: 2.5 }) { mut v =>
-        for y in 0..rows {
+        for y in 0..(n + columns - 1u64) / columns {
             v.row("line-$y", ui.Box { gap: 2.5 }) { mut v =>
-                for x in 0..columns { v.rect("block-$x", ui.Box { w: .Fixed(10.0), h: .Fixed(10.0), style: block }) }
+                for x in y * columns..std.num.min(n, (y + 1u64) * columns) {
+                    let share = shares[x]
+                    let filling = running && share > 0.0 && share < 1.0
+                    let block = v.style(ui.Style {
+                        bg: .Some(under.mix_srgb(ink, 0.18 + 0.82 * share))
+                        border: if filling { Option.Some(ui.Color.from_rgb(edm.ui.palette.SLICE_LINE, 1.0)) } else { Option.None }
+                        border_w: if filling { 1.0 } else { 0.0 }, radius: 2.5
+                    })
+                    v.rect("block-$x", ui.Box { w: .Fixed(w), h: .Fixed(10.0), style: block })
+                }
             }
         }
     }
 }
 
+/// The colour of a row's blocks; none for a row that has no bar.
+priv fn blocks_ink(e: Entry, p: edm.ui.palette.Palette) -> Option<ui.Color> {
+    match e.state {
+        .Running => .Some(ui.Color.from_rgb(edm.ui.palette.SLICE, 1.0))
+        .Failed(_) => if e.done > 0u64 { .Some(ui.Color.from_rgb(edm.ui.palette.SLICE_FAILED, 1.0)) } else { .None }
+        .Paused | .Queued => if e.done > 0u64 { .Some(p.muted) } else { .None }
+        _ => .None
+    }
+}
+
 priv struct Said { path: str, color: ui.Color, words: str, ink: ui.Color, width: f32 = edm.ui.icon.LINE }
+
+/// The engine's own words where it gave some, as the Rust window's Status column.
+priv fn told(e: Entry, usual: str) -> str { if e.going.is_empty() { usual.clone() } else { e.going.clone() } }
 
 priv fn said(e: Entry, p: edm.ui.palette.Palette) -> Said {
     match e.state {
-        .Queued => Said { path: edm.ui.icon.STOP, color: p.muted, words: "Queued", ink: p.text }
-        .Running => Said { path: edm.ui.icon.DOT, color: p.text, words: e.going.clone(), ink: p.text, width: 16.0 }
-        .Paused => Said { path: edm.ui.icon.STOP, color: p.muted, words: "Paused", ink: p.text }
-        .Completed => Said { path: edm.ui.icon.PLACE_FINISHED, color: p.complete, words: "Complete", ink: p.muted }
-        .Failed(why) => Said { path: edm.ui.icon.ALERT, color: p.failed, words: why.clone(), ink: p.failed }
-        .Cancelled => Said { path: edm.ui.icon.CLOSE, color: p.muted, words: "Cancelled", ink: p.muted }
+        .Queued => Said { path: edm.ui.icon.STOP, color: p.muted, words: told(e, "Queued"), ink: p.text }
+        .Running => Said { path: edm.ui.icon.DOT, color: p.accent, words: e.going.clone(), ink: p.accent, width: 16.0 }
+        .Paused => Said { path: edm.ui.icon.STOP, color: p.muted, words: told(e, "Paused"), ink: p.text }
+        .Completed => Said { path: edm.ui.icon.PLACE_FINISHED, color: p.complete, words: told(e, "Complete"), ink: p.muted }
+        .Failed(why) => Said { path: edm.ui.icon.ALERT, color: p.failed, words: told(e, why), ink: p.failed }
+        .Cancelled => Said { path: edm.ui.icon.CLOSE, color: p.muted, words: told(e, "Cancelled"), ink: p.muted }
     }
 }
 
@@ -363,10 +437,10 @@ priv fn row_button(mut v: ui.View<Msg>, e: Entry, p: edm.ui.palette.Palette, sid
         return
     }
     if e.state is .Completed {
-        picture_button(mut v, "action", "Open ${e.name}", edm.ui.icon.OPEN, side, side * 0.38, ui.StyleId.none(), p.muted, .None)
+        picture_button(mut v, "action", "Open ${e.name}", edm.ui.icon.OPEN, side, side * 0.38, st, p.muted, .Some(Msg.RowAction { id: e.id }))
         return
     }
-    picture_button(mut v, "action", if going { "Pause ${e.name}" } else { "Resume ${e.name}" }, if going { edm.ui.icon.STOP } else { edm.ui.icon.RESUME }, side, side * 0.44, st, if going { p.text } else { p.muted }, .Some(Msg.RowAction { id: e.id }))
+    picture_button(mut v, "action", if going { "Pause ${e.name}" } else { "Resume ${e.name}" }, if going { edm.ui.icon.STOP } else { edm.ui.icon.RESUME }, side, side * 0.44, st, p.muted, .Some(Msg.RowAction { id: e.id }))
 }
 
 priv fn cell(mut v: ui.View<Msg>, key: str, words: str, w: f32, st: ui.StyleId, justify: ui.Justify = .Start) {
@@ -416,15 +490,15 @@ priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f3
                 v.spacer("after-kind", .Fixed(8.0), .Fixed(1.0))
                 v.col("name-cell", ui.Box { gap: 3.0 }) { mut v =>
                     v.text("name", e.name, name)
-                    if e.state is .Running { slices(mut v, e.done, 2u64, SLICE_COLUMNS, bg) }
+                    if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, bg) }
                 }
-                cell(mut v, "size", e.size, size_w, if e.state is .Completed { muted } else { name }, .End)
+                cell(mut v, "size", e.size, size_w, if chosen { name } else { muted }, .End)
                 v.spacer("status-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
                 v.row("status", ui.Box { w: .Fixed(status_w), gap: 4.0, align: .Center }) { mut v =>
                     edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
                     v.text("status-words", look.words, words)
                 }
-                cell(mut v, "time", e.time_left, time_w, name, .End)
+                cell(mut v, "time", e.time_left, time_w, if chosen { name } else { muted }, .End)
                 v.spacer("action-gap", .Fixed(8.0), .Fixed(1.0))
                 row_button(mut v, e, p, edm.core.layout.ROW_ACTION, action)
             }
@@ -571,7 +645,7 @@ priv fn cards(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
                         v.row("name-room", ui.Box {}) { mut v => v.text("name", e.name, name) }
                         cell(mut v, "time", e.time_left, 44.0, time, .End)
                     }
-                    if e.state is .Running { slices(mut v, e.done, 1u64, 11u64, if chosen { p.chosen } else { p.body }) }
+                    if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, if chosen { p.chosen } else { p.body }) }
                     v.row("status", ui.Box { gap: 5.0, align: .Center }) { mut v =>
                         edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
                         v.text("status-words", if e.state is .Completed { "Complete · ${e.size}" } else { look.words }, words)
@@ -699,6 +773,7 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
                     .Paused => 2u32
                     .Failed(_) => 3u32
                     .Queued => 4u32
+                    .Completed => 6u32
                     _ => 0u32
                 }
                 if what != 0u32 { s.pending.push(PendingOrder.Act { id, what }) }
@@ -778,18 +853,37 @@ pub fn main() -> u8 {
             let buf = Vec.new<u8>()
             buf.resize_u8(4194304u64, 0u8)
             let needed = Lib.rows(mut buf)
-            if needed >= 0 && needed.to_u64() <= buf.len() {
+            // Asked to end by a signal or Exit.
+            if needed < 0 { break }
+            if needed.to_u64() <= buf.len() {
                 s.downloads = parse_rows(buf, needed.to_u64())
             }
             defer keep(buf)
+            let words = Vec.new<u8>()
+            words.resize_u8(4096u64, 0u8)
+            let said = Lib.status(mut words)
+            if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
+            defer keep(words)
         }
         if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }
     }
 }
 
+/// Takes the status bar's words, as `edm_window_status` writes them.
+pub fn State.hear(mut s: State, line: str) {
+    let parts = line.split("\t")
+    if parts.len() < 4u64 { return }
+    // The theme is the settings' own until it is chosen here.
+    if s.going.is_empty() { s.light = parts[3] == "light" }
+    s.going = parts[0].clone()
+    s.free = parts[1].clone()
+    s.connections = std.num.parse_u64(parts[2]) ?? s.connections
+}
+
 priv fn keep<T>(_v: T) {}
 
-priv fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
+/// The rows `edm_window_rows` wrote, a line each.
+pub fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
     let out = Vec.new<Entry>()
     if needed == 0u64 { return out }
     let text = std.text.from_utf8_lossy(buf[0..needed])
@@ -797,7 +891,7 @@ priv fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
     for line in lines {
         if line.is_empty() { continue }
         let parts = line.split("\t")
-        if parts.len() < 7 { continue }
+        if parts.len() < 9 { continue }
         let id = std.num.parse_u64(parts[0]) ?? continue
         let state_num = std.num.parse_u64(parts[1]) ?? 0u64
         let name = parts[2].clone()
@@ -813,8 +907,18 @@ priv fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
             4u64 => edm.core.state.State.Failed("")
             _ => edm.core.state.State.Cancelled
         }
-        let kind = kind_of(name)
-        out.push(Entry { id, name, kind, state, size, going, time_left, done })
+        let kind = match std.num.parse_u64(parts[7]) ?? 6u64 {
+            0u64 => Kind.Video
+            1u64 => Kind.Audio
+            2u64 => Kind.Document
+            3u64 => Kind.Program
+            4u64 => Kind.Archive
+            5u64 => Kind.Picture
+            _ => Kind.Other
+        }
+        let slices = Vec.new<u64>()
+        for share in parts[8].split(",") { slices.push(std.num.parse_u64(share) ?? continue) }
+        out.push(Entry { id, name, kind, state, size, going, time_left, done, slices })
     }
     out
 }

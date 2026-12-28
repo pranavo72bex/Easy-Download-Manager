@@ -2189,6 +2189,8 @@ dependencies = [
  "edm-core",
  "edm-desktop-base",
  "edm-shell",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

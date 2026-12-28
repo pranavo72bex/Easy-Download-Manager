@@ -586,3 +586,7 @@ files. It does not:
   `edm_window_close`, `edm_window_rows`, `edm_window_add` and `edm_window_act`
   (tasks 12-15); the Blood window can now drive the engine through this ABI.
 - 2026-12-28, Blood migration: joined the Blood window to the engine (task 16); it now reads rows from edm-window-abi four times a second, and Add/Pause/Resume/Retry/Remove go through edm_window_add/act. Builds with MACOSX_DEPLOYMENT_TARGET=15.0.
+- 2026-12-28, Blood window checked beside the GPUI one: its downloads could not run (the
+  engine's runtime ended as the window opened), and now do. It shows the newest first, the same
+  status words, kinds, progress squares, speed and free space, opens a finished file from
+  its row, and ends on a quit signal. What it still lacks is listed in `docs/gaps.md`, task 17.

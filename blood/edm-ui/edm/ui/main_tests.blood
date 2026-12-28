@@ -209,3 +209,24 @@ test "every accent keeps words readable" {
         }
     }
 }
+
+test "the engine's rows and words are shown as it gave them" {
+    let text = "9\t1\tsetup.dmg\t2 MB\t50% · 1 MB/s\t1s\t500\t3\t1000,0\n8\t3\told.pdf\t—\tComplete\t\t1000\t2\t\nbroken"
+    let buf = Vec.new<u8>()
+    for b in std.bytes.of_str(text) { buf.push(b) }
+    let needed = buf.len()
+    let s = edm.ui.State { downloads: edm.ui.parse_rows(buf, needed) }
+    assert s.downloads.len() == 2u64
+    assert s.downloads[0].kind == edm.ui.Kind.Program
+    assert s.downloads[0].slices.len() == 2u64
+    s.hear("1 downloading at 1 MB/s\t5 GB\t8\tlight")
+    assert s.light
+    assert s.connections == 8u64
+    assert s.summary() == "2 downloads · 1 downloading at 1 MB/s · 5 GB free"
+    send(mut s, .PickPlace { ix: edm.ui.APPS })
+    assert s.shows(s.downloads[0])
+    assert !s.shows(s.downloads[1])
+    // The open button of a finished row opens its file.
+    send(mut s, .RowAction { id: 8u64 })
+    assert s.pending[0] == edm.ui.PendingOrder.Act { id: 8u64, what: 6u32 }
+}

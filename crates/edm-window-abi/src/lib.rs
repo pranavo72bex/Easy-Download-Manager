@@ -11,9 +11,11 @@
 use std::panic;
 use std::sync::Mutex;
 
+use edm_core::Entry;
 use edm_desktop_base::boot::{self, Claimed, Wake};
 use edm_desktop_base::desktop::Desktop;
 use edm_desktop_base::wakes::{self, Wakes};
+use edm_desktop_base::{columns, format, i18n, rows};
 use edm_shell::app::backend::Platform;
 
 mod services;
@@ -21,6 +23,8 @@ use services::Services;
 
 struct State {
     _lock: std::fs::File,
+    /// Kept while EDM runs: dropped, it ends every download.
+    runtime: tokio::runtime::Runtime,
     backend: edm_shell::app::backend::Backend,
     wakes: Wakes,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -43,6 +47,9 @@ pub extern "C" fn edm_window_open() -> i32 {
         let claimed = boot::claim(&handed);
         match claimed {
             Claimed::Running(lock) => {
+                // Left set by an earlier close.
+                edm_desktop_base::signals::SIGNALLED
+                    .store(false, std::sync::atomic::Ordering::SeqCst);
                 let (wakes, woken) = wakes::pair();
                 let wakes_for_wake = wakes.clone();
                 let wake: std::sync::Arc<dyn Fn(Wake) + Send + Sync> =
@@ -53,9 +60,7 @@ pub extern "C" fn edm_window_open() -> i32 {
                     Ok(b) => b,
                     Err(_) => return 2,
                 };
-                edm_desktop_base::i18n::set(edm_desktop_base::i18n::chosen(
-                    &booted.backend.settings().general.language,
-                ));
+                i18n::set(i18n::chosen(&booted.backend.settings().general.language));
                 edm_desktop_base::mica::use_it(booted.backend.settings().general.mica);
                 edm_desktop_base::signals::on_session_end(&booted.backend, {
                     let wake = std::sync::Arc::clone(&wake);
@@ -68,6 +73,7 @@ pub extern "C" fn edm_window_open() -> i32 {
                 });
                 *guard = Some(State {
                     _lock: lock,
+                    runtime: booted.runtime,
                     backend: booted.backend.clone(),
                     wakes,
                     thread: Some(thread),
@@ -81,8 +87,61 @@ pub extern "C" fn edm_window_open() -> i32 {
     result.unwrap_or(2)
 }
 
-/// Writes one line per download into `out` (up to `room` bytes) and returns
-/// the number of bytes needed.
+/// `text` on one line and in one part: a tab or line break in it would split the row.
+fn plain(text: &str) -> String {
+    text.replace(char::is_control, " ")
+}
+
+/// The Status cell's words, as the Rust window's (`table/cells.rs`): a failure in two or
+/// three words, and a running row's speed after its percent.
+fn status_said(row: &Entry) -> String {
+    let full = rows::status_of(row);
+    match rows::short_failure(row) {
+        Some(short) => short,
+        None if row.state == edm_core::State::Running
+            && row.progress.speed > 1.0
+            && full.ends_with('%') =>
+        {
+            format!("{full} · {}", format::rate(row.progress.speed))
+        }
+        None => full,
+    }
+}
+
+/// The Time left cell's words, as the Rust window's (`window/table.rs`).
+fn time_said(row: &Entry) -> String {
+    match row.progress.eta {
+        _ if row.state != edm_core::State::Running => String::new(),
+        Some(eta) => format::span(eta),
+        None if row.progress.total.is_some() => i18n::t("Calculating…").to_string(),
+        None => String::new(),
+    }
+}
+
+/// How far each range of a running download is, of 1000, in the file's order: "1000,250,0".
+fn slices_said(mut ranges: Vec<edm_core::Connection>) -> String {
+    ranges.sort_by_key(|c| c.start);
+    let share = |c: &edm_core::Connection| {
+        let span = c.end.saturating_sub(c.start).saturating_add(1);
+        (c.done as f64 * 1000.0 / span as f64).min(1000.0) as u32
+    };
+    let shares: Vec<String> = ranges.iter().map(|c| share(c).to_string()).collect();
+    shares.join(",")
+}
+
+/// Copies `text` into `out` where its `room` holds it; the bytes it needs either way.
+fn hand_over(text: &str, out: *mut u8, room: usize) -> i64 {
+    if room >= text.len() && !out.is_null() {
+        // SAFETY: the caller provides a writable buffer of at least `room` bytes.
+        unsafe { std::ptr::copy_nonoverlapping(text.as_ptr(), out, text.len()) };
+    }
+    text.len() as i64
+}
+
+/// Writes one line per download into `out` (up to `room` bytes), in the order the list shows
+/// them, and returns the number of bytes needed; -1 once EDM was asked to end. A line's parts,
+/// between tabs: id, state (0 queued, 1 running, 2 paused, 3 complete, 4 failed, 5 cancelled),
+/// name, size, status, time left, done of 1000, kind (`Category`'s order), its ranges' shares.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
@@ -95,21 +154,38 @@ pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
             Some(s) => s,
             None => return 0,
         };
+        if edm_desktop_base::signals::SIGNALLED.load(std::sync::atomic::Ordering::SeqCst)
+            || st.thread.as_ref().is_none_or(|t| t.is_finished())
+        {
+            return -1;
+        }
         let backend = st.backend.clone();
+        let runtime = st.runtime.handle().clone();
         drop(guard);
 
         let snap = backend.snapshot();
-        edm_desktop_base::rows::set_retrying(snap.retrying.clone());
-        edm_desktop_base::rows::set_swarms(snap.swarms.clone());
-        edm_desktop_base::rows::set_limit_holds(snap.allowance_spent);
-        edm_desktop_base::rows::set_hold_times(
-            backend.allowance_spent(),
-            &backend.settings().schedule,
-        );
-        edm_desktop_base::rows::set_held_by(backend.held_by());
+        rows::set_retrying(snap.retrying.clone());
+        rows::set_swarms(snap.swarms.clone());
+        rows::set_limit_holds(snap.allowance_spent);
+        rows::set_hold_times(backend.allowance_spent(), &backend.settings().schedule);
+        rows::set_held_by(backend.held_by());
 
+        let settings = backend.settings();
+        let mut shown: Vec<&Entry> = snap.rows.iter().map(|row| &**row).collect();
+        match columns::kept_sort(&settings) {
+            Some((column, up)) => shown.sort_by(|a, b| {
+                let order = columns::compare(column, a, b);
+                if up {
+                    order
+                } else {
+                    order.reverse()
+                }
+            }),
+            // Unsorted, the newest download is on top.
+            None => shown.reverse(),
+        }
         let mut lines: Vec<String> = Vec::new();
-        for row in &snap.rows {
+        for row in shown {
             let state_num = match row.state {
                 edm_core::State::Queued => 0,
                 edm_core::State::Running => 1,
@@ -118,38 +194,91 @@ pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
                 edm_core::State::Failed(_) => 4,
                 edm_core::State::Cancelled => 5,
             };
-            let name_raw = edm_desktop_base::rows::name_of(row);
-            let name: String = name_raw
-                .chars()
-                .map(|c| if c.is_control() { ' ' } else { c })
-                .collect();
-            let size = edm_desktop_base::rows::size_of(row);
-            let going = edm_desktop_base::rows::going_into(row);
-            let time_left = row
-                .progress
-                .eta
-                .map(edm_desktop_base::format::span)
-                .unwrap_or_default();
+            let name = rows::name_of(row);
+            let size = match rows::size_of(row) {
+                size if size.is_empty() => "—".to_string(),
+                size => size,
+            };
             let done = row
                 .progress
                 .fraction()
-                .map(|f| (f * 1000.0).min(1000.0) as u32)
-                .unwrap_or(0);
+                .map_or(0, |f| (f * 1000.0).min(1000.0) as u32);
+            let kind = edm_core::by_name(&name)
+                .or(row.category)
+                .unwrap_or(edm_core::Category::Other) as u8;
+            let slices = if row.state == edm_core::State::Running {
+                slices_said(runtime.block_on(backend.queue.connections(row.id)))
+            } else {
+                String::new()
+            };
             lines.push(format!(
-                "{}\t{}\t{}\t{}\t{}\t{}\t{}",
-                row.id, state_num, name, size, going, time_left, done
+                "{}\t{state_num}\t{}\t{size}\t{}\t{}\t{done}\t{kind}\t{slices}",
+                row.id,
+                plain(&name),
+                plain(&status_said(row)),
+                time_said(row),
             ));
         }
-        let text = lines.join("\n");
-        let bytes = text.as_bytes();
-        let needed = bytes.len();
-        if room >= needed && !out.is_null() {
-            // SAFETY: caller provides writable buffer of at least `room` bytes.
-            unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), out, needed) };
-        }
-        needed as i64
+        hand_over(&lines.join("\n"), out, room)
     });
     result.unwrap_or(0)
+}
+
+/// Writes the status bar's words into `out` (up to `room` bytes) and returns the number of
+/// bytes needed: how the downloads go, the free space, connections and theme, between tabs.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[no_mangle]
+pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
+    let result = std::panic::catch_unwind(|| {
+        let backend = match STATE.lock() {
+            Ok(guard) => match guard.as_ref() {
+                Some(st) => st.backend.clone(),
+                None => return 0,
+            },
+            Err(_) => return 0,
+        };
+        let settings = backend.settings();
+        let free = edm_core::free_space(&settings.folders.download_dir)
+            .map(format::bytes)
+            .unwrap_or_default();
+        let text = format!(
+            "{}\t{free}\t{}\t{}",
+            going_said(&edm_shell::app::rules::tally(&backend.snapshot().rows)),
+            settings.downloads.connections,
+            plain(&settings.general.theme),
+        );
+        hand_over(&text, out, room)
+    });
+    result.unwrap_or(0)
+}
+
+/// "1 downloading at 1.4 MB/s · 2 queued", as the Rust window's status bar.
+fn going_said(tally: &edm_shell::app::rules::Tally) -> String {
+    let finishing = tally.finishing as u64;
+    let mut said = if tally.running > 0 {
+        i18n::tn(
+            "{} downloading at {}||{} downloading at {}",
+            tally.running as u64,
+            &[&tally.running, &format::rate(tally.rate)],
+        )
+    } else if finishing > 0 {
+        i18n::tn("{} finishing||{} finishing", finishing, &[&finishing])
+    } else {
+        i18n::t("Nothing downloading").to_string()
+    };
+    if tally.running > 0 && finishing > 0 {
+        said.push(' ');
+        said += &i18n::tn("· {} finishing||· {} finishing", finishing, &[&finishing]);
+    }
+    if tally.later > 0 {
+        said.push(' ');
+        said += &i18n::tn(
+            "· {} queued||· {} queued",
+            tally.later as u64,
+            &[&tally.later],
+        );
+    }
+    said
 }
 
 /// Adds the downloads named by `text` (length `len`). Returns 0 for done,
@@ -199,6 +328,9 @@ pub extern "C" fn edm_window_act(id: u64, what: u32) -> i32 {
         };
         let backend = st.backend.clone();
         drop(guard);
+        if backend.row(id).is_none() {
+            return 1;
+        }
         match what {
             1 => {
                 backend.pause(id);

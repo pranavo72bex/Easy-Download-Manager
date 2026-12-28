@@ -37,6 +37,7 @@ pub struct Palette {
 /// A slice's blocks and their outline, the same in both themes.
 pub const SLICE: u32 = 0xee7d31u32
 pub const SLICE_LINE: u32 = 0xe0622au32
+pub const SLICE_FAILED: u32 = 0xd97706u32
 
 priv fn hex(rgb: u32) -> ui.Color { ui.Color.from_rgb(rgb, 1.0) }
 

@@ -27,7 +27,6 @@ edm-connector-torrent = { path = "crates/edm-connector-torrent" }
 edm-connector-video = { path = "crates/edm-connector-video" }
 edm-core = { path = "crates/edm-core" }
 edm-desktop-base = { path = "crates/edm-desktop-base" }
-edm-window-abi = { path = "crates/edm-window-abi" }
 # The window, a library too (`edm_gpui::run_app`): the phone's app opens it.
 edm-gpui = { path = "crates/edm-gpui" }
 edm-js = { path = "crates/edm-js" }
