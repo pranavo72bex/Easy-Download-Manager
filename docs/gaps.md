@@ -433,7 +433,7 @@ agreed. Use the rule numbers in order: 33, 34, 35, 36, 37.
   CALLER: `text(Rule::QuarantineText, &seconds.to_string(), "").unwrap_or_default()`.
   CHECK: `34 => a.parse().ok().map(crate::motw::quarantine_text_in_rust),` and add
   `"0"`, `"1700000000"` and `"18446744073709551615"` to `LINES`.
-- [ ] **Task 4.** `is_object` in `saved.rs`: recipe A, but it takes bytes that may
+- [x] **Task 4.** `is_object` in `saved.rs`: recipe A, but it takes bytes that may
   not be text. In DOOR do not use `saved_answer`. Change `if rule == 21u32 {` to
   `if rule == 21u32 || rule == 35u32 {`, and begin `bytes_answer` with
   `if rule == 35u32 { return yes(edm.core.saved.is_object(a)) }`.

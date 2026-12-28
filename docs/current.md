@@ -54,6 +54,8 @@ files. It does not:
   checks pass.
 - 2026-12-28: ran `quarantine_text` in Blood (rule 34): Rust now calls Blood
   through the C ABI, with `quarantine_text_in_rust` kept; parity checks pass.
+- 2026-12-28: ran `is_object` in Blood (rule 35): Rust now calls Blood through
+  the C ABI, with `is_object_in_rust` kept; parity checks pass.
 
 ## Changes since 2026-12-15
 

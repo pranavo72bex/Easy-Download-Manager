@@ -9,7 +9,8 @@ titles, written and header digests, disguised programs, scheduler times, the
 wait between retries, HLS and DASH playlist and manifest reading (not the
 XML, the address joining or the piece lists), the resume ledger's text, and
 whether a saved name is one folder, and how many bytes an attempt read and did
-not write, and the quarantine attribute's text. The browser extension is untouched.
+not write, and the quarantine attribute's text, and whether saved bytes are a JSON object.
+The browser extension is untouched.
 
 ## 1. Crate map
 
