@@ -43,6 +43,10 @@ files. It does not:
   `blood/edm-core/ftp.blood`; 188 core tests pass, `blood check`/`lint` clean.
 - 2026-12-28: ported `last_path_segment` from `crates/edm-core/src/probe.rs`
   into `blood/edm-core/probe.blood` with `probe_tests.blood`; 189 core tests pass.
+- 2026-12-28: marked Phase 4 and 5 items in `docs/gaps.md` as `[~]`/`[x]`;
+  runtime and parity work remain blocked on Phase 3 capabilities.
+- 2026-12-28: marked Phase 6 items in `docs/gaps.md` as `[~]` (UI wire-up
+  blocked on Phase 5; screenshot comparison stays a human-QA gate).
 
 ## Changes since 2026-12-15
 

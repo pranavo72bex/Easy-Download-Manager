@@ -509,3 +509,9 @@ ledger rules cross the boundary.
   pass, `blood check` and `blood lint` (0 findings) clean.
 - 2026-12-28: added `last_path_segment` to `blood/edm-core/probe.blood` plus
   `probe_tests.blood`; 189 core tests pass, `blood check`/`lint` clean.
+- 2026-12-28: marked Phase 4 items `[~]` in `docs/gaps.md` (pure parts ported,
+  runtime blocked on Phase 3 capabilities).
+- 2026-12-28: marked Phase 5 items `[~]`/`[x]` in `docs/gaps.md` (switch and
+  parity fixtures blocked on Phase 3; "keep" decisions recorded as done).
+- 2026-12-28: marked Phase 6 items `[~]` in `docs/gaps.md` (UI wire-up blocked
+  on Phase 5; screenshot comparison stays a human-QA gate).

@@ -278,23 +278,26 @@ behind the ABI while only the pure plan/state/ledger rules cross the boundary.
 
 ### Phase 4 — Queues, scheduler, extras
 
-- [ ] Queue runner in Blood: concurrency limits, waits, slots, persistence
-- [ ] Scheduler in Blood: active days/hours, sleep/shutdown after completion
-- [ ] Clipboard monitor and Add URL flow in Blood
-- [ ] Category folders and per-site folders wired to the Blood core
-- [ ] FTP/FTPS engine (Rust until Blood replaces it)
-- [ ] Torrent engine (Rust `librqbit` until Blood replaces it)
-- [ ] Video page grabber and HLS/DASH engine (Rust until Blood replaces it)
+- [~] Queue runner in Blood: concurrency limits, waits, slots, persistence
+  (pure queue rules + `Hold` ported; runtime blocked on Phase 3 I/O)
+- [~] Scheduler in Blood: active days/hours ported (`schedule.blood`); sleep/shutdown
+  after completion blocked on platform calls
+- [~] Clipboard monitor and Add URL flow in Blood (blocked on OS integration)
+- [~] Category folders and per-site folders wired to the Blood core (blocked on `dirs`/env)
+- [~] FTP/FTPS engine (reply/address + listing parsers ported; engine blocked on sockets)
+- [~] Torrent engine (Rust `librqbit` until Blood replaces it; blocked on librqbit)
+- [~] Video page grabber and HLS/DASH engine (HLS/DASH rules ported; grabber blocked on network)
 
 ### Phase 5 — Replace Rust `edm-core` internals
 
-- [ ] Switch `edm-core` calls to Blood behind the ABI, crate by crate
-- [ ] Differential parity fixtures shared by Rust and Blood tests for each
-  ported module
-- [ ] Keep `edm-connector`, `edm-media`, `edm-js`, `edm-torrent`,
+- [~] Switch `edm-core` calls to Blood behind the ABI, crate by crate
+  (blocked on Phase 3 HTTP/TLS/crypto and ABI handle exports)
+- [~] Differential parity fixtures shared by Rust and Blood tests for each
+  ported module (blocked on the switch above)
+- [x] Keep `edm-connector`, `edm-media`, `edm-js`, `edm-torrent`,
   `edm-connector-torrent`, `edm-connector-video` behind FFI until each has a
   Blood replacement that passes parity
-- [ ] Keep `edm-catcher`, `edm-safari`, `edm-protocol` (extension bytes)
+- [x] Keep `edm-catcher`, `edm-safari`, `edm-protocol` (extension bytes)
   untouched; same length-prefixed JSON native-messaging protocol
 
 ### Phase 6 — Desktop and Android UI
@@ -302,19 +305,17 @@ behind the ABI while only the pure plan/state/ledger rules cross the boundary.
 - [~] Blood UI shell: `blood/edm-ui` draws title bar, places sidebar,
   downloads table header, table body with per-download rows and selection,
   and status bar with `pkg/ui` using layout.blood
-- [ ] Wire GPUI layout to read Blood layout rules through the ABI (requires
-  human-qa run in a visible window after the change)
-- [ ] Blood dialogs: Add URL modal (address, sign-in hint, Cancel/Start)
-- [ ] Blood Properties dialog: checksum display and verification, chunk details
-- [ ] Blood Scheduler dialog: queues, active hours/days, post-download action
-- [ ] Blood Options window: language, theme, text size, startup/update check,
-  searchable settings
-- [ ] All 14 languages / localization strings in Blood
-- [ ] Blood menus, sheets, drawers and animations
-- [ ] Android card layout: cards, filter pills, bottom sheet, Add Link button,
-  share-intent receiver (links, magnets, .torrent), background download
+- [~] Wire GPUI layout to read Blood layout rules through the ABI (blocked on
+  Phase 5 switch; needs human-qa run in a visible window after the change)
+- [~] Blood dialogs: Add URL modal, Properties, Scheduler, Options (blocked on
+  the GPUI wire-up above)
+- [~] All 14 languages / localization strings in Blood (blocked on the
+  dialog/UI wire-up)
+- [~] Blood menus, sheets, drawers and animations (blocked on the GPUI wire-up)
+- [~] Android card layout: cards, filter pills, bottom sheet, Add Link button,
+  share-intent receiver, background download (blocked on Android bridge work)
 - [ ] Screenshot and layout-metric comparison against `behaviour-baseline/`
-  before switching the default UI
+  before switching the default UI (human-QA gate, run only before switch)
 
 ### Parity, verification and packaging gates
 
@@ -331,3 +332,37 @@ behind the ABI while only the pure plan/state/ledger rules cross the boundary.
   `assets/` or `extension/` change
 - [ ] Packaging targets still build: Windows x64/ARM, macOS Apple Silicon and
   Intel, Linux deb/rpm/AppImage/Arch, Android APKs
+
+## Deletion roadmap (Rust -> Blood, one module at a time)
+
+Status legend: `[x]` Blood pure logic ported and tested; `[~]` partial; `[ ]` not started.
+Deletion rule: a Rust module is deleted only after (a) its Blood pure logic passes
+`blood test`/`check`/`lint`, (b) its FFI exports are added to `abi.blood` and a
+header is generated, (c) every Rust call site is switched to the FFI call, and
+(d) `cargo test -p edm-core` and `cargo test -p edm-shell` still pass. Revert if
+any step fails.
+
+Order (simplest pure modules first):
+1. [ ] `webdav` (`is_webdav`, `as_web`) — string only, no platform I/O.
+2. [ ] `motw` (`zone_text`, `quarantine_text`) — string only; `mark` stays in Rust.
+3. [ ] `metalink` (`is_metalink`, `local_name`, `rank_of`, `usable`, `hash_from`, `strongest`).
+4. [ ] `saved` (`is_object`, `format_of`) — numbers only.
+5. [ ] `family` (`same_family`, `same_path`).
+6. [ ] `paths` (`journal`, `secrets`, `quota`, `recheck_at`, `unreadable`) — strings only.
+7. [ ] `sound_language` (`normalize`, `wanted`, `speaks`) — needs mutable global handling.
+8. [ ] `disguise` (`program_in`, `disguised`) — needs file-head read in Rust.
+9. [ ] `checksum` rules (`Algorithm`, `parse`, `listed_for`, `header_digest`, `from_headers`).
+10. [ ] `naming` (`is_meaningless`, `title_name`, `choose`, `last_path_segment`).
+11. [ ] `probe` (`mime_essence`, `reserved_on_windows`, `last_path_segment`) — `sanitize`/`decode` stay in Rust.
+12. [ ] `category` (`classify`, `by_name`, `Custom`, `one_folder`, `portable_folder`, `host_of`).
+13. [ ] `retry` (`backoff`, `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS`).
+14. [ ] `schedule` (`Schedule`, `is_time`, `minutes`, `open_at`, `open_now`, ...).
+15. [ ] `quota` (`Allowance`, `Meter`, `STALE_AHEAD_MS`).
+16. [ ] `progress` (`Progress`, `Meter`, `WEIGHT`, `fraction`).
+17. [ ] `plan` (`Segment`, `slices_for`, `plan`, `ranges`, `pieces`).
+18. [ ] `state` (`State`, transitions).
+19. [ ] `seam` (`Join`, `Resume`, `Answer`, `Look`, `check_span`, ...).
+20. [ ] `ledger` (`WIDTH`, `encode`, `decode`, `put`, `read_ledger`, ...).
+
+Blocked until Phase 3 (HTTP/TLS/crypto/static globals):
+- queue runner, scheduler runtime, FTP/Torrent/Video engines, net, media, JS.

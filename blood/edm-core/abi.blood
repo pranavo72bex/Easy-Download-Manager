@@ -354,3 +354,35 @@ pub fn edm_string_free(move text: std.ffi.MutPtr<u8>) {
     // Caller-owned buffer: nothing to release. `text` is intentionally
     // consumed so the caller signals it no longer needs the pointer.
 }
+
+// ---------------------------------------------------------------------------
+// WebDAV exports: is_webdav, as_web (string-only pure rules).
+// ---------------------------------------------------------------------------
+
+/// Whether `url` (UTF-8 bytes) is a WebDAV address.
+@export("edm_webdav_is_webdav")
+pub fn webdav_is_webdav(url: [u8]) -> u32 {
+    let s = std.text.from_utf8_slice(url) ?? return 0u32
+    if edm.core.webdav.is_webdav(s) { 1u32 } else { 0u32 }
+}
+
+/// Rewrites a WebDAV address to its web form. Writes the result (NUL-terminated)
+/// into `out` and its byte length (excluding NUL) into `out_len`. Returns 0 on
+/// success, 2 if the output buffer is too small.
+@export("edm_webdav_as_web")
+pub fn webdav_as_web(url: [u8], mut out: [u8], mut out_len: u64) -> u32 {
+    let s = std.text.from_utf8_slice(url) ?? return 1u32
+    let result = edm.core.webdav.as_web(s)
+    let bytes = std.bytes.of_str(result)
+    if bytes.len() + 1 > out.len() {
+        return 2u32
+    }
+    let i = 0u64
+    while i < bytes.len() {
+        out[i] = bytes[i]
+        i = i + 1
+    }
+    out[bytes.len()] = 0
+    out_len = bytes.len()
+    0u32
+}
