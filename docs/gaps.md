@@ -463,7 +463,7 @@ agreed. Use the rule numbers in order: 33, 34, 35, 36, 37.
 
 **Part 2. Write new rules in Blood, then connect them**
 
-- [ ] **Task 7.** `key_of` in `clicknload.rs`: recipe C as `net/clicknload.blood`,
+- [x] **Task 7.** `key_of` in `clicknload.rs`: recipe C as `net/clicknload.blood`,
   then recipe A. Answer the key as 32 lower-case hex letters. Keep the three
   error messages word for word: answer `"!"` and the message for an error. Rust
   accepts `+1` as a pair of hex letters, so Blood must too.
