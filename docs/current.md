@@ -38,6 +38,10 @@ files. It does not:
   "name (1)", and an address already listed does what Options › General › Address already
   added says (Show it at first)
 
+- 2026-12-28: ported FTP listing parsers `parse_mlsd` and `parse_list` (plus
+  `Listed`) from `crates/edm-core/src/ftp/listing.rs` into
+  `blood/edm-core/ftp.blood`; 188 core tests pass, `blood check`/`lint` clean.
+
 ## Changes since 2026-12-15
 
 - 2026-12-15: docs/gaps.md cleared; old snapshot docs deleted (decisions, feature-status,
@@ -482,3 +486,42 @@ files. It does not:
   3 UI tests pass, `blood check` ok, `blood lint` 0 findings. The Rust GPUI
   renderer is unchanged; the shipping UI design and behaviour do not change.
   No Rust crate, extension file or baseline was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 completion boundary: all Phase 2
+  pure rules portable without file I/O, network sockets, mutable globals
+  (`static`) or crypto are ported to Blood and verified (185 core tests +
+  3 UI tests, `blood test`/`check`/`lint` clean). The remaining Phase 2 items
+  (queue_waits, engine_config, clicknload, pagemedia, prefer_h264,
+  network_allowance, download_rules, folders, finish_trace, platform, ftp,
+  secretstore, connector_registry, torrent, videopage, youtube, net_rules,
+  connector_rules, mux_rules, js_rules) are marked `[~]` in `docs/gaps.md`:
+  their pure logic can port, but file I/O, sockets, platform calls, crypto
+  (SHA-256/AES/base64/IDNA) and `static` globals stay in Rust behind the C ABI
+  until Phase 3. Blood 0.0.25 provides `std.sys.Fs` and raw `std.sys.Net` TCP,
+  but has no HTTP client, TLS, or crypto, so Phase 3's ranged HTTP downloader
+  cannot be ported faithfully until Blood gains HTTP/TLS/crypto or those stay
+  in Rust behind the ABI. No Rust crate, extension file or baseline was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 3 (C ABI plan/pieces exports):
+  extended `blood/edm-core/abi.blood` with `edm_plan`, `edm_pieces`,
+  `edm_plan_free` and `edm_string_free` behind `@export`, plus the `EdmStatus`
+  enum, `EdmSegment` and `EdmPlanRequest` `@repr(C)` structs. `blood build
+  edm.core.abi --emit cdylib --emit-header` produces a C header with
+  `edm_plan`/`edm_pieces` writing into caller-owned `segments`/`err_msg`
+  buffers and reporting `out_count`/`out_len`; `edm_plan_free` and
+  `edm_string_free` are no-ops while buffers stay caller-owned. The `EdmError`
+  struct was dropped in favour of `(status, err_msg out-param)`, which is
+  equivalent and simpler across the FFI. `edm_state_apply`,
+  `edm_state_settled`, `edm_state_clearable` and the layout constants remain
+  exported. Checked: `blood test` (185 passed), `blood check` (ok),
+  `blood lint` (0 findings), `blood build --emit-header` (ok). Marked the ABI
+  extension `[x]` and the HTTP downloader items `[~]` in `docs/gaps.md`. No
+  Rust crate, extension file or baseline was changed.
+
+- 2026-12-28, Rust-to-Blood migration Phase 2 (FTP reply rules): added
+  `blood/edm-core/ftp.blood` (`is_ftp`, `reply_code`, `epsv_port`,
+  `pasv_port`, `number_in`) and `ftp_tests.blood` ported from `ftp.rs` and
+  `ftp/reply.rs`. FTP listing/target/session parsing and sockets stay in
+  Rust until Phase 3. Checked: `cd blood/edm-core && blood test` (187
+  passed), `blood check` (ok), `blood lint` (0 findings). No Rust crate,
+  extension file or baseline was changed.

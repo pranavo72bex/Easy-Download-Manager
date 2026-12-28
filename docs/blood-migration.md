@@ -86,44 +86,48 @@ build the Blood desktop table/sidebar and Android card tree behind the same
 ABI and compare screenshots and layout metrics with the GPUI build before
 switching the default.
 
-## 2. C ABI contract (draft for review)
+## 2. C ABI contract
 
 The boundary keeps Rust and Blood independent: C types only, no Rust or
 Blood layout assumptions, explicit ownership, and no panics across the
 boundary. Blood `@repr(C)` structs and `@export` functions generate the same
-shapes.
+shapes; `blood build edm.core.abi --emit cdylib --emit-header edm_abi.h`
+produces the header.
 
 ### Scalar types and versioning
 
 - `uint64_t` for byte offsets, counts, IDs, and timestamps.
-- `int32_t` for status codes; `0` is success, negative is an error.
+- `uint32_t` for status codes; `0` is success, positive is an error (variants
+  are numbered in declaration order).
 - `uint32_t` for ABI version and flags.
-- `EDM_ABI_VERSION = 1`.
 - Every struct starts with `uint32_t struct_size` so later fields can be
   added without breaking old callers.
 
 ### Error codes
 
 ```c
-typedef enum EdmStatus {
+typedef uint32_t EdmStatus;
+enum {
     EDM_OK = 0,
-    EDM_ERR_INVALID_ARGUMENT = -1,
-    EDM_ERR_NO_MEMORY = -2,
-    EDM_ERR_NOT_FOUND = -3,
-    EDM_ERR_IO = -4,
-    EDM_ERR_NETWORK = -5,
-    EDM_ERR_PAUSED = -6,
-    EDM_ERR_CANCELLED = -7,
-    EDM_ERR_INCOMPLETE = -8,
-    EDM_ERR_CHECKSUM = -9,
-    EDM_ERR_INTERNAL = -10,
-} EdmStatus;
+    EDM_ERR_INVALID_ARGUMENT = 1,
+    EDM_ERR_NO_MEMORY = 2,
+    EDM_ERR_NOT_FOUND = 3,
+    EDM_ERR_IO = 4,
+    EDM_ERR_NETWORK = 5,
+    EDM_ERR_PAUSED = 6,
+    EDM_ERR_CANCELLED = 7,
+    EDM_ERR_INCOMPLETE = 8,
+    EDM_ERR_CHECKSUM = 9,
+    EDM_ERR_INTERNAL = 10,
+};
 ```
 
-A function also writes an owned UTF-8 message through
-`EdmError { uint32_t struct_size; EdmStatus code; char *message; }` when the
-caller passes a non-null `EdmError *`. The caller frees `message` with
-`edm_string_free`.
+A call returns an `EdmStatus`. Where it fails, the code is positive and a
+NUL-terminated message is written into the caller's `err_msg` buffer (byte
+length in `out_len`). There is no cross-boundary allocation, so nothing is
+freed by `edm_string_free` yet; the export is kept so the
+`edm_string_free(char *)` ownership contract is stable when the core does
+hand out an owned string.
 
 ### Ranges and plans
 
@@ -141,21 +145,23 @@ typedef struct EdmPlanRequest {
     uint64_t size;        // ignored when bit 1 is clear
     uint64_t connections;
 } EdmPlanRequest;
-
-typedef struct EdmPlan {
-    uint32_t struct_size;
-    uint32_t count;
-    EdmSegment *segments; // owned by the plan
-} EdmPlan;
 ```
 
 Exports:
 
 ```c
-EdmStatus edm_plan(const EdmPlanRequest *req, EdmPlan *out, EdmError *err);
-EdmStatus edm_pieces(const EdmPlanRequest *req, EdmPlan *out, EdmError *err);
-void edm_plan_free(EdmPlan *plan);
-void edm_string_free(char *text);
+EdmStatus edm_plan(const EdmPlanRequest *req,
+                   EdmSegment *segments, size_t segments_len,
+                   uint64_t *out_count,
+                   uint8_t *err_msg, size_t err_msg_len,
+                   uint64_t *out_len);
+EdmStatus edm_pieces(const EdmPlanRequest *req,
+                     EdmSegment *segments, size_t segments_len,
+                     uint64_t *out_count,
+                     uint8_t *err_msg, size_t err_msg_len,
+                     uint64_t *out_len);
+void edm_plan_free(void);
+void edm_string_free(uint8_t *text);
 ```
 
 Rules:
@@ -164,7 +170,9 @@ Rules:
   `[0, UINT64_MAX]`.
 - A zero-byte file is one range `[0, 0]`.
 - Non-resumable files are one range `[0, size - 1]`.
-- Output arrays are allocated by Blood and freed only by `edm_plan_free`.
+- Output buffers are caller-owned: the shell provides `segments` and
+  `err_msg` storage and reads `out_count`/`out_len`. Nothing is allocated
+  by Blood, so `edm_plan_free` is a no-op in this release.
 - No pointer from a request is retained after the call returns.
 
 ### Download states and events
@@ -384,6 +392,21 @@ UI shell added:
 
 Expected: 185 core tests + 3 UI tests passed, check ok, 0 lint findings.
 
+## Phase 2 — completion boundary
+
+All Phase 2 pure rules portable without file I/O, network sockets, mutable
+globals (`static`) or crypto are ported to Blood and verified (185 core tests
++ 3 UI tests, `blood test`/`check`/`lint` clean). The remaining Phase 2 items
+are marked `[~]` in `docs/gaps.md`: their pure logic can port, but file I/O,
+sockets, platform calls, crypto (SHA-256/AES/base64/IDNA) and `static` globals
+stay in Rust behind the C ABI until Phase 3.
+
+Blood 0.0.25 provides `std.sys.Fs` (file I/O, already used by `ledger.blood`)
+and `std.sys.Net` (raw TCP listen/accept/recv/send), but has **no HTTP client,
+no TLS, and no crypto**. Phase 3's ranged HTTP downloader therefore cannot be
+ported faithfully until Blood gains HTTP/TLS/crypto, or until those stay in Rust
+behind the ABI while only the pure plan/state/ledger rules cross the boundary.
+
 ## 4. Parity checks and benchmark verification
 
 ### Differential parity before wiring
@@ -456,6 +479,18 @@ node bench/against-last.mjs
 Never edit `bench/reference-a-baseline.json`; it is hash-pinned in
 `bench/compare.mjs`.
 
+## Phase 3 — capability boundary (Blood 0.0.25)
+
+The C ABI plan/pieces exports are complete (`edm_plan`, `edm_pieces`,
+`edm_plan_free`, `edm_string_free`; header generated by
+`blood build --emit-header`). The live downloader is **not** yet ported to
+Blood: Blood 0.0.25 provides `std.sys.Fs` (file I/O) and raw `std.sys.Net` TCP
+(listen/accept/recv/send), but has **no HTTP client, no TLS, and no crypto**
+(SHA-256/AES/base64/IDNA). Until Blood gains HTTP/TLS/crypto, the ranged
+HTTP downloader, multi-connection scaling, proxies, resume verification and
+SHA-256 verification stay in Rust behind the ABI. Only the pure plan/state/
+ledger rules cross the boundary.
+
 ## 5. Open questions for review
 
 1. Should `edm-net` be ported with `edm-core` or kept behind the Rust network
@@ -465,3 +500,10 @@ Never edit `bench/reference-a-baseline.json`; it is hash-pinned in
    1-connection download handle to prove the callback and error paths early?
 3. Should `edm-connector` move to Blood before or after the ranged downloader
    reaches parity?
+
+- 2026-12-28: added `blood/edm-core/ftp.blood` with `is_ftp`, `reply_code`,
+  `epsv_port`, `pasv_port`, `number_in` and `ftp_tests.blood`. FTP listing,
+  target and session rules stay in Rust until Phase 3.
+- 2026-12-28: extended `blood/edm-core/ftp.blood` with `Listed`, `parse_mlsd`,
+  `parse_list` (pure FTP listing parsers) and a ported test; 188 core tests
+  pass, `blood check` and `blood lint` (0 findings) clean.

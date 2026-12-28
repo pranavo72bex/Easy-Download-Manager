@@ -1,0 +1,415 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! FTP addresses and the server's replies: whether an address is FTP, and the
+//! codes and ports a reply carries. The pure rules from
+//! `crates/edm-core/src/ftp.rs` and `crates/edm-core/src/ftp/reply.rs`. FTP
+//! sockets, sessions and transfers stay with the Rust layer until Phase 3.
+
+namespace edm.core.ftp
+
+/// One thing in an FTP folder.
+@derive(Eq, Show)
+pub struct Listed {
+    /// The entry's name.
+    pub name: str
+    /// Whether the entry is a folder.
+    pub folder: bool
+}
+
+/// Whether `a` equals `b` ignoring ASCII case, byte by byte.
+priv fn eq_ignore_ascii_case(a: str, b: str) -> bool {
+    if a.len() != b.len() {
+        return false
+    }
+    for i in 0..a.len() {
+        let ca = a.byte(i)
+        let cb = b.byte(i)
+        let la = if ca >= 65 && ca <= 90 { ca + 32 } else { ca }
+        let lb = if cb >= 65 && cb <= 90 { cb + 32 } else { cb }
+        if la != lb {
+            return false
+        }
+    }
+    true
+}
+
+/// Whether this is an FTP address EDM fetches itself: `ftp://`, or `ftps://`
+/// for FTP over TLS, whatever the case of the scheme.
+pub fn is_ftp(url: str) -> bool {
+    if url.len() >= 6u64 {
+        let prefix = url[0..6u64]
+        if eq_ignore_ascii_case(prefix, "ftp://") {
+            return true
+        }
+    }
+    if url.len() >= 7u64 {
+        let prefix = url[0..7u64]
+        if eq_ignore_ascii_case(prefix, "ftps://") {
+            return true
+        }
+    }
+    false
+}
+
+/// Byte index of the first `needle` in `s`, if any.
+priv fn find_byte(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// A reply's code, and whether this line ends it (`"230 "`) or more lines
+/// follow (`"230-"`). None for a line that is neither.
+pub fn reply_code(line: str) -> Option<(u16, bool)> {
+    if line.len() < 3u64 {
+        return Option.None
+    }
+    let code_text = line[0..3u64]
+    let code = std.num.parse_u16(code_text) catch {
+        std.Malformed { .. } => return Option.None,
+        std.Overflow { .. } => return Option.None,
+    }
+    if code < 100 || code > 599 {
+        return Option.None
+    }
+    let marker = if line.len() >= 4u64 { line.byte(3) } else { 0u8 }
+    if marker == 32 || line.len() == 3u64 {
+        return Option.Some((code, true))
+    }
+    if marker == 45 {
+        return Option.Some((code, false))
+    }
+    Option.None
+}
+
+/// The port in an `EPSV` reply: `229 Entering Extended Passive Mode (|||6446|)`.
+pub fn epsv_port(reply: str) -> Option<u16> {
+    let open_idx = match find_byte(reply, 40) {
+        .Some(i) => i
+        .None => return Option.None
+    }
+    if open_idx + 1 >= reply.len() {
+        return Option.None
+    }
+    let inner = reply[open_idx + 1..]
+    let close_idx = match find_byte(inner, 41) {
+        .Some(i) => i
+        .None => return Option.None
+    }
+    let inner = inner[0..close_idx]
+    if inner.len() == 0 {
+        return Option.None
+    }
+    let delimiter = inner.byte(0)
+    let fields: Vec<str> = Vec.new()
+    let cur_start: u64 = 0
+    let k: u64 = 0
+    while k <= inner.len() {
+        if k == inner.len() || inner.byte(k) == delimiter {
+            fields.push(inner[cur_start..k].clone())
+            cur_start = k + 1
+        }
+        k = k + 1
+    }
+    if fields.len() < 4 {
+        return Option.None
+    }
+    let field = fields[3].trim()
+    let value = std.num.parse_u16(field) catch {
+        std.Malformed { .. } => return Option.None,
+        std.Overflow { .. } => return Option.None,
+    }
+    Option.Some(value)
+}
+
+/// The port in a `PASV` reply: `227 Entering Passive Mode (h1,h2,h3,h4,p1,p2)`.
+pub fn pasv_port(reply: str) -> Option<u16> {
+    let from = match find_byte(reply, 40) {
+        .Some(p) => p + 1
+        .None => 4u64
+    }
+    if from > reply.len() {
+        return Option.None
+    }
+    let slice = reply[from..]
+    let numbers: Vec<u16> = Vec.new()
+    let cur: str = ""
+    let ok = true
+    let i: u64 = 0
+    while i <= slice.len() {
+        let is_digit = if i < slice.len() { slice.byte(i) >= 48 && slice.byte(i) <= 57 } else { false }
+        if is_digit {
+            std.text.push_char(mut cur, std.text.Char(slice.byte(i).to_u32()))
+        } else {
+            if cur.len() > 0 {
+                let parsed = std.num.parse_u16(cur) catch {
+                    std.Malformed { .. } => {
+                        ok = false
+                        0u16
+                    }
+                    std.Overflow { .. } => {
+                        ok = false
+                        0u16
+                    }
+                }
+                if ok {
+                    numbers.push(parsed)
+                }
+                cur = ""
+            }
+        }
+        i = i + 1
+    }
+    if !ok {
+        return Option.None
+    }
+    if numbers.len() < 6 {
+        return Option.None
+    }
+    let high = numbers[4]
+    let low = numbers[5]
+    if high > 255 || low > 255 {
+        return Option.None
+    }
+    Option.Some(high * 256 + low)
+}
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// An `MLSD` listing: `facts; name` a line, the type a fact.
+pub fn parse_mlsd(text: str) -> Vec<Listed> {
+    let out: Vec<Listed> = Vec.new<Listed>()
+    for line in text.lines() {
+        let sp = find_byte(line, 32)
+        match sp {
+            .Some(i) => {
+                let facts = line[0..i].clone()
+                let name = line[i + 1..].clone()
+                let kind = extract_mlsd_type(facts)
+                let folder = if kind == "dir" {
+                    true
+                } else if kind == "file" {
+                    false
+                } else {
+                    continue
+                }
+                out.push(Listed {
+                    name: name
+                    folder: folder
+                })
+            }
+            .None => {
+                continue
+            }
+        }
+    }
+    out
+}
+
+/// Extracts the value of the `type` fact from an MLSD facts string.
+priv fn extract_mlsd_type(facts: str) -> str {
+    for field in facts.split(";") {
+        let eq_idx = find_byte(field, 61)
+        match eq_idx {
+            .Some(i) => {
+                let k = field[0..i].clone()
+                if eq_ignore_ascii_case(k.trim(), "type") {
+                    let v = field[i + 1..].clone()
+                    return ascii_lower(v.trim())
+                }
+            }
+            .None => {}
+        }
+    }
+    ""
+}
+
+/// A `LIST` listing as Unix servers write it (`drwxr-xr-x 2 u g 4096
+/// Jan 1 00:00 name`) or Windows ones (`01-01-24 12:00AM <DIR> name`).
+pub fn parse_list(text: str) -> Vec<Listed> {
+    let out: Vec<Listed> = Vec.new<Listed>()
+    for line in text.lines() {
+        let words = split_whitespace(line)
+        let unix = words.len() > 0 && words[0].len() == 10 && (words[0].starts_with("d") || words[0].starts_with("-") || words[0].starts_with("l"))
+        if unix {
+            let rest = line.clone()
+            let ok = for _ in 0..8 {
+                rest = trim_start(rest)
+                let ws = find_first_ws(rest)
+                match ws {
+                    .Some((_, r)) => { rest = r.clone() }
+                    .None => { break false }
+                }
+            } else {
+                true
+            }
+            if ok {
+                let name = trim_start(rest)
+                let gt_idx = find_substr(name, " -> ")
+                let name = match gt_idx {
+                    .Some(i) => name[0..i].clone()
+                    .None => name.clone()
+                }
+                if !name.is_empty() && name != "." && name != ".." {
+                    out.push(Listed {
+                        name: name.clone()
+                        folder: words[0].starts_with("d")
+                    })
+                }
+            }
+        } else if words.len() >= 4 {
+            let rest = line.clone()
+            let ok = for _ in 0..3 {
+                rest = trim_start(rest)
+                let ws = find_first_ws(rest)
+                match ws {
+                    .Some((_, r)) => { rest = r.clone() }
+                    .None => { break false }
+                }
+            } else {
+                true
+            }
+            if ok {
+                let name = trim_start(rest)
+                let is_dir = words.len() > 2 && words[2] == "<DIR>"
+                if !name.is_empty() && name != "." && name != ".." {
+                    out.push(Listed {
+                        name: name.clone()
+                        folder: is_dir
+                    })
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The byte index of the first whitespace character in `s`, if any.
+priv fn find_first_ws(s: str) -> Option<(u64, str)> {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        let is_ws = b == 32 || b == 9 || b == 10 || b == 13 || b == 12 || b == 11
+        if is_ws {
+            return Option.Some((i, s[i + 1..].clone()))
+        }
+    }
+    Option.None
+}
+
+/// Finds the first occurrence of `needle` in `s`, returning the start byte index or None.
+priv fn find_substr(s: str, needle: str) -> Option<u64> {
+    if needle.len() == 0 {
+        return Option.Some(0)
+    }
+    if s.len() < needle.len() {
+        return Option.None
+    }
+    let i: u64 = 0
+    while i + needle.len() <= s.len() {
+        // Compare byte by byte
+        let j: u64 = 0
+        let match_ok = true
+        while j < needle.len() {
+            if s.byte(i + j) != needle.byte(j) {
+                match_ok = false
+                break
+            }
+            j = j + 1
+        }
+        if match_ok {
+            return Option.Some(i)
+        }
+        i = i + 1
+    }
+    Option.None
+}
+
+/// Returns `s` with all leading whitespace removed.
+priv fn trim_start(s: str) -> str {
+    let i: u64 = 0
+    for c in s.chars() {
+        let is_ws = c == 32 || c == 9 || c == 10 || c == 13 || c == 12 || c == 11
+        if !is_ws {
+            break
+        }
+        // Advance i by the byte length of this character
+        i = i + utf8_len(c.to_u64())
+    }
+    s[i..].clone()
+}
+
+/// Splits `s` on first occurrence of `needle`, returning (before, after) or None.
+priv fn split_once_ws(s: str) -> Option<(str, str)> {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        let is_ws = b == 32 || b == 9 || b == 10 || b == 13 || b == 12 || b == 11
+        if is_ws {
+            return Option.Some((s[0..i].clone(), s[i + 1..].clone()))
+        }
+    }
+    Option.None
+}
+
+/// Splits `s` into whitespace-separated words.
+priv fn split_whitespace(s: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    let cur = ""
+    for c in s.chars() {
+        let is_ws = c == 32 || c == 9 || c == 10 || c == 13 || c == 12 || c == 11
+        if is_ws {
+            if cur.len() > 0 {
+                out.push(cur.clone())
+                cur = ""
+            }
+        } else {
+            std.text.push_char(mut cur, std.text.Char(c))
+        }
+    }
+    if cur.len() > 0 {
+        out.push(cur.clone())
+    }
+    out
+}
+
+/// Byte length of a code point in UTF-8.
+priv fn utf8_len(cp: u64) -> u64 {
+    if cp < 0x80 {
+        1
+    } else if cp < 0x800 {
+        2
+    } else if cp < 0x10000 {
+        3
+    } else {
+        4
+    }
+}
+
+/// A number after the code: `213 1048576`.
+pub fn number_in(reply: str) -> Option<u64> {
+    if reply.len() < 4 {
+        return Option.None
+    }
+    let rest = reply[4..].trim()
+    let value = std.num.parse_u64(rest) catch {
+        std.Malformed { .. } => return Option.None,
+        std.Overflow { .. } => return Option.None,
+    }
+    Option.Some(value)
+}

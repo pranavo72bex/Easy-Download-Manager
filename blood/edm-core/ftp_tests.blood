@@ -1,0 +1,50 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for FTP address and reply rules, ported from
+//! `crates/edm-core/src/ftp.rs` and `crates/edm-core/src/ftp/reply.rs`.
+
+namespace edm.core.ftp_tests
+
+test "an ftp address is recognised" {
+    assert edm.core.ftp.is_ftp("ftp://e.com/f")
+    assert edm.core.ftp.is_ftp("ftps://e.com/f")
+    assert edm.core.ftp.is_ftp("FTP://e.com/f")
+    assert edm.core.ftp.is_ftp("FTPS://e.com/f")
+    assert !edm.core.ftp.is_ftp("http://e.com/f")
+    assert !edm.core.ftp.is_ftp("https://e.com/f")
+}
+
+test "folder listings are read in both forms" {
+    let mlsd = "type=cdir;modify=20240101000000; .\r\ntype=pdir; ..\r\ntype=dir;modify=1; pub stuff\r\ntype=file;size=12; a file.zip\r\n"
+    let expected1: Vec<edm.core.ftp.Listed> = Vec.new<edm.core.ftp.Listed>()
+    expected1.push(edm.core.ftp.Listed { name: "pub stuff", folder: true })
+    expected1.push(edm.core.ftp.Listed { name: "a file.zip", folder: false })
+    assert edm.core.ftp.parse_mlsd(mlsd) == expected1
+    let unix = "drwxr-xr-x   2 ftp ftp   4096 Jan 01 00:00 releases\r\n-rw-r--r--   1 ftp ftp 123456 Jan 01  2024 big file.iso\r\nlrwxrwxrwx 1 ftp ftp 4 Jan 01 00:00 latest -> releases\r\ndrwxr-xr-x 2 ftp ftp 4096 Jan 01 00:00 ..\r\n"
+    let expected2: Vec<edm.core.ftp.Listed> = Vec.new<edm.core.ftp.Listed>()
+    expected2.push(edm.core.ftp.Listed { name: "releases", folder: true })
+    expected2.push(edm.core.ftp.Listed { name: "big file.iso", folder: false })
+    expected2.push(edm.core.ftp.Listed { name: "latest", folder: false })
+    assert edm.core.ftp.parse_list(unix) == expected2
+    let dos = "01-01-24  12:00AM       <DIR>          old\r\n01-01-24  12:00AM               1024 notes.txt\r\n"
+    let expected3: Vec<edm.core.ftp.Listed> = Vec.new<edm.core.ftp.Listed>()
+    expected3.push(edm.core.ftp.Listed { name: "old", folder: true })
+    expected3.push(edm.core.ftp.Listed { name: "notes.txt", folder: false })
+    assert edm.core.ftp.parse_list(dos) == expected3
+}
+
+test "replies are read as ftp writes them" {
+    assert edm.core.ftp.reply_code("230 Logged in") == Option.Some((230u16, true))
+    assert edm.core.ftp.reply_code("230-Welcome") == Option.Some((230u16, false))
+    assert edm.core.ftp.reply_code("226") == Option.Some((226u16, true))
+    assert edm.core.ftp.reply_code(" 230 x") == Option.None
+    assert edm.core.ftp.reply_code("999 x") == Option.None
+    assert edm.core.ftp.epsv_port("229 Entering Extended Passive Mode (|||6446|)") == Option.Some(6446u16)
+    assert edm.core.ftp.pasv_port("227 Entering Passive Mode (192,168,1,2,19,137).") == Option.Some(19u16 * 256 + 137)
+    assert edm.core.ftp.pasv_port("227 Entering Passive Mode (1,2,3,4,999,1)") == Option.None
+    assert edm.core.ftp.number_in("213 1048576") == Option.Some(1048576u64)
+    assert edm.core.ftp.number_in("213") == Option.None
+}

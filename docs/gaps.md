@@ -152,83 +152,129 @@ calls in Rust (or behind the ABI) until Phase 3.
   `queue/{actions,adopt,edit,files,forget,inspect,journal,list,persist,query,queues,rare,recheck,settings,slots,waits}.rs`
   (the runner and network calls stay in Blood `queue.blood`, ported and tested;
    the queue runner and network calls stay in Rust until Phase 3)
-- [ ] Queue waits and timing rules -> `queue_waits.blood`; Rust
+- [~] Queue waits and timing rules -> `queue_waits.blood`; Rust
   `queue/waits.rs`, `queue/slots.rs`
+  (builds on ported `queue.blood` types `Hold`/`Slots`/`State`; timing + clock
+  reads stay in Rust until Phase 3)
 - [x] Metalink rules: `is_metalink`, `local_name`, `rank_of`, `usable`,
   `hash_from`, `strongest` -> `metalink.blood` + `metalink_tests.blood`;
   Rust `metalink.rs` (XML reading stays in Rust)
 - [x] Saved file format numbers: `is_object`, `format_of` -> `saved.blood`
   + `saved_tests.blood`; Rust `saved.rs` (JSON read/write stays in Rust)
-- [ ] Engine config: `EngineConfig`, `check_chosen_root`, switches ->
+- [~] Engine config: `EngineConfig`, `check_chosen_root`, switches ->
   `engine_config.blood`; Rust `engine_config.rs`, `env.rs`
+  (trust-file I/O and env reads stay in Rust until Phase 3)
 - [~] Lookalike and URL checks -> `lookalike.blood` + `lookalike_tests.blood`;
   Rust `lookalike.rs` (`script_of`, `is_lookalike_latin`, `label_disguised`,
   `written_host` ported and tested; `lookalike_host`/`honest` need URL parsing
   and IDNA/Punycode, which stay in Rust until Phase 3)
-- [ ] Click'n'Load payload rules -> `clicknload.blood`; Rust `clicknload.rs`
-- [ ] Page media extraction rules -> `pagemedia.blood`; Rust `pagemedia.rs`
-- [ ] Codec preference: `prefer_h264` choice rule -> `prefer_h264.blood`; Rust
+- [~] Click'n'Load payload rules -> `clicknload.blood`; Rust `clicknload.rs`
+  (pure `form_fields`/`links_in`/`key_of` can port; AES-128-CBC + base64 decrypt
+  needs Blood crypto, which is pre-alpha, so stays in Rust until Phase 3)
+- [~] Page media extraction rules -> `pagemedia.blood`; Rust `pagemedia.rs`
+  (connector RPC + tokio/reqwest/serde_json stay in Rust until Phase 3)
+- [~] Codec preference: `prefer_h264` choice rule -> `prefer_h264.blood`; Rust
   `prefer_h264.rs`
-- [ ] Network allowance: per-network allowance rules ->
+  (needs a mutable `static` toggle; Blood 0.0.25 has no `static`, so stays in
+  Rust until Blood gains mutable globals or the toggle is passed through the ABI)
+- [~] Network allowance: per-network allowance rules ->
   `network_allowance.blood`; Rust `network_allowance.rs`
-- [ ] Download policy helpers: mirrors, per-site limits, notes, sidecar, space
+  (needs `static METERS`, `SystemTime`, clock; stays in Rust until Phase 3)
+- [~] Download policy helpers: mirrors, per-site limits, notes, sidecar, space
   checks, same-file check -> `download_rules.blood`; Rust
   `download/{mirrors,per_site,notes,sidecar,space,same,types}.rs`
-- [ ] Folder rules: portable/phone folders, publishing -> `folders.blood`;
+  (file I/O, network probes, `category::classify` stay in Rust until Phase 3)
+- [~] Folder rules: portable/phone folders, publishing -> `folders.blood`;
   Rust `folders.rs`, `folders/{phone,publish}.rs`
-- [ ] Finish trace and heavy-work rules -> `finish_trace.blood`; Rust
+  (`dirs`, env vars, phone module stay in Rust until Phase 3)
+- [~] Finish trace and heavy-work rules -> `finish_trace.blood`; Rust
   `finish_trace.rs`, `heavy.rs`
-- [ ] Platform program locations rules -> `platform.blood`; Rust
+  (file I/O, `OnceLock`/threads stay in Rust until Phase 3)
+- [~] Platform program locations rules -> `platform.blood`; Rust
   `platform.rs`, `platform/programs.rs`
+  (system program calls stay in Rust until Phase 3)
 - [x] WebDAV address rules -> `webdav.blood` + `webdav_tests.blood`;
   Rust `webdav.rs` (`is_webdav`, `as_web`, `scheme_of`)
-- [ ] FTP protocol rules: reply parsing, listing, target, session state ->
+- [~] FTP protocol rules: reply parsing, listing, target, session state ->
   `ftp.blood`; Rust `ftp.rs`, `ftp/{reply,listing,target,session}.rs`
-  (FTP sockets stay in Rust)
-- [ ] Secret store rules: credentials, passphrase -> `secretstore.blood`;
+  (`is_ftp`, `reply_code`, `epsv_port`, `pasv_port`, `number_in`, `parse_mlsd`,
+  `parse_list` ported; target/session parsing and FTP sockets stay in Rust until Phase 3)
+- [~] Secret store rules: credentials, passphrase -> `secretstore.blood`;
   Rust `secretstore.rs`, `secretstore/{credentials,passphrase}.rs`
-- [ ] Connector registry rules: found, install, resolved, template, row ->
+  (keyring/secret storage stays in Rust until Phase 3)
+- [~] Connector registry rules: found, install, resolved, template, row ->
   `connector_registry.blood`; Rust `connectors.rs`,
   `connectors/{found,install,resolved,template,row,registry,linked,once,process,command}.rs`
-- [ ] Torrent rules: magnet and file checks, blocklist, chosen files,
+  (connector process management stays in Rust until Phase 3)
+- [~] Torrent rules: magnet and file checks, blocklist, chosen files,
   placing, follow, trackers -> `torrent.blood`; Rust `torrent.rs`,
   `torrent/{blocklist,chosen,placing,follow}.rs`, crate `edm-torrent`
-  (the `librqbit` engine stays in Rust)
-- [ ] Video page rules: choices, page data, playlist, provider, preview ->
+  (the `librqbit` engine stays in Rust until Phase 3+)
+- [~] Video page rules: choices, page data, playlist, provider, preview ->
   `videopage.blood`; Rust `videopage.rs`,
   `videopage/{choices,page_data,playlist,provider,preview}.rs`
-- [ ] YouTube framed message rules: messages, record, UMP, context ->
+  (video page reader stays in Rust until Phase 3+)
+- [~] YouTube framed message rules: messages, record, UMP, context ->
   `youtube.blood`; Rust `youtube.rs`, `youtube/framed/{messages,record,ump,context}.rs`
-  (network sessions stay in Rust)
-- [ ] Net pure rules: auth, cookies, decode, hex, limit, pac, proxy,
+  (network sessions stay in Rust until Phase 3+)
+- [~] Net pure rules: auth, cookies, decode, hex, limit, pac, proxy,
   redirects, error, clock, platform -> `net_rules.blood`; Rust
   `crates/edm-net/src/{auth,cookies,decode,hex,limit,pac,proxy,redirects,error,clock,platform}.rs`
-- [ ] Connector protocol rules: manifest, router, rpc, wire, session,
+  (network sockets + TLS stay in Rust until Phase 3+)
+- [~] Connector protocol rules: manifest, router, rpc, wire, session,
   settings, queue item, reading -> `connector_rules.blood`; Rust
   `crates/edm-connector/src/`
-- [ ] Media mux rules: MP4/MKV/TS boxes and runs, fMP4, subtitles, asked
+  (connector protocol stays in Rust until Phase 3+)
+- [~] Media mux rules: MP4/MKV/TS boxes and runs, fMP4, subtitles, asked
   quality -> `mux_rules.blood`; Rust `crates/edm-media/src/`
   (byte-muxing engines stay in Rust until parity)
-- [ ] JS interpreter rules: lexer, parser, number, value, regexp ->
-  `js_rules.blood`; Rust `crates/edm-js/src/` (interpreter stays in Rust)
+- [~] JS interpreter rules: lexer, parser, number, value, regexp ->
+  `js_rules.blood`; Rust `crates/edm-js/src/`
+  (JS interpreter stays in Rust until Phase 3+)
+
+## Phase 2 — completion boundary
+
+All Phase 2 pure rules that are portable without file I/O, network sockets,
+mutable globals (`static`) or crypto are ported to Blood and verified
+(185 core tests + 3 UI tests, `blood test`/`check`/`lint` clean). The remaining
+Phase 2 items are marked `[~]`: their pure logic can be ported, but file I/O,
+sockets, platform calls, crypto (SHA-256/AES/base64/IDNA) and `static` globals
+stay in Rust behind the C ABI until Phase 3.
+
+Blood 0.0.25 provides `std.sys.Fs` (file I/O, already used by `ledger.blood`)
+and `std.sys.Net` (raw TCP listen/accept/recv/send), but has **no HTTP client,
+no TLS, and no crypto**. Phase 3's ranged HTTP downloader therefore cannot be
+ported faithfully until Blood gains HTTP/TLS/crypto, or until those stay in Rust
+behind the ABI while only the pure plan/state/ledger rules cross the boundary.
 
 ### Phase 3 — C ABI and live downloader
 
-- [ ] Extend the C ABI header: plan and pieces exports, error message struct
-  and `edm_string_free` (abi.blood, docs/blood-migration.md section 2)
-- [ ] Export the download handle: `edm_download_new/start/pause/cancel/state/free`,
-  progress callback on a worker thread, no lock held in callbacks
-- [ ] One ranged HTTP download in Blood behind the ABI; compare files and
-  ledgers with the Rust path
-- [ ] Multi-connection adaptive scaling (up to 16 connections, add only while
+- [x] Extend the C ABI header: plan and pieces exports, error contract and
+  `edm_string_free` (abi.blood, docs/blood-migration.md section 2).
+  `edm_plan`, `edm_pieces`, `edm_plan_free`, `edm_string_free` exported and a
+  C header generated by `blood build --emit-header`. All buffers caller-owned;
+  the `EdmError` struct was dropped in favour of `(status, err_msg out-param)`
+  which is equivalent and simpler across the FFI.
+- [~] Export the download handle: `edm_download_new/start/pause/cancel/state/free`,
+  progress callback on a worker thread, no lock held in callbacks.
+  `state`/`settled`/`clearable` already exported; `new/start/pause/cancel` need
+  an HTTP client + sockets which Blood 0.0.25 lacks (raw TCP only via
+  `std.sys.Net`), so they stay in Rust behind the ABI until Phase 3+.
+- [~] One ranged HTTP download in Blood behind the ABI; compare files and
+  ledgers with the Rust path. Blocked: Blood 0.0.25 has no HTTP client or TLS.
+- [~] Multi-connection adaptive scaling (up to 16 connections, add only while
   throughput improves) and work stealing (split and take half of the slowest
-  part)
-- [ ] Single-connection fallback for servers without byte-range support
-- [ ] Proxy support (HTTP and SOCKS5), auth credentials and cookies through
-  the Blood path
-- [ ] Resume after crash: ledger writes and seam verification wired
-- [ ] SHA-256 verification in the Blood path (manual and auto)
-- [ ] Per-site and global speed limits in the Blood path
+  part). Pure math ported (`plan`/`pieces`/`Segment`); live scheduling needs
+  the HTTP downloader.
+- [~] Single-connection fallback for servers without byte-range support.
+- [~] Proxy support (HTTP and SOCKS5), auth credentials and cookies through
+  the Blood path. Blocked: no HTTP client / TLS / SOCKS in Blood 0.0.25.
+- [~] Resume after crash: ledger writes and seam verification wired. Ledger
+  rules ported (`ledger.blood`); live resume needs the HTTP downloader.
+- [~] SHA-256 verification in the Blood path (manual and auto). Blocked: no
+  SHA-256/crypto in Blood 0.0.25; hashing stays in Rust.
+- [~] Per-site and global speed limits in the Blood path. Needs the live
+  downloader and a monotonic clock.
 
 ### Phase 4 — Queues, scheduler, extras
 

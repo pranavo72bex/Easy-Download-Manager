@@ -111,3 +111,246 @@ pub fn layout_least_width() -> f32 {
 pub fn ledger_width() -> u64 {
     edm.core.ledger.WIDTH
 }
+
+// ---------------------------------------------------------------------------
+// Phase 3 — plan / pieces exports and the error contract.
+// ---------------------------------------------------------------------------
+//
+// The Rust GPUI shell calls these to cut a file into ranges without crossing
+// into the Blood core's I/O. Every buffer is caller-owned: the shell provides
+// `segments`/`err_msg` storage and reads `out_count`/`out_len`. Nothing is
+// allocated across the boundary, so there is no leak and nothing for
+// `edm_string_free` to release yet — the export is kept so the ownership
+// contract is stable when the core does hand out an owned string later.
+
+/// ABI status codes, mirroring `EdmStatus` in the C header. `0` is success,
+/// positive is an error (variants are numbered in declaration order).
+@repr(C, u32) @derive(Copy, Eq)
+pub enum EdmStatus {
+    EDM_OK
+    EDM_ERR_INVALID_ARGUMENT
+    EDM_ERR_NO_MEMORY
+    EDM_ERR_NOT_FOUND
+    EDM_ERR_IO
+    EDM_ERR_NETWORK
+    EDM_ERR_PAUSED
+    EDM_ERR_CANCELLED
+    EDM_ERR_INCOMPLETE
+    EDM_ERR_CHECKSUM
+    EDM_ERR_INTERNAL
+}
+
+/// One byte range, inclusive of both ends. `done` is bytes already on disk.
+@repr(C) @derive(Copy, Eq)
+pub struct EdmSegment {
+    pub struct_size: u32
+    /// Inclusive first byte.
+    pub start: u64
+    /// Inclusive last byte.
+    pub end: u64
+    /// Bytes of `[start, end]` already on disk.
+    pub done: u64
+}
+
+/// Request to `edm_plan` / `edm_pieces`. `flags` bit 0 = resumable, bit 1 =
+/// size known. When the size is not known, `size` is ignored and one range
+/// `[0, u64::MAX]` is planned.
+@repr(C) @derive(Copy)
+pub struct EdmPlanRequest {
+    pub struct_size: u32
+    pub flags: u32
+    pub size: u64
+    pub connections: u64
+}
+
+/// Result of a plan/pieces call: the return `EdmStatus` is the code, and on
+/// failure the caller's `err_msg` buffer holds a NUL-terminated explanation
+/// (byte length in `out_len`). This is the ABI's error message contract.
+///
+/// `flags` bit 0: the download may be resumed.
+pub const FLAG_RESUMABLE: u32 = 1
+/// `flags` bit 1: the content length is known.
+pub const FLAG_SIZE_KNOWN: u32 = 2
+
+/// One untouched range `[start, end]`.
+fn one(start: u64, end: u64) -> Vec<EdmSegment> {
+    let out = Vec.new<EdmSegment>()
+    out.push(EdmSegment {
+        struct_size: std.mem.size_of<EdmSegment>().to_u32()
+        start
+        end
+        done: 0
+    })
+    out
+}
+
+/// Cuts `size` bytes into exactly `count` contiguous ranges.
+fn ranges(size: u64, count: u64) -> Vec<EdmSegment> {
+    let each = size / count
+    let out = Vec.new<EdmSegment>()
+    let start = 0u64
+    let i = 0u64
+    while i < count {
+        let end = if i == count - 1 { size - 1 } else { start + each - 1 }
+        out.push(EdmSegment {
+            struct_size: std.mem.size_of<EdmSegment>().to_u32()
+            start
+            end
+            done: 0
+        })
+        start = end + 1
+        i = i + 1
+    }
+    out
+}
+
+/// Port of `plan`: cuts a file into at most `connections` ranges.
+fn plan_segments(req: EdmPlanRequest) -> Vec<EdmSegment> {
+    let size_known = (req.flags & FLAG_SIZE_KNOWN) != 0
+    let resumable = (req.flags & FLAG_RESUMABLE) != 0
+    if !size_known {
+        return one(0, std.u64.MAX)
+    }
+    let length = req.size
+    if length == 0 {
+        return one(0, 0)
+    }
+    if !resumable {
+        return one(0, length - 1)
+    }
+    let wanted = std.num.clamp(req.connections, 1u64, edm.core.plan.MAX_CONNECTIONS)
+    let by_size = length / edm.core.plan.MIN_SEGMENT
+    let allowed = if by_size < 1 { 1u64 } else { by_size }
+    let count = std.num.min(wanted, allowed)
+    ranges(length, count)
+}
+
+/// Port of `pieces`: cuts a file into `PIECES_PER_CONNECTION` pieces each.
+fn pieces_segments(req: EdmPlanRequest) -> Vec<EdmSegment> {
+    let size_known = (req.flags & FLAG_SIZE_KNOWN) != 0
+    let resumable = (req.flags & FLAG_RESUMABLE) != 0
+    if !size_known {
+        return one(0, std.u64.MAX)
+    }
+    let length = req.size
+    if length == 0 {
+        return one(0, 0)
+    }
+    let wanted = std.num.clamp(req.connections, 1u64, edm.core.plan.MAX_CONNECTIONS)
+    let by_size_raw = length / edm.core.plan.MIN_SEGMENT
+    let by_size = if by_size_raw < 1 { 1u64 } else { by_size_raw }
+    if !resumable || std.num.min(wanted, by_size) <= 1 {
+        return ranges(length, 1)
+    }
+    let wanted_pieces = wanted * edm.core.plan.PIECES_PER_CONNECTION
+    let count = std.num.min(std.num.min(wanted_pieces, edm.core.plan.MAX_PIECES), by_size)
+    ranges(length, count)
+}
+
+/// Writes `segs` into the caller's `segments` buffer. Returns how many were
+/// written, or `EDM_ERR_NO_MEMORY` if the buffer is too small.
+fn write_segments(
+    segs: Vec<EdmSegment>,
+    mut segments: [EdmSegment],
+    mut out_count: u64,
+) -> EdmStatus {
+    let need = segs.len()
+    if need > segments.len() {
+        return EdmStatus.EDM_ERR_NO_MEMORY
+    }
+    let i = 0u64
+    while i < need {
+        segments[i] = segs[i]
+        i = i + 1
+    }
+    out_count = need
+    EdmStatus.EDM_OK
+}
+
+/// Copies `text` into the caller's `err_msg` buffer, NUL-terminated, and
+/// writes its byte length (excluding the NUL) into `out_len`. Returns
+/// `EDM_ERR_NO_MEMORY` if the text (plus NUL) does not fit.
+fn set_error(
+    text: str,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    let bytes = std.bytes.of_str(text)
+    let need = bytes.len() + 1
+    if need > err_msg.len() {
+        return EdmStatus.EDM_ERR_NO_MEMORY
+    }
+    let i = 0u64
+    while i < bytes.len() {
+        err_msg[i] = bytes[i]
+        i = i + 1
+    }
+    err_msg[bytes.len()] = 0
+    out_len = bytes.len()
+    EdmStatus.EDM_OK
+}
+
+/// Cuts a file into ranges. `segments` is caller-owned storage with at least
+/// as many slots as the plan needs; `out_count` receives how many were
+/// written. On failure `err_msg` receives a NUL-terminated message.
+@export("edm_plan")
+pub fn edm_plan(
+    req: EdmPlanRequest,
+    mut segments: [EdmSegment],
+    mut out_count: u64,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    if segments.len() == 0 {
+        let _ = set_error("plan buffer is empty", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_INVALID_ARGUMENT
+    }
+    let segs = plan_segments(req)
+    if segs.len() > segments.len() {
+        let _ = set_error("plan buffer too small", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_NO_MEMORY
+    }
+    let _ = write_segments(segs, mut segments, mut out_count)
+    EdmStatus.EDM_OK
+}
+
+/// Cuts a file into pieces (finer ranges for work-stealing). Same shape as
+/// [`edm_plan`].
+@export("edm_pieces")
+pub fn edm_pieces(
+    req: EdmPlanRequest,
+    mut segments: [EdmSegment],
+    mut out_count: u64,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    if segments.len() == 0 {
+        let _ = set_error("pieces buffer is empty", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_INVALID_ARGUMENT
+    }
+    let segs = pieces_segments(req)
+    if segs.len() > segments.len() {
+        let _ = set_error("pieces buffer too small", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_NO_MEMORY
+    }
+    let _ = write_segments(segs, mut segments, mut out_count)
+    EdmStatus.EDM_OK
+}
+
+/// Frees a plan previously handed out by the core. In this release every
+/// buffer is caller-owned, so this is a no-op; it is kept so the ownership
+/// contract is stable when the core allocates plans itself.
+@export("edm_plan_free")
+pub fn edm_plan_free() {
+    // Caller-owned buffers: nothing to release.
+}
+
+/// Frees a NUL-terminated message buffer previously handed out by the core.
+/// In this release messages are written into caller-owned `err_msg` buffers,
+/// so this is a no-op; it is kept so the `edm_string_free(char *)` contract
+/// is stable when the core allocates messages itself.
+@export("edm_string_free")
+pub fn edm_string_free(move text: std.ffi.MutPtr<u8>) {
+    // Caller-owned buffer: nothing to release. `text` is intentionally
+    // consumed so the caller signals it no longer needs the pointer.
+}
