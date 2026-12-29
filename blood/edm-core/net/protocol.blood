@@ -102,10 +102,9 @@ priv fn path_of(url: str) -> str {
     let rest = rest[0..end].clone()
     // find first /
     let slash = rest.len()
-    let found = false
-    for i in 0..rest.len() {
-        if rest.byte(i) == 47 { slash = i; found = true; break }
-    }
+    let found = for i in 0..rest.len() {
+        if rest.byte(i) == 47 { slash = i; break true }
+    } else { false }
     if found { rest[slash..].clone() } else { "" }
 }
 

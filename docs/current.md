@@ -748,3 +748,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29: ported catch rules (browser_named, host_of, extension_of, extension_for_mime, Left.reason) from `crates/edm-protocol/src/catching.rs` into `blood/edm-core/net/catching.blood` with tests; `blood check`/`lint`/`test` pass.
 
 - 2026-12-29: ported protocol constants and functions (time_left, page_instead_of_file, feature/kind/menu_does) from `crates/edm-protocol/src/lib.rs` into `blood/edm-core/net/protocol.blood` with tests; `blood check`/`lint`/`test` pass.
+
+- 2026-12-29: ported plan_item_action (Standing, Wish, Act) from `crates/edm-connector/src/queue_item.rs` into `blood/edm-core/files/queue_item.blood` with tests; `blood check`/`lint`/`test` pass.
