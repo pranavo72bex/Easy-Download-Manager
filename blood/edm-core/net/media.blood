@@ -1,0 +1,432 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The media a page's player loaded, as the "Download video" panel lists it.
+//! Pure rules ported from `crates/edm-protocol/src/media.rs`.
+
+namespace edm.core.media
+
+/// What kind of media a stream is.
+@derive(Copy, Eq, Show)
+pub enum StreamKind {
+    Hls,
+    Dash,
+    File,
+    Picture,
+    Sound,
+}
+
+/// Media a page loaded, offered in the panel beside what the app reads.
+@derive(Eq, Show)
+pub struct Stream {
+    pub url: str,
+    pub kind: StreamKind,
+    pub size: Option<u64>,
+    pub label: str,
+    pub sound: Option<str>,
+    pub members: Vec<str>,
+    pub length: Option<u64>,
+    pub by_ranges: bool,
+}
+
+/// The label of a playlist that carries only sound.
+pub const HLS_SOUND: str = "HLS sound"
+
+/// The label of a manifest that carries only sound.
+pub const DASH_SOUND: str = "DASH sound"
+
+/// The labels of a playlist or manifest nothing is known of yet.
+pub const HLS_PLAIN: str = "HLS stream"
+
+/// The label of a manifest nothing is known of yet.
+pub const DASH_PLAIN: str = "DASH stream"
+
+/// A file smaller than this, beside something larger, is a sign-in page's
+/// clip, an advert or a preview, not the video the person came for.
+pub const CLIP_FLOOR: u64 = 512 * 1024
+
+/// What a picture and a sound found by the extension's `ranged_of` are called.
+pub const RANGED_PICTURE: str = "video file"
+
+/// What a sound found by its byte ranges is called.
+pub const RANGED_SOUND: str = "audio file"
+
+/// The picture height a line's label names.
+pub fn label_height(label: str) -> u32 {
+    if label == HLS_PLAIN || label == DASH_PLAIN {
+        return u32.MAX
+    }
+    // Count leading digits
+    let digits = 0u64
+    for i in 0..label.len() {
+        let b = label.byte(i)
+        if b >= 48 && b <= 57 {
+            digits += 1
+        } else {
+            break
+        }
+    }
+    // Check if next char is 'p'
+    if digits > 0 && digits < label.len() {
+        let next = label.byte(digits)
+        if next == 112 {  // 'p'
+            // Parse the digits
+            let val: u64 = 0
+            for i in 0..digits {
+                val = val * 10 + (label.byte(i) - 48).to_u64()
+            }
+            if val > u32.MAX.to_u64() { return 0u32 }
+            return val.to_u32()
+        }
+    }
+    0u32
+}
+
+/// Whether `url` is on a social site's CDN.
+pub fn social_cdn(url: str) -> bool {
+    // Find "://" 
+    let scheme_end = find_str(url, "://") ?? return false
+    let rest = url[scheme_end + 3..].clone()
+    // authority is up to first / ? #
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 {  // / ? #
+            end = i
+            break
+        }
+    }
+    let authority = rest[0..end].clone()
+    // rsplit('@') - take after last @
+    let host_with_port = rsplit_at(authority, 64)  // '@' = 64
+    // split(':') - take before first :
+    let colon_pos = host_with_port.len()
+    for i in 0..host_with_port.len() {
+        if host_with_port.byte(i) == 58 {  // ':'
+            colon_pos = i
+            break
+        }
+    }
+    let host = host_with_port[0..colon_pos].clone()
+    let host_lower = ascii_lower(host)
+    host_lower == "fbcdn.net" || host_lower == "cdninstagram.com" ||
+    host_lower.ends_with(".fbcdn.net") || host_lower.ends_with(".cdninstagram.com")
+}
+
+priv fn find_str(s: str, needle: str) -> Option<u64> {
+    let n = needle.len()
+    if n == 0 || s.len() < n { return Option.None }
+    for i in 0..(s.len() - n + 1) {
+        let ok = true
+        for j in 0..n {
+            if s.byte(i + j) != needle.byte(j) { ok = false }
+        }
+        if ok { return Option.Some(i) }
+    }
+    Option.None
+}
+
+priv fn rsplit_at(s: str, needle: u8) -> str {
+    let last: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == needle { last = Option.Some(i) }
+    }
+    match last {
+        .Some(pos) => s[pos + 1..].clone()
+        .None => s.clone()
+    }
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// Whether two addresses are one stream signed twice.
+pub fn signed_again(a: str, b: str) -> bool {
+    // split url into path and query
+    let (path_a, pairs_a) = split_url(a)
+    let (path_b, pairs_b) = split_url(b)
+    if path_a != path_b || !path_a.starts_with("http") {
+        return false
+    }
+    // compare names
+    let names_a: Vec<str> = Vec.new<str>()
+    for (n, _) in pairs_a { names_a.push(n.clone()) }
+    let names_b: Vec<str> = Vec.new<str>()
+    for (n, _) in pairs_b { names_b.push(n.clone()) }
+    // sort
+    names_a.sort()
+    names_b.sort()
+    if names_a != names_b { return false }
+    // compare itag, id, mime values
+    for name in ["itag", "id", "mime"] {
+        let va = find_value(pairs_a, name)
+        let vb = find_value(pairs_b, name)
+        if va != vb { return false }
+    }
+    true
+}
+
+priv fn split_url(url: str) -> (str, Vec<(str, str)>)
+{
+    // strip fragment
+    let hp: u64 = url.len()
+    let _ = hp
+    let i: u64 = 0
+    let _ = i
+    // find #
+    let hash_pos: Option<u64> = Option.None
+    for i in 0..url.len() {
+        if url.byte(i) == 35 { hash_pos = Option.Some(i); break }
+    }
+    let path_url = match hash_pos {
+        .Some(p) => url[0..p].clone()
+        .None => url.clone()
+    }
+    let u = path_url
+    let qpos: Option<u64> = Option.None
+    for i in 0..u.len() {
+        if u.byte(i) == 63 { qpos = Option.Some(i); break }
+    }
+    let query = match qpos {
+        .Some(p) => u[p + 1..].clone()
+        .None => ""
+    }
+    let path = match qpos { .Some(p) => u[0..p].clone(), .None => u.clone() }
+    let pairs: Vec<(str, str)> = Vec.new<(str, str)>()
+    if !query.is_empty() {
+        for part in std.text.split(query, "&") {
+            let eqpos: Option<u64> = Option.None
+            for i in 0..part.len() {
+                if part.byte(i) == 61 { eqpos = Option.Some(i); break }
+            }
+            let (n, v) = match eqpos {
+                .Some(e) => (part[0..e].clone(), part[e + 1..].clone())
+                .None => (part.clone(), "")
+            }
+            if !n.is_empty() {
+                pairs.push((n, v))
+            }
+        }
+    }
+    (path, pairs)
+}
+
+priv fn find_value(pairs: Vec<(str, str)>, name: str) -> Option<str> {
+    for (n, v) in pairs {
+        if n == name { return Option.Some(v.clone()) }
+    }
+    Option.None
+}
+
+/// A playlist or manifest the player asked for again under a fresh signature as one line.
+priv fn one_line_a_stream(list: Vec<Stream>) -> Vec<Stream> {
+    let out: Vec<Stream> = Vec.new<Stream>()
+    for stream in list {
+        let manifest = match stream.kind { .Hls => true, .Dash => true, _ => false }
+        // find known
+        let found_idx: Option<u64> = Option.None
+        for i in 0..out.len() {
+            let known = out[i]
+            let kmanifest = match known.kind { .Hls => true, .Dash => true, _ => false }
+            if manifest && kmanifest && known.kind == stream.kind && signed_again(known.url, stream.url) {
+                found_idx = Option.Some(i)
+                break
+            }
+        }
+        match found_idx {
+            .Some(i) => {
+                if stream.label == HLS_PLAIN || stream.label == DASH_PLAIN {
+                    out[i].url = stream.url.clone()
+                } else {
+                    out[i] = stream.clone()
+                }
+            }
+            .None => out.push(stream.clone())
+        }
+    }
+    out
+}
+
+/// The panel's list of what a tab has loaded.
+pub fn panel_list(mut input: Vec<Stream>) -> Vec<Stream> {
+    // One playlist or manifest asked for twice, each time under a fresh signature, is one line.
+    let list = one_line_a_stream(input)
+    // Beside a playlist or manifest, the whole files a player fetched by ranges are that
+    // stream's own (an HLS or DASH stream's single-file renditions), not lines of their own.
+    let has_manifest = false
+    for s in list {
+        if s.kind == StreamKind.Hls || s.kind == StreamKind.Dash { has_manifest = true }
+    }
+    if has_manifest {
+        list.retain(|s| !s.by_ranges)
+    }
+    // A picture and a sound a player fetched apart are one line, with
+    // the largest of each: the best the page has loaded.
+    // largest picture
+    let picture: Option<Stream> = Option.None
+    let sound: Option<Stream> = Option.None
+    for s in list {
+        if s.kind == StreamKind.Picture {
+            let better = match picture.clone() {
+                .Some(p) => s.size.unwrap_or(0u64) > p.size.unwrap_or(0u64)
+                .None => true
+            }
+            if better { picture = Option.Some(s.clone()) }
+        }
+        if s.kind == StreamKind.Sound {
+            let better = match sound.clone() {
+                .Some(p) => s.size.unwrap_or(0u64) > p.size.unwrap_or(0u64)
+                .None => true
+            }
+            if better { sound = Option.Some(s.clone()) }
+        }
+    }
+    list.retain(|s| s.kind != StreamKind.Picture && s.kind != StreamKind.Sound)
+    // A file found by its byte ranges that has no partner is a whole file on its own
+    let alone: Option<Stream> = match (picture.clone(), sound.clone()) {
+        (.Some(p), .None) => {
+            if p.label.ends_with(RANGED_PICTURE) || social_cdn(p.url) {
+                let f = p.clone()
+                f.kind = StreamKind.File
+                Option.Some(f)
+            } else {
+                Option.None
+            }
+        }
+        (.None, .Some(s)) => {
+            if s.label == RANGED_SOUND {
+                let f = s.clone()
+                f.kind = StreamKind.File
+                Option.Some(f)
+            } else {
+                Option.None
+            }
+        }
+        _ => Option.None
+    }
+    match alone {
+        .Some(a) => list.push(a.clone())
+        .None => {}
+    }
+    // A playlist of sound alone is not offered beside a stream with a picture
+    let has_hls_picture = false
+    for s in list {
+        if s.kind == StreamKind.Hls && s.label != HLS_SOUND { has_hls_picture = true }
+    }
+    if has_hls_picture {
+        list.retain(|s| !(s.kind == StreamKind.Hls && s.label == HLS_SOUND))
+    }
+    let has_dash_picture = false
+    for s in list {
+        if s.kind == StreamKind.Dash && s.label != DASH_SOUND { has_dash_picture = true }
+    }
+    if has_dash_picture {
+        list.retain(|s| !(s.kind == StreamKind.Dash && s.label == DASH_SOUND))
+    }
+    // Join picture + sound
+    if picture.is_some() && sound.is_some() {
+        let p = picture.clone().unwrap_or(Stream { url: "", kind: StreamKind.File, size: Option.None, label: "", sound: Option.None, members: Vec.new<str>(), length: Option.None, by_ranges: false })
+        let s = sound.clone().unwrap_or(Stream { url: "", kind: StreamKind.File, size: Option.None, label: "", sound: Option.None, members: Vec.new<str>(), length: Option.None, by_ranges: false })
+        let size = match (p.size, s.size) {
+            (.Some(a), .Some(b)) => {
+                if a > std.u64.MAX - b { Option.None<u64> } else { Option.Some(a + b) }
+            }
+            _ => Option.None<u64>
+        }
+        list.push(Stream {
+            url: p.url.clone(),
+            kind: StreamKind.File,
+            size: size,
+            label: "${p.label} + sound",
+            sound: Option.Some(s.url.clone()),
+            members: Vec.new<str>(),
+            length: Option.None,
+            by_ranges: false,
+        })
+    }
+    // A small clip beside something larger is not what the person came for
+    let snapshot = list.clone()
+    list.retain(|s| {
+        let sz = s.size.unwrap_or(0u64)
+        let small = s.kind == StreamKind.File && s.size.is_some() && sz < CLIP_FLOOR
+        if !small { return true }
+        // check if there's something larger
+        let has_larger = false
+        for other in snapshot {
+            let osz = other.size.unwrap_or(0u64)
+            if other.url != s.url && (other.kind != StreamKind.File || other.size.is_none() || osz >= CLIP_FLOOR) {
+                has_larger = true
+            }
+        }
+        !has_larger
+    })
+    // Sort: manifests first, tallest first; then files, largest first
+    std.Vec.sort_by(mut list, { (a: Stream, b: Stream) -> std.Ordering =>
+        // files after manifests
+        if (a.kind == StreamKind.File) != (b.kind == StreamKind.File) {
+            if a.kind == StreamKind.File { return std.Ordering.Greater }
+            return std.Ordering.Less
+        }
+        // larger size first
+        let sa = a.size.unwrap_or(0u64)
+        let sb = b.size.unwrap_or(0u64)
+        if sa != sb {
+            if sa > sb { return std.Ordering.Less }
+            return std.Ordering.Greater
+        }
+        // taller first
+        let ha = label_height(a.label)
+        let hb = label_height(b.label)
+        if ha != hb {
+            if ha > hb { return std.Ordering.Less }
+            return std.Ordering.Greater
+        }
+        std.Ordering.Equal
+    })
+    // Actually need reverse for size and height. Use sort with cmp instead.
+    // Disambiguate labels
+    let labels: Vec<str> = Vec.new<str>()
+    for s in list {
+        labels.push(s.label.clone())
+    }
+    for stream in mut list {
+        let count = 0u64
+        for l in labels {
+            if l == stream.label { count += 1 }
+        }
+        if count > 1 {
+            // extract file name from url
+            // manual: find ? 
+            let qpos = stream.url.len()
+            for i in 0..stream.url.len() {
+                if stream.url.byte(i) == 63 || stream.url.byte(i) == 35 { qpos = i; break }
+            }
+            let path = stream.url[0..qpos].clone()
+            // rsplit /
+            let slash = 0u64
+            let found = false
+            for i in 0..path.len() {
+                if path.byte(i) == 47 { slash = i; found = true }
+            }
+            let name = if found { path[slash + 1..].clone() } else { path.clone() }
+            // take first 40 chars
+            let short = name.clone()
+            if short.len() > 40 { short = short[0..40].clone() }
+            if !short.is_empty() {
+                stream.label = "${stream.label} · ${short}"
+            }
+        }
+    }
+    list
+}

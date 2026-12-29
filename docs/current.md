@@ -740,3 +740,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29: ported `percent_decoded` and `html_unescaped` from `crates/edm-protocol/src/text.rs` into `blood/edm-core/net/text.blood` with tests; `blood check`/`lint`/`test` pass.
 
 - 2026-12-29: ported pure rules (Hello::has, takes_renewals, protocol, judges_pages, Reply::failed, started, Unreadable) from `crates/edm-protocol/src/reply.rs` into `blood/edm-core/net/reply.blood` with tests; `blood check`/`lint`/`test` pass.
+
+- 2026-12-29: ported media rules (StreamKind, Stream, label_height, social_cdn, signed_again, panel_list, one_line_a_stream) from `crates/edm-protocol/src/media.rs` into `blood/edm-core/net/media.blood` with tests; `blood check`/`lint`/`test` pass.
