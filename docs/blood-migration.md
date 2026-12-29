@@ -70,14 +70,19 @@ About with `pkg/ui`, after the reference pictures in `docs/`. **It shows sample
 rows and is not joined to the download engine**, and what is chosen in it is
 lost when it closes. The Rust GPUI renderer still draws the shipping app.
 
-Options, Scheduler and About are drawn over the main window, as Add URL is;
-the Rust ones are windows of their own (`ui.app.run` opens one window;
-several need `ui.app.Runner`).
+Options, Scheduler, About and Properties open in windows of their own through
+`ui.app.Runner`, at the GPUI sizes; Properties still opens inside the main window
+in the default mode that the tests and the phone layout use. Asking again for an
+open sheet leaves it as it is; Blood cannot bring a window to the front yet.
 
 What moved to Blood so far:
 
 - Width classes and thresholds: `NARROW_BELOW = 600`, `EXPANDED_FROM = 840`,
   `LEAST_WIDTH = 360`, and `width_class_at`.
+- Sheets as windows: Options, Scheduler, About and Properties each open in a
+  window of their own, with a drawn title bar, at GPUI's sizes (Properties grows
+  with its lines); closing a sheet shuts only its window, and closing the main
+  window ends EDM even with a sheet open.
 - Sidebar bounds: `SIDEBAR_WIDTH` 150 to 400, default 208, whole points,
   non-finite falls back to 208; `PHONE_DRAWER = 300`.
 - Card sizes for the phone layout: 80 on a phone, 84 on a narrowed desktop,
@@ -108,7 +113,7 @@ ring, the other dialogs, and the 13 languages besides English.
 Not moved yet:
 
 - Text measurement and the widened `own_width` rule (needs fonts and layout).
-- The rest of the window (`docs/gaps.md`, tasks 18 to 31), and replacing `edm-gpui`.
+- The rest of the window (`docs/gaps.md`, tasks 19 to 31), and replacing `edm-gpui`.
 
 ## 2. C ABI contract
 

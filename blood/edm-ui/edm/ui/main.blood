@@ -21,7 +21,7 @@ extern service Lib {
     fn keep_properties(id: u64, text: [u8]) -> i32 = "edm_window_keep_properties"
 }
 
-@derive(Copy, Eq) pub enum Win { Main }
+@derive(Copy, Eq) pub enum Win { Main, Sheet { which: Sheet } }
 
 pub enum Msg {
     Tick
@@ -42,7 +42,17 @@ pub enum Msg {
     AddDownload
     OpenSheet { sheet: Sheet }
     CloseSheet
+    /// Close one sheet when each is a window of its own.
+    CloseSheetIn { which: Sheet }
+    /// The person shut a window with its close button.
+    WindowClosed { which: Sheet }
+    /// The person shut the main window: EDM ends.
+    CloseMain
+    /// Give the keyboard to Properties' first field in its own window.
+    DoFocus
     OpenPick { pick: Pick }
+    /// A box pressed in a sheet window lists its choices there.
+    OpenPickIn { pick: Pick, which: Sheet }
     ClosePick
     Choose { ix: u64 }
     Flip { which: Switch }
@@ -62,6 +72,7 @@ pub enum Msg {
     OpenRow { id: u64 }
     /// A box pressed at `at`: its choices open there.
     OpenPickAt { pick: Pick, at: Place }
+    OpenPickAtIn { pick: Pick, at: Place, which: Sheet }
     TypeAnswer { ix: u64, text: str }
     TypePassword { change: ui.FieldChange }
     TypeAgainst { text: str }
@@ -128,7 +139,13 @@ pub struct State {
     address: str = ""
     sign_in: bool = false
     sheet: Option<Sheet> = Option.None
+    /// Sheets drawn in windows of their own, in the order opened (main only: `apart`).
+    sheets: Vec<Sheet> = Vec.new<Sheet>()
+    /// Draw sheets in windows of their own; the default keeps them inside the main window.
+    apart: bool = false
     picking: Option<Pick> = Option.None
+    /// The sheet window the open choices belong to; none is the main window.
+    pick_in: Option<Sheet> = Option.None
     prefs: Prefs = Prefs {}
     hours: Hours = Hours {}
     saved_hours: Hours = Hours {}
@@ -870,7 +887,11 @@ priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: 
     v.describe_dialog()
 }
 
-pub fn draw(s: State, mut v: ui.View<Msg>) {
+pub fn draw(s: State, mut v: ui.View<Msg>) { draw_main(s, mut v, true) }
+
+/// Draws the main window. `inline` keeps today's sheets and choices over it; `main`
+/// sets `apart`, where each sheet is drawn in its own window.
+fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
     let p = s.palette()
     let w = v.vp().w
     let body = v.style(ui.Style { bg: .Some(p.body) })
@@ -879,12 +900,57 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             if w < edm.core.layout.NARROW_BELOW { narrow(mut v, s, p) } else { wide(mut v, s, p, w) }
         }
         if s.adding { add_dialog(mut v, s, p, w) }
-        if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
-        if s.sheet is .Some(.Properties) { status_hint(mut v, s, p) }
-        if s.picking is .Some(pick) {
+        if inline {
+            if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
+            if s.sheet is .Some(.Properties) { status_hint(mut v, s, p) }
+        }
+        if s.picking is .Some(pick) && (!s.apart || s.pick_in is .None) {
             if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
         }
     }
+}
+
+/// Draws one window of the app: the main one, or a sheet window in `apart` mode.
+pub fn draw_window(w: Win, s: State, mut v: ui.View<Msg>) {
+    if !s.apart {
+        draw(s, mut v)
+        return
+    }
+    match w {
+        .Main => draw_main(s, mut v, false)
+        .Sheet { which } => draw_sheet_window(which, s, mut v)
+    }
+}
+
+/// A sheet in a window of its own, without the overlay's card or title bar:
+/// the system's title bar names it, as GPUI's windows do.
+priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
+    let p = s.palette()
+    let w = v.vp().w
+    let body = v.style(ui.Style { bg: .Some(p.body) })
+    let slim = w < edm.core.layout.NARROW_BELOW
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
+    v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.CloseSheetIn { which })
+        v.col("window", ui.Box { h: .Fill }) { mut v =>
+            v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
+                v.text("title", sheet_title(which), title)
+            }
+            across(mut v, "title-line", p)
+            match which {
+                .Options => options_sheet(mut v, s, p, slim, Option.Some(which))
+                .Scheduler => scheduler_sheet(mut v, s, p, slim, Option.Some(which))
+                .About => about_sheet(mut v, p)
+                .Properties => properties_sheet(mut v, s, p, Option.Some(which))
+            }
+        }
+        if which is .Properties { status_hint(mut v, s, p) }
+        if s.picking is .Some(pick) && s.pick_in == Option.Some(which) {
+            if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
+        }
+    }
+    v.describe_dialog()
 }
 
 /// Moves one row by EDM's own rules. The figures of a run end with it.
@@ -977,12 +1043,34 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .ToggleSignIn => s.sign_in = !s.sign_in
         .AddDownload => s.add()
         .OpenSheet { sheet } => s.open_sheet(sheet)
-        .CloseSheet => s.sheet = .None
-        .OpenPick { pick } => {
-            s.picking = .Some(pick)
+        .CloseSheet => {
+            s.sheet = .None
+            s.picking = .None
+            s.pick_in = .None
             s.anchor = .None
         }
-        .ClosePick => s.picking = .None
+        .CloseSheetIn { which } => s.drop_sheet(which)
+        .WindowClosed { which } => s.drop_sheet(which)
+        .CloseMain => cmds.quit()
+        .DoFocus => if s.props.focus {
+            s.props.focus = false
+            cmds.focus(if s.apart { answer_id_apart(s.props.first()) } else { answer_id(s.props.first()) })
+        }
+        .OpenPick { pick } => {
+            s.picking = .Some(pick)
+            s.pick_in = .None
+            s.anchor = .None
+        }
+        .OpenPickIn { pick, which } => {
+            s.picking = .Some(pick)
+            s.pick_in = .Some(which)
+            s.anchor = .None
+        }
+        .ClosePick => {
+            s.picking = .None
+            s.pick_in = .None
+            s.anchor = .None
+        }
         .Choose { ix } => s.choose(ix)
         .Flip { which } => s.flip(which)
         .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix }
@@ -996,7 +1084,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .SaveHours => {
             s.saved_hours = s.hours.clone()
             s.schedule = s.saved_hours.schedule()
-            s.sheet = .None
+            s.drop_sheet(.Scheduler)
         }
         .TogglePanel => {
             s.panel = !s.panel
@@ -1022,6 +1110,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .OpenRow { id } => s.open_row(id)
         .OpenPickAt { pick, at } => {
             s.picking = .Some(pick)
+            s.pick_in = .None
+            s.anchor = .Some(at)
+        }
+        .OpenPickAtIn { pick, at, which } => {
+            s.picking = .Some(pick)
+            s.pick_in = .Some(which)
             s.anchor = .Some(at)
         }
         .TypeAnswer { ix, text } => if ix < s.props.now.len() {
@@ -1046,18 +1140,28 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 
 fn State.run(mut s: State, what: u32, value: u32) { s.pending.push(PendingOrder.Run { what, value }) }
 
+/// The windows the app declares each turn: the main one and each open sheet.
+pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
+    sh.window(.Main, "EDM", 900.0, 600.0)
+    sh.on_close(Msg.CloseMain)
+    if s.apart {
+        for which in s.sheets {
+            sh.window_with(.Sheet { which }, sheet_title(which), sheet_spec(which, s))
+            sh.on_close(Msg.WindowClosed { which })
+        }
+    }
+    sh.every("tick", std.time.millis(250i64), Msg.Tick)
+}
+
 pub fn main() -> u8 {
     provide { ui.WindowHost, Lib } {
         let opened = Lib.open()
         if opened != 0 { return opened.to_u8() }
-        let s = State {}
+        let s = State { apart: true }
         let r = ui.app.Runner.open<Win, Msg>()
         defer r.close()
         defer Lib.close()
-        while r.next(mut s, { _s, mut sh =>
-            sh.window(.Main, "EDM", 900.0, 600.0)
-            sh.every("tick", std.time.millis(250i64), Msg.Tick)
-        }, { _w, st, mut v => draw(st, mut v) }, on) {
+        while r.next(mut s, declare, { w, st, mut v => draw_window(w, st, mut v) }, on) {
             let copied = false
             let refused = false
             for o in s.pending {
@@ -1088,7 +1192,7 @@ pub fn main() -> u8 {
             let said = Lib.status(mut words)
             if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
             defer keep(words)
-            if s.sheet is .Some(.Properties) {
+            if s.has_sheet(.Properties) {
                 let told = Vec.new<u8>()
                 told.resize_u8(1048576u64, 0u8)
                 let long = Lib.properties(s.props.id, std.bytes.of_str(s.props.against), mut told)
@@ -1096,6 +1200,9 @@ pub fn main() -> u8 {
                     s.hear_properties(std.text.from_utf8_lossy(told[0..long.to_u64()]))
                 }
                 defer keep(told)
+            }
+            if s.props.focus && s.apart {
+                let _ = r.send(mut s, Win.Sheet { which: .Properties }, Msg.DoFocus, on)
             }
         }
         if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }

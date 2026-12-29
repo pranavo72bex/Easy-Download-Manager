@@ -598,3 +598,11 @@ files. It does not:
   Options says so, on a finished one. It shows and edits what GPUI's does and saves only what
   was changed (`edm_window_properties`, `edm_window_keep_properties`). It is still drawn inside
   the main window. The rest of the Blood window is tasks 18 to 31 of `docs/gaps.md`.
+- 2026-12-29, Blood window: Options, Scheduler, About and Properties now open in windows of
+  their own on the main path (`apart`), at the GPUI sizes; Properties is 560 wide and as
+  tall as its lines, and grows as the SHA-256 lines arrive. Choices stay in the window they
+  were pressed in, Close, Cancel and Escape shut the sheet they belong to, and closing the
+  main window ends EDM with a sheet still open. The keyboard goes to Properties' first
+  field through its own window, not the timer. Still inside the main window for tests and
+  the phone layout. Asking again for an open sheet leaves it as it is: Blood has no call
+  to bring a window to the front.

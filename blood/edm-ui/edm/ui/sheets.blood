@@ -153,15 +153,104 @@ fn Pick.now(p: Pick, s: State) -> Option<u64> {
     }
 }
 
+/// Whether `which` is open, in a window of its own or inside the main one.
+pub fn State.has_sheet(s: State, which: Sheet) -> bool {
+    if s.apart {
+        for w in s.sheets { if w == which { return true } }
+        false
+    } else {
+        s.sheet == Option.Some(which)
+    }
+}
+
 fn State.open_sheet(mut s: State, sheet: Sheet) {
     s.picking = .None
-    s.sheet = .Some(sheet)
+    s.pick_in = .None
+    s.anchor = .None
+    if s.apart {
+        // Asked for again while open: the one open stays.
+        if !s.has_sheet(sheet) { s.sheets.push(sheet) }
+    } else {
+        s.sheet = .Some(sheet)
+    }
     if sheet is .Scheduler { s.hours = s.saved_hours.clone() }
+}
+
+/// Closes `which`, whether it is a window of its own or the one over the main window.
+pub fn State.drop_sheet(mut s: State, which: Sheet) {
+    if s.apart {
+        let kept = Vec.new<Sheet>()
+        for w in s.sheets { if w != which { kept.push(w) } }
+        s.sheets = kept
+    } else if s.sheet == Option.Some(which) {
+        s.sheet = .None
+    }
+    if s.pick_in == Option.Some(which) {
+        s.picking = .None
+        s.pick_in = .None
+        s.anchor = .None
+    }
+    if which is .Properties { s.props = Properties {} }
+}
+
+/// The name of a sheet's own window, as GPUI's title bar has it.
+pub fn sheet_title(which: Sheet) -> str {
+    match which {
+        .Options => "Options"
+        .Scheduler => "Scheduler"
+        .About => "About EDM"
+        .Properties => "File properties"
+    }
+}
+
+/// Options' window size as `crates/edm-gpui/src/widgets/native.rs` has it.
+pub fn options_size() -> (f32, f32) {
+    if std.os.target_os() == 2u8 { (820.0, 520.0) } else { (880.0, 600.0) }
+}
+
+/// A sheet's window size in points (width, height).
+pub fn sheet_size(which: Sheet, s: State) -> (f32, f32) {
+    match which {
+        .Options => options_size()
+        .Scheduler => (720.0, 520.0)
+        .About => (420.0, 297.0)
+        .Properties => (560.0, properties_height(s))
+    }
+}
+
+pub fn sheet_spec(which: Sheet, s: State) -> ui.app.WindowSpec {
+    let (w, h) = sheet_size(which, s)
+    let (min_w, min_h): (f32, f32) = match which {
+        .Options => (360.0, 420.0)
+        .Scheduler => (360.0, 420.0)
+        .About => (w, h)
+        // Properties is 560 wide and as tall as its content; a later growth raises `min`.
+        .Properties => (560.0, h)
+    }
+    ui.app.WindowSpec { kind: .Standard {
+        initial_size: ui.app.Size.new(w, h)
+        min: .Some(ui.app.Size.new(min_w, min_h))
+    } }
+}
+
+/// The message that closes the sheet that a control was drawn in, if it is a window of its own.
+fn close_msg(from: Option<Sheet>) -> Msg {
+    if from is .Some(which) { Msg.CloseSheetIn { which } } else { Msg.CloseSheet }
+}
+
+/// The message that opens a box's choices in the window it was pressed in.
+fn pick_msg(pick: Pick, from: Option<Sheet>) -> Msg {
+    if from is .Some(which) { Msg.OpenPickIn { pick, which } } else { Msg.OpenPick { pick } }
+}
+
+fn pick_at_msg(pick: Pick, at: Place, from: Option<Sheet>) -> Msg {
+    if from is .Some(which) { Msg.OpenPickAtIn { pick, at, which } } else { Msg.OpenPickAt { pick, at } }
 }
 
 fn State.choose(mut s: State, ix: u64) {
     let .Some(p) = s.picking else { return }
     s.picking = .None
+    s.pick_in = .None
     if !s.can_choose(p, ix) { return }
     match p {
         .Menu => s.open_sheet(match ix { 0 => Sheet.Options, 1 => Sheet.Scheduler, _ => Sheet.About })
@@ -181,6 +270,7 @@ fn State.choose(mut s: State, ix: u64) {
         .Priority { ix: file } => if file < s.props.priorities.len() { s.props.priorities[file] = ix }
     }
     s.hours.day = std.num.min(s.hours.day, days_in(s.hours.month, s.hours.year))
+    s.anchor = .None
 }
 
 fn State.flip(mut s: State, which: Switch) {
@@ -208,7 +298,7 @@ priv fn switch(mut v: ui.View<Msg>, key: str, name: str, on: bool, p: edm.ui.pal
 }
 
 /// The box that shows one choice and lists the rest when pressed.
-priv fn select(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, pick: Pick, w: f32, on: bool = true) {
+priv fn select(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, pick: Pick, w: f32, on: bool = true, from: Option<Sheet> = Option.None) {
     let st = v.style(ui.Style { bg: .Some(p.field), hover_bg: if on { Option.Some(p.hover) } else { Option.None }, border: .Some(if on { p.line } else { p.off_line }), border_w: 1.0, radius: 5.0 })
     let words = ink(mut v, if on { p.text } else { p.off })
     let now = pick.name(pick.now(s) ?? 0u64)
@@ -217,10 +307,10 @@ priv fn select(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.pal
         edm.ui.icon.draw(mut v, "picture", edm.ui.icon.CHEVRON_UP_DOWN, 13.0, if on { p.muted } else { p.off })
     }
     if on {
-        v.on_click(Msg.OpenPick { pick })
+        v.on_click(pick_msg(pick, from))
         v.describe_click_label("$name: $now")
         v.on_input({ move e => match e.kind {
-            .Down { button, clicks: _ } => if button is .Left { ui.Reply.Send(Msg.OpenPickAt { pick, at: Place { x: e.rect.x, y: e.rect.y, w: e.rect.w, h: e.rect.h } }) } else { .Pass }
+            .Down { button, clicks: _ } => if button is .Left { ui.Reply.Send(pick_at_msg(pick, Place { x: e.rect.x, y: e.rect.y, w: e.rect.w, h: e.rect.h }, from)) } else { .Pass }
             _ => .Pass
         } })
     }
@@ -340,7 +430,7 @@ priv fn quarters(mut v: ui.View<Msg>) {
     v.decorative()
 }
 
-priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool) {
+priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
     let side = v.style(ui.Style { bg: .Some(p.bar) })
     let find = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 5.0 })
     let muted = ink(mut v, p.muted)
@@ -389,7 +479,7 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                     }
                 }
                 across(mut v, "language-line", p)
-                setting(mut v, "theme", "Theme", p, 40.0) { mut v => select(mut v, "box", "Theme", s, p, .Theme, 100.0) }
+                setting(mut v, "theme", "Theme", p, 40.0) { mut v => select(mut v, "box", "Theme", s, p, .Theme, 100.0, true, from) }
                 across(mut v, "theme-line", p)
                 setting(mut v, "text-size", "Text size", p, 58.0) { mut v => text_size(mut v, p) }
                 across(mut v, "size-line", p)
@@ -401,9 +491,9 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.text("starting-head", "Starting and updating", head)
                 setting(mut v, "at-sign-in", "Open at sign-in", p, 50.0) { mut v => switch(mut v, "switch", "Open at sign-in", s.prefs.at_sign_in, p, .AtSignIn) }
                 across(mut v, "sign-in-line", p)
-                setting(mut v, "on-close", "On close", p, 40.0) { mut v => select(mut v, "box", "On close", s, p, .OnClose, 181.0) }
+                setting(mut v, "on-close", "On close", p, 40.0) { mut v => select(mut v, "box", "On close", s, p, .OnClose, 181.0, true, from) }
                 across(mut v, "close-line", p)
-                setting(mut v, "duplicate", "Address already added", p, 40.0) { mut v => select(mut v, "box", "Address already added", s, p, .Duplicate, if s.prefs.duplicate == 0u64 { 100.0 } else { 160.0 }) }
+                setting(mut v, "duplicate", "Address already added", p, 40.0) { mut v => select(mut v, "box", "Address already added", s, p, .Duplicate, if s.prefs.duplicate == 0u64 { 100.0 } else { 160.0 }, true, from) }
             }
         }
     }
@@ -412,32 +502,32 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
         help(mut v, p)
         pill(mut v, "restore", "Restore defaults", 129.0, 24.0, p, false, Msg.RestorePrefs)
         v.spacer("options-foot-room", .Fill, .Fixed(1.0))
-        pill(mut v, "done", "Done", 80.0, 24.0, p, true, Msg.CloseSheet)
+        pill(mut v, "done", "Done", 80.0, 24.0, p, true, close_msg(from))
     }
 }
 
-priv fn hours_row(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, hour: Pick, minute: Pick, slim: bool) {
+priv fn hours_row(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, hour: Pick, minute: Pick, slim: bool, from: Option<Sheet>) {
     let on = s.hours.enabled
     let words = ink(mut v, if on { p.text } else { p.muted })
     let w = if slim { 92.0 } else { 100.0 }
     v.row(key, ui.Box { h: .Fixed(24.0), gap: 5.0, align: .Center }) { mut v =>
         cell(mut v, "name", name, 49.0, words)
-        select(mut v, "hour", "$name, hour", s, p, hour, w, on)
+        select(mut v, "hour", "$name, hour", s, p, hour, w, on, from)
         v.text("colon", ":", words)
-        select(mut v, "minute", "$name, minute", s, p, minute, w, on)
+        select(mut v, "minute", "$name, minute", s, p, minute, w, on, from)
     }
 }
 
-priv fn date(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32, indent: f32) {
+priv fn date(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32, indent: f32, from: Option<Sheet>) {
     let on = s.hours.enabled && s.hours.once
     v.row("date", ui.Box { gap: 4.0, pad: ui.Insets { left: indent } }) { mut v =>
-        select(mut v, "day", "Day", s, p, .Day, w, on)
-        select(mut v, "month", "Month", s, p, .Month, w, on)
-        select(mut v, "year", "Year", s, p, .Year, w, on)
+        select(mut v, "day", "Day", s, p, .Day, w, on, from)
+        select(mut v, "month", "Month", s, p, .Month, w, on, from)
+        select(mut v, "year", "Year", s, p, .Year, w, on, from)
     }
 }
 
-priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool) {
+priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
     let h = s.hours.clone()
     let on = h.enabled
     let head = ink(mut v, p.text, TEXT, ui.FACE_SEMIBOLD)
@@ -468,8 +558,8 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
                 switch(mut v, "switch", "Only download between set hours", on, p, .Hours)
                 v.text("words", "Only download between set hours", plain)
             }
-            hours_row(mut v, "from", "Start at", s, p, .FromHour, .FromMinute, slim)
-            hours_row(mut v, "to", "Stop at", s, p, .ToHour, .ToMinute, slim)
+            hours_row(mut v, "from", "Start at", s, p, .FromHour, .FromMinute, slim, from)
+            hours_row(mut v, "to", "Stop at", s, p, .ToHour, .ToMinute, slim, from)
             v.text("local", "Local time. Hours that end before they start run overnight.", faint)
             v.spacer("week-gap", .Fixed(1.0), .Fixed(4.0))
             mark(mut v, "weekly", "Every week, on the days ticked", true, !h.once, on, p, .Some(Msg.SetOnce { once: false }))
@@ -482,11 +572,11 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
             }
             if slim {
                 mark(mut v, "once", "Once, on this date", true, h.once, on, p, .Some(Msg.SetOnce { once: true }))
-                date(mut v, s, p, 84.0, 20.0)
+                date(mut v, s, p, 84.0, 20.0, from)
             } else {
                 v.row("once-row", ui.Box { gap: 10.0 }) { mut v =>
                     mark(mut v, "once", "Once, on this date", true, h.once, on, p, .Some(Msg.SetOnce { once: true }))
-                    date(mut v, s, p, 100.0, 0.0)
+                    date(mut v, s, p, 100.0, 0.0, from)
                 }
             }
             v.spacer("after-gap", .Fixed(1.0), .Fixed(4.0))
@@ -508,7 +598,7 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
     v.row("scheduler-foot", ui.Box { h: .Fixed(64.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
         help(mut v, p)
         v.spacer("scheduler-foot-room", .Fill, .Fixed(1.0))
-        pill(mut v, "scheduler-cancel", "Cancel", 80.0, 24.0, p, false, Msg.CloseSheet)
+        pill(mut v, "scheduler-cancel", "Cancel", 80.0, 24.0, p, false, close_msg(from))
         pill(mut v, "scheduler-save", "Save", 80.0, 24.0, p, true, Msg.SaveHours)
     }
 }
@@ -559,10 +649,10 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
             }
             across(mut v, "sheet-line", p)
             match which {
-                .Options => options_sheet(mut v, s, p, slim)
-                .Scheduler => scheduler_sheet(mut v, s, p, slim)
+                .Options => options_sheet(mut v, s, p, slim, Option.None)
+                .Scheduler => scheduler_sheet(mut v, s, p, slim, Option.None)
                 .About => about_sheet(mut v, p)
-                .Properties => properties_sheet(mut v, s, p)
+                .Properties => properties_sheet(mut v, s, p, Option.None)
             }
         }
     }

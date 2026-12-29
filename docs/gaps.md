@@ -388,8 +388,11 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
 
 - [~] **Task 17.** Make the Blood window look and work as the GPUI one. Done so far:
   the main window, the toolbar's and the limiter's menus, the side panel, and
-  Properties (drawn inside the main window). The rest is tasks 18 to 31: do those, and
-  delete this one with the last of them.
+  Properties, Options, Scheduler and About in windows of their own (task 18), with
+  Properties inside the main window kept for tests and the phone layout. Asking again for
+  an open sheet leaves it as it is, but cannot bring its window to the front: Blood has no
+  call to activate a window. The rest is tasks 19 to 31: do those, and delete this one with
+  the last of them.
 
 **Part 5. Finish the Blood window** (written down 2026-12-28)
 
@@ -436,25 +439,6 @@ write `else { assert false; return }`; a parameter that is kept needs `move`;
 `Cmds.items` is private, use `cmds.pop()`; a key binding must be inside the overlay it
 belongs to; `blood show <full name>` prints any library definition, `ui.app.*` too.
 
-- [ ] **Task 18. Properties, Options, Scheduler and About as windows of their own.** GPUI
-  opens each as a separate system window; Blood draws them inside the main one, where a
-  finished download's Properties has to be scrolled. Blood can open more windows: this was
-  read in its library, not tried yet. Plan:
-  - Add `Sheet { which }` to `Win`, and in `main` declare one `sh.window_with(...)` for
-    each open sheet, with `sh.on_close(...)` straight after it. `draw` in the loop already
-    gets the window's id.
-  - Several can be open at once, so replace `State.sheet` in that mode by a list, and make
-    Close, Cancel and Escape name the window they shut. Pop-up choices (`Pick`) must be
-    drawn in the window they were pressed in.
-  - Keep today's drawing inside the main window as the default (`State.apart = false`):
-    the tests and the phone layout use it. `main` sets `apart` to true.
-  - Sizes: Properties 560 wide and as tall as its content (`widgets/fit.rs`), Options
-    `WIDTH` by `HEIGHT` of `options.rs` and never under 360 by 420, Scheduler 720 by 520.
-    A standard Blood window cannot be resized by us later, but raising its `min` makes it
-    grow on macOS and Windows; use that when the SHA-256 lines arrive.
-  - Check: which window a `cmds.focus` sent from the timer goes to (Properties must
-    open with the keyboard in its field), closing the main window with another open, and
-    asking for a window already open (GPUI brings it to the front).
 - [ ] **Task 19. Small differences in Properties** (`dialogs/properties.rs`): the eye button
   that shows the password; the box borders are brighter than GPUI's; the focused field has
   no ring; lines are closer together (GPUI steps 29 points a line, Blood about 23.5).
@@ -694,11 +678,11 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 ### Phase 6 — Desktop and Android UI
 
 - [~] Blood UI shell: `blood/edm-ui` draws the main window, joined to the engine, and
-  the phone's cards; what is left is tasks 18 to 31
+  the phone's cards; what is left is tasks 19 to 31
 - [~] Wire GPUI layout to read Blood layout rules through the ABI (blocked on
   Phase 5 switch; needs human-qa run in a visible window after the change)
 - [~] Blood dialogs: Add URL and Properties work; Scheduler, Options (General page)
-  and About are drawn, answers in memory only; what is left is tasks 18 to 31
+  and About are drawn, answers in memory only; what is left is tasks 19 to 31
 - [~] All 14 languages / localization strings in Blood (blocked on the
   dialog/UI wire-up)
 - [~] Blood menus, sheets, drawers and animations (blocked on the GPUI wire-up)

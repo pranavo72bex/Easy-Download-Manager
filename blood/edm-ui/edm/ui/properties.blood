@@ -156,7 +156,7 @@ pub fn State.say(mut s: State, words: str) {
 
 /// Takes what `edm_window_properties` wrote; empty once the download is gone.
 pub fn State.hear_properties(mut s: State, text: str) {
-    if !(s.sheet is .Some(.Properties)) { return }
+    if !s.has_sheet(.Properties) { return }
     if text.is_empty() {
         s.close_properties()
         return
@@ -199,9 +199,49 @@ pub fn State.hear_properties(mut s: State, text: str) {
 }
 
 fn State.close_properties(mut s: State) {
-    s.sheet = .None
+    s.drop_sheet(.Properties)
     s.picking = .None
+    s.pick_in = .None
+    s.anchor = .None
     s.props = Properties {}
+}
+
+/// How tall Properties' window holds its content, as `widgets/fit.rs` fits it.
+pub fn properties_height(s: State) -> f32 {
+    let q = s.props
+    if !q.known { return 420.0 }
+    // Facts: name, status, size, category, where saved, referrer.
+    let rows = 6u64
+    let sum = 6.0 * 18.0
+    let extra = if q.has("next") { 1u64 } else { 0u64 }
+    rows += extra
+    let shown = if q.has("next") { 18.0f32 } else { 0.0f32 }
+    // The divider, and the six lines of fields.
+    rows += 7u64
+    let fields = 9.0f32 + 6.0 * 24.0
+    let plain = if q.told("plain") is .Some(_) { 1u64 } else { 0u64 }
+    let delete = if q.has("delete") { 1u64 } else { 0u64 }
+    let files_rows = if q.told("files") is .Some(_) { 1u64 } else { 0u64 }
+    let files_h = 0.0f32
+    if q.told("files") is .Some(told) {
+        let n = q.count("file")
+        let list_h = std.num.min(160.0, n.to_f32() * 28.0 - 4.0)
+        let note = if told.ends_with("1") { 18.0f32 } else { 0.0f32 }
+        files_h = std.num.max(18.0, list_h + note)
+    }
+    let finished_rows = if q.has("finished") { 1u64 } else { 0u64 }
+    let finished_h = 0.0f32
+    if q.has("finished") {
+        // SHA-256, since, Check against, check's answer.
+        finished_h = 18.0 + (if q.has("since") { 18.0 } else { 0.0 }) + 24.0 + (if q.has("check") { 18.0 } else { 0.0 })
+    }
+    let error_rows = if !q.error.is_empty() { 1u64 } else { 0u64 }
+    let error_h = if !q.error.is_empty() { 14.0f32 } else { 0.0f32 }
+    rows += plain + delete + files_rows + finished_rows + error_rows
+    let total_rows = rows.to_f32()
+    let all = sum + shown + fields + (if plain > 0u64 { 14.0 } else { 0.0 }) + (if delete > 0u64 { 24.0 } else { 0.0 }) + files_h + finished_h + error_h
+    let needed = 20.0 + all + 8.0 * (total_rows - 1.0) + 64.0
+    std.num.max(420.0, needed)
 }
 
 /// Save: only what was changed is sent, so that the rest stays as the engine has it by then.
@@ -227,6 +267,13 @@ fn State.keep_properties(mut s: State) {
     s.pending.push(PendingOrder.Keep { id: s.props.id, text })
 }
 
+/// The first field, in Properties' own window (`apart`).
+pub fn answer_id_apart(ix: u64) -> ui.Id {
+    let id = ui.Id.root().child("root").child("window")
+    for key in ["props", "props-body", "line-${ANSWERS[ix]}", "value"] { id = id.child(key) }
+    id.child(ANSWERS[ix])
+}
+
 /// The field Properties opens on: the sign-in it waits for, the address, or the note.
 fn Properties.first(q: Properties) -> u64 {
     if !q.has("editable") { NOTE } else if q.has("sign-in") { LOGIN } else { ADDRESS }
@@ -245,7 +292,7 @@ fn State.tick(mut s: State, mut cmds: ui.Cmds<Msg>) {
         if s.said_ticks == 0u64 { s.said = "" }
     }
     if s.props.hint is .Some(_) { s.props.hint_ticks += 1u64 }
-    if s.props.focus {
+    if s.props.focus && !s.apart {
         s.props.focus = false
         cmds.focus(answer_id(s.props.first()))
     }
@@ -319,12 +366,12 @@ priv fn answer(mut v: ui.View<Msg>, q: Properties, ix: u64, name: str, w: f32, p
 }
 
 /// A box with one choice, as wide as its words, whose choices open at it.
-priv fn popup(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, pick: Pick, on: bool) {
+priv fn popup(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, pick: Pick, on: bool, from: Option<Sheet>) {
     let words = v.measure_text(pick.name(pick.now(s) ?? 0u64), ui.Font.sized(TEXT, ui.FACE_REGULAR))
-    select(mut v, key, name, s, p, pick, std.num.max(100.0, words + 34.0), on)
+    select(mut v, key, name, s, p, pick, std.num.max(100.0, words + 34.0), on, from)
 }
 
-priv fn torrent_files(mut v: ui.View<Msg>, s: State, w: f32, p: edm.ui.palette.Palette) {
+priv fn torrent_files(mut v: ui.View<Msg>, s: State, w: f32, p: edm.ui.palette.Palette, from: Option<Sheet>) {
     let q = s.props
     let .Some(told) = q.told("files") else { return }
     let can = told.starts_with("1")
@@ -339,7 +386,7 @@ priv fn torrent_files(mut v: ui.View<Msg>, s: State, w: f32, p: edm.ui.palette.P
                 for ix in 0..std.num.min(n, names.len()) {
                     v.row("file-$ix", ui.Box { h: .Fixed(24.0), gap: 8.0, align: .Center }) { mut v =>
                         mark(mut v, "wanted", names[ix], false, q.wanted[ix], true, p, if can { Option.Some(Msg.FlipFile { ix }) } else { Option.None })
-                        if n > 1u64 { popup(mut v, "priority", "When it is fetched", s, p, .Priority { ix }, can && q.wanted[ix]) }
+                        if n > 1u64 { popup(mut v, "priority", "When it is fetched", s, p, .Priority { ix }, can && q.wanted[ix], from) }
                     }
                 }
             }
@@ -352,7 +399,7 @@ priv fn torrent_files(mut v: ui.View<Msg>, s: State, w: f32, p: edm.ui.palette.P
     }
 }
 
-priv fn properties_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+priv fn properties_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, from: Option<Sheet>) {
     let q = s.props
     let font = ui.Font.sized(TEXT, ui.FACE_REGULAR)
     let w: f32 = 0.0
@@ -388,9 +435,9 @@ priv fn properties_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palett
                 answer(mut v, q, 4u64, "Request headers", w, p)
                 answer(mut v, q, NOTE, "Note", w, p)
                 if q.has("delete") {
-                    control(mut v, "delete", "Delete file after", w, p) { mut v => popup(mut v, "delete-after", "Delete file after", s, p, .DeleteAfter, true) }
+                    control(mut v, "delete", "Delete file after", w, p) { mut v => popup(mut v, "delete-after", "Delete file after", s, p, .DeleteAfter, true, from) }
                 }
-                torrent_files(mut v, s, w, p)
+                torrent_files(mut v, s, w, p, from)
                 if q.has("finished") {
                     toned(mut v, q, "sha", "SHA-256", w, p)
                     toned(mut v, q, "since", "", w, p)
@@ -412,7 +459,7 @@ priv fn properties_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palett
         if q.has("finished") { pill(mut v, "props-open", "Open", 80.0, 24.0, p, false, Msg.OpenKept) }
         if q.has("copied") { pill(mut v, "props-copy", "Copy details", v.measure_text("Copy details", font).ceil() + 28.0, 24.0, p, false, Msg.CopyDetails) }
         v.spacer("props-gap", .Fill, .Fixed(1.0))
-        pill(mut v, "props-cancel", "Cancel", 80.0, 24.0, p, false, Msg.CloseSheet)
+        pill(mut v, "props-cancel", "Cancel", 80.0, 24.0, p, false, close_msg(from))
         pill(mut v, "props-save", "Save", 80.0, 24.0, p, true, Msg.KeepProperties)
     }
 }
