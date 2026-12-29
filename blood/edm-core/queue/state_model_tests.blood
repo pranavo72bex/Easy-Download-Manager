@@ -1,0 +1,144 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// A finished or cancelled row must never run again without being asked to:
+// `Start` and `StartNow` on a settled row leave it settled. The model state
+// carries the flag so `check` can see the transition that caused it.
+@derive(Copy, Eq, Hash, Show)
+enum Mst { Queued, Running, Paused, Done, Failed, Cancelled }
+
+@derive(Copy, Eq, Hash, Show)
+enum Act { Start, StartNow, Pause, Resume, Retry, Cancel, FinishOk, FinishFailed, ShutDown, Adopt }
+
+@derive(Copy, Eq, Hash, Show)
+struct Row { mst: Mst, bad: bool }
+
+fn to_state(m: Mst) -> edm.core.state.State {
+    match m {
+        .Queued => edm.core.state.State.Queued
+        .Running => edm.core.state.State.Running
+        .Paused => edm.core.state.State.Paused
+        .Done => edm.core.state.State.Completed
+        .Failed => edm.core.state.State.Failed("")
+        .Cancelled => edm.core.state.State.Cancelled
+    }
+}
+
+fn from_state(s: edm.core.state.State) -> Mst {
+    match s {
+        edm.core.state.State.Queued => Mst.Queued
+        edm.core.state.State.Running => Mst.Running
+        edm.core.state.State.Paused => Mst.Paused
+        edm.core.state.State.Completed => Mst.Done
+        edm.core.state.State.Failed(_) => Mst.Failed
+        edm.core.state.State.Cancelled => Mst.Cancelled
+    }
+}
+
+fn event_of(a: Act) -> edm.core.state.Event {
+    match a {
+        .Start => edm.core.state.Event.Start
+        .StartNow => edm.core.state.Event.StartNow
+        .Pause => edm.core.state.Event.Pause
+        .Resume => edm.core.state.Event.Resume
+        .Retry => edm.core.state.Event.Retry
+        .Cancel => edm.core.state.Event.Cancel
+        .FinishOk => edm.core.state.Event.FinishOk
+        .FinishFailed => edm.core.state.Event.FinishFailed(edm.core.state.Failure.Other("x"))
+        .ShutDown => edm.core.state.Event.ShutDown
+        .Adopt => edm.core.state.Event.Adopt
+    }
+}
+
+fn step_row(s: Row, a: Act) -> Option<Row> {
+    let before = s.mst
+    let after = from_state(edm.core.state.apply(to_state(before), event_of(a)))
+    let bad = (before is Mst.Done || before is Mst.Cancelled) && (a is .Start || a is .StartNow) && after is Mst.Running
+    Option.Some(Row { mst: after, bad: bad || s.bad })
+}
+
+@derive(Copy)
+struct M { }
+
+impl verify.Model<Row, Act> for M {
+    fn init(_m: M, mut out: Vec<Row>) {
+        out.push(Row { mst: Mst.Queued, bad: false })
+    }
+
+    fn actions(_m: M, s: Row, mut out: Vec<Act>) {
+        out.push(Act.Start)
+        out.push(Act.StartNow)
+        out.push(Act.Pause)
+        out.push(Act.Resume)
+        out.push(Act.Retry)
+        out.push(Act.Cancel)
+        out.push(Act.FinishOk)
+        out.push(Act.FinishFailed)
+        out.push(Act.ShutDown)
+        out.push(Act.Adopt)
+    }
+
+    fn step(_m: M, s: Row, a: Act) -> Option<Row> {
+        step_row(s, a)
+    }
+
+    fn check(_m: M, s: Row, mut broken: Vec<verify.FailureId>) {
+        if s.bad {
+            broken.push(verify.FailureId.invariant("bad", .Custom("a finished or cancelled row was started again")))
+        }
+    }
+}
+
+// The planted bug: `Start` on a finished row runs it anyway.
+@derive(Copy)
+struct MBuggy { }
+
+impl verify.Model<Row, Act> for MBuggy {
+    fn init(_m: MBuggy, mut out: Vec<Row>) {
+        out.push(Row { mst: Mst.Queued, bad: false })
+    }
+
+    fn actions(_m: MBuggy, s: Row, mut out: Vec<Act>) {
+        out.push(Act.Start)
+        out.push(Act.StartNow)
+        out.push(Act.Pause)
+        out.push(Act.Resume)
+        out.push(Act.Retry)
+        out.push(Act.Cancel)
+        out.push(Act.FinishOk)
+        out.push(Act.FinishFailed)
+        out.push(Act.ShutDown)
+        out.push(Act.Adopt)
+    }
+
+    fn step(_m: MBuggy, s: Row, a: Act) -> Option<Row> {
+        let before = s.mst
+        let after = from_state(edm.core.state.apply(to_state(before), event_of(a)))
+        let bad = s.bad
+        if a is .Start && (before is Mst.Done || before is Mst.Cancelled) {
+            after = Mst.Running
+            bad = true
+        }
+        Option.Some(Row { mst: after, bad: bad })
+    }
+
+    fn check(_m: MBuggy, s: Row, mut broken: Vec<verify.FailureId>) {
+        if s.bad {
+            broken.push(verify.FailureId.invariant("bad", .Custom("a finished or cancelled row was started again")))
+        }
+    }
+}
+
+test "a settled row is never started again" {
+    let model = verify.spec<M, Row, Act>(M { })
+    let space = model.explore(.{ name: "queue-state" })
+    assert space.states_len() >= 6
+}
+
+test "starting a finished row is caught" {
+    let model = verify.spec<MBuggy, Row, Act>(MBuggy { })
+    let found = model.try_explore(.{ name: "queue-state-buggy-start" })
+    found.verdict.assert_violated()
+}

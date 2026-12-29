@@ -628,6 +628,12 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 36, row 1: queue state model): added
+  `queue/state_model_tests.blood`, a `verify.Model` over `edm.core.state.apply`
+  proving a finished or cancelled row is never started again (planted bug:
+  `Start` on a finished row runs it — `try_explore` catches it and
+  `assert_violated` passes). `blood test` 289 passed, `blood check` ok,
+  `blood lint` 0 findings. Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 35: first model check): added
   `transfer/synced_note_model_tests.blood`: a `verify.Model` of disk writes, syncs
   and power cuts proving a resume note never says more than the disk holds, with a
