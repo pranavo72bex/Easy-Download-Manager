@@ -157,9 +157,25 @@ fn part_of_bytes(text: str, from: u64, to: u64) -> str { text[from..to].clone() 
 /// Opens Properties of download `id`.
 pub fn State.open_properties(mut s: State, id: u64) {
     s.selected = .Some(id)
-    s.props = Properties { id }
+    // Set aside the property window that is open now, so its typed text is not lost.
+    if s.props.id != 0u64 && s.props.id != id {
+        let found = false
+        for i in 0..s.prop_states.len() {
+            if s.prop_states[i].id == s.props.id { found = true; s.prop_states[i] = s.props.clone() }
+        }
+        if !found { s.prop_states.push(s.props.clone()) }
+    }
+    // Take back what was typed before, if this download's window was open.
+    let restored = false
+    for i in 0..s.prop_states.len() {
+        if s.prop_states[i].id == id {
+            s.props = s.prop_states[i].clone()
+            restored = true
+        }
+    }
+    if !restored { s.props = Properties { id } }
     s.pending.push(PendingOrder.Act { id, what: 7u32 })
-    s.open_sheet(.Properties)
+    s.open_sheet(.Properties { id })
 }
 
 /// A second press on a row (Rust: `window/list.rs`): nothing while it is under way, a finished
@@ -190,7 +206,7 @@ pub fn State.say(mut s: State, words: str) {
 
 /// Takes what `edm_window_properties` wrote; empty once the download is gone.
 pub fn State.hear_properties(mut s: State, text: str) {
-    if !s.has_sheet(.Properties) { return }
+    if !s.has_sheet(.Properties { id: s.props.id }) { return }
     if text.is_empty() {
         s.close_properties()
         return
@@ -235,7 +251,14 @@ pub fn State.hear_properties(mut s: State, text: str) {
 }
 
 fn State.close_properties(mut s: State) {
-    s.drop_sheet(.Properties)
+    if s.props.id != 0u64 {
+        let found = false
+        for i in 0..s.prop_states.len() {
+            if s.prop_states[i].id == s.props.id { found = true; s.prop_states[i] = s.props.clone() }
+        }
+        if !found { s.prop_states.push(s.props.clone()) }
+    }
+    s.drop_sheet(.Properties { id: s.props.id })
     s.picking = .None
     s.pick_in = .None
     s.anchor = .None

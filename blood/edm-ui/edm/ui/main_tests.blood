@@ -353,7 +353,7 @@ test "a row pressed twice opens as the Rust window's does" {
         let s = sample()
         send(mut s, .OpenRow { id })
         assert s.selected == Option.Some(id)
-        assert (s.sheet is .Some(.Properties)) == (id == 1u64)
+        assert (s.sheet is .Some(.Properties { .. })) == (id == 1u64)
         if id == 4u64 { assert s.pending[0] == edm.ui.PendingOrder.Act { id, what: 6u32 } }
         if id == 2u64 || id == 3u64 { assert s.pending.is_empty() }
     }
@@ -379,7 +379,7 @@ test "two quick presses open a row, one only chooses it" {
         let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
         scene.input_with(mut s, ui.Input.Up { x: 200.0, y: 192.0 }, edm.ui.draw, on)
         assert s.selected == Option.Some(1u64)
-        assert (s.sheet is .Some(.Properties)) == (n == 2)
+        assert (s.sheet is .Some(.Properties { .. })) == (n == 2)
     }
 }
 
@@ -494,14 +494,14 @@ test "properties goes with its download, and every state of it draws" {
             let t = if told.is_empty() { sample() } else { opened(told) }
             if told.is_empty() { t.open_properties(1u64) }
             click(mut t, w, 600.0, 1.0, 1.0)
-            assert t.sheet is .Some(.Properties)
+            assert t.sheet is .Some(.Properties { .. })
         }
     }
 }
 
 /// Draws Properties in the window it has when `apart` is set.
 priv fn draw_apart_props(s: edm.ui.State, mut v: ui.View<edm.ui.Msg>) {
-    edm.ui.draw_window(edm.ui.Win.Sheet { which: .Properties }, s, mut v)
+    edm.ui.draw_window(edm.ui.Win.Sheet { which: .Properties { id: s.props.id } }, s, mut v)
 }
 
 priv fn apart_props() -> edm.ui.State {
@@ -535,18 +535,18 @@ test "in apart mode Properties takes the keyboard in its own window, not from th
 
 test "in apart mode choices stay in their sheet window, and Escape shuts the pick then the sheet" {
     let s = apart_props()
-    send(mut s, .OpenPickIn { pick: .DeleteAfter, which: .Properties })
+    send(mut s, .OpenPickIn { pick: .DeleteAfter, which: .Properties { id: s.props.id } })
     assert s.picking is .Some(.DeleteAfter)
-    assert s.pick_in is .Some(.Properties)
+    assert s.pick_in is .Some(.Properties { .. })
     let sh = ui.Window.headless(.Dark)
     let scene = ui.Scene.open<edm.ui.Msg>(512, 560.0, 600.0)
     let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_apart_props)
     scene.input_with(mut s, ui.Input.Key { key: .Escape }, draw_apart_props, on)
     assert s.picking is .None
-    assert s.has_sheet(.Properties)
+    assert s.has_sheet(.Properties { id: s.props.id })
     let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_apart_props)
     scene.input_with(mut s, ui.Input.Key { key: .Escape }, draw_apart_props, on)
-    assert !s.has_sheet(.Properties)
+    assert !s.has_sheet(.Properties { id: s.props.id })
     assert s.props.id == 0u64
 }
 
@@ -586,18 +586,18 @@ test "in apart mode each sheet is a window of its own, at the GPUI size" {
 
 test "apart sheet sizes follow GPUI's and Properties grows with its lines" {
     let s = apart_props()
-    let (w, h) = edm.ui.sheet_size(.Properties, s)
+    let (w, h) = edm.ui.sheet_size(.Properties { id: s.props.id }, s.clone())
     assert w == 560.0 && h >= 420.0
     s.hear_properties("${TOLD}finished\t1\tsaved\t/tmp/a\nsha\tdigest\tabc\nsince\tmuted\tUnchanged.\ncheck\tgood\tIt matches.\n")
-    let (w2, h2) = edm.ui.sheet_size(.Properties, s)
+    let (w2, h2) = edm.ui.sheet_size(.Properties { id: s.props.id }, s.clone())
     assert w2 == 560.0 && h2 > h
-    let spec = edm.ui.sheet_spec(.Options, s)
+    let spec = edm.ui.sheet_spec(.Options, s.clone())
     let .Standard { min, .. } = spec.kind else { assert false; return }
     let .Some(least) = min else { assert false; return }
     assert least.w == 360.0 && least.h == 420.0
-    let (ow, oh) = edm.ui.sheet_size(.Options, s)
+    let (ow, oh) = edm.ui.sheet_size(.Options, s.clone())
     assert ow >= least.w && oh >= least.h
-    let (sw, sh) = edm.ui.sheet_size(.Scheduler, s)
+    let (sw, sh) = edm.ui.sheet_size(.Scheduler, s.clone())
     assert sw == 720.0 && sh == 520.0
 }
 

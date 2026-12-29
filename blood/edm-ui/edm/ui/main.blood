@@ -86,6 +86,9 @@ pub enum Msg {
     OpenKept
     CopyDetails
     Hint { at: Option<Place> }
+    /// A row's right-click menu opened at `at`.
+    OpenRowMenu { id: u64, at: Place }
+    CloseRowMenu
 }
 
 @derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document, Program, Picture, Other }
@@ -156,8 +159,12 @@ pub struct State {
     /// The saved hours as the core's own rules read them.
     schedule: edm.core.schedule.Schedule = no_hours()
     props: Properties = Properties {}
+    /// Properties windows that were set aside, so their typed text is not lost.
+    prop_states: Vec<Properties> = Vec.new<Properties>()
     /// The box whose choices are open, when it was pressed.
     anchor: Option<Place> = Option.None
+    /// A row's right-click menu, if open: the row and where it opened.
+    row_menu: Option<(u64, Place)> = Option.None
     /// What was just done, in the status bar for `said_ticks` more.
     said: str = ""
     said_ticks: u64 = 0u64
@@ -906,7 +913,7 @@ fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
         if s.adding { add_dialog(mut v, s, p, w) }
         if inline {
             if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
-            if s.sheet is .Some(.Properties) { status_hint(mut v, s, p) }
+            if s.sheet is .Some(.Properties { .. }) { status_hint(mut v, s, p) }
         }
         if s.picking is .Some(pick) && (!s.apart || s.pick_in is .None) {
             if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
@@ -929,7 +936,16 @@ pub fn draw_window(w: Win, s: State, mut v: ui.View<Msg>) {
 /// A sheet in a window of its own, without the overlay's card or title bar:
 /// the system's title bar names it, as GPUI's windows do.
 priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
-    let p = s.palette()
+    let st = s
+    if which is .Properties { id } {
+        if st.props.id != id {
+            for i in 0..st.prop_states.len() {
+                if st.prop_states[i].id == id { st.props = st.prop_states[i].clone() }
+            }
+            if st.props.id != id { st.props = Properties { id } }
+        }
+    }
+    let p = st.palette()
     let w = v.vp().w
     let body = v.style(ui.Style { bg: .Some(p.body) })
     let slim = w < edm.core.layout.NARROW_BELOW
@@ -943,14 +959,14 @@ priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
             }
             across(mut v, "title-line", p)
             match which {
-                .Options => options_sheet(mut v, s, p, slim, Option.Some(which))
-                .Scheduler => scheduler_sheet(mut v, s, p, slim, Option.Some(which))
+                .Options => options_sheet(mut v, st, p, slim, Option.Some(which))
+                .Scheduler => scheduler_sheet(mut v, st, p, slim, Option.Some(which))
                 .About => about_sheet(mut v, p)
-                .Properties => properties_sheet(mut v, s, p, Option.Some(which))
+                .Properties { .. } => properties_sheet(mut v, st, p, Option.Some(which))
             }
         }
-        if which is .Properties { status_hint(mut v, s, p) }
-        if s.picking is .Some(pick) && s.pick_in == Option.Some(which) {
+        if which is .Properties { .. } { status_hint(mut v, st, p) }
+        if st.picking is .Some(pick) && st.pick_in == Option.Some(which) {
             if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
         }
     }
@@ -1141,6 +1157,13 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             if at is .None || s.props.hint is .None { s.props.hint_ticks = 0u64 }
             s.props.hint = at
         }
+        .OpenRowMenu { id, at } => {
+            // Open the row menu for the given download id at the given pointer position
+            s.row_menu = Option.Some((id, at))
+        }
+        .CloseRowMenu => {
+            s.row_menu = Option.None
+        }
     }
 }
 
@@ -1152,7 +1175,7 @@ pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
     sh.on_close(Msg.CloseMain)
     if s.apart {
         for which in s.sheets {
-            sh.window_with(.Sheet { which }, sheet_title(which), sheet_spec(which, s))
+            sh.window_with(.Sheet { which }, sheet_title(which), sheet_spec(which, s.clone()))
             sh.on_close(Msg.WindowClosed { which })
         }
     }
@@ -1198,7 +1221,7 @@ pub fn main() -> u8 {
             let said = Lib.status(mut words)
             if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
             defer keep(words)
-            if s.has_sheet(.Properties) {
+            if s.has_sheet(.Properties { id: s.props.id }) {
                 let told = Vec.new<u8>()
                 told.resize_u8(1048576u64, 0u8)
                 let long = Lib.properties(s.props.id, std.bytes.of_str(s.props.against), mut told)
@@ -1208,7 +1231,7 @@ pub fn main() -> u8 {
                 defer keep(told)
             }
             if s.props.focus && s.apart {
-                let _ = r.send(mut s, Win.Sheet { which: .Properties }, Msg.DoFocus, on)
+                let _ = r.send(mut s, Win.Sheet { which: .Properties { id: s.props.id } }, Msg.DoFocus, on)
             }
         }
         if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }

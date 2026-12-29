@@ -10,7 +10,7 @@
 
 namespace edm.ui
 
-@derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Properties }
+@derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Properties { id: u64 } }
 
 /// A box whose choices are listed over the sheet.
 @derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
@@ -190,7 +190,16 @@ pub fn State.drop_sheet(mut s: State, which: Sheet) {
         s.pick_in = .None
         s.anchor = .None
     }
-    if which is .Properties { s.props = Properties {} }
+    if which is .Properties { .. } {
+        if s.props.id != 0u64 {
+            let found = false
+            for i in 0..s.prop_states.len() {
+                if s.prop_states[i].id == s.props.id { found = true; s.prop_states[i] = s.props.clone() }
+            }
+            if !found { s.prop_states.push(s.props.clone()) }
+        }
+        s.props = Properties {}
+    }
 }
 
 /// The name of a sheet's own window, as GPUI's title bar has it.
@@ -199,7 +208,7 @@ pub fn sheet_title(which: Sheet) -> str {
         .Options => "Options"
         .Scheduler => "Scheduler"
         .About => "About EDM"
-        .Properties => "File properties"
+        .Properties { .. } => "File properties"
     }
 }
 
@@ -209,23 +218,31 @@ pub fn options_size() -> (f32, f32) {
 }
 
 /// A sheet's window size in points (width, height).
-pub fn sheet_size(which: Sheet, s: State) -> (f32, f32) {
+pub fn sheet_size(which: Sheet, move s: State) -> (f32, f32) {
+    if which is .Properties { id } {
+        if s.props.id != id {
+            for i in 0..s.prop_states.len() {
+                if s.prop_states[i].id == id { s.props = s.prop_states[i].clone() }
+            }
+            if s.props.id != id { s.props = Properties { id } }
+        }
+    }
     match which {
         .Options => options_size()
         .Scheduler => (720.0, 520.0)
         .About => (420.0, 297.0)
-        .Properties => (560.0, properties_height(s))
+        .Properties { .. } => (560.0, properties_height(s))
     }
 }
 
-pub fn sheet_spec(which: Sheet, s: State) -> ui.app.WindowSpec {
+pub fn sheet_spec(which: Sheet, move s: State) -> ui.app.WindowSpec {
     let (w, h) = sheet_size(which, s)
     let (min_w, min_h): (f32, f32) = match which {
         .Options => (360.0, 420.0)
         .Scheduler => (360.0, 420.0)
         .About => (w, h)
         // Properties is 560 wide and as tall as its content; a later growth raises `min`.
-        .Properties => (560.0, h)
+        .Properties { .. } => (560.0, h)
     }
     ui.app.WindowSpec { kind: .Standard {
         initial_size: ui.app.Size.new(w, h)
@@ -633,7 +650,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
         .Options => ("Options", 880.0, 632.0)
         .Scheduler => ("Scheduler", 720.0, 582.0)
         .About => ("About EDM", 420.0, 297.0)
-        .Properties => ("File properties", 560.0, 453.0)
+        .Properties { .. } => ("File properties", 560.0, 453.0)
     }
     let slim = vp.w < edm.core.layout.NARROW_BELOW
     let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
@@ -652,7 +669,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
                 .Options => options_sheet(mut v, s, p, slim, Option.None)
                 .Scheduler => scheduler_sheet(mut v, s, p, slim, Option.None)
                 .About => about_sheet(mut v, p)
-                .Properties => properties_sheet(mut v, s, p, Option.None)
+                .Properties { .. } => properties_sheet(mut v, s, p, Option.None)
             }
         }
     }

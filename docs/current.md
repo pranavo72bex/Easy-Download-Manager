@@ -74,6 +74,9 @@ files. It does not:
   blood check/lint/test, blood build, blood-window-compare) after the Properties
   changes in `blood/edm-ui`: 402 core tests and 61 UI tests pass, build ok. Multi-window
   Properties (one per download) is still open.
+- 2026-12-29: implemented multiple concurrent Properties windows in `blood/edm-ui`:
+  `Sheet::Properties` now carries the download id, per-window state is stashed and
+  restored so typed text is not lost, and each window renders its own state. Checks pass.
 
 ## Changes since 2026-12-15
 
