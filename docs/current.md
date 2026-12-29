@@ -628,6 +628,13 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 2: `files/checksum.blood`): added
+  `files/checksum_prop_tests.blood` with `verify.property` and tape tests: any
+  text `edm.core.checksum.parse` accepts yields an all-hex `expected`, anything
+  else is refused — porting `a_digest_of_anything_is_read_or_refused` from
+  `crates/edm-core/tests/fuzz.rs`. A broken hex check falsified the property at
+  trial 32 and the revert passes. `blood test` 272 passed, `blood check` ok,
+  `blood lint` 0 findings. Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34, row 1: `transfer/retry.blood`): added
   `transfer/retry_prop_tests.blood` with two `verify.property` tests:
   no wait exceeds `RETRY_AFTER_MOST_MS` (60_000 ms) for any attempt and any
