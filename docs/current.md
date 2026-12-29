@@ -607,3 +607,11 @@ files. It does not:
   the phone layout. Asking again for an open sheet leaves it as it is: Blood has no call
   to bring a window to the front.
 - 2026-12-29, Blood migration (task 10): `stream/timestamp.blood` now cuts at whichever of `.` or `,` comes first (`00:01,500.7` gives 1500) and refuses a millisecond slice that would split a character (`00:01.12é` gives nothing, instead of stopping the program).
+- 2026-12-29, Blood migration (task 10): added `stream/timestamp_tests.blood`,
+  `stream/plain_tests.blood`, `stream/iso639_2_tests.blood` and
+  `stream/parse_vtt_tests.blood` ported from `crates/edm-media/src/subtitles.rs`,
+  and `stream/parse_vtt.blood` now reads WebVTT cues the Rust way (leading
+  U+FEFF stripped, `\r\n` becomes `\n`, `-->` timings, tags kept, sorted by
+  start with equal starts keeping their order). Blood only; no connection to
+  Rust yet. `blood test` (265 passed), `blood check` (ok), `blood lint`
+  (0 findings).

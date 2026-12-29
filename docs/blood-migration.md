@@ -587,3 +587,12 @@ until the maintainer decides otherwise (question 1 below).
   parity fixtures blocked on Phase 3; "keep" decisions recorded as done).
 - 2026-12-28: marked Phase 6 items `[~]` in `docs/gaps.md` (UI wire-up blocked
   on Phase 5; screenshot comparison stays a human-QA gate).
+- 2026-12-29, Rust-to-Blood migration (task 10, subtitle rules): added
+  `blood/edm-core/stream/timestamp_tests.blood`, `plain_tests.blood` and
+  `iso639_2_tests.blood` ported from `crates/edm-media/src/subtitles.rs`, and
+  replaced the stub `parse_vtt.blood` with the WebVTT reader plus
+  `parse_vtt_tests.blood` (empty text, a lone `-->`, `é-->é`, newlines-only,
+  two leading byte-order marks, and two cues with one start keep their order).
+  Blood only; no connection to Rust yet. Checked: `cd blood/edm-core && blood
+  test` (265 passed), `blood check` (ok), `blood lint` (0 findings). No Rust
+  crate, extension file or baseline was changed.

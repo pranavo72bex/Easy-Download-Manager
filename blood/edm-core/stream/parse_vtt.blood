@@ -7,13 +7,99 @@
 
 namespace edm.core.parse_vtt
 
+@derive(Eq, Show)
 pub struct Cue {
     pub start: u64
     pub end: u64
     pub text: str
 }
 
+/// Drop every leading U+FEFF byte order mark.
+priv fn trim_feff(text: str) -> str {
+    let at = 0u64
+    while at + 3 <= text.len() && text.byte(at) == 239 && text.byte(at + 1) == 187 && text.byte(at + 2) == 191 {
+        at = at + 3
+    }
+    text[at..].clone()
+}
+
+priv fn is_blank(s: str) -> bool {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b != 32 && b != 9 && b != 10 && b != 13 {
+            return false
+        }
+    }
+    true
+}
+
+/// The first non-blank word: ` 00:05.000 align` gives `00:05.000`.
+priv fn first_word(s: str) -> str {
+    let start = 0u64
+    while start < s.len() {
+        let b = s.byte(start)
+        if b == 32 || b == 9 || b == 10 || b == 13 { start = start + 1 } else { break }
+    }
+    let end = start
+    while end < s.len() {
+        let b = s.byte(end)
+        if b == 32 || b == 9 || b == 10 || b == 13 { break }
+        end = end + 1
+    }
+    s[start..end].clone()
+}
+
 pub fn parse_vtt(text: str) -> Vec<Cue> {
+    // 1. Take every U+FEFF off the front, then change \r\n to \n.
+    let content = trim_feff(text)
+    let content = content.replace("\r\n", "\n")
     let out: Vec<Cue> = Vec.new<Cue>()
+    for block in content.split("\n\n") {
+        let block = block.clone()
+        // Rust's lines() drops a single trailing empty line: cut one \n.
+        let cut = if block.ends_with("\n") { block.len() - 1 } else { block.len() }
+        let head = block[0..cut].clone()
+        let lines = head.split("\n")
+        // 3. Pass over blank lines at the block's start.
+        let at = 0u64
+        while at < lines.len() && is_blank(lines[at]) {
+            at = at + 1
+        }
+        if at == lines.len() { continue }
+        // 4. The first line with "-->", else the next line.
+        if !lines[at].contains("-->") {
+            at = at + 1
+            if at == lines.len() || !lines[at].contains("-->") { continue }
+        }
+        let line = lines[at].clone()
+        let arrow = line.find("-->") catch { NotFound => continue }
+        let from = line[0..arrow].clone()
+        let rest = line[arrow + 3..].clone()
+        let to = first_word(rest)
+        // 6. Read both with timestamp.
+        let start = edm.core.timestamp.timestamp(from) ?? continue
+        let end = edm.core.timestamp.timestamp(to) ?? continue
+        // 7. The text is the rest of the lines joined with \n.
+        let body = join_lines(lines, at + 1)
+        if end <= start || is_blank(body) { continue }
+        out.push(Cue { start, end, text: body })
+    }
+    // 8. Sort by start; equal starts keep their order.
+    out.sort_by_key { (c: Cue) -> u64 => c.start }
+    out
+}
+
+/// `lines[from..]` joined with `\n`.
+priv fn join_lines(lines: Vec<str>, from: u64) -> str {
+    let out = ""
+    let i = from
+    let first = true
+    while i < lines.len() {
+        if first { first = false } else {
+            out = std.text.concat(out, "\n")
+        }
+        out = std.text.concat(out, lines[i])
+        i = i + 1
+    }
     out
 }

@@ -1,0 +1,37 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.timestamp_tests
+
+test "a_time_too_big_to_count_is_not_a_time" {
+    assert edm.core.timestamp.timestamp("18446744073709551615:00:00.000") == Option.None
+    assert edm.core.timestamp.timestamp("18446744073709551615:00.000") == Option.None
+    assert edm.core.timestamp.timestamp("00:18446744073709551615.000") == Option.None
+    assert edm.core.timestamp.timestamp("01:02:03.004") == Option.Some(3_723_004)
+}
+
+test "01:02:03.004 is three hours two minutes three seconds four millis" {
+    assert edm.core.timestamp.timestamp("01:02:03.004") == Option.Some(3723004)
+}
+
+test "00:01,500.7 cuts at the comma first" {
+    assert edm.core.timestamp.timestamp("00:01,500.7") == Option.Some(1500)
+}
+
+test "00:01,5.7 is refused" {
+    assert edm.core.timestamp.timestamp("00:01,5.7") == Option.None
+}
+
+test "00:01.12é is refused because é is not cut in the middle" {
+    assert edm.core.timestamp.timestamp("00:01.12é") == Option.None
+}
+
+test "00:+1.5 is one second and five millis" {
+    assert edm.core.timestamp.timestamp("00:+1.5") == Option.Some(1005)
+}
+
+test "18446744073709551615:00.000 overflows and is refused" {
+    assert edm.core.timestamp.timestamp("18446744073709551615:00.000") == Option.None
+}

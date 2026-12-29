@@ -378,46 +378,6 @@ These live in crates below `edm-core`, which have no way to call Blood yet. Do
 recipe C only, and **do not** connect them. Only the Blood line of section 7 is
 needed.
 
-- [~] **Task 10.** Subtitle rules. The Rust is `crates/edm-media/src/subtitles.rs`; the
-  Blood is four files in `blood/edm-core/stream/`: `timestamp.blood`, `plain.blood`,
-  `iso639_2.blood`, `parse_vtt.blood`. None has a test file. Do these steps in order, one
-  commit each, and delete a step when it is done:
-
-  1. **Write `timestamp_tests.blood`.** Copy the Rust test
-     `a_time_too_big_to_count_is_not_a_time`, and add:
-
-     | Text | Answer |
-     | --- | --- |
-     | `01:02:03.004` | `3723004` |
-     | `00:01,500.7` | `1500` |
-     | `00:01,5.7` | nothing |
-     | `00:01.12é` | nothing |
-     | `00:+1.5` | `1005` |
-     | `18446744073709551615:00.000` | nothing |
-
-  2. **Write `plain_tests.blood`.** The rule reads the same as Rust. Test at least
-     `Hello <i>there</i> &amp;lt; é`, which gives `Hello there &lt; é` (`&amp;` is
-     changed last, so `&lt;` stays), a lone `>`, and a `<` that is never closed.
-  3. **Write `iso639_2_tests.blood`.** Its 48 codes are the same as Rust's. Copy the Rust test
-     `languages_are_named_as_containers_name_them`.
-  4. **Write `parse_vtt.blood`** (today it always returns an empty list) and
-     `parse_vtt_tests.blood`. Do what Rust does, in this order:
-     1. Take every U+FEFF off the front, then change `\r\n` to `\n`.
-     2. Cut the text at each empty line (`\n\n`). For each block:
-     3. Pass over blank lines at its start. No line left: next block.
-     4. If the first line has no `-->`, take the next line instead. If that one has no
-        `-->` either, or there is none: next block.
-     5. Cut the line at the first `-->`. The start is the left side. The end is the
-        first word of the right side (settings may follow it).
-     6. Read both with `edm.core.timestamp.timestamp`. If one gives nothing: next block.
-     7. The text is the rest of the lines joined with `\n`, tags kept. If the end is not after
-        the start, or the text is blank: next block.
-     8. At the end, sort by start with `sort_by_key`. Two cues with the same start must keep
-        their order: test it.
-
-     Copy the Rust test `a_webvtt_file_is_read_into_cues`. Then test that an empty text,
-     `-->`, `é-->é`, a text of only `\n`, and a text that starts with two U+FEFF never stop the program.
-
 **Part 4. Join the Blood window to the real engine**
 
 `blood/edm-ui` now shows and controls real downloads through `crates/edm-window-abi`.
@@ -762,7 +722,7 @@ Lines and tests were counted by text search on that day, tests included in the l
 | `edm-catcher` | 18,900 | 213 | **stays**: the browser extension is not to be touched | none |
 | `edm-js` | 16,100 | 52 | a new `blood/edm-js` | 45 |
 | `edm-net` | 10,900 | 143 | `blood/edm-core/net` | 42 |
-| `edm-media` | 10,500 | 64 | `blood/edm-core/stream` | 10, 45 |
+| `edm-media` | 10,500 | 64 | `blood/edm-core/stream` | 45 |
 | `xtask` | 8,200 | 121 | **stays** until the last Rust crate is gone | 50 |
 | `edm-connector-video` | 7,700 | 81 | a program of its own in Blood | 45 |
 | `edm-android` | 5,800 | 35 | `blood/edm-ui`, with Blood's `ui.android` | 49 |

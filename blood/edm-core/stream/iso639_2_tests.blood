@@ -1,0 +1,13 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.iso639_2_tests
+
+test "languages_are_named_as_containers_name_them" {
+    assert edm.core.iso639_2.iso639_2("en") == [101, 110, 103]
+    assert edm.core.iso639_2.iso639_2("pt-BR") == [112, 111, 114]
+    assert edm.core.iso639_2.iso639_2("deu") == [100, 101, 117]
+    assert edm.core.iso639_2.iso639_2("xx") == [117, 110, 100]
+}

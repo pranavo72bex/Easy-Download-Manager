@@ -1,0 +1,51 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.parse_vtt_tests
+
+test "a_webvtt_file_is_read_into_cues" {
+    let vtt = "\u{feff}WEBVTT\nKind: captions\nLanguage: en\n\nNOTE a note\n\n1\n00:00:01.000 --> 00:00:03.500 align:start position:0%\nHello <i>there</i>\nsecond line\n\n00:04.250 --> 00:05.000\nA &amp; B\n\n00:09.000 --> 00:08.000\nbackwards\n"
+    let cues = edm.core.parse_vtt.parse_vtt(vtt)
+    assert cues.len() == 2
+    assert cues[0].start == 1000
+    assert cues[0].end == 3500
+    assert cues[0].text == "Hello <i>there</i>\nsecond line"
+    assert cues[1].start == 4250
+    assert cues[1].end == 5000
+    assert cues[1].text == "A &amp; B"
+}
+
+test "an empty text gives no cues" {
+    assert edm.core.parse_vtt.parse_vtt("").len() == 0
+}
+
+test "a lone arrow is never a cue" {
+    assert edm.core.parse_vtt.parse_vtt("-->").len() == 0
+}
+
+test "e-on-either-side is never a cue" {
+    assert edm.core.parse_vtt.parse_vtt("é-->é").len() == 0
+}
+
+test "only newlines give no cues" {
+    assert edm.core.parse_vtt.parse_vtt("\n").len() == 0
+    assert edm.core.parse_vtt.parse_vtt("\n\n").len() == 0
+}
+
+test "two leading byte order marks are dropped" {
+    let vtt = "\u{feff}\u{feff}WEBVTT\n\n00:01.000 --> 00:02.000\nhi\n"
+    let cues = edm.core.parse_vtt.parse_vtt(vtt)
+    assert cues.len() == 1
+    assert cues[0].text == "hi"
+}
+
+test "two cues with the same start keep their order" {
+    let vtt = "00:01.000 --> 00:02.000\nfirst\n\n00:01.000 --> 00:02.000\nsecond\n"
+    let cues = edm.core.parse_vtt.parse_vtt(vtt)
+    assert cues.len() == 2
+    assert cues[0].start == 1000 && cues[1].start == 1000
+    assert cues[0].text == "first"
+    assert cues[1].text == "second"
+}
