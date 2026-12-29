@@ -1,0 +1,59 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// `done-0003.synced` says how much of a range is on the disk itself. The next run
+// goes on from it without asking the server, so it must never say more than the
+// disk holds, even when the power goes at any moment.
+namespace edm.core.synced_note_model_tests
+
+@derive(Copy, Eq, Hash, Show)
+struct Disk { written: u64, on_disk: u64, note: u64 }
+
+@derive(Copy, Eq, Hash, Show)
+enum Act { Write, Sync, Note, PowerCut }
+
+@derive(Copy)
+struct Notes { sync_first: bool, blocks: u64 }
+
+impl verify.Model<Disk, Act> for Notes {
+    fn init(_m: Notes, mut out: Vec<Disk>) {
+        out.push(Disk { written: 0, on_disk: 0, note: 0 })
+    }
+
+    fn actions(m: Notes, s: Disk, mut out: Vec<Act>) {
+        if s.written < m.blocks { out.push(Act.Write) }
+        if s.on_disk < s.written { out.push(Act.Sync) }
+        out.push(Act.Note)
+        out.push(Act.PowerCut)
+    }
+
+    fn step(m: Notes, s: Disk, a: Act) -> Option<Disk> {
+        let noted = if m.sync_first { s.on_disk } else { s.written }
+        Option.Some(match a {
+            .Write => Disk { written: s.written + 1, on_disk: s.on_disk, note: s.note },
+            .Sync => Disk { written: s.written, on_disk: s.written, note: s.note },
+            .Note => Disk { written: s.written, on_disk: s.on_disk, note: noted },
+            .PowerCut => Disk { written: s.on_disk, on_disk: s.on_disk, note: s.note },
+        })
+    }
+
+    fn check(_m: Notes, s: Disk, mut broken: Vec<verify.FailureId>) {
+        if s.note > s.on_disk {
+            broken.push(verify.FailureId.invariant("note", .Custom("says more than the disk holds")))
+        }
+    }
+}
+
+test "the synced note never says more than the disk holds" {
+    let model = verify.spec<Notes, Disk, Act>(Notes { sync_first: true, blocks: 4 })
+    let space = model.explore(.{ name: "synced-note" })
+    assert space.states_len() > 10
+}
+
+test "a note written before the sync is caught" {
+    let model = verify.spec<Notes, Disk, Act>(Notes { sync_first: false, blocks: 4 })
+    let found = model.try_explore(.{ name: "synced-note-planted-bug" })
+    found.verdict.assert_violated()
+}

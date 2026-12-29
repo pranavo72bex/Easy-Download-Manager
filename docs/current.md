@@ -628,6 +628,13 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 35: first model check): added
+  `transfer/synced_note_model_tests.blood`: a `verify.Model` of disk writes, syncs
+  and power cuts proving a resume note never says more than the disk holds, with a
+  planted-bug test (`sync_first: false`) that `try_explore` catches. Both pass:
+  `explore` sees every state and `assert_violated` catches the planted bug.
+  `blood test` 287 passed, `blood check` ok, `blood lint` 0 findings. Blood only;
+  no Rust change.
 - 2026-12-29, Blood migration (task 34, row 9: `stream/parse_vtt.blood`): added
   `stream/parse_vtt_prop_tests.blood`: every returned cue ends after it starts
   (400 randomized texts) and a backwards cue is never returned, porting the
