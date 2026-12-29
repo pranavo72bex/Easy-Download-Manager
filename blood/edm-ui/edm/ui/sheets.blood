@@ -546,6 +546,8 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             v.col("browser", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
                 v.text("browser-head", "Downloads from your browser", head)
                 v.text("browser-note", "EDM takes these file types from the browser.", small)
+                across(mut v, "browser-line", p)
+                v.text("menu-head", "Items EDM adds to the browser’s right-click menu", head)
             }
         }
         }
