@@ -27,3 +27,11 @@ test "every cue ends after it starts" {
         ok
     }
 }
+
+test "any text at all is handled" (seed: u64, mut t: std.Tape) {
+    let letters = ["0", "9", ":", ".", ",", "-", ">", " ", "é", "\n", "\u{feff}", "a", "b", "c"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.parse_vtt.parse_vtt(text)
+    assert true
+}
