@@ -421,6 +421,91 @@ fn is_shut(shut: &[String], group: &[&str]) -> bool {
         .any(|kept| group.iter().any(|name| kept.eq_ignore_ascii_case(name)))
 }
 
+/// Reads the current settings as `name\tvalue` lines; each line has a setting name and its value.
+/// Returns the number of bytes needed, 0 once EDM was asked to end.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[no_mangle]
+pub extern "C" fn edm_window_settings_read(out: *mut u8, room: usize) -> i64 {
+    let result = std::panic::catch_unwind(|| {
+        let backend = match crate::backend() {
+            Some(b) => b,
+            None => return 0,
+        };
+        let s = backend.settings();
+        let mut text = String::new();
+        if s.general.start_on_login {
+            text += "start_on_login\t1\n";
+        } else {
+            text += "start_on_login\t0\n";
+        }
+        text += "theme\t";
+        text += &s.general.theme;
+        text += "\n";
+        text += "double_click\t";
+        text += &s.general.double_click;
+        text += "\n";
+        text += "on_close\t";
+        text += &s.general.on_close;
+        text += "\n";
+        text += "duplicate\t";
+        text += &s.duplicate_choice;
+        text += "\n";
+        hand_over(&text, out, room)
+    });
+    result.unwrap_or(0)
+}
+
+/// Applies settings from `name\tvalue` lines. `text` (length `len`) has one line per setting.
+/// Returns 0 for done, 1 for refused.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[no_mangle]
+pub extern "C" fn edm_window_settings_write(text: *const u8, len: usize) -> i32 {
+    let result = std::panic::catch_unwind(|| {
+        if text.is_null() {
+            return 1;
+        }
+        // SAFETY: caller passes a readable buffer of `len` bytes.
+        let bytes = unsafe { std::slice::from_raw_parts(text, len) };
+        let Ok(s) = std::str::from_utf8(bytes) else {
+            return 1;
+        };
+        let Some(backend) = crate::backend() else {
+            return 1;
+        };
+        let mut wanted = backend.settings();
+        // Parse lines: name\tvalue\n
+        for line in s.lines() {
+            if let Some((name, value)) = line.split_once('\t') {
+                match name {
+                    "start_on_login" => {
+                        wanted.general.start_on_login = value == "1";
+                    }
+                    "theme" => {
+                        wanted.general.theme = value.into();
+                    }
+                    "double_click" => {
+                        wanted.general.double_click = value.into();
+                    }
+                    "on_close" => {
+                        wanted.general.on_close = value.into();
+                    }
+                    "duplicate" => {
+                        wanted.duplicate_choice = value.into();
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let (result, _) = backend.set_settings_from(wanted, false);
+        if result.is_ok() {
+            0
+        } else {
+            1
+        }
+    });
+    result.unwrap_or(1)
+}
+
 /// Runs a command of the window's own: 1 stop all, 2 start and 3 stop a queue (`value` 1 is the
 /// recheck queue, else the main one), 4 open the side panel (1) or shut it (0), 5 its width,
 /// 6 shut or open its group `value`, 7 connections (0 is Auto), 8 the speed limiter (0 on or
