@@ -458,6 +458,15 @@ write `else { assert false; return }`; a parameter that is kept needs `move`;
 belongs to; `blood show <full name>` prints any library definition, `ui.app.*` too.
 
 
+- [ ] **Task 19. Small differences in Properties** (`dialogs/properties.rs`): the eye button
+  that shows the password; the box borders are brighter than GPUI's; the focused field has
+  no ring; lines are closer together (GPUI steps 29 points a line, Blood about 23.5).
+  GPUI can also have Properties open for several downloads, each 24 points further
+  down and across; Blood holds one, and opening another loses what was typed. The SHA-256
+  text cannot be selected, and the password field has no Undo. (Eye, ring, SHA-256
+  selection and password undo are in `properties.blood`; multiple Properties windows are
+  still open.)
+
 - [ ] **Task 20. Right-click menu of a row.** Groups and order: `ROW` in
   `window/reach.rs`; words: `window/rowmenu.rs`; what applies:
   `edm_shell::app::commands::applies`. The groups, with a line between them:

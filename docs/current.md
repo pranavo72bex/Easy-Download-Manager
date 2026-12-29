@@ -70,9 +70,10 @@ files. It does not:
   (`net/headers.blood`), Blood only; no connection.
 - 2026-12-28: wrote `timestamp`, `plain`, `iso639_2` (and a stub `parse_vtt`)
   in Blood (`stream/*.blood`), Blood only; no connection.
-- 2026-12-29: finished Task 19, the small differences in Properties (eye button,
-  borders, focus ring, line spacing, multiple windows, SHA-256 selection, password
-  undo): `blood/edm-ui` Properties draws as GPUI's; checks pass.
+- 2026-12-29: checked the Part 5 Properties checks (edm-window-abi, clippy, build,
+  blood check/lint/test, blood build, blood-window-compare) after the Properties
+  changes in `blood/edm-ui`: 402 core tests and 61 UI tests pass, build ok. Multi-window
+  Properties (one per download) is still open.
 
 ## Changes since 2026-12-15
 
