@@ -363,7 +363,11 @@ Open tasks only, in order; finished ones are deleted, so numbers are missing.
 `[ ]` is not started, `[~]` is partly done and still has work in it. The order to work in:
 
 1. Task 10, its five steps.
-2. Tasks 19 to 31, in number order.
+2. Tasks 32 to 36 (Part 6): Blood's own property tests and model checks.
+3. Tasks 19 to 31 (Part 5), in number order.
+4. Tasks 37 to 40 (Part 7): the rules that need no network.
+5. Tasks 41 to 50 (Part 7) are **blocked**: each says what it waits for. Do not start one
+   until the maintainer says its gate is open.
 
 Tasks 13 and 17 are not worked on by themselves: what is left of 13 is done in task 30,
 and 17 is the sum of tasks 19 to 31. They stay for what they explain.
@@ -584,7 +588,303 @@ belongs to; `blood show <full name>` prints any library definition, `ui.app.*` t
   `crates/edm-gpui/src/dialogs/` (download details, complete, batch links, grabber,
   statistics, backup and more) are not drawn either: list them as tasks here first.
 
-One difference to accept or ask about: the toolbar's and the limiter's menus are drawn
+**Part 6. Property tests and model checks in Blood** (written down 2026-12-29)
+
+Blood's own package `verify` does both. `blood guide testing` explains it.
+
+| Kind | What it does | Use it for |
+| --- | --- | --- |
+| Property test | makes up hundreds of inputs, and cuts a failing one down to a small one | a rule: text or numbers in, an answer out |
+| Fuzzing | the same for as long as you say, looking for new paths | rules that read text from a server |
+| Model check | tries **every** order in which things can happen, up to a size you choose | steps that can mix: write, sync, pause, power cut |
+
+A property test tries many inputs, not all of them. Kani proves the Rust rule for every
+input it allows. So a Blood property test does **not** replace a Kani proof: keep both.
+
+- [ ] **Task 32. Add `verify`.** Tried in a copy: the library and the window still build.
+  1. In `blood/edm-core/package.blood`, add this line after the `ffi:` line:
+
+     ```blood
+     test_deps: [Dep { name: "verify", source: .Blood }]
+     ```
+
+  2. `(cd blood/edm-core && blood pkg lock)`. It needs the internet once.
+     `blood/package.lock` changes: commit it too.
+  3. Run section 7, then `(cd blood/edm-ui && blood check)`.
+
+- [ ] **Task 33. The first property tests.** After task 10 step 1 and task 32. Make the two
+  files below; both passed in a copy.
+
+  `blood/edm-core/stream/timestamp_prop_tests.blood`:
+
+  ```blood
+  namespace edm.core.timestamp_prop_tests
+
+  test "a time written down is read back" {
+      verify.property(seed: 1, trials: 200) { mut t =>
+          let hours = t.pick(100)
+          let minutes = t.pick(60)
+          let seconds = t.pick(60)
+          let millis = t.pick(1000)
+          let text = "${hours}:${minutes}:${seconds}.${millis / 100}${millis / 10 % 10}${millis % 10}"
+          let want = ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis
+          edm.core.timestamp.timestamp(text) == Option.Some(want)
+      }
+  }
+
+  test "any text at all is read or refused" (seed: u64, mut t: std.Tape) {
+      let letters = ["0", "9", ":", ".", ",", " ", "+", "é", "x"]
+      let text = ""
+      for _ in 0..t.pick(24) { text.push(letters[t.pick(letters.len())]) }
+      let answer = edm.core.timestamp.timestamp(text)
+      assert answer is .None || answer is .Some(_)
+  }
+  ```
+
+  `blood/edm-core/transfer/plan_prop_tests.blood`:
+
+  ```blood
+  namespace edm.core.plan_prop_tests
+
+  test "a plan covers every byte once" {
+      verify.property(seed: 2, trials: 200) { mut t =>
+          let size = Option.Some(t.uint_span(0, 5_000_000_000))
+          let planned = edm.core.plan.plan(size, t.uint_span(1, 32), t.pick(2) == 0)
+          let ranges: Vec<(u64, u64)> = []
+          for s in planned { ranges.push((s.start, s.end)) }
+          edm.core.plan_record.covers_once(ranges, size)
+      }
+  }
+  ```
+
+  The two ways of writing one:
+  - `verify.property(seed:, trials:)` answers `true` or `false`. Use it for "written and
+    read back is the same".
+  - `(seed: u64, mut t: std.Tape)` after the test's name. **Only this kind can be
+    fuzzed**: `blood test -k "any text at all" --fuzz 30s`. This one found the `é` bug of
+    task 10 by itself, in 94 tries.
+
+  When one fails, it prints a token. Run it again with
+  `blood test --replay 'TOKEN'`: copy the whole token, spaces too, inside single quotes.
+  Fix the rule, never the test, and add the small input as a plain test.
+
+  **Prove each test can fail.** Break the rule on purpose (change a `60` to `61`), see the
+  test fail, and put it back. A test that cannot fail is worth nothing.
+
+- [ ] **Task 34. Property tests for the other rules**, one row a commit. The file goes
+  beside the rule and is named `<name>_prop_tests.blood`. Every rule that reads text also
+  gets the "any text at all" test, with the letters that rule cares about, and `é`.
+
+  | Blood rule | What must always be true | Rust test to copy the idea from |
+  | --- | --- | --- |
+  | `transfer/retry.blood` | the wait is never longer than the longest one allowed | `a_retry_after_of_anything_is_read_or_ignored_and_never_waits_long` in `crates/edm-core/tests/fuzz.rs` |
+  | `files/checksum.blood` | any text is a digest or refused | `a_digest_of_anything_is_read_or_refused`, same file |
+  | `net/metalink.blood` | any text is read or refused; a local name never has a folder in it | `a_metalink_of_anything_is_read_or_refused`, same file |
+  | `stream/stream.blood` | any playlist line is read or refused | `a_playlist_of_anything_is_read_or_refused`, same file |
+  | `queue/schedule.blood` | any schedule answers | `a_schedule_of_anything_answers`, same file |
+  | `text/hex.blood` | `decode(encode(bytes))` is `bytes` | none: write it |
+  | `files/manifest.blood` | a path with `..` in it is never inside | `verify_is_inside` in `crates/edm-connector/src/manifest.rs` |
+  | `queue/quota.blood` | `used` never goes down inside one period | `verify_meter_roll` in `crates/edm-core/src/quota.rs` |
+  | `stream/parse_vtt.blood` | every cue ends after it starts | the `proptest!` in `crates/edm-media/src/subtitles.rs` |
+  | every other rule in `blood/edm-core` | the "any text at all" test | none: write it |
+
+  Then the same against Rust: in `blood_parity.rs`, compare the rule on the inputs that
+  once failed, not only on tidy ones.
+
+- [ ] **Task 35. The first model check.** After task 32. Make
+  `blood/edm-core/transfer/synced_note_model_tests.blood`; it passed in a copy:
+
+  ```blood
+  // `done-0003.synced` says how much of a range is on the disk itself. The next run
+  // goes on from it without asking the server, so it must never say more than the
+  // disk holds, even when the power goes at any moment.
+  namespace edm.core.synced_note_model_tests
+
+  @derive(Copy, Eq, Hash, Show)
+  struct Disk { written: u64, on_disk: u64, note: u64 }
+
+  @derive(Copy, Eq, Hash, Show)
+  enum Act { Write, Sync, Note, PowerCut }
+
+  @derive(Copy)
+  struct Notes { sync_first: bool, blocks: u64 }
+
+  impl verify.Model<Disk, Act> for Notes {
+      fn init(_m: Notes, mut out: Vec<Disk>) {
+          out.push(Disk { written: 0, on_disk: 0, note: 0 })
+      }
+
+      fn actions(m: Notes, s: Disk, mut out: Vec<Act>) {
+          if s.written < m.blocks { out.push(Act.Write) }
+          if s.on_disk < s.written { out.push(Act.Sync) }
+          out.push(Act.Note)
+          out.push(Act.PowerCut)
+      }
+
+      fn step(m: Notes, s: Disk, a: Act) -> Option<Disk> {
+          let noted = if m.sync_first { s.on_disk } else { s.written }
+          Option.Some(match a {
+              .Write => Disk { written: s.written + 1, on_disk: s.on_disk, note: s.note },
+              .Sync => Disk { written: s.written, on_disk: s.written, note: s.note },
+              .Note => Disk { written: s.written, on_disk: s.on_disk, note: noted },
+              .PowerCut => Disk { written: s.on_disk, on_disk: s.on_disk, note: s.note },
+          })
+      }
+
+      fn check(_m: Notes, s: Disk, mut broken: Vec<verify.FailureId>) {
+          if s.note > s.on_disk {
+              broken.push(verify.FailureId.invariant("note", .Custom("says more than the disk holds")))
+          }
+      }
+  }
+
+  test "the synced note never says more than the disk holds" {
+      let model = verify.spec<Notes, Disk, Act>(Notes { sync_first: true, blocks: 4 })
+      let space = model.explore(.{ name: "synced-note" })
+      assert space.states_len() > 10
+  }
+
+  test "a note written before the sync is caught" {
+      let model = verify.spec<Notes, Disk, Act>(Notes { sync_first: false, blocks: 4 })
+      let found = model.try_explore(.{ name: "synced-note-planted-bug" })
+      found.verdict.assert_violated()
+  }
+  ```
+
+  How to read it. `init` is how things begin. `actions` lists what can happen now. `step`
+  says what each one changes. `check` says what must never be true. The second test plants
+  a bug and must catch it: **every model needs one like it**. Keep the numbers small (4
+  blocks, 2 or 3 downloads), or the check never ends. `explore` passes only when every
+  state was seen; a `Bounded` answer means it stopped early and proves nothing.
+
+  A model checks the design, not the program. Where a Blood rule exists for a step, call
+  that rule inside `step`; do not write it a second time.
+
+- [ ] **Task 36. The other models**, one row a commit, each with a planted bug. Read the
+  Rust file first: if it does not do what the row says, the Rust is right; correct the row.
+
+  | Model, file to make | What can happen | What must never be true | Rust to read |
+  | --- | --- | --- | --- |
+  | A row's life, `queue/state_model_tests.blood` | start, pause, resume, fail, finish, cancel, delete | a finished or cancelled row runs without being asked to | `State` in `queue.rs`, `queue/runner.rs` |
+  | Slots, `queue/slots_model_tests.blood` | add, start, finish, change the limit | more rows start than the limit allows; a waiting row is passed over for ever | `queue/slots.rs`, `queue/waits.rs`, `queue/runner.rs` |
+  | Splitting a range, `transfer/split_model_tests.blood` | write a block, split the largest range, a connection dies | a byte belongs to two ranges, or to none | `download/ranged/halving.rs`, `download/ranged/helping.rs` |
+  | Going on after a crash, `transfer/resume_model_tests.blood` | write, note, crash, start again, the server's file changes | the file is called complete with a hole in it, or with bytes of two files | `download/ranged/attempt.rs`, `download/assemble/seams.rs`, `download/files.rs` |
+  | Stop and delete, `transfer/stop_model_tests.blood` | sync begins, stop, delete, sync ends | a note is written after the folder was deleted | `Stopping` in `download/files.rs` |
+  | Download limit, `queue/quota_model_tests.blood` | spend, a new day, the clock goes back | more is spent than the limit without a wait | `quota.rs` |
+
+  The paths are in `crates/edm-core/src/`. For "is never passed over for ever", use
+  `liveness` (`blood guide testing`); for the rest `explore` is enough.
+  `conform` runs a model against the real code. It is for tasks 43 and 44, when the runner
+  itself is in Blood. `liveness` and `conform` have not been tried here.
+
+**Part 7. Every crate, to the end** (written down 2026-12-29)
+
+Lines and tests were counted by text search on that day, tests included in the lines.
+
+| Crate | Lines | Tests | Where it goes | Task |
+| --- | --- | --- | --- | --- |
+| `edm-core` | 92,000 | 1,099 | `blood/edm-core` | 10, 37, 41 to 45 |
+| `edm-gpui` | 68,500 | 544 | `blood/edm-ui` | 19 to 31, 48 |
+| `edm-shell` | 38,800 | 504 | `blood/edm-core` for rules, a new `blood/edm-shell` for the rest | 40, 46 |
+| `edm-desktop-base` | 25,800 | 343 | `blood/edm-shell` | 40, 46 |
+| `edm-catcher` | 18,900 | 213 | **stays**: the browser extension is not to be touched | none |
+| `edm-js` | 16,100 | 52 | a new `blood/edm-js` | 45 |
+| `edm-net` | 10,900 | 143 | `blood/edm-core/net` | 42 |
+| `edm-media` | 10,500 | 64 | `blood/edm-core/stream` | 10, 45 |
+| `xtask` | 8,200 | 121 | **stays** until the last Rust crate is gone | 50 |
+| `edm-connector-video` | 7,700 | 81 | a program of its own in Blood | 45 |
+| `edm-android` | 5,800 | 35 | `blood/edm-ui`, with Blood's `ui.android` | 49 |
+| `edm-protocol` | 4,800 | 84 | `blood/edm-core/net`; the Rust stays for `edm-catcher` | 38 |
+| `edm-connector` | 2,900 | 21 | `blood/edm-core/files` and `net` | 39 |
+| `edm-torrent` | 1,200 | 17 | `blood/edm-core/net` | 45 |
+| `edm-window-abi` | 1,200 | 1 | deleted when the window calls Blood directly | 48 |
+| `edm-connector-torrent` | 900 | 5 | a program of its own in Blood | 45 |
+| `edm-test-support` | 600 | 5 | goes with the tests that use it | 47 |
+| `edm-safari` | 600 | 6 | **stays**: part of the browser extension | none |
+| `edm-assets` | 400 | 3 | the pictures and texts stay files; only the loader changes | 48 |
+
+The gates:
+
+- **G1**: Blood builds our library for Windows, Linux and Android as well as macOS.
+- **G2**: Blood's TLS has been checked for security and goes through a proxy. Blood's own guide
+  says of its TLS: "Don't use them in production".
+- **G3**: the maintainer lets torrents, YouTube, video joining and JavaScript begin.
+
+*Can start now, after Parts 3, 5 and 6*
+
+- [ ] **Task 37. Finish the core's pure rules.** Take the rows of "Phase 2 remaining" below from
+  top to bottom. For each: (1) list the functions in the Rust files that use no file, clock,
+  network or process; (2) recipe C for each, with its Rust tests; (3) its property test (task
+  34); (4) recipe A or B to connect it. A row is done when no such function is left. Put
+  what cannot move in the row, with the reason.
+- [ ] **Task 38. `edm-protocol`.** None of its files uses files or the network. Recipe C only, one
+  Rust file a commit, small ones first: `text.rs`, `reply.rs`, `media.rs`, `rules.rs`,
+  `catching.rs`, `lib.rs`. The messages must stay the same, byte for byte: use the
+  messages in its `tests.rs` as they are.
+- [ ] **Task 39. `edm-connector`.** Recipe C only: `queue_item.rs`, `reading.rs`, `router.rs`,
+  `session.rs`, `settings.rs`, `wire.rs`, then `rpc.rs`. `manifest.rs` is partly done
+  (`files/manifest.blood`). Its 10 Kani proofs become property tests, and the Rust proofs
+  stay. `session.rs` is a list of steps: give it a model check.
+- [ ] **Task 40. The shell's pure rules.** In `edm-shell` and `edm-desktop-base`, only functions
+  that use no file, clock, network or process: reading settings, lists and backups from
+  text, `view/`. First write the list of them here, one row each; then recipe C.
+
+*Blocked. Every step of these is for when the gate opens*
+
+- [ ] **Task 41. Turn the `blood` feature on.** Waits for **G1**. (1) Build and run section 7 on
+  each system. (2) Add Blood to `.github/workflows/`: no workflow uses it today. (3) Make
+  `blood` a default feature. (4) `bench/compare.mjs` shows no WORSE row. (5) Ship one
+  release with it before task 47 deletes anything.
+- [ ] **Task 42. The network** (`edm-net`). Waits for **G1** and **G2**. Order: plain HTTP with
+  Blood's `http` package, HTTPS with `http.tls`, redirects, cookies, sign-in (`auth`,
+  `ntlm`), proxies, DNS, speed limit. Test with Blood's in-memory network
+  (`std.sim.NetEnv`) and against the same test servers as the Rust. Connect it behind
+  a switch that is off, and compare the files byte for byte.
+- [ ] **Task 43. The downloader** (`crates/edm-core/src/download/`, 16,100 lines). After 42.
+  Order: one connection; pause and resume; several connections; splitting; the seam checks; mirrors.
+  It must read and write the **same** `done-*` notes and parts as Rust, both ways: a download
+  begun in one goes on in the other. Test that first. Then `conform` with the models of task 36.
+- [ ] **Task 44. The queue runner** (`crates/edm-core/src/queue/`, 5,700 lines), after 43, then the
+  FTP engine (`ftp/`). The saved queue keeps its form: Blood reads a queue saved by
+  Rust, and Rust reads one saved by Blood. `conform` with the models of task 36.
+- [ ] **Task 45. Torrents, YouTube, video joining, JavaScript.** Waits for **G3**, and after 44.
+  Order: `edm-media`, `edm-js`, `edm-connector-video`, `edm-torrent`,
+  `edm-connector-torrent`. The eight targets in `fuzz/fuzz_targets/` become fuzzed tape
+  tests of the same name.
+- [ ] **Task 46. The shell** (`edm-shell`, `edm-desktop-base`). After 44. One part a commit:
+  settings, lists, backup, the browser's native messages (4 bytes of length, then JSON,
+  unchanged), the one-instance lock, start with the system, then notifications and the
+  tray for each system.
+- [ ] **Task 47. Delete the Rust rules** by the "Deletion roadmap" at the end of this file. After 41.
+  A Rust test goes only in the same commit as the code it tests, and only when its Blood
+  twin exists (see "Moving the tests").
+- [ ] **Task 48. Switch the window.** After tasks 19 to 31 and 46, on macOS, Windows and Linux. Run
+  `scripts/human-qa.py` and compare memory and speed with GPUI. Ship one release with GPUI
+  still inside to go back to; then delete `edm-gpui` and `edm-window-abi`.
+- [ ] **Task 49. Android.** After 48 and **G1**. Blood's `ui.android` draws; the Java files in
+  `crates/edm-android/java/` stay. Android 10 and up, tested on the emulator.
+- [ ] **Task 50. The end.** `xtask`, the Rust workflows and `Cargo.toml` go, except what
+  `edm-catcher` and `edm-safari` need. Run the whole "Parity, verification and packaging
+  gates" list once more.
+
+**Moving the tests.** About 3,300 Rust tests, and about 240 in Blood. A test moves with the
+code it tests, never alone and never later.
+
+| Rust | In Blood |
+| --- | --- |
+| `#[test]` of a rule | `test "..."` in `<name>_tests.blood`, with the same inputs and the same name in words |
+| `proptest!` | `<name>_prop_tests.blood` (task 34) |
+| `#[kani::proof]` (30 of them: 20 in `edm-core`, 10 in `edm-connector`) | a property test **and** the Kani proof stays while the Rust is there. After that nothing proves it for every input: tell the maintainer before deleting one |
+| `fuzz/fuzz_targets/` | a tape test, run with `--fuzz` |
+| tests of files | `provide { std.sys.MemFs }` or `std.test.TempDir` |
+| tests of the network, `crates/edm-core/tests/` | `std.sim.NetEnv`; until the engine is in Blood, run the Rust test on it through the ABI |
+| tests of the window, `crates/edm-gpui/src/window_tests/` | `blood/edm-ui/edm/ui/main_tests.blood`, one for each behaviour |
+| tests by hand, `scripts/human-qa.py` | the same script on the Blood window |
+
+Before a Rust file is deleted, write in the commit how many tests it had and how many its
+Blood twin has. Fewer needs a reason in the commit.
+
+One difference in the window to accept or ask about: the toolbar's and the limiter's menus are drawn
 inside the window, and GPUI's are the system's own.
 
 `cargo xtask layers` fails today, before you change anything. It is not in the checks above;
@@ -615,7 +915,8 @@ When Blood gets a new version, run section 2 again before anything else.
 ```text
 Read AGENTS.md, then "Step-by-step guide" in docs/gaps.md.
 Section 9 says the order of work. Do the first task there that is not done, and only that
-one. For task 10, do only its first step that is left.
+one. For task 10, do only its first step that is left; for a task with a table, only its
+first row that is left. Stop when the next task is blocked.
 Obey the seven rules in section 1. Open each file before you edit it.
 Run the checks for that task (section 7 says which) and show me the last lines of each.
 If a check fails, use the table in section 7. Do not edit Rust tests.
@@ -628,8 +929,8 @@ Legend: `[~]` wrapped behind the C ABI or partly ported; `[ ]` not started.
 Finished rows are deleted; `docs/blood-migration.md` says what Blood does today.
 
 How to work: follow the step-by-step guide above; its task list says what is
-next. **The lists below are not tasks.** They say what is still open; start a row only when
-the maintainer adds it to the task list. Keep file I/O, sockets,
+next. **The lists below are not tasks.** They say what is still open, by phase; tasks 37 to 50
+say in what order and how. Keep file I/O, sockets,
 subprocesses and platform calls in Rust (or behind the ABI) until Phase 3.
 
 ### Phase 1 and 2 — Core engine (blood/edm-core)
@@ -809,6 +1110,7 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 ### Parity, verification and packaging gates
 
 - [ ] Every loop: `blood test`, `blood check`, `blood lint` clean
+- [ ] Property tests for every rule in `blood/edm-core`, and the models of tasks 35 and 36, pass
 - [ ] Differential outputs match Rust for boundary inputs (sizes `0`,
   `MIN_SEGMENT - 1`, `MIN_SEGMENT`, 20 MB, multiples, `u64::MAX`;
   connections `0`, `1`, `8`, `64`, `1000`)
