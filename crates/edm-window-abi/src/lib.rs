@@ -13,9 +13,10 @@ use std::sync::Mutex;
 
 use edm_core::Entry;
 use edm_desktop_base::boot::{self, Claimed, Wake};
+use edm_desktop_base::columns::{self, Column};
 use edm_desktop_base::desktop::Desktop;
 use edm_desktop_base::wakes::{self, Wakes};
-use edm_desktop_base::{columns, format, i18n, rows};
+use edm_desktop_base::{format, i18n, rows};
 use edm_shell::app::backend::Platform;
 use edm_shell::app::commands::{limited, Command};
 
@@ -240,8 +241,9 @@ pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
 /// Writes the status bar's words into `out` (up to `room` bytes) and returns the number of
 /// bytes needed, between tabs: how the downloads go, the free space, connections, theme,
 /// whether the side panel is open (1), its width, the speed limit in KB/s, whether the
-/// connections are chosen by themselves (1), the panel's shut groups, a bit each, and what a
-/// double click on a finished download does (`open`, `folder` or `properties`).
+/// connections are chosen by themselves (1), the panel's shut groups, a bit each, what a
+/// double click on a finished download does (`open`, `folder` or `properties`), the column the
+/// list is sorted by (its place in `Column::ALL`, empty for none) and whether it goes up (1).
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
@@ -262,8 +264,13 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
             .enumerate()
             .filter(|(_, group)| is_shut(&settings.shut_groups, group))
             .fold(0, |bits, (i, _)| bits | 1 << i);
+        let sort = columns::kept_sort(&settings);
+        let sorted_by = sort
+            .and_then(|(column, _)| Column::ALL.iter().position(|it| *it == column))
+            .map(|at| at.to_string())
+            .unwrap_or_default();
         let text = format!(
-            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}\t{}",
+            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}\t{}\t{sorted_by}\t{}",
             going_said(&edm_shell::app::rules::tally(&backend.snapshot().rows)),
             settings.downloads.connections,
             plain(&settings.general.theme),
@@ -272,6 +279,7 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
             settings.advanced.speed_limit,
             u8::from(settings.downloads.slices_auto),
             plain(&settings.general.double_click),
+            u8::from(sort.is_some_and(|(_, up)| up)),
         );
         hand_over(&text, out, room)
     });
@@ -539,7 +547,8 @@ pub extern "C" fn edm_window_settings_write(text: *const u8, len: usize) -> i32 
 /// Runs a command of the window's own: 1 stop all, 2 start and 3 stop a queue (`value` 1 is the
 /// recheck queue, else the main one), 4 open the side panel (1) or shut it (0), 5 its width,
 /// 6 shut or open its group `value`, 7 connections (0 is Auto), 8 the speed limiter (0 on or
-/// off, 1 low, 2 medium, 3 high, 4 full speed). Returns 0 for done, 1 for refused.
+/// off, 1 low, 2 medium, 3 high, 4 full speed), 9 a press on the header of the column `value`
+/// (its place in `Column::ALL`). Returns 0 for done, 1 for refused.
 #[no_mangle]
 pub extern "C" fn edm_window_run(what: u32, value: u32) -> i32 {
     let result = panic::catch_unwind(|| {
@@ -612,6 +621,16 @@ pub extern "C" fn edm_window_run(what: u32, value: u32) -> i32 {
                     Some(wanted) => settings = wanted,
                     None => return 1,
                 }
+            }
+            9 => {
+                let Some(column) = Column::ALL.get(value as usize) else {
+                    return 1;
+                };
+                backend.keep_look(|look| {
+                    let next = columns::next_sort(columns::kept_sort(look), *column);
+                    columns::keep_sort(look, next);
+                });
+                return 0;
             }
             _ => return 1,
         }

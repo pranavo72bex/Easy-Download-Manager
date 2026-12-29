@@ -37,6 +37,8 @@ pub enum Msg {
     PickDownload { id: u64 }
     /// A row's own button: pause, resume or try again.
     RowAction { id: u64 }
+    /// A column's header pressed: the engine sorts up, then down, then not at all.
+    SortBy { column: u64 }
     Resume
     Pause
     Delete
@@ -215,6 +217,9 @@ pub struct State {
     said_ticks: u64 = 0u64
     /// What a second press does on a finished row: open, folder or properties.
     double_click: str = "open"
+    /// The column the list is sorted by, numbered as the engine does, and whether it goes up.
+    sort_by: Option<u64> = Option.None
+    sort_up: bool = false
     /// The page of Options that is shown now (0 General … 6 Sign-ins).
     options_page: u64 = 0u64
     /// The theme's own word: system, light or dark.
@@ -693,6 +698,15 @@ priv fn cell(mut v: ui.View<Msg>, key: str, words: str, w: f32, st: ui.StyleId, 
     v.row(key, ui.Box { w: .Fixed(w), justify }) { mut v => v.text("words", words, st) }
 }
 
+/// A column's header: a press sorts by it, and an arrow says which way.
+priv fn heading(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, key: str, words: str, column: u64, w: ui.Sizing, st: ui.StyleId, justify: ui.Justify) {
+    let look = v.style(ui.Style { hover_bg: .Some(p.alternate) })
+    let arrow = if s.sort_by != Option.Some(column) { "" } else if s.sort_up { " ▲" } else { " ▼" }
+    v.row(key, ui.Box { w, h: .Fill, style: look, align: .Center, justify }) { mut v => v.text("words", "$words$arrow", st) }
+    v.on_click(Msg.SortBy { column })
+    v.describe_click_label("Sort by $words")
+}
+
 /// Status takes a third of the room the other columns leave, up to twice its least.
 priv fn status_width(room: f32) -> f32 {
     let columns = [edm.core.layout.Column.Name, .Size, .Status, .TimeLeft]
@@ -707,11 +721,11 @@ priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f3
     let status_w = status_width(room)
     let head = ink(mut v, p.muted, SMALL)
     v.row("header", ui.Box { h: .Fixed(edm.core.layout.HEADER_HEIGHT - 1.0), align: .Center, pad: ui.Insets { left: 12.0, right: 4.0 } }) { mut v =>
-        v.row("h-name", ui.Box {}) { mut v => v.text("words", "File name", head) }
-        cell(mut v, "h-size", "Size", size_w, head, .End)
+        heading(mut v, s, p, "h-name", "File name", 0u64, .Fill, head, .Start)
+        heading(mut v, s, p, "h-size", "Size", 2u64, .Fixed(size_w), head, .End)
         v.spacer("h-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
-        cell(mut v, "h-status", "Status", status_w, head)
-        cell(mut v, "h-time", "Time left", time_w, head, .End)
+        heading(mut v, s, p, "h-status", "Status", 3u64, .Fixed(status_w), head, .Start)
+        heading(mut v, s, p, "h-time", "Time left", 4u64, .Fixed(time_w), head, .End)
         v.spacer("h-action", .Fixed(edm.core.layout.ROW_ACTION + 8.0), .Fixed(1.0))
     }
     across(mut v, "header-line", p)
@@ -1095,6 +1109,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .SearchChanged { text } => s.search = text
         .OptionsSearchChanged { text } => s.options_search = text
         .PickDownload { id } => s.selected = .Some(id)
+        .SortBy { column } => s.pending.push(PendingOrder.Run { what: 9u32, value: column.to_u32() })
         .RowAction { id } => {
             for e in s.downloads {
                 if e.id != id { continue }
@@ -1488,6 +1503,10 @@ pub fn State.hear(mut s: State, line: str) {
     s.auto = parts[7] == "1"
     s.shut = std.num.parse_u64(parts[8]) ?? 0u64
     if parts.len() > 9u64 { s.double_click = parts[9].clone() }
+    if parts.len() > 11u64 {
+        s.sort_by = try std.num.parse_u64(parts[10])
+        s.sort_up = parts[11] == "1"
+    }
 }
 
 priv fn keep<T>(_v: T) {}

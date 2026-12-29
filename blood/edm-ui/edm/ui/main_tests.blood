@@ -801,3 +801,15 @@ test "a question shut on its way stays shut, and Enter keeps what is there" {
     assert s.asking is .None
     assert s.pending.is_empty()
 }
+
+test "a press on a header sorts by it" {
+    let s = sample()
+    click(mut s, 900.0, 600.0, 200.0, 152.0)
+    assert s.pending.pop()? == edm.ui.PendingOrder.Run { what: 9u32, value: 0u32 }
+    click(mut s, 900.0, 600.0, 840.0, 152.0)
+    assert s.pending.pop()? == edm.ui.PendingOrder.Run { what: 9u32, value: 4u32 }
+    s.hear("Nothing downloading\t5 GB\t32\tdark\t1\t300\t1024\t0\t2\topen\t4\t1")
+    assert s.sort_by == Option.Some(4u64) && s.sort_up
+    s.hear("Nothing downloading\t5 GB\t32\tdark\t1\t300\t1024\t0\t2\topen\t\t0")
+    assert s.sort_by is .None
+}

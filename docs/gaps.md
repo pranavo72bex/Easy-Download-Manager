@@ -514,8 +514,8 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   - Done when: as task 22.
 
 - [ ] **29. The list.** One a commit. Read GPUI's `window/` first.
-  - [ ] 29.1 Sort by clicking a header (`view/columns.rs` in `crates/edm-desktop-base/src/`).
-  - [ ] 29.2 Choose several rows: Shift, Command, select all (`view/selection.rs`, same folder).
+  - [ ] 29.2 Choose several rows: Shift, Command, select all (`view/selection.rs` in
+    `crates/edm-desktop-base/src/`).
   - [ ] 29.3 The toolbar and the row menu act on all chosen rows.
   - [ ] 29.4 A person's own categories and queues in the side panel.
   - [ ] 29.5 Torrents and Grabber projects in the side panel.

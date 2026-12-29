@@ -781,3 +781,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
   settings through `edm_window_hours_read` and `edm_window_hours_write`. A refused Save keeps the window open and says
   why beside the buttons; Save does nothing before the saved answers are read; Cancel keeps the old ones. Start now and
   Stop act on the main queue. Queues' own hours are kept but not shown (`docs/gaps.md`, 28.1). `blood test` 459 passed.
+- 2026-12-29, Blood window: a press on a column's header sorts by it, up, then down, then not at all, kept in the same
+  setting as the Rust window's (`edm_window_run` 9). `blood test` 460 passed.
