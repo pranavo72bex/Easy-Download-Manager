@@ -3,7 +3,7 @@ You are migrating the Easy Download Manager (EDM) repository from Rust to the Bl
 GOAL
 Keep the exact same UI, user behavior, performance characteristics, and features across Windows, macOS, Linux, and Android, while incrementally migrating the implementation from Rust to Blood.
 
-Ref : Ref : https://github.com/anomalyco/bloodshot
+Ref : https://github.com/anomalyco/bloodshot
 
 CONSTRAINTS & GROUND RULES
 1. Read the actual repository files first (Cargo.toml, crates/*, shared/*, docs/*, bench/*, extension/*, packaging/*). Do not guess crate names, file paths, or APIs.
@@ -113,10 +113,10 @@ This is already in place. For later rules, add one line to `saved_answer`:
 
 | The rule answers | Write |
 | --- | --- |
-| yes or no | `34u32 => yes(edm.core.x.f(a))` |
-| a text | `34u32 => Option.Some(edm.core.x.f(a))` |
-| a text or nothing | `34u32 => edm.core.x.f(a)` |
-| a number | `34u32 => Option.Some("${edm.core.x.f(a)}")` |
+| yes or no | `39u32 => yes(edm.core.x.f(a))` |
+| a text | `39u32 => Option.Some(edm.core.x.f(a))` |
+| a text or nothing | `39u32 => edm.core.x.f(a)` |
+| a number | `39u32 => Option.Some("${edm.core.x.f(a)}")` |
 
 **Step 3. CALLER.** Add the name at the **end** of `enum Rule`. The place in the
 list is the number, so never add it in the middle:
@@ -185,6 +185,9 @@ text (JSON, a number, an address), also add 5 to 10 such texts to the `LINES`
 list, good and broken ones.
 
 **Step 6.** Run the checks in section 7.
+
+The code shown in steps 2 to 5 is how task 1 looked when it was added. Later rules have
+changed those places since, so open the file and add to what is there now.
 
 ### 5. Recipe B: a rule that takes only numbers
 
@@ -285,6 +288,8 @@ Rust to Blood, the parts that go wrong most:
 | `static` that changes | not possible: leave that rule in Rust |
 
 - Never cut a text in the middle of a letter such as `é`; Blood stops the program.
+  Ask first: `if !s.is_char_boundary(n) { return Option.None }`. Rust's `s.get(..n)?`
+  needs this line in Blood.
 - `if` / `else` that gives an `Option` needs its type written:
   `let x: Option<str> = if ... { ... } else { Option.None }`.
 - To learn more: `blood guide <topic>`, and the files in
@@ -304,7 +309,8 @@ The first four need Rust's address reader and the last needs its JSON reader.
 
 ### 7. Checks (after every task)
 
-Run all of them. Every one must pass before you commit.
+Task 10 needs only the first line, and Part 5 has its own checks, written there. For any
+other change to `edm-core`, run all of them. Every one must pass before you commit.
 
 ```sh
 (cd blood/edm-core && blood check | tail -n 2 && blood lint | tail -n 2 && blood test | tail -n 2)
@@ -354,6 +360,13 @@ write "human-QA not run" in the commit message.
 ### 9. Task list
 
 Open tasks only, in order; finished ones are deleted, so numbers are missing.
+`[ ]` is not started, `[~]` is partly done and still has work in it. The order to work in:
+
+1. Task 10, its five steps.
+2. Tasks 19 to 31, in number order.
+
+Tasks 13 and 17 are not worked on by themselves: what is left of 13 is done in task 30,
+and 17 is the sum of tasks 19 to 31. They stay for what they explain.
 
 **Part 3. Write new rules in Blood only**
 
@@ -361,11 +374,73 @@ These live in crates below `edm-core`, which have no way to call Blood yet. Do
 recipe C only, and **do not** connect them. Only the Blood line of section 7 is
 needed.
 
-- [~] **Task 10.** `timestamp`, then `plain`, then `iso639_2`, then `parse_vtt` in
-  `crates/edm-media/src/subtitles.rs` → `stream/subtitles.blood`. One commit each.
-  (Written so far as `stream/{timestamp,plain,iso639_2,parse_vtt}.blood`. Not done:
-  `parse_vtt` is a stub returning an empty list, and none of the four has
-  a `_tests.blood`.)
+- [~] **Task 10.** Subtitle rules. The Rust is `crates/edm-media/src/subtitles.rs`; the
+  Blood is four files in `blood/edm-core/stream/`: `timestamp.blood`, `plain.blood`,
+  `iso639_2.blood`, `parse_vtt.blood`. None has a test file. Do these steps in order, one
+  commit each, and delete a step when it is done:
+
+  1. **`timestamp.blood` has two bugs. Fix them.** Both were seen to fail on 2026-12-29.
+     - It looks for `.` first and `,` second. Rust cuts at whichever comes **first in the
+       text**. `"00:01,500.7"` must give `1500`; Blood gives nothing.
+     - `"00:01.12é"` must give nothing; Blood stops the program.
+
+     This fix was tried in a copy and passed. Replace `find_char` with:
+
+     ```blood
+     priv fn first_mark(s: str) -> Option<u64> {
+         for i in 0..s.len() {
+             if s.byte(i) == 46 || s.byte(i) == 44 {
+                 return Option.Some(i)
+             }
+         }
+         Option.None
+     }
+     ```
+
+     In `timestamp`, replace everything from `let dot =` to the end of `let sep = ...`
+     with `let sep = first_mark(trimmed) ?? return Option.None`, and just above
+     `let millis = match` add:
+
+     ```blood
+         if !millis_str.is_char_boundary(millis_len) {
+             return Option.None
+         }
+     ```
+
+  2. **Write `timestamp_tests.blood`.** Copy the Rust test
+     `a_time_too_big_to_count_is_not_a_time`, and add:
+
+     | Text | Answer |
+     | --- | --- |
+     | `01:02:03.004` | `3723004` |
+     | `00:01,500.7` | `1500` |
+     | `00:01,5.7` | nothing |
+     | `00:01.12é` | nothing |
+     | `00:+1.5` | `1005` |
+     | `18446744073709551615:00.000` | nothing |
+
+  3. **Write `plain_tests.blood`.** The rule reads the same as Rust. Test at least
+     `Hello <i>there</i> &amp;lt; é`, which gives `Hello there &lt; é` (`&amp;` is
+     changed last, so `&lt;` stays), a lone `>`, and a `<` that is never closed.
+  4. **Write `iso639_2_tests.blood`.** Its 48 codes are the same as Rust's. Copy the Rust test
+     `languages_are_named_as_containers_name_them`.
+  5. **Write `parse_vtt.blood`** (today it always returns an empty list) and
+     `parse_vtt_tests.blood`. Do what Rust does, in this order:
+     1. Take every U+FEFF off the front, then change `\r\n` to `\n`.
+     2. Cut the text at each empty line (`\n\n`). For each block:
+     3. Pass over blank lines at its start. No line left: next block.
+     4. If the first line has no `-->`, take the next line instead. If that one has no
+        `-->` either, or there is none: next block.
+     5. Cut the line at the first `-->`. The start is the left side. The end is the
+        first word of the right side (settings may follow it).
+     6. Read both with `edm.core.timestamp.timestamp`. If one gives nothing: next block.
+     7. The text is the rest of the lines joined with `\n`, tags kept. If the end is not after
+        the start, or the text is blank: next block.
+     8. At the end, sort by start with `sort_by_key`. Two cues with the same start must keep
+        their order: test it.
+
+     Copy the Rust test `a_webvtt_file_is_read_into_cues`. Then test that an empty text,
+     `-->`, `é-->é`, a text of only `\n`, and a text that starts with two U+FEFF never stop the program.
 
 **Part 4. Join the Blood window to the real engine**
 
@@ -384,7 +459,10 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
   Return 0 for started, 1 for "another EDM runs", 2 for failed. Wrap the body of
   every exported function in `std::panic::catch_unwind`: a Rust panic must never
   reach Blood. Done when a test opens and closes it twice in an empty home.
-  (Not done: the clipboard and notifications in `src/services.rs` do nothing.)
+  (Open and close are done and tested. Not done, in `crates/edm-window-abi/src/services.rs`:
+  reading the clipboard (`clipboard()` always answers `None`) and notifications (`say()` is
+  empty). Copying **to** the clipboard works. GPUI's `say` is at the end of
+  `platform/services.rs` and uses `platform/notify.rs`.)
 
 - [~] **Task 17.** Make the Blood window look and work as the GPUI one. Done so far:
   the main window, the toolbar's and the limiter's menus, the side panel, and
@@ -398,6 +476,9 @@ Never test with your own downloads: set `EDM_HOME` to a new empty folder.
 
 One task, one commit, in this order. The maintainer's rule: it must look **and work**
 exactly like the GPUI window. A button that is drawn but does nothing is not done.
+
+Short paths in the tasks: `window/`, `dialogs/` and `options/` are in
+`crates/edm-gpui/src/`, and `edm-desktop-base/` is in `crates/`.
 
 How to do any of them:
 
@@ -436,7 +517,8 @@ put the source back.
 
 Blood facts that cost time: `match` has no ranges; there is no `panic`, so in a test
 write `else { assert false; return }`; a parameter that is kept needs `move`;
-`Cmds.items` is private, use `cmds.pop()`; a key binding must be inside the overlay it
+`Cmds.items` is private, use `cmds.pop()`; the loop reaches an open window with
+`Runner.with_window(id, |mut w| ...)`; a key binding must be inside the overlay it
 belongs to; `blood show <full name>` prints any library definition, `ui.app.*` too.
 
 - [ ] **Task 19. Small differences in Properties** (`dialogs/properties.rs`): the eye button
@@ -447,9 +529,17 @@ belongs to; `blood show <full name>` prints any library definition, `ui.app.*` t
   text cannot be selected, and the password field has no Undo.
 - [ ] **Task 20. Right-click menu of a row.** Groups and order: `ROW` in
   `window/reach.rs`; words: `window/rowmenu.rs`; what applies:
-  `edm_shell::app::commands::applies`. An item that does not apply is greyed, a group with
-  nothing to offer is left out, and "Delete file after" is added when there is a file.
-  Properties is its last item. First check that a right press reaches Blood (`.Down
+  `edm_shell::app::commands::applies`. The groups, with a line between them:
+  1. Open file, Open with, Preview, Open folder, Move/Rename, Redownload
+  2. Download now, Stop download, Update link, Copy link, Copy magnet, Announce again,
+     Add trackers, Copy details, Remove, Delete file
+  3. Move to queue, Remove from queue, Move up, Move down
+  4. Properties
+  5. "Delete file after", a menu of its own, only when a chosen download has its file; its
+     times are `delete_after_times()` in `edm-desktop-base/src/view/file_info.rs`
+
+  These names say which command it is: take the exact words from `rowmenu.rs`. An item that does
+  not apply is greyed; a group in which no item applies is left out. First check that a right press reaches Blood (`.Down
   { button, .. }`, `button is .Right`). It opens at the pointer and stays on screen.
 - [ ] **Task 21. Options: the page list and saving.** GPUI's pages, in order: General,
   Browser, Folders, Downloads, Advanced, Connectors, Sign-ins (`TABS` in
@@ -472,15 +562,22 @@ belongs to; `blood show <full name>` prints any library definition, `ui.app.*` t
   answers (`dialogs/scheduler.rs`); today they are only remembered. Draw the limiter's
   settings window (`dialogs/limiter.rs`); its menu item is greyed today. Nothing opens
   Scheduler or About: GPUI keeps them in the macOS menu bar (`window/menus.rs`), which
-  Blood does not have. Find out whether Blood can make a menu bar; if not, ask the
-  maintainer where they should go.
+  Blood does not have. No menu-bar call was found in Blood 0.0.25's `ui`
+  library, so ask the maintainer where they should go before drawing a way in. The choices
+  are already written: `Pick.Menu` in `sheets.blood` lists Options, Scheduler and About, but no
+  button opens it.
 - [ ] **Task 29. The list.** Sorting by a header; choosing several rows (Shift, Command,
   select all) and acting on them; a person's own categories and queues in the side
   panel; Torrents and Grabber projects; "+1 message" beside the notice; the empty list's
   "Drop a link…" line; the address field's focus ring.
 - [ ] **Task 30. The window itself.** Remember its place and size (`window.json`); follow
-  the system's light or dark (it draws dark today); the 13 languages besides English;
-  clipboard and notifications (task 13).
+  the system's light or dark (it draws dark today); the 15 languages besides English
+  (`assets/i18n/`, read by
+  `edm-desktop-base/src/view/i18n.rs`); reading the clipboard, and notifications
+  (task 13). Blood calls to use, all of `ui.Window`: `panel_origin` and `set_panel_origin`
+  for the place (they answer nothing or `false` where the system cannot do it; not tried on
+  this window yet) and `set_theme` for light and dark. `ui.app.WindowSpec` has no field
+  for the place.
 - [ ] **Task 31. Last checks before any switch.** Light theme and phone width beside GPUI,
   real clicks and typing by a person, `scripts/human-qa.py`, memory and speed beside GPUI.
   None of these has been run on the Blood window. The other dialogs of GPUI's
@@ -490,9 +587,16 @@ belongs to; `blood show <full name>` prints any library definition, `ui.app.*` t
 One difference to accept or ask about: the toolbar's and the limiter's menus are drawn
 inside the window, and GPUI's are the system's own.
 
-`cargo xtask layers` fails on `crates/edm-core/src/dash.rs` (834 lines, limit 800)
-and `crates/edm-core/src/blood_parity.rs` (two functions over 150 lines, and
-`EDM_BLOOD_ABI` read directly and not listed in `edm_core::env::SWITCHES`).
+`cargo xtask layers` fails today, before you change anything. It is not in the checks above;
+add nothing new to this list:
+
+- `edm-window-abi` uses `arboard`, which `tooling/xtask/src/layers.rs` counts as a window
+  toolkit.
+- `crates/edm-core/src/dash.rs` is 834 lines; the limit is 800.
+- `crates/edm-core/src/blood_parity.rs`: `blood_answers_as_rust_does` is 175 lines and
+  `stream_rules_agree` is 232; the limit is 150.
+- The same file reads `EDM_BLOOD_ABI` directly, and it is not listed in
+  `edm_core::env::SWITCHES`.
 
 ### 10. Do not start these: they are blocked
 
@@ -510,9 +614,10 @@ When Blood gets a new version, run section 2 again before anything else.
 
 ```text
 Read AGENTS.md, then "Step-by-step guide" in docs/gaps.md.
-Do the first task in section 9 marked [ ], and only that one.
+Section 9 says the order of work. Do the first task there that is not done, and only that
+one. For task 10, do only its first step that is left.
 Obey the seven rules in section 1. Open each file before you edit it.
-Run every check in section 7 and show me the last lines of each.
+Run the checks for that task (section 7 says which) and show me the last lines of each.
 If a check fails, use the table in section 7. Do not edit Rust tests.
 When all pass, do section 8 and stop.
 ```
@@ -523,7 +628,8 @@ Legend: `[~]` wrapped behind the C ABI or partly ported; `[ ]` not started.
 Finished rows are deleted; `docs/blood-migration.md` says what Blood does today.
 
 How to work: follow the step-by-step guide above; its task list says what is
-next. The lists below are what is still open. Keep file I/O, sockets,
+next. **The lists below are not tasks.** They say what is still open; start a row only when
+the maintainer adds it to the task list. Keep file I/O, sockets,
 subprocesses and platform calls in Rust (or behind the ABI) until Phase 3.
 
 ### Phase 1 and 2 — Core engine (blood/edm-core)
@@ -533,16 +639,26 @@ subprocesses and platform calls in Rust (or behind the ABI) until Phase 3.
   `motw.zone_text`, `saved.format_of`
 - [~] Rules written and tested in Blood that Rust does not call yet: `quota.rs`,
   `progress.rs`, `sound_language.rs`, the disk governor (`download/ranged/disk.rs`),
-  the seam rules (`download/ranged/attempt.rs`, `download/assemble/seams.rs`)
+  the seam rules (`download/ranged/attempt.rs`, `download/assemble/seams.rs`), and parts of:
+  `paths.blood` (all), `hex.blood` (all), `manifest.blood` (`is_inside`, `is_id`),
+  `headers.blood` (`headers_from_text`, `headers_as_text`), `lookalike.blood` (all but
+  `written_host`), `plan_record.blood` (`covers_once`), `checksum.blood` (`strength`,
+  `listed_for`), `metalink.blood` (`usable`, `hash_from`, `strongest`), `naming.blood`
+  (`choose`), `probe.blood` (`last_path_segment`), most of `queue.blood`, and some of
+  `dash.blood` and `stream.blood`. What Rust does call is every `pub(crate) fn` in
+  `crates/edm-core/src/blood.rs`: look there before you wire a rule
 
 ### Phase 2 remaining — pure ports, one loop each
+
+A name after `->` is where the rule should go. Many of these files do not exist yet: only
+`queue`, `lookalike`, `clicknload` and `ftp` do. Look in `blood/edm-core/` first.
 
 - [~] Queue helpers: `Id`, `Entry`, `Hold`, `AddOptions`, `Connection`,
   queue names, show/edit/adopt/forget/recheck/list/persist/query/slots/waits
   -> `queue.blood` + `queue_tests.blood`; Rust `queue.rs`,
   `queue/{actions,adopt,edit,files,forget,inspect,journal,list,persist,query,queues,rare,recheck,settings,slots,waits}.rs`
-  (the runner and network calls stay in Blood `queue.blood`, ported and tested;
-   the queue runner and network calls stay in Rust until Phase 3)
+  (only rules that need no files, clock or network are in `queue.blood`; the queue runner
+   and network calls stay in Rust until Phase 3)
 - [~] Queue waits and timing rules -> `queue_waits.blood`; Rust
   `queue/waits.rs`, `queue/slots.rs`
   (builds on ported `queue.blood` types `Hold`/`Slots`/`State`; timing + clock
@@ -618,9 +734,8 @@ subprocesses and platform calls in Rust (or behind the ABI) until Phase 3.
 
 ## Phase 2 — completion boundary
 
-All Phase 2 pure rules that are portable without file I/O, network sockets,
-mutable globals (`static`) or crypto are ported to Blood and verified
-(`blood test`/`check`/`lint` clean). The remaining
+The Phase 2 rules in `blood/edm-core` pass `blood test`, `check` and `lint` (2026-12-29),
+but not all of them are finished: see task 10 and the two rows under "Phase 1 and 2". The remaining
 Phase 2 items are marked `[~]`: their pure logic can be ported, but file I/O,
 sockets, platform calls, crypto (SHA-256/AES/base64/IDNA) and `static` globals
 stay in Rust behind the C ABI until Phase 3.
@@ -683,12 +798,12 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
   Phase 5 switch; needs human-qa run in a visible window after the change)
 - [~] Blood dialogs: Add URL and Properties work; Scheduler, Options (General page)
   and About are drawn, answers in memory only; what is left is tasks 19 to 31
-- [~] All 14 languages / localization strings in Blood (blocked on the
+- [~] All 16 languages (English and 15 more) / localization strings in Blood (blocked on the
   dialog/UI wire-up)
 - [~] Blood menus, sheets, drawers and animations (blocked on the GPUI wire-up)
 - [~] Android card layout: cards, filter pills, bottom sheet, Add Link button,
   share-intent receiver, background download (blocked on Android bridge work)
-- [ ] Screenshot and layout-metric comparison against `behaviour-baseline/`
+- [ ] Screenshot and layout-metric comparison against `docs/behaviour-baseline/`
   before switching the default UI (human-QA gate, run only before switch)
 
 ### Parity, verification and packaging gates
@@ -699,7 +814,8 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
   connections `0`, `1`, `8`, `64`, `1000`)
 - [ ] `bench/compare.mjs` reports no WORSE row against the frozen baseline
 - [ ] `bench/against-last.mjs` within run spread; memory stays under the
-  18.2 MB working-set limit; idle scenario passes
+  18.2 MB working-set limit (no file in `bench/` names this limit: ask the maintainer
+  before failing or passing a build on it); idle scenario passes
 - [ ] Fuzz tests (`fuzz/`) and SHA-256 integrity checks pass
 - [ ] Pause/resume, crash/resume ledger and proxy/auth tests pass
 - [ ] Human-QA report (`python3 scripts/human-qa.py`) after each `crates/`,
@@ -709,7 +825,13 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 
 ## Deletion roadmap (Rust -> Blood, one module at a time)
 
+**BLOCKED. Do not start any line of this list.** Rule 2 of the guide says never delete the
+Rust version, and section 10 says what this waits for: Blood must first build for every
+system EDM ships on, and the `blood` feature must be on by default. The maintainer
+says when that is so.
+
 `[ ]`: the Rust module is still there.
+Only the rules named can go; the rest of each file (files, clock, network) stays in Rust.
 Deletion rule: a Rust module is deleted only after (a) its Blood pure logic passes
 `blood test`/`check`/`lint`, (b) its FFI exports are added to `abi.blood` and a
 header is generated, (c) every Rust call site is switched to the FFI call, and
@@ -719,9 +841,12 @@ any step fails.
 Order (simplest pure modules first):
 1. [ ] `webdav` (`is_webdav`, `as_web`) — string only, no platform I/O.
 2. [ ] `motw` (`zone_text`, `quarantine_text`) — string only; `mark` stays in Rust.
-3. [ ] `metalink` (`is_metalink`, `local_name`, `rank_of`, `usable`, `hash_from`, `strongest`).
-4. [ ] `saved` (`is_object`, `format_of`) — numbers only.
-5. [ ] `family` (`same_family`, `same_path`).
+   `zone_text` differs from Rust (section 6): not before that is fixed.
+3. [ ] `metalink` (`is_metalink`, `local_name`, `rank_from`, `usable`, `hash_from`, `strongest`).
+4. [ ] `saved` (`is_object`, `format_of`). `format_of` differs from Rust (section 6):
+   not before that is fixed.
+5. [ ] `family` (`same_family`, `same_path`), Rust `queue/family.rs`. Both differ from Rust
+   (section 6): not before that is fixed.
 6. [ ] `paths` (`journal`, `secrets`, `quota`, `recheck_at`, `unreadable`) — strings only.
 7. [ ] `sound_language` (`normalize`, `wanted`, `speaks`) — needs mutable global handling.
 8. [ ] `disguise` (`program_in`, `disguised`) — needs file-head read in Rust.
@@ -729,14 +854,17 @@ Order (simplest pure modules first):
 10. [ ] `naming` (`is_meaningless`, `title_name`, `choose`, `last_path_segment`).
 11. [ ] `probe` (`mime_essence`, `reserved_on_windows`, `last_path_segment`) — `sanitize`/`decode` stay in Rust.
 12. [ ] `category` (`classify`, `by_name`, `Custom`, `one_folder`, `portable_folder`, `host_of`).
+    `host_of` differs from Rust (section 6): not before that is fixed.
 13. [ ] `retry` (`backoff`, `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS`).
 14. [ ] `schedule` (`Schedule`, `is_time`, `minutes`, `open_at`, `open_now`, ...).
 15. [ ] `quota` (`Allowance`, `Meter`, `STALE_AHEAD_MS`).
 16. [ ] `progress` (`Progress`, `Meter`, `WEIGHT`, `fraction`).
 17. [ ] `plan` (`Segment`, `slices_for`, `plan`, `ranges`, `pieces`).
-18. [ ] `state` (`State`, transitions).
-19. [ ] `seam` (`Join`, `Resume`, `Answer`, `Look`, `check_span`, ...).
-20. [ ] `ledger` (`WIDTH`, `encode`, `decode`, `put`, `read_ledger`, ...).
+18. [ ] `state` (`State`, transitions). There is no `state.rs`: it is in Rust `queue.rs`.
+19. [ ] `seam` (`Join`, `Resume`, `Answer`, `Look`, `check_span`, ...). There is no `seam.rs`: it is in Rust
+    `download/ranged/attempt.rs` and `download/assemble/seams.rs`.
+20. [ ] `ledger` (`WIDTH`, `encode`, `decode`, `put`, `read_ledger`, ...). There is no `ledger.rs`: it is in Rust
+    `download/files.rs`.
 
 Waiting on Phase 3 (the TLS and proxy decision, static globals):
 - queue runner, scheduler runtime, FTP/Torrent/Video engines, net, media, JS.
