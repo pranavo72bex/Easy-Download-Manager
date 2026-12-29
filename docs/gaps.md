@@ -539,7 +539,6 @@ input it allows. So a Blood property test does **not** replace a Kani proof: kee
 
   | Blood rule | What must always be true | Rust test to copy the idea from |
   | --- | --- | --- |
-  | `stream/parse_vtt.blood` | every cue ends after it starts | the `proptest!` in `crates/edm-media/src/subtitles.rs` |
   | every other rule in `blood/edm-core` | the "any text at all" test | none: write it |
 
   Then the same against Rust: in `blood_parity.rs`, compare the rule on the inputs that

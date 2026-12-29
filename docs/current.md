@@ -628,6 +628,12 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 9: `stream/parse_vtt.blood`): added
+  `stream/parse_vtt_prop_tests.blood`: every returned cue ends after it starts
+  (400 randomized texts) and a backwards cue is never returned, porting the
+  `proptest!` idea from `crates/edm-media/src/subtitles.rs`. Dropping the
+  end-after-start skip falsified it and the revert passes. `blood test` 285
+  passed, `blood check` ok, `blood lint` 0 findings. Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34, row 8: `queue/quota.blood`): added
   `queue/quota_prop_tests.blood`: rolling a meter either leaves it unchanged or
   resets it (`began_ms` none, `used` 0) at period end — porting `verify_meter_roll`
