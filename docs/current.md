@@ -615,3 +615,8 @@ files. It does not:
   start with equal starts keeping their order). Blood only; no connection to
   Rust yet. `blood test` (265 passed), `blood check` (ok), `blood lint`
   (0 findings).
+- 2026-12-29, Blood migration (task 32): added the `verify` package as a test
+  dependency of `blood/edm-core` (`test_deps: [Dep { name: "verify",
+  source: .Blood }]` in `package.blood`, locked into `blood/package.lock`);
+  `blood test` 265 passed, `blood check` ok, `blood lint` 0 findings, and
+  `blood/edm-ui` still checks. Blood only; no Rust change.

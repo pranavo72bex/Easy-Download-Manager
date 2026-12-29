@@ -533,17 +533,6 @@ Blood's own package `verify` does both. `blood guide testing` explains it.
 A property test tries many inputs, not all of them. Kani proves the Rust rule for every
 input it allows. So a Blood property test does **not** replace a Kani proof: keep both.
 
-- [ ] **Task 32. Add `verify`.** Tried in a copy: the library and the window still build.
-  1. In `blood/edm-core/package.blood`, add this line after the `ffi:` line:
-
-     ```blood
-     test_deps: [Dep { name: "verify", source: .Blood }]
-     ```
-
-  2. `(cd blood/edm-core && blood pkg lock)`. It needs the internet once.
-     `blood/package.lock` changes: commit it too.
-  3. Run section 7, then `(cd blood/edm-ui && blood check)`.
-
 - [ ] **Task 33. The first property tests.** After task 32. Make the two
   files below; both passed in a copy.
 

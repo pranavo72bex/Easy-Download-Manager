@@ -2,4 +2,5 @@ Package {
     name: "edm_core"
     version: "0.1.0"
     ffi: Ffi { symbols: ["*"] }
+    test_deps: [Dep { name: "verify", source: .Blood }]
 }
