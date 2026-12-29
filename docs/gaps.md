@@ -44,7 +44,7 @@ Run everything from the repository's top folder.
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
 export CARGO_TARGET_DIR="$HOME/.cache/cargo-target"
-git status --short        # must print nothing (two .blood files? see 23.1)
+git status --short        # must print nothing
 df -h .                   # needs about 5 GB free
 (cd blood/edm-core && blood test | tail -n 2)   # must say failed=0
 ./scripts/blood-parity.sh | tail -n 3           # must say "test result: ok"
@@ -449,39 +449,6 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
 `"$text name"` puts a **space** before `name`, write `"${text}name"`;
 `blood show <full name>` prints any library definition, `ui.app.*` too.
 
-- [ ] **23.1 Folders: the first switch.** `folders_categorize` ("Sort finished files into
-  folders by category") was begun and **left broken, not committed** on 2026-12-29: `git diff`
-  shows it in MAIN and SHEETS. It has Recipe D's steps 1, 2, 5 and 6; `blood check` says
-  `no arm matches FoldersCategorize` because step 3 is missing. If your `git status` shows those
-  two files, finish the switch with Recipe D (Rust: `settings.folders.categorize`; name on both
-  sides: `categorize`). If it does not, start it from step 1.
-  - Do this first: while those two files are broken, nothing else can be checked. If they are clean,
-    do 21.1 to 21.3 before it.
-  - Done when: `blood check` says `ok` and the switch passes Recipe D's step 10.
-- [ ] **21.1 Settings are not saved: a space before each name.** Tasks 22 to 28 need it.
-  In MAIN, `State.settings_text` writes `"$text menu_bar\t1\n"`. That gives ` menu_bar`, with a space, and BRIDGE looks for `menu_bar`, so it skips every line.
-  1. In `settings_text`, change every `"$text name` to `"${text}name`.
-  2. In UI TEST add:
-
-     ```blood
-     test "no space stands before a setting's name" {
-         let s = edm.ui.State {}
-         let text = s.settings_text()
-         assert !text.starts_with(" ")
-         assert !text.contains("\n ")
-     }
-     ```
-  - Done when: this test passes (it fails on `8dfee241`).
-- [ ] **21.2 Do not lose the "system" theme.** Rust's theme is `system`, `light` or `dark`
-  (`crates/edm-shell/src/settings/pages.rs`). The window keeps only `light: bool`, so with 21.1
-  done, any click would write `dark` over `system`. Keep the theme's own word in `State`, as
-  `double_click` is kept, and write that word back.
-  - Done when: a UI TEST hears `theme<TAB>system`, flips Show menu bar, and `settings_text` still
-    says `system`.
-- [ ] **21.3 Prove that saving works.** In BRIDGE TEST, inside the one test there, after
-  `edm_window_open()`: write `menu_bar<TAB>0` with `edm_window_settings_write`, read with
-  `edm_window_settings_read`, and look for `menu_bar<TAB>0`.
-  - Done when: it passes, and fails if you put a space before `menu_bar`.
 - [ ] **21.4 The rest of General.** GPUI: `options/pages/general.rs`. Compare it with the page
   `s.options_page == 0u64` in SHEETS, line by line. Add what is missing, one control a commit
   (Recipe D). The accent is remembered but never written: find what GPUI saves for it.
@@ -585,7 +552,7 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
     `platform/services.rs` and uses `platform/notify.rs`.
   - [ ] 30.3 Remember the place and size (`window.json`): `ui.Window.panel_origin` and
     `set_panel_origin`. They answer nothing or `false` where the system cannot; not tried here yet.
-  - [ ] 30.4 Follow the system's light or dark: `ui.Window.set_theme`. After 21.2.
+  - [ ] 30.4 Follow the system's light or dark: `ui.Window.set_theme`. `State.theme` keeps the word.
   - [ ] 30.5 The 15 languages besides English: `assets/i18n/`, read by
     `crates/edm-desktop-base/src/view/i18n.rs`.
   - Asking again for an open sheet cannot bring its window to the front: Blood 0.0.25 has no call

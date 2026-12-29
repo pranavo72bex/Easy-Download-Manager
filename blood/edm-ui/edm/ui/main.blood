@@ -180,6 +180,8 @@ pub struct State {
     double_click: str = "open"
     /// The page of Options that is shown now (0 General … 6 Sign-ins).
     options_page: u64 = 0u64
+    /// The theme's own word: system, light or dark.
+    theme: str = "system"
     /// Whether the settings have been read from the bridge for the open Options sheet.
     settings_loaded: bool = false
     /// What is typed in the Options 'Find a setting' box.
@@ -196,6 +198,8 @@ pub struct State {
     browser_video_panel: bool = true
     /// Options › Browser: sign-in everywhere.
     browser_sign_in_everywhere: bool = false
+    /// Options › Folders: sort into folders by category.
+    folders_categorize: bool = true
 }
 
 /// The workspace's version, as `crates/edm-gpui/Cargo.toml` has it.
@@ -1386,11 +1390,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         }
         .Flip { which } => {
             s.flip(which)
-            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere || which is .FoldersCategorize { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         }
         .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         .RestorePrefs => {
             s.prefs = Prefs {}
+            s.theme = "system"
             s.light = false
             s.pending.push(PendingOrder.Settings { text: s.settings_text() })
         }
@@ -1553,27 +1558,28 @@ pub fn main() -> u8 {
 /// Builds the settings text the bridge writes, from what is held in memory.
 pub fn State.settings_text(s: State) -> str {
     let text = ""
-    let text = if s.prefs.menu_bar { "$text menu_bar\t1\n" } else { "$text menu_bar\t0\n" }
-    let text = if s.prefs.at_sign_in { "$text start_on_login\t1\n" } else { "$text start_on_login\t0\n" }
-    let text = "$text theme\t${if s.light { "light" } else { "dark" }}\n"
-    let text = "$text double_click\t${s.double_click}\n"
+    let text = if s.prefs.menu_bar { "${text}menu_bar\t1\n" } else { "${text}menu_bar\t0\n" }
+    let text = if s.prefs.at_sign_in { "${text}start_on_login\t1\n" } else { "${text}start_on_login\t0\n" }
+    let text = "${text}theme\t${s.theme}\n"
+    let text = "${text}double_click\t${s.double_click}\n"
     let on_close = match s.prefs.on_close {
         0u64 => "ask"
         1u64 => "tray"
         _ => "exit"
     }
-    let text = "$text on_close\t$on_close\n"
+    let text = "${text}on_close\t$on_close\n"
     let duplicate = match s.prefs.duplicate {
         0u64 => "show"
         1u64 => "again"
         _ => "replace"
     }
-    let text = "$text duplicate\t$duplicate\n"
-    let text = if s.browser_click_n_load { "$text click_n_load\t1\n" } else { "$text click_n_load\t0\n" }
-    let text = if s.browser_from_phone { "$text from_phone\t1\n" } else { "$text from_phone\t0\n" }
-    let text = if s.browser_catch_enabled { "$text catch_enabled\t1\n" } else { "$text catch_enabled\t0\n" }
-    let text = if s.browser_video_panel { "$text video_panel\t1\n" } else { "$text video_panel\t0\n" }
-    let text = if s.browser_sign_in_everywhere { "$text sign_in_everywhere\t1\n" } else { "$text sign_in_everywhere\t0\n" }
+    let text = "${text}duplicate\t$duplicate\n"
+    let text = if s.browser_click_n_load { "${text}click_n_load\t1\n" } else { "${text}click_n_load\t0\n" }
+    let text = if s.browser_from_phone { "${text}from_phone\t1\n" } else { "${text}from_phone\t0\n" }
+    let text = if s.browser_catch_enabled { "${text}catch_enabled\t1\n" } else { "${text}catch_enabled\t0\n" }
+    let text = if s.browser_video_panel { "${text}video_panel\t1\n" } else { "${text}video_panel\t0\n" }
+    let text = if s.browser_sign_in_everywhere { "${text}sign_in_everywhere\t1\n" } else { "${text}sign_in_everywhere\t0\n" }
+    let text = if s.folders_categorize { "${text}categorize\t1\n" } else { "${text}categorize\t0\n" }
     text
 }
 
@@ -1587,7 +1593,7 @@ pub fn State.hear_settings(mut s: State, text: str) {
         let value = parts[1].clone()
         if name == "menu_bar" { s.prefs.menu_bar = value == "1" }
         if name == "start_on_login" { s.prefs.at_sign_in = value == "1" }
-        if name == "theme" { s.light = value == "light" }
+        if name == "theme" { s.theme = value.clone(); s.light = value == "light" }
         if name == "double_click" { s.double_click = value.clone() }
         if name == "on_close" {
             s.prefs.on_close = if value == "ask" { 0u64 } else if value == "exit" { 2u64 } else { 1u64 }
@@ -1600,6 +1606,7 @@ pub fn State.hear_settings(mut s: State, text: str) {
         if name == "catch_enabled" { s.browser_catch_enabled = value == "1" }
         if name == "video_panel" { s.browser_video_panel = value == "1" }
         if name == "sign_in_everywhere" { s.browser_sign_in_everywhere = value == "1" }
+        if name == "categorize" { s.folders_categorize = value == "1" }
     }
 }
 

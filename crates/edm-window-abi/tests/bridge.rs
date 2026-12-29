@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 
 use edm_window_abi::{
     edm_window_act, edm_window_add, edm_window_close, edm_window_keep_properties, edm_window_open,
-    edm_window_properties, edm_window_rows, edm_window_run, edm_window_status,
+    edm_window_properties, edm_window_rows, edm_window_run, edm_window_settings_read,
+    edm_window_settings_write, edm_window_status,
 };
 
 const BODY: &[u8] = b"what the file holds";
@@ -130,6 +131,26 @@ fn properties_are_told_and_kept(done: u64, link: &str) {
     assert_eq!(edm_window_run(2, 0), 0);
 }
 
+/// The settings the window reads, as `name<TAB>value` lines.
+fn settings() -> String {
+    let mut out = vec![0u8; 4096];
+    let needed = edm_window_settings_read(out.as_mut_ptr(), out.len()) as usize;
+    String::from_utf8(out[..needed].to_vec()).unwrap()
+}
+
+fn settings_are_kept() {
+    for value in ["0", "1"] {
+        for name in ["menu_bar", "categorize", "video_panel"] {
+            let line = format!("{name}\t{value}\n");
+            assert_eq!(edm_window_settings_write(line.as_ptr(), line.len()), 0);
+            assert!(settings().contains(&line), "{line}");
+        }
+    }
+    let (saved, _) = edm_shell::settings::Settings::load();
+    assert!(saved.general.menu_bar && saved.folders.categorize);
+    assert_eq!(saved.general.theme, "system", "what was not sent is kept");
+}
+
 #[test]
 fn a_link_downloads_and_the_window_opens_twice() {
     let home = tempfile::tempdir().unwrap();
@@ -195,6 +216,8 @@ fn a_link_downloads_and_the_window_opens_twice() {
     for (what, value) in [(0, 0), (6, 2), (8, 5), (9, 0)] {
         assert_eq!(edm_window_run(what, value), 1, "{what}");
     }
+
+    settings_are_kept();
 
     // Too small a buffer is left alone, and says what it needs.
     let mut small = [7u8; 4];

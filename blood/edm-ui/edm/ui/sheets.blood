@@ -15,7 +15,7 @@ namespace edm.ui
 /// A box whose choices are listed over the sheet.
 @derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
 
-@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere }
+@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize }
 
 @derive(Copy) pub struct Prefs {
     /// Of `ACCENTS`; 0 is Multicolor.
@@ -277,7 +277,10 @@ fn State.choose(mut s: State, ix: u64) {
         .Menu => s.open_sheet(match ix { 0 => Sheet.Options, 1 => Sheet.Scheduler, _ => Sheet.About })
         .More => s.run(ix.to_u32() + 1u32, if s.selected_place == RECHECK { 1u32 } else { 0u32 })
         .Speed => if ix == 5u64 { s.open_sheet(Sheet.Limiter) } else { s.run(8u32, ix.to_u32()) }
-        .Theme => s.light = ix == 1u64
+        .Theme => {
+            s.light = ix == 1u64
+            s.theme = if s.light { "light" } else { "dark" }
+        }
         .OnClose => s.prefs.on_close = ix
         .Duplicate => s.prefs.duplicate = ix
         .FromHour => s.hours.from_hour = ix
@@ -304,6 +307,7 @@ fn State.flip(mut s: State, which: Switch) {
         .CatchEnabled => s.browser_catch_enabled = !s.browser_catch_enabled
         .VideoPanel => s.browser_video_panel = !s.browser_video_panel
         .SignInEverywhere => s.browser_sign_in_everywhere = !s.browser_sign_in_everywhere
+        .FoldersCategorize => s.folders_categorize = !s.folders_categorize
     }
 }
 
@@ -551,6 +555,7 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             v.col("folders", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
                 v.text("folders-head", "Download folder", head)
                 v.text("folders-note", "Folder for unfinished downloads", small)
+                setting(mut v, "categorize", "Sort finished files into folders by category", p, 42.0) { mut v => switch(mut v, "switch", "Sort finished files into folders by category", s.folders_categorize, p, .FoldersCategorize) }
             }
         }
         if s.options_page == 3u64 {

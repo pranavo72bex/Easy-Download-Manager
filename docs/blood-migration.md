@@ -599,7 +599,7 @@ until the maintainer decides otherwise (question 1 below).
 
 - 2026-12-29, Rust-to-Blood migration (task 21, Options page list and saving).
   **Correction, same day:** nothing is saved yet, because each name is sent with a space before it;
-  see `docs/gaps.md`, 21.1. What was written then:
+  mended the same day (see `docs/current.md`). What was written then:
   wired settings read/write through the bridge in `blood/edm-ui`: added
   `State.settings_loaded`, `State.options_search`, `PendingOrder.Settings`,
   `State.hear_settings`, `State.settings_text`, and `Msg.OptionsSearchChanged`.

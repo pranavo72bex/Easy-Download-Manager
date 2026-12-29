@@ -432,54 +432,24 @@ pub extern "C" fn edm_window_settings_read(out: *mut u8, room: usize) -> i64 {
             None => return 0,
         };
         let s = backend.settings();
-        let mut text = String::new();
-        if s.general.menu_bar {
-            text += "menu_bar\t1\n";
-        } else {
-            text += "menu_bar\t0\n";
-        }
-        if s.general.start_on_login {
-            text += "start_on_login\t1\n";
-        } else {
-            text += "start_on_login\t0\n";
-        }
-        text += "theme\t";
-        text += &s.general.theme;
-        text += "\n";
-        text += "double_click\t";
-        text += &s.general.double_click;
-        text += "\n";
-        text += "on_close\t";
-        text += &s.general.on_close;
-        text += "\n";
-        text += "duplicate\t";
-        text += &s.duplicate_choice;
-        text += "\n";
-        if s.browser.click_n_load {
-            text += "click_n_load\t1\n";
-        } else {
-            text += "click_n_load\t0\n";
-        }
-        if s.browser.from_phone {
-            text += "from_phone\t1\n";
-        } else {
-            text += "from_phone\t0\n";
-        }
-        if s.browser.catch.enabled {
-            text += "catch_enabled\t1\n";
-        } else {
-            text += "catch_enabled\t0\n";
-        }
-        if s.browser.catch.video_panel {
-            text += "video_panel\t1\n";
-        } else {
-            text += "video_panel\t0\n";
-        }
-        if s.browser.catch.sign_in_everywhere {
-            text += "sign_in_everywhere\t1\n";
-        } else {
-            text += "sign_in_everywhere\t0\n";
-        }
+        let on = |on: bool| if on { "1" } else { "0" };
+        let text: String = [
+            ("menu_bar", on(s.general.menu_bar)),
+            ("start_on_login", on(s.general.start_on_login)),
+            ("theme", &s.general.theme),
+            ("double_click", &s.general.double_click),
+            ("on_close", &s.general.on_close),
+            ("duplicate", &s.duplicate_choice),
+            ("click_n_load", on(s.browser.click_n_load)),
+            ("from_phone", on(s.browser.from_phone)),
+            ("catch_enabled", on(s.browser.catch.enabled)),
+            ("video_panel", on(s.browser.catch.video_panel)),
+            ("sign_in_everywhere", on(s.browser.catch.sign_in_everywhere)),
+            ("categorize", on(s.folders.categorize)),
+        ]
+        .iter()
+        .map(|(name, value)| format!("{name}\t{}\n", plain(value)))
+        .collect();
         hand_over(&text, out, room)
     });
     result.unwrap_or(0)
@@ -544,6 +514,9 @@ pub extern "C" fn edm_window_settings_write(text: *const u8, len: usize) -> i32 
                     }
                     "sign_in_everywhere" => {
                         wanted.browser.catch.sign_in_everywhere = value == "1";
+                    }
+                    "categorize" => {
+                        wanted.folders.categorize = value == "1";
                     }
                     _ => {}
                 }

@@ -76,7 +76,7 @@ files. It does not:
   Properties (one per download) is still open.
 - 2026-12-29: implemented right-click row menu in `blood/edm-ui`: right-click detection on rows, menu overlay at pointer with groups from `reach::ROW`, greyed items and omitted empty groups, "Delete file after" submenu, and simplified applies logic. Checks pass.
 - 2026-12-29: added options page switching state and side-row selection in `blood/edm-ui` (Task 21 part): `options_page` in State, `Msg.OptionsPage`, page title reflects selection, Connectors side row added.
-- 2026-12-29: Task 21 in part (saving does not work yet, see `docs/gaps.md` 21.1): wired settings read/write through bridge
+- 2026-12-29: Task 21 in part (saving mended the same day, see the end): wired settings read/write through bridge
 - 2026-12-29: made Options General page conditional on page 0 (Task 22 step)
 - 2026-12-29: added section headings for all Options pages in Blood window (Tasks 22-27) (`hear_settings`, `settings_text`, `PendingOrder.Settings`), added `menu_bar` to `GeneralSettings` and bridge format, made "Find a setting" search filter pages, General settings now persist (menu bar, at sign-in, on close, duplicate).
 - 2026-12-29: implemented multiple concurrent Properties windows in `blood/edm-ui`:
@@ -768,5 +768,8 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29, Rust-to-Blood migration, checked against the code at `8dfee241`: `blood check`, `blood lint`,
   `blood test` (451 passed), `scripts/blood-parity.sh` and the `edm-window-abi` test pass. Tasks 19 and 36 are
   done and deleted from `docs/gaps.md`. Tasks 20, 21, 28, 34, 37, 38, 39 and 40 were ticked with work left and are open
-  again, cut into small steps. Known fault: the Blood window's Options are not saved (`docs/gaps.md`, 21.1).
+  again, cut into small steps. Options not being saved was found then and is mended below.
   Documents only; no code was changed.
+- 2026-12-29, Blood window: Options are saved. Each setting's name was sent with a space before it, so the
+  bridge skipped every line; the "system" theme is kept as its own word; "Sort finished files into folders by
+  category" works. The bridge's test writes settings and reads them back. `blood test` 453 passed.

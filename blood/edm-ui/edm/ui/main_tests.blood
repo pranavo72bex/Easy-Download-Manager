@@ -656,3 +656,24 @@ test "the sha-256 words are selectable text, and typing there changes nothing" {
     assert scene.rect_of(in_props(["props", "props-body", "line-sha", "value", "digest"])) is .Some(_)
     assert s.props.error.is_empty()
 }
+
+test "no space stands before a setting's name" {
+    let s = edm.ui.State {}
+    let text = s.settings_text()
+    assert text.starts_with("menu_bar\t")
+    assert !text.contains("\n ")
+}
+
+test "a switch keeps the system theme, and sorting by category is sent" {
+    let s = edm.ui.State {}
+    s.hear_settings("theme\tsystem\ncategorize\t1\n")
+    send(mut s, .Flip { which: .MenuBar })
+    assert s.settings_text().contains("theme\tsystem\n")
+    send(mut s, .Flip { which: .FoldersCategorize })
+    let last = s.pending.pop()?
+    let .Settings { text } = last else { assert false; return }
+    assert text.contains("categorize\t0\n")
+    s.picking = .Some(.Theme)
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.settings_text().contains("theme\tlight\n")
+}
