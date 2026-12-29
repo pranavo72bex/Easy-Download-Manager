@@ -1,0 +1,159 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Which connector a link goes to.
+//! Pure rules ported from `crates/edm-connector/src/router.rs`.
+
+namespace edm.core.router
+
+@derive(Eq, Show)
+pub struct Matchers {
+    pub schemes: Vec<str>
+    pub extensions: Vec<str>
+    pub domains: Vec<str>
+    pub priority: i32
+}
+
+@derive(Copy, Eq, Show)
+pub struct Candidate {
+    pub matches: bool
+    pub enabled: bool
+    pub priority: i32
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// Whether `host` is `domain` or a part of it.
+pub fn is_under(host: str, domain: str) -> bool {
+    let h = ascii_lower(host)
+    let d = ascii_lower(domain)
+    if d.is_empty() { return false }
+    if h == d { return true }
+    if h.len() > d.len() {
+        let before = h[0..h.len() - d.len()].clone()
+        if before.is_empty() { return true }
+        if before.ends_with(".") { return true }
+    }
+    false
+}
+
+/// The site in `name:password@site:port`.
+pub fn host_of(authority: str) -> str {
+    let at_pos: Option<u64> = Option.None
+    for i in 0..authority.len() {
+        if authority.byte(i) == 64 { at_pos = Option.Some(i) }
+    }
+    let host = match at_pos {
+        .Some(p) => authority[p + 1..].clone()
+        .None => authority.clone()
+    }
+    let colon = host.len()
+    for i in 0..host.len() {
+        if host.byte(i) == 58 { colon = i; break }
+    }
+    let host = host[0..colon].clone()
+    let h = host
+    while h.ends_with(".") && !h.is_empty() {
+        h = h[0..h.len() - 1].clone()
+    }
+    h
+}
+
+/// Whether `url`'s scheme, its path's ending or its site is one of `wanted`.
+pub fn matches(url: str, wanted: Matchers) -> bool {
+    // One letter before the `:` is a Windows drive, not a scheme.
+    let scheme = ""
+    let rest = url.clone()
+    let colon_pos: Option<u64> = Option.None
+    for i in 0..url.len() {
+        if url.byte(i) == 58 { colon_pos = Option.Some(i); break }
+    }
+    match colon_pos {
+        .Some(cp) => {
+            if cp > 1 {
+                let s = url[0..cp].clone()
+                let bad = for i in 0..s.len() {
+                    let b = s.byte(i)
+                    if b == 47 || b == 92 || b == 63 || b == 35 { break true }
+                } else { false }
+                if !bad {
+                    scheme = s
+                    rest = url[cp + 1..].clone()
+                }
+            }
+        }
+        .None => {}
+    }
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 63 || b == 35 { end = i; break }
+    }
+    let rest = rest[0..end].clone()
+    let host = ""
+    let path = rest.clone()
+    if rest.starts_with("//") {
+        let r = rest[2..].clone()
+        let slash = r.len()
+        for i in 0..r.len() {
+            let b = r.byte(i)
+            if b == 47 || b == 92 { slash = i; break }
+        }
+        let auth = r[0..slash].clone()
+        host = host_of(auth)
+        path = r[slash..].clone()
+    }
+    let last_slash = 0u64
+    let found_slash = false
+    for i in 0..path.len() {
+        let b = path.byte(i)
+        if b == 47 || b == 92 { last_slash = i + 1; found_slash = true }
+    }
+    let file = if found_slash { path[last_slash..].clone() } else { path.clone() }
+    let dot = file.len()
+    let found_dot = false
+    for i in 0..file.len() {
+        if file.byte(i) == 46 { dot = i; found_dot = true }
+    }
+    let extension = if found_dot { file[dot + 1..].clone() } else { "" }
+    for one in wanted.schemes.clone() {
+        if one.eq_ignore_ascii_case(scheme) { return true }
+    }
+    for one in wanted.extensions.clone() {
+        if one.eq_ignore_ascii_case(extension) { return true }
+    }
+    for domain in wanted.domains.clone() {
+        if is_under(host, domain) { return true }
+    }
+    false
+}
+
+/// The place of the connector a link goes to.
+pub fn pick(all: Vec<Candidate>) -> Option<u64> {
+    let best_idx: Option<u64> = Option.None
+    let best_pri: i32 = 0
+    let first = true
+    for i in 0..all.len() {
+        let c = all[i]
+        if c.matches && c.enabled {
+            if first || c.priority > best_pri {
+                best_idx = Option.Some(i)
+                best_pri = c.priority
+                first = false
+            }
+        }
+    }
+    best_idx
+}
