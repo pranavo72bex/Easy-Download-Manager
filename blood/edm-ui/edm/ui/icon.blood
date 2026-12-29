@@ -43,6 +43,8 @@ pub const ALERT: str = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7.5v5M12 16.25h.
 pub const DOT: str = "M12 12h.01"
 pub const CHEVRON_DOWN: str = "M6 9l6 6 6-6"
 pub const CHEVRON_UP: str = "M6 15l6-6 6 6"
+pub const EYE: str = "M2.5 12A12 12 0 0 0 21.5 12A12 12 0 0 0 2.5 12M15 12A3 3 0 1 0 9 12A3 3 0 1 0 15 12"
+pub const EYE_OFF: str = "M2.5 12A12 12 0 0 0 21.5 12A12 12 0 0 0 2.5 12M15 12A3 3 0 1 0 9 12A3 3 0 1 0 15 12M4 4L20 20"
 
 /// The stroke of every icon in `assets/icons`, in the icon's own 24 units.
 pub const LINE: f32 = 1.75

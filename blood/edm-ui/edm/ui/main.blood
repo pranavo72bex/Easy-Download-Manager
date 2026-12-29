@@ -75,6 +75,10 @@ pub enum Msg {
     OpenPickAtIn { pick: Pick, at: Place, which: Sheet }
     TypeAnswer { ix: u64, text: str }
     TypePassword { change: ui.FieldChange }
+    /// The eye beside the password: show it as typed, or hide it as dots.
+    ShowPassword
+    /// Typing in the SHA-256 text, which is not changed here.
+    DigestTyped
     TypeAgainst { text: str }
     FlipFile { ix: u64 }
     KeepProperties
@@ -1126,6 +1130,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.props.type_password(change)
             s.props.error = ""
         }
+        .ShowPassword => if s.props.known { s.props.toggle_shown() }
+        .DigestTyped => {}
         .TypeAgainst { text } => s.props.against = text
         .FlipFile { ix } => if ix < s.props.wanted.len() { s.props.wanted[ix] = !s.props.wanted[ix] }
         .KeepProperties => s.keep_properties()

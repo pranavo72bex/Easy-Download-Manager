@@ -600,3 +600,59 @@ test "apart sheet sizes follow GPUI's and Properties grows with its lines" {
     let (sw, sh) = edm.ui.sheet_size(.Scheduler, s)
     assert sw == 720.0 && sh == 520.0
 }
+
+test "the password's undo goes back and forward over its edits" {
+    let s = opened(TOLD)
+    assert s.props.mask.value == "••••"
+    type_password(mut s, 4u64, 4u64, .Type, "x")
+    assert s.props.now[2] == "pâssx"
+    type_password(mut s, 5u64, 5u64, .Backspace, "")
+    assert s.props.now[2] == "pâss"
+    type_password(mut s, 0u64, 0u64, .Undo, "")
+    assert s.props.now[2] == "pâssx"
+    assert s.props.mask.value == "•••••"
+    type_password(mut s, 0u64, 0u64, .Undo, "")
+    assert s.props.now[2] == "pâss"
+    assert s.props.mask.value == "••••"
+    type_password(mut s, 0u64, 0u64, .Redo, "")
+    assert s.props.now[2] == "pâssx"
+    assert s.props.mask.value == "•••••"
+    type_password(mut s, 0u64, 0u64, .Redo, "")
+    assert s.props.now[2] == "pâss"
+    // Nothing more to redo: the value stays.
+    type_password(mut s, 0u64, 0u64, .Redo, "")
+    assert s.props.now[2] == "pâss"
+}
+
+test "the eye shows the password as typed and hides it as dots again" {
+    let s = opened(TOLD)
+    assert !s.props.shown
+    send(mut s, .ShowPassword)
+    assert s.props.shown
+    // The button inside the field does the same.
+    press(mut s, in_props(["props", "props-body", "line-password", "value", "reveal"]))
+    assert !s.props.shown
+    assert s.props.mask.value == "••••"
+    send(mut s, .ShowPassword)
+    send(mut s, .TypeAnswer { ix: 2u64, text: "new" })
+    assert s.props.now[2] == "new"
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(in_props(["props", "props-body", "line-password", "value", "password"])) is .Some(_)
+    send(mut s, .ShowPassword)
+    assert !s.props.shown
+    assert s.props.mask.value == "•••"
+    assert s.props.now[2] == "new"
+}
+
+test "the sha-256 words are selectable text, and typing there changes nothing" {
+    let told = "${TOLD}finished\t1\tsaved\t/tmp/a\nsha\tdigest\tabcdef0123\ncheck\tgood\tIt matches.\n"
+    let s = opened(told)
+    send(mut s, .DigestTyped)
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(in_props(["props", "props-body", "line-sha", "value", "digest"])) is .Some(_)
+    assert s.props.error.is_empty()
+}
