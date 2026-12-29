@@ -10,7 +10,7 @@
 
 namespace edm.ui
 
-@derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Properties { id: u64 } }
+@derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Limiter, Properties { id: u64 } }
 
 /// A box whose choices are listed over the sheet.
 @derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
@@ -165,6 +165,7 @@ pub fn State.has_sheet(s: State, which: Sheet) -> bool {
 
 fn State.open_sheet(mut s: State, sheet: Sheet) {
     s.picking = .None
+    if sheet is .Options { s.settings_loaded = false }
     s.pick_in = .None
     s.anchor = .None
     if s.apart {
@@ -208,6 +209,7 @@ pub fn sheet_title(which: Sheet) -> str {
         .Options => "Options"
         .Scheduler => "Scheduler"
         .About => "About EDM"
+        .Limiter => "Speed limiter"
         .Properties { .. } => "File properties"
     }
 }
@@ -231,6 +233,7 @@ pub fn sheet_size(which: Sheet, move s: State) -> (f32, f32) {
         .Options => options_size()
         .Scheduler => (720.0, 520.0)
         .About => (420.0, 297.0)
+        .Limiter => (560.0, 420.0)
         .Properties { .. } => (560.0, properties_height(s))
     }
 }
@@ -241,6 +244,7 @@ pub fn sheet_spec(which: Sheet, move s: State) -> ui.app.WindowSpec {
         .Options => (360.0, 420.0)
         .Scheduler => (360.0, 420.0)
         .About => (w, h)
+        .Limiter => (w, h)
         // Properties is 560 wide and as tall as its content; a later growth raises `min`.
         .Properties { .. } => (560.0, h)
     }
@@ -272,7 +276,7 @@ fn State.choose(mut s: State, ix: u64) {
     match p {
         .Menu => s.open_sheet(match ix { 0 => Sheet.Options, 1 => Sheet.Scheduler, _ => Sheet.About })
         .More => s.run(ix.to_u32() + 1u32, if s.selected_place == RECHECK { 1u32 } else { 0u32 })
-        .Speed => s.run(8u32, ix.to_u32())
+        .Speed => if ix == 5u64 { s.open_sheet(Sheet.Limiter) } else { s.run(8u32, ix.to_u32()) }
         .Theme => s.light = ix == 1u64
         .OnClose => s.prefs.on_close = ix
         .Duplicate => s.prefs.duplicate = ix
@@ -453,7 +457,6 @@ priv fn quarters(mut v: ui.View<Msg>) {
 priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
     let side = v.style(ui.Style { bg: .Some(p.bar) })
     let find = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 5.0 })
-    let muted = ink(mut v, p.muted)
     let small = ink(mut v, p.muted, 11.0)
     let title = ink(mut v, p.text, 18.0, ui.FACE_SEMIBOLD)
     let head = ink(mut v, p.text, TEXT, ui.FACE_SEMIBOLD)
@@ -462,16 +465,28 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
     v.row("options-body", ui.Box { h: .Fill }) { mut v =>
         if !slim {
             v.col("pages", ui.Box { w: .Fixed(207.0), h: .Fill, style: side, gap: 2.0, pad: ui.Insets { left: 8.0, right: 8.0, top: 12.0, bottom: 6.0 } }) { mut v =>
-                v.row("find", ui.Box { h: .Fixed(24.0), style: find, align: .Center, pad: ui.Insets.xy(7.0, 0.0) }) { mut v => v.text("words", "Find a setting", muted) }
+                v.row("find", ui.Box { h: .Fixed(24.0), style: find, align: .Center, pad: ui.Insets.xy(7.0, 0.0) }) { mut v =>
+                    v.field("find-field", "Find a setting", s.options_search, ui.FieldSpec { h: .Fixed(20.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: find }) { move text => Msg.OptionsSearchChanged { text } }
+                }
                 v.spacer("find-gap", .Fixed(1.0), .Fixed(4.0))
-                side_row(mut v, "general", "General", edm.ui.icon.SLIDERS, s.options_page == 0u64, p, .Some(Msg.OptionsPage { ix: 0u64 }))
-                side_row(mut v, "browser", "Browser", edm.ui.icon.GLOBE, s.options_page == 1u64, p, .Some(Msg.OptionsPage { ix: 1u64 }))
-                side_row(mut v, "folders", "Folders", edm.ui.icon.FOLDER, s.options_page == 2u64, p, .Some(Msg.OptionsPage { ix: 2u64 }))
-                side_row(mut v, "downloads", "Downloads", edm.ui.icon.PLACE_ALL, s.options_page == 3u64, p, .Some(Msg.OptionsPage { ix: 3u64 }))
-                v.col("part", ui.Box { h: .Fixed(13.0), justify: .Center }) { mut v => across(mut v, "part-line", p) }
-                side_row(mut v, "advanced", "Advanced", edm.ui.icon.ADVANCED, s.options_page == 4u64, p, .Some(Msg.OptionsPage { ix: 4u64 }))
-                side_row(mut v, "connectors", "Connectors", edm.ui.icon.GLOBE, s.options_page == 5u64, p, .Some(Msg.OptionsPage { ix: 5u64 }))
-                side_row(mut v, "sign-ins", "Sign-ins", edm.ui.icon.SIGN_INS, s.options_page == 6u64, p, .Some(Msg.OptionsPage { ix: 6u64 }))
+                let q = std.text.ascii_lower_str(s.options_search)
+                let show_general = q.is_empty() || "general".contains(q)
+                let show_browser = q.is_empty() || "browser".contains(q)
+                let show_folders = q.is_empty() || "folders".contains(q)
+                let show_downloads = q.is_empty() || "downloads".contains(q)
+                let show_advanced = q.is_empty() || "advanced".contains(q)
+                let show_connectors = q.is_empty() || "connectors".contains(q)
+                let show_signins = q.is_empty() || "sign-ins".contains(q) || "signins".contains(q)
+                if show_general { side_row(mut v, "general", "General", edm.ui.icon.SLIDERS, s.options_page == 0u64, p, .Some(Msg.OptionsPage { ix: 0u64 })) }
+                if show_browser { side_row(mut v, "browser", "Browser", edm.ui.icon.GLOBE, s.options_page == 1u64, p, .Some(Msg.OptionsPage { ix: 1u64 })) }
+                if show_folders { side_row(mut v, "folders", "Folders", edm.ui.icon.FOLDER, s.options_page == 2u64, p, .Some(Msg.OptionsPage { ix: 2u64 })) }
+                if show_downloads { side_row(mut v, "downloads", "Downloads", edm.ui.icon.PLACE_ALL, s.options_page == 3u64, p, .Some(Msg.OptionsPage { ix: 3u64 })) }
+                if show_advanced || show_connectors || show_signins {
+                    v.col("part", ui.Box { h: .Fixed(13.0), justify: .Center }) { mut v => across(mut v, "part-line", p) }
+                }
+                if show_advanced { side_row(mut v, "advanced", "Advanced", edm.ui.icon.ADVANCED, s.options_page == 4u64, p, .Some(Msg.OptionsPage { ix: 4u64 })) }
+                if show_connectors { side_row(mut v, "connectors", "Connectors", edm.ui.icon.GLOBE, s.options_page == 5u64, p, .Some(Msg.OptionsPage { ix: 5u64 })) }
+                if show_signins { side_row(mut v, "sign-ins", "Sign-ins", edm.ui.icon.SIGN_INS, s.options_page == 6u64, p, .Some(Msg.OptionsPage { ix: 6u64 })) }
                 v.spacer("pages-room", .Fixed(1.0), .Fill)
                 v.row("collapse", ui.Box { h: .Fixed(24.0), gap: 7.0, align: .Center, pad: ui.Insets { left: 9.0 } }) { mut v =>
                     edm.ui.icon.draw(mut v, "picture", edm.ui.icon.SIDEBAR, 14.0, p.muted)
@@ -633,6 +648,15 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
     }
 }
 
+priv fn limiter_sheet(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
+    let words = ink(mut v, p.text)
+    let small = ink(mut v, p.muted, 11.0)
+    v.col("limiter-body", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 22.0 } }) { mut v =>
+        v.row("limiter-note", ui.Box { justify: .Center }) { mut v => v.text("words", "Speed limiter settings", words) }
+        v.row("limiter-hint", ui.Box { justify: .Center }) { mut v => v.text("words", "Configure speed limits and slow hours.", small) }
+    }
+}
+
 priv fn about_sheet(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
     let name = ink(mut v, p.text, 20.0, ui.FACE_SEMIBOLD)
     let words = ink(mut v, p.text)
@@ -663,6 +687,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
         .Options => ("Options", 880.0, 632.0)
         .Scheduler => ("Scheduler", 720.0, 582.0)
         .About => ("About EDM", 420.0, 297.0)
+        .Limiter => ("Speed limiter", 560.0, 420.0)
         .Properties { .. } => ("File properties", 560.0, 453.0)
     }
     let slim = vp.w < edm.core.layout.NARROW_BELOW
@@ -682,6 +707,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
                 .Options => options_sheet(mut v, s, p, slim, Option.None)
                 .Scheduler => scheduler_sheet(mut v, s, p, slim, Option.None)
                 .About => about_sheet(mut v, p)
+                .Limiter => limiter_sheet(mut v, p)
                 .Properties { .. } => properties_sheet(mut v, s, p, Option.None)
             }
         }
@@ -739,8 +765,7 @@ priv fn State.can_choose(s: State, p: Pick, ix: u64) -> bool {
             for e in s.downloads { if e.state is .Running | .Queued { return true } }
             false
         }
-        // The limiter's own settings are not drawn yet: docs/gaps.md.
-        .Speed => ix < 5u64
+        .Speed => true
         _ => true
     }
 }

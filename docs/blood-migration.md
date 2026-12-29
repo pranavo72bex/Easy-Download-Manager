@@ -596,3 +596,13 @@ until the maintainer decides otherwise (question 1 below).
   Blood only; no connection to Rust yet. Checked: `cd blood/edm-core && blood
   test` (265 passed), `blood check` (ok), `blood lint` (0 findings). No Rust
   crate, extension file or baseline was changed.
+
+- 2026-12-29, Rust-to-Blood migration (task 21, Options page list and saving):
+  wired settings read/write through the bridge in `blood/edm-ui`: added
+  `State.settings_loaded`, `State.options_search`, `PendingOrder.Settings`,
+  `State.hear_settings`, `State.settings_text`, and `Msg.OptionsSearchChanged`.
+  Added `menu_bar` to `GeneralSettings` and the bridge's read/write format.
+  Made "Find a setting" search filter the page list. General settings now
+  persist (menu bar, at sign-in, on close, duplicate). Checked: `blood check`
+  (ok), `blood lint` (0 new findings), `blood test` (409 passed, 0 failed),
+  `cargo build -p edm-window-abi -p edm-shell` (ok). No Rust crate deleted.

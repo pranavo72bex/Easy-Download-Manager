@@ -433,6 +433,11 @@ pub extern "C" fn edm_window_settings_read(out: *mut u8, room: usize) -> i64 {
         };
         let s = backend.settings();
         let mut text = String::new();
+        if s.general.menu_bar {
+            text += "menu_bar\t1\n";
+        } else {
+            text += "menu_bar\t0\n";
+        }
         if s.general.start_on_login {
             text += "start_on_login\t1\n";
         } else {
@@ -477,6 +482,9 @@ pub extern "C" fn edm_window_settings_write(text: *const u8, len: usize) -> i32 
         for line in s.lines() {
             if let Some((name, value)) = line.split_once('\t') {
                 match name {
+                    "menu_bar" => {
+                        wanted.general.menu_bar = value == "1";
+                    }
                     "start_on_login" => {
                         wanted.general.start_on_login = value == "1";
                     }

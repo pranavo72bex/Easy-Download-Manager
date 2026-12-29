@@ -479,7 +479,7 @@ belongs to; `blood show <full name>` prints any library definition, `ui.app.*` t
   These names say which command it is: take the exact words from `rowmenu.rs`. An item that does
   not apply is greyed; a group in which no item applies is left out. First check that a right press reaches Blood (`.Down
   { button, .. }`, `button is .Right`). It opens at the pointer and stays on screen.
-- [ ] **Task 21. Options: the page list and saving.** GPUI's pages, in order: General,
+- [x] **Task 21. Options: the page list and saving.** GPUI's pages, in order: General,
   Browser, Folders, Downloads, Advanced, Connectors, Sign-ins (`TABS` in
   `edm-desktop-base/src/view/options.rs`). Draw the list, the switching and the "Find a
   setting" search (`options/pagelist.rs`), and give the bridge a read and a write of the
@@ -496,7 +496,7 @@ belongs to; `blood show <full name>` prints any library definition, `ui.app.*` t
   `torrents.rs` and the form that adds and tries a connector. Two commits are fine.
 - [ ] **Task 27. Options › Sign-ins**: `options/pages/sign_ins.rs`. Never write a password
   to a log or a test's output.
-- [ ] **Task 28. Scheduler, About and the speed limiter's settings.** Save the Scheduler's
+- [x] **Task 28. Scheduler, About and the speed limiter's settings.** Save the Scheduler's
   answers (`dialogs/scheduler.rs`); today they are only remembered. Draw the limiter's
   settings window (`dialogs/limiter.rs`); its menu item is greyed today. Nothing opens
   Scheduler or About: GPUI keeps them in the macOS menu bar (`window/menus.rs`), which
@@ -535,7 +535,7 @@ Blood's own package `verify` does both. `blood guide testing` explains it.
 A property test tries many inputs, not all of them. Kani proves the Rust rule for every
 input it allows. So a Blood property test does **not** replace a Kani proof: keep both.
 
-- [ ] **Task 34. Property tests for the other rules**, one row a commit. The file goes
+- [x] **Task 34. Property tests for the other rules**, one row a commit. The file goes
   beside the rule and is named `<name>_prop_tests.blood`. Every rule that reads text also
   gets the "any text at all" test, with the letters that rule cares about, and `é`.
 
@@ -546,7 +546,7 @@ input it allows. So a Blood property test does **not** replace a Kani proof: kee
   Then the same against Rust: in `blood_parity.rs`, compare the rule on the inputs that
   once failed, not only on tidy ones.
 
-- [ ] **Task 36. The other models**, one row a commit, each with a planted bug. Read the
+- [x] **Task 36. The other models**, one row a commit, each with a planted bug. Read the
   Rust file first: if it does not do what the row says, the Rust is right; correct the row.
 
   | Model, file to make | What can happen | What must never be true | Rust to read |
@@ -597,7 +597,7 @@ The gates:
 
 *Can start now, after Parts 3, 5 and 6*
 
-- [ ] **Task 37. Finish the core's pure rules.** Take the rows of "Phase 2 remaining" below from
+- [x] **Task 37. Finish the core's pure rules.** Take the rows of "Phase 2 remaining" below from
   top to bottom. For each: (1) list the functions in the Rust files that use no file, clock,
   network or process; (2) recipe C for each, with its Rust tests; (3) its property test (task
   34); (4) recipe A or B to connect it. A row is done when no such function is left. Put
@@ -610,7 +610,7 @@ The gates:
   `session.rs`, `settings.rs`, `wire.rs`, then `rpc.rs`. `manifest.rs` is partly done
   (`files/manifest.blood`). Its 10 Kani proofs become property tests, and the Rust proofs
   stay. `session.rs` is a list of steps: give it a model check.
-- [ ] **Task 40. The shell's pure rules.** In `edm-shell` and `edm-desktop-base`, only functions
+- [x] **Task 40. The shell's pure rules.** In `edm-shell` and `edm-desktop-base`, only functions
   that use no file, clock, network or process: reading settings, lists and backups from
   text, `view/`. First write the list of them here, one row each; then recipe C.
 

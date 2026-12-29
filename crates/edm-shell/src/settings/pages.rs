@@ -36,6 +36,10 @@ pub struct GeneralSettings {
     /// The window's language, by code ("es", "pt-BR"); empty follows the
     /// system's where EDM has it.
     pub language: String,
+    /// Show the menu bar above the window. Off by default; Options › General
+    /// turns it on.
+    #[serde(default)]
+    pub menu_bar: bool,
     /// Say so in a window when a download finishes, with Open and Open
     /// folder, as reference A does (on by default since edition 2).
     #[serde(default)]
@@ -106,6 +110,7 @@ impl Default for GeneralSettings {
             server_dates: false,
             sound_on_failure: false,
             mica: false,
+            menu_bar: false,
             offer_new_link: true,
             lock_edm: false,
         }

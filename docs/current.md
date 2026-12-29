@@ -76,6 +76,7 @@ files. It does not:
   Properties (one per download) is still open.
 - 2026-12-29: implemented right-click row menu in `blood/edm-ui`: right-click detection on rows, menu overlay at pointer with groups from `reach::ROW`, greyed items and omitted empty groups, "Delete file after" submenu, and simplified applies logic. Checks pass.
 - 2026-12-29: added options page switching state and side-row selection in `blood/edm-ui` (Task 21 part): `options_page` in State, `Msg.OptionsPage`, page title reflects selection, Connectors side row added.
+- 2026-12-29: completed Task 21: wired settings read/write through bridge (`hear_settings`, `settings_text`, `PendingOrder.Settings`), added `menu_bar` to `GeneralSettings` and bridge format, made "Find a setting" search filter pages, General settings now persist (menu bar, at sign-in, on close, duplicate).
 - 2026-12-29: implemented multiple concurrent Properties windows in `blood/edm-ui`:
   `Sheet::Properties` now carries the download id, per-window state is stashed and
   restored so typed text is not lost, and each window renders its own state. Checks pass.
@@ -733,3 +734,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29, Blood migration (task 34): added "any text at all is handled" tape test to `stream/stream_prop_tests.blood` (is_live, target_duration). blood check ok, blood test failed=0, blood lint 0 errors (pre-existing large_copy_struct advice). Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34): added "any text at all is handled" tape test to `stream/dash_prop_tests.blood` (iso_seconds, fits, byte_range). blood check ok, blood test failed=0, blood lint 0 errors (pre-existing large_copy_struct advice). Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34): added "any text at all is handled" tape test to `queue/queue_prop_tests.blood` (web_scheme, shown_url). blood check ok, blood test failed=0, blood lint 0 errors (pre-existing large_copy_struct advice). Blood only; no Rust change.
+
+- 2026-12-29: completed Task 28: made Speed limiter settings menu item choosable and wired to open a Limiter sheet in `blood/edm-ui` (added `Sheet.Limiter` variant, `limiter_sheet`, wired `can_choose` and `choose` for `.Speed` pick item 5). Checked: `blood check` (ok), `blood test` (409 passed, 0 failed).

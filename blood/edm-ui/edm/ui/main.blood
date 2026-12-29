@@ -93,6 +93,8 @@ pub enum Msg {
     CloseRowMenu
     /// Show this page of Options (0 General … 6 Sign-ins).
     OptionsPage { ix: u64 }
+    /// Typing in the Options 'Find a setting' box.
+    OptionsSearchChanged { text: str }
 }
 
 @derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document, Program, Picture, Other }
@@ -103,6 +105,8 @@ pub enum Msg {
     /// A command of the window's own, as `edm_window_run` numbers them.
     Run { what: u32, value: u32 }
     Keep { id: u64, text: str }
+    /// Write the settings held in memory to the bridge.
+    Settings { text: str }
 }
 
 pub struct Entry {
@@ -176,6 +180,10 @@ pub struct State {
     double_click: str = "open"
     /// The page of Options that is shown now (0 General … 6 Sign-ins).
     options_page: u64 = 0u64
+    /// Whether the settings have been read from the bridge for the open Options sheet.
+    settings_loaded: bool = false
+    /// What is typed in the Options 'Find a setting' box.
+    options_search: str = ""
 }
 
 /// The workspace's version, as `crates/edm-gpui/Cargo.toml` has it.
@@ -1226,6 +1234,7 @@ priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
                 .Options => options_sheet(mut v, st, p, slim, Option.Some(which))
                 .Scheduler => scheduler_sheet(mut v, st, p, slim, Option.Some(which))
                 .About => about_sheet(mut v, p)
+                .Limiter => limiter_sheet(mut v, p)
                 .Properties { .. } => properties_sheet(mut v, st, p, Option.Some(which))
             }
         }
@@ -1281,6 +1290,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Tick => s.tick(mut cmds)
         .PickPlace { ix } => s.selected_place = ix
         .SearchChanged { text } => s.search = text
+        .OptionsSearchChanged { text } => s.options_search = text
         .PickDownload { id } => s.selected = .Some(id)
         .RowAction { id } => {
             for e in s.downloads {
@@ -1355,12 +1365,22 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.pick_in = .None
             s.anchor = .None
         }
-        .Choose { ix } => s.choose(ix)
-        .Flip { which } => s.flip(which)
-        .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix }
+        .Choose { ix } => {
+            let was_theme = s.picking is .Some(.Theme)
+            let was_on_close = s.picking is .Some(.OnClose)
+            let was_duplicate = s.picking is .Some(.Duplicate)
+            s.choose(ix)
+            if was_theme || was_on_close || was_duplicate { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+        }
+        .Flip { which } => {
+            s.flip(which)
+            if which is .MenuBar || which is .AtSignIn { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+        }
+        .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         .RestorePrefs => {
             s.prefs = Prefs {}
             s.light = false
+            s.pending.push(PendingOrder.Settings { text: s.settings_text() })
         }
         .FlipDay { d } => if d < 7u64 { s.hours.days = s.hours.days ^ (1u64 << d) }
         .SetOnce { once } => s.hours.once = once
@@ -1465,6 +1485,7 @@ pub fn main() -> u8 {
                     .Act { id, what } => { if Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
                     .Run { what, value } => { let _ = Lib.run(what, value) }
                     .Keep { id, text } => { if Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
+                    .Settings { text } => { let _ = Lib.settings_write(std.bytes.of_str(text)) }
                 }
             }
             s.pending.clear()
@@ -1496,11 +1517,67 @@ pub fn main() -> u8 {
                 }
                 defer keep(told)
             }
+            if s.has_sheet(.Options) && !s.settings_loaded {
+                let buf = Vec.new<u8>()
+                buf.resize_u8(4096u64, 0u8)
+                let needed = Lib.settings_read(mut buf)
+                if needed > 0 && needed.to_u64() <= buf.len() {
+                    s.hear_settings(std.text.from_utf8_lossy(buf[0..needed.to_u64()]))
+                }
+                s.settings_loaded = true
+                defer keep(buf)
+            }
+            if !s.has_sheet(.Options) {
+                s.settings_loaded = false
+            }
             if s.props.focus && s.apart {
                 let _ = r.send(mut s, Win.Sheet { which: .Properties { id: s.props.id } }, Msg.DoFocus, on)
             }
         }
         if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }
+    }
+}
+
+/// Builds the settings text the bridge writes, from what is held in memory.
+pub fn State.settings_text(s: State) -> str {
+    let text = ""
+    let text = if s.prefs.menu_bar { "$text menu_bar\t1\n" } else { "$text menu_bar\t0\n" }
+    let text = if s.prefs.at_sign_in { "$text start_on_login\t1\n" } else { "$text start_on_login\t0\n" }
+    let text = "$text theme\t${if s.light { "light" } else { "dark" }}\n"
+    let text = "$text double_click\t${s.double_click}\n"
+    let on_close = match s.prefs.on_close {
+        0u64 => "ask"
+        1u64 => "tray"
+        _ => "exit"
+    }
+    let text = "$text on_close\t$on_close\n"
+    let duplicate = match s.prefs.duplicate {
+        0u64 => "show"
+        1u64 => "again"
+        _ => "replace"
+    }
+    let text = "$text duplicate\t$duplicate\n"
+    text
+}
+
+/// Takes what `edm_window_settings_read` wrote and applies it to memory.
+pub fn State.hear_settings(mut s: State, text: str) {
+    for line in text.split("\n") {
+        if line.is_empty() { continue }
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        let name = parts[0].clone()
+        let value = parts[1].clone()
+        if name == "menu_bar" { s.prefs.menu_bar = value == "1" }
+        if name == "start_on_login" { s.prefs.at_sign_in = value == "1" }
+        if name == "theme" { s.light = value == "light" }
+        if name == "double_click" { s.double_click = value.clone() }
+        if name == "on_close" {
+            s.prefs.on_close = if value == "ask" { 0u64 } else if value == "exit" { 2u64 } else { 1u64 }
+        }
+        if name == "duplicate" {
+            s.prefs.duplicate = if value == "again" { 1u64 } else if value == "replace" { 2u64 } else { 0u64 }
+        }
     }
 }
 
