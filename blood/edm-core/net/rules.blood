@@ -1,0 +1,40 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The rules the app serves to the extension in its hello.
+//! Pure rules ported from `crates/edm-protocol/src/rules.rs`.
+
+namespace edm.core.rules
+
+/// The format of the rules document this side reads.
+pub const RULES_FORMAT: u64 = 1
+
+/// The largest rules document read, in bytes.
+pub const MAX_RULES_BYTES: u64 = 256 * 1024
+
+/// The most entries kept in any one list of a document.
+pub const MAX_ENTRIES: u64 = 2000
+
+/// The most site profiles, answer rules and keys kept.
+pub const MAX_PROFILES: u64 = 500
+pub const MAX_ANSWERS: u64 = 64
+pub const MAX_FINDERS: u64 = 16
+
+/// The most YouTube clients a document may list.
+pub const MAX_CLIENTS: u64 = 8
+pub const MAX_FINDER_TEXT: u64 = 512
+pub const MAX_KEYS: u64 = 64
+
+/// The largest floor for a Windows media stub a document may set: 10 MiB.
+pub const MAX_MEDIA_FLOOR: u64 = 10 * 1024 * 1024
+
+/// The newer of the rules an app ships and the ones found beside it; the shipped ones when the
+/// found ones are not newer, or are not there.
+pub fn newest(shipped_rev: u64, found_rev: Option<u64>) -> bool {
+    match found_rev {
+        .Some(fr) => fr > shipped_rev
+        .None => false
+    }
+}

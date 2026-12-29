@@ -1,0 +1,20 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for rules constants, ported from `crates/edm-protocol/src/rules.rs`.
+
+namespace edm.core.rules_tests
+
+test "constants have expected values" {
+    assert edm.core.rules.RULES_FORMAT == 1u64
+    assert edm.core.rules.MAX_RULES_BYTES == 256 * 1024
+    assert edm.core.rules.MAX_MEDIA_FLOOR == 10 * 1024 * 1024
+}
+
+test "newer revision wins" {
+    assert edm.core.rules.newest(5u64, Option.Some(6u64))
+    assert !edm.core.rules.newest(5u64, Option.Some(4u64))
+    assert !edm.core.rules.newest(5u64, Option.None)
+}
