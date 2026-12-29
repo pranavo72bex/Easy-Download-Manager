@@ -548,6 +548,26 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.text("folders-note", "Folder for unfinished downloads", small)
             }
         }
+        if s.options_page == 3u64 {
+            v.col("downloads", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
+                v.text("downloads-head", "Downloads", head)
+            }
+        }
+        if s.options_page == 4u64 {
+            v.col("advanced", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
+                v.text("advanced-head", "Advanced", head)
+            }
+        }
+        if s.options_page == 5u64 {
+            v.col("connectors", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
+                v.text("connectors-head", "Connectors", head)
+            }
+        }
+        if s.options_page == 6u64 {
+            v.col("signins", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
+                v.text("signins-head", "Sign-ins", head)
+            }
+        }
         if s.options_page == 1u64 {
             v.col("browser", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
                 v.text("ext-head", "Add EDM to your browser", head)
