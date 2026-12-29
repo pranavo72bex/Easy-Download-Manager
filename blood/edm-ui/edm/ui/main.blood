@@ -21,6 +21,8 @@ extern service Lib {
     fn keep_properties(id: u64, text: [u8]) -> i32 = "edm_window_keep_properties"
     fn settings_read(mut out: [u8]) -> i64 = "edm_window_settings_read"
     fn settings_write(text: [u8]) -> i32 = "edm_window_settings_write"
+    fn hours_read(mut out: [u8]) -> i64 = "edm_window_hours_read"
+    fn hours_write(text: [u8], mut out: [u8]) -> i64 = "edm_window_hours_write"
     fn row_menu(id: u64, mut out: [u8]) -> i64 = "edm_window_row_menu"
     fn row_run(id: u64, text: [u8]) -> i32 = "edm_window_row_run"
     fn row_answer(mut out: [u8]) -> i64 = "edm_window_row_answer"
@@ -67,6 +69,11 @@ pub enum Msg {
     SetOnce { once: bool }
     SetAfter { ix: u64 }
     SaveHours
+    SaveLimits
+    /// Typing in the Scheduler (0 tries, 1 program) or the limiter (2 speed, 3 MB, 4 hours, 5 slow speed).
+    TypeSheet { ix: u64, text: str }
+    /// The Scheduler's Start now and Stop.
+    QueueNow { start: bool }
     TogglePanel
     /// The side panel's edge dragged to `w`; let go there with `done`.
     ResizePanel { w: f32, done: bool }
@@ -123,6 +130,8 @@ pub enum Msg {
     Keep { id: u64, text: str }
     /// Write the settings held in memory to the bridge.
     Settings { text: str }
+    /// Save the Scheduler's or the limiter's answers; the window shuts once they are kept.
+    SaveSheet { which: Sheet, text: str }
     /// A row menu's item, as `edm_window_row_run` reads it.
     RunRow { id: u64, text: str }
 }
@@ -181,9 +190,13 @@ pub struct State {
     pick_in: Option<Sheet> = Option.None
     prefs: Prefs = Prefs {}
     hours: Hours = Hours {}
-    saved_hours: Hours = Hours {}
-    /// The saved hours as the core's own rules read them.
-    schedule: edm.core.schedule.Schedule = no_hours()
+    limits: Limits = Limits {}
+    /// Whether the open Scheduler or limiter shows what is saved yet: until then Save does nothing.
+    hours_loaded: bool = false
+    limits_loaded: bool = false
+    /// Why the last Save was refused.
+    hours_says: str = ""
+    limits_says: str = ""
     props: Properties = Properties {}
     /// Properties windows that were set aside, so their typed text is not lost.
     prop_states: Vec<Properties> = Vec.new<Properties>()
@@ -1024,7 +1037,7 @@ priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
                 .Options => options_sheet(mut v, st, p, slim, Option.Some(which))
                 .Scheduler => scheduler_sheet(mut v, st, p, slim, Option.Some(which))
                 .About => about_sheet(mut v, p)
-                .Limiter => limiter_sheet(mut v, p)
+                .Limiter => limiter_sheet(mut v, st, p, slim, Option.Some(which))
                 .Properties { .. } => properties_sheet(mut v, st, p, Option.Some(which))
             }
         }
@@ -1175,10 +1188,20 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .SetOnce { once } => s.hours.once = once
         .SetAfter { ix } => s.hours.after = ix
         .SaveHours => {
-            s.saved_hours = s.hours.clone()
-            s.schedule = s.saved_hours.schedule()
-            s.drop_sheet(.Scheduler)
+            if s.hours_loaded { s.pending.push(PendingOrder.SaveSheet { which: .Scheduler, text: s.hours.lines() }) }
         }
+        .SaveLimits => {
+            if s.limits_loaded { s.pending.push(PendingOrder.SaveSheet { which: .Limiter, text: s.limits.lines() }) }
+        }
+        .TypeSheet { ix, text } => match ix {
+            0 => s.hours.retries = text
+            1 => s.hours.program = text
+            2 => s.limits.speed = text
+            3 => s.limits.mb = text
+            4 => s.limits.period = text
+            _ => s.limits.slow_speed = text
+        }
+        .QueueNow { start } => s.run(if start { 2u32 } else { 3u32 }, 0u32)
         .TogglePanel => {
             s.panel = !s.panel
             s.run(4u32, if s.panel { 1u32 } else { 0u32 })
@@ -1297,6 +1320,7 @@ pub fn main() -> u8 {
             let copied = false
             let refused = false
             let row_refused: Option<u64> = .None
+            let saved = Vec.new<(Sheet, str)>()
             for o in s.pending {
                 match o {
                     .Add { text } => { let _ = Lib.add(std.bytes.of_str(text)) }
@@ -1304,10 +1328,18 @@ pub fn main() -> u8 {
                     .Run { what, value } => { let _ = Lib.run(what, value) }
                     .Keep { id, text } => { if Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
                     .Settings { text } => { let _ = Lib.settings_write(std.bytes.of_str(text)) }
+                    .SaveSheet { which, text } => {
+                        let why = Vec.new<u8>()
+                        why.resize_u8(4096u64, 0u8)
+                        let long = Lib.hours_write(std.bytes.of_str(text), mut why)
+                        let words = if long == 0 { "" } else if long > 0 && long.to_u64() <= why.len() { std.text.from_utf8_lossy(why[0..long.to_u64()]) } else { "EDM could not save this." }
+                        saved.push((which, words))
+                    }
                     .RunRow { id, text } => { if Lib.row_run(id, std.bytes.of_str(text)) != 0 { row_refused = .Some(id) } }
                 }
             }
             s.pending.clear()
+            for (which, why) in saved { s.sheet_saved(which, why.clone()) }
             if row_refused is .Some(id) { s.row_refused(id) }
             if copied { s.say(s.props.told("copied") ?? "") }
             if refused {
@@ -1360,6 +1392,19 @@ pub fn main() -> u8 {
                 }
                 s.settings_loaded = true
                 defer keep(buf)
+            }
+            let hours = s.has_sheet(.Scheduler) && !s.hours_loaded
+            let limits = s.has_sheet(.Limiter) && !s.limits_loaded
+            if hours || limits {
+                let told = Vec.new<u8>()
+                told.resize_u8(65536u64, 0u8)
+                let long = Lib.hours_read(mut told)
+                if long > 0 && long.to_u64() <= told.len() {
+                    let text = std.text.from_utf8_lossy(told[0..long.to_u64()])
+                    if hours { s.hear_hours(text) }
+                    if limits { s.hear_limits(text) }
+                }
+                defer keep(told)
             }
             if !s.has_sheet(.Options) {
                 s.settings_loaded = false

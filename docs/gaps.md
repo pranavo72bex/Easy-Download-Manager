@@ -471,25 +471,14 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   - The key of a command is not shown beside its item.
   - The menu acts on one row; for several, do 29.3 first.
 
-- [ ] **28.1 Scheduler: Save saves nothing.** `.SaveHours` in MAIN only copies `s.hours` to
-  `s.saved_hours`. GPUI's `ok` in `dialogs/scheduler.rs` checks the hours, then writes
-  `settings.schedule` and `settings.queue_schedules`. Send them through the bridge, read them when
-  the window opens, and show the reason when the hours are wrong.
-  - Done when: hours saved in one run are there in the next.
-- [ ] **28.2 Speed limiter settings: draw the window.** `limiter_sheet` in SHEETS is two lines of
-  text. GPUI: `dialogs/limiter.rs`. Its fields, in order:
+- [ ] **28.1 Scheduler: the rest.** Saving works (`edm_window_hours_read`, `edm_window_hours_write` in
+  `crates/edm-window-abi/src/hours.rs`; `hear_hours` and `Hours.lines` in SHEETS). Missing against
+  `dialogs/scheduler.rs`:
+  1. The queue list on the left is two fixed names. Draw the real queues, let one be chosen, and
+     show that queue's own hours (`settings.queue_schedules`). Until then they are kept as they are.
+     Start now and Stop always act on the main queue.
+  2. Check by hand that "Exit EDM" when done also closes the Blood window.
 
-  | Words | Setting |
-  | --- | --- |
-  | Speed limit (KB/s, 0 for none) | `advanced.speed_limit` |
-  | Data allowance (MB, 0 for none) | `limit_mb` |
-  | Allowance period (hours) | `limit_hours` |
-  | Slower between set hours (a switch) | `slow_hours` |
-  | Start at, Stop at | `slow_hours` |
-  | Speed limit in those hours (KB/s) | `slow_hours.limit` |
-
-  Then Cancel and Save. The limiter's menu must open it.
-  - Done when: each value is saved, read back, and Cancel keeps the old ones.
 - [ ] **28.3 A way to Scheduler and About.** *Ask.* Nothing opens them: GPUI has them in the macOS
   menu bar (`window/menus.rs`), and no menu-bar call was found in Blood 0.0.25. Ask the maintainer
   where they go. `Pick.Menu` in SHEETS already lists Options, Scheduler and About, but no button

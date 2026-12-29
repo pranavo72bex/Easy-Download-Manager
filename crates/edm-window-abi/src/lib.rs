@@ -19,9 +19,11 @@ use edm_desktop_base::{columns, format, i18n, rows};
 use edm_shell::app::backend::Platform;
 use edm_shell::app::commands::{limited, Command};
 
+mod hours;
 mod properties;
 mod rowmenu;
 mod services;
+pub use hours::{edm_window_hours_read, edm_window_hours_write};
 pub use properties::{edm_window_keep_properties, edm_window_properties};
 pub use rowmenu::{edm_window_row_answer, edm_window_row_menu, edm_window_row_run};
 use services::Services;

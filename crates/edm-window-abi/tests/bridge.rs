@@ -7,10 +7,10 @@ use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
 use edm_window_abi::{
-    edm_window_act, edm_window_add, edm_window_close, edm_window_keep_properties, edm_window_open,
-    edm_window_properties, edm_window_row_answer, edm_window_row_menu, edm_window_row_run,
-    edm_window_rows, edm_window_run, edm_window_settings_read, edm_window_settings_write,
-    edm_window_status,
+    edm_window_act, edm_window_add, edm_window_close, edm_window_hours_read,
+    edm_window_hours_write, edm_window_keep_properties, edm_window_open, edm_window_properties,
+    edm_window_row_answer, edm_window_row_menu, edm_window_row_run, edm_window_rows,
+    edm_window_run, edm_window_settings_read, edm_window_settings_write, edm_window_status,
 };
 
 const BODY: &[u8] = b"what the file holds";
@@ -230,6 +230,49 @@ fn settings_are_kept() {
     let (saved, _) = edm_shell::settings::Settings::load();
     assert!(saved.general.menu_bar && saved.folders.categorize);
     assert_eq!(saved.general.theme, "system", "what was not sent is kept");
+    hours_are_kept();
+}
+
+/// Sends the Scheduler's or the limiter's lines: the refusal's words, empty when saved.
+fn save_hours(lines: &str) -> String {
+    let mut out = vec![0u8; 1024];
+    let said = edm_window_hours_write(lines.as_ptr(), lines.len(), out.as_mut_ptr(), out.len());
+    assert!(said >= 0, "{lines}");
+    String::from_utf8(out[..said as usize].to_vec()).unwrap()
+}
+
+fn hours_are_kept() {
+    let load = || edm_shell::settings::Settings::load().0;
+    let weekly = "hours_on\t1\nhours_from\t23:30\nhours_to\t06:15\nhours_days\t16\nhours_once\t0\nhours_after\thibernate\nhours_retries\t9\nhours_program\t/bin/echo done\n";
+    assert_eq!(save_hours(weekly), "");
+    let kept = load().schedule;
+    assert!(kept.enabled && kept.once_at.is_none());
+    assert_eq!((kept.from.as_str(), kept.to.as_str()), ("23:30", "06:15"));
+    assert_eq!((kept.days, kept.retries), (vec![1, 6], 5));
+    assert_eq!(kept.when_done, "hibernate");
+    assert_eq!(kept.run_when_done, "/bin/echo done");
+
+    assert_eq!(save_hours("hours_days\t\n"), "Tick at least one day.");
+    assert_eq!(load().schedule.days, [1, 6], "a refusal changes nothing");
+
+    assert_eq!(save_hours("hours_once\t1\nhours_date\t2099-02-28\n"), "");
+    assert_eq!(load().schedule.once_at.as_deref(), Some("2099-02-28 23:30"));
+    let mut out = vec![0u8; 4096];
+    let needed = edm_window_hours_read(out.as_mut_ptr(), out.len()) as usize;
+    let shown = String::from_utf8(out[..needed].to_vec()).unwrap();
+    assert!(shown.contains("hours_once\t1\nhours_date\t2099-02-28\n"));
+
+    let limits = "speed_limit\t99999999\nlimit_mb\tmany\nlimit_hours\t0\nslow_on\t1\nslow_from\t09:00\nslow_to\t17:00\nslow_limit\t64\n";
+    let before = load();
+    assert_eq!(save_hours(limits), "");
+    let kept = load();
+    assert_eq!(kept.advanced.speed_limit, 1024 * 1024);
+    assert_eq!((kept.limit_mb, kept.limit_hours), (before.limit_mb, 1));
+    assert!(kept.slow_hours.enabled && kept.slow_hours.limit == 64);
+    assert_eq!(kept.schedule.once_at, before.schedule.once_at);
+    assert!(!save_hours("slow_from\tnoon\n").is_empty());
+    // Back to no hours and no limits, for the downloads that follow.
+    assert_eq!(save_hours("hours_on\t0\nhours_once\t0\nhours_program\t\nhours_after\tnothing\nspeed_limit\t0\nslow_on\t0\n"), "");
 }
 
 #[test]

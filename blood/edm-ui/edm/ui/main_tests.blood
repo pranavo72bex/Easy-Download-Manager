@@ -160,19 +160,59 @@ test "options change what they say and restore defaults" {
     assert !s.light
 }
 
-test "the scheduler keeps its answers on save only" {
+const KEPT_HOURS: str = "hours_on\t1\nhours_from\t23:30\nhours_to\t06:15\nhours_days\t16\nhours_once\t0\nhours_date\t2020-02-31\nhours_after\thibernate\nhours_can\tsleep hibernate\nhours_retries\t2\nhours_program\t/bin/echo\nspeed_limit\t500\nlimit_mb\t0\nlimit_hours\t24\nslow_on\t1\nslow_from\t09:05\nslow_to\t17:00\nslow_limit\t64\n"
+
+test "the scheduler shows what is kept and sends its answers on save only" {
     let s = sample()
     send(mut s, .OpenSheet { sheet: .Scheduler })
-    send(mut s, .Flip { which: .Hours })
-    send(mut s, .CloseSheet)
-    send(mut s, .OpenSheet { sheet: .Scheduler })
-    assert !s.hours.enabled
-    send(mut s, .Flip { which: .Hours })
-    send(mut s, .FlipDay { d: 0u64 })
     send(mut s, .SaveHours)
-    assert s.schedule.open_at(1u8, 120u32)
-    assert !s.schedule.open_at(1u8, 420u32)
-    assert !s.schedule.open_at(0u8, 120u32)
+    assert s.pending.len() == 0u64
+    s.hear_hours(KEPT_HOURS)
+    assert s.hours.year == 2026u64
+    assert s.hours.day == 28u64
+    send(mut s, .FlipDay { d: 1u64 })
+    send(mut s, .TypeSheet { ix: 1u64, text: "/bin/a\tb\nc" })
+    send(mut s, .SaveHours)
+    assert s.has_sheet(.Scheduler)
+    assert s.pending.pop()? == edm.ui.PendingOrder.SaveSheet { which: .Scheduler, text: "hours_on\t1\nhours_from\t23:30\nhours_to\t06:15\nhours_days\t6\nhours_once\t0\nhours_date\t2026-02-28\nhours_after\thibernate\nhours_retries\t2\nhours_program\t/bin/a b c\n" }
+    s.sheet_saved(.Scheduler, "Tick at least one day.")
+    assert s.has_sheet(.Scheduler)
+    assert s.hours_says == "Tick at least one day."
+    s.sheet_saved(.Scheduler, "")
+    assert !s.has_sheet(.Scheduler)
+}
+
+test "cancel forgets the scheduler's changes, and asking for an open one keeps them" {
+    let s = sample()
+    s.apart = true
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    s.hear_hours(KEPT_HOURS)
+    send(mut s, .Flip { which: .Hours })
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    assert s.hours_loaded
+    send(mut s, .CloseSheetIn { which: .Scheduler })
+    assert s.pending.len() == 0u64
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    assert !s.hours_loaded
+}
+
+test "the speed limiter sends what is typed and chosen" {
+    let s = sample()
+    send(mut s, .OpenSheet { sheet: .Limiter })
+    s.hear_limits(KEPT_HOURS)
+    send(mut s, .TypeSheet { ix: 2u64, text: "750" })
+    send(mut s, .OpenPick { pick: .SlowToHour })
+    send(mut s, .Choose { ix: 18u64 })
+    send(mut s, .SaveLimits)
+    assert s.pending.pop()? == edm.ui.PendingOrder.SaveSheet { which: .Limiter, text: "speed_limit\t750\nlimit_mb\t0\nlimit_hours\t24\nslow_on\t1\nslow_from\t09:05\nslow_to\t18:00\nslow_limit\t64\n" }
+}
+
+test "the scheduler's buttons run the main queue" {
+    let s = sample()
+    send(mut s, .QueueNow { start: true })
+    assert s.pending.pop()? == edm.ui.PendingOrder.Run { what: 2u32, value: 0u32 }
+    send(mut s, .QueueNow { start: false })
+    assert s.pending.pop()? == edm.ui.PendingOrder.Run { what: 3u32, value: 0u32 }
 }
 
 test "a date stays inside its month" {
@@ -189,7 +229,7 @@ test "a date stays inside its month" {
 test "every sheet draws at the reference and the phone size" {
     for size in [(900.0f32, 600.0f32), (900.0f32, 660.0f32), (420.0f32, 800.0f32), (360.0f32, 480.0f32)] {
         let (w, h) = size
-        for which in [edm.ui.Sheet.Options, edm.ui.Sheet.Scheduler, edm.ui.Sheet.About] {
+        for which in [edm.ui.Sheet.Options, edm.ui.Sheet.Scheduler, edm.ui.Sheet.About, edm.ui.Sheet.Limiter] {
             let s = sample()
             s.sheet = .Some(which)
             click(mut s, w, h, 1.0, 1.0)

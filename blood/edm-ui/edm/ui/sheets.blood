@@ -13,9 +13,9 @@ namespace edm.ui
 @derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Limiter, Properties { id: u64 } }
 
 /// A box whose choices are listed over the sheet.
-@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
+@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, SlowFromHour, SlowFromMinute, SlowToHour, SlowToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
 
-@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize }
+@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, Slow, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize }
 
 @derive(Copy) pub struct Prefs {
     /// Of `ACCENTS`; 0 is Multicolor.
@@ -39,7 +39,25 @@ pub struct Hours {
     pub day: u64 = 19u64
     pub month: u64 = 12u64
     pub year: u64 = 2026u64
+    /// As `after_name` numbers them.
     pub after: u64 = 0u64
+    pub retries: str = "0"
+    pub program: str = ""
+    /// What this computer allows EDM of "sleep hibernate shutdown".
+    pub can: str = "sleep shutdown"
+}
+
+/// The speed limiter's own copy of its answers, until Save: numbers as they are typed.
+pub struct Limits {
+    pub speed: str = "0"
+    pub mb: str = "0"
+    pub period: str = "1"
+    pub slow: bool = false
+    pub from_hour: u64 = 9u64
+    pub from_minute: u64 = 0u64
+    pub to_hour: u64 = 17u64
+    pub to_minute: u64 = 0u64
+    pub slow_speed: str = "256"
 }
 
 /// `ACCENTS` of the Rust `edm_shell::settings`.
@@ -56,7 +74,11 @@ priv fn month_name(month: u64) -> str {
     match month { 1 => "Jan", 2 => "Feb", 3 => "Mar", 4 => "Apr", 5 => "May", 6 => "Jun", 7 => "Jul", 8 => "Aug", 9 => "Sep", 10 => "Oct", 11 => "Nov", _ => "Dec" }
 }
 priv fn after_name(ix: u64) -> str {
-    match ix { 0 => "Do nothing", 1 => "Exit EDM", 2 => "Sleep", _ => "Turn off computer" }
+    match ix { 0 => "Do nothing", 1 => "Exit EDM", 2 => "Sleep", 3 => "Turn off computer", _ => "Hibernate" }
+}
+/// The settings' own word for it.
+priv fn after_word(ix: u64) -> str {
+    match ix { 0 => "nothing", 1 => "exit", 2 => "sleep", 3 => "shutdown", _ => "hibernate" }
 }
 priv fn two(n: u64) -> str { if n < 10u64 { "0$n" } else { "$n" } }
 priv fn hour_name(h: u64) -> str {
@@ -78,9 +100,106 @@ pub fn Hours.schedule(h: Hours) -> edm.core.schedule.Schedule {
     edm.core.schedule.Schedule { enabled: h.enabled, from, to: "${two(h.to_hour)}:${two(h.to_minute)}", days, once_at }
 }
 
-priv fn no_hours() -> edm.core.schedule.Schedule {
-    let h = Hours {}
-    h.schedule()
+/// The hour and minute of "HH:MM".
+priv fn clock(text: str) -> (u64, u64) {
+    let parts = text.split(":")
+    if parts.len() < 2u64 { return (0u64, 0u64) }
+    (std.num.min(std.num.parse_u64(parts[0]) ?? 0u64, 23u64), std.num.min(std.num.parse_u64(parts[1]) ?? 0u64, 59u64))
+}
+
+/// Takes the Scheduler's answers from what `edm_window_hours_read` wrote.
+pub fn State.hear_hours(mut s: State, text: str) {
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        let name = parts[0].clone()
+        let value = parts[1].clone()
+        if name == "hours_on" { s.hours.enabled = value == "1" }
+        if name == "hours_from" {
+            let (hour, minute) = clock(value)
+            s.hours.from_hour = hour
+            s.hours.from_minute = minute
+        }
+        if name == "hours_to" {
+            let (hour, minute) = clock(value)
+            s.hours.to_hour = hour
+            s.hours.to_minute = minute
+        }
+        if name == "hours_days" {
+            s.hours.days = 0u64
+            for d in 0..7u64 { if value.contains("$d") { s.hours.days = s.hours.days | (1u64 << d) } }
+        }
+        if name == "hours_once" { s.hours.once = value == "1" }
+        if name == "hours_date" {
+            let date = value.split("-")
+            if date.len() == 3u64 {
+                s.hours.year = std.num.max(std.num.parse_u64(date[0]) ?? FIRST_YEAR, FIRST_YEAR)
+                s.hours.month = std.num.max(1u64, std.num.min(std.num.parse_u64(date[1]) ?? 1u64, 12u64))
+                s.hours.day = std.num.max(1u64, std.num.min(std.num.parse_u64(date[2]) ?? 1u64, days_in(s.hours.month, s.hours.year)))
+            }
+        }
+        if name == "hours_after" {
+            s.hours.after = 0u64
+            for ix in 0..5u64 { if value == after_word(ix) { s.hours.after = ix } }
+        }
+        if name == "hours_can" { s.hours.can = value.clone() }
+        if name == "hours_retries" { s.hours.retries = value.clone() }
+        if name == "hours_program" { s.hours.program = value.clone() }
+    }
+    s.hours_loaded = true
+}
+
+/// Takes the speed limiter's answers from the same lines.
+pub fn State.hear_limits(mut s: State, text: str) {
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        let name = parts[0].clone()
+        let value = parts[1].clone()
+        if name == "speed_limit" { s.limits.speed = value.clone() }
+        if name == "limit_mb" { s.limits.mb = value.clone() }
+        if name == "limit_hours" { s.limits.period = value.clone() }
+        if name == "slow_on" { s.limits.slow = value == "1" }
+        if name == "slow_from" {
+            let (hour, minute) = clock(value)
+            s.limits.from_hour = hour
+            s.limits.from_minute = minute
+        }
+        if name == "slow_to" {
+            let (hour, minute) = clock(value)
+            s.limits.to_hour = hour
+            s.limits.to_minute = minute
+        }
+        if name == "slow_limit" { s.limits.slow_speed = value.clone() }
+    }
+    s.limits_loaded = true
+}
+
+/// The Scheduler's answers as `edm_window_hours_write` reads them.
+pub fn Hours.lines(h: Hours) -> str {
+    let kept = h.schedule()
+    let days = ""
+    for d in kept.days { days = "$days$d" }
+    let on = if h.enabled { "1" } else { "0" }
+    let once = if h.once { "1" } else { "0" }
+    let date = "${h.year}-${two(h.month)}-${two(h.day)}"
+    let when = "hours_on\t$on\nhours_from\t${kept.from}\nhours_to\t${kept.to}\nhours_days\t$days\nhours_once\t$once\nhours_date\t$date\n"
+    "${when}hours_after\t${after_word(h.after)}\nhours_retries\t${one_line(h.retries)}\nhours_program\t${one_line(h.program)}\n"
+}
+
+/// The limiter's answers as `edm_window_hours_write` reads them.
+pub fn Limits.lines(l: Limits) -> str {
+    let slow = if l.slow { "1" } else { "0" }
+    let from = "${two(l.from_hour)}:${two(l.from_minute)}"
+    let to = "${two(l.to_hour)}:${two(l.to_minute)}"
+    let all = "speed_limit\t${one_line(l.speed)}\nlimit_mb\t${one_line(l.mb)}\nlimit_hours\t${one_line(l.period)}\n"
+    "${all}slow_on\t$slow\nslow_from\t$from\nslow_to\t$to\nslow_limit\t${one_line(l.slow_speed)}\n"
+}
+
+/// The bridge's answer to a Save: no words is saved, and the window goes; else they are shown.
+pub fn State.sheet_saved(mut s: State, which: Sheet, why: str) {
+    if why.is_empty() { s.drop_sheet(which); return }
+    if which is .Limiter { s.limits_says = why.clone() } else { s.hours_says = why.clone() }
 }
 
 pub fn Hours.has_day(h: Hours, d: u64) -> bool { (h.days >> d) & 1u64 == 1u64 }
@@ -94,9 +213,13 @@ fn Pick.count(p: Pick, s: State) -> u64 {
         .OnClose => 3u64
         .Duplicate => 3u64
         .FromHour => 24u64
+        .SlowFromHour => 24u64
         .ToHour => 24u64
+        .SlowToHour => 24u64
         .FromMinute => 60u64
+        .SlowFromMinute => 60u64
         .ToMinute => 60u64
+        .SlowToMinute => 60u64
         .Day => days_in(s.hours.month, s.hours.year)
         .Month => 12u64
         .Year => 5u64
@@ -121,9 +244,13 @@ fn Pick.name(p: Pick, ix: u64) -> str {
         .OnClose => match ix { 0 => "Ask me", 1 => "Keep running in the tray", _ => "Exit EDM" }
         .Duplicate => match ix { 0 => "Show it", 1 => "Download again", _ => "Replace the old file" }
         .FromHour => hour_name(ix)
+        .SlowFromHour => hour_name(ix)
         .ToHour => hour_name(ix)
+        .SlowToHour => hour_name(ix)
         .FromMinute => two(ix)
+        .SlowFromMinute => two(ix)
         .ToMinute => two(ix)
+        .SlowToMinute => two(ix)
         .Day => "${ix + 1u64}"
         .Month => month_name(ix + 1u64)
         .Year => "${FIRST_YEAR + ix}"
@@ -142,9 +269,13 @@ fn Pick.now(p: Pick, s: State) -> Option<u64> {
         .OnClose => .Some(s.prefs.on_close)
         .Duplicate => .Some(s.prefs.duplicate)
         .FromHour => .Some(s.hours.from_hour)
+        .SlowFromHour => .Some(s.limits.from_hour)
         .ToHour => .Some(s.hours.to_hour)
+        .SlowToHour => .Some(s.limits.to_hour)
         .FromMinute => .Some(s.hours.from_minute)
+        .SlowFromMinute => .Some(s.limits.from_minute)
         .ToMinute => .Some(s.hours.to_minute)
+        .SlowToMinute => .Some(s.limits.to_minute)
         .Day => .Some(s.hours.day - 1u64)
         .Month => .Some(s.hours.month - 1u64)
         .Year => .Some(s.hours.year - FIRST_YEAR)
@@ -166,6 +297,9 @@ pub fn State.has_sheet(s: State, which: Sheet) -> bool {
 fn State.open_sheet(mut s: State, sheet: Sheet) {
     s.picking = .None
     if sheet is .Options { s.settings_loaded = false }
+    // One already open keeps what was changed in it.
+    if sheet is .Scheduler && !s.has_sheet(sheet) { s.hours_loaded = false; s.hours_says = "" }
+    if sheet is .Limiter && !s.has_sheet(sheet) { s.limits_loaded = false; s.limits_says = "" }
     s.pick_in = .None
     s.anchor = .None
     if s.apart {
@@ -174,7 +308,6 @@ fn State.open_sheet(mut s: State, sheet: Sheet) {
     } else {
         s.sheet = .Some(sheet)
     }
-    if sheet is .Scheduler { s.hours = s.saved_hours.clone() }
 }
 
 /// Closes `which`, whether it is a window of its own or the one over the main window.
@@ -244,7 +377,7 @@ pub fn sheet_spec(which: Sheet, move s: State) -> ui.app.WindowSpec {
         .Options => (360.0, 420.0)
         .Scheduler => (360.0, 420.0)
         .About => (w, h)
-        .Limiter => (w, h)
+        .Limiter => (360.0, 420.0)
         // Properties is 560 wide and as tall as its content; a later growth raises `min`.
         .Properties { .. } => (560.0, h)
     }
@@ -284,9 +417,13 @@ fn State.choose(mut s: State, ix: u64) {
         .OnClose => s.prefs.on_close = ix
         .Duplicate => s.prefs.duplicate = ix
         .FromHour => s.hours.from_hour = ix
+        .SlowFromHour => s.limits.from_hour = ix
         .ToHour => s.hours.to_hour = ix
+        .SlowToHour => s.limits.to_hour = ix
         .FromMinute => s.hours.from_minute = ix
+        .SlowFromMinute => s.limits.from_minute = ix
         .ToMinute => s.hours.to_minute = ix
+        .SlowToMinute => s.limits.to_minute = ix
         .Day => s.hours.day = ix + 1u64
         .Month => s.hours.month = ix + 1u64
         .Year => s.hours.year = FIRST_YEAR + ix
@@ -302,6 +439,7 @@ fn State.flip(mut s: State, which: Switch) {
         .MenuBar => s.prefs.menu_bar = !s.prefs.menu_bar
         .AtSignIn => s.prefs.at_sign_in = !s.prefs.at_sign_in
         .Hours => s.hours.enabled = !s.hours.enabled
+        .Slow => s.limits.slow = !s.limits.slow
         .ClickNLoad => s.browser_click_n_load = !s.browser_click_n_load
         .FromPhone => s.browser_from_phone = !s.browser_from_phone
         .CatchEnabled => s.browser_catch_enabled = !s.browser_catch_enabled
@@ -390,6 +528,27 @@ priv fn help(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
     let st = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0 })
     let words = ink(mut v, p.muted)
     v.row("help", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: st, align: .Center, justify: .Center }) { mut v => v.text("words", "?", words) }
+}
+
+/// A line of text to type in, which Enter saves; greyed, it only shows its text.
+priv fn typed(mut v: ui.View<Msg>, key: str, name: str, text: str, w: ui.Sizing, on: bool, p: edm.ui.palette.Palette, ix: u64, save: Msg) {
+    let st = v.style(ui.Style { bg: .Some(p.field), border: .Some(if on { p.line } else { p.off_line }), border_w: 1.0, radius: 5.0, color: .Some(p.text), caret_ink: .Some(p.text), pad: ui.Insets.xy(7.0, 0.0) })
+    let words = ink(mut v, p.off)
+    v.row(key, ui.Box { w, h: .Fixed(24.0) }) { mut v =>
+        if on {
+            v.field("typed", "", text, ui.FieldSpec { h: .Fixed(24.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: st }) { move text => Msg.TypeSheet { ix, text } }
+            v.on_key(.Enter, ui.Mods {}, save.clone())
+            v.describe_click_label(name)
+        } else {
+            v.row("greyed", ui.Box { h: .Fixed(24.0), style: st, align: .Center }) { mut v => v.text("words", text, words) }
+        }
+    }
+}
+
+/// The room between a foot's help and its buttons: why a Save was refused, always in sight.
+priv fn says(mut v: ui.View<Msg>, why: str, p: edm.ui.palette.Palette) {
+    let wrong = ink(mut v, p.failed)
+    v.col("says", ui.Box { justify: .Center }) { mut v => if !why.is_empty() { v.text("words", why, wrong) } }
 }
 
 /// One setting: its name at the left, its control at the right.
@@ -613,12 +772,11 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
     }
 }
 
-priv fn hours_row(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, hour: Pick, minute: Pick, slim: bool, from: Option<Sheet>) {
-    let on = s.hours.enabled
+priv fn hours_row(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, hour: Pick, minute: Pick, slim: bool, on: bool, from: Option<Sheet>, name_w: f32 = 49.0) {
     let words = ink(mut v, if on { p.text } else { p.muted })
     let w = if slim { 92.0 } else { 100.0 }
     v.row(key, ui.Box { h: .Fixed(24.0), gap: 5.0, align: .Center }) { mut v =>
-        cell(mut v, "name", name, 49.0, words)
+        cell(mut v, "name", name, name_w, words)
         select(mut v, "hour", "$name, hour", s, p, hour, w, on, from)
         v.text("colon", ":", words)
         select(mut v, "minute", "$name, minute", s, p, minute, w, on, from)
@@ -634,6 +792,9 @@ priv fn date(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32, i
     }
 }
 
+/// Whether this computer can do what `after_name` numbers `ix`.
+fn Hours.can_do(h: Hours, ix: u64) -> bool { ix < 2u64 || h.can.contains(after_word(ix)) }
+
 priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
     let h = s.hours.clone()
     let on = h.enabled
@@ -643,7 +804,6 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
     let dim_head = ink(mut v, if on { p.text } else { p.muted }, TEXT, ui.FACE_SEMIBOLD)
     let small = ink(mut v, p.muted, 11.0)
     let faint = ink(mut v, if on { p.muted } else { p.off }, 11.0)
-    let still = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 5.0 })
     let outline = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0 })
     v.row("scheduler-body", ui.Box { h: .Fill }) { mut v =>
         if !slim {
@@ -653,7 +813,10 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
                 side_row(mut v, "recheck", "Recheck queue", edm.ui.icon.PLACE_QUEUE, false, p, .None)
                 v.row("queue-buttons", ui.Box { h: .Fixed(36.0), gap: 8.0, align: .Center }) { mut v =>
                     for name in ["Start now", "Stop"] {
+                        let start = name == "Start now"
                         v.row(name, ui.Box { w: .Fixed(if name == "Stop" { 78.0 } else { 89.0 }), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", name, plain) }
+                        v.on_click(Msg.QueueNow { start })
+                        v.describe_click_label(name)
                     }
                 }
             }
@@ -665,8 +828,8 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
                 switch(mut v, "switch", "Only download between set hours", on, p, .Hours)
                 v.text("words", "Only download between set hours", plain)
             }
-            hours_row(mut v, "from", "Start at", s, p, .FromHour, .FromMinute, slim, from)
-            hours_row(mut v, "to", "Stop at", s, p, .ToHour, .ToMinute, slim, from)
+            hours_row(mut v, "from", "Start at", s, p, .FromHour, .FromMinute, slim, on, from)
+            hours_row(mut v, "to", "Stop at", s, p, .ToHour, .ToMinute, slim, on, from)
             v.text("local", "Local time. Hours that end before they start run overnight.", faint)
             v.spacer("week-gap", .Fixed(1.0), .Fixed(4.0))
             mark(mut v, "weekly", "Every week, on the days ticked", true, !h.once, on, p, .Some(Msg.SetOnce { once: false }))
@@ -689,33 +852,59 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
             v.spacer("after-gap", .Fixed(1.0), .Fixed(4.0))
             v.text("after-head", "When the scheduled downloads are done", dim_head)
             v.row("after", ui.Box { gap: 16.0 }) { mut v =>
-                for ix in 0..3u64 { mark(mut v, "after-$ix", after_name(ix), true, h.after == ix, on, p, .Some(Msg.SetAfter { ix })) }
-                if !slim { mark(mut v, "hibernate", "Hibernate", true, false, false, p, .None) }
+                for ix in 0..3u64 { mark(mut v, "after-$ix", after_name(ix), true, h.after == ix, on && h.can_do(ix), p, .Some(Msg.SetAfter { ix })) }
+                if !slim { mark(mut v, "hibernate", after_name(4u64), true, h.after == 4u64, on && h.can_do(4u64), p, .Some(Msg.SetAfter { ix: 4u64 })) }
             }
-            mark(mut v, "after-3", after_name(3u64), true, h.after == 3u64, on, p, .Some(Msg.SetAfter { ix: 3u64 }))
+            mark(mut v, "after-3", after_name(3u64), true, h.after == 3u64, on && h.can_do(3u64), p, .Some(Msg.SetAfter { ix: 3u64 }))
+            if slim { mark(mut v, "hibernate", after_name(4u64), true, h.after == 4u64, on && h.can_do(4u64), p, .Some(Msg.SetAfter { ix: 4u64 })) }
             v.text("greyed", "A greyed choice is one this computer doesn’t allow EDM.", faint)
             v.row("again", ui.Box { gap: 8.0, align: .Center }) { mut v =>
                 v.col("again-words", ui.Box {}) { mut v => v.text("words", "Try a failed download again this many times (0 for none)", words) }
-                v.row("again-box", ui.Box { w: .Fixed(50.0), h: .Fixed(24.0), style: still, align: .Center, pad: ui.Insets { left: 7.0 } }) { mut v => v.text("words", "0", words) }
+                typed(mut v, "again-box", "Try a failed download again this many times (0 for none)", h.retries, .Fixed(50.0), on, p, 0u64, Msg.SaveHours)
             }
             v.text("program-words", "Run this program when they are done (optional)", words)
-            v.rect("program", ui.Box { h: .Fixed(24.0), style: still })
+            typed(mut v, "program", "Run this program when they are done (optional)", h.program, .Fill, on, p, 1u64, Msg.SaveHours)
         }
     }
     v.row("scheduler-foot", ui.Box { h: .Fixed(64.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
         help(mut v, p)
-        v.spacer("scheduler-foot-room", .Fill, .Fixed(1.0))
+        says(mut v, s.hours_says, p)
         pill(mut v, "scheduler-cancel", "Cancel", 80.0, 24.0, p, false, close_msg(from))
         pill(mut v, "scheduler-save", "Save", 80.0, 24.0, p, true, Msg.SaveHours)
     }
 }
 
-priv fn limiter_sheet(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
+/// The speed limiter, as `crates/edm-gpui/src/dialogs/limiter.rs` lays it out.
+priv fn limiter_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
+    let l = s.limits.clone()
     let words = ink(mut v, p.text)
-    let small = ink(mut v, p.muted, 11.0)
-    v.col("limiter-body", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 22.0 } }) { mut v =>
-        v.row("limiter-note", ui.Box { justify: .Center }) { mut v => v.text("words", "Speed limiter settings", words) }
-        v.row("limiter-hint", ui.Box { justify: .Center }) { mut v => v.text("words", "Configure speed limits and slow hours.", small) }
+    let grey = ink(mut v, p.off)
+    let named = if slim { 200.0f32 } else { 260.0f32 }
+    let names = ["Speed limit (KB/s, 0 for none)", "Data allowance (MB, 0 for none)", "Allowance period (hours)", "Speed limit in those hours (KB/s)"]
+    let texts = [l.speed.clone(), l.mb.clone(), l.period.clone(), l.slow_speed.clone()]
+    v.scroll("limiter-body", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 22.0, bottom: 8.0 } }) { mut v =>
+        for ix in 0..4u64 {
+            if ix == 3u64 {
+                v.row("slow", ui.Box { h: .Fixed(26.0), gap: 7.0, align: .Center }) { mut v =>
+                    switch(mut v, "switch", "Slower between set hours", l.slow, p, .Slow)
+                    v.text("words", "Slower between set hours", words)
+                }
+                let label = if slim { 49.0f32 } else { named }
+                hours_row(mut v, "slow-from", "Start at", s, p, .SlowFromHour, .SlowFromMinute, slim, l.slow, from, label)
+                hours_row(mut v, "slow-to", "Stop at", s, p, .SlowToHour, .SlowToMinute, slim, l.slow, from, label)
+            }
+            let on = ix < 3u64 || l.slow
+            v.row("limit-$ix", ui.Box { gap: 5.0, align: .Center }) { mut v =>
+                v.col("name", ui.Box { w: .Fixed(named) }) { mut v => v.text("words", names[ix], if on { words } else { grey }) }
+                typed(mut v, "box", names[ix], texts[ix], .Fixed(100.0), on, p, ix + 2u64, Msg.SaveLimits)
+            }
+        }
+    }
+    v.row("limiter-foot", ui.Box { h: .Fixed(64.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+        help(mut v, p)
+        says(mut v, s.limits_says, p)
+        pill(mut v, "limiter-cancel", "Cancel", 80.0, 24.0, p, false, close_msg(from))
+        pill(mut v, "limiter-save", "Save", 80.0, 24.0, p, true, Msg.SaveLimits)
     }
 }
 
@@ -769,7 +958,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
                 .Options => options_sheet(mut v, s, p, slim, Option.None)
                 .Scheduler => scheduler_sheet(mut v, s, p, slim, Option.None)
                 .About => about_sheet(mut v, p)
-                .Limiter => limiter_sheet(mut v, p)
+                .Limiter => limiter_sheet(mut v, s, p, slim, Option.None)
                 .Properties { .. } => properties_sheet(mut v, s, p, Option.None)
             }
         }
