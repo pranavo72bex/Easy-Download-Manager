@@ -544,6 +544,9 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             }
         if s.options_page == 1u64 {
             v.col("browser", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
+                v.text("ext-head", "Add EDM to your browser", head)
+                v.text("ext-note", "Each browser with whether its extension has talked to EDM", small)
+                across(mut v, "ext-line", p)
                 v.text("browser-head", "Downloads from your browser", head)
                 v.text("browser-note", "EDM takes these file types from the browser.", small)
                 across(mut v, "browser-line", p)
