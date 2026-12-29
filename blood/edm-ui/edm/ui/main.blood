@@ -23,7 +23,7 @@ extern service Lib {
     fn settings_write(text: [u8]) -> i32 = "edm_window_settings_write"
     fn hours_read(mut out: [u8]) -> i64 = "edm_window_hours_read"
     fn hours_write(text: [u8], mut out: [u8]) -> i64 = "edm_window_hours_write"
-    fn row_menu(id: u64, mut out: [u8]) -> i64 = "edm_window_row_menu"
+    fn row_menu(ids: [u8], mut out: [u8]) -> i64 = "edm_window_row_menu"
     fn row_run(id: u64, text: [u8]) -> i32 = "edm_window_row_run"
     fn row_answer(mut out: [u8]) -> i64 = "edm_window_row_answer"
 }
@@ -35,6 +35,13 @@ pub enum Msg {
     PickPlace { ix: u64 }
     SearchChanged { text: str }
     PickDownload { id: u64 }
+    /// A row pressed with Command (Control elsewhere): added to the choice or taken out.
+    PickAlso { id: u64 }
+    /// A row pressed with Shift: every row up to it.
+    PickTo { id: u64 }
+    ChooseAll
+    /// A key moved the choice; `page` rows fit in the list.
+    StepRows { step: Step, page: u64, extend: bool }
     /// A row's own button: pause, resume or try again.
     RowAction { id: u64 }
     /// A column's header pressed: the engine sorts up, then down, then not at all.
@@ -106,10 +113,10 @@ pub enum Msg {
     /// An item of the row menu, by its command's own name.
     /// A greyed menu item.
     Stay
-    RunItem { id: u64, command: str }
+    RunItem { command: str }
     /// Show or hide the times of "Delete file after".
     ToggleTimes
-    PickTime { id: u64, ix: str }
+    PickTime { ix: str }
     /// The question a row's item asked: its `ix`th field typed in, a choice, its switch, its buttons.
     TypeAsk { ix: u64, text: str }
     PickAsk { name: str }
@@ -159,7 +166,10 @@ pub struct State {
     light: bool = false
     selected_place: u64 = 0u64
     search: str = ""
-    selected: Option<u64> = Option.None
+    /// The chosen rows' ids, the row a Shift-choice starts from and the one the keys move from.
+    chosen: Vec<u64> = Vec.new<u64>()
+    pivot: Option<u64> = Option.None
+    cursor: Option<u64> = Option.None
     downloads: Vec<Entry> = Vec.new<Entry>()
     pending: Vec<PendingOrder> = Vec.new<PendingOrder>()
     /// "1.4 MB/s", all running downloads together.
@@ -206,6 +216,8 @@ pub struct State {
     anchor: Option<Place> = Option.None
     /// A row's right-click menu, if open: the row and where it opened.
     row_menu: Option<(u64, Place)> = Option.None
+    /// The rows that menu acts on.
+    menu_rows: Vec<u64> = Vec.new<u64>()
     /// The open row menu's lines, as the bridge tells them.
     row_told: Vec<str> = Vec.new<str>()
     times_open: bool = false
@@ -379,16 +391,16 @@ pub fn State.failed(s: State) -> u64 {
     n
 }
 
-priv fn State.has_selected(s: State, want: (Entry) -> bool from { want }) -> bool {
-    let .Some(id) = s.selected else { return false }
-    for e in s.downloads { if e.id == id { return want(e) } }
+/// Whether a chosen row that is shown is one of these.
+priv fn State.any_chosen(s: State, want: (Entry) -> bool from { want }) -> bool {
+    for e in s.downloads { if s.is_chosen(e.id) && s.shows(e) && want(e) { return true } }
     false
 }
 
-pub fn State.can_resume(s: State) -> bool { s.has_selected() { e => e.state is .Paused | .Failed(_) } }
-pub fn State.can_pause(s: State) -> bool { s.has_selected() { e => e.state is .Running | .Queued } }
-/// A running download is paused before it is deleted.
-pub fn State.can_delete(s: State) -> bool { s.has_selected() { e => !(e.state is .Running) } }
+pub fn State.can_resume(s: State) -> bool { s.any_chosen() { e => e.state is .Paused | .Failed(_) } }
+pub fn State.can_pause(s: State) -> bool { s.any_chosen() { e => e.state is .Running | .Queued } }
+/// Downloads under way are paused before they are deleted.
+pub fn State.can_delete(s: State) -> bool { s.any_chosen() { _ => true } && !s.can_pause() }
 
 /// "4 downloads · 1 downloading at 1.4 MB/s · 1 queued · 2.73 GB free"
 pub fn State.summary(s: State) -> str {
@@ -424,12 +436,15 @@ priv fn down(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
 }
 
 /// An outlined or filled pill with words in it.
-/// A second press on the row just drawn opens it.
+/// Presses on the row just drawn beyond a plain click: a second one opens it, a right one its
+/// menu, and with Shift or Command it joins the choice.
 priv fn opens_twice(mut v: ui.View<Msg>, id: u64) {
     v.on_input({ move e => match e.kind {
         .Down { button, clicks } => {
-            if button is .Left && clicks == 2u32 { ui.Reply.Send(Msg.OpenRow { id }) }
-            else if button is .Right { ui.Reply.Send(Msg.OpenRowMenu { id, at: Place { x: e.rect.x + e.x, y: e.rect.y + e.y, w: 0.0, h: 0.0 } }) }
+            if button is .Right || (button is .Left && asks_menu(e.mods)) { ui.Reply.Send(Msg.OpenRowMenu { id, at: Place { x: e.rect.x + e.x, y: e.rect.y + e.y, w: 0.0, h: 0.0 } }) }
+            else if button is .Left && e.mods.shift { ui.Reply.Send(Msg.PickTo { id }) }
+            else if button is .Left && adds(e.mods) { ui.Reply.Send(Msg.PickAlso { id }) }
+            else if button is .Left && clicks == 2u32 { ui.Reply.Send(Msg.OpenRow { id }) }
             else { .Pass }
         }
         _ => .Pass
@@ -484,8 +499,9 @@ priv fn toolbar(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     v.row("toolbar", ui.Box { h: .Fixed(TOOLBAR - 1.0), style: bar, gap: 8.0, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
         search_box(mut v, s, p, .Fixed(280.0))
         v.spacer("toolbar-room", .Fill, .Fixed(1.0))
-        if s.selected is .Some(_) {
-            v.row("selected-words", ui.Box { w: .Hug }) { mut v => v.text("selected", "1 selected", muted) }
+        let chosen = s.chosen_count()
+        if chosen > 0u64 {
+            v.row("selected-words", ui.Box { w: .Hug }) { mut v => v.text("selected", "$chosen selected", muted) }
         }
         let add = v.style(ui.Style { bg: .Some(p.action), hover_bg: .Some(p.action.with_alpha(0.9)), radius: 17.0 })
         let words = ink(mut v, p.on_action, 12.0, ui.FACE_SEMIBOLD)
@@ -737,7 +753,7 @@ priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f3
         let at = 0u64
         for e in s.downloads {
             if !s.shows(e) { continue }
-            let chosen = s.selected == Option.Some(e.id)
+            let chosen = s.is_chosen(e.id)
             let bg = if chosen { p.chosen } else if at % 2u64 == 1u64 { p.alternate } else { p.body }
             let st = v.style(ui.Style { bg: .Some(bg), radius: 7.0 })
             let look = said(e, p)
@@ -906,7 +922,7 @@ priv fn cards(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     v.scroll("cards", ui.Box { h: .Fill }) { mut v =>
         for e in s.downloads {
             if !s.shows(e) { continue }
-            let chosen = s.selected == Option.Some(e.id)
+            let chosen = s.is_chosen(e.id)
             let st = v.style(ui.Style { bg: .Some(if chosen { p.chosen } else { p.body }) })
             let look = said(e, p)
             let words = ink(mut v, look.ink, 12.0)
@@ -995,6 +1011,7 @@ fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
         v.col("window", ui.Box { h: .Fill }) { mut v =>
             if w < edm.core.layout.NARROW_BELOW { narrow(mut v, s, p) } else { wide(mut v, s, p, w) }
         }
+        if !s.covered() { choosing_keys(mut v, s.rows_that_fit(w, v.vp().h)) }
         if s.adding { add_dialog(mut v, s, p, w) }
         if inline {
             if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
@@ -1003,8 +1020,8 @@ fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
         if s.picking is .Some(pick) && (!s.apart || s.pick_in is .None) {
             if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
         }
-        if s.row_menu is .Some((id, at)) {
-            row_menu(mut v, s, p, id, at)
+        if s.row_menu is .Some((_, at)) {
+            row_menu(mut v, s, p, at)
         }
         if s.asking is .Some(ask) { ask_dialog(mut v, ask, p) }
     }
@@ -1096,7 +1113,7 @@ priv fn State.add(mut s: State) {
     let kind = kind_of(name)
     s.downloads.push(Entry { id, name, kind, state: .Queued })
     s.pending.push(PendingOrder.Add { text: url.clone() })
-    s.selected = .Some(id)
+    s.choose_one(id)
     s.adding = false
     s.address = ""
     s.sign_in = false
@@ -1108,7 +1125,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .PickPlace { ix } => s.selected_place = ix
         .SearchChanged { text } => s.search = text
         .OptionsSearchChanged { text } => s.options_search = text
-        .PickDownload { id } => s.selected = .Some(id)
+        .PickDownload { id } => s.choose_one(id)
+        .PickAlso { id } => s.choose_also(id)
+        .PickTo { id } => s.choose_to(id)
+        // A key can still arrive from the frame before a dialog opened.
+        .ChooseAll => if !s.covered() { s.choose_all() }
+        .StepRows { step, page, extend } => if !s.covered() { s.step_choice(step, page, extend) }
         .SortBy { column } => s.pending.push(PendingOrder.Run { what: 9u32, value: column.to_u32() })
         .RowAction { id } => {
             for e in s.downloads {
@@ -1125,21 +1147,25 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             }
             s.move_row(id)
         }
-        .Resume => if s.can_resume() && s.selected is .Some(id) {
+        .Resume => for id in s.chosen_rows() {
+            let what = 0u32
             for e in s.downloads {
-                if e.id != id { continue }
-                let what: u32 = if e.state is .Paused { 2u32 } else { 3u32 }
-                s.pending.push(PendingOrder.Act { id, what })
+                if e.id == id && e.state is .Paused { what = 2u32 }
+                if e.id == id && e.state is .Failed(_) { what = 3u32 }
             }
-            s.move_row(id)
+            if what != 0u32 {
+                s.pending.push(PendingOrder.Act { id, what })
+                s.move_row(id)
+            }
         }
-        .Pause => if s.can_pause() && s.selected is .Some(id) {
-            s.pending.push(PendingOrder.Act { id, what: 1u32 })
-            for e in mut s.downloads { if e.id == id { e.apply(.Pause) } }
+        .Pause => for id in s.chosen_rows() {
+            for e in mut s.downloads {
+                if e.id != id || !(e.state is .Running | .Queued) { continue }
+                s.pending.push(PendingOrder.Act { id, what: 1u32 })
+                e.apply(.Pause)
+            }
         }
-        .Delete => if s.can_delete() && s.selected is .Some(id) {
-            s.run_item(id, REMOVE)
-        }
+        .Delete => if s.can_delete() { s.run_item(s.chosen_rows(), REMOVE) }
         .HideNotice => s.notice_hidden = true
         .RetryAll => for e in mut s.downloads {
             if e.state is .Failed(_) {
@@ -1270,18 +1296,19 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.props.hint = at
         }
         .OpenRowMenu { id, at } => {
-            s.selected = .Some(id)
+            if s.is_chosen(id) { s.cursor = .Some(id) } else { s.choose_one(id) }
+            s.menu_rows = s.chosen_rows()
             s.row_menu = Option.Some((id, at))
             s.row_told.clear()
             s.times_open = false
         }
         .CloseRowMenu => s.row_menu = Option.None
         .Stay => {}
-        .RunItem { id, command } => s.run_item(id, command)
+        .RunItem { command } => s.run_item(s.menu_rows.clone(), command)
         .ToggleTimes => s.times_open = !s.times_open
-        .PickTime { id, ix } => {
+        .PickTime { ix } => {
             s.row_menu = .None
-            s.pending.push(PendingOrder.RunRow { id, text: "command\tdelete-after\ntime\t$ix" })
+            s.run_rows(s.menu_rows.clone(), "command\tdelete-after\ntime\t$ix")
         }
         .TypeAsk { ix, text } => if s.asking is .Some(open) {
             let ask = open.clone()
@@ -1367,7 +1394,7 @@ pub fn main() -> u8 {
             // Asked to end by a signal or Exit.
             if needed < 0 { break }
             if needed.to_u64() <= buf.len() {
-                s.downloads = parse_rows(buf, needed.to_u64())
+                s.take_rows(parse_rows(buf, needed.to_u64()))
             }
             defer keep(buf)
             let words = Vec.new<u8>()
@@ -1379,11 +1406,13 @@ pub fn main() -> u8 {
             answer.resize_u8(65536u64, 0u8)
             for _ in 0..64 {
                 let long = Lib.row_answer(mut answer)
-                if long <= 0 || long.to_u64() > answer.len() { break }
+                if long <= 0 { break }
+                // It names its rows, which can be many: asked for again with room for them.
+                if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
                 s.hear_answer(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
             }
-            if s.row_menu is .Some((id, _)) {
-                let long = Lib.row_menu(id, mut answer)
+            if s.row_menu is .Some(_) {
+                let long = Lib.row_menu(std.bytes.of_str(listed(s.menu_rows)), mut answer)
                 if long <= 0 { s.hear_row_menu("") } else if long.to_u64() <= answer.len() {
                     s.hear_row_menu(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
                 }

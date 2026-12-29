@@ -8,7 +8,7 @@ use std::collections::{HashSet, VecDeque};
 use std::path::Path;
 use std::sync::Mutex;
 
-use edm_core::{Entry, State};
+use edm_core::{Entry, Id, State};
 use edm_desktop_base::i18n::{self, t, tf, tn};
 use edm_desktop_base::{asks, file_info, format, held, programs, row_edits, rows};
 use edm_shell::app::backend::Backend;
@@ -79,15 +79,39 @@ impl Given<'_> {
             .map_or("", |(_, value)| value)
     }
 
+    /// The rows named by `rows`, or `id` alone; those no longer in the list are left out.
+    fn rows(&self, backend: &Backend, id: Id) -> Vec<Entry> {
+        match self.get("rows") {
+            "" => backend.row(id).into_iter().collect(),
+            ids => rows_named(backend, ids),
+        }
+    }
+
     fn is(&self, name: &str) -> bool {
         self.get(name) == "1"
     }
 }
 
+/// The rows of "1 2 3" still in the list, each once.
+fn rows_named(backend: &Backend, ids: &str) -> Vec<Entry> {
+    let mut seen = HashSet::new();
+    ids.split(' ')
+        .filter_map(|id| id.parse::<Id>().ok())
+        .filter(|id| seen.insert(*id))
+        .filter_map(|id| backend.row(id))
+        .collect()
+}
+
+/// The line that names a question's rows, which the window sends back with its answer.
+fn asked_of(rows: impl IntoIterator<Item = Id>) -> String {
+    let ids: Vec<String> = rows.into_iter().map(|id| id.to_string()).collect();
+    format!("rows\t{}", ids.join(" "))
+}
+
 /// An item's words, as the Rust window's row menu says them (`rowmenu.rs`).
-fn words(command: Command, row: &Entry) -> &'static str {
+fn words(command: Command, rows: &[&Entry]) -> &'static str {
     match command {
-        Command::DownloadNow => t(rows::resume_word(&[row])),
+        Command::DownloadNow => t(rows::resume_word(rows)),
         Command::StopDownload => t("Stop download"),
         Command::UpdateLink => t("Update download link"),
         Command::CopyLink => t("Copy link"),
@@ -102,9 +126,10 @@ fn words(command: Command, row: &Entry) -> &'static str {
     }
 }
 
-fn applies(backend: &Backend, command: Command, row: &Entry) -> bool {
+fn applies(backend: &Backend, command: Command, chosen: &[Entry]) -> bool {
     let all = backend.snapshot().rows;
-    commands::applies(command, &[row], &all, false, &rows::Looks)
+    let chosen: Vec<&Entry> = chosen.iter().collect();
+    commands::applies(command, &chosen, &all, false, &rows::Looks)
 }
 
 /// Whether the row has, or will have, a file to delete later.
@@ -112,15 +137,16 @@ fn has_file(row: &Entry) -> bool {
     !matches!(row.state, State::Failed(_) | State::Cancelled)
 }
 
-/// The menu's lines for `row`.
-fn menu(backend: &Backend, row: &Entry) -> Vec<String> {
+/// The menu's lines for the rows `chosen`.
+fn menu(backend: &Backend, chosen: &[Entry]) -> Vec<String> {
+    let chosen: Vec<&Entry> = chosen.iter().collect();
     let all = backend.snapshot().rows;
     let mut lines = Vec::new();
     for group in GROUPS {
         let items: Vec<(Command, bool)> = group
             .iter()
             .map(|&c| {
-                let on = commands::applies(c, &[row], &all, false, &rows::Looks);
+                let on = commands::applies(c, &chosen, &all, false, &rows::Looks);
                 (c, on)
             })
             .collect();
@@ -131,14 +157,19 @@ fn menu(backend: &Backend, row: &Entry) -> Vec<String> {
             lines.push("line".to_string());
         }
         for (command, on) in items {
-            let (id, words) = (command.id(), words(command, row));
+            let (id, words) = (command.id(), words(command, &chosen));
             lines.push(format!("item\t{id}\t{words}\t{}", u8::from(on)));
         }
     }
-    if has_file(row) {
+    if chosen.iter().any(|row| has_file(row)) {
+        // Ticked only where every row has the same time.
+        let shared = chosen
+            .first()
+            .map(|row| row.delete_after)
+            .filter(|first| chosen.iter().all(|row| row.delete_after == *first));
         lines.push(format!("after\t{}", t("Delete file after")));
         for (ix, (words, seconds)) in file_info::delete_after_times().iter().enumerate() {
-            let now = u8::from(*seconds == row.delete_after);
+            let now = u8::from(shared == Some(*seconds));
             lines.push(format!("time\t{ix}\t{words}\t{now}"));
         }
     }
@@ -189,25 +220,34 @@ fn open_file(backend: &Backend, row: &Entry, given: &Given) -> Went {
     Went::Done(String::new())
 }
 
-/// Delete and Delete file: a finished row only leaves the list; anything else is asked about.
-fn remove(backend: &Backend, row: &Entry, deleting_file: bool, given: &Given) -> Went {
-    if !deleting_file && row.state == State::Completed {
-        backend.remove(row.id);
+/// Delete and Delete file: finished rows only leave the list; anything else is asked about.
+fn remove(backend: &Backend, chosen: &[Entry], deleting_files: bool, given: &Given) -> Went {
+    let ids: Vec<Id> = chosen.iter().map(|row| row.id).collect();
+    if !deleting_files && chosen.iter().all(|row| row.state == State::Completed) {
+        backend.remove_many(&ids);
         return Went::Done(tn(
             "Removed {} download from the list.||Removed {} downloads from the list.",
-            1,
-            &[&1],
+            ids.len() as u64,
+            &[&ids.len()],
         ));
     }
-    let on_disk = row.state == State::Completed && Path::new(&row.path).is_file();
-    // Delete file starts with its file ticked to go too.
+    let files: Vec<&str> = chosen
+        .iter()
+        .filter(|row| row.state == State::Completed && Path::new(&row.path).is_file())
+        .map(|row| row.path.as_str())
+        .collect();
+    // Delete file starts with its files ticked to go too.
     let ticked = match given.get("tick") {
-        "" => deleting_file && on_disk,
+        "" => deleting_files && !files.is_empty(),
         tick => tick == "1",
     };
     if !given.is("go") {
-        let named = Some(edm_shell::app::names::name_of(row));
-        let ask = asks::remove(&[row], usize::from(on_disk), ticked, deleting_file, named);
+        let named = match chosen {
+            [only] => Some(edm_shell::app::names::name_of(only)),
+            _ => None,
+        };
+        let refs: Vec<&Entry> = chosen.iter().collect();
+        let ask = asks::remove(&refs, files.len(), ticked, deleting_files, named);
         let texts: Vec<&str> = [ask.named.as_str(), ask.sentence]
             .into_iter()
             .chain(ask.files_sentence)
@@ -217,18 +257,25 @@ fn remove(backend: &Backend, row: &Entry, deleting_file: bool, given: &Given) ->
             lines.push(format!("tick\t{words}\t{}", u8::from(ticked)));
         }
         lines.push("careful\t1".to_string());
+        lines.push(asked_of(ids));
         return Went::Ask(lines);
     }
-    let mut said = String::new();
-    if ticked && on_disk {
-        // A finished torrent still shared lets go of its files first.
-        edm_core::stop_sharing(Path::new(&row.path));
-        if let Err(e) = backend.platform.trash(&row.path) {
-            said = tf("Couldn’t delete {}", &[&format!("{}: {e}", row.path)]);
+    let mut failed = Vec::new();
+    if ticked {
+        for path in files {
+            // A finished torrent still shared lets go of its files first.
+            edm_core::stop_sharing(Path::new(path));
+            if let Err(e) = backend.platform.trash(path) {
+                failed.push(format!("{path}: {e}"));
+            }
         }
     }
-    backend.remove(row.id);
-    Went::Done(said)
+    backend.remove_many(&ids);
+    Went::Done(if failed.is_empty() {
+        String::new()
+    } else {
+        tf("Couldn’t delete {}", &[&failed.join("; ")])
+    })
 }
 
 fn update_link(backend: &Backend, row: &Entry, given: &Given) -> Went {
@@ -261,10 +308,12 @@ fn add_trackers(backend: &Backend, row: &Entry, given: &Given) -> Went {
     Went::Ask(lines)
 }
 
-fn move_to_queue(backend: &Backend, row: &Entry, given: &Given) -> Went {
+fn move_to_queue(backend: &Backend, chosen: &[Entry], given: &Given) -> Went {
     if given.is("go") {
         if let Some(queue) = row_edits::queue_chosen(given.get("queue"), given.get("new")) {
-            backend.set_queue(row.id, &queue);
+            for row in chosen {
+                backend.set_queue(row.id, &queue);
+            }
         }
         return Went::Done(String::new());
     }
@@ -278,44 +327,73 @@ fn move_to_queue(backend: &Backend, row: &Entry, given: &Given) -> Went {
         ));
     }
     lines.push(field("new", t("Or a new queue"), "", ""));
+    lines.push(asked_of(chosen.iter().map(|row| row.id)));
     Went::Ask(lines)
 }
 
-fn move_rename(backend: &Backend, row: &Entry, given: &Given) -> Went {
-    let mut wanted = row_edits::MoveRename::of(std::slice::from_ref(row));
+fn move_rename(backend: &Backend, chosen: &[Entry], given: &Given) -> Went {
+    let mut wanted = row_edits::MoveRename::of(chosen);
+    let n = chosen.len();
     if given.is("go") {
-        wanted.name = given.get("name").to_string();
+        // Asked about several, there was no name to give, even where only one is left.
+        if !given.get("rows").contains(' ') {
+            wanted.name = given.get("name").to_string();
+        }
+        wanted.pattern = given.get("pattern").to_string();
         wanted.folder = given.get("folder").to_string();
         let said = wanted.carry(backend).map(|said| said.shown());
         return Went::Done(said.unwrap_or_default());
     }
-    let mut lines = question(t("Move/Rename"), &[], t("Cancel"), t("Move"));
-    lines.push(field("name", t("New name"), "", &wanted.name));
+    let title = t("Move/Rename");
+    let mut lines;
+    if n == 1 {
+        lines = question(title, &[], t("Cancel"), t("Move"));
+        lines.push(field("name", t("New name"), "", &wanted.name));
+    } else {
+        let moves = tn(
+            "Moves {} finished file.||Moves {} finished files.",
+            n as u64,
+            &[&n],
+        );
+        lines = question(title, &[&moves], t("Cancel"), t("Move"));
+        let empty = t("Empty keeps the names. {n} counts from 1, {name} is the old name");
+        lines.push(field("pattern", t("Name pattern"), empty, ""));
+    }
     lines.push(field("folder", t("Folder"), "", &wanted.folder));
+    lines.push(asked_of(wanted.ids));
     Went::Ask(lines)
 }
 
 /// Resume, or Start now where the schedule, the limit, the connection or the battery holds it.
-fn download_now(backend: &Backend, row: &Entry, given: &Given) -> Went {
+fn download_now(backend: &Backend, chosen: &[Entry], given: &Given) -> Went {
     if given.is("go") {
-        backend.start_outside_schedule(row.id);
+        for row in chosen {
+            backend.start_outside_schedule(row.id);
+        }
         return Went::Done(String::new());
     }
-    let chosen = std::slice::from_ref(row);
-    match commands::verb(Command::DownloadNow, backend, chosen, "") {
-        Some(Ran::WentOn { held }) if !held.is_empty() => {}
+    let held = match commands::verb(Command::DownloadNow, backend, chosen, "") {
+        Some(Ran::WentOn { held }) if !held.is_empty() => held,
         _ => return Went::Done(String::new()),
-    }
+    };
+    let names: Vec<String> = chosen
+        .iter()
+        .filter(|row| held.contains(&row.id))
+        .map(rows::name_of)
+        .collect();
     let why = match backend.held_by() {
         Some(hold) => Some(tf("Waiting: {}", &[&t(hold.said())])),
         None => held::held_because(&backend.settings(), backend.allowance_spent()),
     };
-    let ask = asks::outside(&[rows::name_of(row)], why);
+    let ask = asks::outside(&names, why);
     let texts: Vec<&str> = std::iter::once(ask.sentence.as_str())
         .chain(ask.why.as_deref())
         .chain(std::iter::once(ask.question))
         .collect();
-    Went::Ask(question(ask.title, &texts, ask.wait, ask.start))
+    let mut lines = question(ask.title, &texts, ask.wait, ask.start);
+    // Only those held: the others went on.
+    lines.push(asked_of(held));
+    Went::Ask(lines)
 }
 
 fn copied(text: &str, said: String) -> Went {
@@ -326,7 +404,11 @@ fn copied(text: &str, said: String) -> Went {
     }
 }
 
-fn run(backend: &Backend, command: Command, row: &Entry, given: &Given) -> Went {
+fn run(backend: &Backend, command: Command, chosen: &[Entry], given: &Given) -> Went {
+    let Some(row) = chosen.first() else {
+        return Went::Done(String::new());
+    };
+    let n = chosen.len();
     match command {
         Command::OpenFile => open_file(backend, row, given),
         Command::Preview => match backend.preview(row.id) {
@@ -344,61 +426,83 @@ fn run(backend: &Backend, command: Command, row: &Entry, given: &Given) -> Went 
             platform.reveal_later(&row.path, Box::new(report));
             Went::Done(String::new())
         }
-        Command::MoveRename => move_rename(backend, row, given),
-        Command::DownloadNow => download_now(backend, row, given),
+        Command::MoveRename => move_rename(backend, chosen, given),
+        Command::DownloadNow => download_now(backend, chosen, given),
         Command::UpdateLink => update_link(backend, row, given),
-        Command::CopyLink => copied(
-            &format::copyable_url(&row.url),
-            tn("Copied {} link.||Copied {} links.", 1, &[&1]),
-        ),
-        Command::CopyMagnet => copied(
-            row.magnet.as_deref().unwrap_or_default(),
-            tn("Copied {} magnet link.||Copied {} magnet links.", 1, &[&1]),
-        ),
-        Command::CopyDetails => match details(backend, row) {
-            Some((text, _)) => copied(
+        Command::CopyLink => {
+            let links: Vec<String> = chosen
+                .iter()
+                .map(|row| format::copyable_url(&row.url))
+                .collect();
+            copied(
+                &links.join("\n"),
+                tn("Copied {} link.||Copied {} links.", n as u64, &[&n]),
+            )
+        }
+        Command::CopyMagnet => {
+            let magnets: Vec<&str> = chosen
+                .iter()
+                .filter_map(|row| row.magnet.as_deref())
+                .collect();
+            copied(
+                &magnets.join("\n"),
+                tn(
+                    "Copied {} magnet link.||Copied {} magnet links.",
+                    n as u64,
+                    &[&n],
+                ),
+            )
+        }
+        Command::CopyDetails => match details(backend, chosen) {
+            Some((text, told)) => copied(
                 &text,
                 tn(
                     "Copied the details of {} download.||Copied the details of {} downloads.",
-                    1,
-                    &[&1],
+                    told as u64,
+                    &[&told],
                 ),
             ),
             None => Went::Done(String::new()),
         },
         Command::AddTrackers => add_trackers(backend, row, given),
         Command::Remove | Command::DeleteFile => {
-            remove(backend, row, command == Command::DeleteFile, given)
+            remove(backend, chosen, command == Command::DeleteFile, given)
         }
-        Command::MoveToQueue => move_to_queue(backend, row, given),
+        Command::MoveToQueue => move_to_queue(backend, chosen, given),
         _ => {
-            commands::verb(command, backend, std::slice::from_ref(row), "");
+            commands::verb(command, backend, chosen, "");
             Went::Done(String::new())
         }
     }
 }
 
-/// Writes the right-click menu of download `id` into `out` (up to `room` bytes), a line each,
-/// and returns the number of bytes needed; 0 once the download is gone. A line is
+/// Writes the right-click menu of the downloads `ids` ("1 2 3", length `len`) into `out` (up to `room` bytes), a line each,
+/// and returns the number of bytes needed; 0 once they are gone. A line is
 /// `item<TAB>command<TAB>words<TAB>1 where it applies`, `line` between groups,
 /// `after<TAB>words` for "Delete file after", then `time<TAB>place<TAB>words<TAB>1 for now`.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
-pub extern "C" fn edm_window_row_menu(id: u64, out: *mut u8, room: usize) -> i64 {
+pub extern "C" fn edm_window_row_menu(
+    ids: *const u8,
+    len: usize,
+    out: *mut u8,
+    room: usize,
+) -> i64 {
     let result = std::panic::catch_unwind(|| {
-        let Some(backend) = crate::backend() else {
+        let (Some(backend), Some(ids)) = (crate::backend(), text_of(ids, len)) else {
             return 0;
         };
-        match backend.row(id) {
-            Some(row) => hand_over(&menu(&backend, &row).join("\n"), out, room),
-            None => 0,
+        let chosen = rows_named(&backend, ids);
+        if chosen.is_empty() {
+            return 0;
         }
+        hand_over(&menu(&backend, &chosen).join("\n"), out, room)
     });
     result.unwrap_or(0)
 }
 
 /// Runs an item of download `id`'s menu. `text` (length `len`) has a line for each thing given,
-/// its name, a tab and its value: `command`, then what its question was answered with (`go` 1 for
+/// its name, a tab and its value: `rows` ("1 2 3") where it is for several, `command`, then what its question was answered with (`go` 1 for
 /// its button, `tick`, and its fields and choice by name), or for `delete-after` the `time`'s
 /// place. Returns 0 once under way, 1 for refused; `edm_window_row_answer` says how it went.
 #[no_mangle]
@@ -407,26 +511,28 @@ pub extern "C" fn edm_window_row_run(id: u64, text: *const u8, len: usize) -> i3
         let (Some(backend), Some(text)) = (crate::backend(), text_of(text, len)) else {
             return 1;
         };
-        let Some(row) = backend.row(id) else {
-            return 1;
-        };
         let given = Given(text);
+        let chosen = given.rows(&backend, id);
+        if chosen.is_empty() {
+            return 1;
+        }
         if given.get("command") == DELETE_AFTER {
             let times = file_info::delete_after_times();
             let time = given.get("time").parse().ok();
             let Some((_, seconds)) = time.and_then(|ix: usize| times.get(ix)) else {
                 return 1;
             };
-            if !has_file(&row) {
-                return 1;
+            let mut set = 1;
+            for row in chosen.iter().filter(|row| has_file(row)) {
+                backend.set_delete_after(row.id, *seconds);
+                set = 0;
             }
-            backend.set_delete_after(id, *seconds);
-            return 0;
+            return set;
         }
         // Checked here: the rules read what this thread last heard of the rows.
         let Some(command) = Command::from_id(given.get("command"))
             .filter(|c| GROUPS.iter().any(|group| group.contains(c)))
-            .filter(|c| *c != Command::Properties && applies(&backend, *c, &row))
+            .filter(|c| *c != Command::Properties && applies(&backend, *c, &chosen))
         else {
             return 1;
         };
@@ -434,7 +540,7 @@ pub extern "C" fn edm_window_row_run(id: u64, text: *const u8, len: usize) -> i3
         // Off the window's thread: a move or the Trash can take a while.
         std::thread::spawn(move || {
             let went = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                run(&backend, command, &row, &Given(&text))
+                run(&backend, command, &chosen, &Given(&text))
             }))
             .unwrap_or_else(|_| Went::Refused("EDM could not do this.".to_string()));
             let went = match went {
@@ -455,7 +561,7 @@ pub extern "C" fn edm_window_row_run(id: u64, text: *const u8, len: usize) -> i3
 /// first line has the download, the command and `done` (with words for the status bar),
 /// `refused` (with why) or `ask`, whose lines follow: `title`, `text`, `field` (name, label,
 /// placeholder, value), `choice` (name, value, 1 for now), `tick` (words, 1 for on), `keep` and
-/// `go` (the buttons), and `careful` where `keep` is the default.
+/// `go` (the buttons), `careful` where `keep` is the default, and `rows`, sent back as they are.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn edm_window_row_answer(out: *mut u8, room: usize) -> i64 {

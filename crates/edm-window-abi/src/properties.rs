@@ -79,10 +79,10 @@ fn placed(row: &Entry, settings: &Settings, named: &str) -> (String, String) {
 }
 
 /// What Copy details copies, and of how many downloads.
-pub(crate) fn details(backend: &Backend, row: &Entry) -> Option<(String, usize)> {
+pub(crate) fn details(backend: &Backend, rows: &[Entry]) -> Option<(String, usize)> {
     let settings = backend.settings();
     details::blocks_for(
-        std::slice::from_ref(row),
+        rows,
         settings.downloads.connections,
         &settings.folders.download_dir,
     )
@@ -162,7 +162,7 @@ fn told(backend: &Backend, row: &Entry, against: &str, sums: &Sums) -> Say {
         if let Some(step) = format::next_step(why) {
             say.line("next", t(step));
         }
-        if let Some((_, count)) = details(backend, row) {
+        if let Some((_, count)) = details(backend, std::slice::from_ref(row)) {
             say.line(
                 "copied",
                 &edm_desktop_base::i18n::tn(

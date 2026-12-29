@@ -132,9 +132,9 @@ fn properties_are_told_and_kept(done: u64, link: &str) {
     assert_eq!(edm_window_run(2, 0), 0);
 }
 
-fn row_menu(id: u64) -> String {
+fn row_menu(ids: &str) -> String {
     let mut out = vec![0; 8192];
-    let needed = edm_window_row_menu(id, out.as_mut_ptr(), out.len()) as usize;
+    let needed = edm_window_row_menu(ids.as_ptr(), ids.len(), out.as_mut_ptr(), out.len()) as usize;
     String::from_utf8(out[..needed].to_vec()).unwrap()
 }
 
@@ -159,17 +159,18 @@ fn run_item(id: u64, command: &str, given: &str) -> String {
 /// The right-click menu of a finished download, and of one that waits.
 fn row_menu_is_told_and_run(done: u64, link: &str) {
     let refused = |id, text: &str| assert_eq!(edm_window_row_run(id, text.as_ptr(), text.len()), 1);
-    let menu = row_menu(done);
+    let one = done.to_string();
+    let menu = row_menu(&one);
     assert!(menu.contains("item\tfile.remove\tDelete\t1"), "{menu}");
     assert!(menu.contains("time\t2\t1 hour\t1"), "{menu}");
     let later = "command\tdelete-after\ntime\t0";
     assert_eq!(edm_window_row_run(done, later.as_ptr(), later.len()), 0);
-    assert!(row_menu(done).contains("time\t0\tNever\t1"));
+    assert!(row_menu(&one).contains("time\t0\tNever\t1"));
     refused(done, "command\tdelete-after\ntime\t9");
     refused(done, "command\tno.such");
     refused(done, "command\tfile.properties");
     refused(u64::MAX, "command\tfile.remove");
-    assert_eq!(row_menu(u64::MAX), "");
+    assert_eq!(row_menu(&u64::MAX.to_string()), "");
     let ask = run_item(done, "file.move_rename", "");
     assert!(ask.starts_with("ask\ntitle\tMove/Rename\n"), "{ask}");
     let folder = ask
@@ -207,9 +208,52 @@ fn row_menu_is_told_and_run(done: u64, link: &str) {
         "{ask}"
     );
     assert_eq!(row().unwrap()[0], id.to_string(), "only asked");
+    several_rows_are_told_and_run(done, id);
     assert_eq!(run_item(id, "file.remove", "go\t1"), "done\t");
-    assert_eq!(row_menu(id), "");
+    assert_eq!(row_menu(&id.to_string()), "");
     assert_eq!(edm_window_run(2, 0), 0);
+}
+
+/// The menu of a finished download and one that waits, chosen together.
+fn several_rows_are_told_and_run(done: u64, waits: u64) {
+    let both = format!("{waits} {done}");
+    let menu = row_menu(&both);
+    assert!(menu.contains("item\tfile.remove\tDelete\t1"), "{menu}");
+    // For one row only, or for finished ones only.
+    for command in ["file.open", "file.move_rename", "file.update_link"] {
+        assert!(
+            !menu.contains(&format!("item\t{command}\t"))
+                || menu
+                    .lines()
+                    .any(|l| l.starts_with(&format!("item\t{command}\t")) && l.ends_with("\t0"))
+        );
+    }
+    // Ticked only where both have one time.
+    assert_eq!(
+        row_menu(&format!("{done} {done}")),
+        row_menu(&done.to_string())
+    );
+    let after = format!("command\tdelete-after\ntime\t2\nrows\t{both}");
+    assert_eq!(edm_window_row_run(waits, after.as_ptr(), after.len()), 0);
+    assert!(row_menu(&both).contains("time\t2\t1 hour\t1"));
+    let after = "command\tdelete-after\ntime\t0";
+    assert_eq!(edm_window_row_run(done, after.as_ptr(), after.len()), 0);
+    let menu = row_menu(&both);
+    let ticked = |l: &str| l.starts_with("time\t") && l.ends_with("\t1");
+    assert!(!menu.lines().any(ticked), "{menu}");
+
+    // A question names its rows, and acts on them all.
+    let rows = format!("rows\t{both}");
+    let ask = run_item(waits, "file.move_to_queue", &rows);
+    assert!(ask.contains(&rows), "{ask}");
+    let moved = format!("{rows}\ngo\t1\nnew\tShared");
+    assert_eq!(run_item(waits, "file.move_to_queue", &moved), "done\t");
+    let ask = run_item(waits, "file.remove", &rows);
+    assert!(ask.starts_with("ask\n") && ask.contains(&rows), "{ask}");
+    // One that is gone is left out; with none left it is refused.
+    let gone = format!("command\tfile.remove\nrows\t{}", u64::MAX);
+    assert_eq!(edm_window_row_run(waits, gone.as_ptr(), gone.len()), 1);
+    assert!(!row_menu(&format!("{done} {}", u64::MAX)).is_empty());
 }
 
 /// The settings the window reads, as `name<TAB>value` lines.

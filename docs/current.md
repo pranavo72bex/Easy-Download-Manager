@@ -783,3 +783,6 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
   Stop act on the main queue. Queues' own hours are kept but not shown (`docs/gaps.md`, 28.1). `blood test` 459 passed.
 - 2026-12-29, Blood window: a press on a column's header sorts by it, up, then down, then not at all, kept in the same
   setting as the Rust window's (`edm_window_run` 9). `blood test` 460 passed.
+- 2026-12-29, Blood window: several rows can be chosen, with Shift, Command (Control elsewhere), the arrow, Page, Home and
+  End keys, and select all; the toolbar and the row menu act on all of them, and a question's answer goes to the rows it
+  asked about. The list does not yet scroll to a row the keys choose (`docs/gaps.md`, 29.3).

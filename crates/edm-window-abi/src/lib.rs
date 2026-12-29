@@ -413,7 +413,7 @@ pub extern "C" fn edm_window_act(id: u64, what: u32) -> i32 {
             },
             9 => match backend
                 .row(id)
-                .and_then(|row| properties::details(&backend, &row))
+                .and_then(|row| properties::details(&backend, &[row]))
             {
                 Some((text, _)) if services::copy(&text) => 0,
                 _ => 1,

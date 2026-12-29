@@ -469,7 +469,6 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   - "Update download link" has no "Get it from the browser" button. GPUI: `dialogs/rowdialogs.rs`.
   - "Move/Rename" has no Browse… button for the folder.
   - The key of a command is not shown beside its item.
-  - The menu acts on one row; for several, do 29.3 first.
 
 - [ ] **28.1 Scheduler: the rest.** Saving works (`edm_window_hours_read`, `edm_window_hours_write` in
   `crates/edm-window-abi/src/hours.rs`; `hear_hours` and `Hours.lines` in SHEETS). Missing against
@@ -514,9 +513,9 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   - Done when: as task 22.
 
 - [ ] **29. The list.** One a commit. Read GPUI's `window/` first.
-  - [ ] 29.2 Choose several rows: Shift, Command, select all (`view/selection.rs` in
-    `crates/edm-desktop-base/src/`).
-  - [ ] 29.3 The toolbar and the row menu act on all chosen rows.
+  - [ ] 29.3 Scroll to the row the arrow keys choose. Blood has no call that scrolls a `v.scroll`, and
+    `cmds.focus` does not scroll. Draw the rows with `v.list` and a `ui.VList` kept in `State`
+    (`scroll_to`; its rows must take the wheel themselves, with a probe). UI TEST: 40 rows, End, row 40 shows.
   - [ ] 29.4 A person's own categories and queues in the side panel.
   - [ ] 29.5 Torrents and Grabber projects in the side panel.
   - [ ] 29.6 "+1 message" beside the notice; the empty list's "Drop a link…"; the address field's ring.

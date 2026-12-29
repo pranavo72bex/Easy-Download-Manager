@@ -26,7 +26,7 @@ test "the main window uses the shared layout numbers" {
 }
 
 priv fn sample() -> edm.ui.State {
-    edm.ui.State {     downloads: edm.ui.sample_downloads(), selected: .Some(3u64), rate: "1.4 MB/s", free: "2.73 GB" }
+    edm.ui.State {     downloads: edm.ui.sample_downloads(), chosen: [3u64], rate: "1.4 MB/s", free: "2.73 GB" }
 
 }
 
@@ -54,10 +54,10 @@ priv fn click(mut s: edm.ui.State, w: f32, h: f32, x: f32, y: f32) {
 test "clicks reach what the pictures show there" {
     let s = sample()
     click(mut s, 900.0, 600.0, 200.0, 192.0)
-    assert s.selected == Option.Some(1u64)
+    assert s.chosen == [1u64]
     click(mut s, 900.0, 600.0, 881.0, 300.0)
     assert s.downloads[2].state is .Paused
-    assert s.selected == Option.Some(1u64)
+    assert s.chosen == [1u64]
     click(mut s, 900.0, 600.0, 25.0, 152.0)
     assert s.selected_place == edm.ui.VIDEOS
     click(mut s, 900.0, 600.0, 672.0, 63.0)
@@ -393,7 +393,7 @@ test "a row pressed twice opens as the Rust window's does" {
     for id in 1u64..5u64 {
         let s = sample()
         send(mut s, .OpenRow { id })
-        assert s.selected == Option.Some(id)
+        assert s.chosen == [id]
         assert (s.sheet is .Some(.Properties { .. })) == (id == 1u64)
         if id == 4u64 { assert s.pending[0] == edm.ui.PendingOrder.Act { id, what: 6u32 } }
         if id == 2u64 || id == 3u64 { assert s.pending.is_empty() }
@@ -419,7 +419,7 @@ test "two quick presses open a row, one only chooses it" {
         scene.input_with(mut s, ui.Input.Down { x: 200.0, y: 192.0 }, edm.ui.draw, on)
         let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
         scene.input_with(mut s, ui.Input.Up { x: 200.0, y: 192.0 }, edm.ui.draw, on)
-        assert s.selected == Option.Some(1u64)
+        assert s.chosen == [1u64]
         assert (s.sheet is .Some(.Properties { .. })) == (n == 2)
     }
 }
@@ -812,4 +812,114 @@ test "a press on a header sorts by it" {
     assert s.sort_by == Option.Some(4u64) && s.sort_up
     s.hear("Nothing downloading\t5 GB\t32\tdark\t1\t300\t1024\t0\t2\topen\t\t0")
     assert s.sort_by is .None
+}
+
+/// Five finished rows, 1 to 5 from the top.
+priv fn five() -> edm.ui.State {
+    let s = edm.ui.State {}
+    for id in 1u64..6u64 { s.downloads.push(edm.ui.Entry { id, name: "file-$id.zip", kind: .Archive, state: .Completed, size: "1 KB", done: 1000, queue: "main" }) }
+    s
+}
+
+test "keys move the choice, and Shift grows and shrinks it, as in the Rust window" {
+    let s = five()
+    let last = edm.ui.Step.Last
+    s.step_choice(.Down, 3u64, false)
+    assert s.chosen == [1u64]
+    s.step_choice(.Down, 3u64, false)
+    s.step_choice(.Down, 3u64, true)
+    s.step_choice(.Down, 3u64, true)
+    assert s.chosen == [2u64, 3u64, 4u64]
+    s.step_choice(.Up, 3u64, true)
+    assert s.chosen == [2u64, 3u64]
+    s.step_choice(last, 3u64, false)
+    s.step_choice(.Down, 3u64, false)
+    assert s.chosen == [5u64]
+    s.step_choice(.First, 3u64, false)
+    assert s.chosen == [1u64]
+    s = five()
+    s.step_choice(.Up, 3u64, false)
+    assert s.chosen == [5u64]
+    s.choose_one(4u64)
+    s.step_choice(.PageUp, 2u64, true)
+    assert s.chosen == [2u64, 3u64, 4u64] && s.pivot == Option.Some(4u64) && s.cursor == Option.Some(2u64)
+    s = five()
+    s.step_choice(.PageDown, 3u64, false)
+    assert s.chosen == [1u64]
+    let none = edm.ui.State {}
+    none.step_choice(.Down, 3u64, false)
+    assert none.chosen.is_empty()
+}
+
+test "Command and Shift clicks choose several, and commands act on all of them" {
+    let s = five()
+    send(mut s, .PickDownload { id: 4u64 })
+    send(mut s, .PickAlso { id: 2u64 })
+    assert s.chosen_rows() == [2u64, 4u64]
+    send(mut s, .PickTo { id: 4u64 })
+    assert s.chosen_rows() == [2u64, 3u64, 4u64]
+    send(mut s, .PickAlso { id: 3u64 })
+    assert s.chosen_rows() == [2u64, 4u64]
+    // A right click inside the choice keeps it; outside, that row alone is chosen.
+    let at = edm.ui.Place { x: 300.0, y: 300.0, w: 0.0, h: 0.0 }
+    send(mut s, .OpenRowMenu { id: 4u64, at })
+    send(mut s, .RunItem { command: "file.copy_link" })
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.copy_link\nrows\t2 4" }
+    send(mut s, .Delete)
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.remove\nrows\t2 4" }
+    send(mut s, .OpenRowMenu { id: 5u64, at })
+    assert s.chosen == [5u64]
+    send(mut s, .CloseRowMenu)
+    send(mut s, .ChooseAll)
+    assert s.chosen_rows().len() == 5u64
+}
+
+test "a question's answer goes to the rows it was asked about" {
+    let s = five()
+    s.hear_answer("2\tfile.move_to_queue\task\ntitle\tMove to queue\nkeep\tCancel\ngo\tMove\nrows\t2 4\n")
+    s.choose_one(5u64)
+    send(mut s, .GoAsk)
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.move_to_queue\ngo\t1\nrows\t2 4" }
+}
+
+test "Resume and Pause act on every chosen row they apply to" {
+    let s = edm.ui.State { downloads: edm.ui.sample_downloads() }
+    send(mut s, .ChooseAll)
+    assert s.can_pause() && !s.can_delete()
+    send(mut s, .Pause)
+    assert s.pending.len() == 2u64
+    s.pending = []
+    send(mut s, .Resume)
+    // Row 1 failed, 2 and 3 were paused; the finished one is left alone.
+    assert s.pending.len() == 3u64 && s.pending[0] == edm.ui.PendingOrder.Act { id: 1u64, what: 3u32 }
+}
+
+test "when the chosen rows leave the list the next one is chosen" {
+    let s = five()
+    s.chosen = [2u64, 3u64]
+    let left = five().downloads
+    left.remove(2u64)?
+    s.take_rows(left.clone())
+    assert s.chosen == [2u64]
+    left.remove(1u64)?
+    s.take_rows(left.clone())
+    assert s.chosen == [4u64]
+    let _ = left.pop()?
+    s.choose_one(5u64)
+    s.take_rows(left)
+    assert s.chosen == [4u64]
+}
+
+test "arrow and select-all keys choose rows, but not under a dialog" {
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let s = five()
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Key { key: .Down, mods: ui.Mods {} }, edm.ui.draw, on)
+    scene.input_with(mut s, ui.Input.Key { key: .Down, mods: ui.Mods { shift: true } }, edm.ui.draw, on)
+    assert s.chosen == [1u64, 2u64]
+    s.adding = true
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Key { key: .Down, mods: ui.Mods {} }, edm.ui.draw, on)
+    assert s.chosen == [1u64, 2u64]
 }

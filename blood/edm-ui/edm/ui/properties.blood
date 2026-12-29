@@ -156,7 +156,7 @@ fn part_of_bytes(text: str, from: u64, to: u64) -> str { text[from..to].clone() 
 
 /// Opens Properties of download `id`.
 pub fn State.open_properties(mut s: State, id: u64) {
-    s.selected = .Some(id)
+    if !s.is_chosen(id) { s.choose_one(id) }
     // Set aside the property window that is open now, so its typed text is not lost.
     if s.props.id != 0u64 && s.props.id != id {
         let found = false
@@ -181,7 +181,7 @@ pub fn State.open_properties(mut s: State, id: u64) {
 /// A second press on a row (Rust: `window/list.rs`): nothing while it is under way, a finished
 /// one as Options has it, else its Properties.
 fn State.open_row(mut s: State, id: u64) {
-    s.selected = .Some(id)
+    s.choose_one(id)
     let what: Option<u32> = .None
     for e in s.downloads {
         if e.id != id { continue }

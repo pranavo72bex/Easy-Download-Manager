@@ -50,13 +50,28 @@ pub fn State.hear_row_menu(mut s: State, text: str) {
     s.row_told = lines
 }
 
-fn State.run_item(mut s: State, id: u64, command: str) {
+/// Rows as the bridge reads them: "1 2 3".
+priv fn listed(ids: Vec<u64>) -> str {
+    let out = ""
+    for id in ids { out = if out.is_empty() { "$id" } else { "$out $id" } }
+    out
+}
+
+fn State.run_item(mut s: State, ids: Vec<u64>, command: str) {
     s.row_menu = .None
     if command == PROPERTIES {
-        s.open_properties(id)
+        for id in ids { s.open_properties(id) }
         return
     }
-    s.pending.push(PendingOrder.RunRow { id, text: "command\t$command" })
+    s.run_rows(ids, "command\t$command")
+}
+
+/// Sends a command for these rows. A question it asks tells its `rows` again, and `send_ask`
+/// sends them back: it is never about a later choice.
+fn State.run_rows(mut s: State, ids: Vec<u64>, text: str) {
+    if ids.is_empty() { return }
+    let said = if ids.len() > 1u64 { "$text\nrows\t${listed(ids)}" } else { text.clone() }
+    s.pending.push(PendingOrder.RunRow { id: ids[0], text: said })
 }
 
 /// Sends the question's answers: with `go` for its button, without to have it worded again.
@@ -69,6 +84,7 @@ fn State.send_ask(mut s: State, go: bool) {
     let ix = 0u64
     for line in ask.lines {
         let kind = part(line, 0u64)
+        if kind == "rows" { text = "${text}\nrows\t${part(line, 1u64)}" }
         if kind == "tick" {
             let tick = if ask.tick { "1" } else { "0" }
             text = "${text}\ntick\t$tick"
@@ -159,7 +175,7 @@ pub fn ask_field_id() -> ui.Id {
     ui.Id.root().child("root").child("ask-dim").child("ask-card").child("ask-body").child("field-0").child("answer")
 }
 
-priv fn row_menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, id: u64, at: Place) {
+priv fn row_menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, at: Place) {
     if s.row_told.is_empty() { return }
     let over = v.style(ui.Style { overlay: true })
     let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 8.0 })
@@ -194,7 +210,7 @@ priv fn row_menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, id: u
                         let name = part(line, 2u64)
                         v.row("item-$ix", ui.Box { h: .Fixed(26.0), style: if on { live } else { still }, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", name, if on { words } else { grey }) }
                         if on {
-                            v.on_click(Msg.RunItem { id, command: part(line, 1u64) })
+                            v.on_click(Msg.RunItem { command: part(line, 1u64) })
                             v.describe_click_label(name)
                         } else {
                             // Takes its click, or the click would reach `beside` and shut the menu.
@@ -218,7 +234,7 @@ priv fn row_menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, id: u
                             v.row("room", ui.Box {}) { mut v => v.text("words", name, words) }
                             if now { edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 12.0, p.accent, 2.4) }
                         }
-                        v.on_click(Msg.PickTime { id, ix: part(line, 1u64) })
+                        v.on_click(Msg.PickTime { ix: part(line, 1u64) })
                         v.describe_radio(now)
                         v.describe_click_label(name)
                     }
