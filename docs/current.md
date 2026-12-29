@@ -744,3 +744,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29: ported media rules (StreamKind, Stream, label_height, social_cdn, signed_again, panel_list, one_line_a_stream) from `crates/edm-protocol/src/media.rs` into `blood/edm-core/net/media.blood` with tests; `blood check`/`lint`/`test` pass.
 
 - 2026-12-29: ported rules constants and newest from `crates/edm-protocol/src/rules.rs` into `blood/edm-core/net/rules.blood` with tests; `blood check`/`lint`/`test` pass.
+
+- 2026-12-29: ported catch rules (browser_named, host_of, extension_of, extension_for_mime, Left.reason) from `crates/edm-protocol/src/catching.rs` into `blood/edm-core/net/catching.blood` with tests; `blood check`/`lint`/`test` pass.

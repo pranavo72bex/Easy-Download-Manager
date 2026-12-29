@@ -1,0 +1,176 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Which downloads the app takes: the catch rules, their defaults and the menu's items, the
+//! browsers named, and what a link's host, name and type are.
+//! Pure rules ported from `crates/edm-protocol/src/catching.rs`.
+
+namespace edm.core.catching
+
+/// The edition of the catch defaults now.
+pub const CATCH_DEFAULTS_VERSION: u32 = 2
+
+/// The browsers the extension tells apart.
+pub const BROWSERS: [str; 7] = [
+    "Microsoft Edge",
+    "Google Chrome",
+    "Firefox",
+    "Brave",
+    "Opera",
+    "Vivaldi",
+    "Chromium",
+]
+
+/// The keys a click can be held with, as the rules name them.
+pub const CLICK_KEYS: [str; 3] = ["alt", "shift", "ctrl"]
+
+/// Which of [`BROWSERS`] this is, from the brands a Chromium browser names.
+pub fn browser_named(brands: Vec<str>, firefox: bool) -> str {
+    if firefox { return "Firefox" }
+    for known in BROWSERS {
+        if known == "Firefox" || known == "Chromium" { continue }
+        let found = false
+        for brand in brands {
+            if brand.eq_ignore_ascii_case(known) {
+                found = true
+            }
+            if known == "Opera" && ascii_lower(brand).starts_with("opera") {
+                found = true
+            }
+        }
+        if found { return known }
+    }
+    "Chromium"
+}
+
+/// The host of a URL, lower-cased, without credentials or port. Empty when
+/// there is none.
+pub fn host_of(url: str) -> str {
+    // find "://"
+    let scheme_end: Option<u64> = Option.None
+    for i in 0..url.len() {
+        if i + 2 < url.len() && url.byte(i) == 58 && url.byte(i + 1) == 47 && url.byte(i + 2) == 47 {
+            scheme_end = Option.Some(i + 3)
+            break
+        }
+    }
+    let rest = match scheme_end {
+        .Some(p) => url[p..].clone()
+        .None => return ""
+    }
+    // authority up to first / ? #
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 { end = i; break }
+    }
+    let authority = rest[0..end].clone()
+    // rsplit('@')
+    let at_pos: Option<u64> = Option.None
+    for i in 0..authority.len() {
+        if authority.byte(i) == 64 { at_pos = Option.Some(i) }
+    }
+    let authority = match at_pos {
+        .Some(p) => authority[p + 1..].clone()
+        .None => authority.clone()
+    }
+    // host: strip port, handle v6
+    let host = if authority.starts_with("[") {
+        let close = authority.len()
+        for i in 0..authority.len() {
+            if authority.byte(i) == 93 { close = i; break }
+        }
+        if close < authority.len() { authority[1..close].clone() } else { authority.clone() }
+    } else {
+        let colon = authority.len()
+        for i in 0..authority.len() {
+            if authority.byte(i) == 58 { colon = i; break }
+        }
+        authority[0..colon].clone()
+    }
+    // trim trailing dots, lowercase
+    // trim trailing dots
+    let host = host
+    while host.ends_with(".") && !host.is_empty() {
+        host = host[0..host.len() - 1].clone()
+    }
+    ascii_lower(host)
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// A file name's type, lower-cased, if it has one that looks like a type.
+pub fn extension_of(name: str) -> Option<str> {
+    // rsplit_once('.')
+    let dot: Option<u64> = Option.None
+    for i in 0..name.len() {
+        if name.byte(i) == 46 { dot = Option.Some(i) }
+    }
+    let d = match dot {
+        .Some(p) => p
+        .None => return Option.None
+    }
+    let stem = name[0..d].clone()
+    let ext = name[d + 1..].clone()
+    if stem.is_empty() || ext.is_empty() || ext.len() > 9 { return Option.None }
+    for i in 0..ext.len() {
+        let b = ext.byte(i)
+        if !(b >= 48 && b <= 57) && !(b >= 65 && b <= 90) && !(b >= 97 && b <= 122) {
+            return Option.None
+        }
+    }
+    Option.Some(ascii_lower(ext))
+}
+
+/// The usual file type for what a server says it is sending.
+pub fn extension_for_mime(mime: str) -> Option<str> {
+    // strip after ;
+    let semi = mime.len()
+    for i in 0..mime.len() {
+        if mime.byte(i) == 59 { semi = i; break }
+    }
+    let m = ascii_lower(edm.core.space.trim(mime[0..semi].clone()))
+    match m {
+        "application/zip" | "application/x-zip-compressed" => Option.Some("zip")
+        "application/vnd.rar" | "application/x-rar-compressed" => Option.Some("rar")
+        "application/x-7z-compressed" => Option.Some("7z")
+        "application/gzip" | "application/x-gzip" => Option.Some("gz")
+        "application/x-tar" => Option.Some("tar")
+        "application/x-bzip2" => Option.Some("bz2")
+        "application/x-xz" => Option.Some("xz")
+        "application/zstd" => Option.Some("zst")
+        "application/pdf" => Option.Some("pdf")
+        "application/epub+zip" => Option.Some("epub")
+        "application/x-msdownload" | "application/vnd.microsoft.portable-executable" => Option.Some("exe")
+        "application/x-msi" | "application/x-ms-installer" => Option.Some("msi")
+        "application/x-apple-diskimage" => Option.Some("dmg")
+        "application/vnd.debian.binary-package" => Option.Some("deb")
+        "application/x-rpm" => Option.Some("rpm")
+        "application/vnd.android.package-archive" => Option.Some("apk")
+        "application/x-iso9660-image" => Option.Some("iso")
+        "application/x-bittorrent" => Option.Some("torrent")
+        "video/mp4" => Option.Some("mp4")
+        "video/x-matroska" => Option.Some("mkv")
+        "video/webm" => Option.Some("webm")
+        "video/quicktime" => Option.Some("mov")
+        "video/x-msvideo" => Option.Some("avi")
+        "audio/mpeg" => Option.Some("mp3")
+        "audio/flac" => Option.Some("flac")
+        "audio/wav" | "audio/x-wav" => Option.Some("wav")
+        "audio/mp4" | "audio/x-m4a" => Option.Some("m4a")
+        "audio/ogg" => Option.Some("ogg")
+        _ => Option.None
+    }
+}
