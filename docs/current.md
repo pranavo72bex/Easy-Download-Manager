@@ -76,7 +76,8 @@ files. It does not:
   Properties (one per download) is still open.
 - 2026-12-29: implemented right-click row menu in `blood/edm-ui`: right-click detection on rows, menu overlay at pointer with groups from `reach::ROW`, greyed items and omitted empty groups, "Delete file after" submenu, and simplified applies logic. Checks pass.
 - 2026-12-29: added options page switching state and side-row selection in `blood/edm-ui` (Task 21 part): `options_page` in State, `Msg.OptionsPage`, page title reflects selection, Connectors side row added.
-- 2026-12-29: completed Task 21: wired settings read/write through bridge (`hear_settings`, `settings_text`, `PendingOrder.Settings`), added `menu_bar` to `GeneralSettings` and bridge format, made "Find a setting" search filter pages, General settings now persist (menu bar, at sign-in, on close, duplicate).
+- 2026-12-29: completed Task 21: wired settings read/write through bridge
+- 2026-12-29: made Options General page conditional on page 0 (Task 22 step) (`hear_settings`, `settings_text`, `PendingOrder.Settings`), added `menu_bar` to `GeneralSettings` and bridge format, made "Find a setting" search filter pages, General settings now persist (menu bar, at sign-in, on close, duplicate).
 - 2026-12-29: implemented multiple concurrent Properties windows in `blood/edm-ui`:
   `Sheet::Properties` now carries the download id, per-window state is stashed and
   restored so typed text is not lost, and each window renders its own state. Checks pass.
