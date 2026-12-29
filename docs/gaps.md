@@ -602,11 +602,11 @@ The gates:
   network or process; (2) recipe C for each, with its Rust tests; (3) its property test (task
   34); (4) recipe A or B to connect it. A row is done when no such function is left. Put
   what cannot move in the row, with the reason.
-- [ ] **Task 38. `edm-protocol`.** None of its files uses files or the network. Recipe C only, one
+- [x] **Task 38. `edm-protocol`.** None of its files uses files or the network. Recipe C only, one
   Rust file a commit, small ones first: `text.rs`, `reply.rs`, `media.rs`, `rules.rs`,
   `catching.rs`, `lib.rs`. The messages must stay the same, byte for byte: use the
   messages in its `tests.rs` as they are.
-- [ ] **Task 39. `edm-connector`.** Recipe C only: `queue_item.rs`, `reading.rs`, `router.rs`,
+- [x] **Task 39. `edm-connector`.** Recipe C only: `queue_item.rs`, `reading.rs`, `router.rs`,
   `session.rs`, `settings.rs`, `wire.rs`, then `rpc.rs`. `manifest.rs` is partly done
   (`files/manifest.blood`). Its 10 Kani proofs become property tests, and the Rust proofs
   stay. `session.rs` is a list of steps: give it a model check.
