@@ -1,0 +1,14 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.hex_prop_tests
+
+test "decode(encode(bytes)) is bytes" {
+    verify.property(seed: 7, trials: 400) { mut t =>
+        let bytes: Vec<u8> = Vec.new<u8>()
+        for _ in 0..t.pick(40) { bytes.push(std.arena.narrow_u8(t.uint_span(0, 255))) }
+        edm.core.hex.decode(edm.core.hex.encode(bytes)) == Option.Some(bytes)
+    }
+}

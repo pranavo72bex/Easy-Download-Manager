@@ -628,6 +628,12 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 6: `text/hex.blood`): added
+  `text/hex_prop_tests.blood`: `decode(encode(bytes))` is `bytes` for 400
+  random byte strings, porting the table's round-trip rule (written as a new
+  test since the Rust side has none). A zeroed decode push falsified it at
+  trial 1 and the revert passes. `blood test` 279 passed, `blood check` ok,
+  `blood lint` 0 findings. Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34, row 5: `queue/schedule.blood`): added
   `queue/schedule_prop_tests.blood`: `is_time` answers true/false for every
   text (valid `HH:MM` times accepted, out-of-range and garbage refused),
