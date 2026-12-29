@@ -19,6 +19,8 @@ extern service Lib {
     fn run(what: u32, value: u32) -> i32 = "edm_window_run"
     fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 = "edm_window_properties"
     fn keep_properties(id: u64, text: [u8]) -> i32 = "edm_window_keep_properties"
+    fn settings_read(mut out: [u8]) -> i64 = "edm_window_settings_read"
+    fn settings_write(text: [u8]) -> i32 = "edm_window_settings_write"
 }
 
 @derive(Copy, Eq) pub enum Win { Main, Sheet { which: Sheet } }
