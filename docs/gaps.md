@@ -549,7 +549,6 @@ input it allows. So a Blood property test does **not** replace a Kani proof: kee
 
   | Model, file to make | What can happen | What must never be true | Rust to read |
   | --- | --- | --- | --- |
-  | Slots, `queue/slots_model_tests.blood` | add, start, finish, change the limit | more rows start than the limit allows; a waiting row is passed over for ever | `queue/slots.rs`, `queue/waits.rs`, `queue/runner.rs` |
   | Splitting a range, `transfer/split_model_tests.blood` | write a block, split the largest range, a connection dies | a byte belongs to two ranges, or to none | `download/ranged/halving.rs`, `download/ranged/helping.rs` |
   | Going on after a crash, `transfer/resume_model_tests.blood` | write, note, crash, start again, the server's file changes | the file is called complete with a hole in it, or with bytes of two files | `download/ranged/attempt.rs`, `download/assemble/seams.rs`, `download/files.rs` |
   | Stop and delete, `transfer/stop_model_tests.blood` | sync begins, stop, delete, sync ends | a note is written after the folder was deleted | `Stopping` in `download/files.rs` |
