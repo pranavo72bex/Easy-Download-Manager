@@ -1,0 +1,106 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! How far a connector's process has come.
+//! Pure rules ported from `crates/edm-connector/src/session.rs`.
+
+namespace edm.core.session
+
+@derive(Copy, Eq, Show)
+pub enum Phase {
+    Unstarted
+    Handshaking
+    Ready
+    Busy
+    Failed
+    Stopped
+}
+
+@derive(Copy, Eq, Show)
+pub enum Event {
+    Start
+    HelloOk
+    HelloBad
+    Send
+    Ended
+    Exited
+    Stop
+}
+
+@derive(Copy, Eq, Show)
+pub enum Do {
+    SpawnAndHello
+    SendRequest
+    Wait
+    Refuse
+    Kill
+    Nothing
+}
+
+@derive(Copy, Eq, Show)
+pub struct ConnectorSession {
+    pub phase: Phase
+    pub inflight: u32
+    pub max_inflight: u32
+}
+
+pub fn new(max_inflight: u32) -> ConnectorSession {
+    let mi = if max_inflight < 1 { 1u32 } else { max_inflight }
+    ConnectorSession { phase: Phase.Unstarted, inflight: 0u32, max_inflight: mi }
+}
+
+pub fn holds(s: ConnectorSession) -> bool {
+    s.max_inflight > 0u32
+        && s.inflight <= s.max_inflight
+        && (s.inflight > 0u32) == (s.phase == Phase.Busy)
+}
+
+pub fn step(s: ConnectorSession, event: Event) -> (ConnectorSession, Do) {
+    // (Failed | Stopped) x (Start | Send) => Refuse
+    if (s.phase == Phase.Failed || s.phase == Phase.Stopped) && (event == Event.Start || event == Event.Send) {
+        return (s, Do.Refuse)
+    }
+    if s.phase == Phase.Failed || s.phase == Phase.Stopped {
+        return (s, Do.Nothing)
+    }
+    if event == Event.Stop {
+        return (ConnectorSession { phase: Phase.Stopped, inflight: 0u32, max_inflight: s.max_inflight }, Do.Kill)
+    }
+    if s.phase == Phase.Unstarted && event == Event.Start {
+        return (ConnectorSession { phase: Phase.Handshaking, inflight: 0u32, max_inflight: s.max_inflight }, Do.SpawnAndHello)
+    }
+    if s.phase == Phase.Unstarted && event == Event.Send {
+        return (s, Do.Refuse)
+    }
+    if s.phase == Phase.Unstarted {
+        return (s, Do.Nothing)
+    }
+    if event == Event.Exited {
+        return (ConnectorSession { phase: Phase.Failed, inflight: 0u32, max_inflight: s.max_inflight }, Do.Nothing)
+    }
+    if s.phase == Phase.Handshaking && event == Event.HelloOk {
+        return (ConnectorSession { phase: Phase.Ready, inflight: 0u32, max_inflight: s.max_inflight }, Do.Nothing)
+    }
+    if event == Event.HelloOk || event == Event.HelloBad {
+        return (ConnectorSession { phase: Phase.Failed, inflight: 0u32, max_inflight: s.max_inflight }, Do.Kill)
+    }
+    if s.phase == Phase.Handshaking && event == Event.Send {
+        return (s, Do.Wait)
+    }
+    if (s.phase == Phase.Ready || s.phase == Phase.Busy) && event == Event.Send {
+        if s.inflight < s.max_inflight {
+            return (ConnectorSession { phase: Phase.Busy, inflight: s.inflight + 1u32, max_inflight: s.max_inflight }, Do.SendRequest)
+        } else {
+            return (s, Do.Wait)
+        }
+    }
+    if s.phase == Phase.Busy && event == Event.Ended {
+        let left = s.inflight - 1u32
+        let next_phase = if left == 0u32 { Phase.Ready } else { Phase.Busy }
+        return (ConnectorSession { phase: next_phase, inflight: left, max_inflight: s.max_inflight }, Do.Nothing)
+    }
+    // (_, Start | Ended) => Nothing
+    (s, Do.Nothing)
+}

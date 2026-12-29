@@ -754,3 +754,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29: ported PlaylistEntry::url and FRAMED from `crates/edm-connector/src/reading.rs` into `blood/edm-core/files/reading.blood` with tests; `blood check`/`lint`/`test` pass.
 
 - 2026-12-29: ported matches, pick, is_under, host_of from `crates/edm-connector/src/router.rs` into `blood/edm-core/files/router.blood` with tests; `blood check`/`lint`/`test` pass.
+
+- 2026-12-29: ported ConnectorSession::step and holds from `crates/edm-connector/src/session.rs` into `blood/edm-core/files/session.blood` with tests; `blood check`/`lint`/`test` pass.

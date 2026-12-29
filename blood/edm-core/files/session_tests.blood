@@ -1,0 +1,29 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for session, ported from `crates/edm-connector/src/session.rs`.
+
+namespace edm.core.session_tests
+
+test "new holds" {
+    let s = edm.core.session.new(2u32)
+    assert edm.core.session.holds(s)
+}
+
+test "unstarted start spawns" {
+    let s = edm.core.session.new(1u32)
+    let (next, act) = edm.core.session.step(s, edm.core.session.Event.Start)
+    assert act == edm.core.session.Do.SpawnAndHello
+    assert next.phase == edm.core.session.Phase.Handshaking
+}
+
+test "ready send goes" {
+    let s = edm.core.session.new(1u32)
+    let (s2, _) = edm.core.session.step(s, edm.core.session.Event.Start)
+    let (s3, _) = edm.core.session.step(s2, edm.core.session.Event.HelloOk)
+    let (s4, act) = edm.core.session.step(s3, edm.core.session.Event.Send)
+    assert act == edm.core.session.Do.SendRequest
+    assert s4.inflight == 1u32
+}
