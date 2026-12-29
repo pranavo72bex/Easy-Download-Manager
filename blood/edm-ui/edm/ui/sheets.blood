@@ -542,6 +542,12 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 setting(mut v, "duplicate", "Address already added", p, 40.0) { mut v => select(mut v, "box", "Address already added", s, p, .Duplicate, if s.prefs.duplicate == 0u64 { 100.0 } else { 160.0 }, true, from) }
             }
             }
+        if s.options_page == 1u64 {
+            v.col("browser", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
+                v.text("browser-head", "Downloads from your browser", head)
+                v.text("browser-note", "EDM takes these file types from the browser.", small)
+            }
+        }
         }
     }
     across(mut v, "options-foot-line", p)
