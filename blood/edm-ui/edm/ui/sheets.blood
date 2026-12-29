@@ -548,6 +548,9 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.text("browser-note", "EDM takes these file types from the browser.", small)
                 across(mut v, "browser-line", p)
                 v.text("menu-head", "Items EDM adds to the browser’s right-click menu", head)
+                across(mut v, "menu-line", p)
+                v.text("clicknload-head", "Click’n’Load", head)
+                v.text("clicknload-note", "Take links that web pages send to this port", small)
             }
         }
         }
