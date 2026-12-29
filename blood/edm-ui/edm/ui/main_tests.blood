@@ -924,6 +924,51 @@ test "arrow and select-all keys choose rows, but not under a dialog" {
     assert s.chosen == [1u64, 2u64]
 }
 
+priv fn forty() -> edm.ui.State {
+    let s = five()
+    let rows = Vec.new<edm.ui.Entry>()
+    for id in 1u64..41u64 { rows.push(edm.ui.Entry { id, ..five().downloads[0].clone() }) }
+    s.downloads = rows
+    s
+}
+
+priv fn list_id(list: str) -> ui.Id {
+    let window = ui.Id.root().child("root").child("window")
+    if list == "cards" { window.child("cards-and-button").child(list) } else { window.child("body").child("content").child(list) }
+}
+
+priv fn slot(list: str, id: u64) -> ui.Id {
+    list_id(list).child("slot-$id")
+}
+
+test "End and Home scroll the list to the row they choose, and the wheel moves it" {
+    for list in ["rows", "cards"] {
+        let w: f32 = if list == "rows" { 900.0 } else { 400.0 }
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, 600.0)
+        scene.prefer(.Instant)
+        let s = forty()
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        assert scene.rect_of(slot(list, 1u64)) is .Some(_)
+        assert scene.rect_of(slot(list, 40u64)) is .None
+        scene.input_with(mut s, ui.Input.Key { key: .End, mods: ui.Mods {} }, edm.ui.draw, on)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        assert s.chosen == [40u64]
+        let .Some(room) = scene.rect_of(list_id(list)) else { assert false; return }
+        let .Some(last) = scene.rect_of(slot(list, 40u64)) else { assert false; return }
+        assert last.y >= room.y && last.y + last.h <= room.y + room.h + 1.0
+        assert scene.rect_of(slot(list, 1u64)) is .None
+        let far = s.scrolled
+        scene.input_with(mut s, ui.Input.Move { x: 300.0, y: 300.0 }, edm.ui.draw, on)
+        scene.input_with(mut s, ui.Input.Wheel { x: 300.0, y: 300.0, dx: 0.0, dy: -100.0 }, edm.ui.draw, on)
+        assert s.scrolled == far - 100.0
+        scene.input_with(mut s, ui.Input.Wheel { x: 300.0, y: 300.0, dx: 0.0, dy: 9000.0 }, edm.ui.draw, on)
+        assert s.scrolled == far
+        scene.input_with(mut s, ui.Input.Key { key: .Home, mods: ui.Mods {} }, edm.ui.draw, on)
+        assert s.scrolled == 0.0
+    }
+}
+
 /// Two rows in a person's own places: one in the category Work and the queue Night, one a torrent.
 priv fn owned() -> edm.ui.State {
     let text = "9\t0\tplan.zip\t2 MB\tQueued\t\t0\t4\t\tNight\tWork\t0\n8\t0\tfilm.torrent\t—\tQueued\t\t0\t6\t\tMain queue\t\t1\n7\t0\ta.blend\t—\tQueued\t\t0\t7\t\tMain queue\tWork\t0"

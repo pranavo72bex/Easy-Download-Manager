@@ -789,3 +789,6 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29, Blood window: the side panel lists a person's own categories and queues, and Torrents while there is one,
   in the Rust window's order (`edm_window_places`); Start and Stop queue act on the chosen queue. A download that started
   straight away is no longer counted under Main queue. `blood test` 470 passed.
+- 2026-12-29, Blood window: the list scrolls to the row the keys choose, and draws only the rows on screen (`v.list`,
+  with `State.scrolled` moved by the wheel). It starts at the top after another place or search. It has no bounce at its
+  ends. `blood test` 471 passed.

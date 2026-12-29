@@ -147,20 +147,63 @@ fn State.covered(s: State) -> bool {
     s.adding || s.picking is .Some(_) || s.row_menu is .Some(_) || s.asking is .Some(_) || (!s.apart && s.sheet is .Some(_))
 }
 
-/// How many rows Page Up and Page Down move: those that fit, less one to keep a row in sight.
-fn State.rows_that_fit(s: State, w: f32, h: f32) -> u64 {
-    // The narrow window's head, filters and tabs.
-    if w < edm.core.layout.NARROW_BELOW { return less(((h - 240.0) / edm.core.layout.card_height(true)).to_u64(), 1u64) }
-    let notice = if s.failed() > 0u64 && !s.notice_hidden { NOTICE } else { 0.0 }
-    less(((h - TITLE_BAR - TOOLBAR - notice - edm.core.layout.HEADER_HEIGHT - STATUS_BAR) / ROW).to_u64(), 1u64)
+/// The height of one row of the list, with the gap or line under it.
+fn row_height(w: f32) -> f32 {
+    if w < edm.core.layout.NARROW_BELOW { edm.core.layout.card_height(true) } else { ROW }
 }
 
-/// The keys that choose rows; `page` is how many rows fit.
-priv fn choosing_keys(mut v: ui.View<Msg>, page: u64) {
+/// The height the list has in a window of `w` by `h`.
+fn State.list_view(s: State, w: f32, h: f32) -> f32 {
+    // The narrow window's head, filters and tabs are 243 high here; fonts elsewhere differ a little.
+    if w < edm.core.layout.NARROW_BELOW { return std.num.max(h - 248.0, 0.0) }
+    let notice = if s.failed() > 0u64 && !s.notice_hidden { NOTICE } else { 0.0 }
+    std.num.max(h - TITLE_BAR - TOOLBAR - notice - edm.core.layout.HEADER_HEIGHT - STATUS_BAR, 0.0)
+}
+
+fn State.scroll_to(mut s: State, y: f32, view: f32, row: f32) {
+    let most = std.num.max(s.shown_rows().len().to_f32() * row - view, 0.0)
+    s.scrolled = std.num.min(std.num.max(y, 0.0), most)
+}
+
+/// How far down the list is, once rows that left it or a taller window are counted in.
+fn State.scroll_at(s: State, view: f32, row: f32) -> f32 {
+    let most = std.num.max(s.shown_rows().len().to_f32() * row - view, 0.0)
+    std.num.min(s.scrolled, most)
+}
+
+/// Scrolls just far enough to show the row the keys are on.
+fn State.show_cursor(mut s: State, view: f32, row: f32) {
+    let .Some(ix) = place_in(s.shown_rows(), s.cursor) else { return }
+    let top = ix.to_f32() * row
+    let now = s.scroll_at(view, row)
+    s.scroll_to(if top < now { top } else { std.num.max(now, top + row - view) }, view, row)
+}
+
+/// The rows on screen, the only ones drawn.
+fn State.rows_drawn(s: State, view: f32, row: f32) -> ui.ListAt {
+    let y = s.scroll_at(view, row)
+    let first = (y / row).to_u64()
+    let count = s.shown_rows().len()
+    // One row more than fits, as the narrow window's height is a near guess.
+    let end = std.num.min(((y + view) / row).to_u64() + 2u64, count)
+    ui.ListAt { first, end, anchor: first, top: first.to_f32() * row - y, sticky: .None, count }
+}
+
+/// Lets the wheel move the list just drawn.
+priv fn wheel_scrolls(mut v: ui.View<Msg>, s: State, view: f32, row: f32) {
+    if s.covered() { return }
+    v.on_input({ move e => match e.kind {
+        .Wheel { dy, .. } => ui.Reply.Send(Msg.ScrollRows { by: dy, view, row })
+        _ => .Pass
+    } })
+}
+
+/// The keys that choose rows, in a list `view` high with rows of `row`.
+priv fn choosing_keys(mut v: ui.View<Msg>, view: f32, row: f32) {
     let keys: Vec<(ui.KeyIn, Step)> = [(.Up, .Up), (.Down, .Down), (.Home, .First), (.End, .Last), (.PageUp, .PageUp), (.PageDown, .PageDown)]
     for (key, step) in keys {
-        v.key(key, ui.Mods {}, Msg.StepRows { step, page, extend: false })
-        v.key(key, ui.Mods { shift: true }, Msg.StepRows { step, page, extend: true })
+        v.key(key, ui.Mods {}, Msg.StepRows { step, view, row, extend: false })
+        v.key(key, ui.Mods { shift: true }, Msg.StepRows { step, view, row, extend: true })
     }
     v.key(.Char { ch: 97u32 }, if on_macos() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }, Msg.ChooseAll)
 }

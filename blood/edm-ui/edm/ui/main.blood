@@ -43,7 +43,8 @@ pub enum Msg {
     PickTo { id: u64 }
     ChooseAll
     /// A key moved the choice; `page` rows fit in the list.
-    StepRows { step: Step, page: u64, extend: bool }
+    StepRows { step: Step, view: f32, row: f32, extend: bool }
+    ScrollRows { by: f32, view: f32, row: f32 }
     /// A row's own button: pause, resume or try again.
     RowAction { id: u64 }
     /// A column's header pressed: the engine sorts up, then down, then not at all.
@@ -197,6 +198,8 @@ pub struct State {
     /// The side panel is open in the rail's place.
     panel: bool = false
     panel_width: f32 = 208.0
+    /// How far down the list is scrolled, in points; `scroll_at` keeps it inside the list.
+    scrolled: f32 = 0.0
     resizing: bool = false
     /// A bit for each shut group of the side panel.
     shut: u64 = 0u64
@@ -501,8 +504,9 @@ priv fn down(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
 
 /// An outlined or filled pill with words in it.
 /// Presses on the row just drawn beyond a plain click: a second one opens it, a right one its
-/// menu, and with Shift or Command it joins the choice.
-priv fn opens_twice(mut v: ui.View<Msg>, id: u64) {
+/// menu, and with Shift or Command it joins the choice. An event passed here does not reach the
+/// list under it, so the wheel is answered here too.
+priv fn opens_twice(mut v: ui.View<Msg>, id: u64, view: f32, row: f32) {
     v.on_input({ move e => match e.kind {
         .Down { button, clicks } => {
             if button is .Right || (button is .Left && asks_menu(e.mods)) { ui.Reply.Send(Msg.OpenRowMenu { id, at: Place { x: e.rect.x + e.x, y: e.rect.y + e.y, w: 0.0, h: 0.0 } }) }
@@ -511,6 +515,7 @@ priv fn opens_twice(mut v: ui.View<Msg>, id: u64) {
             else if button is .Left && clicks == 2u32 { ui.Reply.Send(Msg.OpenRow { id }) }
             else { .Pass }
         }
+        .Wheel { dy, .. } => ui.Reply.Send(Msg.ScrollRows { by: dy, view, row })
         _ => .Pass
     } })
 }
@@ -821,41 +826,49 @@ priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f3
     let muted = ink(mut v, p.muted)
     let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
     let action = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
-    v.scroll("rows", ui.Box { h: .Fill, gap: 2.0, pad: ui.Insets { left: 4.0, right: 4.0, top: 1.0 } }) { mut v =>
+    let row = row_height(v.vp().w)
+    let view = s.list_view(v.vp().w, v.vp().h)
+    let rows = s.rows_drawn(view, row)
+    v.list("rows", ui.Box { h: .Fill, pad: ui.Insets { left: 4.0, right: 4.0, top: 1.0 } }, rows) { mut v =>
         let at = 0u64
         for e in s.downloads {
             if !s.shows(e) { continue }
-            let chosen = s.is_chosen(e.id)
-            let bg = if chosen { p.chosen } else if at % 2u64 == 1u64 { p.alternate } else { p.body }
-            let st = v.style(ui.Style { bg: .Some(bg), radius: 7.0 })
-            let look = said(e, p)
-            let words = ink(mut v, look.ink)
-            let picture = if chosen { p.text } else { p.muted }
-            v.row("row-${e.id}", ui.Box { h: .Fixed(ROW - 2.0), style: st, align: .Center }) { mut v =>
-                if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(42.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(42.0)) }
-                v.spacer("before-kind", .Fixed(5.0), .Fixed(1.0))
-                edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 16.0, picture)
-                v.spacer("after-kind", .Fixed(8.0), .Fixed(1.0))
-                v.col("name-cell", ui.Box { gap: 3.0 }) { mut v =>
-                    v.text("name", e.name, name)
-                    if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, bg) }
-                }
-                cell(mut v, "size", e.size, size_w, if chosen { name } else { muted }, .End)
-                v.spacer("status-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
-                v.row("status", ui.Box { w: .Fixed(status_w), gap: 4.0, align: .Center }) { mut v =>
-                    edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
-                    v.text("status-words", look.words, words)
-                }
-                cell(mut v, "time", e.time_left, time_w, if chosen { name } else { muted }, .End)
-                v.spacer("action-gap", .Fixed(8.0), .Fixed(1.0))
-                row_button(mut v, e, p, edm.core.layout.ROW_ACTION, action)
-            }
-            v.on_click(Msg.PickDownload { id: e.id })
-            v.describe_click_label(e.name)
-            opens_twice(mut v, e.id)
+            let ix = at
             at += 1u64
+            if ix < rows.first || ix >= rows.end { continue }
+            v.col("slot-${e.id}", ui.Box { h: .Fixed(row) }) { mut v =>
+                let chosen = s.is_chosen(e.id)
+                let bg = if chosen { p.chosen } else if ix % 2u64 == 1u64 { p.alternate } else { p.body }
+                let st = v.style(ui.Style { bg: .Some(bg), radius: 7.0 })
+                let look = said(e, p)
+                let words = ink(mut v, look.ink)
+                let picture = if chosen { p.text } else { p.muted }
+                v.row("row-${e.id}", ui.Box { h: .Fixed(ROW - 2.0), style: st, align: .Center }) { mut v =>
+                    if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(42.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(42.0)) }
+                    v.spacer("before-kind", .Fixed(5.0), .Fixed(1.0))
+                    edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 16.0, picture)
+                    v.spacer("after-kind", .Fixed(8.0), .Fixed(1.0))
+                    v.col("name-cell", ui.Box { gap: 3.0 }) { mut v =>
+                        v.text("name", e.name, name)
+                        if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, bg) }
+                    }
+                    cell(mut v, "size", e.size, size_w, if chosen { name } else { muted }, .End)
+                    v.spacer("status-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
+                    v.row("status", ui.Box { w: .Fixed(status_w), gap: 4.0, align: .Center }) { mut v =>
+                        edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
+                        v.text("status-words", look.words, words)
+                    }
+                    cell(mut v, "time", e.time_left, time_w, if chosen { name } else { muted }, .End)
+                    v.spacer("action-gap", .Fixed(8.0), .Fixed(1.0))
+                    row_button(mut v, e, p, edm.core.layout.ROW_ACTION, action)
+                }
+                v.on_click(Msg.PickDownload { id: e.id })
+                v.describe_click_label(e.name)
+                opens_twice(mut v, e.id, view, row)
+            }
         }
     }
+    wheel_scrolls(mut v, s, view, row)
 }
 
 priv fn empty(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, searched: bool) {
@@ -992,37 +1005,47 @@ priv fn cards(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
     let tile = v.style(ui.Style { bg: .Some(p.tile), radius: 10.0 })
     let round = v.style(ui.Style { bg: .Some(p.field), hover_bg: .Some(p.hover), border: .Some(p.line), border_w: 1.0, radius: edm.core.layout.CARD_QUICK / 2.0 })
-    v.scroll("cards", ui.Box { h: .Fill }) { mut v =>
+    let row = row_height(v.vp().w)
+    let view = s.list_view(v.vp().w, v.vp().h)
+    let rows = s.rows_drawn(view, row)
+    v.list("cards", ui.Box { h: .Fill }, rows) { mut v =>
+        let at = 0u64
         for e in s.downloads {
             if !s.shows(e) { continue }
-            let chosen = s.is_chosen(e.id)
-            let st = v.style(ui.Style { bg: .Some(if chosen { p.chosen } else { p.body }) })
-            let look = said(e, p)
-            let words = ink(mut v, look.ink, 12.0)
-            v.row("card-${e.id}", ui.Box { h: .Fixed(edm.core.layout.card_height(true) - 1.0), style: st, align: .Center, gap: 8.0, pad: ui.Insets { right: 12.0 } }) { mut v =>
-                if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(68.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(68.0)) }
-                v.row("tile", ui.Box { w: .Fixed(edm.core.layout.CARD_TILE), h: .Fixed(edm.core.layout.CARD_TILE), style: tile, align: .Center, justify: .Center }) { mut v =>
-                    edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 22.0, p.accent)
-                }
-                v.col("words", ui.Box { gap: 6.0, align: .Start }) { mut v =>
-                    v.row("name-line", ui.Box { align: .Center }) { mut v =>
-                        v.row("name-room", ui.Box {}) { mut v => v.text("name", e.name, name) }
-                        cell(mut v, "time", e.time_left, 44.0, time, .End)
+            let ix = at
+            at += 1u64
+            if ix < rows.first || ix >= rows.end { continue }
+            v.col("slot-${e.id}", ui.Box { h: .Fixed(row) }) { mut v =>
+                let chosen = s.is_chosen(e.id)
+                let st = v.style(ui.Style { bg: .Some(if chosen { p.chosen } else { p.body }) })
+                let look = said(e, p)
+                let words = ink(mut v, look.ink, 12.0)
+                v.row("card-${e.id}", ui.Box { h: .Fixed(edm.core.layout.card_height(true) - 1.0), style: st, align: .Center, gap: 8.0, pad: ui.Insets { right: 12.0 } }) { mut v =>
+                    if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(68.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(68.0)) }
+                    v.row("tile", ui.Box { w: .Fixed(edm.core.layout.CARD_TILE), h: .Fixed(edm.core.layout.CARD_TILE), style: tile, align: .Center, justify: .Center }) { mut v =>
+                        edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 22.0, p.accent)
                     }
-                    if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, if chosen { p.chosen } else { p.body }) }
-                    v.row("status", ui.Box { gap: 5.0, align: .Center }) { mut v =>
-                        edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
-                        v.text("status-words", if e.state is .Completed { "Complete · ${e.size}" } else { look.words }, words)
+                    v.col("words", ui.Box { gap: 6.0, align: .Start }) { mut v =>
+                        v.row("name-line", ui.Box { align: .Center }) { mut v =>
+                            v.row("name-room", ui.Box {}) { mut v => v.text("name", e.name, name) }
+                            cell(mut v, "time", e.time_left, 44.0, time, .End)
+                        }
+                        if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, if chosen { p.chosen } else { p.body }) }
+                        v.row("status", ui.Box { gap: 5.0, align: .Center }) { mut v =>
+                            edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
+                            v.text("status-words", if e.state is .Completed { "Complete · ${e.size}" } else { look.words }, words)
+                        }
                     }
+                    row_button(mut v, e, p, edm.core.layout.CARD_QUICK, round)
                 }
-                row_button(mut v, e, p, edm.core.layout.CARD_QUICK, round)
+                v.on_click(Msg.PickDownload { id: e.id })
+                v.describe_click_label(e.name)
+                opens_twice(mut v, e.id, view, row)
+                across(mut v, "card-line-${e.id}", p)
             }
-            v.on_click(Msg.PickDownload { id: e.id })
-            v.describe_click_label(e.name)
-            opens_twice(mut v, e.id)
-            across(mut v, "card-line-${e.id}", p)
         }
     }
+    wheel_scrolls(mut v, s, view, row)
 }
 
 priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
@@ -1084,7 +1107,7 @@ fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
         v.col("window", ui.Box { h: .Fill }) { mut v =>
             if w < edm.core.layout.NARROW_BELOW { narrow(mut v, s, p) } else { wide(mut v, s, p, w) }
         }
-        if !s.covered() { choosing_keys(mut v, s.rows_that_fit(w, v.vp().h)) }
+        if !s.covered() { choosing_keys(mut v, s.list_view(w, v.vp().h), row_height(w)) }
         if s.adding { add_dialog(mut v, s, p, w) }
         if inline {
             if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
@@ -1195,15 +1218,25 @@ priv fn State.add(mut s: State) {
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Tick => s.tick(mut cmds)
-        .PickPlace { ix } => s.selected_place = ix
-        .SearchChanged { text } => s.search = text
+        .PickPlace { ix } => {
+            s.selected_place = ix
+            s.scrolled = 0.0
+        }
+        .SearchChanged { text } => {
+            s.search = text
+            s.scrolled = 0.0
+        }
         .OptionsSearchChanged { text } => s.options_search = text
         .PickDownload { id } => s.choose_one(id)
         .PickAlso { id } => s.choose_also(id)
         .PickTo { id } => s.choose_to(id)
         // A key can still arrive from the frame before a dialog opened.
         .ChooseAll => if !s.covered() { s.choose_all() }
-        .StepRows { step, page, extend } => if !s.covered() { s.step_choice(step, page, extend) }
+        .StepRows { step, view, row, extend } => if !s.covered() {
+            s.step_choice(step, less((view / row).to_u64(), 1u64), extend)
+            s.show_cursor(view, row)
+        }
+        .ScrollRows { by, view, row } => if !s.covered() { s.scroll_to(s.scroll_at(view, row) + by, view, row) }
         .SortBy { column } => s.pending.push(PendingOrder.Run { what: 9u32, value: column.to_u32() })
         .RowAction { id } => {
             for e in s.downloads {
