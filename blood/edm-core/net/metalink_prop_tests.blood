@@ -1,0 +1,40 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.metalink_prop_tests
+
+test "any text at all is read or refused" (seed: u64, mut t: std.Tape) {
+    let letters = ["<", ">", ":", "/", "h", "t", "p", "s", " ", "é", "\"", "x"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.metalink.local_name(text)
+    let _ = edm.core.metalink.usable(text)
+    let _ = edm.core.metalink.hash_from(text, text)
+    let _ = edm.core.metalink.is_metalink(text.clone(), Option.Some(text))
+    let _ = edm.core.metalink.rank_of(Option.Some("1"), Option.Some("2"))
+    assert !edm.core.metalink.usable("x")
+}
+
+test "a usable mirror is http or https only" {
+    verify.property(seed: 6, trials: 400) { mut t =>
+        let letters = ["h", "t", "p", "s", ":", "/", " ", "f", "t", "p", "é"]
+        let text = ""
+        for _ in 0..t.pick(30) { text.push(letters[t.pick(letters.len())]) }
+        if edm.core.metalink.usable(text) {
+            let lower = ""
+            for c in text.chars() {
+                if c >= 65 && c <= 90 {
+                    std.text.push_char(mut lower, std.text.Char(c + 32))
+                } else {
+                    std.text.push_char(mut lower, std.text.Char(c))
+                }
+            }
+            let trimmed = edm.core.space.trim(lower)
+            trimmed.starts_with("http://") || trimmed.starts_with("https://")
+        } else {
+            true
+        }
+    }
+}

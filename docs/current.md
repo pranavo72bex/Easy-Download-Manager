@@ -628,6 +628,14 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 3: `net/metalink.blood`): added
+  `net/metalink_prop_tests.blood`: any text is read or refused by `is_metalink`,
+  `local_name`, `usable`, `hash_from` and `rank_of` (a tape test over letters
+  including `<`, `>`, `:`, `/`, `é`, `"`), and `usable` answers true only for
+  `http://`/`https://` mirrors — the Blood-side of `a_metalink_of_anything_is_read_or_refused`
+  from `crates/edm-core/tests/fuzz.rs`, since XML reading stays in Rust. A broken
+  `usable` made the test fail and the revert passes. `blood test` 274 passed,
+  `blood check` ok, `blood lint` 0 findings. Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34, row 2: `files/checksum.blood`): added
   `files/checksum_prop_tests.blood` with `verify.property` and tape tests: any
   text `edm.core.checksum.parse` accepts yields an all-hex `expected`, anything

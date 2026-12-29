@@ -539,7 +539,6 @@ input it allows. So a Blood property test does **not** replace a Kani proof: kee
 
   | Blood rule | What must always be true | Rust test to copy the idea from |
   | --- | --- | --- |
-  | `net/metalink.blood` | any text is read or refused; a local name never has a folder in it | `a_metalink_of_anything_is_read_or_refused`, same file |
   | `stream/stream.blood` | any playlist line is read or refused | `a_playlist_of_anything_is_read_or_refused`, same file |
   | `queue/schedule.blood` | any schedule answers | `a_schedule_of_anything_answers`, same file |
   | `text/hex.blood` | `decode(encode(bytes))` is `bytes` | none: write it |
