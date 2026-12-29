@@ -517,10 +517,6 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   - [ ] 29.6 "+1 message" beside the notice; the empty list's "Drop a link…"; the address field's ring.
   - Done when, for each: a UI TEST does it with clicks or keys, and the pictures agree.
 - [ ] **30. The window itself.** One a commit.
-  - [ ] 30.1 Reading the clipboard: `clipboard()` in `crates/edm-window-abi/src/services.rs` always
-    answers `None`. Copy GPUI's `platform/services.rs`.
-  - [ ] 30.2 Notifications: `say()` in the same file is empty. GPUI's is at the end of
-    `platform/services.rs` and uses `platform/notify.rs`.
   - [ ] 30.3 Remember the place and size (`window.json`): `ui.Window.panel_origin` and
     `set_panel_origin`. They answer nothing or `false` where the system cannot; not tried here yet.
   - [ ] 30.4 Follow the system's light or dark: `ui.Window.set_theme`. `State.theme` keeps the word.

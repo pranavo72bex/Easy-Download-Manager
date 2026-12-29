@@ -358,6 +358,8 @@ fn a_link_downloads_and_the_window_opens_twice() {
     .save()
     .unwrap();
 
+    // Kept, not posted: a test says nothing on the person's desktop.
+    *edm_core::lock(&edm_window_abi::NOTES_KEPT) = Some(Vec::new());
     assert_eq!(edm_window_open(), 0);
     let link = serve();
     assert_eq!(edm_window_add(link.as_ptr(), link.len()), 0);
@@ -373,6 +375,17 @@ fn a_link_downloads_and_the_window_opens_twice() {
     assert_eq!(done.len(), 12, "{done:?}");
     assert_eq!(done[10..], ["", "0"]);
     assert!(done[4].starts_with("Complete"), "{done:?}");
+
+    #[cfg(not(windows))]
+    loop {
+        let said = edm_core::lock(&edm_window_abi::NOTES_KEPT).clone().unwrap();
+        if !said.is_empty() {
+            assert_eq!(said, ["Download finished"]);
+            break;
+        }
+        assert!(began.elapsed() < Duration::from_secs(20), "nothing said");
+        std::thread::sleep(Duration::from_millis(50));
+    }
 
     // The newest on top, and a kind of its own.
     let second = link.replace("a%09b.bin", "newer.zip");

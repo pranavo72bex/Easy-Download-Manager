@@ -168,11 +168,6 @@ arboard.workspace = true
 # menu (tray-icon, which brings muda; D4's fallback).
 tray-icon.workspace = true
 
-# The window's notifier (notify.rs): plumbing GPUI lacks. Not on Windows,
-# where EDM posts its toasts itself (edm_desktop_base::toast).
-[target.'cfg(not(any(windows, target_os = "android")))'.dependencies]
-notify-rust.workspace = true
-
 # EDM's own icon in a taskbar's tray, and Windows' window pictures, read and
 # written as PNGs (tray.rs, syswindow.rs).
 [target.'cfg(not(any(target_os = "macos", target_os = "android")))'.dependencies]

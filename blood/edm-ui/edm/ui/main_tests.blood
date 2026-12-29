@@ -120,6 +120,22 @@ test "retry all puts failed downloads back in the queue" {
     assert s.downloads[0].state is .Queued
 }
 
+test "add url opens with the clipboard's link, but keeps what is typed" {
+    let s = sample()
+    s.hear_link("https://example.com/early.zip")
+    assert s.address == ""
+    send(mut s, .OpenAdd)
+    assert s.link_wanted
+    s.hear_link("https://example.com/a.zip")
+    assert s.address == "https://example.com/a.zip"
+    send(mut s, .AddressChanged { text: "https://example.com/b.zip" })
+    s.hear_link("https://example.com/a.zip")
+    assert s.address == "https://example.com/b.zip"
+    send(mut s, .CloseAdd)
+    send(mut s, .OpenAdd)
+    assert s.address == ""
+}
+
 test "add url takes web addresses only and names the row from its last part" {
     let s = sample()
     send(mut s, .OpenAdd)

@@ -792,3 +792,7 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29, Blood window: the list scrolls to the row the keys choose, and draws only the rows on screen (`v.list`,
   with `State.scrolled` moved by the wheel). It starts at the top after another place or search. It has no bounce at its
   ends. `blood test` 471 passed.
+- 2026-12-29, Blood window: Add URL opens with the link on the clipboard, if it starts with one (the rest of the
+  clipboard is not handed to the window), and never replaces what is typed. Finished and failed downloads are said by
+  the system's notification centre: `platform/notify.rs` moved from `edm-gpui` to `edm-desktop-base`, for both windows.
+  `blood test` 472 passed.

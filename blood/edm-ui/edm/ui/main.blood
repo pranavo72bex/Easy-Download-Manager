@@ -15,6 +15,7 @@ extern service Lib {
     fn rows(mut out: [u8]) -> i64 = "edm_window_rows"
     fn status(mut out: [u8]) -> i64 = "edm_window_status"
     fn places(mut out: [u8]) -> i64 = "edm_window_places"
+    fn clipboard_link(mut out: [u8]) -> i64 = "edm_window_clipboard_link"
     fn queue_run(name: [u8], start: u32) -> i32 = "edm_window_queue_run"
     fn add(text: [u8]) -> i32 = "edm_window_add"
     fn act(id: u64, what: u32) -> i32 = "edm_window_act"
@@ -198,6 +199,8 @@ pub struct State {
     /// The side panel is open in the rail's place.
     panel: bool = false
     panel_width: f32 = 208.0
+    /// Add URL was just opened: the loop hands it the clipboard's link.
+    link_wanted: bool = false
     /// How far down the list is scrolled, in points; `scroll_at` keeps it inside the list.
     scrolled: f32 = 0.0
     resizing: bool = false
@@ -318,6 +321,11 @@ pub fn State.name_of(s: State, ix: u64) -> str {
     if ix >= OWN_QUEUE { return s.queues.get(ix - OWN_QUEUE) ?? "" }
     if ix >= CATEGORY { return s.categories.get(ix - CATEGORY) ?? "" }
     place_name(ix)
+}
+
+/// Puts the clipboard's link in Add URL, unless something is typed there already.
+pub fn State.hear_link(mut s: State, link: str) {
+    if s.adding && s.address.is_empty() { s.address = link.clone() }
 }
 
 /// Takes the person's own categories and queues, as `edm_window_places` writes them. The
@@ -1279,7 +1287,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
                 e.apply(.Retry)
             }
         }
-        .OpenAdd => s.adding = true
+        .OpenAdd => if !s.adding {
+            s.adding = true
+            s.address = ""
+            s.link_wanted = true
+        }
         .CloseAdd => s.adding = false
         .AddressChanged { text } => s.address = text
         .ToggleSignIn => s.sign_in = !s.sign_in
@@ -1547,6 +1559,14 @@ pub fn main() -> u8 {
                     s.hear_properties(std.text.from_utf8_lossy(told[0..long.to_u64()]))
                 }
                 defer keep(told)
+            }
+            if s.link_wanted {
+                s.link_wanted = false
+                let copied = Vec.new<u8>()
+                copied.resize_u8(65536u64, 0u8)
+                let long = Lib.clipboard_link(mut copied)
+                if long > 0 && long.to_u64() <= copied.len() { s.hear_link(std.text.from_utf8_lossy(copied[0..long.to_u64()])) }
+                defer keep(copied)
             }
             if s.has_sheet(.Options) && !s.settings_loaded {
                 let buf = Vec.new<u8>()

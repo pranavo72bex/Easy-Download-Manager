@@ -35,6 +35,8 @@ pub mod login;
 pub mod metered;
 pub mod mica;
 pub mod motion;
+#[cfg(not(any(windows, target_os = "android")))]
+pub mod notify;
 #[cfg(target_os = "macos")]
 pub mod opened;
 pub(crate) mod permissions;

@@ -16,7 +16,7 @@ pub(crate) mod dragout;
 pub(crate) mod drops;
 pub(crate) mod droptarget;
 #[cfg(not(any(windows, target_os = "android")))]
-pub(crate) mod notify;
+pub(crate) use edm_desktop_base::platform::notify;
 // On a phone the notifier is the app's.
 #[cfg(target_os = "android")]
 pub(crate) use phone as notify;

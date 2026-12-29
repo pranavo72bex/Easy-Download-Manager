@@ -29,6 +29,8 @@ pub use hours::{edm_window_hours_read, edm_window_hours_write};
 pub use properties::{edm_window_keep_properties, edm_window_properties};
 pub use rowmenu::{edm_window_row_answer, edm_window_row_menu, edm_window_row_run};
 use services::Services;
+#[doc(hidden)]
+pub use services::NOTES_KEPT;
 
 struct State {
     _lock: std::fs::File,
@@ -272,6 +274,21 @@ pub extern "C" fn edm_window_places(out: *mut u8, room: usize) -> i64 {
             .map(|name| format!("queue\t{}", plain(&name)));
         let lines: Vec<String> = categories.chain(queues).collect();
         hand_over(&lines.join("\n"), out, room)
+    });
+    result.unwrap_or(0)
+}
+
+/// Writes the link on the clipboard into `out` (`room` bytes) and returns the number of bytes
+/// needed: 0 where the clipboard does not start with one. What else it holds is not handed over.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[no_mangle]
+pub extern "C" fn edm_window_clipboard_link(out: *mut u8, room: usize) -> i64 {
+    let result = std::panic::catch_unwind(|| {
+        let text = backend().and_then(|backend| backend.platform.clipboard());
+        match text.and_then(|text| edm_shell::app::links::looks_downloadable(&text)) {
+            Some(link) => hand_over(&plain(&link), out, room),
+            None => 0,
+        }
     });
     result.unwrap_or(0)
 }

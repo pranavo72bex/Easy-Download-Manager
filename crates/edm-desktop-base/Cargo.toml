@@ -54,6 +54,10 @@ auto-launch.workspace = true
 # A removed file to the Recycle Bin or the Trash (desktop.rs).
 trash.workspace = true
 
+# The windows' notifier (platform/notify.rs). Not on Windows, where EDM posts its toasts itself.
+[target.'cfg(not(any(windows, target_os = "android")))'.dependencies]
+notify-rust.workspace = true
+
 [target.'cfg(target_os = "macos")'.dependencies]
 # Objective-C calls for the Mac's own APIs (awake.rs, opened.rs, motion.rs, dock.rs).
 objc2.workspace = true
