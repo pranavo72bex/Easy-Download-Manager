@@ -1,0 +1,121 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// Download limit: spend bytes within a period, roll over to a new period, and
+// never spend more than the allowance without a wait. The clock may go back
+// a little (STALE_AHEAD_MS) without resetting the period.
+namespace edm.core.quota_model_tests
+
+@derive(Copy, Eq, Hash, Show)
+struct QState { used: u64, began: Option<u64>, now: u64, allowance: u64, period: u64 }
+
+@derive(Copy, Eq, Hash, Show)
+enum QAct { Spend, NewDay, ClockBack }
+
+@derive(Copy)
+struct QModel { }
+
+impl verify.Model<QState, QAct> for QModel {
+    fn init(_m: QModel, mut out: Vec<QState>) {
+        out.push(QState { used: 0, began: Option.None, now: 1000, allowance: 100, period: 1000 })
+    }
+
+    fn actions(_m: QModel, s: QState, mut out: Vec<QAct>) {
+        let meter = edm.core.quota.Meter { allowance: edm.core.quota.Allowance { bytes: s.allowance, period_ms: s.period }, began_ms: s.began, used: s.used }
+        let spent = edm.core.quota.Meter.spent(mut meter, s.now)
+        if spent.is_none() {
+            out.push(QAct.Spend)
+        }
+        out.push(QAct.NewDay)
+        out.push(QAct.ClockBack)
+    }
+
+    fn step(_m: QModel, s: QState, a: QAct) -> Option<QState> {
+        match a {
+            .Spend => {
+                let meter = edm.core.quota.Meter { allowance: edm.core.quota.Allowance { bytes: s.allowance, period_ms: s.period }, began_ms: s.began, used: s.used }
+                edm.core.quota.Meter.add(mut meter, 50, s.now)
+                Option.Some(QState { used: meter.used, began: meter.began_ms, now: s.now, allowance: s.allowance, period: s.period })
+            }
+            .NewDay => {
+                let new_now = if s.now + s.period > 5000 { 5000 } else { s.now + s.period }
+                let meter = edm.core.quota.Meter { allowance: edm.core.quota.Allowance { bytes: s.allowance, period_ms: s.period }, began_ms: s.began, used: s.used }
+                edm.core.quota.Meter.roll(mut meter, new_now)
+                Option.Some(QState { used: meter.used, began: meter.began_ms, now: new_now, allowance: s.allowance, period: s.period })
+            }
+            .ClockBack => {
+                let back = if s.now >= 1000 { s.now - 1000 } else { 0 }
+                let meter = edm.core.quota.Meter { allowance: edm.core.quota.Allowance { bytes: s.allowance, period_ms: s.period }, began_ms: s.began, used: s.used }
+                edm.core.quota.Meter.roll(mut meter, back)
+                Option.Some(QState { used: meter.used, began: meter.began_ms, now: back, allowance: s.allowance, period: s.period })
+            }
+        }
+    }
+
+    fn check(_m: QModel, s: QState, mut broken: Vec<verify.FailureId>) {
+        if s.allowance > 0 && s.used > s.allowance {
+            broken.push(verify.FailureId.invariant("over_spent", .Custom("more spent than the allowance")))
+        }
+    }
+}
+
+// Planted bug: spending does not roll over.
+fn q_step_buggy(s: QState, a: QAct) -> Option<QState> {
+    match a {
+        .Spend => {
+            let meter = edm.core.quota.Meter { allowance: edm.core.quota.Allowance { bytes: s.allowance, period_ms: s.period }, began_ms: s.began, used: s.used }
+            if meter.began_ms.is_none() {
+                meter.began_ms = Option.Some(s.now)
+            }
+            meter.used = meter.used.saturating_add(50)
+            Option.Some(QState { used: meter.used, began: meter.began_ms, now: s.now, allowance: s.allowance, period: s.period })
+        }
+        .NewDay => {
+            let new_now = s.now + s.period
+            Option.Some(QState { used: s.used, began: s.began, now: new_now, allowance: s.allowance, period: s.period })
+        }
+        .ClockBack => {
+            let back = if s.now >= 1000 { s.now - 1000 } else { 0 }
+            Option.Some(QState { used: s.used, began: s.began, now: back, allowance: s.allowance, period: s.period })
+        }
+    }
+}
+
+@derive(Copy)
+struct QModelBuggy { }
+
+impl verify.Model<QState, QAct> for QModelBuggy {
+    fn init(_m: QModelBuggy, mut out: Vec<QState>) {
+        out.push(QState { used: 0, began: Option.None, now: 1000, allowance: 100, period: 1000 })
+    }
+
+    fn actions(_m: QModelBuggy, s: QState, mut out: Vec<QAct>) {
+        out.push(QAct.Spend)
+        out.push(QAct.NewDay)
+        out.push(QAct.ClockBack)
+    }
+
+    fn step(_m: QModelBuggy, s: QState, a: QAct) -> Option<QState> {
+        q_step_buggy(s, a)
+    }
+
+    fn check(_m: QModelBuggy, s: QState, mut broken: Vec<verify.FailureId>) {
+        if s.allowance > 0 && s.used > s.allowance {
+            broken.push(verify.FailureId.invariant("over_spent", .Custom("more spent than the allowance")))
+        }
+    }
+}
+
+test "spending stays within the allowance" {
+    let model = verify.spec<QModel, QState, QAct>(QModel { })
+    let space = model.explore(.{ name: "queue-quota" })
+    assert space.states_len() >= 1
+}
+
+test "a model that never rolls over is caught" {
+    let model = verify.spec<QModelBuggy, QState, QAct>(QModelBuggy { })
+    let found = model.try_explore(.{ name: "queue-quota-buggy" })
+    found.verdict.assert_violated()
+}

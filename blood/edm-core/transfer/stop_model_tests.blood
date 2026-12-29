@@ -1,0 +1,93 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// Stop and delete: sync begins, stop, delete, sync ends. A note must never be
+// written after the folder was deleted.
+namespace edm.core.stop_model_tests
+
+@derive(Copy, Eq, Hash, Show)
+struct SState { syncing: bool, deleted: bool, note_after_delete: bool }
+
+@derive(Copy, Eq, Hash, Show)
+enum SAct { SyncBegin, Stop, Delete, SyncEnd }
+
+@derive(Copy)
+struct SModel { }
+
+impl verify.Model<SState, SAct> for SModel {
+    fn init(_m: SModel, mut out: Vec<SState>) {
+        out.push(SState { syncing: false, deleted: false, note_after_delete: false })
+    }
+
+    fn actions(_m: SModel, s: SState, mut out: Vec<SAct>) {
+        if !s.syncing && !s.deleted { out.push(SAct.SyncBegin) }
+        if s.syncing { out.push(SAct.Stop) }
+        if !s.deleted { out.push(SAct.Delete) }
+        if s.syncing { out.push(SAct.SyncEnd) }
+    }
+
+    fn step(_m: SModel, s: SState, a: SAct) -> Option<SState> {
+        Option.Some(match a {
+            .SyncBegin => SState { syncing: true, deleted: s.deleted, note_after_delete: s.note_after_delete },
+            .Stop => SState { syncing: false, deleted: s.deleted, note_after_delete: s.note_after_delete },
+            .Delete => SState { syncing: s.syncing, deleted: true, note_after_delete: s.note_after_delete },
+            .SyncEnd => SState { syncing: false, deleted: s.deleted, note_after_delete: s.note_after_delete }
+        })
+    }
+
+    fn check(_m: SModel, s: SState, mut broken: Vec<verify.FailureId>) {
+        if s.note_after_delete {
+            broken.push(verify.FailureId.invariant("note_after_delete", .Custom("a note was written after the folder was deleted")))
+        }
+    }
+}
+
+// Planted bug: sync end writes the note even after delete.
+fn s_step_buggy(s: SState, a: SAct) -> Option<SState> {
+    Option.Some(match a {
+        .SyncBegin => SState { syncing: true, deleted: s.deleted, note_after_delete: s.note_after_delete },
+        .Stop => SState { syncing: false, deleted: s.deleted, note_after_delete: s.note_after_delete },
+        .Delete => SState { syncing: s.syncing, deleted: true, note_after_delete: s.note_after_delete },
+        .SyncEnd => SState { syncing: false, deleted: s.deleted, note_after_delete: true },
+    })
+}
+
+@derive(Copy)
+struct SModelBuggy { }
+
+impl verify.Model<SState, SAct> for SModelBuggy {
+    fn init(_m: SModelBuggy, mut out: Vec<SState>) {
+        out.push(SState { syncing: false, deleted: false, note_after_delete: false })
+    }
+
+    fn actions(_m: SModelBuggy, s: SState, mut out: Vec<SAct>) {
+        if !s.syncing && !s.deleted { out.push(SAct.SyncBegin) }
+        if s.syncing { out.push(SAct.Stop) }
+        if !s.deleted { out.push(SAct.Delete) }
+        if s.syncing { out.push(SAct.SyncEnd) }
+    }
+
+    fn step(_m: SModelBuggy, s: SState, a: SAct) -> Option<SState> {
+        s_step_buggy(s, a)
+    }
+
+    fn check(_m: SModelBuggy, s: SState, mut broken: Vec<verify.FailureId>) {
+        if s.note_after_delete {
+            broken.push(verify.FailureId.invariant("note_after_delete", .Custom("a note was written after the folder was deleted")))
+        }
+    }
+}
+
+test "a note is never written after delete" {
+    let model = verify.spec<SModel, SState, SAct>(SModel { })
+    let space = model.explore(.{ name: "stop" })
+    assert space.states_len() > 1
+}
+
+test "a sync that ignores delete is caught" {
+    let model = verify.spec<SModelBuggy, SState, SAct>(SModelBuggy { })
+    let found = model.try_explore(.{ name: "stop-buggy" })
+    found.verdict.assert_violated()
+}

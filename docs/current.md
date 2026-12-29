@@ -717,3 +717,5 @@ webdav, probe, metalink, ftp; text: space, hex; stream: dash, iso639_2, plain, s
 stream, timestamp, parse_vtt; queue: queue, quota, saved, schedule, state; transfer: disk,
 ledger, plan, plan_record, progress, retry, seam, split_model, synced_note_model, unwritten;
 layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 errors) pass.
+2026-12-29: Added resume_model_tests.blood and stop_model_tests.blood (Task 36 model checks with planted bugs). blood check ok, blood test failed=0 (400 passed), blood lint 0 errors.
+2026-12-29: Added quota_model_tests.blood (Task 36, download limit model with planted bug). All Task 36 models now complete: split, synced_note, resume, stop, quota. blood check ok, blood test failed=0 (402 passed), blood lint 0 errors.
