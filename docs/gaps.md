@@ -539,7 +539,6 @@ input it allows. So a Blood property test does **not** replace a Kani proof: kee
 
   | Blood rule | What must always be true | Rust test to copy the idea from |
   | --- | --- | --- |
-  | `queue/schedule.blood` | any schedule answers | `a_schedule_of_anything_answers`, same file |
   | `text/hex.blood` | `decode(encode(bytes))` is `bytes` | none: write it |
   | `files/manifest.blood` | a path with `..` in it is never inside | `verify_is_inside` in `crates/edm-connector/src/manifest.rs` |
   | `queue/quota.blood` | `used` never goes down inside one period | `verify_meter_roll` in `crates/edm-core/src/quota.rs` |

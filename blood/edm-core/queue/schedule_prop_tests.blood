@@ -1,0 +1,24 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.schedule_prop_tests
+
+test "valid and invalid schedule times answer as such" {
+    assert edm.core.schedule.is_time("09:00")
+    assert edm.core.schedule.is_time("00:00")
+    assert edm.core.schedule.is_time("23:59")
+    assert !edm.core.schedule.is_time("25:00")
+    assert !edm.core.schedule.is_time("09:60")
+    assert !edm.core.schedule.is_time("not a time")
+    assert !edm.core.schedule.is_time("")
+}
+
+test "any schedule text answers" (seed: u64, mut t: std.Tape) {
+    let letters = ["0", "9", ":", "-", " ", "é", "x"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let answered = edm.core.schedule.is_time(text)
+    assert answered is true || answered is false
+}

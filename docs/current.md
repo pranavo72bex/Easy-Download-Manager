@@ -628,6 +628,13 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 5: `queue/schedule.blood`): added
+  `queue/schedule_prop_tests.blood`: `is_time` answers true/false for every
+  text (valid `HH:MM` times accepted, out-of-range and garbage refused),
+  porting `a_schedule_of_anything_answers` from
+  `crates/edm-core/tests/fuzz.rs`. A broken bounds check made the deterministic
+  test fail and the revert passes. `blood test` 278 passed, `blood check` ok,
+  `blood lint` 0 findings. Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34, row 4: `stream/stream.blood`): added
   `stream/stream_prop_tests.blood`: `kind_of`, `is_live` and `target_duration`
   answer for any playlist-shaped text (an `application/vnd.apple.mpegurl`
