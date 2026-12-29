@@ -184,6 +184,18 @@ pub struct State {
     settings_loaded: bool = false
     /// What is typed in the Options 'Find a setting' box.
     options_search: str = ""
+    /// Options › Browser: Click'n'Load switch.
+    browser_click_n_load: bool = false
+    /// Options › Browser: phone links switch.
+    browser_from_phone: bool = false
+    /// Options › Browser: phone key (shown when from_phone is on).
+    browser_phone_key: str = ""
+    /// Options › Browser: catch enabled.
+    browser_catch_enabled: bool = true
+    /// Options › Browser: video panel.
+    browser_video_panel: bool = true
+    /// Options › Browser: sign-in everywhere.
+    browser_sign_in_everywhere: bool = false
 }
 
 /// The workspace's version, as `crates/edm-gpui/Cargo.toml` has it.
@@ -1374,7 +1386,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         }
         .Flip { which } => {
             s.flip(which)
-            if which is .MenuBar || which is .AtSignIn { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         }
         .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         .RestorePrefs => {
@@ -1557,6 +1569,11 @@ pub fn State.settings_text(s: State) -> str {
         _ => "replace"
     }
     let text = "$text duplicate\t$duplicate\n"
+    let text = if s.browser_click_n_load { "$text click_n_load\t1\n" } else { "$text click_n_load\t0\n" }
+    let text = if s.browser_from_phone { "$text from_phone\t1\n" } else { "$text from_phone\t0\n" }
+    let text = if s.browser_catch_enabled { "$text catch_enabled\t1\n" } else { "$text catch_enabled\t0\n" }
+    let text = if s.browser_video_panel { "$text video_panel\t1\n" } else { "$text video_panel\t0\n" }
+    let text = if s.browser_sign_in_everywhere { "$text sign_in_everywhere\t1\n" } else { "$text sign_in_everywhere\t0\n" }
     text
 }
 
@@ -1578,6 +1595,11 @@ pub fn State.hear_settings(mut s: State, text: str) {
         if name == "duplicate" {
             s.prefs.duplicate = if value == "again" { 1u64 } else if value == "replace" { 2u64 } else { 0u64 }
         }
+        if name == "click_n_load" { s.browser_click_n_load = value == "1" }
+        if name == "from_phone" { s.browser_from_phone = value == "1" }
+        if name == "catch_enabled" { s.browser_catch_enabled = value == "1" }
+        if name == "video_panel" { s.browser_video_panel = value == "1" }
+        if name == "sign_in_everywhere" { s.browser_sign_in_everywhere = value == "1" }
     }
 }
 

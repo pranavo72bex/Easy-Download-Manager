@@ -455,6 +455,31 @@ pub extern "C" fn edm_window_settings_read(out: *mut u8, room: usize) -> i64 {
         text += "duplicate\t";
         text += &s.duplicate_choice;
         text += "\n";
+        if s.browser.click_n_load {
+            text += "click_n_load\t1\n";
+        } else {
+            text += "click_n_load\t0\n";
+        }
+        if s.browser.from_phone {
+            text += "from_phone\t1\n";
+        } else {
+            text += "from_phone\t0\n";
+        }
+        if s.browser.catch.enabled {
+            text += "catch_enabled\t1\n";
+        } else {
+            text += "catch_enabled\t0\n";
+        }
+        if s.browser.catch.video_panel {
+            text += "video_panel\t1\n";
+        } else {
+            text += "video_panel\t0\n";
+        }
+        if s.browser.catch.sign_in_everywhere {
+            text += "sign_in_everywhere\t1\n";
+        } else {
+            text += "sign_in_everywhere\t0\n";
+        }
         hand_over(&text, out, room)
     });
     result.unwrap_or(0)
@@ -499,6 +524,26 @@ pub extern "C" fn edm_window_settings_write(text: *const u8, len: usize) -> i32 
                     }
                     "duplicate" => {
                         wanted.duplicate_choice = value.into();
+                    }
+                    "click_n_load" => {
+                        wanted.browser.click_n_load = value == "1";
+                    }
+                    "from_phone" => {
+                        wanted.browser.from_phone = value == "1";
+                        if !wanted.browser.from_phone {
+                            wanted.browser.phone_key.clear();
+                        } else if wanted.browser.phone_key.is_empty() {
+                            wanted.browser.phone_key = edm_shell::from_phone::new_key();
+                        }
+                    }
+                    "catch_enabled" => {
+                        wanted.browser.catch.enabled = value == "1";
+                    }
+                    "video_panel" => {
+                        wanted.browser.catch.video_panel = value == "1";
+                    }
+                    "sign_in_everywhere" => {
+                        wanted.browser.catch.sign_in_everywhere = value == "1";
                     }
                     _ => {}
                 }
