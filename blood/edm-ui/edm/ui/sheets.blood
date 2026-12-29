@@ -358,7 +358,7 @@ priv fn mark(mut v: ui.View<Msg>, key: str, name: str, round: bool, chosen: bool
 }
 
 /// One of a sheet's pages or queues, down its left side.
-priv fn side_row(mut v: ui.View<Msg>, key: str, name: str, path: str, chosen: bool, p: edm.ui.palette.Palette) {
+priv fn side_row(mut v: ui.View<Msg>, key: str, name: str, path: str, chosen: bool, p: edm.ui.palette.Palette, move msg: Option<Msg>) {
     let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, radius: 5.0 })
     let edge = v.style(ui.Style { bg: if chosen { Option.Some(p.accent) } else { Option.None }, radius: 1.5 })
     let words = ink(mut v, p.text)
@@ -366,6 +366,9 @@ priv fn side_row(mut v: ui.View<Msg>, key: str, name: str, path: str, chosen: bo
         v.rect("edge", ui.Box { w: .Fixed(3.0), h: .Fixed(18.0), style: edge })
         edm.ui.icon.draw(mut v, "picture", path, 14.0, p.accent)
         v.text("words", name, words)
+    }
+    if move msg is .Some(m) {
+        v.on_click(move m)
     }
 }
 
@@ -461,13 +464,14 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             v.col("pages", ui.Box { w: .Fixed(207.0), h: .Fill, style: side, gap: 2.0, pad: ui.Insets { left: 8.0, right: 8.0, top: 12.0, bottom: 6.0 } }) { mut v =>
                 v.row("find", ui.Box { h: .Fixed(24.0), style: find, align: .Center, pad: ui.Insets.xy(7.0, 0.0) }) { mut v => v.text("words", "Find a setting", muted) }
                 v.spacer("find-gap", .Fixed(1.0), .Fixed(4.0))
-                side_row(mut v, "general", "General", edm.ui.icon.SLIDERS, true, p)
-                side_row(mut v, "browser", "Browser", edm.ui.icon.GLOBE, false, p)
-                side_row(mut v, "folders", "Folders", edm.ui.icon.FOLDER, false, p)
-                side_row(mut v, "downloads", "Downloads", edm.ui.icon.PLACE_ALL, false, p)
+                side_row(mut v, "general", "General", edm.ui.icon.SLIDERS, s.options_page == 0u64, p, .Some(Msg.OptionsPage { ix: 0u64 }))
+                side_row(mut v, "browser", "Browser", edm.ui.icon.GLOBE, s.options_page == 1u64, p, .Some(Msg.OptionsPage { ix: 1u64 }))
+                side_row(mut v, "folders", "Folders", edm.ui.icon.FOLDER, s.options_page == 2u64, p, .Some(Msg.OptionsPage { ix: 2u64 }))
+                side_row(mut v, "downloads", "Downloads", edm.ui.icon.PLACE_ALL, s.options_page == 3u64, p, .Some(Msg.OptionsPage { ix: 3u64 }))
                 v.col("part", ui.Box { h: .Fixed(13.0), justify: .Center }) { mut v => across(mut v, "part-line", p) }
-                side_row(mut v, "advanced", "Advanced", edm.ui.icon.ADVANCED, false, p)
-                side_row(mut v, "sign-ins", "Sign-ins", edm.ui.icon.SIGN_INS, false, p)
+                side_row(mut v, "advanced", "Advanced", edm.ui.icon.ADVANCED, s.options_page == 4u64, p, .Some(Msg.OptionsPage { ix: 4u64 }))
+                side_row(mut v, "connectors", "Connectors", edm.ui.icon.GLOBE, s.options_page == 5u64, p, .Some(Msg.OptionsPage { ix: 5u64 }))
+                side_row(mut v, "sign-ins", "Sign-ins", edm.ui.icon.SIGN_INS, s.options_page == 6u64, p, .Some(Msg.OptionsPage { ix: 6u64 }))
                 v.spacer("pages-room", .Fixed(1.0), .Fill)
                 v.row("collapse", ui.Box { h: .Fixed(24.0), gap: 7.0, align: .Center, pad: ui.Insets { left: 9.0 } }) { mut v =>
                     edm.ui.icon.draw(mut v, "picture", edm.ui.icon.SIDEBAR, 14.0, p.muted)
@@ -478,7 +482,16 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
         }
         v.scroll("page", ui.Box { h: .Fill, gap: 24.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 15.0, bottom: 20.0 } }) { mut v =>
             v.row("page-head", ui.Box { h: .Fixed(24.0), align: .Center }) { mut v =>
-                v.row("page-title", ui.Box {}) { mut v => v.text("words", "General", title) }
+                let page_name = match s.options_page {
+                    0u64 => "General"
+                    1u64 => "Browser"
+                    2u64 => "Folders"
+                    3u64 => "Downloads"
+                    4u64 => "Advanced"
+                    5u64 => "Connectors"
+                    _ => "Sign-ins"
+                }
+                v.row("page-title", ui.Box {}) { mut v => v.text("words", page_name, title) }
                 v.row("saved", ui.Box { w: .Hug, h: .Fixed(24.0), style: saved, gap: 4.0, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
                     edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 10.0, p.complete, 2.4)
                     v.text("words", "Auto-saved", small)
@@ -559,8 +572,8 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
         if !slim {
             v.col("queues", ui.Box { w: .Fixed(207.0), h: .Fill, gap: 2.0, pad: ui.Insets { left: 20.0, right: 12.0, top: 20.0 } }) { mut v =>
                 v.row("queues-head", ui.Box { h: .Fixed(24.0) }) { mut v => v.text("words", "Queues", head) }
-                side_row(mut v, "main-queue", "Main queue", edm.ui.icon.PLACE_QUEUE, true, p)
-                side_row(mut v, "recheck", "Recheck queue", edm.ui.icon.PLACE_QUEUE, false, p)
+                side_row(mut v, "main-queue", "Main queue", edm.ui.icon.PLACE_QUEUE, true, p, .None)
+                side_row(mut v, "recheck", "Recheck queue", edm.ui.icon.PLACE_QUEUE, false, p, .None)
                 v.row("queue-buttons", ui.Box { h: .Fixed(36.0), gap: 8.0, align: .Center }) { mut v =>
                     for name in ["Start now", "Stop"] {
                         v.row(name, ui.Box { w: .Fixed(if name == "Stop" { 78.0 } else { 89.0 }), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", name, plain) }

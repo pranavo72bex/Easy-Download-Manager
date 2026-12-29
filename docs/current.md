@@ -75,6 +75,7 @@ files. It does not:
   changes in `blood/edm-ui`: 402 core tests and 61 UI tests pass, build ok. Multi-window
   Properties (one per download) is still open.
 - 2026-12-29: implemented right-click row menu in `blood/edm-ui`: right-click detection on rows, menu overlay at pointer with groups from `reach::ROW`, greyed items and omitted empty groups, "Delete file after" submenu, and simplified applies logic. Checks pass.
+- 2026-12-29: added options page switching state and side-row selection in `blood/edm-ui` (Task 21 part): `options_page` in State, `Msg.OptionsPage`, page title reflects selection, Connectors side row added.
 - 2026-12-29: implemented multiple concurrent Properties windows in `blood/edm-ui`:
   `Sheet::Properties` now carries the download id, per-window state is stashed and
   restored so typed text is not lost, and each window renders its own state. Checks pass.

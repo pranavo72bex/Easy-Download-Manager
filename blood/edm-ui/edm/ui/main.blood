@@ -89,6 +89,8 @@ pub enum Msg {
     /// A row's right-click menu opened at `at`.
     OpenRowMenu { id: u64, at: Place }
     CloseRowMenu
+    /// Show this page of Options (0 General … 6 Sign-ins).
+    OptionsPage { ix: u64 }
 }
 
 @derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document, Program, Picture, Other }
@@ -170,6 +172,8 @@ pub struct State {
     said_ticks: u64 = 0u64
     /// What a second press does on a finished row: open, folder or properties.
     double_click: str = "open"
+    /// The page of Options that is shown now (0 General … 6 Sign-ins).
+    options_page: u64 = 0u64
 }
 
 /// The workspace's version, as `crates/edm-gpui/Cargo.toml` has it.
@@ -1423,6 +1427,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .CloseRowMenu => {
             s.row_menu = Option.None
         }
+        .OptionsPage { ix } => if ix < 7u64 { s.options_page = ix }
     }
 }
 
