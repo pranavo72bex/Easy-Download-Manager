@@ -31,6 +31,7 @@ extern service Lib {
     fn row_menu(ids: [u8], mut out: [u8]) -> i64 = "edm_window_row_menu"
     fn row_run(id: u64, text: [u8]) -> i32 = "edm_window_row_run"
     fn row_answer(mut out: [u8]) -> i64 = "edm_window_row_answer"
+    fn words(mut out: [u8]) -> i64 = "edm_window_words"
 }
 
 @derive(Copy, Eq) pub enum Win { Main, Sheet { which: Sheet } }
@@ -257,6 +258,11 @@ pub struct State {
     /// The theme's own word: system, light or dark.
     theme: str = "system"
     system_dark: bool = true
+    words: Words = Words {}
+    /// The code of the language the engine has in force; `words` is read again when it differs.
+    language: str = ""
+    /// The one just chosen in Options, for the settings; empty leaves them as they are.
+    language_chosen: str = ""
     /// Where and as large as the main window opens.
     opens_at: Option<ui.app.Point> = .None
     opens_size: ui.app.Size = ui.app.Size { w: 900.0, h: 600.0 }
@@ -327,6 +333,11 @@ pub fn State.name_of(s: State, ix: u64) -> str {
     if ix >= OWN_QUEUE { return s.queues.get(ix - OWN_QUEUE) ?? "" }
     if ix >= CATEGORY { return s.categories.get(ix - CATEGORY) ?? "" }
     place_name(ix)
+}
+
+/// The name a place is shown by: EDM's own in the language in force, a person's as they gave it.
+pub fn State.place_shown(s: State, ix: u64) -> str {
+    if ix >= CATEGORY { s.name_of(ix) } else { s.t(place_name(ix)) }
 }
 
 /// Puts the clipboard's link in Add URL, unless something is typed there already.
@@ -493,10 +504,10 @@ pub fn State.summary(s: State) -> str {
     }
     let n = 0u64
     for e in s.downloads { if s.shows(e) { n += 1u64 } }
-    let all = if n == 1u64 { "1 download" } else { "$n downloads" }
+    let all = s.tn("{} download||{} downloads", n, ["$n"])
     let going = if running == 0u64 { "Nothing downloading" } else if s.rate.is_empty() { "$running downloading" } else { "$running downloading at ${s.rate}" }
     let waiting = if queued == 0u64 { "" } else { " · $queued queued" }
-    let free = if s.free.is_empty() { "" } else { " · ${s.free} free" }
+    let free = if s.free.is_empty() { "" } else { " ${s.tf("· {} free", [s.free.clone()])}" }
     let said = if s.said.is_empty() { "" } else { " · ${s.said}" }
     if !s.going.is_empty() { return "$all · ${s.going}$said$free" }
     "$all · $going$waiting$said$free"
@@ -626,7 +637,7 @@ priv fn rail(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
                     }
                     let chosen = s.selected_place == ix
                     let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if chosen { p.chosen_place } else { p.hover }), radius: 8.0 })
-                    picture_button(mut v, "place-$ix", s.name_of(ix), path, 36.0, 18.0, st, if chosen { p.accent } else { p.muted }, .Some(Msg.PickPlace { ix }))
+                    picture_button(mut v, "place-$ix", s.place_shown(ix), path, 36.0, 18.0, st, if chosen { p.accent } else { p.muted }, .Some(Msg.PickPlace { ix }))
                 }
                 // Always there: the recheck queue has the main queue's picture.
                 let more = v.style(ui.Style { bg: if folded { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if folded { p.chosen_place } else { p.hover }), radius: 8.0 })
@@ -659,7 +670,7 @@ priv fn panel_place(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, ix
     let edge = v.style(ui.Style { bg: if chosen { Option.Some(p.accent) } else { Option.None }, radius: 1.5 })
     let words = ink(mut v, p.text)
     let small = ink(mut v, if chosen { p.text } else { p.muted }, SMALL)
-    let name = if ix == ALL { "All" } else { s.name_of(ix) }
+    let name = if ix == ALL { s.t("All") } else { s.place_shown(ix) }
     let n = 0u64
     for e in s.downloads { if s.holds(ix, e) { n += 1u64 } }
     v.row("room-$ix", ui.Box { pad: ui.Insets { left: 8.0, right: 8.0 - GRIP } }) { mut v =>
@@ -709,20 +720,21 @@ priv fn panel(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
             panel_foot(mut v, "panel-shut", "Collapse sidebar", edm.ui.icon.SIDEBAR, p, Msg.TogglePanel)
         }
         v.rect("panel-grip", ui.Box { w: .Fixed(GRIP), h: .Fill })
+        let window = if s.words.right { v.vp().w } else { 0.0 }
         v.on_drag() { e => match e.kind {
-            .Move => Option.Some(Msg.ResizePanel { w: e.x, done: false })
-            .End => Option.Some(Msg.ResizePanel { w: e.x, done: true })
+            .Move => Option.Some(Msg.ResizePanel { w: if window > 0.0 { window - e.x } else { e.x }, done: false })
+            .End => Option.Some(Msg.ResizePanel { w: if window > 0.0 { window - e.x } else { e.x }, done: true })
             _ => Option.None
         } }
     }
 }
 
-priv fn notice(mut v: ui.View<Msg>, failed: u64, p: edm.ui.palette.Palette) {
+priv fn notice(mut v: ui.View<Msg>, s: State, failed: u64, p: edm.ui.palette.Palette) {
     let words = ink(mut v, p.text)
     v.row("notice", ui.Box { h: .Fixed(NOTICE), gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
         edm.ui.icon.draw(mut v, "notice-picture", edm.ui.icon.ALERT, 20.0, p.failed)
         v.row("notice-words", ui.Box { w: .Hug }) { mut v =>
-            v.text("notice-text", if failed == 1u64 { "1 download didn’t finish" } else { "$failed downloads didn’t finish" }, words)
+            v.text("notice-text", s.tn("{} download didn’t finish||{} downloads didn’t finish", failed, ["$failed"]), words)
         }
         v.describe_live_polite()
         pill(mut v, "hide", "Hide", 80.0, 24.0, p, false, Msg.HideNotice)
@@ -908,7 +920,7 @@ priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
     let bar = v.style(ui.Style { bg: .Some(p.bar) })
     let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
     v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
-        v.text("title", s.name_of(s.selected_place), title)
+        v.text("title", s.place_shown(s.selected_place), title)
     }
     across(mut v, "title-line", p)
     toolbar(mut v, s, p)
@@ -919,7 +931,7 @@ priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
         v.col("content", ui.Box { h: .Fill }) { mut v =>
             let failed = s.failed()
             if failed > 0u64 && !s.notice_hidden {
-                notice(mut v, failed, p)
+                notice(mut v, s, failed, p)
                 across(mut v, "notice-line", p)
             }
             if s.any_shown() { table(mut v, s, p, w - if s.panel { s.panel_width } else { RAIL }) } else { empty(mut v, p, !s.downloads.is_empty()) }
@@ -943,7 +955,7 @@ priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
 }
 
 priv fn State.connections_said(s: State) -> str {
-    if s.auto { "Connections: Auto" } else { "Connections: ${s.connections}" }
+    if s.auto { s.t("Connections: Auto") } else { s.tf("Connections: {}", ["${s.connections}"]) }
 }
 
 /// Where the Speed limiter button starts in the status bar, for its menu.
@@ -959,7 +971,7 @@ priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     let count = ink(mut v, p.muted, 12.0)
     let n = s.downloads.len()
     v.col("head", ui.Box { style: bar, gap: 8.0, pad: ui.Insets { left: 12.0, right: 12.0, top: TITLE_BAR, bottom: 8.0 } }) { mut v =>
-        v.text("title", s.name_of(s.selected_place), title)
+        v.text("title", s.place_shown(s.selected_place), title)
         v.text("count", if n == 1u64 { "1 download" } else { "$n downloads" }, count)
         search_box(mut v, s, p, .Fill)
     }
@@ -967,7 +979,7 @@ priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     v.row("filters", ui.Box { gap: 8.0, pad: ui.Insets.xy(12.0, 6.0) }) { mut v =>
         for ix in [ALL, UNFINISHED, FINISHED] {
             let chosen = s.selected_place == ix
-            let label = if ix == ALL { "All" } else { place_name(ix) }
+            let label = if ix == ALL { s.t("All") } else { s.place_shown(ix) }
             let st = v.style(ui.Style {
                 bg: .Some(if chosen { p.chosen } else { p.body }), hover_bg: .Some(if chosen { p.chosen } else { p.hover })
                 border: .Some(p.line), border_w: 1.0, radius: 20.0
@@ -1116,7 +1128,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) { draw_main(s, mut v, true) }
 fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
     let p = s.palette()
     let w = v.vp().w
-    let body = v.style(ui.Style { bg: .Some(p.body) })
+    let body = v.style(ui.Style { bg: .Some(p.body), direction: s.way() })
     v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
         v.col("window", ui.Box { h: .Fill }) { mut v =>
             if w < edm.core.layout.NARROW_BELOW { narrow(mut v, s, p) } else { wide(mut v, s, p, w) }
@@ -1163,7 +1175,7 @@ priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
     }
     let p = st.palette()
     let w = v.vp().w
-    let body = v.style(ui.Style { bg: .Some(p.body) })
+    let body = v.style(ui.Style { bg: .Some(p.body), direction: s.way() })
     let slim = w < edm.core.layout.NARROW_BELOW
     let bar = v.style(ui.Style { bg: .Some(p.bar) })
     let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
@@ -1171,7 +1183,7 @@ priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
         v.key(.Escape, ui.Mods {}, Msg.CloseSheetIn { which })
         v.col("window", ui.Box { h: .Fill }) { mut v =>
             v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
-                v.text("title", sheet_title(which), title)
+                v.text("title", s.t(sheet_title(which)), title)
             }
             across(mut v, "title-line", p)
             match which {
@@ -1332,7 +1344,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.anchor = .None
         }
         .Choose { ix } => {
-            let was_theme = s.picking is .Some(.Theme)
+            let was_theme = s.picking is .Some(.Theme) || s.picking is .Some(.Language)
             let was_on_close = s.picking is .Some(.OnClose)
             let was_duplicate = s.picking is .Some(.Duplicate)
             s.choose(ix)
@@ -1485,7 +1497,7 @@ pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
     sh.on_close(Msg.CloseMain)
     if s.apart {
         for which in s.sheets {
-            sh.window_with(.Sheet { which }, sheet_title(which), sheet_spec(which, s.clone()))
+            sh.window_with(.Sheet { which }, s.t(sheet_title(which)), sheet_spec(which, s.clone()))
             sh.on_close(Msg.WindowClosed { which })
         }
     }
@@ -1501,6 +1513,7 @@ pub fn main() -> u8 {
         let known = Lib.frame_read(mut left)
         if known > 0 { s.opens_size = ui.app.Size { w: left[2], h: left[3] } }
         if known > 1 { s.opens_at = .Some(ui.app.Point { x: left[0], y: left[1] }) }
+        read_words(mut s)
         let r = ui.app.Runner.open<Win, Msg>()
         defer r.close()
         defer Lib.close()
@@ -1549,6 +1562,7 @@ pub fn main() -> u8 {
             let said = Lib.status(mut words)
             if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
             defer keep(words)
+            if s.language != s.words.code { read_words(mut s) }
             let owned = Vec.new<u8>()
             owned.resize_u8(65536u64, 0u8)
             let long = Lib.places(mut owned)
@@ -1626,12 +1640,24 @@ pub fn main() -> u8 {
     }
 }
 
+/// Reads the language in force, whose words the bridge first says the length of.
+priv fn read_words(mut s: State) needs { edm.ui.Lib } {
+    let none = Vec.new<u8>()
+    let long = Lib.words(mut none)
+    if long <= 0 { return }
+    let told = Vec.new<u8>()
+    told.resize_u8(long.to_u64(), 0u8)
+    if Lib.words(mut told) == long { s.hear_words(std.text.from_utf8_lossy(told)) }
+    defer keep(told)
+}
+
 /// Builds the settings text the bridge writes, from what is held in memory.
 pub fn State.settings_text(s: State) -> str {
     let text = ""
     let text = if s.prefs.menu_bar { "${text}menu_bar\t1\n" } else { "${text}menu_bar\t0\n" }
     let text = if s.prefs.at_sign_in { "${text}start_on_login\t1\n" } else { "${text}start_on_login\t0\n" }
     let text = "${text}theme\t${s.theme}\n"
+    let text = if s.language_chosen == "" { text } else { "${text}language\t${s.language_chosen}\n" }
     let text = "${text}double_click\t${s.double_click}\n"
     let on_close = match s.prefs.on_close {
         0u64 => "ask"
@@ -1692,6 +1718,7 @@ pub fn State.hear(mut s: State, line: str) {
     let parts = line.split("\t")
     if parts.len() < 4u64 { return }
     if parts.len() > 12u64 { s.system_dark = parts[12] == "1" }
+    if parts.len() > 13u64 { s.language = parts[13].clone() }
     s.set_theme(parts[3])
     s.going = parts[0].clone()
     s.free = parts[1].clone()

@@ -487,7 +487,7 @@ priv fn answer(mut v: ui.View<Msg>, q: Properties, ix: u64, name: str, w: f32, p
 
 /// A box with one choice, as wide as its words, whose choices open at it.
 priv fn popup(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, pick: Pick, on: bool, from: Option<Sheet>) {
-    let words = v.measure_text(pick.name(pick.now(s) ?? 0u64), ui.Font.sized(TEXT, ui.FACE_REGULAR))
+    let words = v.measure_text(pick.name(s, pick.now(s) ?? 0u64), ui.Font.sized(TEXT, ui.FACE_REGULAR))
     select(mut v, key, name, s, p, pick, std.num.max(100.0, words + 34.0), on, from)
 }
 
@@ -594,7 +594,7 @@ priv fn status_hint(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     let over = v.style(ui.Style { overlay: true, blocks_input: false })
     let card = v.style(ui.Style { bg: .Some(p.field.with_alpha(0.96)), border: .Some(p.line), border_w: 1.0, radius: 4.0 })
     let words = ink(mut v, p.text, 11.0, ui.FACE_MEDIUM)
-    v.col("hint", ui.Box { h: .Fill, style: over, pad: ui.Insets { left: at.x + 8.0, top: at.y + 16.0, right: 8.0 } }) { mut v =>
+    v.col("hint", ui.Box { h: .Fill, style: over, pad: ui.Insets { left: (if s.words.right { v.vp().w - at.x } else { at.x }) + 8.0, top: at.y + 16.0, right: 8.0 } }) { mut v =>
         v.row("card", ui.Box { w: .Hug, style: card, pad: ui.Insets.xy(8.0, 4.0) }) { mut v => v.text("words", raw, words) }
     }
     v.decorative()

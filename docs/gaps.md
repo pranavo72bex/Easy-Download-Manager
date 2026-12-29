@@ -517,8 +517,21 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   - [ ] 29.6 "+1 message" beside the notice; the empty list's "Drop a link…"; the address field's ring.
   - Done when, for each: a UI TEST does it with clicks or keys, and the pictures agree.
 - [ ] **30. The window itself.** One a commit.
-  - [ ] 30.5 The 15 languages besides English: `assets/i18n/`, read by
-    `crates/edm-desktop-base/src/view/i18n.rs`.
+  - [ ] 30.5 Wrap the sentences still in English. The words, counts, right-to-left side and the
+    Language row in Options work already (`words.blood`); do one file a commit, in this order:
+    the rest of `main.blood` (toolbar, search, empty list, header, limiter pill, Add dialog),
+    `sheets.blood`, `properties.blood` (`LABELS` and buttons), `rowmenu.blood`.
+    - Where a sentence is shown, write `s.t("Add URL")`. With a value: `s.tf("Connections: {}", [n])`.
+      With a count: `s.tn("{} download||{} downloads", n, ["$n"])`.
+    - Use the exact English of the GPUI window. A sentence the catalogs lack fails
+      `cargo test -p edm-window-abi`, which names it: look for GPUI's words in `assets/i18n/`.
+    - Leave widget names (the first text of `v.text("title", …)`, `tab-$name`) and texts that are
+      compared with `==` in English. Never translate a file, queue or category a person named.
+    - A helper that has no `s` is handed the translated words by its caller.
+    - Where a width is measured from a word, measure the translated word.
+    - Done when the window in German (`{"language":"de"}` in `settings.json` of a new, empty
+      `EDM_HOME`) shows no English, and in Arabic (`"ar"`) nothing overlaps.
+    - Build the window again before looking: `blood build` and the copied library go together.
   - Asking again for an open sheet cannot bring its window to the front: Blood 0.0.25 has no call
     for it. Leave that.
 - [ ] **31. The other dialogs, then the last checks.**

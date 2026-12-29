@@ -12,7 +12,7 @@ use edm_window_abi::{
     edm_window_keep_properties, edm_window_open, edm_window_places, edm_window_properties,
     edm_window_queue_run, edm_window_row_answer, edm_window_row_menu, edm_window_row_run,
     edm_window_rows, edm_window_run, edm_window_settings_read, edm_window_settings_write,
-    edm_window_status,
+    edm_window_status, edm_window_words,
 };
 
 const BODY: &[u8] = b"what the file holds";
@@ -294,7 +294,35 @@ fn settings_are_kept() {
     let (saved, _) = edm_shell::settings::Settings::load();
     assert!(saved.general.menu_bar && saved.folders.categorize);
     assert_eq!(saved.general.theme, "system", "what was not sent is kept");
+    the_language_changes_while_open();
     hours_are_kept();
+}
+
+/// The first line of the window's words: the language in force and how it reads.
+fn words_head() -> String {
+    let needed = edm_window_words(std::ptr::null_mut(), 0) as usize;
+    let mut out = vec![0u8; needed];
+    assert_eq!(
+        edm_window_words(out.as_mut_ptr(), out.len()) as usize,
+        needed
+    );
+    let text = String::from_utf8(out).unwrap();
+    text.lines().next().unwrap().to_string()
+}
+
+fn the_language_changes_while_open() {
+    // The last is not one EDM has, so the one before it stays.
+    for (chosen, now, head) in [
+        ("de", "de", "de\t0\t"),
+        ("ar", "ar", "ar\t1\t"),
+        ("xx", "ar", "ar\t1\t"),
+        ("en", "en", "en\t0\t"),
+    ] {
+        let line = format!("language\t{chosen}\n");
+        assert_eq!(edm_window_settings_write(line.as_ptr(), line.len()), 0);
+        assert_eq!(said()[13], now);
+        assert!(words_head().starts_with(head), "{chosen}");
+    }
 }
 
 /// Sends the Scheduler's or the limiter's lines: the refusal's words, empty when saved.

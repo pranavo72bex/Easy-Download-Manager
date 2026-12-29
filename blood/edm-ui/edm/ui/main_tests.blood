@@ -1066,3 +1066,60 @@ test "the narrow window's Torrents tab lists the torrents" {
     assert s.selected_place == edm.ui.TORRENTS
     assert shown(s) == [8u64]
 }
+
+/// Two forms for a count as French has them (0 and 1 alike), and Arabic's side.
+priv fn told_words(right: str) -> str {
+    let forms = "00"
+    for _ in 0..198 { forms.push("1") }
+    "xx\t$right\t$forms\nen\tEnglish\txx\tEigen\nAll\tAlles\nAudio\tTon\nTheme\tThema\n{} and {}\t{1} und {0}\n{} download||{} downloads\t{} Stück||{} Stücke\n"
+}
+
+test "a language's words, counts and side are taken, and what it lacks stays English" {
+    let s = edm.ui.State {}
+    assert s.t("Audio") == "Audio"
+    assert s.tn("{} download||{} downloads", 1u64, ["1"]) == "1 download"
+    assert s.tn("{} download||{} downloads", 0u64, ["0"]) == "0 downloads"
+    s.hear_words(told_words("0"))
+    assert s.t("All") == "Alles"
+    assert s.t("Audio") == "Ton"
+    assert s.t("Theme") == "Thema"
+    assert s.t("Aud") == "Aud"
+    assert s.t("Audios") == "Audios"
+    assert s.t("A name of a person") == "A name of a person"
+    assert s.t("") == ""
+    assert s.tf("{} and {}", ["{1}", "b"]) == "b und {1}"
+    assert s.tf("{x} {} {}", ["é"]) == "{x} é {}"
+    assert s.tn("{} download||{} downloads", 0u64, ["0"]) == "0 Stück"
+    assert s.tn("{} download||{} downloads", 1000u64, ["1000"]) == "1000 Stücke"
+    assert s.tn("{} row||{} rows", 0u64, ["0"]) == "0 rows"
+    assert !s.words.right
+    s.hear_words("en\t0\t01\nen\tEnglish\n")
+    assert s.t("All") == "All"
+}
+
+test "EDM's own places are translated and a person's are not" {
+    let s = edm.ui.State { categories: ["Audio"] }
+    s.hear_words(told_words("0"))
+    assert s.place_shown(6u64) == "Ton"
+    assert s.name_of(6u64) == "Audio"
+    assert s.place_shown(edm.ui.CATEGORY) == "Audio"
+}
+
+test "the language chosen in Options goes to the settings" {
+    let s = edm.ui.State {}
+    s.hear_words(told_words("0"))
+    assert !s.settings_text().contains("language")
+    s.picking = .Some(.Language)
+    send(mut s, .Choose { ix: 0u64 })
+    assert s.settings_text().contains("language\ten\n")
+}
+
+test "a window in a language from the right is mirrored, its menus too" {
+    let s = edm.ui.State { panel: true }
+    let e = edm.ui.Place { x: 300.0, y: 10.0, w: 100.0, h: 20.0 }
+    assert s.beside(e, 200.0, 900.0) == 300.0
+    s.hear_words(told_words("1"))
+    assert s.way() == .RightToLeft
+    assert s.beside(e, 200.0, 900.0) == 500.0
+    assert s.beside(e, 700.0, 900.0) == 192.0
+}

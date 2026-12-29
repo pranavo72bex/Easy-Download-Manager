@@ -26,6 +26,7 @@ mod hours;
 mod properties;
 mod rowmenu;
 mod services;
+mod words;
 pub use frame::{edm_window_frame_read, edm_window_frame_stands};
 pub use hours::{edm_window_hours_read, edm_window_hours_write};
 pub use properties::{edm_window_keep_properties, edm_window_properties};
@@ -33,6 +34,7 @@ pub use rowmenu::{edm_window_row_answer, edm_window_row_menu, edm_window_row_run
 use services::Services;
 #[doc(hidden)]
 pub use services::NOTES_KEPT;
+pub use words::edm_window_words;
 
 struct State {
     _lock: std::fs::File,
@@ -332,8 +334,8 @@ pub extern "C" fn edm_window_queue_run(text: *const u8, len: usize, start: u32) 
 /// whether the side panel is open (1), its width, the speed limit in KB/s, whether the
 /// connections are chosen by themselves (1), the panel's shut groups, a bit each, what a
 /// double click on a finished download does (`open`, `folder` or `properties`), the column the
-/// list is sorted by (its place in `Column::ALL`, empty for none) and whether it goes up (1), and
-/// whether the system is dark (1).
+/// list is sorted by (its place in `Column::ALL`, empty for none) and whether it goes up (1),
+/// whether the system is dark (1), and the code of the language in force.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
@@ -360,7 +362,7 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
             .map(|at| at.to_string())
             .unwrap_or_default();
         let text = format!(
-            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}\t{}\t{sorted_by}\t{}\t{}",
+            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}\t{}\t{sorted_by}\t{}\t{}\t{}",
             going_said(&edm_shell::app::rules::tally(&backend.snapshot().rows)),
             settings.downloads.connections,
             plain(&settings.general.theme),
@@ -371,6 +373,7 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
             plain(&settings.general.double_click),
             u8::from(sort.is_some_and(|(_, up)| up)),
             u8::from(edm_desktop_base::system_theme::prefers_dark().unwrap_or(false)),
+            i18n::code(),
         );
         hand_over(&text, out, room)
     });
@@ -589,6 +592,9 @@ pub extern "C" fn edm_window_settings_write(text: *const u8, len: usize) -> i32 
                     "theme" => {
                         wanted.general.theme = value.into();
                     }
+                    "language" if i18n::LANGUAGES.iter().any(|(code, _)| *code == value) => {
+                        wanted.general.language = value.into();
+                    }
                     "double_click" => {
                         wanted.general.double_click = value.into();
                     }
@@ -627,6 +633,7 @@ pub extern "C" fn edm_window_settings_write(text: *const u8, len: usize) -> i32 
         }
         let (result, _) = backend.set_settings_from(wanted, false);
         if result.is_ok() {
+            i18n::set(i18n::chosen(&backend.settings().general.language));
             0
         } else {
             1

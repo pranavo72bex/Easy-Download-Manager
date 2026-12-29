@@ -800,3 +800,7 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
   and written by `platform/frame.rs` in `edm-desktop-base` for both; `crates/edm-window-abi/src/frame.rs` turns a Mac's
   bottom-left places into it. Blood cannot say or set zoomed, so a zoomed window comes back at that size, not zoomed.
   The theme "Auto" follows the system's light or dark while EDM runs, in the window and its sheets. `blood test` 473 passed.
+- 2026-12-29, Blood window: it follows the language in force, changed at once by the new Language row in Options.
+  `edm_window_words` (`crates/edm-window-abi/src/words.rs`) hands over the Rust catalogs, plural forms and side; `words.blood`
+  looks them up. Arabic and Hebrew mirror the window, its menus and the panel's grip. Places, sheet titles, choices and most of
+  the status bar are translated; the other sentences are still English (task 30.5). `blood test` 477 passed.

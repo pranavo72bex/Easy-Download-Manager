@@ -167,6 +167,19 @@ pub fn chosen(setting: &str) -> &'static str {
     offered(setting).unwrap_or_else(system)
 }
 
+/// Every sentence of the language in force with its English, in the order of the English's
+/// bytes, for a window that looks them up itself; none in English.
+pub fn every() -> Vec<(&'static str, &'static str)> {
+    let mut all: Vec<_> = NOW
+        .with(Cell::get)
+        .into_iter()
+        .flatten()
+        .map(|(english, said)| (english.as_str(), said.as_str()))
+        .collect();
+    all.sort_unstable();
+    all
+}
+
 /// The language a code names, for the settings' choice; English if unknown.
 pub fn name_of(code: &str) -> &'static str {
     LANGUAGES

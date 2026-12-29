@@ -13,7 +13,7 @@ namespace edm.ui
 @derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Limiter, Properties { id: u64 } }
 
 /// A box whose choices are listed over the sheet.
-@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, SlowFromHour, SlowFromMinute, SlowToHour, SlowToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
+@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, Language, OnClose, Duplicate, FromHour, FromMinute, ToHour, ToMinute, SlowFromHour, SlowFromMinute, SlowToHour, SlowToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
 
 @derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, Slow, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize }
 
@@ -210,6 +210,7 @@ fn Pick.count(p: Pick, s: State) -> u64 {
         .More => 3u64
         .Speed => 6u64
         .Theme => 3u64
+        .Language => s.words.codes.len()
         .OnClose => 3u64
         .Duplicate => 3u64
         .FromHour => 24u64
@@ -228,8 +229,14 @@ fn Pick.count(p: Pick, s: State) -> u64 {
     }
 }
 
-fn Pick.name(p: Pick, ix: u64) -> str {
+/// A choice's name in the language in force.
+fn Pick.name(p: Pick, s: State, ix: u64) -> str {
+    if p is .Language { s.words.names.get(ix) ?? "" } else { s.t(p.english(ix)) }
+}
+
+fn Pick.english(p: Pick, ix: u64) -> str {
     match p {
+        .Language => ""
         .Menu => match ix { 0 => "Options", 1 => "Scheduler", _ => "About EDM" }
         .More => match ix { 0 => "Stop all", 1 => "Start queue", _ => "Stop queue" }
         .Speed => match ix {
@@ -265,6 +272,10 @@ fn Pick.now(p: Pick, s: State) -> Option<u64> {
         .Menu => .None
         .More => .None
         .Speed => .None
+        .Language => {
+            for ix in 0..s.words.codes.len() { if s.words.codes[ix] == s.words.code { return .Some(ix) } }
+            .None
+        }
         .Theme => .Some(if s.theme == "light" { 1u64 } else if s.theme == "dark" { 2u64 } else { 0u64 })
         .OnClose => .Some(s.prefs.on_close)
         .Duplicate => .Some(s.prefs.duplicate)
@@ -411,6 +422,7 @@ fn State.choose(mut s: State, ix: u64) {
         .Menu => s.open_sheet(match ix { 0 => Sheet.Options, 1 => Sheet.Scheduler, _ => Sheet.About })
         .More => if ix == 0u64 { s.run(1u32, 0u32) } else { s.run_queue(ix == 1u64) }
         .Speed => if ix == 5u64 { s.open_sheet(Sheet.Limiter) } else { s.run(8u32, ix.to_u32()) }
+        .Language => s.language_chosen = s.words.codes.get(ix) ?? ""
         .Theme => s.set_theme(match ix { 0 => "system", 1 => "light", _ => "dark" })
         .OnClose => s.prefs.on_close = ix
         .Duplicate => s.prefs.duplicate = ix
@@ -467,7 +479,7 @@ priv fn switch(mut v: ui.View<Msg>, key: str, name: str, on: bool, p: edm.ui.pal
 priv fn select(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, pick: Pick, w: f32, on: bool = true, from: Option<Sheet> = Option.None) {
     let st = v.style(ui.Style { bg: .Some(p.field), hover_bg: if on { Option.Some(p.hover) } else { Option.None }, border: .Some(if on { p.line } else { p.off_line }), border_w: 1.0, radius: 5.0 })
     let words = ink(mut v, if on { p.text } else { p.off })
-    let now = pick.name(pick.now(s) ?? 0u64)
+    let now = pick.name(s, pick.now(s) ?? 0u64)
     v.row(key, ui.Box { w: .Fixed(w), h: .Fixed(24.0), style: st, align: .Center, pad: ui.Insets { left: 10.0, right: 5.0 } }) { mut v =>
         v.row("room", ui.Box {}) { mut v => v.text("words", now, words) }
         edm.ui.icon.draw(mut v, "picture", edm.ui.icon.CHEVRON_UP_DOWN, 13.0, if on { p.muted } else { p.off })
@@ -681,15 +693,7 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             if s.options_page == 0u64 {
             v.col("look", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
                 v.text("look-head", "Appearance & Language", head)
-                setting(mut v, "language", "Language", p, 50.0) { mut v =>
-                    // One language here: the others are the Rust window's (docs/blood-migration.md).
-                    let still = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 5.0 })
-                    let words = ink(mut v, p.text)
-                    v.row("box", ui.Box { w: .Fixed(100.0), h: .Fixed(24.0), style: still, align: .Center, pad: ui.Insets { left: 10.0, right: 5.0 } }) { mut v => 
-                        v.row("room", ui.Box {}) { mut v => v.text("words", "English", words) }
-                        edm.ui.icon.draw(mut v, "picture", edm.ui.icon.CHEVRON_UP_DOWN, 13.0, p.muted)
-                    }
-                }
+                setting(mut v, "language", s.t("Language"), p, 50.0) { mut v => popup(mut v, "box", s.t("Language"), s, p, .Language, true, from) }
                 across(mut v, "language-line", p)
                 setting(mut v, "theme", "Theme", p, 40.0) { mut v => select(mut v, "box", "Theme", s, p, .Theme, 100.0, true, from) }
                 across(mut v, "theme-line", p)
@@ -977,10 +981,10 @@ priv fn choices(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: 
     if s.anchor is .Some(at) {
         dim = v.style(ui.Style { overlay: true })
         w = std.num.max(at.w, 100.0)
-        for ix in 0..n { w = std.num.max(w, v.measure_text(pick.name(ix), ui.Font.sized(TEXT, ui.FACE_REGULAR)).ceil() + 46.0) }
+        for ix in 0..n { w = std.num.max(w, v.measure_text(pick.name(s, ix), ui.Font.sized(TEXT, ui.FACE_REGULAR)).ceil() + 46.0) }
         let below = at.y + at.h + 2.0
         let top = if below + h <= v.vp().h - 8.0 { below } else { std.num.max(8.0, at.y - h - 2.0) }
-        room = ui.Insets { left: std.num.max(8.0, std.num.min(at.x, v.vp().w - w - 8.0)), top }
+        room = ui.Insets { left: s.beside(at, w, v.vp().w), top }
     }
     let middle = s.anchor is .None
     v.stack("choices-dim", ui.Box { h: .Fill, style: dim }) { mut v =>
@@ -994,11 +998,11 @@ priv fn choices(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: 
                     let chosen = now == Option.Some(ix)
                     let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen) } else { Option.None }, hover_bg: .Some(p.hover), radius: 5.0 })
                     v.row("choice-$ix", ui.Box { h: .Fixed(28.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
-                        v.row("room", ui.Box {}) { mut v => v.text("words", pick.name(ix), words) }
+                        v.row("room", ui.Box {}) { mut v => v.text("words", pick.name(s, ix), words) }
                         if chosen { edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 12.0, p.accent, 2.4) }
                     }
                     v.on_click(Msg.Choose { ix })
-                    v.describe_click_label(pick.name(ix))
+                    v.describe_click_label(pick.name(s, ix))
                 }
             }
         }
@@ -1053,11 +1057,11 @@ priv fn menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: Pic
                                 if s.ticked(ix) { edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 12.0, p.accent, 2.4) }
                             }
                         }
-                        v.text("words", pick.name(ix), words)
+                        v.text("words", pick.name(s, ix), words)
                     }
                     if on {
                         v.on_click(Msg.Choose { ix })
-                        v.describe_click_label(pick.name(ix))
+                        v.describe_click_label(pick.name(s, ix))
                     }
                 }
             }
