@@ -15,6 +15,8 @@ extern service Lib {
     fn rows(mut out: [u8]) -> i64 = "edm_window_rows"
     fn status(mut out: [u8]) -> i64 = "edm_window_status"
     fn places(mut out: [u8]) -> i64 = "edm_window_places"
+    fn frame_read(mut out: [f32]) -> i32 = "edm_window_frame_read"
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32) = "edm_window_frame_stands"
     fn clipboard_link(mut out: [u8]) -> i64 = "edm_window_clipboard_link"
     fn queue_run(name: [u8], start: u32) -> i32 = "edm_window_queue_run"
     fn add(text: [u8]) -> i32 = "edm_window_add"
@@ -254,6 +256,10 @@ pub struct State {
     options_page: u64 = 0u64
     /// The theme's own word: system, light or dark.
     theme: str = "system"
+    system_dark: bool = true
+    /// Where and as large as the main window opens.
+    opens_at: Option<ui.app.Point> = .None
+    opens_size: ui.app.Size = ui.app.Size { w: 900.0, h: 600.0 }
     /// Whether the settings have been read from the bridge for the open Options sheet.
     settings_loaded: bool = false
     /// What is typed in the Options 'Find a setting' box.
@@ -1339,8 +1345,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         .RestorePrefs => {
             s.prefs = Prefs {}
-            s.theme = "system"
-            s.light = false
+            s.set_theme("system")
             s.pending.push(PendingOrder.Settings { text: s.settings_text() })
         }
         .FlipDay { d } => if d < 7u64 { s.hours.days = s.hours.days ^ (1u64 << d) }
@@ -1464,9 +1469,19 @@ fn State.run_queue(mut s: State, start: bool) {
     s.run(if start { 2u32 } else { 3u32 }, if s.selected_place == RECHECK { 1u32 } else { 0u32 })
 }
 
+/// The theme of the windows' own frames.
+pub fn State.chrome(s: State) -> ui.tokens.Theme { if s.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark } }
+
 /// The windows the app declares each turn: the main one and each open sheet.
 pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
-    sh.window(.Main, "EDM", 900.0, 600.0)
+    sh.window_with(.Main, "EDM", ui.app.WindowSpec {
+        kind: .Standard {
+            initial_size: s.opens_size
+            initial_origin: s.opens_at
+            min: .Some(ui.app.Size { w: 360.0, h: 400.0 })
+        }
+        theme: s.chrome()
+    })
     sh.on_close(Msg.CloseMain)
     if s.apart {
         for which in s.sheets {
@@ -1482,6 +1497,10 @@ pub fn main() -> u8 {
         let opened = Lib.open()
         if opened != 0 { return opened.to_u8() }
         let s = State { apart: true }
+        let left: [f32; 4] = [0.0; 4]
+        let known = Lib.frame_read(mut left)
+        if known > 0 { s.opens_size = ui.app.Size { w: left[2], h: left[3] } }
+        if known > 1 { s.opens_at = .Some(ui.app.Point { x: left[0], y: left[1] }) }
         let r = ui.app.Runner.open<Win, Msg>()
         defer r.close()
         defer Lib.close()
@@ -1559,6 +1578,11 @@ pub fn main() -> u8 {
                     s.hear_properties(std.text.from_utf8_lossy(told[0..long.to_u64()]))
                 }
                 defer keep(told)
+            }
+            if r.window(.Main) is .Some(info) {
+                let _ = r.with_window(.Main, { mut w =>
+                    if w.panel_origin() is .Some((x, y)) { Lib.frame_stands(x, y, info.w, info.h) }
+                })
             }
             if s.link_wanted {
                 s.link_wanted = false
@@ -1640,7 +1664,7 @@ pub fn State.hear_settings(mut s: State, text: str) {
         let value = parts[1].clone()
         if name == "menu_bar" { s.prefs.menu_bar = value == "1" }
         if name == "start_on_login" { s.prefs.at_sign_in = value == "1" }
-        if name == "theme" { s.theme = value.clone(); s.light = value == "light" }
+        if name == "theme" { s.set_theme(value) }
         if name == "double_click" { s.double_click = value.clone() }
         if name == "on_close" {
             s.prefs.on_close = if value == "ask" { 0u64 } else if value == "exit" { 2u64 } else { 1u64 }
@@ -1657,12 +1681,18 @@ pub fn State.hear_settings(mut s: State, text: str) {
     }
 }
 
+/// Any word but light and dark follows the system, as the Rust window's does.
+pub fn State.set_theme(mut s: State, word: str) {
+    s.light = word == "light" || (word != "dark" && !s.system_dark)
+    s.theme = word.clone()
+}
+
 /// Takes the status bar's words, as `edm_window_status` writes them.
 pub fn State.hear(mut s: State, line: str) {
     let parts = line.split("\t")
     if parts.len() < 4u64 { return }
-    // The theme is the settings' own until it is chosen here.
-    if s.going.is_empty() { s.light = parts[3] == "light" }
+    if parts.len() > 12u64 { s.system_dark = parts[12] == "1" }
+    s.set_theme(parts[3])
     s.going = parts[0].clone()
     s.free = parts[1].clone()
     s.connections = std.num.parse_u64(parts[2]) ?? s.connections

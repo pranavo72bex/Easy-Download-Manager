@@ -7,11 +7,12 @@ use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
 use edm_window_abi::{
-    edm_window_act, edm_window_add, edm_window_close, edm_window_hours_read,
-    edm_window_hours_write, edm_window_keep_properties, edm_window_open, edm_window_places,
-    edm_window_properties, edm_window_queue_run, edm_window_row_answer, edm_window_row_menu,
-    edm_window_row_run, edm_window_rows, edm_window_run, edm_window_settings_read,
-    edm_window_settings_write, edm_window_status,
+    edm_window_act, edm_window_add, edm_window_close, edm_window_frame_read,
+    edm_window_frame_stands, edm_window_hours_read, edm_window_hours_write,
+    edm_window_keep_properties, edm_window_open, edm_window_places, edm_window_properties,
+    edm_window_queue_run, edm_window_row_answer, edm_window_row_menu, edm_window_row_run,
+    edm_window_rows, edm_window_run, edm_window_settings_read, edm_window_settings_write,
+    edm_window_status,
 };
 
 const BODY: &[u8] = b"what the file holds";
@@ -399,7 +400,7 @@ fn a_link_downloads_and_the_window_opens_twice() {
     row_menu_is_told_and_run(done[0].parse().unwrap(), &link);
 
     // The menus, the side panel and the status bar's two buttons, each kept as it is said.
-    assert_eq!(said()[4..], ["0", "208", "0", "0", "0", "open", "", "0"]);
+    assert_eq!(said()[4..12], ["0", "208", "0", "0", "0", "open", "", "0"]);
     for (what, value) in [
         (1, 0),
         (2, 0),
@@ -413,11 +414,14 @@ fn a_link_downloads_and_the_window_opens_twice() {
         assert_eq!(edm_window_run(what, value), 0, "{what}");
     }
     assert_eq!(said()[2], "8");
-    assert_eq!(said()[4..], ["1", "400", "256", "0", "2", "open", "", "0"]);
+    assert_eq!(
+        said()[4..12],
+        ["1", "400", "256", "0", "2", "open", "", "0"]
+    );
     for (what, value) in [(4, 0), (6, 1), (7, 0), (8, 0)] {
         assert_eq!(edm_window_run(what, value), 0, "{what}");
     }
-    assert_eq!(said()[4..], ["0", "400", "0", "1", "0", "open", "", "0"]);
+    assert_eq!(said()[4..12], ["0", "400", "0", "1", "0", "open", "", "0"]);
     // On again, at the limit it had.
     assert_eq!(edm_window_run(8, 0), 0);
     assert_eq!(said()[6], "256");
@@ -434,7 +438,7 @@ fn a_link_downloads_and_the_window_opens_twice() {
         (["", "0"], &newest),
     ] {
         assert_eq!(edm_window_run(9, 0), 0);
-        assert_eq!(said()[10..], sort);
+        assert_eq!(said()[10..12], sort);
         assert_eq!(row().unwrap()[0], first[0], "{sort:?}");
     }
     assert_eq!(edm_window_act(newest[0].parse().unwrap(), 5), 0);
@@ -449,8 +453,17 @@ fn a_link_downloads_and_the_window_opens_twice() {
     let id = done[0].parse().unwrap();
     assert_eq!(edm_window_act(id, 99), 1);
     assert_eq!(edm_window_act(u64::MAX, 1), 1);
+    let mut frame = [0.0; 4];
+    assert_eq!(edm_window_frame_read(frame.as_mut_ptr(), 4), 0);
+    let stands = [60.0, 40.0, 420.0, 410.0];
+    edm_window_frame_stands(stands[0], stands[1], stands[2], stands[3]);
     edm_window_close();
     assert!(row().is_none());
+    // 2 is the place too; Linux's desktop places the window itself.
+    let place = if cfg!(target_os = "linux") { 1 } else { 2 };
+    assert_eq!(edm_window_frame_read(frame.as_mut_ptr(), 4), place);
+    assert_eq!(frame[2..], stands[2..]);
+    assert!(place == 1 || frame[..2] == stands[..2], "{frame:?}");
 
     assert_eq!(edm_window_open(), 0);
     // Past the loop's first turns: it must not end by itself.

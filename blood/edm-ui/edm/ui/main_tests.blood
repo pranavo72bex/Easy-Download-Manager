@@ -120,6 +120,24 @@ test "retry all puts failed downloads back in the queue" {
     assert s.downloads[0].state is .Queued
 }
 
+test "auto follows the system's light and dark, and a chosen theme does not" {
+    let s = edm.ui.State {}
+    s.hear("Nothing downloading\t5 GB\t32\tsystem\t1\t300\t1024\t0\t2\topen\t\t0\t0")
+    assert s.light
+    assert s.chrome() is ui.tokens.Theme.Light
+    s.hear("Nothing downloading\t5 GB\t32\tsystem\t1\t300\t1024\t0\t2\topen\t\t0\t1")
+    assert !s.light
+    s.picking = .Some(.Theme)
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.light
+    s.hear("Nothing downloading\t5 GB\t32\tlight\t1\t300\t1024\t0\t2\topen\t\t0\t1")
+    assert s.light
+    s.picking = .Some(.Theme)
+    send(mut s, .Choose { ix: 0u64 })
+    assert !s.light
+    assert s.settings_text().contains("theme\tsystem\n")
+}
+
 test "add url opens with the clipboard's link, but keeps what is typed" {
     let s = sample()
     s.hear_link("https://example.com/early.zip")

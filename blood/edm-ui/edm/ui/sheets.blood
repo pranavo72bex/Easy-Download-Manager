@@ -209,7 +209,7 @@ fn Pick.count(p: Pick, s: State) -> u64 {
         .Menu => 3u64
         .More => 3u64
         .Speed => 6u64
-        .Theme => 2u64
+        .Theme => 3u64
         .OnClose => 3u64
         .Duplicate => 3u64
         .FromHour => 24u64
@@ -240,7 +240,7 @@ fn Pick.name(p: Pick, ix: u64) -> str {
             4 => "Full speed"
             _ => "Speed limiter settings…"
         }
-        .Theme => if ix == 0u64 { "Dark" } else { "Light" }
+        .Theme => match ix { 0 => "Auto", 1 => "Light", _ => "Dark" }
         .OnClose => match ix { 0 => "Ask me", 1 => "Keep running in the tray", _ => "Exit EDM" }
         .Duplicate => match ix { 0 => "Show it", 1 => "Download again", _ => "Replace the old file" }
         .FromHour => hour_name(ix)
@@ -265,7 +265,7 @@ fn Pick.now(p: Pick, s: State) -> Option<u64> {
         .Menu => .None
         .More => .None
         .Speed => .None
-        .Theme => .Some(if s.light { 1u64 } else { 0u64 })
+        .Theme => .Some(if s.theme == "light" { 1u64 } else if s.theme == "dark" { 2u64 } else { 0u64 })
         .OnClose => .Some(s.prefs.on_close)
         .Duplicate => .Some(s.prefs.duplicate)
         .FromHour => .Some(s.hours.from_hour)
@@ -372,6 +372,7 @@ pub fn sheet_size(which: Sheet, move s: State) -> (f32, f32) {
 }
 
 pub fn sheet_spec(which: Sheet, move s: State) -> ui.app.WindowSpec {
+    let theme = s.chrome()
     let (w, h) = sheet_size(which, s)
     let (min_w, min_h): (f32, f32) = match which {
         .Options => (360.0, 420.0)
@@ -384,7 +385,7 @@ pub fn sheet_spec(which: Sheet, move s: State) -> ui.app.WindowSpec {
     ui.app.WindowSpec { kind: .Standard {
         initial_size: ui.app.Size.new(w, h)
         min: .Some(ui.app.Size.new(min_w, min_h))
-    } }
+    }, theme }
 }
 
 /// The message that closes the sheet that a control was drawn in, if it is a window of its own.
@@ -410,10 +411,7 @@ fn State.choose(mut s: State, ix: u64) {
         .Menu => s.open_sheet(match ix { 0 => Sheet.Options, 1 => Sheet.Scheduler, _ => Sheet.About })
         .More => if ix == 0u64 { s.run(1u32, 0u32) } else { s.run_queue(ix == 1u64) }
         .Speed => if ix == 5u64 { s.open_sheet(Sheet.Limiter) } else { s.run(8u32, ix.to_u32()) }
-        .Theme => {
-            s.light = ix == 1u64
-            s.theme = if s.light { "light" } else { "dark" }
-        }
+        .Theme => s.set_theme(match ix { 0 => "system", 1 => "light", _ => "dark" })
         .OnClose => s.prefs.on_close = ix
         .Duplicate => s.prefs.duplicate = ix
         .FromHour => s.hours.from_hour = ix

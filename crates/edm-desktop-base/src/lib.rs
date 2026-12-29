@@ -47,8 +47,8 @@ pub use error::Error;
 // One system's alone (`platform::opened` on macOS, `platform::toast` on Windows) are reached
 // through `platform`.
 pub use platform::{
-    accent, autostart, awake, contrast, desktop, drops, idle, jumplist, login, metered, mica,
-    motion, phone, power, quiet, region, signals, system_theme, taskbar, wake,
+    accent, autostart, awake, contrast, desktop, drops, frame, idle, jumplist, login, metered,
+    mica, motion, phone, power, quiet, region, signals, system_theme, taskbar, wake,
 };
 pub use run::{boot, client, control, headless, modes, probe, session, wakes};
 pub use view::{

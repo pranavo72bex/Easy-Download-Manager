@@ -21,10 +21,12 @@ use edm_shell::app::backend::Platform;
 use edm_shell::app::commands::{limited, Command};
 use edm_shell::app::places;
 
+mod frame;
 mod hours;
 mod properties;
 mod rowmenu;
 mod services;
+pub use frame::{edm_window_frame_read, edm_window_frame_stands};
 pub use hours::{edm_window_hours_read, edm_window_hours_write};
 pub use properties::{edm_window_keep_properties, edm_window_properties};
 pub use rowmenu::{edm_window_row_answer, edm_window_row_menu, edm_window_row_run};
@@ -330,7 +332,8 @@ pub extern "C" fn edm_window_queue_run(text: *const u8, len: usize, start: u32) 
 /// whether the side panel is open (1), its width, the speed limit in KB/s, whether the
 /// connections are chosen by themselves (1), the panel's shut groups, a bit each, what a
 /// double click on a finished download does (`open`, `folder` or `properties`), the column the
-/// list is sorted by (its place in `Column::ALL`, empty for none) and whether it goes up (1).
+/// list is sorted by (its place in `Column::ALL`, empty for none) and whether it goes up (1), and
+/// whether the system is dark (1).
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
@@ -357,7 +360,7 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
             .map(|at| at.to_string())
             .unwrap_or_default();
         let text = format!(
-            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}\t{}\t{sorted_by}\t{}",
+            "{}\t{free}\t{}\t{}\t{}\t{}\t{}\t{}\t{shut}\t{}\t{sorted_by}\t{}\t{}",
             going_said(&edm_shell::app::rules::tally(&backend.snapshot().rows)),
             settings.downloads.connections,
             plain(&settings.general.theme),
@@ -367,6 +370,7 @@ pub extern "C" fn edm_window_status(out: *mut u8, room: usize) -> i64 {
             u8::from(settings.downloads.slices_auto),
             plain(&settings.general.double_click),
             u8::from(sort.is_some_and(|(_, up)| up)),
+            u8::from(edm_desktop_base::system_theme::prefers_dark().unwrap_or(false)),
         );
         hand_over(&text, out, room)
     });
@@ -735,6 +739,7 @@ pub extern "C" fn edm_window_close() {
             Err(_) => return,
         };
         if let Some(mut st) = guard.take() {
+            frame::keep();
             edm_desktop_base::signals::SIGNALLED.store(true, std::sync::atomic::Ordering::SeqCst);
             st.wakes.send(Wake::Now);
             if let Some(h) = st.thread.take() {

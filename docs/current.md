@@ -796,3 +796,7 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
   clipboard is not handed to the window), and never replaces what is typed. Finished and failed downloads are said by
   the system's notification centre: `platform/notify.rs` moved from `edm-gpui` to `edm-desktop-base`, for both windows.
   `blood test` 472 passed.
+- 2026-12-29, Blood window: it opens where and as large as it was left. `window.json` is the Rust window's own file, read
+  and written by `platform/frame.rs` in `edm-desktop-base` for both; `crates/edm-window-abi/src/frame.rs` turns a Mac's
+  bottom-left places into it. Blood cannot say or set zoomed, so a zoomed window comes back at that size, not zoomed.
+  The theme "Auto" follows the system's light or dark while EDM runs, in the window and its sheets. `blood test` 473 passed.

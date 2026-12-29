@@ -29,6 +29,7 @@ pub(crate) mod console;
 pub mod contrast;
 pub mod desktop;
 pub mod drops;
+pub mod frame;
 pub mod idle;
 pub mod jumplist;
 pub mod login;
