@@ -551,6 +551,9 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 across(mut v, "menu-line", p)
                 v.text("clicknload-head", "Click’n’Load", head)
                 v.text("clicknload-note", "Take links that web pages send to this port", small)
+                across(mut v, "phone-line", p)
+                v.text("phone-head", "Links from your phone", head)
+                v.text("phone-note", "Take links that your phone sends over the home network", small)
             }
         }
         }
