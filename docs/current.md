@@ -628,6 +628,14 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 4: `stream/stream.blood`): added
+  `stream/stream_prop_tests.blood`: `kind_of`, `is_live` and `target_duration`
+  answer for any playlist-shaped text (an `application/vnd.apple.mpegurl`
+  content type is always HLS), porting the idea of `a_playlist_of_anything_is_read_or_refused`
+  from `crates/edm-core/tests/fuzz.rs`. Playlist parsing stays in Rust. A broken
+  mime branch made the deterministic test fail and the revert passes.
+  `blood test` 276 passed, `blood check` ok, `blood lint` 0 findings. Blood
+  only; no Rust change.
 - 2026-12-29, Blood migration (task 34, row 3: `net/metalink.blood`): added
   `net/metalink_prop_tests.blood`: any text is read or refused by `is_metalink`,
   `local_name`, `usable`, `hash_from` and `rank_of` (a tape test over letters
