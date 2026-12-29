@@ -76,7 +76,7 @@ files. It does not:
   Properties (one per download) is still open.
 - 2026-12-29: implemented right-click row menu in `blood/edm-ui`: right-click detection on rows, menu overlay at pointer with groups from `reach::ROW`, greyed items and omitted empty groups, "Delete file after" submenu, and simplified applies logic. Checks pass.
 - 2026-12-29: added options page switching state and side-row selection in `blood/edm-ui` (Task 21 part): `options_page` in State, `Msg.OptionsPage`, page title reflects selection, Connectors side row added.
-- 2026-12-29: completed Task 21: wired settings read/write through bridge
+- 2026-12-29: Task 21 in part (saving does not work yet, see `docs/gaps.md` 21.1): wired settings read/write through bridge
 - 2026-12-29: made Options General page conditional on page 0 (Task 22 step)
 - 2026-12-29: added section headings for all Options pages in Blood window (Tasks 22-27) (`hear_settings`, `settings_text`, `PendingOrder.Settings`), added `menu_bar` to `GeneralSettings` and bridge format, made "Find a setting" search filter pages, General settings now persist (menu bar, at sign-in, on close, duplicate).
 - 2026-12-29: implemented multiple concurrent Properties windows in `blood/edm-ui`:
@@ -737,7 +737,7 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29, Blood migration (task 34): added "any text at all is handled" tape test to `stream/dash_prop_tests.blood` (iso_seconds, fits, byte_range). blood check ok, blood test failed=0, blood lint 0 errors (pre-existing large_copy_struct advice). Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34): added "any text at all is handled" tape test to `queue/queue_prop_tests.blood` (web_scheme, shown_url). blood check ok, blood test failed=0, blood lint 0 errors (pre-existing large_copy_struct advice). Blood only; no Rust change.
 
-- 2026-12-29: completed Task 28: made Speed limiter settings menu item choosable and wired to open a Limiter sheet in `blood/edm-ui` (added `Sheet.Limiter` variant, `limiter_sheet`, wired `can_choose` and `choose` for `.Speed` pick item 5). Checked: `blood check` (ok), `blood test` (409 passed, 0 failed).
+- 2026-12-29: Task 28 in part (the sheet is only text, see `docs/gaps.md` 28.2): made Speed limiter settings menu item choosable and wired to open a Limiter sheet in `blood/edm-ui` (added `Sheet.Limiter` variant, `limiter_sheet`, wired `can_choose` and `choose` for `.Speed` pick item 5). Checked: `blood check` (ok), `blood test` (409 passed, 0 failed).
 
 - 2026-12-29: ported `percent_decoded` and `html_unescaped` from `crates/edm-protocol/src/text.rs` into `blood/edm-core/net/text.blood` with tests; `blood check`/`lint`/`test` pass.
 
@@ -764,3 +764,9 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29: ported varint and put_varint from `crates/edm-connector/src/wire.rs` into `blood/edm-core/files/wire.blood` with tests; `blood check`/`lint`/`test` pass.
 
 - 2026-12-29: ported protocol constants from `crates/edm-connector/src/rpc.rs` into `blood/edm-core/files/rpc.blood` with tests; `blood check`/`lint`/`test` pass.
+
+- 2026-12-29, Rust-to-Blood migration, checked against the code at `8dfee241`: `blood check`, `blood lint`,
+  `blood test` (451 passed), `scripts/blood-parity.sh` and the `edm-window-abi` test pass. Tasks 19 and 36 are
+  done and deleted from `docs/gaps.md`. Tasks 20, 21, 28, 34, 37, 38, 39 and 40 were ticked with work left and are open
+  again, cut into small steps. Known fault: the Blood window's Options are not saved (`docs/gaps.md`, 21.1).
+  Documents only; no code was changed.

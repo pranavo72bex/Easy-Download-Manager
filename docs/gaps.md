@@ -31,7 +31,7 @@ answer. The old Rust code stays, so nothing can break.
 4. Never port code that uses the network, files, passwords, the clock or threads.
 5. Never port code that calls `url::Url::parse`. Blood cannot read addresses the
    same way (see section 6).
-6. Never touch `extension/`, `edm-catcher`, `edm-safari` or `edm-protocol`.
+6. Never change `extension/`, `edm-catcher`, `edm-safari` or `edm-protocol`. Reading is fine.
 7. Never `git push`. Do not add "Co-Authored-By" or "Generated with" lines.
 
 If you are stuck after three tries: undo your own edits to the files you
@@ -44,7 +44,7 @@ Run everything from the repository's top folder.
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
 export CARGO_TARGET_DIR="$HOME/.cache/cargo-target"
-git status --short        # must print nothing
+git status --short        # must print nothing (two .blood files? see 23.1)
 df -h .                   # needs about 5 GB free
 (cd blood/edm-core && blood test | tail -n 2)   # must say failed=0
 ./scripts/blood-parity.sh | tail -n 3           # must say "test result: ok"
@@ -309,8 +309,8 @@ The first four need Rust's address reader and the last needs its JSON reader.
 
 ### 7. Checks (after every task)
 
-Task 10 needs only the first line, and Part 5 has its own checks, written there. For any
-other change to `edm-core`, run all of them. Every one must pass before you commit.
+Tasks 34, 38, 39 and 40 need only the first line, and Part 5 has its own checks, written there.
+For any other change to `edm-core`, run all of them. Every one must pass before you commit.
 
 ```sh
 (cd blood/edm-core && blood check | tail -n 2 && blood lint | tail -n 2 && blood test | tail -n 2)
@@ -342,8 +342,8 @@ write "human-QA not run" in the commit message.
 
 ### 8. Finish the task
 
-1. Delete the task from the list below, and its line in the roadmap if it has one. This
-   file holds open work only.
+1. Read "Done when" again. If every line is true, delete the task from the list below, and its
+   line in the roadmap if it has one. If not, leave it and write what is left.
 2. Add the rule to the list at the top of `docs/blood-migration.md`.
 3. Add one dated line at the end of `docs/current.md`.
 4. Commit only your files, on this computer only:
@@ -359,80 +359,68 @@ write "human-QA not run" in the commit message.
 
 ### 9. Task list
 
-Open tasks only, in order; finished ones are deleted, so numbers are missing.
-`[ ]` is not started, `[~]` is partly done and still has work in it. The order to work in:
+Open work only. A finished task is deleted, so numbers are missing. Checked against the code
+on 2026-12-29, at commit `8dfee241`.
 
-1. Task 10, its four steps.
-2. Tasks 32 to 36 (Part 6): Blood's own property tests and model checks.
-3. Tasks 19 to 31 (Part 5), in number order.
-4. Tasks 37 to 40 (Part 7): the rules that need no network.
-5. Tasks 41 to 50 (Part 7) are **blocked**: each says what it waits for. Do not start one
-   until the maintainer says its gate is open.
+**How to pick.** Take the first box below that is not ticked, from top to bottom. One box is
+one loop and one commit. Do not skip a box because it looks hard; skip it only after three
+failed tries (section 1).
 
-Tasks 13 and 17 are not worked on by themselves: what is left of 13 is done in task 30,
-and 17 is the sum of tasks 19 to 31. They stay for what they explain.
+**When a box is done.** Only when **every** line of its "Done when" is true. "It compiles" and
+"a file with that name exists" are not done. If only a part is done, leave the box open and
+write under it what is left. Tasks 20, 21, 28, 34, 37, 38, 39 and 40 were once ticked
+too early this way, so check before you delete.
 
-**Part 3. Write new rules in Blood only**
+The order: Part 5 (the window), Part 6 (property tests), Part 7 (rules, then blocked work).
 
-These live in crates below `edm-core`, which have no way to call Blood yet. Do
-recipe C only, and **do not** connect them. Only the Blood line of section 7 is
-needed.
+**Part 5. Finish the Blood window**
 
-**Part 4. Join the Blood window to the real engine**
+The maintainer's rule: it must look **and work** exactly like the GPUI window. A button that is
+drawn but does nothing is not done. A page with only its heading is not done.
 
-`blood/edm-ui` now shows and controls real downloads through `crates/edm-window-abi`.
-Never test with your own downloads: set `EDM_HOME` to a new empty folder.
+Short names used in this part:
 
-- [~] **Task 13.** Add `edm_window_open() -> i32` and `edm_window_close()`. Follow
-  `run_app` and `boot_and_run` in `crates/edm-gpui/src/lib.rs`, in this order:
-  `shell::orders`, `boot::claim`, `wakes::pair`, `boot::start`, `i18n::set`,
-  `signals::on_session_end`. Then run `headless::run(backend.clone(), None, &woken)`
-  on its own thread. Keep the lock from `boot::claim` until close. For the
-  clipboard and notifications, copy `crates/edm-gpui/src/platform/services.rs`.
-  Close sets `signals::SIGNALLED` to true, sends `Wake::Now` and waits for the
-  thread. Do **not** call `register::ensure_and_say` or `login_item.follow`:
-  they change the person's browsers and login items.
-  Return 0 for started, 1 for "another EDM runs", 2 for failed. Wrap the body of
-  every exported function in `std::panic::catch_unwind`: a Rust panic must never
-  reach Blood. Done when a test opens and closes it twice in an empty home.
-  (Open and close are done and tested. Not done, in `crates/edm-window-abi/src/services.rs`:
-  reading the clipboard (`clipboard()` always answers `None`) and notifications (`say()` is
-  empty). Copying **to** the clipboard works. GPUI's `say` is at the end of
-  `platform/services.rs` and uses `platform/notify.rs`.)
+| Short name | File |
+| --- | --- |
+| MAIN | `blood/edm-ui/edm/ui/main.blood`: `State`, `Msg`, `on`, `draw`, the loop in `main` |
+| SHEETS | `blood/edm-ui/edm/ui/sheets.blood`: Options, Scheduler, Limiter, About, the pop-up choices |
+| PROPS | `blood/edm-ui/edm/ui/properties.blood`: Properties, the best example to copy |
+| UI TEST | `blood/edm-ui/edm/ui/main_tests.blood`: add tests at the end, never change an old one |
+| BRIDGE | `crates/edm-window-abi/src/lib.rs`: the Rust functions the window calls |
+| BRIDGE TEST | `crates/edm-window-abi/tests/bridge.rs` |
+| GPUI | `crates/edm-gpui/src/`: the window to copy |
 
-- [~] **Task 17.** Make the Blood window look and work as the GPUI one. Done so far:
-  the main window, the toolbar's and the limiter's menus, the side panel, and
-  Properties, Options, Scheduler and About in windows of their own (task 18), with
-  Properties inside the main window kept for tests and the phone layout. Asking again for
-  an open sheet leaves it as it is, but cannot bring its window to the front: Blood has no
-  call to activate a window. The rest is tasks 19 to 31: do those, and delete this one with
-  the last of them.
+How a click reaches the engine:
 
-**Part 5. Finish the Blood window** (written down 2026-12-28)
+```text
+draw: v.on_click(Msg.X)  ->  on: s.pending.push(PendingOrder....)  ->  loop in main: Lib....  ->  BRIDGE  ->  Backend
+```
 
-One task, one commit, in this order. The maintainer's rule: it must look **and work**
-exactly like the GPUI window. A button that is drawn but does nothing is not done.
+`on` cannot call Rust; it only pushes a `PendingOrder`. Text crosses as lines of
+`name<TAB>value`. In BRIDGE reuse `edm-shell` and `edm-desktop-base`; do not write a rule twice.
+Never call `register::ensure_and_say` or `login_item.follow`: they change the person's browsers
+and login items. Wrap the body of every exported function in `std::panic::catch_unwind`.
 
-Short paths in the tasks: `window/`, `dialogs/` and `options/` are in
-`crates/edm-gpui/src/`, and `edm-desktop-base/` is in `crates/`.
+**Recipe D: one switch of an Options page.** Copy how `sign_in_everywhere` is done. Search for
+these names and add yours beside each:
 
-How to do any of them:
+| Step | File | What to add |
+| --- | --- | --- |
+| 1 | MAIN, `State` | `browser_sign_in_everywhere: bool` -> your field, with GPUI's default |
+| 2 | SHEETS, `enum Switch` | `SignInEverywhere` -> your name |
+| 3 | SHEETS, `State.flip` | one arm that turns your field round. **Without it nothing compiles** |
+| 4 | MAIN, `.Flip` in `on` | your name in the long `if which is ...`, so that it saves |
+| 5 | MAIN, `State.settings_text` | your line, `name<TAB>1` or `0` |
+| 6 | MAIN, `State.hear_settings` | the same name, read back |
+| 7 | SHEETS, the page | `switch(mut v, key, words, on, p, .YourName)`, with GPUI's exact words |
+| 8 | BRIDGE, `edm_window_settings_read` | write the line |
+| 9 | BRIDGE, `edm_window_settings_write` | read the line into `wanted` |
+| 10 | UI TEST and BRIDGE TEST | flip it; the text has the new value; the bridge keeps it |
 
-1. Read the GPUI file named in the task, then `docs/current.md` on the same subject.
-   Copy its words, order, sizes and rules; do not invent any.
-2. The Blood window is `blood/edm-ui/edm/ui/`: `main.blood` (state `State`, messages
-   `Msg`, `on`, `draw`, the loop in `main`), `sheets.blood` (Options, Scheduler, About,
-   pop-up choices), `properties.blood` (the best example to copy: it is told values,
-   edits them, saves only what changed), `palette.blood`, `icon.blood`.
-3. `on` cannot call Rust. It pushes a `PendingOrder`, and the loop in `main` sends it.
-4. The Rust side is `crates/edm-window-abi/src/` (`lib.rs`, `services.rs`,
-   `properties.rs`). Reuse `edm-shell` and `edm-desktop-base`; do not write a rule
-   twice. Text crosses as lines of `name<TAB>value`. Test it in `tests/bridge.rs`.
-   Never call `register::ensure_and_say` or `login_item.follow` from it.
-5. Add tests at the end of `main_tests.blood`; never change one already there.
-   If Blood and Rust differ, Blood is wrong.
+The name must be the same, letter for letter, in steps 5, 6, 8 and 9. For a text or number field,
+copy `address` in MAIN (`v.field`) for the box, and the fields in PROPS for editing and saving.
 
-Checks for this part, from the repository's root. Never run two `blood` commands at once:
+**Checks for Part 5**, from the repository's root. Never run two `blood` commands at once:
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH" CARGO_TARGET_DIR="$HOME/.cache/cargo-target" MACOSX_DEPLOYMENT_TARGET=15.0
@@ -446,129 +434,200 @@ python3 scripts/blood-window-compare.py /tmp/edm-compare/edm-ui /tmp/edm-compare
 cargo fmt --all
 ```
 
-Forget the `cp` and the window runs the old Rust code. The last script writes `gpui.png`
-and `blood.png`: look at both. `file.properties 6` after it opens GPUI's Properties of
-the failed download first. To picture a Blood state, build a copy that starts in it, then
-put the source back.
+Forget the `cp` and the window runs the old Rust code. The last script writes `gpui.png` and
+`blood.png`: look at both. `file.properties 6` after it opens GPUI's Properties of the failed
+download first. To picture a Blood state, build a copy that starts in it, then put the source
+back. Never test with your own downloads: set `EDM_HOME` to a new empty folder.
 
-Blood facts that cost time: `match` has no ranges; there is no `panic`, so in a test
-write `else { assert false; return }`; a parameter that is kept needs `move`;
-`Cmds.items` is private, use `cmds.pop()`; the loop reaches an open window with
-`Runner.with_window(id, |mut w| ...)`; a key binding must be inside the overlay it
-belongs to; `blood show <full name>` prints any library definition, `ui.app.*` too.
+`blood lint` prints one advice, `large_copy_struct` in `split_model_tests.blood`. It was there
+before; no other line may appear.
 
+Blood facts that cost time: `match` has no ranges, and needs an arm for every name; there is no
+`panic`, so in a test write `else { assert false; return }`; a parameter that is kept needs
+`move`; `Cmds.items` is private, use `cmds.pop()`; the loop reaches an open window with
+`Runner.with_window(id, |mut w| ...)`; a key binding must be inside the overlay it belongs to;
+`"$text name"` puts a **space** before `name`, write `"${text}name"`;
+`blood show <full name>` prints any library definition, `ui.app.*` too.
 
-- [x] **Task 19. Small differences in Properties** (`dialogs/properties.rs`): the eye button
-  that shows the password; the box borders are brighter than GPUI's; the focused field has
-  no ring; lines are closer together (GPUI steps 29 points a line, Blood about 23.5).
-  GPUI can also have Properties open for several downloads, each 24 points further
-  down and across; Blood holds one, and opening another loses what was typed. The SHA-256
-  text cannot be selected, and the password field has no Undo. (Eye, ring, SHA-256 selection, password undo and multiple Properties windows are in `properties.blood`.)
+- [ ] **23.1 Folders: the first switch.** `folders_categorize` ("Sort finished files into
+  folders by category") was begun and **left broken, not committed** on 2026-12-29: `git diff`
+  shows it in MAIN and SHEETS. It has Recipe D's steps 1, 2, 5 and 6; `blood check` says
+  `no arm matches FoldersCategorize` because step 3 is missing. If your `git status` shows those
+  two files, finish the switch with Recipe D (Rust: `settings.folders.categorize`; name on both
+  sides: `categorize`). If it does not, start it from step 1.
+  - Do this first: while those two files are broken, nothing else can be checked. If they are clean,
+    do 21.1 to 21.3 before it.
+  - Done when: `blood check` says `ok` and the switch passes Recipe D's step 10.
+- [ ] **21.1 Settings are not saved: a space before each name.** Tasks 22 to 28 need it.
+  In MAIN, `State.settings_text` writes `"$text menu_bar\t1\n"`. That gives ` menu_bar`, with a space, and BRIDGE looks for `menu_bar`, so it skips every line.
+  1. In `settings_text`, change every `"$text name` to `"${text}name`.
+  2. In UI TEST add:
 
-- [x] **Task 20. Right-click menu of a row.** Groups and order: `ROW` in
-  `window/reach.rs`; words: `window/rowmenu.rs`; what applies:
-  `edm_shell::app::commands::applies`. The groups, with a line between them:
-  1. Open file, Open with, Preview, Open folder, Move/Rename, Redownload
-  2. Download now, Stop download, Update link, Copy link, Copy magnet, Announce again,
-     Add trackers, Copy details, Remove, Delete file
-  3. Move to queue, Remove from queue, Move up, Move down
-  4. Properties
-  5. "Delete file after", a menu of its own, only when a chosen download has its file; its
-     times are `delete_after_times()` in `edm-desktop-base/src/view/file_info.rs`
+     ```blood
+     test "no space stands before a setting's name" {
+         let s = edm.ui.State {}
+         let text = s.settings_text()
+         assert !text.starts_with(" ")
+         assert !text.contains("\n ")
+     }
+     ```
+  - Done when: this test passes (it fails on `8dfee241`).
+- [ ] **21.2 Do not lose the "system" theme.** Rust's theme is `system`, `light` or `dark`
+  (`crates/edm-shell/src/settings/pages.rs`). The window keeps only `light: bool`, so with 21.1
+  done, any click would write `dark` over `system`. Keep the theme's own word in `State`, as
+  `double_click` is kept, and write that word back.
+  - Done when: a UI TEST hears `theme<TAB>system`, flips Show menu bar, and `settings_text` still
+    says `system`.
+- [ ] **21.3 Prove that saving works.** In BRIDGE TEST, inside the one test there, after
+  `edm_window_open()`: write `menu_bar<TAB>0` with `edm_window_settings_write`, read with
+  `edm_window_settings_read`, and look for `menu_bar<TAB>0`.
+  - Done when: it passes, and fails if you put a space before `menu_bar`.
+- [ ] **21.4 The rest of General.** GPUI: `options/pages/general.rs`. Compare it with the page
+  `s.options_page == 0u64` in SHEETS, line by line. Add what is missing, one control a commit
+  (Recipe D). The accent is remembered but never written: find what GPUI saves for it.
+  - Done when: every control of GPUI's page is there and survives closing and opening the window.
 
-  These names say which command it is: take the exact words from `rowmenu.rs`. An item that does
-  not apply is greyed; a group in which no item applies is left out. First check that a right press reaches Blood (`.Down
-  { button, .. }`, `button is .Right`). It opens at the pointer and stays on screen.
-- [x] **Task 21. Options: the page list and saving.** GPUI's pages, in order: General,
-  Browser, Folders, Downloads, Advanced, Connectors, Sign-ins (`TABS` in
-  `edm-desktop-base/src/view/options.rs`). Draw the list, the switching and the "Find a
-  setting" search (`options/pagelist.rs`), and give the bridge a read and a write of the
-  settings through `Backend::settings` and `Backend::set_settings_from`. Each change is in
-  force as it is made (`options/instant.rs`). Then make General really save: today Show
-  menu bar, Open at sign-in, On close and Address already added are only remembered.
-- [ ] **Task 22. Options › Browser**: `options/pages/browser.rs`.
-- [ ] **Task 23. Options › Folders**: `options/pages/folders.rs`.
-- [ ] **Task 24. Options › Downloads**: `options/pages/downloads.rs`, with
-  `network_allowance.rs`.
-- [ ] **Task 25. Options › Advanced**: `options/pages/advanced.rs`, with
-  `trusted_root.rs`. The longest page: two commits are fine.
-- [ ] **Task 26. Options › Connectors**: `options/pages/connectors.rs`, with `video.rs`,
-  `torrents.rs` and the form that adds and tries a connector. Two commits are fine.
-- [ ] **Task 27. Options › Sign-ins**: `options/pages/sign_ins.rs`. Never write a password
-  to a log or a test's output.
-- [x] **Task 28. Scheduler, About and the speed limiter's settings.** Save the Scheduler's
-  answers (`dialogs/scheduler.rs`); today they are only remembered. Draw the limiter's
-  settings window (`dialogs/limiter.rs`); its menu item is greyed today. Nothing opens
-  Scheduler or About: GPUI keeps them in the macOS menu bar (`window/menus.rs`), which
-  Blood does not have. No menu-bar call was found in Blood 0.0.25's `ui`
-  library, so ask the maintainer where they should go before drawing a way in. The choices
-  are already written: `Pick.Menu` in `sheets.blood` lists Options, Scheduler and About, but no
-  button opens it.
-- [ ] **Task 29. The list.** Sorting by a header; choosing several rows (Shift, Command,
-  select all) and acting on them; a person's own categories and queues in the side
-  panel; Torrents and Grabber projects; "+1 message" beside the notice; the empty list's
-  "Drop a link…" line; the address field's focus ring.
-- [ ] **Task 30. The window itself.** Remember its place and size (`window.json`); follow
-  the system's light or dark (it draws dark today); the 15 languages besides English
-  (`assets/i18n/`, read by
-  `edm-desktop-base/src/view/i18n.rs`); reading the clipboard, and notifications
-  (task 13). Blood calls to use, all of `ui.Window`: `panel_origin` and `set_panel_origin`
-  for the place (they answer nothing or `false` where the system cannot do it; not tried on
-  this window yet) and `set_theme` for light and dark. `ui.app.WindowSpec` has no field
-  for the place.
-- [ ] **Task 31. Last checks before any switch.** Light theme and phone width beside GPUI,
-  real clicks and typing by a person, `scripts/human-qa.py`, memory and speed beside GPUI.
-  None of these has been run on the Blood window. The other dialogs of GPUI's
-  `crates/edm-gpui/src/dialogs/` (download details, complete, batch links, grabber,
-  statistics, backup and more) are not drawn either: list them as tasks here first.
+- [ ] **23.2 Folders: the rest.** GPUI: `options/pages/folders.rs`. Today the page has two
+  headings only. Add the download folder (`folders.download_dir`), the folder for unfinished
+  downloads (`folders.parts_dir`), then "Folders by category" with add and delete
+  (`folders.category_folders`).
+  - Done when: each is shown, can be changed, and is read back from the bridge.
 
-**Part 6. Property tests and model checks in Blood** (written down 2026-12-29)
+- [ ] **20. The right-click menu: most items do nothing.** It is drawn and opens at the pointer
+  (`fn row_menu` in MAIN). Do one row of this table a commit, top first. GPUI's words:
+  `window/rowmenu.rs`; when each applies: `applies` in `crates/edm-shell/src/app/commands.rs`.
 
-Blood's own package `verify` does both. `blood guide testing` explains it.
-
-| Kind | What it does | Use it for |
-| --- | --- | --- |
-| Property test | makes up hundreds of inputs, and cuts a failing one down to a small one | a rule: text or numbers in, an answer out |
-| Fuzzing | the same for as long as you say, looking for new paths | rules that read text from a server |
-| Model check | tries **every** order in which things can happen, up to a size you choose | steps that can mix: write, sync, pause, power cut |
-
-A property test tries many inputs, not all of them. Kani proves the Rust rule for every
-input it allows. So a Blood property test does **not** replace a Kani proof: keep both.
-
-- [x] **Task 34. Property tests for the other rules**, one row a commit. The file goes
-  beside the rule and is named `<name>_prop_tests.blood`. Every rule that reads text also
-  gets the "any text at all" test, with the letters that rule cares about, and `é`.
-
-  | Blood rule | What must always be true | Rust test to copy the idea from |
+  | Item | Now | Must |
   | --- | --- | --- |
-  | every other rule in `blood/edm-core` | the "any text at all" test | none: write it |
+  | Open with, Preview, Open folder | send `RowAction`, the row's main button: Preview **pauses** a running download | Open folder: `Act` 8, already in BRIDGE. The other two: a new `Act` number |
+  | Download now, Stop, Delete | work | keep |
+  | Copy details | works | keep |
+  | Copy link | no click | copy the link |
+  | Redownload | no click | `Backend::redownload` |
+  | Move/Rename | no click | `Backend::rename` and `Backend::move_to`; needs GPUI's small window, `dialogs/rowdialogs.rs` |
+  | Update link | no click | as GPUI, `dialogs/rowdialogs.rs` |
+  | Delete file | no click | as GPUI, which asks first: `dialogs/question.rs` |
+  | Copy magnet, Announce again, Add trackers | always grey (`= false`) | follow `applies`; `Backend::announce_again`, `Backend::add_trackers` |
+  | Move to queue, Remove from queue, Move up, Move down | no click; up and down never grey | follow `applies`, then act |
+  | Delete file after | changes the open Properties, not this row, and is not sent | `Backend::set_delete_after` for this row |
 
-  Then the same against Rust: in `blood_parity.rs`, compare the rule on the inputs that
-  once failed, not only on tidy ones.
+  The `Backend` functions named are in `crates/edm-shell/src/app/backend/rows.rs`. `Act` numbers
+  1 to 9 are taken: see `edm_window_act` in BRIDGE; the next is 10.
+  Words GPUI says differently: "Update download link", "Copy magnet link", "Add trackers…", "Delete".
+  - Done when, for each row: a UI TEST clicks the item and finds the right `PendingOrder`; a new
+    `Act` number is in BRIDGE; an item that does not apply is grey and does nothing.
 
-- [x] **Task 36. The other models**, one row a commit, each with a planted bug. Read the
-  Rust file first: if it does not do what the row says, the Rust is right; correct the row.
+- [ ] **28.1 Scheduler: Save saves nothing.** `.SaveHours` in MAIN only copies `s.hours` to
+  `s.saved_hours`. GPUI's `ok` in `dialogs/scheduler.rs` checks the hours, then writes
+  `settings.schedule` and `settings.queue_schedules`. Send them through the bridge, read them when
+  the window opens, and show the reason when the hours are wrong.
+  - Done when: hours saved in one run are there in the next.
+- [ ] **28.2 Speed limiter settings: draw the window.** `limiter_sheet` in SHEETS is two lines of
+  text. GPUI: `dialogs/limiter.rs`. Its fields, in order:
 
-  | Model, file to make | What can happen | What must never be true | Rust to read |
-  | --- | --- | --- | --- |
-  | Splitting a range, `transfer/split_model_tests.blood` | write a block, split the largest range, a connection dies | a byte belongs to two ranges, or to none | `download/ranged/halving.rs`, `download/ranged/helping.rs` |
-  | Going on after a crash, `transfer/resume_model_tests.blood` | write, note, crash, start again, the server's file changes | the file is called complete with a hole in it, or with bytes of two files | `download/ranged/attempt.rs`, `download/assemble/seams.rs`, `download/files.rs` |
-  | Stop and delete, `transfer/stop_model_tests.blood` | sync begins, stop, delete, sync ends | a note is written after the folder was deleted | `Stopping` in `download/files.rs` |
-  | Download limit, `queue/quota_model_tests.blood` | spend, a new day, the clock goes back | more is spent than the limit without a wait | `quota.rs` |
+  | Words | Setting |
+  | --- | --- |
+  | Speed limit (KB/s, 0 for none) | `advanced.speed_limit` |
+  | Data allowance (MB, 0 for none) | `limit_mb` |
+  | Allowance period (hours) | `limit_hours` |
+  | Slower between set hours (a switch) | `slow_hours` |
+  | Start at, Stop at | `slow_hours` |
+  | Speed limit in those hours (KB/s) | `slow_hours.limit` |
 
-  The paths are in `crates/edm-core/src/`. For "is never passed over for ever", use
-  `liveness` (`blood guide testing`); for the rest `explore` is enough.
-  `conform` runs a model against the real code. It is for tasks 43 and 44, when the runner
-  itself is in Blood. `liveness` and `conform` have not been tried here.
+  Then Cancel and Save. The limiter's menu must open it.
+  - Done when: each value is saved, read back, and Cancel keeps the old ones.
+- [ ] **28.3 A way to Scheduler and About.** *Ask.* Nothing opens them: GPUI has them in the macOS
+  menu bar (`window/menus.rs`), and no menu-bar call was found in Blood 0.0.25. Ask the maintainer
+  where they go. `Pick.Menu` in SHEETS already lists Options, Scheduler and About, but no button
+  opens it.
 
-**Part 7. Every crate, to the end** (written down 2026-12-29)
+- [ ] **22. Options › Browser: the rest.** GPUI: `options/pages/browser.rs`. Five switches are
+  drawn: Click'n'Load, from phone, catch, video panel, sign-in everywhere. One a commit:
+  1. "Add EDM to your browser": each browser with Connected or Add, and "Check now".
+  2. The four items of the browser's right-click menu, each with its switch.
+  3. "File types", "Never take downloads from these sites", "Sites whose links work only once",
+     and the smallest size (`browser.catch`, `browser.catch.min_size_kb`).
+  4. The phone's key, shown when "from phone" is on. Never print it in a test or a log.
+  5. Compare the words of the five switches with GPUI's; names such as "Video panel" are ours.
+  - Done when: every `t("...")` of GPUI's page that a Mac shows is on the page and works.
+- [ ] **24. Options › Downloads.** GPUI: `options/pages/downloads.rs`, `network_allowance.rs`.
+  Today a heading only. One group a commit: how many at once and connections; the watch folder;
+  what happens when all is done (`on_complete`); metered and battery (`on_metered`,
+  `battery_below`); re-check and forget (`recheck_hours`, `forget_after_days`); "Queues with their
+  own limit"; "Queues that start at a set time"; the network allowance.
+  - Done when: as task 22.
+- [ ] **25. Options › Advanced.** GPUI: `options/pages/advanced.rs`, `trusted_root.rs`. Today a
+  heading only. One section a commit: Proxy; Network; "Sites with their own connection limit";
+  "Sites with their own folder, speed and headers"; "Your computer"; the trusted root; BitTorrent.
+  Never print the proxy's password.
+  - Done when: as task 22.
+- [ ] **26. Options › Connectors.** GPUI: `options/pages/connectors.rs`, the folder `connectors/`,
+  `video.rs`, `torrents.rs`. Today a heading only. One a commit: the list; the form that adds and
+  tries a connector; video; torrents.
+  - Done when: as task 22.
+- [ ] **27. Options › Sign-ins.** GPUI: `options/pages/sign_ins.rs`. Today a heading only. A list of
+  Host, User and Password with "Add a sign-in" and Delete (`site_logins`). Never write a password
+  to a log or a test's output.
+  - Done when: as task 22.
 
-Lines and tests were counted by text search on that day, tests included in the lines.
+- [ ] **29. The list.** One a commit. Read GPUI's `window/` first.
+  - [ ] 29.1 Sort by clicking a header (`view/columns.rs` in `crates/edm-desktop-base/src/`).
+  - [ ] 29.2 Choose several rows: Shift, Command, select all (`view/selection.rs`, same folder).
+  - [ ] 29.3 The toolbar and the row menu act on all chosen rows.
+  - [ ] 29.4 A person's own categories and queues in the side panel.
+  - [ ] 29.5 Torrents and Grabber projects in the side panel.
+  - [ ] 29.6 "+1 message" beside the notice; the empty list's "Drop a link…"; the address field's ring.
+  - Done when, for each: a UI TEST does it with clicks or keys, and the pictures agree.
+- [ ] **30. The window itself.** One a commit.
+  - [ ] 30.1 Reading the clipboard: `clipboard()` in `crates/edm-window-abi/src/services.rs` always
+    answers `None`. Copy GPUI's `platform/services.rs`.
+  - [ ] 30.2 Notifications: `say()` in the same file is empty. GPUI's is at the end of
+    `platform/services.rs` and uses `platform/notify.rs`.
+  - [ ] 30.3 Remember the place and size (`window.json`): `ui.Window.panel_origin` and
+    `set_panel_origin`. They answer nothing or `false` where the system cannot; not tried here yet.
+  - [ ] 30.4 Follow the system's light or dark: `ui.Window.set_theme`. After 21.2.
+  - [ ] 30.5 The 15 languages besides English: `assets/i18n/`, read by
+    `crates/edm-desktop-base/src/view/i18n.rs`.
+  - Asking again for an open sheet cannot bring its window to the front: Blood 0.0.25 has no call
+    for it. Leave that.
+- [ ] **31. The other dialogs, then the last checks.**
+  - [ ] 31.1 Not drawn at all, one a commit, each from the file of that name in GPUI's `dialogs/`:
+    `details`, `complete`, `links`, `cliplinks`, `listfile`, `playlist`, `series`, `grabber`,
+    `statistics`, `activity`, `connections`, `backup`.
+  - [ ] 31.2 Light theme and phone width beside GPUI, Properties' line spacing too. A person clicks
+    and types. `scripts/human-qa.py`. Memory and speed beside GPUI. None has been run on this window.
+
+**Part 6. Property tests in Blood**
+
+A property test makes up hundreds of inputs and looks for one that breaks the rule. Blood's
+package `verify` does it; `blood guide testing` explains it. It tries many inputs, not all, so it
+does **not** replace a Kani proof: keep both.
+
+- [ ] **34. Thirteen rules have no property test.** One a commit. For
+  `<folder>/<name>.blood` make `<folder>/<name>_prop_tests.blood`:
+
+  | Folder in `blood/edm-core` | Names |
+  | --- | --- |
+  | `net` | `text`, `media`, `catching`, `rules`, `reply`, `protocol` |
+  | `files` | `wire`, `settings`, `router`, `reading`, `queue_item`, `session`, `rpc` |
+
+  1. Copy `blood/edm-core/net/webdav_prop_tests.blood`. Change the namespace to
+     `edm.core.<name>_prop_tests`.
+  2. Keep the test "any text at all is handled", and call every public function of the rule that
+     takes text. Use the letters that rule cares about, and `é`.
+  3. If the Rust file has a Kani proof (`#[kani::proof]`), write the same promise as a test:
+     `router.rs`, `queue_item.rs`, `session.rs` and `settings.rs` have some. The Rust proofs stay.
+  4. A file with only constants (look at `rpc`) needs none: write that here and take it off the table.
+  - Done when: the file is there, `blood test` says `failed=0`, and the row is off the table.
+
+**Part 7. Every crate, to the end**
+
+Lines and tests were counted by text search on 2026-12-29, tests included in the lines.
 
 | Crate | Lines | Tests | Where it goes | Task |
 | --- | --- | --- | --- | --- |
-| `edm-core` | 92,000 | 1,099 | `blood/edm-core` | 10, 37, 41 to 45 |
-| `edm-gpui` | 68,500 | 544 | `blood/edm-ui` | 19 to 31, 48 |
+| `edm-core` | 92,000 | 1,099 | `blood/edm-core` | 34, 37, 41 to 45 |
+| `edm-gpui` | 68,500 | 544 | `blood/edm-ui` | 20 to 31, 48 |
 | `edm-shell` | 38,800 | 504 | `blood/edm-core` for rules, a new `blood/edm-shell` for the rest | 40, 46 |
 | `edm-desktop-base` | 25,800 | 343 | `blood/edm-shell` | 40, 46 |
 | `edm-catcher` | 18,900 | 213 | **stays**: the browser extension is not to be touched | none |
@@ -595,24 +654,92 @@ The gates:
   says of its TLS: "Don't use them in production".
 - **G3**: the maintainer lets torrents, YouTube, video joining and JavaScript begin.
 
-*Can start now, after Parts 3, 5 and 6*
+*Can start now, after Parts 5 and 6*
 
-- [x] **Task 37. Finish the core's pure rules.** Take the rows of "Phase 2 remaining" below from
-  top to bottom. For each: (1) list the functions in the Rust files that use no file, clock,
-  network or process; (2) recipe C for each, with its Rust tests; (3) its property test (task
-  34); (4) recipe A or B to connect it. A row is done when no such function is left. Put
-  what cannot move in the row, with the reason.
-- [x] **Task 38. `edm-protocol`.** None of its files uses files or the network. Recipe C only, one
-  Rust file a commit, small ones first: `text.rs`, `reply.rs`, `media.rs`, `rules.rs`,
-  `catching.rs`, `lib.rs`. The messages must stay the same, byte for byte: use the
-  messages in its `tests.rs` as they are.
-- [x] **Task 39. `edm-connector`.** Recipe C only: `queue_item.rs`, `reading.rs`, `router.rs`,
-  `session.rs`, `settings.rs`, `wire.rs`, then `rpc.rs`. `manifest.rs` is partly done
-  (`files/manifest.blood`). Its 10 Kani proofs become property tests, and the Rust proofs
-  stay. `session.rs` is a list of steps: give it a model check.
-- [x] **Task 40. The shell's pure rules.** In `edm-shell` and `edm-desktop-base`, only functions
-  that use no file, clock, network or process: reading settings, lists and backups from
-  text, `view/`. First write the list of them here, one row each; then recipe C.
+These rules live in crates that cannot call Blood yet, except 37's. For 38, 39 and 40 do recipe C
+only, and **do not** connect them; only the first line of section 7's checks is needed.
+Rule 6 of section 1 still holds: read `edm-protocol`, never change it.
+
+- [ ] **37. Finish the core's pure rules.** One row a commit. Rust files are in
+  `crates/edm-core/src/`, Blood files in `blood/edm-core/`.
+
+  | Rust | Blood file | On 2026-12-29 |
+  | --- | --- | --- |
+  | `clicknload.rs`: `form_fields` | `net/clicknload.blood` | the file is there, this function is not |
+  | `prefer_h264.rs` | `stream/prefer_h264.blood` | no file |
+  | `engine_config.rs` | `files/engine_config.blood` | no file |
+  | `network_allowance.rs` | `queue/network_allowance.blood` | look first |
+  | `queue/waits.rs`, `queue/slots.rs` | `queue/queue_waits.blood` | no file |
+  | `folders.rs`, `folders/phone.rs`, `folders/publish.rs` | `files/folders.blood` | no file |
+  | `finish_trace.rs`, `heavy.rs` | `transfer/finish_trace.blood` | no file |
+  | `platform/programs.rs` | `files/platform.blood` | no file |
+  | `pagemedia.rs` | `net/pagemedia.blood` | no file |
+  | `secretstore/credentials.rs`, `secretstore/passphrase.rs` | `files/secretstore.blood` | no file |
+  | `ftp/target.rs`, `ftp/session.rs` | `net/ftp.blood` | the file is there; look for what is missing |
+
+  For each row:
+  1. Open the Rust file. Write down each function that uses **no** file, clock, network, process,
+     environment, `static`, lock, address reader (`Url`) or JSON reader (`serde_json`).
+  2. None? Write "nothing can move: <reason>" in the row, commit, stop.
+  3. Else recipe C for each, with its Rust tests, and a property test (task 34's steps).
+  4. Connect each with recipe A or B, and run all of section 7.
+  - Done when: no such function is left in the row.
+- [ ] **38. `edm-protocol`: what is left.** Rust: `crates/edm-protocol/src/`; Blood:
+  `blood/edm-core/net/`. `text.rs` is finished. One row a commit:
+
+  | Rust file | Not in Blood yet |
+  | --- | --- |
+  | `media.rs` | `split`, `names` |
+  | `popup.rs` | `is_known` |
+  | `error.rs` | `as_str` |
+  | `rules.rs` | `tidied`, `tidy`, `answers_for`, `finders_for`, `title_for`, `private_fetches_for`, `profiles_for` |
+  | `catching.rs` | `unversioned`, `listed`, `bring_up_to_date`, `works_once`, `shows_menu`, `takes_from`, `takes_magnets`, `catches` |
+  | `reply.rs` | `rules_or_none` |
+  | `lib.rs` | `candidate`, `judged_by`, `served_menus`, `needs` |
+
+  Leave these in Rust, they need its JSON reader: `envelope`, `open`, `open_within`, `to_frame`,
+  `from_frame`. `fmt` and `from` are Rust's own and have no Blood copy. The list was made by
+  comparing names: if a function is there under another name, take it off.
+  - Done when: each name is in Blood with its tests from `tests.rs`, or its row says why it cannot be.
+- [ ] **39. `edm-connector`: what is left.** Rust: `crates/edm-connector/src/`; Blood:
+  `blood/edm-core/files/`. `queue_item.rs` and `session.rs` have their rules in Blood.
+
+  | Rust file | Not in Blood yet |
+  | --- | --- |
+  | `manifest.rs` | `wants_cookies`, `wants_finished` |
+  | `settings.rs` | `log_line` |
+  | `wire.rs` | the reader (`next`, `fields`, `whole`, `uint`, `int`, `flag`, `bytes`, `all_bytes`, `text`, `message`) and the writer (`key`, `uint`, `int`, `flag`, `fixed64`, `fixed32`, `bytes`, `text`, `message`, `finish`) |
+  | `session.rs` | a model check, `files/session_model_tests.blood`: copy `queue/state_model_tests.blood` |
+
+  Leave in Rust: `route_url` (address reader); `validate_manifest`, `matchers_of`, `fields_of` and
+  `validate_settings` (JSON reader); `read_short`, `write_short`, `read_line`, `write_line` and
+  `call` in `rpc.rs` (they read and write a stream).
+  - Done when: as task 38.
+- [ ] **40. The shell's pure rules.** None is in Blood yet. One row a commit, recipe C. The files
+  were found by a text search for files, clock, network and locks; **read each function first**, and
+  leave out what does use them.
+
+  | Rust file | Functions to look at first |
+  | --- | --- |
+  | `edm-desktop-base/src/view/columns.rs` | `next_sort`, `keep_sort`, `kept_sort`, `compare`, `group_of` |
+  | `edm-desktop-base/src/view/selection.rs` | `stepped` |
+  | `edm-desktop-base/src/view/find.rs` | `next_match`, `step` |
+  | `edm-desktop-base/src/view/progress.rs` | `percent_of` |
+  | `edm-desktop-base/src/view/format/form.rs` | `span_in`, `when_in` |
+  | `edm-desktop-base/src/view/format/reasons.rs` | `retry_cause`, `short_reason`, `reason`, `next_step` |
+  | `edm-desktop-base/src/view/statistics.rs` | `size_of`, `largest_first`, `kind_name`, `day_words` |
+  | `edm-desktop-base/src/view/file_info.rs` | `kind_key`, `delete_after_times`, `clash`, `name_hint`, `clock` |
+  | `edm-desktop-base/src/view/held.rs` | `opens_after`, `opens_next`, `held_because` |
+  | `edm-desktop-base/src/view/details.rs` | `status_code`, `looks_like_path` |
+  | `edm-shell/src/app/commands/verbs.rs` | `is_verb`, `verb`, `remembered_limit`, `limited` |
+  | `edm-shell/src/app/links.rs` | `sentence_trimmed`, `looks_like_page`, `is_picture`, `of_wanted_type` |
+  | `edm-shell/src/app/update.rs` | `newer`, `digest_in`, `signature_at`, `due` |
+  | `edm-shell/src/lists.rs` | `series`, `to_list`, `from_list`, `is_tracking` |
+  | `edm-shell/src/shell/args.rs` | `is_link`, `local_torrent`, `one_link_launch` |
+
+  All are in `crates/`. Put the Blood files in `blood/edm-core/view/` and `blood/edm-core/shell/`.
+  When the table is empty, look through the two crates for functions it missed.
+  - Done when: each function is in Blood with its Rust tests, or its row says why it cannot be.
 
 *Blocked. Every step of these is for when the gate opens*
 
@@ -887,7 +1014,7 @@ loop and one commit.
     `ranged/limits.rs`. Rust tests: `limits.rs`, `throughput.rs`, `reuse.rs`.
   - [ ] **43.8 Splitting.** `ranged/halving.rs` (`split_largest`) and `ranged/helping.rs`. Two
     ranges must never cover the same byte. Rust tests: `halving.rs`, `grow.rs`.
-  - [ ] **43.9 `conform`.** Run the real code against the models of task 36 (`blood guide
+  - [ ] **43.9 `conform`.** Run the real code against the model checks (`*_model_tests.blood`) (`blood guide
     testing`). Done when it passes with the default number of runs.
   - [ ] **43.10 `staged`.** Now the usual form: `ranged/staged.rs`, `preallocate`, `adopt_staged`
     and `release_staged`. It needs `std.os.Fd.pwrite`, so `std.os.Libc`, and a Windows way of its
@@ -929,7 +1056,7 @@ loop and one commit.
   - [ ] **44.5 The runner.** `runner.rs`, `runner/finish.rs`, `slots.rs`, `waits.rs`, `recheck.rs`.
     Use Blood's `Tasks` (`blood guide concurrency`). Test with a clock you move by hand.
     Rust tests: `queue.rs`, `held_by.rs`, `shutdown.rs`.
-  - [ ] **44.6 `conform`** with the queue models of task 36.
+  - [ ] **44.6 `conform`** with the queue model checks (`*_model_tests.blood`).
   - [ ] **44.7 FTP**, one file of `crates/edm-core/src/ftp/` a loop: `reply.rs`, `listing.rs`,
     `target.rs` (recipe C), then `transport.rs`, `session.rs`, `socks.rs`, `transfer.rs`. FTP over
     TLS needs **G2**. Rust test: `ftp.rs`, and `scripts/stress-protocols.py`.
@@ -1001,7 +1128,7 @@ loop and one commit.
   - [ ] **47.5 The engine in Rust** (`download/`, `queue/`, `ftp/`, `edm-net`) goes the same way, one
     folder a loop, only after a release shipped with tasks 43 and 44 on. **Ask** before the first.
 
-- [ ] **Task 48. Switch the window.** After tasks 19 to 31, and 46.
+- [ ] **Task 48. Switch the window.** After tasks 20 to 31, and 46.
   - [ ] **48.1 Windows and Linux.** `blood/edm-ui/package.blood` links `edm_window_abi` for macOS
     only. Add `linux:` and `windows:` links. Done when the Blood window opens on each.
   - [ ] **48.2 By hand.** Run `scripts/human-qa.py` on the Blood window on each system, on Linux
@@ -1094,7 +1221,7 @@ When Blood gets a new version, run section 2 again before anything else.
 ```text
 Read AGENTS.md, then "Step-by-step guide" in docs/gaps.md.
 Section 9 says the order of work. Do the first task there that is not done, and only that
-one. For task 10 and tasks 41 to 50, do only the first step that is left; for a task or step
+one. If a task has steps, do only the first step that is left; for a task or step
 with a table, only its first row that is left. Where a step says "ask", stop and ask me. Stop when the next task is blocked.
 Obey the seven rules in section 1. Open each file before you edit it.
 Run the checks for that task (section 7 says which) and show me the last lines of each.
@@ -1215,7 +1342,7 @@ A name after `->` is where the rule should go. Many of these files do not exist 
 ## Phase 2 — completion boundary
 
 The Phase 2 rules in `blood/edm-core` pass `blood test`, `check` and `lint` (2026-12-29),
-but not all of them are finished: see task 10 and the two rows under "Phase 1 and 2". The remaining
+but not all of them are finished: see task 37 and the two rows under "Phase 1 and 2". The remaining
 Phase 2 items are marked `[~]`: their pure logic can be ported, but file I/O,
 sockets, platform calls, crypto (SHA-256/AES/base64/IDNA) and `static` globals
 stay in Rust behind the C ABI until Phase 3.
@@ -1273,11 +1400,11 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 ### Phase 6 — Desktop and Android UI
 
 - [~] Blood UI shell: `blood/edm-ui` draws the main window, joined to the engine, and
-  the phone's cards; what is left is tasks 19 to 31
+  the phone's cards; what is left is tasks 20 to 31
 - [~] Wire GPUI layout to read Blood layout rules through the ABI (blocked on
   Phase 5 switch; needs human-qa run in a visible window after the change)
 - [~] Blood dialogs: Add URL and Properties work; Scheduler, Options (General page)
-  and About are drawn, answers in memory only; what is left is tasks 19 to 31
+  and About are drawn, answers in memory only; what is left is tasks 20 to 31
 - [~] All 16 languages (English and 15 more) / localization strings in Blood (blocked on the
   dialog/UI wire-up)
 - [~] Blood menus, sheets, drawers and animations (blocked on the GPUI wire-up)
@@ -1289,7 +1416,7 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 ### Parity, verification and packaging gates
 
 - [ ] Every loop: `blood test`, `blood check`, `blood lint` clean
-- [ ] Property tests for every rule in `blood/edm-core`, and the models of tasks 35 and 36, pass
+- [ ] Property tests for every rule in `blood/edm-core`, and the model checks, pass
 - [ ] Differential outputs match Rust for boundary inputs (sizes `0`,
   `MIN_SEGMENT - 1`, `MIN_SEGMENT`, 20 MB, multiples, `u64::MAX`;
   connections `0`, `1`, `8`, `64`, `1000`)

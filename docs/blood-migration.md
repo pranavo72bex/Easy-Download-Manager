@@ -108,12 +108,12 @@ do change the window.
 
 Not drawn: "+1 message", the empty list's "Drop a link…" line, the phone
 header's menu and search buttons and the cards' ⋮, the address field's focus
-ring, the other dialogs, and the 13 languages besides English.
+ring, the other dialogs, and the 15 languages besides English.
 
 Not moved yet:
 
 - Text measurement and the widened `own_width` rule (needs fonts and layout).
-- The rest of the window (`docs/gaps.md`, tasks 19 to 31), and replacing `edm-gpui`.
+- The rest of the window (`docs/gaps.md`, tasks 20 to 31), and replacing `edm-gpui`.
 
 ## 2. C ABI contract
 
@@ -597,7 +597,9 @@ until the maintainer decides otherwise (question 1 below).
   test` (265 passed), `blood check` (ok), `blood lint` (0 findings). No Rust
   crate, extension file or baseline was changed.
 
-- 2026-12-29, Rust-to-Blood migration (task 21, Options page list and saving):
+- 2026-12-29, Rust-to-Blood migration (task 21, Options page list and saving).
+  **Correction, same day:** nothing is saved yet, because each name is sent with a space before it;
+  see `docs/gaps.md`, 21.1. What was written then:
   wired settings read/write through the bridge in `blood/edm-ui`: added
   `State.settings_loaded`, `State.options_search`, `PendingOrder.Settings`,
   `State.hear_settings`, `State.settings_text`, and `Msg.OptionsSearchChanged`.
