@@ -1,0 +1,16 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.plan_prop_tests
+
+test "a plan covers every byte once" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let size = Option.Some(t.uint_span(0, 5_000_000_000))
+        let planned = edm.core.plan.plan(size, t.uint_span(1, 32), t.pick(2) == 0)
+        let ranges: Vec<(u64, u64)> = Vec.new<(u64, u64)>()
+        for s in planned { ranges.push((s.start, s.end)) }
+        edm.core.plan_record.covers_once(std.Vec.view_of(ranges), size)
+    }
+}

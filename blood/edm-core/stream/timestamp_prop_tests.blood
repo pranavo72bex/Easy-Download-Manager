@@ -1,0 +1,26 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.timestamp_prop_tests
+
+test "a time written down is read back" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let hours = t.pick(100)
+        let minutes = t.pick(60)
+        let seconds = t.pick(60)
+        let millis = t.pick(1000)
+        let text = "${hours}:${minutes}:${seconds}.${millis / 100}${millis / 10 % 10}${millis % 10}"
+        let want = ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis
+        edm.core.timestamp.timestamp(text) == Option.Some(want)
+    }
+}
+
+test "any text at all is read or refused" (seed: u64, mut t: std.Tape) {
+    let letters = ["0", "9", ":", ".", ",", " ", "+", "é", "x"]
+    let text = ""
+    for _ in 0..t.pick(24) { text.push(letters[t.pick(letters.len())]) }
+    let answer = edm.core.timestamp.timestamp(text)
+    assert answer is .None || answer is .Some(_)
+}

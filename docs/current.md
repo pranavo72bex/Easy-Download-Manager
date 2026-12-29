@@ -620,3 +620,11 @@ files. It does not:
   source: .Blood }]` in `package.blood`, locked into `blood/package.lock`);
   `blood test` 265 passed, `blood check` ok, `blood lint` 0 findings, and
   `blood/edm-ui` still checks. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 33): added the first property tests,
+  `stream/timestamp_prop_tests.blood` ("a time written down is read back" over
+  200 trials, plus an "any text at all" tape test that found the `é` bug of
+  task 10) and `transfer/plan_prop_tests.blood` ("a plan covers every byte
+  once"), using the `verify` package. Both proved able to fail (a `60→61`
+  break falsified the timestamp property at trial 1) and pass again when
+  reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
+  findings. Blood only; no Rust change.
