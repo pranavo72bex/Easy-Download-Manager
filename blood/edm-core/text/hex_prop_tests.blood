@@ -12,3 +12,11 @@ test "decode(encode(bytes)) is bytes" {
         edm.core.hex.decode(edm.core.hex.encode(bytes)) == Option.Some(bytes)
     }
 }
+
+test "any text at all is read or refused" (seed: u64, mut t: std.Tape) {
+    let letters = ["0", "9", "a", "b", "c", "d", "e", "f", "A", "B", "C", "D", "E", "F", ":", ".", " ", "é", "g", "Z"]
+    let text = ""
+    for _ in 0..t.pick(30) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.hex.decode(text)
+    assert true
+}
