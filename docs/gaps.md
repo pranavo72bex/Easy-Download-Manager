@@ -805,7 +805,8 @@ Lines and tests were counted by text search on that day, tests included in the l
 
 The gates:
 
-- **G1**: Blood builds our library for Windows, Linux and Android as well as macOS.
+- **G1**: Blood builds our library for Windows, Linux, Android and Intel Macs, as well as
+  for Apple silicon. Step 41.1 is the test.
 - **G2**: Blood's TLS has been checked for security and goes through a proxy. Blood's own guide
   says of its TLS: "Don't use them in production".
 - **G3**: the maintainer lets torrents, YouTube, video joining and JavaScript begin.
@@ -831,41 +832,435 @@ The gates:
 
 *Blocked. Every step of these is for when the gate opens*
 
-- [ ] **Task 41. Turn the `blood` feature on.** Waits for **G1**. (1) Build and run section 7 on
-  each system. (2) Add Blood to `.github/workflows/`: no workflow uses it today. (3) Make
-  `blood` a default feature. (4) `bench/compare.mjs` shows no WORSE row. (5) Ship one
-  release with it before task 47 deletes anything.
-- [ ] **Task 42. The network** (`edm-net`). Waits for **G1** and **G2**. Order: plain HTTP with
-  Blood's `http` package, HTTPS with `http.tls`, redirects, cookies, sign-in (`auth`,
-  `ntlm`), proxies, DNS, speed limit. Test with Blood's in-memory network
-  (`std.sim.NetEnv`) and against the same test servers as the Rust. Connect it behind
-  a switch that is off, and compare the files byte for byte.
+**How to do tasks 41 to 50.** They are cut into steps: 41.1, 41.2 and so on. One step is one
+loop and one commit.
+
+1. Do the first step not ticked. If its task waits for a gate that is shut, stop and say so.
+2. Read every file the step names before you write. Where a step has a table, one row is one loop.
+3. Every step ends the same way: section 7 passes, the step's own check passes, tick the step
+   here, commit (section 8). "Done when" says what the step's own check is.
+4. New Blood code runs only behind a switch that is off, until a step says to turn it on. To go
+   back is then to turn the switch off. Nothing in Rust is deleted before task 47.
+5. Files on the user's disk keep their names and their form. Rust must be able to go on with
+   what Blood began, and the other way round. A step that breaks this is wrong, even if its tests pass.
+6. Never print or log a password, a cookie or a whole link. Rust's rule is `Entry::redacted` and
+   `shown_url` in `crates/edm-core/src/queue.rs`.
+7. **"Ask"** in a step means: stop, ask the maintainer, and wait for the answer.
+8. Steps marked *(tried)* were run on a Mac with Blood 0.0.25. The others are a plan nobody has
+   run: if one turns out wrong, correct it here in the same commit.
+
+- [ ] **Task 41. Turn the `blood` feature on.** Waits for **G1**.
+  - [ ] **41.1 See whether G1 is open** *(tried)*. In `blood/edm-core`, run this for each target:
+
+    ```sh
+    blood build edm.core.abi --release --emit staticlib --target TARGET -o /tmp/libedm_blood.a
+    ```
+
+    | Target | Blood 0.0.25, on a Mac |
+    |---|---|
+    | `aarch64-apple-darwin` | `ok: built` |
+    | `x86_64-apple-darwin` | refused: arm64 Apple only |
+    | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | needs `llvm-ar` (`brew install llvm`, or set `BLOOD_LLVM_BIN`); try again on Linux |
+    | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | the first is refused, the second not tried |
+    | `aarch64-linux-android`, `x86_64-linux-android` | the first is refused, the second not tried |
+
+    Done when every line says `ok: built`. If not, correct the table and stop: G1 is shut.
+  - [ ] **41.2 `crates/edm-core/build.rs`.** It looks for Blood under `$HOME`, which Windows does
+    not set: use `USERPROFILE` there. Windows links `edm_blood.lib`, not `libedm_blood.a`.
+    Done when `cargo build -p edm-core --features blood` passes on Windows, Linux and macOS.
+  - [ ] **41.3 Parity on Windows.** `scripts/blood-parity.sh` is for macOS and Linux. Write down in
+    section 7 the same two commands for Windows, with a `.dll`. Done when
+    `blood_answers_as_rust_does` passes there.
+  - [ ] **41.4 CI.** In `.github/workflows/ci.yml`, add a job that installs the Blood version
+    section 2 names, then runs section 7. No workflow uses Blood today. Then do the same, one
+    commit each, for `windows-tests.yml` and `android.yml`. Done when the jobs are green; that
+    needs a push, so **ask**.
+  - [ ] **41.5 Speed.** Build once with the feature and once without, and compare them with
+    `bench/compare.mjs`. Done when no row says WORSE. If one does, find the rule that is slow and
+    stop there.
+  - [ ] **41.6 On by default.** In `crates/edm-core/Cargo.toml`, add `default = ["blood"]`. Every
+    build now needs Blood: put it into `release.yml`, `desktop.yml` and the files in `packaging/`.
+    Done when each package builds from a clean checkout. To go back, remove that line.
+  - [ ] **41.7 One release** with it on. **Ask**: releases are the maintainer's. Task 47 waits for it.
+
+- [ ] **Task 42. The network** (`crates/edm-net/src/`). Waits for **G1** and **G2**. New package
+  `blood/edm-net`.
+
+  What Blood's `http` package does and does not do, so that you need not find out again:
+
+  - `http.Client.Host` and `http.Client.Live` refuse `http://` links (`RequestError.Insecure`)
+    and addresses at home. EDM allows both: use `http.ClientFetch` as below *(tried)*.
+  - `std.sys.Host` may be provided only in `main` and in tests. A function with `@export` names
+    each layer instead *(tried: it builds)*. Such a function has no `needs`, so it cannot also
+    call back into Rust.
+  - It has redirects, cookies, gzip, zstd and deflate. Brotli is a package of its own.
+  - It has no proxy, no NTLM and no SOCKS that we could find: we write those.
+  - Tests use `http.Client.Stub`, which answers from memory.
+
+  - [ ] **42.1 The package** *(tried)*. Two files. The `grants` go only in the workspace file;
+    in the package file Blood refuses them.
+
+    `blood/workspace.blood`:
+
+    ```blood
+    Workspace {
+        members: ["edm-core", "edm-ui", "edm-net"]
+        grants: [
+            Grant { via: ["http", "schedule"], caps: [.Clock] }
+            Grant { via: ["http", "tls"], caps: [.Fs] }
+            Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
+        ]
+    }
+    ```
+
+    Keep whatever else that file says today. `blood/edm-net/package.blood`:
+
+    ```blood
+    Package {
+        name: "edm_net"
+        version: "0.1.0"
+        deps: [
+            Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+            Dep { name: "edm_core", source: .Path { path: "../edm-core" } }
+        ]
+        ffi: Ffi { symbols: ["edm_net_*"] }
+    }
+    ```
+
+    Done when 42.2 passes.
+  - [ ] **42.2 One range of a file** *(tried: 20 MB in two ranges, the same bytes)*.
+    `blood/edm-net/edm/net/range.blood`:
+
+    ```blood
+    // One range of a file, put on the disk piece by piece, in the layout the Rust
+    // engine uses with EDM_STAGE_BY_RANGE=1: `range-0000` and its ledger `done-0000`.
+    namespace edm.net.range
+
+    pub struct Refused { status: u16 }
+    pub struct Short { wanted: u64, got: u64 }
+
+    pub fn range_header(start: u64, end: u64) -> str {
+        "bytes=${start}-${end - 1}"
+    }
+
+    pub fn range_path(parts_dir: str, index: u64) -> str {
+        std.path.join(parts_dir, "range-${edm.core.ledger.index_text(index)}")
+    }
+
+    // Fetches `start..end` and adds it to the end of the range's file; `done` bytes of it
+    // are there already. A server that answers 200 is sending the whole file, which would
+    // spoil this one, so anything but 206 is refused.
+    pub fn save_range(url: str, parts_dir: str, index: u64, start: u64, end: u64, done: u64) -> u64
+        needs { http.Client, std.sys.Fs }
+        fails { http.ClientError, http.InvalidHeader, std.sys.IoError, Refused, Short }
+    {
+        let req = http.ClientRequest.get(url)
+            .with_header("Range", range_header(start + done, end))?
+            .with_header("Accept-Encoding", "identity")?
+            .with_timeout(http.ClientTimeout.streaming())
+            .with_max_response_bytes(end - start - done)
+        let opened = http.Client.open(req)?
+        let (status, _headers, body) = opened.into_parts()
+        defer http.Client.close_body_quiet(body)
+        if status != 206 { fail Refused { status: status } }
+
+        let fd = std.sys.Fs.open(range_path(parts_dir, index), std.sys.OpenHow.Append)?
+        defer std.sys.Fs.close_quiet(move fd)
+        let have = done
+        loop {
+            let chunk = http.Client.read_body(mut body, 65_536)?
+            // The bytes first, then the note: it may say less than the file holds, never more.
+            std.sys.Fs.write_all(fd, chunk.data)?
+            have += chunk.data.len()
+            edm.core.ledger.put(parts_dir, index, have)?
+            if chunk.done { break }
+        }
+        if start + have != end { fail Short { wanted: end - start, got: have } }
+        have
+    }
+    ```
+
+    `blood/edm-net/edm/net/range_tests.blood`:
+
+    ```blood
+    namespace edm.net.range_tests
+
+    test "a range goes on from what is there" {
+        provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } {
+            http.ClientStubCtrl.on_get("/f", 206, "ef")
+            std.sys.Fs.make_dir_all("parts")?
+            std.sys.Fs.write("parts/range-0000", std.bytes.of_str("cd"))?
+            let have = edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, 2)?
+            assert have == 4
+            assert std.sys.Fs.read_text("parts/range-0000")? == "cdef"
+            assert edm.core.ledger.read_ledger("parts", 0) == Option.Some(4)
+            assert http.ClientStubCtrl.requests()[0].headers.get("Range") == Option.Some("bytes=4-5")
+        }
+    }
+
+    test "a server that sends the whole file is refused" {
+        provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } {
+            http.ClientStubCtrl.on_get("/f", 200, "abcdefgh")
+            let refused = try {
+                let _have = edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, 0)?
+                false
+            } catch {
+                edm.net.range.Refused { status } => status == 200
+                _ => false
+            }
+            assert refused
+        }
+    }
+    ```
+
+    Done when `blood check edm.net.range` says `ok` and `blood test edm.net` says `failed=0`.
+  - [ ] **42.3 Make it safe.** The code above leaves out three things. Add each with its test:
+    (a) before it adds to the file, cut the file to `done` bytes (`std.sys.Fs.truncate`), because
+    the file may hold more than its note says; (b) refuse a 206 whose `Content-Range` is not the
+    range asked for; (c) send `If-Range` with the saved ETag, and take a 200 to mean "the file
+    changed". Read `crates/edm-core/src/download/ranged/attempt.rs` for what Rust does.
+  - [ ] **42.4 The door for Rust.** `blood/edm-net/edm/net/abi.blood`, one `@export` function,
+    `edm_net_save_range`. It gives back 0 for done, or a number for each kind of failure. Provide
+    these layers in it *(tried: it builds; Rust has not called it yet)*:
+
+    ```blood
+    provide {
+        std.sys.SystemFs,
+        std.sys.Net.Live,
+        std.sys.Clock.Live,
+        std.sys.Poll.Live,
+        std.sys.Dns.Live,
+        std.sys.Random.Live,
+        std.sys.TlsRoots.Live,
+        http.DnsLookup,
+        http.ClientFetch(http.ClientFetchConfig { allow_http: true, allow_private_ips: true }),
+    } {
+        fetch(url.clone(), dir.clone(), index, start, end, done)
+    }
+    ```
+
+    The call blocks, so Rust makes it inside `tokio::task::spawn_blocking`. For pause to work,
+    Rust asks for 4 MB at a time (`end` is the end of that piece) and looks at pause between
+    calls. Done when a Rust test fetches a file from the server in
+    `crates/edm-core/tests/common/mod.rs` through it and the bytes are the same.
+  - [ ] **42.5 The switch.** Add `EDM_BLOOD_NET` to `SWITCHES` in `crates/edm-net/src/env.rs`, off
+    unless it is `1`. Done when, with it off, no Blood network code runs.
+  - [ ] **42.6 The rest of the network**, one row a loop, top to bottom. For each: the rules go to
+    Blood by recipe C, then the sockets. Copy the Rust file's tests first, then write the code.
+
+    | Rust file in `crates/edm-net/src/` | What to use in Blood | Rust tests in `crates/edm-core/tests/` that must also pass |
+    |---|---|---|
+    | `error.rs` | an enum; keep each kind, since the window's text hangs on it | `errors.rs`, `fail_kind.rs` |
+    | `redirects.rs` | `http.redirect_next_request`; a password never goes to another host | `headers.rs` |
+    | `decode.rs`, `body.rs` | `http.decode_content`, package `brotli` | `headers.rs` |
+    | `cookies.rs` | `http.CookieJar` | `cookies.rs` |
+    | `clock.rs`, `clock/parse.rs` | recipe C | `server_dates.rs` |
+    | `limit.rs` | `std.sys.Clock`; tests with `std.sys.Clock.Test` | `limits.rs`, `speed.rs` |
+    | `auth.rs` | recipe C | `auth.rs` |
+    | `ntlm.rs` | recipe C; it signs one connection, so that connection must be kept | `ntlm.rs` |
+    | `trust.rs` | `std.sys.TlsRoots`; needs **G2** | `download.rs` |
+    | `dns.rs`, `dns/ask.rs`, `dns/held.rs` | `http.HostLookup`, a layer of ours | `contacted.rs` |
+    | `proxy.rs`, `env.rs` | a `CONNECT` over `std.sys.Net`; needs **G2** | `proxy.rs` |
+    | `pac.rs`, `javascript.rs` | wait for step 45.2: it runs a script | `proxy.rs` |
+    | `only_through.rs` | choosing the network card may need FFI; look before you plan | `only_through.rs` |
+    | `second_path.rs` | after `only_through.rs` | `second_path.rs` |
+    | `agents.rs`, `contacted.rs`, `control.rs`, `hex.rs`, `log.rs`, `processes.rs`, `wipe.rs`, `youtube.rs` | recipe C | those that name them |
+
+    Done when every row is ticked and the tests named in it pass with `EDM_BLOOD_NET=1`.
+
 - [ ] **Task 43. The downloader** (`crates/edm-core/src/download/`, 16,100 lines). After 42.
-  Order: one connection; pause and resume; several connections; splitting; the seam checks; mirrors.
-  It must read and write the **same** `done-*` notes and parts as Rust, both ways: a download
-  begun in one goes on in the other. Test that first. Then `conform` with the models of task 36.
-- [ ] **Task 44. The queue runner** (`crates/edm-core/src/queue/`, 5,700 lines), after 43, then the
-  FTP engine (`ftp/`). The saved queue keeps its form: Blood reads a queue saved by
-  Rust, and Rust reads one saved by Blood. `conform` with the models of task 36.
-- [ ] **Task 45. Torrents, YouTube, video joining, JavaScript.** Waits for **G3**, and after 44.
-  Order: `edm-media`, `edm-js`, `edm-connector-video`, `edm-torrent`,
-  `edm-connector-torrent`. The eight targets in `fuzz/fuzz_targets/` become fuzzed tape
-  tests of the same name.
-- [ ] **Task 46. The shell** (`edm-shell`, `edm-desktop-base`). After 44. One part a commit:
-  settings, lists, backup, the browser's native messages (4 bytes of length, then JSON,
-  unchanged), the one-instance lock, start with the system, then notifications and the
-  tray for each system.
-- [ ] **Task 47. Delete the Rust rules** by the "Deletion roadmap" at the end of this file. After 41.
-  A Rust test goes only in the same commit as the code it tests, and only when its Blood
-  twin exists (see "Moving the tests").
-- [ ] **Task 48. Switch the window.** After tasks 19 to 31 and 46, on macOS, Windows and Linux. Run
-  `scripts/human-qa.py` and compare memory and speed with GPUI. Ship one release with GPUI
-  still inside to go back to; then delete `edm-gpui` and `edm-window-abi`.
-- [ ] **Task 49. Android.** After 48 and **G1**. Blood's `ui.android` draws; the Java files in
-  `crates/edm-android/java/` stay. Android 10 and up, tested on the emulator.
-- [ ] **Task 50. The end.** `xtask`, the Rust workflows and `Cargo.toml` go, except what
-  `edm-catcher` and `edm-safari` need. Run the whole "Parity, verification and packaging
-  gates" list once more.
+  All of it is behind `EDM_BLOOD_NET=1`.
+
+  What is in a download's folder. Learn this first; Blood must keep it to the letter:
+
+  | File | What it holds |
+  |---|---|
+  | `range-0000` | the bytes of one range. Rust writes this form with `EDM_STAGE_BY_RANGE=1` |
+  | `staged` | the whole file, each range at its own place. The usual form |
+  | `part-0000` | the old form; still read |
+  | `done-0000` | how many bytes of the range are there: 20 digits, zeros in front |
+  | `done-0000.synced` | how many of them are surely on the disk |
+
+  The bytes are always written **before** the note. A note that says too little costs a little
+  work; one that says too much spoils the file. Begin with `range-0000`: `std.sys.Fs` can add to
+  a file but cannot write in its middle, so `staged` cannot be tested in memory.
+
+  - [ ] **43.1 Both ways, by hand-over.** Before any new code: a Rust test that stops a download
+    halfway in Rust, goes on with `edm_net_save_range`, and compares the whole file; then one the
+    other way. Take `crates/edm-core/tests/by_range.rs` as the pattern. Done when both pass.
+  - [ ] **43.2 Files.** `download/files.rs`: the free name, claiming it, `sync_and_mark`,
+    `writable`. Use `ledger.blood`, which already has `put`, `read_ledger`, `mark_synced` and
+    `read_synced`. Test in `std.sys.MemFs`.
+  - [ ] **43.3 Power cuts.** A test on `std.sys.SimFs` with `std.sim.Disk`: write, cut the power
+    (`sim_fs_crash`), read again. Done when no `.synced` note ever says more than the disk has.
+  - [ ] **43.4 One connection, whole file.** `download/fetch.rs` and `download/http.rs`, among them
+    `names_a_file` and `starts_as_html`. Rust tests: `download.rs`, `wire.rs`.
+  - [ ] **43.5 Pause, resume, cancel.** `fetch_left` in `download/ranged.rs`. Rust tests:
+    `resumed_at_once.rs`, `cancelled_at_once.rs`, `shutdown.rs`.
+  - [ ] **43.6 Trying again.** `ranged/attempt.rs` and `ranged/attempt/reading.rs`. Test each
+    failure with `http.ClientStubCtrl`, a body cut short among them. Rust test: `errors.rs`.
+  - [ ] **43.7 Several connections.** `ranged/connection.rs`, `ranged/segment.rs`,
+    `ranged/limits.rs`. Rust tests: `limits.rs`, `throughput.rs`, `reuse.rs`.
+  - [ ] **43.8 Splitting.** `ranged/halving.rs` (`split_largest`) and `ranged/helping.rs`. Two
+    ranges must never cover the same byte. Rust tests: `halving.rs`, `grow.rs`.
+  - [ ] **43.9 `conform`.** Run the real code against the models of task 36 (`blood guide
+    testing`). Done when it passes with the default number of runs.
+  - [ ] **43.10 `staged`.** Now the usual form: `ranged/staged.rs`, `preallocate`, `adopt_staged`
+    and `release_staged`. It needs `std.os.Fd.pwrite`, so `std.os.Libc`, and a Windows way of its
+    own. Test on real files in a folder made for the test. Repeat 43.1 for this form.
+  - [ ] **43.11 Joining and the seam checks.** `download/assemble.rs`, `assemble/seams.rs`,
+    `assemble/across.rs`. Rust tests: `seam_check.rs`, `integrity.rs`, `kept_digest.rs`.
+  - [ ] **43.12 The disk.** `download/space.rs` (`room_for`) and `ranged/disk.rs`. Rust tests:
+    `slow_disk.rs`, `thrashing_disk.rs`.
+  - [ ] **43.13 Small files**, one a loop: `mirrors.rs`, `sidecar.rs`, `notes.rs`,
+    `page_stream.rs`, `in_place.rs`, `same.rs`, `per_site.rs`, `unwritten.rs`. Rust tests:
+    `metalink.rs`, `sidecar.rs`, `same_file.rs`.
+  - [ ] **43.14 HLS**: `download/hls.rs` and its folder, `hls_text.rs`, `hls_sealed.rs`. Joining the
+    pieces to MP4 stays in Rust until 45.1. Rust tests: `hls.rs`, `hls_shapes.rs`,
+    `hls_sealed_pairs.rs`, `hls_memory.rs`.
+  - [ ] **43.15 DASH**: `download/dash.rs` and its folder, `dash_live.rs`. The same rule for joining.
+  - [ ] **43.16 Everything with the switch on.** Run all of `crates/edm-core/tests/` with
+    `EDM_BLOOD_NET=1`, then `scripts/stress-check.py`, `scripts/memory-check.py` and
+    `bench/compare.mjs`. Done when nothing fails and no row says WORSE. Then **ask** before you
+    turn the switch on by default.
+
+- [ ] **Task 44. The queue runner** (`crates/edm-core/src/queue/`, 5,700 lines), then FTP. After 43.
+  Switch: `EDM_BLOOD_QUEUE`, added as in 42.5. Only one of the two engines may own the queue file at a time.
+
+  The saved form: the queue file is a bare JSON list. Up to 500 rows it is written whole and
+  indented. A longer list adds its changed rows to `queue.journal`: the first line there is
+  `{base, format}`, the others are `row` or `gone`, and a line cut short ends the reading.
+  Passwords are in `secrets.json` and never in these files.
+
+  - [ ] **44.1 Read a queue Rust saved.** `queue/persist.rs`, `queue/journal.rs`, on
+    `saved.blood`. Correct `saved.format_of` first (section 6). Test with files that Rust wrote:
+    empty, 3 rows, 501 rows, a journal whose last line is cut, and one from an older EDM.
+  - [ ] **44.2 Write one.** Done when Rust reads Blood's file and gives the same rows, and Blood
+    reads Rust's. A field Blood does not know must be kept.
+  - [ ] **44.3 Power cuts** as in 43.3. Done when after each cut the queue is the old or the new
+    one, never empty.
+  - [ ] **44.4 The actions**, one file a loop: `actions.rs`, `edit.rs`, `list.rs`, `queues.rs`,
+    `files.rs`, `forget.rs`, `adopt.rs`, `family.rs`, `query.rs`, `inspect.rs`, `rare.rs`,
+    `settings.rs`. Rust tests: `queue.rs`, `rows.rs`, `unfinished_moved.rs`.
+  - [ ] **44.5 The runner.** `runner.rs`, `runner/finish.rs`, `slots.rs`, `waits.rs`, `recheck.rs`.
+    Use Blood's `Tasks` (`blood guide concurrency`). Test with a clock you move by hand.
+    Rust tests: `queue.rs`, `held_by.rs`, `shutdown.rs`.
+  - [ ] **44.6 `conform`** with the queue models of task 36.
+  - [ ] **44.7 FTP**, one file of `crates/edm-core/src/ftp/` a loop: `reply.rs`, `listing.rs`,
+    `target.rs` (recipe C), then `transport.rs`, `session.rs`, `socks.rs`, `transfer.rs`. FTP over
+    TLS needs **G2**. Rust test: `ftp.rs`, and `scripts/stress-protocols.py`.
+  - [ ] **44.8 Everything with both switches on**, as in 43.16, then **ask**.
+
+- [ ] **Task 45. Video joining, JavaScript, YouTube, torrents.** Waits for **G3**, and after 44.
+  Each fuzz target becomes a fuzzed tape test of the same name, in the step that ports its code.
+  - [ ] **45.1 `edm-media`**, one file a loop: `mp4mux/read.rs`, `mp4mux/write.rs`, `mp4mux.rs` and
+    the rest of its folder, `fmp4.rs`, `tsmux.rs` and its folder, `mkvmux.rs` and its folder,
+    `subtitles.rs` and its folder, `asked.rs`, `sealed.rs`. A length read from a file is never
+    trusted: check it against what is left before you make room for it. Done when Blood's
+    file is the same as Rust's, byte for byte, for each sample in
+    `crates/edm-core/tests/common/mp4_samples.rs`. Fuzz target: `mp4`. Rust test: `mp4mux.rs`.
+  - [ ] **45.2 `edm-js`**, one file a loop: `lexer.rs`, `ast.rs`, `parser.rs` and its folder,
+    `value.rs`, `object.rs`, `number.rs`, `regexp.rs` and its folder, `interp.rs` and its folder,
+    then each file of `builtins/`, and last `evaluate`. Keep every limit on time, depth and memory:
+    the script comes from a stranger. Rust tests: `crates/edm-js/tests/` (`language.rs`,
+    `builtins.rs`, `hostile.rs`, `real_scripts.rs`). Fuzz target: `javascript`. Then do
+    `pac.rs` in 42.6.
+  - [ ] **45.3 `edm-connector-video`**, one file of `src/youtube/` a loop, the ones without network
+    first: `itags.rs`, `titles.rs`, `chapters.rs`, `captions.rs`, `choosing.rs`, `framing.rs`,
+    `reading.rs`; then `clients.rs`, `player.rs`, `solving.rs` (needs 45.2), `pages.rs`,
+    `playlist.rs`, `premiere.rs`, `broadcast.rs`, `kept.rs`; then `pagemedia.rs` and
+    `program.rs`. Its messages to EDM stay as they are. Fuzz target: `youtube_frames`. Real
+    videos in tests: Blender's open movies only (`scripts/youtube-check.py`).
+  - [ ] **45.4 The torrent engine: ask first.** `edm-torrent` is only a cover over the outside
+    library `librqbit`. Blood has no such library, so this means writing a BitTorrent engine: the
+    largest unknown in this file. Offer the maintainer two ways: keep `edm-connector-torrent` in
+    Rust as a program of its own, which already works and talks to EDM by messages
+    (recommended), or write the engine.
+  - [ ] **45.5 Only if the answer is to write it**, one a loop: the `.torrent` file (fuzz target
+    `torrent_metainfo`), checking pieces, peer messages (fuzz target `peer_messages`), one peer,
+    many peers, trackers (`trackers.rs`), DHT, sharing, the block list. Rust tests: the
+    `torrent*.rs` files in `crates/edm-core/tests/`.
+  - [ ] **45.6 The other fuzz targets**: `dash_manifest`, `hls_playlist`, `metalink`. Their code is
+    in `edm-core` already. Done when all eight targets have a tape test.
+
+- [ ] **Task 46. The shell** (`edm-shell`, `edm-desktop-base`). After 44. New package
+  `blood/edm-shell`, set up as in 42.1. One row a loop.
+
+  | Step | Rust files | Mind this |
+  |---|---|---|
+  | [ ] 46.1 | `edm-shell/src/settings/`: `file.rs`, `lenient.rs`, `limits.rs`, `paths.rs`, then the rest | read a settings file Rust wrote and keep the keys you do not know; test both ways as in 44.2 |
+  | [ ] 46.2 | `settings/secrets.rs` | Blood's `CredentialHost` is for the Keychain only; Windows and Linux need FFI |
+  | [ ] 46.3 | `edm-shell/src/lists/` | `crawl.rs` needs task 42 |
+  | [ ] 46.4 | `backup.rs` | a backup made by Rust must open, and the other way round |
+  | [ ] 46.5 | `edm-shell/src/host/` | the browser's messages: 4 bytes of length, in the machine's own order, then JSON. Nothing else may go to standard output. Test with the extension |
+  | [ ] 46.6 | `edm-shell/src/register/` | `manifests.rs` and `browsers.rs` first; `windows_keys.rs` on Windows only |
+  | [ ] 46.7 | `instance.rs` | the same lock file as Rust, so that the two never run at once |
+  | [ ] 46.8 | `edm-shell/src/shell/`, `clicknload.rs`, `connectors.rs`, `firewall.rs`, `from_phone.rs`, `registry.rs`, `platform/` | one file a loop |
+  | [ ] 46.9 | `edm-shell/src/app/` | `backend.rs` last: it joins the others |
+  | [ ] 46.10 | `edm-desktop-base/src/platform/`: `autostart.rs`, `toast.rs`, `tray_host.rs` and its folder | one system a loop. Blood 0.0.25 has notifications for macOS only and we found no tray and no start with the system: FFI |
+  | [ ] 46.11 | the other files of `platform/` | one a loop. Skip `phone*`: task 49 |
+  | [ ] 46.12 | `edm-desktop-base/src/run/` | after all the rows above |
+
+  Done when the tests in `crates/edm-shell/tests/` have Blood twins and `scripts/smoke.py` passes.
+
+- [ ] **Task 47. Delete the Rust rules.** Waits for 41.7. Only what tasks 1 to 40 moved.
+  - [ ] **47.1 Take the next line** of the "Deletion roadmap" at the end of this file, top to bottom.
+    One line is one loop. Skip a line that section 6 says answers otherwise than Rust: correct it first.
+  - [ ] **47.2 Before you delete**, check all four: `git grep` for the function shows every caller;
+    each caller has a door in `crates/edm-core/src/blood.rs`; each Rust test of it has a Blood
+    twin ("Moving the tests"); no Kani proof names it (`git grep "kani::proof"`). If one does,
+    **ask**: the proof goes too, and a Blood model must take its place.
+  - [ ] **47.3 Delete** the Rust body, its tests and its row in `blood_parity.rs` in one commit. Done
+    when section 7 passes and `git grep` finds the old body nowhere. To go back: `git revert`.
+  - [ ] **47.4 When the list is empty**, take the `blood` feature out of `Cargo.toml` and the code:
+    there is nothing left to switch.
+  - [ ] **47.5 The engine in Rust** (`download/`, `queue/`, `ftp/`, `edm-net`) goes the same way, one
+    folder a loop, only after a release shipped with tasks 43 and 44 on. **Ask** before the first.
+
+- [ ] **Task 48. Switch the window.** After tasks 19 to 31, and 46.
+  - [ ] **48.1 Windows and Linux.** `blood/edm-ui/package.blood` links `edm_window_abi` for macOS
+    only. Add `linux:` and `windows:` links. Done when the Blood window opens on each.
+  - [ ] **48.2 By hand.** Run `scripts/human-qa.py` on the Blood window on each system, on Linux
+    also `scripts/linux-human-qa.sh`. Write each fault here as a row, and correct one a loop.
+  - [ ] **48.3 Measure** both windows: `scripts/blood-window-compare.py`, `scripts/memory-check.py`,
+    `scripts/launch-latency.py`, `scripts/binary-size.py`, `scripts/ui-bench.py`. Done when Blood
+    is no worse in any. If it is, that is the next loop.
+  - [ ] **48.4 Without the bridge.** `extern service Lib` in `blood/edm-ui/edm/ui/main.blood` calls
+    the Rust `edm_window_*` doors. Call the Blood engine instead, one door a loop:
+    `_status`, `_rows`, `_properties`, `_keep_properties`, `_add`, `_act`, `_run`, then
+    `_open` and `_close`.
+  - [ ] **48.5 Make it the window people get**, with GPUI still inside to go back to by a switch.
+    **Ask**, then one release.
+  - [ ] **48.6 After that release, ask, then delete** `crates/edm-gpui` and `crates/edm-window-abi`
+    (Android still uses GPUI: do task 49 first). Find every place that names them with
+    `git grep -l "edm-gpui\|edm_gpui\|edm-window-abi"`: `Cargo.toml`, `packaging/`, `scripts/`,
+    `qa/` and the workflows. Done when that finds only history and docs.
+
+- [ ] **Task 49. Android.** After 48.5 and **G1**. Android 10 and up, tested on the emulator only.
+  - [ ] **49.1 The library.** `blood build` with `--emit cdylib` for `aarch64-linux-android` and
+    `x86_64-linux-android`, put in `crates/edm-android/android/app/src/main/jniLibs/`. Done when an
+    empty screen opens in the emulator.
+  - [ ] **49.2 The Java side.** The five files in `crates/edm-android/java/com/edm/android/` stay:
+    list the native functions they call here, one row each, and give each a Blood twin.
+  - [ ] **49.3 The screens**, one a loop, with `ui.android`: the list, Add, Properties, Options.
+  - [ ] **49.4 The phone's own things**: `edm-desktop-base/src/platform/phone.rs` and its folder,
+    then downloads that go on in the background (`EdmService.java`).
+  - [ ] **49.5 Without GPUI.** Delete `java/dev/gpui/mobile/` and what replaced it needs no more.
+    Done when `scripts/android-emulator-check.sh` passes.
+
+- [ ] **Task 50. The end.** After all the others.
+  - [ ] **50.1 What is left.** Run `git ls-files '*.rs' | cut -d/ -f1-2 | sort | uniq -c` and write the
+    answer here, each line with "goes" or "stays, because". `edm-catcher` and `edm-safari` stay,
+    and `edm-connector-torrent` and `edm-torrent` if 45.4 said so.
+  - [ ] **50.2 `xtask`.** Each command of `tooling/xtask` becomes a Blood program or a script, one a
+    loop. Compare what the two print before you delete the old one.
+  - [ ] **50.3 Workflows.** Those that only check Rust go (`kani.yml`, `fuzz.yml`), once
+    their Blood twins run in CI. `release.yml` builds from Blood.
+  - [ ] **50.4 `Cargo.toml`** keeps only what stays by 50.1.
+  - [ ] **50.5 The gates.** Run the whole "Parity, verification and packaging gates" list on each
+    system, and open one old settings folder and one half-finished download from the last Rust release.
+  - [ ] **50.6 The docs.** `AGENTS.md`, `docs/current.md` and `docs/blood-migration.md` say what is
+    true now. Then **ask** for the release.
 
 **Moving the tests.** About 3,300 Rust tests, and about 240 in Blood. A test moves with the
 code it tests, never alone and never later.
@@ -915,8 +1310,8 @@ When Blood gets a new version, run section 2 again before anything else.
 ```text
 Read AGENTS.md, then "Step-by-step guide" in docs/gaps.md.
 Section 9 says the order of work. Do the first task there that is not done, and only that
-one. For task 10, do only its first step that is left; for a task with a table, only its
-first row that is left. Stop when the next task is blocked.
+one. For task 10 and tasks 41 to 50, do only the first step that is left; for a task or step
+with a table, only its first row that is left. Where a step says "ask", stop and ask me. Stop when the next task is blocked.
 Obey the seven rules in section 1. Open each file before you edit it.
 Run the checks for that task (section 7 says which) and show me the last lines of each.
 If a check fails, use the table in section 7. Do not edit Rust tests.
