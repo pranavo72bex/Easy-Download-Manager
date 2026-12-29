@@ -760,3 +760,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29: ported check and redact_for_log from `crates/edm-connector/src/settings.rs` into `blood/edm-core/files/settings.blood` with tests; `blood check`/`lint`/`test` pass.
 
 - 2026-12-29: ported varint and put_varint from `crates/edm-connector/src/wire.rs` into `blood/edm-core/files/wire.blood` with tests; `blood check`/`lint`/`test` pass.
+
+- 2026-12-29: ported protocol constants from `crates/edm-connector/src/rpc.rs` into `blood/edm-core/files/rpc.blood` with tests; `blood check`/`lint`/`test` pass.

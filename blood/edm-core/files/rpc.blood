@@ -1,0 +1,27 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The connector protocol's constants.
+//! Pure rules ported from `crates/edm-connector/src/rpc.rs`.
+
+namespace edm.core.rpc
+
+/// The version of these messages.
+pub const PROTOCOL: u32 = 1
+
+/// The longest line either side takes.
+pub const LONGEST: u64 = 8 * 1024 * 1024
+
+/// It failed.
+pub const FAILED: i64 = -32000
+
+/// The link is not one of this connector's.
+pub const NOT_MINE: i64 = -32001
+
+/// It may work later.
+pub const TRY_LATER: i64 = -32002
+
+/// A person has to set the connector up first.
+pub const NEEDS_SETTING_UP: i64 = -32003
