@@ -736,3 +736,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29, Blood migration (task 34): added "any text at all is handled" tape test to `queue/queue_prop_tests.blood` (web_scheme, shown_url). blood check ok, blood test failed=0, blood lint 0 errors (pre-existing large_copy_struct advice). Blood only; no Rust change.
 
 - 2026-12-29: completed Task 28: made Speed limiter settings menu item choosable and wired to open a Limiter sheet in `blood/edm-ui` (added `Sheet.Limiter` variant, `limiter_sheet`, wired `can_choose` and `choose` for `.Speed` pick item 5). Checked: `blood check` (ok), `blood test` (409 passed, 0 failed).
+
+- 2026-12-29: ported `percent_decoded` and `html_unescaped` from `crates/edm-protocol/src/text.rs` into `blood/edm-core/net/text.blood` with tests; `blood check`/`lint`/`test` pass.
