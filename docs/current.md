@@ -628,6 +628,12 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 7: `files/manifest.blood`): added
+  `files/manifest_prop_tests.blood`: a path whose any segment is `.` or `..`
+  is never `is_inside`, for 400 random byte paths, porting `verify_is_inside`
+  from `crates/edm-connector/src/manifest.rs`. A lax final check made the
+  deterministic test fail and the revert passes. `blood test` 281 passed,
+  `blood check` ok, `blood lint` 0 findings. Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34, row 6: `text/hex.blood`): added
   `text/hex_prop_tests.blood`: `decode(encode(bytes))` is `bytes` for 400
   random byte strings, porting the table's round-trip rule (written as a new
