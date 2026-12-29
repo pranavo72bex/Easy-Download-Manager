@@ -539,7 +539,6 @@ input it allows. So a Blood property test does **not** replace a Kani proof: kee
 
   | Blood rule | What must always be true | Rust test to copy the idea from |
   | --- | --- | --- |
-  | `transfer/retry.blood` | the wait is never longer than the longest one allowed | `a_retry_after_of_anything_is_read_or_ignored_and_never_waits_long` in `crates/edm-core/tests/fuzz.rs` |
   | `files/checksum.blood` | any text is a digest or refused | `a_digest_of_anything_is_read_or_refused`, same file |
   | `net/metalink.blood` | any text is read or refused; a local name never has a folder in it | `a_metalink_of_anything_is_read_or_refused`, same file |
   | `stream/stream.blood` | any playlist line is read or refused | `a_playlist_of_anything_is_read_or_refused`, same file |

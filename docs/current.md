@@ -628,3 +628,11 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 1: `transfer/retry.blood`): added
+  `transfer/retry_prop_tests.blood` with two `verify.property` tests:
+  no wait exceeds `RETRY_AFTER_MOST_MS` (60_000 ms) for any attempt and any
+  server `Retry-After`, and `backoff(attempt, None)` stays under 30_400 ms,
+  porting the invariant of `a_retry_after_of_anything_is_read_or_ignored_and_never_waits_long`
+  from `crates/edm-core/tests/fuzz.rs`. A broken cap falsified the first
+  property at trial 5 and the revert passes. `blood test` 270 passed,
+  `blood check` ok, `blood lint` 0 findings. Blood only; no Rust change.
