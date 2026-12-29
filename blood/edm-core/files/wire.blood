@@ -1,0 +1,35 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Protocol Buffers' wire format: varints.
+//! Pure rules ported from `crates/edm-connector/src/wire.rs`.
+
+namespace edm.core.wire
+
+/// The varint at the start of `data`: its value and how many bytes it took.
+pub fn varint(data: Vec<u8>) -> Option<(u64, u64)> {
+    let value = 0u64
+    for i in 0..10 {
+        if i >= data.len() { return Option.None }
+        let byte = data[i].to_u64()
+        value = value | (byte & 0x7f) << (7 * i)
+        if byte & 0x80 == 0 {
+            return Option.Some((value, i + 1))
+        }
+    }
+    Option.None
+}
+
+/// `value` written as a varint at the end of `into`.
+pub fn put_varint(into: Vec<u8>, value: u64) -> Vec<u8> {
+    let out = into.clone()
+    let v = value
+    while v >= 0x80 {
+        out.push(((v & 0x7f).to_u8()) | 0x80)
+        v = v >> 7
+    }
+    out.push(v.to_u8())
+    out
+}
