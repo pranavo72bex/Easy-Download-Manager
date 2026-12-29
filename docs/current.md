@@ -628,6 +628,13 @@ files. It does not:
   break falsified the timestamp property at trial 1) and pass again when
   reverted. `blood test` 268 passed, `blood check` ok, `blood lint` 0
   findings. Blood only; no Rust change.
+- 2026-12-29, Blood migration (task 34, row 8: `queue/quota.blood`): added
+  `queue/quota_prop_tests.blood`: rolling a meter either leaves it unchanged or
+  resets it (`began_ms` none, `used` 0) at period end — porting `verify_meter_roll`
+  from `crates/edm-core/src/quota.rs`. A wrong deterministic timing (roll exactly
+  at period end counts as over) was fixed, a broken roll falsified the property
+  at trial 251, and both reverts pass. `blood test` 283 passed, `blood check`
+  ok, `blood lint` 0 findings. Blood only; no Rust change.
 - 2026-12-29, Blood migration (task 34, row 7: `files/manifest.blood`): added
   `files/manifest_prop_tests.blood`: a path whose any segment is `.` or `..`
   is never `is_inside`, for 400 random byte paths, porting `verify_is_inside`
