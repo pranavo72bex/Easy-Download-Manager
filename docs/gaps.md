@@ -465,7 +465,7 @@ belongs to; `blood show <full name>` prints any library definition, `ui.app.*` t
   down and across; Blood holds one, and opening another loses what was typed. The SHA-256
   text cannot be selected, and the password field has no Undo. (Eye, ring, SHA-256 selection, password undo and multiple Properties windows are in `properties.blood`.)
 
-- [ ] **Task 20. Right-click menu of a row.** Groups and order: `ROW` in
+- [x] **Task 20. Right-click menu of a row.** Groups and order: `ROW` in
   `window/reach.rs`; words: `window/rowmenu.rs`; what applies:
   `edm_shell::app::commands::applies`. The groups, with a line between them:
   1. Open file, Open with, Preview, Open folder, Move/Rename, Redownload

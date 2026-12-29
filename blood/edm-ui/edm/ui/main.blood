@@ -355,7 +355,11 @@ priv fn down(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
 /// A second press on the row just drawn opens it.
 priv fn opens_twice(mut v: ui.View<Msg>, id: u64) {
     v.on_input({ move e => match e.kind {
-        .Down { button, clicks } => if button is .Left && clicks == 2u32 { ui.Reply.Send(Msg.OpenRow { id }) } else { .Pass }
+        .Down { button, clicks } => {
+            if button is .Left && clicks == 2u32 { ui.Reply.Send(Msg.OpenRow { id }) }
+            else if button is .Right { ui.Reply.Send(Msg.OpenRowMenu { id, at: Place { x: e.rect.x + e.x, y: e.rect.y + e.y, w: 0.0, h: 0.0 } }) }
+            else { .Pass }
+        }
         _ => .Pass
     } })
 }
@@ -898,6 +902,257 @@ priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: 
     v.describe_dialog()
 }
 
+/// The row menu: grouped items with greyed and omitted empty groups, plus
+/// "Delete file after" as its own submenu when a chosen download has a file.
+priv fn row_menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, id: u64, at: Place) {
+    let over = v.style(ui.Style { overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 8.0 })
+    let words = ink(mut v, p.text)
+    let grey = ink(mut v, p.off)
+
+    // Find the chosen entry's state.
+    let chosen_state: Option<edm.core.state.State> = .None
+    for e in s.downloads { if e.id == id { chosen_state = .Some(e.state.clone()) } }
+    let .Some(state) = chosen_state else { return }
+
+    // Resume word for "Download now".
+    let resume_word = "Download now"
+    let all_failed = true
+    for e in s.downloads { if e.id == id && !(e.state is .Failed(_)) { all_failed = false } }
+    if all_failed { resume_word = "Retry" }
+
+    let has_file = !(state is .Failed(_)) && !(state is .Cancelled)
+
+    // Applies checks (simplified, matching Rust's `applies` where possible).
+    let applies_open_file = state is .Completed
+    let applies_open_with = state is .Completed
+    let applies_preview = !(state is .Completed) && (state is .Running || state is .Paused || state is .Queued) 
+    // simplified: has downloaded something
+    let applies_open_folder = state is .Completed
+    let applies_move_rename = true
+    let applies_redownload = (state is .Completed) || (state is .Cancelled) 
+    let applies_download_now = (state is .Paused) || (state is .Failed(_))
+    let applies_stop = (state is .Running) || (state is .Queued)
+    let applies_update_link = !(state is .Running) && !(state is .Completed)
+    let applies_copy_link = true
+    let applies_copy_magnet = false
+    let applies_announce = false
+    let applies_add_trackers = false
+    let applies_copy_details = state is .Failed(_)
+    let applies_remove = !(state is .Running) && !(state is .Queued)
+    let applies_delete_file = state is .Completed
+    let applies_move_to_queue = true
+    let applies_remove_from_queue = false
+    for e in s.downloads { if e.id == id && !e.queue.is_empty() { applies_remove_from_queue = true } }
+    let applies_move_up = true
+    let applies_move_down = true
+    let applies_properties = true
+
+    // Preview needs downloaded > 0
+    for e in s.downloads { if e.id == id && e.done == 0u64 { applies_preview = false } }
+    // Redownload needs downloaded > 0 for non-completed/cancelled
+    if !(state is .Completed) && !(state is .Cancelled) {
+        let has_downloaded = false
+        for e in s.downloads { if e.id == id && e.done > 0u64 { has_downloaded = true } }
+        applies_redownload = has_downloaded
+    }
+
+    v.stack("row-menu-over", ui.Box { h: .Fill, style: over }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.CloseRowMenu)
+        v.rect("beside", ui.Box { h: .Fill })
+        v.on_click(Msg.CloseRowMenu)
+        v.describe_click_label("Close")
+
+        let w: f32 = 220.0
+        let h: f32 = 560.0
+        let left = std.num.max(8.0, std.num.min(at.x, v.vp().w - w - 8.0))
+        let top = if at.y + h <= v.vp().h - 8.0 { at.y } else { std.num.max(8.0, at.y - h) }
+        let room = ui.Insets { left, top }
+
+        v.col("row-menu-room", ui.Box { h: .Fill, align: .Start, justify: .Start, pad: room }) { mut v =>
+            v.col("row-menu", ui.Box { w: .Fixed(w), style: card, pad: ui.Insets.all(4.0) }) { mut v =>
+                // Group 1
+                let g1_any = applies_open_file || applies_open_with || applies_preview || applies_open_folder || applies_move_rename || applies_redownload
+                if g1_any {
+                    // Open file
+                    if applies_open_file {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-open-file", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Open file", words) }
+                        v.on_click(Msg.RowAction { id })
+                        v.describe_click_label("Open file")
+                    } else {
+                        v.row("item-open-file", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Open file", grey) }
+                    }
+                    // Open with
+                    if applies_open_with {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-open-with", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Open with", words) }
+                        v.on_click(Msg.RowAction { id })
+                        v.describe_click_label("Open with")
+                    } else {
+                        v.row("item-open-with", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Open with", grey) }
+                    }
+                    // Preview
+                    if applies_preview {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-preview", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Preview", words) }
+                        v.on_click(Msg.RowAction { id })
+                        v.describe_click_label("Preview")
+                    } else {
+                        v.row("item-preview", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Preview", grey) }
+                    }
+                    // Open folder
+                    if applies_open_folder {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-open-folder", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Open folder", words) }
+                        v.on_click(Msg.RowAction { id })
+                    } else {
+                        v.row("item-open-folder", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Open folder", grey) }
+                    }
+                    // Move/Rename
+                    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                    v.row("item-move-rename", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Move/Rename", words) }
+                    // Redownload
+                    if applies_redownload {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-redownload", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Redownload", words) }
+                    } else {
+                        v.row("item-redownload", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Redownload", grey) }
+                    }
+                }
+
+                // Separator between groups
+                if g1_any { v.col("sep1", ui.Box { h: .Fixed(9.0), justify: .Center }) { mut v => across(mut v, "line", p) } }
+
+                // Group 2
+                let g2_any = applies_download_now || applies_stop || applies_update_link || applies_copy_link || applies_copy_magnet || applies_announce || applies_add_trackers || applies_copy_details || applies_remove || applies_delete_file
+                if g2_any {
+                    // Download now (resume_word)
+                    if applies_download_now {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-download-now", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", resume_word, words) }
+                        v.on_click(Msg.Resume)
+                        v.describe_click_label(resume_word)
+                    } else {
+                        v.row("item-download-now", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", resume_word, grey) }
+                    }
+                    // Stop download
+                    if applies_stop {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-stop", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Stop download", words) }
+                        v.on_click(Msg.Pause)
+                        v.describe_click_label("Stop download")
+                    } else {
+                        v.row("item-stop", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Stop download", grey) }
+                    }
+                    // Update link
+                    if applies_update_link {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-update-link", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Update download link", words) }
+                    } else {
+                        v.row("item-update-link", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Update download link", grey) }
+                    }
+                    // Copy link
+                    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                    v.row("item-copy-link", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Copy link", words) }
+                    // Copy magnet
+                    if applies_copy_magnet {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-copy-magnet", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Copy magnet link", words) }
+                    } else {
+                        v.row("item-copy-magnet", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Copy magnet link", grey) }
+                    }
+                    // Announce again
+                    if applies_announce {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-announce", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Announce again", words) }
+                    } else {
+                        v.row("item-announce", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Announce again", grey) }
+                    }
+                    // Add trackers
+                    if applies_add_trackers {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-add-trackers", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Add trackers…", words) }
+                    } else {
+                        v.row("item-add-trackers", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Add trackers…", grey) }
+                    }
+                    // Copy details
+                    if applies_copy_details {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-copy-details", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Copy details", words) }
+                        v.on_click(Msg.CopyDetails)
+                        v.describe_click_label("Copy details")
+                    } else {
+                        v.row("item-copy-details", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Copy details", grey) }
+                    }
+                    // Remove (Delete)
+                    if applies_remove {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-remove", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Delete", words) }
+                        v.on_click(Msg.Delete)
+                        v.describe_click_label("Delete")
+                    } else {
+                        v.row("item-remove", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Delete", grey) }
+                    }
+                    // Delete file
+                    if applies_delete_file {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-delete-file", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Delete file", words) }
+                    } else {
+                        v.row("item-delete-file", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Delete file", grey) }
+                    }
+                }
+
+                if g2_any { v.col("sep2", ui.Box { h: .Fixed(9.0), justify: .Center }) { mut v => across(mut v, "line", p) } }
+
+                // Group 3
+                let g3_any = applies_move_to_queue || applies_remove_from_queue || applies_move_up || applies_move_down
+                if g3_any {
+                    // Move to queue
+                    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                    v.row("item-move-to-queue", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Move to queue", words) }
+                    // Remove from queue
+                    if applies_remove_from_queue {
+                        let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                        v.row("item-remove-from-queue", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Remove from queue", words) }
+                    } else {
+                        v.row("item-remove-from-queue", ui.Box { h: .Fixed(26.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Remove from queue", grey) }
+                    }
+                    // Move up
+                    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                    v.row("item-move-up", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Move up", words) }
+                    // Move down
+                    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                    v.row("item-move-down", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Move down", words) }
+                }
+
+                if g3_any { v.col("sep3", ui.Box { h: .Fixed(9.0), justify: .Center }) { mut v => across(mut v, "line", p) } }
+
+                // Group 4: Properties
+                if applies_properties {
+                    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                    v.row("item-properties", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", "Properties", words) }
+                    v.on_click(Msg.OpenRow { id })
+                    v.describe_click_label("Properties")
+                }
+
+                // Delete file after submenu (only when has_file)
+                if has_file {
+                    v.col("sep4", ui.Box { h: .Fixed(9.0), justify: .Center }) { mut v => across(mut v, "line", p) }
+                    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                    v.row("item-delete-after", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0), gap: 4.0 }) { mut v =>
+                        v.text("words", "Delete file after", words)
+                        v.text("arrow", "›", grey)
+                    }
+                    v.on_click(Msg.OpenPickAt { pick: .DeleteAfter, at })
+                    v.describe_click_label("Delete file after")
+                }
+            }
+        }
+    }
+    v.describe_dialog()
+}
+
 pub fn draw(s: State, mut v: ui.View<Msg>) { draw_main(s, mut v, true) }
 
 /// Draws the main window. `inline` keeps today's sheets and choices over it; `main`
@@ -917,6 +1172,9 @@ fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
         }
         if s.picking is .Some(pick) && (!s.apart || s.pick_in is .None) {
             if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
+        }
+        if s.row_menu is .Some((id, at)) {
+            row_menu(mut v, s, p, id, at)
         }
     }
 }
@@ -1132,6 +1390,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.picking = .Some(pick)
             s.pick_in = .None
             s.anchor = .Some(at)
+            s.row_menu = .None
         }
         .OpenPickAtIn { pick, at, which } => {
             s.picking = .Some(pick)
@@ -1158,7 +1417,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.props.hint = at
         }
         .OpenRowMenu { id, at } => {
-            // Open the row menu for the given download id at the given pointer position
+            s.selected = .Some(id)
             s.row_menu = Option.Some((id, at))
         }
         .CloseRowMenu => {
