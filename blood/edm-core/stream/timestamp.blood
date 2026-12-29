@@ -7,9 +7,9 @@
 
 namespace edm.core.timestamp
 
-priv fn find_char(s: str, needle: u64) -> Option<u64> {
+priv fn first_mark(s: str) -> Option<u64> {
     for i in 0..s.len() {
-        if s.byte(i) == needle.to_u8() {
+        if s.byte(i) == 46 || s.byte(i) == 44 {
             return Option.Some(i)
         }
     }
@@ -26,19 +26,14 @@ priv fn parse_u64(s: str) -> Option<u64> {
 
 pub fn timestamp(text: str) -> Option<u64> {
     let trimmed = edm.core.space.trim(text)
-    // split on '.' or ','
-    let dot = find_char(trimmed, 46)
-    let comma = find_char(trimmed, 44)
-    let sep = match dot {
-        .Some(d) => d
-        .None => match comma {
-            .Some(c) => c
-            .None => return Option.None
-        }
-    }
+    // split on whichever of '.' or ',' comes first
+    let sep = first_mark(trimmed) ?? return Option.None
     let clock = trimmed[0..sep].clone()
     let millis_str = trimmed[sep + 1..].clone()
     let millis_len = if millis_str.len() > 3 { 3u64 } else { millis_str.len() }
+    if !millis_str.is_char_boundary(millis_len) {
+        return Option.None
+    }
     let millis = match parse_u64(millis_str[0..millis_len].clone()) {
         .Some(v) => v
         .None => return Option.None

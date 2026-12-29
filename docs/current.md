@@ -606,3 +606,4 @@ files. It does not:
   field through its own window, not the timer. Still inside the main window for tests and
   the phone layout. Asking again for an open sheet leaves it as it is: Blood has no call
   to bring a window to the front.
+- 2026-12-29, Blood migration (task 10): `stream/timestamp.blood` now cuts at whichever of `.` or `,` comes first (`00:01,500.7` gives 1500) and refuses a millisecond slice that would split a character (`00:01.12é` gives nothing, instead of stopping the program).

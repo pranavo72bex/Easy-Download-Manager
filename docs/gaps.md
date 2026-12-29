@@ -362,7 +362,7 @@ write "human-QA not run" in the commit message.
 Open tasks only, in order; finished ones are deleted, so numbers are missing.
 `[ ]` is not started, `[~]` is partly done and still has work in it. The order to work in:
 
-1. Task 10, its five steps.
+1. Task 10, its four steps.
 2. Tasks 32 to 36 (Part 6): Blood's own property tests and model checks.
 3. Tasks 19 to 31 (Part 5), in number order.
 4. Tasks 37 to 40 (Part 7): the rules that need no network.
@@ -383,35 +383,7 @@ needed.
   `iso639_2.blood`, `parse_vtt.blood`. None has a test file. Do these steps in order, one
   commit each, and delete a step when it is done:
 
-  1. **`timestamp.blood` has two bugs. Fix them.** Both were seen to fail on 2026-12-29.
-     - It looks for `.` first and `,` second. Rust cuts at whichever comes **first in the
-       text**. `"00:01,500.7"` must give `1500`; Blood gives nothing.
-     - `"00:01.12é"` must give nothing; Blood stops the program.
-
-     This fix was tried in a copy and passed. Replace `find_char` with:
-
-     ```blood
-     priv fn first_mark(s: str) -> Option<u64> {
-         for i in 0..s.len() {
-             if s.byte(i) == 46 || s.byte(i) == 44 {
-                 return Option.Some(i)
-             }
-         }
-         Option.None
-     }
-     ```
-
-     In `timestamp`, replace everything from `let dot =` to the end of `let sep = ...`
-     with `let sep = first_mark(trimmed) ?? return Option.None`, and just above
-     `let millis = match` add:
-
-     ```blood
-         if !millis_str.is_char_boundary(millis_len) {
-             return Option.None
-         }
-     ```
-
-  2. **Write `timestamp_tests.blood`.** Copy the Rust test
+  1. **Write `timestamp_tests.blood`.** Copy the Rust test
      `a_time_too_big_to_count_is_not_a_time`, and add:
 
      | Text | Answer |
@@ -423,12 +395,12 @@ needed.
      | `00:+1.5` | `1005` |
      | `18446744073709551615:00.000` | nothing |
 
-  3. **Write `plain_tests.blood`.** The rule reads the same as Rust. Test at least
+  2. **Write `plain_tests.blood`.** The rule reads the same as Rust. Test at least
      `Hello <i>there</i> &amp;lt; é`, which gives `Hello there &lt; é` (`&amp;` is
      changed last, so `&lt;` stays), a lone `>`, and a `<` that is never closed.
-  4. **Write `iso639_2_tests.blood`.** Its 48 codes are the same as Rust's. Copy the Rust test
+  3. **Write `iso639_2_tests.blood`.** Its 48 codes are the same as Rust's. Copy the Rust test
      `languages_are_named_as_containers_name_them`.
-  5. **Write `parse_vtt.blood`** (today it always returns an empty list) and
+  4. **Write `parse_vtt.blood`** (today it always returns an empty list) and
      `parse_vtt_tests.blood`. Do what Rust does, in this order:
      1. Take every U+FEFF off the front, then change `\r\n` to `\n`.
      2. Cut the text at each empty line (`\n\n`). For each block:
@@ -612,7 +584,7 @@ input it allows. So a Blood property test does **not** replace a Kani proof: kee
      `blood/package.lock` changes: commit it too.
   3. Run section 7, then `(cd blood/edm-ui && blood check)`.
 
-- [ ] **Task 33. The first property tests.** After task 10 step 1 and task 32. Make the two
+- [ ] **Task 33. The first property tests.** After task 32. Make the two
   files below; both passed in a copy.
 
   `blood/edm-core/stream/timestamp_prop_tests.blood`:
