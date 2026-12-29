@@ -235,7 +235,7 @@ fn told(backend: &Backend, row: &Entry, against: &str, sums: &Sums) -> Say {
     say
 }
 
-fn text_of<'a>(text: *const u8, len: usize) -> Option<&'a str> {
+pub(crate) fn text_of<'a>(text: *const u8, len: usize) -> Option<&'a str> {
     if text.is_null() || len == 0 {
         return Some("");
     }

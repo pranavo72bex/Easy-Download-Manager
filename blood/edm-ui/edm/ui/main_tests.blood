@@ -107,8 +107,9 @@ test "a running download is paused before it can be deleted" {
     assert s.downloads.len() == 4u64
     send(mut s, .Pause)
     send(mut s, .Delete)
-    assert s.downloads.len() == 3u64
-    assert s.selected is .None
+    // It goes once the engine has let go of it: an unfinished one is asked about first.
+    let last = s.pending.pop()?
+    assert last == edm.ui.PendingOrder.RunRow { id: 3u64, text: "command\tfile.remove" }
 }
 
 test "retry all puts failed downloads back in the queue" {
@@ -676,4 +677,87 @@ test "a switch keeps the system theme, and sorting by category is sent" {
     s.picking = .Some(.Theme)
     send(mut s, .Choose { ix: 1u64 })
     assert s.settings_text().contains("theme\tlight\n")
+}
+
+const MENU: str = "item\tfile.open\tOpen\t0\nitem\tfile.copy_link\tCopy link\t1\nline\nitem\tfile.properties\tProperties\t1\nafter\tDelete file after\ntime\t0\tNever\t1\ntime\t1\t10 minutes\t0\n"
+
+priv fn in_menu(ix: u64) -> ui.Id { ui.Id.root().child("root").child("row-menu-over").child("row-menu-room").child("row-menu").child("item-$ix") }
+
+priv fn with_menu() -> edm.ui.State {
+    let s = sample()
+    send(mut s, .OpenRowMenu { id: 1u64, at: edm.ui.Place { x: 300.0, y: 550.0, w: 0.0, h: 0.0 } })
+    s.hear_row_menu(MENU)
+    s
+}
+
+test "a row's menu runs what applies, and only that" {
+    let s = with_menu()
+    press(mut s, in_menu(0u64))
+    assert s.pending.is_empty()
+    assert s.row_menu is .Some(_)
+    press(mut s, in_menu(1u64))
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 1u64, text: "command\tfile.copy_link" }
+    assert s.row_menu is .None
+    let s = with_menu()
+    press(mut s, in_menu(3u64))
+    assert s.sheet is .Some(.Properties { id: 1u64 })
+    let s = with_menu()
+    press(mut s, in_menu(4u64))
+    press(mut s, in_menu(6u64))
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 1u64, text: "command\tdelete-after\ntime\t1" }
+    let s = with_menu()
+    s.hear_row_menu("")
+    assert s.row_menu is .None
+}
+
+const ASK: str = "2\tfile.queue\task\ntitle\tMove to queue\ntext\tWhere to?\nkeep\tCancel\ngo\tMove\nchoice\tqueue\tMain queue\t1\nchoice\tqueue\tNight\t0\nfield\tnew\tOr a new queue\t\t\ntick\tToo\t0\n"
+
+priv fn in_ask(keys: Vec<str>) -> ui.Id {
+    let id = ui.Id.root().child("root").child("ask-dim").child("ask-card")
+    for k in keys { id = id.child(k) }
+    id
+}
+
+test "a question keeps what is typed and sends it all" {
+    let s = sample()
+    s.hear_answer(ASK)
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(edm.ui.ask_field_id()) is .Some(_)
+    press(mut s, in_ask(["ask-body", "choice-6"]))
+    send(mut s, .TypeAsk { ix: 0u64, text: "a\tb\nc" })
+    press(mut s, in_ask(["ask-body", "tick-8"]))
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.queue\nnew\ta b c\ntick\t1\nqueue\tNight" }
+    // Not twice while it is on its way.
+    send(mut s, .GoAsk)
+    assert s.pending.is_empty()
+    s.hear_answer(ASK.replace("Too\t0", "Too\t1"))
+    press(mut s, in_ask(["ask-foot", "go"]))
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.queue\ngo\t1\nnew\ta b c\ntick\t1\nqueue\tNight" }
+    s.hear_answer("2\tfile.queue\trefused\tNo such queue.")
+    let .Some(ask) = s.asking else { assert false; return }
+    assert ask.error == "No such queue."
+    assert !ask.busy
+    send(mut s, .GoAsk)
+    s.hear_answer("2\tfile.queue\tdone\tMoved.")
+    assert s.asking is .None
+    assert s.said == "Moved."
+}
+
+test "a question shut on its way stays shut, and Enter keeps what is there" {
+    let s = sample()
+    s.hear_answer(ASK)
+    send(mut s, .FlipAsk)
+    send(mut s, .CloseAsk)
+    s.hear_answer(ASK)
+    assert s.asking is .None
+    s.pending.clear()
+    s.hear_answer("2\tfile.remove\task\ntitle\tDelete?\nkeep\tKeep\ngo\tDelete\ncareful\t1\n")
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Key { key: .Enter }, edm.ui.draw, on)
+    assert s.asking is .None
+    assert s.pending.is_empty()
 }

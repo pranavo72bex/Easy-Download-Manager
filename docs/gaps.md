@@ -460,29 +460,16 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   (`folders.category_folders`).
   - Done when: each is shown, can be changed, and is read back from the bridge.
 
-- [ ] **20. The right-click menu: most items do nothing.** It is drawn and opens at the pointer
-  (`fn row_menu` in MAIN). Do one row of this table a commit, top first. GPUI's words:
-  `window/rowmenu.rs`; when each applies: `applies` in `crates/edm-shell/src/app/commands.rs`.
-
-  | Item | Now | Must |
-  | --- | --- | --- |
-  | Open with, Preview, Open folder | send `RowAction`, the row's main button: Preview **pauses** a running download | Open folder: `Act` 8, already in BRIDGE. The other two: a new `Act` number |
-  | Download now, Stop, Delete | work | keep |
-  | Copy details | works | keep |
-  | Copy link | no click | copy the link |
-  | Redownload | no click | `Backend::redownload` |
-  | Move/Rename | no click | `Backend::rename` and `Backend::move_to`; needs GPUI's small window, `dialogs/rowdialogs.rs` |
-  | Update link | no click | as GPUI, `dialogs/rowdialogs.rs` |
-  | Delete file | no click | as GPUI, which asks first: `dialogs/question.rs` |
-  | Copy magnet, Announce again, Add trackers | always grey (`= false`) | follow `applies`; `Backend::announce_again`, `Backend::add_trackers` |
-  | Move to queue, Remove from queue, Move up, Move down | no click; up and down never grey | follow `applies`, then act |
-  | Delete file after | changes the open Properties, not this row, and is not sent | `Backend::set_delete_after` for this row |
-
-  The `Backend` functions named are in `crates/edm-shell/src/app/backend/rows.rs`. `Act` numbers
-  1 to 9 are taken: see `edm_window_act` in BRIDGE; the next is 10.
-  Words GPUI says differently: "Update download link", "Copy magnet link", "Add trackers…", "Delete".
-  - Done when, for each row: a UI TEST clicks the item and finds the right `PendingOrder`; a new
-    `Act` number is in BRIDGE; an item that does not apply is grey and does nothing.
+- [ ] **20. The right-click menu: what is left.** Its items, greying and questions come from
+  `crates/edm-window-abi/src/rowmenu.rs`; it is drawn by `blood/edm-ui/edm/ui/rowmenu.blood`.
+  One line below is one commit:
+  - "Open with…" is missing: it needs the system's app panel.
+  - Removing a finished row has no Undo. GPUI offers it for 15 seconds:
+    `edm_shell::app::backend::Undo`.
+  - "Update download link" has no "Get it from the browser" button. GPUI: `dialogs/rowdialogs.rs`.
+  - "Move/Rename" has no Browse… button for the folder.
+  - The key of a command is not shown beside its item.
+  - The menu acts on one row; for several, do 29.3 first.
 
 - [ ] **28.1 Scheduler: Save saves nothing.** `.SaveHours` in MAIN only copies `s.hours` to
   `s.saved_hours`. GPUI's `ok` in `dialogs/scheduler.rs` checks the hours, then writes

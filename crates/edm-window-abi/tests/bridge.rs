@@ -8,8 +8,9 @@ use std::time::{Duration, Instant};
 
 use edm_window_abi::{
     edm_window_act, edm_window_add, edm_window_close, edm_window_keep_properties, edm_window_open,
-    edm_window_properties, edm_window_rows, edm_window_run, edm_window_settings_read,
-    edm_window_settings_write, edm_window_status,
+    edm_window_properties, edm_window_row_answer, edm_window_row_menu, edm_window_row_run,
+    edm_window_rows, edm_window_run, edm_window_settings_read, edm_window_settings_write,
+    edm_window_status,
 };
 
 const BODY: &[u8] = b"what the file holds";
@@ -131,6 +132,86 @@ fn properties_are_told_and_kept(done: u64, link: &str) {
     assert_eq!(edm_window_run(2, 0), 0);
 }
 
+fn row_menu(id: u64) -> String {
+    let mut out = vec![0; 8192];
+    let needed = edm_window_row_menu(id, out.as_mut_ptr(), out.len()) as usize;
+    String::from_utf8(out[..needed].to_vec()).unwrap()
+}
+
+/// Runs an item and waits for its answer, without the download and the command in front.
+fn run_item(id: u64, command: &str, given: &str) -> String {
+    let text = format!("command\t{command}\n{given}");
+    assert_eq!(edm_window_row_run(id, text.as_ptr(), text.len()), 0);
+    let began = Instant::now();
+    loop {
+        let mut out = vec![0; 8192];
+        let needed = edm_window_row_answer(out.as_mut_ptr(), out.len()) as usize;
+        if needed > 0 {
+            let text = String::from_utf8(out[..needed].to_vec()).unwrap();
+            let head = format!("{id}\t{command}\t");
+            return text.strip_prefix(&head).expect(&text).to_string();
+        }
+        assert!(began.elapsed() < Duration::from_secs(20), "no answer");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// The right-click menu of a finished download, and of one that waits.
+fn row_menu_is_told_and_run(done: u64, link: &str) {
+    let refused = |id, text: &str| assert_eq!(edm_window_row_run(id, text.as_ptr(), text.len()), 1);
+    let menu = row_menu(done);
+    assert!(menu.contains("item\tfile.remove\tDelete\t1"), "{menu}");
+    assert!(menu.contains("time\t2\t1 hour\t1"), "{menu}");
+    let later = "command\tdelete-after\ntime\t0";
+    assert_eq!(edm_window_row_run(done, later.as_ptr(), later.len()), 0);
+    assert!(row_menu(done).contains("time\t0\tNever\t1"));
+    refused(done, "command\tdelete-after\ntime\t9");
+    refused(done, "command\tno.such");
+    refused(done, "command\tfile.properties");
+    refused(u64::MAX, "command\tfile.remove");
+    assert_eq!(row_menu(u64::MAX), "");
+    let ask = run_item(done, "file.move_rename", "");
+    assert!(ask.starts_with("ask\ntitle\tMove/Rename\n"), "{ask}");
+    let folder = ask
+        .lines()
+        .find(|l| l.starts_with("field\tfolder"))
+        .unwrap();
+    let folder = folder.rsplit('\t').next().unwrap();
+    let went = run_item(
+        done,
+        "file.move_rename",
+        &format!("go\t1\nname\tmoved.bin\nfolder\t{folder}"),
+    );
+    assert!(went.starts_with("done\t"), "{went}");
+    assert!(
+        std::path::Path::new(folder).join("moved.bin").is_file(),
+        "{went}"
+    );
+
+    assert_eq!(edm_window_run(3, 0), 0);
+    let waits = link.replace("a%09b.bin", "asked.zip");
+    assert_eq!(edm_window_add(waits.as_ptr(), waits.len()), 0);
+    let id = row().unwrap()[0].parse().unwrap();
+    assert_eq!(edm_window_act(id, 1), 0);
+    assert!(!told(id, "", "editable").is_empty());
+    let link = run_item(id, "file.update_link", "go\t1\naddress\tnot an address");
+    assert!(link.starts_with("refused\t"), "{link}");
+    assert_eq!(
+        run_item(id, "file.move_to_queue", "go\t1\nnew\tNight"),
+        "done\t"
+    );
+    assert!(run_item(id, "file.move_to_queue", "").contains("choice\tqueue\tNight\t0"));
+    let ask = run_item(id, "file.remove", "");
+    assert!(
+        ask.starts_with("ask\n") && ask.contains("careful\t1"),
+        "{ask}"
+    );
+    assert_eq!(row().unwrap()[0], id.to_string(), "only asked");
+    assert_eq!(run_item(id, "file.remove", "go\t1"), "done\t");
+    assert_eq!(row_menu(id), "");
+    assert_eq!(edm_window_run(2, 0), 0);
+}
+
 /// The settings the window reads, as `name<TAB>value` lines.
 fn settings() -> String {
     let mut out = vec![0u8; 4096];
@@ -189,6 +270,7 @@ fn a_link_downloads_and_the_window_opens_twice() {
     assert_eq!(edm_window_act(newer[0].parse().unwrap(), 5), 0);
 
     properties_are_told_and_kept(done[0].parse().unwrap(), &link);
+    row_menu_is_told_and_run(done[0].parse().unwrap(), &link);
 
     // The menus, the side panel and the status bar's two buttons, each kept as it is said.
     assert_eq!(said()[4..], ["0", "208", "0", "0", "0", "open"]);

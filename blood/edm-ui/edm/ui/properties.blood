@@ -371,6 +371,14 @@ fn State.tick(mut s: State, mut cmds: ui.Cmds<Msg>) {
         s.props.focus = false
         cmds.focus(answer_id(s.props.first()))
     }
+    if s.asking is .Some(open) {
+        if open.focus {
+            let ask = open.clone()
+            ask.focus = false
+            s.asking = .Some(ask)
+            cmds.focus(ask_field_id())
+        }
+    }
 }
 
 /// One line: its name at the left, against the values, and its value.

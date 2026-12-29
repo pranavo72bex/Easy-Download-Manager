@@ -773,3 +773,7 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29, Blood window: Options are saved. Each setting's name was sent with a space before it, so the
   bridge skipped every line; the "system" theme is kept as its own word; "Sort finished files into folders by
   category" works. The bridge's test writes settings and reads them back. `blood test` 453 passed.
+- 2026-12-29, Blood window: a row's right-click menu does what it says. Its items, greying and questions come from
+  the shared rules through `edm_window_row_menu`, `edm_window_row_run` and `edm_window_row_answer`; Delete, Move/Rename,
+  Update link, Move to queue and Add trackers ask in a card. A greyed item no longer shuts the menu. What is left is in
+  `docs/gaps.md`, task 20. `blood test` 456 passed.

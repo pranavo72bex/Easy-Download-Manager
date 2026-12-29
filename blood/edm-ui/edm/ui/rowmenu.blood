@@ -1,0 +1,286 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A row's right-click menu and the questions its items ask. Every word and rule is told by
+//! `crates/edm-window-abi/src/rowmenu.rs`, which lists the lines read here.
+
+namespace edm.ui
+
+/// The menu's item that Blood opens by itself.
+const PROPERTIES: str = "file.properties"
+const REMOVE: str = "file.remove"
+
+/// A question about a row, as `edm_window_row_answer` tells it, and what is answered so far.
+pub struct RowAsk {
+    pub id: u64
+    pub command: str
+    pub lines: Vec<str> = Vec.new<str>()
+    /// What is typed in each `field`, in their order.
+    pub typed: Vec<str> = Vec.new<str>()
+    pub choice: str = ""
+    pub tick: bool = false
+    /// Sent, and not answered yet.
+    pub busy: bool = false
+    pub error: str = ""
+    /// Its first field is still to be given the keyboard.
+    pub focus: bool = false
+}
+
+priv fn part(line: str, ix: u64) -> str {
+    let parts = line.split("\t")
+    if ix < parts.len() { parts[ix].clone() } else { "" }
+}
+
+/// The first `name` line's value.
+priv fn RowAsk.told(a: RowAsk, name: str) -> str {
+    for line in a.lines { if part(line, 0u64) == name { return part(line, 1u64) } }
+    ""
+}
+
+/// Typed text as one value of a line.
+priv fn one_line(text: str) -> str { text.replace("\n", " ").replace("\r", " ").replace("\t", " ") }
+
+/// Takes the open menu's lines; empty once the download is gone.
+pub fn State.hear_row_menu(mut s: State, text: str) {
+    let lines = Vec.new<str>()
+    for line in text.split("\n") { if !line.is_empty() { lines.push(line.clone()) } }
+    if lines.is_empty() { s.row_menu = .None }
+    s.row_told = lines
+}
+
+fn State.run_item(mut s: State, id: u64, command: str) {
+    s.row_menu = .None
+    if command == PROPERTIES {
+        s.open_properties(id)
+        return
+    }
+    s.pending.push(PendingOrder.RunRow { id, text: "command\t$command" })
+}
+
+/// Sends the question's answers: with `go` for its button, without to have it worded again.
+fn State.send_ask(mut s: State, go: bool) {
+    let .Some(open) = s.asking else { return }
+    let ask = open.clone()
+    if ask.busy { return }
+    let text = "command\t${ask.command}"
+    if go { text = "${text}\ngo\t1" }
+    let ix = 0u64
+    for line in ask.lines {
+        let kind = part(line, 0u64)
+        if kind == "tick" {
+            let tick = if ask.tick { "1" } else { "0" }
+            text = "${text}\ntick\t$tick"
+        }
+        if kind == "field" {
+            let name = part(line, 1u64)
+            let value = one_line(ask.typed[ix])
+            text = "${text}\n$name\t$value"
+            ix += 1u64
+        }
+    }
+    if !ask.choice.is_empty() { text = "${text}\nqueue\t${ask.choice}" }
+    ask.busy = true
+    ask.error = ""
+    let id = ask.id
+    s.asking = .Some(ask)
+    s.pending.push(PendingOrder.RunRow { id, text })
+}
+
+/// Shuts the question. An answer still on its way must not open it again.
+fn State.close_ask(mut s: State) {
+    if s.asking is .Some(ask) {
+        if ask.busy { s.ask_dropped = .Some((ask.id, ask.command.clone())) }
+    }
+    s.asking = .None
+}
+
+/// An item the bridge would not start: the row changed or is gone.
+pub fn State.row_refused(mut s: State, id: u64) {
+    if s.asking is .Some(open) {
+        if open.id == id {
+            let ask = open.clone()
+            ask.busy = false
+            ask.error = "EDM could not do this."
+            s.asking = .Some(ask)
+            return
+        }
+    }
+    s.say("EDM could not do this.")
+}
+
+/// Takes one answer of `edm_window_row_answer`.
+pub fn State.hear_answer(mut s: State, text: str) {
+    let lines = Vec.new<str>()
+    for line in text.split("\n") { if !line.is_empty() { lines.push(line.clone()) } }
+    if lines.is_empty() { return }
+    let head = lines[0].clone()
+    let id = std.num.parse_u64(part(head, 0u64)) ?? 0u64
+    let command = part(head, 1u64)
+    let how = part(head, 2u64)
+    let words = part(head, 3u64)
+    let dropped = false
+    if s.ask_dropped is .Some((was, of)) { dropped = was == id && of == command }
+    if dropped { s.ask_dropped = .None }
+    let open: Option<RowAsk> = .None
+    if s.asking is .Some(ask) { if ask.id == id && ask.command == command { open = .Some(ask.clone()) } }
+    if how == "ask" {
+        if dropped || (open is .None && s.asking is .Some(_)) { return }
+        let ask = RowAsk { id, command, lines }
+        for line in ask.lines.clone() {
+            let kind = part(line, 0u64)
+            if kind == "field" { ask.typed.push(part(line, 4u64)) }
+            if kind == "tick" { ask.tick = part(line, 2u64) == "1" }
+            if kind == "choice" && part(line, 3u64) == "1" { ask.choice = part(line, 2u64) }
+        }
+        ask.focus = open is .None && !ask.typed.is_empty()
+        if open is .Some(old) {
+            if old.typed.len() == ask.typed.len() { ask.typed = old.typed.clone() }
+            if !old.choice.is_empty() { ask.choice = old.choice.clone() }
+        }
+        s.asking = .Some(ask)
+        return
+    }
+    if how == "refused" {
+        if open is .Some(old) {
+            let ask = old.clone()
+            ask.busy = false
+            ask.error = words
+            s.asking = .Some(ask)
+            return
+        }
+    } else if open is .Some(_) { s.asking = .None }
+    if !words.is_empty() { s.say(words) }
+}
+
+/// The question's first field, for the keyboard.
+pub fn ask_field_id() -> ui.Id {
+    ui.Id.root().child("root").child("ask-dim").child("ask-card").child("ask-body").child("field-0").child("answer")
+}
+
+priv fn row_menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, id: u64, at: Place) {
+    if s.row_told.is_empty() { return }
+    let over = v.style(ui.Style { overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 8.0 })
+    let words = ink(mut v, p.text)
+    let grey = ink(mut v, p.off)
+    let live = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+    let still = v.style(ui.Style { radius: 5.0 })
+    let w: f32 = 220.0
+    let h: f32 = 10.0
+    for line in s.row_told {
+        let kind = part(line, 0u64)
+        if kind == "line" { h += 9.0 } else if kind == "after" { h += 35.0 } else if kind == "item" || s.times_open { h += 26.0 }
+    }
+    h = std.num.min(h, v.vp().h - 16.0)
+    let left = std.num.max(8.0, std.num.min(at.x, v.vp().w - w - 8.0))
+    let top = std.num.max(8.0, std.num.min(at.y, v.vp().h - h - 8.0))
+    v.stack("row-menu-over", ui.Box { h: .Fill, style: over }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.CloseRowMenu)
+        v.rect("beside", ui.Box { h: .Fill })
+        v.on_click(Msg.CloseRowMenu)
+        v.describe_click_label("Close")
+        v.col("row-menu-room", ui.Box { h: .Fill, align: .Start, justify: .Start, pad: ui.Insets { left, top } }) { mut v =>
+            v.scroll("row-menu", ui.Box { w: .Fixed(w), h: .Fixed(h), style: card, pad: ui.Insets.all(4.0) }) { mut v =>
+                for ix in 0..s.row_told.len() {
+                    let line = s.row_told[ix].clone()
+                    let kind = part(line, 0u64)
+                    if kind == "line" || kind == "after" {
+                        v.col("part-$ix", ui.Box { h: .Fixed(9.0), justify: .Center }) { mut v => across(mut v, "line", p) }
+                    }
+                    if kind == "item" {
+                        let on = part(line, 3u64) == "1"
+                        let name = part(line, 2u64)
+                        v.row("item-$ix", ui.Box { h: .Fixed(26.0), style: if on { live } else { still }, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v => v.text("words", name, if on { words } else { grey }) }
+                        if on {
+                            v.on_click(Msg.RunItem { id, command: part(line, 1u64) })
+                            v.describe_click_label(name)
+                        } else {
+                            // Takes its click, or the click would reach `beside` and shut the menu.
+                            v.on_click(Msg.Stay)
+                            v.describe_click_label("$name, not available")
+                        }
+                    }
+                    if kind == "after" {
+                        let name = part(line, 1u64)
+                        v.row("item-$ix", ui.Box { h: .Fixed(26.0), style: live, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                            v.row("room", ui.Box {}) { mut v => v.text("words", name, words) }
+                            v.text("arrow", if s.times_open { "⌄" } else { "›" }, words)
+                        }
+                        v.on_click(Msg.ToggleTimes)
+                        v.describe_click_label(name)
+                    }
+                    if kind == "time" && s.times_open {
+                        let name = part(line, 2u64)
+                        let now = part(line, 3u64) == "1"
+                        v.row("item-$ix", ui.Box { h: .Fixed(26.0), style: live, align: .Center, pad: ui.Insets { left: 24.0, right: 8.0 } }) { mut v =>
+                            v.row("room", ui.Box {}) { mut v => v.text("words", name, words) }
+                            if now { edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 12.0, p.accent, 2.4) }
+                        }
+                        v.on_click(Msg.PickTime { id, ix: part(line, 1u64) })
+                        v.describe_radio(now)
+                        v.describe_click_label(name)
+                    }
+                }
+            }
+        }
+    }
+    v.describe_dialog()
+}
+
+priv fn ask_dialog(mut v: ui.View<Msg>, a: RowAsk, p: edm.ui.palette.Palette) {
+    let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+    let title = ink(mut v, p.text, 16.0, ui.FACE_BOLD)
+    let words = ink(mut v, p.text)
+    let wrong = ink(mut v, p.failed)
+    let careful = a.told("careful") == "1"
+    let keep = a.told("keep")
+    let go = a.told("go")
+    let font = ui.Font.sized(TEXT, ui.FACE_REGULAR)
+    let keep_w = std.num.max(80.0, v.measure_text(keep, font).ceil() + 32.0)
+    let go_w = std.num.max(80.0, v.measure_text(go, font).ceil() + 32.0)
+    v.col("ask-dim", ui.Box { h: .Fill, style: dim, align: .Center, justify: .Center }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.CloseAsk)
+        v.key(.Enter, ui.Mods {}, if careful { Msg.CloseAsk } else { Msg.GoAsk })
+        v.col("ask-card", ui.Box { w: .Fixed(std.num.min(440.0, v.vp().w - 24.0)), style: card }) { mut v =>
+            v.row("ask-head", ui.Box { h: .Fixed(48.0), align: .Center, pad: ui.Insets.xy(21.0, 0.0) }) { mut v => v.text("ask-title", a.told("title"), title) }
+            across(mut v, "ask-head-line", p)
+            v.col("ask-body", ui.Box { gap: 10.0, pad: ui.Insets.xy(21.0, 16.0) }) { mut v =>
+                let nth = 0u64
+                for ix in 0..a.lines.len() {
+                    let line = a.lines[ix].clone()
+                    let kind = part(line, 0u64)
+                    if kind == "text" { v.text("text-$ix", part(line, 1u64), words) }
+                    if kind == "choice" {
+                        let name = part(line, 2u64)
+                        mark(mut v, "choice-$ix", name, true, a.choice == name, true, p, .Some(Msg.PickAsk { name: name.clone() }))
+                    }
+                    if kind == "tick" { mark(mut v, "tick-$ix", part(line, 1u64), false, a.tick, true, p, .Some(Msg.FlipAsk)) }
+                    if kind == "field" {
+                        let label = part(line, 2u64)
+                        let typed = a.typed[nth].clone()
+                        let st = v.style(ui.Style { bg: .Some(p.bar), border: .Some(p.off), border_w: 1.0, radius: 5.0, color: .Some(if typed.is_empty() { p.muted } else { p.text }), caret_ink: .Some(p.text), pad: ui.Insets.xy(7.0, 0.0) })
+                        let at = nth
+                        v.col("field-$at", ui.Box { gap: 4.0 }) { mut v =>
+                            if !label.is_empty() { v.text("label", label, words) }
+                            v.field("answer", part(line, 3u64), typed, ui.FieldSpec { h: .Fixed(24.0), font: .Some(font), style: st }) { move text => Msg.TypeAsk { ix: at, text } }
+                            v.on_key(.Enter, ui.Mods {}, Msg.GoAsk)
+                            v.describe_click_label(if label.is_empty() { a.told("title") } else { label })
+                        }
+                        nth += 1u64
+                    }
+                }
+                if !a.error.is_empty() { v.text("ask-error", a.error, wrong) }
+            }
+            across(mut v, "ask-foot-line", p)
+            v.row("ask-foot", ui.Box { h: .Fixed(56.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(21.0, 0.0) }) { mut v =>
+                v.spacer("ask-foot-room", .Fill, .Fixed(1.0))
+                pill(mut v, "keep", keep, keep_w, 24.0, p, careful, Msg.CloseAsk)
+                pill(mut v, "go", go, go_w, 24.0, p, !careful, Msg.GoAsk)
+            }
+        }
+    }
+    v.describe_dialog()
+}
