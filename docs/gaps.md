@@ -516,8 +516,7 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   - [ ] 29.3 Scroll to the row the arrow keys choose. Blood has no call that scrolls a `v.scroll`, and
     `cmds.focus` does not scroll. Draw the rows with `v.list` and a `ui.VList` kept in `State`
     (`scroll_to`; its rows must take the wheel themselves, with a probe). UI TEST: 40 rows, End, row 40 shows.
-  - [ ] 29.4 A person's own categories and queues in the side panel.
-  - [ ] 29.5 Torrents and Grabber projects in the side panel.
+  - [ ] 29.5 Grabber projects in the side panel (`window/sidebar/follows.rs`).
   - [ ] 29.6 "+1 message" beside the notice; the empty list's "Drop a link…"; the address field's ring.
   - Done when, for each: a UI TEST does it with clicks or keys, and the pictures agree.
 - [ ] **30. The window itself.** One a commit.

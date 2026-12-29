@@ -19,6 +19,7 @@ use edm_desktop_base::wakes::{self, Wakes};
 use edm_desktop_base::{format, i18n, rows};
 use edm_shell::app::backend::Platform;
 use edm_shell::app::commands::{limited, Command};
+use edm_shell::app::places;
 
 mod hours;
 mod properties;
@@ -100,6 +101,9 @@ fn backend() -> Option<edm_shell::app::backend::Backend> {
     STATE.lock().ok()?.as_ref().map(|st| st.backend.clone())
 }
 
+/// A row's kind where no built-in category knows it and a person's own takes it.
+const IN_OWN_ONLY: u8 = 7;
+
 /// `text` on one line and in one part: a tab or line break in it would split the row.
 fn plain(text: &str) -> String {
     text.replace(char::is_control, " ")
@@ -154,7 +158,9 @@ fn hand_over(text: &str, out: *mut u8, room: usize) -> i64 {
 /// Writes one line per download into `out` (up to `room` bytes), in the order the list shows
 /// them, and returns the number of bytes needed; -1 once EDM was asked to end. A line's parts,
 /// between tabs: id, state (0 queued, 1 running, 2 paused, 3 complete, 4 failed, 5 cancelled),
-/// name, size, status, time left, done of 1000, kind (`Category`'s order), its ranges' shares.
+/// name, size, status, time left, done of 1000, kind (`Category`'s order; 7 where only a
+/// person's own category knows it), its ranges' shares, its queue, the person's own category
+/// it is in (empty for none), whether it is a torrent (1).
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
@@ -184,6 +190,7 @@ pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
         rows::set_held_by(backend.held_by());
 
         let settings = backend.settings();
+        let categories = settings.categories();
         let mut shown: Vec<&Entry> = snap.rows.iter().map(|row| &**row).collect();
         match columns::kept_sort(&settings) {
             Some((column, up)) => shown.sort_by(|a, b| {
@@ -216,26 +223,89 @@ pub extern "C" fn edm_window_rows(out: *mut u8, room: usize) -> i64 {
                 .progress
                 .fraction()
                 .map_or(0, |f| (f * 1000.0).min(1000.0) as u32);
-            let kind = edm_core::by_name(&name)
-                .or(row.category)
-                .unwrap_or(edm_core::Category::Other) as u8;
+            let own = places::custom_of(row, &categories).unwrap_or_default();
+            let kind = match edm_core::by_name(&name).or(row.category) {
+                Some(kind) => kind as u8,
+                None if own.is_empty() => edm_core::Category::Other as u8,
+                None => IN_OWN_ONLY,
+            };
             let slices = if row.state == edm_core::State::Running {
                 slices_said(runtime.block_on(backend.queue.connections(row.id)))
             } else {
                 String::new()
             };
             lines.push(format!(
-                "{}\t{state_num}\t{}\t{size}\t{}\t{}\t{done}\t{kind}\t{slices}\t{}",
+                "{}\t{state_num}\t{}\t{size}\t{}\t{}\t{done}\t{kind}\t{slices}\t{}\t{}\t{}",
                 row.id,
                 plain(&name),
                 plain(&status_said(row)),
                 time_said(row),
                 plain(&row.queue),
+                plain(own.trim()),
+                u8::from(edm_core::is_torrent(&row.url)),
             ));
         }
         hand_over(&lines.join("\n"), out, room)
     });
     result.unwrap_or(0)
+}
+
+/// Writes the side panel's places that are a person's own into `out` (up to `room` bytes), a
+/// line each, and returns the number of bytes needed: `category` or `queue`, a tab, its name.
+/// The main and the recheck queue are always there and are not said.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[no_mangle]
+pub extern "C" fn edm_window_places(out: *mut u8, room: usize) -> i64 {
+    let result = std::panic::catch_unwind(|| {
+        let Some(backend) = backend() else {
+            return 0;
+        };
+        let settings = backend.settings();
+        let categories = settings
+            .custom_categories
+            .iter()
+            .map(|own| own.name.trim())
+            .filter(|name| !name.is_empty())
+            .map(|name| format!("category\t{}", plain(name)));
+        let queues = own_queues(&backend)
+            .into_iter()
+            .map(|name| format!("queue\t{}", plain(&name)));
+        let lines: Vec<String> = categories.chain(queues).collect();
+        hand_over(&lines.join("\n"), out, room)
+    });
+    result.unwrap_or(0)
+}
+
+/// The queues a person made, in the order the list first names them.
+fn own_queues(backend: &edm_shell::app::backend::Backend) -> Vec<String> {
+    let snap = backend.snapshot();
+    let mut names = edm_core::queue_names(snap.rows.iter().map(|row| &**row));
+    names.retain(|name| name != edm_core::MAIN_QUEUE && name != edm_core::RECHECK_QUEUE);
+    names
+}
+
+/// Starts (`start` 1) or stops (0) a person's own queue by its name, `text` (length `len`), as
+/// `edm_window_places` wrote it. Returns 0 for done, 1 where no such queue is there.
+#[no_mangle]
+pub extern "C" fn edm_window_queue_run(text: *const u8, len: usize, start: u32) -> i32 {
+    let result = panic::catch_unwind(|| {
+        let (Some(backend), Some(given)) = (backend(), properties::text_of(text, len)) else {
+            return 1;
+        };
+        let Some(queue) = own_queues(&backend)
+            .into_iter()
+            .find(|name| plain(name) == given)
+        else {
+            return 1;
+        };
+        if start == 1 {
+            backend.start_queue(&queue);
+        } else {
+            backend.stop_queue(&queue);
+        }
+        0
+    });
+    result.unwrap_or(1)
 }
 
 /// Writes the status bar's words into `out` (up to `room` bytes) and returns the number of

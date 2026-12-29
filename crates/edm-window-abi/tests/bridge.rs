@@ -8,9 +8,10 @@ use std::time::{Duration, Instant};
 
 use edm_window_abi::{
     edm_window_act, edm_window_add, edm_window_close, edm_window_hours_read,
-    edm_window_hours_write, edm_window_keep_properties, edm_window_open, edm_window_properties,
-    edm_window_row_answer, edm_window_row_menu, edm_window_row_run, edm_window_rows,
-    edm_window_run, edm_window_settings_read, edm_window_settings_write, edm_window_status,
+    edm_window_hours_write, edm_window_keep_properties, edm_window_open, edm_window_places,
+    edm_window_properties, edm_window_queue_run, edm_window_row_answer, edm_window_row_menu,
+    edm_window_row_run, edm_window_rows, edm_window_run, edm_window_settings_read,
+    edm_window_settings_write, edm_window_status,
 };
 
 const BODY: &[u8] = b"what the file holds";
@@ -41,6 +42,13 @@ fn row() -> Option<Vec<String>> {
     text.lines()
         .next()
         .map(|line| line.split('\t').map(str::to_string).collect())
+}
+
+/// The side panel's places that are the person's own.
+fn places() -> String {
+    let mut out = vec![0; 512];
+    let needed = edm_window_places(out.as_mut_ptr(), out.len()) as usize;
+    String::from_utf8(out[..needed].to_vec()).unwrap()
 }
 
 /// The status bar's parts.
@@ -209,7 +217,18 @@ fn row_menu_is_told_and_run(done: u64, link: &str) {
     );
     assert_eq!(row().unwrap()[0], id.to_string(), "only asked");
     several_rows_are_told_and_run(done, id);
-    assert_eq!(run_item(id, "file.remove", "go\t1"), "done\t");
+    // The queue it went to is the person's own: named, and run by that name.
+    assert_eq!(places(), "category\tWork\nqueue\tShared");
+    let run = |name: &str, start| edm_window_queue_run(name.as_ptr(), name.len(), start);
+    assert_eq!((run("Shared", 0), run("Nowhere", 1), run("", 1)), (0, 1, 1));
+    assert_ne!(row().unwrap()[1], "3");
+    assert_eq!(run("Shared", 1), 0);
+    let began = Instant::now();
+    while row().unwrap()[1] != "3" {
+        assert!(began.elapsed() < Duration::from_secs(20), "not started");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(run_item(id, "file.remove", "go\t1").starts_with("done\t"));
     assert_eq!(row_menu(&id.to_string()), "");
     assert_eq!(edm_window_run(2, 0), 0);
 }
@@ -329,6 +348,11 @@ fn a_link_downloads_and_the_window_opens_twice() {
             download_dir: home.path().join("out"),
             ..Default::default()
         },
+        custom_categories: vec![edm_core::Custom {
+            name: " Work ".to_string(),
+            extensions: vec!["zip".to_string()],
+            ..Default::default()
+        }],
         ..Default::default()
     }
     .save()
@@ -346,7 +370,8 @@ fn a_link_downloads_and_the_window_opens_twice() {
         assert!(began.elapsed() < Duration::from_secs(20), "stuck: {row:?}");
         std::thread::sleep(Duration::from_millis(50));
     };
-    assert_eq!(done.len(), 10, "{done:?}");
+    assert_eq!(done.len(), 12, "{done:?}");
+    assert_eq!(done[10..], ["", "0"]);
     assert!(done[4].starts_with("Complete"), "{done:?}");
 
     // The newest on top, and a kind of its own.
@@ -354,6 +379,7 @@ fn a_link_downloads_and_the_window_opens_twice() {
     assert_eq!(edm_window_add(second.as_ptr(), second.len()), 0);
     let newer = row().unwrap();
     assert_eq!((&*newer[2], &*newer[7]), ("newer.zip", "4"));
+    assert_eq!(newer[9..], ["", "Work", "0"]);
     assert_eq!(edm_window_act(newer[0].parse().unwrap(), 5), 0);
 
     properties_are_told_and_kept(done[0].parse().unwrap(), &link);

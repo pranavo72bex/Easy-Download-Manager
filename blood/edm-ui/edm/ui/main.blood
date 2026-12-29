@@ -14,6 +14,8 @@ extern service Lib {
     fn close() = "edm_window_close"
     fn rows(mut out: [u8]) -> i64 = "edm_window_rows"
     fn status(mut out: [u8]) -> i64 = "edm_window_status"
+    fn places(mut out: [u8]) -> i64 = "edm_window_places"
+    fn queue_run(name: [u8], start: u32) -> i32 = "edm_window_queue_run"
     fn add(text: [u8]) -> i32 = "edm_window_add"
     fn act(id: u64, what: u32) -> i32 = "edm_window_act"
     fn run(what: u32, value: u32) -> i32 = "edm_window_run"
@@ -136,6 +138,8 @@ pub enum Msg {
     Act { id: u64, what: u32 }
     /// A command of the window's own, as `edm_window_run` numbers them.
     Run { what: u32, value: u32 }
+    /// Start or stop a person's own queue; the main and the recheck queue go by `Run`.
+    RunQueue { name: str, start: bool }
     Keep { id: u64, text: str }
     /// Write the settings held in memory to the bridge.
     Settings { text: str }
@@ -158,13 +162,21 @@ pub struct Entry {
     pub done: u64 = 0u64
     /// Each range's share of 1000 while it runs in two or more.
     pub slices: Vec<u64> = Vec.new<u64>()
-    /// Its queue's name; empty for made-up rows.
+    /// Its queue's name; empty for one that started straight away.
     pub queue: str = ""
+    /// The person's own category it is in; empty for none.
+    pub own: str = ""
+    /// Only that category knows its kind, so it is not under Other.
+    pub own_only: bool = false
+    pub torrent: bool = false
 }
 
 pub struct State {
     light: bool = false
     selected_place: u64 = 0u64
+    /// The person's own categories and queues, by name, in the side panel's order.
+    categories: Vec<str> = Vec.new<str>()
+    queues: Vec<str> = Vec.new<str>()
     search: str = ""
     /// The chosen rows' ids, the row a Shift-choice starts from and the one the keys move from.
     chosen: Vec<u64> = Vec.new<u64>()
@@ -271,6 +283,10 @@ pub const APPS: u64 = 8u64
 pub const PICTURES: u64 = 9u64
 pub const OTHER: u64 = 10u64
 pub const RECHECK: u64 = 11u64
+pub const TORRENTS: u64 = 12u64
+/// A person's own categories are the places from here on, and their own queues from `OWN_QUEUE`.
+pub const CATEGORY: u64 = 1000u64
+pub const OWN_QUEUE: u64 = 1000000u64
 
 const TITLE_BAR: f32 = 38.0
 const TOOLBAR: f32 = 52.0
@@ -291,10 +307,43 @@ const SLICE_COLUMNS: u64 = 16u64
 
 pub fn place_name(ix: u64) -> str {
     match ix { 0 => "All downloads", 1 => "Videos", 2 => "Archives", 3 => "Unfinished", 4 => "Finished", 5 => "Main queue"
-        6 => "Audio", 7 => "Documents", 8 => "Apps", 9 => "Pictures", 11 => "Recheck queue", _ => "Other" }
+        6 => "Audio", 7 => "Documents", 8 => "Apps", 9 => "Pictures", 11 => "Recheck queue", 12 => "Torrents", _ => "Other" }
+}
+
+/// A place's name; a person's own has the one they gave it.
+pub fn State.name_of(s: State, ix: u64) -> str {
+    if ix >= OWN_QUEUE { return s.queues.get(ix - OWN_QUEUE) ?? "" }
+    if ix >= CATEGORY { return s.categories.get(ix - CATEGORY) ?? "" }
+    place_name(ix)
+}
+
+/// Takes the person's own categories and queues, as `edm_window_places` writes them. The
+/// chosen place is found again by its name: its number moves when one before it goes.
+pub fn State.hear_places(mut s: State, text: str) {
+    let categories = Vec.new<str>()
+    let queues = Vec.new<str>()
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        if parts[0] == "category" { categories.push(parts[1].clone()) }
+        if parts[0] == "queue" { queues.push(parts[1].clone()) }
+    }
+    if s.selected_place >= CATEGORY {
+        let queue = s.selected_place >= OWN_QUEUE
+        let name = s.name_of(s.selected_place)
+        let names = if queue { queues.clone() } else { categories.clone() }
+        s.selected_place = ALL
+        for ix in 0..names.len() {
+            if s.selected_place == ALL && names[ix] == name { s.selected_place = ix + if queue { OWN_QUEUE } else { CATEGORY } }
+        }
+    }
+    s.categories = categories
+    s.queues = queues
 }
 
 priv fn place_icon(ix: u64) -> str {
+    if ix >= OWN_QUEUE { return edm.ui.icon.PLACE_QUEUE }
+    if ix >= CATEGORY { return edm.ui.icon.PLACE_FOLDER }
     match ix {
         0 => edm.ui.icon.PLACE_ALL
         1 => edm.ui.icon.KIND_VIDEOS
@@ -303,6 +352,7 @@ priv fn place_icon(ix: u64) -> str {
         4 => edm.ui.icon.PLACE_FINISHED
         5 => edm.ui.icon.PLACE_QUEUE
         11 => edm.ui.icon.PLACE_QUEUE
+        12 => edm.ui.icon.PLACE_TORRENTS
         6 => edm.ui.icon.KIND_AUDIO
         7 => edm.ui.icon.KIND_DOCUMENTS
         8 => edm.ui.icon.KIND_APPS
@@ -345,16 +395,25 @@ priv fn place_kind(ix: u64) -> Option<Kind> {
     }
 }
 
-/// The rail's places in the Rust sidebar's order: a kind is there while a download is of it.
+/// The side panel's places in the Rust sidebar's order, the queues last: a kind or Torrents is
+/// there while it holds a download or is chosen.
 priv fn State.places(s: State) -> Vec<u64> {
     let out = Vec.new<u64>()
     out.push(ALL)
     for ix in [VIDEOS, AUDIO, DOCUMENTS, APPS, ARCHIVES, PICTURES, OTHER] {
         let held = s.selected_place == ix
-        for e in s.downloads { if place_kind(ix) == Option.Some(e.kind) { held = true } }
+        for e in s.downloads { if s.holds(ix, e) { held = true } }
         if held { out.push(ix) }
     }
-    for ix in [UNFINISHED, FINISHED, QUEUE] { out.push(ix) }
+    for i in 0..s.categories.len() { out.push(CATEGORY + i) }
+    out.push(UNFINISHED)
+    out.push(FINISHED)
+    let torrents = s.selected_place == TORRENTS
+    for e in s.downloads { if e.torrent { torrents = true } }
+    if torrents { out.push(TORRENTS) }
+    out.push(QUEUE)
+    out.push(RECHECK)
+    for i in 0..s.queues.len() { out.push(OWN_QUEUE + i) }
     out
 }
 
@@ -362,27 +421,32 @@ priv fn State.places(s: State) -> Vec<u64> {
 pub fn sample_downloads() -> Vec<Entry> {
     let rows = Vec.new<Entry>()
     rows.push(Entry { id: 1, name: "gone.iso", kind: .Archive, state: .Failed("Link no longer works") })
-    rows.push(Entry { id: 2, name: "later.mkv", kind: .Video, state: .Queued })
+    rows.push(Entry { id: 2, name: "later.mkv", kind: .Video, state: .Queued, queue: "Main queue" })
     rows.push(Entry { id: 3, name: "large.iso", kind: .Archive, state: .Running, size: "50.3 MB", going: "10% · 1.4 MB/s", time_left: "46s", done: 100 })
     rows.push(Entry { id: 4, name: "file.zip", kind: .Archive, state: .Completed, size: "262.1 KB", done: 1000 })
     rows
 }
 
-priv fn Entry.is_in(e: Entry, place: u64) -> bool {
+/// Whether a download is in a place.
+priv fn State.holds(s: State, place: u64, e: Entry) -> bool {
+    if place >= OWN_QUEUE { return e.queue == s.name_of(place) }
+    if place >= CATEGORY { return e.own == s.name_of(place) }
     let finished = e.state is .Completed
     match place {
         0 => true
         3 => !finished
         4 => finished
-        5 => if e.queue.is_empty() { e.state is .Queued } else { e.queue == place_name(QUEUE) }
+        5 => e.queue == place_name(QUEUE)
+        10 => e.kind == .Other && !e.own_only
         11 => e.queue == place_name(RECHECK)
+        12 => e.torrent
         _ => place_kind(place) == Option.Some(e.kind)
     }
 }
 
 /// Whether the chosen place and the search box let a row through.
 pub fn State.shows(s: State, e: Entry) -> bool {
-    e.is_in(s.selected_place) && (s.search.is_empty() || std.text.ascii_lower_str(e.name).contains(std.text.ascii_lower_str(s.search)))
+    s.holds(s.selected_place, e) && (s.search.is_empty() || std.text.ascii_lower_str(e.name).contains(std.text.ascii_lower_str(s.search)))
 }
 
 pub fn State.failed(s: State) -> u64 {
@@ -526,7 +590,16 @@ priv fn rail(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
         // The places scroll, so a short window keeps Options and Expand sidebar.
         v.scroll("rail-places", ui.Box { h: .Fill }) { mut v =>
             v.col("rail-buttons", ui.Box { gap: 2.0, align: .Center, pad: ui.Insets { top: 6.0, bottom: 6.0 } }) { mut v =>
+                let drawn = Vec.new<str>()
+                let folded = false
                 for ix in s.places() {
+                    // A picture is drawn once: the panel names the others that have it.
+                    let path = place_icon(ix)
+                    if drawn.contains(path) {
+                        if s.selected_place == ix { folded = true }
+                        continue
+                    }
+                    drawn.push(path.clone())
                     if ix == UNFINISHED || ix == QUEUE {
                         v.row("rail-part-$ix", ui.Box { h: .Fixed(9.0), align: .Center, justify: .Center }) { mut v =>
                             v.rect("rail-line", ui.Box { w: .Fixed(24.0), h: .Fixed(1.0), style: line })
@@ -534,10 +607,9 @@ priv fn rail(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
                     }
                     let chosen = s.selected_place == ix
                     let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if chosen { p.chosen_place } else { p.hover }), radius: 8.0 })
-                    picture_button(mut v, "place-$ix", place_name(ix), place_icon(ix), 36.0, 18.0, st, if chosen { p.accent } else { p.muted }, .Some(Msg.PickPlace { ix }))
+                    picture_button(mut v, "place-$ix", s.name_of(ix), path, 36.0, 18.0, st, if chosen { p.accent } else { p.muted }, .Some(Msg.PickPlace { ix }))
                 }
-                // The recheck queue has the main queue's picture, so the panel names it.
-                let folded = s.selected_place == RECHECK
+                // Always there: the recheck queue has the main queue's picture.
                 let more = v.style(ui.Style { bg: if folded { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if folded { p.chosen_place } else { p.hover }), radius: 8.0 })
                 picture_button(mut v, "more", "More places", edm.ui.icon.MORE, 36.0, 18.0, more, if folded { p.accent } else { p.muted }, .Some(Msg.TogglePanel), edm.ui.icon.DOTS)
             }
@@ -568,9 +640,9 @@ priv fn panel_place(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, ix
     let edge = v.style(ui.Style { bg: if chosen { Option.Some(p.accent) } else { Option.None }, radius: 1.5 })
     let words = ink(mut v, p.text)
     let small = ink(mut v, if chosen { p.text } else { p.muted }, SMALL)
-    let name = if ix == ALL { "All" } else { place_name(ix) }
+    let name = if ix == ALL { "All" } else { s.name_of(ix) }
     let n = 0u64
-    for e in s.downloads { if e.is_in(ix) { n += 1u64 } }
+    for e in s.downloads { if s.holds(ix, e) { n += 1u64 } }
     v.row("room-$ix", ui.Box { pad: ui.Insets { left: 8.0, right: 8.0 - GRIP } }) { mut v =>
         v.row("place", ui.Box { h: .Fixed(28.0), style: st, align: .Center, pad: ui.Insets { right: 8.0 } }) { mut v =>
             v.rect("edge", ui.Box { w: .Fixed(3.0), h: .Fixed(18.0), style: edge })
@@ -607,11 +679,11 @@ priv fn panel(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
                 panel_heading(mut v, s, p, 0u64, "Categories")
                 for ix in s.places() {
                     if ix == UNFINISHED { v.spacer("panel-part", .Fixed(1.0), .Fixed(16.0)) }
-                    let kept = ix == UNFINISHED || ix == FINISHED
-                    if ix != QUEUE && (kept || !s.is_shut(0u64)) { panel_place(mut v, s, p, ix) }
+                    if ix == QUEUE { panel_heading(mut v, s, p, 1u64, "Queues") }
+                    let queue = ix == QUEUE || ix == RECHECK || ix >= OWN_QUEUE
+                    let kept = ix == UNFINISHED || ix == FINISHED || ix == TORRENTS
+                    if kept || !s.is_shut(if queue { 1u64 } else { 0u64 }) { panel_place(mut v, s, p, ix) }
                 }
-                panel_heading(mut v, s, p, 1u64, "Queues")
-                if !s.is_shut(1u64) { for ix in [QUEUE, RECHECK] { panel_place(mut v, s, p, ix) } }
             }
             panel_foot(mut v, "panel-options", "Options", edm.ui.icon.OPTIONS, p, Msg.OpenSheet { sheet: .Options })
             v.spacer("foot-gap", .Fixed(1.0), .Fixed(8.0))
@@ -809,7 +881,7 @@ priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
     let bar = v.style(ui.Style { bg: .Some(p.bar) })
     let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
     v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
-        v.text("title", place_name(s.selected_place), title)
+        v.text("title", s.name_of(s.selected_place), title)
     }
     across(mut v, "title-line", p)
     toolbar(mut v, s, p)
@@ -860,7 +932,7 @@ priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     let count = ink(mut v, p.muted, 12.0)
     let n = s.downloads.len()
     v.col("head", ui.Box { style: bar, gap: 8.0, pad: ui.Insets { left: 12.0, right: 12.0, top: TITLE_BAR, bottom: 8.0 } }) { mut v =>
-        v.text("title", place_name(s.selected_place), title)
+        v.text("title", s.name_of(s.selected_place), title)
         v.text("count", if n == 1u64 { "1 download" } else { "$n downloads" }, count)
         search_box(mut v, s, p, .Fill)
     }
@@ -891,9 +963,10 @@ priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     across(mut v, "tabs-line", p)
     v.row("tabs", ui.Box { h: .Fixed(56.0), style: bar }) { mut v =>
         let videos = s.selected_place == VIDEOS
-        tab(mut v, "Downloads", edm.ui.icon.PLACE_ALL, p, !videos, .Some(Msg.PickPlace { ix: ALL }))
+        let torrents = s.selected_place == TORRENTS
+        tab(mut v, "Downloads", edm.ui.icon.PLACE_ALL, p, !videos && !torrents, .Some(Msg.PickPlace { ix: ALL }))
         tab(mut v, "Videos", edm.ui.icon.KIND_VIDEOS, p, videos, .Some(Msg.PickPlace { ix: VIDEOS }))
-        tab(mut v, "Torrents", edm.ui.icon.PLACE_TORRENTS, p, false, .None)
+        tab(mut v, "Torrents", edm.ui.icon.PLACE_TORRENTS, p, torrents, .Some(Msg.PickPlace { ix: TORRENTS }))
         tab(mut v, "Options", edm.ui.icon.OPTIONS, p, false, .Some(Msg.OpenSheet { sheet: .Options }))
     }
 }
@@ -1337,6 +1410,15 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 
 fn State.run(mut s: State, what: u32, value: u32) { s.pending.push(PendingOrder.Run { what, value }) }
 
+/// Starts or stops the chosen queue, or the main one while no queue is chosen.
+fn State.run_queue(mut s: State, start: bool) {
+    if s.selected_place >= OWN_QUEUE {
+        s.pending.push(PendingOrder.RunQueue { name: s.name_of(s.selected_place), start })
+        return
+    }
+    s.run(if start { 2u32 } else { 3u32 }, if s.selected_place == RECHECK { 1u32 } else { 0u32 })
+}
+
 /// The windows the app declares each turn: the main one and each open sheet.
 pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
     sh.window(.Main, "EDM", 900.0, 600.0)
@@ -1368,6 +1450,7 @@ pub fn main() -> u8 {
                     .Add { text } => { let _ = Lib.add(std.bytes.of_str(text)) }
                     .Act { id, what } => { if Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
                     .Run { what, value } => { let _ = Lib.run(what, value) }
+                    .RunQueue { name, start } => { let _ = Lib.queue_run(std.bytes.of_str(name), if start { 1u32 } else { 0u32 }) }
                     .Keep { id, text } => { if Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
                     .Settings { text } => { let _ = Lib.settings_write(std.bytes.of_str(text)) }
                     .SaveSheet { which, text } => {
@@ -1402,6 +1485,11 @@ pub fn main() -> u8 {
             let said = Lib.status(mut words)
             if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
             defer keep(words)
+            let owned = Vec.new<u8>()
+            owned.resize_u8(65536u64, 0u8)
+            let long = Lib.places(mut owned)
+            if long >= 0 && long.to_u64() <= owned.len() { s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()])) }
+            defer keep(owned)
             let answer = Vec.new<u8>()
             answer.resize_u8(65536u64, 0u8)
             for _ in 0..64 {
@@ -1576,7 +1664,7 @@ pub fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
         }
         let slices = Vec.new<u64>()
         for share in parts[8].split(",") { slices.push(std.num.parse_u64(share) ?? continue) }
-        out.push(Entry { id, name, kind, state, size, going, time_left, done, slices, queue: if parts.len() > 9 { parts[9].clone() } else { "" } })
+        out.push(Entry { id, name, kind, state, size, going, time_left, done, slices, queue: if parts.len() > 9 { parts[9].clone() } else { "" }, own: if parts.len() > 10 { parts[10].clone() } else { "" }, own_only: parts[7] == "7", torrent: parts.len() > 11 && parts[11] == "1" })
     }
     out
 }

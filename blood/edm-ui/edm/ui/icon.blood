@@ -13,6 +13,7 @@ pub const PLACE_UNFINISHED: str = "M3 12a9.0 9.0 0 1 0 18 0a9.0 9.0 0 1 0 -18 0M
 pub const PLACE_FINISHED: str = "M3 12a9.0 9.0 0 1 0 18 0a9.0 9.0 0 1 0 -18 0M8 12.25l2.75 2.75L16.25 9.5"
 pub const PLACE_QUEUE: str = "M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"
 pub const PLACE_TORRENTS: str = "M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4"
+pub const PLACE_FOLDER: str = "M3.5 7.5A2.5 2.5 0 0 1 6 5h3.5l2 2.5H18a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 18 19.5H6A2.5 2.5 0 0 1 3.5 17z"
 pub const KIND_VIDEOS: str = "M5.5 5h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5zM10 9.25v5.5l4.75-2.75z"
 pub const KIND_ARCHIVES: str = "M4.5 4h15a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1 -1.5 1.5h-15a1.5 1.5 0 0 1 -1.5 -1.5v-2a1.5 1.5 0 0 1 1.5 -1.5zM5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"
 pub const KIND_AUDIO: str = "M9 17.5V6l10-2v11.5M4 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M14 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"

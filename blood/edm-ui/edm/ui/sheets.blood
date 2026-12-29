@@ -408,7 +408,7 @@ fn State.choose(mut s: State, ix: u64) {
     if !s.can_choose(p, ix) { return }
     match p {
         .Menu => s.open_sheet(match ix { 0 => Sheet.Options, 1 => Sheet.Scheduler, _ => Sheet.About })
-        .More => s.run(ix.to_u32() + 1u32, if s.selected_place == RECHECK { 1u32 } else { 0u32 })
+        .More => if ix == 0u64 { s.run(1u32, 0u32) } else { s.run_queue(ix == 1u64) }
         .Speed => if ix == 5u64 { s.open_sheet(Sheet.Limiter) } else { s.run(8u32, ix.to_u32()) }
         .Theme => {
             s.light = ix == 1u64

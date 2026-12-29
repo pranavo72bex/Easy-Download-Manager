@@ -786,3 +786,6 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-29, Blood window: several rows can be chosen, with Shift, Command (Control elsewhere), the arrow, Page, Home and
   End keys, and select all; the toolbar and the row menu act on all of them, and a question's answer goes to the rows it
   asked about. The list does not yet scroll to a row the keys choose (`docs/gaps.md`, 29.3).
+- 2026-12-29, Blood window: the side panel lists a person's own categories and queues, and Torrents while there is one,
+  in the Rust window's order (`edm_window_places`); Start and Stop queue act on the chosen queue. A download that started
+  straight away is no longer counted under Main queue. `blood test` 470 passed.

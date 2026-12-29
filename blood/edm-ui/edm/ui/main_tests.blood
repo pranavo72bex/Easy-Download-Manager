@@ -923,3 +923,67 @@ test "arrow and select-all keys choose rows, but not under a dialog" {
     scene.input_with(mut s, ui.Input.Key { key: .Down, mods: ui.Mods {} }, edm.ui.draw, on)
     assert s.chosen == [1u64, 2u64]
 }
+
+/// Two rows in a person's own places: one in the category Work and the queue Night, one a torrent.
+priv fn owned() -> edm.ui.State {
+    let text = "9\t0\tplan.zip\t2 MB\tQueued\t\t0\t4\t\tNight\tWork\t0\n8\t0\tfilm.torrent\t—\tQueued\t\t0\t6\t\tMain queue\t\t1\n7\t0\ta.blend\t—\tQueued\t\t0\t7\t\tMain queue\tWork\t0"
+    let buf = Vec.new<u8>()
+    for b in std.bytes.of_str(text) { buf.push(b) }
+    let needed = buf.len()
+    let s = edm.ui.State { downloads: edm.ui.parse_rows(buf, needed), panel: true }
+    s.hear_places("category\tEmpty\ncategory\tWork\nqueue\tDay\nqueue\tNight")
+    s
+}
+
+priv fn shown(s: edm.ui.State) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for e in s.downloads { if s.shows(e) { out.push(e.id) } }
+    out
+}
+
+test "a person's own categories and queues are places of the side panel" {
+    let s = owned()
+    // All, Archives, Other, Empty, Work, then Unfinished, Finished, Torrents, then the queues.
+    click(mut s, 900.0, 600.0, 100.0, 255.0)
+    assert s.name_of(s.selected_place) == "Work"
+    assert shown(s) == [9u64, 7u64]
+    click(mut s, 900.0, 600.0, 100.0, 355.0)
+    assert s.selected_place == edm.ui.TORRENTS
+    assert shown(s) == [8u64]
+    click(mut s, 900.0, 700.0, 100.0, 516.0)
+    assert s.name_of(s.selected_place) == "Night"
+    assert shown(s) == [9u64]
+    // A row only Work knows the kind of is not under Other too.
+    send(mut s, .PickPlace { ix: edm.ui.OTHER })
+    assert shown(s) == [8u64]
+}
+
+test "the menu starts and stops the chosen queue by its name" {
+    let s = owned()
+    send(mut s, .PickPlace { ix: edm.ui.OWN_QUEUE + 1u64 })
+    send(mut s, .OpenPick { pick: .More })
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunQueue { name: "Night", start: true }
+    send(mut s, .OpenPick { pick: .More })
+    send(mut s, .Choose { ix: 2u64 })
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunQueue { name: "Night", start: false }
+}
+
+test "a chosen place of a person's own is kept by its name, and left when it goes" {
+    let s = owned()
+    send(mut s, .PickPlace { ix: edm.ui.OWN_QUEUE + 1u64 })
+    s.hear_places("category\tWork\nqueue\tNight")
+    assert s.selected_place == edm.ui.OWN_QUEUE
+    send(mut s, .PickPlace { ix: edm.ui.CATEGORY })
+    s.hear_places("category\tNew\ncategory\tWork")
+    assert s.selected_place == edm.ui.CATEGORY + 1u64
+    s.hear_places("")
+    assert s.selected_place == edm.ui.ALL
+}
+
+test "the narrow window's Torrents tab lists the torrents" {
+    let s = owned()
+    click(mut s, 420.0, 800.0, 262.0, 772.0)
+    assert s.selected_place == edm.ui.TORRENTS
+    assert shown(s) == [8u64]
+}
