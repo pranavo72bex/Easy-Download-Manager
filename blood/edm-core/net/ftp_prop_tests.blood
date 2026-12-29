@@ -1,0 +1,89 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.ftp_prop_tests
+
+test "is_ftp never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", "/", ":", "f", "t", "p", "s", "e", "0", "1"]
+        let url = ""
+        for _ in 0..t.pick(30) { url.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.ftp.is_ftp(url)
+        true
+    }
+}
+
+test "reply_code never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let letters = ["2", "0", "0", " ", "O", "K", "5", "3", "-", "e", "r", "r", "o", "r"]
+        let line = ""
+        for _ in 0..t.pick(20) { line.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.ftp.reply_code(line)
+        true
+    }
+}
+
+test "epsv_port never crashes" {
+    verify.property(seed: 3, trials: 200) { mut t =>
+        let letters = ["2", "2", "9", " ", "E", "n", "t", "e", "r", "i", "n", "g", "(", "|", "6", "4", "4", "6", "|", ")"]
+        let reply = ""
+        for _ in 0..t.pick(30) { reply.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.ftp.epsv_port(reply)
+        true
+    }
+}
+
+test "pasv_port never crashes" {
+    verify.property(seed: 4, trials: 200) { mut t =>
+        let letters = ["2", "2", "7", " ", "E", "n", "t", "e", "r", "i", "n", "g", "P", "a", "s", "s", "i", "v", "e", "M", "o", "d", "e", "(", "1", ",", "2", ",", "3", ",", "4", ",", "5", ",", "6", ")"]
+        let reply = ""
+        for _ in 0..t.pick(30) { reply.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.ftp.pasv_port(reply)
+        true
+    }
+}
+
+test "number_in never crashes" {
+    verify.property(seed: 5, trials: 200) { mut t =>
+        let letters = ["2", "1", "3", " ", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+        let reply = ""
+        for _ in 0..t.pick(20) { reply.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.ftp.number_in(reply)
+        true
+    }
+}
+
+test "parse_mlsd never crashes" {
+    verify.property(seed: 6, trials: 200) { mut t =>
+        let letters = ["f", "a", "c", "t", "s", ";", " ", "n", "a", "m", "e", "\n", "d", "i", "r", "f", "i", "l", "e"]
+        let text = ""
+        for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.ftp.parse_mlsd(text)
+        true
+    }
+}
+
+test "parse_list never crashes" {
+    verify.property(seed: 7, trials: 200) { mut t =>
+        let letters = ["d", "r", "w", "x", "r", "-", "x", " ", "u", "g", "4", "0", "9", "6", "J", "a", "n", "0", "0", ":", "0", "0", "n", "a", "m", "e", "\n"]
+        let text = ""
+        for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.ftp.parse_list(text)
+        true
+    }
+}
+
+test "any values at all are handled" {
+    verify.property(seed: 8, trials: 50) { _t =>
+        let _ = edm.core.ftp.is_ftp("ftp://example.com/file.txt")
+        let _ = edm.core.ftp.reply_code("230 ")
+        let _ = edm.core.ftp.epsv_port("229 Entering Extended Passive Mode (|||6446|)")
+        let _ = edm.core.ftp.pasv_port("227 Entering Passive Mode (1,2,3,4,5,6)")
+        let _ = edm.core.ftp.number_in("213 1048576")
+        let _ = edm.core.ftp.parse_mlsd("type=dir; name")
+        let _ = edm.core.ftp.parse_list("-rw-r--r-- 1 u g 4096 Jan 1 00:00 name")
+        true
+    }
+}

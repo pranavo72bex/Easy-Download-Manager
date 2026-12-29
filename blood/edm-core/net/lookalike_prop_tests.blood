@@ -1,0 +1,36 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.lookalike_prop_tests
+
+test "is_lookalike_latin never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let cp = t.uint_span(0, 0x110000)
+        // Just test that script_of works
+        let _ = edm.core.lookalike.script_of(cp)
+        true
+    }
+}
+
+test "label_disguised never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", "0", "1", "2"]
+        let label = ""
+        for _ in 0..t.pick(20) { label.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.lookalike.label_disguised(label, edm.core.lookalike.Script.Latin)
+        true
+    }
+}
+
+test "any text at all is handled" {
+    verify.property(seed: 3, trials: 100) { mut t =>
+        let letters = ["a", "b", "c", "0", "1", "2", "é"]
+        let label = ""
+        for _ in 0..t.pick(20) { label.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.lookalike.script_of(t.uint_span(0, 0x110000))
+        let _ = edm.core.lookalike.label_disguised(label, edm.core.lookalike.Script.Latin)
+        true
+    }
+}

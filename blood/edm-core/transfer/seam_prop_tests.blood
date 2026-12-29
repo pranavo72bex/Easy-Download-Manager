@@ -1,0 +1,101 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.seam_prop_tests
+
+test "join_point never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let start = t.uint_span(0, 1_000_000)
+        let already = t.uint_span(0, 1_000_000)
+        let resumable = t.pick(2) == 1
+        let trusted = t.pick(2) == 1
+        let r = edm.core.seam.Resume { resumable, trusted }
+        let index = t.uint_span(0, 100)
+        let carried_on = t.pick(2) == 1
+        let _ = edm.core.seam.join_point(start, already, r, index, carried_on)
+        true
+    }
+}
+
+test "probe_allowed never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let j = edm.core.seam.Join { from: 0, lead_n: 0, check: 0, lead: true }
+        let already = t.uint_span(0, 1_000_000)
+        let _ = edm.core.seam.probe_allowed(j, already)
+        true
+    }
+}
+
+test "seam_span never crashes" {
+    verify.property(seed: 3, trials: 200) { mut t =>
+        let seam = t.uint_span(0, 1_000_000)
+        let low_span = t.uint_span(0, 10_000)
+        let high_span = t.uint_span(0, 10_000)
+        let _ = edm.core.seam.seam_span(seam, low_span, high_span)
+        true
+    }
+}
+
+test "end_span never crashes" {
+    verify.property(seed: 4, trials: 200) { mut t =>
+        let end = t.uint_span(0, 1_000_000)
+        let span = t.uint_span(0, 1_000)
+        let _ = edm.core.seam.end_span(end, span)
+        true
+    }
+}
+
+test "look on answer never crashes" {
+    verify.property(seed: 5, trials: 200) { mut t =>
+        let status = t.uint_span(100, 600).to_u16()
+        let conditional = t.pick(2) == 1
+        let content_length = if t.pick(2) == 1 { Option.Some(t.uint_span(1, 1_000_000)) } else { Option.None<u64> }
+        let wanted = t.uint_span(1, 1_000)
+        let got_len = t.uint_span(1, 1_000)
+        let same = t.pick(2) == 1
+        let a = edm.core.seam.Answer { status, conditional, content_length, wanted, got_len, same }
+        let _ = edm.core.seam.look(a)
+        true
+    }
+}
+
+test "refused on look never crashes" {
+    verify.property(seed: 6, trials: 200) { _t =>
+        let l = edm.core.seam.Look.Same
+        let _ = edm.core.seam.refused(l)
+        true
+    }
+}
+
+test "any values at all are handled" {
+    verify.property(seed: 7, trials: 100) { mut t =>
+        let start = t.uint_span(0, 1_000_000)
+        let already = t.uint_span(0, 1_000_000)
+        let resumable = t.pick(2) == 1
+        let trusted = t.pick(2) == 1
+        let r = edm.core.seam.Resume { resumable, trusted }
+        let index = t.uint_span(0, 100)
+        let carried_on = t.pick(2) == 1
+        let j = edm.core.seam.join_point(start, already, r, index, carried_on)
+        let _ = edm.core.seam.probe_allowed(j, already)
+        let seam = t.uint_span(0, 1_000_000)
+        let low_span = t.uint_span(0, 10_000)
+        let high_span = t.uint_span(0, 10_000)
+        let _ = edm.core.seam.seam_span(seam, low_span, high_span)
+        let end = t.uint_span(0, 1_000_000)
+        let span = t.uint_span(0, 1_000)
+        let _ = edm.core.seam.end_span(end, span)
+        let status = t.uint_span(100, 600).to_u16()
+        let conditional = t.pick(2) == 1
+        let content_length = if t.pick(2) == 1 { Option.Some(t.uint_span(1, 1_000_000)) } else { Option.None<u64> }
+        let wanted = t.uint_span(1, 1_000)
+        let got_len = t.uint_span(1, 1_000)
+        let same = t.pick(2) == 1
+        let a = edm.core.seam.Answer { status, conditional, content_length, wanted, got_len, same }
+        let _ = edm.core.seam.look(a)
+        let _ = edm.core.seam.refused(edm.core.seam.Look.Same)
+        true
+    }
+}

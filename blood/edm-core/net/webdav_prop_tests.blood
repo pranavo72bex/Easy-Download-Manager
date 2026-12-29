@@ -1,0 +1,43 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.webdav_prop_tests
+
+test "is_webdav and as_web agree" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "/", ":", ".", "D", "A", "V", "S"]
+        let text = ""
+        for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+        let webdav = edm.core.webdav.is_webdav(text)
+        let web = edm.core.webdav.as_web(text)
+        if webdav {
+            web != text
+        } else {
+            web == text
+        }
+    }
+}
+
+test "as_web is idempotent for webdav" {
+    verify.property(seed: 2, trials: 400) { mut t =>
+        let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "/", ":", ".", "D", "A", "V", "S"]
+        let text = ""
+        for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+        let once = edm.core.webdav.as_web(text)
+        let twice = edm.core.webdav.as_web(once)
+        once == twice
+    }
+}
+
+test "any text at all is handled" {
+    verify.property(seed: 3, trials: 100) { mut t =>
+        let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "/", ":", ".", "D", "A", "V", "S", "é"]
+        let text = ""
+        for _ in 0..t.pick(30) { text.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.webdav.is_webdav(text)
+        let _ = edm.core.webdav.as_web(text)
+        true
+    }
+}

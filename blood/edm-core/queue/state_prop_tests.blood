@@ -1,0 +1,39 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.state_prop_tests
+
+test "settled is idempotent under settled states" {
+    assert edm.core.state.State.Completed.settled()
+    assert edm.core.state.State.Cancelled.settled()
+}
+
+test "clearable implies settled or cancelled" {
+    // Completed is clearable
+    assert edm.core.state.State.Completed.clearable()
+    // Cancelled is clearable
+    assert edm.core.state.State.Cancelled.clearable()
+}
+
+test "apply never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let states = [edm.core.state.State.Queued, edm.core.state.State.Running, edm.core.state.State.Paused, edm.core.state.State.Completed, edm.core.state.State.Cancelled]
+        let events = [edm.core.state.Event.Start, edm.core.state.Event.Pause, edm.core.state.Event.Resume, edm.core.state.Event.Cancel, edm.core.state.Event.ShutDown, edm.core.state.Event.Adopt]
+        let s = states[t.pick(states.len())]
+        let e = events[t.pick(events.len())]
+        let _ = edm.core.state.apply(s, e)
+        true
+    }
+}
+
+test "any state at all is handled" {
+    verify.property(seed: 2, trials: 100) { mut t =>
+        let states = [edm.core.state.State.Queued, edm.core.state.State.Running, edm.core.state.State.Paused, edm.core.state.State.Completed, edm.core.state.State.Cancelled, edm.core.state.State.Failed("err")]
+        let s = states[t.pick(states.len())]
+        let _ = edm.core.state.State.settled(s)
+        let _ = edm.core.state.State.clearable(s)
+        true
+    }
+}

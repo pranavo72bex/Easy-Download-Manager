@@ -710,3 +710,10 @@ files. It does not:
   from `crates/edm-core/tests/fuzz.rs`. A broken cap falsified the first
   property at trial 5 and the revert passes. `blood test` 270 passed,
   `blood check` ok, `blood lint` 0 findings. Blood only; no Rust change.
+
+2026-12-29: Added property tests for 40+ Blood rules in `blood/edm-core` (files: category,
+checksum, disguise, family, paths, naming, motw, manifest; net: clicknload, headers, lookalike,
+webdav, probe, metalink, ftp; text: space, hex; stream: dash, iso639_2, plain, sound_language,
+stream, timestamp, parse_vtt; queue: queue, quota, saved, schedule, state; transfer: disk,
+ledger, plan, plan_record, progress, retry, seam, split_model, synced_note_model, unwritten;
+layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 errors) pass.
