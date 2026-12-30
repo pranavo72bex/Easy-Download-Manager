@@ -76,8 +76,8 @@ pub fn label_height(label: str) -> u32 {
             let val: u64 = 0
             for i in 0..digits {
                 val = val * 10 + (label.byte(i) - 48).to_u64()
+                if val > u32.MAX.to_u64() { return 0u32 }
             }
-            if val > u32.MAX.to_u64() { return 0u32 }
             return val.to_u32()
         }
     }
@@ -206,6 +206,7 @@ priv fn split_url(url: str) -> (str, Vec<(str, str)>)
     let pairs: Vec<(str, str)> = Vec.new<(str, str)>()
     if !query.is_empty() {
         for part in std.text.split(query, "&") {
+            if part.is_empty() { continue }
             let eqpos: Option<u64> = Option.None
             for i in 0..part.len() {
                 if part.byte(i) == 61 { eqpos = Option.Some(i); break }
@@ -214,9 +215,7 @@ priv fn split_url(url: str) -> (str, Vec<(str, str)>)
                 .Some(e) => (part[0..e].clone(), part[e + 1..].clone())
                 .None => (part.clone(), "")
             }
-            if !n.is_empty() {
-                pairs.push((n, v))
-            }
+            pairs.push((n, v))
         }
     }
     (path, pairs)
@@ -273,20 +272,20 @@ pub fn panel_list(mut input: Vec<Stream>) -> Vec<Stream> {
     }
     // A picture and a sound a player fetched apart are one line, with
     // the largest of each: the best the page has loaded.
-    // largest picture
+    // The last of those as large, as the Rust's `max_by_key` takes it.
     let picture: Option<Stream> = Option.None
     let sound: Option<Stream> = Option.None
     for s in list {
         if s.kind == StreamKind.Picture {
             let better = match picture.clone() {
-                .Some(p) => s.size.unwrap_or(0u64) > p.size.unwrap_or(0u64)
+                .Some(p) => s.size.unwrap_or(0u64) >= p.size.unwrap_or(0u64)
                 .None => true
             }
             if better { picture = Option.Some(s.clone()) }
         }
         if s.kind == StreamKind.Sound {
             let better = match sound.clone() {
-                .Some(p) => s.size.unwrap_or(0u64) > p.size.unwrap_or(0u64)
+                .Some(p) => s.size.unwrap_or(0u64) >= p.size.unwrap_or(0u64)
                 .None => true
             }
             if better { sound = Option.Some(s.clone()) }
@@ -421,8 +420,17 @@ pub fn panel_list(mut input: Vec<Stream>) -> Vec<Stream> {
             }
             let name = if found { path[slash + 1..].clone() } else { path.clone() }
             // take first 40 chars
-            let short = name.clone()
-            if short.len() > 40 { short = short[0..40].clone() }
+            let letters = 0u64
+            let end = 0u64
+            // A letter starts at every byte that does not go on with one.
+            while end < name.len() {
+                if name.byte(end) & 0xC0u8 != 0x80u8 {
+                    if letters == 40u64 { break }
+                    letters += 1u64
+                }
+                end += 1u64
+            }
+            let short = name[0..end].clone()
             if !short.is_empty() {
                 stream.label = "${stream.label} · ${short}"
             }

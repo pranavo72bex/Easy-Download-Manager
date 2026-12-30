@@ -13,8 +13,8 @@ test "a label says its height" {
     assert edm.core.media.label_height("audio file") == 0u32
     assert edm.core.media.label_height("720 wide") == 0u32
     assert edm.core.media.label_height("") == 0u32
-    assert edm.core.media.label_height(edm.core.media.HLS_PLAIN) == u32.MAX
-    assert edm.core.media.label_height(edm.core.media.DASH_PLAIN) == u32.MAX
+    assert edm.core.media.label_height(edm.core.media.HLS_PLAIN) == std.u32.MAX
+    assert edm.core.media.label_height(edm.core.media.DASH_PLAIN) == std.u32.MAX
 }
 
 test "social cdn detection" {
@@ -44,4 +44,10 @@ test "nothing loaded is nothing listed" {
 test "panel_list empty" {
     let list = edm.core.media.panel_list(mut Vec.new<edm.core.media.Stream>())
     assert list.is_empty()
+}
+
+test "a height too large for a number is none" {
+    assert edm.core.media.label_height("99999999999999999999999p") == 0u32
+    assert edm.core.media.label_height("4294967296p") == 0u32
+    assert edm.core.media.label_height("4294967295p") == std.u32.MAX
 }
