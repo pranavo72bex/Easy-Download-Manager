@@ -18,6 +18,8 @@ pub service Lib {
     fn frame_read(mut out: [f32]) -> i32
     fn frame_stands(x: f32, y: f32, w: f32, h: f32)
     fn clipboard_link(mut out: [u8]) -> i64
+    /// The text an item of the row menu copies, given once.
+    fn to_copy(mut out: [u8]) -> i64
     fn queue_run(name: [u8], start: u32) -> i32
     fn add(text: [u8]) -> i32
     fn act(id: u64, what: u32) -> i32
@@ -1587,6 +1589,15 @@ pub fn main() -> u8 {
                 // It names its rows, which can be many: asked for again with room for them.
                 if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
                 s.hear_answer(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
+            }
+            for _ in 0..2 {
+                let long = Lib.to_copy(mut answer)
+                if long <= 0 { break }
+                if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
+                let text = std.text.from_utf8_lossy(answer[0..long.to_u64()])
+                let there = false
+                let _ = r.with_window(.Main, { mut w => there = w.clipboard_write(text) })
+                if !there { s.say("Couldn’t copy it.") }
             }
             if s.row_menu is .Some(_) {
                 let long = Lib.row_menu(std.bytes.of_str(listed(s.menu_rows)), mut answer)

@@ -222,7 +222,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
   `edm.core.state` whether the change is allowed; do not write that rule again.
 - [x] **4.4 `keep_properties`**, **`queue_run`**, **`row_run`** and **`row_answer`**, one a commit. Deleting a
   file: read `queue/forget.rs` first, and delete only a file that this row wrote.
-- [ ] **4.5 The Mac's own things**: `act` 6 and 8 (open the file, show it in Finder) with `/usr/bin/open` through
+- [x] **4.5 The Mac's own things**: `act` 6 and 8 (open the file, show it in Finder) with `/usr/bin/open` through
   `std.sys.Process`, the path as an argument of its own, never through a shell. Then
   `clipboard_link` with `/usr/bin/pbpaste`: only a text that starts with a link leaves the door.
 
@@ -244,6 +244,10 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
   `transfer/` for the rule before you write one. One a commit: retrying, how many at once, hours, speed limit.
 - [ ] **5.7 The internet. Ask first.** Blood's TLS has not been checked for safety by anyone outside. Say
   this and wait for a yes before any `https://` link is downloaded. Passwords, cookies and proxies need a yes of their own.
+
+- [ ] **5.8 Move/Rename** (row menu). Rust to read: `rename` and `move_to` in `queue/queues.rs`, `relocate` and
+  `place_unfinished` in `queue/actions.rs`, `MoveRename` in `edm-desktop-base/src/view/row_edits.rs`. It needs the
+  free name that 5.2 claims for a finished file. Never over another file.
 
 ### Stage 6. The rest of the window
 

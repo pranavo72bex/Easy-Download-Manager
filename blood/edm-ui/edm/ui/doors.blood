@@ -30,6 +30,10 @@ pub struct Kept {
     said_at: Option<u64> = .None
     /// How Properties' Save went, for the row it was for, until Properties are told again.
     save: Option<(u64, str)> = .None
+    /// The programs a person said to open, which are not asked about again.
+    trusted: Vec<str> = Vec.new<str>()
+    /// What waits to be put on the clipboard.
+    copy: str = ""
     /// How the menu items run went, oldest first, until the window asks.
     answers: Vec<str> = Vec.new<str>()
     /// Where the window stands, for when it closes.
@@ -104,29 +108,60 @@ priv fn keep_changed(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json
 }
 
 /// Delete and Delete file: finished rows only leave the list; anything else is asked about.
-priv fn remove_ran(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>, command: str, text: str) -> str needs { std.sys.Fs, std.sys.Stdio } {
+priv fn remove_ran(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>, command: str, text: str) -> str needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } {
     let deleting = command == "file.delete_file"
     let all_done = true
-    let files = 0u64
+    let files = Vec.new<str>()
     for row in chosen {
         if row_state(row) != "completed" { all_done = false; continue }
         let path = row_word(row, "path")
-        if !path.is_empty() && (std.sys.Fs.exists(path) ?? false) { files += 1u64 }
+        if is_file(path) { files.push(path) }
     }
     let n = chosen.len()
     let failed = "refused\tEDM could not do this."
     if !deleting && all_done { return if removed(home, kept, chosen) { "done\tRemoved $n download${if n == 1u64 { "" } else { "s" }} from the list." } else { failed } }
     // Delete file starts with its files ticked to go too.
-    let ticked = match given(text, "tick") { .Some(tick) => tick == "1", .None => deleting && files > 0u64 }
-    if given(text, "go") != Option.Some("1") { return "ask\n${remove_asked(chosen, files, ticked, command)}" }
-    // shortcut: no file goes to the Trash yet (roadmap 4.5).
-    if ticked && files > 0u64 { return "refused\tThis version of EDM cannot delete the file yet." }
-    if removed(home, kept, chosen) { "done\t" } else { failed }
+    let ticked = match given(text, "tick") { .Some(tick) => tick == "1", .None => deleting && !files.is_empty() }
+    if given(text, "go") != Option.Some("1") { return "ask\n${remove_asked(chosen, files.len(), ticked, command)}" }
+    // The rows first: a file whose row cannot leave the list is not deleted.
+    if !removed(home, kept, chosen) { return failed }
+    if !ticked { return "done\t" }
+    let left = ""
+    for path in files { if !trashed(path) { left.push("${if left.is_empty() { "" } else { "; " }}$path") } }
+    if left.is_empty() { "done\t" } else { "done\tCouldn’t delete ${plain(left)}" }
+}
+
+/// Open, Open folder and the two that copy; none for another item.
+priv fn mac_ran(kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>, command: str, text: str) -> Option<str> needs { std.sys.Fs, std.sys.Process } {
+    let path = row_word(chosen[0], "path")
+    let n = chosen.len()
+    let s = if n == 1u64 { "" } else { "s" }
+    match command {
+        "file.open" => {
+            if (runs(named(path)) || !row_word(chosen[0], "disguised").is_empty()) && !(kept.with { mut k => k.trusted.contains(path) }) {
+                if given(text, "go") != Option.Some("1") { return .Some("ask\n${open_asked(chosen[0])}") }
+                kept.with { mut k => k.trusted.push(path.clone()) }
+            }
+            .Some("done\t${opened(path, false)}")
+        }
+        "file.open_folder" => .Some("done\t${opened(path, true)}")
+        "file.copy_link" | "file.copy_magnet" => {
+            let magnet = command == "file.copy_magnet"
+            let all = ""
+            for i in 0..n {
+                if i > 0u64 { all.push("\n") }
+                all.push(if magnet { row_word(chosen[i], "magnet") } else { without_login(row_word(chosen[i], "url")).0 })
+            }
+            kept.with { mut k => k.copy = all.clone() }
+            .Some("done\tCopied $n ${if magnet { "magnet " } else { "" }}link$s.")
+        }
+        _ => .None
+    }
 }
 
 /// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
 /// acts means "refused". `dark` is whether the system was when EDM opened.
-pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio, Screens } {
+pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio, std.sys.Process, Screens } {
     let kept: std.sync.Mutex<Kept> = std.sync.Mutex.new(Kept {})
     fn open() -> i32 {
         match try read_settings(home) {
@@ -176,7 +211,13 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let now = stands_where(x, y, w, h, displays()) ?? return
         kept.with { mut k => k.stood = .Some(now) }
     }
-    fn clipboard_link(mut out: [u8]) -> i64 { 0 }
+    fn clipboard_link(mut out: [u8]) -> i64 { put(mut out, plain(link_in(mac("/usr/bin/pbpaste", Vec.new<str>()) ?? ""))) }
+    fn to_copy(mut out: [u8]) -> i64 {
+        let text = kept.with { mut k => k.copy.clone() }
+        let needed = put(mut out, text)
+        if needed.to_u64() <= out.len() { kept.with { mut k => k.copy = "" } }
+        needed
+    }
     fn queue_run(name: [u8], start: u32) -> i32 {
         let now = queue_ran(kept.with { mut k => k.rows.clone() }, std.text.from_utf8_lossy(name), start == 1u32) ?? return 1
         if keep_rows(home, kept, now ?? return 1) { 0 } else { 1 }
@@ -201,6 +242,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
                 if keep_rows(home, kept, all) { 0 } else { 1 }
             }
             5u32 => if removed(home, kept, [all[at].clone()].to_vec()) { 0 } else { 1 }
+            6u32 | 8u32 => if opened(row_word(all[at], "path"), what == 8u32).is_empty() { 0 } else { 1 }
             7u32 => { kept.with { mut k => k.save = .None }; 0 }
             _ => 1
         }
@@ -259,7 +301,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let command = given(order, "command") ?? ""
         let times = command == "delete-after"
         if chosen.is_empty() || (!times && !applies(command, chosen, all, kept.with { mut k => k.missing.clone() })) { return 1 }
-        let went = if command == "file.remove" || command == "file.delete_file" { remove_ran(home, kept, chosen, command, order) } else {
+        let went = if command == "file.remove" || command == "file.delete_file" { remove_ran(home, kept, chosen, command, order) } else if mac_ran(kept, chosen, command, order) is .Some(said) { said } else {
             match (ordered(command, chosen, all, order) ?? return 1) ?? return 1 {
                 .Done { rows, words } => {
                     if !keep_changed(home, kept, rows) { return 1 }
