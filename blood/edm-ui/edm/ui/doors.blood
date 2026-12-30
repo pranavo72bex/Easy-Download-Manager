@@ -21,6 +21,10 @@ pub struct Kept {
     rows: Vec<std.json.Value> = Vec.new<std.json.Value>()
     // shortcut: looked for once, at the start; look again when rows change (roadmap 4).
     missing: Vec<u64> = Vec.new<u64>()
+    /// Whether the list could be read; nothing is written over one that could not.
+    listed: bool = false
+    /// The number of the next row; one taken off the list never gives its number back.
+    next: u64 = 1u64
     /// The list as last handed over, and the minute it was made in; none where it must be made again.
     said: str = ""
     said_at: Option<u64> = .None
@@ -43,6 +47,28 @@ priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> boo
     true
 }
 
+/// Keeps `wanted` as the list, in the file first, as `keep_settings` does.
+priv fn keep_rows(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json.Value>) -> bool needs { std.sys.Fs } {
+    if !(kept.with { mut k => k.listed }) { return false }
+    let done: Option<()> = try save_list(home, wanted)
+    if done is .None { return false }
+    kept.with { mut k => k.rows = wanted.clone(); k.said_at = .None }
+    true
+}
+
+/// Takes row `at` off the list, and its unfinished parts with it; a finished file stays.
+priv fn removed(home: str, kept: std.sync.Mutex<Kept>, at: u64) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    if !(kept.with { mut k => k.listed }) { return false }
+    let left = kept.with { mut k => k.rows.clone() }
+    let row = left.remove(at) ?? return false
+    let done: Option<()> = try drop_secret(home, row_id(row) ?? return false)
+    if done is .None || !keep_rows(home, kept, left) { return false }
+    let parts = parts_of(row, kept.with { mut k => k.settings.clone() }, home) ?? return true
+    let gone: Option<()> = try std.sys.Fs.remove_tree(parts)
+    if gone is .None { std.sys.Stdio.eprintln("the staged parts in $parts could not be removed") }
+    true
+}
+
 /// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
 /// acts means "refused". `dark` is whether the system was when EDM opened.
 pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio, Screens } {
@@ -60,7 +86,9 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
             let path = row_word(list.rows[i], "path")
             if row_state(list.rows[i]) == "completed" && !path.is_empty() && !(std.sys.Fs.exists(path) ?? true) { gone.push(row_id(list.rows[i]) ?? continue) }
         }
-        kept.with { mut k => k.rows = list.rows.clone(); k.missing = gone.clone() }
+        let next = 1u64
+        for row in list.rows { next = std.num.max(next, (row_id(row) ?? 0u64) + 1u64) }
+        kept.with { mut k => k.rows = list.rows.clone(); k.missing = gone.clone(); k.listed = list.problem.is_empty(); k.next = next }
         0
     }
     fn close() {
@@ -95,8 +123,30 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
     }
     fn clipboard_link(mut out: [u8]) -> i64 { 0 }
     fn queue_run(name: [u8], start: u32) -> i32 { 1 }
-    fn add(text: [u8]) -> i32 { 1 }
-    fn act(id: u64, what: u32) -> i32 { 1 }
+    fn add(text: [u8]) -> i32 {
+        let made = rows_for(std.text.from_utf8_slice(text) ?? return 1, kept.with { mut k => k.next }) ?? return 1
+        if made.is_empty() { return 1 }
+        let all = kept.with { mut k => k.rows.clone() }
+        for row in made { all.push(row.clone()) }
+        if !keep_rows(home, kept, all) { return 1 }
+        kept.with { mut k => k.next += made.len() }
+        0
+    }
+    fn act(id: u64, what: u32) -> i32 {
+        let all = kept.with { mut k => k.rows.clone() }
+        let at = place_of(all, id) ?? return 1
+        match what {
+            1u32 | 2u32 | 3u32 => {
+                let now = acted(all[at], what) ?? return 1
+                if now.encode() == all[at].encode() { return 0 }
+                all[at] = now
+                if keep_rows(home, kept, all) { 0 } else { 1 }
+            }
+            5u32 => if removed(home, kept, at) { 0 } else { 1 }
+            7u32 => 0
+            _ => 1
+        }
+    }
     fn run(what: u32, value: u32) -> i32 {
         match with_run(kept.with { mut k => k.settings.clone() }, what, value) {
             .Some(wanted) => if keep_settings(home, kept, wanted) { 0 } else { 1 }

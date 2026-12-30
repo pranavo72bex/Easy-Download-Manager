@@ -214,11 +214,11 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 
 ### Stage 4. Changing the list, still without downloading
 
-- [ ] **4.1 Save the list.** Same two files, same form as Rust. A key you do not know must stay.
+- [x] **4.1 Save the list.** Same two files, same form as Rust. A key you do not know must stay.
   - Done when: what 3.1 reads, saved and read again, is the same, for every sample of 3.1.
-- [ ] **4.2 `add`**: a link becomes a waiting row. Ids never come back: see `next_id` in `persist.rs`.
+- [x] **4.2 `add`**: a link becomes a waiting row. Ids never come back: see `next_id` in `persist.rs`.
   Refuse what `edm.core.queue` says is no link. Two links make two rows.
-- [ ] **4.3 `act`**, one number a commit: 1 pause, 5 remove, 2 resume, 3 retry, 4 start now. Ask
+- [x] **4.3 `act`** (4, start now, refuses until 5.1 can start a download), one number a commit: 1 pause, 5 remove, 2 resume, 3 retry, 4 start now. Ask
   `edm.core.state` whether the change is allowed; do not write that rule again.
 - [ ] **4.4 `keep_properties`**, **`queue_run`**, **`row_run`** and **`row_answer`**, one a commit. Deleting a
   file: read `queue/forget.rs` first, and delete only a file that this row wrote.

@@ -1,0 +1,56 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.engine_changes_tests
+
+priv fn row(state: str) -> std.json.Value fails { std.json.Bad } {
+    std.json.Value.parse("{\"id\":7,\"url\":\"http://e.com/a\",\"state\":$state,\"progress\":{\"downloaded\":5,\"total\":10,\"speed\":3.0,\"eta\":4,\"estimated\":true},\"finished_at\":9,\"paused_by_schedule\":true,\"stalled\":\"full\",\"fresh_link\":true,\"needs_connector\":true,\"said\":\"waits\",\"later\":1.50}")?
+}
+
+test "links EDM can download, and those it cannot" {
+    let hash = "0123456789abcdef0123456789abcdef01234567"
+    for good in ["http://e.com/a", "HTTPS://e.com", "ftp://e.com/a", "http://e.com:81/a@b", "magnet:?dn=x&xt=urn:btih:$hash", "magnet:?xt.1=urn:btmh:1220$hash${hash[0..24]}", "/tmp/a.torrent"] {
+        assert edm.ui.link_of(good) == Option.Some(good.clone())
+    }
+    assert edm.ui.link_of("davs://e.com/a") == Option.Some("https://e.com/a")
+    for bad in ["", "hello", "javascript:alert(1)", "http://", "http:///x", "http://:80/x", "http://?x", "http://e.com:0/a", "http://me:pw@e.com/a", "ftp://me@e.com/a", "http://@e.com/a", "dav://me:pw@e.com/a", "magnet:?dn=x", "magnet:?xt=urn:btih:123", "file:///etc/passwd"] {
+        assert edm.ui.link_of(bad) is .None
+    }
+}
+
+test "each link in a paste makes a waiting row, the unusable passed over" {
+    let made = edm.ui.rows_for(" http://e.com/\"a \n nothing\thttp://e.com/b ", 4u64)?
+    assert made.len() == 2u64 && edm.ui.row_id(made[0]) == Option.Some(4u64) && edm.ui.row_id(made[1]) == Option.Some(5u64)
+    assert edm.ui.row_word(made[0], "url") == "http://e.com/\"a" && edm.ui.row_state(made[1]) == "queued"
+}
+
+test "pause holds what is not settled" {
+    for going in ["queued", "running", "paused"] {
+        let now = edm.ui.acted(row("{\"kind\":\"$going\"}")?, 1u32)?.encode()
+        assert now == "{\"id\":7,\"url\":\"http://e.com/a\",\"state\":{\"kind\":\"paused\"},\"progress\":{\"downloaded\":5,\"total\":10,\"speed\":0.0,\"eta\":null,\"estimated\":true},\"finished_at\":9,\"paused_by_schedule\":false,\"stalled\":\"full\",\"fresh_link\":true,\"later\":1.50}"
+    }
+    for done in ["{\"kind\":\"completed\"}", "{\"kind\":\"cancelled\"}", "{\"kind\":\"failed\",\"reason\":\"gone\"}"] {
+        assert edm.ui.acted(row(done)?, 1u32)? == row(done)?
+    }
+}
+
+test "resume keeps what is downloaded, retry counts from nothing" {
+    let resumed = edm.ui.acted(row("{\"kind\":\"paused\"}")?, 2u32)?.encode()
+    assert resumed == "{\"id\":7,\"url\":\"http://e.com/a\",\"state\":{\"kind\":\"queued\"},\"progress\":{\"downloaded\":5,\"total\":10,\"speed\":0.0,\"eta\":null,\"estimated\":true},\"finished_at\":null,\"paused_by_schedule\":false,\"later\":1.50}"
+    let failed = row("{\"kind\":\"failed\",\"reason\":\"gone\"}")?
+    let again = edm.ui.acted(failed, 3u32)?.encode()
+    assert again.contains("\"progress\":{\"downloaded\":0,\"total\":10,\"speed\":0.0,\"eta\":null}") && again.contains("\"state\":{\"kind\":\"queued\"}")
+    assert edm.ui.acted(failed, 2u32)? == failed
+    assert edm.ui.acted(row("{\"kind\":\"paused\"}")?, 3u32)? == row("{\"kind\":\"paused\"}")?
+}
+
+priv fn of(dir: str, settings: str) -> Option<str> { edm.ui.parts_of(std.json.Value.parse("{\"id\":7,\"parts_dir\":\"$dir\"}") ?? return .None, settings, "/home") }
+
+test "only a folder named by the row's number is its parts" {
+    assert of("", "{}") == Option.Some("/home/parts/7")
+    assert of("", "{\"parts_dir\":\"/big\"}") == Option.Some("/big/7")
+    assert of("/old/7", "{}") == Option.Some("/old/7")
+    for no in ["/old", "/", "old/7", "/old/17", "/old/../7"] { assert of(no, "{}") is .None }
+}

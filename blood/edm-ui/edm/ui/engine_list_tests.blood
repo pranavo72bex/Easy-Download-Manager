@@ -88,3 +88,44 @@ test "the object an early build wrote is read, and an editor's mark passed over"
         assert ids(edm.ui.read_list("/home").rows) == "1 2 3 4 5 6 "
     }
 }
+
+test "a list saved and read again is the same, and its journal is gone" {
+    let change = "{\"base\":\"${base(six())}\",\"format\":1}\n{\"gone\":1}\n{\"row\":${row(2u64, kind("paused"))}}\n"
+    for journal in ["", change, "$change{\"row\":{\"id\":2,\"ur"] {
+        provide { std.sys.MemFs } {
+            home(six(), journal)?
+            let first = edm.ui.read_list("/home")
+            edm.ui.save_list("/home", first.rows)?
+            let again = edm.ui.read_list("/home")
+            assert again.problem == "" && again.rows == first.rows
+            assert std.sys.Fs.read_text("/home/queue.json")?.contains("1.50")
+            assert !std.sys.Fs.exists("/home/queue.journal")?
+        }
+    }
+}
+
+test "a long list is saved too, in one line" {
+    provide { std.sys.MemFs } {
+        let rows = Vec.new<std.json.Value>()
+        for i in 1..502 { rows.push(std.json.Value.parse(row(i, kind("queued")))?) }
+        edm.ui.save_list("/home", rows)?
+        assert edm.ui.read_list("/home").rows == rows
+        assert !std.sys.Fs.read_text("/home/queue.json")?.contains("\n")
+    }
+}
+
+test "only the row's own secret goes, and a sealed file is left alone" {
+    provide { std.sys.MemFs } {
+        edm.ui.drop_secret("/home", 1u64)?
+        home("[]", "")?
+        std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("[{\"id\":1,\"username\":\"a\"},{\"id\":2,\"username\":\"b\"}]"))?
+        edm.ui.drop_secret("/home", 1u64)?
+        let left = std.sys.Fs.read_text("/home/secrets.json")?
+        assert !left.contains("\"a\"") && left.contains("\"b\"")
+        edm.ui.drop_secret("/home", 2u64)?
+        assert !std.sys.Fs.exists("/home/secrets.json")?
+        std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("sealed"))?
+        let done: Option<()> = try edm.ui.drop_secret("/home", 1u64)
+        assert done is .None && std.sys.Fs.read_text("/home/secrets.json")? == "sealed"
+    }
+}

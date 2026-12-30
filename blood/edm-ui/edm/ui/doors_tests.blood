@@ -123,3 +123,46 @@ test "the Scheduler's Save is kept, or says why not" {
         assert std.text.from_utf8_lossy(buf[0..long]) == "Tick at least one day."
     }
 }
+
+test "a link added is kept, paused, resumed and removed, and its number never comes back" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, edm.ui.Screens } {
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            assert edm.ui.Lib.add(std.bytes.of_str("nothing")) == 1
+            assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a http://e.com/b")) == 0
+            assert edm.ui.Lib.act(1u64, 1u32) == 0 && edm.ui.Lib.act(9u64, 1u32) == 1 && edm.ui.Lib.act(1u64, 4u32) == 1
+            std.sys.Fs.make_dir_all("/home/parts/2")?
+            std.sys.Fs.make_dir_all("/home/parts/3")?
+            assert edm.ui.Lib.act(2u64, 5u32) == 0
+            assert !std.sys.Fs.exists("/home/parts/2")? && std.sys.Fs.exists("/home/parts/3")?
+            assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/c")) == 0
+        }
+        let rows = edm.ui.read_list("/home").rows
+        assert rows.len() == 2u64 && edm.ui.row_state(rows[0]) == "paused" && edm.ui.row_id(rows[1]) == Option.Some(3u64)
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            assert edm.ui.Lib.act(1u64, 2u32) == 0
+        }
+        assert edm.ui.row_state(edm.ui.read_list("/home").rows[0]) == "queued"
+    }
+}
+
+test "nothing is written over a list that could not be read, nor removed under sealed secrets" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, edm.ui.Screens } {
+        std.sys.Fs.make_dir_all("/home")?
+        std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{"))?
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a")) == 1
+        }
+        assert std.sys.Fs.read_text("/home/queue.json")? == "[{"
+        std.sys.Fs.remove("/home/queue.json")?
+        std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("sealed"))?
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a")) == 0
+            assert edm.ui.Lib.act(1u64, 5u32) == 1
+        }
+        assert edm.ui.read_list("/home").rows.len() == 1u64
+    }
+}
