@@ -82,7 +82,7 @@ pub fn host_of(url: str) -> str {
         for i in 0..authority.len() {
             if authority.byte(i) == 93 { close = i; break }
         }
-        if close < authority.len() { authority[1..close].clone() } else { authority.clone() }
+        authority[1..close].clone()
     } else {
         let colon = authority.len()
         for i in 0..authority.len() {

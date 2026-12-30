@@ -29,3 +29,7 @@ test "extension for mime" {
     assert edm.core.catching.extension_for_mime("video/mp4; charset=utf-8") == Option.Some("mp4")
     assert edm.core.catching.extension_for_mime("unknown/type") == Option.None
 }
+
+test "a bracket never shut is still not part of the host" {
+    assert edm.core.catching.host_of("http://[::1/a") == "::1"
+}

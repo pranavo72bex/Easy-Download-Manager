@@ -806,3 +806,4 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
   the status bar are translated; the other sentences are still English (task 30.5). `blood test` 477 passed.
 - 2026-12-30, Blood migration (task 34): property tests for `net/text.blood`, which found what differed from the Rust: `&#+39;` reads as the Rust reads it. Blood only; no Rust change.
 - 2026-12-30, Blood migration (task 34): property tests for `net/media.blood`, which found what differed from the Rust: of two halves as large the last is joined, a name is cut at 40 letters and not in the middle of one, a query value with no name counts, and a height of many digits is 0 instead of a stop. Blood only; no Rust change.
+- 2026-12-30, Blood migration (task 34): property tests for `net/catching.blood`, which found what differed from the Rust: `http://[::1/a` gives `::1`. Blood only; no Rust change.
