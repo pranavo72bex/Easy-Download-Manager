@@ -32,3 +32,7 @@ test "character references are read once" {
     assert edm.core.text.html_unescaped("&amp") == "&amp"
     assert edm.core.text.html_unescaped("https://e.com/?a=1&amp;b=2") == "https://e.com/?a=1&b=2"
 }
+test "a reference's number may have one plus" {
+    assert edm.core.text.html_unescaped("&#+39;&#x+27;") == "''"
+    assert edm.core.text.html_unescaped("&#+;&#++39;&#-39;") == "&#+;&#++39;&#-39;"
+}

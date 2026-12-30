@@ -56,7 +56,9 @@ pub fn percent_decoded(text: str) -> str {
 
 /// Parse a number from text (hex if hex_mode true) into u32 code point, or None.
 priv fn parse_code(text: str, hex_mode: bool) -> Option<u32> {
-    let bytes = std.bytes.of_str(text)
+    // One plus before the digits is read, as Rust's number reader does.
+    let digits = if text.starts_with("+") { text[1..] } else { text }
+    let bytes = std.bytes.of_str(digits)
     if bytes.is_empty() { return Option.None }
     let value: u64 = 0u64
     for i in 0..bytes.len() {

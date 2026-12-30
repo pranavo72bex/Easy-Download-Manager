@@ -804,3 +804,4 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
   `edm_window_words` (`crates/edm-window-abi/src/words.rs`) hands over the Rust catalogs, plural forms and side; `words.blood`
   looks them up. Arabic and Hebrew mirror the window, its menus and the panel's grip. Places, sheet titles, choices and most of
   the status bar are translated; the other sentences are still English (task 30.5). `blood test` 477 passed.
+- 2026-12-30, Blood migration (task 34): property tests for `net/text.blood`, which found what differed from the Rust: `&#+39;` reads as the Rust reads it. Blood only; no Rust change.
