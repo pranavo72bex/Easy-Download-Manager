@@ -17,6 +17,13 @@ pub struct Kept {
     settings: str = NEW_SETTINGS
     /// Whether the settings file could be read; nothing is written over one that could not.
     sound: bool = false
+    /// The downloads, oldest first, and the ids of the finished ones whose file is gone.
+    rows: Vec<std.json.Value> = Vec.new<std.json.Value>()
+    // shortcut: looked for once, at the start; look again when rows change (roadmap 4).
+    missing: Vec<u64> = Vec.new<u64>()
+    /// The list as last handed over, and the minute it was made in; none where it must be made again.
+    said: str = ""
+    said_at: Option<u64> = .None
     /// Where the window stands, for when it closes.
     stood: Option<Frame> = .None
 }
@@ -32,19 +39,28 @@ priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> boo
     if !(kept.with { mut k => k.sound }) { return false }
     let done: Option<()> = try write_settings(home, wanted)
     if done is .None { return false }
-    kept.with { mut k => k.settings = wanted.clone() }
+    kept.with { mut k => k.settings = wanted.clone(); k.said_at = .None }
     true
 }
 
 /// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
 /// acts means "refused". `dark` is whether the system was when EDM opened.
-pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, Screens } {
+pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio, Screens } {
     let kept: std.sync.Mutex<Kept> = std.sync.Mutex.new(Kept {})
     fn open() -> i32 {
         match try read_settings(home) {
             .Ok(text) => kept.with { mut k => k.settings = text.clone(); k.sound = true }
             .Err(_) => {}
         }
+        let list = read_list(home)
+        if !list.problem.is_empty() { std.sys.Stdio.eprintln(list.problem) }
+        let gone = Vec.new<u64>()
+        for i in 0..list.rows.len() {
+            list.rows[i] = at_rest(list.rows[i]) ?? continue
+            let path = row_word(list.rows[i], "path")
+            if row_state(list.rows[i]) == "completed" && !path.is_empty() && !(std.sys.Fs.exists(path) ?? true) { gone.push(row_id(list.rows[i]) ?? continue) }
+        }
+        kept.with { mut k => k.rows = list.rows.clone(); k.missing = gone.clone() }
         0
     }
     fn close() {
@@ -52,9 +68,17 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         // The place is a comfort: one that cannot be kept is let go.
         let _done: Option<()> = try keep_frame(home, stood)
     }
-    fn rows(mut out: [u8]) -> i64 { put(mut out, "1\t3\tfirst.zip\t2 MB\tComplete\t\t1000\t4\t\tMain queue\t\t0\n") }
+    fn rows(mut out: [u8]) -> i64 {
+        let now = std.time.wall_ns().to_u64() / 1000000000u64
+        let said = kept.with { mut k =>
+            // Made again each minute too: a row says how long its file has left.
+            if k.said_at != Option.Some(now / 60u64) { k.said = rows_said(k.rows, k.settings, now, k.missing); k.said_at = .Some(now / 60u64) }
+            k.said.clone()
+        }
+        put(mut out, said)
+    }
     fn status(mut out: [u8]) -> i64 { put(mut out, status_line(kept.with { mut k => k.settings.clone() }, "Nothing downloading", dark)) }
-    fn places(mut out: [u8]) -> i64 { 0 }
+    fn places(mut out: [u8]) -> i64 { put(mut out, kept.with { mut k => places_said(k.rows, k.settings) }) }
     fn frame_read(mut out: [f32]) -> i32 {
         let left = read_frame(home) ?? return 0
         let (x, y) = opens_where(left, displays()) ?? return 0

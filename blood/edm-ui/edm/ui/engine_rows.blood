@@ -1,0 +1,307 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The list's rows in the window's words, as `edm_window_rows` and `edm_window_places` of
+//! `crates/edm-window-abi/src/lib.rs` hand them over, from the rows as saved.
+
+namespace edm.ui
+
+const NOTES: [str; 12] = ["Needs the {} connector, which is off", "Needs the {} connector, which is not on this computer", "Needs the {} connector, which keeps failing", "higher qualities are copy-protected, so the best one that is not was taken", "{} pieces of the live stream were gone before EDM could fetch them", "checked against the checksum file published beside it", "checked against the checksum file beside it, fetched without encryption, so it could have been changed on the way", "{} parts of the stream in another format, such as an advert, were left out", "the premiere starts in {} hours", "the premiere starts in {} minutes", "the premiere starts in a moment", "the premiere has not begun yet"]
+const FIRST_PREMIERE: u64 = 8u64
+
+pub fn row_state(row: std.json.Value) -> str {
+    match row.get_view("state") { .Some(s) => row_word(s, "kind"), .None => "" }
+}
+
+priv fn row_flag(row: std.json.Value, name: str) -> bool {
+    match row.get_view(name) { .Some(v) => v.as_bool() ?? false, .None => false }
+}
+
+priv fn row_number(row: std.json.Value, name: str) -> Option<u64> { row.get_view(name)?.as_u64() }
+
+priv fn going(row: std.json.Value, name: str) -> Option<u64> { row.get_view("progress")?.get_view(name)?.as_u64() }
+
+priv fn speed_now(row: std.json.Value) -> f64 {
+    match row.get_view("progress") {
+        .Some(p) => match p.get_view("speed") { .Some(v) => v.as_f64() ?? 0.0, .None => 0.0 }
+        .None => 0.0
+    }
+}
+
+/// The name of its file; else the one chosen, else its address's.
+pub fn row_name(row: std.json.Value) -> str {
+    let own = row_word(row, "filename")
+    if !own.is_empty() { return own }
+    let chosen = edm.core.space.trim(row_word(row, "save_name"))
+    if chosen.is_empty() { edm.core.format.provisional(row_word(row, "url")) } else { chosen }
+}
+
+/// Its whole size; what has arrived of one whose length is not known.
+priv fn row_size(row: std.json.Value) -> Option<u64> {
+    match going(row, "total") {
+        .Some(n) => .Some(n)
+        .None => { let have = going(row, "downloaded")?; if have > 0u64 { .Some(have) } else { .None } }
+    }
+}
+
+priv fn size_said(row: std.json.Value) -> str {
+    let size = edm.core.format.bytes(row_size(row) ?? return "—")
+    let guessed = match row.get_view("progress") { .Some(p) => row_flag(p, "estimated"), .None => false }
+    if guessed && row_state(row) != "completed" { "≈ $size" } else { size }
+}
+
+/// How far along, from zero to one, where the whole size is known.
+priv fn part_done(row: std.json.Value) -> Option<f64> {
+    let total = going(row, "total")?
+    if total == 0u64 { return .None }
+    .Some(std.num.min((going(row, "downloaded") ?? 0u64).to_f64() / total.to_f64(), 1.0))
+}
+
+priv fn percent(row: std.json.Value) -> Option<u64> { .Some((part_done(row)? * 100.0).to_u64()) }
+
+priv fn stopped_said(row: std.json.Value) -> str {
+    if row_flag(row, "needs_connector") { return "" }
+    if row_flag(row, "paused_by_schedule") { return "Waiting for the schedule" }
+    let stalled = row_word(row, "stalled")
+    if !stalled.is_empty() {
+        let plain = edm.core.reasons.reason(stalled) ?? stalled.clone()
+        let chosen = row_word(row, "save_dir")
+        let into = if edm.core.space.trim(chosen).is_empty() { row_word(row, "began_in") } else { chosen }
+        return if plain == "the disk is full" && !into.is_empty() { "Paused: the disk is full in $into" } else { "Paused: $plain" }
+    }
+    if !row_word(row, "queue").is_empty() && (going(row, "downloaded") ?? 0u64) == 0u64 { return "Queued" }
+    let n = percent(row) ?? 0u64
+    if (part_done(row) ?? 0.0) > 0.0 { "Stopped · $n%" } else { "Stopped" }
+}
+
+priv fn done_said(row: std.json.Value, now: u64, missing: bool) -> str {
+    if missing { return "File missing" }
+    let really = row_word(row, "disguised")
+    if !really.is_empty() {
+        let known = ["a Windows program", "a Linux program", "a macOS program", "an Android app’s code", "a script"].to_vec()
+        return "Complete · not what its name says: ${if known.contains(really) { really } else { "a program" }}"
+    }
+    if row_number(row, "delete_after") is .Some(after) {
+        let at = (row_number(row, "finished_at") ?? return "Complete").saturating_add(after)
+        if at > now { return "Complete · to the Trash in ${edm.core.format.span(at - now, 0u64)}" }
+    }
+    "Complete"
+}
+
+priv fn running_said(row: std.json.Value) -> str {
+    let have = going(row, "downloaded") ?? 0u64
+    let speed = speed_now(row)
+    let torrent = edm.core.format.is_torrent(row_word(row, "url"))
+    match percent(row) {
+        .Some(n) => {
+            if have >= (going(row, "total") ?? 0u64) { return "Joining parts…" }
+            if torrent && speed < 1.0 { return "$n% · waiting for peers" }
+            if speed > 1.0 { "$n% · ${edm.core.format.rate(speed)}" } else { "$n%" }
+        }
+        .None => {
+            if have == 0u64 { return if torrent { "Finding peers…" } else { "Starting…" } }
+            if speed > 1.0 { "${edm.core.format.bytes(have)} · ${edm.core.format.rate(speed)}" } else { edm.core.format.bytes(have) }
+        }
+    }
+}
+
+/// The note a download left on its row, and whether it is a premiere waited for.
+priv fn note_said(said: str) -> Option<(str, bool)> {
+    if said.is_empty() { return .None }
+    for i in 0..NOTES.len() {
+        let ends = NOTES[i].split("{}")
+        let fits = if ends.len() == 1u64 { said == NOTES[i] } else { said.len() >= ends[0].len() + ends[1].len() && said.starts_with(ends[0]) && said.ends_with(ends[1]) }
+        if fits { return .Some((said.clone(), i >= FIRST_PREMIERE)) }
+    }
+    .None
+}
+
+/// Whether its server wants a sign-in: a 401 or a 403.
+priv fn wants_sign_in(row: std.json.Value, why: str) -> bool {
+    let kind = row_word(row, "fail_kind")
+    if !kind.is_empty() { return kind == "refused 401" || kind == "refused 403" }
+    // A row from before failures had a kind is known by its sentence.
+    why.contains("the server answered 401") || why.contains("answered 403")
+}
+
+/// The Status cell. `now` is in Unix seconds, `missing` whether a finished file is gone.
+pub fn status_said(row: std.json.Value, now: u64, missing: bool) -> str {
+    let state = row_state(row)
+    if state == "failed" {
+        let why = match row.get_view("state") { .Some(s) => row_word(s, "reason"), .None => "" }
+        return if wants_sign_in(row, why) && edm.core.reasons.reason(why) is .None { "Sign-in needed" } else { edm.core.reasons.short_reason(why) }
+    }
+    let own = match state {
+        "queued" => "Queued"
+        "running" => running_said(row)
+        "paused" => stopped_said(row)
+        "completed" => done_said(row, now, missing)
+        _ => "Cancelled"
+    }
+    match note_said(row_word(row, "said")) {
+        .Some((note, premiere)) => if premiere && state == "running" { "Waiting: $note" } else if own.is_empty() { note } else { "$own · $note" }
+        .None => own
+    }
+}
+
+priv fn time_left(row: std.json.Value) -> Option<(u64, u64)> {
+    if row_state(row) != "running" { return .None }
+    let eta = row.get_view("progress")?.get_view("eta")?
+    .Some((eta.get_view("secs")?.as_u64()?, eta.get_view("nanos")?.as_u64()?))
+}
+
+priv fn time_said(row: std.json.Value) -> str {
+    if row_state(row) != "running" { return "" }
+    match time_left(row) {
+        .Some((secs, nanos)) => edm.core.format.span(secs, nanos)
+        .None => if going(row, "total") is .Some { "Calculating…" } else { "" }
+    }
+}
+
+/// A person's own categories, whose names can be folders here.
+pub fn own_categories(settings: str) -> Vec<edm.core.category.Custom> {
+    let out = Vec.new<edm.core.category.Custom>()
+    let list = member(settings, "custom_categories") ?? return out
+    if !list.is_array() { return out }
+    for i in 0..list.len() {
+        let one = list.at_view(i) ?? continue
+        let name = row_word(one, "name")
+        if edm.core.category.one_folder(name) { out.push(edm.core.category.Custom { name, extensions: words_in(one, "extensions"), sites: words_in(one, "sites") }) }
+    }
+    out
+}
+
+priv fn words_in(all: std.json.Value, name: str) -> Vec<str> {
+    let out = Vec.new<str>()
+    match all.get_view(name) {
+        .Some(list) => if list.is_array() { for i in 0..list.len() { out.push((list.at_view(i) ?? continue).as_str() ?? continue) } }
+        .None => {}
+    }
+    out
+}
+
+priv fn kind_number(kind: edm.core.category.Category) -> u64 {
+    match kind { .Videos => 0u64, .Audio => 1u64, .Documents => 2u64, .Apps => 3u64, .Archives => 4u64, .Pictures => 5u64, .Other => 6u64 }
+}
+
+/// A row's kind as saved, by its name now or an older one.
+priv fn kind_kept(word: str) -> Option<u64> {
+    match word {
+        "videos" | "video" => .Some(0u64)
+        "audio" | "music" => .Some(1u64)
+        "documents" => .Some(2u64)
+        "apps" | "programs" => .Some(3u64)
+        "archives" | "compressed" => .Some(4u64)
+        "pictures" | "images" => .Some(5u64)
+        "other" => .Some(6u64)
+        _ => .None
+    }
+}
+
+priv fn state_number(state: str) -> u64 {
+    match state { "queued" => 0u64, "running" => 1u64, "paused" => 2u64, "completed" => 3u64, "failed" => 4u64, _ => 5u64 }
+}
+
+priv fn row_line(row: std.json.Value, own: Vec<edm.core.category.Custom>, now: u64, missing: bool) -> str {
+    let name = row_name(row)
+    let url = row_word(row, "url")
+    let mine = ""
+    let host = edm.core.category.host_of(url)
+    for one in own { if one.takes(name, host) { mine = edm.core.space.trim(one.name); break } }
+    let kind = match edm.core.category.by_name(name) {
+        .Some(k) => kind_number(k)
+        // 7: only a category of the person's own takes it.
+        .None => kind_kept(row_word(row, "category")) ?? (if mine.is_empty() { 6u64 } else { 7u64 })
+    }
+    let done = ((part_done(row) ?? 0.0) * 1000.0).to_u64()
+    let head = "${row_id(row) ?? 0u64}\t${state_number(row_state(row))}\t${plain(name)}\t${size_said(row)}\t${plain(status_said(row, now, missing))}\t${time_said(row)}\t$done\t$kind"
+    "$head\t\t${plain(row_word(row, "queue"))}\t${plain(mine)}\t${bit(edm.core.format.is_torrent(url))}"
+}
+
+/// Running first and finished last, as the Status column sorts.
+priv fn state_rank(row: std.json.Value) -> u64 {
+    match row_state(row) { "running" => 0u64, "queued" => 1u64, "paused" => 2u64, "failed" => 3u64, "cancelled" => 4u64, _ => 5u64 }
+}
+
+priv fn folder_of(row: std.json.Value) -> str {
+    let path = row_word(row, "path")
+    if path.is_empty() { row_word(row, "save_dir") } else { std.path.parent(path) ?? "" }
+}
+
+priv fn by_number(a: f64, b: f64) -> std.Ordering { if a < b { .Less } else if a > b { .Greater } else { .Equal } }
+
+priv fn by_word(a: str, b: str) -> std.Ordering { if a < b { .Less } else if a > b { .Greater } else { .Equal } }
+
+/// A number that may be missing, which stands before any that is there.
+priv fn or_first(n: Option<u64>) -> f64 { match n { .Some(there) => there.to_f64(), .None => -1.0 } }
+
+priv fn seconds_left(row: std.json.Value) -> f64 {
+    let (secs, nanos) = time_left(row) ?? return -1.0
+    if secs == 0u64 && nanos == 0u64 { -1.0 } else { secs.to_f64() + nanos.to_f64() / 1000000000.0 }
+}
+
+priv fn compared(column: u64, a: std.json.Value, b: std.json.Value) -> std.Ordering {
+    match column {
+        0u64 => edm.core.format.natural(row_name(a), row_name(b))
+        1u64 => by_word(row_word(a, "queue"), row_word(b, "queue"))
+        2u64 => by_number(or_first(row_size(a)), or_first(row_size(b)))
+        3u64 => {
+            let (x, y) = (state_rank(a), state_rank(b))
+            if x != y { by_number(x.to_f64(), y.to_f64()) } else { by_number(part_done(a) ?? -1.0, part_done(b) ?? -1.0) }
+        }
+        4u64 => by_number(seconds_left(a), seconds_left(b))
+        5u64 => by_number(if row_state(a) == "running" { speed_now(a) } else { -1.0 }, if row_state(b) == "running" { speed_now(b) } else { -1.0 })
+        6u64 => by_number(or_first(row_number(a, "finished_at")), or_first(row_number(b, "finished_at")))
+        7u64 => by_word(row_word(a, "description"), row_word(b, "description"))
+        8u64 => by_word(row_word(a, "referrer"), row_word(b, "referrer"))
+        _ => by_word(folder_of(a), folder_of(b))
+    }
+}
+
+/// The list as the window reads it, a line a row: sorted as the settings say, else the newest
+/// first. `missing` are the ids of finished files that are gone.
+pub fn rows_said(rows: Vec<std.json.Value>, settings: str, now: u64, missing: Vec<u64>) -> str {
+    let order = Vec.new<u64>()
+    let sort = sorted_by(settings)
+    for i in 0..rows.len() { order.push(if sort is .None { rows.len() - 1u64 - i } else { i }) }
+    if sort is .Some(column) {
+        let up = flag_of(settings, "sort_ascending", true)
+        order.sort_by({ (a: u64, b: u64) -> std.Ordering => if up { compared(column, rows[a], rows[b]) } else { compared(column, rows[b], rows[a]) } })
+    }
+    let own = own_categories(settings)
+    let out = ""
+    for i in order {
+        if !out.is_empty() { out.push("\n") }
+        out.push(row_line(rows[i], own, now, missing.contains(row_id(rows[i]) ?? 0u64)))
+    }
+    out
+}
+
+/// The person's own categories, then the queues of theirs with a row in them.
+pub fn places_said(rows: Vec<std.json.Value>, settings: str) -> str {
+    let out = ""
+    for one in own_categories(settings) {
+        if !out.is_empty() { out.push("\n") }
+        out.push("category\t${plain(edm.core.space.trim(one.name))}")
+    }
+    let seen = [edm.core.queue.MAIN_QUEUE.clone(), edm.core.queue.RECHECK_QUEUE.clone(), ""].to_vec()
+    for row in rows {
+        let queue = row_word(row, "queue")
+        if seen.contains(queue) { continue }
+        if !out.is_empty() { out.push("\n") }
+        out.push("queue\t${plain(queue)}")
+        seen.push(queue)
+    }
+    out
+}
+
+/// A row as EDM opens it: one that was running waits its turn, and none has a speed.
+pub fn at_rest(row: std.json.Value) -> std.json.Value fails { std.json.Bad } {
+    let text = row.encode()
+    if row_state(row) == "running" { text = with_member(text, "state", std.json.Value.parse("{\"kind\":\"queued\"}")?)? }
+    let going = match row.get_view("progress") { .Some(p) => p.encode(), .None => "{}" }
+    let going = with_member(with_member(going, "speed", std.json.Value.parse("0.0")?)?, "eta", .Null)?
+    std.json.Value.parse(with_member(text, "progress", std.json.Value.parse(going)?)?)?
+}

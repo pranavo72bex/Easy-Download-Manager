@@ -1,0 +1,83 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.engine_rows_tests
+
+/// A row in `state` with more members after it: `"queue":"Main queue"`.
+priv fn row(state: str, have: str, total: str, more: str) -> std.json.Value {
+    let kind = if state.starts_with("{") { state.clone() } else { "{\"kind\":\"$state\"}" }
+    let rest = if more.is_empty() { "" } else { ",$more" }
+    std.json.Value.parse("{\"id\":4,\"url\":\"https://e.com/a.zip\",\"state\":$kind,\"progress\":{\"downloaded\":$have,\"total\":$total,\"speed\":0.0,\"eta\":null},\"filename\":\"a.zip\"$rest}") ?? .Null
+}
+
+priv fn failed(why: str, more: str) -> std.json.Value { row("{\"kind\":\"failed\",\"reason\":\"$why\"}", "0", "null", more) }
+
+priv fn said(r: std.json.Value) -> str { edm.ui.status_said(r, 1000u64, false) }
+
+test "each state is said in the Rust window's words" {
+    assert said(row("queued", "0", "null", "")) == "Queued"
+    assert said(row("cancelled", "0", "null", "")) == "Cancelled"
+    assert said(row("paused", "0", "100", "")) == "Stopped"
+    assert said(row("paused", "459", "1000", "")) == "Stopped · 45%"
+    assert said(row("paused", "0", "100", "\"queue\":\"Night\"")) == "Queued"
+    assert said(row("paused", "0", "100", "\"paused_by_schedule\":true")) == "Waiting for the schedule"
+    assert said(row("paused", "5", "100", "\"stalled\":\"disk: No space left on device\",\"began_in\":\"/d\"")) == "Paused: the disk is full in /d"
+    assert said(row("running", "0", "null", "")) == "Starting…"
+    assert said(row("running", "999", "1000", "")) == "99%"
+    assert said(row("running", "1000", "1000", "")) == "Joining parts…"
+    assert said(row("running", "2500000", "null", "")) == "2.5 MB"
+}
+
+test "a finished download says what to know of its file" {
+    assert said(row("completed", "1", "1", "")) == "Complete"
+    assert edm.ui.status_said(row("completed", "1", "1", ""), 0u64, true) == "File missing"
+    assert said(row("completed", "1", "1", "\"disguised\":\"a script\"")) == "Complete · not what its name says: a script"
+    assert said(row("completed", "1", "1", "\"disguised\":\"odd\"")) == "Complete · not what its name says: a program"
+    assert said(row("completed", "1", "1", "\"delete_after\":600,\"finished_at\":525")) == "Complete · to the Trash in 2m 5s"
+    assert said(row("completed", "1", "1", "\"delete_after\":60,\"finished_at\":525")) == "Complete"
+    assert said(row("completed", "1", "1", "\"said\":\"3 parts of the stream in another format, such as an advert, were left out\"")) == "Complete · 3 parts of the stream in another format, such as an advert, were left out"
+    assert said(row("completed", "1", "1", "\"said\":\"never heard of\"")) == "Complete"
+}
+
+test "a failure is said in two or three words" {
+    assert said(failed("the server answered 404 Not Found for http://a/b", "")) == "Link no longer works"
+    assert said(failed("something odd", "")) == "Download failed"
+    assert said(failed("something odd", "\"fail_kind\":\"refused 403\"")) == "Sign-in needed"
+    assert said(row("paused", "0", "1", "\"needs_connector\":true,\"said\":\"Needs the Torrent connector, which is off\"")) == "Needs the Torrent connector, which is off"
+    assert said(row("running", "0", "null", "\"said\":\"the premiere starts in 3 hours\"")) == "Waiting: the premiere starts in 3 hours"
+}
+
+test "a row's line has its twelve parts, and no tab of its own" {
+    let r = row("completed", "2000000", "2000000", "\"queue\":\"My\\tqueue\"")
+    assert edm.ui.rows_said([r], "{}", 0u64, []) == "4\t3\ta.zip\t2.0 MB\tComplete\t\t1000\t4\t\tMy queue\t\t0"
+    let odd = std.json.Value.parse("{\"id\":9,\"url\":\"magnet:?xt=a&dn=Film\",\"state\":{\"kind\":\"queued\"},\"progress\":{\"downloaded\":0,\"total\":null},\"filename\":\"\"}")?
+    assert edm.ui.rows_said([odd], "{}", 0u64, []) == "9\t0\tFilm\t—\tQueued\t\t0\t6\t\t\t\t1"
+}
+
+test "a category of the person's own takes its files" {
+    let own = "{\"custom_categories\":[{\"name\":\"a/b\",\"extensions\":[\"odd\"]},{\"name\":\"Mine\",\"extensions\":[\".odd\"]},{\"name\":\"Zips\",\"sites\":[\"e.com\"],\"extensions\":[\"zip\"]}]}"
+    let odd = std.json.Value.parse("{\"id\":9,\"url\":\"https://e.com/x\",\"state\":{\"kind\":\"queued\"},\"progress\":{},\"filename\":\"x.odd\"}")?
+    let lines = edm.ui.rows_said([odd, row("queued", "0", "null", "")], own, 0u64, []).split("\n")
+    assert lines[1].split("\t")[7] == "7" && lines[1].split("\t")[10] == "Mine"
+    assert lines[0].split("\t")[7] == "4" && lines[0].split("\t")[10] == "Zips"
+    assert edm.ui.places_said([row("queued", "0", "null", "\"queue\":\"Night\""), row("queued", "0", "null", "\"queue\":\"Main queue\""), row("queued", "0", "null", "\"queue\":\"Night\"")], own) == "category\tMine\ncategory\tZips\nqueue\tNight"
+}
+
+test "the list is the newest first, or as its column sorts it" {
+    let named = Vec.new<std.json.Value>()
+    for (id, name, size) in [(1u64, "part 10", "5"), (2u64, "part 2", "null"), (3u64, "Part 1", "900")] {
+        named.push(std.json.Value.parse("{\"id\":$id,\"url\":\"https://e.com/\",\"state\":{\"kind\":\"queued\"},\"progress\":{\"downloaded\":0,\"total\":$size},\"filename\":\"$name\"}")?)
+    }
+    for (settings, want) in [("{}", "321"), ("{\"sort_column\":\"name\"}", "321"), ("{\"sort_column\":\"name\",\"sort_ascending\":false}", "123"), ("{\"sort_column\":\"size\"}", "213"), ("{\"sort_column\":\"queue\",\"sort_ascending\":false}", "123")] {
+        let got = ""
+        for line in edm.ui.rows_said(named, settings, 0u64, []).split("\n") { got.push(line.split("\t")[0]) }
+        assert got == want
+    }
+}
+
+test "a row that was running waits its turn when EDM opens" {
+    let r = std.json.Value.parse("{\"id\":4,\"state\":{\"kind\":\"running\"},\"later\":[1.50],\"progress\":{\"downloaded\":7,\"total\":9,\"speed\":55.5,\"eta\":{\"secs\":1,\"nanos\":0}}}")?
+    assert edm.ui.at_rest(r)?.encode() == "{\"id\":4,\"state\":{\"kind\":\"queued\"},\"later\":[1.50],\"progress\":{\"downloaded\":7,\"total\":9,\"speed\":0.0,\"eta\":null}}"
+}

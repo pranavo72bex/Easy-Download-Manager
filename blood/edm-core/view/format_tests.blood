@@ -1,0 +1,54 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.format_tests
+
+test "sizes read as the file manager counts them" {
+    let k = edm.core.format.kb()
+    assert edm.core.format.bytes(512u64) == "512 B"
+    assert edm.core.format.bytes(k + k / 2u64) == "1.5 KB"
+    assert edm.core.format.bytes(k * k - 1u64) == "1.0 MB"
+    assert edm.core.format.bytes(k * k - 60u64) == (if k == 1024u64 { "1023.9 KB" } else { "999.9 KB" })
+    assert edm.core.format.bytes(k * k * k - 1u64) == "1.00 GB"
+    assert edm.core.format.bytes(5u64 * k * k) == "5.0 MB"
+    assert edm.core.format.bytes((k - 1u64) * k * k * k) == "${k - 1u64}.00 GB"
+    assert edm.core.format.bytes(3u64 * k * k * k * k) == "3.00 TB"
+    assert edm.core.format.rate(2.0 * k.to_f64()) == "2.0 KB/s"
+}
+
+test "time left is said only when there is some" {
+    assert edm.core.format.span(42u64, 0u64) == "42s"
+    assert edm.core.format.span(125u64, 0u64) == "2m 5s"
+    assert edm.core.format.span(700u64, 0u64) == "11m"
+    assert edm.core.format.span(7380u64, 0u64) == "2h 3m"
+    assert edm.core.format.span(1494u64 * 3600u64 + 36u64 * 60u64, 0u64) == "62d 6h"
+    assert edm.core.format.span(0u64, 400000000u64) == "<1s"
+    assert edm.core.format.span(0u64, 0u64) == ""
+}
+
+test "names sort with their numbers by value" {
+    assert edm.core.format.natural("part 2.zip", "part 10.zip") == .Less
+    assert edm.core.format.natural("Part 10", "part 9") == .Greater
+    assert edm.core.format.natural("a", "B") == .Less
+    assert edm.core.format.natural("file007", "file7") != .Equal
+    let names = ["x10", "x2", "X1", "x02b"].to_vec()
+    names.sort_by({ (a: str, b: str) -> std.Ordering => edm.core.format.natural(a, b) })
+    assert names == ["X1", "x2", "x02b", "x10"]
+}
+
+test "a row is named before the server names it" {
+    for (url, name) in [
+        ("https://www.e.com/a/My%20File.zip?x=1", "My File.zip"), ("https://e.com/", "e.com"), ("https://e.com", "e.com"),
+        ("https://www.youtube.com/watch?v=jNQXAC9IVRw", "youtube.com/watch?v=jNQXAC9IVRw"),
+        ("https://e.com/get/report.pdf?token=1", "report.pdf"), ("magnet:?xt=urn:btih:abc&dn=Big+Film", "Big Film"),
+        ("magnet:?xt=urn:btih:abc", "Magnet link"), ("not a link", "not a link")
+    ] { assert edm.core.format.provisional(url) == name }
+    assert edm.core.format.provisional("https://e.com/get?q=${"é".repeat(80u64)}").ends_with("é…")
+}
+
+test "a torrent is known by its scheme or its ending" {
+    assert edm.core.format.is_torrent(" Magnet:?xt=a") && edm.core.format.is_torrent("https://e.com/a.TORRENT?x=1")
+    assert !edm.core.format.is_torrent("https://e.com/a.zip?f=.torrent")
+}

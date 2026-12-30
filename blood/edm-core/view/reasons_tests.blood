@@ -1,0 +1,36 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.reasons_tests
+
+test "a failure is said in plain words, by its first sign" {
+    let dropped = Option.Some("the connection dropped before the file was complete")
+    assert edm.core.reasons.reason("network: error decoding response body: error reading a body from connection") == dropped
+    assert edm.core.reasons.reason("the connection ended after 10 of 20 bytes") == dropped
+    assert edm.core.reasons.reason("network: error following redirect for url (http://a/loop): too many redirects") == Option.Some("the site keeps redirecting in a loop, so the file can’t be reached")
+    assert edm.core.reasons.reason("disk: No space left on device (os error 28)") == Option.Some("the disk is full")
+    assert edm.core.reasons.reason("disk: Access is denied. (os error 5)") == Option.Some("EDM isn’t allowed to save in that folder")
+    assert edm.core.reasons.reason("YouTube says: Sign in to confirm you’re not a bot") == Option.Some("the site wants to check you’re not a bot")
+    assert edm.core.reasons.reason("a sentence of the engine’s own") is .None
+}
+
+test "an address, a path or a server's page is not the reason" {
+    assert edm.core.reasons.reason("the server answered 404 Not Found for https://e.com/birth-certificate.pdf") == Option.Some("this link no longer works")
+    assert edm.core.reasons.reason("network: error sending request for url (http://h/x) — SOCKS error: failed to create underlying connection") == Option.Some("the server couldn’t be reached")
+    assert edm.core.reasons.reason("the server answered 502 Bad Gateway for https://e.com/a — upstream timed out") == Option.Some("the server had a problem on its end")
+    assert edm.core.reasons.reason("could not write C:\\Users\\me\\no space left\\a.zip") is .None
+}
+
+test "a certificate is said by its cause" {
+    for (cause, said) in [("Expired", "has expired"), ("NotValidYet", "isn’t valid yet"), ("NotValidForNameContext { expected: e.com }", "is for another site"), ("UnknownIssuer", "is from an issuer EDM doesn’t trust"), ("BadSignature", "couldn’t be checked")] {
+        let plain = edm.core.reasons.reason("network: error sending request for url (https://e.com/a): invalid peer certificate: $cause") ?? ""
+        assert plain.contains(said)
+    }
+}
+
+test "a row says it in two or three words" {
+    assert edm.core.reasons.short_reason("the server answered 404 Not Found for http://a/b") == "Link no longer works"
+    assert edm.core.reasons.short_reason("this server does not serve ranges honestly") == edm.core.reasons.SHORT_UNKNOWN
+}

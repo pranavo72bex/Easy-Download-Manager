@@ -194,17 +194,21 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 - [ ] **2.7 `words`.** OLD DOOR: `words.rs`. The catalogs are in `assets/i18n/`. Look first at how
   Blood puts a file inside a program (`blood guide std`, `blood guide language`); if you find no way, write that here and **ask**.
   - Done when: German chosen in Options changes the window at once.
+  - Found on 2026-12-30: Blood 0.0.25 has no way to put a file inside a program. **Waiting for the
+    maintainer's answer:** (a) read `i18n/<code>.json` from a folder beside the program (the app's
+    `Contents/Resources` on a Mac), or (b) make a Blood file of constants from `assets/i18n/` with a
+    script (1.4 MB). Advice: (a). Until then the window is in English. Go on with stage 3.
 
 ### Stage 3. The list of downloads, read only
 
-- [ ] **3.1 Read the list.** ENGINE `engine_list.blood`. Rust to read: `Entry` in
+- [x] **3.1 Read the list.** ENGINE `engine_list.blood`. Rust to read: `Entry` in
   `crates/edm-core/src/queue.rs`, `restore` in `queue/persist.rs`, and the comment at the top of
   `queue/journal.rs`. Two files: the list, and the journal of changes since. Write **nothing** yet.
   - Done when: tests read a list with one row of each state, a journal with a change and a removal, and a
     journal whose last line is cut in half.
-- [ ] **3.2 `rows`** from that list. Remove the made-up row. OLD DOOR: `edm_window_rows`; its words
+- [x] **3.2 `rows`** from that list. Remove the made-up row. OLD DOOR: `edm_window_rows`; its words
   come from `crates/edm-desktop-base/src/view/`. One commit for each: name, size, status, time, kind.
-- [ ] **3.3 `places`**: own categories, then own queues.
+- [x] **3.3 `places`**: own categories, then own queues.
 - [ ] **3.4 `properties`.** OLD DOOR: `properties.rs`.
 - [ ] **3.5 `row_menu`.** OLD DOOR: `rowmenu.rs`.
 
