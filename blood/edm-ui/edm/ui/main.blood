@@ -1506,12 +1506,17 @@ pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
 
 pub fn main() -> u8 {
     let home = ""
+    let dark = false
     provide { std.sys.Host } {
         home = std.sys.Env.var_non_empty("EDM_HOME") ?? ""
         // The person's own folder is not touched before the roadmap's stage 7.
         if home.is_empty() { std.sys.Stdio.eprintln("Set EDM_HOME to a new empty folder"); return 2u8 }
+        // The Mac names its style only while it is dark; nothing is a light one.
+        let ask = std.sys.command("/usr/bin/defaults")
+        for word in ["read", "-g", "AppleInterfaceStyle"] { std.sys.arg(mut ask, word) }
+        dark = match try std.sys.Process.run_status(ask) { .Ok(said) => said.stdout.trim() == "Dark", .Err(_) => false }
     }
-    provide { ui.WindowHost, std.sys.Host, Lib.Live(move home) } {
+    provide { ui.WindowHost, std.sys.Host, Lib.Live(move home, dark) } {
         let opened = Lib.open()
         if opened != 0 { return opened.to_u8() }
         let s = State { apart: true }

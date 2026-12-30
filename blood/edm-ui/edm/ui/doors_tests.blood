@@ -13,7 +13,7 @@ priv fn on(mut s: edm.ui.State, move msg: edm.ui.Msg, move cmds: ui.Cmds<edm.ui.
 }
 
 test "a door says how much room it needs, and writes only what fits" {
-    provide { std.sys.MemFs, edm.ui.Lib.Live("/home") } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, edm.ui.Lib.Live("/home", true) } {
         let none: [u8; 0] = []
         let needed = edm.ui.Lib.rows(mut none)
         assert needed > 0
@@ -24,7 +24,7 @@ test "a door says how much room it needs, and writes only what fits" {
 }
 
 test "the row and the status behind the doors are the ones the window draws" {
-    provide { std.sys.MemFs, edm.ui.Lib.Live("/home") } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, edm.ui.Lib.Live("/home", true) } {
         let s = edm.ui.State {}
         let buf = Vec.new<u8>()
         buf.resize_u8(4096u64, 0u8)
@@ -45,17 +45,17 @@ test "the row and the status behind the doors are the ones the window draws" {
 }
 
 test "a door that is not written yet refuses" {
-    provide { std.sys.MemFs, edm.ui.Lib.Live("/home") } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, edm.ui.Lib.Live("/home", true) } {
         assert edm.ui.Lib.act(1u64, 5u32) != 0
         assert edm.ui.Lib.add(std.bytes.of_str("https://e.com/a.zip")) != 0
-        assert edm.ui.Lib.settings_write(std.bytes.of_str("theme\tdark\n")) != 0
     }
 }
 
 test "what one door is told, another gives back" {
-    provide { std.sys.MemFs, edm.ui.Lib.Live("/home") } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, edm.ui.Lib.Live("/home", true) } {
         let buf = Vec.new<u8>()
         buf.resize_u8(4096u64, 0u8)
+        assert edm.ui.Lib.open() == 0
         assert edm.ui.Lib.run(5u32, 260u32) == 0
         let long = edm.ui.Lib.status(mut buf).to_u64()
         assert std.text.from_utf8_lossy(buf[0..long]).split("\t")[5] == "260"
@@ -63,5 +63,39 @@ test "what one door is told, another gives back" {
         long = edm.ui.Lib.status(mut buf).to_u64()
         let widest = edm.core.layout.SIDEBAR_WIDTH.held(100000.0).to_u32()
         assert std.text.from_utf8_lossy(buf[0..long]).split("\t")[5] == "$widest"
+    }
+}
+
+priv fn options() -> str needs { edm.ui.Lib } {
+    let buf = Vec.new<u8>()
+    buf.resize_u8(4096u64, 0u8)
+    let long = edm.ui.Lib.settings_read(mut buf).to_u64()
+    std.text.from_utf8_lossy(buf[0..long])
+}
+
+test "what Options writes is there after closing and opening" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed } {
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            assert options().contains("theme\tsystem\n") && options().contains("start_on_login\t1\n")
+            assert edm.ui.Lib.settings_write(std.bytes.of_str("theme\tdark\nvideo_panel\t0\nduplicate\tagain\n")) == 0
+        }
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            assert options().contains("theme\tdark\n") && options().contains("video_panel\t0\n")
+            assert options().contains("duplicate\tagain\n") && options().contains("catch_enabled\t1\n")
+        }
+    }
+}
+
+test "a file that cannot be read whole is never written over" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed } {
+        std.sys.Fs.make_dir_all("/home/settings.json")?
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            assert options().contains("theme\tsystem\n")
+            assert edm.ui.Lib.settings_write(std.bytes.of_str("theme\tdark\n")) == 1
+            assert options().contains("theme\tsystem\n")
+        }
     }
 }

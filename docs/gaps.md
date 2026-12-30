@@ -157,7 +157,7 @@ pub layer Memory.Live(move home: str): Memory needs { std.sys.Fs } {
 
 ### Stage 2. Settings that are kept
 
-- [ ] **2.1 Read and change `settings.json`.** ENGINE `engine_settings.blood`. Rust to read:
+- [x] **2.1 Read and change `settings.json`.** ENGINE `engine_settings.blood`. Rust to read:
   `crates/edm-shell/src/settings/file.rs`, `lenient.rs`, and the names in `settings/pages.rs`.
   This function was tried; it keeps every key it does not know:
 
@@ -183,11 +183,11 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
   Before the first save, look in `file.rs` at what it does with a file it cannot read: it is put
   aside, never written over. Do the same.
   - Done when tests show: no file gives the defaults; an unknown key stays; a broken file is kept aside.
-- [ ] **2.2 `settings_read` and `settings_write`.** Copy the names and the order of the lines from the
+- [x] **2.2 `settings_read` and `settings_write`.** Copy the names and the order of the lines from the
   OLD DOORs. - Done when: the theme changed in Options is still so after closing and opening.
-- [ ] **2.3 `status`**: theme, side panel, its width, connections, speed limit, sorting, language, from the
+- [x] **2.3 `status`**: theme, side panel, its width, connections, speed limit, sorting, language, from the
   settings. The first word stays "Nothing downloading".
-- [ ] **2.4 `run`**: only the numbers that change a setting. The others return 1.
+- [x] **2.4 `run`**: only the numbers that change a setting. The others return 1.
 - [ ] **2.5 `hours_read` and `hours_write`.** OLD DOOR: `hours.rs`. Blood already has
   `edm.core.schedule`.
 - [ ] **2.6 `frame_read` and `frame_stands`.** OLD DOOR: `frame.rs`; the file is `window.json`.

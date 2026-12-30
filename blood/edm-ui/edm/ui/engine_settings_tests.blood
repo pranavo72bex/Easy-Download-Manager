@@ -1,0 +1,132 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.engine_settings_tests
+
+test "with no file the settings are a new one's" {
+    provide { std.sys.MemFs } {
+        let lines = edm.ui.settings_lines(edm.ui.read_settings("/home")?)
+        assert lines == "menu_bar\t0\nstart_on_login\t1\ntheme\tsystem\ndouble_click\topen\non_close\ttray\nduplicate\tshow\nclick_n_load\t0\nfrom_phone\t0\ncatch_enabled\t1\nvideo_panel\t1\nsign_in_everywhere\t0\ncategorize\t1\n"
+        assert !std.sys.Fs.exists("/home/settings.json")?
+    }
+}
+
+test "a key EDM does not know stays, in its place" {
+    let text = "{\"a\":1,\"new\":[2.50],\"theme\":\"dark\",\"catch\":{\"later\":{\"x\":null},\"enabled\":true}}"
+    provide { std.sys.Random.Fixed } {
+        assert edm.ui.with_lines(text, "theme\tlight\ncatch_enabled\t0\nunknown\t1\n")? == "{\"a\":1,\"new\":[2.50],\"theme\":\"light\",\"catch\":{\"later\":{\"x\":null},\"enabled\":false}}"
+    }
+}
+
+test "a name an older EDM spelled another way is not written twice" {
+    provide { std.sys.Random.Fixed } {
+        let text = edm.ui.with_lines("{\"catch\":{\"video_panel\":true}}", "video_panel\t0\n")?
+        assert text == "{\"catch\":{\"video_panel\":false}}"
+        assert edm.ui.settings_lines(text).contains("video_panel\t0\n")
+    }
+}
+
+test "a broken file is put aside whole" {
+    for broken in ["{\"theme\": \"da", "[1]", ""] {
+        provide { std.sys.MemFs } {
+            std.sys.Fs.make_dir_all("/home")?
+            std.sys.Fs.write("/home/settings.json", std.bytes.of_str(broken))?
+            assert edm.ui.settings_lines(edm.ui.read_settings("/home")?).contains("theme\tsystem\n")
+            assert std.sys.Fs.read_text("/home/settings.json.unreadable")? == broken
+            assert !std.sys.Fs.exists("/home/settings.json")?
+        }
+    }
+}
+
+test "the mark an editor puts first is passed over" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home")?
+        std.sys.Fs.write("/home/settings.json", std.bytes.of_str("\u{feff}{\"theme\":\"dark\"}"))?
+        assert edm.ui.settings_lines(edm.ui.read_settings("/home")?).contains("theme\tdark\n")
+    }
+}
+
+test "an odd value is the default, as the Rust holds it" {
+    let lines = edm.ui.settings_lines("{\"theme\":5,\"on_close\":\"x\",\"double_click\":\"x\",\"categorize\":\"no\",\"catch\":[]}")
+    assert lines.contains("theme\tsystem\n") && lines.contains("on_close\ttray\n") && lines.contains("double_click\tproperties\n")
+    assert lines.contains("categorize\t1\n") && lines.contains("catch_enabled\t1\n")
+}
+
+test "a phone's key is made once, and gone when phones are off" {
+    provide { std.sys.Random.Fixed } {
+        let on = edm.ui.with_lines("{}", "from_phone\t1\n")?
+        let key = edm.ui.word_of(on, "phone_key", "")
+        assert key.len() == 32u64
+        assert edm.ui.word_of(edm.ui.with_lines(on, "from_phone\t1\n")?, "phone_key", "") == key
+        assert edm.ui.word_of(edm.ui.with_lines(on, "from_phone\t0\n")?, "phone_key", "x") == ""
+    }
+    let bytes: [u8; 16] = [255u8; 16]
+    assert edm.ui.phone_key(bytes) == "7ZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZ"
+    let one: [u8; 16] = [0u8; 16]
+    one[15] = 33u8
+    assert edm.ui.phone_key(one) == "0000-0000-0000-0000-0000-0000-11"
+}
+
+test "the file on a disk is readable by this account alone" {
+    provide { std.sys.Host } {
+        let dir = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let home = "${dir.path()}/home"
+        edm.ui.write_settings(home, "{\"theme\":\"dark\"}")?
+        let mode = std.sys.Fs.stat("$home/settings.json")?.mode
+        let text = edm.ui.read_settings(home)?
+        assert mode & 0o777u16 == 0o600u16
+        assert edm.ui.word_of(text, "theme", "") == "dark"
+    }
+}
+
+/// The parts of a status line after the commands given.
+priv fn after(text: str, runs: [(u32, u32)]) -> Vec<str> {
+    let now = text.clone()
+    for (what, value) in runs { now = edm.ui.with_run(now, what, value) ?? "refused" }
+    edm.ui.status_line(now, "", false).split("\t")
+}
+
+test "the status says the settings, and the Rust's defaults for none" {
+    assert edm.ui.status_line("{}", "Nothing downloading", true) == "Nothing downloading\t\t32\tsystem\t0\t208\t0\t0\t0\topen\t\t0\t1\ten"
+    let text = "{\"connections\":900,\"theme\":\"dark\",\"show_categories\":true,\"sidebar_width\":250.4,\"speed_limit\":64,\"slices_auto\":true,\"shut_groups\":[\"all downloads\",\"QUEUES\"],\"double_click\":\"folder\",\"sort_column\":\"size\",\"sort_ascending\":false}"
+    assert edm.ui.status_line(text, "", false) == "\t\t32\tdark\t1\t250\t64\t1\t3\tfolder\t2\t0\t0\ten"
+}
+
+test "a column sorts up, then down, then not at all" {
+    let up = after("{}", [(9u32, 2u32)])
+    assert up[10] == "2" && up[11] == "1"
+    let down = after("{}", [(9u32, 2u32), (9u32, 2u32)])
+    assert down[10] == "2" && down[11] == "0"
+    assert after("{}", [(9u32, 2u32), (9u32, 2u32), (9u32, 2u32)])[10] == ""
+    let other = after("{}", [(9u32, 2u32), (9u32, 2u32), (9u32, 0u32)])
+    assert other[10] == "0" && other[11] == "1"
+}
+
+test "the limiter remembers the speed it was turned off at" {
+    assert after("{}", [(8u32, 2u32)])[6] == "1024"
+    assert after("{}", [(8u32, 2u32), (8u32, 0u32)])[6] == "0"
+    assert after("{}", [(8u32, 2u32), (8u32, 0u32), (8u32, 0u32)])[6] == "1024"
+    assert after("{}", [(8u32, 0u32)])[6] == "1"
+    assert after("{}", [(8u32, 3u32), (8u32, 4u32)])[6] == "0"
+}
+
+test "groups shut and open, by the older name too" {
+    assert after("{}", [(6u32, 1u32)])[8] == "2"
+    assert after("{\"shut_groups\":[\"All downloads\"]}", [(6u32, 0u32)])[8] == "0"
+    assert edm.ui.with_run("{}", 6u32, 0u32) == Option.Some("{\"shut_groups\":[\"Categories\"]}")
+}
+
+test "connections are held to the most, and none is EDM's own choice" {
+    assert after("{}", [(7u32, 8u32)])[2] == "8" && after("{}", [(7u32, 99u32)])[2] == "32"
+    let auto = after("{}", [(7u32, 8u32), (7u32, 0u32)])
+    assert auto[2] == "8" && auto[7] == "1"
+}
+
+test "a command that changes no setting is refused" {
+    for (what, value) in [(0u32, 0u32), (1u32, 0u32), (2u32, 0u32), (3u32, 0u32), (6u32, 2u32), (8u32, 5u32), (9u32, 10u32), (10u32, 0u32)] {
+        assert edm.ui.with_run("{}", what, value) is .None
+    }
+}

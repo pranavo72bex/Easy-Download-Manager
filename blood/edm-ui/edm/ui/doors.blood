@@ -13,16 +13,35 @@ priv fn put(mut out: [u8], text: str) -> i64 {
 }
 
 /// What the doors remember between two calls.
-@derive(Copy) pub struct Kept { panel_width: u32 = 208u32 }
+pub struct Kept {
+    settings: str = NEW_SETTINGS
+    /// Whether the settings file could be read; nothing is written over one that could not.
+    sound: bool = false
+}
+
+/// Keeps `wanted` in the file, then here: what could not be written is not shown as kept.
+priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> bool needs { std.sys.Fs } {
+    if !(kept.with { mut k => k.sound }) { return false }
+    let done: Option<()> = try write_settings(home, wanted)
+    if done is .None { return false }
+    kept.with { mut k => k.settings = wanted.clone() }
+    true
+}
 
 /// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
-/// acts means "refused".
-pub layer Lib.Live(move home: str): Lib needs { std.sys.Fs } {
+/// acts means "refused". `dark` is whether the system was when EDM opened.
+pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random } {
     let kept: std.sync.Mutex<Kept> = std.sync.Mutex.new(Kept {})
-    fn open() -> i32 { 0 }
+    fn open() -> i32 {
+        match try read_settings(home) {
+            .Ok(text) => kept.with { mut k => k.settings = text.clone(); k.sound = true }
+            .Err(_) => {}
+        }
+        0
+    }
     fn close() { }
     fn rows(mut out: [u8]) -> i64 { put(mut out, "1\t3\tfirst.zip\t2 MB\tComplete\t\t1000\t4\t\tMain queue\t\t0\n") }
-    fn status(mut out: [u8]) -> i64 { put(mut out, "Nothing downloading\t5 GB\t32\tsystem\t1\t${kept.with { mut k => k.panel_width }}\t0\t0\t0\topen\t\t0\t1\ten") }
+    fn status(mut out: [u8]) -> i64 { put(mut out, status_line(kept.with { mut k => k.settings.clone() }, "Nothing downloading", dark)) }
     fn places(mut out: [u8]) -> i64 { 0 }
     fn frame_read(mut out: [f32]) -> i32 { 0 }
     fn frame_stands(x: f32, y: f32, w: f32, h: f32) { }
@@ -31,15 +50,18 @@ pub layer Lib.Live(move home: str): Lib needs { std.sys.Fs } {
     fn add(text: [u8]) -> i32 { 1 }
     fn act(id: u64, what: u32) -> i32 { 1 }
     fn run(what: u32, value: u32) -> i32 {
-        if what != 5u32 { return 1 }
-        let wide = edm.core.layout.SIDEBAR_WIDTH.held(value.to_f32()).to_u32()
-        kept.with { mut k => k.panel_width = wide }
-        0
+        match with_run(kept.with { mut k => k.settings.clone() }, what, value) {
+            .Some(wanted) => if keep_settings(home, kept, wanted) { 0 } else { 1 }
+            .None => 1
+        }
     }
     fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 { 0 }
     fn keep_properties(id: u64, text: [u8]) -> i32 { 1 }
-    fn settings_read(mut out: [u8]) -> i64 { 0 }
-    fn settings_write(text: [u8]) -> i32 { 1 }
+    fn settings_read(mut out: [u8]) -> i64 { put(mut out, settings_lines(kept.with { mut k => k.settings.clone() })) }
+    fn settings_write(text: [u8]) -> i32 {
+        let wanted = with_lines(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? return 1
+        if keep_settings(home, kept, wanted) { 0 } else { 1 }
+    }
     fn hours_read(mut out: [u8]) -> i64 { 0 }
     fn hours_write(text: [u8], mut out: [u8]) -> i64 { put(mut out, "EDM could not save this.") }
     fn row_menu(ids: [u8], mut out: [u8]) -> i64 { 0 }
