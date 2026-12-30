@@ -206,16 +206,27 @@ priv fn change(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, 
 }
 
 /// Takes the row whose turn it is, where one more may run, and says it runs.
-priv fn claimed(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore) -> Option<u64> needs { std.sys.Fs } {
+priv fn claimed(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore) -> Option<u64> needs { std.sys.Fs, std.sys.Clock } {
     if !(kept.with { mut k => k.look }) { return .None }
     turn.acquire(1u64)
     defer turn.release(1u64)
-    let (all, runs, settings) = kept.with { mut k => k.look = false; (k.rows.clone(), k.runs.clone(), k.settings.clone()) }
-    if runs.len() >= std.num.clamp(number_of(settings, "concurrency", 3u64), 1u64, RUNS) { return .None }
+    let at_ms = std.time.wall_ns().to_u64() / 1000000
+    let (all, runs, settings, outside, waits, spent) = kept.with { mut k => k.look = false; (k.rows.clone(), k.runs.clone(), k.settings.clone(), k.outside.clone(), k.retries.len(), k.used.spent(at_ms) is .Some(_)) }
+    let most = std.num.clamp(number_of(settings, "concurrency", 3u64), 1u64, RUNS)
+    // One that waits to try again lends its place, to no more than as many again.
+    let room = runs.len().saturating_sub(waits) < most && runs.len() < 2 * most
+    let at = moment()
+    let queues = Map.new<str, u64>()
+    for row in all { if runs.contains(row_id(row) ?? 0) { let q = row_word(row, "queue"); let n = queues.get_cloned(q) ?? 0; queues.insert(q, n + 1) } }
     for i in 0..all.len() {
         let id = row_id(all[i]) ?? continue
         // One that was stopped and resumed waits until its last run has let go.
         if row_state(all[i]) != "queued" || runs.contains(id) { continue }
+        if !outside.contains(id) {
+            let queue = row_word(all[i], "queue")
+            if !room || spent || !open_for(settings, queue, at) { continue }
+            if queue_limit(settings, queue) is .Some(cap) { if (queues.get_cloned(queue) ?? 0) >= cap { continue } }
+        }
         all[i] = begun(all[i], settings, home) ?? continue
         if !keep_rows(home, kept, all) { return .None }
         kept.with { mut k => k.runs.push(id) }
@@ -282,6 +293,7 @@ priv fn run_row(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore,
 priv fn work_on(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process, std.tasks.Tasks } {
     std.tasks.for_n_unordered(RUNS, RUNS, { _n =>
         while !ends.is_set() {
+            tend(home, kept, turn)
             if claimed(home, kept, turn) is .Some(id) { run_row(home, kept, turn, ends, id) } else { let _ = ends.wait_timeout(100000000u64) }
         }
     })

@@ -106,10 +106,20 @@ priv fn once(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
 /// Claims bytes of range `at` for the connection that has them, or stops it.
 priv fn claimed_by(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, at: u64, want: u64) -> Option<u64> needs { std.sys.Clock } {
     if ends.is_set() || !tell(kept, share, id) { share.with { mut s => s.over = true; s.halted = true } }
-    share.with { mut s =>
+    let (may, new) = share.with { mut s =>
         let may: Option<u64> = .None
+        let before = s.ranges[at].have
         if !s.over { may = .Some(edm.net.parts.claim(mut s.ranges, at, want)); if at > 0 { s.proven = true } }
-        may
+        (may, s.ranges[at].have - before)
+    }
+    if new == 0 || may is .None { return may }
+    let wall = std.time.wall_ns().to_u64() / 1000000
+    let now = std.sys.Clock.now()
+    let (until, change) = kept.with { mut k => k.used.add(new, wall); (k.throttle.turn(new, now), k.throttle.change) }
+    loop {
+        let now = std.sys.Clock.now()
+        if now >= until || kept.with({ mut k => k.throttle.change != change }) { return may }
+        if ends.wait_timeout(std.num.min(until - now, 100000000u64)) || !tell(kept, share, id) || share.with({ mut s => s.over }) { return .None }
     }
 }
 
@@ -123,7 +133,7 @@ priv fn nap(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync
         let said = words((until - now) / 1000000u64)
         let (alone, over) = share.with { mut s => (s.napping >= s.working, s.over) }
         let on = kept.with { mut k => match place_of(k.rows, id) {
-            .Some(i) if row_state(k.rows[i]) == "running" => { if alone { k.retries.insert(id, said.clone()); k.said_at = .None }; true }
+            .Some(i) if row_state(k.rows[i]) == "running" => { if alone { if !k.retries.contains(id) { k.look = true }; k.retries.insert(id, said.clone()); k.said_at = .None }; true }
             _ => false
         } }
         if !on { share.with { mut s => s.over = true; s.halted = true } }

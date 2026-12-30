@@ -221,10 +221,10 @@ pub fn ordered(command: str, chosen: Vec<std.json.Value>, rows: Vec<std.json.Val
     .Some(match command {
         "file.stop_download" => .Done { rows: each(rows, chosen, { r => acted(r, 1u32)? })? }
         "file.download_now" => {
-            let held = 0u64
-            for r in chosen { if row_state(r) == "paused" && row_flag(r, "paused_by_schedule") { held += 1u64 } }
-            // shortcut: a row the schedule holds is not started outside it, until downloads run (roadmap 5.1).
-            if held == chosen.len() { return .Some(.Refused { why: "EDM cannot start this outside the schedule yet." }) }
+            // The door asks about these before it comes here, for it knows the hours.
+            let free = false
+            for r in chosen { if row_state(r) != "paused" || !row_flag(r, "paused_by_schedule") { free = true } }
+            if !free { return .Some(.Refused { why: "EDM cannot start this outside the schedule yet." }) }
             .Done { rows: each(rows, chosen, { r => if row_flag(r, "paused_by_schedule") { r.clone() } else { acted(r, if row_state(r) == "failed" { 3u32 } else { 2u32 })? } })? }
         }
         "file.redownload" => .Done { rows: each(rows, chosen, { r => afresh(r)? })? }

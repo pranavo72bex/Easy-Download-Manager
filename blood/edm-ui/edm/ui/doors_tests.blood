@@ -293,3 +293,19 @@ test "files that would run are told apart" {
     for name in ["setup.exe", "Setup.EXE", "invoice.pdf.exe", "app.dmg", "invoice\u{202e}fdp.exe", "a.e\u{200f}xe"] { assert edm.ui.runs(name) }
     for name in ["a.pdf", "exe", "a.exe.zip", ""] { assert !edm.ui.runs(name) }
 }
+
+test "a row the hours hold is started outside them once that is said" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
+        std.sys.Fs.make_dir_all("/home")?
+        std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{\"id\":1,\"url\":\"http://e.com/a\",\"state\":{\"kind\":\"paused\"},\"paused_by_schedule\":true,\"progress\":{\"downloaded\":0,\"total\":null}},{\"id\":2,\"url\":\"http://e.com/b\",\"state\":{\"kind\":\"paused\"},\"progress\":{\"downloaded\":0,\"total\":null}}]"))?
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            let said = asked("command\tfile.download_now\nrows\t1 2")
+            assert said.contains("Start outside the schedule?") && said.contains("a waits for the schedule")
+            let rows = edm.ui.read_list("/home").rows
+            assert edm.ui.row_state(rows[0]) == "paused" && edm.ui.row_state(rows[1]) == "queued"
+            assert asked("command\tfile.download_now\nrows\t1\ngo\t1").contains("\tdone\t")
+            assert edm.ui.row_state(edm.ui.read_list("/home").rows[0]) == "queued"
+        }
+    }
+}

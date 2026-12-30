@@ -34,6 +34,14 @@ pub struct Kept {
     runs: Vec<u64> = Vec.new<u64>()
     /// What the rows say that wait to be tried again.
     retries: Map<u64, str> = Map.new<u64, str>()
+    /// The rows a person started whatever the hours and limits say.
+    outside: Vec<u64> = Vec.new<u64>()
+    throttle: Throttle = Throttle {}
+    /// What was used of the download limit, and that as last saved.
+    used: edm.core.quota.Meter = edm.core.quota.Meter.new()
+    used_kept: str = ""
+    /// The second the hours were last looked at.
+    tended_at: Option<u64> = .None
     /// Whether the list changed since it was looked at for a row to run.
     look: bool = true
     /// The programs a person said to open, which are not asked about again.
@@ -197,6 +205,8 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
             let path = row_word(list.rows[i], "path")
             if row_state(list.rows[i]) == "completed" && !path.is_empty() && !(std.sys.Fs.exists(path) ?? true) { gone.push(row_id(list.rows[i]) ?? continue) }
         }
+        let used: Option<str> = try std.sys.Fs.read_text("$home/quota")
+        if used is .Some(text) { kept.with { mut k => k.used.restore(text); k.used_kept = text.clone() } }
         let next = 1u64
         for row in list.rows { next = std.num.max(next, (row_id(row) ?? 0u64) + 1u64) }
         kept.with { mut k => k.rows = list.rows.clone(); k.missing = gone.clone(); k.listed = list.problem.is_empty(); k.next = next }
@@ -332,6 +342,24 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let command = given(order, "command") ?? ""
         let times = command == "delete-after"
         if chosen.is_empty() || (!times && !applies(command, chosen, all, kept.with { mut k => k.missing.clone() })) { return 1 }
+        // What to ask about the rows the hours hold; the others chosen with them go on meanwhile.
+        let outside_ask = ""
+        if command == "file.download_now" {
+            let ask = given(order, "go") != Option.Some("1")
+            let held = Vec.new<std.json.Value>()
+            for r in chosen { if row_state(r) == "paused" && row_flag(r, "paused_by_schedule") { held.push(r.clone()) } }
+            if ask && !held.is_empty() {
+                let at = moment()
+                let why = kept.with { mut k => held_because(k.settings, k.used.spent(at.ms), at) }
+                outside_ask = "ask\n${outside_asked(held, why)}"
+                if held.len() == chosen.len() { kept.with { mut k => k.answers.push("$id\t$command\t$outside_ask") }; return 0 }
+            } else if !ask {
+                for r in held { let one = row_id(r) ?? continue; let i = place_of(all, one) ?? continue; all[i] = acted(all[i], 2u32) ?? return 1 }
+                if !keep_rows(home, kept, all) { return 1 }
+                kept.with { mut k => for r in held { k.outside.push(row_id(r) ?? 0) }; k.look = true; k.answers.push("$id\t$command\tdone\t") }
+                return 0
+            }
+        }
         let went = if command == "file.remove" || command == "file.delete_file" { remove_ran(home, kept, chosen, command, order) } else if mac_ran(kept, chosen, command, order) is .Some(said) { said } else {
             match (ordered(command, chosen, all, order) ?? return 1) ?? return 1 {
                 .Done { rows, words } => {
@@ -343,7 +371,8 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
                 .Refused { why } => "refused\t${plain(why)}"
             }
         }
-        if !times { kept.with { mut k => k.answers.push("$id\t$command\t$went") } }
+        let answer = if outside_ask.is_empty() { went } else { outside_ask }
+        if !times { kept.with { mut k => k.answers.push("$id\t$command\t$answer") } }
         0
     }
     fn row_answer(mut out: [u8]) -> i64 {

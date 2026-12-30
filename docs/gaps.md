@@ -240,7 +240,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
   what they say about Rust tests to run, `EDM_BLOOD_NET` and handing over to Rust.
   - Done when: the program killed with `kill -9` in the middle goes on afterwards, and the checksum is right.
 - [x] **5.5 Many connections.** Do 43.7, 43.8 and 43.11 below, the same way. A server without ranges gets one connection.
-- [ ] **5.6 Waiting, retrying, limits**: look in `blood/edm-core/queue/` and
+- [x] **5.6 Waiting, retrying, limits**: look in `blood/edm-core/queue/` and
   `transfer/` for the rule before you write one. One a commit: retrying, how many at once, hours, speed limit.
 - [ ] **5.7 The internet. Ask first.** Blood's TLS has not been checked for safety by anyone outside. Say
   this and wait for a yes before any `https://` link is downloaded. Passwords, cookies and proxies need a yes of their own.
