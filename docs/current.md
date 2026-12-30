@@ -815,3 +815,4 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-30, Blood migration (task 34): property tests for `files/router.blood`, which found what differed from the Rust: a site as long as the domain's own part was taken for one under it, and an empty name in a manifest took links; the promise of the Kani proof of `router.rs` too. Blood only; no Rust change.
 - 2026-12-30, Blood migration (task 34): property tests for `files/reading.blood`. Blood only; no Rust change.
 - 2026-12-30, Blood migration (task 34): property tests for `files/queue_item.blood`: every case, as the Kani proof of `queue_item.rs`. Blood only; no Rust change.
+- 2026-12-30, Blood migration (task 34): property tests for `files/session.blood`: as the Kani proof of `session.rs`. `files/rpc.blood` holds only constants and needs none. Task 34 is done. Blood only; no Rust change.

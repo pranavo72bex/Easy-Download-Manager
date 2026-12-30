@@ -309,7 +309,7 @@ The first four need Rust's address reader and the last needs its JSON reader.
 
 ### 7. Checks (after every task)
 
-Tasks 34, 38, 39 and 40 need only the first line, and Part 5 has its own checks, written there.
+Tasks 38, 39 and 40 need only the first line, and Part 5 has its own checks, written there.
 For any other change to `edm-core`, run all of them. Every one must pass before you commit.
 
 ```sh
@@ -371,7 +371,7 @@ failed tries (section 1).
 write under it what is left. Tasks 20, 21, 28, 34, 37, 38, 39 and 40 were once ticked
 too early this way, so check before you delete.
 
-The order: Part 5 (the window), Part 6 (property tests), Part 7 (rules, then blocked work).
+The order: Part 5 (the window), Part 7 (rules, then blocked work).
 
 **Part 5. Finish the Blood window**
 
@@ -541,35 +541,13 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   - [ ] 31.2 Light theme and phone width beside GPUI, Properties' line spacing too. A person clicks
     and types. `scripts/human-qa.py`. Memory and speed beside GPUI. None has been run on this window.
 
-**Part 6. Property tests in Blood**
-
-A property test makes up hundreds of inputs and looks for one that breaks the rule. Blood's
-package `verify` does it; `blood guide testing` explains it. It tries many inputs, not all, so it
-does **not** replace a Kani proof: keep both.
-
-- [ ] **34. Two rules have no property test.** One a commit. For
-  `<folder>/<name>.blood` make `<folder>/<name>_prop_tests.blood`:
-
-  | Folder in `blood/edm-core` | Names |
-  | --- | --- |
-  | `files` | `session`, `rpc` |
-
-  1. Copy `blood/edm-core/net/webdav_prop_tests.blood`. Change the namespace to
-     `edm.core.<name>_prop_tests`.
-  2. Keep the test "any text at all is handled", and call every public function of the rule that
-     takes text. Use the letters that rule cares about, and `é`.
-  3. If the Rust file has a Kani proof (`#[kani::proof]`), write the same promise as a test:
-     `router.rs`, `queue_item.rs`, `session.rs` and `settings.rs` have some. The Rust proofs stay.
-  4. A file with only constants (look at `rpc`) needs none: write that here and take it off the table.
-  - Done when: the file is there, `blood test` says `failed=0`, and the row is off the table.
-
 **Part 7. Every crate, to the end**
 
 Lines and tests were counted by text search on 2026-12-29, tests included in the lines.
 
 | Crate | Lines | Tests | Where it goes | Task |
 | --- | --- | --- | --- | --- |
-| `edm-core` | 92,000 | 1,099 | `blood/edm-core` | 34, 37, 41 to 45 |
+| `edm-core` | 92,000 | 1,099 | `blood/edm-core` | 37, 41 to 45 |
 | `edm-gpui` | 68,500 | 544 | `blood/edm-ui` | 20 to 31, 48 |
 | `edm-shell` | 38,800 | 504 | `blood/edm-core` for rules, a new `blood/edm-shell` for the rest | 40, 46 |
 | `edm-desktop-base` | 25,800 | 343 | `blood/edm-shell` | 40, 46 |
@@ -597,7 +575,7 @@ The gates:
   says of its TLS: "Don't use them in production".
 - **G3**: the maintainer lets torrents, YouTube, video joining and JavaScript begin.
 
-*Can start now, after Parts 5 and 6*
+*Can start now, after Part 5*
 
 These rules live in crates that cannot call Blood yet, except 37's. For 38, 39 and 40 do recipe C
 only, and **do not** connect them; only the first line of section 7's checks is needed.
@@ -624,7 +602,9 @@ Rule 6 of section 1 still holds: read `edm-protocol`, never change it.
   1. Open the Rust file. Write down each function that uses **no** file, clock, network, process,
      environment, `static`, lock, address reader (`Url`) or JSON reader (`serde_json`).
   2. None? Write "nothing can move: <reason>" in the row, commit, stop.
-  3. Else recipe C for each, with its Rust tests, and a property test (task 34's steps).
+  3. Else recipe C for each, with its Rust tests, and a property test:
+     copy `net/webdav_prop_tests.blood` as `<name>_prop_tests.blood`, keep "any text at all is
+     handled", and write the promise of each Kani proof the Rust file has.
   4. Connect each with recipe A or B, and run all of section 7.
   - Done when: no such function is left in the row.
 - [ ] **38. `edm-protocol`: what is left.** Rust: `crates/edm-protocol/src/`; Blood:
@@ -1122,7 +1102,7 @@ code it tests, never alone and never later.
 | Rust | In Blood |
 | --- | --- |
 | `#[test]` of a rule | `test "..."` in `<name>_tests.blood`, with the same inputs and the same name in words |
-| `proptest!` | `<name>_prop_tests.blood` (task 34) |
+| `proptest!` | `<name>_prop_tests.blood` |
 | `#[kani::proof]` (30 of them: 20 in `edm-core`, 10 in `edm-connector`) | a property test **and** the Kani proof stays while the Rust is there. After that nothing proves it for every input: tell the maintainer before deleting one |
 | `fuzz/fuzz_targets/` | a tape test, run with `--fuzz` |
 | tests of files | `provide { std.sys.MemFs }` or `std.test.TempDir` |
