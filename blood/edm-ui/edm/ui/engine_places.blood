@@ -21,7 +21,7 @@ pub fn place_lines(text: str, home: str) -> str {
 /// Options › Downloads: `count` with the connections, then the files at once; `limit` with a queue
 /// and its own number at once, empty for none.
 pub fn count_lines(text: str, rows: Vec<std.json.Value>) -> str {
-    let out = "count\t0\t${counted(text, 0u64)}\ncount\t1\t${counted(text, 1u64)}\ncount\t2\t${counted(text, 2u64)}\ncount\t3\t${counted(text, 3u64)}\nauto\t${if flag_of(text, "slices_auto", false) { "1" } else { "0" }}\nwatch\t${plain(word_of(text, "watch_folder", ""))}\ncomplete\t${plain(word_of(text, "on_complete", ""))}\n"
+    let out = "count\t0\t${counted(text, 0u64)}\ncount\t1\t${counted(text, 1u64)}\ncount\t2\t${counted(text, 2u64)}\ncount\t3\t${counted(text, 3u64)}\nauto\t${if flag_of(text, "slices_auto", false) { "1" } else { "0" }}\nwatch\t${plain(word_of(text, "watch_folder", ""))}\ncomplete\t${plain(word_of(text, "on_complete", ""))}\nmetered\t${metered_word(text)}\nbattery\t${battery_of(text)}\n"
     let queues = [edm.core.queue.MAIN_QUEUE.clone()].to_vec()
     for own in own_queues(rows) { queues.push(own.clone()) }
     // One whose rows are all gone keeps its limit, and must be there to be changed.
@@ -34,6 +34,23 @@ pub fn count_lines(text: str, rows: Vec<std.json.Value>) -> str {
     for queue in queues { out.push("limit\t${plain(queue)}\t${match queue_limit(text, queue) { .Some(n) => "$n", .None => "" }}\n") }
     out
 }
+
+/// The three metered choices in the Rust order: go on, ask, wait.
+const METERED_KEYS: [str; 3] = ["go", "ask", "wait"]
+const METERED_WORDS: [str; 3] = ["Go on", "Ask", "Wait"]
+
+priv fn metered_word(text: str) -> str {
+    let word = word_of(text, "on_metered", "go")
+    for one in METERED_KEYS { if one == word { return one.clone() } }
+    "go"
+}
+
+priv fn metered_at(word: str) -> u64 {
+    for i in 0..METERED_KEYS.len() { if METERED_KEYS[i] == word { return i } }
+    0u64
+}
+
+priv fn battery_of(text: str) -> u64 { std.num.min(number_of(text, "battery_below", 0u64), 100u64) }
 
 const COUNT_KEYS: [str; 4] = ["connections", "concurrency", "forget_after_days", "recheck_hours"]
 const COUNT_NAMES: [str; 4] = ["Connections per file", "Files at once", "Forget finished downloads after", "Recheck every"]
@@ -104,6 +121,18 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
         if parts.len() == 2 && parts[0] == "complete" {
             if parts[1] != word_of(text, "on_complete", "") { out = with_member(out, "on_complete", .Str { value: parts[1].clone() })? }
         }
+        if parts.len() == 2 && parts[0] == "metered" {
+            let word = parts[1].clone()
+            let ok = word == "go" || word == "ask" || word == "wait"
+            if !ok { return .Err("On a metered connection must be Go on, Ask or Wait.") }
+            if word != metered_word(text) { out = with_member(out, "on_metered", .Str { value: word })? }
+        }
+        if parts.len() == 2 && parts[0] == "battery" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("On battery: wait below must be a number from 0 to 100.")
+            let n = std.num.clamp(n, 0u64, 100u64)
+            if n != battery_of(text) { out = with_member(out, "battery_below", .from_u64(n))? }
+        }
         if parts.len() == 3 && parts[0] == "limit" {
             let value = edm.core.space.trim(parts[2])
             if value.is_empty() { continue }
@@ -168,6 +197,10 @@ pub struct Places {
     pub watcher: str = ""
     /// The command run when a download finishes; empty for none.
     pub command: str = ""
+    /// On a metered connection: 0 go on, 1 ask, 2 wait.
+    pub metered: u64 = 0u64
+    /// Battery percent to wait below; 0 never.
+    pub battery: str = "0"
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -184,6 +217,7 @@ pub const FOLDER_BOXES: u64 = 10u64
 pub const COUNT_BOXES: u64 = 50u64
 pub const WATCH_BOX: u64 = 60u64
 pub const COMPLETE_BOX: u64 = 61u64
+pub const BATTERY_BOX: u64 = 62u64
 pub const LIMIT_BOXES: u64 = 1000000u64
 
 pub fn Places.lines(q: Places) -> str {
@@ -193,6 +227,8 @@ pub fn Places.lines(q: Places) -> str {
     out.push("auto\t${if q.slices_auto { "1" } else { "0" }}\n")
     out.push("watch\t${one_line(q.watcher)}\n")
     out.push("complete\t${one_line(q.command)}\n")
+    out.push("metered\t${METERED_KEYS[std.num.min(q.metered, 2u64)]}\n")
+    out.push("battery\t${one_line(q.battery)}\n")
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -217,6 +253,8 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.slices_auto = false
     q.watcher = ""
     q.command = ""
+    q.metered = 0u64
+    q.battery = "0"
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -224,6 +262,8 @@ pub fn Places.hear(mut q: Places, text: str) {
         if parts.len() == 2 && parts[0] == "auto" { q.slices_auto = parts[1] == "1" }
         if parts.len() == 2 && parts[0] == "watch" { q.watcher = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "complete" { q.command = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "metered" { q.metered = metered_at(parts[1]) }
+        if parts.len() == 2 && parts[0] == "battery" { q.battery = parts[1].clone() }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -243,6 +283,10 @@ pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
     }
     if ix == COMPLETE_BOX {
         q.command = text.clone()
+        return
+    }
+    if ix == BATTERY_BOX {
+        q.battery = text.clone()
         return
     }
     if ix >= COUNT_BOXES && ix < OWN_BOXES {

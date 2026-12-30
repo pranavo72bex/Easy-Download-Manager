@@ -785,9 +785,10 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   own limit"; "Queues that start at a set time"; the network allowance.
   - Written: connections, files at once, each queue's own limit, the Main queue at launch, re-check
     and forget (the recheck hours are kept only; the window does not run the recheck queue yet),
-    the connection presets, "More connections while each is slow", the watched folder and
-    `on_complete` (both kept only; nothing watches the folder or runs the command yet).
-  - Left: metered and battery, queues that start at a set time, the network allowance.
+    the connection presets, "More connections while each is slow", the watched folder,
+    `on_complete`, metered and battery (the folder, the command, metered and battery are kept
+    only; nothing acts on them yet).
+  - Left: queues that start at a set time, the network allowance.
   - Done when: as task 22.
 - [ ] **25. Options › Advanced.** GPUI: `options/pages/advanced.rs`, `trusted_root.rs`. Today a
   heading only. One section a commit: Proxy; Network; "Sites with their own connection limit";

@@ -276,3 +276,19 @@ test "the command run when a download finishes is kept" {
     again.type_in(edm.ui.COMPLETE_BOX, "")
     assert sent(saved, again)?.contains("\"on_complete\":\"\"")
 }
+
+test "metered connection choice and battery level are kept" {
+    let text = "{\"later\":1,\"on_metered\":\"wait\",\"battery_below\":20}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.count_lines(text, Vec.new<std.json.Value>()))
+    assert q.metered == 2 && q.battery == "20"
+    q.metered = 1u64
+    q.type_in(edm.ui.BATTERY_BOX, " 25 ")
+    let saved = sent(text, q)?
+    assert saved.contains("\"on_metered\":\"ask\"") && saved.contains("\"battery_below\":25")
+    q.type_in(edm.ui.BATTERY_BOX, "999")
+    assert sent(saved, q)?.contains("\"battery_below\":100")
+    q.type_in(edm.ui.BATTERY_BOX, "many")
+    assert sent(saved, q)?.starts_with("refused ")
+    assert edm.ui.with_places(saved, "/home", "folder\t0\t/x\nmetered\tsometimes\n")? is .Err
+}
