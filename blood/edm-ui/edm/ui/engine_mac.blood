@@ -13,7 +13,7 @@ namespace edm.ui
 const NO_FILE: str = "that file is no longer where EDM saved it"
 
 /// The endings of files the system runs or installs when they are opened.
-const RUNS: [str; 20] = ["exe", "msi", "scr", "lnk", "com", "bat", "cmd", "ps1", "vbs", "js", "jse", "wsf", "hta", "apk", "dmg", "pkg", "jar", "sh", "command", "app"]
+const RUNNABLE: [str; 20] = ["exe", "msi", "scr", "lnk", "com", "bat", "cmd", "ps1", "vbs", "js", "jse", "wsf", "hta", "apk", "dmg", "pkg", "jar", "sh", "command", "app"]
 
 /// Whether the file `name` would run when opened, read without the marks that turn text round,
 /// which can hide an ending.
@@ -21,7 +21,7 @@ pub fn runs(name: str) -> bool {
     let read = name.clone()
     for mark in ["\u{200e}", "\u{200f}", "\u{202a}", "\u{202b}", "\u{202c}", "\u{202d}", "\u{202e}", "\u{2066}", "\u{2067}", "\u{2068}", "\u{2069}"] { read = read.replace(mark, "") }
     let parts = read.split(".")
-    parts.len() > 1u64 && RUNS.to_vec().contains(std.text.ascii_lower_str(parts[parts.len() - 1u64]))
+    parts.len() > 1u64 && RUNNABLE.to_vec().contains(std.text.ascii_lower_str(parts[parts.len() - 1u64]))
 }
 
 /// The name of the file at `path`.

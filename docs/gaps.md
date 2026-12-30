@@ -230,10 +230,10 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 
 - [x] **5.1 The package and one range** *(tried)*. Do 42.1 below: its files are written out there in full.
   Skip its "Waits for". Test with `http.Client.Stub` only.
-- [ ] **5.2 One whole file from this computer.** ENGINE `engine_run.blood`. Serve a folder with
+- [x] **5.2 One whole file from this computer.** ENGINE `engine_run.blood`. Serve a folder with
   `python3 -m http.server --bind 127.0.0.1`. Write to an unfinished file; give it its name only at the end.
   - Done when: `shasum -a 256` of the original and of the download are the same.
-- [ ] **5.3 In the background.** The download runs in a task and never holds the `Mutex` while it waits for
+- [x] **5.3 In the background.** The download runs in a task and never holds the `Mutex` while it waits for
   the network; the window reads how far it is through the doors. Read `blood guide concurrency`.
   - Done when: the window still answers clicks during a download, and closing it ends the program.
 - [ ] **5.4 Pause, resume, and resume after a crash.** Do 43.2, 43.3, 43.5 and 43.6 below, one a commit. Leave out

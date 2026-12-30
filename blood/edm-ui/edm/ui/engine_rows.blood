@@ -293,6 +293,23 @@ pub fn places_said(rows: Vec<std.json.Value>, settings: str) -> str {
     out
 }
 
+/// "1 downloading at 1.4 MB/s · 2 queued", for the status bar.
+pub fn going_said(rows: Vec<std.json.Value>) -> str {
+    let (running, waiting, rate) = (0u64, 0u64, 0.0f64)
+    for row in rows {
+        match row_state(row) {
+            "running" => {
+                running += 1u64
+                if row.get_view("progress") is .Some(p) { if p.get_view("speed") is .Some(s) { rate += s.as_f64() ?? 0.0 } }
+            }
+            "queued" => waiting += 1u64
+            _ => {}
+        }
+    }
+    let said = if running > 0u64 { "$running downloading at ${edm.core.format.rate(rate)}" } else { "Nothing downloading" }
+    if waiting > 0u64 { "$said · $waiting queued" } else { said }
+}
+
 /// A row as EDM opens it: one that was running waits its turn, and none has a speed.
 pub fn at_rest(row: std.json.Value) -> std.json.Value fails { std.json.Bad } {
     let text = row.encode()

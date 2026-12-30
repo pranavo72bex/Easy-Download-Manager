@@ -15,8 +15,11 @@ pub service Lib {
     fn rows(mut out: [u8]) -> i64
     fn status(mut out: [u8]) -> i64
     fn places(mut out: [u8]) -> i64
-    fn frame_read(mut out: [f32]) -> i32
-    fn frame_stands(x: f32, y: f32, w: f32, h: f32)
+    fn frame_read(screens: Vec<Display>, mut out: [f32]) -> i32
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32, screens: Vec<Display>)
+    /// Runs the downloads, in a task of its own, until `finish` is called.
+    fn work()
+    fn finish()
     fn clipboard_link(mut out: [u8]) -> i64
     /// The text an item of the row menu copies, given once.
     fn to_copy(mut out: [u8]) -> i64
@@ -1518,148 +1521,162 @@ pub fn main() -> u8 {
         for word in ["read", "-g", "AppleInterfaceStyle"] { std.sys.arg(mut ask, word) }
         dark = match try std.sys.Process.run_status(ask) { .Ok(said) => said.stdout.trim() == "Dark", .Err(_) => false }
     }
-    provide { ui.WindowHost, std.sys.Host, Screens, Lib.Live(move home, dark) } {
+    // Plain links and addresses at home are EDM's to fetch; which ones, `may_fetch` says.
+    let web = http.ClientReactorConfig.default().with_allow_http(true).with_allow_private_ips(true)
+    provide { ui.WindowHost, std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, http.Client.Reactor(web), Screens, Lib.Live(move home, dark) } {
         let opened = Lib.open()
         if opened != 0 { return opened.to_u8() }
-        let s = State { apart: true }
-        let left: [f32; 4] = [0.0; 4]
-        let known = Lib.frame_read(mut left)
-        if known > 0 { s.opens_size = ui.app.Size { w: left[2], h: left[3] } }
-        if known > 1 { s.opens_at = .Some(ui.app.Point { x: left[0], y: left[1] }) }
-        read_words(mut s)
-        let r = ui.app.Runner.open<Win, Msg>()
-        defer r.close()
-        defer Lib.close()
-        while r.next(mut s, declare, { w, st, mut v => draw_window(w, st, mut v) }, on) {
-            let copied = false
-            let refused = false
-            let row_refused: Option<u64> = .None
-            let saved = Vec.new<(Sheet, str)>()
-            for o in s.pending {
-                match o {
-                    .Add { text } => { let _ = Lib.add(std.bytes.of_str(text)) }
-                    .Act { id, what } => { if Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
-                    .Run { what, value } => { let _ = Lib.run(what, value) }
-                    .RunQueue { name, start } => { let _ = Lib.queue_run(std.bytes.of_str(name), if start { 1u32 } else { 0u32 }) }
-                    .Keep { id, text } => { if Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
-                    .Settings { text } => { let _ = Lib.settings_write(std.bytes.of_str(text)) }
-                    .SaveSheet { which, text } => {
-                        let why = Vec.new<u8>()
-                        why.resize_u8(4096u64, 0u8)
-                        let long = Lib.hours_write(std.bytes.of_str(text), mut why)
-                        let words = if long == 0 { "" } else if long > 0 && long.to_u64() <= why.len() { std.text.from_utf8_lossy(why[0..long.to_u64()]) } else { "EDM could not save this." }
-                        saved.push((which, words))
-                    }
-                    .RunRow { id, text } => { if Lib.row_run(id, std.bytes.of_str(text)) != 0 { row_refused = .Some(id) } }
+        scope {
+            let downloads = fork { Lib.work() }
+            let code = window()
+            Lib.finish()
+            // A server that says nothing would otherwise hold the end until it is given up on.
+            std.tasks.Task.cancel(move downloads)
+            code
+        }
+    }
+}
+
+/// The window, until it is closed.
+priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host } {
+    let s = State { apart: true }
+    let left: [f32; 4] = [0.0; 4]
+    let known = Lib.frame_read(displays(), mut left)
+    if known > 0 { s.opens_size = ui.app.Size { w: left[2], h: left[3] } }
+    if known > 1 { s.opens_at = .Some(ui.app.Point { x: left[0], y: left[1] }) }
+    read_words(mut s)
+    let r = ui.app.Runner.open<Win, Msg>()
+    defer r.close()
+    defer Lib.close()
+    while r.next(mut s, declare, { w, st, mut v => draw_window(w, st, mut v) }, on) {
+        let copied = false
+        let refused = false
+        let row_refused: Option<u64> = .None
+        let saved = Vec.new<(Sheet, str)>()
+        for o in s.pending {
+            match o {
+                .Add { text } => { let _ = Lib.add(std.bytes.of_str(text)) }
+                .Act { id, what } => { if Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
+                .Run { what, value } => { let _ = Lib.run(what, value) }
+                .RunQueue { name, start } => { let _ = Lib.queue_run(std.bytes.of_str(name), if start { 1u32 } else { 0u32 }) }
+                .Keep { id, text } => { if Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
+                .Settings { text } => { let _ = Lib.settings_write(std.bytes.of_str(text)) }
+                .SaveSheet { which, text } => {
+                    let why = Vec.new<u8>()
+                    why.resize_u8(4096u64, 0u8)
+                    let long = Lib.hours_write(std.bytes.of_str(text), mut why)
+                    let words = if long == 0 { "" } else if long > 0 && long.to_u64() <= why.len() { std.text.from_utf8_lossy(why[0..long.to_u64()]) } else { "EDM could not save this." }
+                    saved.push((which, words))
                 }
-            }
-            s.pending.clear()
-            for (which, why) in saved { s.sheet_saved(which, why.clone()) }
-            if row_refused is .Some(id) { s.row_refused(id) }
-            if copied { s.say(s.props.told("copied") ?? "") }
-            if refused {
-                s.props.saving = false
-                s.props.error = "EDM could not save this."
-            }
-            let buf = Vec.new<u8>()
-            buf.resize_u8(4194304u64, 0u8)
-            let needed = Lib.rows(mut buf)
-            // Asked to end by a signal or Exit.
-            if needed < 0 { break }
-            if needed.to_u64() <= buf.len() {
-                s.take_rows(parse_rows(buf, needed.to_u64()))
-            }
-            defer keep(buf)
-            let words = Vec.new<u8>()
-            words.resize_u8(4096u64, 0u8)
-            let said = Lib.status(mut words)
-            if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
-            defer keep(words)
-            if s.language != s.words.code { read_words(mut s) }
-            let owned = Vec.new<u8>()
-            owned.resize_u8(65536u64, 0u8)
-            let long = Lib.places(mut owned)
-            if long >= 0 && long.to_u64() <= owned.len() { s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()])) }
-            defer keep(owned)
-            let answer = Vec.new<u8>()
-            answer.resize_u8(65536u64, 0u8)
-            for _ in 0..64 {
-                let long = Lib.row_answer(mut answer)
-                if long <= 0 { break }
-                // It names its rows, which can be many: asked for again with room for them.
-                if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
-                s.hear_answer(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
-            }
-            for _ in 0..2 {
-                let long = Lib.to_copy(mut answer)
-                if long <= 0 { break }
-                if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
-                let text = std.text.from_utf8_lossy(answer[0..long.to_u64()])
-                let there = false
-                let _ = r.with_window(.Main, { mut w => there = w.clipboard_write(text) })
-                if !there { s.say("Couldn’t copy it.") }
-            }
-            if s.row_menu is .Some(_) {
-                let long = Lib.row_menu(std.bytes.of_str(listed(s.menu_rows)), mut answer)
-                if long <= 0 { s.hear_row_menu("") } else if long.to_u64() <= answer.len() {
-                    s.hear_row_menu(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
-                }
-            }
-            defer keep(answer)
-            if s.has_sheet(.Properties { id: s.props.id }) {
-                let told = Vec.new<u8>()
-                told.resize_u8(1048576u64, 0u8)
-                let long = Lib.properties(s.props.id, std.bytes.of_str(s.props.against), mut told)
-                if long <= 0 { s.hear_properties("") } else if long.to_u64() <= told.len() {
-                    s.hear_properties(std.text.from_utf8_lossy(told[0..long.to_u64()]))
-                }
-                defer keep(told)
-            }
-            if r.window(.Main) is .Some(info) {
-                let _ = r.with_window(.Main, { mut w =>
-                    if w.panel_origin() is .Some((x, y)) { Lib.frame_stands(x, y, info.w, info.h) }
-                })
-            }
-            if s.link_wanted {
-                s.link_wanted = false
-                let copied = Vec.new<u8>()
-                copied.resize_u8(65536u64, 0u8)
-                let long = Lib.clipboard_link(mut copied)
-                if long > 0 && long.to_u64() <= copied.len() { s.hear_link(std.text.from_utf8_lossy(copied[0..long.to_u64()])) }
-                defer keep(copied)
-            }
-            if s.has_sheet(.Options) && !s.settings_loaded {
-                let buf = Vec.new<u8>()
-                buf.resize_u8(4096u64, 0u8)
-                let needed = Lib.settings_read(mut buf)
-                if needed > 0 && needed.to_u64() <= buf.len() {
-                    s.hear_settings(std.text.from_utf8_lossy(buf[0..needed.to_u64()]))
-                }
-                s.settings_loaded = true
-                defer keep(buf)
-            }
-            let hours = s.has_sheet(.Scheduler) && !s.hours_loaded
-            let limits = s.has_sheet(.Limiter) && !s.limits_loaded
-            if hours || limits {
-                let told = Vec.new<u8>()
-                told.resize_u8(65536u64, 0u8)
-                let long = Lib.hours_read(mut told)
-                if long > 0 && long.to_u64() <= told.len() {
-                    let text = std.text.from_utf8_lossy(told[0..long.to_u64()])
-                    if hours { s.hear_hours(text) }
-                    if limits { s.hear_limits(text) }
-                }
-                defer keep(told)
-            }
-            if !s.has_sheet(.Options) {
-                s.settings_loaded = false
-            }
-            if s.props.focus && s.apart {
-                let _ = r.send(mut s, Win.Sheet { which: .Properties { id: s.props.id } }, Msg.DoFocus, on)
+                .RunRow { id, text } => { if Lib.row_run(id, std.bytes.of_str(text)) != 0 { row_refused = .Some(id) } }
             }
         }
-        if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }
+        s.pending.clear()
+        for (which, why) in saved { s.sheet_saved(which, why.clone()) }
+        if row_refused is .Some(id) { s.row_refused(id) }
+        if copied { s.say(s.props.told("copied") ?? "") }
+        if refused {
+            s.props.saving = false
+            s.props.error = "EDM could not save this."
+        }
+        let buf = Vec.new<u8>()
+        buf.resize_u8(4194304u64, 0u8)
+        let needed = Lib.rows(mut buf)
+        // Asked to end by a signal or Exit.
+        if needed < 0 { break }
+        if needed.to_u64() <= buf.len() {
+            s.take_rows(parse_rows(buf, needed.to_u64()))
+        }
+        defer keep(buf)
+        let words = Vec.new<u8>()
+        words.resize_u8(4096u64, 0u8)
+        let said = Lib.status(mut words)
+        if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
+        defer keep(words)
+        if s.language != s.words.code { read_words(mut s) }
+        let owned = Vec.new<u8>()
+        owned.resize_u8(65536u64, 0u8)
+        let long = Lib.places(mut owned)
+        if long >= 0 && long.to_u64() <= owned.len() { s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()])) }
+        defer keep(owned)
+        let answer = Vec.new<u8>()
+        answer.resize_u8(65536u64, 0u8)
+        for _ in 0..64 {
+            let long = Lib.row_answer(mut answer)
+            if long <= 0 { break }
+            // It names its rows, which can be many: asked for again with room for them.
+            if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
+            s.hear_answer(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
+        }
+        for _ in 0..2 {
+            let long = Lib.to_copy(mut answer)
+            if long <= 0 { break }
+            if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
+            let text = std.text.from_utf8_lossy(answer[0..long.to_u64()])
+            let there = false
+            let _ = r.with_window(.Main, { mut w => there = w.clipboard_write(text) })
+            if !there { s.say("Couldn’t copy it.") }
+        }
+        if s.row_menu is .Some(_) {
+            let long = Lib.row_menu(std.bytes.of_str(listed(s.menu_rows)), mut answer)
+            if long <= 0 { s.hear_row_menu("") } else if long.to_u64() <= answer.len() {
+                s.hear_row_menu(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
+            }
+        }
+        defer keep(answer)
+        if s.has_sheet(.Properties { id: s.props.id }) {
+            let told = Vec.new<u8>()
+            told.resize_u8(1048576u64, 0u8)
+            let long = Lib.properties(s.props.id, std.bytes.of_str(s.props.against), mut told)
+            if long <= 0 { s.hear_properties("") } else if long.to_u64() <= told.len() {
+                s.hear_properties(std.text.from_utf8_lossy(told[0..long.to_u64()]))
+            }
+            defer keep(told)
+        }
+        if r.window(.Main) is .Some(info) {
+            let _ = r.with_window(.Main, { mut w =>
+                if w.panel_origin() is .Some((x, y)) { Lib.frame_stands(x, y, info.w, info.h, displays()) }
+            })
+        }
+        if s.link_wanted {
+            s.link_wanted = false
+            let copied = Vec.new<u8>()
+            copied.resize_u8(65536u64, 0u8)
+            let long = Lib.clipboard_link(mut copied)
+            if long > 0 && long.to_u64() <= copied.len() { s.hear_link(std.text.from_utf8_lossy(copied[0..long.to_u64()])) }
+            defer keep(copied)
+        }
+        if s.has_sheet(.Options) && !s.settings_loaded {
+            let buf = Vec.new<u8>()
+            buf.resize_u8(4096u64, 0u8)
+            let needed = Lib.settings_read(mut buf)
+            if needed > 0 && needed.to_u64() <= buf.len() {
+                s.hear_settings(std.text.from_utf8_lossy(buf[0..needed.to_u64()]))
+            }
+            s.settings_loaded = true
+            defer keep(buf)
+        }
+        let hours = s.has_sheet(.Scheduler) && !s.hours_loaded
+        let limits = s.has_sheet(.Limiter) && !s.limits_loaded
+        if hours || limits {
+            let told = Vec.new<u8>()
+            told.resize_u8(65536u64, 0u8)
+            let long = Lib.hours_read(mut told)
+            if long > 0 && long.to_u64() <= told.len() {
+                let text = std.text.from_utf8_lossy(told[0..long.to_u64()])
+                if hours { s.hear_hours(text) }
+                if limits { s.hear_limits(text) }
+            }
+            defer keep(told)
+        }
+        if !s.has_sheet(.Options) {
+            s.settings_loaded = false
+        }
+        if s.props.focus && s.apart {
+            let _ = r.send(mut s, Win.Sheet { which: .Properties { id: s.props.id } }, Msg.DoFocus, on)
+        }
     }
+    if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }
 }
 
 /// Reads the language in force, whose words the bridge first says the length of.

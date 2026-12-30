@@ -30,6 +30,10 @@ pub struct Kept {
     said_at: Option<u64> = .None
     /// How Properties' Save went, for the row it was for, until Properties are told again.
     save: Option<(u64, str)> = .None
+    /// The rows with a run that has not let go yet, whatever their state says.
+    runs: Vec<u64> = Vec.new<u64>()
+    /// Whether the list changed since it was looked at for a row to run.
+    look: bool = true
     /// The programs a person said to open, which are not asked about again.
     trusted: Vec<str> = Vec.new<str>()
     /// What waits to be put on the clipboard.
@@ -51,7 +55,7 @@ priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> boo
     if !(kept.with { mut k => k.sound }) { return false }
     let done: Option<()> = try write_settings(home, wanted)
     if done is .None { return false }
-    kept.with { mut k => k.settings = wanted.clone(); k.said_at = .None }
+    kept.with { mut k => k.settings = wanted.clone(); k.said_at = .None; k.look = true }
     true
 }
 
@@ -60,7 +64,7 @@ priv fn keep_rows(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json.Va
     if !(kept.with { mut k => k.listed }) { return false }
     let done: Option<()> = try save_list(home, wanted)
     if done is .None { return false }
-    kept.with { mut k => k.rows = wanted.clone(); k.said_at = .None }
+    kept.with { mut k => k.rows = wanted.clone(); k.said_at = .None; k.look = true }
     true
 }
 
@@ -161,8 +165,12 @@ priv fn mac_ran(kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>, command
 
 /// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
 /// acts means "refused". `dark` is whether the system was when EDM opened.
-pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio, std.sys.Process, Screens } {
+pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio, std.sys.Process, http.Client, std.tasks.Tasks } {
     let kept: std.sync.Mutex<Kept> = std.sync.Mutex.new(Kept {})
+    let turn: std.sync.Semaphore = std.sync.Semaphore.new(1u64)
+    let ends: std.sync.WaitFlag = std.sync.WaitFlag.new()
+    fn work() { work_on(home, kept, turn, ends) }
+    fn finish() { ends.notify_all() }
     fn open() -> i32 {
         match try read_settings(home) {
             .Ok(text) => kept.with { mut k => k.settings = text.clone(); k.sound = true }
@@ -195,11 +203,11 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         }
         put(mut out, said)
     }
-    fn status(mut out: [u8]) -> i64 { put(mut out, status_line(kept.with { mut k => k.settings.clone() }, "Nothing downloading", dark)) }
+    fn status(mut out: [u8]) -> i64 { put(mut out, kept.with { mut k => status_line(k.settings, going_said(k.rows), dark) }) }
     fn places(mut out: [u8]) -> i64 { put(mut out, kept.with { mut k => places_said(k.rows, k.settings) }) }
-    fn frame_read(mut out: [f32]) -> i32 {
+    fn frame_read(screens: Vec<Display>, mut out: [f32]) -> i32 {
         let left = read_frame(home) ?? return 0
-        let (x, y) = opens_where(left, displays()) ?? return 0
+        let (x, y) = opens_where(left, screens) ?? return 0
         if out.len() < 4u64 { return 0 }
         out[0] = x
         out[1] = y
@@ -207,8 +215,8 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         out[3] = left.h
         2
     }
-    fn frame_stands(x: f32, y: f32, w: f32, h: f32) {
-        let now = stands_where(x, y, w, h, displays()) ?? return
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32, screens: Vec<Display>) {
+        let now = stands_where(x, y, w, h, screens) ?? return
         kept.with { mut k => k.stood = .Some(now) }
     }
     fn clipboard_link(mut out: [u8]) -> i64 { put(mut out, plain(link_in(mac("/usr/bin/pbpaste", Vec.new<str>()) ?? ""))) }
@@ -219,10 +227,14 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         needed
     }
     fn queue_run(name: [u8], start: u32) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
         let now = queue_ran(kept.with { mut k => k.rows.clone() }, std.text.from_utf8_lossy(name), start == 1u32) ?? return 1
         if keep_rows(home, kept, now ?? return 1) { 0 } else { 1 }
     }
     fn add(text: [u8]) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
         let made = rows_for(std.text.from_utf8_slice(text) ?? return 1, kept.with { mut k => k.next }) ?? return 1
         if made.is_empty() { return 1 }
         let all = kept.with { mut k => k.rows.clone() }
@@ -232,6 +244,8 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         0
     }
     fn act(id: u64, what: u32) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
         let all = kept.with { mut k => k.rows.clone() }
         let at = place_of(all, id) ?? return 1
         match what {
@@ -265,6 +279,8 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         needed
     }
     fn keep_properties(id: u64, text: [u8]) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
         let all = kept.with { mut k => k.rows.clone() }
         let at = place_of(all, id) ?? return 1
         let went = match properties_kept(all[at], std.text.from_utf8_slice(text) ?? return 1) ?? return 1 {
@@ -295,6 +311,8 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         put(mut out, kept.with { mut k => menu_said(rows_named(k.rows, named), k.rows, k.missing) })
     }
     fn row_run(id: u64, text: [u8]) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
         let order = std.text.from_utf8_slice(text) ?? return 1
         let all = kept.with { mut k => k.rows.clone() }
         let chosen = rows_named(all, given(order, "rows") ?? "$id")

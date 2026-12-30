@@ -81,3 +81,10 @@ test "a row that was running waits its turn when EDM opens" {
     let r = std.json.Value.parse("{\"id\":4,\"state\":{\"kind\":\"running\"},\"later\":[1.50],\"progress\":{\"downloaded\":7,\"total\":9,\"speed\":55.5,\"eta\":{\"secs\":1,\"nanos\":0}}}")?
     assert edm.ui.at_rest(r)?.encode() == "{\"id\":4,\"state\":{\"kind\":\"queued\"},\"later\":[1.50],\"progress\":{\"downloaded\":7,\"total\":9,\"speed\":0.0,\"eta\":null}}"
 }
+
+priv fn at_speed(state: str) -> std.json.Value { std.json.Value.parse("{\"id\":1,\"state\":{\"kind\":\"$state\"},\"progress\":{\"speed\":1500000.0}}") ?? .Null }
+
+test "the status bar says what is under way" {
+    assert edm.ui.going_said([at_speed("paused")].to_vec()) == "Nothing downloading"
+    assert edm.ui.going_said([at_speed("running"), at_speed("queued"), at_speed("running"), at_speed("completed")].to_vec()) == "2 downloading at ${edm.core.format.rate(3000000.0)} · 1 queued"
+}

@@ -1,0 +1,76 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.net.whole_tests
+
+const A: str = "\"a\""
+
+/// How a file went that a server answers for with `status`, these headers and `body`.
+priv fn went(url: str, status: u16, headers: Vec<(str, str)>, body: str, stop_at: u64) -> str needs { http.Client, http.ClientStubCtrl, std.sys.Fs } {
+    let said = http.ClientHeaders.new()
+    for (name, value) in headers { said.append(name, value) ?? return "bad header" }
+    http.ClientStubCtrl.add_route(http.StubRoute.ok(http.Method.Get, http.StubMatch.Any, status, said, std.bytes.of_str(body)))
+    let name = ""
+    try {
+        let have = edm.net.whole.save_whole(url, "parts", .Some(6u64), A, { h => { name = h.name.clone() } }, { n, _total => n < stop_at })?
+        "$have $name"
+    } catch {
+        edm.net.range.Refused { status } => "refused $status"
+        edm.net.range.Changed {} => "changed"
+        edm.net.range.Dishonest {} => "dishonest"
+        edm.net.range.Short { wanted, got } => "short $got of $wanted"
+        edm.net.whole.Stopped {} => "stopped"
+        edm.net.whole.Moved { to } => "moved $to"
+        edm.net.whole.WebPage { named } => "page $named"
+        _ => "failed"
+    }
+}
+
+priv fn part() -> str needs { std.sys.Fs } { std.sys.Fs.read_text("parts/range-0000") ?? "none" }
+
+test "a whole file is taken, with or without ranges" {
+    for (status, headers) in [(206u16, [("Content-Range", "bytes 0-5/6")].to_vec()), (200u16, [("Content-Length", "6")].to_vec()), (200u16, Vec.new<(str, str)>())] {
+        provide { http.Client.Stub(http.ClientStubConfig.empty().with_chunk_size(4u64)), std.sys.MemFs } {
+            assert went("http://t.test/f.zip", status, headers, "abcdef", 99u64) == "6 f.zip"
+            assert part() == "abcdef" && edm.core.ledger.read_ledger("parts", 0) == Option.Some(6)
+        }
+    }
+}
+
+test "a stopped file goes on, but only the same one" {
+    for (status, headers, body, says, holds) in [
+        (206u16, [("Content-Range", "bytes 4-5/6")].to_vec(), "ef", "6 f.zip", "abcdef"),
+        (200u16, [("ETag", A.clone())].to_vec(), "abcdef", "6 f.zip", "abcdef"),
+        (200u16, [("ETag", "\"b\"")].to_vec(), "ABCDEF", "changed", "abcd"),
+        (206u16, [("Content-Range", "bytes 4-6/7")].to_vec(), "efg", "changed", "abcd"),
+        (206u16, [("Content-Range", "bytes 0-5/6")].to_vec(), "abcdef", "dishonest", "abcd"),
+        (416u16, [("Content-Range", "bytes */4")].to_vec(), "", "4 f.zip", "abcd"),
+        (416u16, [("Content-Range", "bytes */2")].to_vec(), "", "changed", "abcd"),
+    ] {
+        provide { http.Client.Stub(http.ClientStubConfig.empty().with_chunk_size(4u64)), std.sys.MemFs } {
+            assert went("http://t.test/f.zip", 206u16, [("Content-Range", "bytes 0-5/6")].to_vec(), "abcdef", 4u64) == "stopped"
+            assert edm.core.ledger.read_ledger("parts", 0) == Option.Some(4)
+            http.ClientStubCtrl.clear_routes()
+            assert went("http://t.test/f.zip", status, headers, body, 99u64) == says && part() == holds
+            assert http.ClientStubCtrl.requests()[1].headers.get("Range") == Option.Some("bytes=4-") && http.ClientStubCtrl.requests()[1].headers.get("If-Range") == Option.Some(A)
+            if says == "changed" { assert edm.core.ledger.read_ledger("parts", 0) == Option.Some(0) }
+        }
+    }
+}
+
+test "what is not the file is refused" {
+    for (url, status, headers, body, says) in [
+        ("http://t.test/f.zip", 404u16, Vec.new<(str, str)>(), "", "refused 404"),
+        ("http://t.test/f.zip", 302u16, [("Location", "http://u.test/g")].to_vec(), "", "moved http://u.test/g"),
+        ("http://t.test/f.zip", 200u16, [("Content-Type", "text/html")].to_vec(), "<!doctype html>", "page true"),
+        ("http://t.test/f.zip", 200u16, [("Content-Type", "text/html")].to_vec(), "PK", "2 f.zip"),
+        ("http://t.test/watch", 200u16, [("Content-Type", "text/html")].to_vec(), "<html>", "page false"),
+        ("http://t.test/a.html", 200u16, [("Content-Type", "text/html")].to_vec(), "<html>", "6 a.html"),
+        ("http://t.test/f.zip", 200u16, [("Content-Length", "9")].to_vec(), "abc", "short 3 of 9"),
+        ("http://t.test/f.zip", 416u16, [("Content-Range", "bytes */0")].to_vec(), "", "0 f.zip"),
+    ] {
+        provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } { assert went(url, status, headers, body, 99u64) == says }
+    }
+}

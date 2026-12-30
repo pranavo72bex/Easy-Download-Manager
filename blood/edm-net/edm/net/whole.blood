@@ -1,0 +1,95 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// A whole file over one connection, into range 0 of its parts folder, from where an earlier run
+// stopped if the file is still the same (`crates/edm-core/src/probe.rs` and `download/fetch.rs`).
+namespace edm.net.whole
+
+// What the server said of the file before its bytes.
+pub struct Head { pub name: str, pub total: Option<u64>, pub version: str }
+// The person stopped it; what came is kept.
+pub struct Stopped {}
+// The server sends the file from another address, to be looked at before it is asked.
+pub struct Moved { to: str }
+// The answer is a web page and not the file; `named` where the address names a file.
+pub struct WebPage { named: bool }
+
+// How many bytes come between two notes of how much is there.
+const NOTE_EVERY: u64 = 1048576
+
+// The notes of an earlier version of a file say nothing of the new one.
+priv fn begin_again(parts_dir: str) needs { std.sys.Fs } fails { std.sys.IoError } { edm.core.ledger.put(parts_dir, 0, 0)? }
+
+// Fetches `url` into range 0 and gives its length. `size` and `version` are what the server said
+// when the download was begun. `head` hears what it says now, `seen` how much is there of
+// how much after each piece, and answers whether to go on.
+pub fn save_whole(url: str, parts_dir: str, size: Option<u64>, version: str, head: |Head| -> (), seen: |u64, Option<u64>| -> bool) -> u64
+    needs { http.Client, std.sys.Fs }
+    fails { http.ClientError, http.InvalidHeader, std.sys.IoError, edm.net.range.Refused, edm.net.range.Short, edm.net.range.Changed, edm.net.range.Dishonest, Stopped, Moved, WebPage }
+{
+    // shortcut: a server that names no strong version is asked for the whole file again, until
+    // the tail is compared as the Rust engine does (roadmap 5.4).
+    let noted = if edm.net.range.may_ask_by(version) { edm.core.ledger.read_ledger(parts_dir, 0) ?? 0 } else { 0 }
+    let (fd, have) = edm.net.range.open_at(parts_dir, 0, noted)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let req = http.ClientRequest.get(url)
+        .with_header("Range", "bytes=$have-")?
+        .with_header("Accept-Encoding", "identity")?
+        .with_timeout(http.ClientTimeout.streaming())
+        .with_max_response_bytes(18446744073709551615u64)
+    if have > 0 { req = req.with_header("If-Range", version)? }
+    let opened = http.Client.open(req)?
+    let (status, headers, body) = opened.into_parts()
+    defer http.Client.close_body_quiet(body)
+    if status >= 301 && status <= 308 && status != 304 && status != 305 && status != 306 { fail Moved { to: headers.get("Location") ?? "" } }
+    let (from, total) = edm.net.range.content_range(headers.get("Content-Range"))
+    if status == 416 {
+        // Nothing past what is there: an empty file, or one that was whole already.
+        let all: Option<u64> = if (headers.get("Content-Range") ?? "").trim() == "bytes */$have" { .Some(have) } else { .None }
+        if all is .None { if have > 0 { begin_again(parts_dir)?; fail edm.net.range.Changed {} } }
+        if all is .None { fail edm.net.range.Refused { status } }
+    } else if status != 200 && status != 206 { fail edm.net.range.Refused { status } }
+
+    let now = edm.net.range.version_of(headers)
+    if status == 206 {
+        if (from ?? have) != have { fail edm.net.range.Dishonest {} }
+        if have > 0 { if total is .Some(is_now) { if size is .Some(was) { if is_now != was { begin_again(parts_dir)?; fail edm.net.range.Changed {} } } } }
+    }
+    if status == 200 {
+        if have > 0 && now != version { begin_again(parts_dir)?; fail edm.net.range.Changed {} }
+        // The whole file from its first byte: what is there goes, and is fetched once more.
+        if have > 0 { begin_again(parts_dir)?; std.sys.Fs.truncate(fd, 0)?; have = 0 }
+        let long: Option<u64> = try std.num.parse_u64((headers.get("Content-Length") ?? "").trim())
+        total = long
+    }
+    if status == 416 { total = .Some(have) }
+    let kind = headers.get("Content-Type")
+    let page = edm.core.probe.mime_essence(kind) == "text/html"
+    let named = edm.core.saved_name.names_a_file(url)
+    if page && !named && !edm.core.saved_name.names_a_document(url) { fail WebPage { named: false } }
+    let told = false
+    let say = Head { name: edm.core.saved_name.filename_for(headers.get("Content-Disposition"), url, kind), total, version: now }
+    if status == 416 { head(say); return have }
+
+    let saved = have
+    loop {
+        let chunk = http.Client.read_body(mut body, 65_536) catch { e => { if have > saved { edm.core.ledger.put(parts_dir, 0, have)? }; fail e } }
+        // A file sent with a careless type is taken; a page in its place is a sign-in or an expired link.
+        if !told {
+            if page && named && have == 0 && edm.core.saved_name.looks_like_html(chunk.data) { fail WebPage { named: true } }
+            head(say)
+            told = true
+        }
+        // The bytes first, then the note: it may say less than the file holds, never more.
+        std.sys.Fs.write_all(fd, chunk.data)?
+        have += chunk.data.len()
+        let on = seen(have, total)
+        if have - saved >= NOTE_EVERY || chunk.done || !on { edm.core.ledger.put(parts_dir, 0, have)?; saved = have }
+        if chunk.done { break }
+        if !on { fail Stopped {} }
+    }
+    if total is .Some(all) { if all != have { fail edm.net.range.Short { wanted: all, got: have } } }
+    have
+}

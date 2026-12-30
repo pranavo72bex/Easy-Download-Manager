@@ -1,0 +1,290 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The downloading itself: a waiting row taken from the list, its file fetched into the parts
+//! folder and put under its name once it is whole, the row saying how it went
+//! (`crates/edm-core/src/queue/runner.rs` and `runner/finish.rs`).
+//!
+//! A run never holds `kept` while it waits for the network or the disk, and changes the list only
+//! in its turn, as the doors do: whoever changes the list and saves it holds the one permit of
+//! `turn` meanwhile, or one change would be written over another. It is taken before `kept`,
+//! never inside it.
+
+namespace edm.ui
+
+/// The most downloads run at once the settings may ask for (`CONCURRENCY` in `settings/limits.rs`).
+const RUNS: u64 = 10
+
+/// Whether EDM may fetch from here yet.
+// shortcut: this computer and its own network only, until the person agrees to the rest (roadmap 5.7).
+pub fn may_fetch(url: str) -> bool { std.text.ascii_lower_str(url).starts_with("http://") && !is_plain_internet(url) && !edm.core.catching.host_of(url).is_empty() }
+
+/// The folder downloads go to where the settings name none.
+// shortcut: inside EDM's own folder, until the window takes the person's own folder (roadmap 7).
+priv fn root_of(settings: str, home: str) -> str {
+    let chosen = word_of(settings, "download_dir", "")
+    if chosen.starts_with("/") { chosen } else { std.path.join(home, "Downloads") }
+}
+
+/// `row` as its run begins: its folders are its own from now on, whatever the settings become.
+pub fn begun(row: std.json.Value, settings: str, home: str) -> std.json.Value fails { std.json.Bad } {
+    let text = with_member(row.encode(), "state", std.json.Value.parse("{\"kind\":\"running\"}")?)?
+    text = with_member(text, "paused_by_schedule", .Bool(false))?
+    if parts_of(row, settings, home) is .Some(dir) { text = with_member(text, "parts_dir", .Str(dir))? }
+    if row_word(row, "began_in").is_empty() { text = with_member(text, "began_in", .Str(root_of(settings, home)))? }
+    std.json.Value.parse(text)?
+}
+
+/// `row` with how far it is.
+pub fn moved(row: std.json.Value, at: edm.core.progress.Progress) -> std.json.Value fails { std.json.Bad } {
+    let eta = match at.eta_secs { .Some(s) => "{\"secs\":${s.to_u64()},\"nanos\":0}", .None => "null" }
+    let total = match at.total { .Some(n) => "$n", .None => "null" }
+    changed(row, "progress", std.json.Value.parse("{\"downloaded\":${at.downloaded},\"total\":$total,\"speed\":${at.speed},\"eta\":$eta}")?)?
+}
+
+/// `row` with what the server said of its file.
+priv fn known(row: std.json.Value, head: edm.net.whole.Head) -> std.json.Value fails { std.json.Bad } {
+    let kind = match edm.core.category.classify(head.name, .None) { .Videos => "videos", .Audio => "audio", .Documents => "documents", .Apps => "apps", .Archives => "archives", .Pictures => "pictures", .Other => "other" }
+    let text = with_member(with_member(row.encode(), "filename", .Str(head.name.clone()))?, "category", .Str(kind))?
+    std.json.Value.parse(with_member(text, "validator", if head.version.is_empty() { .Null } else { .Str(head.version.clone()) })?)?
+}
+
+/// `row` whole, its file at `path`.
+priv fn whole(row: std.json.Value, path: str, bytes: u64, checked: bool, now: u64) -> std.json.Value fails { std.json.Bad } {
+    let text = stands(row, "completed")?
+    text = with_member(with_member(text, "filename", .Str(named(path)))?, "path", .Str(path.clone()))?
+    text = with_member(with_member(text, "finished_at", number(now)?)?, "verified", .Bool(checked))?
+    text = with_member(text, "progress", std.json.Value.parse("{\"downloaded\":$bytes,\"total\":$bytes,\"speed\":0.0,\"eta\":null}")?)?
+    without(std.json.Value.parse(text)?, ["stalled", "fresh_link", "fail_kind"].to_vec())
+}
+
+/// `row` failed, saying `why`.
+priv fn failed(row: std.json.Value, why: str, now: u64) -> std.json.Value fails { std.json.Bad } {
+    let state = with_member("{\"kind\":\"failed\"}", "reason", .Str(why.clone()))?
+    let text = with_member(stands(row, "failed")?, "state", std.json.Value.parse(state)?)?
+    without(std.json.Value.parse(with_member(text, "finished_at", number(now)?)?)?, ["stalled"].to_vec())
+}
+
+/// The digest a row's file must have: none, a SHA-256, or one EDM cannot work out yet.
+priv fn digest_of(row: std.json.Value) -> Option<Option<str>> {
+    let sum = row.get_view("checksum") ?? return .None
+    if sum.is_null() { return .None }
+    .Some(if row_word(sum, "algorithm") == "sha256" { .Some(std.text.ascii_lower_str(row_word(sum, "expected"))) } else { .None })
+}
+
+/// How a run ended that did not bring the file.
+pub struct Gone { pub why: str }
+/// The run was stopped: the row says so already, or EDM ends.
+pub struct Halted {}
+
+priv fn disk(e: std.sys.IoError) -> str {
+    let why = match e.kind { .Denied | .NotPermitted => "Permission denied", .NotFound => "No such file or directory", .Other { code } => if code == 28 { "No space left on device" } else { "error $code" }, _ => "it could not be read or written" }
+    "disk: $why"
+}
+
+/// A failed request in the words of the Rust engine, without its address.
+priv fn unanswered(kind: http.RequestError) -> str {
+    match kind {
+        .Dns { .. } => "the server's name could not be found (check the address)"
+        .Connect { detail } => if std.text.ascii_lower_str(detail).contains("refused") { "the server refused the connection" } else { "network: the server could not be reached" }
+        .Timeout { .. } => "the server did not answer in time"
+        .PrivateAddress { .. } | .Insecure | .Downgrade { .. } | .InvalidUrl { .. } => "that is not an address EDM can download from"
+        _ => "network: the connection was lost"
+    }
+}
+
+/// Where a server's answer from `url` leads.
+priv fn next_address(url: str, to: str) -> Option<str> {
+    let base = http.parse_url(url) ?? return .None
+    let next = http.resolve_location(base, to) ?? return .None
+    .Some(http.url_text(next))
+}
+
+/// Row `id`, where it is still in the list.
+priv fn row_of(kept: std.sync.Mutex<Kept>, id: u64) -> Option<std.json.Value> {
+    kept.with { mut k =>
+        let found: Option<std.json.Value> = match place_of(k.rows, id) { .Some(i) => .Some(k.rows[i].clone()), .None => .None }
+        found
+    }
+}
+
+/// Fetches `row`'s file into its parts folder, going after it where it has moved; how long it is.
+priv fn fetched(row: std.json.Value, parts: str, head: |edm.net.whole.Head| -> (), seen: |u64, Option<u64>| -> bool) -> u64 needs { http.Client, std.sys.Fs } fails { Gone, Halted } {
+    let url = row_word(row, "url")
+    for _ in 0..10 {
+        if !(edm.core.queue.web_scheme(url)) { fail Gone { why: "This version of EDM cannot download this kind of link yet." } }
+        if !may_fetch(url) { fail Gone { why: "This version of EDM downloads only from this computer and its own network." } }
+        return try {
+            edm.net.whole.save_whole(url, parts, going(row, "total"), row_word(row, "validator"), { h => head(h) }, { n, total => seen(n, total) })?
+        } catch {
+            edm.net.whole.Moved { to } => {
+                url = next_address(url, to) ?? fail Gone { why: "the server sent EDM on to an address it cannot read" }
+                continue
+            }
+            edm.net.whole.Stopped {} => fail Halted {}
+            edm.net.whole.WebPage { named } => fail Gone { why: if named { "that link answered with a web page rather than the file — it may have expired, or need a sign-in" } else { "that address answered with a web page rather than the file; its video, if any, comes from the browser's Download video button when the page plays" } }
+            edm.net.range.Refused { status } => fail Gone { why: "the server answered $status ${http.reason(status)} for ${without_login(url).0}" }
+            edm.net.range.Short { wanted, got } => fail Gone { why: "the connection ended after $got of $wanted bytes" }
+            edm.net.range.Changed {} => fail Gone { why: "the file changed on the server, so the download has to start again" }
+            edm.net.range.Dishonest {} => fail Gone { why: "this server does not serve ranges honestly" }
+            std.sys.IoError { kind, path } => fail Gone { why: disk(std.sys.IoError { kind, path }) }
+            http.ClientError.Request { kind, .. } => fail Gone { why: unanswered(kind) }
+            http.ClientError.Response { .. } => fail Gone { why: "network: the answer could not be read" }
+            _ => fail Gone { why: "the server gave its file a version EDM cannot ask by" }
+        }
+    }
+    fail Gone { why: "the server sent EDM on too many times" }
+}
+
+/// Puts the whole file at `part` in `dir` under `name`, or the first `name (1)` free; where it is.
+/// The name is taken by making it, empty: two that end at once cannot take the same one.
+pub fn placed_at(part: str, dir: str, name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, Gone } {
+    std.sys.Fs.make_dir_all(dir)?
+    for n in 0..10000u64 {
+        let to = std.path.join(dir, edm.core.saved_name.candidate(name, n))
+        let fd = std.sys.Fs.open(to, std.sys.OpenHow.CreateNew) catch { e => { if e.kind == std.sys.IoKind.Exists { continue }; fail e } }
+        std.sys.Fs.close_quiet(move fd)
+        try { std.sys.Fs.rename(part, to)? } catch {
+            e => {
+                // Another disk: copied beside its place first, so that a half copy never has the name.
+                let beside = "$to.edm-part"
+                let across = e.kind == (std.sys.IoKind.Other { code: 18 })
+                try {
+                    if !across { fail e }
+                    let _ = std.sys.Fs.copy_file_with(part, beside, std.sys.CopyOptions {})?
+                    std.sys.Fs.rename(beside, to)?
+                } catch { e => { let _: Option<()> = try std.sys.Fs.remove(to); if across { let _: Option<()> = try std.sys.Fs.remove(beside) }; fail e } }
+            }
+        }
+        return to
+    }
+    fail Gone { why: "ten thousand files named $name already in $dir; nothing will be overwritten" }
+}
+
+/// The SHA-256 of the file at `path`, in hex.
+priv fn sha256_of(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let sum = std.crypto.Sha256.new()
+    loop {
+        let buf = std.bytes.Bytes.with_capacity(1048576u64)
+        if std.sys.Fs.read_some(fd, mut buf)? == 0u64 { break }
+        sum.update(buf.view_of())
+    }
+    edm.core.hex.encode(sum.finish().to_vec())
+}
+
+/// Changes row `id` by `to` in its turn and saves the list; whether the row is still there. A list
+/// that cannot be saved is changed in memory all the same, or the row would seem to run for ever.
+priv fn change(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, id: u64, to: |std.json.Value| -> Result<std.json.Value, std.json.Bad>) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    turn.acquire(1u64)
+    defer turn.release(1u64)
+    let all = kept.with { mut k => k.rows.clone() }
+    let at = place_of(all, id) ?? return false
+    all[at] = match to(all[at]) { .Ok(now) => now, .Err(_) => return false }
+    if !keep_rows(home, kept, all) {
+        std.sys.Stdio.eprintln("the list of downloads could not be saved")
+        kept.with { mut k => k.rows = all.clone(); k.said_at = .None }
+    }
+    true
+}
+
+/// Takes the row whose turn it is, where one more may run, and says it runs.
+priv fn claimed(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore) -> Option<u64> needs { std.sys.Fs, std.sys.Stdio } {
+    if !(kept.with { mut k => k.look }) { return .None }
+    turn.acquire(1u64)
+    defer turn.release(1u64)
+    let (all, runs, settings) = kept.with { mut k => k.look = false; (k.rows.clone(), k.runs.clone(), k.settings.clone()) }
+    if runs.len() >= std.num.clamp(number_of(settings, "concurrency", 3u64), 1u64, RUNS) { return .None }
+    for i in 0..all.len() {
+        let id = row_id(all[i]) ?? continue
+        // One that was stopped and resumed waits until its last run has let go.
+        if row_state(all[i]) != "queued" || runs.contains(id) { continue }
+        all[i] = begun(all[i], settings, home) ?? continue
+        if !keep_rows(home, kept, all) { return .None }
+        kept.with { mut k => k.runs.push(id) }
+        return .Some(id)
+    }
+    .None
+}
+
+/// The folder and name a whole file goes under.
+priv fn place_for(row: std.json.Value, settings: str, home: str) -> (str, str) {
+    let name = row_name(row)
+    let to = placed(row, settings).1
+    if to.is_empty() { return (root_of(settings, home), name) }
+    (to[0..to.len() - named(to).len()].clone(), name)
+}
+
+/// One run of row `id`, from its first byte to its file under its name.
+priv fn ran(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, id: u64) -> (str, u64, bool) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } fails { Gone, Halted } {
+    let row = row_of(kept, id) ?? fail Halted {}
+    let sum = digest_of(row)
+    if sum is .Some(.None) { fail Gone { why: "This version of EDM cannot check this kind of checksum yet." } }
+    let parts = row_word(row, "parts_dir")
+    if parts.is_empty() { fail Gone { why: "the folder for its unfinished parts is not one EDM can use" } }
+    let meter = edm.core.progress.Meter.new(going(row, "total"), 0u64)
+    let last: Option<u64> = .None
+    let bytes = fetched(row, parts, { h => let _ = change(home, kept, turn, id, { r => if row_state(r) == "running" { try known(r, h) } else { .Ok(r.clone()) } }) }, { n, total =>
+        let now = std.sys.Clock.now()
+        let due = match last { .Some(then) => now - then >= 200000000u64, .None => true }
+        if !due { true } else {
+            meter.set_total(total, false)
+            // What was there before the run is not speed.
+            if last is .None { meter.last_bytes = n }
+            let at = meter.sample(n, match last { .Some(then) => (now - then).to_f64() / 1000000000.0, .None => 0.0 })
+            last = .Some(now)
+            !ends.is_set() && kept.with { mut k => match place_of(k.rows, id) {
+                .Some(i) if row_state(k.rows[i]) == "running" => { k.rows[i] = moved(k.rows[i], at) ?? k.rows[i].clone(); k.said_at = .None; true }
+                _ => false
+            } }
+        }
+    })?
+    let part = edm.net.range.range_path(parts, 0u64)
+    if sum is .Some(.Some(wanted)) {
+        let got = sha256_of(part) catch { e => fail Gone { why: disk(e) } }
+        if got != wanted {
+            // Its parts are of no use: the next try fetches all of it again.
+            let _: Option<()> = try edm.core.ledger.put(parts, 0u64, 0u64)
+            fail Gone { why: "SHA-256 was $got, but $wanted was published" }
+        }
+    }
+    let settings = kept.with { mut k => k.settings.clone() }
+    let (dir, name) = place_for(row_of(kept, id) ?? fail Halted {}, settings, home)
+    let path = placed_at(part, dir, name) catch { std.sys.IoError { kind, path } => fail Gone { why: disk(std.sys.IoError { kind, path }) }, Gone { why } => fail Gone { why } }
+    // From the internet, as a browser's download says; before the row does, so that it is never opened unmarked.
+    if mac("/usr/bin/xattr", ["-w", "com.apple.quarantine", edm.core.motw.quarantine_text(std.time.wall_ns().to_u64() / 1000000000u64), path.clone()].to_vec()) is .None { std.sys.Stdio.eprintln("a finished file could not be marked as downloaded") }
+    (path, bytes, sum is .Some(_))
+}
+
+/// Runs row `id` and writes on it how that went.
+priv fn run_row(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, id: u64) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } {
+    let went: Result<(str, u64, bool), str> = try { .Ok(ran(home, kept, turn, ends, id)?) } catch { Gone { why } => .Err(why), Halted {} => .Err("") }
+    let now = std.time.wall_ns().to_u64() / 1000000000u64
+    match went {
+        .Ok((path, bytes, checked)) => {
+            if change(home, kept, turn, id, { r => try whole(r, path, bytes, checked, now) }) {
+                if row_of(kept, id) is .Some(r) { drop_parts(home, kept.with { mut k => k.settings.clone() }, [r.clone()].to_vec()) }
+            }
+        }
+        // One stopped says so already; one that EDM's end stopped stays as running, and goes on at the next start.
+        .Err(why) => if !why.is_empty() && !ends.is_set() { let _ = change(home, kept, turn, id, { r => if row_state(r) == "running" { try failed(r, why, now) } else { .Ok(r.clone()) } }) }
+    }
+    kept.with { mut k =>
+        let left = Vec.new<u64>()
+        for one in k.runs { if one != id { left.push(one) } }
+        k.runs = left
+        k.look = true
+    }
+}
+
+/// Runs the downloads until `ends` is set: as many workers as may ever run at once, a row each at a time.
+priv fn work_on(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process, std.tasks.Tasks } {
+    std.tasks.for_n_unordered(RUNS, RUNS, { _n =>
+        while !ends.is_set() {
+            if claimed(home, kept, turn) is .Some(id) { run_row(home, kept, turn, ends, id) } else { let _ = ends.wait_timeout(100000000u64) }
+        }
+    })
+}

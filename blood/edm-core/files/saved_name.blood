@@ -1,0 +1,149 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The name a download is saved under: `filename_for` and `sanitize` of
+//! `crates/edm-core/src/probe.rs`, `candidates` of `download/files.rs` and the web-page rules of
+//! `download/http.rs`. What a server suggests is never taken for a path.
+
+namespace edm.core.saved_name
+
+const MAX_NAME_BYTES: u64 = 240
+
+const BY_MIME: [(str, str); 19] = [
+    ("application/pdf", ".pdf"), ("application/zip", ".zip"), ("application/x-tar", ".tar"),
+    ("application/gzip", ".gz"), ("application/x-gzip", ".gz"), ("application/json", ".json"),
+    ("video/mp4", ".mp4"), ("video/webm", ".webm"), ("video/x-matroska", ".mkv"), ("video/mp2t", ".ts"),
+    ("audio/mpeg", ".mp3"), ("audio/mp4", ".m4a"), ("audio/ogg", ".ogg"),
+    ("image/jpeg", ".jpg"), ("image/png", ".png"), ("image/gif", ".gif"), ("image/webp", ".webp"),
+    ("text/html", ".html"), ("text/plain", ".txt"),
+]
+
+/// `name` after its last slash of either kind.
+priv fn last_part(name: str) -> str {
+    let at = 0u64
+    for i in 0..name.len() { if name.byte(i) == 47 || name.byte(i) == 92 { at = i + 1u64 } }
+    name[at..].clone()
+}
+
+/// Whether a character turns the direction of text, which can hide an ending.
+priv fn turns(c: u64) -> bool { (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069) || c == 0x200e || c == 0x200f || c == 0x61c }
+
+/// A name safe to give a file: no folder, no character a disk refuses, not hidden, not too long.
+pub fn sanitize(name: str) -> str {
+    let kept = ""
+    for c in last_part(name).chars() {
+        let n = c.to_u64()
+        if turns(n) { continue }
+        let bad = n < 0x20 || n == 0x7f || n == 60 || n == 62 || n == 58 || n == 34 || n == 124 || n == 63 || n == 42
+        std.text.push_char(mut kept, std.text.Char(if bad { 95u32 } else { n.to_u32() }))
+    }
+    // Again until nothing changes: a dot taken off the front can leave a space there.
+    loop {
+        let next = edm.core.space.trim(kept)
+        while next.ends_with(".") || next.ends_with(" ") { next = next[0..next.len() - 1u64].clone() }
+        while next.starts_with(".") { next = next[1u64..].clone() }
+        if next == kept { break }
+        kept = next
+    }
+    if kept.is_empty() { return kept }
+    if edm.core.probe.reserved_on_windows(kept) { kept = "_$kept" }
+    cut(kept)
+}
+
+priv fn length(text: str) -> u64 { let n = 0u64; for _c in text.chars() { n += 1u64 }; n }
+
+/// `name` cut to 200 characters and 240 bytes, its ending kept so that it still opens.
+priv fn cut(name: str) -> str {
+    if length(name) <= 200u64 && name.len() <= MAX_NAME_BYTES { return name.clone() }
+    let ending = edm.core.category.extension_of(name)
+    let tail = if !ending.is_empty() && length(ending) <= 20u64 && ending.len() + 1u64 < name.len() { name[name.len() - ending.len() - 1u64..].clone() } else { "" }
+    let stem = name[0..name.len() - tail.len()].clone()
+    if !tail.is_empty() && std.text.ascii_lower_str(stem).ends_with(".tar") { tail = "${stem[stem.len() - 4u64..]}$tail" }
+    let keep = ""
+    let n = 0u64
+    for c in name.chars() {
+        let one = ""
+        std.text.push_char(mut one, std.text.Char(c.to_u64().to_u32()))
+        if n + length(tail) >= 200u64 || keep.len() + one.len() + tail.len() > MAX_NAME_BYTES { break }
+        keep.push(one)
+        n += 1u64
+    }
+    loop {
+        let next = edm.core.space.trim_end(keep)
+        while next.ends_with(".") { next = next[0..next.len() - 1u64].clone() }
+        if next == keep { break }
+        keep = next
+    }
+    "$keep$tail"
+}
+
+/// The value of `key` in a `Content-Disposition`, up to the next semicolon.
+priv fn part_of(value: str, key: str) -> Option<str> {
+    let at = std.text.ascii_lower_str(value).find(key) ?? return .None
+    let rest = value[at + key.len()..].clone()
+    .Some(edm.core.space.trim(rest.split(";")[0].clone()))
+}
+
+priv fn suggested(value: str) -> Option<str> {
+    // `filename*` wins: it carries an encoding, which is how a name not in ASCII survives.
+    if part_of(value, "filename*=") is .Some(raw) {
+        let parts = raw.split("'")
+        return .Some(edm.core.text.percent_decoded(parts[parts.len() - 1u64]))
+    }
+    let raw = part_of(value, "filename=") ?? return .None
+    while raw.starts_with("\"") { raw = raw[1u64..].clone() }
+    while raw.ends_with("\"") { raw = raw[0..raw.len() - 1u64].clone() }
+    .Some(raw)
+}
+
+/// The name for what `url` answered with: what the server says, else the address's last part,
+/// else "download", with the ending its type has where there is none.
+pub fn filename_for(disposition: Option<str>, url: str, content_type: Option<str>) -> str {
+    if disposition is .Some(said) {
+        if suggested(said) is .Some(name) {
+            let clean = sanitize(name)
+            if !clean.is_empty() { return clean }
+        }
+    }
+    let mime = edm.core.probe.mime_essence(content_type)
+    let ending = ""
+    for (known, says) in BY_MIME { if known == mime { ending = says.clone() } }
+    let clean = sanitize(edm.core.text.percent_decoded(edm.core.probe.last_path_segment(url)))
+    if clean.is_empty() { return "download$ending" }
+    if !clean.contains(".") && !ending.is_empty() { sanitize("$clean$ending") } else { clean }
+}
+
+/// The `n`th name a file called `name` may be saved under: itself, `name (1)`, `name (2)`…
+pub fn candidate(name: str, n: u64) -> str {
+    if n == 0u64 { return name.clone() }
+    let dot: Option<u64> = .None
+    for i in 0..name.len() { if name.byte(i) == 46 && i > 0u64 { dot = .Some(i) } }
+    match dot { .Some(at) => "${name[0..at]} ($n)${name[at..]}", .None => "$name ($n)" }
+}
+
+/// Whether the address's last part names a file by a type EDM knows, not a page.
+pub fn names_a_file(url: str) -> bool {
+    let name = edm.core.probe.last_path_segment(url)
+    name.contains(".") && edm.core.category.by_name(name) is .Some(_)
+}
+
+/// Whether the address's last part names a document (`.html`, `.txt`), not a script that makes pages.
+pub fn names_a_document(url: str) -> bool {
+    let name = edm.core.probe.last_path_segment(url)
+    let ending = edm.core.category.extension_of(name)
+    if ending.is_empty() || ending.len() > 5u64 || ending.len() + 1u64 >= name.len() { return false }
+    for i in 0..ending.len() { let b = ending.byte(i); if !((b >= 48 && b <= 57) || (b >= 97 && b <= 122)) { return false } }
+    !["php", "php5", "asp", "aspx", "jsp", "jspx", "cgi", "pl", "py", "do", "action", "cfm"].to_vec().contains(ending)
+}
+
+/// Whether a file that begins with `head` is a web page.
+pub fn looks_like_html(head: [u8]) -> bool {
+    let most = std.num.min(head.len(), 1024u64)
+    let text = std.text.ascii_lower_str(std.text.from_utf8_lossy(head[0..most]))
+    if text.starts_with("\u{feff}") { text = text[3u64..].clone() }
+    text = edm.core.space.trim(text)
+    for tag in ["<!doctype html", "<html", "<head", "<!--", "<body", "<title", "<meta", "<script", "<link"] { if text.starts_with(tag) { return true } }
+    false
+}
