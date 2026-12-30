@@ -1,0 +1,176 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// The ranges one file is fetched in by several connections (`crates/edm-core/src/download/ranged/
+// halving.rs`, `plan.rs` and `download/assemble.rs`): who has which, the plan that says so on the
+// disk, and the joining. Any two ranges never hold the same byte: an end moves only past what its
+// connection has claimed, under the one lock the caller holds.
+namespace edm.net.parts
+
+// Never a range of less than this, nor more ranges than this: a request must be worth its while.
+const MIN_SPLIT: u64 = 1048576
+const MOST_RANGES: u64 = 512
+
+// A range from `start` up to `end`, `have` of it claimed; `taken` while a connection is on it.
+@derive(Copy, std.Eq)
+pub struct Range { pub start: u64, pub end: u64, pub have: u64 = 0, pub taken: bool = false }
+
+pub fn Range.span(r: Range) -> u64 { r.end - r.start }
+
+// A connection on range `at` has bytes that make `want` of it: how many it may hold.
+pub fn claim(mut ranges: std.Vec<Range>, at: u64, want: u64) -> u64 {
+    let r = ranges[at]
+    r.have = std.num.max(r.have, std.num.min(want, r.span()))
+    ranges[at] = r
+    r.span()
+}
+
+// The next range for a connection with nothing to do: one nobody is on.
+pub fn take(mut ranges: std.Vec<Range>) -> Option<u64> {
+    for i in 0..ranges.len() {
+        let r = ranges[i]
+        if r.taken || r.have >= r.span() { continue }
+        r.taken = true
+        ranges[i] = r
+        return .Some(i)
+    }
+    .None
+}
+
+// The back half of what is left of the largest range under way, as a new one taken; none where
+// no half is worth it.
+pub fn split(mut ranges: std.Vec<Range>) -> Option<u64> {
+    if ranges.len() >= MOST_RANGES { return .None }
+    let (at, most) = (0u64, 0u64)
+    for i in 0..ranges.len() {
+        let r = ranges[i]
+        if r.taken && r.span() - r.have > most { at = i; most = r.span() - r.have }
+    }
+    if most < 2 * MIN_SPLIT { return .None }
+    let r = ranges[at]
+    let middle = r.start + r.have + most / 2
+    ranges.push(Range { start: middle, end: r.end, taken: true })
+    r.end = middle
+    ranges[at] = r
+    .Some(ranges.len() - 1)
+}
+
+// Gives range `at` back with `have` of it there. The last one made, nothing of which came, goes
+// back to the one it was taken from while that is still fetched: a link that answers only once
+// brings all of the file by that answer. Whether it did.
+pub fn give_back(mut ranges: std.Vec<Range>, at: u64, have: u64) -> bool {
+    let r = ranges[at]
+    if have == 0 && at > 0 && at + 1 == ranges.len() {
+        for i in 0..at {
+            let before = ranges[i]
+            if before.end == r.start && before.taken && before.have < before.span() {
+                before.end = r.end
+                ranges[i] = before
+                let _ = ranges.pop() ?? return false
+                return true
+            }
+        }
+    }
+    r.taken = false
+    r.have = std.num.min(have, r.span())
+    ranges[at] = r
+    false
+}
+
+pub fn whole(ranges: std.Vec<Range>) -> bool {
+    for r in ranges { if r.have < r.span() { return false } }
+    true
+}
+
+pub fn have_of(ranges: std.Vec<Range>) -> u64 {
+    let n: u64 = 0
+    for r in ranges { n += r.have }
+    n
+}
+
+priv fn plan_path(parts_dir: str) -> str { std.path.join(parts_dir, "plan.json") }
+
+// Clears the place of a new range, before the plan names it: bytes an older one left under its
+// number would be taken for its own.
+pub fn clear(parts_dir: str, at: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for path in [edm.net.range.range_path(parts_dir, at), edm.core.ledger.ledger_path(parts_dir, at), edm.core.ledger.synced_path(parts_dir, at), edm.net.range.lead_path(parts_dir, at)] {
+        if std.sys.Fs.exists(path)? { std.sys.Fs.remove(path)? }
+    }
+    std.sys.Fs.sync_dir_os(std.path.OsPath.from_str(parts_dir))?
+}
+
+// Writes the ranges down, as `plan.json` of the Rust engine.
+pub fn write_plan(parts_dir: str, ranges: std.Vec<Range>, version: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let size: u64 = 0
+    let said = ""
+    for r in ranges {
+        size = std.num.max(size, r.end)
+        said.push("${if said.is_empty() { "" } else { "," }}[${r.start},${r.end - 1}]")
+    }
+    let named = if version.is_empty() { "null" } else { std.json.encode(version) }
+    let f = std.sys.AtomicFile.create(plan_path(parts_dir), 0o600u32)?
+    try { f.write_all(std.bytes.of_str("{\"format\":1,\"size\":$size,\"resumable\":true,\"ranges\":[$said],\"validator\":$named}"))? } catch { e => { f.abort(); fail e } }
+    f.commit()?
+}
+
+// The ranges a file was begun in, with what is there of each, and its version; none where no plan
+// is there that reads and holds every byte once.
+pub fn read_plan(parts_dir: str) -> Option<(std.Vec<Range>, str)> needs { std.sys.Fs } {
+    let plan = std.json.Value.parse(std.sys.Fs.read_text(plan_path(parts_dir)) ?? return .None) ?? return .None
+    let said = plan.get_view("ranges")?
+    let out = Vec.new<Range>()
+    let pairs = Vec.new<(u64, u64)>()
+    for i in 0..said.len() {
+        let pair = said.at_view(i)?
+        let (start, end) = (pair.at_view(0)?.as_u64()?, pair.at_view(1)?.as_u64()?)
+        if end < start || end == 18446744073709551615 { return .None }
+        let held: u64 = match try std.sys.Fs.stat(edm.net.range.range_path(parts_dir, i)) { .Ok(s) => s.len, .Err(_) => 0 }
+        out.push(Range { start, end: end + 1, have: std.num.min(std.num.min(edm.net.range.noted(parts_dir, i), held), end + 1 - start) })
+        pairs.push((start, end))
+    }
+    pairs.sort()
+    if !edm.core.plan_record.covers_once(pairs, .Some(plan.get_view("size")?.as_u64()?)) { return .None }
+    let version = match plan.get_view("validator") { .Some(v) => v.as_str() ?? "", .None => "" }
+    .Some((out, version))
+}
+
+// Joins the ranges onto the first, in the file's order. Each brought the bytes before it too, and
+// those must be the ones there: `Changed` where they are not. Stopped part-way it is done again
+// from the first range, whose note says how long that is.
+// shortcut: needs room for the ranges after the first once more, write into one file as the Rust engine's `staged` does if that is missed.
+pub fn join(parts_dir: str, ranges: std.Vec<Range>) needs { std.sys.Fs } fails { std.sys.IoError, edm.net.range.Changed } {
+    let (fd, there) = edm.net.range.open_at(parts_dir, 0, ranges[0].end)?
+    defer std.sys.Fs.close_quiet(move fd)
+    if there != ranges[0].end { fail edm.net.range.Changed {} }
+    loop {
+        let next: Option<u64> = .None
+        for i in 1..ranges.len() { if ranges[i].start == there { next = .Some(i) } }
+        let at = next ?? break
+        let lead = std.bytes.Bytes.new()
+        if std.sys.Fs.exists(edm.net.range.lead_path(parts_dir, at))? { std.sys.Fs.read_into(edm.net.range.lead_path(parts_dir, at), mut lead)? }
+        if lead.len() > there || read_back(parts_dir, there - lead.len(), lead.len())? != lead.view_of() { fail edm.net.range.Changed {} }
+        let from = std.sys.Fs.open(edm.net.range.range_path(parts_dir, at), std.sys.OpenHow.Read)?
+        defer std.sys.Fs.close_quiet(move from)
+        let left = ranges[at].span()
+        while left > 0 {
+            let piece = std.bytes.Bytes.with_capacity(MIN_SPLIT)
+            if std.sys.Fs.read_at(from, ranges[at].span() - left, std.num.min(left, MIN_SPLIT), mut piece)? == 0 { fail edm.net.range.Changed {} }
+            std.sys.Fs.write_all(fd, piece.view_of())?
+            left -= piece.len()
+        }
+        there = ranges[at].end
+    }
+    std.sys.Fs.sync(fd, std.os.SyncMode.Stable)?
+}
+
+// `count` bytes from `at` of what is joined so far.
+priv fn read_back(parts_dir: str, at: u64, count: u64) -> std.Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out = std.bytes.Bytes.with_capacity(count)
+    if count == 0 { return out.into_vec() }
+    let fd = std.sys.Fs.open(edm.net.range.range_path(parts_dir, 0), std.sys.OpenHow.Read)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let _ = std.sys.Fs.read_at(fd, at, count, mut out)?
+    out.into_vec()
+}

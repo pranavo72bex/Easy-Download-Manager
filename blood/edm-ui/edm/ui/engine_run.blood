@@ -75,7 +75,8 @@ priv fn digest_of(row: std.json.Value) -> Option<Option<str>> {
 }
 
 /// How a run ended that did not bring the file.
-pub struct Gone { pub why: str, again: Again = .Never }
+/// `refused`: by the server's answer to this one request, others may be served.
+pub struct Gone { pub why: str, again: Again = .Never, refused: bool = false }
 /// Whether to ask again: never, as soon as there is a connection, or when the server is ready.
 @derive(std.Eq)
 pub enum Again { Never, Soon, Later { after_ms: Option<u64> } }
@@ -149,35 +150,6 @@ pub fn retry_said(attempt: u32, of: u32, why: str, left_ms: u64) -> str {
     let count = if of > 0 { "$attempt of $of" } else { "$attempt" }
     let said = match edm.core.reasons.retry_cause(why) { .Some(cause) => "$cause (retry $count)", .None => "Retrying (attempt $count)" }
     "$said · next try in ${edm.core.format.span(left_ms / 1000, 0)}"
-}
-
-/// Fetches `row`'s file into its parts folder, going after it where it has moved; how long it is.
-priv fn fetched(row: std.json.Value, parts: str, head: |edm.net.whole.Head| -> (), seen: |u64, Option<u64>| -> bool) -> u64 needs { http.Client, std.sys.Fs } fails { Gone, Halted } {
-    let url = row_word(row, "url")
-    for _ in 0..10 {
-        if !(edm.core.queue.web_scheme(url)) { fail Gone { why: "This version of EDM cannot download this kind of link yet." } }
-        if !may_fetch(url) { fail Gone { why: "This version of EDM downloads only from this computer and its own network." } }
-        return try {
-            edm.net.whole.save_whole(url, parts, going(row, "total"), row_word(row, "validator"), { h => head(h) }, { n, total => seen(n, total) })?
-        } catch {
-            edm.net.whole.Moved { to } => {
-                url = next_address(url, to) ?? fail Gone { why: "the server sent EDM on to an address it cannot read" }
-                continue
-            }
-            edm.net.whole.Stopped {} => fail Halted {}
-            edm.net.whole.WebPage { named } => fail Gone { why: if named { "that link answered with a web page rather than the file — it may have expired, or need a sign-in" } else { "that address answered with a web page rather than the file; its video, if any, comes from the browser's Download video button when the page plays" } }
-            edm.net.range.Refused { status, after_secs } => fail Gone { why: "the server answered $status ${http.reason(status)} for ${without_login(url).0}", again: if passing(status) { Again.Later { after_ms: match after_secs { .Some(s) => .Some(std.num.min(s, 3600) * 1000), .None => .None } } } else { Again.Never } }
-            edm.net.range.Short { wanted, got } => fail Gone { why: "the connection ended after $got of $wanted bytes", again: .Soon }
-            edm.net.range.Changed {} => fail Gone { why: "the file changed on the server, so the download has to start again" }
-            edm.net.range.Dishonest {} => fail Gone { why: "this server does not serve ranges honestly" }
-            std.sys.IoError { kind, path } => fail Gone { why: disk(std.sys.IoError { kind, path }) }
-            http.ClientError.Request { kind, .. } => fail Gone { why: unanswered(kind), again: match kind { .Dns { .. } | .Connect { .. } | .Timeout { .. } | .Transport { .. } | .BodyRead { .. } => .Soon, _ => .Never } }
-            // Cut off mid-body, where a head was read; without one the server speaks no HTTP, and will not next time.
-            http.ClientError.Response { status, .. } => fail Gone { why: if status > 0 { "network: connection closed before the file was complete" } else { "network: the answer could not be read" }, again: if status > 0 { .Soon } else { .Never } }
-            _ => fail Gone { why: "the server gave its file a version EDM cannot ask by" }
-        }
-    }
-    fail Gone { why: "the server sent EDM on too many times" }
 }
 
 /// Puts the whole file at `part` in `dir` under `name`, or the first `name (1)` free; where it is.
@@ -260,59 +232,14 @@ priv fn place_for(row: std.json.Value, settings: str, home: str) -> (str, str) {
     (to[0..to.len() - named(to).len()].clone(), name)
 }
 
-/// Waits `nap_ms` before the next try, the row saying so by `words`, unless it is stopped.
-priv fn wait_again(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, id: u64, words: |u64| -> str, nap_ms: u64) needs { std.sys.Clock } fails { Halted } {
-    let until = std.sys.Clock.now() + nap_ms * 1000000u64
-    defer kept.with { mut k => k.retries.remove(id); k.said_at = .None }
-    loop {
-        let now = std.sys.Clock.now()
-        if now >= until { return }
-        let left = until - now
-        let said = words(left / 1000000u64)
-        let on = kept.with { mut k => match place_of(k.rows, id) {
-            .Some(i) if row_state(k.rows[i]) == "running" => { k.retries.insert(id, said.clone()); k.said_at = .None; true }
-            _ => false
-        } }
-        if !on || ends.wait_timeout(std.num.min(left, 200000000u64)) { fail Halted {} }
-    }
-}
-
 /// One run of row `id`, from its first byte to its file under its name.
-priv fn ran(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, id: u64) -> (str, u64, bool) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } fails { Gone, Halted } {
+priv fn ran(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, id: u64) -> (str, u64, bool) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process, std.tasks.Tasks } fails { Gone, Halted } {
     let row = row_of(kept, id) ?? fail Halted {}
     let sum = digest_of(row)
     if sum is .Some(.None) { fail Gone { why: "This version of EDM cannot check this kind of checksum yet." } }
     let parts = row_word(row, "parts_dir")
     if parts.is_empty() { fail Gone { why: "the folder for its unfinished parts is not one EDM can use" } }
-    let meter = edm.core.progress.Meter.new(going(row, "total"), 0u64)
-    let last: Option<u64> = .None
-    let pace = Pace {}
-    let bytes = loop {
-      let before = edm.core.ledger.read_ledger(parts, 0u64)
-      let went: Result<u64, (str, Again)> = try { .Ok(fetched(row_of(kept, id) ?? fail Halted {}, parts, { h => let _ = change(home, kept, turn, id, { r => if row_state(r) == "running" { try known(r, h) } else { .Ok(r.clone()) } }) }, { n, total =>
-        let now = std.sys.Clock.now()
-        let due = match last { .Some(then) => now - then >= 200000000u64, .None => true }
-        if !due { true } else {
-            meter.set_total(total, false)
-            // What was there before the run is not speed.
-            if last is .None { meter.last_bytes = n }
-            let at = meter.sample(n, match last { .Some(then) => (now - then).to_f64() / 1000000000.0, .None => 0.0 })
-            last = .Some(now)
-            !ends.is_set() && kept.with { mut k => match place_of(k.rows, id) {
-                .Some(i) if row_state(k.rows[i]) == "running" => { k.rows[i] = moved(k.rows[i], at) ?? k.rows[i].clone(); k.said_at = .None; true }
-                _ => false
-            } }
-        }
-    })?) } catch { Gone { why, again } => .Err((why, again)), Halted {} => fail Halted {} }
-      let (why, again) = match went { .Ok(n) => break n, .Err(told) => told }
-      // A server that brings a little more each time is a download going well.
-      if edm.core.ledger.read_ledger(parts, 0u64) != before { pace = Pace {} }
-      let settings = kept.with { mut k => k.settings.clone() }
-      let of = std.num.min(number_of(settings, "attempts", 15u64), 100u64).to_u32()
-      let nap = pace.failed(std.sys.Clock.now() / 1000000u64, again, if of == 0 { 4294967295u32 } else { of }, std.num.min(number_of(settings, "retry_wait", 0u64), 3600u64) * 1000u64) ?? fail Gone { why }
-      last = .None
-      wait_again(kept, ends, id, { left => retry_said(pace.attempt + 1, of, why, left) }, nap)?
-    }
+    let bytes = fetched(home, kept, turn, ends, id, row, parts)?
     let part = edm.net.range.range_path(parts, 0u64)
     if sum is .Some(.Some(wanted)) {
         let got = sha256_of(part) catch { e => fail Gone { why: disk(e) } }
@@ -330,15 +257,8 @@ priv fn ran(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, end
     (path, bytes, sum is .Some(_))
 }
 
-/// `row` with as much downloaded as its note says: what it last told may be a moment old.
-priv fn told_of(row: std.json.Value) -> std.json.Value needs { std.sys.Fs } {
-    let have = edm.core.ledger.read_ledger(row_word(row, "parts_dir"), 0u64) ?? return row.clone()
-    let at = edm.core.progress.Progress { downloaded: have, total: going(row, "total"), speed: 0.0, eta_secs: .None, estimated: false }
-    moved(row, at) ?? row.clone()
-}
-
 /// Runs row `id` and writes on it how that went.
-priv fn run_row(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, id: u64) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } {
+priv fn run_row(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, id: u64) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process, std.tasks.Tasks } {
     let went: Result<(str, u64, bool), str> = try { .Ok(ran(home, kept, turn, ends, id)?) } catch { Gone { why } => .Err(why), Halted {} => .Err("") }
     let now = std.time.wall_ns().to_u64() / 1000000000u64
     match went {
@@ -348,7 +268,7 @@ priv fn run_row(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore,
             }
         }
         // One stopped says so already; one that EDM's end stopped stays as running, and goes on at the next start.
-        .Err(why) => if !why.is_empty() && !ends.is_set() { let _ = change(home, kept, turn, id, { r => if row_state(r) == "running" { try failed(told_of(r), why, now) } else { .Ok(r.clone()) } }) }
+        .Err(why) => if !why.is_empty() && !ends.is_set() { let _ = change(home, kept, turn, id, { r => if row_state(r) == "running" { try failed(r, why, now) } else { .Ok(r.clone()) } }) }
     }
     kept.with { mut k =>
         let left = Vec.new<u64>()

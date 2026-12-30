@@ -239,7 +239,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 - [x] **5.4 Pause, resume, and resume after a crash.** Do 43.2, 43.3, 43.5 and 43.6 below, one a commit. Leave out
   what they say about Rust tests to run, `EDM_BLOOD_NET` and handing over to Rust.
   - Done when: the program killed with `kill -9` in the middle goes on afterwards, and the checksum is right.
-- [ ] **5.5 Many connections.** Do 43.7, 43.8 and 43.11 below, the same way. A server without ranges gets one connection.
+- [x] **5.5 Many connections.** Do 43.7, 43.8 and 43.11 below, the same way. A server without ranges gets one connection.
 - [ ] **5.6 Waiting, retrying, limits**: look in `blood/edm-core/queue/` and
   `transfer/` for the rule before you write one. One a commit: retrying, how many at once, hours, speed limit.
 - [ ] **5.7 The internet. Ask first.** Blood's TLS has not been checked for safety by anyone outside. Say
@@ -1216,16 +1216,16 @@ loop and one commit.
     `resumed_at_once.rs`, `cancelled_at_once.rs`, `shutdown.rs`.
   - [x] **43.6 Trying again.** `ranged/attempt.rs` and `ranged/attempt/reading.rs`. Test each
     failure with `http.ClientStubCtrl`, a body cut short among them. Rust test: `errors.rs`.
-  - [ ] **43.7 Several connections.** `ranged/connection.rs`, `ranged/segment.rs`,
+  - [x] **43.7 Several connections.** `ranged/connection.rs`, `ranged/segment.rs`,
     `ranged/limits.rs`. Rust tests: `limits.rs`, `throughput.rs`, `reuse.rs`.
-  - [ ] **43.8 Splitting.** `ranged/halving.rs` (`split_largest`) and `ranged/helping.rs`. Two
+  - [x] **43.8 Splitting.** `ranged/halving.rs` (`split_largest`) and `ranged/helping.rs`. Two
     ranges must never cover the same byte. Rust tests: `halving.rs`, `grow.rs`.
   - [ ] **43.9 `conform`.** Run the real code against the model checks (`*_model_tests.blood`) (`blood guide
     testing`). Done when it passes with the default number of runs.
   - [ ] **43.10 `staged`.** Now the usual form: `ranged/staged.rs`, `preallocate`, `adopt_staged`
     and `release_staged`. It needs `std.os.Fd.pwrite`, so `std.os.Libc`, and a Windows way of its
     own. Test on real files in a folder made for the test. Repeat 43.1 for this form.
-  - [ ] **43.11 Joining and the seam checks.** `download/assemble.rs`, `assemble/seams.rs`,
+  - [x] **43.11 Joining and the seam checks.** `download/assemble.rs`, `assemble/seams.rs`,
     `assemble/across.rs`. Rust tests: `seam_check.rs`, `integrity.rs`, `kept_digest.rs`.
   - [ ] **43.12 The disk.** `download/space.rs` (`room_for`) and `ranged/disk.rs`. Rust tests:
     `slow_disk.rs`, `thrashing_disk.rs`.
