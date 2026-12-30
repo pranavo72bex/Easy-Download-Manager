@@ -1152,3 +1152,33 @@ test "General's switches and their sentences stay within the page, and each choi
     let .Settings { text } = s.pending.pop()? else { assert false; return }
     assert text.contains("double_click\tfolder\n") && s.double_click == "folder"
 }
+
+test "the Folders page is drawn within its card, and Done saves before it closes" {
+    let s = sample()
+    send(mut s, .OpenSheet { sheet: .Options })
+    s.hear_settings(edm.ui.place_lines("{\"custom_categories\":[{\"name\":\"Work\",\"extensions\":[\"pdf\"],\"sites\":[]}]}", "/home"))
+    s.settings_loaded = true
+    s.options_page = 2u64
+    for (w, h) in [(900.0f32, 600.0f32), (360.0f32, 480.0f32)] {
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, h)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        for (card, one) in [("folders", "place-0"), ("kinds", "place-8"), ("own", "own-0-sites")] {
+            let .Some(around) = scene.rect_of(in_props(["options-body", "page", card.clone()].to_vec())) else { assert "no $card at $w" == ""; return }
+            let .Some(at) = scene.rect_of(in_props(["options-body", "page", card.clone(), one.clone(), "box"].to_vec())) else { assert "no $one at $w" == ""; return }
+            assert at.w >= 40.0 && at.x + at.w <= around.x + around.w && at.y + at.h <= around.y + around.h
+        }
+    }
+    send(mut s, .TypeSheet { ix: 10u64, text: "Downloads" })
+    // Asked for again while open: what was typed stays.
+    send(mut s, .OpenSheet { sheet: .Options })
+    assert s.settings_loaded
+    send(mut s, .SavePlaces { done: true })
+    let .SaveSheet { which, text } = s.pending.pop()? else { assert false; return }
+    assert which == edm.ui.Sheet.Options && text.starts_with("folder\t0\tDownloads\n")
+    s.options_page = 0u64
+    s.sheet_saved(.Options, "no")
+    assert s.has_sheet(.Options) && s.places.says == "no" && s.options_page == 2
+    s.sheet_saved(.Options, "")
+    assert !s.has_sheet(.Options)
+}

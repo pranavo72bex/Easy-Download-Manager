@@ -328,3 +328,22 @@ test "Move/Rename asks, moves the file and the row says where it is" {
         }
     }
 }
+
+test "the folders are saved through their door, and a refused one leaves the file alone" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
+        std.sys.Fs.make_dir_all("/home")?
+        std.sys.Fs.write("/home/settings.json", std.bytes.of_str("{\"speed_limit\":7}"))?
+        provide { edm.ui.Lib.Live("/home", true) } {
+            assert edm.ui.Lib.open() == 0
+            let why = Vec.new<u8>()
+            why.resize_u8(4096u64, 0u8)
+            assert edm.ui.Lib.hours_write(std.bytes.of_str("folder\t0\tnowhere\n"), mut why) > 0
+            assert !std.sys.Fs.read_text("/home/settings.json")?.contains("nowhere")
+            assert edm.ui.Lib.hours_write(std.bytes.of_str("folder\t0\t/got\nfolder\t2\tFilms\nown\tWork\tpdf\t\n"), mut why) == 0
+            let text = std.sys.Fs.read_text("/home/settings.json")?
+            assert text.contains("\"/got\"") && text.contains("speed_limit") && text.contains("Films") && text.contains("Work")
+            let long = edm.ui.Lib.settings_read(mut why)
+            assert std.text.from_utf8_lossy(why[0..long.to_u64()]).contains("folder\t0\t/got\nfolder\t1\t\nfolder\t2\tFilms\n")
+        }
+    }
+}

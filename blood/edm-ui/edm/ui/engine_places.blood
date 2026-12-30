@@ -1,0 +1,150 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Options › Folders: where files go and the person's own categories, read and saved by the rules
+//! of `crates/edm-shell/src/settings/limits.rs` and `crates/edm-desktop-base/src/view/options.rs`.
+
+namespace edm.ui
+
+/// What the page shows: `folder`, its number and its text (0 the download folder, 1 the one for
+/// unfinished downloads, then a name for each kind), and `own` with a category's name, types, sites.
+pub fn place_lines(text: str, home: str) -> str {
+    let out = "folder\t0\t${plain(root_of(text, home))}\nfolder\t1\t${plain(word_of(text, "parts_dir", ""))}\n"
+    let names = sorting(text, "").folders
+    for i in 0..names.len() { out.push("folder\t${i + 2}\t${plain(names[i])}\n") }
+    for one in own_categories(text) { out.push("own\t${plain(one.name)}\t${plain(std.text.join(one.extensions, " "))}\t${plain(std.text.join(one.sites, " "))}\n") }
+    out
+}
+
+/// The words of a list as typed: apart by spaces, commas or semicolons, small, with no leading dot.
+priv fn typed_words(text: str) -> Vec<str> {
+    let out = Vec.new<str>()
+    for part in text.replace(",", " ").replace(";", " ").split(" ") {
+        let word = edm.core.space.trim(part)
+        while word.starts_with(".") { word = word[1..].clone() }
+        if !word.is_empty() { out.push(word.lower()) }
+    }
+    out
+}
+
+/// A site by its host name: an address pasted whole would match nothing.
+priv fn site_named(word: str) -> str {
+    let host = if word.contains("://") { edm.core.category.host_of(word) } else { word.split("/")[0].split(":")[0].clone() }
+    if host.is_empty() { word.clone() } else { host }
+}
+
+/// Why `name` cannot be a folder's, in the words of the Rust Options; none where it can.
+priv fn folder_refused(name: str) -> Option<str> {
+    if edm.core.category.portable_folder(name) is .None { return .None }
+    .Some("“$name” can’t be a category, because its name is also its folder’s. Leave out / \\ : * ? \" < > |, names like CON, and a dot or space at the end.")
+}
+
+priv fn json_list(items: Vec<std.json.Value>) -> std.json.Value fails { std.json.Bad } {
+    let texts = Vec.new<str>()
+    for one in items { texts.push(one.encode()) }
+    std.json.Value.parse("[${std.text.join(texts, ",")}]")?
+}
+
+/// `text` with what the page sent, or why it is refused. Judged on what changed only, so an odd
+/// name saved long ago never blocks another change.
+// shortcut: a folder that starts with "~" is refused, until the window knows the person's own folder (roadmap 7).
+pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails { std.json.Bad } {
+    let out = text.clone()
+    let names = sorting(text, "").folders
+    let before = names.clone()
+    let old = own_categories(text)
+    let own = Vec.new<std.json.Value>()
+    for line in lines.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() == 3 && parts[0] == "folder" {
+            let at = std.num.parse_u64(parts[1]) ?? continue
+            let value = edm.core.space.trim(parts[2])
+            if at == 0 {
+                if value == edm.core.space.trim(plain(root_of(text, home))) { continue }
+                match folder_in(value) { .Ok(dir) => { out = with_member(out, "download_dir", .Str(dir))? }, .Err(_) => return .Err("The download folder must be a full path, such as /Users/you/Downloads.") }
+            } else if at == 1 {
+                if value == edm.core.space.trim(plain(word_of(text, "parts_dir", ""))) { continue }
+                if value.is_empty() { out = with_member(out, "parts_dir", .Str(""))?; continue }
+                match folder_in(value) { .Ok(dir) => { out = with_member(out, "parts_dir", .Str(dir))? }, .Err(_) => return .Err("The folder for unfinished downloads must be a full path.") }
+            } else if at - 2 < names.len() {
+                if value == edm.core.space.trim(plain(before[at - 2])) { continue }
+                if !value.is_empty() { if folder_refused(value) is .Some(why) { return .Err(why) } }
+                names[at - 2] = value
+            }
+        }
+        if parts.len() == 4 && parts[0] == "own" {
+            let name = edm.core.space.trim(parts[1])
+            if name.is_empty() { continue }
+            let had = false
+            for one in old { if edm.core.space.trim(plain(one.name)) == name { had = true } }
+            if !had { if folder_refused(name) is .Some(why) { return .Err(why) } }
+            let (types, sites) = (Vec.new<std.json.Value>(), Vec.new<std.json.Value>())
+            for word in typed_words(parts[2]) { types.push(.Str(word.clone())) }
+            for word in typed_words(parts[3]) { sites.push(.Str(site_named(word))) }
+            let one = std.json.object()
+            one.push("name", .Str(name))
+            one.push("extensions", json_list(types)?)
+            one.push("sites", json_list(sites)?)
+            own.push(one.finish())
+        }
+    }
+    if names != before {
+        let all = Vec.new<std.json.Value>()
+        for name in names { all.push(.Str(name.clone())) }
+        out = with_member(out, "category_folders", json_list(all)?)?
+    }
+    out = with_member(out, "custom_categories", json_list(own)?)?
+    .Ok(out)
+}
+
+/// The Folders page as it is being typed; nothing is kept before Enter or Done.
+pub struct Places {
+    pub folders: Vec<str> = Vec.new<str>()
+    pub own: Vec<OwnKind> = Vec.new<OwnKind>()
+    /// `lines()` as they were read.
+    pub kept: str = ""
+    /// Why the last save was refused.
+    pub says: str = ""
+    /// Done was pressed: Options closes once this is saved.
+    pub leaving: bool = false
+}
+
+pub struct OwnKind { pub name: str = "", pub types: str = "", pub sites: str = "" }
+
+/// Where the boxes of the person's own categories start in `Msg.TypeSheet`, three for each.
+pub const OWN_BOXES: u64 = 100u64
+pub const FOLDER_BOXES: u64 = 10u64
+
+pub fn Places.lines(q: Places) -> str {
+    let out = ""
+    for i in 0..q.folders.len() { out.push("folder\t$i\t${one_line(q.folders[i])}\n") }
+    for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
+    out
+}
+
+pub fn Places.changed(q: Places) -> bool { q.lines() != q.kept }
+
+pub fn Places.hear(mut q: Places, text: str) {
+    q.folders = Vec.new<str>()
+    q.own = Vec.new<OwnKind>()
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
+        if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
+    }
+    q.kept = q.lines()
+    q.says = ""
+    q.leaving = false
+}
+
+pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
+    if ix < OWN_BOXES {
+        if ix - FOLDER_BOXES < q.folders.len() { q.folders[ix - FOLDER_BOXES] = text.clone() }
+        return
+    }
+    let at = (ix - OWN_BOXES) / 3
+    if at >= q.own.len() { return }
+    match (ix - OWN_BOXES) % 3 { 0 => q.own[at].name = text.clone(), 1 => q.own[at].types = text.clone(), _ => q.own[at].sites = text.clone() }
+}

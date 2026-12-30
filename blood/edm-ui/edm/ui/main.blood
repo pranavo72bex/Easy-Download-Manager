@@ -86,6 +86,10 @@ pub enum Msg {
     Flip { which: Switch }
     PickAccent { ix: u64 }
     RestorePrefs
+    /// Saves Options › Folders; `done` closes Options once it is saved.
+    SavePlaces { done: bool }
+    AddCategory
+    DeleteCategory { ix: u64 }
     /// What double-clicking a download does, in the settings' own word.
     PickDouble { word: str }
     FlipDay { d: u64 }
@@ -237,6 +241,7 @@ pub struct State {
     /// Why the last Save was refused.
     hours_says: str = ""
     limits_says: str = ""
+    places: Places = Places {}
     props: Properties = Properties {}
     /// Properties windows that were set aside, so their typed text is not lost.
     prop_states: Vec<Properties> = Vec.new<Properties>()
@@ -1363,6 +1368,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         }
         .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         .PickDouble { word } => { s.double_click = word.clone(); s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+        .SavePlaces { done } => {
+            s.places.leaving = done
+            s.pending.push(PendingOrder.SaveSheet { which: .Options, text: s.places.lines() })
+        }
+        .AddCategory => s.places.own.push(OwnKind {})
+        .DeleteCategory { ix } => if ix < s.places.own.len() { let _: Option<OwnKind> = try s.places.own.remove(ix) }
         .RestorePrefs => {
             s.prefs = Prefs {}
             s.set_theme("system")
@@ -1383,7 +1394,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             2 => s.limits.speed = text
             3 => s.limits.mb = text
             4 => s.limits.period = text
-            _ => s.limits.slow_speed = text
+            5 => s.limits.slow_speed = text
+            _ => s.places.type_in(ix, text)
         }
         .QueueNow { start } => s.run(if start { 2u32 } else { 3u32 }, 0u32)
         .TogglePanel => {
@@ -1651,7 +1663,8 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
         }
         if s.has_sheet(.Options) && !s.settings_loaded {
             let buf = Vec.new<u8>()
-            buf.resize_u8(4096u64, 0u8)
+            // Room for every folder and category: what did not fit would show, and then save, defaults.
+            buf.resize_u8(1048576u64, 0u8)
             let needed = Lib.settings_read(mut buf)
             if needed > 0 && needed.to_u64() <= buf.len() {
                 s.hear_settings(std.text.from_utf8_lossy(buf[0..needed.to_u64()]))
@@ -1726,6 +1739,7 @@ pub fn State.settings_text(s: State) -> str {
 
 /// Takes what `edm_window_settings_read` wrote and applies it to memory.
 pub fn State.hear_settings(mut s: State, text: str) {
+    s.places.hear(text)
     for line in text.split("\n") {
         if line.is_empty() { continue }
         let parts = line.split("\t")

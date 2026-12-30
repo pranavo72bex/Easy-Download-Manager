@@ -740,7 +740,7 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
     stops (drawn, but they change nothing).
   - Done when: every control of GPUI's page is there and survives closing and opening the window.
 
-- [ ] **23.2 Folders: the rest.** GPUI: `options/pages/folders.rs`. Today the page has two
+- [x] **23.2 Folders: the rest.** GPUI: `options/pages/folders.rs`. Today the page has two
   headings only. Add the download folder (`folders.download_dir`), the folder for unfinished
   downloads (`folders.parts_dir`), then "Folders by category" with add and delete
   (`folders.category_folders`).

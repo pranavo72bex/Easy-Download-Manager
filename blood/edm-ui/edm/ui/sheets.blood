@@ -227,6 +227,11 @@ pub fn Limits.lines(l: Limits) -> str {
 
 /// The bridge's answer to a Save: no words is saved, and the window goes; else they are shown.
 pub fn State.sheet_saved(mut s: State, which: Sheet, why: str) {
+    if which is .Options {
+        s.places.says = why.clone()
+        if !why.is_empty() { s.options_page = 2u64 } else if s.places.leaving { s.drop_sheet(which) } else { s.settings_loaded = false }
+        return
+    }
     if why.is_empty() { s.drop_sheet(which); return }
     if which is .Limiter { s.limits_says = why.clone() } else { s.hours_says = why.clone() }
 }
@@ -336,7 +341,7 @@ pub fn State.has_sheet(s: State, which: Sheet) -> bool {
 
 fn State.open_sheet(mut s: State, sheet: Sheet) {
     s.picking = .None
-    if sheet is .Options { s.settings_loaded = false }
+    if sheet is .Options && !s.has_sheet(sheet) { s.settings_loaded = false }
     // One already open keeps what was changed in it.
     if sheet is .Scheduler && !s.has_sheet(sheet) { s.hours_loaded = false; s.hours_says = "" }
     if sheet is .Limiter && !s.has_sheet(sheet) { s.limits_loaded = false; s.limits_says = "" }
@@ -600,6 +605,15 @@ priv fn setting(mut v: ui.View<Msg>, key: str, name: str, p: edm.ui.palette.Pale
     }
 }
 
+/// A named box of text on the Folders page.
+priv fn place_box(mut v: ui.View<Msg>, key: str, name: str, text: str, on: bool, p: edm.ui.palette.Palette, ix: u64, slim: bool) {
+    let words = ink(mut v, if on { p.text } else { p.muted })
+    v.row(key, ui.Box { h: .Fixed(36.0), gap: 8.0, align: .Center }) { mut v =>
+        v.row("name", ui.Box { w: .Fixed(if slim { 90.0 } else { 220.0 }) }) { mut v => v.text("words", name, words) }
+        typed(mut v, "box", name, text, .Fill, on, p, ix, Msg.SavePlaces { done: false })
+    }
+}
+
 /// A card of General's switches, each with its sentence under it.
 priv fn general_card(mut v: ui.View<Msg>, key: str, name: str, first: u64, end: u64, s: State, p: edm.ui.palette.Palette) {
     let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 6.0 })
@@ -782,9 +796,34 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             }
         if s.options_page == 2u64 {
             v.col("folders", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
-                v.text("folders-head", "Download folder", head)
-                v.text("folders-note", "Folder for unfinished downloads", small)
+                v.text("folders-head", "Folders", head)
+                for ix in 0..2u64 {
+                    if ix < s.places.folders.len() { place_box(mut v, "place-$ix", ["Download folder", "Folder for unfinished downloads"][ix], s.places.folders[ix], true, p, FOLDER_BOXES + ix, slim) }
+                }
+                v.text("begun", "A download already begun keeps the folder it began in.", small)
                 setting(mut v, "categorize", "Sort finished files into folders by category", p, 42.0) { mut v => switch(mut v, "switch", "Sort finished files into folders by category", s.folders_categorize, p, .FoldersCategorize) }
+                if !s.folders_categorize { v.col("off", ui.Box { pad: ui.Insets { bottom: 10.0 } }) { mut v => v.text("words", "Turn on sorting to set the kinds’ folders and your own categories.", small) } }
+            }
+            let sorts = s.folders_categorize
+            v.col("kinds", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 8.0 } }) { mut v =>
+                v.text("kinds-head", "Folders by category", head)
+                for ix in 2..s.places.folders.len() {
+                    if ix < 9 { place_box(mut v, "place-$ix", ["Videos", "Audio", "Documents", "Apps", "Archives", "Pictures", "Other"][ix - 2], s.places.folders[ix], sorts, p, FOLDER_BOXES + ix, slim) }
+                }
+            }
+            v.col("own", ui.Box { style: card, gap: 8.0, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 14.0 } }) { mut v =>
+                v.text("own-head", "Your own categories", head)
+                v.text("own-note", "Your own categories come first. A file of these types, from these sites (any site when empty), goes into a folder named after the category.", small)
+                for ix in 0..s.places.own.len() {
+                    let one = s.places.own[ix]
+                    let at = OWN_BOXES + ix * 3
+                    if ix > 0 { across(mut v, "own-line-$ix", p) }
+                    place_box(mut v, "own-$ix-name", "Category", one.name, sorts, p, at, slim)
+                    place_box(mut v, "own-$ix-types", "Types", one.types, sorts, p, at + 1, slim)
+                    place_box(mut v, "own-$ix-sites", "Sites", one.sites, sorts, p, at + 2, slim)
+                    if sorts { pill(mut v, "own-$ix-delete", "Delete category", 129.0, 24.0, p, false, Msg.DeleteCategory { ix }) }
+                }
+                if sorts { pill(mut v, "own-add", "Add a category", 129.0, 24.0, p, false, Msg.AddCategory) }
             }
         }
         if s.options_page == 3u64 {
@@ -837,8 +876,8 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
     v.row("options-foot", ui.Box { h: .Fixed(68.0), gap: 8.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
         help(mut v, p)
         pill(mut v, "restore", "Restore defaults", 129.0, 24.0, p, false, Msg.RestorePrefs)
-        v.spacer("options-foot-room", .Fill, .Fixed(1.0))
-        pill(mut v, "done", "Done", 80.0, 24.0, p, true, close_msg(from))
+        says(mut v, s.places.says, p)
+        pill(mut v, "done", "Done", 80.0, 24.0, p, true, if s.places.changed() { Msg.SavePlaces { done: true } } else { close_msg(from) })
     }
 }
 

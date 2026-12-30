@@ -319,7 +319,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         kept.with { mut k => k.save = .Some((id, went.clone())) }
         0
     }
-    fn settings_read(mut out: [u8]) -> i64 { let text = kept.with { mut k => k.settings.clone() }; put(mut out, "${settings_lines(text)}${general_lines(text)}") }
+    fn settings_read(mut out: [u8]) -> i64 { let text = kept.with { mut k => k.settings.clone() }; put(mut out, "${settings_lines(text)}${general_lines(text)}${place_lines(text, home)}") }
     fn settings_write(text: [u8]) -> i32 {
         let wanted = with_lines(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? return 1
         if keep_settings(home, kept, wanted) { 0 } else { 1 }
@@ -327,7 +327,10 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
     fn hours_read(mut out: [u8]) -> i64 { put(mut out, hours_lines(kept.with { mut k => k.settings.clone() }, today())) }
     fn hours_write(text: [u8], mut out: [u8]) -> i64 {
         let not_kept = "EDM could not save this."
-        match with_hours(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? Result.Err(not_kept.clone()) {
+        let sent = std.text.from_utf8_lossy(text)
+        let now = kept.with { mut k => k.settings.clone() }
+        let wanted: Option<Result<str, str>> = if sent.starts_with("folder\t") { try with_places(now, home, sent) } else { try with_hours(now, sent) }
+        match wanted ?? Result.Err(not_kept.clone()) {
             .Ok(wanted) => if keep_settings(home, kept, wanted) { 0 } else { put(mut out, not_kept) }
             .Err(why) => put(mut out, plain(why))
         }

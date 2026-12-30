@@ -149,3 +149,53 @@ test "the accent and General's switches are read back as they were set" {
         assert again.prefs.accent == 0 && again.prefs.general == 128
     }
 }
+
+priv fn places_of(text: str) -> edm.ui.Places {
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.place_lines(text, "/home"))
+    q
+}
+
+priv fn sent(text: str, q: edm.ui.Places) -> str fails { std.json.Bad } {
+    match edm.ui.with_places(text, "/home", q.lines())? { .Ok(now) => now, .Err(why) => "refused $why" }
+}
+
+test "the folders and categories are read back as they were typed" {
+    let text = "{\"later\":1,\"download_dir\":\"/old\"}"
+    let q = places_of(text)
+    assert q.folders.len() == 9 && q.folders[0] == "/old" && q.folders[1] == "" && !q.changed()
+    q.type_in(10u64, " /new/ ")
+    q.type_in(11u64, "/parts")
+    q.type_in(12u64, "Films")
+    q.own.push(edm.ui.OwnKind {})
+    q.type_in(100u64, "Work")
+    q.type_in(101u64, ".PDF, docx;zip")
+    q.type_in(102u64, "https://Example.com/a b.org:8080")
+    // A category with no name is one nobody finished.
+    q.own.push(edm.ui.OwnKind { types: "exe" })
+    assert q.changed()
+    let saved = sent(text, q)?
+    assert saved.starts_with("{\"later\":1,")
+    let again = places_of(saved)
+    assert again.folders[0] == "/new" && again.folders[1] == "/parts" && again.folders[2] == "Films" && again.folders[3] == q.folders[3]
+    assert again.own.len() == 1 && again.own[0].name == "Work" && again.own[0].types == "pdf docx zip" && again.own[0].sites == "example.com b.org"
+    // Emptied again, and the category deleted.
+    again.type_in(11u64, "")
+    let _ = again.own.remove(0u64)?
+    let last = places_of(sent(saved, again)?)
+    assert last.folders[1] == "" && last.own.is_empty()
+}
+
+test "a folder that is no full path and a name no folder can have are refused, unless saved before" {
+    for (ix, bad) in [(10u64, "Downloads"), (10u64, ""), (10u64, "/a/../b"), (11u64, "parts"), (12u64, "a/b"), (12u64, "CON"), (12u64, "x.")] {
+        let q = places_of("{}")
+        q.type_in(ix, bad)
+        assert sent("{}", q)?.starts_with("refused ")
+    }
+    let old = "{\"custom_categories\":[{\"name\":\"a:b\",\"extensions\":[\"zip\"],\"sites\":[]}]}"
+    let q = places_of(old)
+    q.type_in(12u64, "Films")
+    assert places_of(sent(old, q)?).own[0].name == "a:b"
+    // What is not changed is not written, so a new default still reaches the file.
+    assert !sent("{}", places_of("{}"))?.contains("download_dir")
+}
