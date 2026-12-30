@@ -347,3 +347,21 @@ test "the folders are saved through their door, and a refused one leaves the fil
         }
     }
 }
+
+test "the Main queue starts as EDM opens where that is on, and only that queue" {
+    for on in [true, false] {
+        provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
+            std.sys.Fs.make_dir_all("/home")?
+            std.sys.Fs.write("/home/settings.json", std.bytes.of_str("{\"start_queue_on_launch\":$on}"))?
+            let main = edm.core.queue.MAIN_QUEUE
+            std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{\"id\":1,\"url\":\"http://e.com/a\",\"queue\":\"$main\",\"state\":{\"kind\":\"paused\"},\"progress\":{\"downloaded\":0,\"total\":null}},{\"id\":2,\"url\":\"http://e.com/b\",\"queue\":\"Night\",\"state\":{\"kind\":\"paused\"},\"progress\":{\"downloaded\":0,\"total\":null}},{\"id\":3,\"url\":\"http://e.com/c\",\"state\":{\"kind\":\"completed\"},\"progress\":{\"downloaded\":0,\"total\":null}}]"))?
+            provide { edm.ui.Lib.Live("/home", true) } {
+                assert edm.ui.Lib.open() == 0
+                // Any order saves the list as it is now.
+                assert edm.ui.Lib.act(3u64, 5u32) == 0
+                let rows = edm.ui.read_list("/home").rows
+                assert (edm.ui.row_state(rows[0]) == "queued") == on && edm.ui.row_state(rows[1]) == "paused"
+            }
+        }
+    }
+}

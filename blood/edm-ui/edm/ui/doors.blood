@@ -202,9 +202,11 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         }
         let list = read_list(home)
         if !list.problem.is_empty() { std.sys.Stdio.eprintln(list.problem) }
+        let launches = flag_of(kept.with { mut k => k.settings.clone() }, "start_queue_on_launch", false)
         let gone = Vec.new<u64>()
         for i in 0..list.rows.len() {
             list.rows[i] = at_rest(list.rows[i]) ?? continue
+            if launches && row_word(list.rows[i], "queue") == edm.core.queue.MAIN_QUEUE && row_state(list.rows[i]) == "paused" { list.rows[i] = acted(list.rows[i], 2u32) ?? continue }
             let path = row_word(list.rows[i], "path")
             if row_state(list.rows[i]) == "completed" && !path.is_empty() && !(std.sys.Fs.exists(path) ?? true) { gone.push(row_id(list.rows[i]) ?? continue) }
         }
@@ -319,7 +321,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         kept.with { mut k => k.save = .Some((id, went.clone())) }
         0
     }
-    fn settings_read(mut out: [u8]) -> i64 { let text = kept.with { mut k => k.settings.clone() }; put(mut out, "${settings_lines(text)}${general_lines(text)}${place_lines(text, home)}") }
+    fn settings_read(mut out: [u8]) -> i64 { let (text, rows) = kept.with { mut k => (k.settings.clone(), k.rows.clone()) }; put(mut out, "${settings_lines(text)}${general_lines(text)}${place_lines(text, home)}${count_lines(text, rows)}") }
     fn settings_write(text: [u8]) -> i32 {
         let wanted = with_lines(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? return 1
         if keep_settings(home, kept, wanted) { 0 } else { 1 }

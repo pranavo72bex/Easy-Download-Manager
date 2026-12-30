@@ -199,3 +199,25 @@ test "a folder that is no full path and a name no folder can have are refused, u
     // What is not changed is not written, so a new default still reaches the file.
     assert !sent("{}", places_of("{}"))?.contains("download_dir")
 }
+
+test "how many at once is read back as typed, held to what the engine takes" {
+    let text = "{\"queue_limits\":[{\"queue\":\"Old\",\"files\":2}]}"
+    let rows = [std.json.Value.parse("{\"id\":1,\"queue\":\"Night\"}")?].to_vec()
+    let q = edm.ui.Places {}
+    q.hear("${edm.ui.place_lines(text, "/home")}${edm.ui.count_lines(text, rows)}")
+    assert q.counts[0] == "32" && q.counts[1] == "3" && q.limits.len() == 3
+    assert q.limits[1].0 == "Night" && q.limits[1].1 == "" && q.limits[2].0 == "Old" && q.limits[2].1 == "2"
+    q.type_in(50u64, "8")
+    q.type_in(51u64, " 99 ")
+    q.type_in(1000001u64, "1")
+    q.type_in(1000002u64, "")
+    let saved = sent(text, q)?
+    assert saved.contains("\"connections\":8") && saved.contains("\"concurrency\":10")
+    assert edm.ui.queue_limit(saved, "Night") == Option.Some(1u64) && edm.ui.queue_limit(saved, "Old") is .None
+    for (ix, bad) in [(50u64, ""), (51u64, "many"), (1000000u64, "-1")] {
+        let q = edm.ui.Places {}
+        q.hear(edm.ui.count_lines(text, rows))
+        q.type_in(ix, bad)
+        assert sent(text, q)?.starts_with("refused ")
+    }
+}

@@ -3,7 +3,7 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! Options › Folders: where files go and the person's own categories, read and saved by the rules
+//! Options › Downloads and Folders: how many at once, where files go and the person's own categories, read and saved by the rules
 //! of `crates/edm-shell/src/settings/limits.rs` and `crates/edm-desktop-base/src/view/options.rs`.
 
 namespace edm.ui
@@ -17,6 +17,30 @@ pub fn place_lines(text: str, home: str) -> str {
     for one in own_categories(text) { out.push("own\t${plain(one.name)}\t${plain(std.text.join(one.extensions, " "))}\t${plain(std.text.join(one.sites, " "))}\n") }
     out
 }
+
+/// Options › Downloads: `count` with the connections, then the files at once; `limit` with a queue
+/// and its own number at once, empty for none.
+pub fn count_lines(text: str, rows: Vec<std.json.Value>) -> str {
+    let out = "count\t0\t${counted(text, 0u64)}\ncount\t1\t${counted(text, 1u64)}\n"
+    let queues = [edm.core.queue.MAIN_QUEUE.clone()].to_vec()
+    for own in own_queues(rows) { queues.push(own.clone()) }
+    // One whose rows are all gone keeps its limit, and must be there to be changed.
+    if member(text, "queue_limits") is .Some(all) {
+        for i in 0..all.len() {
+            let queue = row_word(all.at_view(i) ?? continue, "queue")
+            if !edm.core.space.trim(queue).is_empty() && !queues.contains(queue) { queues.push(queue) }
+        }
+    }
+    for queue in queues { out.push("limit\t${plain(queue)}\t${match queue_limit(text, queue) { .Some(n) => "$n", .None => "" }}\n") }
+    out
+}
+
+const COUNT_KEYS: [str; 2] = ["connections", "concurrency"]
+const COUNT_NAMES: [str; 2] = ["Connections per file", "Files at once"]
+const COUNT_FIRST: [u64; 2] = [32, 3]
+const COUNT_MOST: [u64; 2] = [32, 10]
+
+priv fn counted(text: str, at: u64) -> u64 { std.num.clamp(number_of(text, COUNT_KEYS[at], COUNT_FIRST[at]), 1u64, COUNT_MOST[at]) }
 
 /// The words of a list as typed: apart by spaces, commas or semicolons, small, with no leading dot.
 priv fn typed_words(text: str) -> Vec<str> {
@@ -56,8 +80,27 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     let before = names.clone()
     let old = own_categories(text)
     let own = Vec.new<std.json.Value>()
+    let limits = Vec.new<std.json.Value>()
     for line in lines.split("\n") {
         let parts = line.split("\t")
+        if parts.len() == 3 && parts[0] == "count" {
+            let at = std.num.parse_u64(parts[1]) ?? continue
+            if at >= COUNT_KEYS.len() { continue }
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[2]))
+            let n = typed ?? return .Err("${COUNT_NAMES[at]} must be a number from 1 to ${COUNT_MOST[at]}.")
+            let n = std.num.clamp(n, 1u64, COUNT_MOST[at])
+            if n != counted(text, at) { out = with_member(out, COUNT_KEYS[at], .from_u64(n))? }
+        }
+        if parts.len() == 3 && parts[0] == "limit" {
+            let value = edm.core.space.trim(parts[2])
+            if value.is_empty() { continue }
+            let typed: Option<u64> = try std.num.parse_u64(value)
+            let n = typed ?? return .Err("The limit of ${parts[1]} must be a number from 1 to 10, or empty for none.")
+            let one = std.json.object()
+            one.push("queue", .Str(parts[1].clone()))
+            one.push("files", .from_u64(std.num.clamp(n, 1u64, COUNT_MOST[1])))
+            limits.push(one.finish())
+        }
         if parts.len() == 3 && parts[0] == "folder" {
             let at = std.num.parse_u64(parts[1]) ?? continue
             let value = edm.core.space.trim(parts[2])
@@ -95,14 +138,17 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
         for name in names { all.push(.Str(name.clone())) }
         out = with_member(out, "category_folders", json_list(all)?)?
     }
+    out = with_member(out, "queue_limits", json_list(limits)?)?
     out = with_member(out, "custom_categories", json_list(own)?)?
     .Ok(out)
 }
 
-/// The Folders page as it is being typed; nothing is kept before Enter or Done.
+/// The Downloads and Folders pages as it is being typed; nothing is kept before Enter or Done.
 pub struct Places {
     pub folders: Vec<str> = Vec.new<str>()
     pub own: Vec<OwnKind> = Vec.new<OwnKind>()
+    pub counts: Vec<str> = Vec.new<str>()
+    pub limits: Vec<(str, str)> = Vec.new<(str, str)>()
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -116,10 +162,14 @@ pub struct OwnKind { pub name: str = "", pub types: str = "", pub sites: str = "
 /// Where the boxes of the person's own categories start in `Msg.TypeSheet`, three for each.
 pub const OWN_BOXES: u64 = 100u64
 pub const FOLDER_BOXES: u64 = 10u64
+pub const COUNT_BOXES: u64 = 50u64
+pub const LIMIT_BOXES: u64 = 1000000u64
 
 pub fn Places.lines(q: Places) -> str {
     let out = ""
     for i in 0..q.folders.len() { out.push("folder\t$i\t${one_line(q.folders[i])}\n") }
+    for i in 0..q.counts.len() { out.push("count\t$i\t${one_line(q.counts[i])}\n") }
+    for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
 }
@@ -129,9 +179,13 @@ pub fn Places.changed(q: Places) -> bool { q.lines() != q.kept }
 pub fn Places.hear(mut q: Places, text: str) {
     q.folders = Vec.new<str>()
     q.own = Vec.new<OwnKind>()
+    q.counts = Vec.new<str>()
+    q.limits = Vec.new<(str, str)>()
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
+        if parts.len() == 3 && parts[0] == "count" { q.counts.push(parts[2].clone()) }
+        if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
     q.kept = q.lines()
@@ -140,6 +194,14 @@ pub fn Places.hear(mut q: Places, text: str) {
 }
 
 pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
+    if ix >= LIMIT_BOXES {
+        if ix - LIMIT_BOXES < q.limits.len() { q.limits[ix - LIMIT_BOXES] = (q.limits[ix - LIMIT_BOXES].0.clone(), text.clone()) }
+        return
+    }
+    if ix >= COUNT_BOXES && ix < OWN_BOXES {
+        if ix - COUNT_BOXES < q.counts.len() { q.counts[ix - COUNT_BOXES] = text.clone() }
+        return
+    }
     if ix < OWN_BOXES {
         if ix - FOLDER_BOXES < q.folders.len() { q.folders[ix - FOLDER_BOXES] = text.clone() }
         return

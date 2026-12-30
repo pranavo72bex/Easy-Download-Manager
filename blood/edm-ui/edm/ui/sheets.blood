@@ -33,7 +33,7 @@ namespace edm.ui
 pub struct GeneralSwitch { pub key: str, pub missing: bool, pub words: str, pub hint: str = "" }
 
 /// `GeneralSettings` in the Rust `edm_shell::settings`, in the words of `options/pages/general.rs`.
-pub const GENERAL: [GeneralSwitch; 10] = [
+pub const GENERAL: [GeneralSwitch; 11] = [
     GeneralSwitch { key: "sound_on_complete", missing: false, words: "Play a sound when a download finishes" }
     GeneralSwitch { key: "sound_on_failure", missing: false, words: "Play a sound when a download fails" }
     GeneralSwitch { key: "show_complete", missing: false, words: "Show a message when a download finishes" }
@@ -44,6 +44,7 @@ pub const GENERAL: [GeneralSwitch; 10] = [
     GeneralSwitch { key: "offer_new_link", missing: true, words: "Offer a new link when a download’s link has expired", hint: "Asks you to click the file again on its page, to get a link that works." }
     GeneralSwitch { key: "server_dates", missing: false, words: "Keep the file’s date from the server", hint: "A saved file gets the date the website gives it, not today’s." }
     GeneralSwitch { key: "check_updates", missing: false, words: "Check for updates weekly" }
+    GeneralSwitch { key: "start_queue_on_launch", missing: false, words: "Start the Main queue when EDM opens", hint: "Downloads waiting in the Main queue start without a click." }
 ]
 const WATCH_CLIPBOARD: u64 = 3u64
 const START_COPIED: u64 = 4u64
@@ -229,7 +230,7 @@ pub fn Limits.lines(l: Limits) -> str {
 pub fn State.sheet_saved(mut s: State, which: Sheet, why: str) {
     if which is .Options {
         s.places.says = why.clone()
-        if !why.is_empty() { s.options_page = 2u64 } else if s.places.leaving { s.drop_sheet(which) } else { s.settings_loaded = false }
+        if !why.is_empty() { if s.options_page != 3u64 { s.options_page = 2u64 } } else if s.places.leaving { s.drop_sheet(which) } else { s.settings_loaded = false }
         return
     }
     if why.is_empty() { s.drop_sheet(which); return }
@@ -829,6 +830,19 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
         if s.options_page == 3u64 {
             v.col("downloads", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
                 v.text("downloads-head", "Downloads", head)
+                for ix in 0..s.places.counts.len() {
+                    if ix < 2 {
+                        place_box(mut v, "count-$ix", ["Connections per file", "Files at once"][ix], s.places.counts[ix], true, p, COUNT_BOXES + ix, slim)
+                        v.text("count-$ix-hint", ["The most parts of a file EDM fetches at once. It opens more only while they make it faster; some sites limit it.", "How many files download at the same time."][ix], small)
+                    }
+                }
+                across(mut v, "launch-line", p)
+                general_switch(mut v, 10u64, s, p)
+            }
+            v.col("limits", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 8.0 } }) { mut v =>
+                v.text("limits-head", "Queues with their own limit", head)
+                v.text("limits-note", "Files at once in each queue; empty for no limit of its own.", small)
+                for ix in 0..s.places.limits.len() { place_box(mut v, "limit-$ix", s.places.limits[ix].0, s.places.limits[ix].1, true, p, LIMIT_BOXES + ix, slim) }
             }
         }
         if s.options_page == 4u64 {
