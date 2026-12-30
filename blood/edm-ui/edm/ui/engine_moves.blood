@@ -1,0 +1,195 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Move/Rename (`crates/edm-desktop-base/src/view/row_edits.rs`, `rename` and `move_to` in
+//! `crates/edm-core/src/queue/queues.rs`, `relocate` and `place_unfinished` in `queue/actions.rs`).
+//! Never over another file, and an original goes only once its copy is whole and on the disk.
+
+namespace edm.ui
+
+/// The name for the `n`th (from 1) of several files: `{n}` is the number, `{name}` the old name
+/// without its ending, and the ending is kept. An empty pattern keeps the old name.
+pub fn pattern_name(pattern: str, n: u64, old: str) -> str {
+    let wanted = edm.core.space.trim(pattern)
+    if wanted.is_empty() { return old.clone() }
+    let cut: Option<u64> = .None
+    let low = old.lower()
+    for double in [".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst"] { if low.ends_with(double) { cut = .Some(old.len() - double.len()) } }
+    if cut is .None {
+        let dot: Option<u64> = try old.rfind(".")
+        if dot is .Some(at) { if at > 0 && old.len() - at <= 8 && !old[at..].contains(" ") { cut = .Some(at) } }
+    }
+    let end = cut ?? old.len()
+    "${wanted.replace("{n}", "$n").replace("{name}", old[0..end].clone())}${old[end..]}"
+}
+
+/// A folder as typed, or why it is none: a full path, for another one is wherever EDM was started.
+priv fn folder_in(typed: str) -> Result<str, str> {
+    let dir = edm.core.space.trim(typed)
+    while dir.len() > 1 && dir.ends_with("/") { dir = dir[0..dir.len() - 1].clone() }
+    if !dir.starts_with("/") || "$dir/".contains("/../") { .Err("the folder must be a full path, not \"$dir\"") } else { .Ok(dir) }
+}
+
+/// The folder a row's file is in, or was to land in.
+priv fn landing(row: std.json.Value) -> str {
+    let path = row_word(row, "path")
+    if !path.is_empty() { return (std.path.parent(path) ?? "/") }
+    let chosen = row_word(row, "save_dir")
+    if chosen.is_empty() { row_word(row, "began_in") } else { chosen }
+}
+
+/// The question Move/Rename asks.
+pub fn move_asked(chosen: Vec<std.json.Value>) -> str {
+    let one = chosen.len() == 1u64
+    let says = if one { Vec.new<str>() } else { ["Moves ${chosen.len()} finished files."].to_vec() }
+    let name = if one { "name\tNew name\t\t${plain(row_word(chosen[0], "filename"))}" } else { "pattern\tName pattern\tEmpty keeps the names. {n} counts from 1, {name} is the old name\t" }
+    "${question("Move/Rename", says, "Cancel", "Move")}\nfield\t$name\nfield\tfolder\tFolder\t\t${plain(landing(chosen[0]))}${asked_of(chosen)}"
+}
+
+/// Has the disk keep the file at `path` before its original goes.
+priv fn flushed(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?
+    defer std.sys.Fs.close_quiet(move fd)
+    std.sys.Fs.sync(fd, std.os.SyncMode.Stable)?
+}
+
+/// Moves the file `from` into `dir` as `name`, or as the first `name (1)` free; where it is now.
+// shortcut: a move to another disk keeps the window waiting while it copies, as the Rust door does; give it a worker if that is felt.
+priv fn carried(from: str, dir: str, name: str) -> Result<str, str> needs { std.sys.Fs, std.sys.Process, std.sys.Clock } {
+    if !is_file(from) { return .Err("the file is not there any more") }
+    let to = placed_at(from, dir, name) catch { std.sys.IoError { kind, path } => return .Err("${named(from)} could not be moved: ${disk(std.sys.IoError { kind, path })}"), Gone { why } => return .Err(why) }
+    // Still there: another disk, and this is a copy.
+    if is_file(from) {
+        let _ = marked(to)
+        let safe: Option<()> = try flushed(to)
+        if safe is .None { return .Err("${named(from)} was copied to $to, but not taken away: the disk did not confirm the copy") }
+        let _: Option<()> = try std.sys.Fs.remove(from)
+    }
+    .Ok(to)
+}
+
+/// Moves a finished file into `dir` under its own name.
+pub fn moved_to(from: str, dir: str) -> Result<str, str> needs { std.sys.Fs, std.sys.Process, std.sys.Clock } {
+    if (std.path.parent(from) ?? "/") == dir { .Ok(from.clone()) } else { carried(from, dir, named(from)) }
+}
+
+/// Gives a finished file another name where it lies.
+pub fn renamed(from: str, wanted: str) -> Result<str, str> needs { std.sys.Fs, std.sys.Process, std.sys.Clock } {
+    let name = edm.core.saved_name.sanitize(wanted)
+    if name.is_empty() { return .Err("that is not a name a file can have") }
+    let (dir, old) = ((std.path.parent(from) ?? "/"), named(from))
+    // Under that name already, or the free one beside it: "name (1)" would become "name (2)".
+    for n in 0..10000u64 { if edm.core.saved_name.candidate(name, n) == old { return .Ok(from.clone()) } }
+    let to = std.path.join(dir, name)
+    if old.lower() == name.lower() && (std.sys.Fs.exists(to) ?? false) {
+        // Taken by the file itself, on a disk that ignores case, unless one is spelt just so.
+        let other = false
+        let there = std.sys.Fs.list(dir) catch { _ => return .Err("the folder could not be read") }
+        for e in there { if e.name == name { other = true } }
+        if !other {
+            // By way of a name of its own: such a disk may ignore a rename to the same name.
+            let between = std.path.join(dir, ".edm-rename-${std.sys.Process.pid()}")
+            if std.sys.Fs.exists(between) ?? true { return .Err("${old} could not be renamed") }
+            let away: Option<()> = try std.sys.Fs.rename(from, between)
+            if away is .None { return .Err("${old} could not be renamed") }
+            let done: Option<()> = try std.sys.Fs.rename(between, to)
+            if done is .Some(_) { return .Ok(to) }
+            let _: Option<()> = try std.sys.Fs.rename(between, from)
+            return .Err("${old} could not be renamed")
+        }
+    }
+    carried(from, dir, name)
+}
+
+/// Brings the unfinished parts in `from` to `to`; whether `from` is still there, to be deleted
+/// once the row says where they went.
+priv fn parts_carried(from: str, to: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    if from == to || !std.sys.Fs.exists(from)? { return false }
+    if std.sys.Fs.exists(to)? { fail std.sys.IoError { kind: .Exists, path: to.clone() } }
+    std.sys.Fs.make_dir_all(std.path.parent(to) ?? "/")?
+    let near: Option<()> = try std.sys.Fs.rename(from, to)
+    if near is .Some(_) { return false }
+    try {
+        std.sys.Fs.make_dir_all(to)?
+        for e in std.sys.Fs.list(from)? {
+            // EDM's parts are plain files in one folder.
+            if e.kind != std.sys.FileKind.File { fail std.sys.IoError { kind: .Exists, path: e.name.clone() } }
+            let copy = std.path.join(to, e.name)
+            let _ = std.sys.Fs.copy_file_with(std.path.join(from, e.name), copy, std.sys.CopyOptions {})?
+            flushed(copy)?
+        }
+    } catch { e => { let _: Option<()> = try std.sys.Fs.remove_tree(to); fail e } }
+    true
+}
+
+/// `row`, that failed or is stopped, with the name and folder it is to have from now on, going on
+/// where something had stopped it; and the parts to delete then, if they were copied.
+priv fn placed_anew(row: std.json.Value, name: str, typed: str, settings: str, home: str) -> Result<(std.json.Value, str), str> needs { std.sys.Fs } {
+    let text = row.encode()
+    let left = ""
+    let bad = "EDM could not do this."
+    let asked = edm.core.space.trim(name)
+    if !asked.is_empty() {
+        if edm.core.saved_name.sanitize(asked).is_empty() { return .Err("that is not a name a file can have") }
+        if asked != row_word(row, "filename") { text = with_member(text, "save_name", .Str(asked)) ?? return .Err(bad) }
+    }
+    if !edm.core.space.trim(typed).is_empty() {
+        let dir = match folder_in(typed) { .Ok(d) => d, .Err(why) => return .Err(why) }
+        if dir != landing(row) {
+            std.sys.Fs.make_dir_all(dir) catch { e => return .Err("$dir could not be made: ${disk(e)}") }
+            let to = "$dir/.dm-unfinished/${row_id(row) ?? return .Err(bad)}"
+            let from = parts_of(row, settings, home) ?? return .Err(bad)
+            let copied = parts_carried(from, to) catch { e => return .Err("the unfinished parts could not be moved to $dir: ${disk(e)}") }
+            if copied { left = from }
+            for (key, value) in [("parts_dir", to), ("save_dir", dir.clone()), ("began_in", dir)] { text = with_member(text, key, .Str(value.clone())) ?? return .Err(bad) }
+        }
+    }
+    let now = std.json.Value.parse(text) ?? return .Err(bad)
+    let what = if row_state(row) == "failed" { 3u32 } else if row_word(row, "stalled").is_empty() { 0u32 } else { 2u32 }
+    .Ok((if what == 0 { now } else { acted(now, what) ?? return .Err(bad) }, left))
+}
+
+/// Move/Rename: the question, or each row moved and then named; what to say of it.
+priv fn move_ran(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>, text: str) -> str needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, std.sys.Clock } {
+    if given(text, "go") != Option.Some("1") { return "ask\n${move_asked(chosen)}" }
+    // The answer names the rows it was asked about: of several, one may have gone since.
+    let several = (given(text, "rows") ?? "").contains(" ")
+    let (name, pattern, typed) = (edm.core.space.trim(given(text, "name") ?? ""), given(text, "pattern") ?? "", given(text, "folder") ?? "")
+    let said = ""
+    for i in 0..chosen.len() {
+        let row = chosen[i].clone()
+        if row_state(row) != "completed" {
+            let busy = kept.with { mut k => k.runs.contains(row_id(row) ?? 0) }
+            if busy { said = "stop the download before giving it another folder"; continue }
+            match placed_anew(row, if several { "" } else { name }, typed, kept.with { mut k => k.settings.clone() }, home) {
+                .Err(why) => said = why
+                .Ok((now, left)) => {
+                    let saved = put_row(home, kept, now)
+                    if saved && !left.is_empty() { let _: Option<()> = try std.sys.Fs.remove_tree(left) }
+                }
+            }
+            continue
+        }
+        let path = row_word(row, "path")
+        if !edm.core.space.trim(typed).is_empty() {
+            match folder_in(typed) {
+                .Err(why) => { said = why; continue }
+                .Ok(dir) => match moved_to(path, dir) { .Ok(to) => { path = to.clone() }, .Err(why) => { said = why; continue } }
+            }
+        }
+        if !several || !edm.core.space.trim(pattern).is_empty() {
+            let asked = if several { pattern_name(pattern, i + 1, row_word(row, "filename")) } else { name }
+            match renamed(path, asked) {
+                .Err(why) => said = why
+                .Ok(to) => { path = to.clone(); if !several && named(to) != asked { said = "$asked is taken in that folder, so it is called ${named(to)}." } }
+            }
+        }
+        if path == row_word(row, "path") { continue }
+        let now = with_member(row.encode(), "path", .Str(path.clone())) ?? continue
+        now = with_member(now, "filename", .Str(named(path))) ?? continue
+        let _ = put_row(home, kept, std.json.Value.parse(now) ?? continue)
+    }
+    "done\t${plain(said)}"
+}

@@ -44,10 +44,16 @@ pub fn moved(row: std.json.Value, at: edm.core.progress.Progress) -> std.json.Va
     changed(row, "progress", std.json.Value.parse("{\"downloaded\":${at.downloaded},\"total\":$total,\"speed\":${at.speed},\"eta\":$eta}")?)?
 }
 
+/// The name its file gets: the one a person gave, before `otherwise`.
+priv fn name_for(row: std.json.Value, otherwise: str) -> str {
+    let own = edm.core.saved_name.sanitize(edm.core.space.trim(row_word(row, "save_name")))
+    if own.is_empty() { otherwise } else { own }
+}
+
 /// `row` with what the server said of its file.
 priv fn known(row: std.json.Value, head: edm.net.whole.Head) -> std.json.Value fails { std.json.Bad } {
     let kind = match edm.core.category.classify(head.name, .None) { .Videos => "videos", .Audio => "audio", .Documents => "documents", .Apps => "apps", .Archives => "archives", .Pictures => "pictures", .Other => "other" }
-    let text = with_member(with_member(row.encode(), "filename", .Str(head.name.clone()))?, "category", .Str(kind))?
+    let text = with_member(with_member(row.encode(), "filename", .Str(name_for(row, head.name)))?, "category", .Str(kind))?
     std.json.Value.parse(with_member(text, "validator", if head.version.is_empty() { .Null } else { .Str(head.version.clone()) })?)?
 }
 
@@ -195,14 +201,20 @@ priv fn sha256_of(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError
 priv fn change(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, id: u64, to: |std.json.Value| -> Result<std.json.Value, std.json.Bad>) -> bool needs { std.sys.Fs, std.sys.Stdio } {
     turn.acquire(1u64)
     defer turn.release(1u64)
-    let all = kept.with { mut k => k.rows.clone() }
-    let at = place_of(all, id) ?? return false
-    all[at] = match to(all[at]) { .Ok(now) => now, .Err(_) => return false }
-    if !keep_rows(home, kept, all) {
-        std.sys.Stdio.eprintln("the list of downloads could not be saved")
-        kept.with { mut k => k.rows = all.clone(); k.said_at = .None }
-    }
+    let now = match to(row_of(kept, id) ?? return false) { .Ok(now) => now, .Err(_) => return false }
+    let _ = put_row(home, kept, now)
     true
+}
+
+/// Puts `row` in the place of the one with its number, by who holds the turn; whether it was saved.
+priv fn put_row(home: str, kept: std.sync.Mutex<Kept>, row: std.json.Value) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    let all = kept.with { mut k => k.rows.clone() }
+    let at = place_of(all, row_id(row) ?? return false) ?? return false
+    all[at] = row.clone()
+    if keep_rows(home, kept, all) { return true }
+    std.sys.Stdio.eprintln("the list of downloads could not be saved")
+    kept.with { mut k => k.rows = all.clone(); k.said_at = .None }
+    false
 }
 
 /// Takes the row whose turn it is, where one more may run, and says it runs.
@@ -237,10 +249,15 @@ priv fn claimed(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore)
 
 /// The folder and name a whole file goes under.
 priv fn place_for(row: std.json.Value, settings: str, home: str) -> (str, str) {
-    let name = row_name(row)
+    let name = name_for(row, row_name(row))
     let to = placed(row, settings).1
     if to.is_empty() { return (root_of(settings, home), name) }
     (to[0..to.len() - named(to).len()].clone(), name)
+}
+
+/// Marks the file at `path` as one from the internet; whether that was done.
+priv fn marked(path: str) -> bool needs { std.sys.Process, std.sys.Clock } {
+    mac("/usr/bin/xattr", ["-w", "com.apple.quarantine", edm.core.motw.quarantine_text(std.time.wall_ns().to_u64() / 1000000000u64), path.clone()].to_vec()) is .Some(_)
 }
 
 /// One run of row `id`, from its first byte to its file under its name.
@@ -264,7 +281,7 @@ priv fn ran(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, end
     let (dir, name) = place_for(row_of(kept, id) ?? fail Halted {}, settings, home)
     let path = placed_at(part, dir, name) catch { std.sys.IoError { kind, path } => fail Gone { why: disk(std.sys.IoError { kind, path }) }, Gone { why } => fail Gone { why } }
     // From the internet, as a browser's download says; before the row does, so that it is never opened unmarked.
-    if mac("/usr/bin/xattr", ["-w", "com.apple.quarantine", edm.core.motw.quarantine_text(std.time.wall_ns().to_u64() / 1000000000u64), path.clone()].to_vec()) is .None { std.sys.Stdio.eprintln("a finished file could not be marked as downloaded") }
+    if !marked(path) { std.sys.Stdio.eprintln("a finished file could not be marked as downloaded") }
     (path, bytes, sum is .Some(_))
 }
 

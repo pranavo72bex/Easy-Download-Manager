@@ -245,7 +245,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 - [ ] **5.7 The internet. Ask first.** Blood's TLS has not been checked for safety by anyone outside. Say
   this and wait for a yes before any `https://` link is downloaded. Passwords, cookies and proxies need a yes of their own.
 
-- [ ] **5.8 Move/Rename** (row menu). Rust to read: `rename` and `move_to` in `queue/queues.rs`, `relocate` and
+- [x] **5.8 Move/Rename** (row menu). Rust to read: `rename` and `move_to` in `queue/queues.rs`, `relocate` and
   `place_unfinished` in `queue/actions.rs`, `MoveRename` in `edm-desktop-base/src/view/row_edits.rs`. It needs the
   free name that 5.2 claims for a finished file. Never over another file.
 

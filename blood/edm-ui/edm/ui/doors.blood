@@ -90,16 +90,19 @@ priv fn keep_rows(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json.Va
 }
 
 /// Deletes the unfinished parts of `rows`.
-priv fn drop_parts(home: str, settings: str, rows: Vec<std.json.Value>) needs { std.sys.Fs, std.sys.Stdio } {
+priv fn drop_parts(home: str, settings: str, rows: Vec<std.json.Value>) needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } {
     for row in rows {
         let parts = parts_of(row, settings, home) ?? continue
         let gone: Option<()> = try std.sys.Fs.remove_tree(parts)
         if gone is .None { std.sys.Stdio.eprintln("the staged parts in $parts could not be removed") }
+        // The hidden folder in a chosen folder goes with its last parts: rmdir takes only an empty one.
+        let around = std.path.parent(parts) ?? continue
+        if around.ends_with("/.dm-unfinished") { let _ = mac("/bin/rmdir", [around].to_vec()) }
     }
 }
 
 /// Takes the rows `chosen` off the list, and their unfinished parts with them; finished files stay.
-priv fn removed(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+priv fn removed(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>) -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } {
     if !(kept.with { mut k => k.listed }) { return false }
     let ids = Vec.new<u64>()
     for row in chosen { ids.push(row_id(row) ?? return false) }
@@ -360,7 +363,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
                 return 0
             }
         }
-        let went = if command == "file.remove" || command == "file.delete_file" { remove_ran(home, kept, chosen, command, order) } else if mac_ran(kept, chosen, command, order) is .Some(said) { said } else {
+        let went = if command == "file.move_rename" { move_ran(home, kept, chosen, order) } else if command == "file.remove" || command == "file.delete_file" { remove_ran(home, kept, chosen, command, order) } else if mac_ran(kept, chosen, command, order) is .Some(said) { said } else {
             match (ordered(command, chosen, all, order) ?? return 1) ?? return 1 {
                 .Done { rows, words } => {
                     if !keep_changed(home, kept, rows) { return 1 }
