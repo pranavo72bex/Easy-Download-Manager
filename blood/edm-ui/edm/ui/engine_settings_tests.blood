@@ -261,3 +261,18 @@ test "the watched folder is read back and kept, empty turning it off" {
     q.type_in(edm.ui.WATCH_BOX, "")
     assert sent(saved, q)?.contains("\"watch_folder\":\"\"")
 }
+
+test "the command run when a download finishes is kept" {
+    let text = "{\"later\":1}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.count_lines(text, Vec.new<std.json.Value>()))
+    assert q.command == ""
+    q.type_in(edm.ui.COMPLETE_BOX, "scan --quick")
+    let saved = sent(text, q)?
+    assert saved.contains("\"on_complete\":\"scan --quick\"")
+    let again = edm.ui.Places {}
+    again.hear(edm.ui.count_lines(saved, Vec.new<std.json.Value>()))
+    assert again.command == "scan --quick"
+    again.type_in(edm.ui.COMPLETE_BOX, "")
+    assert sent(saved, again)?.contains("\"on_complete\":\"\"")
+}

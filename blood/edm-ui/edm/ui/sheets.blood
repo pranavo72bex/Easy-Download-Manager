@@ -864,6 +864,9 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.text("watch-head", "Watching a folder", head)
                 place_box(mut v, "watch-box", "Watch folder", s.places.watcher, true, p, WATCH_BOX, slim)
                 v.text("watch-hint", "Watch a folder: links (.url, .webloc or a text file of links) and .torrent files saved there are added, then moved to its “done” folder. Leave it empty to turn this off.", small)
+                across(mut v, "complete-line", p)
+                place_box(mut v, "complete-box", "Command", s.places.command, true, p, COMPLETE_BOX, slim)
+                v.text("complete-hint", "When a download finishes, run this command (a virus checker or a script). The file’s path is added at the end:", small)
             }
             v.col("limits", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 8.0 } }) { mut v =>
                 v.text("limits-head", "Queues with their own limit", head)
