@@ -547,12 +547,11 @@ A property test makes up hundreds of inputs and looks for one that breaks the ru
 package `verify` does it; `blood guide testing` explains it. It tries many inputs, not all, so it
 does **not** replace a Kani proof: keep both.
 
-- [ ] **34. Eight rules have no property test.** One a commit. For
+- [ ] **34. Seven rules have no property test.** One a commit. For
   `<folder>/<name>.blood` make `<folder>/<name>_prop_tests.blood`:
 
   | Folder in `blood/edm-core` | Names |
   | --- | --- |
-  | `net` | `protocol` |
   | `files` | `wire`, `settings`, `router`, `reading`, `queue_item`, `session`, `rpc` |
 
   1. Copy `blood/edm-core/net/webdav_prop_tests.blood`. Change the namespace to
