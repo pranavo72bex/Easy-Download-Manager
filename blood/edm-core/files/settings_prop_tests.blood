@@ -1,0 +1,33 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.settings_prop_tests
+
+/// The promise of the Rust's `verify_check`, over every case there is.
+test "a setting is taken only when it is its own kind and fits" {
+    let tags = [edm.core.settings.Tag.Bool, .String, .Secret, .Int, .Select]
+    let all = [edm.core.settings.Given.Bool, .Text, .Int, .Nothing, .Other]
+    for want in tags {
+        for given in all {
+            for fits in [true, false] {
+                let own = (want == .Bool && given == .Bool) || (want == .Int && given == .Int) || ((want == .String || want == .Secret || want == .Select) && given == .Text)
+                match edm.core.settings.check(want, given, fits) {
+                    .Ok(tag) => { assert tag == want && fits && own }
+                    .Err(.Missing) => { assert given == .Nothing }
+                    .Err(.Range) => { assert !fits && own }
+                    .Err(.Kind) => { assert given != .Nothing && !own }
+                }
+            }
+        }
+    }
+}
+
+/// The promise of the Rust's `verify_redact_for_log`.
+test "a secret and a text are never shown in a log" {
+    for tag in [edm.core.settings.Tag.Bool, .String, .Secret, .Int, .Select] {
+        let hidden = tag == .Secret || tag == .String
+        assert (edm.core.settings.redact_for_log(tag) == .Hidden) == hidden
+    }
+}
