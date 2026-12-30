@@ -134,7 +134,7 @@ pub layer Lib.Made: Lib {
 (cd blood/edm-ui && blood build edm.ui.main -o /tmp/edm-ui) && EDM_HOME="$(mktemp -d)" /tmp/edm-ui
 ```
 
-- [ ] **1.2 Doors that remember.** A layer keeps things in a `Mutex`. This pattern was tried:
+- [x] **1.2 Doors that remember.** A layer keeps things in a `Mutex`. This pattern was tried:
 
 ```blood
 pub service Memory { fn set(speed: u64); fn speed() -> u64; }

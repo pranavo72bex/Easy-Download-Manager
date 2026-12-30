@@ -1505,7 +1505,13 @@ pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, std.sys.Host, Lib.Made } {
+    let home = ""
+    provide { std.sys.Host } {
+        home = std.sys.Env.var_non_empty("EDM_HOME") ?? ""
+        // The person's own folder is not touched before the roadmap's stage 7.
+        if home.is_empty() { std.sys.Stdio.eprintln("Set EDM_HOME to a new empty folder"); return 2u8 }
+    }
+    provide { ui.WindowHost, std.sys.Host, Lib.Live(move home) } {
         let opened = Lib.open()
         if opened != 0 { return opened.to_u8() }
         let s = State { apart: true }
