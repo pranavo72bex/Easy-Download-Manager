@@ -14,7 +14,281 @@ CONSTRAINTS & GROUND RULES
    - Model network I/O, disk flushes, retries/backoffs, and progress events as algebraic effects.
    - Manage per-chunk file handles and active socket states with linear/affine types to prevent leaked handles or lost resume checkpoints.
 
+## START HERE: the roadmap, without Rust
+
+Decided by the maintainer on 2026-12-30: **no Rust is installed and none is needed.** We read the
+Rust, write the same thing in Blood, and compare with the released app, `/Applications/EDM.app`.
+Where the rest of this file says otherwise (`cargo`, `blood-parity.sh`, the bridge), this part wins.
+
+**The idea in one picture**
+
+```text
+today:   Blood window -> Lib -> Rust library (cannot be built here)
+stage 1: Blood window -> Lib -> made-up answers in Blood      the window opens
+stage 2 on:                     real answers, one door at a time
+```
+
+`Lib` in `blood/edm-ui/edm/ui/main.blood` lists 22 functions, the **doors**. All the window knows
+comes through them. Tried on 2026-12-30: with made-up doors the window builds, opens on a Mac and
+passes its 62 tests, all without Rust.
+
+### How to do one step
+
+1. Take the **first box below that is not ticked**. Do only that one.
+2. Open every file the step names. Read it before you write.
+3. Write the Blood code, then its tests. Copy the inputs of the Rust tests.
+4. Run the checks below. All must pass.
+5. Tick the box (`[x]`), add one line at the end of `docs/current.md`, commit. Never push.
+6. Three failed tries: write under the box what went wrong, leave it open, stop and tell the person.
+
+### The checks
+
+One after the other, from the repository's root:
+
+```sh
+export PATH="$HOME/.blood/bin:$PATH"
+(cd blood/edm-core && blood check && blood lint && blood test -k edm.core | tail -n 1)
+(cd blood/edm-ui && blood check && blood lint && blood test -k edm.ui | tail -n 1)
+```
+
+Good is `ok: check`, and `failed=0` **and** `refused=0`. `lint` prints one old advice
+(`large_copy_struct`); no other may appear. Until step 1.1 is done, the window's tests are refused
+because the Rust library is missing: only then, run the first line alone.
+
+### Rules
+
+1. Never edit or delete a file in `crates/`. It is what we copy from.
+2. Never change an old test to make it pass. The Rust source is right; the Blood is wrong.
+3. Never use the person's real downloads or settings. Always start the window like this:
+   `EDM_HOME="$(mktemp -d)" /tmp/edm-ui`
+4. Ask the person before you open `/Applications/EDM.app`: its first start may join it to their
+   browsers and start it at sign-in. Use a new `EDM_HOME` for it too. Never point both apps at one folder at once.
+5. Never print or log a password, a cookie or a whole link.
+6. A door that is not written yet gives its "nothing" answer. It never pretends that something worked.
+7. A step that says **ask** needs the person's answer first.
+
+### Words used here
+
+| Word | Means |
+| --- | --- |
+| door | one function of `Lib`, such as `rows` |
+| DOORS | `blood/edm-ui/edm/ui/doors.blood`, made in step 1.1: all 22 doors, each only a line or two |
+| ENGINE | files `blood/edm-ui/edm/ui/engine_<name>.blood`: the work behind the doors |
+| OLD DOOR | the Rust door, `edm_window_<name>` in `crates/edm-window-abi/src/`. The `///` lines above it say exactly what text goes in and out |
+| home | EDM's own folder: `settings.json`, the list of downloads |
+
+How a door hands over text: it writes the bytes into `out` **if they fit**, and always returns how
+many bytes it needs. `put` in step 1.1 does this. Fields are parted by a tab, rows by a new line, so
+a tab or new line inside a name must first become a space.
+
+### Stage 1. The window opens without Rust
+
+- [ ] **1.1 Made-up doors** *(tried)*.
+  1. In `main.blood`, change `extern service Lib {` to `pub service Lib {`, and delete the
+     ` = "edm_window_..."` at the end of each of the 22 lines in it.
+  2. In `main.blood`, change `provide { ui.WindowHost, Lib } {` to
+     `provide { ui.WindowHost, std.sys.Host, Lib.Made } {`.
+  3. In `blood/edm-ui/package.blood`, delete the line that starts with `macos: Link`.
+  4. Make DOORS. The four licence lines of `main.blood` first, then:
+
+```blood
+namespace edm.ui
+
+/// Writes `text` where it fits; the bytes it needs either way.
+priv fn put(mut out: [u8], text: str) -> i64 {
+    let bytes = std.bytes.of_str(text)
+    if bytes.len() <= out.len() { for i in 0..bytes.len() { out[i] = bytes[i] } }
+    bytes.len().to_i64()
+}
+
+/// Doors with made-up answers. 1 from a door that acts means "refused".
+pub layer Lib.Made: Lib {
+    fn open() -> i32 { 0 }
+    fn close() { }
+    fn rows(mut out: [u8]) -> i64 { put(mut out, "1\t3\tfirst.zip\t2 MB\tComplete\t\t1000\t4\t\tMain queue\t\t0\n") }
+    fn status(mut out: [u8]) -> i64 { put(mut out, "Nothing downloading\t5 GB\t32\tsystem\t1\t208\t0\t0\t0\topen\t\t0\t1\ten") }
+    fn places(mut out: [u8]) -> i64 { 0 }
+    fn frame_read(mut out: [f32]) -> i32 { 0 }
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32) { }
+    fn clipboard_link(mut out: [u8]) -> i64 { 0 }
+    fn queue_run(name: [u8], start: u32) -> i32 { 1 }
+    fn add(text: [u8]) -> i32 { 1 }
+    fn act(id: u64, what: u32) -> i32 { 1 }
+    fn run(what: u32, value: u32) -> i32 { 1 }
+    fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 { 0 }
+    fn keep_properties(id: u64, text: [u8]) -> i32 { 1 }
+    fn settings_read(mut out: [u8]) -> i64 { 0 }
+    fn settings_write(text: [u8]) -> i32 { 1 }
+    fn hours_read(mut out: [u8]) -> i64 { 0 }
+    fn hours_write(text: [u8], mut out: [u8]) -> i64 { put(mut out, "EDM could not save this.") }
+    fn row_menu(ids: [u8], mut out: [u8]) -> i64 { 0 }
+    fn row_run(id: u64, text: [u8]) -> i32 { 1 }
+    fn row_answer(mut out: [u8]) -> i64 { 0 }
+    fn words(mut out: [u8]) -> i64 { 0 }
+}
+```
+
+  - Done when: the checks pass with `refused=0`, and this opens a window that shows `first.zip`:
+
+```sh
+(cd blood/edm-ui && blood build edm.ui.main -o /tmp/edm-ui) && EDM_HOME="$(mktemp -d)" /tmp/edm-ui
+```
+
+- [ ] **1.2 Doors that remember.** A layer keeps things in a `Mutex`. This pattern was tried:
+
+```blood
+pub service Memory { fn set(speed: u64); fn speed() -> u64; }
+
+pub struct Kept { speed: u64 = 0u64 }
+
+pub layer Memory.Live(move home: str): Memory needs { std.sys.Fs } {
+    let kept: std.sync.Mutex<Kept> = std.sync.Mutex.new(Kept {})
+    fn set(speed: u64) { kept.with { mut k => k.speed = speed } }
+    fn speed() -> u64 { kept.with { mut k => k.speed } }
+}
+```
+
+  Rename `Lib.Made` to `Lib.Live(move home: str)`, with `needs { std.sys.Fs }` and one
+  `Kept` like the one above. In `main`, read `EDM_HOME` with `std.sys.Env.var` and give it to the layer.
+  With no `EDM_HOME`, print "Set EDM_HOME to a new empty folder" and return 2: this keeps the
+  person's own files safe until stage 7. Keep the made-up row for now.
+  - Done when: a test in `doors_tests.blood` writes something through one door and another door gives it
+    back, with `provide { std.sys.MemFs, edm.ui.Lib.Live("/home") }`.
+
+### Stage 2. Settings that are kept
+
+- [ ] **2.1 Read and change `settings.json`.** ENGINE `engine_settings.blood`. Rust to read:
+  `crates/edm-shell/src/settings/file.rs`, `lenient.rs`, and the names in `settings/pages.rs`.
+  This function was tried; it keeps every key it does not know:
+
+```blood
+pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { std.json.Bad } {
+    let old = std.json.Value.parse(text)?
+    let made = std.json.object()
+    let found = false
+    match old {
+        .Object { keys, values } => {
+            for i in 0..keys.len() {
+                if keys[i] == name { made.push(name, value.clone()); found = true } else { made.push(keys[i], values[i].clone()) }
+            }
+        }
+        _ => {}
+    }
+    if !found { made.push(name, value) }
+    made.finish().encode()
+}
+```
+
+  Save with `std.sys.Fs.write_atomic(path, bytes)`, never `write`: a crash must not leave half a file.
+  Before the first save, look in `file.rs` at what it does with a file it cannot read: it is put
+  aside, never written over. Do the same.
+  - Done when tests show: no file gives the defaults; an unknown key stays; a broken file is kept aside.
+- [ ] **2.2 `settings_read` and `settings_write`.** Copy the names and the order of the lines from the
+  OLD DOORs. - Done when: the theme changed in Options is still so after closing and opening.
+- [ ] **2.3 `status`**: theme, side panel, its width, connections, speed limit, sorting, language, from the
+  settings. The first word stays "Nothing downloading".
+- [ ] **2.4 `run`**: only the numbers that change a setting. The others return 1.
+- [ ] **2.5 `hours_read` and `hours_write`.** OLD DOOR: `hours.rs`. Blood already has
+  `edm.core.schedule`.
+- [ ] **2.6 `frame_read` and `frame_stands`.** OLD DOOR: `frame.rs`; the file is `window.json`.
+- [ ] **2.7 `words`.** OLD DOOR: `words.rs`. The catalogs are in `assets/i18n/`. Look first at how
+  Blood puts a file inside a program (`blood guide std`, `blood guide language`); if you find no way, write that here and **ask**.
+  - Done when: German chosen in Options changes the window at once.
+
+### Stage 3. The list of downloads, read only
+
+- [ ] **3.1 Read the list.** ENGINE `engine_list.blood`. Rust to read: `Entry` in
+  `crates/edm-core/src/queue.rs`, `restore` in `queue/persist.rs`, and the comment at the top of
+  `queue/journal.rs`. Two files: the list, and the journal of changes since. Write **nothing** yet.
+  - Done when: tests read a list with one row of each state, a journal with a change and a removal, and a
+    journal whose last line is cut in half.
+- [ ] **3.2 `rows`** from that list. Remove the made-up row. OLD DOOR: `edm_window_rows`; its words
+  come from `crates/edm-desktop-base/src/view/`. One commit for each: name, size, status, time, kind.
+- [ ] **3.3 `places`**: own categories, then own queues.
+- [ ] **3.4 `properties`.** OLD DOOR: `properties.rs`.
+- [ ] **3.5 `row_menu`.** OLD DOOR: `rowmenu.rs`.
+
+### Stage 4. Changing the list, still without downloading
+
+- [ ] **4.1 Save the list.** Same two files, same form as Rust. A key you do not know must stay.
+  - Done when: what 3.1 reads, saved and read again, is the same, for every sample of 3.1.
+- [ ] **4.2 `add`**: a link becomes a waiting row. Ids never come back: see `next_id` in `persist.rs`.
+  Refuse what `edm.core.queue` says is no link. Two links make two rows.
+- [ ] **4.3 `act`**, one number a commit: 1 pause, 5 remove, 2 resume, 3 retry, 4 start now. Ask
+  `edm.core.state` whether the change is allowed; do not write that rule again.
+- [ ] **4.4 `keep_properties`**, **`queue_run`**, **`row_run`** and **`row_answer`**, one a commit. Deleting a
+  file: read `queue/forget.rs` first, and delete only a file that this row wrote.
+- [ ] **4.5 The Mac's own things**: `act` 6 and 8 (open the file, show it in Finder) with `/usr/bin/open` through
+  `std.sys.Process`, the path as an argument of its own, never through a shell. Then
+  `clipboard_link` with `/usr/bin/pbpaste`: only a text that starts with a link leaves the door.
+
+### Stage 5. Downloading
+
+- [ ] **5.1 The package and one range** *(tried)*. Do 42.1 below: its files are written out there in full.
+  Skip its "Waits for". Test with `http.Client.Stub` only.
+- [ ] **5.2 One whole file from this computer.** ENGINE `engine_run.blood`. Serve a folder with
+  `python3 -m http.server --bind 127.0.0.1`. Write to an unfinished file; give it its name only at the end.
+  - Done when: `shasum -a 256` of the original and of the download are the same.
+- [ ] **5.3 In the background.** The download runs in a task and never holds the `Mutex` while it waits for
+  the network; the window reads how far it is through the doors. Read `blood guide concurrency`.
+  - Done when: the window still answers clicks during a download, and closing it ends the program.
+- [ ] **5.4 Pause, resume, and resume after a crash.** Do 43.2, 43.3, 43.5 and 43.6 below, one a commit. Leave out
+  what they say about Rust tests to run, `EDM_BLOOD_NET` and handing over to Rust.
+  - Done when: the program killed with `kill -9` in the middle goes on afterwards, and the checksum is right.
+- [ ] **5.5 Many connections.** Do 43.7, 43.8 and 43.11 below, the same way. A server without ranges gets one connection.
+- [ ] **5.6 Waiting, retrying, limits**: look in `blood/edm-core/queue/` and
+  `transfer/` for the rule before you write one. One a commit: retrying, how many at once, hours, speed limit.
+- [ ] **5.7 The internet. Ask first.** Blood's TLS has not been checked for safety by anyone outside. Say
+  this and wait for a yes before any `https://` link is downloaded. Passwords, cookies and proxies need a yes of their own.
+
+### Stage 6. The rest of the window
+
+- [ ] **6.1** Part 5 below, box by box. Where it says BRIDGE, use DOORS and ENGINE; where it says
+  `cargo` or BRIDGE TEST, use the checks above and `doors_tests.blood`.
+- [ ] **6.2 The rules still in Rust**: tasks 37, 38, 39 and 40 below, one row a commit. You may do these
+  whenever a step above is stuck. Skip the DOOR, CALLER and CHECK parts of the recipes: only RULE and RULE TEST.
+
+### Stage 7. Compare, then real files
+
+- [ ] **7.1 Side by side.** Ask before opening the app (rule 4). Copy one folder of samples twice, open each
+  app with its own copy, take pictures of both, and write each difference here as a new box.
+- [ ] **7.2 The files go both ways.** The released app opens a copy of what Blood saved, and Blood a copy
+  of what the app saved. Nothing is lost.
+- [ ] **7.3 The person's own folder. Ask first.** Only after 7.2. Take the same lock file as the
+  app (`crates/edm-shell/src/instance.rs`), so that both never run at once, and make a copy of the folder before the first start.
+
+### Stage 8. Later, each only after asking
+
+- [ ] **8.1** Windows, Linux and Android: tasks 41, 48 and 49.
+- [ ] **8.2** Video, JavaScript and torrents: task 45. The browser extension stays as it is.
+- [ ] **8.3** Deleting Rust: tasks 47 and 50. Last of all.
+
+### When something fails
+
+| You see | Do this |
+| --- | --- |
+| `library 'edm_window_abi' not found` | Step 1.1 is not done, or `macos: Link` is still in `package.blood` |
+| `moved_read_param` | Write `move` before that parameter, or `.clone()` after the name |
+| `untyped_literal` | Write the type: `0u64`, not `0` |
+| `convention_mismatch` | Write `mut` before the argument, as in `put(mut out, text)` |
+| `a layer's let needs a type` | `let kept: std.sync.Mutex<Kept> = ...` |
+| `service_wiring` or `missing_provider` | Add the service to `needs { }`, or to `provide { }` in `main` or the test |
+| a name you do not know | `blood show <full name>`, or `blood map --sig 'std.sys.Fs.*'`. Never guess a name |
+
+### Paste this to start any model
+
+```text
+Read AGENTS.md, then only the part "START HERE: the roadmap, without Rust" in docs/gaps.md.
+Do the first box that is not ticked, and only that one. Do not install or run Rust.
+Follow "How to do one step" and "Rules". Read each file before you edit it.
+Where the box says "ask", stop and ask me. Show me the last line of each check.
+Then tick the box, commit, and stop.
+```
+
 ## Step-by-step guide: how to do the migration
+
+**Read "START HERE" above first.** It says the order of work. What follows is the detail its steps
+point to, written when Rust could be built.
 
 Follow this guide from top to bottom. It is written so that any person or any
 LLM can do it. You do not need to know the whole project.
@@ -28,7 +302,8 @@ answer. The old Rust code stays, so nothing can break.
 1. Do **one task** from the task list, then stop and commit. Never two at once.
 2. Never delete the Rust version of a rule. Rename it to `<name>_in_rust`.
 3. Never change a test to make it pass. If Blood and Rust differ, Blood is wrong.
-4. Never port code that uses the network, files, passwords, the clock or threads.
+4. Never port code that uses the network, files, passwords, the clock or threads, unless a step of
+   "START HERE" says so.
 5. Never port code that calls `url::Url::parse`. Blood cannot read addresses the
    same way (see section 6).
 6. Never change `extension/`, `edm-catcher`, `edm-safari` or `edm-protocol`. Reading is fine.
@@ -362,7 +637,7 @@ write "human-QA not run" in the commit message.
 Open work only. A finished task is deleted, so numbers are missing. Checked against the code
 on 2026-12-29, at commit `8dfee241`.
 
-**How to pick.** Take the first box below that is not ticked, from top to bottom. One box is
+**How to pick.** "START HERE" says which box is next. One box is
 one loop and one commit. Do not skip a box because it looks hard; skip it only after three
 failed tries (section 1).
 
@@ -1141,16 +1416,7 @@ When Blood gets a new version, run section 2 again before anything else.
 
 ### 11. Prompt to paste into an LLM
 
-```text
-Read AGENTS.md, then "Step-by-step guide" in docs/gaps.md.
-Section 9 says the order of work. Do the first task there that is not done, and only that
-one. If a task has steps, do only the first step that is left; for a task or step
-with a table, only its first row that is left. Where a step says "ask", stop and ask me. Stop when the next task is blocked.
-Obey the seven rules in section 1. Open each file before you edit it.
-Run the checks for that task (section 7 says which) and show me the last lines of each.
-If a check fails, use the table in section 7. Do not edit Rust tests.
-When all pass, do section 8 and stop.
-```
+Use the one at the end of "START HERE".
 
 ## Rust-to-Blood migration status and full roadmap
 
