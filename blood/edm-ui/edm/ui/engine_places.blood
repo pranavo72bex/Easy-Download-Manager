@@ -21,7 +21,7 @@ pub fn place_lines(text: str, home: str) -> str {
 /// Options › Downloads: `count` with the connections, then the files at once; `limit` with a queue
 /// and its own number at once, empty for none.
 pub fn count_lines(text: str, rows: Vec<std.json.Value>) -> str {
-    let out = "count\t0\t${counted(text, 0u64)}\ncount\t1\t${counted(text, 1u64)}\ncount\t2\t${counted(text, 2u64)}\ncount\t3\t${counted(text, 3u64)}\n"
+    let out = "count\t0\t${counted(text, 0u64)}\ncount\t1\t${counted(text, 1u64)}\ncount\t2\t${counted(text, 2u64)}\ncount\t3\t${counted(text, 3u64)}\nauto\t${if flag_of(text, "slices_auto", false) { "1" } else { "0" }}\n"
     let queues = [edm.core.queue.MAIN_QUEUE.clone()].to_vec()
     for own in own_queues(rows) { queues.push(own.clone()) }
     // One whose rows are all gone keeps its limit, and must be there to be changed.
@@ -90,8 +90,13 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
             let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[2]))
             let n = typed ?? return .Err("${COUNT_NAMES[at]} must be a number from ${COUNT_LEAST[at]} to ${COUNT_MOST[at]}.")
             let n = std.num.clamp(n, COUNT_LEAST[at], COUNT_MOST[at])
-            if n != counted(text, at) { out = with_member(out, COUNT_KEYS[at], .from_u64(n))? }
+            if n != counted(text, at) {
+                out = with_member(out, COUNT_KEYS[at], .from_u64(n))?
+                // A number typed for the connections is a choice of its own: Auto steps aside.
+                if at == 0u64 { out = with_member(out, "slices_auto", .Bool { value: false })? }
+            }
         }
+        if parts.len() == 2 && parts[0] == "auto" { out = with_member(out, "slices_auto", .Bool { value: parts[1] == "1" })? }
         if parts.len() == 3 && parts[0] == "limit" {
             let value = edm.core.space.trim(parts[2])
             if value.is_empty() { continue }
@@ -150,6 +155,8 @@ pub struct Places {
     pub own: Vec<OwnKind> = Vec.new<OwnKind>()
     pub counts: Vec<str> = Vec.new<str>()
     pub limits: Vec<(str, str)> = Vec.new<(str, str)>()
+    /// Connections by the file's size (Auto), not by the number typed.
+    pub slices_auto: bool = false
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -170,6 +177,7 @@ pub fn Places.lines(q: Places) -> str {
     let out = ""
     for i in 0..q.folders.len() { out.push("folder\t$i\t${one_line(q.folders[i])}\n") }
     for i in 0..q.counts.len() { out.push("count\t$i\t${one_line(q.counts[i])}\n") }
+    out.push("auto\t${if q.slices_auto { "1" } else { "0" }}\n")
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -177,15 +185,26 @@ pub fn Places.lines(q: Places) -> str {
 
 pub fn Places.changed(q: Places) -> bool { q.lines() != q.kept }
 
+/// A connection preset pressed: Auto takes connections by the file's size, a number sets them.
+pub fn Places.pick_preset(mut q: Places, count: u64) {
+    if q.counts.is_empty() { return }
+    if count == 0u64 { q.slices_auto = true } else {
+        q.slices_auto = false
+        q.counts[0] = "$count"
+    }
+}
+
 pub fn Places.hear(mut q: Places, text: str) {
     q.folders = Vec.new<str>()
     q.own = Vec.new<OwnKind>()
     q.counts = Vec.new<str>()
     q.limits = Vec.new<(str, str)>()
+    q.slices_auto = false
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
         if parts.len() == 3 && parts[0] == "count" { q.counts.push(parts[2].clone()) }
+        if parts.len() == 2 && parts[0] == "auto" { q.slices_auto = parts[1] == "1" }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -200,7 +219,10 @@ pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
         return
     }
     if ix >= COUNT_BOXES && ix < OWN_BOXES {
-        if ix - COUNT_BOXES < q.counts.len() { q.counts[ix - COUNT_BOXES] = text.clone() }
+        if ix - COUNT_BOXES < q.counts.len() {
+            if ix == COUNT_BOXES { q.slices_auto = false }
+            q.counts[ix - COUNT_BOXES] = text.clone()
+        }
         return
     }
     if ix < OWN_BOXES {

@@ -88,6 +88,8 @@ pub enum Msg {
     RestorePrefs
     /// Saves Options › Folders; `done` closes Options once it is saved.
     SavePlaces { done: bool }
+    /// Options › Downloads: a connection preset (0 is Auto, by the file's size).
+    PickPreset { count: u64 }
     AddCategory
     DeleteCategory { ix: u64 }
     /// What double-clicking a download does, in the settings' own word.
@@ -296,6 +298,8 @@ pub struct State {
     browser_sign_in_everywhere: bool = false
     /// Options › Folders: sort into folders by category.
     folders_categorize: bool = true
+    /// Options › Downloads: more connections while each one is slow.
+    connections_auto: bool = true
 }
 
 /// The workspace's version, as `crates/edm-gpui/Cargo.toml` has it.
@@ -1364,7 +1368,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         }
         .Flip { which } => {
             s.flip(which)
-            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere || which is .FoldersCategorize || which is .General { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere || which is .FoldersCategorize || which is .ConnectionsAuto || which is .General { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         }
         .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         .PickDouble { word } => { s.double_click = word.clone(); s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
@@ -1372,6 +1376,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.places.leaving = done
             s.pending.push(PendingOrder.SaveSheet { which: .Options, text: s.places.lines() })
         }
+        .PickPreset { count } => s.places.pick_preset(count)
         .AddCategory => s.places.own.push(OwnKind {})
         .DeleteCategory { ix } => if ix < s.places.own.len() { let _: Option<OwnKind> = try s.places.own.remove(ix) }
         .RestorePrefs => {
@@ -1732,6 +1737,7 @@ pub fn State.settings_text(s: State) -> str {
     let text = if s.browser_video_panel { "${text}video_panel\t1\n" } else { "${text}video_panel\t0\n" }
     let text = if s.browser_sign_in_everywhere { "${text}sign_in_everywhere\t1\n" } else { "${text}sign_in_everywhere\t0\n" }
     let text = if s.folders_categorize { "${text}categorize\t1\n" } else { "${text}categorize\t0\n" }
+    let text = if s.connections_auto { "${text}connections_auto\t1\n" } else { "${text}connections_auto\t0\n" }
     text.push("accent\t${accent_word(s.prefs.accent)}\n")
     for ix in 0..GENERAL.len() { text.push("${GENERAL[ix].key}\t${if s.prefs.has(ix) { "1" } else { "0" }}\n") }
     text
@@ -1762,6 +1768,7 @@ pub fn State.hear_settings(mut s: State, text: str) {
         if name == "video_panel" { s.browser_video_panel = value == "1" }
         if name == "sign_in_everywhere" { s.browser_sign_in_everywhere = value == "1" }
         if name == "categorize" { s.folders_categorize = value == "1" }
+        if name == "connections_auto" { s.connections_auto = value == "1" }
         if name == "accent" {
             s.prefs.accent = 0u64
             for ix in 1..ACCENTS.len() { if accent_word(ix) == value { s.prefs.accent = ix } }

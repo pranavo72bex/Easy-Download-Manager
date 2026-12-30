@@ -132,7 +132,7 @@ pub fn settings_lines(text: str) -> str {
 
 /// The rest of what General shows: the accent and the switches of `GENERAL`.
 pub fn general_lines(text: str) -> str {
-    let lines = "accent\t${plain(word_of(text, "accent", ""))}\n"
+    let lines = "accent\t${plain(word_of(text, "accent", ""))}\nconnections_auto\t${bit(flag_of(text, "connections_auto", true))}\n"
     for one in GENERAL { lines.push("${one.key}\t${bit(flag_of(text, one.key, one.missing))}\n") }
     lines
 }
@@ -146,7 +146,7 @@ pub fn with_lines(text: str, lines: str) -> str needs { std.sys.Random } fails {
         let on = parts[1] == "1"
         let word = parts[1].clone()
         out = match parts[0] {
-            "menu_bar" | "start_on_login" | "click_n_load" | "categorize" => with_member(out, parts[0], .Bool { value: on })?
+            "menu_bar" | "start_on_login" | "click_n_load" | "categorize" | "connections_auto" => with_member(out, parts[0], .Bool { value: on })?
             "theme" | "accent" | "double_click" | "on_close" | "language" => with_member(out, parts[0], .Str { value: word })?
             "duplicate" => with_member(out, "duplicate_choice", .Str { value: word })?
             "from_phone" => {
