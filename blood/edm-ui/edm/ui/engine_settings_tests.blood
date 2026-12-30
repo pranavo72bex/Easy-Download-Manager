@@ -130,3 +130,22 @@ test "a command that changes no setting is refused" {
         assert edm.ui.with_run("{}", what, value) is .None
     }
 }
+
+test "the accent and General's switches are read back as they were set" {
+    provide { std.sys.Random.Fixed } {
+        let s = edm.ui.State {}
+        s.hear_settings(edm.ui.general_lines("{\"accent\":\"green\",\"watch_clipboard\":true,\"offer_new_link\":false}"))
+        assert s.prefs.accent == 7 && s.prefs.general == 8
+        s.prefs.accent = 3u64
+        for ix in 0..edm.ui.GENERAL.len() { s.prefs.set(ix, ix % 2 == 0) }
+        let saved = edm.ui.with_lines("{\"later\":1}", s.settings_text())?
+        assert saved.starts_with("{\"later\":1,")
+        let again = edm.ui.State {}
+        again.hear_settings(edm.ui.general_lines(saved))
+        assert again.prefs.accent == 3 && again.prefs.general == s.prefs.general
+        // An accent this version does not have is Multicolor, and a file that says nothing is
+        // what the Rust window takes it for.
+        again.hear_settings(edm.ui.general_lines("{\"accent\":\"mauve\"}"))
+        assert again.prefs.accent == 0 && again.prefs.general == 128
+    }
+}

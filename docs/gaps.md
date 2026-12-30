@@ -735,6 +735,9 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
 - [ ] **21.4 The rest of General.** GPUI: `options/pages/general.rs`. Compare it with the page
   `s.options_page == 0u64` in SHEETS, line by line. Add what is missing, one control a commit
   (Recipe D). The accent is remembered but never written: find what GPUI saves for it.
+  - Written: the accent is kept, all the switches, and what a double click does.
+  - Left: a sound file for each event with Choose and Play, the Settings file card, and the text size's
+    stops (drawn, but they change nothing).
   - Done when: every control of GPUI's page is there and survives closing and opening the window.
 
 - [ ] **23.2 Folders: the rest.** GPUI: `options/pages/folders.rs`. Today the page has two

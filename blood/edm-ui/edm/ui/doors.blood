@@ -319,7 +319,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         kept.with { mut k => k.save = .Some((id, went.clone())) }
         0
     }
-    fn settings_read(mut out: [u8]) -> i64 { put(mut out, settings_lines(kept.with { mut k => k.settings.clone() })) }
+    fn settings_read(mut out: [u8]) -> i64 { let text = kept.with { mut k => k.settings.clone() }; put(mut out, "${settings_lines(text)}${general_lines(text)}") }
     fn settings_write(text: [u8]) -> i32 {
         let wanted = with_lines(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? return 1
         if keep_settings(home, kept, wanted) { 0 } else { 1 }

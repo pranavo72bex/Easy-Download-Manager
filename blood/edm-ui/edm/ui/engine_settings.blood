@@ -10,7 +10,7 @@ namespace edm.ui
 
 /// What a new file begins with: the choices the released app has on in a new file but reads as
 /// off, or as an older edition's, where a file leaves them out.
-const NEW_SETTINGS: str = "{\"format\":1,\"start_on_login\":true,\"prefer_h264\":true,\"connections_auto\":true,\"duplicate_choice\":\"show\",\"catch\":{\"defaultsVersion\":2}}"
+const NEW_SETTINGS: str = "{\"format\":1,\"start_on_login\":true,\"show_complete\":true,\"prefer_h264\":true,\"connections_auto\":true,\"duplicate_choice\":\"show\",\"catch\":{\"defaultsVersion\":2}}"
 
 /// `LETTERS` of the Rust `from_phone.rs`.
 const KEY_LETTERS: str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -130,6 +130,13 @@ pub fn settings_lines(text: str) -> str {
     "$general${browser}categorize\t${bit(flag_of(text, "categorize", true))}\n"
 }
 
+/// The rest of what General shows: the accent and the switches of `GENERAL`.
+pub fn general_lines(text: str) -> str {
+    let lines = "accent\t${plain(word_of(text, "accent", ""))}\n"
+    for one in GENERAL { lines.push("${one.key}\t${bit(flag_of(text, one.key, one.missing))}\n") }
+    lines
+}
+
 /// `text` with what Options wrote, as `State.settings_text` writes it.
 pub fn with_lines(text: str, lines: str) -> str needs { std.sys.Random } fails { std.json.Bad, std.os.Errno } {
     let out = text.clone()
@@ -140,7 +147,7 @@ pub fn with_lines(text: str, lines: str) -> str needs { std.sys.Random } fails {
         let word = parts[1].clone()
         out = match parts[0] {
             "menu_bar" | "start_on_login" | "click_n_load" | "categorize" => with_member(out, parts[0], .Bool { value: on })?
-            "theme" | "double_click" | "on_close" | "language" => with_member(out, parts[0], .Str { value: word })?
+            "theme" | "accent" | "double_click" | "on_close" | "language" => with_member(out, parts[0], .Str { value: word })?
             "duplicate" => with_member(out, "duplicate_choice", .Str { value: word })?
             "from_phone" => {
                 let key = word_of(out, "phone_key", "")
@@ -150,7 +157,10 @@ pub fn with_lines(text: str, lines: str) -> str needs { std.sys.Random } fails {
             "catch_enabled" => with_catching(out, "enabled", "enabled", on)?
             "video_panel" => with_catching(out, "videoPanel", "video_panel", on)?
             "sign_in_everywhere" => with_catching(out, "signInEverywhere", "sign_in_everywhere", on)?
-            _ => out
+            _ => {
+                for one in GENERAL { if one.key == parts[0] { out = with_member(out, one.key, .Bool { value: on })? } }
+                out
+            }
         }
     }
     out

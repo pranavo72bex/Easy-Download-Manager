@@ -1123,3 +1123,32 @@ test "a window in a language from the right is mirrored, its menus too" {
     assert s.beside(e, 200.0, 900.0) == 500.0
     assert s.beside(e, 700.0, 900.0) == 192.0
 }
+
+test "General's switches and their sentences stay within the page, and each choice is sent" {
+    for (w, h) in [(900.0f32, 600.0f32), (360.0f32, 480.0f32)] {
+        let s = sample()
+        s.sheet = .Some(.Options)
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, h)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        let page = ["options-body", "page"].to_vec()
+        for (card, one) in [("pop-ups", "start_while_asking-hint"), ("sounds", "sound_on_failure"), ("the-list", "double-folder")] {
+            let keys = page.clone()
+            keys.push(card.clone())
+            let .Some(around) = scene.rect_of(in_props(keys)) else { assert "no $card at $w" == ""; return }
+            keys.push(one.clone())
+            keys.push(if card == "sounds" { "name" } else { "words" })
+            let .Some(at) = scene.rect_of(in_props(keys)) else { assert "no $one at $w" == ""; return }
+            assert at.x >= around.x && at.x + at.w <= around.x + around.w
+            // A long sentence takes more lines, not more room.
+            if card == "pop-ups" && w < 400.0 { assert at.h > 20.0 }
+        }
+    }
+    let s = sample()
+    send(mut s, .Flip { which: .General { ix: 0u64 } })
+    let .Settings { text } = s.pending.pop()? else { assert false; return }
+    assert text.contains("sound_on_complete\t1\n")
+    send(mut s, .PickDouble { word: "folder" })
+    let .Settings { text } = s.pending.pop()? else { assert false; return }
+    assert text.contains("double_click\tfolder\n") && s.double_click == "folder"
+}
