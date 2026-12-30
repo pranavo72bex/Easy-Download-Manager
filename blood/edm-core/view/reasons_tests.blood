@@ -34,3 +34,9 @@ test "a row says it in two or three words" {
     assert edm.core.reasons.short_reason("the server answered 404 Not Found for http://a/b") == "Link no longer works"
     assert edm.core.reasons.short_reason("this server does not serve ranges honestly") == edm.core.reasons.SHORT_UNKNOWN
 }
+
+test "a failure EDM knows says what to do next, another says nothing" {
+    let step = edm.core.reasons.next_step("disk: No space left on device") ?? ""
+    assert !step.is_empty()
+    assert edm.core.reasons.next_step("something odd") is .None
+}

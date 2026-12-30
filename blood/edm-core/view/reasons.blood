@@ -79,3 +79,39 @@ pub fn reason(raw: str) -> Option<str> { .Some(known(heard(raw))?.plain) }
 pub fn short_reason(raw: str) -> str {
     match known(heard(raw)) { .Some(k) => k.brief.clone(), .None => SHORT_UNKNOWN.clone() }
 }
+
+/// What a person can do next about a failure, where EDM knows.
+pub fn next_step(raw: str) -> Option<str> {
+    match reason(raw)? {
+        "the disk is full" => .Some("Free some space, or choose a folder on another drive (Options › Folders), then click Retry")
+        "this link no longer works" => .Some("Open the page it came from in your browser and download from there, which gives EDM a new link")
+        "the server refused the connection" => .Some("Check the address, or try again later. If a firewall or security program asks about EDM, allow it, then click Retry")
+        "the site keeps redirecting in a loop, so the file can’t be reached" => .Some("Open the page in your browser and download from there, which hands EDM the real link")
+        "something of that name is already there" => .Some("Choose another name or folder with Move/Rename, or remove the other file")
+        "the site’s security certificate couldn’t be checked, so EDM didn’t connect" => .Some("Check that the computer’s date and time are right, then click Retry")
+        "the site’s security certificate has expired, so EDM didn’t connect" => .Some("The site must renew it. If many sites say this, check the computer’s date and time")
+        "the site’s security certificate isn’t valid yet, so EDM didn’t connect" => .Some("Check that the computer’s date and time are right, then click Retry")
+        "the site’s security certificate is for another site, so EDM didn’t connect" => .Some("Check the address. On a public network someone may be in between: try another network")
+        "the site’s security certificate is from an issuer EDM doesn’t trust, so EDM didn’t connect" => .Some("A network that inspects traffic (at work or school) may be in between: try another network")
+        "this link has expired" => .Some("EDM is waiting for the browser to hand over a new one for the same file")
+        "the network downloads go only through is not connected" => .Some("EDM goes on when it is back")
+        "the connection dropped before the file was complete" => .Some("Try again")
+        "the server sent only part of the file" => .Some("Try again")
+        "the site couldn’t be found" => .Some("Check the address, and that you’re online")
+        "the server took too long to answer" => .Some("Try again in a moment")
+        "its folder’s drive isn’t connected" => .Some("Plug it back in, or choose another folder")
+        "the file is too big for this drive, which can’t hold files over 4 GB (FAT32)" => .Some("Choose a folder on another drive")
+        "EDM isn’t allowed to save in that folder" => .Some("Choose another folder")
+        "the .torrent file couldn’t be read" => .Some("It may be damaged")
+        "the server wants you to sign in" => .Some("Add the login in Properties › User name, or in Options › Sign-ins for the whole site")
+        "the proxy couldn’t be reached" => .Some("Check its address in Options › Advanced")
+        "the server had a problem on its end" => .Some("Try again later")
+        "the site is busy and turning downloads away" => .Some("Try again in a few minutes")
+        "the site wouldn’t give EDM the file" => .Some("It may need you to sign in (Properties › User name)")
+        "EDM couldn’t get ready for videos" => .Some("Check that you’re online, then click Retry")
+        "the site wants to check you’re not a bot" => .Some("Play the video in your browser, then use the Download video button on it")
+        "this video isn’t available" => .Some("It may be private, removed, or not shown in your country")
+        "the server couldn’t be reached" => .Some("Check that you’re online")
+        _ => .None
+    }
+}

@@ -1,0 +1,245 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! What Properties and the row menu show of saved rows, as `properties.rs` and `rowmenu.rs` of
+//! `crates/edm-window-abi/src` tell it.
+
+namespace edm.ui
+
+const DELETE_TIMES: [(str, u64); 4] = [("Never", 0u64), ("10 minutes", 600u64), ("1 hour", 3600u64), ("1 day", 86400u64)]
+
+/// Whether `url` is fetched unencrypted from the internet, not from this computer or its network.
+pub fn is_plain_internet(url: str) -> bool {
+    let at = edm.core.space.trim(url)
+    if !std.text.ascii_lower_str(at).starts_with("http://") { return false }
+    let host = std.text.ascii_lower_str(edm.core.catching.host_of(at))
+    if host.is_empty() || host.contains(":") { return !host.is_empty() && host != "::1" }
+    let parts = host.split(".")
+    if parts.len() == 1u64 { return false }
+    if parts.len() == 4u64 {
+        let ip = Vec.new<u64>()
+        for part in parts {
+            let n = std.num.parse_u64(part) ?? 256u64
+            if n < 256u64 { ip.push(n) }
+        }
+        if ip.len() == 4u64 {
+            return !(ip[0] == 127u64 || ip[0] == 10u64 || (ip[0] == 172u64 && ip[1] >= 16u64 && ip[1] < 32u64) || (ip[0] == 192u64 && ip[1] == 168u64) || (ip[0] == 169u64 && ip[1] == 254u64))
+        }
+    }
+    for near in [".localhost", ".local", ".lan", ".internal", ".home.arpa"] { if ".$host".ends_with(near) { return false } }
+    true
+}
+
+/// An address without the login in it, and that login's name.
+pub fn without_login(url: str) -> (str, str) {
+    let from = (url.find("://") ?? return (url.clone(), "")) + 3u64
+    let end = from
+    let at: Option<u64> = .None
+    while end < url.len() {
+        let b = url.byte(end)
+        if b == 47u8 || b == 63u8 || b == 35u8 { break }
+        if b == 64u8 { at = .Some(end) }
+        end += 1u64
+    }
+    let sign = at ?? return (url.clone(), "")
+    let whole = url[from..sign].clone()
+    let login = whole.split(":")[0].clone()
+    ("${url[0..from]}${url[sign + 1u64..]}", edm.core.text.percent_decoded(login))
+}
+
+priv fn sorting(settings: str, site: str) -> edm.core.category.Categories {
+    let all = edm.core.category.Categories.default()
+    all.enabled = flag_of(settings, "categorize", true)
+    all.custom = own_categories(settings)
+    all.site = site.clone()
+    let read = std.json.Value.parse(settings) ?? return all
+    let named = words_in(read, "category_folders")
+    if named.len() == all.folders.len() { all.folders = named }
+    all
+}
+
+/// The kind a download is of, and where it is or will be saved.
+priv fn placed(row: std.json.Value, settings: str) -> (str, str) {
+    let name = row_name(row)
+    let sort = sorting(settings, edm.core.category.host_of(row_word(row, "url")))
+    let mine = sort.custom_for(name, sort.site)
+    let known: Option<edm.core.category.Category> = match edm.core.category.by_name(name) {
+        .Some(k) => .Some(k)
+        .None => match kind_kept(row_word(row, "category")) { .Some(n) => .Some(edm.core.category.ALL[n]), .None => .None }
+    }
+    let titles = ["Videos", "Audio", "Documents", "Apps", "Archives", "Pictures", "Other"]
+    let kind = match mine { .Some(c) => edm.core.space.trim(c.name), .None => match known { .Some(k) => titles[kind_number(k)].clone(), .None => "Other" } }
+    let path = row_word(row, "path")
+    if !path.is_empty() { return (kind, path) }
+    let chosen = row_word(row, "save_dir")
+    if !edm.core.space.trim(chosen).is_empty() { return (kind, std.path.join(chosen, name)) }
+    let state = row_state(row)
+    let began = row_word(row, "began_in")
+    let root = if began.is_empty() { word_of(settings, "download_dir", "") } else { began }
+    if state == "completed" || state == "cancelled" || root.is_empty() { return (kind, "") }
+    if sort.enabled && known is .None && mine is .None { return (kind, "") }
+    (kind, std.path.join(sort.place(root, known ?? .Other, name), name))
+}
+
+priv fn time_at(row: std.json.Value) -> Option<u64> {
+    let after = row_number(row, "delete_after") ?? 0u64
+    for i in 0..DELETE_TIMES.len() { if DELETE_TIMES[i].1 == after { return .Some(i) } }
+    .None
+}
+
+/// Properties of `row`, a name, a tab and what to show on each line.
+// shortcut: no SHA-256 of a finished file and no Copy details, until work runs beside the window (roadmap 5.3).
+pub fn properties_said(row: std.json.Value, settings: str, now: u64, missing: bool) -> str {
+    let out = ""
+    let say = Vec.new<(str, str)>()
+    let state = row_state(row)
+    let why = match row.get_view("state") { .Some(s) => row_word(s, "reason"), .None => "" }
+    let (kind, to) = placed(row, settings)
+    let (address, login) = without_login(row_word(row, "url"))
+    say.push(("name", row_name(row)))
+    say.push(("status", status_said(row, now, missing)))
+    if edm.core.reasons.reason(why) is .Some { say.push(("raw", why.clone())) }
+    if edm.core.reasons.next_step(why) is .Some(step) { say.push(("next", step)) }
+    say.push(("size", match row_size(row) { .Some(n) => edm.core.format.bytes(n), .None => "" }))
+    say.push(("kind", kind))
+    say.push((if row_word(row, "path").is_empty() { "will" } else { "saved" }, to))
+    say.push(("referrer", row_word(row, "referrer")))
+    say.push(("address", address.clone()))
+    say.push(("login", login))
+    say.push(("note", row_word(row, "description")))
+    if state != "running" && state != "completed" { say.push(("editable", "1")) }
+    if state == "failed" && wants_sign_in(row, why) { say.push(("sign-in", "1")) }
+    if is_plain_internet(address) { say.push(("plain", "Not encrypted: anyone on the way can read or change this download")) }
+    if state != "failed" && state != "cancelled" { say.push(("delete", "${time_at(row) ?? 0u64}")) }
+    for (name, value) in say { if !value.is_empty() { out.push("$name\t${plain(value)}\n") } }
+    if row.get_view("torrent_files") is .Some(files) {
+        if files.is_array() && files.len() > 0u64 {
+            let going = state == "running" || state == "queued"
+            out.push("files\t${bit(!going && state != "completed")}\t${bit(going)}\n")
+            for i in 0..files.len() {
+                let file = files.at_view(i) ?? continue
+                let place = match row_word(file, "priority") { "high" => 0u64, "low" => 2u64, _ => 1u64 }
+                let wanted = match file.get_view("wanted") { .Some(w) => w.as_bool() ?? true, .None => true }
+                out.push("file\t${bit(wanted)}\t$place\t${plain(row_word(file, "name"))} (${edm.core.format.bytes(row_number(file, "size") ?? 0u64)})\n")
+            }
+        }
+    }
+    out
+}
+
+/// The menu's groups as the Rust window's; Open with… is not here either.
+priv fn menu_items() -> Vec<Vec<(str, str)>> {
+    [
+        [("file.open", "Open"), ("file.preview", "Preview"), ("file.open_folder", "Open folder"), ("file.move_rename", "Move/Rename"), ("file.redownload", "Redownload")],
+        [("file.download_now", "Resume download"), ("file.stop_download", "Stop download"), ("file.update_link", "Update download link"), ("file.copy_link", "Copy link"), ("file.copy_magnet", "Copy magnet link"), ("file.announce_again", "Announce again"), ("file.add_trackers", "Add trackers…"), ("file.copy_details", "Copy details"), ("file.remove", "Delete"), ("file.delete_file", "Delete file")],
+        [("file.move_to_queue", "Move to queue"), ("file.remove_from_queue", "Take out of queue"), ("file.move_up", "Move up"), ("file.move_down", "Move down")],
+        [("file.properties", "Properties")]
+    ]
+}
+
+priv fn plays(row: std.json.Value) -> bool {
+    if edm.core.format.is_torrent(row_word(row, "url")) { return true }
+    let kind: Option<u64> = match edm.core.category.by_name(row_name(row)) { .Some(k) => .Some(kind_number(k)), .None => kind_kept(row_word(row, "category")) }
+    kind == Option.Some(0u64) || kind == Option.Some(1u64)
+}
+
+/// Whether `command` can be done to the rows `chosen` of `rows`.
+pub fn applies(command: str, chosen: Vec<std.json.Value>, rows: Vec<std.json.Value>, missing: Vec<u64>) -> bool {
+    if chosen.is_empty() { return false }
+    let (any_stopped, any_going, any_done, any_failed, any_queue, any_again, any_announce) = (false, false, false, false, false, false, false)
+    let (all_settled, all_magnet, all_there) = (true, true, true)
+    for r in chosen {
+        let state = row_state(r)
+        let going_on = state == "running" || state == "queued"
+        if state == "paused" || state == "failed" { any_stopped = true }
+        if going_on { any_going = true; all_settled = false }
+        if state == "completed" { any_done = true }
+        if state == "failed" { any_failed = true }
+        if !row_word(r, "queue").is_empty() { any_queue = true }
+        if state == "completed" || state == "cancelled" || (going(r, "downloaded") ?? 0u64) > 0u64 { any_again = true }
+        if state == "running" && edm.core.format.is_torrent(row_word(r, "url")) { any_announce = true }
+        if row_word(r, "magnet").is_empty() { all_magnet = false }
+        if state != "completed" || row_word(r, "path").is_empty() || missing.contains(row_id(r) ?? 0u64) { all_there = false }
+    }
+    let one = chosen.len() == 1u64
+    let state = row_state(chosen[0])
+    match command {
+        "file.download_now" => any_stopped
+        "file.stop_download" => any_going
+        "file.remove" => all_settled
+        "file.delete_file" => any_done && all_settled
+        "file.move_to_queue" | "file.properties" | "file.copy_link" => true
+        "file.copy_magnet" => all_magnet
+        "file.add_trackers" => one && state != "completed" && edm.core.format.is_torrent(row_word(chosen[0], "url"))
+        "file.announce_again" => any_announce
+        "file.redownload" => any_again
+        "file.copy_details" => any_failed
+        "file.update_link" => one && state != "running" && state != "completed"
+        "file.remove_from_queue" => any_queue
+        // The list shows the newest first.
+        "file.move_up" => one && row_id(rows[rows.len() - 1u64]) != row_id(chosen[0])
+        "file.move_down" => one && row_id(rows[0]) != row_id(chosen[0])
+        "file.open_folder" => one && state == "completed" && !row_word(chosen[0], "path").is_empty()
+        "file.preview" => one && state != "completed" && (going(chosen[0], "downloaded") ?? 0u64) > 0u64 && plays(chosen[0])
+        "file.open" => one && all_there
+        "file.move_rename" => all_there || (one && (state == "failed" || state == "paused"))
+        _ => false
+    }
+}
+
+/// Resume's words for the rows chosen.
+priv fn resume_word(chosen: Vec<std.json.Value>) -> str {
+    let (failed, held) = (true, true)
+    for r in chosen {
+        if row_state(r) != "failed" { failed = false }
+        if row_state(r) != "paused" || !row_flag(r, "paused_by_schedule") { held = false }
+    }
+    if failed { "Retry" } else if held { "Start now" } else { "Resume download" }
+}
+
+/// The rows of "1 2 3" still in the list, each once.
+pub fn rows_named(rows: Vec<std.json.Value>, ids: str) -> Vec<std.json.Value> {
+    let out = Vec.new<std.json.Value>()
+    let seen = Vec.new<u64>()
+    for word in ids.split(" ") {
+        let id = std.num.parse_u64(word) ?? continue
+        if seen.contains(id) { continue }
+        seen.push(id)
+        if place_of(rows, id) is .Some(i) { out.push(rows[i].clone()) }
+    }
+    out
+}
+
+/// The row menu's lines for the rows `chosen`.
+pub fn menu_said(chosen: Vec<std.json.Value>, rows: Vec<std.json.Value>, missing: Vec<u64>) -> str {
+    if chosen.is_empty() { return "" }
+    let out = Vec.new<str>()
+    for group in menu_items() {
+        let lines = Vec.new<str>()
+        let some = false
+        for (id, words) in group {
+            let on = applies(id, chosen, rows, missing)
+            if on { some = true }
+            let shown = if id == "file.download_now" { resume_word(chosen) } else { words.clone() }
+            lines.push("item\t$id\t$shown\t${bit(on)}")
+        }
+        if !some { continue }
+        if !out.is_empty() { out.push("line") }
+        for line in lines { out.push(line.clone()) }
+    }
+    let has_file = false
+    let shared = time_at(chosen[0])
+    for r in chosen {
+        if row_state(r) != "failed" && row_state(r) != "cancelled" { has_file = true }
+        if time_at(r) != shared { shared = .None }
+    }
+    if has_file {
+        out.push("after\tDelete file after")
+        for i in 0..DELETE_TIMES.len() { out.push("time\t$i\t${DELETE_TIMES[i].0}\t${bit(shared == Option.Some(i))}") }
+    }
+    let text = ""
+    for line in out { if !text.is_empty() { text.push("\n") }; text.push(line) }
+    text
+}

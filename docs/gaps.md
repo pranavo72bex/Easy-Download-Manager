@@ -209,8 +209,8 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 - [x] **3.2 `rows`** from that list. Remove the made-up row. OLD DOOR: `edm_window_rows`; its words
   come from `crates/edm-desktop-base/src/view/`. One commit for each: name, size, status, time, kind.
 - [x] **3.3 `places`**: own categories, then own queues.
-- [ ] **3.4 `properties`.** OLD DOOR: `properties.rs`.
-- [ ] **3.5 `row_menu`.** OLD DOOR: `rowmenu.rs`.
+- [x] **3.4 `properties`.** OLD DOOR: `properties.rs`.
+- [x] **3.5 `row_menu`.** OLD DOOR: `rowmenu.rs`.
 
 ### Stage 4. Changing the list, still without downloading
 
