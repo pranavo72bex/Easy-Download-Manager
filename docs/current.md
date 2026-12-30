@@ -810,3 +810,4 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-30, Blood migration (task 34): property tests for `net/rules.blood`. Blood only; no Rust change.
 - 2026-12-30, Blood migration (task 34): property tests for `net/reply.blood`. Blood only; no Rust change.
 - 2026-12-30, Blood migration (task 34): property tests for `net/protocol.blood`. Blood only; no Rust change.
+- 2026-12-30, Blood migration (task 34): property tests for `files/wire.blood`. Blood only; no Rust change.
