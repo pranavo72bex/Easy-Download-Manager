@@ -188,7 +188,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 - [x] **2.3 `status`**: theme, side panel, its width, connections, speed limit, sorting, language, from the
   settings. The first word stays "Nothing downloading".
 - [x] **2.4 `run`**: only the numbers that change a setting. The others return 1.
-- [ ] **2.5 `hours_read` and `hours_write`.** OLD DOOR: `hours.rs`. Blood already has
+- [x] **2.5 `hours_read` and `hours_write`.** OLD DOOR: `hours.rs`. Blood already has
   `edm.core.schedule`.
 - [ ] **2.6 `frame_read` and `frame_stands`.** OLD DOOR: `frame.rs`; the file is `window.json`.
 - [ ] **2.7 `words`.** OLD DOOR: `words.rs`. The catalogs are in `assets/i18n/`. Look first at how

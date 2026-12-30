@@ -19,6 +19,12 @@ pub struct Kept {
     sound: bool = false
 }
 
+/// The date where the person is; the calendar's own where the zone is not known.
+priv fn today() -> str needs { std.sys.Clock } {
+    let now = std.sys.Clock.wall()
+    std.time.format_date((std.time.local(now) ?? std.time.utc(now)).date)
+}
+
 /// Keeps `wanted` in the file, then here: what could not be written is not shown as kept.
 priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> bool needs { std.sys.Fs } {
     if !(kept.with { mut k => k.sound }) { return false }
@@ -30,7 +36,7 @@ priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> boo
 
 /// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
 /// acts means "refused". `dark` is whether the system was when EDM opened.
-pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random } {
+pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock } {
     let kept: std.sync.Mutex<Kept> = std.sync.Mutex.new(Kept {})
     fn open() -> i32 {
         match try read_settings(home) {
@@ -62,8 +68,14 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let wanted = with_lines(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? return 1
         if keep_settings(home, kept, wanted) { 0 } else { 1 }
     }
-    fn hours_read(mut out: [u8]) -> i64 { 0 }
-    fn hours_write(text: [u8], mut out: [u8]) -> i64 { put(mut out, "EDM could not save this.") }
+    fn hours_read(mut out: [u8]) -> i64 { put(mut out, hours_lines(kept.with { mut k => k.settings.clone() }, today())) }
+    fn hours_write(text: [u8], mut out: [u8]) -> i64 {
+        let not_kept = "EDM could not save this."
+        match with_hours(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? Result.Err(not_kept.clone()) {
+            .Ok(wanted) => if keep_settings(home, kept, wanted) { 0 } else { put(mut out, not_kept) }
+            .Err(why) => put(mut out, plain(why))
+        }
+    }
     fn row_menu(ids: [u8], mut out: [u8]) -> i64 { 0 }
     fn row_run(id: u64, text: [u8]) -> i32 { 1 }
     fn row_answer(mut out: [u8]) -> i64 { 0 }
