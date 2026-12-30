@@ -83,7 +83,7 @@ a tab or new line inside a name must first become a space.
 
 ### Stage 1. The window opens without Rust
 
-- [ ] **1.1 Made-up doors** *(tried)*.
+- [x] **1.1 Made-up doors** *(tried)*.
   1. In `main.blood`, change `extern service Lib {` to `pub service Lib {`, and delete the
      ` = "edm_window_..."` at the end of each of the 22 lines in it.
   2. In `main.blood`, change `provide { ui.WindowHost, Lib } {` to

@@ -5,33 +5,33 @@
 
 //! EDM's main window in Blood, drawn with `pkg/ui` to match the pictures in `docs/`:
 //! `screenshot-dark.png`, `screenshot.png`, `addurl-dark.png` and, below
-//! `NARROW_BELOW`, `phone.png`. Its rows are the engine's, through `crates/edm-window-abi`.
+//! `NARROW_BELOW`, `phone.png`. All it knows comes through `Lib`, `doors.blood`.
 
 namespace edm.ui
 
-extern service Lib {
-    fn open() -> i32 = "edm_window_open"
-    fn close() = "edm_window_close"
-    fn rows(mut out: [u8]) -> i64 = "edm_window_rows"
-    fn status(mut out: [u8]) -> i64 = "edm_window_status"
-    fn places(mut out: [u8]) -> i64 = "edm_window_places"
-    fn frame_read(mut out: [f32]) -> i32 = "edm_window_frame_read"
-    fn frame_stands(x: f32, y: f32, w: f32, h: f32) = "edm_window_frame_stands"
-    fn clipboard_link(mut out: [u8]) -> i64 = "edm_window_clipboard_link"
-    fn queue_run(name: [u8], start: u32) -> i32 = "edm_window_queue_run"
-    fn add(text: [u8]) -> i32 = "edm_window_add"
-    fn act(id: u64, what: u32) -> i32 = "edm_window_act"
-    fn run(what: u32, value: u32) -> i32 = "edm_window_run"
-    fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 = "edm_window_properties"
-    fn keep_properties(id: u64, text: [u8]) -> i32 = "edm_window_keep_properties"
-    fn settings_read(mut out: [u8]) -> i64 = "edm_window_settings_read"
-    fn settings_write(text: [u8]) -> i32 = "edm_window_settings_write"
-    fn hours_read(mut out: [u8]) -> i64 = "edm_window_hours_read"
-    fn hours_write(text: [u8], mut out: [u8]) -> i64 = "edm_window_hours_write"
-    fn row_menu(ids: [u8], mut out: [u8]) -> i64 = "edm_window_row_menu"
-    fn row_run(id: u64, text: [u8]) -> i32 = "edm_window_row_run"
-    fn row_answer(mut out: [u8]) -> i64 = "edm_window_row_answer"
-    fn words(mut out: [u8]) -> i64 = "edm_window_words"
+pub service Lib {
+    fn open() -> i32
+    fn close()
+    fn rows(mut out: [u8]) -> i64
+    fn status(mut out: [u8]) -> i64
+    fn places(mut out: [u8]) -> i64
+    fn frame_read(mut out: [f32]) -> i32
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32)
+    fn clipboard_link(mut out: [u8]) -> i64
+    fn queue_run(name: [u8], start: u32) -> i32
+    fn add(text: [u8]) -> i32
+    fn act(id: u64, what: u32) -> i32
+    fn run(what: u32, value: u32) -> i32
+    fn properties(id: u64, against: [u8], mut out: [u8]) -> i64
+    fn keep_properties(id: u64, text: [u8]) -> i32
+    fn settings_read(mut out: [u8]) -> i64
+    fn settings_write(text: [u8]) -> i32
+    fn hours_read(mut out: [u8]) -> i64
+    fn hours_write(text: [u8], mut out: [u8]) -> i64
+    fn row_menu(ids: [u8], mut out: [u8]) -> i64
+    fn row_run(id: u64, text: [u8]) -> i32
+    fn row_answer(mut out: [u8]) -> i64
+    fn words(mut out: [u8]) -> i64
 }
 
 @derive(Copy, Eq) pub enum Win { Main, Sheet { which: Sheet } }
@@ -1505,7 +1505,7 @@ pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, Lib } {
+    provide { ui.WindowHost, std.sys.Host, Lib.Made } {
         let opened = Lib.open()
         if opened != 0 { return opened.to_u8() }
         let s = State { apart: true }

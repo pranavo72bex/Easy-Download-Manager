@@ -1,0 +1,53 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! What comes through the doors, up to the drawn window.
+
+namespace edm.ui.doors_tests
+
+priv fn on(mut s: edm.ui.State, move msg: edm.ui.Msg, move cmds: ui.Cmds<edm.ui.Msg>) -> ui.Cmds<edm.ui.Msg> {
+    edm.ui.on(mut s, move msg, mut cmds)
+    cmds
+}
+
+test "a door says how much room it needs, and writes only what fits" {
+    provide { edm.ui.Lib.Made } {
+        let none: [u8; 0] = []
+        let needed = edm.ui.Lib.rows(mut none)
+        assert needed > 0
+        let small: [u8; 2] = [7u8; 2]
+        assert edm.ui.Lib.rows(mut small) == needed
+        assert small == [7u8; 2]
+    }
+}
+
+test "the row and the status behind the doors are the ones the window draws" {
+    provide { edm.ui.Lib.Made } {
+        let s = edm.ui.State {}
+        let buf = Vec.new<u8>()
+        buf.resize_u8(4096u64, 0u8)
+        let long = edm.ui.Lib.status(mut buf).to_u64()
+        s.hear(std.text.from_utf8_lossy(buf[0..long]))
+        assert s.system_dark && s.language == "en"
+        let needed = edm.ui.Lib.rows(mut buf).to_u64()
+        s.take_rows(edm.ui.parse_rows(buf, needed))
+        assert s.downloads.len() == 1u64 && s.downloads[0].name == "first.zip"
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(512, 900.0, 600.0)
+        scene.prefer(.Instant)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        scene.input_with(mut s, ui.Input.Down { x: 400.0, y: 155.0 }, edm.ui.draw, on)
+        scene.input_with(mut s, ui.Input.Up { x: 400.0, y: 155.0 }, edm.ui.draw, on)
+        assert s.chosen == [1u64]
+    }
+}
+
+test "a door that is not written yet refuses" {
+    provide { edm.ui.Lib.Made } {
+        assert edm.ui.Lib.act(1u64, 5u32) != 0
+        assert edm.ui.Lib.add(std.bytes.of_str("https://e.com/a.zip")) != 0
+        assert edm.ui.Lib.settings_write(std.bytes.of_str("theme\tdark\n")) != 0
+    }
+}

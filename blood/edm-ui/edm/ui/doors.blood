@@ -1,0 +1,39 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+/// Writes `text` where it fits; the bytes it needs either way.
+priv fn put(mut out: [u8], text: str) -> i64 {
+    let bytes = std.bytes.of_str(text)
+    if bytes.len() <= out.len() { for i in 0..bytes.len() { out[i] = bytes[i] } }
+    bytes.len().to_i64()
+}
+
+/// Doors with made-up answers. 1 from a door that acts means "refused".
+pub layer Lib.Made: Lib {
+    fn open() -> i32 { 0 }
+    fn close() { }
+    fn rows(mut out: [u8]) -> i64 { put(mut out, "1\t3\tfirst.zip\t2 MB\tComplete\t\t1000\t4\t\tMain queue\t\t0\n") }
+    fn status(mut out: [u8]) -> i64 { put(mut out, "Nothing downloading\t5 GB\t32\tsystem\t1\t208\t0\t0\t0\topen\t\t0\t1\ten") }
+    fn places(mut out: [u8]) -> i64 { 0 }
+    fn frame_read(mut out: [f32]) -> i32 { 0 }
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32) { }
+    fn clipboard_link(mut out: [u8]) -> i64 { 0 }
+    fn queue_run(name: [u8], start: u32) -> i32 { 1 }
+    fn add(text: [u8]) -> i32 { 1 }
+    fn act(id: u64, what: u32) -> i32 { 1 }
+    fn run(what: u32, value: u32) -> i32 { 1 }
+    fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 { 0 }
+    fn keep_properties(id: u64, text: [u8]) -> i32 { 1 }
+    fn settings_read(mut out: [u8]) -> i64 { 0 }
+    fn settings_write(text: [u8]) -> i32 { 1 }
+    fn hours_read(mut out: [u8]) -> i64 { 0 }
+    fn hours_write(text: [u8], mut out: [u8]) -> i64 { put(mut out, "EDM could not save this.") }
+    fn row_menu(ids: [u8], mut out: [u8]) -> i64 { 0 }
+    fn row_run(id: u64, text: [u8]) -> i32 { 1 }
+    fn row_answer(mut out: [u8]) -> i64 { 0 }
+    fn words(mut out: [u8]) -> i64 { 0 }
+}
