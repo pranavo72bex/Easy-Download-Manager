@@ -166,3 +166,47 @@ test "nothing is written over a list that could not be read, nor removed under s
         assert edm.ui.read_list("/home").rows.len() == 1u64
     }
 }
+
+priv fn heard(what: str) -> str needs { edm.ui.Lib } {
+    let buf = Vec.new<u8>()
+    buf.resize_u8(65536u64, 0u8)
+    let long = (if what == "answer" { edm.ui.Lib.row_answer(mut buf) } else { edm.ui.Lib.properties(1u64, [], mut buf) }).to_u64()
+    std.text.from_utf8_lossy(buf[0..long])
+}
+
+priv fn asked(text: str) -> str needs { edm.ui.Lib } {
+    if edm.ui.Lib.row_run(1u64, std.bytes.of_str(text)) != 0 { return "refused at once" }
+    heard("answer")
+}
+
+test "a menu item is run, answered once, and a removal is asked about first" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, edm.ui.Screens, edm.ui.Lib.Live("/home", true) } {
+        assert edm.ui.Lib.open() == 0
+        assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a http://e.com/b")) == 0
+        assert asked("command\tfile.stop_download\nrows\t1 2") == "1\tfile.stop_download\tdone\t" && heard("answer") == ""
+        assert asked("command\tfile.stop_download") == "refused at once" && asked("command\tfile.properties") == "refused at once"
+        assert edm.ui.Lib.row_run(1u64, std.bytes.of_str("command\tdelete-after\ntime\t1")) == 0 && heard("answer") == ""
+        assert asked("command\tfile.remove").starts_with("1\tfile.remove\task\ntitle\tRemove an unfinished download\n")
+        assert edm.ui.read_list("/home").rows.len() == 2u64
+        assert asked("command\tfile.remove\ngo\t1\nrows\t1 2") == "1\tfile.remove\tdone\t"
+        assert edm.ui.read_list("/home").rows.is_empty()
+    }
+}
+
+test "an address on another server does not get the old one's sign-in" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, edm.ui.Screens, edm.ui.Lib.Live("/home", true) } {
+        assert edm.ui.Lib.open() == 0
+        assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a")) == 0
+        std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("[{\"id\":1,\"username\":\"a\"}]"))?
+        assert edm.ui.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://e.com/b")) == 0
+        assert heard("properties").ends_with("kept\t\n") && !heard("properties").contains("kept\t")
+        assert std.sys.Fs.exists("/home/secrets.json")?
+        assert edm.ui.Lib.keep_properties(1u64, std.bytes.of_str("address\tno")) == 0
+        assert heard("properties").contains("refused\tit must be a link EDM can download\n")
+        assert edm.ui.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://f.com/b")) == 0
+        assert !std.sys.Fs.exists("/home/secrets.json")?
+        std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("sealed"))?
+        assert edm.ui.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://g.com/b")) == 0
+        assert heard("properties").contains("refused\t") && edm.ui.row_word(edm.ui.read_list("/home").rows[0], "url") == "http://f.com/b"
+    }
+}

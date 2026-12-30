@@ -286,13 +286,9 @@ pub fn places_said(rows: Vec<std.json.Value>, settings: str) -> str {
         if !out.is_empty() { out.push("\n") }
         out.push("category\t${plain(edm.core.space.trim(one.name))}")
     }
-    let seen = [edm.core.queue.MAIN_QUEUE.clone(), edm.core.queue.RECHECK_QUEUE.clone(), ""].to_vec()
-    for row in rows {
-        let queue = row_word(row, "queue")
-        if seen.contains(queue) { continue }
+    for queue in own_queues(rows) {
         if !out.is_empty() { out.push("\n") }
         out.push("queue\t${plain(queue)}")
-        seen.push(queue)
     }
     out
 }

@@ -28,6 +28,10 @@ pub struct Kept {
     /// The list as last handed over, and the minute it was made in; none where it must be made again.
     said: str = ""
     said_at: Option<u64> = .None
+    /// How Properties' Save went, for the row it was for, until Properties are told again.
+    save: Option<(u64, str)> = .None
+    /// How the menu items run went, oldest first, until the window asks.
+    answers: Vec<str> = Vec.new<str>()
     /// Where the window stands, for when it closes.
     stood: Option<Frame> = .None
 }
@@ -56,17 +60,68 @@ priv fn keep_rows(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json.Va
     true
 }
 
-/// Takes row `at` off the list, and its unfinished parts with it; a finished file stays.
-priv fn removed(home: str, kept: std.sync.Mutex<Kept>, at: u64) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+/// Deletes the unfinished parts of `rows`.
+priv fn drop_parts(home: str, settings: str, rows: Vec<std.json.Value>) needs { std.sys.Fs, std.sys.Stdio } {
+    for row in rows {
+        let parts = parts_of(row, settings, home) ?? continue
+        let gone: Option<()> = try std.sys.Fs.remove_tree(parts)
+        if gone is .None { std.sys.Stdio.eprintln("the staged parts in $parts could not be removed") }
+    }
+}
+
+/// Takes the rows `chosen` off the list, and their unfinished parts with them; finished files stay.
+priv fn removed(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>) -> bool needs { std.sys.Fs, std.sys.Stdio } {
     if !(kept.with { mut k => k.listed }) { return false }
-    let left = kept.with { mut k => k.rows.clone() }
-    let row = left.remove(at) ?? return false
-    let done: Option<()> = try drop_secret(home, row_id(row) ?? return false)
+    let ids = Vec.new<u64>()
+    for row in chosen { ids.push(row_id(row) ?? return false) }
+    let left = Vec.new<std.json.Value>()
+    let all = kept.with { mut k => k.rows.clone() }
+    for row in all { if !ids.contains(row_id(row) ?? 0u64) { left.push(row.clone()) } }
+    let done: Option<()> = try drop_secret(home, ids)
     if done is .None || !keep_rows(home, kept, left) { return false }
-    let parts = parts_of(row, kept.with { mut k => k.settings.clone() }, home) ?? return true
-    let gone: Option<()> = try std.sys.Fs.remove_tree(parts)
-    if gone is .None { std.sys.Stdio.eprintln("the staged parts in $parts could not be removed") }
+    drop_parts(home, kept.with { mut k => k.settings.clone() }, chosen)
     true
+}
+
+/// Keeps `wanted` as the list; a sign-in goes where its row's address is on another server now.
+priv fn keep_changed(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json.Value>) -> bool needs { std.sys.Fs } {
+    if !(kept.with { mut k => k.listed }) { return false }
+    let moved = Vec.new<u64>()
+    let old = kept.with { mut k => k.rows.clone() }
+    for i in 0..old.len() {
+        let id = row_id(old[i]) ?? continue
+        // The order can have changed too, by one place.
+        let at = if i < wanted.len() && row_id(wanted[i]) == Option.Some(id) { i } else { place_of(wanted, id) ?? continue }
+        let now = wanted[at].clone()
+        let (was, is_now) = (row_word(old[i], "url"), row_word(now, "url"))
+        if was != is_now && !same_server(was, is_now) { moved.push(id) }
+    }
+    if !moved.is_empty() {
+        let done: Option<()> = try drop_secret(home, moved)
+        if done is .None { return false }
+    }
+    keep_rows(home, kept, wanted)
+}
+
+/// Delete and Delete file: finished rows only leave the list; anything else is asked about.
+priv fn remove_ran(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>, command: str, text: str) -> str needs { std.sys.Fs, std.sys.Stdio } {
+    let deleting = command == "file.delete_file"
+    let all_done = true
+    let files = 0u64
+    for row in chosen {
+        if row_state(row) != "completed" { all_done = false; continue }
+        let path = row_word(row, "path")
+        if !path.is_empty() && (std.sys.Fs.exists(path) ?? false) { files += 1u64 }
+    }
+    let n = chosen.len()
+    let failed = "refused\tEDM could not do this."
+    if !deleting && all_done { return if removed(home, kept, chosen) { "done\tRemoved $n download${if n == 1u64 { "" } else { "s" }} from the list." } else { failed } }
+    // Delete file starts with its files ticked to go too.
+    let ticked = match given(text, "tick") { .Some(tick) => tick == "1", .None => deleting && files > 0u64 }
+    if given(text, "go") != Option.Some("1") { return "ask\n${remove_asked(chosen, files, ticked, command)}" }
+    // shortcut: no file goes to the Trash yet (roadmap 4.5).
+    if ticked && files > 0u64 { return "refused\tThis version of EDM cannot delete the file yet." }
+    if removed(home, kept, chosen) { "done\t" } else { failed }
 }
 
 /// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
@@ -122,7 +177,10 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         kept.with { mut k => k.stood = .Some(now) }
     }
     fn clipboard_link(mut out: [u8]) -> i64 { 0 }
-    fn queue_run(name: [u8], start: u32) -> i32 { 1 }
+    fn queue_run(name: [u8], start: u32) -> i32 {
+        let now = queue_ran(kept.with { mut k => k.rows.clone() }, std.text.from_utf8_lossy(name), start == 1u32) ?? return 1
+        if keep_rows(home, kept, now ?? return 1) { 0 } else { 1 }
+    }
     fn add(text: [u8]) -> i32 {
         let made = rows_for(std.text.from_utf8_slice(text) ?? return 1, kept.with { mut k => k.next }) ?? return 1
         if made.is_empty() { return 1 }
@@ -142,8 +200,8 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
                 all[at] = now
                 if keep_rows(home, kept, all) { 0 } else { 1 }
             }
-            5u32 => if removed(home, kept, at) { 0 } else { 1 }
-            7u32 => 0
+            5u32 => if removed(home, kept, [all[at].clone()].to_vec()) { 0 } else { 1 }
+            7u32 => { kept.with { mut k => k.save = .None }; 0 }
             _ => 1
         }
     }
@@ -155,9 +213,28 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
     }
     fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 {
         let now = std.time.wall_ns().to_u64() / 1000000000u64
-        put(mut out, kept.with { mut k => match place_of(k.rows, id) { .Some(i) => properties_said(k.rows[i], k.settings, now, k.missing.contains(id)), .None => "" } })
+        let said = kept.with { mut k => match place_of(k.rows, id) { .Some(i) => properties_said(k.rows[i], k.settings, now, k.missing.contains(id)), .None => "" } }
+        if said.is_empty() { return 0 }
+        let save = kept.with { mut k => k.save.clone() }
+        if save is .Some((of, went)) { if of == id { said.push("$went\n") } }
+        let needed = put(mut out, said)
+        // Said once: how it went is gone when it fitted.
+        if needed.to_u64() <= out.len() { kept.with { mut k => k.save = .None } }
+        needed
     }
-    fn keep_properties(id: u64, text: [u8]) -> i32 { 1 }
+    fn keep_properties(id: u64, text: [u8]) -> i32 {
+        let all = kept.with { mut k => k.rows.clone() }
+        let at = place_of(all, id) ?? return 1
+        let went = match properties_kept(all[at], std.text.from_utf8_slice(text) ?? return 1) ?? return 1 {
+            .Ok((now, words)) => {
+                all[at] = now
+                if keep_changed(home, kept, all) { "kept\t${plain(words)}" } else { "refused\tEDM could not save this." }
+            }
+            .Err(why) => "refused\t${plain(why)}"
+        }
+        kept.with { mut k => k.save = .Some((id, went.clone())) }
+        0
+    }
     fn settings_read(mut out: [u8]) -> i64 { put(mut out, settings_lines(kept.with { mut k => k.settings.clone() })) }
     fn settings_write(text: [u8]) -> i32 {
         let wanted = with_lines(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? return 1
@@ -175,7 +252,33 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let named = std.text.from_utf8_lossy(ids)
         put(mut out, kept.with { mut k => menu_said(rows_named(k.rows, named), k.rows, k.missing) })
     }
-    fn row_run(id: u64, text: [u8]) -> i32 { 1 }
-    fn row_answer(mut out: [u8]) -> i64 { 0 }
+    fn row_run(id: u64, text: [u8]) -> i32 {
+        let order = std.text.from_utf8_slice(text) ?? return 1
+        let all = kept.with { mut k => k.rows.clone() }
+        let chosen = rows_named(all, given(order, "rows") ?? "$id")
+        let command = given(order, "command") ?? ""
+        let times = command == "delete-after"
+        if chosen.is_empty() || (!times && !applies(command, chosen, all, kept.with { mut k => k.missing.clone() })) { return 1 }
+        let went = if command == "file.remove" || command == "file.delete_file" { remove_ran(home, kept, chosen, command, order) } else {
+            match (ordered(command, chosen, all, order) ?? return 1) ?? return 1 {
+                .Done { rows, words } => {
+                    if !keep_changed(home, kept, rows) { return 1 }
+                    if command == "file.redownload" { drop_parts(home, kept.with { mut k => k.settings.clone() }, chosen) }
+                    "done\t${plain(words)}"
+                }
+                .Ask { lines } => "ask\n$lines"
+                .Refused { why } => "refused\t${plain(why)}"
+            }
+        }
+        if !times { kept.with { mut k => k.answers.push("$id\t$command\t$went") } }
+        0
+    }
+    fn row_answer(mut out: [u8]) -> i64 {
+        let first = kept.with { mut k => if k.answers.is_empty() { "" } else { k.answers[0].clone() } }
+        if first.is_empty() { return 0 }
+        let needed = put(mut out, first)
+        if needed.to_u64() <= out.len() { kept.with { mut k => k.answers = k.answers[1u64..].to_vec() } }
+        needed
+    }
     fn words(mut out: [u8]) -> i64 { 0 }
 }

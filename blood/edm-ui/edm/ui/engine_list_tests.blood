@@ -116,16 +116,16 @@ test "a long list is saved too, in one line" {
 
 test "only the row's own secret goes, and a sealed file is left alone" {
     provide { std.sys.MemFs } {
-        edm.ui.drop_secret("/home", 1u64)?
+        edm.ui.drop_secret("/home", [1u64].to_vec())?
         home("[]", "")?
         std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("[{\"id\":1,\"username\":\"a\"},{\"id\":2,\"username\":\"b\"}]"))?
-        edm.ui.drop_secret("/home", 1u64)?
+        edm.ui.drop_secret("/home", [1u64].to_vec())?
         let left = std.sys.Fs.read_text("/home/secrets.json")?
         assert !left.contains("\"a\"") && left.contains("\"b\"")
-        edm.ui.drop_secret("/home", 2u64)?
+        edm.ui.drop_secret("/home", [2u64].to_vec())?
         assert !std.sys.Fs.exists("/home/secrets.json")?
         std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("sealed"))?
-        let done: Option<()> = try edm.ui.drop_secret("/home", 1u64)
+        let done: Option<()> = try edm.ui.drop_secret("/home", [1u64].to_vec())
         assert done is .None && std.sys.Fs.read_text("/home/secrets.json")? == "sealed"
     }
 }

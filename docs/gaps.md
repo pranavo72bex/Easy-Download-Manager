@@ -220,7 +220,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
   Refuse what `edm.core.queue` says is no link. Two links make two rows.
 - [x] **4.3 `act`** (4, start now, refuses until 5.1 can start a download), one number a commit: 1 pause, 5 remove, 2 resume, 3 retry, 4 start now. Ask
   `edm.core.state` whether the change is allowed; do not write that rule again.
-- [ ] **4.4 `keep_properties`**, **`queue_run`**, **`row_run`** and **`row_answer`**, one a commit. Deleting a
+- [x] **4.4 `keep_properties`**, **`queue_run`**, **`row_run`** and **`row_answer`**, one a commit. Deleting a
   file: read `queue/forget.rs` first, and delete only a file that this row wrote.
 - [ ] **4.5 The Mac's own things**: `act` 6 and 8 (open the file, show it in Finder) with `/usr/bin/open` through
   `std.sys.Process`, the path as an argument of its own, never through a shell. Then
