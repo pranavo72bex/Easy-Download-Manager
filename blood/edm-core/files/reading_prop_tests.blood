@@ -1,0 +1,18 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.reading_prop_tests
+
+test "a video's own page is kept as it is, and one without is found by its name" {
+    verify.property(seed: 1, trials: 100) { mut t =>
+        let letters = ["a", "/", "?", "$", "{", "é"]
+        let text = ""
+        for _ in 0..t.pick(20) { text.push(letters[t.pick(letters.len())]) }
+        let entry = edm.core.reading.PlaylistEntry { id: text.clone(), title: "", seconds: .None, page: .Some(text.clone()) }
+        let own = edm.core.reading.playlist_entry_url(entry) == text
+        entry.page = .None
+        own && edm.core.reading.playlist_entry_url(entry) == "https://www.youtube.com/watch?v=$text"
+    }
+}
