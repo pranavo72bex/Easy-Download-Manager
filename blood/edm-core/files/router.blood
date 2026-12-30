@@ -40,13 +40,7 @@ pub fn is_under(host: str, domain: str) -> bool {
     let h = ascii_lower(host)
     let d = ascii_lower(domain)
     if d.is_empty() { return false }
-    if h == d { return true }
-    if h.len() > d.len() {
-        let before = h[0..h.len() - d.len()].clone()
-        if before.is_empty() { return true }
-        if before.ends_with(".") { return true }
-    }
-    false
+    h == d || h.ends_with(".$d")
 }
 
 /// The site in `name:password@site:port`.
@@ -128,11 +122,12 @@ pub fn matches(url: str, wanted: Matchers) -> bool {
         if file.byte(i) == 46 { dot = i; found_dot = true }
     }
     let extension = if found_dot { file[dot + 1..].clone() } else { "" }
+    // An empty name in a manifest is no link's.
     for one in wanted.schemes.clone() {
-        if one.eq_ignore_ascii_case(scheme) { return true }
+        if !scheme.is_empty() && one.eq_ignore_ascii_case(scheme) { return true }
     }
     for one in wanted.extensions.clone() {
-        if one.eq_ignore_ascii_case(extension) { return true }
+        if !extension.is_empty() && one.eq_ignore_ascii_case(extension) { return true }
     }
     for domain in wanted.domains.clone() {
         if is_under(host, domain) { return true }

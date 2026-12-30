@@ -1,0 +1,77 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.router_prop_tests
+
+priv fn wanted(move schemes: Vec<str>, move extensions: Vec<str>, move domains: Vec<str>) -> edm.core.router.Matchers {
+    edm.core.router.Matchers { schemes, extensions, domains, priority: 50 }
+}
+
+test "a host is under a domain only where it ends with it at a dot" {
+    verify.property(seed: 1, trials: 2000) { mut t =>
+        let letters = ["a", "b", "."]
+        let host = ""
+        for _ in 0..t.pick(10) { host.push(letters[t.pick(letters.len())]) }
+        let domain = ""
+        for _ in 0..1u64 + t.pick(3u64) { domain.push(letters[t.pick(letters.len())]) }
+        let right = host == domain || host.ends_with(".$domain")
+        edm.core.router.is_under(host, domain) == right && edm.core.router.is_under("$host.$domain", domain) && !edm.core.router.is_under(host, "")
+    }
+}
+
+test "another site's link is never a connector's" {
+    verify.property(seed: 2, trials: 400) { mut t =>
+        let letters = ["a", "b", "c", "-"]
+        let site = "w."
+        for _ in 0..t.pick(20u64) { site.push(letters[t.pick(letters.len())]) }
+        !edm.core.router.matches("https://${site}.org/x", wanted(move [], move [], move ["example.com"]))
+    }
+}
+
+test "an empty name in a manifest takes no link" {
+    verify.property(seed: 3, trials: 50) { mut t =>
+        let links = ["https://e.com/a", "a", "", "C:a", "/a.", "https://e.com/a.zip?b"]
+        !edm.core.router.matches(links[t.pick(links.len())], wanted(move [""], move [""], move [""]))
+    }
+}
+
+test "a scheme, an ending and a site are found whatever their case" {
+    verify.property(seed: 4, trials: 50) { mut t =>
+        let n = t.pick(1000u64)
+        edm.core.router.matches("MAGNET:?$n", wanted(move ["magnet"], move [], move [])) && edm.core.router.matches("https://x.org/$n.Torrent?a.b#c", wanted(move [], move ["torrent"], move [])) && edm.core.router.matches("https://me:p@WWW.Example.com.:$n\\@x.org/", wanted(move [], move [], move ["example.COM"]))
+    }
+}
+
+test "the pick is the highest that can be, the earliest of equals" {
+    verify.property(seed: 5, trials: 1000) { mut t =>
+        let all = Vec.new<edm.core.router.Candidate>()
+        for _ in 0..t.pick(6u64) { all.push(edm.core.router.Candidate { matches: t.pick(3u64) > 0u64, enabled: t.pick(3u64) > 0u64, priority: t.pick(3u64).to_i32() - 1i32 }) }
+        let got = edm.core.router.pick(all)
+        let right = match got { .Some(won) => won < all.len() && all[won].matches && all[won].enabled, .None => true }
+        for at in 0..all.len() {
+            if all[at].matches && all[at].enabled {
+                match got {
+                    .Some(won) => { if all[at].priority > all[won].priority || (all[at].priority == all[won].priority && at < won) { right = false } }
+                    .None => { right = false }
+                }
+            }
+        }
+        right
+    }
+}
+
+test "any text at all is handled" {
+    verify.property(seed: 6, trials: 1000) { mut t =>
+        let letters = ["a", ":", "/", "//", "\\", "?", "#", "@", ".", "é"]
+        let text = ""
+        for _ in 0..t.pick(20) { text.push(letters[t.pick(letters.len())]) }
+        let one = ""
+        for _ in 0..t.pick(6) { one.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.router.host_of(text)
+        let _ = edm.core.router.is_under(text, one)
+        let _ = edm.core.router.matches(text, wanted(move [one.clone()], move [one.clone()], move [one.clone()]))
+        true
+    }
+}

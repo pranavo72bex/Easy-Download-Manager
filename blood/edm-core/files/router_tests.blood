@@ -38,3 +38,8 @@ test "matches scheme" {
     // empty matchers match nothing
     assert !edm.core.router.matches("magnet:?x", m)
 }
+
+test "a host as long as the domain's own part is not under it" {
+    assert !edm.core.router.is_under("a.bbbbbbbbbbb", "example.com")
+    assert edm.core.router.is_under("Example.COM", "example.com")
+}
