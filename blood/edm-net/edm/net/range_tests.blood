@@ -1,0 +1,82 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.net.range_tests
+
+test "a range goes on from what is there" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } {
+        http.ClientStubCtrl.on_get("/f", 206, "ef")
+        std.sys.Fs.make_dir_all("parts")?
+        std.sys.Fs.write("parts/range-0000", std.bytes.of_str("cd"))?
+        let have = edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, 2, .None, "")?
+        assert have == 4
+        assert std.sys.Fs.read_text("parts/range-0000")? == "cdef"
+        assert edm.core.ledger.read_ledger("parts", 0) == Option.Some(4)
+        assert http.ClientStubCtrl.requests()[0].headers.get("Range") == Option.Some("bytes=4-5")
+    }
+}
+
+test "a server that sends the whole file is refused" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } {
+        http.ClientStubCtrl.on_get("/f", 200, "abcdefgh")
+        let refused = try {
+            let _have = edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, 0, .None, "")?
+            false
+        } catch {
+            edm.net.range.Refused { status } => status == 200
+            _ => false
+        }
+        assert refused
+    }
+}
+
+/// How a range of `abcdefgh` went, where the server answers `status` with these headers.
+priv fn asked(status: u16, headers: [(str, str)], version: str) -> str needs { http.Client, http.ClientStubCtrl, std.sys.Fs } {
+    let said = http.ClientHeaders.new()
+    for (name, value) in headers { said.append(name, value) ?? return "bad header" }
+    http.ClientStubCtrl.add_route(http.StubRoute.ok(http.Method.Get, http.StubMatch.Any, status, said, std.bytes.of_str("ef")))
+    try {
+        let have = edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, 2, .Some(8u64), version)?
+        "$have"
+    } catch {
+        edm.net.range.Refused { status } => "refused $status"
+        edm.net.range.Changed {} => "changed"
+        edm.net.range.Dishonest {} => "dishonest"
+        _ => "failed"
+    }
+}
+
+test "only the range asked for, of the file that was begun, is taken" {
+    for (status, headers, version, went) in [
+        (206u16, [("Content-Range", "bytes 4-5/8")].to_vec(), "\"a\"", "4"),
+        (206u16, [("Content-Range", "bytes 0-5/8")].to_vec(), "\"a\"", "dishonest"),
+        (206u16, [("Content-Range", "bytes 4-5/9")].to_vec(), "\"a\"", "changed"),
+        (200u16, [("ETag", "\"b\"")].to_vec(), "\"a\"", "changed"),
+        (200u16, [("ETag", "\"a\"")].to_vec(), "\"a\"", "refused 200"),
+        (404u16, [("ETag", "\"a\"")].to_vec(), "\"a\"", "refused 404"),
+    ] {
+        provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } {
+            std.sys.Fs.make_dir_all("parts")?
+            std.sys.Fs.write("parts/range-0000", std.bytes.of_str("cd"))?
+            assert asked(status, headers, version) == went
+            assert http.ClientStubCtrl.requests()[0].headers.get("If-Range") == Option.Some("\"a\"")
+            if went != "4" { assert std.sys.Fs.read_text("parts/range-0000")? == "cd" }
+        }
+    }
+}
+
+test "a part longer or shorter than its note is mended first" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } {
+        http.ClientStubCtrl.on_get("/f", 206, "ef")
+        std.sys.Fs.make_dir_all("parts")?
+        std.sys.Fs.write("parts/range-0000", std.bytes.of_str("cdXXXX"))?
+        assert edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, 2, .None, "W/\"a\"")? == 4
+        assert std.sys.Fs.read_text("parts/range-0000")? == "cdef"
+        assert http.ClientStubCtrl.requests()[0].headers.get("If-Range") is .None
+        std.sys.Fs.write("parts/range-0000", std.bytes.of_str("cd"))?
+        assert edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, 3, .None, "")? == 4
+        assert std.sys.Fs.read_text("parts/range-0000")? == "cdef"
+    }
+}

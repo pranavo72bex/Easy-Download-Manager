@@ -228,7 +228,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 
 ### Stage 5. Downloading
 
-- [ ] **5.1 The package and one range** *(tried)*. Do 42.1 below: its files are written out there in full.
+- [x] **5.1 The package and one range** *(tried)*. Do 42.1 below: its files are written out there in full.
   Skip its "Waits for". Test with `http.Client.Stub` only.
 - [ ] **5.2 One whole file from this computer.** ENGINE `engine_run.blood`. Serve a folder with
   `python3 -m http.server --bind 127.0.0.1`. Write to an unfinished file; give it its name only at the end.
@@ -1014,7 +1014,7 @@ loop and one commit.
   - It has no proxy, no NTLM and no SOCKS that we could find: we write those.
   - Tests use `http.Client.Stub`, which answers from memory.
 
-  - [ ] **42.1 The package** *(tried)*. Two files. The `grants` go only in the workspace file;
+  - [x] **42.1 The package** *(tried)*. Two files. The `grants` go only in the workspace file;
     in the package file Blood refuses them.
 
     `blood/workspace.blood`:
@@ -1045,7 +1045,7 @@ loop and one commit.
     ```
 
     Done when 42.2 passes.
-  - [ ] **42.2 One range of a file** *(tried: 20 MB in two ranges, the same bytes)*.
+  - [x] **42.2 One range of a file** *(tried: 20 MB in two ranges, the same bytes)*.
     `blood/edm-net/edm/net/range.blood`:
 
     ```blood
@@ -1131,7 +1131,7 @@ loop and one commit.
     ```
 
     Done when `blood check edm.net.range` says `ok` and `blood test edm.net` says `failed=0`.
-  - [ ] **42.3 Make it safe.** The code above leaves out three things. Add each with its test:
+  - [x] **42.3 Make it safe.** The code above leaves out three things. Add each with its test:
     (a) before it adds to the file, cut the file to `done` bytes (`std.sys.Fs.truncate`), because
     the file may hold more than its note says; (b) refuse a 206 whose `Content-Range` is not the
     range asked for; (c) send `If-Range` with the saved ETag, and take a 200 to mean "the file

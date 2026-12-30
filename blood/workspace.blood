@@ -1,3 +1,8 @@
 Workspace {
-    members: ["edm-core", "edm-ui"]
+    members: ["edm-core", "edm-ui", "edm-net"]
+    grants: [
+        Grant { via: ["http", "schedule"], caps: [.Clock] }
+        Grant { via: ["http", "tls"], caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
+    ]
 }
