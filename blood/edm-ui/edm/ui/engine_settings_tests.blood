@@ -249,3 +249,15 @@ test "connections presets and the extra-connections switch are kept" {
         assert kept.contains("\"connections_auto\":false") && kept.starts_with("{\"later\":1,")
     }
 }
+
+test "the watched folder is read back and kept, empty turning it off" {
+    let text = "{\"later\":1,\"watch_folder\":\"/old\"}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.count_lines(text, Vec.new<std.json.Value>()))
+    assert q.watcher == "/old"
+    q.type_in(edm.ui.WATCH_BOX, "/srv/drop")
+    let saved = sent(text, q)?
+    assert saved.contains("\"watch_folder\":\"/srv/drop\"")
+    q.type_in(edm.ui.WATCH_BOX, "")
+    assert sent(saved, q)?.contains("\"watch_folder\":\"\"")
+}

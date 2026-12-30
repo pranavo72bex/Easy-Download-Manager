@@ -21,7 +21,7 @@ pub fn place_lines(text: str, home: str) -> str {
 /// Options › Downloads: `count` with the connections, then the files at once; `limit` with a queue
 /// and its own number at once, empty for none.
 pub fn count_lines(text: str, rows: Vec<std.json.Value>) -> str {
-    let out = "count\t0\t${counted(text, 0u64)}\ncount\t1\t${counted(text, 1u64)}\ncount\t2\t${counted(text, 2u64)}\ncount\t3\t${counted(text, 3u64)}\nauto\t${if flag_of(text, "slices_auto", false) { "1" } else { "0" }}\n"
+    let out = "count\t0\t${counted(text, 0u64)}\ncount\t1\t${counted(text, 1u64)}\ncount\t2\t${counted(text, 2u64)}\ncount\t3\t${counted(text, 3u64)}\nauto\t${if flag_of(text, "slices_auto", false) { "1" } else { "0" }}\nwatch\t${plain(word_of(text, "watch_folder", ""))}\n"
     let queues = [edm.core.queue.MAIN_QUEUE.clone()].to_vec()
     for own in own_queues(rows) { queues.push(own.clone()) }
     // One whose rows are all gone keeps its limit, and must be there to be changed.
@@ -97,6 +97,10 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
             }
         }
         if parts.len() == 2 && parts[0] == "auto" { out = with_member(out, "slices_auto", .Bool { value: parts[1] == "1" })? }
+        if parts.len() == 2 && parts[0] == "watch" {
+            let value = edm.core.space.trim(parts[1])
+            if value != edm.core.space.trim(word_of(text, "watch_folder", "")) { out = with_member(out, "watch_folder", .Str { value })? }
+        }
         if parts.len() == 3 && parts[0] == "limit" {
             let value = edm.core.space.trim(parts[2])
             if value.is_empty() { continue }
@@ -157,6 +161,8 @@ pub struct Places {
     pub limits: Vec<(str, str)> = Vec.new<(str, str)>()
     /// Connections by the file's size (Auto), not by the number typed.
     pub slices_auto: bool = false
+    /// The folder EDM watches for links saved there; empty for off.
+    pub watcher: str = ""
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -171,6 +177,7 @@ pub struct OwnKind { pub name: str = "", pub types: str = "", pub sites: str = "
 pub const OWN_BOXES: u64 = 100u64
 pub const FOLDER_BOXES: u64 = 10u64
 pub const COUNT_BOXES: u64 = 50u64
+pub const WATCH_BOX: u64 = 60u64
 pub const LIMIT_BOXES: u64 = 1000000u64
 
 pub fn Places.lines(q: Places) -> str {
@@ -178,6 +185,7 @@ pub fn Places.lines(q: Places) -> str {
     for i in 0..q.folders.len() { out.push("folder\t$i\t${one_line(q.folders[i])}\n") }
     for i in 0..q.counts.len() { out.push("count\t$i\t${one_line(q.counts[i])}\n") }
     out.push("auto\t${if q.slices_auto { "1" } else { "0" }}\n")
+    out.push("watch\t${one_line(q.watcher)}\n")
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -200,11 +208,13 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.counts = Vec.new<str>()
     q.limits = Vec.new<(str, str)>()
     q.slices_auto = false
+    q.watcher = ""
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
         if parts.len() == 3 && parts[0] == "count" { q.counts.push(parts[2].clone()) }
         if parts.len() == 2 && parts[0] == "auto" { q.slices_auto = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "watch" { q.watcher = parts[1].clone() }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -216,6 +226,10 @@ pub fn Places.hear(mut q: Places, text: str) {
 pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
     if ix >= LIMIT_BOXES {
         if ix - LIMIT_BOXES < q.limits.len() { q.limits[ix - LIMIT_BOXES] = (q.limits[ix - LIMIT_BOXES].0.clone(), text.clone()) }
+        return
+    }
+    if ix == WATCH_BOX {
+        q.watcher = text.clone()
         return
     }
     if ix >= COUNT_BOXES && ix < OWN_BOXES {
