@@ -79,3 +79,17 @@ test "why it waits is said with when it goes on" {
     let ask = outside_asked([row_as(1u64, "paused", true, "Main")?].to_vec(), "")
     assert ask.contains("Start outside the schedule?") && ask.contains("c waits for the schedule or the download limit.")
 }
+
+priv fn aged(id: u64, state: str, rest: str) -> std.json.Value fails { std.json.Bad } {
+    std.json.Value.parse("{\"id\":$id,\"state\":{\"kind\":\"$state\"}$rest}")?
+}
+
+test "only a finished download older than the days is forgotten" {
+    let day = 86400u64
+    let recheck = edm.core.queue.RECHECK_QUEUE
+    let rows = [aged(1u64, "completed", ",\"finished_at\":${8 * day}")?, aged(2u64, "completed", ",\"finished_at\":${8 * day - 1}")?, aged(3u64, "failed", ",\"finished_at\":1")?, aged(4u64, "completed", ",\"finished_at\":null")?, aged(5u64, "completed", ",\"finished_at\":1,\"queue\":\"$recheck\"")?, aged(6u64, "completed", ",\"finished_at\":1,\"delete_after\":60")?, aged(7u64, "completed", ",\"finished_at\":1")?].to_vec()
+    let gone = Vec.new<u64>()
+    for one in old_ones(rows, 2u64, 10 * day) { gone.push(row_id(one) ?? 0) }
+    assert gone == [2u64, 7u64].to_vec()
+    assert old_ones(rows, 0u64, 10 * day).is_empty()
+}

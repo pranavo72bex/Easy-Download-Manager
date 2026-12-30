@@ -839,6 +839,12 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 across(mut v, "launch-line", p)
                 general_switch(mut v, 10u64, s, p)
             }
+            v.col("after", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.text("after-head", "Finished downloads", head)
+                if s.places.counts.len() > 2 { place_box(mut v, "count-2", "Forget finished downloads after (days, 0 for never)", s.places.counts[2], true, p, COUNT_BOXES + 2, slim) }
+                v.text("after-hint", "A finished download leaves the list once it is that many days old. Its file stays where it was saved.", small)
+                if s.places.counts.len() > 3 { place_box(mut v, "count-3", "Recheck every (hours, 0 for manual)", s.places.counts[3], true, p, COUNT_BOXES + 3, slim) }
+            }
             v.col("limits", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 8.0 } }) { mut v =>
                 v.text("limits-head", "Queues with their own limit", head)
                 v.text("limits-note", "Files at once in each queue; empty for no limit of its own.", small)

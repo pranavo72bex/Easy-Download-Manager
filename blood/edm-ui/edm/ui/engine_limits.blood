@@ -153,8 +153,22 @@ pub fn outside_asked(held: Vec<std.json.Value>, why: str) -> str {
     "${question("Start outside the schedule?", says, "Keep waiting", "Start now")}${asked_of(held)}"
 }
 
+/// The finished rows to forget at `now` (seconds since 1970) for having finished more than `days`
+/// days before; none for 0 days. One in the Recheck queue stays, and one "Delete file after" is to
+/// take with its file (`crates/edm-core/src/queue/forget.rs`).
+pub fn old_ones(rows: Vec<std.json.Value>, days: u64, now: u64) -> Vec<std.json.Value> {
+    let out = Vec.new<std.json.Value>()
+    if days == 0 { return out }
+    let before = now.saturating_sub(days.saturating_mul(86400))
+    for row in rows {
+        let at = row_number(row, "finished_at") ?? continue
+        if row_state(row) == "completed" && at < before && row_word(row, "queue") != edm.core.queue.RECHECK_QUEUE && row_number(row, "delete_after") is .None { out.push(row.clone()) }
+    }
+    out
+}
+
 /// Once a second, by whichever worker comes first: the hours and limits as they are now.
-priv fn tend(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
+priv fn tend(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } {
     let second = std.sys.Clock.now() / 1000000000
     if !(kept.with { mut k => let due = k.tended_at != Option.Some(second); k.tended_at = .Some(second); due }) { return }
     let at = moment()
@@ -162,6 +176,17 @@ priv fn tend(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore) ne
     defer turn.release(1u64)
     let away = once_put_away(kept.with { mut k => k.settings.clone() }, at) ?? .None
     if away is .Some(text) { let _ = keep_settings(home, kept, text) }
+    // At the start, when the days change, and once a day.
+    let days = std.num.min(number_of(kept.with { mut k => k.settings.clone() }, "forget_after_days", 0u64), 3650)
+    let due = kept.with { mut k =>
+        let due = match k.forgot { .Some((then, was)) => was != days || second >= then + 86400, .None => true }
+        if due { k.forgot = .Some((second, days)) }
+        due
+    }
+    if due {
+        let old = old_ones(kept.with { mut k => k.rows.clone() }, days, at.ms / 1000)
+        if !old.is_empty() && !removed(home, kept, old) { std.sys.Stdio.eprintln("the old finished downloads could not be taken off the list") }
+    }
     let (rows, settings, outside, spent, used) = kept.with { mut k =>
         k.throttle.limit(ceiling_now(k.settings, at))
         k.used.set(allowance_in(k.settings))

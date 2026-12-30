@@ -209,10 +209,13 @@ test "how many at once is read back as typed, held to what the engine takes" {
     assert q.limits[1].0 == "Night" && q.limits[1].1 == "" && q.limits[2].0 == "Old" && q.limits[2].1 == "2"
     q.type_in(50u64, "8")
     q.type_in(51u64, " 99 ")
+    assert q.counts[2] == "0" && q.counts[3] == "0"
+    q.type_in(52u64, "30")
+    q.type_in(53u64, "24")
     q.type_in(1000001u64, "1")
     q.type_in(1000002u64, "")
     let saved = sent(text, q)?
-    assert saved.contains("\"connections\":8") && saved.contains("\"concurrency\":10")
+    assert saved.contains("\"connections\":8") && saved.contains("\"concurrency\":10") && saved.contains("\"forget_after_days\":30") && saved.contains("\"recheck_hours\":24")
     assert edm.ui.queue_limit(saved, "Night") == Option.Some(1u64) && edm.ui.queue_limit(saved, "Old") is .None
     for (ix, bad) in [(50u64, ""), (51u64, "many"), (1000000u64, "-1")] {
         let q = edm.ui.Places {}

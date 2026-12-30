@@ -783,9 +783,10 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   what happens when all is done (`on_complete`); metered and battery (`on_metered`,
   `battery_below`); re-check and forget (`recheck_hours`, `forget_after_days`); "Queues with their
   own limit"; "Queues that start at a set time"; the network allowance.
-  - Written: connections, files at once, each queue's own limit, the Main queue at launch.
-  - Left: the connection presets, the watch folder, `on_complete`, metered and battery, re-check and
-    forget, queues that start at a set time, the network allowance.
+  - Written: connections, files at once, each queue's own limit, the Main queue at launch, re-check
+    and forget (the recheck hours are kept only; the window does not run the recheck queue yet).
+  - Left: the connection presets, the watch folder, `on_complete`, metered and battery, queues that
+    start at a set time, the network allowance.
   - Done when: as task 22.
 - [ ] **25. Options › Advanced.** GPUI: `options/pages/advanced.rs`, `trusted_root.rs`. Today a
   heading only. One section a commit: Proxy; Network; "Sites with their own connection limit";

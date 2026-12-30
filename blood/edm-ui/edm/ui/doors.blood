@@ -42,6 +42,8 @@ pub struct Kept {
     used_kept: str = ""
     /// The second the hours were last looked at.
     tended_at: Option<u64> = .None
+    /// When old finished rows were last forgotten, in seconds, and by how many days.
+    forgot: Option<(u64, u64)> = .None
     /// Whether the list changed since it was looked at for a row to run.
     look: bool = true
     /// The programs a person said to open, which are not asked about again.
