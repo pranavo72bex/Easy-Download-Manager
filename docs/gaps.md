@@ -236,7 +236,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 - [x] **5.3 In the background.** The download runs in a task and never holds the `Mutex` while it waits for
   the network; the window reads how far it is through the doors. Read `blood guide concurrency`.
   - Done when: the window still answers clicks during a download, and closing it ends the program.
-- [ ] **5.4 Pause, resume, and resume after a crash.** Do 43.2, 43.3, 43.5 and 43.6 below, one a commit. Leave out
+- [x] **5.4 Pause, resume, and resume after a crash.** Do 43.2, 43.3, 43.5 and 43.6 below, one a commit. Leave out
   what they say about Rust tests to run, `EDM_BLOOD_NET` and handing over to Rust.
   - Done when: the program killed with `kill -9` in the middle goes on afterwards, and the checksum is right.
 - [ ] **5.5 Many connections.** Do 43.7, 43.8 and 43.11 below, the same way. A server without ranges gets one connection.
@@ -1205,16 +1205,16 @@ loop and one commit.
   - [ ] **43.1 Both ways, by hand-over.** Before any new code: a Rust test that stops a download
     halfway in Rust, goes on with `edm_net_save_range`, and compares the whole file; then one the
     other way. Take `crates/edm-core/tests/by_range.rs` as the pattern. Done when both pass.
-  - [ ] **43.2 Files.** `download/files.rs`: the free name, claiming it, `sync_and_mark`,
+  - [x] **43.2 Files.** `download/files.rs`: the free name, claiming it, `sync_and_mark`,
     `writable`. Use `ledger.blood`, which already has `put`, `read_ledger`, `mark_synced` and
     `read_synced`. Test in `std.sys.MemFs`.
-  - [ ] **43.3 Power cuts.** A test on `std.sys.SimFs` with `std.sim.Disk`: write, cut the power
+  - [x] **43.3 Power cuts.** A test on `std.sys.SimFs` with `std.sim.Disk`: write, cut the power
     (`sim_fs_crash`), read again. Done when no `.synced` note ever says more than the disk has.
   - [ ] **43.4 One connection, whole file.** `download/fetch.rs` and `download/http.rs`, among them
     `names_a_file` and `starts_as_html`. Rust tests: `download.rs`, `wire.rs`.
-  - [ ] **43.5 Pause, resume, cancel.** `fetch_left` in `download/ranged.rs`. Rust tests:
+  - [x] **43.5 Pause, resume, cancel.** `fetch_left` in `download/ranged.rs`. Rust tests:
     `resumed_at_once.rs`, `cancelled_at_once.rs`, `shutdown.rs`.
-  - [ ] **43.6 Trying again.** `ranged/attempt.rs` and `ranged/attempt/reading.rs`. Test each
+  - [x] **43.6 Trying again.** `ranged/attempt.rs` and `ranged/attempt/reading.rs`. Test each
     failure with `http.ClientStubCtrl`, a body cut short among them. Rust test: `errors.rs`.
   - [ ] **43.7 Several connections.** `ranged/connection.rs`, `ranged/segment.rs`,
     `ranged/limits.rs`. Rust tests: `limits.rs`, `throughput.rs`, `reuse.rs`.

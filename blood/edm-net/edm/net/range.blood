@@ -7,7 +7,7 @@
 // engine uses with EDM_STAGE_BY_RANGE=1: `range-0000` and its ledger `done-0000`.
 namespace edm.net.range
 
-pub struct Refused { status: u16 }
+pub struct Refused { status: u16, after_secs: Option<u64> = .None }
 pub struct Short { wanted: u64, got: u64 }
 
 pub fn range_header(start: u64, end: u64) -> str {

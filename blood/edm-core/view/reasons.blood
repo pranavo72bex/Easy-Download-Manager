@@ -115,3 +115,19 @@ pub fn next_step(raw: str) -> Option<str> {
         _ => .None
     }
 }
+
+/// Why a download is tried again, in two words, where EDM can say it plainly.
+pub fn retry_cause(raw: str) -> Option<str> {
+    let lower = std.text.ascii_lower_str(raw)
+    for code in ["500", "502", "503", "504"] { if lower.starts_with("the server answered $code") { return .Some("Server error") } }
+    if lower.starts_with("the server answered 429") { return .Some("Too many requests") }
+    match reason(raw)? {
+        "the connection dropped before the file was complete" => .Some("Connection dropped")
+        "the site couldn’t be found" => .Some("Server not found")
+        "the server refused the connection" => .Some("Connection refused")
+        "the server took too long to answer" => .Some("No answer")
+        "the server couldn’t be reached" => .Some("Server unreachable")
+        "the network downloads go only through is not connected" => .Some("Waiting for the network")
+        _ => .None
+    }
+}

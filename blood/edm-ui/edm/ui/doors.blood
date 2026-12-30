@@ -32,6 +32,8 @@ pub struct Kept {
     save: Option<(u64, str)> = .None
     /// The rows with a run that has not let go yet, whatever their state says.
     runs: Vec<u64> = Vec.new<u64>()
+    /// What the rows say that wait to be tried again.
+    retries: Map<u64, str> = Map.new<u64, str>()
     /// Whether the list changed since it was looked at for a row to run.
     look: bool = true
     /// The programs a person said to open, which are not asked about again.
@@ -57,6 +59,17 @@ priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> boo
     if done is .None { return false }
     kept.with { mut k => k.settings = wanted.clone(); k.said_at = .None; k.look = true }
     true
+}
+
+/// The rows, those that wait to be tried again with what they say; that is never saved.
+priv fn waiting(k: Kept) -> Vec<std.json.Value> {
+    let rows = k.rows.clone()
+    if k.retries.is_empty() { return rows }
+    for i in 0..rows.len() {
+        let said = k.retries.get(row_id(rows[i]) ?? continue) ?? continue
+        rows[i] = changed(rows[i], "retrying", .Str(said.clone())) ?? continue
+    }
+    rows
 }
 
 /// Keeps `wanted` as the list, in the file first, as `keep_settings` does.
@@ -198,7 +211,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let now = std.time.wall_ns().to_u64() / 1000000000u64
         let said = kept.with { mut k =>
             // Made again each minute too: a row says how long its file has left.
-            if k.said_at != Option.Some(now / 60u64) { k.said = rows_said(k.rows, k.settings, now, k.missing); k.said_at = .Some(now / 60u64) }
+            if k.said_at != Option.Some(now / 60u64) { k.said = rows_said(waiting(k), k.settings, now, k.missing); k.said_at = .Some(now / 60u64) }
             k.said.clone()
         }
         put(mut out, said)
@@ -269,7 +282,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
     }
     fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 {
         let now = std.time.wall_ns().to_u64() / 1000000000u64
-        let said = kept.with { mut k => match place_of(k.rows, id) { .Some(i) => properties_said(k.rows[i], k.settings, now, k.missing.contains(id)), .None => "" } }
+        let said = kept.with { mut k => match place_of(k.rows, id) { .Some(i) => properties_said(waiting(k)[i], k.settings, now, k.missing.contains(id)), .None => "" } }
         if said.is_empty() { return 0 }
         let save = kept.with { mut k => k.save.clone() }
         if save is .Some((of, went)) { if of == id { said.push("$went\n") } }

@@ -17,10 +17,35 @@ pub struct Moved { to: str }
 pub struct WebPage { named: bool }
 
 // How many bytes come between two notes of how much is there.
-const NOTE_EVERY: u64 = 1048576
+const NOTE_EVERY: u64 = 4194304
+// How much of the end is fetched again and compared where nothing proves that it is on the disk.
+const RESUME_CHECK: u64 = 65536
 
 // The notes of an earlier version of a file say nothing of the new one.
-priv fn begin_again(parts_dir: str) needs { std.sys.Fs } fails { std.sys.IoError } { edm.core.ledger.put(parts_dir, 0, 0)? }
+pub fn begin_again(parts_dir: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    edm.core.ledger.mark_synced(parts_dir, 0, 0)?
+    edm.core.ledger.put(parts_dir, 0, 0)?
+}
+
+// The last `count` bytes of the `have` there are; `open_at`'s handle can only add.
+priv fn tail_of(parts_dir: str, have: u64, count: u64) -> std.Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let tail = std.bytes.Bytes.with_capacity(count)
+    if count == 0 { return tail.into_vec() }
+    let fd = std.sys.Fs.open(edm.net.range.range_path(parts_dir, 0), std.sys.OpenHow.Read)?
+    defer std.sys.Fs.close_quiet(move fd)
+    while tail.len() < count {
+        if std.sys.Fs.read_at(fd, have - count + tail.len(), count - tail.len(), mut tail)? == 0 { break }
+    }
+    tail.into_vec()
+}
+
+// Notes how much is there, once the bytes are sure to reach the disk before the note does.
+// `parting`: nothing more is written for now, so it is worth the wait for the disk itself.
+priv fn note(fd: std.os.Fd, parts_dir: str, have: u64, parting: bool) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.sync(fd, if parting { std.os.SyncMode.Stable } else { std.os.SyncMode.Ordered })?
+    edm.core.ledger.put(parts_dir, 0, have)?
+    if parting { edm.core.ledger.mark_synced(parts_dir, 0, have)? }
+}
 
 // Fetches `url` into range 0 and gives its length. `size` and `version` are what the server said
 // when the download was begun. `head` hears what it says now, `seen` how much is there of
@@ -29,18 +54,22 @@ pub fn save_whole(url: str, parts_dir: str, size: Option<u64>, version: str, hea
     needs { http.Client, std.sys.Fs }
     fails { http.ClientError, http.InvalidHeader, std.sys.IoError, edm.net.range.Refused, edm.net.range.Short, edm.net.range.Changed, edm.net.range.Dishonest, Stopped, Moved, WebPage }
 {
-    // shortcut: a server that names no strong version is asked for the whole file again, until
-    // the tail is compared as the Rust engine does (roadmap 5.4).
-    let noted = if edm.net.range.may_ask_by(version) { edm.core.ledger.read_ledger(parts_dir, 0) ?? 0 } else { 0 }
-    let (fd, have) = edm.net.range.open_at(parts_dir, 0, noted)?
+    let synced = edm.core.ledger.read_synced(parts_dir, 0) ?? 0
+    // A note cut short by a crash reads as nothing; the one of the last stop still stands.
+    let (fd, have) = edm.net.range.open_at(parts_dir, 0, edm.core.ledger.read_ledger(parts_dir, 0) ?? synced)?
     defer std.sys.Fs.close_quiet(move fd)
+    let strong = edm.net.range.may_ask_by(version)
+    // What is there but not proven is asked for again and must be the same.
+    let again = if strong && synced == have { 0 } else { std.num.min(have, RESUME_CHECK) }
+    let tail = tail_of(parts_dir, have, again)?
     let req = http.ClientRequest.get(url)
-        .with_header("Range", "bytes=$have-")?
+        .with_header("Range", "bytes=${have - again}-")?
         .with_header("Accept-Encoding", "identity")?
         .with_timeout(http.ClientTimeout.streaming())
         .with_max_response_bytes(18446744073709551615u64)
-    if have > 0 { req = req.with_header("If-Range", version)? }
+    if have > 0 && strong { req = req.with_header("If-Range", version)? }
     let opened = http.Client.open(req)?
+    let after_secs = opened.retry_after_secs()
     let (status, headers, body) = opened.into_parts()
     defer http.Client.close_body_quiet(body)
     if status >= 301 && status <= 308 && status != 304 && status != 305 && status != 306 { fail Moved { to: headers.get("Location") ?? "" } }
@@ -50,17 +79,17 @@ pub fn save_whole(url: str, parts_dir: str, size: Option<u64>, version: str, hea
         let all: Option<u64> = if (headers.get("Content-Range") ?? "").trim() == "bytes */$have" { .Some(have) } else { .None }
         if all is .None { if have > 0 { begin_again(parts_dir)?; fail edm.net.range.Changed {} } }
         if all is .None { fail edm.net.range.Refused { status } }
-    } else if status != 200 && status != 206 { fail edm.net.range.Refused { status } }
+    } else if status != 200 && status != 206 { fail edm.net.range.Refused { status, after_secs } }
 
     let now = edm.net.range.version_of(headers)
     if status == 206 {
-        if (from ?? have) != have { fail edm.net.range.Dishonest {} }
+        if (from ?? have - again) != have - again { fail edm.net.range.Dishonest {} }
         if have > 0 { if total is .Some(is_now) { if size is .Some(was) { if is_now != was { begin_again(parts_dir)?; fail edm.net.range.Changed {} } } } }
     }
     if status == 200 {
         if have > 0 && now != version { begin_again(parts_dir)?; fail edm.net.range.Changed {} }
         // The whole file from its first byte: what is there goes, and is fetched once more.
-        if have > 0 { begin_again(parts_dir)?; std.sys.Fs.truncate(fd, 0)?; have = 0 }
+        if have > 0 { begin_again(parts_dir)?; std.sys.Fs.truncate(fd, 0)?; have = 0; again = 0 }
         let long: Option<u64> = try std.num.parse_u64((headers.get("Content-Length") ?? "").trim())
         total = long
     }
@@ -75,7 +104,7 @@ pub fn save_whole(url: str, parts_dir: str, size: Option<u64>, version: str, hea
 
     let saved = have
     loop {
-        let chunk = http.Client.read_body(mut body, 65_536) catch { e => { if have > saved { edm.core.ledger.put(parts_dir, 0, have)? }; fail e } }
+        let chunk = http.Client.read_body(mut body, 65_536) catch { e => { if have > saved { note(fd, parts_dir, have, true)? }; fail e } }
         // A file sent with a careless type is taken; a page in its place is a sign-in or an expired link.
         if !told {
             if page && named && have == 0 && edm.core.saved_name.looks_like_html(chunk.data) { fail WebPage { named: true } }
@@ -83,13 +112,22 @@ pub fn save_whole(url: str, parts_dir: str, size: Option<u64>, version: str, hea
             told = true
         }
         // The bytes first, then the note: it may say less than the file holds, never more.
-        std.sys.Fs.write_all(fd, chunk.data)?
-        have += chunk.data.len()
+        let skip: u64 = 0
+        if again > 0 {
+            let same = std.num.min(again, chunk.data.len())
+            let at = tail.len() - again
+            if tail[at..at + same] != chunk.data[0..same] { begin_again(parts_dir)?; fail edm.net.range.Changed {} }
+            again -= same
+            skip = same
+        }
+        std.sys.Fs.write_all(fd, chunk.data[skip..])?
+        have += chunk.data.len() - skip
         let on = seen(have, total)
-        if have - saved >= NOTE_EVERY || chunk.done || !on { edm.core.ledger.put(parts_dir, 0, have)?; saved = have }
+        if have - saved >= NOTE_EVERY || chunk.done || !on { note(fd, parts_dir, have, chunk.done || !on)?; saved = have }
         if chunk.done { break }
         if !on { fail Stopped {} }
     }
+    if again > 0 { fail edm.net.range.Short { wanted: total ?? have, got: have - again } }
     if total is .Some(all) { if all != have { fail edm.net.range.Short { wanted: all, got: have } } }
     have
 }

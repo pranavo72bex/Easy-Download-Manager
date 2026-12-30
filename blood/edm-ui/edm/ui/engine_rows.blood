@@ -135,7 +135,7 @@ pub fn status_said(row: std.json.Value, now: u64, missing: bool) -> str {
     }
     let own = match state {
         "queued" => "Queued"
-        "running" => running_said(row)
+        "running" => if row_word(row, "retrying").is_empty() { running_said(row) } else { row_word(row, "retrying") }
         "paused" => stopped_said(row)
         "completed" => done_said(row, now, missing)
         _ => "Cancelled"

@@ -40,3 +40,10 @@ test "a failure EDM knows says what to do next, another says nothing" {
     assert !step.is_empty()
     assert edm.core.reasons.next_step("something odd") is .None
 }
+
+test "why a download is tried again is said in two words, or not guessed" {
+    assert edm.core.reasons.retry_cause("the server answered 503 Service Unavailable for x") == Option.Some("Server error")
+    assert edm.core.reasons.retry_cause("the server answered 429 Too Many Requests for x") == Option.Some("Too many requests")
+    assert edm.core.reasons.retry_cause("the server did not answer in time") == Option.Some("No answer")
+    assert edm.core.reasons.retry_cause("the server answered 404 Not Found for x") is .None
+}

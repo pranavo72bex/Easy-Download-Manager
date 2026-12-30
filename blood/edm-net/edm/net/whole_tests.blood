@@ -5,6 +5,44 @@
 
 namespace edm.net.whole_tests
 
+/// What a power cut leaves of a file under way: never a note of more than is truly there.
+priv layer Cut: std.sim.CutSweepTarget needs { std.sys.Fs } {
+    fn setup() fails { std.sys.IoError } {
+        std.sys.Fs.make_dir_all("parts")?
+        std.sys.Fs.write("parts/range-0000", std.bytes.of_str("abc"))?
+        edm.core.ledger.put("parts", 0, 3)?
+    }
+    fn run() fails { std.sys.IoError } {
+        provide { http.Client.Stub(http.ClientStubConfig.empty().with_chunk_size(4u64)) } {
+            http.ClientStubCtrl.on_get("/f", 206, "abcdefghij")
+            let _: Option<u64> = try edm.net.whole.save_whole("http://t.test/f", "parts", .None, "W/\"a\"", { _h => () }, { n, _total => n < 7 })
+            http.ClientStubCtrl.clear_routes()
+            http.ClientStubCtrl.on_get("/f", 206, "abcdefghij")
+            let _: Option<u64> = try edm.net.whole.save_whole("http://t.test/f", "parts", .None, "W/\"a\"", { _h => () }, { _n, _total => true })
+        }
+    }
+    fn verify() -> bool fails { std.sys.IoError } {
+        let noted = edm.core.ledger.read_ledger("parts", 0) ?? edm.core.ledger.read_synced("parts", 0) ?? 0
+        let (fd, have) = edm.net.range.open_at("parts", 0, noted)?
+        std.sys.Fs.close_quiet(move fd)
+        let there = std.sys.Fs.read_text("parts/range-0000") ?? "not text"
+        there.len() == have && "abcdefghij".starts_with(there)
+    }
+}
+
+test "a power cut at any moment leaves only bytes of the file" {
+    provide { std.sim.SimDisk(), std.sys.SimFs, Cut } {
+        let sweep = std.sim.sim_fs_cut_sweep()?
+        assert sweep.edges() > 5 && sweep.passed()
+    }
+    // And uncut it is the whole file, or the sweep would have proven nothing.
+    provide { std.sys.MemFs, Cut } {
+        std.sim.CutSweepTarget.setup()?
+        std.sim.CutSweepTarget.run()?
+        assert part() == "abcdefghij" && edm.core.ledger.read_synced("parts", 0) == Option.Some(10)
+    }
+}
+
 const A: str = "\"a\""
 
 /// How a file went that a server answers for with `status`, these headers and `body`.
@@ -46,6 +84,7 @@ test "a stopped file goes on, but only the same one" {
         (200u16, [("ETag", "\"b\"")].to_vec(), "ABCDEF", "changed", "abcd"),
         (206u16, [("Content-Range", "bytes 4-6/7")].to_vec(), "efg", "changed", "abcd"),
         (206u16, [("Content-Range", "bytes 0-5/6")].to_vec(), "abcdef", "dishonest", "abcd"),
+        (206u16, [("Content-Range", "bytes 4-5/6")].to_vec(), "e", "short 5 of 6", "abcde"),
         (416u16, [("Content-Range", "bytes */4")].to_vec(), "", "4 f.zip", "abcd"),
         (416u16, [("Content-Range", "bytes */2")].to_vec(), "", "changed", "abcd"),
     ] {
@@ -72,5 +111,23 @@ test "what is not the file is refused" {
         ("http://t.test/f.zip", 416u16, [("Content-Range", "bytes */0")].to_vec(), "", "0 f.zip"),
     ] {
         provide { http.Client.Stub(http.ClientStubConfig.empty()), std.sys.MemFs } { assert went(url, status, headers, body, 99u64) == says }
+    }
+}
+
+/// What a file goes on as that has `abcd` of `abcdef`, without proof that it is on the disk.
+priv fn unproven(body: str, status: u16) -> str needs { http.Client, http.ClientStubCtrl, std.sys.Fs } {
+    let _: Option<()> = try std.sys.Fs.make_dir_all("parts")
+    let _: Option<()> = try std.sys.Fs.write("parts/range-0000", std.bytes.of_str("abcd"))
+    let _: Option<()> = try edm.core.ledger.put("parts", 0, 4)
+    went("http://t.test/f.zip", status, Vec.new<(str, str)>(), body, 99u64)
+}
+
+test "what no note proves is compared before more is added" {
+    for (body, status, says, holds) in [("abcdef", 206u16, "6 f.zip", "abcdef"), ("abXdef", 206u16, "changed", "abcd"), ("ab", 206u16, "short 2 of 4", "abcd")] {
+        provide { http.Client.Stub(http.ClientStubConfig.empty().with_chunk_size(3u64)), std.sys.MemFs } {
+            assert unproven(body, status) == says && part() == holds
+            assert http.ClientStubCtrl.requests()[0].headers.get("Range") == Option.Some("bytes=0-")
+            if says == "changed" { assert edm.core.ledger.read_ledger("parts", 0) == Option.Some(0) }
+        }
     }
 }
