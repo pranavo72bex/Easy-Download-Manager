@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  path_filters:
+    # Upstream copies; our changes to them are reviewed in vendor/patches.
+    - "!vendor/gpui*/**"
+    - "!vendor/librqbit*/**"
+    - "!crates/edm-shell/tests/fixtures/released/**"
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - AGENTS.md
+      - docs/context/*.md
