@@ -1,0 +1,17 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.queue_item_prop_tests
+
+/// The promise of the Rust's `verify_plan_item_action`, over every case there is.
+test "only running needs the connector, and a row can always be removed" {
+    for standing in [edm.core.queue_item.Standing.Active, .Disabled, .Missing, .Broken] {
+        for wish in [edm.core.queue_item.Wish.Run, .Show, .Pause, .Remove] {
+            let act = edm.core.queue_item.plan_item_action(standing, wish)
+            assert (act == .Remove) == (wish == .Remove)
+            assert (act == .ConnectorUnavailable) == (wish == .Run && standing != .Active)
+        }
+    }
+}
