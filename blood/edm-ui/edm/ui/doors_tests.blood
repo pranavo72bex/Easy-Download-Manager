@@ -13,7 +13,7 @@ priv fn on(mut s: edm.ui.State, move msg: edm.ui.Msg, move cmds: ui.Cmds<edm.ui.
 }
 
 test "a door says how much room it needs, and writes only what fits" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Lib.Live("/home", true) } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Screens, edm.ui.Lib.Live("/home", true) } {
         let none: [u8; 0] = []
         let needed = edm.ui.Lib.rows(mut none)
         assert needed > 0
@@ -24,7 +24,7 @@ test "a door says how much room it needs, and writes only what fits" {
 }
 
 test "the row and the status behind the doors are the ones the window draws" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Lib.Live("/home", true) } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Screens, edm.ui.Lib.Live("/home", true) } {
         let s = edm.ui.State {}
         let buf = Vec.new<u8>()
         buf.resize_u8(4096u64, 0u8)
@@ -45,14 +45,14 @@ test "the row and the status behind the doors are the ones the window draws" {
 }
 
 test "a door that is not written yet refuses" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Lib.Live("/home", true) } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Screens, edm.ui.Lib.Live("/home", true) } {
         assert edm.ui.Lib.act(1u64, 5u32) != 0
         assert edm.ui.Lib.add(std.bytes.of_str("https://e.com/a.zip")) != 0
     }
 }
 
 test "what one door is told, another gives back" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Lib.Live("/home", true) } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Screens, edm.ui.Lib.Live("/home", true) } {
         let buf = Vec.new<u8>()
         buf.resize_u8(4096u64, 0u8)
         assert edm.ui.Lib.open() == 0
@@ -74,7 +74,7 @@ priv fn options() -> str needs { edm.ui.Lib } {
 }
 
 test "what Options writes is there after closing and opening" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Screens } {
         provide { edm.ui.Lib.Live("/home", true) } {
             assert edm.ui.Lib.open() == 0
             assert options().contains("theme\tsystem\n") && options().contains("start_on_login\t1\n")
@@ -89,7 +89,7 @@ test "what Options writes is there after closing and opening" {
 }
 
 test "a file that cannot be read whole is never written over" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Screens } {
         std.sys.Fs.make_dir_all("/home/settings.json")?
         provide { edm.ui.Lib.Live("/home", true) } {
             assert edm.ui.Lib.open() == 0
@@ -101,7 +101,7 @@ test "a file that cannot be read whole is never written over" {
 }
 
 test "the Scheduler's Save is kept, or says why not" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Lib.Live("/home", true) } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, edm.ui.Screens, edm.ui.Lib.Live("/home", true) } {
         assert edm.ui.Lib.open() == 0
         let buf = Vec.new<u8>()
         buf.resize_u8(4096u64, 0u8)

@@ -17,6 +17,8 @@ pub struct Kept {
     settings: str = NEW_SETTINGS
     /// Whether the settings file could be read; nothing is written over one that could not.
     sound: bool = false
+    /// Where the window stands, for when it closes.
+    stood: Option<Frame> = .None
 }
 
 /// The date where the person is; the calendar's own where the zone is not known.
@@ -36,7 +38,7 @@ priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> boo
 
 /// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
 /// acts means "refused". `dark` is whether the system was when EDM opened.
-pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock } {
+pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, Screens } {
     let kept: std.sync.Mutex<Kept> = std.sync.Mutex.new(Kept {})
     fn open() -> i32 {
         match try read_settings(home) {
@@ -45,12 +47,28 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         }
         0
     }
-    fn close() { }
+    fn close() {
+        let stood = kept.with { mut k => k.stood } ?? return
+        // The place is a comfort: one that cannot be kept is let go.
+        let _done: Option<()> = try keep_frame(home, stood)
+    }
     fn rows(mut out: [u8]) -> i64 { put(mut out, "1\t3\tfirst.zip\t2 MB\tComplete\t\t1000\t4\t\tMain queue\t\t0\n") }
     fn status(mut out: [u8]) -> i64 { put(mut out, status_line(kept.with { mut k => k.settings.clone() }, "Nothing downloading", dark)) }
     fn places(mut out: [u8]) -> i64 { 0 }
-    fn frame_read(mut out: [f32]) -> i32 { 0 }
-    fn frame_stands(x: f32, y: f32, w: f32, h: f32) { }
+    fn frame_read(mut out: [f32]) -> i32 {
+        let left = read_frame(home) ?? return 0
+        let (x, y) = opens_where(left, displays()) ?? return 0
+        if out.len() < 4u64 { return 0 }
+        out[0] = x
+        out[1] = y
+        out[2] = left.w
+        out[3] = left.h
+        2
+    }
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32) {
+        let now = stands_where(x, y, w, h, displays()) ?? return
+        kept.with { mut k => k.stood = .Some(now) }
+    }
     fn clipboard_link(mut out: [u8]) -> i64 { 0 }
     fn queue_run(name: [u8], start: u32) -> i32 { 1 }
     fn add(text: [u8]) -> i32 { 1 }

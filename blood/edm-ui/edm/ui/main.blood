@@ -1516,7 +1516,7 @@ pub fn main() -> u8 {
         for word in ["read", "-g", "AppleInterfaceStyle"] { std.sys.arg(mut ask, word) }
         dark = match try std.sys.Process.run_status(ask) { .Ok(said) => said.stdout.trim() == "Dark", .Err(_) => false }
     }
-    provide { ui.WindowHost, std.sys.Host, Lib.Live(move home, dark) } {
+    provide { ui.WindowHost, std.sys.Host, Screens, Lib.Live(move home, dark) } {
         let opened = Lib.open()
         if opened != 0 { return opened.to_u8() }
         let s = State { apart: true }

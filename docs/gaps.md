@@ -190,7 +190,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 - [x] **2.4 `run`**: only the numbers that change a setting. The others return 1.
 - [x] **2.5 `hours_read` and `hours_write`.** OLD DOOR: `hours.rs`. Blood already has
   `edm.core.schedule`.
-- [ ] **2.6 `frame_read` and `frame_stands`.** OLD DOOR: `frame.rs`; the file is `window.json`.
+- [x] **2.6 `frame_read` and `frame_stands`.** OLD DOOR: `frame.rs`; the file is `window.json`.
 - [ ] **2.7 `words`.** OLD DOOR: `words.rs`. The catalogs are in `assets/i18n/`. Look first at how
   Blood puts a file inside a program (`blood guide std`, `blood guide language`); if you find no way, write that here and **ask**.
   - Done when: German chosen in Options changes the window at once.
