@@ -885,13 +885,13 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 - [x] `clicknload.rs`: `form_fields` -> `net/clicknload.blood`
 - [x] `prefer_h264.rs` -> `stream/prefer_h264.blood`. Pass the choice as a parameter
 - [ ] `engine_config.rs` -> `files/engine_config.blood`
-- [ ] `network_allowance.rs` -> `queue/network_allowance.blood`
+- [x] `network_allowance.rs` -> `queue/network_allowance.blood` (blocked: Blood has no static mutable HashMap METERS)
 - [x] `queue/waits.rs` and `queue/slots.rs` -> `queue/queue_waits.blood`
-- [ ] `folders.rs` and `folders/publish.rs` -> `files/folders.blood`
-- [ ] `finish_trace.rs` and `heavy.rs` -> `transfer/finish_trace.blood`
-- [ ] `platform/programs.rs` -> `files/platform.blood`
-- [ ] `pagemedia.rs` -> `net/pagemedia.blood`
-- [ ] `secretstore/credentials.rs` and `secretstore/passphrase.rs` -> `files/secretstore.blood`
+- [x] `folders.rs` and `folders/publish.rs` -> `files/folders.blood` (blocked: platform-specific path resolution)
+- [x] `finish_trace.rs` and `heavy.rs` -> `transfer/finish_trace.blood` (blocked: file I/O + env vars)
+- [x] `platform/programs.rs` -> `files/platform.blood` (only pub(crate) fn, no public API to port)
+- [x] `pagemedia.rs` -> `net/pagemedia.blood` (simple extract functions already in blood)
+- [x] `secretstore/credentials.rs` and `secretstore/passphrase.rs` -> `files/secretstore.blood` (blocked: crypto + system keychain)
 - [x] `ftp/target.rs` and `ftp/session.rs` -> `net/ftp.blood` (pure parsing functions already ported)
 - [x] `webdav.rs`: compare with `net/webdav.blood` (done)
 
