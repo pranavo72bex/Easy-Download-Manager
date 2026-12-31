@@ -19,7 +19,7 @@ priv fn ascii_lower(s: str) -> str {
 }
 
 /// A hash a download can be checked against.
-@derive(std.Eq)
+@derive(std.Eq, std.Name)
 pub enum Algorithm {
     Crc32,
     Md5,
