@@ -45,22 +45,12 @@ impl Compact {
             self.of = Some(row.id);
             self.speeds.clear();
         }
-        let now = Instant::now();
-        if self
-            .speeds
-            .back()
-            .is_some_and(|(at, _)| now.duration_since(*at) < Duration::from_secs(1))
-        {
-            return;
-        }
-        // By age, not by count: none is taken while every download is stopped.
-        self.speeds.retain(|(at, _)| now.duration_since(*at) < KEPT);
         let speed = if row.state == State::Running {
             row.progress.speed
         } else {
             0.0
         };
-        self.speeds.push_back((now, speed));
+        keep(&mut self.speeds, Instant::now(), speed);
     }
 
     /// Stop, or Resume: asked first where the schedule holds it.
@@ -83,6 +73,17 @@ impl Compact {
             cx.notify();
         });
     }
+}
+
+/// `speed` kept as taken at `now`, one a second at most, and those too old let go: by age, not
+/// by count, as none is taken while every download is stopped.
+fn keep(speeds: &mut VecDeque<(Instant, f64)>, now: Instant, speed: f64) {
+    let last = speeds.back().map(|(at, _)| now.duration_since(*at));
+    if last.is_some_and(|age| age < Duration::from_secs(1)) {
+        return;
+    }
+    speeds.retain(|(at, _)| now.duration_since(*at) < KEPT);
+    speeds.push_back((now, speed));
 }
 
 /// The speeds as a filled line, the newest at the end, the tallest as high as the space.
@@ -340,5 +341,27 @@ pub fn open(
 impl native::CloseButton for Compact {
     fn close_button(&mut self, window: &mut Window, _: &mut Context<Self>) {
         window.remove_window();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_graph_keeps_a_minute_of_speeds_across_a_long_stop() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut speeds = VecDeque::new();
+        for half in 0..180 {
+            keep(&mut speeds, at(half * 500), 5.0);
+        }
+        assert_eq!(speeds.len(), 60, "one a second, for a minute");
+        // Stopped at 89 s for 40 s: only what is still within the minute stays.
+        keep(&mut speeds, at(129_000), 7.0);
+        assert_eq!(speeds.front(), Some(&(at(70_000), 5.0)));
+        // Stopped for five minutes: nothing from before is left.
+        keep(&mut speeds, at(429_000), 9.0);
+        assert_eq!(speeds, [(at(429_000), 9.0)]);
     }
 }
