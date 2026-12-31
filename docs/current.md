@@ -79,6 +79,7 @@ files. It does not:
 - 2026-12-29: Task 21 in part (saving mended the same day, see the end): wired settings read/write through bridge
 - 2026-12-29: made Options General page conditional on page 0 (Task 22 step)
 - 2026-12-29: added section headings for all Options pages in Blood window (Tasks 22-27) (`hear_settings`, `settings_text`, `PendingOrder.Settings`), added `menu_bar` to `GeneralSettings` and bridge format, made "Find a setting" search filter pages, General settings now persist (menu bar, at sign-in, on close, duplicate).
+- 2026-12-31: C2 Properties look test added in `blood/edm-ui/edm/ui/properties_look_tests.blood`, guarding the 560 by 491 dialog.
 - 2026-12-29: implemented multiple concurrent Properties windows in `blood/edm-ui`:
   `Sheet::Properties` now carries the download id, per-window state is stashed and
   restored so typed text is not lost, and each window renders its own state. Checks pass.

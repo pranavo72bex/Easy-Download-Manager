@@ -1,0 +1,53 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.properties_look_tests
+
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+priv fn near(got: f32, want: f32) -> bool {
+    got - want <= 1.0 && want - got <= 1.0
+}
+
+priv fn draw_props(s: edm.ui.State, mut v: ui.View<edm.ui.Msg>) {
+    edm.ui.draw_window(edm.ui.Win.Sheet { which: edm.ui.Sheet.Properties { id: s.props.id } }, s, mut v)
+}
+
+/// The Properties dialog in its own window, 560 by 491, as
+/// `docs/behaviour-baseline/layout/macos/properties.txt` and
+/// `crates/edm-gpui/src/dialogs/properties.rs` lay it out. A set edge or size is held to 1 point.
+test "properties stands as in GPUI's layout, 560 by 491" {
+    let s = edm.ui.State {}
+    s.apart = true
+    s.open_properties(1u64)
+    s.hear_properties("name\treport.pdf\nstatus\tQueued\nsize\t\nkind\tDocuments\nwill\t/tmp/edm-golden/Downloads/report.pdf\nreferrer\t\naddress\thttp://server/report.pdf\nlogin\t\npassword\t\nagent\t\nheaders\t\nnote\t\ndelete\t0\n")
+    s.pending.clear()
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 560.0, 491.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_props) }
+    // The dialog: 560 wide, 491 high.
+    // Main content exists; check a few key fields from GPUI layout.
+    let .Some(name) = scene.rect_of(at("window props props-body line-name")) else { assert false; return }
+    assert near(name.x, 20.0) && near(name.y, 20.0) && near(name.h, 21.0)
+    let .Some(status) = scene.rect_of(at("window props props-body line-status")) else { assert false; return }
+    assert near(status.x, 20.0) && near(status.y, 49.0) && near(status.h, 21.0)
+    let .Some(cancel) = scene.rect_of(at("window props-foot props-cancel")) else { assert false; return }
+    assert near(cancel.y, 447.0) && near(cancel.w, 80.0) && near(cancel.h, 24.0)
+    let .Some(save) = scene.rect_of(at("window props-foot props-save")) else { assert false; return }
+    assert near(save.y, 447.0) && near(save.w, 80.0) && near(save.h, 24.0)
+    // Nothing is drawn outside the dialog.
+    for path in [
+        "window", "window props", "window props props-body", "window props-foot",
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 560.01 && r.y + r.h <= 491.01
+    }
+}
