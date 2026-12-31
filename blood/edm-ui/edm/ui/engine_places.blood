@@ -157,6 +157,8 @@ pub fn adv_lines(text: str) -> str {
     let rules = site_rules_of(text)
     hs.push("site_rule_count\t${rules.len()}\n")
     for one in rules { hs.push("site_rule\t${plain(one.host)}\t${plain(one.folder)}\t${plain(one.speed)}\t${plain(one.agent)}\t${plain(one.headers)}\n") }
+    hs.push("cookies_file\t${plain(word_of(text, "cookies_file", ""))}\n")
+    hs.push("trusted_root\t${plain(word_of(text, "trusted_root", ""))}\n")
     "adv_speed\t${speed_of(text)}\nadv_only_present\t${bit(flag_of(text, "limit_only_present", false))}\nadv_attempts\t${attempts_of(text)}\nadv_retry_wait\t${retry_of(text)}\nadv_read_timeout\t${timeout_of(text)}\n$hs"
 }
 
@@ -292,6 +294,10 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     let h_rows = Vec.new<(str, str)>()
     let r_sent = false
     let r_rows = Vec.new<SiteRule>()
+    let c_sent = false
+    let c_file = ""
+    let t_sent = false
+    let t_root = ""
     for line in lines.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "count" {
@@ -409,6 +415,8 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
         if parts.len() == 3 && parts[0] == "host_limit" { h_rows.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 2 && parts[0] == "site_rule_count" { r_sent = true }
         if parts.len() == 6 && parts[0] == "site_rule" { r_rows.push(SiteRule { host: parts[1].clone(), folder: parts[2].clone(), speed: parts[3].clone(), agent: parts[4].clone(), headers: parts[5].clone() }) }
+        if parts.len() == 2 && parts[0] == "cookies_file" { c_sent = true; c_file = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "trusted_root" { t_sent = true; t_root = parts[1].clone() }
         if parts.len() == 4 && parts[0] == "own" {
             let name = edm.core.space.trim(parts[1])
             if name.is_empty() { continue }
@@ -466,6 +474,14 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
             items.push(one.finish())
         }
         if !same_rules(made, old) { out = with_member(out, "site_rules", json_list(items)?)? }
+    }
+    if c_sent {
+        let was = word_of(text, "cookies_file", "")
+        if c_file != was { out = with_member(out, "cookies_file", .Str { value: c_file.clone() })? }
+    }
+    if t_sent {
+        let was = word_of(text, "trusted_root", "")
+        if t_root != was { out = with_member(out, "trusted_root", .Str { value: t_root.clone() })? }
     }
     if p_sent {
         let now = proxy_of(text)
@@ -595,6 +611,9 @@ pub struct Places {
     pub host_limits: Vec<(str, str)> = Vec.new<(str, str)>()
     /// Sites with their own folder, speed and headers, as typed.
     pub rules: Vec<SiteRule> = Vec.new<SiteRule>()
+    /// A cookies.txt for downloads that need a sign-in, and a PEM certificate to trust.
+    pub cookies: str = ""
+    pub root: str = ""
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -630,6 +649,8 @@ pub const PROXY_HTTPS_HOST_BOX: u64 = 2000008u64
 pub const PROXY_HTTPS_PORT_BOX: u64 = 2000009u64
 pub const HOST_LIMIT_BOXES: u64 = 3000000u64
 pub const SITE_RULE_BOXES: u64 = 4000000u64
+pub const COOKIES_BOX: u64 = 5000000u64
+pub const ROOT_BOX: u64 = 5000001u64
 
 pub fn Places.lines(q: Places) -> str {
     let out = ""
@@ -664,6 +685,8 @@ pub fn Places.lines(q: Places) -> str {
     for (host, most) in q.host_limits { out.push("host_limit\t${one_line(host)}\t${one_line(most)}\n") }
     out.push("site_rule_count\t${q.rules.len()}\n")
     for one in q.rules { out.push("site_rule\t${one_line(one.host)}\t${one_line(one.folder)}\t${one_line(one.speed)}\t${one_line(one.agent)}\t${one_line(one.headers)}\n") }
+    out.push("cookies_file\t${one_line(q.cookies)}\n")
+    out.push("trusted_root\t${one_line(q.root)}\n")
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -712,6 +735,8 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.proxy_https_port = "8080"
     q.host_limits = Vec.new<(str, str)>()
     q.rules = Vec.new<SiteRule>()
+    q.cookies = ""
+    q.root = ""
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -743,6 +768,8 @@ pub fn Places.hear(mut q: Places, text: str) {
         if parts.len() == 2 && parts[0] == "proxy_https_port" { q.proxy_https_port = parts[1].clone() }
         if parts.len() == 3 && parts[0] == "host_limit" { q.host_limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 6 && parts[0] == "site_rule" { q.rules.push(SiteRule { host: parts[1].clone(), folder: parts[2].clone(), speed: parts[3].clone(), agent: parts[4].clone(), headers: parts[5].clone() }) }
+        if parts.len() == 2 && parts[0] == "cookies_file" { q.cookies = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "trusted_root" { q.root = parts[1].clone() }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -788,6 +815,8 @@ pub fn typed_pass(was: str, shown: str) -> str {
 }
 
 pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
+    if ix == COOKIES_BOX { q.cookies = text.clone(); return }
+    if ix == ROOT_BOX { q.root = text.clone(); return }
     if ix >= SITE_RULE_BOXES {
         let at = (ix - SITE_RULE_BOXES) / 5u64
         if at < q.rules.len() {

@@ -804,7 +804,10 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
     kept only, the engine does not read them yet).
   - Written: "Sites with their own folder, speed and headers" (site, folder, speed, User-Agent,
     request headers; add and delete; kept only, no Browse… button yet).
-  - Left: the rest of Network (the second network and its allowance), then the other sections.
+  - Written: the cookies file and "Also trust this certificate" (typed path and Clear; kept
+    only, no Choose… button and no check that the file can be read).
+  - Left: the rest of Network (the second network and its allowance), identity, then the other
+    sections.
   - Done when: as task 22.
 - [ ] **26. Options › Connectors.** GPUI: `options/pages/connectors.rs`, the folder `connectors/`,
   `video.rs`, `torrents.rs`. Today a heading only. One a commit: the list; the form that adds and

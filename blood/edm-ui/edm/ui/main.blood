@@ -99,6 +99,9 @@ pub enum Msg {
     /// Options › Advanced: adds a site with its own folder, speed and headers, or deletes one.
     AddSiteRule
     DeleteSiteRule { ix: u64 }
+    /// Options › Advanced: clears the cookies file or the trusted certificate.
+    ClearCookies
+    ClearRoot
     AddCategory
     DeleteCategory { ix: u64 }
     /// What double-clicking a download does, in the settings' own word.
@@ -1404,6 +1407,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             for i in 0..s.places.rules.len() { if i != ix { left.push(s.places.rules[i].clone()) } }
             s.places.rules = left
         }
+        .ClearCookies => s.places.cookies = ""
+        .ClearRoot => s.places.root = ""
         .AddCategory => s.places.own.push(OwnKind {})
         .DeleteCategory { ix } => if ix < s.places.own.len() { let _: Option<OwnKind> = try s.places.own.remove(ix) }
         .RestorePrefs => {

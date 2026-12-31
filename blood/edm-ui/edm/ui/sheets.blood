@@ -965,6 +965,16 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 }
                 pill(mut v, "rule-add", "Add a site rule", 129.0, 24.0, p, false, Msg.AddSiteRule)
             }
+            v.col("cookies", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.text("cookies-note", "For downloads that need a sign-in: a cookies.txt from your browser.", small)
+                place_box(mut v, "cookies-box", "Cookies file", s.places.cookies, true, p, COOKIES_BOX, slim)
+                if !s.places.cookies.is_empty() { pill(mut v, "cookies-clear", "Clear", 129.0, 24.0, p, false, Msg.ClearCookies) }
+            }
+            v.col("trusted-root", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.text("root-note", "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.", small)
+                place_box(mut v, "root-box", "Also trust this certificate", s.places.root, true, p, ROOT_BOX, slim)
+                if !s.places.root.is_empty() { pill(mut v, "root-clear", "Clear", 129.0, 24.0, p, false, Msg.ClearRoot) }
+            }
             v.col("proxy", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
                 v.text("proxy-head", "Proxy", head)
                 setting(mut v, "proxy-on", "Connect through a proxy", p, 42.0) { mut v => switch(mut v, "switch", "Connect through a proxy", s.places.proxy_on, p, .ProxyOn) }

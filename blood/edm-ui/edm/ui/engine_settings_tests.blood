@@ -418,3 +418,17 @@ test "sites with their own folder, speed and headers are read back, changed and 
     let dropped = sent(saved, q)?
     assert !dropped.contains("x.example") && dropped.contains("films.example")
 }
+
+test "a cookies file and a trusted certificate are read back, changed and cleared" {
+    let text = "{\"later\":1,\"cookies_file\":\"/tmp/cookies.txt\",\"trusted_root\":\"/etc/company.pem\"}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.adv_lines(text))
+    assert q.cookies == "/tmp/cookies.txt" && q.root == "/etc/company.pem"
+    q.type_in(edm.ui.COOKIES_BOX, "/new/cookies.txt")
+    let saved = sent(text, q)?
+    assert saved.contains("\"cookies_file\":\"/new/cookies.txt\"") && saved.contains("\"trusted_root\":\"/etc/company.pem\"") && saved.starts_with("{\"later\":1,")
+    q.cookies = ""
+    q.root = ""
+    let cleared = sent(saved, q)?
+    assert cleared.contains("\"cookies_file\":\"\"") && cleared.contains("\"trusted_root\":\"\"")
+}
