@@ -432,3 +432,19 @@ test "a cookies file and a trusted certificate are read back, changed and cleare
     let cleared = sent(saved, q)?
     assert cleared.contains("\"cookies_file\":\"\"") && cleared.contains("\"trusted_root\":\"\"")
 }
+
+test "identify as EDM only is read back, changed and kept with other keys" {
+    let text = "{\"later\":1,\"identify_as_dm\":true}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.adv_lines(text))
+    assert q.identify
+    q.identify = false
+    let saved = sent(text, q)?
+    assert saved.contains("\"identify_as_dm\":false") && saved.starts_with("{\"later\":1,")
+    let q2 = edm.ui.Places {}
+    q2.hear(edm.ui.adv_lines("{\"later\":1}"))
+    assert !q2.identify
+    assert !sent("{\"later\":1}", q2)?.contains("identify_as_dm")
+    q2.identify = true
+    assert sent("{\"later\":1}", q2)?.contains("\"identify_as_dm\":true")
+}

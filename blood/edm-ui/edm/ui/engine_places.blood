@@ -159,6 +159,7 @@ pub fn adv_lines(text: str) -> str {
     for one in rules { hs.push("site_rule\t${plain(one.host)}\t${plain(one.folder)}\t${plain(one.speed)}\t${plain(one.agent)}\t${plain(one.headers)}\n") }
     hs.push("cookies_file\t${plain(word_of(text, "cookies_file", ""))}\n")
     hs.push("trusted_root\t${plain(word_of(text, "trusted_root", ""))}\n")
+    hs.push("identify_as_dm\t${bit(flag_of(text, "identify_as_dm", false))}\n")
     "adv_speed\t${speed_of(text)}\nadv_only_present\t${bit(flag_of(text, "limit_only_present", false))}\nadv_attempts\t${attempts_of(text)}\nadv_retry_wait\t${retry_of(text)}\nadv_read_timeout\t${timeout_of(text)}\n$hs"
 }
 
@@ -298,6 +299,8 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     let c_file = ""
     let t_sent = false
     let t_root = ""
+    let i_sent = false
+    let i_dm = false
     for line in lines.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "count" {
@@ -417,6 +420,7 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
         if parts.len() == 6 && parts[0] == "site_rule" { r_rows.push(SiteRule { host: parts[1].clone(), folder: parts[2].clone(), speed: parts[3].clone(), agent: parts[4].clone(), headers: parts[5].clone() }) }
         if parts.len() == 2 && parts[0] == "cookies_file" { c_sent = true; c_file = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "trusted_root" { t_sent = true; t_root = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "identify_as_dm" { i_sent = true; i_dm = parts[1] == "1" }
         if parts.len() == 4 && parts[0] == "own" {
             let name = edm.core.space.trim(parts[1])
             if name.is_empty() { continue }
@@ -482,6 +486,9 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     if t_sent {
         let was = word_of(text, "trusted_root", "")
         if t_root != was { out = with_member(out, "trusted_root", .Str { value: t_root.clone() })? }
+    }
+    if i_sent {
+        if i_dm != flag_of(text, "identify_as_dm", false) { out = with_member(out, "identify_as_dm", .Bool { value: i_dm })? }
     }
     if p_sent {
         let now = proxy_of(text)
@@ -614,6 +621,8 @@ pub struct Places {
     /// A cookies.txt for downloads that need a sign-in, and a PEM certificate to trust.
     pub cookies: str = ""
     pub root: str = ""
+    /// Identify as EDM only (`identify_as_dm`).
+    pub identify: bool = false
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -687,6 +696,7 @@ pub fn Places.lines(q: Places) -> str {
     for one in q.rules { out.push("site_rule\t${one_line(one.host)}\t${one_line(one.folder)}\t${one_line(one.speed)}\t${one_line(one.agent)}\t${one_line(one.headers)}\n") }
     out.push("cookies_file\t${one_line(q.cookies)}\n")
     out.push("trusted_root\t${one_line(q.root)}\n")
+    out.push("identify_as_dm\t${if q.identify { "1" } else { "0" }}\n")
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -737,6 +747,7 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.rules = Vec.new<SiteRule>()
     q.cookies = ""
     q.root = ""
+    q.identify = false
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -770,6 +781,7 @@ pub fn Places.hear(mut q: Places, text: str) {
         if parts.len() == 6 && parts[0] == "site_rule" { q.rules.push(SiteRule { host: parts[1].clone(), folder: parts[2].clone(), speed: parts[3].clone(), agent: parts[4].clone(), headers: parts[5].clone() }) }
         if parts.len() == 2 && parts[0] == "cookies_file" { q.cookies = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "trusted_root" { q.root = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "identify_as_dm" { q.identify = parts[1] == "1" }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
