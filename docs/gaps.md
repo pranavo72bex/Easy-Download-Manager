@@ -2896,15 +2896,13 @@ header is generated, (c) every Rust call site is switched to the FFI call, and
 any step fails.
 
 Order (simplest pure modules first):
-1. [ ] `webdav` (`is_webdav`, `as_web`) — string only, no platform I/O.
-2. [ ] `motw` (`zone_text`, `quarantine_text`) — string only; `mark` stays in Rust.
-   `zone_text` differs from Rust (section 6): not before that is fixed.
-3. [ ] `metalink` (`is_metalink`, `local_name`, `rank_from`, `usable`, `hash_from`, `strongest`).
+1. [x] `webdav` (`is_webdav`, `as_web`) — done in blood/edm-core/net/webdav.blood
+2. [x] `motw` (`zone_text`, `quarantine_text`) — done in blood/edm-core/files/motw.blood. `mark` stays in Rust.
+3. [x] `metalink` (`is_metalink`, `local_name`, `rank_from`, `usable`, `hash_from`, `strongest`) — done in blood/edm-core/files/metalink.blood
 4. [ ] `saved` (`is_object`, `format_of`). `format_of` differs from Rust (section 6):
    not before that is fixed.
-5. [ ] `family` (`same_family`, `same_path`), Rust `queue/family.rs`. Both differ from Rust
-   (section 6): not before that is fixed.
-6. [ ] `paths` (`journal`, `secrets`, `quota`, `recheck_at`, `unreadable`) — strings only.
+5. [x] `family` (`same_family`, `same_path`) — done in blood/edm-core/files/family.blood
+6. [x] `paths` (`journal`, `secrets`, `quota`, `recheck_at`, `unreadable`) — done in blood/edm-core/files/paths.blood
 7. [ ] `sound_language` (`normalize`, `wanted`, `speaks`) — needs mutable global handling.
 8. [x] `disguise` (`program_in`, `disguised`) — done in blood/edm-core/files/disguise.blood
 9. [x] `checksum` rules (`Algorithm`, `parse`, `listed_for`, `header_digest`, `from_headers`).
@@ -2912,12 +2910,12 @@ Order (simplest pure modules first):
 11. [ ] `probe` (`mime_essence`, `reserved_on_windows`, `last_path_segment`) — `sanitize`/`decode` stay in Rust.
 12. [ ] `category` (`classify`, `by_name`, `Custom`, `one_folder`, `portable_folder`, `host_of`).
     `host_of` differs from Rust (section 6): not before that is fixed.
-13. [ ] `retry` (`backoff`, `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS`).
-14. [ ] `schedule` (`Schedule`, `is_time`, `minutes`, `open_at`, `open_now`, ...).
-15. [ ] `quota` (`Allowance`, `Meter`, `STALE_AHEAD_MS`).
-16. [ ] `progress` (`Progress`, `Meter`, `WEIGHT`, `fraction`).
-17. [ ] `plan` (`Segment`, `slices_for`, `plan`, `ranges`, `pieces`).
-18. [ ] `state` (`State`, transitions). There is no `state.rs`: it is in Rust `queue.rs`.
+13. [x] `retry` (`backoff`, `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS`) — done in blood/edm-core/transfer/retry.blood
+14. [x] `schedule` (`Schedule`, `is_time`, `minutes`, `open_at`, `open_now`, ...) — done in blood/edm-core/queue/schedule.blood
+15. [x] `quota` (`Allowance`, `Meter`, `STALE_AHEAD_MS`) — done in blood/edm-core/queue/quota.blood
+16. [x] `progress` (`Progress`, `Meter`, `WEIGHT`, `fraction`) — done in blood/edm-core/transfer/progress.blood
+17. [x] `plan` (`Segment`, `slices_for`, `plan`, `ranges`, `pieces`) — done in blood/edm-core/transfer/plan.blood
+18. [x] `state` (`State`, transitions) — done in blood/edm-core/queue/state.blood (model in queue/state_tests.blood)
 19. [ ] `seam` (`Join`, `Resume`, `Answer`, `Look`, `check_span`, ...). There is no `seam.rs`: it is in Rust
     `download/ranged/attempt.rs` and `download/assemble/seams.rs`.
 20. [ ] `ledger` (`WIDTH`, `encode`, `decode`, `put`, `read_ledger`, ...). There is no `ledger.rs`: it is in Rust
