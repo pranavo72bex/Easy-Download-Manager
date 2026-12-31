@@ -664,17 +664,18 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: S
         .Options => ("Options", 880.0, 632.0)
         .Scheduler => ("Scheduler", 720.0, 582.0)
         .About => ("About EDM", 420.0, 297.0)
-        .Limiter => ("Speed limiter", 560.0, 420.0)
+        .Limiter => ("Speed limiter", 560.0, 362.0)
         .Properties { .. } => ("File properties", 560.0, 453.0)
     }
     let slim = vp.w < edm.core.layout.NARROW_BELOW
     let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
     let card = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
-    let title = ink(mut v, p.muted, TEXT, ui.FACE_BOLD)
-    v.col("sheet-dim", ui.Box { h: .Fill, style: dim, align: .Center, justify: .Center, pad: ui.Insets { top: TITLE_BAR } }) { mut v =>
+    let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
+    // A card over the whole window, the title bar behind it, as GPUI's `overlay` draws it.
+    v.col("sheet-dim", ui.Box { h: .Fill, style: dim, align: .Center, justify: .Center }) { mut v =>
         v.key(.Escape, ui.Mods {}, Msg.CloseSheet)
-        v.col("sheet-card", ui.Box { w: .Fixed(std.num.min(w, vp.w - 16.0)), h: .Fixed(std.num.min(h, vp.h - TITLE_BAR - 8.0)), style: card }) { mut v =>
-            v.row("sheet-head", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 20.0, right: 6.0 } }) { mut v =>
+        v.col("sheet-card", ui.Box { w: .Fixed(std.num.min(w, vp.w - 16.0)), h: .Fixed(std.num.min(h, vp.h - 8.0)), style: card }) { mut v =>
+            v.row("sheet-head", ui.Box { h: .Fixed(48.0), align: .Center, pad: ui.Insets { left: 20.0, right: 20.0 } }) { mut v =>
                 v.row("sheet-title", ui.Box {}) { mut v => v.text("words", name, title) }
                 let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
                 picture_button(mut v, "sheet-close", "Close", edm.ui.icon.CLOSE, 24.0, 16.0, st, p.muted, .Some(Msg.CloseSheet))

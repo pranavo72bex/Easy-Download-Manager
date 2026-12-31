@@ -231,6 +231,20 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
     }
 }
 
+/// One time row of the limiter: its label against the form's column, then the two 100-wide
+/// pop-ups with a colon between, as GPUI's `time_picker` lays them out.
+priv fn limiter_time(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, hour: Pick, minute: Pick, on: bool, from: Option<Sheet>, name_w: f32) {
+    let words = ink(mut v, if on { p.text } else { p.muted })
+    let field = ink(mut v, if on { p.text } else { p.off })
+    v.row(key, ui.Box { h: .Fixed(24.0), gap: 4.0, align: .Center }) { mut v =>
+        // The column's 8-point gap to its control is the 4 here and 4 more on the label's box.
+        v.row("name", ui.Box { w: .Fixed(name_w + 4.0), justify: .End }) { mut v => v.text("words", name, words) }
+        select(mut v, "hour", "$name, hour", s, p, hour, 100.0, on, from)
+        v.row("colon", ui.Box { w: .Fixed(8.0), justify: .Center }) { mut v => v.text("words", ":", field) }
+        select(mut v, "minute", "$name, minute", s, p, minute, 100.0, on, from)
+    }
+}
+
 /// The speed limiter, as `crates/edm-gpui/src/dialogs/limiter.rs` lays it out.
 priv fn limiter_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
     let l = s.limits.clone()
@@ -239,27 +253,30 @@ priv fn limiter_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
     let named = if slim { 200.0f32 } else { 260.0f32 }
     let names = ["Speed limit (KB/s, 0 for none)", "Data allowance (MB, 0 for none)", "Allowance period (hours)", "Speed limit in those hours (KB/s)"]
     let texts = [l.speed.clone(), l.mb.clone(), l.period.clone(), l.slow_speed.clone()]
-    v.scroll("limiter-body", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 22.0, bottom: 8.0 } }) { mut v =>
+    v.scroll("limiter-body", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 20.0, bottom: 20.0 } }) { mut v =>
         for ix in 0..4u64 {
             if ix == 3u64 {
-                v.row("slow", ui.Box { h: .Fixed(26.0), gap: 7.0, align: .Center }) { mut v =>
+                v.row("slow", ui.Box { h: .Fixed(24.0), gap: 6.0, align: .Center }) { mut v =>
+                    // The row has no label of its own: its switch stands where controls begin.
+                    if !slim { v.spacer("label-room", .Fixed(named + 2.0), .Fixed(1.0)) }
                     switch(mut v, "switch", "Slower between set hours", l.slow, p, .Slow)
                     v.text("words", "Slower between set hours", words)
                 }
                 let label = if slim { 49.0f32 } else { named }
-                hours_row(mut v, "slow-from", "Start at", s, p, .SlowFromHour, .SlowFromMinute, slim, l.slow, from, label)
-                hours_row(mut v, "slow-to", "Stop at", s, p, .SlowToHour, .SlowToMinute, slim, l.slow, from, label)
+                limiter_time(mut v, "slow-from", "Start at", s, p, .SlowFromHour, .SlowFromMinute, l.slow, from, label)
+                limiter_time(mut v, "slow-to", "Stop at", s, p, .SlowToHour, .SlowToMinute, l.slow, from, label)
             }
             let on = ix < 3u64 || l.slow
-            v.row("limit-$ix", ui.Box { gap: 5.0, align: .Center }) { mut v =>
-                v.col("name", ui.Box { w: .Fixed(named) }) { mut v => v.text("words", names[ix], if on { words } else { grey }) }
-                typed(mut v, "box", names[ix], texts[ix], .Fixed(100.0), on, p, ix + 2u64, Msg.SaveLimits)
+            v.row("limit-$ix", ui.Box { h: .Fixed(24.0), gap: 8.0, align: .Center }) { mut v =>
+                v.row("name", ui.Box { w: .Fixed(named), justify: .End }) { mut v => v.text("words", names[ix], if on { words } else { grey }) }
+                typed(mut v, "box", names[ix], texts[ix], .Fixed(90.0), on, p, ix + 2u64, Msg.SaveLimits)
             }
         }
     }
-    v.row("limiter-foot", ui.Box { h: .Fixed(64.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+    v.row("limiter-foot", ui.Box { h: .Fixed(56.0), gap: 12.0, align: .Center, pad: ui.Insets { left: 20.0, right: 20.0, top: 20.0, bottom: 8.0 } }) { mut v =>
         help(mut v, p)
         says(mut v, s.limits_says, p)
+        v.spacer("foot-gap", .Fill, .Fixed(1.0))
         pill(mut v, "limiter-cancel", "Cancel", 80.0, 24.0, p, false, close_msg(from))
         pill(mut v, "limiter-save", "Save", 80.0, 24.0, p, true, Msg.SaveLimits)
     }

@@ -620,6 +620,10 @@ the retries row 42 high with its 50-wide field at 650, and the program field at 
 at the left and Cancel and Save at the right (528..608 and 620..700). The narrow/phone form stays as before.
 New `scheduler_look_tests.blood` checks these edges and that nothing is drawn outside 720 by 618.
 
+**Speed limiter** (done 2026-12-31): missing — none; different — none; only ours — none.
+Moved to C3: the `?` help button (already in the C3 table).
+Matched GPUI's card over EDM's 1280 by 720 window (`speed-limiter.txt` and `dialogs/limiter.rs`): the card is 560 by 362 and sits centred over the whole window, with a 48-high head (title in the text colour), the form's rows 24 high and 8 apart with 20-point margins, the labels right-aligned in their 260-wide column, the four number boxes 90 wide at 648, the slower-hours switch at the column's edge with its words 6 points after its track, the two time rows with 100-wide pop-ups and an 8-wide colon 4 points apart, and a 56-high foot with the help at the left and Cancel and Save at the right (728..808 and 820..900). New `limiter_look_tests.blood` checks these edges and that nothing is drawn outside 560 by 362.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not
