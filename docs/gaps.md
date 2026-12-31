@@ -882,7 +882,7 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 
 **E5. The engine's rules.** Read `crates/edm-core/src/`, write the file named after the arrow, in `blood/edm-core/`. Older: 37.
 
-- [ ] `clicknload.rs`: `form_fields` -> `net/clicknload.blood`
+- [x] `clicknload.rs`: `form_fields` -> `net/clicknload.blood`
 - [ ] `prefer_h264.rs` -> `stream/prefer_h264.blood`. Pass the choice as a parameter
 - [ ] `engine_config.rs` -> `files/engine_config.blood`
 - [ ] `network_allowance.rs` -> `queue/network_allowance.blood`
@@ -2906,9 +2906,9 @@ Order (simplest pure modules first):
    (section 6): not before that is fixed.
 6. [ ] `paths` (`journal`, `secrets`, `quota`, `recheck_at`, `unreadable`) — strings only.
 7. [ ] `sound_language` (`normalize`, `wanted`, `speaks`) — needs mutable global handling.
-8. [ ] `disguise` (`program_in`, `disguised`) — needs file-head read in Rust.
+8. [x] `disguise` (`program_in`, `disguised`) — done in blood/edm-core/files/disguise.blood
 9. [x] `checksum` rules (`Algorithm`, `parse`, `listed_for`, `header_digest`, `from_headers`).
-10. [ ] `naming` (`is_meaningless`, `title_name`, `choose`, `last_path_segment`).
+10. [x] `naming` (`is_meaningless`, `title_name`, `choose`, `last_path_segment`) — done in blood/edm-core/files/naming.blood
 11. [ ] `probe` (`mime_essence`, `reserved_on_windows`, `last_path_segment`) — `sanitize`/`decode` stay in Rust.
 12. [ ] `category` (`classify`, `by_name`, `Custom`, `one_folder`, `portable_folder`, `host_of`).
     `host_of` differs from Rust (section 6): not before that is fixed.
