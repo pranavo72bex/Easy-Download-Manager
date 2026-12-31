@@ -385,17 +385,22 @@ def row_of(checks):
 def watched(*args):
     """The daily watch's (--json): a page that did not work is tried once more before it is called
     broken. By hand and in human-qa.py one failure stays a failure."""
-    began = len(cc.results)
+    began, first = len(cc.results), None
     for last in (False, True):
         try:
             youtube(*args)
         except Exception as e:  # the page went away under a question, say
             cc.check("YouTube: the check ran to its end", False, repr(e)[:300])
         row = row_of(cc.results[began:])
+        if last and table.first_stands(first[0], row["status"]):
+            print(f"  the second try could not be judged, the first stands: {row['detail']}", flush=True)
+            cc.results[began:] = first[1]
+            FIRST_TRY.clear()
         if last or row["status"] in ("pass", "blocked"):
             return
         print(f"  tried once more: {row['detail']}", flush=True)
         FIRST_TRY.append(row["detail"])
+        first = row["status"], cc.results[began:]
         del cc.results[began:]
 
 

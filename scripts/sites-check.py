@@ -114,6 +114,8 @@ SITES = {
     # DASH, picture and sound apart; what plays without a sign-in depends on the region.
     "bilibili": {"listing": "https://www.bilibili.com/v/popular/all",
                  "discover": FIRST_LINK_JS % r"bilibili\.com/video/BV[0-9A-Za-z]+"},
+    "linkedin": {"url": "https://www.linkedin.com/posts/erinwinick_nasa-astronaut-applications-are-open-for-activity-7171204285383258112-iLn6",
+                 "signin_url": "https://www.linkedin.com/login"},
     # A PeerTube instance (Blender's own), its videos Creative Commons.
     "peertube": {"listing": "https://video.blender.org/videos/browse?scope=local",
                  "discover": FIRST_LINK_JS % r"^https://video\.blender\.org/w/[0-9A-Za-z]+$"},
@@ -200,12 +202,12 @@ PLAY = """(() => { const allVideos = () => { const out = []; const promoted = v 
 WALL = """(() => { const click = __CLICK__; const words = /log ?in|sign ?in|sign up|continue with|登录/i;
   const seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0
     && getComputedStyle(e).visibility !== 'hidden'; };
-  const dialogs = [...document.querySelectorAll('[role=dialog], [aria-modal=true], #login-modal,'
+  const dialogs = [...document.querySelectorAll('[role=dialog], dialog[open], [aria-modal=true], #login-modal,'
     + ' [data-e2e*=login-modal], .bili-mini-mask')].filter(d => seen(d) && d.getBoundingClientRect().width > 100);
   const login = dialogs.find(d => words.test((d.innerText || '').slice(0, 400)));
   if (!login) return null;
-  const close = [...login.querySelectorAll('[data-e2e*=close], [aria-label*=close i],'
-    + ' button[class*=close i], div[class*=CloseWrapper], .bili-mini-close-icon'),
+  const close = [...login.querySelectorAll('[data-e2e*=close], [aria-label*=close i], [aria-label*=dismiss i],'
+    + ' button[class*=close i], button[class*=dismiss i], div[class*=CloseWrapper], .bili-mini-close-icon'),
     ...document.querySelectorAll('[data-e2e=modal-close-inner-button]')].find(seen);
   const said = (login.innerText || '').trim().split(/\\s+/).join(' ').slice(0, 80);
   // Instagram's close mark is an <svg aria-label="Close">, which has no click(): its button is
@@ -694,7 +696,12 @@ def each_site(base, engine_dl, worker, results):
         # that went wrong turned a whole day red.
         if JSON_OUT and table.site_status(r) in ("fail", "error"):
             print("FIRST TRY", json.dumps(r, default=str), flush=True)
-            r = {**tried(base, name, engine_dl, worker), "first_try": r["result"]}
+            again = tried(base, name, engine_dl, worker)
+            if table.first_stands(table.site_status(r), table.site_status(again)):
+                print("SECOND TRY", json.dumps(again, default=str), flush=True)
+                r["detail"] = f"{table.site_detail(r)} (the second try could not be judged: {again['result']})"
+            else:
+                r = {**again, "first_try": r["result"]}
         results.append(r)
         DONE.append(r)
         print("SITE", json.dumps(r, default=str), flush=True)

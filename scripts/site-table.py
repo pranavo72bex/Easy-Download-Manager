@@ -66,6 +66,7 @@ NAMES = {
     "facebook-watch": "Facebook Watch",
     "reddit": "Reddit",
     "reddit-videos": "Reddit",
+    "linkedin": "LinkedIn",
 }
 
 WORDS = {
@@ -137,11 +138,22 @@ def youtube_row(checks):
                 "detail": "a whole video landed in EDM's folder, read by EDM's own reader"}
     # A check EDM had its part in is judged before one YouTube did not serve.
     judged = [c for c in failed if not NOT_SERVED.search(str(c["detail"] or ""))]
-    first = (judged or failed)[0]
+    walls = [i for i, c in enumerate(failed)
+             if c["name"] == "YouTube: the watch page loads" or BOT_CHECK.search(str(c["detail"] or ""))]
+    # The steps after a bot check fail for it; one before it, or the offline check, is a fault of its own.
+    apart = [c for i, c in enumerate(failed) if walls and i not in walls and c in judged
+             and (i < walls[0] or "offline" in c["name"])]
+    bot = bool(walls) and not apart
+    first = (apart or judged or failed)[0]
     said = first["name"].removeprefix("YouTube: ") + (f" ({first['detail']})" if first["detail"] else "")
-    bot = first["name"] == "YouTube: the watch page loads" or any(BOT_CHECK.search(str(c["detail"] or "")) for c in failed)
     why = "YouTube's bot check answered: " if bot else "failed: " if judged else "YouTube did not serve it: "
     return {"site": "youtube", "status": "blocked" if bot or not judged else "fail", "detail": why + said}
+
+
+def first_stands(first, second):
+    """Whether the first try's status is kept: a fault seen is not taken back by a second try
+    that a wall kept from being judged."""
+    return first == "fail" and second == "blocked"
 
 
 def tried_twice(row, first):
@@ -184,7 +196,7 @@ def load(paths):
                          "detail": f"the check wrote no result ({type(e).__name__})"})
             continue
         runs.append(data)
-        rows.extend(data.get("sites") or [])
+        rows.extend({**r, "file": pathlib.Path(path).stem} for r in data.get("sites") or [])
     return runs, rows
 
 
@@ -231,9 +243,14 @@ def counts(rows):
 
 def waiting(rows, said):
     """The sites an open issue names (`issue`'s marks, in its text and comments) that this run
-    has not seen work. One the watch no longer checks is not waited for."""
+    has not seen work. One the watch no longer checks is not waited for. A result file that was
+    missing (`load`'s row for it) stands for every site in it, and an issue that names nothing
+    readable, for every site."""
     named = {site for sites in NAMED.findall(said) for site in sites.split()}
-    return [r.get("name") or r["site"] for r in rows if r["site"] in named and r.get("status") != "pass"]
+    # An issue from before the marks names its sites in its list alone.
+    named |= set(re.findall(r"^- \*\*(?:every site of )?(.+?)(?:\.json)?\*\*:", said, re.MULTILINE))
+    return [r.get("name") or r["site"] for r in rows if r.get("status") != "pass"
+            and (not named or named & {r["site"], r.get("name"), r.get("file")})]
 
 
 def tail(path, lines=60, width=300):
@@ -309,6 +326,16 @@ def self_test():
     said = issue([], [{"site": "vimeo", "status": "fail"}, {"site": "gone", "status": "error"}], [])
     assert waiting([{"site": "vimeo", "status": "blocked"}, {"site": "x", "status": "blocked"}], said) == ["vimeo"]
     assert waiting([{"site": "vimeo", "status": "pass"}], said) == []
+    x = {"site": "x", "name": "X", "file": "sites", "status": "blocked"}
+    assert waiting([x], "- **X**: no video") == ["X"] and waiting([x], "- **Vimeo**: no video") == []
+    assert waiting([x], "the watch failed") == ["X"]
+    lost_file = issue([], [{"site": "sites", "name": "every site of sites.json", "status": "error"}], [])
+    assert waiting([x], lost_file) == ["X"] and waiting([x], lost_file.split("<!--")[0]) == ["X"]
+    assert first_stands("fail", "blocked") and not first_stands("fail", "pass") and not first_stands("error", "blocked")
+    refused = {"ok": False, "name": "YouTube: its player offers the video", "detail": "LOGIN_REQUIRED"}
+    after = {"ok": False, "name": "YouTube: the video lands in EDM's folder", "detail": "[]"}
+    assert youtube_row([refused, offline])["status"] == "fail" and "offline" in youtube_row([refused, offline])["detail"]
+    assert youtube_row([refused, after])["status"] == "blocked" and youtube_row([after, refused])["status"] == "fail"
     _, missing = load([pathlib.Path(__file__).parent / "no-such-result.json"])
     assert missing[0]["status"] == "error"
     with tempfile.TemporaryDirectory() as d:
