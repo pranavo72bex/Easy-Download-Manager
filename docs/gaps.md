@@ -81,7 +81,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | A11 | The measure script | A8 | done |
 | A12 | One clock | A3 | done |
 | A13 | No lint warnings | A5 | done |
-| D1 | Measure one turn of the loop *(tried)* | A5 | open |
+| D1 | Measure one turn of the loop *(tried)* | A5 | done |
 | D2 | Do nothing when nothing changed | D1 | open |
 | D4 | Make only the changed rows again | D2 | open |
 | D5 | Work out the shown rows once | D2 | open |
@@ -100,31 +100,32 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | M3 | The browser's messages | E1 | open |
 | M4 | The commands | E4, H1 | open |
 | M5 | The Mac's own things | M4 | open |
-| G2 | `https://` | G1 | waits for Q1 |
-| G3 | Names of sites, and lookalikes | G2 | waits for Q1 |
-| G4 | Proxies and sign-ins | G2 | waits for Q1 |
-| G5 | FTP and WebDAV | E5, G2, G4 | waits for Q1 |
-| M6 | A new EDM | E4, G2 | waits for Q1 |
+| G2 | `https://` | G1 | open |
+| G3 | Names of sites, and lookalikes | G2 | open |
+| G4 | Proxies and sign-ins | G2 | waits for Q8 |
+| G5 | FTP and WebDAV | E5, G2 | open |
+| M6 | A new EDM | E4, G2 | open |
 | I1, I2 | Joining video and sound | F6 | waits for Q2 |
 | L1, L2 | Torrents | K1 | waits for Q3 |
 | J1, J2 | JavaScript, then proxy scripts | J2: G4 | waits for Q6 |
 | K2, K3 | Video pages, then YouTube | J1, K1, G2 | waits for Q6 |
 | N1, N3 | Windows, Linux, Intel Macs, then Android | M5 | waits for Q4 |
 | N2 | Giving it to people | G3, I2, M6 | waits for Q7 |
-| O1 | Take the Rust away | all the others | waits for Q5, Q7 |
+| O1 | Take the Rust away | see the card: one crate at a time | waits for Q7 |
 
 **Waiting for the maintainer. Never answer these yourself.** When there is an answer, the maintainer writes it in the
 last column and changes `waits for ...` to `open` in the queue.
 
 | | Question | Why it matters | Answer |
 | --- | --- | --- | --- |
-| Q1 | May `https://` links use a Blood TLS package, or must we call the system's (`NSURLSession`, WinHTTP, libcurl)? | Blood's guide says its own TLS is not for production. Our packages already name `tls.awslc`, a cover over AWS-LC that the guide calls "early" | none yet |
+| Q1 | May `https://` links use a Blood TLS package, or must we call the system's (`NSURLSession`, WinHTTP, libcurl)? | Blood's guide says its own TLS is not for production. Our packages already name `tls.awslc`, a cover over AWS-LC that the guide calls "early" | **Yes, a Blood package** (2026-12-31). Use `tls.awslc`, not `http.tls` or `tls` |
 | Q2 | Joining video and sound: the system's `AVFoundation`, or Blood code? | The system's needs C or Objective-C files | none yet |
 | Q3 | Torrents: keep the Rust program beside EDM, or write an engine in Blood? | Advice: keep it. An engine is the largest unknown here. Neither may be linked into the window | none yet |
 | Q4 | Windows, Linux and Android: when, and on which computers? | They cannot be built on this Mac as it is | none yet |
-| Q5 | Is the goal no Rust in the app, or none in the repository? | The second means writing the browser extension's code again | none yet |
+| Q5 | Is the goal no Rust in the app, or none in the repository? | The second means writing the browser extension's code again | **Delete each Rust part once Blood has replaced it** (2026-12-31); how is in card O1. Not said yet: the browser extension's Rust, so leave that |
 | Q6 | May JavaScript, video pages and YouTube begin? | Proxy scripts wait for it too | none yet |
 | Q7 | Does the Blood app replace the GPUI one on the Mac first, or everywhere at once? | It decides whether two apps are kept side by side | none yet |
+| Q8 | May the Blood version use passwords, cookies and proxies? | They are secrets, and step 5.7 asks for a yes of its own | none yet |
 
 ### How to do a card
 
@@ -591,7 +592,7 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | Other languages | | 2.7, 30.5 | waits for the maintainer |
 | Buttons that open the system's file panel (Browse…, Choose…, "Open with…") | | 20 | waits for the maintainer |
 | A way to open Scheduler and About | `window/menus.rs` | 28.3 | waits for the maintainer |
-| `https://`, sign-ins and proxies | | 5.7 | waits for the maintainer |
+| `https://`, sign-ins and proxies | | cards G2 and G4 | not here |
 
 For each: read what GPUI does, write the rule in `edm-engine` with a test, then draw it, then test it with a click (`press` in `main_tests.blood`).
 Use the same names in `settings.json` as the released EDM, and the same **type**: a number is not a text.
@@ -619,6 +620,14 @@ Measured on 2026-12-31 with 10,000 finished rows (`--release`, Apple silicon, th
 | `rows_said`: all rows made into text again | 17 to 23 ms | each time any row changes, so all through a download |
 | `parse_rows` and `take_rows`: that text read again, **40,028 allocations** | 2.7 to 3.5 ms | **every** turn, also when nothing changed |
 | clearing a new buffer of 4 MB | 0.4 to 0.5 ms | every turn |
+
+Measured on 2026-12-31 (single run, Apple silicon, `blood test --release --show-output -k edm.ui.speed_tests`):
+
+| Part | Time | Allocations | When |
+| --- | --- | --- | --- |
+| `rows_said`: all rows made into text again | 75 ms | 560,034 | each time any row changes, so all through a download |
+| `parse_rows` and `take_rows`: that text read again | 4.7 ms | 40,016 | **every** turn, also when nothing changed |
+| clearing a new buffer of 4 MB | 0.4 ms | 1 | every turn |
 
 A picture must be ready in 16.7 ms on a usual screen and 8.3 ms on a fast one, drawing included. So 10,000 rows stutter today.
 
@@ -718,7 +727,7 @@ Checked against every crate on 2026-12-31. Three rules for these cards:
 1. **A card with a list is many commits.** Do the first line that says `[ ]`, only that one, write `[x]`, commit, stop.
    The card is `done` in the queue when all its lines say `[x]`. If a line names a card that is not done yet
    ("needs G2"), skip that line and do the next; the card stays `open`. No line left to do? Go to the next card.
-2. **A card that says `waits` is not yours.** It names a question (Q1 to Q7). Only the maintainer writes the answer.
+2. **A card that says `waits` is not yours.** It names a question (Q1 to Q8). Only the maintainer writes the answer.
 3. **No Rust runs here.** You read the Rust and its tests, and write both again in Blood. Where a card names an older
    task ("Older: 43.12"), read that step for the details, but skip what it says about `cargo`, the bridge, the ABI,
    `EDM_BLOOD_NET`, `EDM_BLOOD_QUEUE` and handing over to Rust.
@@ -955,9 +964,9 @@ Read `crates/edm-net/src/`. The table in step 42.6 below says what Blood already
 - [ ] `agents.rs`, `control.rs`, `log.rs`: nothing secret in a log
 - [ ] `contacted.rs`, `hex.rs`, `processes.rs`, `wipe.rs`, `youtube.rs`: what of them is still needed
 
-**G2. `https://`.** Waits for **Q1**. Older: 5.7 and 42.3.
+**G2. `https://`.** Q1 is answered: `tls.awslc`. Older: 5.7 and 42.3.
 
-- [ ] Let `may_fetch` in `engine_run.blood` say yes to `https://`, with the TLS the answer names
+- [ ] Let `may_fetch` in `engine_run.blood` say yes to `https://`, with `tls.awslc`
 - [ ] `http_client.rs`: compare its limits and times with ours
 - [ ] Test: a wrong, an expired and a self-made certificate are each refused. There is no "go on anyway"
 - [ ] Let `may_fetch` say yes to the internet, **in the same way the released EDM warns** about `http://`
@@ -968,7 +977,7 @@ Read `crates/edm-net/src/`. The table in step 42.6 below says what Blood already
 - [ ] `dns.rs`, `dns/ask.rs`, `dns/held.rs`
 - [ ] `crates/edm-core/src/lookalike.rs`: Punycode, and `lookalike_host`. **A safety check: no release without it**
 
-**G4. Proxies and sign-ins.** Needs G2.
+**G4. Proxies and sign-ins.** Waits for **Q8**. Needs G2.
 
 - [ ] `proxy.rs`: HTTP. If the proxy fails, stop: never go around it
 - [ ] `proxy.rs`: SOCKS5, the same
@@ -1147,8 +1156,24 @@ stop at the linker. So Linux is built on Linux and Windows on Windows.
 
 #### O. The end
 
-**O1. Take the Rust away.** Waits for **Q5** and **Q7**. Older: 47, 48.6 and 50. Everything above is `done` first.
-**Deleting is only done after the maintainer says yes to that very folder.**
+**O1. Take the Rust away.** Waits for **Q7**. Older: 47, 48.6 and 50.
+The maintainer said yes on 2026-12-31 to deleting Rust that Blood has replaced. **"Replaced" means all five are true.**
+One is false, or you are not sure? Do not delete.
+
+1. Every card that names the crate is `done`, and step 6 of the recipe prints nothing for it that must still move.
+2. Each of its tests has a Blood twin that passes, or a line here that says why it needs none.
+3. No other crate, script or workflow uses it: `git grep -n "<crate name>"` finds only documents and comments.
+4. The EDM that people get is no longer built from it. Today all of it is: the released app is the GPUI one.
+   Only `edm-window-abi` is in no released app.
+5. It is not `edm-catcher`, `edm-safari`, `edm-protocol` or anything in `extension/`.
+
+Delete with `git rm`, one crate a commit, so that `git revert` brings it back. Take its lines out of `Cargo.toml`,
+`Cargo.lock` and `tooling/xtask/src/layers.rs` too. No Rust runs here, so CI must pass before the next crate goes.
+
+**Checked on 2026-12-31: nothing can go yet.** The nearest is `crates/edm-window-abi`. Nothing uses it, but its `words.rs`
+(the other languages) has no Blood version: `words` in `doors.blood` answers 0 (box 2.7). Its test `bridge.rs` was not compared.
+
+- [ ] `crates/edm-window-abi`, first: after box 2.7 and a twin for each test in `bridge.rs`. This line does not wait for Q7
 
 - [ ] For each crate: a list of its tests and the Blood twin of each. A test without a twin stops the card
 - [ ] The benchmarks, examples and `fuzz/`: a twin, or a line that says why not
@@ -1156,7 +1181,7 @@ stop at the linker. So Linux is built on Linux and Windows on Windows.
 - [ ] `vendor/` and `tooling/xtask/`, and the workflows that call `cargo`
 
 **What stays in Rust today:** `edm-catcher` (it is built into the browser extension), `edm-safari`, and what they use of
-`edm-protocol`. Q5 decides about them.
+`edm-protocol`. The maintainer has not decided about them.
 
 ### What we take from bloodshot, and what we do not
 
@@ -1440,8 +1465,8 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 - [x] **5.5 Many connections.** Do 43.7, 43.8 and 43.11 below, the same way. A server without ranges gets one connection.
 - [x] **5.6 Waiting, retrying, limits**: look in `blood/edm-core/queue/` and
   `transfer/` for the rule before you write one. One a commit: retrying, how many at once, hours, speed limit.
-- [ ] **5.7 The internet. Ask first.** Blood's TLS has not been checked for safety by anyone outside. Say
-  this and wait for a yes before any `https://` link is downloaded. Passwords, cookies and proxies need a yes of their own.
+- [ ] **5.7 The internet.** The maintainer said yes to `https://` on 2026-12-31: do card G2. Passwords, cookies and
+  proxies still need a yes of their own (Q8).
 
 - [x] **5.8 Move/Rename** (row menu). Rust to read: `rename` and `move_to` in `queue/queues.rs`, `relocate` and
   `place_unfinished` in `queue/actions.rs`, `MoveRename` in `edm-desktop-base/src/view/row_edits.rs`. It needs the
@@ -2861,7 +2886,7 @@ plan/state/ledger rules cross the boundary (`docs/blood-migration.md`, Phase 3).
 **BLOCKED. Do not start any line of this list.** Rule 2 of the guide says never delete the
 Rust version, and section 10 says what this waits for: Blood must first build for every
 system EDM ships on, and the `blood` feature must be on by default. The maintainer
-says when that is so.
+says when that is so. The rule for deleting whole crates is card O1, and it wins over this list.
 
 `[ ]`: the Rust module is still there.
 Only the rules named can go; the rest of each file (files, clock, network) stays in Rust.

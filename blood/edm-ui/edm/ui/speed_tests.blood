@@ -1,0 +1,52 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.speed_tests
+
+priv fn row(id: u64) -> std.json.Value {
+    std.json.Value.parse("{\"id\":$id,\"url\":\"http://e.com/a.zip\",\"filename\":\"a.zip\",\"state\":{\"kind\":\"failed\",\"reason\":\"x\"},\"progress\":{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null}}") ?? .Null
+}
+
+test "measure one turn" {
+    provide { std.sys.Host } {
+        // Make 10,000 rows.
+        let rows = Vec.new<std.json.Value>()
+        for id in 1u64..10001u64 { rows.push(row(id)) }
+
+        // Warm up rows_said.
+        let said_warm = std.bytes.of_str(edm.engine.rows_said(rows.clone(), "{}", 1000u64, Vec.new<u64>()))
+        // Measure rows_said.
+        let t0 = std.perf.now_ns()
+        let a0 = std.perf.heap_allocs()
+        let said = std.bytes.of_str(edm.engine.rows_said(rows.clone(), "{}", 1000u64, Vec.new<u64>()))
+        let t1 = std.perf.now_ns()
+        let a1 = std.perf.heap_allocs()
+        std.sys.Stdio.eprintln("rows_said: ${t1 - t0} ns, ${a1 - a0} allocs")
+
+        // Warm up parse_rows + take_rows.
+        let s_warm = edm.ui.State {}
+        s_warm.take_rows(edm.ui.parse_rows(said_warm.clone(), said_warm.len()))
+        // Measure parse_rows + take_rows.
+        let t2 = std.perf.now_ns()
+        let a2 = std.perf.heap_allocs()
+        let s = edm.ui.State {}
+        s.take_rows(edm.ui.parse_rows(said.clone(), said.len()))
+        let t3 = std.perf.now_ns()
+        let a3 = std.perf.heap_allocs()
+        std.sys.Stdio.eprintln("parse_rows+take_rows: ${t3 - t2} ns, ${a3 - a2} allocs")
+
+        // Warm up buffer clear.
+        let buf_warm = Vec.new<u8>()
+        buf_warm.resize_u8(4194304u64, 0u8)
+        // Measure buffer clear.
+        let t4 = std.perf.now_ns()
+        let a4 = std.perf.heap_allocs()
+        let buf = Vec.new<u8>()
+        buf.resize_u8(4194304u64, 0u8)
+        let t5 = std.perf.now_ns()
+        let a5 = std.perf.heap_allocs()
+        std.sys.Stdio.eprintln("buffer 4MB: ${t5 - t4} ns, ${a5 - a4} allocs")
+    }
+}
