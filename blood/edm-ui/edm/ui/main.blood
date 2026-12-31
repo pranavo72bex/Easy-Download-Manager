@@ -314,6 +314,10 @@ pub struct State {
     browser_video_panel: bool = true
     /// Options › Browser: sign-in everywhere.
     browser_sign_in_everywhere: bool = false
+    browser_types: str = ""
+    browser_min_size_kb: u64 = 0
+    browser_skip: str = ""
+    browser_once: str = ""
     /// Options › Folders: sort into folders by category.
     folders_categorize: bool = true
     /// Options › Downloads: more connections while each one is slow.
@@ -1454,6 +1458,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             3 => s.limits.mb = text
             4 => s.limits.period = text
             5 => s.limits.slow_speed = text
+            100 => s.browser_types = text
+            101 => s.browser_min_size_kb = std.num.parse_u64(text) ?? 0u64
+            102 => s.browser_skip = text
+            103 => s.browser_once = text
             _ => s.places.type_in(ix, text)
         }
         .QueueNow { start } => s.run(if start { 2u32 } else { 3u32 }, 0u32)
@@ -1790,6 +1798,10 @@ pub fn State.settings_text(s: State) -> str {
     let text = if s.browser_catch_enabled { "${text}catch_enabled\t1\n" } else { "${text}catch_enabled\t0\n" }
     let text = if s.browser_video_panel { "${text}video_panel\t1\n" } else { "${text}video_panel\t0\n" }
     let text = if s.browser_sign_in_everywhere { "${text}sign_in_everywhere\t1\n" } else { "${text}sign_in_everywhere\t0\n" }
+    text.push("types\t${s.browser_types}\n")
+    text.push("min_size_kb\t${s.browser_min_size_kb}\n")
+    text.push("skip\t${s.browser_skip}\n")
+    text.push("once\t${s.browser_once}\n")
     let text = if s.folders_categorize { "${text}categorize\t1\n" } else { "${text}categorize\t0\n" }
     let text = if s.connections_auto { "${text}connections_auto\t1\n" } else { "${text}connections_auto\t0\n" }
     let phone = if s.browser_from_phone { s.browser_phone_key.clone() } else { "" }
@@ -1824,6 +1836,10 @@ pub fn State.hear_settings(mut s: State, text: str) {
         if name == "catch_enabled" { s.browser_catch_enabled = value == "1" }
         if name == "video_panel" { s.browser_video_panel = value == "1" }
         if name == "sign_in_everywhere" { s.browser_sign_in_everywhere = value == "1" }
+        if name == "types" { s.browser_types = value.clone() }
+        if name == "min_size_kb" { s.browser_min_size_kb = std.num.parse_u64(value) ?? 0u64 }
+        if name == "skip" { s.browser_skip = value.clone() }
+        if name == "once" { s.browser_once = value.clone() }
         if name == "categorize" { s.folders_categorize = value == "1" }
         if name == "connections_auto" { s.connections_auto = value == "1" }
         if name == "accent" {

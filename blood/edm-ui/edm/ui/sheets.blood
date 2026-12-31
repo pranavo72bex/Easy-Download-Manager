@@ -1096,6 +1096,10 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.text("browser-head", "Downloads from your browser", head)
                 v.text("browser-note", "EDM takes these file types from the browser.", small)
                 setting(mut v, "catch-enabled", "Take these file types from the browser", p, 42.0) { mut v => switch(mut v, "switch", "Catch enabled", s.browser_catch_enabled, p, .CatchEnabled) }
+                setting(mut v, "types", "File types", p, 42.0) { mut v => typed(mut v, "types-box", "File types", s.browser_types, .Fill, s.browser_catch_enabled, p, 100u64, Msg.SavePlaces { done: false }) }
+                setting(mut v, "min-size", "Ignore files smaller than (KB)", p, 42.0) { mut v => typed(mut v, "min-box", "Ignore files smaller than (KB)", "${s.browser_min_size_kb}", .Fixed(50.0), s.browser_catch_enabled, p, 101u64, Msg.SavePlaces { done: false }) }
+                setting(mut v, "skip", "Never take downloads from these sites", p, 42.0) { mut v => typed(mut v, "skip-box", "Never take downloads from these sites", s.browser_skip, .Fill, s.browser_catch_enabled, p, 102u64, Msg.SavePlaces { done: false }) }
+                setting(mut v, "once", "Sites whose links work only once", p, 42.0) { mut v => typed(mut v, "once-box", "Sites whose links work only once", s.browser_once, .Fill, s.browser_catch_enabled, p, 103u64, Msg.SavePlaces { done: false }) }
                 across(mut v, "video-panel-line", p)
                 setting(mut v, "video-panel", "Show Download video on web videos", p, 42.0) { mut v => switch(mut v, "switch", "Video panel", s.browser_video_panel, p, .VideoPanel) }
                 across(mut v, "sign-in-everywhere-line", p)

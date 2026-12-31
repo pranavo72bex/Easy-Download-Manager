@@ -87,9 +87,20 @@ priv fn with_catching(text: str, name: str, older: str, on: bool) -> str fails {
     with_member(text, "catch", std.json.Value.parse(changed)?)?
 }
 
+priv fn with_catching_str(text: str, name: str, older: str, value: str) -> str fails { std.json.Bad } {
+    let rules = catching_of(text)
+    let changed = with_member(rules, spelled(rules, name, older), .Str { value: value.clone() })?
+    with_member(text, "catch", std.json.Value.parse(changed)?)?
+}
+
 priv fn catching_flag(text: str, name: str, older: str, missing: bool) -> bool {
     let rules = catching_of(text)
     flag_of(rules, spelled(rules, name, older), missing)
+}
+
+priv fn catching_word(text: str, name: str, older: str, missing: str) -> str {
+    let rules = catching_of(text)
+    plain(word_of(rules, spelled(rules, name, older), missing))
 }
 
 /// A key a phone is given: 128 random bits, five in a letter, four letters at a time.
@@ -127,6 +138,11 @@ pub fn settings_lines(text: str) -> str {
     let duplicate = plain(word_of(text, "duplicate_choice", ""))
     let general = "menu_bar\t${bit(flag_of(text, "menu_bar", false))}\nstart_on_login\t${bit(flag_of(text, "start_on_login", false))}\ntheme\t$theme\ndouble_click\t${twice_of(text)}\non_close\t$on_close\nduplicate\t$duplicate\n"
     let browser = "click_n_load\t${bit(flag_of(text, "click_n_load", false))}\nfrom_phone\t${bit(flag_of(text, "from_phone", false))}\nphone_key\t${plain(word_of(text, "phone_key", ""))}\ncatch_enabled\t${bit(catching_flag(text, "enabled", "enabled", true))}\nvideo_panel\t${bit(catching_flag(text, "videoPanel", "video_panel", true))}\nsign_in_everywhere\t${bit(catching_flag(text, "signInEverywhere", "sign_in_everywhere", false))}\n"
+    let types = catching_word(text, "types", "types", "")
+    let min_size = catching_word(text, "min_size_kb", "min_size_kb", "0")
+    let skip = catching_word(text, "skip", "skip", "")
+    let once = catching_word(text, "once", "once", "")
+    let browser = "${browser}types\t$types\nmin_size_kb\t$min_size\nskip\t$skip\nonce\t$once\n"
     "$general${browser}categorize\t${bit(flag_of(text, "categorize", true))}\n"
 }
 
@@ -157,6 +173,10 @@ pub fn with_lines(text: str, lines: str) -> str needs { std.sys.Random } fails {
             "catch_enabled" => with_catching(out, "enabled", "enabled", on)?
             "video_panel" => with_catching(out, "videoPanel", "video_panel", on)?
             "sign_in_everywhere" => with_catching(out, "signInEverywhere", "sign_in_everywhere", on)?
+            "types" => with_catching_str(out, "types", "types", word)?
+            "min_size_kb" => with_catching_str(out, "min_size_kb", "min_size_kb", word)?
+            "skip" => with_catching_str(out, "skip", "skip", word)?
+            "once" => with_catching_str(out, "once", "once", word)?
             _ => {
                 for one in GENERAL { if one.key == parts[0] { out = with_member(out, one.key, .Bool { value: on })? } }
                 out

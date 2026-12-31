@@ -8,7 +8,7 @@ namespace edm.ui.engine_settings_tests
 test "with no file the settings are a new one's" {
     provide { std.sys.MemFs } {
         let lines = edm.ui.settings_lines(edm.ui.read_settings("/home")?)
-        assert lines == "menu_bar\t0\nstart_on_login\t1\ntheme\tsystem\ndouble_click\topen\non_close\ttray\nduplicate\tshow\nclick_n_load\t0\nfrom_phone\t0\nphone_key\t\ncatch_enabled\t1\nvideo_panel\t1\nsign_in_everywhere\t0\ncategorize\t1\n"
+        assert lines == "menu_bar\t0\nstart_on_login\t1\ntheme\tsystem\ndouble_click\topen\non_close\ttray\nduplicate\tshow\nclick_n_load\t0\nfrom_phone\t0\nphone_key\t\ncatch_enabled\t1\nvideo_panel\t1\nsign_in_everywhere\t0\ntypes\t\nmin_size_kb\t0\nskip\t\nonce\t\ncategorize\t1\n"
         assert !std.sys.Fs.exists("/home/settings.json")?
     }
 }
