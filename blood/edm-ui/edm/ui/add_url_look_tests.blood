@@ -1,0 +1,26 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.add_url_look_tests
+
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+test "add url dialog stands as in GPUI" {
+    let s = edm.ui.State {}
+    s.adding = true
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
+    // Check that the dialog card is drawn
+    let .Some(card) = scene.rect_of(at("dim add-card")) else { assert false; return }
+    // Card dimensions: 480 wide, 247 high
+    assert card.w == 480.0
+    assert card.h == 247.0
+}
