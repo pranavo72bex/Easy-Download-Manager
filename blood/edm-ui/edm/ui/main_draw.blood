@@ -672,10 +672,13 @@ priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
     v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
         v.key(.Escape, ui.Mods {}, Msg.CloseSheetIn { which })
         v.col("window", ui.Box { h: .Fill }) { mut v =>
-            v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
-                v.text("title", s.t(sheet_title(which)), title)
+            // macOS keeps its own title bar, as GPUI's dialogs do; elsewhere the bar is drawn.
+            if std.os.target_os() != 1u8 {
+                v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
+                    v.text("title", s.t(sheet_title(which)), title)
+                }
+                across(mut v, "title-line", p)
             }
-            across(mut v, "title-line", p)
             match which {
                 .Options => options_sheet(mut v, st, p, slim, Option.Some(which))
                 .Scheduler => scheduler_sheet(mut v, st, p, slim, Option.Some(which))

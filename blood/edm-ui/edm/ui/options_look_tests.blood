@@ -1,0 +1,173 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.options_look_tests
+
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+priv fn near(got: f32, want: f32) -> bool {
+    got - want <= 1.0 && want - got <= 1.0
+}
+
+priv fn draw_options(s: edm.ui.State, mut v: ui.View<edm.ui.Msg>) {
+    edm.ui.draw_window(edm.ui.Win.Sheet { which: edm.ui.Sheet.Options }, s, mut v)
+}
+
+/// Options' General page in its own window, 880 by 600, as `docs/behaviour-baseline/layout/macos/`
+/// `options-general.txt` and `crates/edm-gpui/src/options/` lay it out. A set edge or size is
+/// held to 1 point.
+test "options general stands as in GPUI's layout, 880 by 600" {
+    let s = edm.ui.State {}
+    s.apart = true
+    s.sheet = .Some(edm.ui.Sheet.Options)
+    s.hear_words("en\t0\t01\nen\tEnglish\n")
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 880.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_options) }
+    // The page list at the left, the page at the right.
+    let .Some(body) = scene.rect_of(at("window options-body")) else { assert false; return }
+    assert near(body.x, 0.0) && near(body.y, 0.0)
+    assert near(body.w, 880.0) && near(body.h, 531.0)
+    let .Some(pages) = scene.rect_of(at("window options-body pages")) else { assert false; return }
+    assert near(pages.w, 207.0)
+    let .Some(edge) = scene.rect_of(at("window options-body pages-edge")) else { assert false; return }
+    assert near(edge.x, 207.0) && near(edge.w, 1.0) && near(edge.h, 531.0)
+    // The pages, in order, and the gap before Advanced.
+    let .Some(general) = scene.rect_of(at("window options-body pages general")) else { assert false; return }
+    assert near(general.y, 44.0) && near(general.h, 28.0)
+    let .Some(browser) = scene.rect_of(at("window options-body pages browser")) else { assert false; return }
+    assert near(browser.y, 74.0) && near(browser.h, 28.0)
+    let .Some(folders) = scene.rect_of(at("window options-body pages folders")) else { assert false; return }
+    assert near(folders.y, 104.0)
+    let .Some(downloads) = scene.rect_of(at("window options-body pages downloads")) else { assert false; return }
+    assert near(downloads.y, 134.0)
+    let .Some(advanced) = scene.rect_of(at("window options-body pages advanced")) else { assert false; return }
+    assert near(advanced.y, 177.0)
+    let .Some(connectors) = scene.rect_of(at("window options-body pages connectors")) else { assert false; return }
+    assert near(connectors.y, 207.0)
+    let .Some(signins) = scene.rect_of(at("window options-body pages sign-ins")) else { assert false; return }
+    assert near(signins.y, 237.0)
+    let .Some(collapse) = scene.rect_of(at("window options-body pages collapse")) else { assert false; return }
+    assert near(collapse.x, 8.0) && near(collapse.y, 499.0)
+    assert near(collapse.w, 191.0) && near(collapse.h, 28.0)
+    // The page's edge and title.
+    let .Some(page) = scene.rect_of(at("window options-body page")) else { assert false; return }
+    assert near(page.x, 208.0) && near(page.w, 672.0) && near(page.h, 531.0)
+    let .Some(head) = scene.rect_of(at("window options-body page page-head")) else { assert false; return }
+    assert near(head.x, 228.0) && near(head.y, 16.0)
+    let .Some(saved) = scene.rect_of(at("window options-body page page-head saved")) else { assert false; return }
+    assert near(saved.y, 16.0) && near(saved.h, 24.0)
+    assert near(saved.x + saved.w, 860.0)
+    // Appearance & Language: its card and each row.
+    let .Some(look) = scene.rect_of(at("window options-body page look")) else { assert false; return }
+    assert near(look.x, 228.0) && near(look.y, 61.5)
+    assert near(look.w, 632.0) && near(look.y + look.h, 347.5)
+    let .Some(look_head) = scene.rect_of(at("window options-body page look look-head-row")) else { assert false; return }
+    assert near(look_head.x, 245.0) && near(look_head.y, 74.5) && near(look_head.h, 25.0)
+    assert near(look_head.x + look_head.w, 843.0)
+    let .Some(lang) = scene.rect_of(at("window options-body page look language")) else { assert false; return }
+    assert near(lang.x, 245.0) && near(lang.y, 99.5) && near(lang.w, 598.0) && near(lang.h, 40.0)
+    let .Some(lang_box) = scene.rect_of(at("window options-body page look language box")) else { assert false; return }
+    assert near(lang_box.x, 743.0) && near(lang_box.y, 107.5)
+    assert near(lang_box.w, 100.0) && near(lang_box.h, 24.0)
+    assert near(lang_box.x + lang_box.w, 843.0)
+    let .Some(theme) = scene.rect_of(at("window options-body page look theme box")) else { assert false; return }
+    assert near(theme.x, 743.0) && near(theme.y, 148.5)
+    assert near(theme.w, 100.0) && near(theme.h, 24.0)
+    let .Some(size) = scene.rect_of(at("window options-body page look text-size size")) else { assert false; return }
+    assert near(size.x, 563.0) && near(size.y, 189.5)
+    assert near(size.w, 280.0) && near(size.h, 42.5)
+    let .Some(line) = scene.rect_of(at("window options-body page look text-size size line")) else { assert false; return }
+    assert near(line.y, 189.5) && near(line.h, 24.0)
+    let .Some(before) = scene.rect_of(at("window options-body page look text-size size line before")) else { assert false; return }
+    assert near(before.x, 583.0) && near(before.y, 198.5) && near(before.w, 73.0) && near(before.h, 6.0)
+    let .Some(knob) = scene.rect_of(at("window options-body page look text-size size line knob")) else { assert false; return }
+    assert near(knob.x, 656.0) && near(knob.y, 194.5) && near(knob.w, 14.0) && near(knob.h, 14.0)
+    let .Some(after) = scene.rect_of(at("window options-body page look text-size size line after")) else { assert false; return }
+    assert near(after.x, 670.0) && near(after.w, 113.0) && near(after.h, 6.0)
+    assert near(after.x + after.w, 783.0)
+    let .Some(steps) = scene.rect_of(at("window options-body page look text-size size steps")) else { assert false; return }
+    assert near(steps.x, 563.0) && near(steps.y, 215.5)
+    assert near(steps.w, 280.0) && near(steps.h, 16.5)
+    let .Some(accents) = scene.rect_of(at("window options-body page look color accents")) else { assert false; return }
+    assert near(accents.x, 575.0) && near(accents.y, 249.0)
+    assert near(accents.w, 268.0) && near(accents.h, 48.0)
+    let .Some(first) = scene.rect_of(at("window options-body page look color accents colours colour-0")) else { assert false; return }
+    assert near(first.x, 575.0) && near(first.y, 249.0) && near(first.w, 28.0) && near(first.h, 28.0)
+    let .Some(last) = scene.rect_of(at("window options-body page look color accents colours colour-8")) else { assert false; return }
+    assert near(last.x + last.w, 843.0) && near(last.y, 249.0)
+    let .Some(menu) = scene.rect_of(at("window options-body page look menu-bar switch")) else { assert false; return }
+    assert near(menu.x, 811.0) && near(menu.y, 317.0) && near(menu.w, 32.0) && near(menu.h, 18.0)
+    // Starting and updating, the card under it, and its visible rows.
+    let .Some(starting) = scene.rect_of(at("window options-body page starting")) else { assert false; return }
+    assert near(starting.x, 228.0) && near(starting.y, 372.0) && near(starting.w, 632.0)
+    let .Some(start_head) = scene.rect_of(at("window options-body page starting starting-head-row")) else { assert false; return }
+    assert near(start_head.x, 245.0) && near(start_head.y, 385.0) && near(start_head.h, 25.0)
+    let .Some(sign_in) = scene.rect_of(at("window options-body page starting at-sign-in switch")) else { assert false; return }
+    assert near(sign_in.x, 811.0) && near(sign_in.y, 421.0) && near(sign_in.w, 32.0) && near(sign_in.h, 18.0)
+    let .Some(close) = scene.rect_of(at("window options-body page starting on-close box")) else { assert false; return }
+    assert near(close.y, 459.0) && near(close.h, 24.0) && near(close.x + close.w, 843.0)
+    let .Some(duplicate) = scene.rect_of(at("window options-body page starting duplicate box")) else { assert false; return }
+    assert near(duplicate.y, 500.0) && near(duplicate.h, 24.0) && near(duplicate.x + duplicate.w, 843.0)
+    // The footer: its hairline, the question, Restore defaults and Done.
+    let .Some(foot_line) = scene.rect_of(at("window options-foot-line")) else { assert false; return }
+    assert near(foot_line.y, 531.0) && near(foot_line.h, 1.0) && near(foot_line.w, 880.0)
+    let .Some(foot) = scene.rect_of(at("window options-foot")) else { assert false; return }
+    assert near(foot.y, 532.0) && near(foot.h, 68.0)
+    let .Some(help) = scene.rect_of(at("window options-foot help")) else { assert false; return }
+    assert near(help.x, 20.0) && near(help.y, 556.0) && near(help.w, 24.0) && near(help.h, 24.0)
+    let .Some(restore) = scene.rect_of(at("window options-foot restore")) else { assert false; return }
+    assert near(restore.x, 52.0) && near(restore.y, 556.0) && near(restore.h, 24.0)
+    assert restore.w >= 80.0
+    let .Some(done) = scene.rect_of(at("window options-foot done")) else { assert false; return }
+    assert near(done.x, 780.0) && near(done.y, 556.0)
+    assert near(done.w, 80.0) && near(done.h, 24.0)
+    assert near(done.x + done.w, 860.0)
+    // Nothing is drawn outside the window, and each card holds its rows.
+    for path in [
+        "window", "window options-body", "window options-body pages",
+        "window options-body pages-edge", "window options-body pages find",
+        "window options-body pages general", "window options-body pages browser",
+        "window options-body pages folders", "window options-body pages downloads",
+        "window options-body pages part", "window options-body pages advanced",
+        "window options-body pages connectors", "window options-body pages sign-ins",
+        "window options-body pages collapse", "window options-body page",
+        "window options-body page page-head", "window options-body page look",
+        "window options-body page look look-head-row", "window options-body page look language",
+        "window options-body page look theme", "window options-body page look text-size",
+        "window options-body page look color", "window options-body page look color accents",
+        "window options-body page look menu-bar", "window options-body page starting",
+        "window options-body page starting starting-head-row",
+        "window options-foot-line", "window options-foot",
+        "window options-foot help", "window options-foot restore", "window options-foot done"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 880.01 && r.y + r.h <= 600.01
+    }
+    for path in [
+        "window options-body page look look-head-row", "window options-body page look language",
+        "window options-body page look theme", "window options-body page look text-size",
+        "window options-body page look color", "window options-body page look menu-bar"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= look.x - 0.01 && r.y >= look.y - 0.01
+        assert r.x + r.w <= look.x + look.w + 0.01 && r.y + r.h <= look.y + look.h + 0.01
+    }
+    for path in [
+        "window options-body page starting starting-head-row",
+        "window options-body page starting at-sign-in", "window options-body page starting on-close",
+        "window options-body page starting duplicate"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= starting.x - 0.01 && r.y >= starting.y - 0.01
+        assert r.x + r.w <= starting.x + starting.w + 0.01 && r.y + r.h <= starting.y + starting.h + 0.01
+    }
+}

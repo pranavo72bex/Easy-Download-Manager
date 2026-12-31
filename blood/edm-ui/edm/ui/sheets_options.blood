@@ -9,13 +9,13 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
     let side = v.style(ui.Style { bg: .Some(p.bar) })
     let find = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 5.0 })
     let small = ink(mut v, p.muted, 11.0)
-    let title = ink(mut v, p.text, 18.0, ui.FACE_SEMIBOLD)
+    let title = ink(mut v, p.text, 18.2, ui.FACE_SEMIBOLD)
     let head = ink(mut v, p.text, TEXT, ui.FACE_SEMIBOLD)
     let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 6.0 })
     let saved = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0 })
     v.row("options-body", ui.Box { h: .Fill }) { mut v =>
         if !slim {
-            v.col("pages", ui.Box { w: .Fixed(207.0), h: .Fill, style: side, gap: 2.0, pad: ui.Insets { left: 8.0, right: 8.0, top: 12.0, bottom: 6.0 } }) { mut v =>
+            v.col("pages", ui.Box { w: .Fixed(207.0), h: .Fill, style: side, gap: 2.0, pad: ui.Insets { left: 8.0, right: 8.0, top: 12.0, bottom: 4.0 } }) { mut v =>
                 v.row("find", ui.Box { h: .Fixed(24.0), style: find, align: .Center, pad: ui.Insets.xy(7.0, 0.0) }) { mut v =>
                     v.field("find-field", "Find a setting", s.options_search, ui.FieldSpec { h: .Fixed(20.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: find }) { move text => Msg.OptionsSearchChanged { text } }
                 }
@@ -33,21 +33,21 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 if show_folders { side_row(mut v, "folders", "Folders", edm.ui.icon.FOLDER, s.options_page == 2u64, p, .Some(Msg.OptionsPage { ix: 2u64 })) }
                 if show_downloads { side_row(mut v, "downloads", "Downloads", edm.ui.icon.PLACE_ALL, s.options_page == 3u64, p, .Some(Msg.OptionsPage { ix: 3u64 })) }
                 if show_advanced || show_connectors || show_signins {
-                    v.col("part", ui.Box { h: .Fixed(13.0), justify: .Center }) { mut v => across(mut v, "part-line", p) }
+                    v.col("part", ui.Box { h: .Fixed(11.0), pad: ui.Insets { top: 6.0 } }) { mut v => across(mut v, "part-line", p) }
                 }
                 if show_advanced { side_row(mut v, "advanced", "Advanced", edm.ui.icon.ADVANCED, s.options_page == 4u64, p, .Some(Msg.OptionsPage { ix: 4u64 })) }
                 if show_connectors { side_row(mut v, "connectors", "Connectors", edm.ui.icon.GLOBE, s.options_page == 5u64, p, .Some(Msg.OptionsPage { ix: 5u64 })) }
                 if show_signins { side_row(mut v, "sign-ins", "Sign-ins", edm.ui.icon.SIGN_INS, s.options_page == 6u64, p, .Some(Msg.OptionsPage { ix: 6u64 })) }
                 v.spacer("pages-room", .Fixed(1.0), .Fill)
-                v.row("collapse", ui.Box { h: .Fixed(24.0), gap: 7.0, align: .Center, pad: ui.Insets { left: 9.0 } }) { mut v =>
-                    edm.ui.icon.draw(mut v, "picture", edm.ui.icon.SIDEBAR, 14.0, p.muted)
+                v.row("collapse", ui.Box { h: .Fixed(28.0), gap: 6.0, align: .Center, pad: ui.Insets { left: 8.0 } }) { mut v =>
+                    edm.ui.icon.draw(mut v, "picture", edm.ui.icon.SIDEBAR, 16.0, p.muted)
                     v.text("words", "Collapse sidebar", small)
                 }
             }
             down(mut v, "pages-edge", p)
         }
-        v.scroll("page", ui.Box { h: .Fill, gap: 24.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 15.0, bottom: 20.0 } }) { mut v =>
-            v.row("page-head", ui.Box { h: .Fixed(24.0), align: .Center }) { mut v =>
+        v.scroll("page", ui.Box { h: .Fill, gap: 24.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 16.0, bottom: 16.0 } }) { mut v =>
+            v.row("page-head", ui.Box { h: .Fixed(21.5) }) { mut v =>
                 let page_name = match s.options_page {
                     0u64 => "General"
                     1u64 => "Browser"
@@ -58,31 +58,34 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                     _ => "Sign-ins"
                 }
                 v.row("page-title", ui.Box {}) { mut v => v.text("words", page_name, title) }
-                v.row("saved", ui.Box { w: .Hug, h: .Fixed(24.0), style: saved, gap: 4.0, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
-                    edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 10.0, p.complete, 2.4)
+                v.row("saved", ui.Box { w: .Hug, h: .Fixed(24.0), style: saved, gap: 2.0, align: .Center, pad: ui.Insets { left: 6.0, right: 6.0 } }) { mut v =>
+                    edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 12.0, p.complete, 2.4)
                     v.text("words", "Auto-saved", small)
                 }
             }
             if s.options_page == 0u64 {
-            v.col("look", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
-                v.text("look-head", "Appearance & Language", head)
-                setting(mut v, "language", s.t("Language"), p, 50.0) { mut v => popup(mut v, "box", s.t("Language"), s, p, .Language, true, from) }
+            // Options' cards, as GPUI draws them: a 1-point edge, 16 inside it, the title 12 down,
+            // and each row 8 clear of the hairline.
+            let gcard = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 7.0 })
+            v.col("look", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 13.0, bottom: 2.0 } }) { mut v =>
+                v.row("look-head-row", ui.Box { h: .Fixed(25.0) }) { mut v => v.text("look-head", "Appearance & Language", head) }
+                setting(mut v, "language", s.t("Language"), p, 40.0) { mut v => popup(mut v, "box", s.t("Language"), s, p, .Language, true, from) }
                 across(mut v, "language-line", p)
                 setting(mut v, "theme", "Theme", p, 40.0) { mut v => select(mut v, "box", "Theme", s, p, .Theme, 100.0, true, from) }
                 across(mut v, "theme-line", p)
-                setting(mut v, "text-size", "Text size", p, 58.0) { mut v => text_size(mut v, p) }
+                setting(mut v, "text-size", "Text size", p, 58.5) { mut v => text_size(mut v, p) }
                 across(mut v, "size-line", p)
                 setting(mut v, "color", "Color", p, 64.0) { mut v => accents(mut v, s, p) }
                 across(mut v, "color-line", p)
-                setting(mut v, "menu-bar", "Show menu bar", p, 42.0) { mut v => switch(mut v, "switch", "Show menu bar", s.prefs.menu_bar, p, .MenuBar) }
+                setting(mut v, "menu-bar", "Show menu bar", p, 40.0) { mut v => switch(mut v, "switch", "Show menu bar", s.prefs.menu_bar, p, .MenuBar) }
             }
-            v.col("starting", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
-                v.text("starting-head", "Starting and updating", head)
-                setting(mut v, "at-sign-in", "Open at sign-in", p, 50.0) { mut v => switch(mut v, "switch", "Open at sign-in", s.prefs.at_sign_in, p, .AtSignIn) }
+            v.col("starting", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 13.0, bottom: 2.0 } }) { mut v =>
+                v.row("starting-head-row", ui.Box { h: .Fixed(25.0) }) { mut v => v.text("starting-head", "Starting and updating", head) }
+                setting(mut v, "at-sign-in", "Open at sign-in", p, 40.0) { mut v => switch(mut v, "switch", "Open at sign-in", s.prefs.at_sign_in, p, .AtSignIn) }
                 across(mut v, "sign-in-line", p)
-                setting(mut v, "on-close", "On close", p, 40.0) { mut v => select(mut v, "box", "On close", s, p, .OnClose, 181.0, true, from) }
+                setting(mut v, "on-close", "On close", p, 40.0) { mut v => popup(mut v, "box", "On close", s, p, .OnClose, true, from) }
                 across(mut v, "close-line", p)
-                setting(mut v, "duplicate", "Address already added", p, 40.0) { mut v => select(mut v, "box", "Address already added", s, p, .Duplicate, if s.prefs.duplicate == 0u64 { 100.0 } else { 160.0 }, true, from) }
+                setting(mut v, "duplicate", "Address already added", p, 40.0) { mut v => popup(mut v, "box", "Address already added", s, p, .Duplicate, true, from) }
                 across(mut v, "duplicate-line", p)
                 general_switch(mut v, 9u64, s, p)
             }
@@ -403,9 +406,10 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
         }
     }
     across(mut v, "options-foot-line", p)
-    v.row("options-foot", ui.Box { h: .Fixed(68.0), gap: 8.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+    let restore_w = std.num.max(80.0, v.measure_text("Restore defaults", ui.Font.sized(TEXT, ui.FACE_REGULAR)) + 30.0)
+    v.row("options-foot", ui.Box { h: .Fixed(68.0), gap: 8.0, pad: ui.Insets { left: 20.0, right: 20.0, top: 24.0 } }) { mut v =>
         help(mut v, p)
-        pill(mut v, "restore", "Restore defaults", 129.0, 24.0, p, false, Msg.RestorePrefs)
+        pill(mut v, "restore", "Restore defaults", restore_w, 24.0, p, false, Msg.RestorePrefs)
         says(mut v, s.places.says, p)
         pill(mut v, "done", "Done", 80.0, 24.0, p, true, if s.places.changed() { Msg.SavePlaces { done: true } } else { close_msg(from) })
     }

@@ -572,6 +572,14 @@ A thing in the list that needs a **new feature** is not part of this card: put i
 Moved to C3: the `?` help button, `More options…`, and the `Needs a sign-in` fields (`User name`, `Password`).
 The footer's buttons sat 6 points high and the sign-in switch 1.5 points high; both now match the picture.
 
+**Options › General** (done 2026-12-31): missing — none; different — none; only ours — none.
+Moved to C3: none new (the text size slider still changes nothing, already a C3 row).
+Matched the GPUI window 880 by 600 (`options-general.txt` and `options/general.rs`): on macOS a sheet's own
+window no longer draws a title bar inside its content (GPUI keeps the system bar there; Windows and Linux still
+draw it), the page list rows, part line and Collapse sidebar; the page title and the Auto-saved pill; the
+Appearance & Language and Starting and updating cards with their row spacing and control sizes; and the
+footer's buttons (2 points low) and Restore defaults width. The stop labels under Text size were 8 points right.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not

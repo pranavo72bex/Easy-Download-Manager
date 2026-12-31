@@ -544,7 +544,7 @@ priv fn general_switch(mut v: ui.View<Msg>, ix: u64, s: State, p: edm.ui.palette
     let small = ink(mut v, p.muted, 11.0)
     // A copied link can be taken at once only while EDM looks at what is copied.
     let able = ix != START_COPIED || s.prefs.has(WATCH_CLIPBOARD)
-    setting(mut v, one.key, one.words, p, 42.0) { mut v =>
+    setting(mut v, one.key, one.words, p, 40.0) { mut v =>
         if able { switch(mut v, "switch", one.words, s.prefs.has(ix), p, .General { ix }) } else { mark(mut v, "switch", "", false, s.prefs.has(ix), false, p, .None) }
     }
     if !one.hint.is_empty() {
@@ -559,16 +559,16 @@ priv fn text_size(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
     let words = ink(mut v, p.text)
     let small = ink(mut v, p.muted, 11.0)
     let now = ink(mut v, p.text, 11.0)
-    v.col("size", ui.Box { w: .Fixed(273.0), gap: 6.0 }) { mut v =>
-        v.row("line", ui.Box { h: .Fixed(18.0), align: .Center, pad: ui.Insets { left: 13.0 } }) { mut v =>
+    v.col("size", ui.Box { w: .Fixed(280.0), h: .Fixed(42.5), gap: 2.0 }) { mut v =>
+        v.row("line", ui.Box { h: .Fixed(24.0), align: .Center, pad: ui.Insets { left: 20.0 } }) { mut v =>
             v.rect("before", ui.Box { w: .Fixed(73.0), h: .Fixed(6.0), style: full })
             v.rect("knob", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0), style: knob })
             v.rect("after", ui.Box { w: .Fixed(113.0), h: .Fixed(6.0), style: rest })
-            v.row("now", ui.Box { justify: .End, pad: ui.Insets { right: 6.0 } }) { mut v => v.text("words", "100%", words) }
+            v.row("now", ui.Box { justify: .Start, pad: ui.Insets { left: 20.0 } }) { mut v => v.text("words", "100%", words) }
         }
-        v.row("steps", ui.Box {}) { mut v =>
+        v.row("steps", ui.Box { h: .Fixed(16.5), align: .Center }) { mut v =>
             for at in ["60%", "80%", "100%", "120%", "150%", "200%"] {
-                cell(mut v, "step-$at", at, 40.0, if at == "100%" { now } else { small })
+                cell(mut v, "step-$at", at, 40.0, if at == "100%" { now } else { small }, .Center)
             }
         }
     }
@@ -576,7 +576,7 @@ priv fn text_size(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
 
 priv fn accents(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     let small = ink(mut v, p.muted, 11.0)
-    v.col("accents", ui.Box { w: .Fixed(270.0), gap: 4.0 }) { mut v =>
+    v.col("accents", ui.Box { w: .Fixed(268.0), h: .Fixed(48.0), gap: 2.0 }) { mut v =>
         v.row("colours", ui.Box {}) { mut v =>
             for ix in 0..9u64 {
                 let chosen = s.prefs.accent == ix
