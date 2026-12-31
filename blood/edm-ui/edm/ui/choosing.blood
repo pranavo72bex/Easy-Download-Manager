@@ -30,9 +30,12 @@ pub fn State.is_chosen(s: State, id: u64) -> bool { place_in(s.chosen, .Some(id)
 
 /// The rows shown, in the list's order.
 fn State.shown_rows(s: State) -> Vec<u64> {
-    let out = Vec.new<u64>()
-    for e in s.downloads { if s.shows(e) { out.push(e.id) } }
-    out
+    if s.shown.is_empty() {
+        let out = Vec.new<u64>()
+        for e in s.downloads { if s.shows(e) { out.push(e.id) } }
+        return out
+    }
+    s.shown.clone()
 }
 
 /// The chosen rows that are shown, in the list's order: what a command acts on.
@@ -127,6 +130,8 @@ pub fn State.take_rows(mut s: State, move rows: Vec<Entry>) {
         if here || e.queue.is_empty() { left.push(e.id) } else if place_in(was, .Some(e.id)) is .Some(ix) { lost = .Some(ix) }
     }
     s.downloads = rows
+    s.shown.clear()
+    for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
     if left.is_empty() && lost is .Some(from) {
         s.chosen = left
         let now = s.shown_rows()

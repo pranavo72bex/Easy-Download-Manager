@@ -49,6 +49,8 @@ pub fn State.hear_places(mut s: State, text: str) {
     }
     s.categories = categories
     s.queues = queues
+    s.shown.clear()
+    for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
 }
 
 priv fn place_icon(ix: u64) -> str {

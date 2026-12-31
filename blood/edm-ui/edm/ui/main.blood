@@ -219,6 +219,8 @@ pub struct State {
     pivot: Option<u64> = Option.None
     cursor: Option<u64> = Option.None
     downloads: Vec<Entry> = Vec.new<Entry>()
+    /// The rows shown, in the list's order; recomputed when downloads, place or search changes.
+    shown: Vec<u64> = Vec.new<u64>()
     pending: Vec<PendingOrder> = Vec.new<PendingOrder>()
     /// "1.4 MB/s", all running downloads together.
     rate: str = ""
