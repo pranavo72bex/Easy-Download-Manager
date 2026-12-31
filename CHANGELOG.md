@@ -3,13 +3,15 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
-## App 0.10.10
+## App 0.10.11
 
 ### New in the app
 
 - **A small progress window**, off at first: turn on Options › General › "Show progress when a download starts" and a small window you can resize shows the running download's progress, speed and time left, so the main window need not stay open.
 - An Options setting changed and then changed back before Options closes is now changed back; the first change used to stay.
 - A file you gave a SHA-256 for is read once when it finishes, not twice: less work for the disk after a large download.
+- Two quick changes on the Connectors page, such as moving one up and switching it off, now both show; the page could go on showing the first alone.
+- On Linux, the libraries EDM talks to the desktop with (D-Bus) are updated for three security advisories.
 
 ## App 0.10.9, Android app 0.10.9, extension 3.8.0
 
