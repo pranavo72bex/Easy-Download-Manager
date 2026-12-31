@@ -301,7 +301,7 @@ pub fn sheet_size(which: Sheet, move s: State) -> (f32, f32) {
     match which {
         .Options => options_size()
         .Scheduler => (720.0, 618.0)
-        .About => (420.0, 297.0)
+        .About => (420.0, 264.5)
         .Limiter => (560.0, 420.0)
         .Properties { .. } => (560.0, properties_height(s))
     }
@@ -640,21 +640,30 @@ priv fn about_sheet(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
     let small = ink(mut v, p.muted, 11.0)
     let link = ink(mut v, p.accent)
     let outline = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0 })
-    v.col("about-body", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: ui.Insets { left: 20.0, right: 20.0, top: 22.0 } }) { mut v =>
-        v.row("name", ui.Box { justify: .Center }) { mut v => v.text("words", "EDM", name) }
-        v.row("version", ui.Box { justify: .Center }) { mut v => v.text("words", "Version $VERSION", small) }
-        v.row("what", ui.Box { justify: .Center }) { mut v => v.text("words", "A free download manager, written in Rust.", words) }
-        v.row("links", ui.Box { justify: .Center, gap: 17.0 }) { mut v =>
+    // GPUI's body has 20-point margins, 8-point rows and a line with 4 points either side:
+    // 420 by 264.5 in all, as `docs/behaviour-baseline/layout/macos/about.txt` has it.
+    v.col("about-body", ui.Box { h: .Fill, gap: 0.0, align: .Center, pad: ui.Insets { left: 20.0, right: 20.0, top: 20.0, bottom: 20.0 } }) { mut v =>
+        v.row("name", ui.Box { h: .Fixed(32.5), justify: .Center, align: .Center }) { mut v => v.text("words", "EDM", name) }
+        v.rect("after-name", ui.Box { h: .Fixed(8.0) })
+        v.row("version", ui.Box { h: .Fixed(18.0), justify: .Center, align: .Center }) { mut v => v.text("words", "Version $VERSION", small) }
+        v.rect("before-what", ui.Box { h: .Fixed(8.0) })
+        v.row("what", ui.Box { h: .Fixed(21.0), justify: .Center, align: .Center }) { mut v => v.text("words", "A free download manager, written in Rust.", words) }
+        v.rect("before-links", ui.Box { h: .Fixed(10.0) })
+        v.row("links", ui.Box { h: .Fixed(21.0), justify: .Center, align: .Center, gap: 17.0 }) { mut v =>
             v.text("source", "Source code", link)
             v.text("licence", "Licence (GPL v3)", link)
         }
-        v.row("more-links", ui.Box { justify: .Center, gap: 17.0 }) { mut v =>
+        v.rect("before-more-links", ui.Box { h: .Fixed(8.0) })
+        v.row("more-links", ui.Box { h: .Fixed(21.0), justify: .Center, align: .Center, gap: 17.0 }) { mut v =>
             v.text("privacy", "Privacy", link)
             v.text("signing", "Code signing policy", link)
         }
+        v.rect("before-about-line", ui.Box { h: .Fixed(12.0) })
         across(mut v, "about-line", p)
+        v.rect("before-check", ui.Box { h: .Fixed(12.0) })
         v.row("check", ui.Box { w: .Fixed(142.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "Check for updates", words) }
-        v.row("checked", ui.Box { justify: .Center }) { mut v => v.text("words", "Not checked yet.", small) }
+        v.rect("before-checked", ui.Box { h: .Fixed(10.0) })
+        v.row("checked", ui.Box { h: .Fixed(18.0), justify: .Center, align: .Center }) { mut v => v.text("words", "Not checked yet.", small) }
     }
 }
 

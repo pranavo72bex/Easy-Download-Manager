@@ -1,0 +1,67 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.about_look_tests
+
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+priv fn near(got: f32, want: f32) -> bool {
+    got - want <= 1.0 && want - got <= 1.0
+}
+
+priv fn draw_about(s: edm.ui.State, mut v: ui.View<edm.ui.Msg>) {
+    edm.ui.draw_window(edm.ui.Win.Sheet { which: edm.ui.Sheet.About }, s, mut v)
+}
+
+/// The About dialog in its own window, 420 by 264.5, as
+/// `docs/behaviour-baseline/layout/macos/about.txt` and
+/// `crates/edm-gpui/src/dialogs/about.rs` lay it out. A set edge or size is held to 1 point.
+test "about stands as in GPUI's layout, 420 by 264.5" {
+    let s = edm.ui.State {}
+    s.apart = true
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 420.0, 264.5)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_about) }
+
+    let .Some(win) = scene.rect_of(at("window")) else { assert false; return }
+    assert near(win.w, 420.0) && near(win.h, 264.5)
+    let .Some(body) = scene.rect_of(at("window about-body")) else { assert false; return }
+    assert near(body.y, 0.0) && near(body.h, 264.5)
+
+    let .Some(name) = scene.rect_of(at("window about-body name")) else { assert false; return }
+    assert near(name.y, 20.0) && near(name.h, 32.5)
+    let .Some(what) = scene.rect_of(at("window about-body what")) else { assert false; return }
+    assert near(what.y, 86.5) && near(what.h, 21.0)
+    let .Some(links) = scene.rect_of(at("window about-body links")) else { assert false; return }
+    assert near(links.y, 117.5) && near(links.h, 21.0)
+    let .Some(more) = scene.rect_of(at("window about-body more-links")) else { assert false; return }
+    assert near(more.y, 146.5) && near(more.h, 21.0)
+    let .Some(line) = scene.rect_of(at("window about-body about-line")) else { assert false; return }
+    assert near(line.y, 179.5) && near(line.h, 1.0)
+
+    let .Some(check) = scene.rect_of(at("window about-body check")) else { assert false; return }
+    assert near(check.x, 139.0) && near(check.y, 192.5)
+    assert near(check.w, 142.0) && near(check.h, 24.0)
+    let .Some(checked) = scene.rect_of(at("window about-body checked")) else { assert false; return }
+    assert near(checked.y, 226.5) && near(checked.h, 18.0)
+
+    // Every part stays inside the dialog.
+    for path in [
+        "window", "window about-body", "window about-body name",
+        "window about-body version", "window about-body what",
+        "window about-body links", "window about-body more-links",
+        "window about-body about-line", "window about-body check",
+        "window about-body checked",
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 420.01 && r.y + r.h <= 264.51
+    }
+}

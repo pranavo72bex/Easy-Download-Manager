@@ -627,6 +627,10 @@ New `properties_look_tests.blood` checks the dialog's edges and that nothing is 
 Moved to C3: the `?` help button (already in the C3 table).
 Matched GPUI's card over EDM's 1280 by 720 window (`speed-limiter.txt` and `dialogs/limiter.rs`): the card is 560 by 362 and sits centred over the whole window, with a 48-high head (title in the text colour), the form's rows 24 high and 8 apart with 20-point margins, the labels right-aligned in their 260-wide column, the four number boxes 90 wide at 648, the slower-hours switch at the column's edge with its words 6 points after its track, the two time rows with 100-wide pop-ups and an 8-wide colon 4 points apart, and a 56-high foot with the help at the left and Cancel and Save at the right (728..808 and 820..900). New `limiter_look_tests.blood` checks these edges and that nothing is drawn outside 560 by 362.
 
+**About** (done 2026-12-31): missing — none; different — none; only ours — none.
+Moved to C3: the four project links and `Check for updates` (the links are drawn and do nothing; the update result, release notes and `Download the update` are absent).
+Matched GPUI's About window 420 by 264.5 (`about.txt` and `dialogs/about.rs`): 20-point margins with rows at GPUI's heights and gaps, title at 20..52.5, description at 86.5, the two link rows at 117.5 and 146.5, the separator at 179.5, the 142-by-24 Check button at 139, 192.5, and the status line at 226.5. New `about_look_tests.blood` checks these edges and that nothing is drawn outside 420 by 264.5.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not
@@ -637,6 +641,7 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | What is missing | Read in GPUI | Box | State |
 | --- | --- | --- | --- |
 | The text size in Options › General changes nothing | `options/pages/general.rs` | 21.4 | open |
+| About: its four project links and Check for updates do nothing; update results, release notes and Download the update are absent | `dialogs/about.rs` | none | open |
 | Minus and plus steppers beside number fields on Options' other pages | `widgets/native/numberfield.rs` | none | open |
 | Options › Advanced: choose `Only through` and the other networks from the computer's networks in a pop-up; today a name is typed | `options/pages/advanced.rs` | none | open |
 | A dialog's `?` help button opens its guide page in the browser; it does nothing today (Add URL first) | `widgets/native/help.rs` | none | open |
