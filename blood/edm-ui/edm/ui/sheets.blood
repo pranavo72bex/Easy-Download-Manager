@@ -939,6 +939,43 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 across(mut v, "adv-timeout-line", p)
                 place_box(mut v, "adv-timeout", "Time out a silent connection after (seconds)", s.places.timeout, true, p, ADV_TIMEOUT_BOX, slim)
                 v.text("adv-timeout-hint", "How long a connection may say nothing before EDM gives up on it.", small)
+                across(mut v, "adv-only-line", p)
+                place_box(mut v, "only-net", "Only through", s.places.only_net, true, p, ONLY_NET_BOX, slim)
+                v.text("only-net-hint", "Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used.", small)
+                across(mut v, "adv-second-line", p)
+                if s.places.nets.len() > 0u64 {
+                    let second = s.places.nets[0]
+                    place_box(mut v, "net-0-path", "Second network", second.path, true, p, NET_BOXES, slim)
+                    v.text("net-0-hint", "Use a second connection too, such as your phone over USB or its hotspot. Half of each download’s connections go over it. Not used while a proxy is on.", small)
+                    if !second.path.is_empty() {
+                        place_box(mut v, "net-0-name", "Second network’s name", second.name, true, p, NET_BOXES + 1u64, slim)
+                        place_box(mut v, "net-0-kb", "Second network’s speed limit (KB/s, 0 for none)", second.kb, true, p, NET_BOXES + 2u64, slim)
+                        v.text("net-0-kb-hint", "Holds the second network, such as a phone’s data, to this speed, whatever the other connection does.", small)
+                        place_box(mut v, "net-0-mb", "Data allowance (MB, 0 for none)", second.mb, true, p, NET_BOXES + 3u64, slim)
+                        place_box(mut v, "net-0-hours", "Allowance period (hours)", second.hours, true, p, NET_BOXES + 4u64, slim)
+                    }
+                }
+                if s.places.nets.len() > 1u64 && s.places.nets[0].path.is_empty() == false {
+                    let third = s.places.nets[1]
+                    place_box(mut v, "net-1-path", "Third network", third.path, true, p, NET_BOXES + 5u64, slim)
+                    if !third.path.is_empty() {
+                        place_box(mut v, "net-1-name", "Third network’s name", third.name, true, p, NET_BOXES + 6u64, slim)
+                        place_box(mut v, "net-1-kb", "Third network’s speed limit (KB/s, 0 for none)", third.kb, true, p, NET_BOXES + 7u64, slim)
+                        place_box(mut v, "net-1-mb", "Data allowance (MB, 0 for none)", third.mb, true, p, NET_BOXES + 8u64, slim)
+                        place_box(mut v, "net-1-hours", "Allowance period (hours)", third.hours, true, p, NET_BOXES + 9u64, slim)
+                    }
+                    if s.places.nets.len() > 2u64 && !third.path.is_empty() {
+                        let fourth = s.places.nets[2]
+                        place_box(mut v, "net-2-path", "Fourth network", fourth.path, true, p, NET_BOXES + 10u64, slim)
+                        if !fourth.path.is_empty() {
+                            place_box(mut v, "net-2-name", "Fourth network’s name", fourth.name, true, p, NET_BOXES + 11u64, slim)
+                            place_box(mut v, "net-2-kb", "Fourth network’s speed limit (KB/s, 0 for none)", fourth.kb, true, p, NET_BOXES + 12u64, slim)
+                            place_box(mut v, "net-2-mb", "Data allowance (MB, 0 for none)", fourth.mb, true, p, NET_BOXES + 13u64, slim)
+                            place_box(mut v, "net-2-hours", "Allowance period (hours)", fourth.hours, true, p, NET_BOXES + 14u64, slim)
+                        }
+                    }
+                    v.text("net-shared-note", "Each download’s connections are shared among all the networks chosen.", small)
+                }
             }
             v.col("site-limits", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
                 v.text("site-limits-head", "Sites with their own connection limit", head)

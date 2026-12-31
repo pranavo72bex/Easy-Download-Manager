@@ -789,7 +789,8 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
     `on_complete`, metered and battery (the folder, the command, metered and battery are kept
     only; nothing acts on them yet), queues that start at a set time (kept only; the queue name
     is typed, not chosen from a list, and no queue starts at its time yet).
-  - Left: the network allowance.
+  - Left: the network allowance is on Advanced (task 25). Add/Delete queue limit and choosing a
+    queue from a list (GPUI's pop-up) are still missing.
   - Done when: as task 22.
 - [ ] **25. Options › Advanced.** GPUI: `options/pages/advanced.rs`, `trusted_root.rs`. Today a
   heading only. One section a commit: Proxy; Network; "Sites with their own connection limit";
@@ -808,7 +809,10 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
     only, no Choose… button and no check that the file can be read).
   - Written: identity ("Identify as EDM only", with the agent EDM gives servers; kept only, the
     engine does not read it yet).
-  - Left: the rest of Network (the second network and its allowance), then the other sections.
+  - Written: the networks beside the system's (Only through, second, third and fourth network,
+    each with its name, speed limit and data allowance; typed names, not a list of adapters;
+    kept only).
+  - Left: the remaining differences from GPUI (typed network names, not a list).
     "Your computer" and BitTorrent are on phones only, so a Mac does not show them.
   - Done when: as task 22.
 - [ ] **26. Options › Connectors.** GPUI: `options/pages/connectors.rs`, the folder `connectors/`,

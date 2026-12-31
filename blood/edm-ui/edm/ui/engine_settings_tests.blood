@@ -448,3 +448,20 @@ test "identify as EDM only is read back, changed and kept with other keys" {
     q2.identify = true
     assert sent("{\"later\":1}", q2)?.contains("\"identify_as_dm\":true")
 }
+
+test "the second network and its allowance are read back, changed and refused" {
+    let text = "{\"later\":1,\"only_through\":\"utun3\",\"second_path\":\"en5\",\"second_limit_kb\":250,\"second_limit_mb\":700,\"second_limit_hours\":24,\"network_names\":{\"en5\":\"Phone\",\"en0\":\"Wi-Fi\"}}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.adv_lines(text))
+    assert q.only_net == "utun3" && q.nets.len() == 3u64
+    assert q.nets[0].path == "en5" && q.nets[0].name == "Phone" && q.nets[0].kb == "250" && q.nets[0].mb == "700" && q.nets[0].hours == "24"
+    q.type_in(edm.ui.ONLY_NET_BOX, "")
+    q.type_in(edm.ui.NET_BOXES + 1u64, "Hotspot")
+    q.type_in(edm.ui.NET_BOXES + 3u64, "500")
+    q.type_in(edm.ui.NET_BOXES + 5u64, "en7")
+    q.type_in(edm.ui.NET_BOXES + 7u64, "128")
+    let saved = sent(text, q)?
+    assert saved.contains("\"only_through\":\"\"") && saved.contains("\"second_limit_mb\":500") && saved.contains("\"third_path\":\"en7\"") && saved.contains("\"third_limit_kb\":128") && saved.contains("\"network_names\":{\"en5\":\"Hotspot\",\"en0\":\"Wi-Fi\"}") && saved.starts_with("{\"later\":1,")
+    q.type_in(edm.ui.NET_BOXES + 2u64, "fast")
+    assert sent(saved, q)?.starts_with("refused ")
+}

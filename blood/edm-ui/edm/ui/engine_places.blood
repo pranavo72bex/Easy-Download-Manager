@@ -149,6 +149,43 @@ priv fn same_rules(a: Vec<SiteRule>, b: Vec<SiteRule>) -> bool {
     true
 }
 
+/// One of the networks beside the system's (GPUI: `second_network`, `network_allowance.rs`).
+pub struct Net {
+    pub path: str = ""
+    pub name: str = ""
+    pub kb: str = "0"
+    pub mb: str = "0"
+    pub hours: str = "0"
+}
+
+const NET_PATH_KEYS: [str; 3] = ["second_path", "third_path", "fourth_path"]
+const NET_KB_KEYS: [str; 3] = ["second_limit_kb", "third_limit_kb", "fourth_limit_kb"]
+const NET_MB_KEYS: [str; 3] = ["second_limit_mb", "third_limit_mb", "fourth_limit_mb"]
+const NET_HOURS_KEYS: [str; 3] = ["second_limit_hours", "third_limit_hours", "fourth_limit_hours"]
+
+/// A person's own name for the network `path`, empty where none.
+priv fn network_name(text: str, path: str) -> str {
+    if path.is_empty() { return "" }
+    match member(text, "network_names") {
+        .Some(all) => {
+            let one = all.get(path) ?? return ""
+            one.as_str() ?? ""
+        }
+        .None => ""
+    }
+}
+
+priv fn net_of(text: str, i: u64) -> Net {
+    let path = edm.core.space.trim(word_of(text, NET_PATH_KEYS[i], ""))
+    Net {
+        name: network_name(text, path)
+        path
+        kb: "${std.num.min(number_of(text, NET_KB_KEYS[i], 0u64), 10000000u64)}"
+        mb: "${std.num.min(number_of(text, NET_MB_KEYS[i], 0u64), 1073741824u64)}"
+        hours: "${std.num.min(number_of(text, NET_HOURS_KEYS[i], 0u64), 8784u64)}"
+    }
+}
+
 /// What the Advanced page shows: `adv` lines in the settings' names.
 pub fn adv_lines(text: str) -> str {
     let limits = host_limits_of(text)
@@ -160,6 +197,11 @@ pub fn adv_lines(text: str) -> str {
     hs.push("cookies_file\t${plain(word_of(text, "cookies_file", ""))}\n")
     hs.push("trusted_root\t${plain(word_of(text, "trusted_root", ""))}\n")
     hs.push("identify_as_dm\t${bit(flag_of(text, "identify_as_dm", false))}\n")
+    hs.push("net_only\t${plain(word_of(text, "only_through", ""))}\n")
+    for i in 0..3u64 {
+        let one = net_of(text, i)
+        hs.push("net_row\t${i + 2u64}\t${plain(one.path)}\t${plain(one.name)}\t${one.kb}\t${one.mb}\t${one.hours}\n")
+    }
     "adv_speed\t${speed_of(text)}\nadv_only_present\t${bit(flag_of(text, "limit_only_present", false))}\nadv_attempts\t${attempts_of(text)}\nadv_retry_wait\t${retry_of(text)}\nadv_read_timeout\t${timeout_of(text)}\n$hs"
 }
 
@@ -301,6 +343,9 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     let t_root = ""
     let i_sent = false
     let i_dm = false
+    let n_sent = false
+    let n_only = ""
+    let n_rows = Vec.new<(u64, Net)>()
     for line in lines.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "count" {
@@ -421,6 +466,11 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
         if parts.len() == 2 && parts[0] == "cookies_file" { c_sent = true; c_file = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "trusted_root" { t_sent = true; t_root = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "identify_as_dm" { i_sent = true; i_dm = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "net_only" { n_sent = true; n_only = parts[1].clone() }
+        if parts.len() == 7 && parts[0] == "net_row" {
+            let at = std.num.parse_u64(parts[1]) ?? 9u64
+            if at >= 2u64 && at <= 4u64 { n_rows.push((at, Net { path: parts[2].clone(), name: parts[3].clone(), kb: parts[4].clone(), mb: parts[5].clone(), hours: parts[6].clone() })) }
+        }
         if parts.len() == 4 && parts[0] == "own" {
             let name = edm.core.space.trim(parts[1])
             if name.is_empty() { continue }
@@ -489,6 +539,32 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     }
     if i_sent {
         if i_dm != flag_of(text, "identify_as_dm", false) { out = with_member(out, "identify_as_dm", .Bool { value: i_dm })? }
+    }
+    if n_sent {
+        let was_only = edm.core.space.trim(word_of(text, "only_through", ""))
+        if edm.core.space.trim(n_only) != was_only { out = with_member(out, "only_through", .Str { value: edm.core.space.trim(n_only) })? }
+        let names_obj = match member(text, "network_names") { .Some(v) => if v.is_object() { v.encode() } else { "{}" }, .None => "{}" }
+        let names_set = false
+        for (at, row) in n_rows {
+            let i = at - 2u64
+            let path = edm.core.space.trim(row.path)
+            let name = edm.core.space.trim(row.name)
+            if path != edm.core.space.trim(word_of(text, NET_PATH_KEYS[i], "")) { out = with_member(out, NET_PATH_KEYS[i], .Str { value: path.clone() })? }
+            let kb_typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(row.kb))
+            let kb = std.num.clamp(kb_typed ?? return .Err("A network’s speed limit must be a number from 0 to 10000000."), 0u64, 10000000u64)
+            if kb != std.num.min(number_of(text, NET_KB_KEYS[i], 0u64), 10000000u64) { out = with_member(out, NET_KB_KEYS[i], .from_u64(kb))? }
+            let mb_typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(row.mb))
+            let mb = std.num.clamp(mb_typed ?? return .Err("A network’s data allowance must be a number from 0 to 1073741824."), 0u64, 1073741824u64)
+            if mb != std.num.min(number_of(text, NET_MB_KEYS[i], 0u64), 1073741824u64) { out = with_member(out, NET_MB_KEYS[i], .from_u64(mb))? }
+            let hours_typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(row.hours))
+            let hours = std.num.clamp(hours_typed ?? return .Err("A network’s allowance period must be a number from 0 to 8784."), 0u64, 8784u64)
+            if hours != std.num.min(number_of(text, NET_HOURS_KEYS[i], 0u64), 8784u64) { out = with_member(out, NET_HOURS_KEYS[i], .from_u64(hours))? }
+            if !path.is_empty() && !name.is_empty() && name != network_name(text, path) {
+                names_obj = with_member(names_obj, path, .Str { value: name.clone() })?
+                names_set = true
+            }
+        }
+        if names_set { out = with_member(out, "network_names", std.json.Value.parse(names_obj)?)? }
     }
     if p_sent {
         let now = proxy_of(text)
@@ -623,6 +699,10 @@ pub struct Places {
     pub root: str = ""
     /// Identify as EDM only (`identify_as_dm`).
     pub identify: bool = false
+    /// The one network every download is held to (empty for any), and the second to fourth networks
+    /// beside the system's, as GPUI's Network section shows them.
+    pub only_net: str = ""
+    pub nets: Vec<Net> = Vec.new<Net>()
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -660,6 +740,8 @@ pub const HOST_LIMIT_BOXES: u64 = 3000000u64
 pub const SITE_RULE_BOXES: u64 = 4000000u64
 pub const COOKIES_BOX: u64 = 5000000u64
 pub const ROOT_BOX: u64 = 5000001u64
+pub const NET_BOXES: u64 = 6000000u64
+pub const ONLY_NET_BOX: u64 = 6100000u64
 
 pub fn Places.lines(q: Places) -> str {
     let out = ""
@@ -697,6 +779,11 @@ pub fn Places.lines(q: Places) -> str {
     out.push("cookies_file\t${one_line(q.cookies)}\n")
     out.push("trusted_root\t${one_line(q.root)}\n")
     out.push("identify_as_dm\t${if q.identify { "1" } else { "0" }}\n")
+    out.push("net_only\t${one_line(q.only_net)}\n")
+    for i in 0..q.nets.len() {
+        let one = q.nets[i]
+        out.push("net_row\t${i + 2u64}\t${one_line(one.path)}\t${one_line(one.name)}\t${one_line(one.kb)}\t${one_line(one.mb)}\t${one_line(one.hours)}\n")
+    }
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -748,6 +835,9 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.cookies = ""
     q.root = ""
     q.identify = false
+    q.only_net = ""
+    q.nets = Vec.new<Net>()
+    for _ in 0..3u64 { q.nets.push(Net {}) }
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -782,6 +872,14 @@ pub fn Places.hear(mut q: Places, text: str) {
         if parts.len() == 2 && parts[0] == "cookies_file" { q.cookies = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "trusted_root" { q.root = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "identify_as_dm" { q.identify = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "net_only" { q.only_net = parts[1].clone() }
+        if parts.len() == 7 && parts[0] == "net_row" {
+            let at = std.num.parse_u64(parts[1]) ?? 9u64
+            if at >= 2u64 && at <= 4u64 {
+                let i = at - 2u64
+                if i < q.nets.len() { q.nets[i] = Net { path: parts[2].clone(), name: parts[3].clone(), kb: parts[4].clone(), mb: parts[5].clone(), hours: parts[6].clone() } }
+            }
+        }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -829,6 +927,20 @@ pub fn typed_pass(was: str, shown: str) -> str {
 pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
     if ix == COOKIES_BOX { q.cookies = text.clone(); return }
     if ix == ROOT_BOX { q.root = text.clone(); return }
+    if ix == ONLY_NET_BOX { q.only_net = text.clone(); return }
+    if ix >= NET_BOXES {
+        let at = (ix - NET_BOXES) / 5u64
+        if at < q.nets.len() {
+            match (ix - NET_BOXES) % 5u64 {
+                0 => q.nets[at].path = text.clone(),
+                1 => q.nets[at].name = text.clone(),
+                2 => q.nets[at].kb = text.clone(),
+                3 => q.nets[at].mb = text.clone(),
+                _ => q.nets[at].hours = text.clone()
+            }
+        }
+        return
+    }
     if ix >= SITE_RULE_BOXES {
         let at = (ix - SITE_RULE_BOXES) / 5u64
         if at < q.rules.len() {
