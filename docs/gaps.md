@@ -2903,13 +2903,12 @@ Order (simplest pure modules first):
    not before that is fixed.
 5. [x] `family` (`same_family`, `same_path`) — done in blood/edm-core/files/family.blood
 6. [x] `paths` (`journal`, `secrets`, `quota`, `recheck_at`, `unreadable`) — done in blood/edm-core/files/paths.blood
-7. [ ] `sound_language` (`normalize`, `wanted`, `speaks`) — needs mutable global handling.
+7. [x] `sound_language` (`normalize`, `wanted`, `speaks`) — done in blood/edm-core/stream/sound_language.blood
 8. [x] `disguise` (`program_in`, `disguised`) — done in blood/edm-core/files/disguise.blood
 9. [x] `checksum` rules (`Algorithm`, `parse`, `listed_for`, `header_digest`, `from_headers`).
 10. [x] `naming` (`is_meaningless`, `title_name`, `choose`, `last_path_segment`) — done in blood/edm-core/files/naming.blood
-11. [ ] `probe` (`mime_essence`, `reserved_on_windows`, `last_path_segment`) — `sanitize`/`decode` stay in Rust.
-12. [ ] `category` (`classify`, `by_name`, `Custom`, `one_folder`, `portable_folder`, `host_of`).
-    `host_of` differs from Rust (section 6): not before that is fixed.
+11. [x] `probe` (`mime_essence`, `reserved_on_windows`, `last_path_segment`) — done in blood/edm-core/net/probe.blood. `sanitize`/`decode` stay in Rust.
+12. [x] `category` (`classify`, `by_name`, `Custom`, `one_folder`, `portable_folder`, `host_of`) — done in blood/edm-core/files/category.blood
 13. [x] `retry` (`backoff`, `MAX_ATTEMPTS`, `RETRY_AFTER_MOST_MS`) — done in blood/edm-core/transfer/retry.blood
 14. [x] `schedule` (`Schedule`, `is_time`, `minutes`, `open_at`, `open_now`, ...) — done in blood/edm-core/queue/schedule.blood
 15. [x] `quota` (`Allowance`, `Meter`, `STALE_AHEAD_MS`) — done in blood/edm-core/queue/quota.blood
