@@ -246,6 +246,8 @@
  "Server error": "Serverfout",
  "Server not found": "Server niet gevonden",
  "Server unreachable": "Server onbereikbaar",
+ "Show progress when a download starts": "Voortgang tonen als een download begint",
+ "Download progress — {}": "Downloadvoortgang — {}",
  "Show a message when a download finishes": "Een melding tonen als een download klaar is",
  "Show it": "Tonen",
  "Sign-ins": "Aanmeldingen",

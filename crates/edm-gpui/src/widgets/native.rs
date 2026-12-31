@@ -95,6 +95,8 @@ pub(crate) enum WindowSize {
     Playlist,
     /// "Download complete".
     Complete,
+    /// The small progress window.
+    Compact,
     /// A download's properties.
     Properties,
     /// The scheduler.
@@ -137,6 +139,7 @@ impl WindowSize {
             // Wide enough for a file's name beside its two buttons (unslop review): at 440 points
             // "Ubuntu-24.04-desktop.iso" was cut.
             Self::Complete => Each::all((560.0, 220.0)),
+            Self::Compact => Each::all((420.0, 300.0)),
             Self::Properties => Each::all((560.0, 420.0)),
             Self::Scheduler => Each::all((720.0, 520.0)),
             Self::Statistics => Each::all((560.0, 560.0)),

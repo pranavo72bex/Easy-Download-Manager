@@ -194,6 +194,30 @@ pub(crate) fn slices_bar(row: &Entry, _theme: Theme) -> Option<AnyElement> {
     Some(grid(blocks, frame))
 }
 
+/// How full each block of `row`'s bar is, for a window that draws them its own size: its slices
+/// as last read, else even blocks filled in turn.
+pub(crate) fn shares(row: &Entry) -> Vec<f32> {
+    if row.state == State::Running {
+        if let Some(slices) = SLICES.with(|s| s.borrow().get(&row.id).cloned()) {
+            if slices.len() >= 2 {
+                return slices
+                    .iter()
+                    .map(|s| (s.done as f32 / span(s) as f32).min(1.0))
+                    .collect();
+            }
+        }
+    }
+    let f = row.progress.fraction().unwrap_or(0.0) as f32;
+    (0..BLOCKS)
+        .map(|i| (f * BLOCKS as f32 - i as f32).clamp(0.0, 1.0))
+        .collect()
+}
+
+/// A block's colour, `level` of it filled.
+pub(crate) fn block_colour(level: f32) -> gpui::Hsla {
+    shade(FIRST, level)
+}
+
 /// A slice's span in bytes, at least one.
 fn span(slice: &Connection) -> u64 {
     (slice.end - slice.start).saturating_add(1).max(1)

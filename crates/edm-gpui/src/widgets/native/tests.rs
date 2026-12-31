@@ -65,6 +65,12 @@ fn window_sizes_are_as_they_were() {
             (560.0, 220.0),
         ),
         (
+            WindowSize::Compact,
+            (420.0, 300.0),
+            (420.0, 300.0),
+            (420.0, 300.0),
+        ),
+        (
             WindowSize::Properties,
             (560.0, 420.0),
             (560.0, 420.0),

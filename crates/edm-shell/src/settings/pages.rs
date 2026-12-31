@@ -40,6 +40,9 @@ pub struct GeneralSettings {
     /// folder, as reference A does (on by default since edition 2).
     #[serde(default)]
     pub show_complete: bool,
+    /// The small progress window, open while a download runs. Off unless turned on (issue 416).
+    #[serde(default)]
+    pub compact_progress: bool,
     /// Play the system's short sound when a download finishes.
     pub sound_on_complete: bool,
     /// A video from the browser's panel: "Download details" opens for it,
@@ -96,6 +99,7 @@ impl Default for GeneralSettings {
             check_updates: false,
             language: String::new(),
             show_complete: true,
+            compact_progress: false,
             sound_on_complete: false,
             ask_panel_downloads: false,
             ask_caught_downloads: false,

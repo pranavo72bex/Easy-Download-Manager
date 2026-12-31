@@ -246,6 +246,8 @@
  "Server error": "Kesalahan server",
  "Server not found": "Server tidak ditemukan",
  "Server unreachable": "Server tidak terjangkau",
+ "Show progress when a download starts": "Tampilkan kemajuan saat unduhan dimulai",
+ "Download progress — {}": "Kemajuan unduhan — {}",
  "Show a message when a download finishes": "Tampilkan pesan saat unduhan selesai",
  "Show it": "Tampilkan",
  "Sign-ins": "Login",

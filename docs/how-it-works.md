@@ -51,7 +51,7 @@ window, against a queue the engine really was serving from a server on
 ### How the window is built and held
 
 The window has menus, a toolbar, a category tree, columns, a row menu, and
-its dialogs: Add URL, Download details, Download complete, Properties, Add numbered series, Files on a
+its dialogs: Add URL, Download details, the small progress window, Download complete, Properties, Add numbered series, Files on a
 site, Scheduler, Speed limiter, Options. It is held together like this:
 
 - **A command registry** (`edm_shell::app::commands`: each command's name,

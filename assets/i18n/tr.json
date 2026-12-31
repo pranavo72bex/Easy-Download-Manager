@@ -246,6 +246,8 @@
  "Server error": "Sunucu hatası",
  "Server not found": "Sunucu bulunamadı",
  "Server unreachable": "Sunucuya ulaşılamıyor",
+ "Show progress when a download starts": "İndirme başlayınca ilerlemeyi göster",
+ "Download progress — {}": "İndirme ilerlemesi — {}",
  "Show a message when a download finishes": "İndirme bitince bir ileti göster",
  "Show it": "Göster",
  "Sign-ins": "Oturumlar",

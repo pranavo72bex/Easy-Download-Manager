@@ -19,6 +19,7 @@ mod pages;
 #[cfg(feature = "phone-layout")]
 mod phone;
 mod proxy_and_advanced;
+mod turned_back;
 
 /// Options opened, as Downloads › Options opens it.
 pub(super) fn open_options(h: &mut Harness) {

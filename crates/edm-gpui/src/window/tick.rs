@@ -42,6 +42,7 @@ impl Downloads {
         self.status.speeds.sample(Instant::now(), speed);
         // The running downloads' range slices, for their bars.
         crate::window::table::refresh_slices(self, cx);
+        self.follow_compact(cx);
         // Windows' High Contrast turned on, off or to another theme: every
         // window drawn again in its colours (`theme.rs`), not only the one in
         // front when it next draws.

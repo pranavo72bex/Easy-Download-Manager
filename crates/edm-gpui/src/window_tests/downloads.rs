@@ -15,6 +15,7 @@ use edm_shell::Settings;
 use crate::harness::world::{payload, world, SECRET_ASKED};
 use crate::harness::Harness;
 
+mod compact;
 mod failures;
 mod finished_files;
 mod hand_offs;

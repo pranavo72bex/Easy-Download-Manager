@@ -117,6 +117,7 @@ const HIDDEN_WAIT: Duration = Duration::from_secs(10);
 mod adding;
 mod carry;
 mod commands;
+pub(crate) mod compact;
 pub(crate) mod complete;
 mod detail;
 mod following;
@@ -546,7 +547,7 @@ impl Downloads {
     /// A double-click on the row at `position`: what Options › General
     /// says a double-click does, Properties by default, for any download;
     /// Open or its folder for a finished one. One running, waiting or stopped
-    /// opens nothing: its row shows how far it is (B46).
+    /// opens the small progress window where that is on, else nothing (B46).
     pub fn double_click(&mut self, id: edm_core::Id, cx: &mut Context<Self>) {
         use edm_shell::app::commands::Command;
         let Some(row) = self
@@ -557,6 +558,8 @@ impl Downloads {
             return;
         };
         if matches!(row.state, State::Running | State::Queued | State::Paused) {
+            let id = row.id;
+            self.show_compact(id, cx);
             return;
         }
         let finished = row.state == State::Completed;

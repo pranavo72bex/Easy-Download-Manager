@@ -246,6 +246,8 @@
  "Server error": "שגיאת שרת",
  "Server not found": "השרת לא נמצא",
  "Server unreachable": "לא ניתן להגיע לשרת",
+ "Show progress when a download starts": "הצג התקדמות כשהורדה מתחילה",
+ "Download progress — {}": "התקדמות ההורדה — {}",
  "Show a message when a download finishes": "הצג הודעה כשהורדה מסתיימת",
  "Show it": "הצג אותו",
  "Sign-ins": "פרטי כניסה",

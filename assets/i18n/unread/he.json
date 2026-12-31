@@ -1,4 +1,6 @@
 [
+ "Show progress when a download starts",
+ "Download progress — {}",
  "High",
  "Normal",
  "Low",

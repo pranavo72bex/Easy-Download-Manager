@@ -88,6 +88,8 @@ and `every-type-check.py`: every kind of file goes to EDM with EDM set as
 installed). In sight, never headless; about half an hour. It fails when any
 row fails or was not checked, and `--save-baseline` records the window's
 pictures once a change to them is approved. This is what "QA" means here.
+`--progress-window on` (or `off`) runs only the small progress window's checks in that state;
+the whole run does both.
 On Windows, start it from PowerShell, not Git Bash (next section).
 
 **On CI, reported and not gating** (`.github/workflows/contract-linux.yml`). On
