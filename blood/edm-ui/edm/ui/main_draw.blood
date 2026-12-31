@@ -581,7 +581,7 @@ priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: 
                 picture_button(mut v, "add-close", "Close", edm.ui.icon.CLOSE, 32.0, 18.0, st, p.muted, .Some(Msg.CloseAdd))
             }
             across(mut v, "add-head-line", p)
-            v.col("add-body", ui.Box { h: .Fill, gap: 10.0, pad: ui.Insets { left: 21.0, right: 21.0, top: 20.0 } }) { mut v =>
+            v.col("add-body", ui.Box { h: .Fill, gap: 11.0, pad: ui.Insets { left: 21.0, right: 21.0, top: 20.0 } }) { mut v =>
                 v.row("address-line", ui.Box { gap: 8.0, align: .Center }) { mut v =>
                     cell(mut v, "address-label", "Address", 66.0, words)
                     v.field("address", "https://", s.address, ui.FieldSpec { h: .Fixed(24.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: address }) { move text => Msg.AddressChanged { text } }
@@ -597,7 +597,7 @@ priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: 
                 v.describe_click_label("Needs a sign-in")
             }
             across(mut v, "add-foot-line", p)
-            v.row("add-foot", ui.Box { h: .Fixed(56.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(21.0, 0.0) }) { mut v =>
+            v.row("add-foot", ui.Box { h: .Fixed(56.0), gap: 12.0, align: .Center, pad: ui.Insets { left: 21.0, right: 21.0, top: 12.0 } }) { mut v =>
                 // No click yet: docs/blood-migration.md.
                 let outline = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
                 v.row("help", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "?", words) }

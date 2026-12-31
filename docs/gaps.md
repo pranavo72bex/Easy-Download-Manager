@@ -568,6 +568,10 @@ Speed limiter, Properties, About, the main window at 360 (phone), 600 and 840 wi
 
 A thing in the list that needs a **new feature** is not part of this card: put it in the table of C3.
 
+**Add URL** (done 2026-12-31): missing — none; different — none; only ours — none.
+Moved to C3: the `?` help button, `More options…`, and the `Needs a sign-in` fields (`User name`, `Password`).
+The footer's buttons sat 6 points high and the sign-in switch 1.5 points high; both now match the picture.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not
@@ -578,6 +582,9 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | What is missing | Read in GPUI | Box | State |
 | --- | --- | --- | --- |
 | The text size in Options › General changes nothing | `options/pages/general.rs` | 21.4 | open |
+| A dialog's `?` help button opens its guide page in the browser; it does nothing today (Add URL first) | `widgets/native/help.rs` | none | open |
+| Add URL's `More options…` opens Download details (folder, name, Add for later); it does nothing today | `dialogs/addurl.rs` | none | open |
+| Add URL's `Needs a sign-in` shows `User name` and `Password` fields and uses them; today only the switch moves | `dialogs/addurl.rs` | none | open |
 | A sound file for each event | `options/pages/general.rs` | 21.4 | open |
 | Undo, for 15 seconds, after removing finished rows | `window/statusbar.rs`; `crates/edm-shell/src/app/backend/undo.rs` | 20 | open |
 | The key of each command beside its item in the row menu | `window/` | 20 | open |
