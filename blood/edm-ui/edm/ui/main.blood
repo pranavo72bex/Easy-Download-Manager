@@ -107,6 +107,7 @@ pub enum Msg {
     /// Options › Sign-ins: adds a sign-in, or deletes one.
     AddSignIn
     DeleteSignIn { ix: u64 }
+    ToggleConnector { ix: u64 }
     /// What double-clicking a download does, in the settings' own word.
     PickDouble { word: str }
     FlipDay { d: u64 }
@@ -1419,6 +1420,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             let left = Vec.new<SignIn>()
             for i in 0..s.places.signins.len() { if i != ix { left.push(s.places.signins[i].clone()) } }
             s.places.signins = left
+        }
+        .ToggleConnector { ix } => {
+            if ix < s.places.connectors.len() {
+                s.places.connectors[ix].enabled = !s.places.connectors[ix].enabled
+            }
         }
         .RestorePrefs => {
             s.prefs = Prefs {}

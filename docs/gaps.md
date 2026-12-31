@@ -818,6 +818,12 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
 - [ ] **26. Options › Connectors.** GPUI: `options/pages/connectors.rs`, the folder `connectors/`,
   `video.rs`, `torrents.rs`. Today a heading only. One a commit: the list; the form that adds and
   tries a connector; video; torrents.
+  - Written: the list of connectors read from `connectors.json` and EDM's own (`edm.video`,
+    `edm.torrent`): each shows its name, version, where it came from, what links it takes, and a
+    switch that toggles its enabled state; the switch changes in memory and is saved with the rest
+    of Options (the engine does not read the new state yet).
+  - Left: the form that adds and tries a connector; video; torrents; move up/down; show log;
+    remove; add from a folder; the trust question for a person's own.
   - Done when: as task 22.
 - [x] **27. Options › Sign-ins.** GPUI: `options/pages/sign_ins.rs`. Today a heading only. A list of
   Host, User and Password with "Add a sign-in" and Delete (`site_logins`). Never write a password

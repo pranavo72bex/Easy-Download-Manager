@@ -312,6 +312,125 @@ pub fn signin_lines(text: str) -> str {
 
 pub const START_BOXES: u64 = 70u64
 
+/// One of the connectors Options keeps (GPUI: `Listed` in `options/pages/connectors.rs`).
+pub struct Connector {
+    pub id: str = ""
+    pub name: str = ""
+    pub version: str = ""
+    pub from: str = ""
+    pub enabled: bool = false
+    pub takes: str = ""
+    pub broken: bool = false
+    pub has_log: bool = false
+}
+
+/// The connectors the home folder holds, as `connectors.json` and EDM's own. Read from
+/// `connectors.json` where it exists; EDM's own two (`edm.video`, `edm.torrent`) are always there.
+pub fn connector_lines(home: str) -> str needs { std.sys.Fs } {
+    let out = ""
+    // EDM's own connectors (their manifests are built in).
+    let own_ids = ["edm.video", "edm.torrent"]
+    let own_names = ["Video pages", "BitTorrent"]
+    let own_versions = ["1", "1"]
+    let own_takes = ["magnet links, .torrent, example.com", "magnet links, .torrent"]
+    let own_from = "Comes with EDM"
+    // Read connectors.json for choices.
+    let json_text: Option<str> = try std.sys.Fs.read_text("$home/connectors.json")
+    let json = ""
+    if json_text is .Some(t) { json = t.clone() }
+    let connectors_map = ""
+    match member(json, "connectors") {
+        .Some(v) => if v.is_object() { connectors_map = v.encode() },
+        .None => {}
+    }
+    let order = Vec.new<str>()
+    match member(json, "order") {
+        .Some(v) => if v.is_array() {
+            for i in 0..v.len() {
+                let one = v.at_view(i) ?? continue
+                let id = one.as_str() ?? continue
+                if !id.is_empty() { order.push(id.clone()) }
+            }
+        },
+        .None => {}
+    }
+    // EDM's own first (in fixed order), then user-added from connectors.json order.
+    for i in 0..2u64 {
+        let id = own_ids[i]
+        let enabled = true
+        // Check if connectors.json overrides enabled.
+        if !connectors_map.is_empty() {
+            match member(connectors_map, id) {
+                .Some(v) => if v.is_object() { enabled = flag_of(v.encode(), "enabled", true) },
+                .None => {}
+            }
+        }
+        out.push("connector\t$id\t${own_names[i]}\t${own_versions[i]}\t$own_from\t${if enabled { "1" } else { "0" }}\t${own_takes[i]}\t0\t0\n")
+    }
+    // User-added connectors from connectors.json order.
+    for id in order {
+        if id == "edm.video" || id == "edm.torrent" { continue }
+        // Read manifest.json from connectors/<id>/manifest.json
+        let manifest_path = "$home/connectors/$id/manifest.json"
+        let manifest_text_opt: Option<str> = try std.sys.Fs.read_text(manifest_path)
+        let manifest_text = ""
+        if manifest_text_opt is .Some(t) { manifest_text = t.clone() }
+        let name = id.clone()
+        let version = "1"
+        let takes = ""
+        if !manifest_text.is_empty() {
+            name = word_of(manifest_text, "name", id)
+            version = word_of(manifest_text, "version", "1")
+            // Parse matchers for takes line.
+            match member(manifest_text, "matchers") {
+                .Some(m) => {
+                    let schemes = Vec.new<str>()
+                    let extensions = Vec.new<str>()
+                    let domains = Vec.new<str>()
+                    match member(m.encode(), "schemes") {
+                        .Some(v) => if v.is_array() { for i in 0..v.len() { let s = v.at_view(i) ?? continue; let t = s.as_str() ?? continue; if !t.is_empty() { schemes.push(t.clone()) } } },
+                        .None => {}
+                    }
+                    match member(m.encode(), "extensions") {
+                        .Some(v) => if v.is_array() { for i in 0..v.len() { let s = v.at_view(i) ?? continue; let t = s.as_str() ?? continue; if !t.is_empty() { extensions.push(t.clone()) } } },
+                        .None => {}
+                    }
+                    match member(m.encode(), "domains") {
+                        .Some(v) => if v.is_array() { for i in 0..v.len() { let s = v.at_view(i) ?? continue; let t = s.as_str() ?? continue; if !t.is_empty() { domains.push(t.clone()) } } },
+                        .None => {}
+                    }
+                    let parts = Vec.new<str>()
+                    for s in schemes { parts.push("$s links") }
+                    for e in extensions { parts.push(".$e") }
+                    for d in domains { parts.push(d.clone()) }
+                    takes = std.text.join(parts, ", ")
+                },
+                .None => {}
+            }
+        }
+        let enabled = false
+        match member(connectors_map, id) {
+            .Some(v) => if v.is_object() { enabled = flag_of(v.encode(), "enabled", false) },
+            .None => {}
+        }
+        let has_log_opt: Option<bool> = try std.sys.Fs.exists("$home/connectors/$id.log")
+        let has_log = false
+        if has_log_opt is .Some(b) { has_log = b }
+        out.push("connector\t$id\t$name\t$version\tAdded by you\t${if enabled { "1" } else { "0" }}\t$takes\t0\t${if has_log { "1" } else { "0" }}\n")
+    }
+    out
+}
+
+/// Whether two lists of connectors are the same, field by field.
+priv fn same_connectors(a: Vec<Connector>, b: Vec<Connector>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if a[i].id != b[i].id || a[i].name != b[i].name || a[i].enabled != b[i].enabled { return false }
+    }
+    true
+}
+
+
 const COUNT_KEYS: [str; 4] = ["connections", "concurrency", "forget_after_days", "recheck_hours"]
 const COUNT_NAMES: [str; 4] = ["Connections per file", "Files at once", "Forget finished downloads after", "Recheck every"]
 const COUNT_LEAST: [u64; 4] = [1, 1, 0, 0]
@@ -767,6 +886,8 @@ pub struct Places {
     pub kept: str = ""
     /// Options › Sign-ins: a host, user and password for each (`site_logins`).
     pub signins: Vec<SignIn> = Vec.new<SignIn>()
+    /// Options › Connectors: the connectors and their enabled state.
+    pub connectors: Vec<Connector> = Vec.new<Connector>()
     /// Why the last save was refused.
     pub says: str = ""
     /// Done was pressed: Options closes once this is saved.
@@ -947,6 +1068,7 @@ pub fn Places.hear(mut q: Places, text: str) {
             }
         }
         if parts.len() == 4 && parts[0] == "signin" { q.signins.push(SignIn { host: parts[1].clone(), user: parts[2].clone(), pass: parts[3].clone() }) }
+        if parts.len() >= 7 && parts[0] == "connector" { q.connectors.push(Connector { id: parts[1].clone(), name: parts[2].clone(), version: parts[3].clone(), from: parts[4].clone(), enabled: parts[5] == "1", takes: parts[6].clone(), broken: if parts.len() > 7 { parts[7] == "1" } else { false }, has_log: if parts.len() > 8 { parts[8] == "1" } else { false } }) }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }

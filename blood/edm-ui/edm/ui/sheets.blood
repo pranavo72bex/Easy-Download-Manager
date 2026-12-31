@@ -1050,8 +1050,17 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             }
         }
         if s.options_page == 5u64 {
-            v.col("connectors", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
+            v.col("connectors", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
                 v.text("connectors-head", "Connectors", head)
+                v.text("connectors-note", "A connector is a program beside EDM that finds or fetches a link’s file. The first one here that takes a link gets it.", small)
+                for ix in 0..s.places.connectors.len() {
+                    let one = s.places.connectors[ix]
+                    if ix > 0u64 { across(mut v, "connector-line-$ix", p) }
+                    setting(mut v, "connector-$ix", one.name.clone(), p, 42.0) { mut v => pill(mut v, "connector-switch-$ix", if one.enabled { "On" } else { "Off" }, 48.0, 24.0, p, false, Msg.ToggleConnector { ix }) }
+                    v.text("connector-line-$ix", one.version, small)
+                    v.text("connector-from-$ix", one.from, small)
+                    v.text("connector-takes-$ix", one.takes, small)
+                }
             }
         }
         if s.options_page == 6u64 {
