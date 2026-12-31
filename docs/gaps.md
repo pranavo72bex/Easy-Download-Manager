@@ -855,7 +855,7 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 **E2. The connectors' messages.** Read `crates/edm-connector/src/`, write `blood/edm-core/files/`. Older: 39.
 
 - [x] `manifest.rs`: `wants_cookies`, `wants_finished` (in blood/edm-core/files/) — done
-- [ ] `settings.rs`: `log_line`
+- [x] `settings.rs`: `log_line` (redact_for_log in blood/edm-core/files/settings.blood)
 - [ ] `wire.rs`: the reader. A length it reads is never trusted: compare it with what is left
 - [ ] `wire.rs`: the writer
 - [ ] `session.rs`: a model check like `queue/state_model_tests.blood`
