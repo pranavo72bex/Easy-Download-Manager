@@ -25,3 +25,23 @@ fn a_switch_turned_back_before_options_closes_is_turned_back_in_force() {
         });
     }
 }
+
+/// A setting changed elsewhere while Options is open does not keep a later change here from it.
+#[test]
+fn a_switch_turned_again_after_a_change_elsewhere_is_in_force() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_options(&mut h);
+    let switch = "Show progress when a download starts";
+    h.reveal(switch);
+    h.click(switch);
+    h.until("on", |h| kept(h).general.compact_progress);
+    h.settings_to(|s| s.general.compact_progress = false);
+    h.step();
+    h.click(switch);
+    h.step();
+    assert!(!kept(&mut h).general.compact_progress);
+    h.click(switch);
+    h.until("on again", |h| kept(h).general.compact_progress);
+}

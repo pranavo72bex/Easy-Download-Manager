@@ -114,10 +114,18 @@ fn the_progress_window_stays_between_two_downloads() {
     // The moment after the first is over and before the next begins.
     h.update(|view, cx| {
         let first = view.windows.compact_id.take();
-        view.known.busy.clear();
+        let busy = std::mem::take(&mut view.known.busy);
         view.rows.retain(|r| Some(r.id) != first);
         view.follow_compact(cx);
         assert_eq!(view.windows.compact_id, Some(next));
         assert!(view.windows.compact_window.is_some());
+        // Another begins before the one in line: the window goes to it.
+        view.known.busy = busy;
+        view.follow_compact(cx);
+        assert_eq!(view.windows.compact_id, first);
+        // One in line the person opened stays shown.
+        view.show_compact(next, cx);
+        view.follow_compact(cx);
+        assert_eq!(view.windows.compact_id, Some(next));
     });
 }

@@ -232,6 +232,8 @@ pub(crate) struct OpenWindows {
     /// The small progress window, while it is open, and the download it shows.
     pub(crate) compact_window: Option<AnyWindowHandle>,
     pub(crate) compact_id: Option<edm_core::Id>,
+    /// It was moved on to one in line, not yet running: another may begin before it.
+    pub(crate) compact_in_line: bool,
     /// The downloads it has opened for, so one it was closed on does not open it again.
     pub(crate) compact_told: BTreeSet<edm_core::Id>,
     /// Each download's File properties window, while open.
@@ -265,6 +267,7 @@ impl OpenWindows {
             complete_window: None,
             compact_window: None,
             compact_id: None,
+            compact_in_line: false,
             compact_told: Default::default(),
             properties_windows: Default::default(),
             about_window: None,

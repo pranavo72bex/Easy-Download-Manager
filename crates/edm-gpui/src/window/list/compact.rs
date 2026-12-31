@@ -48,9 +48,13 @@ impl Downloads {
             if let Some(id) = began {
                 self.show_compact(id, cx);
             }
-        } else if self.compact_row().is_none() {
+        } else if self.compact_row().is_none()
+            || (self.windows.compact_in_line && !running.is_empty())
+        {
             // Between two downloads none runs for a moment: the one in line is next.
-            self.windows.compact_id = running.first().copied().or_else(|| {
+            self.windows.compact_in_line = running.is_empty();
+            let shown = self.windows.compact_id.filter(|id| running.contains(id));
+            self.windows.compact_id = shown.or(running.first().copied()).or_else(|| {
                 let next = self.rows.iter().find(|r| r.state == State::Queued);
                 next.map(|r| r.id)
             });
@@ -70,6 +74,7 @@ impl Downloads {
             return;
         }
         self.windows.compact_id = Some(id);
+        self.windows.compact_in_line = false;
         cx.notify();
         let me = cx.entity().downgrade();
         let open = self.windows.compact_window;
@@ -95,6 +100,7 @@ impl Downloads {
             .or(running.first());
         if let Some(row) = next {
             self.windows.compact_id = Some(row.id);
+            self.windows.compact_in_line = false;
             cx.notify();
         }
     }
