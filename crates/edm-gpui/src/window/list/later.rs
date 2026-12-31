@@ -11,6 +11,7 @@
 //! the window goes on drawing and answering meanwhile.
 
 use edm_shell::app::backend::Backend;
+use edm_shell::app::errands::{answer_later, Answer};
 use gpui::Context;
 use serde_json::Value;
 
@@ -28,6 +29,8 @@ type Reply = (
 pub(crate) struct Pending {
     count: usize,
     replies: Vec<Reply>,
+    /// Told once the last work asked for has been answered here.
+    last: Option<Answer<()>>,
 }
 
 impl Downloads {
@@ -42,7 +45,14 @@ impl Downloads {
     ) {
         self.threads.errands.count += 1;
         let answer = self.backend.later(work);
+        let (told, last) = answer_later();
+        let before = self.threads.errands.last.replace(last);
         cx.spawn(async move |this, cx| {
+            // In the order asked: a task not yet run finds its answer there, and would go ahead
+            // of one woken after it.
+            if let Some(before) = before {
+                before.await;
+            }
             let answer = answer.await;
             let _ = this.update(cx, |this, cx| {
                 this.threads.errands.count -= 1;
@@ -52,6 +62,7 @@ impl Downloads {
                 this.release_replies();
                 cx.notify();
             });
+            told.tell(());
         })
         .detach();
     }
