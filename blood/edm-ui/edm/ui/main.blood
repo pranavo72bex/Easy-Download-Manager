@@ -104,6 +104,9 @@ pub enum Msg {
     ClearRoot
     AddCategory
     DeleteCategory { ix: u64 }
+    /// Options › Sign-ins: adds a sign-in, or deletes one.
+    AddSignIn
+    DeleteSignIn { ix: u64 }
     /// What double-clicking a download does, in the settings' own word.
     PickDouble { word: str }
     FlipDay { d: u64 }
@@ -1411,6 +1414,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .ClearRoot => s.places.root = ""
         .AddCategory => s.places.own.push(OwnKind {})
         .DeleteCategory { ix } => if ix < s.places.own.len() { let _: Option<OwnKind> = try s.places.own.remove(ix) }
+        .AddSignIn => s.places.signins.push(SignIn {})
+        .DeleteSignIn { ix } => {
+            let left = Vec.new<SignIn>()
+            for i in 0..s.places.signins.len() { if i != ix { left.push(s.places.signins[i].clone()) } }
+            s.places.signins = left
+        }
         .RestorePrefs => {
             s.prefs = Prefs {}
             s.set_theme("system")

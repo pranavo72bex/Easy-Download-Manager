@@ -1194,3 +1194,31 @@ test "the Folders page is drawn within its card, and Done saves before it closes
     s.sheet_saved(.Options, "")
     assert !s.has_sheet(.Options)
 }
+
+test "the Sign-ins page is drawn within its card, and adding, deleting and saving work" {
+    let s = sample()
+    send(mut s, .OpenSheet { sheet: .Options })
+    s.hear_settings(edm.ui.signin_lines("{\"site_logins\":[{\"host\":\"files.example\",\"username\":\"me\",\"password\":\"pw\"}]}"))
+    s.settings_loaded = true
+    s.options_page = 6u64
+    for (w, h) in [(900.0f32, 600.0f32), (360.0f32, 480.0f32)] {
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, h)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        for one in ["signin-host-0", "signin-user-0", "signin-pass-0"] {
+            let .Some(around) = scene.rect_of(in_props(["options-body", "page", "signins"].to_vec())) else { assert "no signins at $w" == ""; return }
+            let .Some(at) = scene.rect_of(in_props(["options-body", "page", "signins", one.clone(), "box"].to_vec())) else { assert "no $one at $w" == ""; return }
+            assert at.w >= 40.0 && at.x + at.w <= around.x + around.w && at.y + at.h <= around.y + around.h
+        }
+    }
+    send(mut s, .AddSignIn)
+    assert s.places.signins.len() == 2u64
+    send(mut s, .TypeSheet { ix: edm.ui.SIGNIN_BOXES + 3u64, text: "new.example" })
+    send(mut s, .TypeSheet { ix: edm.ui.SIGNIN_BOXES + 4u64, text: "you" })
+    send(mut s, .TypeSheet { ix: edm.ui.SIGNIN_BOXES + 5u64, text: "pw2" })
+    send(mut s, .SavePlaces { done: false })
+    let .SaveSheet { which, text } = s.pending.pop()? else { assert false; return }
+    assert which == edm.ui.Sheet.Options && text.contains("signin\tnew.example\tyou\tpw2\n")
+    send(mut s, .DeleteSignIn { ix: 1u64 })
+    assert s.places.signins.len() == 1u64 && s.places.signins[0].host == "files.example"
+}

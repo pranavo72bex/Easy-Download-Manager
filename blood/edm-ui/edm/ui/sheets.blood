@@ -1055,8 +1055,21 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             }
         }
         if s.options_page == 6u64 {
-            v.col("signins", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
-                v.text("signins-head", "Sign-ins", head)
+            v.col("signins", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.text("signins-head", "Sites that need a sign-in", head)
+                v.text("signins-note", "A user and password used for every download from a host.", small)
+                v.text("signins-note2", "Sent as a Basic login, or as a Digest where the server asks for one.", small)
+                for ix in 0..s.places.signins.len() {
+                    let one = s.places.signins[ix]
+                    let at = SIGNIN_BOXES + ix * 3u64
+                    if ix > 0u64 { across(mut v, "signin-line-$ix", p) }
+                    place_box(mut v, "signin-host-$ix", "Host", one.host, true, p, at, slim)
+                    place_box(mut v, "signin-user-$ix", "User", one.user, true, p, at + 1u64, slim)
+                    place_box(mut v, "signin-pass-$ix", "Password", masked_pass(one.pass), true, p, at + 2u64, slim)
+                    pill(mut v, "signin-del-$ix", "Delete", 80.0, 24.0, p, false, Msg.DeleteSignIn { ix })
+                }
+                pill(mut v, "signin-add", "Add a sign-in", 129.0, 24.0, p, false, Msg.AddSignIn)
+                v.text("signins-kept", "Kept in EDM’s settings file on this computer, readable by your account.", small)
             }
         }
         if s.options_page == 1u64 {

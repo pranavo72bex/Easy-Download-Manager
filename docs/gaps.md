@@ -819,9 +819,12 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   `video.rs`, `torrents.rs`. Today a heading only. One a commit: the list; the form that adds and
   tries a connector; video; torrents.
   - Done when: as task 22.
-- [ ] **27. Options › Sign-ins.** GPUI: `options/pages/sign_ins.rs`. Today a heading only. A list of
+- [x] **27. Options › Sign-ins.** GPUI: `options/pages/sign_ins.rs`. Today a heading only. A list of
   Host, User and Password with "Add a sign-in" and Delete (`site_logins`). Never write a password
   to a log or a test's output.
+  - Written: the list of Host, User and Password with "Add a sign-in" and Delete (`site_logins`),
+    kept in the settings file and read back; the password box shows `*`. Kept only: the engine
+    does not use a sign-in for a download yet.
   - Done when: as task 22.
 
 - [ ] **29. The list.** One a commit. Read GPUI's `window/` first.

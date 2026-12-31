@@ -465,3 +465,32 @@ test "the second network and its allowance are read back, changed and refused" {
     q.type_in(edm.ui.NET_BOXES + 2u64, "fast")
     assert sent(saved, q)?.starts_with("refused ")
 }
+
+test "sign-ins are read back, changed and deleted" {
+    let text = "{\"later\":1,\"site_logins\":[{\"host\":\"files.example\",\"username\":\"me\",\"password\":\"secret\"},7,{\"host\":\".dl.example\"}]}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.signin_lines(text))
+    assert q.signins.len() == 2u64 && q.signins[0].host == "files.example" && q.signins[0].user == "me" && q.signins[0].pass == "secret"
+    assert q.signins[1].host == ".dl.example" && q.signins[1].user == "" && q.signins[1].pass == ""
+    // Unchanged stays as it was, odd entry and all.
+    let unchanged = sent(text, q)?
+    assert unchanged.contains("\"site_logins\":[{\"host\":\"files.example\",\"username\":\"me\",\"password\":\"secret\"},7,{\"host\":\".dl.example\"}]")
+    // A row changed and one added are written; the keys it does not know stay.
+    q.type_in(edm.ui.SIGNIN_BOXES + 1u64, "other")
+    q.signins.push(edm.ui.SignIn { host: "new.example", user: "you", pass: "pw" })
+    let saved = sent(text, q)?
+    assert saved.starts_with("{\"later\":1,") && saved.contains("\"host\":\"files.example\",\"username\":\"other\",\"password\":\"secret\"")
+    assert saved.contains("\"host\":\"new.example\",\"username\":\"you\",\"password\":\"pw\"")
+    // The password box shows dots, and typing keeps what was there.
+    let again = edm.ui.Places {}
+    again.hear(edm.ui.signin_lines(saved))
+    assert edm.ui.masked_pass(again.signins[0].pass) == "******"
+    again.type_in(edm.ui.SIGNIN_BOXES + 2u64, "******x")
+    assert again.signins[0].pass == "secretx"
+    // Deleting one leaves the rest.
+    let one = edm.ui.Places {}
+    one.hear(edm.ui.signin_lines(saved))
+    one.signins = [one.signins[0].clone()].to_vec()
+    let dropped = sent(saved, one)?
+    assert dropped.contains("files.example") && !dropped.contains("new.example") && dropped.contains("later")
+}

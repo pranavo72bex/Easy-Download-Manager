@@ -268,6 +268,48 @@ priv fn scheme_lines(name: str, entry: str) -> str {
     "proxy_${name}_on\t$on\nproxy_${name}_host\t${plain(host)}\nproxy_${name}_port\t$port\n"
 }
 
+/// One of the sign-ins Options keeps for a host (GPUI: `SiteLogin` in `settings/sites.rs`).
+/// Never print this: it holds a password.
+pub struct SignIn {
+    pub host: str = ""
+    pub user: str = ""
+    pub pass: str = ""
+}
+
+/// The sign-ins the settings file holds, as `site_logins` entries; one that is not an object is
+/// left out, as the Rust lenient reader does.
+priv fn signins_of(text: str) -> Vec<SignIn> {
+    let out = Vec.new<SignIn>()
+    match member(text, "site_logins") {
+        .Some(v) => if v.is_array() {
+            for i in 0..v.len() {
+                let one = v.at_view(i) ?? continue
+                if !one.is_object() { continue }
+                out.push(SignIn { host: row_word(one, "host"), user: row_word(one, "username"), pass: row_word(one, "password") })
+            }
+        },
+        .None => {}
+    }
+    out
+}
+
+/// Whether two lists of sign-ins are the same, field by field.
+priv fn same_signins(a: Vec<SignIn>, b: Vec<SignIn>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if a[i].host != b[i].host || a[i].user != b[i].user || a[i].pass != b[i].pass { return false }
+    }
+    true
+}
+
+/// Options › Sign-ins: each sign-in's host, user and password. Never print this: it holds passwords.
+pub fn signin_lines(text: str) -> str {
+    let all = signins_of(text)
+    let hs = "signin_count\t${all.len()}\n"
+    for one in all { hs.push("signin\t${plain(one.host)}\t${plain(one.user)}\t${plain(one.pass)}\n") }
+    hs
+}
+
 pub const START_BOXES: u64 = 70u64
 
 const COUNT_KEYS: [str; 4] = ["connections", "concurrency", "forget_after_days", "recheck_hours"]
@@ -343,6 +385,8 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     let t_root = ""
     let i_sent = false
     let i_dm = false
+    let s_sent = false
+    let s_rows = Vec.new<SignIn>()
     let n_sent = false
     let n_only = ""
     let n_rows = Vec.new<(u64, Net)>()
@@ -466,6 +510,8 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
         if parts.len() == 2 && parts[0] == "cookies_file" { c_sent = true; c_file = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "trusted_root" { t_sent = true; t_root = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "identify_as_dm" { i_sent = true; i_dm = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "signin_count" { s_sent = true }
+        if parts.len() == 4 && parts[0] == "signin" { s_rows.push(SignIn { host: parts[1].clone(), user: parts[2].clone(), pass: parts[3].clone() }) }
         if parts.len() == 2 && parts[0] == "net_only" { n_sent = true; n_only = parts[1].clone() }
         if parts.len() == 7 && parts[0] == "net_row" {
             let at = std.num.parse_u64(parts[1]) ?? 9u64
@@ -631,6 +677,20 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
             out = with_member(out, "proxy", std.json.Value.parse(next)?)?
         }
     }
+    if s_sent {
+        let old = signins_of(text)
+        if !same_signins(s_rows, old) {
+            let items = Vec.new<std.json.Value>()
+            for one in s_rows {
+                let made = std.json.object()
+                made.push("host", .Str(one.host.clone()))
+                made.push("username", .Str(one.user.clone()))
+                made.push("password", .Str(one.pass.clone()))
+                items.push(made.finish())
+            }
+            out = with_member(out, "site_logins", json_list(items)?)?
+        }
+    }
     if names != before {
         let all = Vec.new<std.json.Value>()
         for name in names { all.push(.Str(name.clone())) }
@@ -705,6 +765,8 @@ pub struct Places {
     pub nets: Vec<Net> = Vec.new<Net>()
     /// `lines()` as they were read.
     pub kept: str = ""
+    /// Options › Sign-ins: a host, user and password for each (`site_logins`).
+    pub signins: Vec<SignIn> = Vec.new<SignIn>()
     /// Why the last save was refused.
     pub says: str = ""
     /// Done was pressed: Options closes once this is saved.
@@ -742,6 +804,7 @@ pub const COOKIES_BOX: u64 = 5000000u64
 pub const ROOT_BOX: u64 = 5000001u64
 pub const NET_BOXES: u64 = 6000000u64
 pub const ONLY_NET_BOX: u64 = 6100000u64
+pub const SIGNIN_BOXES: u64 = 7000000u64
 
 pub fn Places.lines(q: Places) -> str {
     let out = ""
@@ -784,6 +847,8 @@ pub fn Places.lines(q: Places) -> str {
         let one = q.nets[i]
         out.push("net_row\t${i + 2u64}\t${one_line(one.path)}\t${one_line(one.name)}\t${one_line(one.kb)}\t${one_line(one.mb)}\t${one_line(one.hours)}\n")
     }
+    out.push("signin_count\t${q.signins.len()}\n")
+    for one in q.signins { out.push("signin\t${one_line(one.host)}\t${one_line(one.user)}\t${one_line(one.pass)}\n") }
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -838,6 +903,7 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.only_net = ""
     q.nets = Vec.new<Net>()
     for _ in 0..3u64 { q.nets.push(Net {}) }
+    q.signins = Vec.new<SignIn>()
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -880,6 +946,7 @@ pub fn Places.hear(mut q: Places, text: str) {
                 if i < q.nets.len() { q.nets[i] = Net { path: parts[2].clone(), name: parts[3].clone(), kb: parts[4].clone(), mb: parts[5].clone(), hours: parts[6].clone() } }
             }
         }
+        if parts.len() == 4 && parts[0] == "signin" { q.signins.push(SignIn { host: parts[1].clone(), user: parts[2].clone(), pass: parts[3].clone() }) }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -928,6 +995,17 @@ pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
     if ix == COOKIES_BOX { q.cookies = text.clone(); return }
     if ix == ROOT_BOX { q.root = text.clone(); return }
     if ix == ONLY_NET_BOX { q.only_net = text.clone(); return }
+    if ix >= SIGNIN_BOXES {
+        let at = (ix - SIGNIN_BOXES) / 3u64
+        if at < q.signins.len() {
+            match (ix - SIGNIN_BOXES) % 3u64 {
+                0 => q.signins[at].host = text.clone(),
+                1 => q.signins[at].user = text.clone(),
+                _ => q.signins[at].pass = typed_pass(q.signins[at].pass, text)
+            }
+        }
+        return
+    }
     if ix >= NET_BOXES {
         let at = (ix - NET_BOXES) / 5u64
         if at < q.nets.len() {
