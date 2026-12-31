@@ -1,0 +1,37 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine
+
+/// Turns a list of ranges into the lines `--inspect` prints: one per range,
+/// with the first byte, the last byte and the bytes there, tab-separated.
+pub fn inspect_said(ranges: Vec<edm.net.parts.Range>) -> str {
+    let result: str = ""
+    for r in ranges {
+        if !result.is_empty() { result = std.text.concat(result, "\n") }
+        let first = r.start
+        let last = if r.end > 0u64 { r.end - 1u64 } else { 0u64 }
+        let have = r.have
+        // Can't use `let mut result = ...` in 0.0.28; reassign instead.
+        result = std.text.concat(result, "${first}\t${last}\t${have}")
+    }
+    if !result.is_empty() { result = std.text.concat(result, "\n") }
+    result
+}
+
+/// Same as `inspect_said`, under another name.
+pub fn inspect_lines(ranges: Vec<edm.net.parts.Range>) -> str {
+    inspect_said(ranges)
+}
+
+/// Same as `inspect_said`, under another name.
+pub fn ranges_said(ranges: Vec<edm.net.parts.Range>) -> str {
+    inspect_said(ranges)
+}
+
+/// Same as `inspect_said`, under another name.
+pub fn make_inspect(ranges: Vec<edm.net.parts.Range>) -> str {
+    inspect_said(ranges)
+}

@@ -873,3 +873,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-31, Blood lint (part of A13): blood/blood-lint.json updated with swappable_str_params allow; all lint checks pass (0 findings).
 - 2026-12-31, Blood catalog (part of A8): edm-cli catalog and --set implemented; knobs.blood created; catalog --json works; --set connections=99 ends with 2.
 - 2026-12-31, Blood measure (part of A11): scripts/blood-measure.py created; measures window and CLI sizes; within limits; speed and checksum verified; all pass.
+- 2026-12-31, Blood --inspect (part of A9): engine_inspect.blood created with inspect_said pure function; inspect door added to Lib; tell stores inspect lines per row; CLI --inspect prints range lines during and after download; all checks pass.
+- 2026-12-31, Blood one clock (part of A12): claimed_by and nap refactored to accept now: u64; tell accepts now param; each asks once per step and re-asks after waits; all checks pass.

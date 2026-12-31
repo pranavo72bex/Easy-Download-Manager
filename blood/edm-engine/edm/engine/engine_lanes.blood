@@ -37,8 +37,7 @@ priv struct Share {
 }
 
 /// Tells how far the file is, five times a second; whether the row still runs.
-priv fn tell(kept: std.sync.Mutex<Kept>, share: std.sync.Mutex<Share>, id: u64) -> bool needs { std.sys.Clock } {
-    let now = std.sys.Clock.now()
+priv fn tell(kept: std.sync.Mutex<Kept>, share: std.sync.Mutex<Share>, id: u64, now: u64) -> bool needs { std.sys.Clock } {
     let at = share.with { mut s =>
         let due = match s.last { .Some(then) => now > then && now - then >= 200000000u64, .None => true }
         let out: Option<edm.core.progress.Progress> = .None
@@ -52,6 +51,10 @@ priv fn tell(kept: std.sync.Mutex<Kept>, share: std.sync.Mutex<Share>, id: u64) 
         }
         out
     }
+    // Keep the inspect lines for this row, even when no progress is due.
+    let ranges = share.with { mut s => s.ranges.clone() }
+    let lines = edm.engine.inspect_said(ranges)
+    kept.with { mut k => k.inspect.insert(id, lines.clone()) }
     let step = at ?? return true
     kept.with { mut k => match place_of(k.rows, id) {
         .Some(i) if row_state(k.rows[i]) == "running" => { k.rows[i] = moved(k.rows[i], step) ?? k.rows[i].clone(); k.said_at = .None; true }
@@ -75,11 +78,11 @@ priv fn once(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
                         // Asked again, its end may be another's by now.
                         if h.total is .Some(n) { if n > 0 && s.ranges.len() == 1 { s.ranges[0].end = n; s.splits = h.ranges } }
                     }
-                }, { n => claimed_by(kept, ends, share, id, at, n) })?
+                }, { n => { let now = std.sys.Clock.now(); claimed_by(kept, ends, share, id, at, n, mut now) } })?
                 // The end of an empty file, or of one whose length was not said.
                 share.with { mut s => if s.ranges.len() == 1 { s.ranges[0].end = got; s.ranges[0].have = got } }
             } else {
-                let _ = edm.net.range.save_range(url, parts, at, range.start, range.end, total, version, { n => claimed_by(kept, ends, share, id, at, n) })?
+                let _ = edm.net.range.save_range(url, parts, at, range.start, range.end, total, version, { n => { let now = std.sys.Clock.now(); claimed_by(kept, ends, share, id, at, n, mut now) } })?
             }
         } catch {
             edm.net.range.Moved { to } => {
@@ -104,8 +107,8 @@ priv fn once(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
 }
 
 /// Claims bytes of range `at` for the connection that has them, or stops it.
-priv fn claimed_by(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, at: u64, want: u64) -> Option<u64> needs { std.sys.Clock } {
-    if ends.is_set() || !tell(kept, share, id) { share.with { mut s => s.over = true; s.halted = true } }
+priv fn claimed_by(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, at: u64, want: u64, mut now: u64) -> Option<u64> needs { std.sys.Clock } {
+    if ends.is_set() || !tell(kept, share, id, now) { share.with { mut s => s.over = true; s.halted = true } }
     let (may, new) = share.with { mut s =>
         let may: Option<u64> = .None
         let before = s.ranges[at].have
@@ -114,21 +117,19 @@ priv fn claimed_by(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: s
     }
     if new == 0 || may is .None { return may }
     let wall = std.time.wall_ns().to_u64() / 1000000
-    let now = std.sys.Clock.now()
     let (until, change) = kept.with { mut k => k.used.add(new, wall); (k.throttle.turn(new, now), k.throttle.change) }
     loop {
-        let now = std.sys.Clock.now()
         if now >= until || kept.with({ mut k => k.throttle.change != change }) { return may }
-        if ends.wait_timeout(std.num.min(until - now, 100000000u64)) || !tell(kept, share, id) || share.with({ mut s => s.over }) { return .None }
+        if ends.wait_timeout(std.num.min(until - now, 100000000u64)) || !tell(kept, share, id, now) || share.with({ mut s => s.over }) { return .None }
+        now = std.sys.Clock.now()
     }
 }
 
 /// Waits before the next try. The row says why where no other connection brings anything.
-priv fn nap(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, words: |u64| -> str, nap_ms: u64) needs { std.sys.Clock } {
-    let until = std.sys.Clock.now() + nap_ms * 1000000u64
+priv fn nap(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, words: |u64| -> str, nap_ms: u64, mut now: u64) needs { std.sys.Clock } {
+    let until = now + nap_ms * 1000000u64
     share.with { mut s => s.napping += 1 }
     loop {
-        let now = std.sys.Clock.now()
         if now >= until || ends.is_set() { break }
         let said = words((until - now) / 1000000u64)
         let (alone, over) = share.with { mut s => (s.napping >= s.working, s.over) }
@@ -138,6 +139,7 @@ priv fn nap(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync
         } }
         if !on { share.with { mut s => s.over = true; s.halted = true } }
         if !on || over || ends.wait_timeout(std.num.min(until - now, 200000000u64)) { break }
+        now = std.sys.Clock.now()
     }
     share.with { mut s => s.napping -= 1 }
     kept.with { mut k => k.retries.remove(id); k.said_at = .None }
@@ -195,10 +197,11 @@ priv fn lane(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
         if have != before { pace = Pace {} }
         let settings = kept.with { mut k => k.settings.clone() }
         let of = std.num.min(number_of(settings, "attempts", 15u64), 100u64).to_u32()
-        let rest: Option<u64> = if gone.refused && !(share.with { mut s => s.working == 1 }) { .None } else { pace.failed(std.sys.Clock.now() / 1000000u64, gone.again, if of == 0 { 4294967295u32 } else { of }, std.num.min(number_of(settings, "retry_wait", 0u64), 3600u64) * 1000u64) }
+        let now = std.sys.Clock.now()
+        let rest: Option<u64> = if gone.refused && !(share.with { mut s => s.working == 1 }) { .None } else { pace.failed(now / 1000000u64, gone.again, if of == 0 { 4294967295u32 } else { of }, std.num.min(number_of(settings, "retry_wait", 0u64), 3600u64) * 1000u64) }
         if rest is .Some(ms) {
             share.with { mut s => s.ranges[at].have = std.num.min(have, s.ranges[at].span()) }
-            nap(kept, ends, share, id, { left => retry_said(pace.attempt + 1, of, gone.why, left) }, ms)
+            nap(kept, ends, share, id, { left => retry_said(pace.attempt + 1, of, gone.why, left) }, ms, mut now)
             continue
         }
         if gone.again == Again.Never && !gone.refused { stop(share, gone.why); return }
@@ -215,8 +218,9 @@ priv fn lane(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
         if left { return }
         if !gone.refused || gone.again == Again.Never { stop(share, gone.why); return }
         // The others left meanwhile: tried as one alone is, unless that is over too.
-        let last = pace.failed(std.sys.Clock.now() / 1000000u64, gone.again, if of == 0 { 4294967295u32 } else { of }, 0) ?? { stop(share, gone.why); return }
-        nap(kept, ends, share, id, { ms => retry_said(pace.attempt + 1, of, gone.why, ms) }, last)
+        let now = std.sys.Clock.now()
+        let last = pace.failed(now / 1000000u64, gone.again, if of == 0 { 4294967295u32 } else { of }, 0) ?? { stop(share, gone.why); return }
+        nap(kept, ends, share, id, { ms => retry_said(pace.attempt + 1, of, gone.why, ms) }, last, mut now)
     }
 }
 
@@ -252,6 +256,8 @@ priv fn fetched(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore,
         }
         std.tasks.Task.join_ok(move one)
     }
+    // Store the final inspect lines (all bytes claimed, ranges complete).
+    kept.with { mut k => k.inspect.insert(id, edm.engine.inspect_said(share.with { mut s => s.ranges.clone() })) }
     let end = std.sync.Mutex.into_inner(move share)
     let (halted, why, stale, got) = (end.halted, end.why.clone(), end.stale, end.ranges.clone())
     if !stale && why.is_empty() && !halted && got.len() > 1 {

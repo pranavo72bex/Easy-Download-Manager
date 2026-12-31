@@ -75,10 +75,10 @@ Do the first card that says `open` and whose "Needs" are all `done`. One card is
 | A6 | Make `check-blood.sh` pass and guard the layers | A1 to A5 | done |
 | A7 | The package `edm-cli`: one download without a window *(tried)* | A6 | done |
 | A8 | `catalog` and `--set` *(partly tried)* | A7 | done |
-| A9 | `--inspect` | A7 | open |
+| A9 | `--inspect` | A7 | done |
 | A10 | The verify script | A3 | done |
 | A11 | The measure script | A8 | done |
-| A12 | One clock | A3 | open |
+| A12 | One clock | A3 | done |
 | A13 | No lint warnings | A5 | done |
 | D1 | Measure one turn of the loop *(tried)* | A5 | open |
 | D2 | Do nothing when nothing changed | D1 | open |

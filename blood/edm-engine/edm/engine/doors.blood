@@ -34,6 +34,8 @@ pub struct Kept {
     runs: Vec<u64> = Vec.new<u64>()
     /// What the rows say that wait to be tried again.
     retries: Map<u64, str> = Map.new<u64, str>()
+    /// The inspect lines for each row, kept by `tell`.
+    inspect: Map<u64, str> = Map.new<u64, str>()
     /// The rows a person started whatever the hours and limits say.
     outside: Vec<u64> = Vec.new<u64>()
     throttle: Throttle = Throttle {}
@@ -234,6 +236,10 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         put(mut out, said)
     }
     fn status(mut out: [u8]) -> i64 { put(mut out, kept.with { mut k => status_line(k.settings, going_said(k.rows), dark) }) }
+    fn inspect(id: u64, mut out: [u8]) -> i64 {
+        let text = kept.with { mut k => k.inspect.get(id) ?? "" }
+        put(mut out, text)
+    }
     fn places(mut out: [u8]) -> i64 { put(mut out, kept.with { mut k => places_said(k.rows, k.settings) }) }
     fn frame_read(screens: Vec<Display>, mut out: [f32]) -> i32 {
         let left = read_frame(home) ?? return 0
