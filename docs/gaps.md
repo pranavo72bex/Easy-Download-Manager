@@ -91,7 +91,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | C4 | The files go both ways | A3, B1 | open |
 | D7 | Beside GPUI's numbers | D2 to D6 | done |
 | E1 to E5 | Rules without files or network, one line at a time | nothing | open |
-| M1 | One EDM at a time | nothing | open |
+| M1 | One EDM at a time | nothing | done |
 | F1 to F6 | The rest of the downloader, in this order | E5 | open |
 | G1 | The network's rules | nothing | open |
 | H1 | The rest of the queue | E5 | open |
