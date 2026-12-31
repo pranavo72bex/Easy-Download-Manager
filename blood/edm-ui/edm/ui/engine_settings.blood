@@ -93,9 +93,48 @@ priv fn with_catching_str(text: str, name: str, older: str, value: str) -> str f
     with_member(text, "catch", std.json.Value.parse(changed)?)?
 }
 
+priv fn with_menu_hidden(text: str, id: str, hide: bool) -> str fails { std.json.Bad } {
+    let rules = catching_of(text)
+    let hidden = Vec.new<str>()
+    match member(rules, "hidden_menus") {
+        .Some(v) => {
+            if v.is_array() {
+                for i in 0..v.len() {
+                    if v.at_view(i) is .Some(one) {
+                        let s = one.as_str() ?? ""
+                        if !s.is_empty() { hidden.push(s.clone()) }
+                    }
+                }
+            }
+        }
+        .None => {}
+    }
+    hidden.retain(|s| s != id)
+    if hide { hidden.push(id.clone()) }
+    let changed = with_member(rules, "hidden_menus", std.json.Value.parse(std.json.encode(hidden))?)?
+    with_member(text, "catch", std.json.Value.parse(changed)?)?
+}
+
 priv fn catching_flag(text: str, name: str, older: str, missing: bool) -> bool {
     let rules = catching_of(text)
     flag_of(rules, spelled(rules, name, older), missing)
+}
+
+priv fn catching_menus(text: str, id: str) -> bool {
+    let rules = catching_of(text)
+    match member(rules, "hidden_menus") {
+        .Some(v) => {
+            if v.is_array() {
+                for i in 0..v.len() {
+                    if v.at_view(i) is .Some(one) {
+                        if (one.as_str() ?? "") == id { return true }
+                    }
+                }
+            }
+            false
+        }
+        .None => false
+    }
 }
 
 priv fn catching_word(text: str, name: str, older: str, missing: str) -> str {
@@ -142,7 +181,7 @@ pub fn settings_lines(text: str) -> str {
     let min_size = catching_word(text, "min_size_kb", "min_size_kb", "0")
     let skip = catching_word(text, "skip", "skip", "")
     let once = catching_word(text, "once", "once", "")
-    let browser = "${browser}types\t$types\nmin_size_kb\t$min_size\nskip\t$skip\nonce\t$once\n"
+    let browser = "${browser}types\t$types\nmin_size_kb\t$min_size\nskip\t$skip\nonce\t$once\nmenu_link\t${bit(!catching_menus(text, "edm-link"))}\nmenu_media\t${bit(!catching_menus(text, "edm-media"))}\nmenu_all_links\t${bit(!catching_menus(text, "edm-all-links"))}\nmenu_selected_links\t${bit(!catching_menus(text, "edm-selected-links"))}\n"
     "$general${browser}categorize\t${bit(flag_of(text, "categorize", true))}\n"
 }
 
@@ -177,6 +216,10 @@ pub fn with_lines(text: str, lines: str) -> str needs { std.sys.Random } fails {
             "min_size_kb" => with_catching_str(out, "min_size_kb", "min_size_kb", word)?
             "skip" => with_catching_str(out, "skip", "skip", word)?
             "once" => with_catching_str(out, "once", "once", word)?
+            "menu_link" => with_menu_hidden(out, "edm-link", word != "1")?
+            "menu_media" => with_menu_hidden(out, "edm-media", word != "1")?
+            "menu_all_links" => with_menu_hidden(out, "edm-all-links", word != "1")?
+            "menu_selected_links" => with_menu_hidden(out, "edm-selected-links", word != "1")?
             _ => {
                 for one in GENERAL { if one.key == parts[0] { out = with_member(out, one.key, .Bool { value: on })? } }
                 out

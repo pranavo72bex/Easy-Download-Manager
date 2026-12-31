@@ -15,7 +15,7 @@ namespace edm.ui
 /// A box whose choices are listed over the sheet.
 @derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, Language, OnClose, Duplicate, Metered, FromHour, FromMinute, ToHour, ToMinute, SlowFromHour, SlowFromMinute, SlowToHour, SlowToMinute, Day, Month, Year, DeleteAfter, ProxyKind, Priority { ix: u64 } }
 
-@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, Slow, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize, ConnectionsAuto, OnlyPresent, ProxyOn, PerSchemeHttp, PerSchemeHttps, IdentifyAsDm, General { ix: u64 } }
+@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, Slow, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize, ConnectionsAuto, OnlyPresent, ProxyOn, PerSchemeHttp, PerSchemeHttps, IdentifyAsDm, HiddenMenu1, HiddenMenu2, HiddenMenu3, HiddenMenu4, General { ix: u64 } }
 
 @derive(Copy) pub struct Prefs {
     /// Of `ACCENTS`; 0 is Multicolor.
@@ -510,6 +510,10 @@ fn State.flip(mut s: State, which: Switch) {
         .CatchEnabled => s.browser_catch_enabled = !s.browser_catch_enabled
         .VideoPanel => s.browser_video_panel = !s.browser_video_panel
         .SignInEverywhere => s.browser_sign_in_everywhere = !s.browser_sign_in_everywhere
+        .HiddenMenu1 => s.browser_menu_link = !s.browser_menu_link
+        .HiddenMenu2 => s.browser_menu_media = !s.browser_menu_media
+        .HiddenMenu3 => s.browser_menu_all_links = !s.browser_menu_all_links
+        .HiddenMenu4 => s.browser_menu_selected_links = !s.browser_menu_selected_links
         .FoldersCategorize => s.folders_categorize = !s.folders_categorize
         .ConnectionsAuto => s.connections_auto = !s.connections_auto
         .OnlyPresent => s.places.only_present = !s.places.only_present
@@ -1100,6 +1104,10 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 setting(mut v, "min-size", "Ignore files smaller than (KB)", p, 42.0) { mut v => typed(mut v, "min-box", "Ignore files smaller than (KB)", "${s.browser_min_size_kb}", .Fixed(50.0), s.browser_catch_enabled, p, 101u64, Msg.SavePlaces { done: false }) }
                 setting(mut v, "skip", "Never take downloads from these sites", p, 42.0) { mut v => typed(mut v, "skip-box", "Never take downloads from these sites", s.browser_skip, .Fill, s.browser_catch_enabled, p, 102u64, Msg.SavePlaces { done: false }) }
                 setting(mut v, "once", "Sites whose links work only once", p, 42.0) { mut v => typed(mut v, "once-box", "Sites whose links work only once", s.browser_once, .Fill, s.browser_catch_enabled, p, 103u64, Msg.SavePlaces { done: false }) }
+                setting(mut v, "menu-link", "Show EDM menu: download link", p, 42.0) { mut v => switch(mut v, "switch", "Show EDM menu: download link", s.browser_menu_link, p, .HiddenMenu1) }
+                setting(mut v, "menu-media", "Show EDM menu: download media", p, 42.0) { mut v => switch(mut v, "switch", "Show EDM menu: download media", s.browser_menu_media, p, .HiddenMenu2) }
+                setting(mut v, "menu-all-links", "Show EDM menu: download all links", p, 42.0) { mut v => switch(mut v, "switch", "Show EDM menu: download all links", s.browser_menu_all_links, p, .HiddenMenu3) }
+                setting(mut v, "menu-selected-links", "Show EDM menu: download selected links", p, 42.0) { mut v => switch(mut v, "switch", "Show EDM menu: download selected links", s.browser_menu_selected_links, p, .HiddenMenu4) }
                 across(mut v, "video-panel-line", p)
                 setting(mut v, "video-panel", "Show Download video on web videos", p, 42.0) { mut v => switch(mut v, "switch", "Video panel", s.browser_video_panel, p, .VideoPanel) }
                 across(mut v, "sign-in-everywhere-line", p)

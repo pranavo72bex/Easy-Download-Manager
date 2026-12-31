@@ -318,6 +318,10 @@ pub struct State {
     browser_min_size_kb: u64 = 0
     browser_skip: str = ""
     browser_once: str = ""
+    browser_menu_link: bool = true
+    browser_menu_media: bool = true
+    browser_menu_all_links: bool = true
+    browser_menu_selected_links: bool = true
     /// Options › Folders: sort into folders by category.
     folders_categorize: bool = true
     /// Options › Downloads: more connections while each one is slow.
@@ -1389,7 +1393,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         }
         .Flip { which } => {
             s.flip(which)
-            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere || which is .FoldersCategorize || which is .ConnectionsAuto || which is .General { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere || which is .FoldersCategorize || which is .ConnectionsAuto || which is .HiddenMenu1 || which is .HiddenMenu2 || which is .HiddenMenu3 || which is .HiddenMenu4 || which is .General { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         }
         .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         .PickDouble { word } => { s.double_click = word.clone(); s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
@@ -1802,6 +1806,10 @@ pub fn State.settings_text(s: State) -> str {
     text.push("min_size_kb\t${s.browser_min_size_kb}\n")
     text.push("skip\t${s.browser_skip}\n")
     text.push("once\t${s.browser_once}\n")
+    text.push("menu_link\t${if s.browser_menu_link { "1" } else { "0" }}\n")
+    text.push("menu_media\t${if s.browser_menu_media { "1" } else { "0" }}\n")
+    text.push("menu_all_links\t${if s.browser_menu_all_links { "1" } else { "0" }}\n")
+    text.push("menu_selected_links\t${if s.browser_menu_selected_links { "1" } else { "0" }}\n")
     let text = if s.folders_categorize { "${text}categorize\t1\n" } else { "${text}categorize\t0\n" }
     let text = if s.connections_auto { "${text}connections_auto\t1\n" } else { "${text}connections_auto\t0\n" }
     let phone = if s.browser_from_phone { s.browser_phone_key.clone() } else { "" }
@@ -1840,6 +1848,10 @@ pub fn State.hear_settings(mut s: State, text: str) {
         if name == "min_size_kb" { s.browser_min_size_kb = std.num.parse_u64(value) ?? 0u64 }
         if name == "skip" { s.browser_skip = value.clone() }
         if name == "once" { s.browser_once = value.clone() }
+        if name == "menu_link" { s.browser_menu_link = value == "1" }
+        if name == "menu_media" { s.browser_menu_media = value == "1" }
+        if name == "menu_all_links" { s.browser_menu_all_links = value == "1" }
+        if name == "menu_selected_links" { s.browser_menu_selected_links = value == "1" }
         if name == "categorize" { s.folders_categorize = value == "1" }
         if name == "connections_auto" { s.connections_auto = value == "1" }
         if name == "accent" {
