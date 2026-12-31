@@ -12,11 +12,30 @@ Three things hold for all work:
 
 ## START HERE: the Blood architecture
 
-**Everything in this part is Blood, in `blood/`.** Do not open, copy, build or change anything in
-`crates/`. You need no Rust and no old window for any card here.
+**Everything you write in this part is Blood, in `blood/`.** Never change or build anything in `crates/`, and install
+no Rust. Only the C cards may **read** there, to see how the GPUI window looks and works.
 
 Checked on 2026-12-31 with Blood 0.0.28 on a Mac. Cards marked *(tried)* were done in a copy of
 `blood/`, and all 465 + 16 + 181 tests still passed. The others are a plan: if one is wrong, correct it here.
+
+### The three promises
+
+Every card keeps all three. If a card and a promise disagree, the promise wins: stop and tell the person.
+
+1. **Nothing breaks.** What worked before a commit works after it. No test is deleted, skipped or made weaker to get a pass.
+2. **Same as the GPUI window.** The Blood window looks and works like the one people have today.
+3. **Fast and small.** No commit makes it slower, larger or hungrier without the person's yes.
+
+**What "the same as GPUI" is measured against.** Use the first that answers the question:
+
+| Order | Look at | For |
+| --- | --- | --- |
+| 1 | `docs/behaviour-contract.md` | what each click does. Never change this file |
+| 2 | `docs/behaviour-baseline/gpui/macos/*.png`, `docs/screenshot-dark.png`, `docs/screenshot.png`, `docs/phone.png` | the look. The Mac pictures are twice as large as the window: 1800 by 1200 is 900 by 600 |
+| 3 | `docs/behaviour-baseline/layout/macos/*.txt` | the words on each dialog, and their order. Its title bar and toolbar are **not** the Mac's: there the picture wins |
+| 4 | `crates/edm-gpui/src/` | what the first three do not say. **Read only**, and only in the C cards |
+
+If two of them disagree, write both down and ask. "Nearly the same" is not the same, unless the card gives a tolerance.
 
 ### Where we are, and where we go
 
@@ -45,8 +64,11 @@ Do the first card that says `open` and whose "Needs" are all `done`. One card is
 
 | Card | What | Needs | State |
 | --- | --- | --- | --- |
+| C1 | A test that guards the look *(tried)* | nothing | open |
+| B1 | A bug: Options › Browser saves under wrong names | nothing | open |
+| D3 | A bug: a long list is not shown | nothing | open |
 | A1 | Break the circle in `edm-core` *(tried)* | nothing | open |
-| A2 | Split `engine_places.blood` *(tried)* | nothing | open |
+| A2 | Split `engine_places.blood` *(tried)* | C1 | open |
 | A3 | The package `edm-engine` *(tried)* | A2 | open |
 | A4 | Split `main.blood` *(tried)* | A3 | open |
 | A5 | Split `sheets.blood` *(tried)* | A3 | open |
@@ -58,7 +80,15 @@ Do the first card that says `open` and whose "Needs" are all `done`. One card is
 | A11 | The measure script | A8 | open |
 | A12 | One clock | A3 | open |
 | A13 | No lint warnings | A5 | open |
-| B1 | A bug: Options › Browser saves under wrong names | nothing | open |
+| D1 | Measure one turn of the loop *(tried)* | A5 | open |
+| D2 | Do nothing when nothing changed | D1 | open |
+| D4 | Make only the changed rows again | D2 | open |
+| D5 | Work out the shown rows once | D2 | open |
+| D6 | Which build is best | A7, D1 | open |
+| C2 | The look of the other windows, one at a time | A5 | open |
+| C3 | What GPUI does and we do not, one at a time | A5 | open |
+| C4 | The files go both ways | A3, B1 | open |
+| D7 | Beside GPUI's numbers | D2 to D6 | open |
 
 **Waiting for the maintainer. Do not start these:**
 
@@ -77,7 +107,8 @@ Do the first card that says `open` and whose "Needs" are all `done`. One card is
 4. Do the steps in order. Run `blood check` after each one.
 5. Run "The checks" again, then what the card says under "Done when".
 6. Write `done` in the queue and one line at the end of `docs/current.md`. Commit. Never push.
-7. Three failed tries: put the files back with `git restore`, write under the card what went wrong, stop, tell the person.
+7. Something that worked is broken after the commit? `git revert` it at once, then look for the cause.
+8. Three failed tries: put the files back with `git restore`, write under the card what went wrong, stop, tell the person.
 
 **Moving is not changing.** In A1 to A5 no line inside a function changes, except a name the compiler asks
 for. No test is deleted, and no test's expected answer changes. If a test fails, the move is wrong, not the test.
@@ -438,12 +469,230 @@ The four fields are saved inside `catch` in a form the released EDM does not rea
 | `skip` | `"skip": "a.com b.com"` | `"skipHosts": ["a.com", "b.com"]` |
 | `once` | `"once": "c.com"` | `"onceHosts": ["c.com"]` |
 
-1. In `engine_settings.blood`, change the four arms of `with_lines`. `with_catching` shows how a value goes inside `catch`; `with_menu_hidden` how a list is made.
+1. In `engine_settings.blood` (find it with `git ls-files`: A3 moves it), change the four arms of `with_lines`. `with_catching` shows how a value goes inside `catch`; `with_menu_hidden` how a list is made.
 2. Split at spaces and drop empty pieces. A size that is no whole number changes nothing.
 3. In `settings_lines`, read the new names and join a list with one space.
 
 **Test** in `engine_settings_tests.blood`: each saved and read back; a size of `abc`; an unknown key inside `catch` stays.
 **Done when** those pass and no arm saves a text for these four.
+
+### C1. A test that guards the look
+
+It must exist **before** anything is moved, so that A2 to A5 cannot spoil the window unseen.
+
+1. A new `blood/edm-ui/edm/ui/look_tests.blood`, after the four licence lines. This was tried and passes in this form:
+
+    ```blood
+    namespace edm.ui.look_tests
+
+    /// The node drawn at `path`: the keys from the window down, with a space between.
+    priv fn at(path: str) -> ui.Id {
+        let id = ui.Id.root().child("root").child("window")
+        for key in path.split(" ") { id = id.child(key) }
+        id
+    }
+
+    priv fn row(id: u64) -> std.json.Value {
+        std.json.Value.parse("{\"id\":$id,\"url\":\"http://e.com/a.zip\",\"filename\":\"a.zip\",\"state\":{\"kind\":\"failed\",\"reason\":\"x\"},\"progress\":{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null}}") ?? .Null
+    }
+
+    test "the main window stands as in GPUI's picture, 900 by 600" {
+        let said = std.bytes.of_str(edm.ui.rows_said([row(1)].to_vec(), "{}", 1000u64, Vec.new<u64>()))
+        let s = edm.ui.State {}
+        s.take_rows(edm.ui.parse_rows(said, said.len()))
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+        scene.prefer(.Instant)
+        for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
+        let .Some(size) = scene.rect_of(at("body content header h-size")) else { assert false; return }
+        assert size.x + size.w == 564.0
+    }
+    ```
+
+2. Check each line of this table in the same way. The numbers were read off `docs/screenshot-dark.png`, and the Blood window has them today:
+
+    | Path | What | Number |
+    | --- | --- | --- |
+    | `titlebar` | height | 37, and a line of 1 under it |
+    | `toolbar` | top, height | 38, 51 |
+    | `body content header h-name` | left, top, height | 64, 127, 37 |
+    | `body content header h-size` | right edge | 564 |
+    | `body content header h-status` | left | 581 |
+    | `body content header h-time` | right edge | 856 |
+    | `body content rows slot-1` | top, height | 166, 54 |
+    | `body content rows slot-1 row-1 name-cell name` | left | 88 |
+    | `statusbar` | top, height | 565, 35 |
+
+3. **Never check the width of a text here.** The test draws with a made-up font: only boxes with a set size can be trusted.
+
+**Done when** the test passes, and fails when you change `ROW` from 54 to 55. Put `ROW` back.
+After A3, `rows_said` is `edm.engine.rows_said`; the numbers stay.
+
+### C2. The look of the other windows
+
+One a commit, in this order: Add URL, Options › General, Options › Folders, Options › Downloads, Options › Advanced, Scheduler,
+Speed limiter, Properties, About, the main window at 360 (phone), 600 and 840 wide.
+
+1. Open its picture if there is one, and its text file in `docs/behaviour-baseline/layout/macos/` (`add-url.txt`, `options-general.txt`, `main-rows-360.txt`, ...).
+2. Write three lists under this card: words that are missing here, words that are different, words that only we have.
+3. Repair each: the words letter for letter, in the same order. Then the sizes: heights, gaps and edges within 1 point.
+4. Add a test like C1's for that window: its edges, and that nothing is drawn outside it.
+
+A thing in the list that needs a **new feature** is not part of this card: put it in the table of C3.
+
+**Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
+
+### C3. What GPUI does and we do not
+
+One line is one card's work; a line with "one at a time" is one commit for each. "Box" is the box further down with the details.
+Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The checks" here. The GPUI files are in `crates/edm-gpui/src/`.
+
+| What is missing | Read in GPUI | Box | State |
+| --- | --- | --- | --- |
+| The text size in Options › General changes nothing | `options/pages/general.rs` | 21.4 | open |
+| A sound file for each event | `options/pages/general.rs` | 21.4 | open |
+| Undo, for 15 seconds, after removing finished rows | `window/statusbar.rs`; `crates/edm-shell/src/app/backend/undo.rs` | 20 | open |
+| The key of each command beside its item in the row menu | `window/` | 20 | open |
+| The two "Hold while clicking" keys in Options › Browser | `options/pages/browser.rs` | 22 | open, after B1 |
+| Scheduler: the real queues, each with its own hours | `dialogs/scheduler.rs` | 28.1 | open |
+| "+1 message" beside the notice | `window/` | 29.6 | open |
+| The dialogs, one at a time: `statistics`, `connections`, `activity`, `complete`, `series`, `cliplinks`, `links`, `details` | `dialogs/` | 31.1 | open |
+| Settings that are saved but do nothing ("kept only"), one at a time | the box names them | 24, 25, 26 | open |
+| Other languages | | 2.7, 30.5 | waits for the maintainer |
+| Buttons that open the system's file panel (Browse…, Choose…, "Open with…") | | 20 | waits for the maintainer |
+| A way to open Scheduler and About | `window/menus.rs` | 28.3 | waits for the maintainer |
+| `https://`, sign-ins and proxies | | 5.7 | waits for the maintainer |
+
+For each: read what GPUI does, write the rule in `edm-engine` with a test, then draw it, then test it with a click (`press` in `main_tests.blood`).
+Use the same names in `settings.json` as the released EDM, and the same **type**: a number is not a text.
+
+**Done when** the test clicks it, the choice is still there after closing and opening, and it **does** what it says. "Saved" alone is not done.
+
+### C4. The files go both ways
+
+A person must be able to go from GPUI to Blood and back without losing a download or a setting.
+
+1. Make samples by hand in the tests, with invented names: a queue with one row of each state, a journal with a change and a removal, and settings with every key our window writes.
+2. **Test:** read, save, read again. Nothing is lost, and each key and value we do not know is there as before.
+3. **Test:** each setting our window writes has the name and the type the released EDM has. B1 was such a mistake; look for others by comparing with `crates/edm-shell/src/settings.rs`.
+4. Trying it with the real app needs a yes: ask before opening `/Applications/EDM.app`, and give it a new empty `EDM_HOME`. Never the person's own folder.
+
+**Done when** 2 and 3 pass for every key, and step 4 is done or written here as waiting.
+
+### D1. Measure one turn of the loop
+
+*Measure first, change second.* In `main.blood`, each turn of the window's loop runs after a click, a key, a wheel step and four times a second.
+Measured on 2026-12-31 with 10,000 finished rows (`--release`, Apple silicon, three runs):
+
+| Part | Time | When |
+| --- | --- | --- |
+| `rows_said`: all rows made into text again | 17 to 23 ms | each time any row changes, so all through a download |
+| `parse_rows` and `take_rows`: that text read again, **40,028 allocations** | 2.7 to 3.5 ms | **every** turn, also when nothing changed |
+| clearing a new buffer of 4 MB | 0.4 to 0.5 ms | every turn |
+
+A picture must be ready in 16.7 ms on a usual screen and 8.3 ms on a fast one, drawing included. So 10,000 rows stutter today.
+
+1. `blood/edm-ui/edm/ui/speed_tests.blood`: make 10,000 rows with `std.json`, and measure with `std.perf.now_ns()` and `std.perf.heap_allocs()`. Do each thing once before you measure it.
+2. A test may **fail** only on allocations: they are the same on every computer. Print the times; do not check them.
+3. `blood test --release --show-output -k edm.ui.speed_tests` shows them. Printing needs `provide { std.sys.Host } { std.sys.Stdio.eprintln("...") }`.
+
+**Done when** your numbers are in a new column of the table, with the date.
+
+### D2. Do nothing when nothing changed
+
+1. In `Kept` (`doors.blood`), a number `turn: u64` that goes up by one whenever `said` is made again.
+2. A new door, `fn rows_turn() -> u64`: it makes `said` again if that is due, as `rows` does now, and gives the number.
+3. In the loop, call `Lib.rows` and `take_rows` only if the number differs from the last one. The first turn always asks.
+4. Do the same for `places`, which is also read each turn. Leave `status` as it is: it is short.
+5. Keep one buffer outside the loop instead of a new one each turn.
+
+**Mind:** `said` is also made again each minute, for the time left. That must stay.
+**Test:** nothing changed: the number is the same; pause, add, remove and a step of a download each change it. And in `speed_tests.blood`: a turn without a change makes no allocation for rows.
+**Done when** those pass and a list of 10,000 rows costs nothing while it stands still.
+
+### D3. A long list is not shown (a bug)
+
+The loop gives `Lib.rows` room for 4,194,304 bytes. If the list is longer, the answer is **thrown away without a word**: the window keeps showing the old list.
+With names as short as in D1 (50 bytes a row) that is about 84,000 rows, and fewer with long names.
+
+1. When `needed` is more than the buffer has, make the buffer that long and ask once more. The code for `row_answer`, a few lines below, does this already.
+2. Start with 65,536 bytes, not 4 MB.
+
+**Test:** put the asking into a small function that takes the buffer, and give it a list longer than the buffer.
+**Done when** that list arrives whole.
+
+### D4. Make only the changed rows again
+
+While one file downloads, all rows are made into text four times a second: at 10,000 rows, about 80 ms of every second.
+
+1. Keep the line of each row beside it: the row's id, the line, and whether it is due.
+2. In `engine_lanes.blood`, a step of a download marks **its** row as due, not the whole list. Everything else goes on marking all.
+3. `rows_said` joins the lines and makes only the due ones.
+
+**Test:** after every kind of change in `doors_tests.blood`, the text is **the same, byte for byte**, as making all of it again. This test is the card; without it do not start.
+**Done when** it passes, and one changed row of 10,000 costs under 2 ms. If joining alone costs more, write the number here and stop.
+
+### D5. Work out the shown rows once
+
+`State.shown_rows()` goes through every download, and it is called again and again while one picture is made (`rows_drawn`, `scroll_at`, `table`).
+
+1. Keep its answer in `State`. Make it again only when the rows, the chosen place or the search text change.
+2. `table` then draws from `shown[first..end]` and does not go through all downloads.
+
+**Test:** search, change the place, sort, add and remove: the kept answer is the same as a new one each time.
+**Done when** drawing the list at 10,000 rows allocates about as much as at 100. Put both numbers here.
+
+### D6. Which build is best
+
+Do not guess. Build the window and `edm-cli` in each way, and write the numbers here:
+
+| Flags after `--release` | Window, bytes | `edm-cli`, bytes | 512 MB from this computer, seconds | `speed_tests`, ms |
+| --- | --- | --- | --- | --- |
+| `--opt z` | | | | |
+| `--opt 2` | | | | |
+| `--opt 3` | | | | |
+| `--opt z --lto thin` | | | | |
+
+Take the middle of five runs, and take turns: one of each, then again. Close other programs.
+Choose the fastest under 5.5 MB; if two are within 3%, the smaller. `blood guide perf` explains the flags.
+
+**Done when** the table is full and the chosen flags are in the scripts of A10 and A11.
+
+### D7. Beside GPUI's numbers
+
+GPUI's own were measured on an Apple M1 and are in `scripts/ui-bench-baselines/darwin-arm64.json`. The Blood window must not be worse:
+
+| What | GPUI, 100 rows | GPUI, 10,000 rows | Blood |
+| --- | --- | --- | --- |
+| Start until the first picture | 0.33 s | 0.39 s | |
+| Memory (`footprint`) | 52 MB | 81 MB | |
+| Processor, doing nothing | 0.03% | 0.07% | |
+| Pictures drawn, doing nothing | 0 | 0 | |
+| One page of the list | 18 ms | 15 ms | |
+| Sorting | 19 ms | 31 ms | |
+| 512 MB from this computer | 0.99 s | 0.97 s | |
+| Size of the program | 23.8 MB | the same | about 4.9 MB |
+
+1. `scripts/ui-bench.py` talks to a control port the Blood window does not have. So measure from outside, with a new empty `EDM_HOME` and invented rows: start, memory and processor of the process. It opens a window: **ask first**.
+2. Compare only on the same computer, with the same rows. On any other than an M1, say so beside the number.
+3. Where Blood is worse, find the cause with `blood profile` and write a new D card. One cause is one card.
+
+**Mind:** four ticks a second must not draw a picture each time. "Pictures drawn, doing nothing" must be 0.
+**Done when** each line has a number, or says why it cannot be measured.
+
+### What we take from bloodshot, and what we do not
+
+Read in `anomalyco/bloodshot` at commit `35ae2de`. It makes films; we make a download manager. We take its habits, not its code.
+
+| Its habit | Here |
+| --- | --- |
+| No allocations in work that repeats, proved by a test with `@budget(max_heap_allocs: 0)` | D1, D2, D5. Put `@budget` on a `priv fn` made for the test, never on a `pub fn` |
+| Results of each measurement are kept and compared | D1, D6, D7: numbers with a date, in this file |
+| Files of at most 750 lines, at most 25 in a folder, no circles, nothing allowed in `blood-lint.json` | A1 to A6, A13 |
+| Time is given to a function, not asked for in it | A12 |
+| The program is one file that starts at once and links only the system | A7, A11 |
+| Its drawing on the graphics card, 3D, sound and film code | **not taken**: Blood's `ui` draws our window |
+| No Python in the repository | **not taken**: our scripts are Python already |
 
 ### What became of the first plan
 
@@ -464,7 +713,8 @@ This part replaces two tasks that asked for the patterns of `anomalyco/bloodshot
 
 ```text
 Read AGENTS.md, then only the part "START HERE: the Blood architecture" in docs/gaps.md.
-Do the first card marked `open`, and only that one. Write only Blood, in blood/. Do not open crates/.
+Do the first card marked `open`, and only that one. Write only Blood, in blood/. Never change crates/; read it only in a C card.
+Keep "The three promises": nothing breaks, the same as the GPUI window, fast and small.
 Follow "How to do a card". Read each file before you edit it.
 If the card says to ask, or a check fails three times, stop and tell me.
 At the end show me: the card, the files you changed, the last line of each check, and what is left.
