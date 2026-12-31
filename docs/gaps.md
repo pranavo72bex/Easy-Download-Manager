@@ -839,7 +839,7 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
 
 - [ ] **29. The list.** One a commit. Read GPUI's `window/` first.
   - [ ] 29.5 Grabber projects in the side panel (`window/sidebar/follows.rs`).
-  - [ ] 29.6 "+1 message" beside the notice; the empty list's "Drop a link…"; the address field's ring.
+  - [ ] 29.6 "+1 message" beside the notice; the empty list's "Drop a link…" (written); the address field's ring.
   - Done when, for each: a UI TEST does it with clicks or keys, and the pictures agree.
 - [ ] **30. The window itself.** One a commit.
   - [ ] 30.5 Wrap the sentences still in English. The words, counts, right-to-left side and the

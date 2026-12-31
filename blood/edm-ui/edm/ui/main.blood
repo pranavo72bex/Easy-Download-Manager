@@ -939,8 +939,7 @@ priv fn empty(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, searched: bool) {
         if searched {
             v.text("empty-head", "Nothing here matches", head)
         } else {
-            v.text("empty-head", "No downloads yet", head)
-            v.text("empty-words", "Add URL, paste a link, or send one from your browser.", muted)
+            v.text("empty-head", "Drop a link, .torrent, .url, .webloc or text file of links here.", head)
         }
     }
 }
