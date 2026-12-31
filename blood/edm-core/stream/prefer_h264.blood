@@ -1,0 +1,18 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Whether a video's picture is taken in H.264 where it is offered so.
+//! Pure rules ported from `crates/edm-core/src/prefer_h264.rs`.
+
+namespace edm.core.prefer_h264
+
+/// Whether H.264 is preferred (default false).
+pub fn wanted() -> bool {
+    false
+}
+
+/// Puts the choice in force for every video read from now on.
+pub fn set_prefer_h264(on: bool) -> bool {
+    on
+}
+

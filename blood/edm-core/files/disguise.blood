@@ -1,20 +1,38 @@
 // Copyright (C) 2026 pranavo72bex and the EDM contributors.
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
-// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! A finished file that is a program while its name says a picture, a film, a
-//! document or an archive: read from its first bytes, which a program's system
-//! reads to run it, whatever the name says. Nothing is sent anywhere; nothing
-//! is changed in the file.
-//!
-//! Phase 2 port of `program_in` and `disguised` from
-//! `crates/edm-core/src/disguise.rs`. Reading the file's head stays with the
-//! effects layer; these rules are pure and tested here.
+//! A finished file that is a program while its name says a picture, a film, a document or an
+//! archive: read from its first bytes.
+//! Pure rules ported from `crates/edm-core/src/disguise.rs`.
 
 namespace edm.core.disguise
 
-/// Lowercases ASCII letters only.
+/// What `head` says the file runs as.
+pub fn program_in(head: [u8]) -> Option<str> {
+    if head.len() >= 2 && head[0] == 77 && head[1] == 90 {
+        return Option.Some("a Windows program")
+    }
+    if head.len() >= 4 && head[0] == 127 && head[1] == 69 && head[2] == 76 && head[3] == 70 {
+        return Option.Some("a Linux program")
+    }
+    if head.len() >= 4 {
+        if (head[0] == 254 && head[1] == 237 && head[2] == 250 && head[3] == 206)
+            || (head[0] == 254 && head[1] == 237 && head[2] == 250 && head[3] == 207)
+            || (head[0] == 206 && head[1] == 250 && head[2] == 237 && head[3] == 254)
+            || (head[0] == 207 && head[1] == 250 && head[2] == 237 && head[3] == 254)
+            || (head[0] == 202 && head[1] == 254 && head[2] == 186 && head[3] == 190) {
+            return Option.Some("a macOS program")
+        }
+    }
+    if head.len() >= 4 && head[0] == 100 && head[1] == 101 && head[2] == 120 && head[3] == 10 {
+        return Option.Some("an Android app's code")
+    }
+    if head.len() >= 2 && head[0] == 35 && head[1] == 33 {
+        return Option.Some("a script")
+    }
+    Option.None
+}
+
 priv fn ascii_lower(s: str) -> str {
     let out = ""
     for c in s.chars() {
@@ -27,120 +45,34 @@ priv fn ascii_lower(s: str) -> str {
     out
 }
 
-/// Whether `head` begins with the bytes `magic`.
-priv fn starts(head: [u8], magic: [u8]) -> bool {
-    if head.len() < magic.len() {
-        return false
-    }
-    for i in 0..magic.len() {
-        if head[i] != magic[i] {
-            return false
-        }
-    }
-    true
+/// Whether a name ends with a non-program extension.
+pub fn is_non_program(name: str) -> bool {
+    let lower = ascii_lower(name)
+    lower.ends_with(".jpg") || lower.ends_with(".jpeg") || lower.ends_with(".png") ||
+    lower.ends_with(".gif") || lower.ends_with(".webp") || lower.ends_with(".bmp") ||
+    lower.ends_with(".tif") || lower.ends_with(".tiff") || lower.ends_with(".heic") ||
+    lower.ends_with(".avif") || lower.ends_with(".svg") || lower.ends_with(".ico") ||
+    lower.ends_with(".mp3") || lower.ends_with(".m4a") || lower.ends_with(".aac") ||
+    lower.ends_with(".flac") || lower.ends_with(".ogg") || lower.ends_with(".opus") ||
+    lower.ends_with(".wav") || lower.ends_with(".wma") || lower.ends_with(".mp4") ||
+    lower.ends_with(".m4v") || lower.ends_with(".mkv") || lower.ends_with(".webm") ||
+    lower.ends_with(".mov") || lower.ends_with(".avi") || lower.ends_with(".wmv") ||
+    lower.ends_with(".flv") || lower.ends_with(".3gp") || lower.ends_with(".ts") ||
+    lower.ends_with(".pdf") || lower.ends_with(".txt") || lower.ends_with(".rtf") ||
+    lower.ends_with(".doc") || lower.ends_with(".docx") || lower.ends_with(".xls") ||
+    lower.ends_with(".xlsx") || lower.ends_with(".ppt") || lower.ends_with(".pptx") ||
+    lower.ends_with(".odt") || lower.ends_with(".ods") || lower.ends_with(".odp") ||
+    lower.ends_with(".csv") || lower.ends_with(".epub") || lower.ends_with(".md") ||
+    lower.ends_with(".zip") || lower.ends_with(".rar") || lower.ends_with(".7z") ||
+    lower.ends_with(".tar") || lower.ends_with(".gz") || lower.ends_with(".tgz") ||
+    lower.ends_with(".bz2") || lower.ends_with(".xz") || lower.ends_with(".iso")
 }
 
-/// Whether `head` begins with the byte sequence `a`, `b`, `c`, `d`.
-priv fn starts4(head: [u8], a: u8, b: u8, c: u8, d: u8) -> bool {
-    head.len() >= 4 && head[0] == a && head[1] == b && head[2] == c && head[3] == d
-}
-
-/// What `head` (a file's first bytes) says the file runs as, in words for the
-/// row: a Windows, Linux or macOS program, an Android app’s code, or a script.
-/// `None` for anything else.
-pub fn program_in(head: [u8]) -> Option<str> {
-    if starts(head, std.Vec.view_of(std.bytes.of_str("MZ"))) {
-        return Option.Some("a Windows program")
-    }
-    if starts(head, std.Vec.view_of(std.bytes.of_str("\u{7f}ELF"))) {
-        return Option.Some("a Linux program")
-    }
-    if starts4(head, 0xfe, 0xed, 0xfa, 0xce)
-        || starts4(head, 0xfe, 0xed, 0xfa, 0xcf)
-        || starts4(head, 0xce, 0xfa, 0xed, 0xfe)
-        || starts4(head, 0xcf, 0xfa, 0xed, 0xfe)
-        || starts4(head, 0xca, 0xfe, 0xba, 0xbe)
-    {
-        // 0xcafebabe is a universal macOS program and also Java's class file: both run.
-        return Option.Some("a macOS program")
-    }
-    if starts(head, std.Vec.view_of(std.bytes.of_str("dex\n"))) {
-        return Option.Some("an Android app’s code")
-    }
-    if starts(head, std.Vec.view_of(std.bytes.of_str("#!"))) {
-        return Option.Some("a script")
-    }
-    Option.None
-}
-
-/// The endings that name something a person opens to look at or listen to,
-/// never to run: a file so named that is a program is one in disguise.
-priv fn not_programs() -> Vec<str> {
-    let list: Vec<str> = Vec.new<str>()
-    // Pictures.
-    for e in ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "heic", "avif", "svg", "ico"] {
-        list.push(e.clone())
-    }
-    // Sound and film.
-    for e in ["mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "wma", "mp4", "m4v", "mkv", "webm", "mov", "avi", "wmv", "flv", "3gp", "ts"] {
-        list.push(e.clone())
-    }
-    // Documents.
-    for e in ["pdf", "txt", "rtf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "csv", "epub", "md"] {
-        list.push(e.clone())
-    }
-    // Archives (a program meant to unpack itself is named `.exe`).
-    for e in ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "iso"] {
-        list.push(e.clone())
-    }
-    list
-}
-
-/// The extension of a file name as `Path::extension` gives it: the part after
-/// the last `.` of the final path part, where there is a name before a dot.
-priv fn extension(name: str) -> Option<str> {
-    // Take the final path part after `/`, as macOS and Linux part a path.
-    let start = 0u64
-    for i in 0..name.len() {
-        let b = name.byte(i)
-        if b == 47 {
-            start = i + 1
-        }
-    }
-    let base = name[start..].clone()
-    if base.is_empty() || base == "." || base == ".." {
-        return Option.None
-    }
-    let last: Option<u64> = Option.None
-    for i in 0..base.len() {
-        if base.byte(i) == 46 {
-            last = Option.Some(i)
-        }
-    }
-    let dot = last ?? return Option.None
-    // A dot at the first byte (.bashrc) names no ending.
-    if dot == 0 {
-        return Option.None
-    }
-    Option.Some(base[dot + 1..].clone())
-}
-
-/// What the file named `name` whose first bytes are `head` really is, where
-/// its name says otherwise: `Some("a Windows program")` for `photo.jpg` that
-/// begins `MZ`. `None` where the name claims nothing (no ending, or one that
-/// may be a program) or the contents agree.
+/// What the file named `name` whose first bytes are `head` really is, where its name says otherwise.
 pub fn disguised(name: str, head: [u8]) -> Option<str> {
-    let ending = ascii_lower(extension(name) ?? return Option.None)
-    let list = not_programs()
-    let listed = for i in 0..list.len() {
-        if list[i] == ending {
-            break true
-        }
-    } else {
-        false
-    }
-    if !listed {
+    if !is_non_program(name) {
         return Option.None
     }
     program_in(head)
 }
+
