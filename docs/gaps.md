@@ -883,7 +883,7 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 **E5. The engine's rules.** Read `crates/edm-core/src/`, write the file named after the arrow, in `blood/edm-core/`. Older: 37.
 
 - [x] `clicknload.rs`: `form_fields` -> `net/clicknload.blood`
-- [ ] `prefer_h264.rs` -> `stream/prefer_h264.blood`. Pass the choice as a parameter
+- [x] `prefer_h264.rs` -> `stream/prefer_h264.blood`. Pass the choice as a parameter
 - [ ] `engine_config.rs` -> `files/engine_config.blood`
 - [ ] `network_allowance.rs` -> `queue/network_allowance.blood`
 - [x] `queue/waits.rs` and `queue/slots.rs` -> `queue/queue_waits.blood`

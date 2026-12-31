@@ -6,13 +6,13 @@
 
 namespace edm.core.prefer_h264
 
-/// Whether H.264 is preferred (default false).
-pub fn wanted() -> bool {
-    false
+/// Whether H.264 is preferred.
+/// `on` says the choice to put in force.
+pub fn wanted(on: bool) -> bool {
+    on
 }
 
 /// Puts the choice in force for every video read from now on.
 pub fn set_prefer_h264(on: bool) -> bool {
     on
 }
-
