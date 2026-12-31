@@ -974,7 +974,7 @@ Read `crates/edm-net/src/`. The table in step 42.6 below says what Blood already
 **G3. Names of sites.** Needs G2.
 
 - [ ] `dns.rs`, `dns/ask.rs`, `dns/held.rs`
-- [ ] `crates/edm-core/src/lookalike.rs`: Punycode, and `lookalike_host`. **A safety check: no release without it**
+- [x] `crates/edm-core/src/lookalike.rs`: Punycode, and `lookalike_host` — done in blood/edm-core/net/lookalike.blood. **A safety check: no release without it**
 
 **G4. Proxies and sign-ins.** Waits for **Q8**. Needs G2.
 
