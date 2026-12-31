@@ -38,6 +38,10 @@ pub struct Kept {
     places_cache: str = ""
     /// The turn number for places, goes up when places changes.
     places_turn: u64 = 0u64
+    /// A cached line for each row; updated only when the row is due.
+    lines: Map<u64, str> = Map.new<u64, str>()
+    /// Row ids that need their line recomputed on next `rows_said` call.
+    due_ids: Vec<u64> = Vec.new<u64>()
     /// What the rows say that wait to be tried again.
     retries: Map<u64, str> = Map.new<u64, str>()
     /// The inspect lines for each row, kept by `tell`.
@@ -75,7 +79,7 @@ priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> boo
     if !(kept.with { mut k => k.sound }) { return false }
     let done: Option<()> = try write_settings(home, wanted)
     if done is .None { return false }
-    kept.with { mut k => k.settings = wanted.clone(); k.said_at = .None; k.look = true }
+    kept.with { mut k => k.settings = wanted.clone(); k.said_at = .None; k.due_ids.clear(); for row in k.rows { k.due_ids.push(row_id(row) ?? 0u64) }; k.look = true }
     true
 }
 
@@ -95,7 +99,7 @@ priv fn keep_rows(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json.Va
     if !(kept.with { mut k => k.listed }) { return false }
     let done: Option<()> = try save_list(home, wanted)
     if done is .None { return false }
-    kept.with { mut k => k.rows = wanted.clone(); k.said_at = .None; k.look = true }
+    kept.with { mut k => k.rows = wanted.clone(); k.said_at = .None; k.due_ids.clear(); for row in k.rows { k.due_ids.push(row_id(row) ?? 0u64) }; k.look = true }
     true
 }
 
@@ -207,7 +211,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
     fn finish() { ends.notify_all() }
     fn open() -> i32 {
         match try read_settings(home) {
-            .Ok(text) => kept.with { mut k => k.settings = text.clone(); k.sound = true }
+            .Ok(text) => kept.with { mut k => k.settings = text.clone(); k.said_at = .None; k.due_ids.clear(); for row in k.rows { k.due_ids.push(row_id(row) ?? 0u64) }; k.sound = true }
             .Err(_) => {}
         }
         let list = read_list(home)
@@ -224,7 +228,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         if used is .Some(text) { kept.with { mut k => k.used.restore(text); k.used_kept = text.clone() } }
         let next = 1u64
         for row in list.rows { next = std.num.max(next, (row_id(row) ?? 0u64) + 1u64) }
-        kept.with { mut k => k.rows = list.rows.clone(); k.missing = gone.clone(); k.listed = list.problem.is_empty(); k.next = next }
+        kept.with { mut k => k.rows = list.rows.clone(); k.missing = gone.clone(); k.listed = list.problem.is_empty(); k.next = next; k.due_ids.clear(); for row in k.rows { k.due_ids.push(row_id(row) ?? 0u64) } }
         0
     }
     fn close() {
@@ -236,7 +240,36 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let now = std.time.wall_ns().to_u64() / 1000000000u64
         let said = kept.with { mut k =>
             // Made again each minute too: a row says how long its file has left.
-            if k.said_at != Option.Some(now / 60u64) { k.said = rows_said(waiting(k), k.settings, now, k.missing); k.said_at = .Some(now / 60u64); k.turn += 1u64 }
+            let minute_changed = k.said_at != Option.Some(now / 60u64)
+            if minute_changed || !k.due_ids.is_empty() {
+                if minute_changed {
+                    // All rows are due when the minute changes.
+                    k.due_ids.clear()
+                    for row in k.rows { k.due_ids.push(row_id(row) ?? 0u64) }
+                    k.said_at = .Some(now / 60u64)
+                }
+                let waiting_rows = waiting(k)
+                let order = Vec.new<u64>()
+                let sort = sorted_by(k.settings.clone())
+                for i in 0..waiting_rows.len() { order.push(if sort is .None { waiting_rows.len() - 1u64 - i } else { i }) }
+                if sort is .Some(column) {
+                    let up = flag_of(k.settings.clone(), "sort_ascending", true)
+                    order.sort_by({ (a: u64, b: u64) -> std.Ordering => if up { compared(column, waiting_rows[a], waiting_rows[b]) } else { compared(column, waiting_rows[b], waiting_rows[a]) } })
+                }
+                let own = own_categories(k.settings.clone())
+                let out = ""
+                for i in order {
+                    let id = row_id(waiting_rows[i]) ?? 0u64
+                    if k.due_ids.contains(id) || !k.lines.contains(id) {
+                        k.lines.insert(id, row_line(waiting_rows[i], own.clone(), now, k.missing.contains(id)))
+                    }
+                    if !out.is_empty() { out.push("\n") }
+                    out.push(k.lines.get(id) ?? "")
+                }
+                k.said = out.clone()
+                k.due_ids.clear()
+                k.turn += 1u64
+            }
             k.said.clone()
         }
         put(mut out, said)
@@ -245,7 +278,36 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let now = std.time.wall_ns().to_u64() / 1000000000u64
         kept.with { mut k =>
             // Made again each minute too: a row says how long its file has left.
-            if k.said_at != Option.Some(now / 60u64) { k.said = rows_said(waiting(k), k.settings, now, k.missing); k.said_at = .Some(now / 60u64); k.turn += 1u64 }
+            let minute_changed = k.said_at != Option.Some(now / 60u64)
+            if minute_changed || !k.due_ids.is_empty() {
+                if minute_changed {
+                    k.due_ids.clear()
+                    for row in k.rows { k.due_ids.push(row_id(row) ?? 0u64) }
+                    k.said_at = .Some(now / 60u64)
+                }
+                // Recompute only due rows (same logic as rows door).
+                let waiting_rows = waiting(k)
+                let order = Vec.new<u64>()
+                let sort = sorted_by(k.settings.clone())
+                for i in 0..waiting_rows.len() { order.push(if sort is .None { waiting_rows.len() - 1u64 - i } else { i }) }
+                if sort is .Some(column) {
+                    let up = flag_of(k.settings.clone(), "sort_ascending", true)
+                    order.sort_by({ (a: u64, b: u64) -> std.Ordering => if up { compared(column, waiting_rows[a], waiting_rows[b]) } else { compared(column, waiting_rows[b], waiting_rows[a]) } })
+                }
+                let own = own_categories(k.settings.clone())
+                let out = ""
+                for i in order {
+                    let id = row_id(waiting_rows[i]) ?? 0u64
+                    if k.due_ids.contains(id) || !k.lines.contains(id) {
+                        k.lines.insert(id, row_line(waiting_rows[i], own.clone(), now, k.missing.contains(id)))
+                    }
+                    if !out.is_empty() { out.push("\n") }
+                    out.push(k.lines.get(id) ?? "")
+                }
+                k.said = out.clone()
+                k.due_ids.clear()
+                k.turn += 1u64
+            }
             k.turn
         }
     }
@@ -360,7 +422,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let key = std.text.from_utf8_lossy(name)
         let text = kept.with { mut k => k.settings.clone() }
         let new_text = edm.engine.with_member(text, key, std.json.Value.from_u64(value)) ?? return 1
-        kept.with { mut k => k.settings = new_text }
+        kept.with { mut k => k.settings = new_text; k.said_at = .None; k.due_ids.clear(); for row in k.rows { k.due_ids.push(row_id(row) ?? 0u64) } }
         0
     }
     fn hours_read(mut out: [u8]) -> i64 { put(mut out, hours_lines(kept.with { mut k => k.settings.clone() }, today())) }

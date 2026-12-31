@@ -511,8 +511,6 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
         if needed < 0 { break }
         defer keep(buf)
         last_turn = turn
-        if needed < 0 { break }
-        defer keep(buf)
         let words = Vec.new<u8>()
         words.resize_u8(4096u64, 0u8)
         let said = edm.engine.Lib.status(mut words)

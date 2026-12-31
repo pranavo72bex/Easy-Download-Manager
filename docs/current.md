@@ -879,3 +879,4 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-31, docs only: `docs/gaps.md` records two answers: `https://` through `tls.awslc`, and Rust is deleted crate by crate once Blood has replaced it (card O1). Nothing qualifies yet.
 - 2026-12-31, Blood D1: created speed_tests.blood measuring rows_said (75 ms, 560k allocs), parse_rows+take_rows (4.7 ms, 40k allocs), buffer 4MB (0.4 ms, 1 alloc) for 10,000 rows; numbers added to D1 table. All checks pass.
 - 2026-12-31, Blood D2: added turn field to Kept, rows_turn() and places_turn() doors; UI loop only calls Lib.rows/take_rows and Lib.places/hear_places when turn changes; status still read every turn. All checks pass.
+- 2026-12-31, Blood D4: added line caching to Kept (lines map, due_ids Vec); rows door only recomputes due rows; engine_lanes marks rows due on download step; all checks pass.

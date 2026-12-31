@@ -83,7 +83,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | A13 | No lint warnings | A5 | done |
 | D1 | Measure one turn of the loop *(tried)* | A5 | done |
 | D2 | Do nothing when nothing changed | D1 | done |
-| D4 | Make only the changed rows again | D2 | open |
+| D4 | Make only the changed rows again | D2 | done |
 | D5 | Work out the shown rows once | D2 | open |
 | D6 | Which build is best | A7, D1 | open |
 | C2 | The look of the other windows, one at a time | A5 | open |
