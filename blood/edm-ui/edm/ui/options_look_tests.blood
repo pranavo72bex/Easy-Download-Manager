@@ -171,3 +171,85 @@ test "options general stands as in GPUI's layout, 880 by 600" {
         assert r.x + r.w <= starting.x + starting.w + 0.01 && r.y + r.h <= starting.y + starting.h + 0.01
     }
 }
+
+/// Options' Folders page in its own window, 880 by 600, as `options-folders.txt` and
+/// `crates/edm-gpui/src/options/pages/folders.rs` lay it out. A set edge or size is held to
+/// 1 point; the page scrolls, so only the rows the golden text shows are checked in the window.
+test "options folders stands as in GPUI's layout, 880 by 600" {
+    let s = edm.ui.State {}
+    s.apart = true
+    s.sheet = .Some(edm.ui.Sheet.Options)
+    s.options_page = 2u64
+    s.hear_settings("folder\t0\t/tmp/edm-golden/Downloads\nfolder\t1\t\nfolder\t2\tVideos\nfolder\t3\tAudio\nfolder\t4\tDocuments\nfolder\t5\tApps\nfolder\t6\tArchives\nfolder\t7\tPictures\nfolder\t8\tOther\ncategorize\t0\n")
+    s.hear_words("en\t0\t01\nen\tEnglish\n")
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 880.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_options) }
+    // The first card: the two folders, their hint and the sorting switch.
+    let .Some(card) = scene.rect_of(at("window options-body page folders")) else { assert false; return }
+    assert near(card.x, 228.0) && near(card.y, 61.5) && near(card.w, 632.0)
+    assert near(card.y + card.h, 280.5)
+    let .Some(name0) = scene.rect_of(at("window options-body page folders place-0 top name-line")) else { assert false; return }
+    assert near(name0.x, 245.0) && near(name0.y, 70.5) && near(name0.h, 21.0)
+    let .Some(line0) = scene.rect_of(at("window options-body page folders place-0 top line")) else { assert false; return }
+    assert near(line0.y, 97.5) && near(line0.w, 598.0) && near(line0.h, 24.0)
+    let .Some(box0) = scene.rect_of(at("window options-body page folders place-0 top line box")) else { assert false; return }
+    assert near(box0.x, 245.0) && near(box0.w, 507.0) && near(box0.x + box0.w, 752.0)
+    let .Some(browse0) = scene.rect_of(at("window options-body page folders place-0 top line browse")) else { assert false; return }
+    assert near(browse0.x, 760.0) && near(browse0.w, 83.0) && near(browse0.x + browse0.w, 843.0)
+    let .Some(name1) = scene.rect_of(at("window options-body page folders place-1 top name-line")) else { assert false; return }
+    assert near(name1.y, 138.5)
+    let .Some(line1) = scene.rect_of(at("window options-body page folders place-1 top line")) else { assert false; return }
+    assert near(line1.y, 165.5) && near(line1.w, 598.0) && near(line1.h, 24.0)
+    let .Some(box1) = scene.rect_of(at("window options-body page folders place-1 top line box")) else { assert false; return }
+    assert near(box1.w, 507.0) && near(box1.x + box1.w, 752.0)
+    let .Some(browse1) = scene.rect_of(at("window options-body page folders place-1 top line browse")) else { assert false; return }
+    assert near(browse1.x, 760.0) && near(browse1.w, 83.0) && near(browse1.x + browse1.w, 843.0)
+    let .Some(begun) = scene.rect_of(at("window options-body page folders begun")) else { assert false; return }
+    assert near(begun.y, 189.5)
+    let .Some(cat) = scene.rect_of(at("window options-body page folders categorize row")) else { assert false; return }
+    assert near(cat.y, 226.5) && near(cat.h, 24.0) && near(cat.x + cat.w, 843.0)
+    let .Some(sw) = scene.rect_of(at("window options-body page folders categorize row switch")) else { assert false; return }
+    assert near(sw.x, 811.0) && near(sw.w, 32.0) && near(sw.h, 18.0) && near(sw.x + sw.w, 843.0)
+    let .Some(off) = scene.rect_of(at("window options-body page folders off")) else { assert false; return }
+    assert near(off.y, 250.5) && near(off.y + off.h, 279.5)
+    // The second card: "Folders by category" and its rows, the last a folder at the right.
+    let .Some(kinds) = scene.rect_of(at("window options-body page kinds")) else { assert false; return }
+    assert near(kinds.x, 228.0) && near(kinds.y, 304.5) && near(kinds.w, 632.0)
+    let .Some(head) = scene.rect_of(at("window options-body page kinds kinds-head-row")) else { assert false; return }
+    assert near(head.x, 245.0) && near(head.y, 317.5) && near(head.h, 25.0) && near(head.x + head.w, 843.0)
+    let .Some(place2) = scene.rect_of(at("window options-body page kinds place-2")) else { assert false; return }
+    assert near(place2.y, 342.5) && near(place2.h, 40.0)
+    let .Some(field2) = scene.rect_of(at("window options-body page kinds place-2 box")) else { assert false; return }
+    assert near(field2.x, 623.0) && near(field2.y, 350.5) && near(field2.w, 220.0) && near(field2.h, 24.0)
+    let .Some(place3) = scene.rect_of(at("window options-body page kinds place-3")) else { assert false; return }
+    assert near(place3.y, 383.5)
+    let .Some(field3) = scene.rect_of(at("window options-body page kinds place-3 box")) else { assert false; return }
+    assert near(field3.y, 391.5) && near(field3.x, 623.0) && near(field3.x + field3.w, 843.0)
+    let .Some(field6) = scene.rect_of(at("window options-body page kinds place-6 box")) else { assert false; return }
+    assert near(field6.y, 514.5) && near(field6.w, 220.0)
+    // The footer, and nothing of what is shown outside the window or its cards.
+    let .Some(foot_line) = scene.rect_of(at("window options-foot-line")) else { assert false; return }
+    assert near(foot_line.y, 531.0) && near(foot_line.w, 880.0)
+    let .Some(foot) = scene.rect_of(at("window options-foot")) else { assert false; return }
+    assert near(foot.y, 532.0) && near(foot.y + foot.h, 600.0)
+    let .Some(done) = scene.rect_of(at("window options-foot done")) else { assert false; return }
+    assert near(done.x + done.w, 860.0) && near(done.y, 556.0) && near(done.h, 24.0)
+    for path in [
+        "window options-body page folders", "window options-body page folders place-0 top line box",
+        "window options-body page folders place-0 top line browse",
+        "window options-body page folders place-1 top line box",
+        "window options-body page folders place-1 top line browse",
+        "window options-body page folders categorize row",
+        "window options-body page kinds kinds-head-row",
+        "window options-body page kinds place-2 box", "window options-body page kinds place-3 box",
+        "window options-body page kinds place-4 box", "window options-body page kinds place-5 box",
+        "window options-body page kinds place-6 box",
+        "window options-foot", "window options-foot help", "window options-foot restore", "window options-foot done"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 880.01 && r.y + r.h <= 600.01
+    }
+}

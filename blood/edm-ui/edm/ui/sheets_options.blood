@@ -101,35 +101,74 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             }
             }
         if s.options_page == 2u64 {
-            v.col("folders", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
-                v.text("folders-head", "Folders", head)
-                for ix in 0..2u64 {
-                    if ix < s.places.folders.len() { place_box(mut v, "place-$ix", ["Download folder", "Folder for unfinished downloads"][ix], s.places.folders[ix], true, p, edm.engine.FOLDER_BOXES + ix, slim) }
+            let gcard = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 7.0 })
+            let words = ink(mut v, p.text)
+            let browse = v.style(ui.Style { bg: .Some(p.body), hover_bg: .Some(p.hover), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+            // As GPUI's cards: the two folders at the top without a heading, then one card
+            // from "Folders by category" to the person's own categories.
+            v.col("folders", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 9.0, bottom: 1.0 } }) { mut v =>
+                if s.places.folders.len() > 0 {
+                    v.col("place-0", ui.Box { pad: ui.Insets { bottom: 8.0 } }) { mut v =>
+                        v.col("top", ui.Box { gap: 6.0 }) { mut v =>
+                            v.row("name-line", ui.Box { h: .Fixed(21.0) }) { mut v => v.text("words", "Download folder", words) }
+                            v.row("line", ui.Box { h: .Fixed(24.0), gap: 8.0 }) { mut v =>
+                                typed(mut v, "box", "Download folder", s.places.folders[0], .Fill, true, p, edm.engine.FOLDER_BOXES, Msg.SavePlaces { done: false })
+                                v.row("browse", ui.Box { w: .Fixed(83.0), h: .Fixed(24.0), style: browse, align: .Center, justify: .Center }) { mut v => v.text("words", "Browse…", words) }
+                            }
+                        }
+                    }
                 }
-                v.text("begun", "A download already begun keeps the folder it began in.", small)
-                setting(mut v, "categorize", "Sort finished files into folders by category", p, 42.0) { mut v => switch(mut v, "switch", "Sort finished files into folders by category", s.folders_categorize, p, .FoldersCategorize) }
-                if !s.folders_categorize { v.col("off", ui.Box { pad: ui.Insets { bottom: 10.0 } }) { mut v => v.text("words", "Turn on sorting to set the kinds’ folders and your own categories.", small) } }
+                if s.places.folders.len() > 1 {
+                    across(mut v, "download-line", p)
+                    v.col("place-1", ui.Box { pad: ui.Insets { top: 8.0 } }) { mut v =>
+                        v.col("top", ui.Box { gap: 6.0 }) { mut v =>
+                            v.row("name-line", ui.Box { h: .Fixed(21.0) }) { mut v => v.text("words", "Folder for unfinished downloads", words) }
+                            v.row("line", ui.Box { h: .Fixed(24.0), gap: 8.0 }) { mut v =>
+                                typed(mut v, "box", "Folder for unfinished downloads", s.places.folders[1], .Fill, true, p, edm.engine.FOLDER_BOXES + 1u64, Msg.SavePlaces { done: false })
+                                v.row("browse", ui.Box { w: .Fixed(83.0), h: .Fixed(24.0), style: browse, align: .Center, justify: .Center }) { mut v => v.text("words", "Browse…", words) }
+                            }
+                        }
+                    }
+                }
+                v.row("begun", ui.Box { h: .Fixed(28.0) }) { mut v => v.text("words", "A download already begun keeps the folder it began in.", small) }
+                across(mut v, "categorize-line", p)
+                v.col("categorize", ui.Box { pad: ui.Insets { top: 8.0, bottom: if s.folders_categorize { 8.0 } else { 0.0 } } }) { mut v =>
+                    v.row("row", ui.Box { h: .Fixed(24.0), gap: 8.0, align: .Center }) { mut v =>
+                        v.row("name", ui.Box { w: .Fill }) { mut v => v.text("words", "Sort finished files into folders by category", words) }
+                        switch(mut v, "switch", "Sort finished files into folders by category", s.folders_categorize, p, .FoldersCategorize)
+                    }
+                }
+                if !s.folders_categorize {
+                    v.row("off", ui.Box { h: .Fixed(29.0) }) { mut v => v.text("words", "Turn on sorting to set the kinds’ folders and your own categories.", small) }
+                }
             }
             let sorts = s.folders_categorize
-            v.col("kinds", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 8.0 } }) { mut v =>
-                v.text("kinds-head", "Folders by category", head)
-                for ix in 2..s.places.folders.len() {
-                    if ix < 9 { place_box(mut v, "place-$ix", ["Videos", "Audio", "Documents", "Apps", "Archives", "Pictures", "Other"][ix - 2], s.places.folders[ix], sorts, p, edm.engine.FOLDER_BOXES + ix, slim) }
+            v.col("kinds", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 13.0, bottom: 1.0 } }) { mut v =>
+                v.row("kinds-head-row", ui.Box { h: .Fixed(25.0) }) { mut v => v.text("kinds-head", "Folders by category", head) }
+                let names = ["Videos", "Audio", "Documents", "Apps", "Archives", "Pictures", "Other"]
+                for ix in 2..9u64 {
+                    if ix < s.places.folders.len() {
+                        if ix > 2u64 { across(mut v, "kind-line-$ix", p) }
+                        v.row("place-$ix", ui.Box { h: .Fixed(40.0), gap: 12.0, align: .Center, pad: ui.Insets { top: 8.0, bottom: 8.0 } }) { mut v =>
+                            v.row("name", ui.Box { w: .Fill, h: .Fixed(24.0), align: .Center }) { mut v => v.text("words", names[ix - 2u64], words) }
+                            typed(mut v, "box", names[ix - 2u64], s.places.folders[ix], .Fixed(220.0), sorts, p, edm.engine.FOLDER_BOXES + ix, Msg.SavePlaces { done: false })
+                        }
+                    }
                 }
-            }
-            v.col("own", ui.Box { style: card, gap: 8.0, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 14.0 } }) { mut v =>
-                v.text("own-head", "Your own categories", head)
-                v.text("own-note", "Your own categories come first. A file of these types, from these sites (any site when empty), goes into a folder named after the category.", small)
+                v.row("own-note-row", ui.Box { pad: ui.Insets { top: 4.0, bottom: 8.0 } }) { mut v => v.text("own-note", "Your own categories come first. A file of these types, from these sites (any site when empty), goes into a folder named after the category.", small) }
                 for ix in 0..s.places.own.len() {
                     let one = s.places.own[ix]
-                    let at = edm.engine.OWN_BOXES + ix * 3
-                    if ix > 0 { across(mut v, "own-line-$ix", p) }
+                    let at = edm.engine.OWN_BOXES + ix * 3u64
+                    across(mut v, "own-line-$ix", p)
                     place_box(mut v, "own-$ix-name", "Category", one.name, sorts, p, at, slim)
                     place_box(mut v, "own-$ix-types", "Types", one.types, sorts, p, at + 1, slim)
                     place_box(mut v, "own-$ix-sites", "Sites", one.sites, sorts, p, at + 2, slim)
                     if sorts { pill(mut v, "own-$ix-delete", "Delete category", 129.0, 24.0, p, false, Msg.DeleteCategory { ix }) }
                 }
-                if sorts { pill(mut v, "own-add", "Add a category", 129.0, 24.0, p, false, Msg.AddCategory) }
+                if sorts {
+                    across(mut v, "own-add-line", p)
+                    v.row("own-add-row", ui.Box { pad: ui.Insets { top: 8.0, bottom: 8.0 } }) { mut v => pill(mut v, "own-add", "Add a category", 129.0, 24.0, p, false, Msg.AddCategory) }
+                }
             }
         }
         if s.options_page == 3u64 {

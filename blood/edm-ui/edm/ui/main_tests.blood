@@ -1163,9 +1163,13 @@ test "the Folders page is drawn within its card, and Done saves before it closes
         let sh = ui.Window.headless(.Dark)
         let scene = ui.Scene.open<edm.ui.Msg>(1024, w, h)
         let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
-        for (card, one) in [("folders", "place-0"), ("kinds", "place-8"), ("own", "own-0-sites")] {
+        for (card, one) in [("folders", "place-0 top line"), ("kinds", "place-8"), ("kinds", "own-0-sites")] {
             let .Some(around) = scene.rect_of(in_props(["options-body", "page", card.clone()].to_vec())) else { assert "no $card at $w" == ""; return }
-            let .Some(at) = scene.rect_of(in_props(["options-body", "page", card.clone(), one.clone(), "box"].to_vec())) else { assert "no $one at $w" == ""; return }
+            let keys = ["options-body", "page", card.clone()].to_vec()
+            let name = ""
+            for part in one.split(" ") { keys.push(part.clone()); name = part.clone() }
+            keys.push("box")
+            let .Some(at) = scene.rect_of(in_props(keys)) else { assert "no $name at $w" == ""; return }
             assert at.w >= 40.0 && at.x + at.w <= around.x + around.w && at.y + at.h <= around.y + around.h
         }
     }

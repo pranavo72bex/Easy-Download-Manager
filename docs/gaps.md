@@ -580,6 +580,15 @@ draw it), the page list rows, part line and Collapse sidebar; the page title and
 Appearance & Language and Starting and updating cards with their row spacing and control sizes; and the
 footer's buttons (2 points low) and Restore defaults width. The stop labels under Text size were 8 points right.
 
+**Options › Folders** (done 2026-12-31): missing — none; different — none; only ours — none (the extra "Folders" card
+title and the "Your own categories" card title were removed, as GPUI has neither).
+Moved to C3: the two `Browse…` buttons (they need the system folder panel, already in the C3 table; they are drawn
+and do nothing for now).
+Matched GPUI's Folders page 880 by 600 (`options-folders.txt`, `options/pages/folders.rs` and its card): the
+first card has the two folder fields with their `Browse…` buttons and the sorting switch (no heading), the kind
+folders are 220 wide at the right of their rows, and the person's own categories share the second card after
+`Folders by category`. Old places: field rows were 36 high and the kind fields filled the row.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not
@@ -605,7 +614,7 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | Using EDM with a screen reader: first write down what GPUI does | `window/`, `widgets/` | none | open |
 | Settings that are saved but do nothing ("kept only"), one at a time | the box names them | 24, 25, 26 | open |
 | Other languages | | 2.7, 30.5 | waits for the maintainer |
-| Buttons that open the system's file panel (Browse…, Choose…, "Open with…") | | 20 | waits for the maintainer |
+| Buttons that open the system's file panel (Browse…, Choose…, "Open with…"); Options › Folders' two `Browse…` are drawn now and do nothing | | 20 | waits for the maintainer |
 | A way to open Scheduler and About | `window/menus.rs` | 28.3 | waits for the maintainer |
 | `https://`, sign-ins and proxies | | cards G2 and G4 | not here |
 
