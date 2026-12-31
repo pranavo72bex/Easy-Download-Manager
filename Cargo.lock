@@ -1891,7 +1891,7 @@ dependencies = [
 
 [[package]]
 name = "edm-assets"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "flate2",
 ]
@@ -1915,7 +1915,7 @@ dependencies = [
 
 [[package]]
 name = "edm-connector"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "serde",
  "serde_json",
@@ -1923,7 +1923,7 @@ dependencies = [
 
 [[package]]
 name = "edm-connector-torrent"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "axum",
  "edm-connector",
@@ -1938,7 +1938,7 @@ dependencies = [
 
 [[package]]
 name = "edm-connector-video"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -1956,7 +1956,7 @@ dependencies = [
 
 [[package]]
 name = "edm-core"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "aes",
  "axum",
@@ -2004,7 +2004,7 @@ dependencies = [
 
 [[package]]
 name = "edm-desktop-base"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "async-channel",
  "auto-launch",
@@ -2035,7 +2035,7 @@ dependencies = [
 
 [[package]]
 name = "edm-gpui"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "arboard",
  "async-channel",
@@ -2072,11 +2072,11 @@ dependencies = [
 
 [[package]]
 name = "edm-js"
-version = "0.10.9"
+version = "0.10.10"
 
 [[package]]
 name = "edm-media"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "aes",
  "cbc",
@@ -2087,7 +2087,7 @@ dependencies = [
 
 [[package]]
 name = "edm-net"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2118,7 +2118,7 @@ dependencies = [
 
 [[package]]
 name = "edm-protocol"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "edm-test-support",
  "proptest",
@@ -2129,7 +2129,7 @@ dependencies = [
 
 [[package]]
 name = "edm-safari"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "libc",
  "objc2 0.6.5",
@@ -2137,7 +2137,7 @@ dependencies = [
 
 [[package]]
 name = "edm-shell"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2163,14 +2163,14 @@ dependencies = [
 
 [[package]]
 name = "edm-test-support"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "edm-torrent"
-version = "0.10.9"
+version = "0.10.10"
 dependencies = [
  "bytes",
  "librqbit",

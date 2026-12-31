@@ -3,7 +3,9 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
-## Unreleased
+## App 0.10.10
+
+### New in the app
 
 - **A small progress window**, off at first: turn on Options › General › "Show progress when a download starts" and a small window you can resize shows the running download's progress, speed and time left, so the main window need not stay open.
 - An Options setting changed and then changed back before Options closes is now changed back; the first change used to stay.
