@@ -27,7 +27,7 @@ priv fn headers(move pairs: Vec<(str, str)>) -> Vec<(str, str)> {
 }
 
 priv fn want(algorithm: edm.core.checksum.Algorithm, expected: str) -> Option<edm.core.checksum.Checksum> {
-    Option.Some(edm.core.checksum.Checksum { algorithm: algorithm, expected: expected.clone() })
+    Option.Some(edm.core.checksum.Checksum { algorithm: algorithm.clone(), expected: expected.clone() })
 }
 
 /// A bare digest is recognised by its length; what a release page gives.
