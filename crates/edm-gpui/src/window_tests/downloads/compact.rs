@@ -77,3 +77,47 @@ fn the_progress_window_stops_resumes_goes_on_to_the_next_and_stays_closed() {
         });
     }
 }
+
+/// One that failed is forgotten, so Retry opens the window again.
+#[test]
+fn the_progress_window_forgets_a_failed_download() {
+    let world = world();
+    let mut h = world.harness_with(world.settings_with(|s| s.general.compact_progress = true));
+    h.add_url(&world.url("missing.bin"), "Start now");
+    h.until("the failure", |h| {
+        matches!(state(h, "missing.bin"), State::Failed(_))
+    });
+    let id = h.row("missing.bin").id;
+    // As if seen running: a 404 can come before the window looks.
+    h.update(|view, cx| {
+        view.windows.compact_told.insert(id);
+        view.follow_compact(cx);
+        assert!(!view.windows.compact_told.contains(&id));
+    });
+}
+
+/// With one at a time, none runs between two: the window waits on the one in line.
+#[test]
+fn the_progress_window_stays_between_two_downloads() {
+    let world = world();
+    let mut h = world.harness_with(world.settings_with(|s| {
+        s.general.compact_progress = true;
+        s.downloads.concurrency = 1;
+    }));
+    h.add_url(&world.url("ranges-stall.bin"), "Start now");
+    h.until("the window", open);
+    h.add_url(&world.url("stalled.bin"), "Start now");
+    h.until("it in line", |h| {
+        h.rows().len() == 2 && state(h, "stalled.bin") == State::Queued
+    });
+    let next = h.row("stalled.bin").id;
+    // The moment after the first is over and before the next begins.
+    h.update(|view, cx| {
+        let first = view.windows.compact_id.take();
+        view.known.busy.clear();
+        view.rows.retain(|r| Some(r.id) != first);
+        view.follow_compact(cx);
+        assert_eq!(view.windows.compact_id, Some(next));
+        assert!(view.windows.compact_window.is_some());
+    });
+}

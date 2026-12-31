@@ -38,7 +38,15 @@ impl Options {
             return;
         }
         match view.update(cx, |view, cx| view.apply_settings(wanted, cx)) {
-            Ok(()) => self.says = None,
+            Ok(()) => {
+                self.says = None;
+                // What the next change is told from: one turned back is a change too. Not where
+                // some were refused (a script driving the window): OK asks for those again.
+                let kept = view.read(cx).backend.settings();
+                if serde_json::to_string(&kept).ok() == self.applied {
+                    self.opened = options::as_typed(&self.draft, &self.typed);
+                }
+            }
             Err(e) => self.says = Some(e.into()),
         }
     }

@@ -13,14 +13,18 @@ use super::Downloads;
 impl Downloads {
     /// The download the small progress window shows, while it is still to be fetched.
     pub(crate) fn compact_row(&self) -> Option<&Entry> {
-        let id = self.windows.compact_id?;
+        self.to_fetch(self.windows.compact_id?)
+    }
+
+    /// Download `id`, while it is still to be fetched.
+    fn to_fetch(&self, id: Id) -> Option<&Entry> {
         // One between two tries is queued, and not among the busy rows.
         self.known
             .busy
             .get(&id)
             .or_else(|| self.rows.iter().find(|r| r.id == id))
             .map(|r| &**r)
-            .filter(|r| matches!(r.state, State::Running | State::Queued | State::Paused))
+            .filter(|r| !r.state.settled())
     }
 
     /// Where Options asks for it, the small progress window opened for a download that has just
@@ -35,23 +39,22 @@ impl Downloads {
         }
         let running: Vec<Id> = self.running_rows().iter().map(|r| r.id).collect();
         // Forgotten once it is over, so the same one started again opens it again.
-        let (busy, rows) = (&self.known.busy, &self.rows);
-        self.windows.compact_told.retain(|id| {
-            busy.contains_key(id)
-                || rows
-                    .iter()
-                    .any(|r| r.id == *id && r.state != State::Completed)
-        });
-        let told = &mut self.windows.compact_told;
+        let mut told = std::mem::take(&mut self.windows.compact_told);
+        told.retain(|id| self.to_fetch(*id).is_some());
         let began = running.iter().copied().rfind(|id| !told.contains(id));
         told.extend(&running);
+        self.windows.compact_told = told;
         if self.windows.compact_window.is_none() {
             if let Some(id) = began {
                 self.show_compact(id, cx);
             }
         } else if self.compact_row().is_none() {
-            self.windows.compact_id = running.first().copied();
-            if running.is_empty() {
+            // Between two downloads none runs for a moment: the one in line is next.
+            self.windows.compact_id = running.first().copied().or_else(|| {
+                let next = self.rows.iter().find(|r| r.state == State::Queued);
+                next.map(|r| r.id)
+            });
+            if self.windows.compact_id.is_none() {
                 self.close_compact(cx);
             }
         }

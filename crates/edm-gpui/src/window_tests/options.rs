@@ -101,6 +101,22 @@ fn options_are_put_into_force_on_ok_and_written_down() {
     assert_eq!(saved_settings()["categorize"], true);
 }
 
+/// A switch turned and turned back with Options still open is back in force.
+#[test]
+fn a_switch_turned_back_before_options_closes_is_turned_back_in_force() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    open_options(&mut h);
+    let before = kept(&mut h).general.compact_progress;
+    for wanted in [!before, before, !before] {
+        h.click("Show progress when a download starts");
+        h.until("the change in force", |h| {
+            kept(h).general.compact_progress == wanted
+        });
+    }
+}
+
 /// On a phone each change is in force as it is made, as a phone's own settings are, and Done
 /// stands where OK was, with no Cancel: leaving keeps each change. Here as
 /// a phone's Options is made.

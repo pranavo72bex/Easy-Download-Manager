@@ -24,15 +24,14 @@ use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
-/// The speeds kept, one a second.
-const SECONDS: usize = 60;
+/// How long a speed is kept, one taken a second.
+const KEPT: Duration = Duration::from_secs(60);
 
 pub struct Compact {
     view: WeakEntity<Downloads>,
-    /// The speeds of download `of`, the oldest first, and when the last was taken.
-    speeds: VecDeque<f64>,
+    /// The speeds of download `of`, the oldest first, each with when it was taken.
+    speeds: VecDeque<(Instant, f64)>,
     of: Option<Id>,
-    sampled: Option<Instant>,
     screen: Screen,
     focus: gpui::FocusHandle,
 }
@@ -45,23 +44,23 @@ impl Compact {
         if self.of != Some(row.id) {
             self.of = Some(row.id);
             self.speeds.clear();
-            self.sampled = None;
         }
+        let now = Instant::now();
         if self
-            .sampled
-            .is_some_and(|at| at.elapsed() < Duration::from_secs(1))
+            .speeds
+            .back()
+            .is_some_and(|(at, _)| now.duration_since(*at) < Duration::from_secs(1))
         {
             return;
         }
-        self.sampled = Some(Instant::now());
-        if self.speeds.len() == SECONDS {
-            self.speeds.pop_front();
-        }
-        self.speeds.push_back(if row.state == State::Running {
+        // By age, not by count: none is taken while every download is stopped.
+        self.speeds.retain(|(at, _)| now.duration_since(*at) < KEPT);
+        let speed = if row.state == State::Running {
             row.progress.speed
         } else {
             0.0
-        });
+        };
+        self.speeds.push_back((now, speed));
     }
 
     /// Stop, or Resume: asked first where the schedule holds it.
@@ -87,22 +86,21 @@ impl Compact {
 }
 
 /// The speeds as a filled line, the newest at the end, the tallest as high as the space.
-fn graph(speeds: Vec<f64>, colour: gpui::Hsla) -> impl IntoElement {
+fn graph(speeds: Vec<(Instant, f64)>, colour: gpui::Hsla) -> impl IntoElement {
     canvas(
         |_, _, _| {},
         move |bounds, _, window, _| {
-            let most = speeds.iter().copied().fold(0.0, f64::max);
-            if speeds.len() < 2 || most <= 0.0 {
+            let most = speeds.iter().map(|(_, s)| *s).fold(0.0, f64::max);
+            let Some((newest, _)) = speeds.last().filter(|_| speeds.len() > 1 && most > 0.0) else {
                 return;
-            }
-            let step = bounds.size.width / (SECONDS - 1) as f32;
+            };
             let bottom = bounds.bottom();
             let points: Vec<_> = speeds
                 .iter()
-                .enumerate()
-                .map(|(i, s)| {
+                .map(|(at, s)| {
+                    let age = newest.duration_since(*at).as_secs_f32() / KEPT.as_secs_f32();
                     point(
-                        bounds.right() - step * (speeds.len() - 1 - i) as f32,
+                        bounds.right() - bounds.size.width * age,
                         bottom - bounds.size.height * (0.95 * s / most) as f32,
                     )
                 })
@@ -320,7 +318,6 @@ pub fn open(
                     view,
                     speeds: VecDeque::new(),
                     of: None,
-                    sampled: None,
                     screen,
                     focus,
                 }

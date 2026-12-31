@@ -332,7 +332,10 @@ files. It does not:
   General › "Show progress when a download starts" (`general.compact_progress`, a new key, so an
   old file's `show_progress` does not turn it on); one window for all downloads, resizable, never
   on a phone (`edm-gpui/src/dialogs/compact.rs`, `window/list/compact.rs`). Not in it: keeping it
-  over other programs' windows, and the picture's diagram of connections.
+  over other programs' windows, and the picture's diagram of connections. After its review: a
+  failed download retried opens it again, it stays open between two downloads in line, and its
+  graph keeps speeds by age. Options, any setting: one changed and changed back while Options is
+  open is put back in force (`Options::apply_now` tells a change from what it last applied).
 - 2026-12-27, row CN1 planned in steps in `docs/gaps.md` (CN1a to CN1e). `edm.crawl` will be the
   third connector of EDM's own program, off until used: it reads a site's pages and saves an
   offline copy, and answers page by page with `connector.pages`. The Grabber's window, `Search`,
