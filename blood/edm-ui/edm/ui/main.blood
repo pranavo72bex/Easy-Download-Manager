@@ -1793,6 +1793,8 @@ pub fn State.settings_text(s: State) -> str {
     let text = if s.browser_sign_in_everywhere { "${text}sign_in_everywhere\t1\n" } else { "${text}sign_in_everywhere\t0\n" }
     let text = if s.folders_categorize { "${text}categorize\t1\n" } else { "${text}categorize\t0\n" }
     let text = if s.connections_auto { "${text}connections_auto\t1\n" } else { "${text}connections_auto\t0\n" }
+    let phone = if s.browser_from_phone { s.browser_phone_key.clone() } else { "" }
+    text.push("phone_key\t${phone}\n")
     text.push("accent\t${accent_word(s.prefs.accent)}\n")
     for ix in 0..GENERAL.len() { text.push("${GENERAL[ix].key}\t${if s.prefs.has(ix) { "1" } else { "0" }}\n") }
     text
@@ -1819,6 +1821,7 @@ pub fn State.hear_settings(mut s: State, text: str) {
         }
         if name == "click_n_load" { s.browser_click_n_load = value == "1" }
         if name == "from_phone" { s.browser_from_phone = value == "1" }
+        if name == "phone_key" { s.browser_phone_key = value.clone() }
         if name == "catch_enabled" { s.browser_catch_enabled = value == "1" }
         if name == "video_panel" { s.browser_video_panel = value == "1" }
         if name == "sign_in_everywhere" { s.browser_sign_in_everywhere = value == "1" }

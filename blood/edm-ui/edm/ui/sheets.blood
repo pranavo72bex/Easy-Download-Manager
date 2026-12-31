@@ -1110,6 +1110,10 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.text("phone-head", "Links from your phone", head)
                 v.text("phone-note", "Take links that your phone sends over the home network", small)
                 setting(mut v, "from-phone", "Take links that your phone sends over the home network", p, 42.0) { mut v => switch(mut v, "switch", "From phone", s.browser_from_phone, p, .FromPhone) }
+                if s.browser_from_phone {
+                    v.text("phone-hint", "On, EDM listens on the home network for a phone that has this computer’s key. The phone can only add links; it cannot see your downloads, files or settings. Turning it off forgets the key.", small)
+                    v.text("phone-key", "Key: ${s.browser_phone_key}", small)
+                }
             }
         }
         }

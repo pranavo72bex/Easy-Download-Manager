@@ -126,7 +126,7 @@ pub fn settings_lines(text: str) -> str {
     let on_close = if on_close == "ask" || on_close == "exit" { on_close } else { "tray" }
     let duplicate = plain(word_of(text, "duplicate_choice", ""))
     let general = "menu_bar\t${bit(flag_of(text, "menu_bar", false))}\nstart_on_login\t${bit(flag_of(text, "start_on_login", false))}\ntheme\t$theme\ndouble_click\t${twice_of(text)}\non_close\t$on_close\nduplicate\t$duplicate\n"
-    let browser = "click_n_load\t${bit(flag_of(text, "click_n_load", false))}\nfrom_phone\t${bit(flag_of(text, "from_phone", false))}\ncatch_enabled\t${bit(catching_flag(text, "enabled", "enabled", true))}\nvideo_panel\t${bit(catching_flag(text, "videoPanel", "video_panel", true))}\nsign_in_everywhere\t${bit(catching_flag(text, "signInEverywhere", "sign_in_everywhere", false))}\n"
+    let browser = "click_n_load\t${bit(flag_of(text, "click_n_load", false))}\nfrom_phone\t${bit(flag_of(text, "from_phone", false))}\nphone_key\t${plain(word_of(text, "phone_key", ""))}\ncatch_enabled\t${bit(catching_flag(text, "enabled", "enabled", true))}\nvideo_panel\t${bit(catching_flag(text, "videoPanel", "video_panel", true))}\nsign_in_everywhere\t${bit(catching_flag(text, "signInEverywhere", "sign_in_everywhere", false))}\n"
     "$general${browser}categorize\t${bit(flag_of(text, "categorize", true))}\n"
 }
 

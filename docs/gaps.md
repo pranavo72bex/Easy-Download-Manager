@@ -775,7 +775,8 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   2. The four items of the browser's right-click menu, each with its switch.
   3. "File types", "Never take downloads from these sites", "Sites whose links work only once",
      and the smallest size (`browser.catch`, `browser.catch.min_size_kb`).
-  4. The phone's key, shown when "from phone" is on. Never print it in a test or a log.
+  4. The phone's key, shown when "from phone" is on. Never print it in a test or a log. Written: the
+     key is read from `phone_key` in the settings and shown with the hint about what it does.
   5. Compare the words of the five switches with GPUI's; names such as "Video panel" are ours.
   - Done when: every `t("...")` of GPUI's page that a Mac shows is on the page and works.
 - [ ] **24. Options › Downloads.** GPUI: `options/pages/downloads.rs`, `network_allowance.rs`.
@@ -1765,3 +1766,74 @@ Implement these specific capabilities from `bloodshot` into EDM:
 2. Set up `workspace.blood`, `package.blood` batch DAG, `blood-lint.json`, and the file-line/DAG hygiene check script.
 3. Implement the OS-native `Ffi` shims for HTTP range requests, TLS, and UI so EDM compiles without Rust staticlibs, and verify binary size drops toward ~5 MB.
 4. Implement `--set`, headless `verify`/`qa`, and `measure` CLI subcommands.
+
+
+# Task: Implement `anomalyco/bloodshot` Architecture & Engine Improvements in Easy Download Manager (EDM)
+
+## Objective
+Upgrade our `blood/` implementation of Easy Download Manager (`pranavo72bex/Easy-Download-Manager`) by adopting the concrete architectural patterns, developer diagnostics, and user-facing capabilities from `anomalyco/bloodshot`—achieving a ~5 MB native binary alongside faster iteration, deterministic scheduling, and script/agent-friendly CLI tools.
+
+---
+
+## Step 1: Audit Existing `blood/` Codebase First
+Before modifying files:
+1. Inspect all files in `blood/` (`workspace.blood`, `package.blood`, `blood-lint.json`, build scripts, and any `.blood`, `.c`, `.m`, or Rust FFI bridge files).
+2. Identify and eliminate any static linkage to Rust crates (`gpui`, `tokio`, `hyper`, `reqwest`, `rustls`, `librqbit`), replacing them with Blood's first-party `pkg/*` modules and thin OS-native C23 / Objective-C `Ffi` host shims (`<= 750` lines per file).
+
+---
+
+## Step 2: Implement Multi-Leaf Batch DAG & OS-Native Shims (`~5 MB` Target)
+1. **6-Stage Compile-Time Batch DAG (`blood/package.blood`):**
+   - Organize the codebase into a strict, non-cyclic dependency DAG:
+     `core < net < media < ui < host < leaf`
+   - Configure multiple standalone `leaf` entry points so Blood's LLVM backend tree-shakes unused subsystems per binary:
+     - `edm-desktop` (~5 MB): Full GUI + multi-connection HTTP/FTP + video downloader (using Blood's `pkg/ui` + OS frameworks `AppKit`/`Metal`/`CoreText` on macOS, `Win32`/`DirectWrite` on Windows, `Wayland`/`X11`/`HarfBuzz`/`FreeType` on Linux).
+     - `edm-cli` (~1–2 MB): Headless CLI downloader with zero UI packages linked.
+     - `edm-catcher` (<1 MB): Ultra-fast browser native-messaging host with instant cold start.
+2. **OS-Native Networking, TLS & Media Shims:**
+   - Replace `rustls`/`hyper`/`reqwest` with thin C23 / Objective-C shims in `package.blood` linking dynamically to OS TLS/HTTP (`NSURLSession`/`Security.framework` on macOS, `WinHTTP`/`SChannel` on Windows, system `libssl`/`libcurl` on Linux) and `-lz`.
+   - Use OS media frameworks (`AVFoundation`/`AVAssetWriter` on macOS) or dynamic system `libavformat`/`libavcodec` on Linux/Windows for audio/video muxing.
+   - Keep heavy optional protocols (such as BitTorrent) decoupled from the core `edm-desktop` leaf binary.
+3. **Release Size Optimization:**
+   - Build with `--opt z`, linker dead-stripping (`-dead_strip` / `--gc-sections`), and `strip` to keep `edm-desktop` at or below ~5 MB.
+
+---
+
+## Step 3: Implement New `bloodshot`-Inspired Features in EDM
+Build these five concrete capabilities directly into our Blood engine and CLI:
+
+1. **Live Runtime Parameter Overrides (`--set key=value`):**
+   - Support `--set <param>=<value>` on both `edm-desktop` and `edm-cli` so users and tests can override engine knobs at runtime without recompiling or editing config files:
+     - `--set max_conns=<1..16>`
+     - `--set steal_threshold_ms=<int>`
+     - `--set join_check_bytes=<int>`
+     - `--set chunk_buffer_kb=<int>`
+     - `--set speed_limit_kbps=<int>`
+2. **Self-Documenting CLI Catalog (`edm catalog`):**
+   - Add an `edm catalog` subcommand (with `--json` support) that lists every supported CLI flag, `--set` parameter (with type, default, and min/max bounds), site-rule header key, and connector schema field—making EDM discoverable for power users and AI agents writing connectors.
+3. **Deterministic Single-Clock Scheduler & Rate Limiter:**
+   - Unify bandwidth throttling, slow-worker chunk stealing, retry backoffs, and UI speed/ETA graph sampling onto a single monotonic nanosecond clock grid with smooth ramp curves (`ramp`), eliminating ETA spikes and uneven connection throttling.
+4. **Chunk & Join-Boundary Inspector (`--inspect` / UI Diagnostics):**
+   - Expose per-worker byte-range offsets, connection speeds, retry counts, and join-boundary verification hashes in both the UI Properties drawer and CLI output (`--inspect`) for instant debugging of stalled or corrupted downloads.
+5. **Millisecond Headless Self-Verification & Budget Gate (`edm verify`, `edm qa`, `edm measure`):**
+   - `edm verify` / `edm qa`: Fast in-process deterministic test runner that simulates multi-connection splits, stalled workers, mid-download file mutations, and connection drops in milliseconds, verifying SHA-256 and join-boundary integrity without needing Docker.
+   - `edm measure`: Automated benchmark & budget gate verifying binary size (`<= 5.5 MB` for `edm-desktop`), cold-start latency, idle RAM, and throughput against our baseline.
+
+---
+
+## Step 4: Codebase Hygiene & AI-Agent Guardrails
+1. Enforce `blood-lint.json` (`{"lexicon": true, "allow": []}`) with zero compiler or lint warnings.
+2. Add a check script (`scripts/check-blood.sh`) that fails if:
+   - Any `.blood`, `.c`, `.m`, or `.h` file exceeds **750 non-test lines**.
+   - Any directory exceeds **25 non-test `.blood` files**.
+   - `blood map` detects any cyclic or upward dependency across `core < net < media < ui < host < leaf`.
+3. Update `.claude/skills/` so AI coding agents follow the 6-stage DAG, 750-line budget, and `edm catalog` / `edm verify` workflow automatically.
+
+---
+
+## Execution & Verification
+Implement this incrementally:
+1. Audit `blood/` and establish `package.blood` DAG + `scripts/check-blood.sh`.
+2. Wire the OS-native HTTP/TLS + UI `Ffi` shims and confirm `edm-desktop` builds cleanly near ~5 MB without Rust staticlibs.
+3. Add the single-clock scheduler, `--set`, `edm catalog`, `--inspect`, and `edm verify`/`edm measure`.
+4. Report exact before/after binary sizes, `edm measure` metrics, and `edm verify` test results.
