@@ -93,7 +93,10 @@ fn escape_closes_the_progress_window_after_its_next_button_has_gone() {
     let id = h.row("stalled.bin").id;
     h.update(|view, cx| view.later_then_read(move |b| b.remove(id), cx));
     h.until("the first again", |h| {
-        h.shows_in_dialog("ranges-stall.bin") && !h.shows_in_dialog(" / 2 ›")
+        h.shows_in_dialog("ranges-stall.bin")
+            && !["1 / 2 ›", "2 / 2 ›", "›"]
+                .iter()
+                .any(|button| h.shows_in_dialog(button))
     });
     h.key("escape", &[]);
     h.until("it closed", |h| !open(h));

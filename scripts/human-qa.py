@@ -2579,20 +2579,21 @@ def small_progress_window(origin, on):
         edm.call("downloads.cancel", ids=[edm.row(name)["id"]])
 
     def switch(done):
-        """Presses the switch in Options, waits for `done`, closes Options; the setting as saved."""
+        """Presses the switch in Options, waits for `done`, closes Options; whether `done`
+        came, and the setting as saved."""
         edm.open_options()
         until(lambda: "Options" in edm.dialogs())
         pause(0.8)
         edm.click("General")
         edm.bring_into_view("Show progress when a download starts")
         edm.click("Show progress when a download starts")
-        until(done, 5)
+        came = until(done, 5)
         for _ in range(3):   # the progress window may be in front of Options: each Escape closes one
             if "Options" not in edm.dialogs():
                 break
             edm.call("ui.key", key="Escape")
             pause(0.6)
-        return json.loads((home / "settings.json").read_text(encoding="utf-8")).get("compact_progress")
+        return came, json.loads((home / "settings.json").read_text(encoding="utf-8")).get("compact_progress")
 
     edm.start()
     try:
@@ -2614,8 +2615,9 @@ def small_progress_window(origin, on):
                   opened and not is_open() and edm.row("graph.bin")["state"]["kind"] == "completed", said())
             return
 
-        check("B63", "Options › General › Show progress when a download starts turns it on",
-              switch(is_open) is True, said())
+        opened, kept = switch(is_open)
+        check("B63", "Options › General › Show progress when a download starts turns it on, and it opens",
+              opened and kept is True, f"opened {opened}; compact_progress {kept}")
 
         edm.call("downloads.speed_limit", kb=500)   # told.bin must outlast the steps below
         edm.reveal("told.bin")
@@ -2656,11 +2658,11 @@ def small_progress_window(origin, on):
 
         add("fresh.bin")
         shown = until(lambda: shows("fresh.bin"))
-        kept = switch(lambda: not is_open())
+        closed, kept = switch(lambda: not is_open())
         check("B63", "turned off again in Options, the open window closes and the download goes on",
-              shown and kept is False and not is_open()
+              shown and closed and kept is False and not is_open()
               and edm.row("fresh.bin")["state"]["kind"] in ("running", "completed"),
-              f"shown before {shown}; compact_progress {kept}; {said()}")
+              f"shown before {shown}; closed {closed}; compact_progress {kept}; {said()}")
     except Exception as e:   # a step that broke is a failure of its row, and the rest still run
         check("B46", "the small progress window's steps ran to their end", False, repr(e))
     finally:
