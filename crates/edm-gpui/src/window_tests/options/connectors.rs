@@ -125,6 +125,44 @@ fn one_is_switched_off_and_stays_off() {
     );
 }
 
+/// Two changes whose answers are both there before the window turns to either: the page shows
+/// what the second left, not the first's older list over it.
+#[test]
+fn of_two_changes_close_together_the_last_is_shown() {
+    let _file = settings_file();
+    let world = world();
+    let mut h = world.harness();
+    let _own = Own::new(&mut h, &[("a.first", site("First site", json!([])))]);
+    open(&mut h);
+    h.until_shown("1 · Added by you · Active · magnet links");
+    let change = |o: &mut Options,
+                  on: bool,
+                  wait: Option<std::sync::mpsc::Receiver<()>>,
+                  cx: &mut gpui::Context<Options>| {
+        let alter = move |all: &mut edm_shell::connectors::Choices| {
+            if let Some(wait) = wait {
+                let _ = wait.recv();
+            }
+            all.connectors.get_mut("a.first").unwrap().enabled = on;
+        };
+        o.change_connectors(Some(Box::new(alter)), cx);
+    };
+    let (go, wait) = std::sync::mpsc::channel();
+    h.dialog(move |o: &mut Options, _, cx| change(o, true, Some(wait), cx));
+    let backend = h.view(|view| view.backend.clone());
+    let runtime = world.runtime.handle().clone();
+    h.dialog(move |o: &mut Options, _, cx| {
+        change(o, false, None, cx);
+        // Once the second is asked for, and before the window goes on: both are answered.
+        cx.defer(move |_| {
+            go.send(()).unwrap();
+            runtime.block_on(backend.later(|_| ()));
+        });
+    });
+    h.until_shown("1 · Added by you · Off · magnet links");
+    ok(&mut h);
+}
+
 #[test]
 fn each_kind_of_setting_is_drawn_and_saved() {
     let _file = settings_file();
