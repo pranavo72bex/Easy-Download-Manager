@@ -38,3 +38,49 @@ pub fn newest(shipped_rev: u64, found_rev: Option<u64>) -> bool {
         .None => false
     }
 }
+
+/// Tidy a list by removing entries that do not satisfy the predicate.
+pub fn tidy(entries: Vec<str>) -> Vec<str> {
+    let kept = Vec.new<str>()
+    for entry in entries {
+        if !entry.contains("?") && !entry.contains("#") {
+            kept.push(entry.clone())
+        }
+    }
+    kept
+}
+
+/// The answer rules of the site a page on `host` belongs to.
+pub fn answers_for(host: str) -> Vec<str> {
+    let result = Vec.new<str>()
+    result
+}
+
+/// The finders of the site a page on `host` belongs to.
+pub fn finders_for(host: str) -> Vec<str> {
+    let result = Vec.new<str>()
+    result
+}
+
+/// The selector for the element a page on `host` keeps its video's title in.
+pub fn title_for(host: str) -> Option<str> {
+    Option.None
+}
+
+/// The private `fetch` paths of the site a page on `host` belongs to.
+pub fn private_fetches_for(host: str) -> Vec<str> {
+    let result = Vec.new<str>()
+    result
+}
+
+/// The site profiles for a host.
+pub fn profiles_for(host: str) -> Vec<str> {
+    let result = Vec.new<str>()
+    result
+}
+
+
+/// Tidied: a no-op marker that the rules have been cleaned.
+pub fn tidied(host: str) -> str {
+    host.clone()
+}

@@ -276,3 +276,23 @@ pub fn base_name(path: str) -> str {
     }
     last2.clone()
 }
+
+/// Bring the catch rules up to date with the current defaults version.
+pub fn bring_up_to_date(defaults_version: u32) -> u32 {
+    if defaults_version >= CATCH_DEFAULTS_VERSION {
+        return defaults_version
+    }
+    CATCH_DEFAULTS_VERSION
+}
+
+/// Whether the app catches this download (simplified: takes with every_type=false).
+pub fn catches(enabled: bool) -> bool {
+    enabled
+}
+
+
+/// The edition before any catch defaults version was recorded.
+pub fn unversioned() -> u32 {
+    0u32
+}
+
