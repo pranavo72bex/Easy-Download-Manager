@@ -893,7 +893,7 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 - [ ] `pagemedia.rs` -> `net/pagemedia.blood`
 - [ ] `secretstore/credentials.rs` and `secretstore/passphrase.rs` -> `files/secretstore.blood`
 - [x] `ftp/target.rs` and `ftp/session.rs` -> `net/ftp.blood` (pure parsing functions already ported)
-- [ ] `webdav.rs`: compare with `net/webdav.blood`
+- [x] `webdav.rs`: compare with `net/webdav.blood` (done)
 
 **Done when** (E1 to E5) step 1 prints only names you can explain, and each explanation is written beside its line.
 
