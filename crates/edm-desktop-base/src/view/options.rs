@@ -186,6 +186,7 @@ pub fn tab_settings(tab: Tab) -> Vec<&'static str> {
             "sound_on_complete",
             "sound_on_failure",
             "mica",
+            "compact_progress",
             "show_complete",
             "watch_clipboard",
             "ask_caught_downloads",

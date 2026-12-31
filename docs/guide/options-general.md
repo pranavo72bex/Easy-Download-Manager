@@ -67,6 +67,13 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
 
 ## Pop-ups
 
+- **Show progress when a download starts** (on a computer, off at first): a
+  small window you can resize, with the download's name, how much of it is
+  done, its speed and time left, its parts, and its speed over the last
+  minute. **Stop** and **Resume** are in it, and **›** goes to the next
+  running download. It closes after the last one. Closed by you, it stays
+  closed until another download starts; double-click a download that is
+  running or stopped to open it again.
 - **Show a message when a download finishes:** the
   [Download complete](download-complete.md) window.
 - **Offer to download links I copy:** "EDM looks at what you copy and offers

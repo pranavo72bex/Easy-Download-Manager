@@ -246,6 +246,8 @@
  "Server error": "服务器错误",
  "Server not found": "找不到服务器",
  "Server unreachable": "无法连接服务器",
+ "Show progress when a download starts": "下载开始时显示进度",
+ "Download progress — {}": "下载进度 — {}",
  "Show a message when a download finishes": "下载完成时显示消息",
  "Show it": "显示",
  "Sign-ins": "登录信息",

@@ -246,6 +246,8 @@
  "Server error": "サーバーエラー",
  "Server not found": "サーバーが見つかりません",
  "Server unreachable": "サーバーに接続できません",
+ "Show progress when a download starts": "ダウンロード開始時に進行状況を表示する",
+ "Download progress — {}": "ダウンロードの進行状況 — {}",
  "Show a message when a download finishes": "ダウンロード完了時にメッセージを表示する",
  "Show it": "表示",
  "Sign-ins": "サインイン",

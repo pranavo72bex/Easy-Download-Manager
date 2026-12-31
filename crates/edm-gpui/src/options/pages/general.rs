@@ -408,8 +408,17 @@ fn backdrop(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     }
 }
 
-/// The window a download may open on a computer: Download complete.
+/// The windows a download may open on a computer: its progress, and Download complete.
 fn pop_up_windows(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
+    check(
+        p,
+        cx,
+        "compact-progress",
+        t("Show progress when a download starts"),
+        s.general.compact_progress,
+        true,
+        |s| s.general.compact_progress = !s.general.compact_progress,
+    );
     check(
         p,
         cx,

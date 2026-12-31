@@ -246,6 +246,8 @@
  "Server error": "Serverfehler",
  "Server not found": "Server nicht gefunden",
  "Server unreachable": "Server nicht erreichbar",
+ "Show progress when a download starts": "Fortschritt beim Start eines Downloads zeigen",
+ "Download progress — {}": "Download-Fortschritt — {}",
  "Show a message when a download finishes": "Meldung zeigen, wenn ein Download fertig ist",
  "Show it": "Anzeigen",
  "Sign-ins": "Anmeldungen",

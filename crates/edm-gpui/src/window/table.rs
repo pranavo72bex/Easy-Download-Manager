@@ -30,7 +30,7 @@ mod action;
 mod cells;
 mod slices;
 pub(crate) use cells::{arriving, list_known, list_read, set_still, state_mark, still};
-pub(crate) use slices::refresh_slices;
+pub(crate) use slices::{block_colour, refresh_slices, shares};
 mod empty;
 mod heading;
 mod pointer;

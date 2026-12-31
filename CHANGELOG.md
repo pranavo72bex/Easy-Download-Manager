@@ -5,6 +5,7 @@ the browser extension (`v*` tags) are versioned separately.
 
 ## Unreleased
 
+- **A small progress window**, off at first: turn on Options › General › "Show progress when a download starts" and a small window you can resize shows the running download's progress, speed and time left, so the main window need not stay open.
 - A file you gave a SHA-256 for is read once when it finishes, not twice: less work for the disk after a large download.
 
 ## App 0.10.9, Android app 0.10.9, extension 3.8.0

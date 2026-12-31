@@ -327,6 +327,12 @@ files. It does not:
   8,060 ms of CPU, so a figure read without its spread can look like a change when it is the
   harness's noise. Checked: `BENCH_REPS=3 node bench/bench.mjs big40` writes 3 runs,
   `BENCH_REPS=1` writes 1, and `node bench/against-last.mjs --self-test` passes.
+- 2026-12-31, issue 416 (the maintainer: "implement the feaure request for desktop"): a small
+  progress window, asked for in spite of the removal of 2026-12-16 and off at first. Options ›
+  General › "Show progress when a download starts" (`general.compact_progress`, a new key, so an
+  old file's `show_progress` does not turn it on); one window for all downloads, resizable, never
+  on a phone (`edm-gpui/src/dialogs/compact.rs`, `window/list/compact.rs`). Not in it: keeping it
+  over other programs' windows, and the picture's diagram of connections.
 - 2026-12-27, row CN1 planned in steps in `docs/gaps.md` (CN1a to CN1e). `edm.crawl` will be the
   third connector of EDM's own program, off until used: it reads a site's pages and saves an
   offline copy, and answers page by page with `connector.pages`. The Grabber's window, `Search`,

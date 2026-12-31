@@ -1,4 +1,5 @@
 [
+ "Show progress when a download starts",
  "Ask where to save browser downloads",
  "Send the browser’s sign-in with downloads",
  "Use the Mica backdrop",

@@ -250,6 +250,8 @@
  "Server error": "",
  "Server not found": "",
  "Server unreachable": "",
+ "Show progress when a download starts": "",
+ "Download progress — {}": "",
  "Show a message when a download finishes": "",
  "Show it": "",
  "Sign-ins": "",

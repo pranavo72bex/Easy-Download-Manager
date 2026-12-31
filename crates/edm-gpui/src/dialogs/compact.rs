@@ -1,0 +1,347 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The small progress window (issue 416): one download's name, how far it is, its slices and
+//! its speed over the last minute, resizable, beside the list. Off unless Options turns it on.
+
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+use edm_core::{Id, State};
+use edm_desktop_base::format;
+use edm_desktop_base::i18n::{t, tf};
+use edm_shell::app::rules::GoOn;
+use gpui::{
+    canvas, div, point, prelude::*, size, App, Bounds, Context, FontWeight, WeakEntity, Window,
+    WindowBounds, WindowOptions,
+};
+
+use crate::widgets::{native, space};
+use crate::window::list::Downloads;
+use crate::window::screen::{Screen, Screens};
+use crate::window::theme::Theme;
+use crate::window::zoom::px;
+
+/// The speeds kept, one a second.
+const SECONDS: usize = 60;
+
+pub struct Compact {
+    view: WeakEntity<Downloads>,
+    /// The speeds of download `of`, the oldest first, and when the last was taken.
+    speeds: VecDeque<f64>,
+    of: Option<Id>,
+    sampled: Option<Instant>,
+    screen: Screen,
+    focus: gpui::FocusHandle,
+}
+
+impl Compact {
+    fn sample(&mut self, view: &Downloads) {
+        let Some(row) = view.compact_row() else {
+            return;
+        };
+        if self.of != Some(row.id) {
+            self.of = Some(row.id);
+            self.speeds.clear();
+            self.sampled = None;
+        }
+        if self
+            .sampled
+            .is_some_and(|at| at.elapsed() < Duration::from_secs(1))
+        {
+            return;
+        }
+        self.sampled = Some(Instant::now());
+        if self.speeds.len() == SECONDS {
+            self.speeds.pop_front();
+        }
+        self.speeds.push_back(if row.state == State::Running {
+            row.progress.speed
+        } else {
+            0.0
+        });
+    }
+
+    /// Stop, or Resume: asked first where the schedule holds it.
+    fn stop_or_resume(&mut self, cx: &mut Context<Self>) {
+        let _ = self.view.update(cx, |view, cx| {
+            let Some(row) = view.compact_row() else {
+                return;
+            };
+            let id = row.id;
+            if row.state != State::Paused {
+                view.later_then_read(move |backend| backend.pause(id), cx);
+            } else if matches!(
+                edm_shell::app::rules::go_on(&row.state, row.paused_by_schedule),
+                GoOn::Held
+            ) {
+                view.ask_outside(vec![id], cx);
+            } else {
+                view.later_then_read(move |backend| backend.resume(id), cx);
+            }
+            cx.notify();
+        });
+    }
+}
+
+/// The speeds as a filled line, the newest at the end, the tallest as high as the space.
+fn graph(speeds: Vec<f64>, colour: gpui::Hsla) -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        move |bounds, _, window, _| {
+            let most = speeds.iter().copied().fold(0.0, f64::max);
+            if speeds.len() < 2 || most <= 0.0 {
+                return;
+            }
+            let step = bounds.size.width / (SECONDS - 1) as f32;
+            let bottom = bounds.bottom();
+            let points: Vec<_> = speeds
+                .iter()
+                .enumerate()
+                .map(|(i, s)| {
+                    point(
+                        bounds.right() - step * (speeds.len() - 1 - i) as f32,
+                        bottom - bounds.size.height * (0.95 * s / most) as f32,
+                    )
+                })
+                .collect();
+            let mut line = gpui::PathBuilder::stroke(px(1.5));
+            let mut area = gpui::PathBuilder::fill();
+            area.move_to(point(points[0].x, bottom));
+            for (i, p) in points.iter().enumerate() {
+                area.line_to(*p);
+                if i == 0 {
+                    line.move_to(*p);
+                } else {
+                    line.line_to(*p);
+                }
+            }
+            area.line_to(point(bounds.right(), bottom));
+            area.close();
+            if let Ok(area) = area.build() {
+                window.paint_path(area, colour.opacity(0.18));
+            }
+            if let Ok(line) = line.build() {
+                window.paint_path(line, colour);
+            }
+        },
+    )
+    .size_full()
+}
+
+impl Render for Compact {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = Theme::of(window.appearance());
+        self.screen.begin_in(window);
+        let screen = self.screen.clone();
+        let Some(view) = self.view.upgrade() else {
+            return div().into_any_element();
+        };
+        let view = view.read(cx);
+        let Some(row) = view.compact_row().cloned() else {
+            return div().size_full().bg(theme.window).into_any_element();
+        };
+        let running = view.running_rows();
+        let at = running.iter().position(|r| r.id == row.id);
+        let several = running.len() > usize::from(at.is_some());
+        let place = match at {
+            Some(at) => format!("{} / {} ›", at + 1, running.len()),
+            None => "›".into(),
+        };
+
+        let name = edm_shell::app::names::name_of(&row);
+        let p = &row.progress;
+        let percent = edm_desktop_base::progress::percent_of(p.downloaded, p.total);
+        let title = tf("Download progress — {}", &[&name]);
+        crate::window::screen::set_title(
+            window,
+            &match percent {
+                Some(n) => format!("{n}% {title}"),
+                None => title.clone(),
+            },
+            cx,
+        );
+        let going = row.state == State::Running;
+        let now = if going {
+            let mut words = vec![format::rate(p.speed)];
+            words.extend(p.eta.map(|eta| tf("{} left", &[&format::span(eta)])));
+            words.join(" · ")
+        } else {
+            edm_desktop_base::rows::status_of(&row)
+        };
+        let fetched = match p.total {
+            Some(total) => format!("{} / {}", format::bytes(p.downloaded), format::bytes(total)),
+            None => format::bytes(p.downloaded),
+        };
+        let shares = crate::window::table::shares(&row);
+        let paused = row.state == State::Paused;
+
+        let line = || {
+            div()
+                .flex()
+                .map(crate::window::mirror::row)
+                .items_center()
+                .justify_between()
+                .gap(px(space::M))
+        };
+        native::dialog("compact", title, theme, cx, window)
+            .track_focus(&self.focus)
+            .flex()
+            .flex_col()
+            .child(
+                native::body(theme)
+                    .flex_1()
+                    .min_h_0()
+                    .child(
+                        line()
+                            .child(
+                                native::cut("name", name, true, &screen)
+                                    .flex_1()
+                                    .font_weight(FontWeight::SEMIBOLD),
+                            )
+                            .when(several, |d| {
+                                d.child(
+                                    native::button("next", place.into(), false, theme, &screen)
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            let _ = this
+                                                .view
+                                                .update(cx, |view, cx| view.next_compact(cx));
+                                        })),
+                                )
+                            }),
+                    )
+                    .child(
+                        line()
+                            .font_features(native::figures())
+                            .children(percent.map(|n| {
+                                div()
+                                    .text_size(px(native::FIGURE_TEXT))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(screen.label(format!("{n}%")))
+                            }))
+                            .child(screen.label(now)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .map(crate::window::mirror::row)
+                            .gap(px(space::XXS))
+                            .children(shares.into_iter().map(|share| {
+                                div()
+                                    .flex_1()
+                                    .h(px(16.0))
+                                    .rounded(px(3.0))
+                                    .bg(crate::window::table::block_colour(share))
+                            })),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_h_0()
+                            .border_b_1()
+                            .border_color(theme.separator)
+                            .child(graph(
+                                self.speeds.iter().copied().collect(),
+                                crate::window::table::block_colour(1.0),
+                            )),
+                    )
+                    .child(
+                        line()
+                            .child(
+                                div()
+                                    .text_size(px(native::SMALL_TEXT))
+                                    .text_color(theme.muted)
+                                    .font_features(native::figures())
+                                    .child(screen.label(fetched)),
+                            )
+                            .child(
+                                native::button(
+                                    "stop",
+                                    t(if paused { "Resume" } else { "Stop" }).into(),
+                                    false,
+                                    theme,
+                                    &screen,
+                                )
+                                .on_click(cx.listener(|this, _, _, cx| this.stop_or_resume(cx))),
+                            ),
+                    ),
+            )
+            .into_any_element()
+    }
+}
+
+/// Opens the small progress window, without taking the keys from what the person is typing in.
+pub fn open(
+    view: WeakEntity<Downloads>,
+    cx: &mut App,
+    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
+) {
+    let Some(downloads) = view.upgrade() else {
+        return;
+    };
+    // The same whichever download it is for, so two begun together open one window; its first
+    // frame puts the name in.
+    let title = tf("Download progress — {}", &[&""]);
+    let title = title.trim_matches([' ', '—']).to_string();
+    if Screens::opening(&title, cx) {
+        return;
+    }
+    let (width, height) = native::WindowSize::Compact.here();
+    let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
+    crate::window::screen::open_window(
+        cx,
+        WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            titlebar: Some(gpui::TitlebarOptions {
+                title: Some(title.into()),
+                ..Default::default()
+            }),
+            focus: false,
+            is_resizable: true,
+            window_min_size: Some(size(px(300.0), px(220.0))),
+            ..Default::default()
+        },
+        move |window, cx| {
+            let screen = Screen::default();
+            Screens::register(window.window_handle(), screen.clone(), true, cx);
+            // Its title starts with how far the download is.
+            Screens::named(window.window_handle(), "Download progress", cx);
+            let compact = cx.new(|cx| {
+                cx.observe(&downloads, |this: &mut Compact, downloads, cx| {
+                    this.sample(downloads.read(cx));
+                    cx.notify();
+                })
+                .detach();
+                let focus = cx.focus_handle();
+                window.focus(&focus, cx);
+                Compact {
+                    view,
+                    speeds: VecDeque::new(),
+                    of: None,
+                    sampled: None,
+                    screen,
+                    focus,
+                }
+            });
+            native::close_is_cancel(&compact, window, cx);
+            cx.new(|cx| gpui_component::Root::new(compact, window, cx))
+        },
+        |opened, cx| match opened {
+            Ok(handle) => then(handle, cx),
+            Err(e) => {
+                edm_core::note!(
+                    error,
+                    "edm-gpui: the progress window could not be opened: {e}"
+                )
+            }
+        },
+    );
+}
+
+impl native::CloseButton for Compact {
+    fn close_button(&mut self, window: &mut Window, _: &mut Context<Self>) {
+        window.remove_window();
+    }
+}

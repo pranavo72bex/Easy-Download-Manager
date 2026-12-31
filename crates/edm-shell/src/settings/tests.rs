@@ -1792,6 +1792,7 @@ const A_FULL_FILE: &str = r#"{
     "check_updates": true,
     "language": "de",
     "show_complete": false,
+    "compact_progress": true,
     "sound_on_complete": true,
     "ask_panel_downloads": false,
     "ask_caught_downloads": false,

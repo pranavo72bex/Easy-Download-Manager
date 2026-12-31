@@ -246,6 +246,8 @@
  "Server error": "خطأ في الخادم",
  "Server not found": "لم يُعثر على الخادم",
  "Server unreachable": "تعذّر الوصول إلى الخادم",
+ "Show progress when a download starts": "إظهار التقدم عند بدء تنزيل",
+ "Download progress — {}": "تقدّم التنزيل — {}",
  "Show a message when a download finishes": "إظهار رسالة عند انتهاء تنزيل",
  "Show it": "إظهاره",
  "Sign-ins": "عمليات تسجيل الدخول",
