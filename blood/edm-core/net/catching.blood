@@ -174,3 +174,65 @@ pub fn extension_for_mime(mime: str) -> Option<str> {
         _ => Option.None
     }
 }
+
+/// Whether any of `urls` is served from a host on `list`, each entry
+/// covering its subdomains, with or without a leading `*.`.
+priv fn listed(list: Vec<str>, urls: Vec<str>) -> bool {
+    let hosts = Vec.new<str>()
+    for url in urls {
+        let h = host_of(url)
+        if !h.is_empty() { hosts.push(h) }
+    }
+    for entry in list {
+        let e = if entry.contains("://") { host_of(entry) } else { let t = entry.trim(); if t.starts_with("*.") { t[2..].clone() } else { t } }
+        let e = ascii_lower(e)
+        if e.is_empty() { continue }
+        for host in hosts {
+            if host == e { return true }
+            if host.ends_with(".") && host.starts_with(e) {
+                // host ends with entry after a dot
+                let rest = host.strip_suffix(e) ?? ""
+                if rest.ends_with(".") { return true }
+            }
+        }
+    }
+    false
+}
+
+/// Whether a link from `url`, met on `referrer`, is one of a site whose
+/// links work once.
+pub fn works_once(once_hosts: Vec<str>, move url: str, move referrer: str) -> bool {
+    listed(once_hosts, [url, referrer].to_vec())
+}
+
+/// Whether the browser's right-click menu has EDM's item `id`.
+pub fn shows_menu(hidden_menus: Vec<str>, id: str) -> bool {
+    let found = false
+    for hidden in hidden_menus {
+        if hidden.trim() == id { found = true }
+    }
+    !found
+}
+
+/// Whether EDM takes downloads from `browser` at all.
+pub fn takes_from(off_browsers: Vec<str>, browser: str) -> bool {
+    let found = false
+    for off in off_browsers {
+        if off.trim().eq_ignore_ascii_case(browser) { found = true }
+    }
+    !found
+}
+
+/// Whether the app wants a clicked magnet link.
+pub fn takes_magnets(link_schemes: Option<Vec<str>>) -> bool {
+    match link_schemes {
+        .Some(taken) => {
+            let has_magnet = false
+            for one in taken {
+                if one == "magnet" { has_magnet = true }
+            }
+            has_magnet
+        }
+        .None => true
+    }
+}

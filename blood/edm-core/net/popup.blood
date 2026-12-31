@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 //! Popup recent downloads: toolbar, messages, and rules.
 
-namespace edm.core.net
+namespace edm.core.popup
 
 /// The most recent downloads the app lists for the popup.
 const MOST_RECENT: u64 = 10
@@ -26,7 +26,7 @@ const ACT_DOES_CLEAR_FINISHED: str = "clear-finished"
 const ACT_DOES_ALL: Vec<str> = [ACT_DOES_OPEN, ACT_DOES_FOLDER, ACT_DOES_RESUME, ACT_DOES_STOP, ACT_DOES_CLEAR_FINISHED]
 
 /// Whether the act is known and names a row where it needs one.
-pub fn act_is_known(does: str, id: Option<u64>) -> bool {
+pub fn is_known(does: str, id: Option<u64>) -> bool {
     let known = ACT_DOES_ALL.contains(does)
     let id_required = (does != ACT_DOES_CLEAR_FINISHED)
     let has_id = id is .Some(_)
