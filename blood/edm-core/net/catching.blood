@@ -12,6 +12,9 @@ namespace edm.core.catching
 /// The edition of the catch defaults now.
 pub const CATCH_DEFAULTS_VERSION: u32 = 2
 
+/// The edition before any catch defaults version was recorded.
+pub const UNVERSIONED: u32 = 0
+
 /// The browsers the extension tells apart.
 pub const BROWSERS: [str; 7] = [
     "Microsoft Edge",
@@ -235,4 +238,41 @@ pub fn takes_magnets(link_schemes: Option<Vec<str>>) -> bool {
         }
         .None => true
     }
+}
+
+/// The path of a URL, without query or fragment.
+pub fn path_of(url: str) -> str {
+    let rest = if url.contains("://") {
+        let parts = url.split("://")
+        if parts.len() > 1 { parts[1].clone() } else { url.clone() }
+    } else {
+        url.clone()
+    }
+    let qparts = rest.split("?")
+    let r = qparts[0].clone()
+    let hparts = r.split("#")
+    let r = hparts[0].clone()
+    // Find first slash
+    let i = 0u64
+    let found = false
+    while i < r.len() && !found {
+        if r.byte(i) == 47 { found = true } else { i = i + 1 }
+    }
+    if !found { return "" }
+    r[i..].clone()
+}
+
+/// The base name of a path.
+pub fn base_name(path: str) -> str {
+    let parts = path.split("/")
+    let last = ""
+    for p in parts {
+        if !p.is_empty() { last = p.clone() }
+    }
+    let parts2 = last.split("\\")
+    let last2 = last.clone()
+    for p in parts2 {
+        if !p.is_empty() { last2 = p.clone() }
+    }
+    last2.clone()
 }
