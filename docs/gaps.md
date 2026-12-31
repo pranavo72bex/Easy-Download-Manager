@@ -599,6 +599,15 @@ is "Queues with their own limit" with Add a queue limit at 245, 469.5. The minus
 changes the number by one and Done saves it. Below the fold, the rest of the page is in GPUI's order in the
 starts card.
 
+**Options › Advanced** (done 2026-12-31): missing — none; different — none; only ours — none (the "Advanced" card
+heading was removed; GPUI's page opens with the "Network" card).
+Moved to C3: choosing `Only through` (and the other networks) from the computer's networks in a pop-up. The box is
+drawn like GPUI's and shows `Any network` when empty; a name is still typed.
+Matched GPUI's Advanced page 880 by 600 (`options-advanced.txt`, `options/pages/advanced.rs` and its number
+field): the "Network" card has the four 90-wide number boxes with minus and plus steppers at the right, hints 480
+wide, the 25-high switch row under the speed limit, and `Only through` at 721..843. The rest of the page is in
+GPUI's cards below the fold.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not
@@ -610,6 +619,7 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | --- | --- | --- | --- |
 | The text size in Options › General changes nothing | `options/pages/general.rs` | 21.4 | open |
 | Minus and plus steppers beside number fields on Options' other pages | `widgets/native/numberfield.rs` | none | open |
+| Options › Advanced: choose `Only through` and the other networks from the computer's networks in a pop-up; today a name is typed | `options/pages/advanced.rs` | none | open |
 | A dialog's `?` help button opens its guide page in the browser; it does nothing today (Add URL first) | `widgets/native/help.rs` | none | open |
 | Add URL's `More options…` opens Download details (folder, name, Add for later); it does nothing today | `dialogs/addurl.rs` | none | open |
 | Add URL's `Needs a sign-in` shows `User name` and `Password` fields and uses them; today only the switch moves | `dialogs/addurl.rs` | none | open |

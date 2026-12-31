@@ -232,7 +232,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             101 => s.browser_min_size_kb = std.num.parse_u64(text) ?? 0u64
             102 => s.browser_skip = text
             103 => s.browser_once = text
-            _ => s.places.type_in(ix, text)
+            _ => if ix == edm.engine.ONLY_NET_BOX && text == "Any network" { s.places.type_in(ix, "") } else { s.places.type_in(ix, text) }
         }
         .QueueNow { start } => s.run(if start { 2u32 } else { 3u32 }, 0u32)
         .TogglePanel => {

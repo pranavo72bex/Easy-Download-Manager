@@ -271,28 +271,45 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             }
         }
         if s.options_page == 4u64 {
-            v.col("advanced", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
-                v.text("advanced-head", "Advanced", head)
-            }
-            v.col("network", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
-                v.text("network-head", "Network", head)
-                place_box(mut v, "adv-speed", "Speed limit (KB/s, 0 for none)", s.places.speed, true, p, edm.engine.ADV_SPEED_BOX, slim)
-                v.text("adv-speed-hint", "Keeps EDM from using all of your connection.", small)
-                setting(mut v, "limit-only-present", "Only while I’m at the computer", p, 42.0) { mut v => switch(mut v, "switch", "Only while I’m at the computer", s.places.only_present, p, .OnlyPresent) }
-                v.text("adv-present-hint", "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.", small)
+            let gcard = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 7.0 })
+            let words = ink(mut v, p.text)
+            let only_shown = if s.places.only_net.is_empty() { "Any network" } else { s.places.only_net }
+            // GPUI's first card: "Network", its four number rows with their hints, the switch
+            // under the speed limit, and "Only through", all in the card's own paddings.
+            v.col("network", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 13.0, bottom: 1.0 } }) { mut v =>
+                v.row("network-head-row", ui.Box { h: .Fixed(25.0) }) { mut v => v.text("network-head", "Network", head) }
+                v.spacer("adv-top", .Fixed(1.0), .Fixed(8.0))
+                count_setting(mut v, "adv-speed", "Speed limit (KB/s, 0 for none)", s.places.speed, true, p, edm.engine.ADV_SPEED_BOX)
+                v.col("adv-speed-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(28.0) }) { mut v => v.text("words", "Keeps EDM from using all of your connection.", small) }
+                across(mut v, "adv-speed-line", p)
+                v.col("limit-only-present", ui.Box { pad: ui.Insets { top: 8.0 } }) { mut v =>
+                    v.row("row", ui.Box { h: .Fixed(25.0), gap: 8.0, align: .Center }) { mut v =>
+                        v.row("name", ui.Box { w: .Fill }) { mut v => v.text("words", "Only while I’m at the computer", words) }
+                        switch(mut v, "switch", "Only while I’m at the computer", s.places.only_present, p, .OnlyPresent)
+                    }
+                }
+                v.col("adv-present-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(46.0) }) { mut v => v.text("words", "The speed limit is lifted while nobody has used the computer for five minutes, and back when someone does.", small) }
+                across(mut v, "adv-present-line", p)
+                v.spacer("adv-attempts-gap", .Fixed(1.0), .Fixed(8.0))
+                count_setting(mut v, "adv-attempts", "Attempts per connection (0 to keep trying)", s.places.attempts, true, p, edm.engine.ADV_ATTEMPTS_BOX)
+                v.col("adv-attempts-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(28.0) }) { mut v => v.text("words", "How many times EDM tries again after a connection fails.", small) }
                 across(mut v, "adv-attempts-line", p)
-                place_box(mut v, "adv-attempts", "Attempts per connection (0 to keep trying)", s.places.attempts, true, p, edm.engine.ADV_ATTEMPTS_BOX, slim)
-                v.text("adv-attempts-hint", "How many times EDM tries again after a connection fails.", small)
+                v.spacer("adv-retry-gap", .Fixed(1.0), .Fixed(8.0))
+                count_setting(mut v, "adv-retry", "Wait between attempts (seconds, 0 for automatic)", s.places.retry, true, p, edm.engine.ADV_RETRY_BOX)
+                v.col("adv-retry-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(28.0) }) { mut v => v.text("words", "How long EDM waits before it tries again.", small) }
                 across(mut v, "adv-retry-line", p)
-                place_box(mut v, "adv-retry", "Wait between attempts (seconds, 0 for automatic)", s.places.retry, true, p, edm.engine.ADV_RETRY_BOX, slim)
-                v.text("adv-retry-hint", "How long EDM waits before it tries again.", small)
-                across(mut v, "adv-timeout-line", p)
-                place_box(mut v, "adv-timeout", "Time out a silent connection after (seconds)", s.places.timeout, true, p, edm.engine.ADV_TIMEOUT_BOX, slim)
-                v.text("adv-timeout-hint", "How long a connection may say nothing before EDM gives up on it.", small)
+                v.spacer("adv-timeout-gap", .Fixed(1.0), .Fixed(8.0))
+                count_setting(mut v, "adv-timeout", "Time out a silent connection after (seconds)", s.places.timeout, true, p, edm.engine.ADV_TIMEOUT_BOX)
+                v.col("adv-timeout-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(28.0) }) { mut v => v.text("words", "How long a connection may say nothing before EDM gives up on it.", small) }
                 across(mut v, "adv-only-line", p)
-                place_box(mut v, "only-net", "Only through", s.places.only_net, true, p, edm.engine.ONLY_NET_BOX, slim)
-                v.text("only-net-hint", "Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used.", small)
+                v.spacer("adv-only-gap", .Fixed(1.0), .Fixed(8.0))
+                v.row("only-net", ui.Box { h: .Fixed(24.0), gap: 12.0, align: .Center }) { mut v =>
+                    v.row("name", ui.Box { w: .Fill, h: .Fixed(24.0), align: .Center }) { mut v => v.text("words", "Only through", words) }
+                    typed(mut v, "box", "Only through", only_shown, .Fixed(122.0), true, p, edm.engine.ONLY_NET_BOX, Msg.SavePlaces { done: false })
+                }
+                v.col("only-net-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(82.0) }) { mut v => v.text("words", "Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used.", small) }
                 across(mut v, "adv-second-line", p)
+                v.spacer("adv-second-gap", .Fixed(1.0), .Fixed(8.0))
                 if s.places.nets.len() > 0u64 {
                     let second = s.places.nets[0]
                     place_box(mut v, "net-0-path", "Second network", second.path, true, p, edm.engine.NET_BOXES, slim)
@@ -327,8 +344,8 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                     v.text("net-shared-note", "Each download’s connections are shared among all the networks chosen.", small)
                 }
             }
-            v.col("site-limits", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
-                v.text("site-limits-head", "Sites with their own connection limit", head)
+            v.col("site-limits", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 13.0, bottom: 1.0 } }) { mut v =>
+                v.row("site-limits-head-row", ui.Box { h: .Fixed(25.0) }) { mut v => v.text("site-limits-head", "Sites with their own connection limit", head) }
                 for ix in 0..s.places.host_limits.len() {
                     let at = edm.engine.HOST_LIMIT_BOXES + ix * 2u64
                     place_box(mut v, "limit-host-$ix", "Site", s.places.host_limits[ix].0, true, p, at, slim)
@@ -336,10 +353,10 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                     pill(mut v, "limit-del-$ix", "Delete site limit", 129.0, 24.0, p, false, Msg.DeleteHostLimit { ix })
                     across(mut v, "limit-line-$ix", p)
                 }
-                pill(mut v, "limit-add", "Add a site limit", 129.0, 24.0, p, false, Msg.AddHostLimit)
+                v.row("limit-add-row", ui.Box { pad: ui.Insets { top: 8.0, bottom: 8.0 } }) { mut v => pill(mut v, "limit-add", "Add a site limit", 129.0, 24.0, p, false, Msg.AddHostLimit) }
             }
-            v.col("site-rules", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
-                v.text("site-rules-head", "Sites with their own folder, speed and headers", head)
+            v.col("site-rules", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 13.0, bottom: 1.0 } }) { mut v =>
+                v.row("site-rules-head-row", ui.Box { h: .Fixed(25.0) }) { mut v => v.text("site-rules-head", "Sites with their own folder, speed and headers", head) }
                 for ix in 0..s.places.rules.len() {
                     let one = s.places.rules[ix]
                     let at = edm.engine.SITE_RULE_BOXES + ix * 5u64
@@ -351,29 +368,25 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                     place_box(mut v, "rule-headers-$ix", "Request headers", one.headers, true, p, at + 4u64, slim)
                     pill(mut v, "rule-del-$ix", "Delete site rule", 129.0, 24.0, p, false, Msg.DeleteSiteRule { ix })
                 }
-                pill(mut v, "rule-add", "Add a site rule", 129.0, 24.0, p, false, Msg.AddSiteRule)
-            }
-            v.col("cookies", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.col("add-rule-row", ui.Box { pad: ui.Insets { top: 8.0, bottom: 8.0 } }) { mut v => pill(mut v, "rule-add", "Add a site rule", 129.0, 24.0, p, false, Msg.AddSiteRule) }
+                across(mut v, "cookies-line", p)
                 v.text("cookies-note", "For downloads that need a sign-in: a cookies.txt from your browser.", small)
                 place_box(mut v, "cookies-box", "Cookies file", s.places.cookies, true, p, edm.engine.COOKIES_BOX, slim)
                 if !s.places.cookies.is_empty() { pill(mut v, "cookies-clear", "Clear", 129.0, 24.0, p, false, Msg.ClearCookies) }
-            }
-            v.col("trusted-root", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                across(mut v, "root-line", p)
                 v.text("root-note", "Behind a company’s proxy that signs what it passes on: a PEM file with its certificate. EDM trusts it beside the public ones when it next starts.", small)
                 place_box(mut v, "root-box", "Also trust this certificate", s.places.root, true, p, edm.engine.ROOT_BOX, slim)
                 if !s.places.root.is_empty() { pill(mut v, "root-clear", "Clear", 129.0, 24.0, p, false, Msg.ClearRoot) }
-            }
-            v.col("identity", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                across(mut v, "identity-line", p)
                 v.text("identity-note", "EDM identifies itself to servers as:", small)
                 let agent = if s.places.identify { "EDM/0.10.9 (+https://github.com/pranavo72bex/Easy-Download-Manager)" } else { "Mozilla/5.0 (Windows NT 6.1; Trident/7.0; rv:11.0) like Gecko" }
                 v.text("identity-agent", agent, small)
-                across(mut v, "identity-line", p)
-                setting(mut v, "identify-as-edm", "Identify as EDM only", p, 42.0) { mut v => switch(mut v, "switch", "Identify as EDM only", s.places.identify, p, .IdentifyAsDm) }
+                setting(mut v, "identify-as-edm", "Identify as EDM only", p, 40.0) { mut v => switch(mut v, "switch", "Identify as EDM only", s.places.identify, p, .IdentifyAsDm) }
                 v.text("identity-hint", "Sends EDM’s own name first. A site that refuses it is asked again with another name.", small)
             }
-            v.col("proxy", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
-                v.text("proxy-head", "Proxy", head)
-                setting(mut v, "proxy-on", "Connect through a proxy", p, 42.0) { mut v => switch(mut v, "switch", "Connect through a proxy", s.places.proxy_on, p, .ProxyOn) }
+            v.col("proxy", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 13.0, bottom: 1.0 } }) { mut v =>
+                v.row("proxy-head-row", ui.Box { h: .Fixed(25.0) }) { mut v => v.text("proxy-head", "Proxy", head) }
+                setting(mut v, "proxy-on", "Connect through a proxy", p, 40.0) { mut v => switch(mut v, "switch", "Connect through a proxy", s.places.proxy_on, p, .ProxyOn) }
                 v.text("proxy-on-hint", "For a network that reaches the internet through a proxy server. Whoever runs the network can give you its address.", small)
                 setting(mut v, "proxy-kind", "Proxy type", p, 40.0) { mut v => select(mut v, "box", "Proxy type", s, p, .ProxyKind, 200.0, s.places.proxy_on, from) }
                 let own = s.places.proxy_on && s.places.proxy_kind != "system"
@@ -383,13 +396,13 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 place_box(mut v, "proxy-pass", "Password", edm.engine.masked_pass(s.places.proxy_pass), own, p, edm.engine.PROXY_PASS_BOX, slim)
                 place_box(mut v, "proxy-bypass", "Not for these sites (fetched directly)", s.places.proxy_bypass, own, p, edm.engine.PROXY_BYPASS_BOX, slim)
                 across(mut v, "proxy-http-line", p)
-                setting(mut v, "proxy-http-on", "A proxy of its own for HTTP downloads", p, 42.0) { mut v => if own { switch(mut v, "switch", "A proxy of its own for HTTP downloads", s.places.proxy_http_on, p, .PerSchemeHttp) } else { mark(mut v, "switch", "A proxy of its own for HTTP downloads", false, s.places.proxy_http_on, false, p, .None) } }
+                setting(mut v, "proxy-http-on", "A proxy of its own for HTTP downloads", p, 40.0) { mut v => if own { switch(mut v, "switch", "A proxy of its own for HTTP downloads", s.places.proxy_http_on, p, .PerSchemeHttp) } else { mark(mut v, "switch", "A proxy of its own for HTTP downloads", false, s.places.proxy_http_on, false, p, .None) } }
                 if s.places.proxy_http_on && own {
                     place_box(mut v, "proxy-http-host", "Its host", s.places.proxy_http_host, own, p, edm.engine.PROXY_HTTP_HOST_BOX, slim)
                     place_box(mut v, "proxy-http-port", "Its port", s.places.proxy_http_port, own, p, edm.engine.PROXY_HTTP_PORT_BOX, slim)
                 }
                 across(mut v, "proxy-https-line", p)
-                setting(mut v, "proxy-https-on", "A proxy of its own for HTTPS downloads", p, 42.0) { mut v => if own { switch(mut v, "switch", "A proxy of its own for HTTPS downloads", s.places.proxy_https_on, p, .PerSchemeHttps) } else { mark(mut v, "switch", "A proxy of its own for HTTPS downloads", false, s.places.proxy_https_on, false, p, .None) } }
+                setting(mut v, "proxy-https-on", "A proxy of its own for HTTPS downloads", p, 40.0) { mut v => if own { switch(mut v, "switch", "A proxy of its own for HTTPS downloads", s.places.proxy_https_on, p, .PerSchemeHttps) } else { mark(mut v, "switch", "A proxy of its own for HTTPS downloads", false, s.places.proxy_https_on, false, p, .None) } }
                 if s.places.proxy_https_on && own {
                     place_box(mut v, "proxy-https-host", "Its host", s.places.proxy_https_host, own, p, edm.engine.PROXY_HTTPS_HOST_BOX, slim)
                     place_box(mut v, "proxy-https-port", "Its port", s.places.proxy_https_port, own, p, edm.engine.PROXY_HTTPS_PORT_BOX, slim)

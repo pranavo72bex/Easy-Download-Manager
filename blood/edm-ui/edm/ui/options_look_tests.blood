@@ -355,3 +355,103 @@ test "options downloads stands as in GPUI's layout, 880 by 600" {
         assert r.x + r.w <= limits.x + limits.w + 0.01 && r.y + r.h <= limits.y + limits.h + 0.01
     }
 }
+
+/// Options' Advanced page in its own window, 880 by 600, as `options-advanced.txt` and
+/// `crates/edm-gpui/src/options/pages/advanced.rs` lay it out. A set edge or size is held to
+/// 1 point; the page scrolls, so only the rows the golden text shows are checked in the window.
+test "options advanced stands as in GPUI's layout, 880 by 600" {
+    let s = edm.ui.State {}
+    s.apart = true
+    s.sheet = .Some(edm.ui.Sheet.Options)
+    s.options_page = 4u64
+    s.hear_settings("")
+    s.hear_words("en\t0\t01\nen\tEnglish\n")
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 880.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_options) }
+    // GPUI's first card: "Network", its rows, hints, switch and Only through.
+    let .Some(card) = scene.rect_of(at("window options-body page network")) else { assert false; return }
+    assert near(card.x, 228.0) && near(card.y, 61.5) && near(card.w, 632.0)
+    let .Some(head) = scene.rect_of(at("window options-body page network network-head-row")) else { assert false; return }
+    assert near(head.x, 245.0) && near(head.y, 74.5) && near(head.h, 25.0) && near(head.x + head.w, 843.0)
+    let .Some(speed) = scene.rect_of(at("window options-body page network adv-speed")) else { assert false; return }
+    assert near(speed.y, 107.5) && near(speed.h, 24.0) && near(speed.x + speed.w, 843.0)
+    let .Some(box0) = scene.rect_of(at("window options-body page network adv-speed box")) else { assert false; return }
+    assert near(box0.x, 693.0) && near(box0.y, 107.5) && near(box0.w, 90.0) && near(box0.h, 24.0)
+    let .Some(minus0) = scene.rect_of(at("window options-body page network adv-speed minus")) else { assert false; return }
+    assert near(minus0.x, 789.0) && near(minus0.y, 107.5) && near(minus0.w, 24.0) && near(minus0.h, 24.0)
+    let .Some(plus0) = scene.rect_of(at("window options-body page network adv-speed plus")) else { assert false; return }
+    assert near(plus0.x, 819.0) && near(plus0.w, 24.0) && near(plus0.x + plus0.w, 843.0)
+    let .Some(speed_hint) = scene.rect_of(at("window options-body page network adv-speed-hint")) else { assert false; return }
+    assert near(speed_hint.x, 245.0) && near(speed_hint.y, 131.5) && near(speed_hint.w, 480.0)
+    let .Some(present) = scene.rect_of(at("window options-body page network limit-only-present row")) else { assert false; return }
+    assert near(present.y, 168.5) && near(present.h, 25.0)
+    let .Some(sw) = scene.rect_of(at("window options-body page network limit-only-present row switch")) else { assert false; return }
+    assert near(sw.x, 811.0) && near(sw.w, 32.0) && near(sw.h, 18.0) && near(sw.x + sw.w, 843.0)
+    let .Some(present_hint) = scene.rect_of(at("window options-body page network adv-present-hint")) else { assert false; return }
+    assert near(present_hint.x, 245.0) && near(present_hint.y, 193.5) && near(present_hint.w, 480.0)
+    let .Some(present_words) = scene.rect_of(at("window options-body page network adv-present-hint words")) else { assert false; return }
+    assert present_words.h > 18.0
+    let .Some(attempts) = scene.rect_of(at("window options-body page network adv-attempts")) else { assert false; return }
+    assert near(attempts.y, 248.5) && near(attempts.h, 24.0)
+    let .Some(attempts_box) = scene.rect_of(at("window options-body page network adv-attempts box")) else { assert false; return }
+    assert near(attempts_box.x, 693.0) && near(attempts_box.y, 248.5) && near(attempts_box.w, 90.0)
+    let .Some(attempts_hint) = scene.rect_of(at("window options-body page network adv-attempts-hint")) else { assert false; return }
+    assert near(attempts_hint.x, 245.0) && near(attempts_hint.y, 272.5) && near(attempts_hint.w, 480.0)
+    let .Some(retry) = scene.rect_of(at("window options-body page network adv-retry")) else { assert false; return }
+    assert near(retry.y, 309.5) && near(retry.h, 24.0)
+    let .Some(retry_box) = scene.rect_of(at("window options-body page network adv-retry box")) else { assert false; return }
+    assert near(retry_box.x, 693.0) && near(retry_box.y, 309.5) && near(retry_box.w, 90.0)
+    let .Some(retry_hint) = scene.rect_of(at("window options-body page network adv-retry-hint")) else { assert false; return }
+    assert near(retry_hint.x, 245.0) && near(retry_hint.y, 333.5) && near(retry_hint.w, 480.0)
+    let .Some(timeout) = scene.rect_of(at("window options-body page network adv-timeout")) else { assert false; return }
+    assert near(timeout.y, 370.5) && near(timeout.h, 24.0)
+    let .Some(timeout_box) = scene.rect_of(at("window options-body page network adv-timeout box")) else { assert false; return }
+    assert near(timeout_box.x, 693.0) && near(timeout_box.y, 370.5) && near(timeout_box.w, 90.0)
+    let .Some(timeout_hint) = scene.rect_of(at("window options-body page network adv-timeout-hint")) else { assert false; return }
+    assert near(timeout_hint.x, 245.0) && near(timeout_hint.y, 394.5) && near(timeout_hint.w, 480.0)
+    let .Some(only) = scene.rect_of(at("window options-body page network only-net")) else { assert false; return }
+    assert near(only.x, 245.0) && near(only.y, 431.5) && near(only.h, 24.0) && near(only.x + only.w, 843.0)
+    let .Some(only_box) = scene.rect_of(at("window options-body page network only-net box")) else { assert false; return }
+    assert near(only_box.x, 721.0) && near(only_box.y, 431.5) && near(only_box.w, 122.0) && near(only_box.h, 24.0)
+    assert near(only_box.x + only_box.w, 843.0)
+    let .Some(only_hint) = scene.rect_of(at("window options-body page network only-net-hint")) else { assert false; return }
+    assert near(only_hint.x, 245.0) && near(only_hint.y, 455.5) && near(only_hint.w, 480.0)
+    let .Some(only_words) = scene.rect_of(at("window options-body page network only-net-hint words")) else { assert false; return }
+    assert only_words.h > 36.0
+    // The footer and that what is shown stays inside the window and the card.
+    let .Some(foot_line) = scene.rect_of(at("window options-foot-line")) else { assert false; return }
+    assert near(foot_line.y, 531.0) && near(foot_line.w, 880.0)
+    let .Some(done) = scene.rect_of(at("window options-foot done")) else { assert false; return }
+    assert near(done.x + done.w, 860.0) && near(done.y, 556.0) && near(done.h, 24.0)
+    for path in [
+        "window options-body page network network-head-row",
+        "window options-body page network adv-speed", "window options-body page network adv-speed box",
+        "window options-body page network adv-speed minus", "window options-body page network adv-speed plus",
+        "window options-body page network limit-only-present row", "window options-body page network adv-attempts",
+        "window options-body page network adv-attempts box", "window options-body page network adv-retry",
+        "window options-body page network adv-retry box", "window options-body page network adv-timeout",
+        "window options-body page network adv-timeout box", "window options-body page network only-net",
+        "window options-body page network only-net box",
+        "window options-foot", "window options-foot help", "window options-foot restore", "window options-foot done"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 880.01 && r.y + r.h <= 600.01
+    }
+    for path in [
+        "window options-body page network network-head-row",
+        "window options-body page network adv-speed", "window options-body page network adv-speed box",
+        "window options-body page network adv-speed minus", "window options-body page network adv-speed plus",
+        "window options-body page network limit-only-present row", "window options-body page network adv-attempts",
+        "window options-body page network adv-attempts box", "window options-body page network adv-retry",
+        "window options-body page network adv-retry box", "window options-body page network adv-timeout",
+        "window options-body page network adv-timeout box", "window options-body page network only-net",
+        "window options-body page network only-net box"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= card.x - 0.01 && r.y >= card.y - 0.01
+        assert r.x + r.w <= card.x + card.w + 0.01
+    }
+}
