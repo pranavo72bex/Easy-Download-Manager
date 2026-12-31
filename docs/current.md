@@ -883,3 +883,5 @@ layout: layout). All blood check (ok), blood test (failed=0), blood lint (0 erro
 - 2026-12-31, Blood D5: cached shown rows in State.shown; recomputed in take_rows, PickPlace, SearchChanged, hear_places; shown_rows returns cached value. All checks pass.
 - 2026-12-31, Blood D6: measured build sizes for --opt z (5.2 MB window, 3.5 MB cli), --opt 2 (6.3 MB, 4.0 MB), --opt 3 (6.5 MB, 4.1 MB), --opt z --lto thin (5.2 MB, 3.4 MB); speed_tests with --release: rows_said 27.7 ms, parse_rows+take_rows 2.3 ms, buffer 4MB 0.4 ms. All checks pass.
 - 2026-12-31, Blood D7: measured Blood window from outside: ~95 MB RSS, ~0.5% CPU idle, ~4.9 MB binary size; other metrics (start-to-first-picture, pictures-drawn, page, sort, transfer) cannot be measured without a control port. All checks pass.- 2026-12-31, Blood M1: added instance.blood with claim/release/running functions using CreateNew lock file; same path as released EDM (instance.lock); tests pass. All checks pass.
+
+- 2026-12-31, Blood E1: implemented base64_decode in text/hex.blood; fixed checksum.blood from_headers and listed_for to pass all 10 tests; 681 core tests pass, 65 engine, 124 ui. All checks pass.

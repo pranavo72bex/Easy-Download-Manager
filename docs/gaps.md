@@ -2907,7 +2907,7 @@ Order (simplest pure modules first):
 6. [ ] `paths` (`journal`, `secrets`, `quota`, `recheck_at`, `unreadable`) — strings only.
 7. [ ] `sound_language` (`normalize`, `wanted`, `speaks`) — needs mutable global handling.
 8. [ ] `disguise` (`program_in`, `disguised`) — needs file-head read in Rust.
-9. [ ] `checksum` rules (`Algorithm`, `parse`, `listed_for`, `header_digest`, `from_headers`).
+9. [x] `checksum` rules (`Algorithm`, `parse`, `listed_for`, `header_digest`, `from_headers`).
 10. [ ] `naming` (`is_meaningless`, `title_name`, `choose`, `last_path_segment`).
 11. [ ] `probe` (`mime_essence`, `reserved_on_windows`, `last_path_segment`) — `sanitize`/`decode` stay in Rust.
 12. [ ] `category` (`classify`, `by_name`, `Custom`, `one_folder`, `portable_folder`, `host_of`).

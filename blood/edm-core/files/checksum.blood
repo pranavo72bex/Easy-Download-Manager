@@ -118,33 +118,207 @@ pub fn header_digest(name: str, value: str) -> Option<Checksum> {
 }
 
 /// The digest a checksum file publishes for a file.
+priv fn is_hex(s: str) -> bool {
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        let ok = (c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)
+        if !ok { return false }
+    }
+    true
+}
+
+priv fn algo_name(a: Algorithm) -> str {
+    match a {
+        Algorithm.Crc32 => "crc32"
+        Algorithm.Md5 => "md5"
+        Algorithm.Sha1 => "sha1"
+        Algorithm.Sha256 => "sha256"
+        Algorithm.Sha512 => "sha512"
+    }
+}
+
 pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool) -> Option<Checksum> {
-    // Simplified: try to parse the first line as a digest
     let lines = text.split("\n")
+    let elsewhere: Vec<str> = Vec.new<str>()
     for line in lines {
         let line = line.trim()
         if line.is_empty() || line.starts_with("#") { continue }
-        // Try BSD format: SHA256 (name) = digest
+        // Check for tagged format: contains "(" and ")" and "="
         if line.contains("(") && line.contains(")") && line.contains("=") {
-            let parts = line.split("=")
-            if parts.len() >= 2 {
-                let digest = parts[parts.len() - 1].trim()
-                if digest.len() == 64 && algorithm == Algorithm.Sha256 {
-                    return Option.Some(Checksum { algorithm: algorithm.clone(), expected: digest })
+            // Find the last "="
+            let eq_pos = line.rfind("=") ?? 0
+            if line.contains("=") {
+                let eq_idx = eq_pos
+                let head = line[0..eq_idx].trim()
+                let digest = line[eq_idx+1..].trim()
+                if head.ends_with(")") {
+                    // Extract tag and name
+                    let open = head.find("(") ?? 0
+                    if head.contains("(") {
+                        let oi = open
+                        let tag = ascii_lower(head[0..oi].trim())
+                        let tag = tag.replace("-", "")
+                        let name = head[oi+1..head.len()-1].trim()
+                        // Normalize sha2 prefix
+                        let tag = if tag == "sha2256" { "sha256" } else if tag == "sha2512" { "sha512" } else { tag }
+                        if tag == algo_name(algorithm) {
+                            // Check digest fits
+                            if is_hex(digest) {
+                                let dl = digest.len()
+                                let fits = match algorithm {
+                                    Algorithm.Crc32 => dl == 8
+                                    Algorithm.Md5 => dl == 32
+                                    Algorithm.Sha1 => dl == 40
+                                    Algorithm.Sha256 => dl == 64
+                                    Algorithm.Sha512 => dl == 128
+                                }
+                                if fits {
+                                    let listed = if name.starts_with("./") { name[2..].clone() } else { name.clone() }
+                                    let is_this = false
+                                    let is_elsewhere = false
+                                    for n in names {
+                                        if !n.is_empty() && n == listed {
+                                            is_this = true
+                                        }
+                                    }
+                                    if !is_this {
+                                        let base = if listed.contains("/") { 
+                                            let idx = listed.rfind("/") ?? 0
+                                            listed[idx+1..].clone()
+                                        } else if listed.contains("\\") {
+                                            let idx = listed.rfind("\\") ?? 0
+                                            listed[idx+1..].clone()
+                                        } else {
+                                            listed.clone()
+                                        }
+                                        for n in names {
+                                            if !n.is_empty() && n == base {
+                                                is_elsewhere = true
+                                            }
+                                        }
+                                    }
+                                    if is_this {
+                                        return Option.Some(Checksum { algorithm: algorithm.clone(), expected: ascii_lower(digest) })
+                                    }
+                                    if is_elsewhere {
+                                        elsewhere.push(ascii_lower(digest))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            // GNU format or bare
+            // Count
+            let first = ""
+            let rest = ""
+            let has_space = false
+            // Manual split on first space
+            let i = 0
+            while i < line.len() {
+                if line.byte(i) == 32 {
+                    first = line[0..i]
+                    rest = line[i+1..].trim()
+                    has_space = true
+                    break
+                }
+                i = i + 1
+            }
+            if has_space {
+                let digest = first.trim()
+                let name = if rest.starts_with("*") { rest[1..].trim() } else { rest.trim() }
+                if name.is_empty() {
+                    if alone {
+                        if is_hex(digest) {
+                            let dl = digest.len()
+                            let fits = match algorithm {
+                                Algorithm.Crc32 => dl == 8
+                                Algorithm.Md5 => dl == 32
+                                Algorithm.Sha1 => dl == 40
+                                Algorithm.Sha256 => dl == 64
+                                Algorithm.Sha512 => dl == 128
+                            }
+                            if fits {
+                                return Option.Some(Checksum { algorithm: algorithm.clone(), expected: ascii_lower(digest) })
+                            }
+                        }
+                    }
+                } else {
+                    if is_hex(digest) {
+                        let dl = digest.len()
+                        let fits = match algorithm {
+                            Algorithm.Crc32 => dl == 8
+                            Algorithm.Md5 => dl == 32
+                            Algorithm.Sha1 => dl == 40
+                            Algorithm.Sha256 => dl == 64
+                            Algorithm.Sha512 => dl == 128
+                        }
+                        if fits {
+                            let listed = if name.starts_with("./") { name[2..].clone() } else { name.clone() }
+                            let is_this = false
+                            let is_elsewhere = false
+                            for n in names {
+                                if !n.is_empty() && n == listed {
+                                    is_this = true
+                                }
+                            }
+                            if !is_this {
+                                let base = if listed.contains("/") {
+                                    let idx = listed.rfind("/") ?? 0
+                                    listed[idx+1..].clone()
+                                } else if listed.contains("\\") {
+                                    let idx = listed.rfind("\\") ?? 0
+                                    listed[idx+1..].clone()
+                                } else {
+                                    listed.clone()
+                                }
+                                for n in names {
+                                    if !n.is_empty() && n == base {
+                                        is_elsewhere = true
+                                    }
+                                }
+                            }
+                            if is_this {
+                                return Option.Some(Checksum { algorithm: algorithm.clone(), expected: ascii_lower(digest) })
+                            }
+                            if is_elsewhere {
+                                elsewhere.push(ascii_lower(digest))
+                            }
+                        }
+                    }
+                }
+            } else {
+                if alone {
+                    let digest = line.trim()
+                    if is_hex(digest) {
+                        let dl = digest.len()
+                        let fits = match algorithm {
+                            Algorithm.Crc32 => dl == 8
+                            Algorithm.Md5 => dl == 32
+                            Algorithm.Sha1 => dl == 40
+                            Algorithm.Sha256 => dl == 64
+                            Algorithm.Sha512 => dl == 128
+                        }
+                        if fits {
+                            return Option.Some(Checksum { algorithm: algorithm.clone(), expected: ascii_lower(digest) })
+                        }
+                    }
                 }
             }
         }
-        // Try GNU format: digest  name
-        let parts = line.split(" ")
-        if parts.len() >= 2 {
-            let digest = parts[0].trim()
-            if digest.len() == 64 && algorithm == Algorithm.Sha256 {
-                return Option.Some(Checksum { algorithm: algorithm.clone(), expected: digest })
+    }
+    if elsewhere.len() > 0 {
+        let first = elsewhere[0].clone()
+        let all_same = true
+        for d in elsewhere {
+            if d != first {
+                all_same = false
             }
         }
-        // Bare digest
-        if alone && line.len() == 64 && algorithm == Algorithm.Sha256 {
-            return Option.Some(Checksum { algorithm: algorithm.clone(), expected: line })
+        if all_same {
+            return Option.Some(Checksum { algorithm: algorithm.clone(), expected: first })
         }
     }
     Option.None
@@ -152,12 +326,132 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
 
 /// The digest named by headers.
 pub fn from_headers(headers: Vec<(str, str)>, whole: bool) -> Option<Checksum> {
-    for (name, value) in headers {
-        let result = header_digest(name, value)
-        if result.is_some() {
-            return result
+    // Check content-encoding
+    for (hname, hvalue) in headers {
+        if ascii_lower(hname) == "content-encoding" {
+            if ascii_lower(hvalue.trim()) != "identity" {
+                return Option.None
+            }
         }
     }
-    Option.None
+    let offered: Vec<Checksum> = Vec.new<Checksum>()
+    for (hname, hvalue) in headers {
+        let hl = ascii_lower(hname)
+        if hl == "repr-digest" {
+            // RFC 9530: name=:base64:
+            let members = hvalue.split(",")
+            for member in members {
+                let parts = member.split("=")
+                if parts.len() >= 2 {
+                    let name = parts[0].trim()
+                    let value = parts[1].trim()
+                    // Strip : and parameters
+                    let parts = value.split(";")
+                    let value = if parts.len() > 0 { parts[0].trim() } else { value.trim() }
+                    let value = if value.starts_with(":") { value[1..].trim() } else { value.trim() }
+                    let value = if value.ends_with(":") { value[0..value.len()-1].trim() } else { value.trim() }
+                    let bytes = edm.core.hex.base64_decode(value)
+                    match bytes {
+                        .Some(b) => {
+                            let hex = edm.core.hex.encode(b)
+                            let algo = match ascii_lower(name) {
+                                "sha-512" => Option.Some(Algorithm.Sha512)
+                                "sha-256" => Option.Some(Algorithm.Sha256)
+                                "sha" => Option.Some(Algorithm.Sha1)
+                                "md5" => Option.Some(Algorithm.Md5)
+                                _ => Option.None<Algorithm>
+                            }
+                            match algo {
+                                .Some(a) => {
+                                    let expected_len = match a { Algorithm.Crc32 => 8u64, Algorithm.Md5 => 32u64, Algorithm.Sha1 => 40u64, Algorithm.Sha256 => 64u64, Algorithm.Sha512 => 128u64 }
+                                    if hex.len() == expected_len {
+                                        offered.push(Checksum { algorithm: a, expected: hex })
+                                    }
+                                }
+                                .None => {}
+                            }
+                        }
+                        .None => {}
+                    }
+                }
+            }
+        }
+        if hl == "digest" && whole {
+            // RFC 3230: name=base64
+            let members = hvalue.split(",")
+            for member in members {
+                let parts = member.split("=")
+                if parts.len() >= 2 {
+                    let name = parts[0].trim()
+                    let value = parts[1].trim()
+                    let bytes = edm.core.hex.base64_decode(value)
+                    match bytes {
+                        .Some(b) => {
+                            let hex = edm.core.hex.encode(b)
+                            let algo = match ascii_lower(name) {
+                                "sha-512" => Option.Some(Algorithm.Sha512)
+                                "sha-256" => Option.Some(Algorithm.Sha256)
+                                "sha" => Option.Some(Algorithm.Sha1)
+                                "md5" => Option.Some(Algorithm.Md5)
+                                _ => Option.None<Algorithm>
+                            }
+                            match algo {
+                                .Some(a) => {
+                                    let expected_len = match a { Algorithm.Crc32 => 8u64, Algorithm.Md5 => 32u64, Algorithm.Sha1 => 40u64, Algorithm.Sha256 => 64u64, Algorithm.Sha512 => 128u64 }
+                                    if hex.len() == expected_len {
+                                        offered.push(Checksum { algorithm: a, expected: hex })
+                                    }
+                                }
+                                .None => {}
+                            }
+                        }
+                        .None => {}
+                    }
+                }
+            }
+        }
+        if hl == "content-md5" && whole {
+            let bytes = edm.core.hex.base64_decode(hvalue.trim())
+            match bytes {
+                .Some(b) => {
+                    let hex = edm.core.hex.encode(b)
+                    if hex.len() == 32 {
+                        offered.push(Checksum { algorithm: Algorithm.Md5, expected: hex })
+                    }
+                }
+                .None => {}
+            }
+        }
+    }
+    // Pick strongest
+    let best: Option<Checksum> = Option.None
+    for c in offered {
+        let c = c.clone()
+        match best {
+            .None => best = Option.Some(c)
+            .Some(b) => {
+                let c_str = match c.algorithm {
+                    Algorithm.Sha512 => 4u64
+                    Algorithm.Sha256 => 3u64
+                    Algorithm.Sha1 => 2u64
+                    Algorithm.Md5 => 1u64
+                    Algorithm.Crc32 => 0u64
+                }
+                let b_str = match b.algorithm {
+                    Algorithm.Sha512 => 4u64
+                    Algorithm.Sha256 => 3u64
+                    Algorithm.Sha1 => 2u64
+                    Algorithm.Md5 => 1u64
+                    Algorithm.Crc32 => 0u64
+                }
+                if c_str >= b_str {
+                    best = Option.Some(c.clone())
+                } else {
+                    best = Option.Some(b)
+                }
+            }
+        }
+    }
+    best
 }
 
