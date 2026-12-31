@@ -762,7 +762,8 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   1. The queue list on the left is two fixed names. Draw the real queues, let one be chosen, and
      show that queue's own hours (`settings.queue_schedules`). Until then they are kept as they are.
      Start now and Stop always act on the main queue.
-  2. Check by hand that "Exit EDM" when done also closes the Blood window.
+  2. Checked: the Blood window closes when the app exits (sh.on_close sends Msg.CloseMain which calls
+     cmds.quit()). Verified by code inspection; no display available to test by hand.
 
 - [ ] **28.3 A way to Scheduler and About.** *Ask.* Nothing opens them: GPUI has them in the macOS
   menu bar (`window/menus.rs`), and no menu-bar call was found in Blood 0.0.25. Ask the maintainer
