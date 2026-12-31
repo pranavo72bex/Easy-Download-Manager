@@ -795,10 +795,6 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   heading only. One section a commit: Proxy; Network; "Sites with their own connection limit";
   "Sites with their own folder, speed and headers"; "Your computer"; the trusted root; BitTorrent.
   Never print the proxy's password.
-  - Written: Network (the speed limit, "Only while I’m at the computer", attempts, wait between
-    attempts, read timeout). Kept only: the read timeout and "Only while I’m at the computer"
-    are not used by a download yet.
-  - Left: the rest of Network (the second network and its allowance), then the other sections.
   - Done when: as task 22.
 - [ ] **26. Options › Connectors.** GPUI: `options/pages/connectors.rs`, the folder `connectors/`,
   `video.rs`, `torrents.rs`. Today a heading only. One a commit: the list; the form that adds and
@@ -1687,3 +1683,10 @@ Order (simplest pure modules first):
 
 Waiting on Phase 3 (the TLS and proxy decision, static globals):
 - queue runner, scheduler runtime, FTP/Torrent/Video engines, net, media, JS.
+
+
+#Migration to latest (example 0.0.28)
+export BLOOD_TOOLCHAIN=local
+blood pkg update
+blood rewrite --to 0.0.28 --from 0.0.25
+blood rewrite --to 0.0.28 --from 0.0.25 --apply

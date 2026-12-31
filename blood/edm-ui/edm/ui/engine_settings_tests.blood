@@ -330,3 +330,47 @@ test "advanced network settings are read back, changed and refused when not numb
     q.type_in(edm.ui.ADV_TIMEOUT_BOX, "many")
     assert sent(saved, q)?.starts_with("refused ")
 }
+
+test "the proxy is read back, changed and refused when it has no host or a bad host" {
+    let fresh = edm.ui.Places {}
+    fresh.hear(edm.ui.proxy_lines("{}"))
+    assert fresh.proxy_on && fresh.proxy_kind == "system" && fresh.proxy_port == "8080"
+    let text = "{\"later\":1,\"proxy\":{\"enabled\":true,\"type\":\"http\",\"host\":\"proxy.example\",\"port\":3128,\"username\":\"someone\",\"password\":\"pâss\",\"bypass\":[\"intranet.example\",\"10.0.0.5\"],\"per_scheme\":{\"https\":{\"type\":\"http\",\"host\":\"secure-proxy.example\",\"port\":8080}},\"extra\":7}}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.proxy_lines(text))
+    assert q.proxy_on && q.proxy_kind == "http" && q.proxy_host == "proxy.example" && q.proxy_port == "3128" && q.proxy_user == "someone" && q.proxy_pass == "pâss"
+    assert q.proxy_bypass == "intranet.example 10.0.0.5" && q.proxy_https_on && q.proxy_https_host == "secure-proxy.example" && !q.proxy_http_on
+    assert edm.ui.masked_pass(q.proxy_pass) == "*****"
+    q.type_in(edm.ui.PROXY_PASS_BOX, "*****x")
+    assert q.proxy_pass == "pâssx"
+    q.type_in(edm.ui.PROXY_PASS_BOX, "****")
+    assert q.proxy_pass == "pâs"
+    let saved = sent(text, q)?
+    assert saved.contains("\"extra\":7") && saved.contains("\"bypass\":[\"intranet.example\",\"10.0.0.5\"]") && saved.contains("\"https\":{\"type\":\"http\",\"host\":\"secure-proxy.example\",\"port\":8080}")
+    assert saved.contains("\"password\":\"pâs\"") && saved.contains("\"port\":3128")
+    // Changing the bypass list and the port writes them.
+    q.type_in(edm.ui.PROXY_PORT_BOX, "8080")
+    q.type_in(edm.ui.PROXY_BYPASS_BOX, "Only.example .other.example")
+    let more = sent(text, q)?
+    assert more.contains("\"port\":8080") && more.contains("\"bypass\":[\"only.example\",\"other.example\"]")
+    // A host typed whole with its scheme, or none, is refused.
+    q.type_in(edm.ui.PROXY_HOST_BOX, "http://proxy.example:3128")
+    assert sent(text, q)?.starts_with("refused ")
+    q.type_in(edm.ui.PROXY_HOST_BOX, " ")
+    assert sent(text, q)?.starts_with("refused ")
+    // A proxy turned on of its own kind with no host is refused.
+    q.type_in(edm.ui.PROXY_HOST_BOX, "")
+    q.proxy_kind = "http"
+    q.proxy_on = true
+    assert sent(text, q)?.starts_with("refused ")
+    // A scheme's own proxy turned on is added, and turned off is taken away.
+    let s2 = edm.ui.Places {}
+    s2.hear(edm.ui.proxy_lines("{\"proxy\":{\"enabled\":true,\"type\":\"http\",\"host\":\"proxy.example\",\"port\":8080}}"))
+    s2.proxy_https_on = true
+    s2.proxy_https_host = "secure.example"
+    let one = sent("{\"proxy\":{\"enabled\":true,\"type\":\"http\",\"host\":\"proxy.example\",\"port\":8080}}", s2)?
+    assert one.contains("\"https\":{\"type\":\"http\",\"host\":\"secure.example\",\"port\":8080}")
+    s2.proxy_https_on = false
+    let none = sent(one, s2)?
+    assert !none.contains("\"https\"")
+}

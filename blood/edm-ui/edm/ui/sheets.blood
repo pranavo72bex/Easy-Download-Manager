@@ -13,9 +13,9 @@ namespace edm.ui
 @derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Limiter, Properties { id: u64 } }
 
 /// A box whose choices are listed over the sheet.
-@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, Language, OnClose, Duplicate, Metered, FromHour, FromMinute, ToHour, ToMinute, SlowFromHour, SlowFromMinute, SlowToHour, SlowToMinute, Day, Month, Year, DeleteAfter, Priority { ix: u64 } }
+@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, Language, OnClose, Duplicate, Metered, FromHour, FromMinute, ToHour, ToMinute, SlowFromHour, SlowFromMinute, SlowToHour, SlowToMinute, Day, Month, Year, DeleteAfter, ProxyKind, Priority { ix: u64 } }
 
-@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, Slow, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize, ConnectionsAuto, OnlyPresent, General { ix: u64 } }
+@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, Slow, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize, ConnectionsAuto, OnlyPresent, ProxyOn, PerSchemeHttp, PerSchemeHttps, General { ix: u64 } }
 
 @derive(Copy) pub struct Prefs {
     /// Of `ACCENTS`; 0 is Multicolor.
@@ -261,6 +261,7 @@ fn Pick.count(p: Pick, s: State) -> u64 {
         .Month => 12u64
         .Year => 5u64
         .DeleteAfter => 4u64
+        .ProxyKind => 5u64
         .Priority { ix: _ } => 3u64
     }
 }
@@ -299,6 +300,7 @@ fn Pick.english(p: Pick, ix: u64) -> str {
         .Month => month_name(ix + 1u64)
         .Year => "${FIRST_YEAR + ix}"
         .DeleteAfter => match ix { 0 => "Never", 1 => "10 minutes", 2 => "1 hour", _ => "1 day" }
+        .ProxyKind => match ix { 0 => "The computer’s proxy settings", 1 => "HTTP", 2 => "HTTPS", 3 => "SOCKS4", _ => "SOCKS5" }
         .Priority { ix: _ } => match ix { 0 => "High", 1 => "Normal", _ => "Low" }
     }
 }
@@ -329,6 +331,10 @@ fn Pick.now(p: Pick, s: State) -> Option<u64> {
         .Month => .Some(s.hours.month - 1u64)
         .Year => .Some(s.hours.year - FIRST_YEAR)
         .DeleteAfter => .Some(s.props.delete_now())
+        .ProxyKind => {
+            let kind = s.places.proxy_kind
+            .Some(if kind == "http" { 1u64 } else if kind == "https" { 2u64 } else if kind == "socks4" { 3u64 } else if kind == "socks5" { 4u64 } else { 0u64 })
+        }
         .Priority { ix } => .Some(s.props.priority(ix))
     }
 }
@@ -477,6 +483,16 @@ fn State.choose(mut s: State, ix: u64) {
         .Month => s.hours.month = ix + 1u64
         .Year => s.hours.year = FIRST_YEAR + ix
         .DeleteAfter => s.props.delete = .Some(ix)
+        .ProxyKind => if ix < 5u64 {
+            let kinds = ["system", "http", "https", "socks4", "socks5"]
+            let was = s.places.proxy_kind.clone()
+            let now = kinds[ix].clone()
+            let port = std.num.parse_u64(edm.core.space.trim(s.places.proxy_port)) ?? 0u64
+            let usual = if was == "socks4" || was == "socks5" { 1080u64 } else if was == "http" || was == "https" { 8080u64 } else { 0u64 }
+            let next = if now == "socks4" || now == "socks5" { 1080u64 } else if now == "http" || now == "https" { 8080u64 } else { 0u64 }
+            if ((usual > 0u64 && usual == port) || port == 0u64) && next > 0u64 { s.places.proxy_port = "$next" }
+            s.places.proxy_kind = now
+        }
         .Priority { ix: file } => if file < s.props.priorities.len() { s.props.priorities[file] = ix }
     }
     s.hours.day = std.num.min(s.hours.day, days_in(s.hours.month, s.hours.year))
@@ -497,6 +513,9 @@ fn State.flip(mut s: State, which: Switch) {
         .FoldersCategorize => s.folders_categorize = !s.folders_categorize
         .ConnectionsAuto => s.connections_auto = !s.connections_auto
         .OnlyPresent => s.places.only_present = !s.places.only_present
+        .ProxyOn => s.places.proxy_on = !s.places.proxy_on
+        .PerSchemeHttp => s.places.proxy_http_on = !s.places.proxy_http_on
+        .PerSchemeHttps => s.places.proxy_https_on = !s.places.proxy_https_on
         .General { ix } => if ix < GENERAL.len() { s.prefs.set(ix, !s.prefs.has(ix)) }
     }
 }
@@ -919,6 +938,33 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 across(mut v, "adv-timeout-line", p)
                 place_box(mut v, "adv-timeout", "Time out a silent connection after (seconds)", s.places.timeout, true, p, ADV_TIMEOUT_BOX, slim)
                 v.text("adv-timeout-hint", "How long a connection may say nothing before EDM gives up on it.", small)
+            }
+            v.col("proxy", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.text("proxy-head", "Proxy", head)
+                setting(mut v, "proxy-on", "Connect through a proxy", p, 42.0) { mut v => switch(mut v, "switch", "Connect through a proxy", s.places.proxy_on, p, .ProxyOn) }
+                v.text("proxy-on-hint", "For a network that reaches the internet through a proxy server. Whoever runs the network can give you its address.", small)
+                setting(mut v, "proxy-kind", "Proxy type", p, 40.0) { mut v => select(mut v, "box", "Proxy type", s, p, .ProxyKind, 200.0, s.places.proxy_on, from) }
+                let own = s.places.proxy_on && s.places.proxy_kind != "system"
+                place_box(mut v, "proxy-host", "Host", s.places.proxy_host, own, p, PROXY_HOST_BOX, slim)
+                place_box(mut v, "proxy-port", "Port", s.places.proxy_port, own, p, PROXY_PORT_BOX, slim)
+                place_box(mut v, "proxy-user", "User name, if it needs one", s.places.proxy_user, own, p, PROXY_USER_BOX, slim)
+                place_box(mut v, "proxy-pass", "Password", masked_pass(s.places.proxy_pass), own, p, PROXY_PASS_BOX, slim)
+                place_box(mut v, "proxy-bypass", "Not for these sites (fetched directly)", s.places.proxy_bypass, own, p, PROXY_BYPASS_BOX, slim)
+                across(mut v, "proxy-http-line", p)
+                setting(mut v, "proxy-http-on", "A proxy of its own for HTTP downloads", p, 42.0) { mut v => if own { switch(mut v, "switch", "A proxy of its own for HTTP downloads", s.places.proxy_http_on, p, .PerSchemeHttp) } else { mark(mut v, "switch", "A proxy of its own for HTTP downloads", false, s.places.proxy_http_on, false, p, .None) } }
+                if s.places.proxy_http_on && own {
+                    place_box(mut v, "proxy-http-host", "Its host", s.places.proxy_http_host, own, p, PROXY_HTTP_HOST_BOX, slim)
+                    place_box(mut v, "proxy-http-port", "Its port", s.places.proxy_http_port, own, p, PROXY_HTTP_PORT_BOX, slim)
+                }
+                across(mut v, "proxy-https-line", p)
+                setting(mut v, "proxy-https-on", "A proxy of its own for HTTPS downloads", p, 42.0) { mut v => if own { switch(mut v, "switch", "A proxy of its own for HTTPS downloads", s.places.proxy_https_on, p, .PerSchemeHttps) } else { mark(mut v, "switch", "A proxy of its own for HTTPS downloads", false, s.places.proxy_https_on, false, p, .None) } }
+                if s.places.proxy_https_on && own {
+                    place_box(mut v, "proxy-https-host", "Its host", s.places.proxy_https_host, own, p, PROXY_HTTPS_HOST_BOX, slim)
+                    place_box(mut v, "proxy-https-port", "Its port", s.places.proxy_https_port, own, p, PROXY_HTTPS_PORT_BOX, slim)
+                }
+                across(mut v, "proxy-script-line", p)
+                place_box(mut v, "proxy-script", "Automatic configuration script address (it chooses each site’s proxy, in place of the above)", s.places.proxy_script, s.places.proxy_on, p, PROXY_SCRIPT_BOX, slim)
+                v.text("proxy-script-hint", "Every download, the video tools and a torrent’s SOCKS5 connections go through it; FTP through SOCKS or HTTP CONNECT.", small)
             }
         }
         if s.options_page == 5u64 {

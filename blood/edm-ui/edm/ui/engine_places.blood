@@ -88,6 +88,69 @@ pub fn adv_lines(text: str) -> str {
     "adv_speed\t${speed_of(text)}\nadv_only_present\t${bit(flag_of(text, "limit_only_present", false))}\nadv_attempts\t${attempts_of(text)}\nadv_retry_wait\t${retry_of(text)}\nadv_read_timeout\t${timeout_of(text)}\n"
 }
 
+/// The proxy as the settings file holds it; a new file follows the computer's proxy settings.
+/// (GPUI: `options/pages/advanced.rs` `proxy`, `lenient::proxy`.)
+priv fn proxy_of(text: str) -> str {
+    match member(text, "proxy") {
+        .Some(v) => if v.is_object() { v.encode() } else { "{\"enabled\":false,\"type\":\"http\",\"host\":\"\",\"port\":8080,\"username\":\"\",\"password\":\"\",\"bypass\":[],\"per_scheme\":{},\"script\":\"\"}" },
+        .None => "{\"enabled\":true,\"type\":\"system\",\"host\":\"\",\"port\":8080,\"username\":\"\",\"password\":\"\",\"bypass\":[],\"per_scheme\":{},\"script\":\"\"}"
+    }
+}
+
+priv fn is_proxy_kind(word: str) -> bool {
+    word == "system" || word == "http" || word == "https" || word == "socks4" || word == "socks5"
+}
+
+priv fn joined_words(at: Option<std.json.Value>) -> str {
+    let out = ""
+    match at {
+        .Some(a) => if a.is_array() {
+            for i in 0..a.len() {
+                let word = (a.at_view(i) ?? continue).as_str() ?? continue
+                if word.is_empty() { continue }
+                if !out.is_empty() { out.push(" ") }
+                out.push(word)
+            }
+        },
+        .None => {}
+    }
+    out
+}
+
+/// The object kept for one scheme's own proxy; empty text where there is none.
+priv fn scheme_of(proxy: str, scheme: str) -> str {
+    match member(proxy, "per_scheme") {
+        .Some(all) => {
+            let one = all.get(scheme) ?? return ""
+            if one.is_object() { one.encode() } else { "" }
+        },
+        .None => ""
+    }
+}
+
+priv fn scheme_on(proxy: str, scheme: str) -> bool { !scheme_of(proxy, scheme).is_empty() }
+
+/// What the Advanced page shows of the proxy. Never print this: it holds the password.
+pub fn proxy_lines(text: str) -> str {
+    let proxy = proxy_of(text)
+    let kind = word_of(proxy, "type", "http")
+    let kind = if is_proxy_kind(kind) { kind } else { "http" }
+    let port = std.num.min(number_of(proxy, "port", 8080u64), 65535u64)
+    let bypass = joined_words(member(proxy, "bypass"))
+    let http = scheme_of(proxy, "http")
+    let https = scheme_of(proxy, "https")
+    let one = "proxy_on\t${bit(flag_of(proxy, "enabled", false))}\nproxy_kind\t$kind\nproxy_host\t${plain(word_of(proxy, "host", ""))}\nproxy_port\t$port\nproxy_user\t${plain(word_of(proxy, "username", ""))}\nproxy_pass\t${plain(word_of(proxy, "password", ""))}\nproxy_bypass\t${plain(bypass)}\nproxy_script\t${plain(word_of(proxy, "script", ""))}\n"
+    "$one${scheme_lines("http", http)}${scheme_lines("https", https)}"
+}
+
+/// One scheme's own proxy: its switch, host and port.
+priv fn scheme_lines(name: str, entry: str) -> str {
+    let on = if entry.is_empty() { "0" } else { "1" }
+    let host = word_of(entry, "host", "")
+    let port = std.num.min(number_of(entry, "port", 8080u64), 65535u64)
+    "proxy_${name}_on\t$on\nproxy_${name}_host\t${plain(host)}\nproxy_${name}_port\t$port\n"
+}
+
 pub const START_BOXES: u64 = 70u64
 
 const COUNT_KEYS: [str; 4] = ["connections", "concurrency", "forget_after_days", "recheck_hours"]
@@ -138,6 +201,21 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     let own = Vec.new<std.json.Value>()
     let limits = Vec.new<std.json.Value>()
     let starts = Vec.new<std.json.Value>()
+    let p_sent = false
+    let p_on = false
+    let p_kind = "system"
+    let p_host = ""
+    let p_port = "8080"
+    let p_user = ""
+    let p_pass = ""
+    let p_bypass = ""
+    let p_script = ""
+    let p_http_on = false
+    let p_http_host = ""
+    let p_http_port = "8080"
+    let p_https_on = false
+    let p_https_host = ""
+    let p_https_port = "8080"
     for line in lines.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "count" {
@@ -236,6 +314,21 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
                 names[at - 2] = value
             }
         }
+        if parts[0].starts_with("proxy_") { p_sent = true }
+        if parts.len() == 2 && parts[0] == "proxy_on" { p_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_kind" { p_kind = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_host" { p_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_port" { p_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_user" { p_user = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_pass" { p_pass = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_bypass" { p_bypass = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_script" { p_script = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_http_on" { p_http_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_http_host" { p_http_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_http_port" { p_http_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_https_on" { p_https_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_https_host" { p_https_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_https_port" { p_https_port = parts[1].clone() }
         if parts.len() == 4 && parts[0] == "own" {
             let name = edm.core.space.trim(parts[1])
             if name.is_empty() { continue }
@@ -250,6 +343,71 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
             one.push("extensions", json_list(types)?)
             one.push("sites", json_list(sites)?)
             own.push(one.finish())
+        }
+    }
+    if p_sent {
+        let now = proxy_of(text)
+        let has = member(text, "proxy") is .Some
+        let was_on = if has { flag_of(now, "enabled", false) } else { true }
+        let was_kind = if has { word_of(now, "type", "http") } else { "system" }
+        let offered_port = std.num.clamp(number_of(now, "port", 8080u64), 1u64, 65535u64)
+        if !is_proxy_kind(p_kind) { return .Err("A proxy’s type must be system, http, https, socks4 or socks5.") }
+        let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(p_port))
+        let port = std.num.clamp(typed ?? return .Err("A proxy needs a port from 1 to 65535."), 1u64, 65535u64)
+        let next = now.clone()
+        let changed = false
+        if p_on != was_on { next = with_member(next, "enabled", .Bool { value: p_on })?; changed = true }
+        if p_kind != was_kind { next = with_member(next, "type", .Str { value: p_kind.clone() })?; changed = true }
+        let host_now = word_of(now, "host", "")
+        if p_host != host_now { next = with_member(next, "host", .Str { value: p_host.clone() })?; changed = true }
+        if port != offered_port { next = with_member(next, "port", .from_u64(port))?; changed = true }
+        let user_now = word_of(now, "username", "")
+        if p_user != user_now { next = with_member(next, "username", .Str { value: p_user.clone() })?; changed = true }
+        let pass_now = word_of(now, "password", "")
+        if p_pass != pass_now { next = with_member(next, "password", .Str { value: p_pass.clone() })?; changed = true }
+        let bypass_now = joined_words(member(now, "bypass"))
+        let wanted_bypass = typed_words(p_bypass)
+        let tidied = ""
+        for word in wanted_bypass { if !tidied.is_empty() { tidied.push(" ") }; tidied.push(word) }
+        if tidied != bypass_now {
+            let items = Vec.new<std.json.Value>()
+            for word in wanted_bypass { items.push(.Str(word.clone())) }
+            next = with_member(next, "bypass", json_list(items)?)?
+            changed = true
+        }
+        let script_now = word_of(now, "script", "")
+        if p_script != script_now { next = with_member(next, "script", .Str { value: p_script.clone() })?; changed = true }
+        let http_was = scheme_of(now, "http")
+        let https_was = scheme_of(now, "https")
+        let http_port_now = std.num.clamp(number_of(http_was, "port", 8080u64), 1u64, 65535u64)
+        let https_port_now = std.num.clamp(number_of(https_was, "port", 8080u64), 1u64, 65535u64)
+        let http_port = std.num.clamp(std.num.parse_u64(edm.core.space.trim(p_http_port)) ?? 8080u64, 1u64, 65535u64)
+        let https_port = std.num.clamp(std.num.parse_u64(edm.core.space.trim(p_https_port)) ?? 8080u64, 1u64, 65535u64)
+        let same_schemes = p_http_on == !http_was.is_empty() && p_https_on == !https_was.is_empty() && p_http_host == word_of(http_was, "host", "") && p_https_host == word_of(https_was, "host", "") && http_port == http_port_now && https_port == https_port_now
+        if !same_schemes {
+            let one_http = scheme_set(http_was, p_http_on, p_http_host, http_port)?
+            let one_https = scheme_set(https_was, p_https_on, p_https_host, https_port)?
+            if one_http != http_was || one_https != https_was {
+                let schemes = "{}"
+                match member(now, "per_scheme") { .Some(v) => if v.is_object() { schemes = v.encode() }, .None => {} }
+                let all = schemes.clone()
+                if one_http.is_empty() { schemes = without_member(schemes, "http")? } else { schemes = with_member(schemes, "http", std.json.Value.parse(one_http)?)? }
+                if one_https.is_empty() { schemes = without_member(schemes, "https")? } else { schemes = with_member(schemes, "https", std.json.Value.parse(one_https)?)? }
+                if schemes != all { next = with_member(next, "per_scheme", std.json.Value.parse(schemes)?)?; changed = true }
+            }
+        }
+        if changed {
+            let final_kind = word_of(next, "type", "http")
+            let final_host = edm.core.space.trim(word_of(next, "host", ""))
+            let final_port = number_of(next, "port", 0u64)
+            if flag_of(next, "enabled", false) && final_kind != "system" {
+                if final_host.is_empty() { return .Err("Enter the proxy’s host, or untick “Connect through a proxy”.") }
+                if final_host.contains("://") || final_host.contains(" ") || final_host.contains("/") || final_host.contains("@") || final_host.contains("?") || final_host.contains("#") || final_host.contains("\t") {
+                    return .Err("“$final_host” isn’t a valid proxy host. Enter a name like proxy.example.com; the port goes in its own field.")
+                }
+                if final_port == 0u64 { return .Err("A proxy needs a port from 1 to 65535.") }
+            }
+            out = with_member(out, "proxy", std.json.Value.parse(next)?)?
         }
     }
     if names != before {
@@ -296,6 +454,21 @@ pub struct Places {
     pub attempts: str = "15"
     pub retry: str = "0"
     pub timeout: str = "30"
+    /// Options › Advanced: the proxy, as GPUI's `proxy` section shows it.
+    pub proxy_on: bool = false
+    pub proxy_kind: str = "system"
+    pub proxy_host: str = ""
+    pub proxy_port: str = "8080"
+    pub proxy_user: str = ""
+    pub proxy_pass: str = ""
+    pub proxy_bypass: str = ""
+    pub proxy_script: str = ""
+    pub proxy_http_on: bool = false
+    pub proxy_http_host: str = ""
+    pub proxy_http_port: str = "8080"
+    pub proxy_https_on: bool = false
+    pub proxy_https_host: str = ""
+    pub proxy_https_port: str = "8080"
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -318,6 +491,17 @@ pub const ADV_ATTEMPTS_BOX: u64 = 64u64
 pub const ADV_RETRY_BOX: u64 = 65u64
 pub const ADV_TIMEOUT_BOX: u64 = 66u64
 pub const LIMIT_BOXES: u64 = 1000000u64
+pub const PROXY_BOXES: u64 = 2000000u64
+pub const PROXY_HOST_BOX: u64 = 2000000u64
+pub const PROXY_PORT_BOX: u64 = 2000001u64
+pub const PROXY_USER_BOX: u64 = 2000002u64
+pub const PROXY_PASS_BOX: u64 = 2000003u64
+pub const PROXY_BYPASS_BOX: u64 = 2000004u64
+pub const PROXY_SCRIPT_BOX: u64 = 2000005u64
+pub const PROXY_HTTP_HOST_BOX: u64 = 2000006u64
+pub const PROXY_HTTP_PORT_BOX: u64 = 2000007u64
+pub const PROXY_HTTPS_HOST_BOX: u64 = 2000008u64
+pub const PROXY_HTTPS_PORT_BOX: u64 = 2000009u64
 
 pub fn Places.lines(q: Places) -> str {
     let out = ""
@@ -334,6 +518,20 @@ pub fn Places.lines(q: Places) -> str {
     out.push("adv_attempts\t${one_line(q.attempts)}\n")
     out.push("adv_retry_wait\t${one_line(q.retry)}\n")
     out.push("adv_read_timeout\t${one_line(q.timeout)}\n")
+    out.push("proxy_on\t${if q.proxy_on { "1" } else { "0" }}\n")
+    out.push("proxy_kind\t${one_line(q.proxy_kind)}\n")
+    out.push("proxy_host\t${one_line(q.proxy_host)}\n")
+    out.push("proxy_port\t${one_line(q.proxy_port)}\n")
+    out.push("proxy_user\t${one_line(q.proxy_user)}\n")
+    out.push("proxy_pass\t${one_line(q.proxy_pass)}\n")
+    out.push("proxy_bypass\t${one_line(q.proxy_bypass)}\n")
+    out.push("proxy_script\t${one_line(q.proxy_script)}\n")
+    out.push("proxy_http_on\t${if q.proxy_http_on { "1" } else { "0" }}\n")
+    out.push("proxy_http_host\t${one_line(q.proxy_http_host)}\n")
+    out.push("proxy_http_port\t${one_line(q.proxy_http_port)}\n")
+    out.push("proxy_https_on\t${if q.proxy_https_on { "1" } else { "0" }}\n")
+    out.push("proxy_https_host\t${one_line(q.proxy_https_host)}\n")
+    out.push("proxy_https_port\t${one_line(q.proxy_https_port)}\n")
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -366,6 +564,20 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.attempts = "15"
     q.retry = "0"
     q.timeout = "30"
+    q.proxy_on = false
+    q.proxy_kind = "system"
+    q.proxy_host = ""
+    q.proxy_port = "8080"
+    q.proxy_user = ""
+    q.proxy_pass = ""
+    q.proxy_bypass = ""
+    q.proxy_script = ""
+    q.proxy_http_on = false
+    q.proxy_http_host = ""
+    q.proxy_http_port = "8080"
+    q.proxy_https_on = false
+    q.proxy_https_host = ""
+    q.proxy_https_port = "8080"
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -381,6 +593,20 @@ pub fn Places.hear(mut q: Places, text: str) {
         if parts.len() == 2 && parts[0] == "adv_attempts" { q.attempts = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "adv_retry_wait" { q.retry = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "adv_read_timeout" { q.timeout = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_on" { q.proxy_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_kind" { q.proxy_kind = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_host" { q.proxy_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_port" { q.proxy_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_user" { q.proxy_user = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_pass" { q.proxy_pass = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_bypass" { q.proxy_bypass = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_script" { q.proxy_script = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_http_on" { q.proxy_http_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_http_host" { q.proxy_http_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_http_port" { q.proxy_http_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_https_on" { q.proxy_https_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_https_host" { q.proxy_https_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_https_port" { q.proxy_https_port = parts[1].clone() }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -389,7 +615,59 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.leaving = false
 }
 
+/// One scheme's own proxy after the page's change: its entry text, or empty where it is off.
+priv fn scheme_set(was: str, on: bool, host: str, port: u64) -> str fails { std.json.Bad } {
+    if !on { return "" }
+    let out = if was.is_empty() { "{\"type\":\"http\",\"host\":\"\",\"port\":8080}" } else { was.clone() }
+    if word_of(out, "host", "") != host { out = with_member(out, "host", .Str { value: host.clone() })? }
+    if number_of(out, "port", 8080u64) != port { out = with_member(out, "port", .from_u64(port))? }
+    out
+}
+
+/// `text` with the member `name` taken out; every other key stays as it was.
+priv fn without_member(text: str, name: str) -> str fails { std.json.Bad } {
+    let old = std.json.Value.parse(text)?
+    let made = std.json.object()
+    match old {
+        .Object { keys, values } => { for i in 0..keys.len() { if keys[i] != name { made.push(keys[i], values[i].clone()) } } }
+        _ => {}
+    }
+    made.finish().encode()
+}
+
+/// The password shown as dots; `*` for each byte, so its length is the password's.
+pub fn masked_pass(pass: str) -> str {
+    let out = ""
+    for _ in 0..pass.len() { out.push("*") }
+    out
+}
+
+/// The password after a change typed over its dots: a letter added or taken off the end keeps
+/// the rest; anything else typed whole replaces it.
+pub fn typed_pass(was: str, shown: str) -> str {
+    let dots = masked_pass(was)
+    if shown.starts_with(dots) { return "$was${shown[dots.len()..]}" }
+    if dots.starts_with(shown) { return was[0..shown.len()].clone() }
+    shown.replace("*", "")
+}
+
 pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
+    if ix >= PROXY_BOXES {
+        match ix {
+            PROXY_HOST_BOX => q.proxy_host = text.clone(),
+            PROXY_PORT_BOX => q.proxy_port = text.clone(),
+            PROXY_USER_BOX => q.proxy_user = text.clone(),
+            PROXY_PASS_BOX => q.proxy_pass = typed_pass(q.proxy_pass, text),
+            PROXY_BYPASS_BOX => q.proxy_bypass = text.clone(),
+            PROXY_SCRIPT_BOX => q.proxy_script = text.clone(),
+            PROXY_HTTP_HOST_BOX => q.proxy_http_host = text.clone(),
+            PROXY_HTTP_PORT_BOX => q.proxy_http_port = text.clone(),
+            PROXY_HTTPS_HOST_BOX => q.proxy_https_host = text.clone(),
+            PROXY_HTTPS_PORT_BOX => q.proxy_https_port = text.clone(),
+            _ => {}
+        }
+        return
+    }
     if ix >= LIMIT_BOXES {
         if ix - LIMIT_BOXES < q.limits.len() { q.limits[ix - LIMIT_BOXES] = (q.limits[ix - LIMIT_BOXES].0.clone(), text.clone()) }
         return
