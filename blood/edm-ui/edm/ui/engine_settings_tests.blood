@@ -374,3 +374,24 @@ test "the proxy is read back, changed and refused when it has no host or a bad h
     let none = sent(one, s2)?
     assert !none.contains("\"https\"")
 }
+
+test "sites with their own connection limit are read back, changed and kept in order" {
+    let text = "{\"later\":1,\"host_limits\":[{\"host\":\"Example.com\",\"connections\":2},{\"host\":\"\",\"connections\":5}]}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.adv_lines(text))
+    assert q.host_limits.len() == 1 && q.host_limits[0].0 == "example.com" && q.host_limits[0].1 == "2"
+    // Unchanged stays as it was.
+    let unchanged = sent(text, q)?
+    assert unchanged.contains("\"host\":\"Example.com\"")
+    q.type_in(edm.ui.HOST_LIMIT_BOXES + 1u64, "9")
+    q.host_limits.push(("dl.Other.example", "4"))
+    let saved = sent(text, q)?
+    assert saved.contains("\"host\":\"example.com\",\"connections\":9") && saved.contains("\"host\":\"dl.other.example\",\"connections\":4")
+    assert saved.starts_with("{\"later\":1,")
+    // A row with no site is dropped; a count that is no number is refused.
+    q.host_limits[1] = (" ", "4")
+    let dropped = sent(saved, q)?
+    assert !dropped.contains("dl.other.example") && dropped.contains("example.com")
+    q.host_limits[0] = ("example.com", "many")
+    assert sent(saved, q)?.starts_with("refused ")
+}

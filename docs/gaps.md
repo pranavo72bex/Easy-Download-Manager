@@ -800,6 +800,8 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
     as `*`, the sites not through it, a proxy of its own for HTTP and for HTTPS, the configuration
     script). Kept only: the read timeout, "Only while I’m at the computer" and the proxy are not
     used by a download yet (task 5.7).
+  - Written: "Sites with their own connection limit" (site, connections 1 to 32, add and delete;
+    kept only, the engine does not read them yet).
   - Left: the rest of Network (the second network and its allowance), then the other sections.
   - Done when: as task 22.
 - [ ] **26. Options › Connectors.** GPUI: `options/pages/connectors.rs`, the folder `connectors/`,

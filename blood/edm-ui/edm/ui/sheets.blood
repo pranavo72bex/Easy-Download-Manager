@@ -939,6 +939,17 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 place_box(mut v, "adv-timeout", "Time out a silent connection after (seconds)", s.places.timeout, true, p, ADV_TIMEOUT_BOX, slim)
                 v.text("adv-timeout-hint", "How long a connection may say nothing before EDM gives up on it.", small)
             }
+            v.col("site-limits", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.text("site-limits-head", "Sites with their own connection limit", head)
+                for ix in 0..s.places.host_limits.len() {
+                    let at = HOST_LIMIT_BOXES + ix * 2u64
+                    place_box(mut v, "limit-host-$ix", "Site", s.places.host_limits[ix].0, true, p, at, slim)
+                    place_box(mut v, "limit-conn-$ix", "Connections", s.places.host_limits[ix].1, true, p, at + 1u64, slim)
+                    pill(mut v, "limit-del-$ix", "Delete site limit", 129.0, 24.0, p, false, Msg.DeleteHostLimit { ix })
+                    across(mut v, "limit-line-$ix", p)
+                }
+                pill(mut v, "limit-add", "Add a site limit", 129.0, 24.0, p, false, Msg.AddHostLimit)
+            }
             v.col("proxy", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
                 v.text("proxy-head", "Proxy", head)
                 setting(mut v, "proxy-on", "Connect through a proxy", p, 42.0) { mut v => switch(mut v, "switch", "Connect through a proxy", s.places.proxy_on, p, .ProxyOn) }

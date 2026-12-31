@@ -83,9 +83,29 @@ priv fn attempts_of(text: str) -> u64 { std.num.min(number_of(text, "attempts", 
 priv fn retry_of(text: str) -> u64 { std.num.min(number_of(text, "retry_wait", 0u64), MOST_RETRY_WAIT) }
 priv fn timeout_of(text: str) -> u64 { std.num.clamp(number_of(text, "read_timeout", 30u64), LEAST_TIMEOUT, MOST_TIMEOUT) }
 
+/// Sites with their own connection limit: the host, trimmed and small, and its count (1 to 32).
+priv fn host_limits_of(text: str) -> Vec<(str, u64)> {
+    let out = Vec.new<(str, u64)>()
+    match member(text, "host_limits") {
+        .Some(v) => if v.is_array() {
+            for i in 0..v.len() {
+                let one = v.at_view(i) ?? continue
+                let host = edm.core.space.trim(row_word(one, "host")).lower()
+                if host.is_empty() { continue }
+                out.push((host, std.num.clamp(number_of(one.encode(), "connections", 1u64), 1u64, 32u64)))
+            }
+        },
+        .None => {}
+    }
+    out
+}
+
 /// What the Advanced page shows: `adv` lines in the settings' names.
 pub fn adv_lines(text: str) -> str {
-    "adv_speed\t${speed_of(text)}\nadv_only_present\t${bit(flag_of(text, "limit_only_present", false))}\nadv_attempts\t${attempts_of(text)}\nadv_retry_wait\t${retry_of(text)}\nadv_read_timeout\t${timeout_of(text)}\n"
+    let limits = host_limits_of(text)
+    let hs = "host_limit_count\t${limits.len()}\n"
+    for (host, n) in limits { hs.push("host_limit\t${plain(host)}\t$n\n") }
+    "adv_speed\t${speed_of(text)}\nadv_only_present\t${bit(flag_of(text, "limit_only_present", false))}\nadv_attempts\t${attempts_of(text)}\nadv_retry_wait\t${retry_of(text)}\nadv_read_timeout\t${timeout_of(text)}\n$hs"
 }
 
 /// The proxy as the settings file holds it; a new file follows the computer's proxy settings.
@@ -216,6 +236,8 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     let p_https_on = false
     let p_https_host = ""
     let p_https_port = "8080"
+    let h_sent = false
+    let h_rows = Vec.new<(str, str)>()
     for line in lines.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "count" {
@@ -329,6 +351,8 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
         if parts.len() == 2 && parts[0] == "proxy_https_on" { p_https_on = parts[1] == "1" }
         if parts.len() == 2 && parts[0] == "proxy_https_host" { p_https_host = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "proxy_https_port" { p_https_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "host_limit_count" { h_sent = true }
+        if parts.len() == 3 && parts[0] == "host_limit" { h_rows.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" {
             let name = edm.core.space.trim(parts[1])
             if name.is_empty() { continue }
@@ -344,6 +368,23 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
             one.push("sites", json_list(sites)?)
             own.push(one.finish())
         }
+    }
+    if h_sent {
+        let old = host_limits_of(text)
+        let items = Vec.new<std.json.Value>()
+        let made = Vec.new<(str, u64)>()
+        for (host, typed) in h_rows {
+            let name = edm.core.space.trim(host).lower()
+            if name.is_empty() { continue }
+            let parsed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(typed))
+            let n = std.num.clamp(parsed ?? return .Err("Connections for a site must be a number from 1 to 32."), 1u64, 32u64)
+            made.push((name.clone(), n))
+            let one = std.json.object()
+            one.push("host", .Str(name))
+            one.push("connections", .from_u64(n))
+            items.push(one.finish())
+        }
+        if made != old { out = with_member(out, "host_limits", json_list(items)?)? }
     }
     if p_sent {
         let now = proxy_of(text)
@@ -469,6 +510,8 @@ pub struct Places {
     pub proxy_https_on: bool = false
     pub proxy_https_host: str = ""
     pub proxy_https_port: str = "8080"
+    /// Sites with their own connection limit: the site and its connections as typed.
+    pub host_limits: Vec<(str, str)> = Vec.new<(str, str)>()
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -502,6 +545,7 @@ pub const PROXY_HTTP_HOST_BOX: u64 = 2000006u64
 pub const PROXY_HTTP_PORT_BOX: u64 = 2000007u64
 pub const PROXY_HTTPS_HOST_BOX: u64 = 2000008u64
 pub const PROXY_HTTPS_PORT_BOX: u64 = 2000009u64
+pub const HOST_LIMIT_BOXES: u64 = 3000000u64
 
 pub fn Places.lines(q: Places) -> str {
     let out = ""
@@ -532,6 +576,8 @@ pub fn Places.lines(q: Places) -> str {
     out.push("proxy_https_on\t${if q.proxy_https_on { "1" } else { "0" }}\n")
     out.push("proxy_https_host\t${one_line(q.proxy_https_host)}\n")
     out.push("proxy_https_port\t${one_line(q.proxy_https_port)}\n")
+    out.push("host_limit_count\t${q.host_limits.len()}\n")
+    for (host, most) in q.host_limits { out.push("host_limit\t${one_line(host)}\t${one_line(most)}\n") }
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -578,6 +624,7 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.proxy_https_on = false
     q.proxy_https_host = ""
     q.proxy_https_port = "8080"
+    q.host_limits = Vec.new<(str, str)>()
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -607,6 +654,7 @@ pub fn Places.hear(mut q: Places, text: str) {
         if parts.len() == 2 && parts[0] == "proxy_https_on" { q.proxy_https_on = parts[1] == "1" }
         if parts.len() == 2 && parts[0] == "proxy_https_host" { q.proxy_https_host = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "proxy_https_port" { q.proxy_https_port = parts[1].clone() }
+        if parts.len() == 3 && parts[0] == "host_limit" { q.host_limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -652,6 +700,14 @@ pub fn typed_pass(was: str, shown: str) -> str {
 }
 
 pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
+    if ix >= HOST_LIMIT_BOXES {
+        let at = (ix - HOST_LIMIT_BOXES) / 2u64
+        if at < q.host_limits.len() {
+            let (host, most) = (q.host_limits[at].0.clone(), q.host_limits[at].1.clone())
+            if (ix - HOST_LIMIT_BOXES) % 2u64 == 0u64 { q.host_limits[at] = (text.clone(), most) } else { q.host_limits[at] = (host, text.clone()) }
+        }
+        return
+    }
     if ix >= PROXY_BOXES {
         match ix {
             PROXY_HOST_BOX => q.proxy_host = text.clone(),
