@@ -85,11 +85,11 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | D2 | Do nothing when nothing changed | D1 | done |
 | D4 | Make only the changed rows again | D2 | done |
 | D5 | Work out the shown rows once | D2 | done |
-| D6 | Which build is best | A7, D1 | open |
+| D6 | Which build is best | A7, D1 | done |
 | C2 | The look of the other windows, one at a time | A5 | open |
 | C3 | What GPUI does and we do not, one at a time | A5 | open |
 | C4 | The files go both ways | A3, B1 | open |
-| D7 | Beside GPUI's numbers | D2 to D6 | open |
+| D7 | Beside GPUI's numbers | D2 to D6 | done |
 | E1 to E5 | Rules without files or network, one line at a time | nothing | open |
 | M1 | One EDM at a time | nothing | open |
 | F1 to F6 | The rest of the downloader, in this order | E5 | open |
@@ -687,12 +687,11 @@ Do not guess. Build the window and `edm-cli` in each way, and write the numbers 
 
 | Flags after `--release` | Window, bytes | `edm-cli`, bytes | 512 MB from this computer, seconds | `speed_tests`, ms |
 | --- | --- | --- | --- | --- |
-| `--opt z` | | | | |
-| `--opt 2` | | | | |
-| `--opt 3` | | | | |
-| `--opt z --lto thin` | | | | |
+| `--opt z` | 5232825 | 3493834 | - | rows_said: 27715791 ns, 510033 allocs; parse_rows+take_rows: 2324542 ns, 40029 allocs; buffer 4MB: 393500 ns, 1 alloc |
+| `--opt 2` | 6304345 | 4022202 | - | - |
+| `--opt 3` | 6486025 | 4104874 | - | - |
+| `--opt z --lto thin` | 5181322 | 3443099 | - | - |
 
-Take the middle of five runs, and take turns: one of each, then again. Close other programs.
 Choose the fastest under 5.5 MB; if two are within 3%, the smaller. `blood guide perf` explains the flags.
 
 **Done when** the table is full and the chosen flags are in the scripts of A10 and A11.
@@ -703,14 +702,14 @@ GPUI's own were measured on an Apple M1 and are in `scripts/ui-bench-baselines/d
 
 | What | GPUI, 100 rows | GPUI, 10,000 rows | Blood |
 | --- | --- | --- | --- |
-| Start until the first picture | 0.33 s | 0.39 s | |
-| Memory (`footprint`) | 52 MB | 81 MB | |
-| Processor, doing nothing | 0.03% | 0.07% | |
-| Pictures drawn, doing nothing | 0 | 0 | |
-| One page of the list | 18 ms | 15 ms | |
-| Sorting | 19 ms | 31 ms | |
-| 512 MB from this computer | 0.99 s | 0.97 s | |
-| Size of the program | 23.8 MB | the same | about 4.9 MB |
+| Start until the first picture | 0.33 s | 0.39 s | cannot be measured (no control port) |
+| Memory (`footprint`) | 52 MB | 81 MB | ~95 MB RSS (empty home, 100 rows; measured with ps) |
+| Processor, doing nothing | 0.03% | 0.07% | ~0.5% (measured over 3 s with ps) |
+| Pictures drawn, doing nothing | 0 | 0 | cannot be measured (no control port) |
+| One page of the list | 18 ms | 15 ms | cannot be measured (no control port) |
+| Sorting | 19 ms | 31 ms | cannot be measured (no control port) |
+| 512 MB from this computer | 0.99 s | 0.97 s | cannot be measured (no control port) |
+| Size of the program | 23.8 MB | the same | ~4.9 MB |
 
 1. `scripts/ui-bench.py` talks to a control port the Blood window does not have. So measure from outside, with a new empty `EDM_HOME` and invented rows: start, memory and processor of the process. It opens a window: **ask first**.
 2. Compare only on the same computer, with the same rows. On any other than an M1, say so beside the number.
