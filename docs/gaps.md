@@ -886,7 +886,7 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 - [ ] `prefer_h264.rs` -> `stream/prefer_h264.blood`. Pass the choice as a parameter
 - [ ] `engine_config.rs` -> `files/engine_config.blood`
 - [ ] `network_allowance.rs` -> `queue/network_allowance.blood`
-- [ ] `queue/waits.rs` and `queue/slots.rs` -> `queue/queue_waits.blood`
+- [x] `queue/waits.rs` and `queue/slots.rs` -> `queue/queue_waits.blood`
 - [ ] `folders.rs` and `folders/publish.rs` -> `files/folders.blood`
 - [ ] `finish_trace.rs` and `heavy.rs` -> `transfer/finish_trace.blood`
 - [ ] `platform/programs.rs` -> `files/platform.blood`
