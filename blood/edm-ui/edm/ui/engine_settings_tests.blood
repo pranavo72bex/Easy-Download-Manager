@@ -292,3 +292,25 @@ test "metered connection choice and battery level are kept" {
     assert sent(saved, q)?.starts_with("refused ")
     assert edm.ui.with_places(saved, "/home", "folder\t0\t/x\nmetered\tsometimes\n")? is .Err
 }
+
+test "queues that start at a set time are read back, changed and refused when the time is wrong" {
+    let text = "{\"later\":1,\"queue_starts\":[{\"queue\":\"Nightly\",\"at\":\"02:30\"}]}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.count_lines(text, Vec.new<std.json.Value>()))
+    assert q.starts.len() == 1 && q.starts[0].0 == "Nightly" && q.starts[0].1 == "02:30"
+    // Unchanged stays as it was.
+    assert sent(text, q)?.contains("\"at\":\"02:30\"")
+    q.type_in(edm.ui.START_BOXES + 1u64, "03:15")
+    let saved = sent(text, q)?
+    assert saved.contains("\"time\"") == false && saved.contains("\"at\":\"03:15\"") && saved.contains("\"queue\":\"Nightly\"")
+    let again = edm.ui.Places {}
+    again.hear(edm.ui.count_lines(saved, Vec.new<std.json.Value>()))
+    again.starts.push(("Main", "02:00"))
+    let two = sent(saved, again)?
+    assert two.contains("\"queue\":\"Main\"") && two.contains("\"at\":\"02:00\"")
+    again.type_in(edm.ui.START_BOXES + 3u64, "25:00")
+    assert sent(two, again)?.starts_with("refused ")
+    again.type_in(edm.ui.START_BOXES + 3u64, "02:00")
+    again.type_in(edm.ui.START_BOXES + 2u64, " ")
+    assert sent(two, again)?.starts_with("refused ")
+}

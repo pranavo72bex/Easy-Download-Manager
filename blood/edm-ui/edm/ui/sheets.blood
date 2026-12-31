@@ -885,6 +885,19 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.text("limits-note", "Files at once in each queue; empty for no limit of its own.", small)
                 for ix in 0..s.places.limits.len() { place_box(mut v, "limit-$ix", s.places.limits[ix].0, s.places.limits[ix].1, true, p, LIMIT_BOXES + ix, slim) }
             }
+            v.col("starts", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.text("starts-head", "Queues that start at a set time", head)
+                for ix in 0..s.places.starts.len() {
+                    let at = START_BOXES + ix * 2u64
+                    let queue = s.places.starts[ix].0.clone()
+                    let time = s.places.starts[ix].1.clone()
+                    place_box(mut v, "start-$ix-queue", "Queue", queue, true, p, at, slim)
+                    place_box(mut v, "start-$ix-at", "Start at", time, true, p, at + 1u64, slim)
+                    pill(mut v, "start-$ix-delete", "Delete start time", 129.0, 24.0, p, false, Msg.DeleteStart { ix })
+                    across(mut v, "start-$ix-line", p)
+                }
+                pill(mut v, "start-add", "Add a start time", 129.0, 24.0, p, false, Msg.AddStart)
+            }
         }
         if s.options_page == 4u64 {
             v.col("advanced", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>

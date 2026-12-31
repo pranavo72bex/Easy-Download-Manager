@@ -90,6 +90,9 @@ pub enum Msg {
     SavePlaces { done: bool }
     /// Options › Downloads: a connection preset (0 is Auto, by the file's size).
     PickPreset { count: u64 }
+    /// Options › Downloads: adds a queue that starts at 02:00, or deletes one.
+    AddStart
+    DeleteStart { ix: u64 }
     AddCategory
     DeleteCategory { ix: u64 }
     /// What double-clicking a download does, in the settings' own word.
@@ -1377,6 +1380,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.pending.push(PendingOrder.SaveSheet { which: .Options, text: s.places.lines() })
         }
         .PickPreset { count } => s.places.pick_preset(count)
+        .AddStart => s.places.starts.push(("Main", "02:00"))
+        .DeleteStart { ix } => {
+            let left = Vec.new<(str, str)>()
+            for i in 0..s.places.starts.len() { if i != ix { left.push(s.places.starts[i].clone()) } }
+            s.places.starts = left
+        }
         .AddCategory => s.places.own.push(OwnKind {})
         .DeleteCategory { ix } => if ix < s.places.own.len() { let _: Option<OwnKind> = try s.places.own.remove(ix) }
         .RestorePrefs => {

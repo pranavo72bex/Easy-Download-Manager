@@ -58,7 +58,7 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
     made.finish().encode()
 }
 
-priv fn member(text: str, name: str) -> Option<std.json.Value> {
+pub fn member(text: str, name: str) -> Option<std.json.Value> {
     let all = std.json.Value.parse(text) ?? return .None
     try all.get(name)
 }
