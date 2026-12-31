@@ -608,6 +608,18 @@ field): the "Network" card has the four 90-wide number boxes with minus and plus
 wide, the 25-high switch row under the speed limit, and `Only through` at 721..843. The rest of the page is in
 GPUI's cards below the fold.
 
+**Scheduler** (done 2026-12-31): missing — none; different — none; only ours — none.
+Moved to C3: the queue rows (`Main queue`, `Recheck queue`) are drawn but do not choose another queue (already the
+C3 row for the real queues), and the wake-from-sleep switch GPUI shows where the computer allows it (new C3 row).
+Matched GPUI's Scheduler window 720 by 618 (`scheduler.txt` and `dialogs/scheduler/sections.rs`): the window height
+moved from 520 to 618; the queue list is at the left with 28-high rows, `Start now` 101 wide and `Stop` 80 wide, a
+line at x 208, and the hours at x 225..700. The hours column has the two-line note, the 25-high switch row with its
+track at 227, `Start at` and `Stop at` on two lines with 100-wide time pop-ups and a colon between, a hint at 155,
+25-high radio and day rows, date pop-ups 100 wide at x 225, 329 and 433, the when-done choices in GPUI's two rows,
+the retries row 42 high with its 50-wide field at 650, and the program field at 530..554. The footer puts the help
+at the left and Cancel and Save at the right (528..608 and 620..700). The narrow/phone form stays as before.
+New `scheduler_look_tests.blood` checks these edges and that nothing is drawn outside 720 by 618.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not
@@ -628,6 +640,7 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | The key of each command beside its item in the row menu | `window/` | 20 | open |
 | The two "Hold while clicking" keys in Options › Browser | `options/pages/browser.rs` | 22 | open, after B1 |
 | Scheduler: the real queues, each with its own hours | `dialogs/scheduler.rs` | 28.1 | open |
+| Scheduler: the `Wake the computer from sleep to start` switch, shown where the computer allows it | `dialogs/scheduler/sections.rs` | none | open |
 | "+1 message" beside the notice | `window/` | 29.6 | open |
 | The dialogs, one at a time: `statistics`, `connections`, `activity`, `complete`, `series`, `cliplinks`, `links`, `details`, `addtrackers`, `listfile`, `playlist`, `grabber`, `backup` | `dialogs/` | 31.1; `addtrackers` has no box | open |
 | Dragging a finished file out of the window; dropping a link on it; the small drop window | `platform/dragout.rs`, `platform/drops.rs`, `platform/droptarget.rs` | none | open |

@@ -28,7 +28,8 @@ priv fn date(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32, i
 /// Whether this computer can do what `after_name` numbers `ix`.
 fn Hours.can_do(h: Hours, ix: u64) -> bool { ix < 2u64 || h.can.contains(after_word(ix)) }
 
-priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
+/// The Scheduler in a narrow window or on a phone: its hours in one column, as before.
+priv fn scheduler_sheet_narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
     let h = s.hours.clone()
     let on = h.enabled
     let head = ink(mut v, p.text, TEXT, ui.FACE_SEMIBOLD)
@@ -102,6 +103,129 @@ priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette
     v.row("scheduler-foot", ui.Box { h: .Fixed(64.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
         help(mut v, p)
         says(mut v, s.hours_says, p)
+        pill(mut v, "scheduler-cancel", "Cancel", 80.0, 24.0, p, false, close_msg(from))
+        pill(mut v, "scheduler-save", "Save", 80.0, 24.0, p, true, Msg.SaveHours)
+    }
+}
+
+
+/// One time row of the Scheduler, "Start at" and "Stop at": a 64-wide label, then the two
+/// 100-wide pop-ups with a colon between them, as GPUI's `time_picker` lays them out.
+priv fn sched_time(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, hour: Pick, minute: Pick, on: bool, from: Option<Sheet>) {
+    let words = ink(mut v, if on { p.text } else { p.muted })
+    let field = ink(mut v, if on { p.text } else { p.off })
+    v.row(key, ui.Box { h: .Fixed(24.0), align: .Center }) { mut v =>
+        cell(mut v, "name", name, 64.0, words)
+        v.spacer("label-gap", .Fixed(8.0), .Fixed(1.0))
+        v.row("time", ui.Box { gap: 4.0, align: .Center }) { mut v =>
+            select(mut v, "hour", "$name, hour", s, p, hour, 100.0, on, from)
+            v.row("colon", ui.Box { w: .Fixed(8.0), justify: .Center }) { mut v => v.text("words", ":", field) }
+            select(mut v, "minute", "$name, minute", s, p, minute, 100.0, on, from)
+        }
+    }
+}
+
+/// A radio or check box as GPUI draws it in a dialog: the 2-point ring's room round it and the
+/// row 25 high.
+priv fn sched_mark(mut v: ui.View<Msg>, key: str, name: str, round: bool, chosen: bool, on: bool, p: edm.ui.palette.Palette, move msg: Option<Msg>) {
+    v.row(key, ui.Box { w: .Hug, h: .Fixed(25.0), align: .Center, pad: ui.Insets { left: 2.0, right: 2.0 } }) { mut v =>
+        mark(mut v, "choice", name, round, chosen, on, p, move msg)
+    }
+}
+
+/// A queue row of the Scheduler's left list: 8 points of room, a 16-point picture, 8, its name.
+priv fn sched_queue(mut v: ui.View<Msg>, key: str, name: str, chosen: bool, p: edm.ui.palette.Palette) {
+    let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, radius: 5.0 })
+    let words = ink(mut v, p.text)
+    v.row(key, ui.Box { h: .Fixed(28.0), style: st, align: .Center, gap: 8.0, pad: ui.Insets { left: 8.0, right: 8.0 } }) { mut v =>
+        edm.ui.icon.draw(mut v, "picture", edm.ui.icon.PLACE_QUEUE, 16.0, p.accent)
+        v.text("words", name, words)
+    }
+}
+
+priv fn scheduler_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, slim: bool, from: Option<Sheet>) {
+    if slim { scheduler_sheet_narrow(mut v, s, p, slim, from); return }
+    let h = s.hours.clone()
+    let on = h.enabled
+    let head = ink(mut v, p.text, TEXT, ui.FACE_SEMIBOLD)
+    let words = ink(mut v, if on { p.text } else { p.muted })
+    let plain = ink(mut v, p.text)
+    let dim_head = ink(mut v, if on { p.text } else { p.muted }, TEXT, ui.FACE_SEMIBOLD)
+    let small = ink(mut v, p.muted, 11.0)
+    let faint = ink(mut v, if on { p.muted } else { p.off }, 11.0)
+    let outline = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+    v.row("scheduler-body", ui.Box { h: .Fill }) { mut v =>
+        // The queues at the left, the list's own queue chosen, with Start now and Stop for it.
+        v.col("queues", ui.Box { w: .Fixed(192.0), h: .Fill, gap: 2.0, pad: ui.Insets { left: 20.0, top: 20.0 } }) { mut v =>
+            v.row("queues-head", ui.Box { h: .Fixed(25.0) }) { mut v => v.text("words", "Queues", head) }
+            sched_queue(mut v, "main-queue", "Main queue", true, p)
+            sched_queue(mut v, "recheck", "Recheck queue", false, p)
+            v.spacer("queue-gap", .Fixed(1.0), .Fixed(6.0))
+            v.row("queue-buttons", ui.Box { h: .Fixed(24.0), gap: 8.0, align: .Center }) { mut v =>
+                for name in ["Start now", "Stop"] {
+                    let start = name == "Start now"
+                    v.row(name, ui.Box { w: .Fixed(if name == "Stop" { 80.0 } else { 101.0 }), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", name, plain) }
+                    v.on_click(Msg.QueueNow { start })
+                    v.describe_click_label(name)
+                }
+            }
+        }
+        v.spacer("queues-room", .Fixed(16.0), .Fixed(1.0))
+        v.col("queues-edge", ui.Box { w: .Fixed(1.0), h: .Fill, pad: ui.Insets { top: 20.0 } }) { mut v => down(mut v, "line", p) }
+        v.spacer("edge-room", .Fixed(16.0), .Fixed(1.0))
+        // The chosen queue's hours at the right, as `dialogs/scheduler/sections.rs` lays them out.
+        v.scroll("hours", ui.Box { h: .Fill, gap: 0.0, pad: ui.Insets { right: 20.0, top: 20.0 } }) { mut v =>
+            v.row("what", ui.Box { h: .Fixed(36.0), pad: ui.Insets { right: 55.0 } }) { mut v => v.text("words", "The hours when downloads may run, in every queue without hours of its own.", small) }
+            v.spacer("what-gap", .Fixed(1.0), .Fixed(8.0))
+            v.row("only", ui.Box { h: .Fixed(25.0), gap: 6.0, align: .Center, pad: ui.Insets { left: 2.0 } }) { mut v =>
+                switch(mut v, "switch", "Only download between set hours", on, p, .Hours)
+                v.text("words", "Only download between set hours", plain)
+            }
+            v.spacer("only-gap", .Fixed(1.0), .Fixed(8.0))
+            sched_time(mut v, "from", "Start at", s, p, .FromHour, .FromMinute, on, from)
+            v.spacer("from-gap", .Fixed(1.0), .Fixed(8.0))
+            sched_time(mut v, "to", "Stop at", s, p, .ToHour, .ToMinute, on, from)
+            v.spacer("local-gap", .Fixed(1.0), .Fixed(2.0))
+            v.row("local", ui.Box { h: .Fixed(18.0) }) { mut v => v.text("words", "Local time. Hours that end before they start run overnight.", faint) }
+            v.spacer("local-end", .Fixed(1.0), .Fixed(12.0))
+            sched_mark(mut v, "weekly", "Every week, on the days ticked", true, !h.once, on, p, .Some(Msg.SetOnce { once: false }))
+            v.spacer("weekly-gap", .Fixed(1.0), .Fixed(8.0))
+            v.row("days", ui.Box { h: .Fixed(25.0), gap: 10.0, align: .Center, pad: ui.Insets { left: 20.0 } }) { mut v =>
+                for d in 0..7u64 { sched_mark(mut v, "day-$d", day_name(d), false, h.has_day(d), on && !h.once, p, .Some(Msg.FlipDay { d })) }
+            }
+            v.spacer("days-gap", .Fixed(1.0), .Fixed(8.0))
+            sched_mark(mut v, "once", "Once, on this date", true, h.once, on, p, .Some(Msg.SetOnce { once: true }))
+            v.spacer("once-gap", .Fixed(1.0), .Fixed(8.0))
+            date(mut v, s, p, 100.0, 0.0, from)
+            v.spacer("date-gap", .Fixed(1.0), .Fixed(28.0))
+            v.row("after-head", ui.Box { h: .Fixed(21.0) }) { mut v => v.text("words", "When the scheduled downloads are done", dim_head) }
+            v.spacer("after-head-gap", .Fixed(1.0), .Fixed(4.0))
+            v.row("after", ui.Box { h: .Fixed(25.0), gap: 12.0, align: .Center }) { mut v =>
+                for ix in [0u64, 1u64, 2u64, 4u64] { sched_mark(mut v, "after-$ix", after_name(ix), true, h.after == ix, on && h.can_do(ix), p, .Some(Msg.SetAfter { ix })) }
+            }
+            v.spacer("after-gap", .Fixed(1.0), .Fixed(8.0))
+            v.row("after-rest", ui.Box { h: .Fixed(25.0), align: .Center }) { mut v =>
+                sched_mark(mut v, "after-3", after_name(3u64), true, h.after == 3u64, on && h.can_do(3u64), p, .Some(Msg.SetAfter { ix: 3u64 }))
+            }
+            v.spacer("grey-gap", .Fixed(1.0), .Fixed(2.0))
+            v.row("greyed", ui.Box { h: .Fixed(18.0) }) { mut v => v.text("words", "A greyed choice is one this computer doesn’t allow EDM.", faint) }
+            v.spacer("grey-end", .Fixed(1.0), .Fixed(12.0))
+            v.row("again", ui.Box { h: .Fixed(42.0), gap: 8.0, align: .Start }) { mut v =>
+                v.row("again-words", ui.Box { w: .Fill, h: .Fixed(42.0), pad: ui.Insets { right: 37.0 } }) { mut v => v.text("words", "Try a failed download again this many times (0 for none)", words) }
+                v.row("again-field", ui.Box { w: .Fixed(50.0), h: .Fixed(42.0), align: .Center }) { mut v =>
+                    typed(mut v, "again-box", "Try a failed download again this many times (0 for none)", h.retries, .Fixed(50.0), on, p, 0u64, Msg.SaveHours)
+                }
+            }
+            v.spacer("again-gap", .Fixed(1.0), .Fixed(8.0))
+            v.row("program-words", ui.Box { h: .Fixed(21.0) }) { mut v => v.text("words", "Run this program when they are done (optional)", words) }
+            v.spacer("program-gap", .Fixed(1.0), .Fixed(8.0))
+            typed(mut v, "program", "Run this program when they are done (optional)", h.program, .Fill, on, p, 1u64, Msg.SaveHours)
+        }
+    }
+    v.row("scheduler-foot", ui.Box { h: .Fixed(64.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+        help(mut v, p)
+        says(mut v, s.hours_says, p)
+        v.spacer("foot-gap", .Fill, .Fixed(1.0))
         pill(mut v, "scheduler-cancel", "Cancel", 80.0, 24.0, p, false, close_msg(from))
         pill(mut v, "scheduler-save", "Save", 80.0, 24.0, p, true, Msg.SaveHours)
     }

@@ -646,7 +646,7 @@ test "in apart mode each sheet is a window of its own, at the GPUI size" {
         let .Some(opts) = r.window(.Sheet { which: .Options }) else { assert false; return }
         assert opts.w == 880.0 && opts.h == 600.0
         let .Some(sched) = r.window(.Sheet { which: .Scheduler }) else { assert false; return }
-        assert sched.w == 720.0 && sched.h == 520.0
+        assert sched.w == 720.0 && sched.h == 618.0
         // Shutting one window with its close button keeps the other open.
         assert r.send(mut s, .Sheet { which: .Scheduler }, .WindowClosed { which: .Scheduler }, { mut st, move msg, mut cmds => edm.ui.on(mut st, move msg, mut cmds) })
         r.wake_now()
@@ -673,7 +673,7 @@ test "apart sheet sizes follow GPUI's and Properties grows with its lines" {
     let (ow, oh) = edm.ui.sheet_size(.Options, s.clone())
     assert ow >= least.w && oh >= least.h
     let (sw, sh) = edm.ui.sheet_size(.Scheduler, s.clone())
-    assert sw == 720.0 && sh == 520.0
+    assert sw == 720.0 && sh == 618.0
 }
 
 test "the password's undo goes back and forward over its edits" {
