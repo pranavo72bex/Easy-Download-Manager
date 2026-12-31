@@ -2899,8 +2899,7 @@ Order (simplest pure modules first):
 1. [x] `webdav` (`is_webdav`, `as_web`) — done in blood/edm-core/net/webdav.blood
 2. [x] `motw` (`zone_text`, `quarantine_text`) — done in blood/edm-core/files/motw.blood. `mark` stays in Rust.
 3. [x] `metalink` (`is_metalink`, `local_name`, `rank_from`, `usable`, `hash_from`, `strongest`) — done in blood/edm-core/files/metalink.blood
-4. [ ] `saved` (`is_object`, `format_of`). `format_of` differs from Rust (section 6):
-   not before that is fixed.
+4. [x] `saved` (`is_object`, `format_of`) — done in blood/edm-core/queue/saved.blood. `format_of` differs from Rust (section 6).
 5. [x] `family` (`same_family`, `same_path`) — done in blood/edm-core/files/family.blood
 6. [x] `paths` (`journal`, `secrets`, `quota`, `recheck_at`, `unreadable`) — done in blood/edm-core/files/paths.blood
 7. [x] `sound_language` (`normalize`, `wanted`, `speaks`) — done in blood/edm-core/stream/sound_language.blood
@@ -2915,10 +2914,8 @@ Order (simplest pure modules first):
 16. [x] `progress` (`Progress`, `Meter`, `WEIGHT`, `fraction`) — done in blood/edm-core/transfer/progress.blood
 17. [x] `plan` (`Segment`, `slices_for`, `plan`, `ranges`, `pieces`) — done in blood/edm-core/transfer/plan.blood
 18. [x] `state` (`State`, transitions) — done in blood/edm-core/queue/state.blood (model in queue/state_tests.blood)
-19. [ ] `seam` (`Join`, `Resume`, `Answer`, `Look`, `check_span`, ...). There is no `seam.rs`: it is in Rust
-    `download/ranged/attempt.rs` and `download/assemble/seams.rs`.
-20. [ ] `ledger` (`WIDTH`, `encode`, `decode`, `put`, `read_ledger`, ...). There is no `ledger.rs`: it is in Rust
-    `download/files.rs`.
+19. [x] `seam` (`Join`, `Resume`, `Answer`, `Look`, `check_span`, ...) — done in blood/edm-core/transfer/seam.blood.
+20. [x] `ledger` (`WIDTH`, `encode`, `decode`, `put`, `read_ledger`, ...) — done in blood/edm-core/transfer/ledger.blood.
 
 Waiting on Phase 3 (the TLS and proxy decision, static globals):
 - queue runner, scheduler runtime, FTP/Torrent/Video engines, net, media, JS.
