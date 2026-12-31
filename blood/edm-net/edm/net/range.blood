@@ -7,7 +7,9 @@
 // engine uses with EDM_STAGE_BY_RANGE=1: `range-0000` and its ledger `done-0000`.
 namespace edm.net.range
 
+@derive(Copy)
 pub struct Refused { status: u16, after_secs: Option<u64> = .None }
+@derive(Copy)
 pub struct Short { wanted: u64, got: u64 }
 
 pub fn range_header(start: u64, end: u64) -> str {
@@ -19,8 +21,10 @@ pub fn range_path(parts_dir: str, index: u64) -> str {
 }
 
 // The file on the server is not the one that was begun: another version, or another length.
+@derive(Copy)
 pub struct Changed {}
 // The server answered a range with another one than was asked for.
+@derive(Copy)
 pub struct Dishonest {}
 
 // What a `Content-Range` says: where the bytes begin and how long the file is, each where given.
@@ -51,6 +55,7 @@ pub fn open_at(parts_dir: str, index: u64, done: u64) -> (std.os.Fd, u64) needs 
 }
 
 // The person stopped it, or EDM ends; what came is kept.
+@derive(Copy)
 pub struct Stopped {}
 
 // The server sends the file from another address, to be looked at before it is asked.

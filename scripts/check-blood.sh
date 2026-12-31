@@ -17,27 +17,34 @@ echo "=== Blood Hygiene Check ==="
 # Check 1: No .blood file exceeds 750 non-test lines
 echo ""
 echo "--- Check 1: .blood file line limits ---"
+CHECK1_FAIL=0
 while IFS= read -r -d '' file; do
-    # Each .blood file (excluding _tests.blood) is non-test code
     non_test_lines=$(wc -l < "$file")
     if [ "$non_test_lines" -gt 750 ]; then
         echo "FAIL: $file has $non_test_lines non-test lines (max 750)"
         EXIT_CODE=1
+        CHECK1_FAIL=1
     fi
 done < <(find "$BLOOD_DIR" -name "*.blood" ! -name "*_tests.blood" -print0 | sort -z)
-echo "OK: All .blood files within 750 non-test line limit"
+if [ "$CHECK1_FAIL" -eq 0 ]; then
+    echo "OK: All .blood files within 750 non-test line limit"
+fi
 
 # Check 2: No directory exceeds 25 non-test .blood files
 echo ""
 echo "--- Check 2: .blood file count per directory ---"
+CHECK2_FAIL=0
 while IFS= read -r -d '' dir; do
     count=$(find "$dir" -maxdepth 1 -name "*.blood" ! -name "*_tests.blood" | wc -l)
     if [ "$count" -gt 25 ]; then
         echo "FAIL: $dir has $count .blood files (max 25)"
         EXIT_CODE=1
+        CHECK2_FAIL=1
     fi
 done < <(find "$BLOOD_DIR" -type d -print0 | sort -z)
-echo "OK: All directories within 25 .blood file limit"
+if [ "$CHECK2_FAIL" -eq 0 ]; then
+    echo "OK: All directories within 25 .blood file limit"
+fi
 
 # Check 3: blood-lint.json is valid
 echo ""
@@ -58,7 +65,6 @@ fi
 echo ""
 echo "--- Check 4: blood map DAG (cycle detection in EDM packages) ---"
 cd "$BLOOD_DIR" && export PATH="$HOME/.blood/bin:$PATH" && result=$(blood map . --deps 2>&1 || true)
-# Filter cycles to only our EDM packages, not Blood std library
 edm_cycles=$(echo "$result" | grep "cycle:" | grep -i "edm-" | head -5 || true)
 if [ -n "$edm_cycles" ]; then
     echo "FAIL: Dependency cycles detected in EDM packages:"
@@ -71,11 +77,13 @@ fi
 # Check 5: Verify workspace.blood and package.blood exist
 echo ""
 echo "--- Check 5: Blood config files ---"
+CHECK5_FAIL=0
 if [ -f "$BLOOD_DIR/workspace.blood" ]; then
     echo "OK: workspace.blood exists"
 else
     echo "FAIL: workspace.blood not found"
     EXIT_CODE=1
+    CHECK5_FAIL=1
 fi
 
 if [ -f "$BLOOD_DIR/edm-ui/package.blood" ]; then
@@ -83,6 +91,7 @@ if [ -f "$BLOOD_DIR/edm-ui/package.blood" ]; then
 else
     echo "FAIL: edm-ui/package.blood not found"
     EXIT_CODE=1
+    CHECK5_FAIL=1
 fi
 
 if [ -f "$BLOOD_DIR/edm-core/package.blood" ]; then
@@ -90,6 +99,63 @@ if [ -f "$BLOOD_DIR/edm-core/package.blood" ]; then
 else
     echo "FAIL: edm-core/package.blood not found"
     EXIT_CODE=1
+    CHECK5_FAIL=1
+fi
+
+# Check 6: No file of a package names a package it may not use
+echo ""
+echo "--- Check 6: Forbidden package references ---"
+CHECK6_FAIL=0
+
+# In blood/edm-core: no edm.net., edm.engine., edm.ui., edm.cli.
+while IFS= read -r -d '' file; do
+    if grep -v '//' "$file" | grep -q 'edm\.net\.\|edm\.engine\.\|edm\.ui\.\|edm\.cli\.'; then
+        echo "FAIL: $file contains forbidden package reference"
+        EXIT_CODE=1
+        CHECK6_FAIL=1
+    fi
+done < <(find "$BLOOD_DIR/edm-core" -name "*.blood" -print0 | sort -z)
+
+# In blood/edm-net: no edm.engine., edm.ui., edm.cli.
+while IFS= read -r -d '' file; do
+    if grep -v '//' "$file" | grep -q 'edm\.engine\.\|edm\.ui\.\|edm\.cli\.'; then
+        echo "FAIL: $file contains forbidden package reference"
+        EXIT_CODE=1
+        CHECK6_FAIL=1
+    fi
+done < <(find "$BLOOD_DIR/edm-net" -name "*.blood" -print0 | sort -z)
+
+# In blood/edm-engine: no edm.ui., edm.cli., ui.app
+while IFS= read -r -d '' file; do
+    if grep -v '//' "$file" | grep -q 'edm\.ui\.\|edm\.cli\.\|ui\.app'; then
+        echo "FAIL: $file contains forbidden package reference"
+        EXIT_CODE=1
+        CHECK6_FAIL=1
+    fi
+done < <(find "$BLOOD_DIR/edm-engine" -name "*.blood" -print0 | sort -z)
+
+# In blood/edm-ui: no edm.cli.
+while IFS= read -r -d '' file; do
+    if grep -v '//' "$file" | grep -q 'edm\.cli\.'; then
+        echo "FAIL: $file contains forbidden package reference"
+        EXIT_CODE=1
+        CHECK6_FAIL=1
+    fi
+done < <(find "$BLOOD_DIR/edm-ui" -name "*.blood" -print0 | sort -z)
+
+# In blood/edm-cli: no edm.ui., ui.app
+if [ -d "$BLOOD_DIR/edm-cli" ]; then
+    while IFS= read -r -d '' file; do
+        if grep -v '//' "$file" | grep -q 'edm\.ui\.\|ui\.app'; then
+            echo "FAIL: $file contains forbidden package reference"
+            EXIT_CODE=1
+            CHECK6_FAIL=1
+        fi
+    done < <(find "$BLOOD_DIR/edm-cli" -name "*.blood" -print0 | sort -z)
+fi
+
+if [ "$CHECK6_FAIL" -eq 0 ]; then
+    echo "OK: No forbidden package references found"
 fi
 
 echo ""

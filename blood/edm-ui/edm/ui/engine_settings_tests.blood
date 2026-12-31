@@ -7,7 +7,7 @@ namespace edm.ui.engine_settings_tests
 
 test "with no file the settings are a new one's" {
     provide { std.sys.MemFs } {
-        let lines = edm.ui.settings_lines(edm.ui.read_settings("/home")?)
+        let lines = edm.engine.settings_lines(edm.engine.read_settings("/home")?)
         assert lines == "menu_bar\t0\nstart_on_login\t1\ntheme\tsystem\ndouble_click\topen\non_close\ttray\nduplicate\tshow\nclick_n_load\t0\nfrom_phone\t0\nphone_key\t\ncatch_enabled\t1\nvideo_panel\t1\nsign_in_everywhere\t0\ntypes\t\nmin_size_kb\t0\nskip\t\nonce\t\nmenu_link\t1\nmenu_media\t1\nmenu_all_links\t1\nmenu_selected_links\t1\ncategorize\t1\n"
         assert !std.sys.Fs.exists("/home/settings.json")?
     }
@@ -16,15 +16,15 @@ test "with no file the settings are a new one's" {
 test "a key EDM does not know stays, in its place" {
     let text = "{\"a\":1,\"new\":[2.50],\"theme\":\"dark\",\"catch\":{\"later\":{\"x\":null},\"enabled\":true}}"
     provide { std.sys.Random.Fixed } {
-        assert edm.ui.with_lines(text, "theme\tlight\ncatch_enabled\t0\nunknown\t1\n")? == "{\"a\":1,\"new\":[2.50],\"theme\":\"light\",\"catch\":{\"later\":{\"x\":null},\"enabled\":false}}"
+        assert edm.engine.with_lines(text, "theme\tlight\ncatch_enabled\t0\nunknown\t1\n")? == "{\"a\":1,\"new\":[2.50],\"theme\":\"light\",\"catch\":{\"later\":{\"x\":null},\"enabled\":false}}"
     }
 }
 
 test "a name an older EDM spelled another way is not written twice" {
     provide { std.sys.Random.Fixed } {
-        let text = edm.ui.with_lines("{\"catch\":{\"video_panel\":true}}", "video_panel\t0\n")?
+        let text = edm.engine.with_lines("{\"catch\":{\"video_panel\":true}}", "video_panel\t0\n")?
         assert text == "{\"catch\":{\"video_panel\":false}}"
-        assert edm.ui.settings_lines(text).contains("video_panel\t0\n")
+        assert edm.engine.settings_lines(text).contains("video_panel\t0\n")
     }
 }
 
@@ -33,7 +33,7 @@ test "a broken file is put aside whole" {
         provide { std.sys.MemFs } {
             std.sys.Fs.make_dir_all("/home")?
             std.sys.Fs.write("/home/settings.json", std.bytes.of_str(broken))?
-            assert edm.ui.settings_lines(edm.ui.read_settings("/home")?).contains("theme\tsystem\n")
+            assert edm.engine.settings_lines(edm.engine.read_settings("/home")?).contains("theme\tsystem\n")
             assert std.sys.Fs.read_text("/home/settings.json.unreadable")? == broken
             assert !std.sys.Fs.exists("/home/settings.json")?
         }
@@ -44,29 +44,58 @@ test "the mark an editor puts first is passed over" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/home")?
         std.sys.Fs.write("/home/settings.json", std.bytes.of_str("\u{feff}{\"theme\":\"dark\"}"))?
-        assert edm.ui.settings_lines(edm.ui.read_settings("/home")?).contains("theme\tdark\n")
+        assert edm.engine.settings_lines(edm.engine.read_settings("/home")?).contains("theme\tdark\n")
     }
 }
 
 test "an odd value is the default, as the Rust holds it" {
-    let lines = edm.ui.settings_lines("{\"theme\":5,\"on_close\":\"x\",\"double_click\":\"x\",\"categorize\":\"no\",\"catch\":[]}")
+    let lines = edm.engine.settings_lines("{\"theme\":5,\"on_close\":\"x\",\"double_click\":\"x\",\"categorize\":\"no\",\"catch\":[]}")
     assert lines.contains("theme\tsystem\n") && lines.contains("on_close\ttray\n") && lines.contains("double_click\tproperties\n")
     assert lines.contains("categorize\t1\n") && lines.contains("catch_enabled\t1\n")
 }
 
 test "a phone's key is made once, and gone when phones are off" {
     provide { std.sys.Random.Fixed } {
-        let on = edm.ui.with_lines("{}", "from_phone\t1\n")?
-        let key = edm.ui.word_of(on, "phone_key", "")
+        let on = edm.engine.with_lines("{}", "from_phone\t1\n")?
+        let key = edm.engine.word_of(on, "phone_key", "")
         assert key.len() == 32u64
-        assert edm.ui.word_of(edm.ui.with_lines(on, "from_phone\t1\n")?, "phone_key", "") == key
-        assert edm.ui.word_of(edm.ui.with_lines(on, "from_phone\t0\n")?, "phone_key", "x") == ""
+        assert edm.engine.word_of(edm.engine.with_lines(on, "from_phone\t1\n")?, "phone_key", "") == key
+        assert edm.engine.word_of(edm.engine.with_lines(on, "from_phone\t0\n")?, "phone_key", "x") == ""
     }
     let bytes: [u8; 16] = [255u8; 16]
-    assert edm.ui.phone_key(bytes) == "7ZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZ"
+    assert edm.engine.phone_key(bytes) == "7ZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZ"
     let one: [u8; 16] = [0u8; 16]
     one[15] = 33u8
-    assert edm.ui.phone_key(one) == "0000-0000-0000-0000-0000-0000-11"
+    assert edm.engine.phone_key(one) == "0000-0000-0000-0000-0000-0000-11"
+}
+
+test "the browser's four fields save as the released app reads them" {
+    provide { std.sys.Random.Fixed } {
+        let text = "{\"catch\":{\"extensions\":[\"zip\",\"iso\"],\"minSizeKb\":100,\"skipHosts\":[\"a.com\",\"b.com\"],\"onceHosts\":[\"c.com\"],\"later\":1}}"
+        let lines = edm.engine.settings_lines(text)
+        assert lines.contains("types\tzip iso\n")
+        assert lines.contains("min_size_kb\t100\n")
+        assert lines.contains("skip\ta.com b.com\n")
+        assert lines.contains("once\tc.com\n")
+        // Save and read back.
+        let saved = edm.engine.with_lines(text, "types\tzip iso pdf\nmin_size_kb\t200\nskip\ta.com b.com c.com\nonce\tc.com d.com\n")?
+        assert saved.contains("\"extensions\":[\"zip\",\"iso\",\"pdf\"]")
+        assert saved.contains("\"minSizeKb\":200")
+        assert saved.contains("\"skipHosts\":[\"a.com\",\"b.com\",\"c.com\"]")
+        assert saved.contains("\"onceHosts\":[\"c.com\",\"d.com\"]")
+        // An unknown key inside catch stays.
+        assert saved.contains("\"later\":1")
+        // A size that is no whole number changes nothing.
+        let unchanged = edm.engine.with_lines(saved, "min_size_kb\tabc\n")?
+        assert unchanged == saved
+        // Old format (string) is still read back.
+        let old = "{\"catch\":{\"types\":\"zip iso\",\"min_size_kb\":\"100\",\"skip\":\"a.com b.com\",\"once\":\"c.com\"}}"
+        let old_lines = edm.engine.settings_lines(old)
+        assert old_lines.contains("types\tzip iso\n")
+        assert old_lines.contains("min_size_kb\t100\n")
+        assert old_lines.contains("skip\ta.com b.com\n")
+        assert old_lines.contains("once\tc.com\n")
+    }
 }
 
 test "the file on a disk is readable by this account alone" {
@@ -74,25 +103,25 @@ test "the file on a disk is readable by this account alone" {
         let dir = std.r#test.TempDir.new()?
         defer std.r#test.TempDir.close_quiet(move dir)
         let home = "${dir.path()}/home"
-        edm.ui.write_settings(home, "{\"theme\":\"dark\"}")?
+        edm.engine.write_settings(home, "{\"theme\":\"dark\"}")?
         let mode = std.sys.Fs.stat("$home/settings.json")?.mode
-        let text = edm.ui.read_settings(home)?
+        let text = edm.engine.read_settings(home)?
         assert mode & 0o777u16 == 0o600u16
-        assert edm.ui.word_of(text, "theme", "") == "dark"
+        assert edm.engine.word_of(text, "theme", "") == "dark"
     }
 }
 
 /// The parts of a status line after the commands given.
 priv fn after(text: str, runs: [(u32, u32)]) -> Vec<str> {
     let now = text.clone()
-    for (what, value) in runs { now = edm.ui.with_run(now, what, value) ?? "refused" }
-    edm.ui.status_line(now, "", false).split("\t")
+    for (what, value) in runs { now = edm.engine.with_run(now, what, value) ?? "refused" }
+    edm.engine.status_line(now, "", false).split("\t")
 }
 
 test "the status says the settings, and the Rust's defaults for none" {
-    assert edm.ui.status_line("{}", "Nothing downloading", true) == "Nothing downloading\t\t32\tsystem\t0\t208\t0\t0\t0\topen\t\t0\t1\ten"
+    assert edm.engine.status_line("{}", "Nothing downloading", true) == "Nothing downloading\t\t32\tsystem\t0\t208\t0\t0\t0\topen\t\t0\t1\ten"
     let text = "{\"connections\":900,\"theme\":\"dark\",\"show_categories\":true,\"sidebar_width\":250.4,\"speed_limit\":64,\"slices_auto\":true,\"shut_groups\":[\"all downloads\",\"QUEUES\"],\"double_click\":\"folder\",\"sort_column\":\"size\",\"sort_ascending\":false}"
-    assert edm.ui.status_line(text, "", false) == "\t\t32\tdark\t1\t250\t64\t1\t3\tfolder\t2\t0\t0\ten"
+    assert edm.engine.status_line(text, "", false) == "\t\t32\tdark\t1\t250\t64\t1\t3\tfolder\t2\t0\t0\ten"
 }
 
 test "a column sorts up, then down, then not at all" {
@@ -116,7 +145,7 @@ test "the limiter remembers the speed it was turned off at" {
 test "groups shut and open, by the older name too" {
     assert after("{}", [(6u32, 1u32)])[8] == "2"
     assert after("{\"shut_groups\":[\"All downloads\"]}", [(6u32, 0u32)])[8] == "0"
-    assert edm.ui.with_run("{}", 6u32, 0u32) == Option.Some("{\"shut_groups\":[\"Categories\"]}")
+    assert edm.engine.with_run("{}", 6u32, 0u32) == Option.Some("{\"shut_groups\":[\"Categories\"]}")
 }
 
 test "connections are held to the most, and none is EDM's own choice" {
@@ -127,37 +156,37 @@ test "connections are held to the most, and none is EDM's own choice" {
 
 test "a command that changes no setting is refused" {
     for (what, value) in [(0u32, 0u32), (1u32, 0u32), (2u32, 0u32), (3u32, 0u32), (6u32, 2u32), (8u32, 5u32), (9u32, 10u32), (10u32, 0u32)] {
-        assert edm.ui.with_run("{}", what, value) is .None
+        assert edm.engine.with_run("{}", what, value) is .None
     }
 }
 
 test "the accent and General's switches are read back as they were set" {
     provide { std.sys.Random.Fixed } {
         let s = edm.ui.State {}
-        s.hear_settings(edm.ui.general_lines("{\"accent\":\"green\",\"watch_clipboard\":true,\"offer_new_link\":false}"))
+        s.hear_settings(edm.engine.general_lines("{\"accent\":\"green\",\"watch_clipboard\":true,\"offer_new_link\":false}"))
         assert s.prefs.accent == 7 && s.prefs.general == 8
         s.prefs.accent = 3u64
-        for ix in 0..edm.ui.GENERAL.len() { s.prefs.set(ix, ix % 2 == 0) }
-        let saved = edm.ui.with_lines("{\"later\":1}", s.settings_text())?
+        for ix in 0..edm.engine.GENERAL.len() { s.prefs.set(ix, ix % 2 == 0) }
+        let saved = edm.engine.with_lines("{\"later\":1}", s.settings_text())?
         assert saved.starts_with("{\"later\":1,")
         let again = edm.ui.State {}
-        again.hear_settings(edm.ui.general_lines(saved))
+        again.hear_settings(edm.engine.general_lines(saved))
         assert again.prefs.accent == 3 && again.prefs.general == s.prefs.general
         // An accent this version does not have is Multicolor, and a file that says nothing is
         // what the Rust window takes it for.
-        again.hear_settings(edm.ui.general_lines("{\"accent\":\"mauve\"}"))
+        again.hear_settings(edm.engine.general_lines("{\"accent\":\"mauve\"}"))
         assert again.prefs.accent == 0 && again.prefs.general == 128
     }
 }
 
-priv fn places_of(text: str) -> edm.ui.Places {
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.place_lines(text, "/home"))
+priv fn places_of(text: str) -> edm.engine.Places {
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.place_lines(text, "/home"))
     q
 }
 
-priv fn sent(text: str, q: edm.ui.Places) -> str fails { std.json.Bad } {
-    match edm.ui.with_places(text, "/home", q.lines())? { .Ok(now) => now, .Err(why) => "refused $why" }
+priv fn sent(text: str, q: edm.engine.Places) -> str fails { std.json.Bad } {
+    match edm.engine.with_places(text, "/home", q.lines())? { .Ok(now) => now, .Err(why) => "refused $why" }
 }
 
 test "the folders and categories are read back as they were typed" {
@@ -167,12 +196,12 @@ test "the folders and categories are read back as they were typed" {
     q.type_in(10u64, " /new/ ")
     q.type_in(11u64, "/parts")
     q.type_in(12u64, "Films")
-    q.own.push(edm.ui.OwnKind {})
+    q.own.push(edm.engine.OwnKind {})
     q.type_in(100u64, "Work")
     q.type_in(101u64, ".PDF, docx;zip")
     q.type_in(102u64, "https://Example.com/a b.org:8080")
     // A category with no name is one nobody finished.
-    q.own.push(edm.ui.OwnKind { types: "exe" })
+    q.own.push(edm.engine.OwnKind { types: "exe" })
     assert q.changed()
     let saved = sent(text, q)?
     assert saved.starts_with("{\"later\":1,")
@@ -203,8 +232,8 @@ test "a folder that is no full path and a name no folder can have are refused, u
 test "how many at once is read back as typed, held to what the engine takes" {
     let text = "{\"queue_limits\":[{\"queue\":\"Old\",\"files\":2}]}"
     let rows = [std.json.Value.parse("{\"id\":1,\"queue\":\"Night\"}")?].to_vec()
-    let q = edm.ui.Places {}
-    q.hear("${edm.ui.place_lines(text, "/home")}${edm.ui.count_lines(text, rows)}")
+    let q = edm.engine.Places {}
+    q.hear("${edm.engine.place_lines(text, "/home")}${edm.engine.count_lines(text, rows)}")
     assert q.counts[0] == "32" && q.counts[1] == "3" && q.limits.len() == 3
     assert q.limits[1].0 == "Night" && q.limits[1].1 == "" && q.limits[2].0 == "Old" && q.limits[2].1 == "2"
     q.type_in(50u64, "8")
@@ -216,10 +245,10 @@ test "how many at once is read back as typed, held to what the engine takes" {
     q.type_in(1000005u64, "")
     let saved = sent(text, q)?
     assert saved.contains("\"connections\":8") && saved.contains("\"concurrency\":10") && saved.contains("\"forget_after_days\":30") && saved.contains("\"recheck_hours\":24")
-    assert edm.ui.queue_limit(saved, "Night") == Option.Some(1u64) && edm.ui.queue_limit(saved, "Old") is .None
+    assert edm.engine.queue_limit(saved, "Night") == Option.Some(1u64) && edm.engine.queue_limit(saved, "Old") is .None
     for (ix, bad) in [(50u64, ""), (51u64, "many"), (1000001u64, "-1")] {
-        let q = edm.ui.Places {}
-        q.hear(edm.ui.count_lines(text, rows))
+        let q = edm.engine.Places {}
+        q.hear(edm.engine.count_lines(text, rows))
         q.type_in(ix, bad)
         assert sent(text, q)?.starts_with("refused ")
     }
@@ -227,8 +256,8 @@ test "how many at once is read back as typed, held to what the engine takes" {
 
 test "connections presets and the extra-connections switch are kept" {
     let text = "{\"later\":1}"
-    let q = edm.ui.Places {}
-    q.hear("${edm.ui.place_lines(text, "/home")}${edm.ui.count_lines(text, Vec.new<std.json.Value>())}")
+    let q = edm.engine.Places {}
+    q.hear("${edm.engine.place_lines(text, "/home")}${edm.engine.count_lines(text, Vec.new<std.json.Value>())}")
     assert !q.slices_auto && q.counts[0] == "32"
     q.pick_preset(8u64)
     assert !q.slices_auto && q.counts[0] == "8"
@@ -236,136 +265,136 @@ test "connections presets and the extra-connections switch are kept" {
     assert q.slices_auto
     let saved = sent(text, q)?
     assert saved.contains("\"slices_auto\":true") && saved.contains("\"connections\":8")
-    let again = edm.ui.Places {}
-    again.hear(edm.ui.count_lines(saved, Vec.new<std.json.Value>()))
+    let again = edm.engine.Places {}
+    again.hear(edm.engine.count_lines(saved, Vec.new<std.json.Value>()))
     assert again.slices_auto && again.counts[0] == "8"
     again.type_in(50u64, "16")
     assert !again.slices_auto && sent(saved, again)?.contains("\"slices_auto\":false")
     provide { std.sys.Random.Fixed } {
         let s = edm.ui.State {}
-        s.hear_settings(edm.ui.general_lines("{\"connections_auto\":false}"))
+        s.hear_settings(edm.engine.general_lines("{\"connections_auto\":false}"))
         assert !s.connections_auto
-        let kept = edm.ui.with_lines("{\"later\":1}", s.settings_text())?
+        let kept = edm.engine.with_lines("{\"later\":1}", s.settings_text())?
         assert kept.contains("\"connections_auto\":false") && kept.starts_with("{\"later\":1,")
     }
 }
 
 test "the watched folder is read back and kept, empty turning it off" {
     let text = "{\"later\":1,\"watch_folder\":\"/old\"}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.count_lines(text, Vec.new<std.json.Value>()))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.count_lines(text, Vec.new<std.json.Value>()))
     assert q.watcher == "/old"
-    q.type_in(edm.ui.WATCH_BOX, "/srv/drop")
+    q.type_in(edm.engine.WATCH_BOX, "/srv/drop")
     let saved = sent(text, q)?
     assert saved.contains("\"watch_folder\":\"/srv/drop\"")
-    q.type_in(edm.ui.WATCH_BOX, "")
+    q.type_in(edm.engine.WATCH_BOX, "")
     assert sent(saved, q)?.contains("\"watch_folder\":\"\"")
 }
 
 test "the command run when a download finishes is kept" {
     let text = "{\"later\":1}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.count_lines(text, Vec.new<std.json.Value>()))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.count_lines(text, Vec.new<std.json.Value>()))
     assert q.command == ""
-    q.type_in(edm.ui.COMPLETE_BOX, "scan --quick")
+    q.type_in(edm.engine.COMPLETE_BOX, "scan --quick")
     let saved = sent(text, q)?
     assert saved.contains("\"on_complete\":\"scan --quick\"")
-    let again = edm.ui.Places {}
-    again.hear(edm.ui.count_lines(saved, Vec.new<std.json.Value>()))
+    let again = edm.engine.Places {}
+    again.hear(edm.engine.count_lines(saved, Vec.new<std.json.Value>()))
     assert again.command == "scan --quick"
-    again.type_in(edm.ui.COMPLETE_BOX, "")
+    again.type_in(edm.engine.COMPLETE_BOX, "")
     assert sent(saved, again)?.contains("\"on_complete\":\"\"")
 }
 
 test "metered connection choice and battery level are kept" {
     let text = "{\"later\":1,\"on_metered\":\"wait\",\"battery_below\":20}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.count_lines(text, Vec.new<std.json.Value>()))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.count_lines(text, Vec.new<std.json.Value>()))
     assert q.metered == 2 && q.battery == "20"
     q.metered = 1u64
-    q.type_in(edm.ui.BATTERY_BOX, " 25 ")
+    q.type_in(edm.engine.BATTERY_BOX, " 25 ")
     let saved = sent(text, q)?
     assert saved.contains("\"on_metered\":\"ask\"") && saved.contains("\"battery_below\":25")
-    q.type_in(edm.ui.BATTERY_BOX, "999")
+    q.type_in(edm.engine.BATTERY_BOX, "999")
     assert sent(saved, q)?.contains("\"battery_below\":100")
-    q.type_in(edm.ui.BATTERY_BOX, "many")
+    q.type_in(edm.engine.BATTERY_BOX, "many")
     assert sent(saved, q)?.starts_with("refused ")
-    assert edm.ui.with_places(saved, "/home", "folder\t0\t/x\nmetered\tsometimes\n")? is .Err
+    assert edm.engine.with_places(saved, "/home", "folder\t0\t/x\nmetered\tsometimes\n")? is .Err
 }
 
 test "queues that start at a set time are read back, changed and refused when the time is wrong" {
     let text = "{\"later\":1,\"queue_starts\":[{\"queue\":\"Nightly\",\"at\":\"02:30\"}]}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.count_lines(text, Vec.new<std.json.Value>()))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.count_lines(text, Vec.new<std.json.Value>()))
     assert q.starts.len() == 1 && q.starts[0].0 == "Nightly" && q.starts[0].1 == "02:30"
     // Unchanged stays as it was.
     assert sent(text, q)?.contains("\"at\":\"02:30\"")
-    q.type_in(edm.ui.START_BOXES + 1u64, "03:15")
+    q.type_in(edm.engine.START_BOXES + 1u64, "03:15")
     let saved = sent(text, q)?
     assert saved.contains("\"time\"") == false && saved.contains("\"at\":\"03:15\"") && saved.contains("\"queue\":\"Nightly\"")
-    let again = edm.ui.Places {}
-    again.hear(edm.ui.count_lines(saved, Vec.new<std.json.Value>()))
+    let again = edm.engine.Places {}
+    again.hear(edm.engine.count_lines(saved, Vec.new<std.json.Value>()))
     again.starts.push(("Main", "02:00"))
     let two = sent(saved, again)?
     assert two.contains("\"queue\":\"Main\"") && two.contains("\"at\":\"02:00\"")
-    again.type_in(edm.ui.START_BOXES + 3u64, "25:00")
+    again.type_in(edm.engine.START_BOXES + 3u64, "25:00")
     assert sent(two, again)?.starts_with("refused ")
-    again.type_in(edm.ui.START_BOXES + 3u64, "02:00")
-    again.type_in(edm.ui.START_BOXES + 2u64, " ")
+    again.type_in(edm.engine.START_BOXES + 3u64, "02:00")
+    again.type_in(edm.engine.START_BOXES + 2u64, " ")
     assert sent(two, again)?.starts_with("refused ")
 }
 
 test "advanced network settings are read back, changed and refused when not numbers" {
     let text = "{\"later\":1,\"speed_limit\":64,\"limit_only_present\":true,\"attempts\":0,\"retry_wait\":9,\"read_timeout\":45}"
-    let q = edm.ui.Places {}
-    q.hear("${edm.ui.count_lines(text, Vec.new<std.json.Value>())}${edm.ui.adv_lines(text)}")
+    let q = edm.engine.Places {}
+    q.hear("${edm.engine.count_lines(text, Vec.new<std.json.Value>())}${edm.engine.adv_lines(text)}")
     assert q.speed == "64" && q.only_present && q.attempts == "0" && q.retry == "9" && q.timeout == "45"
-    q.type_in(edm.ui.ADV_SPEED_BOX, "100")
-    q.type_in(edm.ui.ADV_ATTEMPTS_BOX, "7")
-    q.type_in(edm.ui.ADV_RETRY_BOX, "3")
-    q.type_in(edm.ui.ADV_TIMEOUT_BOX, "60")
+    q.type_in(edm.engine.ADV_SPEED_BOX, "100")
+    q.type_in(edm.engine.ADV_ATTEMPTS_BOX, "7")
+    q.type_in(edm.engine.ADV_RETRY_BOX, "3")
+    q.type_in(edm.engine.ADV_TIMEOUT_BOX, "60")
     q.only_present = false
     let saved = sent(text, q)?
     assert saved.contains("\"speed_limit\":100") && saved.contains("\"attempts\":7") && saved.contains("\"retry_wait\":3") && saved.contains("\"read_timeout\":60") && saved.contains("\"limit_only_present\":false") && saved.starts_with("{\"later\":1,")
-    q.type_in(edm.ui.ADV_TIMEOUT_BOX, "many")
+    q.type_in(edm.engine.ADV_TIMEOUT_BOX, "many")
     assert sent(saved, q)?.starts_with("refused ")
 }
 
 test "the proxy is read back, changed and refused when it has no host or a bad host" {
-    let fresh = edm.ui.Places {}
-    fresh.hear(edm.ui.proxy_lines("{}"))
+    let fresh = edm.engine.Places {}
+    fresh.hear(edm.engine.proxy_lines("{}"))
     assert fresh.proxy_on && fresh.proxy_kind == "system" && fresh.proxy_port == "8080"
     let text = "{\"later\":1,\"proxy\":{\"enabled\":true,\"type\":\"http\",\"host\":\"proxy.example\",\"port\":3128,\"username\":\"someone\",\"password\":\"pâss\",\"bypass\":[\"intranet.example\",\"10.0.0.5\"],\"per_scheme\":{\"https\":{\"type\":\"http\",\"host\":\"secure-proxy.example\",\"port\":8080}},\"extra\":7}}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.proxy_lines(text))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.proxy_lines(text))
     assert q.proxy_on && q.proxy_kind == "http" && q.proxy_host == "proxy.example" && q.proxy_port == "3128" && q.proxy_user == "someone" && q.proxy_pass == "pâss"
     assert q.proxy_bypass == "intranet.example 10.0.0.5" && q.proxy_https_on && q.proxy_https_host == "secure-proxy.example" && !q.proxy_http_on
-    assert edm.ui.masked_pass(q.proxy_pass) == "*****"
-    q.type_in(edm.ui.PROXY_PASS_BOX, "*****x")
+    assert edm.engine.masked_pass(q.proxy_pass) == "*****"
+    q.type_in(edm.engine.PROXY_PASS_BOX, "*****x")
     assert q.proxy_pass == "pâssx"
-    q.type_in(edm.ui.PROXY_PASS_BOX, "****")
+    q.type_in(edm.engine.PROXY_PASS_BOX, "****")
     assert q.proxy_pass == "pâs"
     let saved = sent(text, q)?
     assert saved.contains("\"extra\":7") && saved.contains("\"bypass\":[\"intranet.example\",\"10.0.0.5\"]") && saved.contains("\"https\":{\"type\":\"http\",\"host\":\"secure-proxy.example\",\"port\":8080}")
     assert saved.contains("\"password\":\"pâs\"") && saved.contains("\"port\":3128")
     // Changing the bypass list and the port writes them.
-    q.type_in(edm.ui.PROXY_PORT_BOX, "8080")
-    q.type_in(edm.ui.PROXY_BYPASS_BOX, "Only.example .other.example")
+    q.type_in(edm.engine.PROXY_PORT_BOX, "8080")
+    q.type_in(edm.engine.PROXY_BYPASS_BOX, "Only.example .other.example")
     let more = sent(text, q)?
     assert more.contains("\"port\":8080") && more.contains("\"bypass\":[\"only.example\",\"other.example\"]")
     // A host typed whole with its scheme, or none, is refused.
-    q.type_in(edm.ui.PROXY_HOST_BOX, "http://proxy.example:3128")
+    q.type_in(edm.engine.PROXY_HOST_BOX, "http://proxy.example:3128")
     assert sent(text, q)?.starts_with("refused ")
-    q.type_in(edm.ui.PROXY_HOST_BOX, " ")
+    q.type_in(edm.engine.PROXY_HOST_BOX, " ")
     assert sent(text, q)?.starts_with("refused ")
     // A proxy turned on of its own kind with no host is refused.
-    q.type_in(edm.ui.PROXY_HOST_BOX, "")
+    q.type_in(edm.engine.PROXY_HOST_BOX, "")
     q.proxy_kind = "http"
     q.proxy_on = true
     assert sent(text, q)?.starts_with("refused ")
     // A scheme's own proxy turned on is added, and turned off is taken away.
-    let s2 = edm.ui.Places {}
-    s2.hear(edm.ui.proxy_lines("{\"proxy\":{\"enabled\":true,\"type\":\"http\",\"host\":\"proxy.example\",\"port\":8080}}"))
+    let s2 = edm.engine.Places {}
+    s2.hear(edm.engine.proxy_lines("{\"proxy\":{\"enabled\":true,\"type\":\"http\",\"host\":\"proxy.example\",\"port\":8080}}"))
     s2.proxy_https_on = true
     s2.proxy_https_host = "secure.example"
     let one = sent("{\"proxy\":{\"enabled\":true,\"type\":\"http\",\"host\":\"proxy.example\",\"port\":8080}}", s2)?
@@ -377,13 +406,13 @@ test "the proxy is read back, changed and refused when it has no host or a bad h
 
 test "sites with their own connection limit are read back, changed and kept in order" {
     let text = "{\"later\":1,\"host_limits\":[{\"host\":\"Example.com\",\"connections\":2},{\"host\":\"\",\"connections\":5}]}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.adv_lines(text))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.adv_lines(text))
     assert q.host_limits.len() == 1 && q.host_limits[0].0 == "example.com" && q.host_limits[0].1 == "2"
     // Unchanged stays as it was.
     let unchanged = sent(text, q)?
     assert unchanged.contains("\"host\":\"Example.com\"")
-    q.type_in(edm.ui.HOST_LIMIT_BOXES + 1u64, "9")
+    q.type_in(edm.engine.HOST_LIMIT_BOXES + 1u64, "9")
     q.host_limits.push(("dl.Other.example", "4"))
     let saved = sent(text, q)?
     assert saved.contains("\"host\":\"example.com\",\"connections\":9") && saved.contains("\"host\":\"dl.other.example\",\"connections\":4")
@@ -398,33 +427,33 @@ test "sites with their own connection limit are read back, changed and kept in o
 
 test "sites with their own folder, speed and headers are read back, changed and refused" {
     let text = "{\"later\":1,\"site_rules\":[{\"host\":\".Films.example\",\"folder\":\"/films\",\"speed\":250,\"agent\":\"MyAgent/1\",\"headers\":\"X-One: 1\"}]}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.adv_lines(text))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.adv_lines(text))
     assert q.rules.len() == 1 && q.rules[0].host == "films.example" && q.rules[0].folder == "/films" && q.rules[0].speed == "250" && q.rules[0].agent == "MyAgent/1" && q.rules[0].headers == "X-One: 1"
     // Unchanged stays as it was.
     assert sent(text, q)?.contains("\"host\":\".Films.example\"")
-    q.type_in(edm.ui.SITE_RULE_BOXES + 2u64, "300")
-    q.type_in(edm.ui.SITE_RULE_BOXES + 4u64, "X-One: 2")
-    q.rules.push(edm.ui.SiteRule { host: "Other.example", speed: "0" })
+    q.type_in(edm.engine.SITE_RULE_BOXES + 2u64, "300")
+    q.type_in(edm.engine.SITE_RULE_BOXES + 4u64, "X-One: 2")
+    q.rules.push(edm.engine.SiteRule { host: "Other.example", speed: "0" })
     let saved = sent(text, q)?
     assert saved.starts_with("{\"later\":1,") && saved.contains("\"host\":\"films.example\",\"folder\":\"/films\",\"speed\":300,\"agent\":\"MyAgent/1\",\"headers\":\"X-One: 2\"")
     assert saved.contains("\"host\":\"other.example\",\"folder\":\"\",\"speed\":0,\"agent\":\"\",\"headers\":\"\"")
     // A folder that is not a full path, a speed that is no number, and a row with no site.
-    q.rules[1] = edm.ui.SiteRule { host: "x.example", folder: "films", speed: "0" }
+    q.rules[1] = edm.engine.SiteRule { host: "x.example", folder: "films", speed: "0" }
     assert sent(saved, q)?.starts_with("refused ")
-    q.rules[1] = edm.ui.SiteRule { host: "x.example", folder: "/x", speed: "fast" }
+    q.rules[1] = edm.engine.SiteRule { host: "x.example", folder: "/x", speed: "fast" }
     assert sent(saved, q)?.starts_with("refused ")
-    q.rules[1] = edm.ui.SiteRule { host: " ", folder: "/x", speed: "0" }
+    q.rules[1] = edm.engine.SiteRule { host: " ", folder: "/x", speed: "0" }
     let dropped = sent(saved, q)?
     assert !dropped.contains("x.example") && dropped.contains("films.example")
 }
 
 test "a cookies file and a trusted certificate are read back, changed and cleared" {
     let text = "{\"later\":1,\"cookies_file\":\"/tmp/cookies.txt\",\"trusted_root\":\"/etc/company.pem\"}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.adv_lines(text))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.adv_lines(text))
     assert q.cookies == "/tmp/cookies.txt" && q.root == "/etc/company.pem"
-    q.type_in(edm.ui.COOKIES_BOX, "/new/cookies.txt")
+    q.type_in(edm.engine.COOKIES_BOX, "/new/cookies.txt")
     let saved = sent(text, q)?
     assert saved.contains("\"cookies_file\":\"/new/cookies.txt\"") && saved.contains("\"trusted_root\":\"/etc/company.pem\"") && saved.starts_with("{\"later\":1,")
     q.cookies = ""
@@ -435,14 +464,14 @@ test "a cookies file and a trusted certificate are read back, changed and cleare
 
 test "identify as EDM only is read back, changed and kept with other keys" {
     let text = "{\"later\":1,\"identify_as_dm\":true}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.adv_lines(text))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.adv_lines(text))
     assert q.identify
     q.identify = false
     let saved = sent(text, q)?
     assert saved.contains("\"identify_as_dm\":false") && saved.starts_with("{\"later\":1,")
-    let q2 = edm.ui.Places {}
-    q2.hear(edm.ui.adv_lines("{\"later\":1}"))
+    let q2 = edm.engine.Places {}
+    q2.hear(edm.engine.adv_lines("{\"later\":1}"))
     assert !q2.identify
     assert !sent("{\"later\":1}", q2)?.contains("identify_as_dm")
     q2.identify = true
@@ -451,45 +480,45 @@ test "identify as EDM only is read back, changed and kept with other keys" {
 
 test "the second network and its allowance are read back, changed and refused" {
     let text = "{\"later\":1,\"only_through\":\"utun3\",\"second_path\":\"en5\",\"second_limit_kb\":250,\"second_limit_mb\":700,\"second_limit_hours\":24,\"network_names\":{\"en5\":\"Phone\",\"en0\":\"Wi-Fi\"}}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.adv_lines(text))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.adv_lines(text))
     assert q.only_net == "utun3" && q.nets.len() == 3u64
     assert q.nets[0].path == "en5" && q.nets[0].name == "Phone" && q.nets[0].kb == "250" && q.nets[0].mb == "700" && q.nets[0].hours == "24"
-    q.type_in(edm.ui.ONLY_NET_BOX, "")
-    q.type_in(edm.ui.NET_BOXES + 1u64, "Hotspot")
-    q.type_in(edm.ui.NET_BOXES + 3u64, "500")
-    q.type_in(edm.ui.NET_BOXES + 5u64, "en7")
-    q.type_in(edm.ui.NET_BOXES + 7u64, "128")
+    q.type_in(edm.engine.ONLY_NET_BOX, "")
+    q.type_in(edm.engine.NET_BOXES + 1u64, "Hotspot")
+    q.type_in(edm.engine.NET_BOXES + 3u64, "500")
+    q.type_in(edm.engine.NET_BOXES + 5u64, "en7")
+    q.type_in(edm.engine.NET_BOXES + 7u64, "128")
     let saved = sent(text, q)?
     assert saved.contains("\"only_through\":\"\"") && saved.contains("\"second_limit_mb\":500") && saved.contains("\"third_path\":\"en7\"") && saved.contains("\"third_limit_kb\":128") && saved.contains("\"network_names\":{\"en5\":\"Hotspot\",\"en0\":\"Wi-Fi\"}") && saved.starts_with("{\"later\":1,")
-    q.type_in(edm.ui.NET_BOXES + 2u64, "fast")
+    q.type_in(edm.engine.NET_BOXES + 2u64, "fast")
     assert sent(saved, q)?.starts_with("refused ")
 }
 
 test "sign-ins are read back, changed and deleted" {
     let text = "{\"later\":1,\"site_logins\":[{\"host\":\"files.example\",\"username\":\"me\",\"password\":\"secret\"},7,{\"host\":\".dl.example\"}]}"
-    let q = edm.ui.Places {}
-    q.hear(edm.ui.signin_lines(text))
+    let q = edm.engine.Places {}
+    q.hear(edm.engine.signin_lines(text))
     assert q.signins.len() == 2u64 && q.signins[0].host == "files.example" && q.signins[0].user == "me" && q.signins[0].pass == "secret"
     assert q.signins[1].host == ".dl.example" && q.signins[1].user == "" && q.signins[1].pass == ""
     // Unchanged stays as it was, odd entry and all.
     let unchanged = sent(text, q)?
     assert unchanged.contains("\"site_logins\":[{\"host\":\"files.example\",\"username\":\"me\",\"password\":\"secret\"},7,{\"host\":\".dl.example\"}]")
     // A row changed and one added are written; the keys it does not know stay.
-    q.type_in(edm.ui.SIGNIN_BOXES + 1u64, "other")
-    q.signins.push(edm.ui.SignIn { host: "new.example", user: "you", pass: "pw" })
+    q.type_in(edm.engine.SIGNIN_BOXES + 1u64, "other")
+    q.signins.push(edm.engine.SignIn { host: "new.example", user: "you", pass: "pw" })
     let saved = sent(text, q)?
     assert saved.starts_with("{\"later\":1,") && saved.contains("\"host\":\"files.example\",\"username\":\"other\",\"password\":\"secret\"")
     assert saved.contains("\"host\":\"new.example\",\"username\":\"you\",\"password\":\"pw\"")
     // The password box shows dots, and typing keeps what was there.
-    let again = edm.ui.Places {}
-    again.hear(edm.ui.signin_lines(saved))
-    assert edm.ui.masked_pass(again.signins[0].pass) == "******"
-    again.type_in(edm.ui.SIGNIN_BOXES + 2u64, "******x")
+    let again = edm.engine.Places {}
+    again.hear(edm.engine.signin_lines(saved))
+    assert edm.engine.masked_pass(again.signins[0].pass) == "******"
+    again.type_in(edm.engine.SIGNIN_BOXES + 2u64, "******x")
     assert again.signins[0].pass == "secretx"
     // Deleting one leaves the rest.
-    let one = edm.ui.Places {}
-    one.hear(edm.ui.signin_lines(saved))
+    let one = edm.engine.Places {}
+    one.hear(edm.engine.signin_lines(saved))
     one.signins = [one.signins[0].clone()].to_vec()
     let dropped = sent(saved, one)?
     assert dropped.contains("files.example") && !dropped.contains("new.example") && dropped.contains("later")

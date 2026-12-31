@@ -15,8 +15,8 @@ pub service Lib {
     fn rows(mut out: [u8]) -> i64
     fn status(mut out: [u8]) -> i64
     fn places(mut out: [u8]) -> i64
-    fn frame_read(screens: Vec<Display>, mut out: [f32]) -> i32
-    fn frame_stands(x: f32, y: f32, w: f32, h: f32, screens: Vec<Display>)
+    fn frame_read(screens: Vec<edm.engine.Display>, mut out: [f32]) -> i32
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32, screens: Vec<edm.engine.Display>)
     /// Runs the downloads, in a task of its own, until `finish` is called.
     fn work()
     fn finish()
@@ -261,7 +261,7 @@ pub struct State {
     /// Why the last Save was refused.
     hours_says: str = ""
     limits_says: str = ""
-    places: Places = Places {}
+    places: edm.engine.Places = edm.engine.Places {}
     props: Properties = Properties {}
     /// Properties windows that were set aside, so their typed text is not lost.
     prop_states: Vec<Properties> = Vec.new<Properties>()
@@ -365,166 +365,6 @@ const NAME_AND_GAPS: f32 = 188.0
 const STATUS_GAP: f32 = 17.0
 const SLICE_COLUMNS: u64 = 16u64
 
-pub fn place_name(ix: u64) -> str {
-    match ix { 0 => "All downloads", 1 => "Videos", 2 => "Archives", 3 => "Unfinished", 4 => "Finished", 5 => "Main queue"
-        6 => "Audio", 7 => "Documents", 8 => "Apps", 9 => "Pictures", 11 => "Recheck queue", 12 => "Torrents", _ => "Other" }
-}
-
-/// A place's name; a person's own has the one they gave it.
-pub fn State.name_of(s: State, ix: u64) -> str {
-    if ix >= OWN_QUEUE { return s.queues.get(ix - OWN_QUEUE) ?? "" }
-    if ix >= CATEGORY { return s.categories.get(ix - CATEGORY) ?? "" }
-    place_name(ix)
-}
-
-/// The name a place is shown by: EDM's own in the language in force, a person's as they gave it.
-pub fn State.place_shown(s: State, ix: u64) -> str {
-    if ix >= CATEGORY { s.name_of(ix) } else { s.t(place_name(ix)) }
-}
-
-/// Puts the clipboard's link in Add URL, unless something is typed there already.
-pub fn State.hear_link(mut s: State, link: str) {
-    if s.adding && s.address.is_empty() { s.address = link.clone() }
-}
-
-/// Takes the person's own categories and queues, as `edm_window_places` writes them. The
-/// chosen place is found again by its name: its number moves when one before it goes.
-pub fn State.hear_places(mut s: State, text: str) {
-    let categories = Vec.new<str>()
-    let queues = Vec.new<str>()
-    for line in text.split("\n") {
-        let parts = line.split("\t")
-        if parts.len() < 2u64 { continue }
-        if parts[0] == "category" { categories.push(parts[1].clone()) }
-        if parts[0] == "queue" { queues.push(parts[1].clone()) }
-    }
-    if s.selected_place >= CATEGORY {
-        let queue = s.selected_place >= OWN_QUEUE
-        let name = s.name_of(s.selected_place)
-        let names = if queue { queues.clone() } else { categories.clone() }
-        s.selected_place = ALL
-        for ix in 0..names.len() {
-            if s.selected_place == ALL && names[ix] == name { s.selected_place = ix + if queue { OWN_QUEUE } else { CATEGORY } }
-        }
-    }
-    s.categories = categories
-    s.queues = queues
-}
-
-priv fn place_icon(ix: u64) -> str {
-    if ix >= OWN_QUEUE { return edm.ui.icon.PLACE_QUEUE }
-    if ix >= CATEGORY { return edm.ui.icon.PLACE_FOLDER }
-    match ix {
-        0 => edm.ui.icon.PLACE_ALL
-        1 => edm.ui.icon.KIND_VIDEOS
-        2 => edm.ui.icon.KIND_ARCHIVES
-        3 => edm.ui.icon.PLACE_UNFINISHED
-        4 => edm.ui.icon.PLACE_FINISHED
-        5 => edm.ui.icon.PLACE_QUEUE
-        11 => edm.ui.icon.PLACE_QUEUE
-        12 => edm.ui.icon.PLACE_TORRENTS
-        6 => edm.ui.icon.KIND_AUDIO
-        7 => edm.ui.icon.KIND_DOCUMENTS
-        8 => edm.ui.icon.KIND_APPS
-        9 => edm.ui.icon.KIND_PICTURES
-        _ => edm.ui.icon.KIND_OTHER
-    }
-}
-
-priv fn kind_icon(kind: Kind) -> str {
-    match kind {
-        .Video => edm.ui.icon.KIND_VIDEOS
-        .Archive => edm.ui.icon.KIND_ARCHIVES
-        .Audio => edm.ui.icon.KIND_AUDIO
-        .Document => edm.ui.icon.KIND_DOCUMENTS
-        .Program => edm.ui.icon.KIND_APPS
-        .Picture => edm.ui.icon.KIND_PICTURES
-        .Other => edm.ui.icon.KIND_OTHER
-    }
-}
-
-priv fn kind_of(name: str) -> Kind {
-    let n = std.text.ascii_lower_str(name)
-    if n.ends_with(".mp4") || n.ends_with(".mkv") || n.ends_with(".webm") || n.ends_with(".mov") { return .Video }
-    if n.ends_with(".mp3") || n.ends_with(".flac") || n.ends_with(".m4a") || n.ends_with(".wav") { return .Audio }
-    if n.ends_with(".zip") || n.ends_with(".iso") || n.ends_with(".7z") || n.ends_with(".gz") { return .Archive }
-    .Document
-}
-
-/// The kind a place lists; none for one that is no kind.
-priv fn place_kind(ix: u64) -> Option<Kind> {
-    match ix {
-        1 => .Some(.Video)
-        2 => .Some(.Archive)
-        6 => .Some(.Audio)
-        7 => .Some(.Document)
-        8 => .Some(.Program)
-        9 => .Some(.Picture)
-        10 => .Some(.Other)
-        _ => .None
-    }
-}
-
-/// The side panel's places in the Rust sidebar's order, the queues last: a kind or Torrents is
-/// there while it holds a download or is chosen.
-priv fn State.places(s: State) -> Vec<u64> {
-    let out = Vec.new<u64>()
-    out.push(ALL)
-    for ix in [VIDEOS, AUDIO, DOCUMENTS, APPS, ARCHIVES, PICTURES, OTHER] {
-        let held = s.selected_place == ix
-        for e in s.downloads { if s.holds(ix, e) { held = true } }
-        if held { out.push(ix) }
-    }
-    for i in 0..s.categories.len() { out.push(CATEGORY + i) }
-    out.push(UNFINISHED)
-    out.push(FINISHED)
-    let torrents = s.selected_place == TORRENTS
-    for e in s.downloads { if e.torrent { torrents = true } }
-    if torrents { out.push(TORRENTS) }
-    out.push(QUEUE)
-    out.push(RECHECK)
-    for i in 0..s.queues.len() { out.push(OWN_QUEUE + i) }
-    out
-}
-
-/// The rows of `docs/screenshot-dark.png`.
-pub fn sample_downloads() -> Vec<Entry> {
-    let rows = Vec.new<Entry>()
-    rows.push(Entry { id: 1, name: "gone.iso", kind: .Archive, state: .Failed("Link no longer works") })
-    rows.push(Entry { id: 2, name: "later.mkv", kind: .Video, state: .Queued, queue: "Main queue" })
-    rows.push(Entry { id: 3, name: "large.iso", kind: .Archive, state: .Running, size: "50.3 MB", going: "10% · 1.4 MB/s", time_left: "46s", done: 100 })
-    rows.push(Entry { id: 4, name: "file.zip", kind: .Archive, state: .Completed, size: "262.1 KB", done: 1000 })
-    rows
-}
-
-/// Whether a download is in a place.
-priv fn State.holds(s: State, place: u64, e: Entry) -> bool {
-    if place >= OWN_QUEUE { return e.queue == s.name_of(place) }
-    if place >= CATEGORY { return e.own == s.name_of(place) }
-    let finished = e.state is .Completed
-    match place {
-        0 => true
-        3 => !finished
-        4 => finished
-        5 => e.queue == place_name(QUEUE)
-        10 => e.kind == .Other && !e.own_only
-        11 => e.queue == place_name(RECHECK)
-        12 => e.torrent
-        _ => place_kind(place) == Option.Some(e.kind)
-    }
-}
-
-/// Whether the chosen place and the search box let a row through.
-pub fn State.shows(s: State, e: Entry) -> bool {
-    s.holds(s.selected_place, e) && (s.search.is_empty() || std.text.ascii_lower_str(e.name).contains(std.text.ascii_lower_str(s.search)))
-}
-
-pub fn State.failed(s: State) -> u64 {
-    let n = 0u64
-    for e in s.downloads { if e.state is .Failed(_) { n += 1u64 } }
-    n
-}
-
 /// Whether a chosen row that is shown is one of these.
 priv fn State.any_chosen(s: State, want: (Entry) -> bool from { want }) -> bool {
     for e in s.downloads { if s.is_chosen(e.id) && s.shows(e) && want(e) { return true } }
@@ -553,1023 +393,6 @@ pub fn State.summary(s: State) -> str {
     let said = if s.said.is_empty() { "" } else { " · ${s.said}" }
     if !s.going.is_empty() { return "$all · ${s.going}$said$free" }
     "$all · $going$waiting$said$free"
-}
-
-priv fn ink(mut v: ui.View<Msg>, color: ui.Color, size: f32 = TEXT, face: u8 = ui.FACE_REGULAR) -> ui.StyleId {
-    v.style(ui.Style { color: .Some(color), font: ui.Font.sized(size, face) })
-}
-
-priv fn across(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
-    let st = v.style(ui.Style { bg: .Some(p.line) })
-    v.rect(key, ui.Box { w: .Fill, h: .Fixed(1.0), style: st })
-}
-
-priv fn down(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
-    let st = v.style(ui.Style { bg: .Some(p.line) })
-    v.rect(key, ui.Box { w: .Fixed(1.0), h: .Fill, style: st })
-}
-
-/// An outlined or filled pill with words in it.
-/// Presses on the row just drawn beyond a plain click: a second one opens it, a right one its
-/// menu, and with Shift or Command it joins the choice. An event passed here does not reach the
-/// list under it, so the wheel is answered here too.
-priv fn opens_twice(mut v: ui.View<Msg>, id: u64, view: f32, row: f32) {
-    v.on_input({ move e => match e.kind {
-        .Down { button, clicks } => {
-            if button is .Right || (button is .Left && asks_menu(e.mods)) { ui.Reply.Send(Msg.OpenRowMenu { id, at: Place { x: e.rect.x + e.x, y: e.rect.y + e.y, w: 0.0, h: 0.0 } }) }
-            else if button is .Left && e.mods.shift { ui.Reply.Send(Msg.PickTo { id }) }
-            else if button is .Left && adds(e.mods) { ui.Reply.Send(Msg.PickAlso { id }) }
-            else if button is .Left && clicks == 2u32 { ui.Reply.Send(Msg.OpenRow { id }) }
-            else { .Pass }
-        }
-        .Wheel { dy, .. } => ui.Reply.Send(Msg.ScrollRows { by: dy, view, row })
-        _ => .Pass
-    } })
-}
-
-priv fn pill(mut v: ui.View<Msg>, key: str, label: str, w: f32, h: f32, p: edm.ui.palette.Palette, filled: bool, move msg: Msg) {
-    let st = v.style(ui.Style {
-        bg: .Some(if filled { p.action } else { p.body })
-        hover_bg: .Some(if filled { p.action.with_alpha(0.9) } else { p.hover })
-        border: .Some(if filled { p.action } else { p.line })
-        border_w: 1.0
-        radius: h / 2.0
-        color: .Some(if filled { p.on_action } else { p.text })
-        font: ui.Font.aligned(TEXT, ui.FACE_REGULAR, .Center)
-    })
-    v.button_box(key, label, .Fixed(w), .Fixed(h), st, move msg)
-}
-
-/// A square button with a picture. With no message it is drawn dimmed and does nothing.
-priv fn picture_button(mut v: ui.View<Msg>, key: str, name: str, path: str, side: f32, picture: f32, st: ui.StyleId, color: ui.Color, move msg: Option<Msg>, width: f32 = edm.ui.icon.LINE) {
-    v.row(key, ui.Box { w: .Fixed(side), h: .Fixed(side), style: st, align: .Center, justify: .Center }) { mut v =>
-        edm.ui.icon.draw(mut v, "picture", path, picture, color, width)
-    }
-    if move msg is .Some(m) {
-        v.on_click(move m)
-        v.describe_click_label(name)
-    }
-}
-
-priv fn toolbar_button(mut v: ui.View<Msg>, key: str, name: str, path: str, p: edm.ui.palette.Palette, on: bool, move msg: Msg) {
-    let st = v.style(ui.Style {
-        border: .Some(if on { p.line } else { p.off_line }), border_w: 1.0, radius: 8.0
-        hover_bg: if on { Option.Some(p.hover) } else { Option.None }
-    })
-    let act: Option<Msg> = if on { Option.Some(move msg) } else { Option.None }
-    picture_button(mut v, key, name, path, 34.0, 18.0, st, if on { p.text } else { p.off }, move act)
-}
-
-priv fn search_box(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: ui.Sizing) {
-    let st = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 6.0 })
-    let field = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.field), color: .Some(if s.search.is_empty() { p.muted } else { p.text }), caret_ink: .Some(p.accent) })
-    v.row("search-box", ui.Box { w, h: .Fixed(34.0), style: st, align: .Center, gap: 4.0, pad: ui.Insets { left: 10.0, right: 4.0 } }) { mut v =>
-        edm.ui.icon.draw(mut v, "search-picture", edm.ui.icon.SEARCH, 15.0, p.muted)
-        v.field("search", "Search downloads", s.search, ui.FieldSpec { h: .Fixed(30.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: field }) { move text => Msg.SearchChanged { text } }
-    }
-}
-
-priv fn toolbar(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
-    let bar = v.style(ui.Style { bg: .Some(p.bar) })
-    let muted = ink(mut v, p.muted)
-    v.row("toolbar", ui.Box { h: .Fixed(TOOLBAR - 1.0), style: bar, gap: 8.0, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
-        search_box(mut v, s, p, .Fixed(280.0))
-        v.spacer("toolbar-room", .Fill, .Fixed(1.0))
-        let chosen = s.chosen_count()
-        if chosen > 0u64 {
-            v.row("selected-words", ui.Box { w: .Hug }) { mut v => v.text("selected", "$chosen selected", muted) }
-        }
-        let add = v.style(ui.Style { bg: .Some(p.action), hover_bg: .Some(p.action.with_alpha(0.9)), radius: 17.0 })
-        let words = ink(mut v, p.on_action, 12.0, ui.FACE_SEMIBOLD)
-        v.row("add", ui.Box { w: .Fixed(104.0), h: .Fixed(34.0), style: add, gap: 7.0, align: .Center, justify: .Center }) { mut v =>
-            edm.ui.icon.draw(mut v, "add-picture", edm.ui.icon.PLUS, 17.0, p.on_action)
-            v.row("add-words", ui.Box { w: .Hug }) { mut v => v.text("add-text", "Add URL", words) }
-        }
-        v.on_click(Msg.OpenAdd)
-        v.describe_click_label("Add URL")
-        toolbar_button(mut v, "resume", "Resume", edm.ui.icon.RESUME, p, s.can_resume(), Msg.Resume)
-        toolbar_button(mut v, "pause", "Pause", edm.ui.icon.STOP, p, s.can_pause(), Msg.Pause)
-        toolbar_button(mut v, "delete", "Delete", edm.ui.icon.DELETE, p, s.can_delete(), Msg.Delete)
-        let still = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 8.0, hover_bg: .Some(p.hover) })
-        picture_button(mut v, "menu", "Menu", edm.ui.icon.MENU, 34.0, 18.0, still, p.text, .Some(Msg.OpenPick { pick: .More }))
-    }
-}
-
-priv fn rail(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
-    let bar = v.style(ui.Style { bg: .Some(p.bar) })
-    let line = v.style(ui.Style { bg: .Some(p.line) })
-    v.col("rail", ui.Box { w: .Fixed(RAIL - 1.0), h: .Fill, style: bar, align: .Center, pad: ui.Insets { bottom: 6.0 } }) { mut v =>
-        // The places scroll, so a short window keeps Options and Expand sidebar.
-        v.scroll("rail-places", ui.Box { h: .Fill }) { mut v =>
-            v.col("rail-buttons", ui.Box { gap: 2.0, align: .Center, pad: ui.Insets { top: 6.0, bottom: 6.0 } }) { mut v =>
-                let drawn = Vec.new<str>()
-                let folded = false
-                for ix in s.places() {
-                    // A picture is drawn once: the panel names the others that have it.
-                    let path = place_icon(ix)
-                    if drawn.contains(path) {
-                        if s.selected_place == ix { folded = true }
-                        continue
-                    }
-                    drawn.push(path.clone())
-                    if ix == UNFINISHED || ix == QUEUE {
-                        v.row("rail-part-$ix", ui.Box { h: .Fixed(9.0), align: .Center, justify: .Center }) { mut v =>
-                            v.rect("rail-line", ui.Box { w: .Fixed(24.0), h: .Fixed(1.0), style: line })
-                        }
-                    }
-                    let chosen = s.selected_place == ix
-                    let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if chosen { p.chosen_place } else { p.hover }), radius: 8.0 })
-                    picture_button(mut v, "place-$ix", s.place_shown(ix), path, 36.0, 18.0, st, if chosen { p.accent } else { p.muted }, .Some(Msg.PickPlace { ix }))
-                }
-                // Always there: the recheck queue has the main queue's picture.
-                let more = v.style(ui.Style { bg: if folded { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if folded { p.chosen_place } else { p.hover }), radius: 8.0 })
-                picture_button(mut v, "more", "More places", edm.ui.icon.MORE, 36.0, 18.0, more, if folded { p.accent } else { p.muted }, .Some(Msg.TogglePanel), edm.ui.icon.DOTS)
-            }
-        }
-        let foot = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 8.0 })
-        picture_button(mut v, "options", "Options", edm.ui.icon.OPTIONS, 36.0, 18.0, foot, p.muted, .Some(Msg.OpenSheet { sheet: .Options }))
-        v.spacer("options-gap", .Fixed(1.0), .Fixed(6.0))
-        picture_button(mut v, "sidebar", "Expand sidebar", edm.ui.icon.SIDEBAR, 36.0, 18.0, foot, p.muted, .Some(Msg.TogglePanel))
-    }
-}
-
-/// A heading of the side panel; a press shuts its group or opens it again.
-priv fn panel_heading(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, ix: u64, name: str) {
-    let words = ink(mut v, p.muted, SMALL, ui.FACE_SEMIBOLD)
-    v.row("group-$ix", ui.Box { h: .Fixed(34.0), gap: 4.0, align: .Center, pad: ui.Insets { left: 16.0, right: 16.0, top: 12.0, bottom: 4.0 } }) { mut v =>
-        v.row("name", ui.Box { w: .Hug }) { mut v => v.text("words", name, words) }
-        edm.ui.icon.draw(mut v, "picture", if s.is_shut(ix) { edm.ui.icon.CHEVRON_DOWN } else { edm.ui.icon.CHEVRON_UP }, 12.0, p.muted)
-    }
-    v.on_click(Msg.ToggleGroup { ix })
-    v.describe_click_label(if s.is_shut(ix) { "Open $name" } else { "Shut $name" })
-}
-
-priv fn State.is_shut(s: State, group: u64) -> bool { (s.shut >> group) & 1u64 == 1u64 }
-
-priv fn panel_place(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, ix: u64) {
-    let chosen = s.selected_place == ix
-    let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if chosen { p.chosen_place } else { p.hover }), radius: 5.0 })
-    let edge = v.style(ui.Style { bg: if chosen { Option.Some(p.accent) } else { Option.None }, radius: 1.5 })
-    let words = ink(mut v, p.text)
-    let small = ink(mut v, if chosen { p.text } else { p.muted }, SMALL)
-    let name = if ix == ALL { s.t("All") } else { s.place_shown(ix) }
-    let n = 0u64
-    for e in s.downloads { if s.holds(ix, e) { n += 1u64 } }
-    v.row("room-$ix", ui.Box { pad: ui.Insets { left: 8.0, right: 8.0 - GRIP } }) { mut v =>
-        v.row("place", ui.Box { h: .Fixed(28.0), style: st, align: .Center, pad: ui.Insets { right: 8.0 } }) { mut v =>
-            v.rect("edge", ui.Box { w: .Fixed(3.0), h: .Fixed(18.0), style: edge })
-            v.spacer("edge-gap", .Fixed(5.0), .Fixed(1.0))
-            edm.ui.icon.draw(mut v, "picture", place_icon(ix), 16.0, p.accent)
-            v.spacer("picture-gap", .Fixed(8.0), .Fixed(1.0))
-            v.row("name", ui.Box {}) { mut v => v.text("words", name, words) }
-            if n > 0u64 { v.row("count", ui.Box { w: .Hug }) { mut v => v.text("words", "$n", small) } }
-        }
-        v.on_click(Msg.PickPlace { ix })
-        v.describe_click_label(name)
-    }
-}
-
-priv fn panel_foot(mut v: ui.View<Msg>, key: str, name: str, path: str, p: edm.ui.palette.Palette, move msg: Msg) {
-    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
-    let words = ink(mut v, p.muted, SMALL)
-    v.row("room-$key", ui.Box { pad: ui.Insets { left: 8.0, right: 8.0 - GRIP } }) { mut v =>
-        v.row(key, ui.Box { h: .Fixed(28.0), style: st, gap: 6.0, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
-            edm.ui.icon.draw(mut v, "picture", path, 16.0, p.muted)
-            v.text("words", name, words)
-        }
-        v.on_click(move msg)
-        v.describe_click_label(name)
-    }
-}
-
-/// The side panel: the rail's places with their names and counts (Rust: `window/sidebar.rs`).
-priv fn panel(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
-    let bar = v.style(ui.Style { bg: .Some(p.bar) })
-    v.row("panel", ui.Box { w: .Fixed(s.panel_width - 1.0), h: .Fill, style: bar }) { mut v =>
-        v.col("panel-side", ui.Box { h: .Fill, pad: ui.Insets { bottom: 4.0 } }) { mut v =>
-            v.scroll("panel-places", ui.Box { h: .Fill, pad: ui.Insets { top: 8.0, bottom: 8.0 } }) { mut v =>
-                panel_heading(mut v, s, p, 0u64, "Categories")
-                for ix in s.places() {
-                    if ix == UNFINISHED { v.spacer("panel-part", .Fixed(1.0), .Fixed(16.0)) }
-                    if ix == QUEUE { panel_heading(mut v, s, p, 1u64, "Queues") }
-                    let queue = ix == QUEUE || ix == RECHECK || ix >= OWN_QUEUE
-                    let kept = ix == UNFINISHED || ix == FINISHED || ix == TORRENTS
-                    if kept || !s.is_shut(if queue { 1u64 } else { 0u64 }) { panel_place(mut v, s, p, ix) }
-                }
-            }
-            panel_foot(mut v, "panel-options", "Options", edm.ui.icon.OPTIONS, p, Msg.OpenSheet { sheet: .Options })
-            v.spacer("foot-gap", .Fixed(1.0), .Fixed(8.0))
-            panel_foot(mut v, "panel-shut", "Collapse sidebar", edm.ui.icon.SIDEBAR, p, Msg.TogglePanel)
-        }
-        v.rect("panel-grip", ui.Box { w: .Fixed(GRIP), h: .Fill })
-        let window = if s.words.right { v.vp().w } else { 0.0 }
-        v.on_drag() { e => match e.kind {
-            .Move => Option.Some(Msg.ResizePanel { w: if window > 0.0 { window - e.x } else { e.x }, done: false })
-            .End => Option.Some(Msg.ResizePanel { w: if window > 0.0 { window - e.x } else { e.x }, done: true })
-            _ => Option.None
-        } }
-    }
-}
-
-priv fn notice(mut v: ui.View<Msg>, s: State, failed: u64, p: edm.ui.palette.Palette) {
-    let words = ink(mut v, p.text)
-    v.row("notice", ui.Box { h: .Fixed(NOTICE), gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
-        edm.ui.icon.draw(mut v, "notice-picture", edm.ui.icon.ALERT, 20.0, p.failed)
-        v.row("notice-words", ui.Box { w: .Hug }) { mut v =>
-            v.text("notice-text", s.tn("{} download didn’t finish||{} downloads didn’t finish", failed, ["$failed"]), words)
-        }
-        v.describe_live_polite()
-        pill(mut v, "hide", "Hide", 80.0, 24.0, p, false, Msg.HideNotice)
-        pill(mut v, "retry-all", "Retry all", 80.0, 24.0, p, false, Msg.RetryAll)
-    }
-}
-
-/// The blocks under a name, each stronger as its share arrives (Rust: `table/slices.rs`): one
-/// for each range, or ten filled in turn where there are not two. `ink` is a stopped row's.
-priv fn slices(mut v: ui.View<Msg>, e: Entry, ink: ui.Color, under: ui.Color) {
-    let shares = Vec.new<f32>()
-    if e.slices.len() >= 2u64 {
-        for share in e.slices { shares.push(share.to_f32() / 1000.0) }
-    } else {
-        for i in 0..10u64 { shares.push(std.num.min(1.0, std.num.max(0.0, e.done.to_f32() / 100.0 - i.to_f32()))) }
-    }
-    let n = shares.len()
-    // More than two lines' worth are two longer lines of narrower blocks.
-    let columns = std.num.max(SLICE_COLUMNS, (n + 1u64) / 2u64)
-    let w = (SLICE_COLUMNS.to_f32() * 12.5 - 2.5 * columns.to_f32()) / columns.to_f32()
-    let running = e.state is .Running
-    v.col("slices", ui.Box { gap: 2.5 }) { mut v =>
-        for y in 0..(n + columns - 1u64) / columns {
-            v.row("line-$y", ui.Box { gap: 2.5 }) { mut v =>
-                for x in y * columns..std.num.min(n, (y + 1u64) * columns) {
-                    let share = shares[x]
-                    let filling = running && share > 0.0 && share < 1.0
-                    let block = v.style(ui.Style {
-                        bg: .Some(under.mix_srgb(ink, 0.18 + 0.82 * share))
-                        border: if filling { Option.Some(ui.Color.from_rgb(edm.ui.palette.SLICE_LINE, 1.0)) } else { Option.None }
-                        border_w: if filling { 1.0 } else { 0.0 }, radius: 2.5
-                    })
-                    v.rect("block-$x", ui.Box { w: .Fixed(w), h: .Fixed(10.0), style: block })
-                }
-            }
-        }
-    }
-}
-
-/// The colour of a row's blocks; none for a row that has no bar.
-priv fn blocks_ink(e: Entry, p: edm.ui.palette.Palette) -> Option<ui.Color> {
-    match e.state {
-        .Running => .Some(ui.Color.from_rgb(edm.ui.palette.SLICE, 1.0))
-        .Failed(_) => if e.done > 0u64 { .Some(ui.Color.from_rgb(edm.ui.palette.SLICE_FAILED, 1.0)) } else { .None }
-        .Paused | .Queued => if e.done > 0u64 { .Some(p.muted) } else { .None }
-        _ => .None
-    }
-}
-
-priv struct Said { path: str, color: ui.Color, words: str, ink: ui.Color, width: f32 = edm.ui.icon.LINE }
-
-/// The engine's own words where it gave some, as the Rust window's Status column.
-priv fn told(e: Entry, usual: str) -> str { if e.going.is_empty() { usual.clone() } else { e.going.clone() } }
-
-priv fn said(e: Entry, p: edm.ui.palette.Palette) -> Said {
-    match e.state {
-        .Queued => Said { path: edm.ui.icon.STOP, color: p.muted, words: told(e, "Queued"), ink: p.text }
-        .Running => Said { path: edm.ui.icon.DOT, color: p.accent, words: e.going.clone(), ink: p.accent, width: 16.0 }
-        .Paused => Said { path: edm.ui.icon.STOP, color: p.muted, words: told(e, "Paused"), ink: p.text }
-        .Completed => Said { path: edm.ui.icon.PLACE_FINISHED, color: p.complete, words: told(e, "Complete"), ink: p.muted }
-        .Failed(why) => Said { path: edm.ui.icon.ALERT, color: p.failed, words: told(e, why), ink: p.failed }
-        .Cancelled => Said { path: edm.ui.icon.CLOSE, color: p.muted, words: told(e, "Cancelled"), ink: p.muted }
-    }
-}
-
-priv fn row_button(mut v: ui.View<Msg>, e: Entry, p: edm.ui.palette.Palette, side: f32, st: ui.StyleId) {
-    let going = e.state is .Running
-    if e.state is .Cancelled {
-        v.spacer("no-action", .Fixed(side), .Fixed(side))
-        return
-    }
-    if e.state is .Completed {
-        picture_button(mut v, "action", "Open ${e.name}", edm.ui.icon.OPEN, side, side * 0.38, st, p.muted, .Some(Msg.RowAction { id: e.id }))
-        return
-    }
-    picture_button(mut v, "action", if going { "Pause ${e.name}" } else { "Resume ${e.name}" }, if going { edm.ui.icon.STOP } else { edm.ui.icon.RESUME }, side, side * 0.44, st, p.muted, .Some(Msg.RowAction { id: e.id }))
-}
-
-priv fn cell(mut v: ui.View<Msg>, key: str, words: str, w: f32, st: ui.StyleId, justify: ui.Justify = .Start) {
-    v.row(key, ui.Box { w: .Fixed(w), justify }) { mut v => v.text("words", words, st) }
-}
-
-/// A column's header: a press sorts by it, and an arrow says which way.
-priv fn heading(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, key: str, words: str, column: u64, w: ui.Sizing, st: ui.StyleId, justify: ui.Justify) {
-    let look = v.style(ui.Style { hover_bg: .Some(p.alternate) })
-    let arrow = if s.sort_by != Option.Some(column) { "" } else if s.sort_up { " ▲" } else { " ▼" }
-    v.row(key, ui.Box { w, h: .Fill, style: look, align: .Center, justify }) { mut v => v.text("words", "$words$arrow", st) }
-    v.on_click(Msg.SortBy { column })
-    v.describe_click_label("Sort by $words")
-}
-
-/// Status takes a third of the room the other columns leave, up to twice its least.
-priv fn status_width(room: f32) -> f32 {
-    let columns = [edm.core.layout.Column.Name, .Size, .Status, .TimeLeft]
-    let least = edm.core.layout.column_width(.Status) ?? 108.0
-    let others = (edm.core.layout.column_width(.Size) ?? 72.0) + (edm.core.layout.column_width(.TimeLeft) ?? 68.0) + edm.core.layout.ROW_ACTION
-    least - STATUS_GAP + 8.0 + edm.core.layout.status_growth(columns[0..columns.len()], .None, std.num.max(0.0, room - others - least - NAME_AND_GAPS))
-}
-
-priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f32) {
-    let size_w = edm.core.layout.column_width(.Size) ?? 72.0
-    let time_w = edm.core.layout.column_width(.TimeLeft) ?? 68.0
-    let status_w = status_width(room)
-    let head = ink(mut v, p.muted, SMALL)
-    v.row("header", ui.Box { h: .Fixed(edm.core.layout.HEADER_HEIGHT - 1.0), align: .Center, pad: ui.Insets { left: 12.0, right: 4.0 } }) { mut v =>
-        heading(mut v, s, p, "h-name", "File name", 0u64, .Fill, head, .Start)
-        heading(mut v, s, p, "h-size", "Size", 2u64, .Fixed(size_w), head, .End)
-        v.spacer("h-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
-        heading(mut v, s, p, "h-status", "Status", 3u64, .Fixed(status_w), head, .Start)
-        heading(mut v, s, p, "h-time", "Time left", 4u64, .Fixed(time_w), head, .End)
-        v.spacer("h-action", .Fixed(edm.core.layout.ROW_ACTION + 8.0), .Fixed(1.0))
-    }
-    across(mut v, "header-line", p)
-    let name = ink(mut v, p.text)
-    let muted = ink(mut v, p.muted)
-    let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
-    let action = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
-    let row = row_height(v.vp().w)
-    let view = s.list_view(v.vp().w, v.vp().h)
-    let rows = s.rows_drawn(view, row)
-    v.list("rows", ui.Box { h: .Fill, pad: ui.Insets { left: 4.0, right: 4.0, top: 1.0 } }, rows) { mut v =>
-        let at = 0u64
-        for e in s.downloads {
-            if !s.shows(e) { continue }
-            let ix = at
-            at += 1u64
-            if ix < rows.first || ix >= rows.end { continue }
-            v.col("slot-${e.id}", ui.Box { h: .Fixed(row) }) { mut v =>
-                let chosen = s.is_chosen(e.id)
-                let bg = if chosen { p.chosen } else if ix % 2u64 == 1u64 { p.alternate } else { p.body }
-                let st = v.style(ui.Style { bg: .Some(bg), radius: 7.0 })
-                let look = said(e, p)
-                let words = ink(mut v, look.ink)
-                let picture = if chosen { p.text } else { p.muted }
-                v.row("row-${e.id}", ui.Box { h: .Fixed(ROW - 2.0), style: st, align: .Center }) { mut v =>
-                    if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(42.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(42.0)) }
-                    v.spacer("before-kind", .Fixed(5.0), .Fixed(1.0))
-                    edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 16.0, picture)
-                    v.spacer("after-kind", .Fixed(8.0), .Fixed(1.0))
-                    v.col("name-cell", ui.Box { gap: 3.0 }) { mut v =>
-                        v.text("name", e.name, name)
-                        if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, bg) }
-                    }
-                    cell(mut v, "size", e.size, size_w, if chosen { name } else { muted }, .End)
-                    v.spacer("status-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
-                    v.row("status", ui.Box { w: .Fixed(status_w), gap: 4.0, align: .Center }) { mut v =>
-                        edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
-                        v.text("status-words", look.words, words)
-                    }
-                    cell(mut v, "time", e.time_left, time_w, if chosen { name } else { muted }, .End)
-                    v.spacer("action-gap", .Fixed(8.0), .Fixed(1.0))
-                    row_button(mut v, e, p, edm.core.layout.ROW_ACTION, action)
-                }
-                v.on_click(Msg.PickDownload { id: e.id })
-                v.describe_click_label(e.name)
-                opens_twice(mut v, e.id, view, row)
-            }
-        }
-    }
-    wheel_scrolls(mut v, s, view, row)
-}
-
-priv fn empty(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, searched: bool) {
-    let head = ink(mut v, p.text, 15.0, ui.FACE_SEMIBOLD)
-    let muted = ink(mut v, p.muted, TEXT, ui.FACE_REGULAR)
-    v.col("empty", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
-        edm.ui.icon.draw(mut v, "empty-picture", edm.ui.icon.PLACE_ALL, 32.0, p.muted)
-        if searched {
-            v.text("empty-head", "Nothing here matches", head)
-        } else {
-            v.text("empty-head", "Drop a link, .torrent, .url, .webloc or text file of links here.", head)
-        }
-    }
-}
-
-priv fn State.any_shown(s: State) -> bool {
-    for e in s.downloads { if s.shows(e) { return true } }
-    false
-}
-
-priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
-    let bar = v.style(ui.Style { bg: .Some(p.bar) })
-    let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
-    v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
-        v.text("title", s.place_shown(s.selected_place), title)
-    }
-    across(mut v, "title-line", p)
-    toolbar(mut v, s, p)
-    across(mut v, "toolbar-line", p)
-    v.row("body", ui.Box { h: .Fill }) { mut v =>
-        if s.panel { panel(mut v, s, p) } else { rail(mut v, s, p) }
-        down(mut v, "rail-edge", p)
-        v.col("content", ui.Box { h: .Fill }) { mut v =>
-            let failed = s.failed()
-            if failed > 0u64 && !s.notice_hidden {
-                notice(mut v, s, failed, p)
-                across(mut v, "notice-line", p)
-            }
-            if s.any_shown() { table(mut v, s, p, w - if s.panel { s.panel_width } else { RAIL }) } else { empty(mut v, p, !s.downloads.is_empty()) }
-        }
-    }
-    across(mut v, "status-line", p)
-    let small = ink(mut v, p.muted, SMALL)
-    v.row("statusbar", ui.Box { h: .Fixed(STATUS_BAR - 1.0), style: bar, align: .Center, gap: 5.0, pad: ui.Insets.xy(16.0, 0.0) }) { mut v =>
-        v.row("summary-words", ui.Box { w: .Hug }) { mut v => v.text("summary", s.summary(), small) }
-        let tag = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 10.0, hover_bg: .Some(p.hover), pad: ui.Insets.xy(PILL_PAD, 0.0) })
-        v.row("connections", ui.Box { w: .Hug, h: .Fixed(20.0), style: tag, align: .Center }) { mut v => v.text("words", s.connections_said(), small) }
-        v.on_click(Msg.StepConnections)
-        v.describe_click_label(s.connections_said())
-        v.row("limiter", ui.Box { w: .Hug, h: .Fixed(20.0), style: tag, align: .Center, gap: 3.0 }) { mut v =>
-            v.text("words", if s.limit > 0u64 { "limited to ${s.limit} KB/s" } else { "Speed limiter" }, small)
-            edm.ui.icon.draw(mut v, "picture", edm.ui.icon.CHEVRON_UP_DOWN, 12.0, p.muted)
-        }
-        v.on_click(Msg.OpenPick { pick: .Speed })
-        v.describe_click_label("Speed limiter")
-    }
-}
-
-priv fn State.connections_said(s: State) -> str {
-    if s.auto { s.t("Connections: Auto") } else { s.tf("Connections: {}", ["${s.connections}"]) }
-}
-
-/// Where the Speed limiter button starts in the status bar, for its menu.
-priv fn limiter_left(mut v: ui.View<Msg>, s: State) -> f32 {
-    let font = ui.Font.sized(SMALL, ui.FACE_REGULAR)
-    16.0 + v.measure_text(s.summary(), font) + 5.0 + v.measure_text(s.connections_said(), font) + PILL_PAD * 2.0 + 5.0
-}
-
-/// A phone, or a window drawn in below `NARROW_BELOW`: cards, with the round button over them.
-priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
-    let bar = v.style(ui.Style { bg: .Some(p.bar) })
-    let title = ink(mut v, p.text, 18.0, ui.FACE_SEMIBOLD)
-    let count = ink(mut v, p.muted, 12.0)
-    let n = s.downloads.len()
-    v.col("head", ui.Box { style: bar, gap: 8.0, pad: ui.Insets { left: 12.0, right: 12.0, top: TITLE_BAR, bottom: 8.0 } }) { mut v =>
-        v.text("title", s.place_shown(s.selected_place), title)
-        v.text("count", if n == 1u64 { "1 download" } else { "$n downloads" }, count)
-        search_box(mut v, s, p, .Fill)
-    }
-    across(mut v, "head-line", p)
-    v.row("filters", ui.Box { gap: 8.0, pad: ui.Insets.xy(12.0, 6.0) }) { mut v =>
-        for ix in [ALL, UNFINISHED, FINISHED] {
-            let chosen = s.selected_place == ix
-            let label = if ix == ALL { s.t("All") } else { s.place_shown(ix) }
-            let st = v.style(ui.Style {
-                bg: .Some(if chosen { p.chosen } else { p.body }), hover_bg: .Some(if chosen { p.chosen } else { p.hover })
-                border: .Some(p.line), border_w: 1.0, radius: 20.0
-            })
-            let words = ink(mut v, if chosen { p.accent } else { p.text }, TEXT, ui.FACE_MEDIUM)
-            v.row("filter-$ix", ui.Box { w: .Hug, h: .Fixed(40.0), style: st, align: .Center, pad: ui.Insets.xy(13.0, 0.0) }) { mut v =>
-                v.text("words", label, words)
-            }
-            v.on_click(Msg.PickPlace { ix })
-            v.describe_click_label(label)
-        }
-    }
-    v.stack("cards-and-button", ui.Box { h: .Fill }) { mut v =>
-        if !s.any_shown() { empty(mut v, p, !s.downloads.is_empty()) } else { cards(mut v, s, p) }
-        v.col("float", ui.Box { h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(16.0) }) { mut v =>
-            let round = v.style(ui.Style { bg: .Some(p.action), hover_bg: .Some(p.action.with_alpha(0.9)), radius: edm.core.layout.FLOATING / 2.0 })
-            picture_button(mut v, "add", "Add URL", edm.ui.icon.PLUS, edm.core.layout.FLOATING, 24.0, round, p.on_action, .Some(Msg.OpenAdd))
-        }
-    }
-    across(mut v, "tabs-line", p)
-    v.row("tabs", ui.Box { h: .Fixed(56.0), style: bar }) { mut v =>
-        let videos = s.selected_place == VIDEOS
-        let torrents = s.selected_place == TORRENTS
-        tab(mut v, "Downloads", edm.ui.icon.PLACE_ALL, p, !videos && !torrents, .Some(Msg.PickPlace { ix: ALL }))
-        tab(mut v, "Videos", edm.ui.icon.KIND_VIDEOS, p, videos, .Some(Msg.PickPlace { ix: VIDEOS }))
-        tab(mut v, "Torrents", edm.ui.icon.PLACE_TORRENTS, p, torrents, .Some(Msg.PickPlace { ix: TORRENTS }))
-        tab(mut v, "Options", edm.ui.icon.OPTIONS, p, false, .Some(Msg.OpenSheet { sheet: .Options }))
-    }
-}
-
-priv fn tab(mut v: ui.View<Msg>, name: str, path: str, p: edm.ui.palette.Palette, chosen: bool, move msg: Option<Msg>) {
-    let words = ink(mut v, if chosen { p.text } else { p.muted }, 11.0, if chosen { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR })
-    let lit = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, radius: 14.0 })
-    v.col("tab-$name", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 3.0 }) { mut v =>
-        v.row("lit", ui.Box { w: .Fixed(50.0), h: .Fixed(28.0), style: lit, align: .Center, justify: .Center }) { mut v =>
-            edm.ui.icon.draw(mut v, "picture", path, 20.0, if chosen { p.accent } else { p.muted })
-        }
-        v.row("name", ui.Box { justify: .Center }) { mut v => v.text("words", name, words) }
-    }
-    if move msg is .Some(m) {
-        v.on_click(move m)
-        v.describe_click_label(name)
-    }
-}
-
-priv fn cards(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
-    let name = ink(mut v, p.text, edm.core.layout.CARD_NAME_TEXT_PHONE, ui.FACE_MEDIUM)
-    let time = ink(mut v, p.muted, 12.0)
-    let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
-    let tile = v.style(ui.Style { bg: .Some(p.tile), radius: 10.0 })
-    let round = v.style(ui.Style { bg: .Some(p.field), hover_bg: .Some(p.hover), border: .Some(p.line), border_w: 1.0, radius: edm.core.layout.CARD_QUICK / 2.0 })
-    let row = row_height(v.vp().w)
-    let view = s.list_view(v.vp().w, v.vp().h)
-    let rows = s.rows_drawn(view, row)
-    v.list("cards", ui.Box { h: .Fill }, rows) { mut v =>
-        let at = 0u64
-        for e in s.downloads {
-            if !s.shows(e) { continue }
-            let ix = at
-            at += 1u64
-            if ix < rows.first || ix >= rows.end { continue }
-            v.col("slot-${e.id}", ui.Box { h: .Fixed(row) }) { mut v =>
-                let chosen = s.is_chosen(e.id)
-                let st = v.style(ui.Style { bg: .Some(if chosen { p.chosen } else { p.body }) })
-                let look = said(e, p)
-                let words = ink(mut v, look.ink, 12.0)
-                v.row("card-${e.id}", ui.Box { h: .Fixed(edm.core.layout.card_height(true) - 1.0), style: st, align: .Center, gap: 8.0, pad: ui.Insets { right: 12.0 } }) { mut v =>
-                    if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(68.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(68.0)) }
-                    v.row("tile", ui.Box { w: .Fixed(edm.core.layout.CARD_TILE), h: .Fixed(edm.core.layout.CARD_TILE), style: tile, align: .Center, justify: .Center }) { mut v =>
-                        edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 22.0, p.accent)
-                    }
-                    v.col("words", ui.Box { gap: 6.0, align: .Start }) { mut v =>
-                        v.row("name-line", ui.Box { align: .Center }) { mut v =>
-                            v.row("name-room", ui.Box {}) { mut v => v.text("name", e.name, name) }
-                            cell(mut v, "time", e.time_left, 44.0, time, .End)
-                        }
-                        if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, if chosen { p.chosen } else { p.body }) }
-                        v.row("status", ui.Box { gap: 5.0, align: .Center }) { mut v =>
-                            edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
-                            v.text("status-words", if e.state is .Completed { "Complete · ${e.size}" } else { look.words }, words)
-                        }
-                    }
-                    row_button(mut v, e, p, edm.core.layout.CARD_QUICK, round)
-                }
-                v.on_click(Msg.PickDownload { id: e.id })
-                v.describe_click_label(e.name)
-                opens_twice(mut v, e.id, view, row)
-                across(mut v, "card-line-${e.id}", p)
-            }
-        }
-    }
-    wheel_scrolls(mut v, s, view, row)
-}
-
-priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
-    let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
-    let card = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
-    let title = ink(mut v, p.text, 16.0, ui.FACE_BOLD)
-    let words = ink(mut v, p.text)
-    let address = v.style(ui.Style { bg: .Some(p.bar), border: .Some(p.off), border_w: 1.0, radius: 5.0, color: .Some(if s.address.is_empty() { p.muted } else { p.text }), caret_ink: .Some(p.text), pad: ui.Insets.xy(7.0, 0.0) })
-    let track = v.style(ui.Style { bg: .Some(if s.sign_in { p.action } else { p.line }), border: .Some(p.muted), border_w: 1.0, radius: 9.0, pad: ui.Insets.xy(2.0, 0.0) })
-    let knob = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)), radius: 7.0 })
-    v.col("dim", ui.Box { h: .Fill, style: dim, align: .Center, justify: .Center }) { mut v =>
-        v.key(.Escape, ui.Mods {}, Msg.CloseAdd)
-        v.col("add-card", ui.Box { w: .Fixed(std.num.min(480.0, w - 24.0)), h: .Fixed(247.0), style: card }) { mut v =>
-            v.row("add-head", ui.Box { h: .Fixed(48.0), align: .Center, pad: ui.Insets { left: 21.0, right: 16.0 } }) { mut v =>
-                v.row("add-title-room", ui.Box {}) { mut v => v.text("add-title", "Add URL", title) }
-                let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
-                picture_button(mut v, "add-close", "Close", edm.ui.icon.CLOSE, 32.0, 18.0, st, p.muted, .Some(Msg.CloseAdd))
-            }
-            across(mut v, "add-head-line", p)
-            v.col("add-body", ui.Box { h: .Fill, gap: 10.0, pad: ui.Insets { left: 21.0, right: 21.0, top: 20.0 } }) { mut v =>
-                v.row("address-line", ui.Box { gap: 8.0, align: .Center }) { mut v =>
-                    cell(mut v, "address-label", "Address", 66.0, words)
-                    v.field("address", "https://", s.address, ui.FieldSpec { h: .Fixed(24.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: address }) { move text => Msg.AddressChanged { text } }
-                }
-                v.row("sign-in", ui.Box { gap: 7.0, align: .Center, pad: ui.Insets { left: 76.0 } }) { mut v =>
-                    v.row("track", ui.Box { w: .Fixed(32.0), h: .Fixed(18.0), style: track, align: .Center, justify: if s.sign_in { .End } else { .Start } }) { mut v =>
-                        v.rect("knob", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0), style: knob })
-                    }
-                    v.text("sign-in-words", "Needs a sign-in", words)
-                }
-                v.on_click(Msg.ToggleSignIn)
-                v.describe_switch(s.sign_in)
-                v.describe_click_label("Needs a sign-in")
-            }
-            across(mut v, "add-foot-line", p)
-            v.row("add-foot", ui.Box { h: .Fixed(56.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(21.0, 0.0) }) { mut v =>
-                // No click yet: docs/blood-migration.md.
-                let outline = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
-                v.row("help", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "?", words) }
-                v.spacer("add-foot-room", .Fill, .Fixed(1.0))
-                pill(mut v, "cancel", "Cancel", 80.0, 24.0, p, false, Msg.CloseAdd)
-                v.row("more-options", ui.Box { w: .Fixed(120.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "More options…", words) }
-                pill(mut v, "download", "Download", 89.0, 24.0, p, true, Msg.AddDownload)
-            }
-        }
-    }
-    v.describe_dialog()
-}
-
-pub fn draw(s: State, mut v: ui.View<Msg>) { draw_main(s, mut v, true) }
-
-/// Draws the main window. `inline` keeps today's sheets and choices over it; `main`
-/// sets `apart`, where each sheet is drawn in its own window.
-fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
-    let p = s.palette()
-    let w = v.vp().w
-    let body = v.style(ui.Style { bg: .Some(p.body), direction: s.way() })
-    v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
-        v.col("window", ui.Box { h: .Fill }) { mut v =>
-            if w < edm.core.layout.NARROW_BELOW { narrow(mut v, s, p) } else { wide(mut v, s, p, w) }
-        }
-        if !s.covered() { choosing_keys(mut v, s.list_view(w, v.vp().h), row_height(w)) }
-        if s.adding { add_dialog(mut v, s, p, w) }
-        if inline {
-            if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
-            if s.sheet is .Some(.Properties { .. }) { status_hint(mut v, s, p) }
-        }
-        if s.picking is .Some(pick) && (!s.apart || s.pick_in is .None) {
-            if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
-        }
-        if s.row_menu is .Some((_, at)) {
-            row_menu(mut v, s, p, at)
-        }
-        if s.asking is .Some(ask) { ask_dialog(mut v, ask, p) }
-    }
-}
-
-/// Draws one window of the app: the main one, or a sheet window in `apart` mode.
-pub fn draw_window(w: Win, s: State, mut v: ui.View<Msg>) {
-    if !s.apart {
-        draw(s, mut v)
-        return
-    }
-    match w {
-        .Main => draw_main(s, mut v, false)
-        .Sheet { which } => draw_sheet_window(which, s, mut v)
-    }
-}
-
-/// A sheet in a window of its own, without the overlay's card or title bar:
-/// the system's title bar names it, as GPUI's windows do.
-priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
-    let st = s
-    if which is .Properties { id } {
-        if st.props.id != id {
-            for i in 0..st.prop_states.len() {
-                if st.prop_states[i].id == id { st.props = st.prop_states[i].clone() }
-            }
-            if st.props.id != id { st.props = Properties { id } }
-        }
-    }
-    let p = st.palette()
-    let w = v.vp().w
-    let body = v.style(ui.Style { bg: .Some(p.body), direction: s.way() })
-    let slim = w < edm.core.layout.NARROW_BELOW
-    let bar = v.style(ui.Style { bg: .Some(p.bar) })
-    let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
-    v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
-        v.key(.Escape, ui.Mods {}, Msg.CloseSheetIn { which })
-        v.col("window", ui.Box { h: .Fill }) { mut v =>
-            v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
-                v.text("title", s.t(sheet_title(which)), title)
-            }
-            across(mut v, "title-line", p)
-            match which {
-                .Options => options_sheet(mut v, st, p, slim, Option.Some(which))
-                .Scheduler => scheduler_sheet(mut v, st, p, slim, Option.Some(which))
-                .About => about_sheet(mut v, p)
-                .Limiter => limiter_sheet(mut v, st, p, slim, Option.Some(which))
-                .Properties { .. } => properties_sheet(mut v, st, p, Option.Some(which))
-            }
-        }
-        if which is .Properties { .. } { status_hint(mut v, st, p) }
-        if st.picking is .Some(pick) && st.pick_in == Option.Some(which) {
-            if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
-        }
-    }
-    v.describe_dialog()
-}
-
-/// Moves one row by EDM's own rules. The figures of a run end with it.
-priv fn Entry.apply(mut e: Entry, event: edm.core.state.Event) {
-    e.state = edm.core.state.apply(e.state, event)
-    if !(e.state is .Running) {
-        e.going = ""
-        e.time_left = ""
-    }
-}
-
-priv fn State.move_row(mut s: State, id: u64) {
-    for e in mut s.downloads {
-        if e.id != id { continue }
-        match e.state {
-            .Running => e.apply(.Pause)
-            .Failed(_) => e.apply(.Retry)
-            .Queued => e.apply(.StartNow)
-            .Paused => e.apply(.Resume)
-            .Completed => {}
-            .Cancelled => {}
-        }
-    }
-}
-
-priv fn State.add(mut s: State) {
-    let url = "${s.address.trim()}"
-    if !(url.starts_with("https://") || url.starts_with("http://")) { return }
-    let id = 1u64
-    for e in s.downloads { if e.id >= id { id = e.id + 1u64 } }
-    let last = edm.core.probe.last_path_segment(url)
-    let name = if last.is_empty() { "download" } else { last }
-    let kind = kind_of(name)
-    s.downloads.push(Entry { id, name, kind, state: .Queued })
-    s.pending.push(PendingOrder.Add { text: url.clone() })
-    s.choose_one(id)
-    s.adding = false
-    s.address = ""
-    s.sign_in = false
-}
-
-pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
-    match move msg {
-        .Tick => s.tick(mut cmds)
-        .PickPlace { ix } => {
-            s.selected_place = ix
-            s.scrolled = 0.0
-        }
-        .SearchChanged { text } => {
-            s.search = text
-            s.scrolled = 0.0
-        }
-        .OptionsSearchChanged { text } => s.options_search = text
-        .PickDownload { id } => s.choose_one(id)
-        .PickAlso { id } => s.choose_also(id)
-        .PickTo { id } => s.choose_to(id)
-        // A key can still arrive from the frame before a dialog opened.
-        .ChooseAll => if !s.covered() { s.choose_all() }
-        .StepRows { step, view, row, extend } => if !s.covered() {
-            s.step_choice(step, less((view / row).to_u64(), 1u64), extend)
-            s.show_cursor(view, row)
-        }
-        .ScrollRows { by, view, row } => if !s.covered() { s.scroll_to(s.scroll_at(view, row) + by, view, row) }
-        .SortBy { column } => s.pending.push(PendingOrder.Run { what: 9u32, value: column.to_u32() })
-        .RowAction { id } => {
-            for e in s.downloads {
-                if e.id != id { continue }
-                let what: u32 = match e.state {
-                    .Running => 1u32
-                    .Paused => 2u32
-                    .Failed(_) => 3u32
-                    .Queued => 4u32
-                    .Completed => 6u32
-                    _ => 0u32
-                }
-                if what != 0u32 { s.pending.push(PendingOrder.Act { id, what }) }
-            }
-            s.move_row(id)
-        }
-        .Resume => for id in s.chosen_rows() {
-            let what = 0u32
-            for e in s.downloads {
-                if e.id == id && e.state is .Paused { what = 2u32 }
-                if e.id == id && e.state is .Failed(_) { what = 3u32 }
-            }
-            if what != 0u32 {
-                s.pending.push(PendingOrder.Act { id, what })
-                s.move_row(id)
-            }
-        }
-        .Pause => for id in s.chosen_rows() {
-            for e in mut s.downloads {
-                if e.id != id || !(e.state is .Running | .Queued) { continue }
-                s.pending.push(PendingOrder.Act { id, what: 1u32 })
-                e.apply(.Pause)
-            }
-        }
-        .Delete => if s.can_delete() { s.run_item(s.chosen_rows(), REMOVE) }
-        .HideNotice => s.notice_hidden = true
-        .RetryAll => for e in mut s.downloads {
-            if e.state is .Failed(_) {
-                s.pending.push(PendingOrder.Act { id: e.id, what: 3u32 })
-                e.apply(.Retry)
-            }
-        }
-        .OpenAdd => if !s.adding {
-            s.adding = true
-            s.address = ""
-            s.link_wanted = true
-        }
-        .CloseAdd => s.adding = false
-        .AddressChanged { text } => s.address = text
-        .ToggleSignIn => s.sign_in = !s.sign_in
-        .AddDownload => s.add()
-        .OpenSheet { sheet } => s.open_sheet(sheet)
-        .CloseSheet => {
-            s.sheet = .None
-            s.picking = .None
-            s.pick_in = .None
-            s.anchor = .None
-        }
-        .CloseSheetIn { which } => s.drop_sheet(which)
-        .WindowClosed { which } => s.drop_sheet(which)
-        .CloseMain => cmds.quit()
-        .DoFocus => if s.props.focus {
-            s.props.focus = false
-            cmds.focus(if s.apart { answer_id_apart(s.props.first()) } else { answer_id(s.props.first()) })
-        }
-        .OpenPick { pick } => {
-            s.picking = .Some(pick)
-            s.pick_in = .None
-            s.anchor = .None
-        }
-        .OpenPickIn { pick, which } => {
-            s.picking = .Some(pick)
-            s.pick_in = .Some(which)
-            s.anchor = .None
-        }
-        .ClosePick => {
-            s.picking = .None
-            s.pick_in = .None
-            s.anchor = .None
-        }
-        .Choose { ix } => {
-            let was_theme = s.picking is .Some(.Theme) || s.picking is .Some(.Language)
-            let was_on_close = s.picking is .Some(.OnClose)
-            let was_duplicate = s.picking is .Some(.Duplicate)
-            s.choose(ix)
-            if was_theme || was_on_close || was_duplicate { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
-        }
-        .Flip { which } => {
-            s.flip(which)
-            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere || which is .FoldersCategorize || which is .ConnectionsAuto || which is .HiddenMenu1 || which is .HiddenMenu2 || which is .HiddenMenu3 || which is .HiddenMenu4 || which is .General { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
-        }
-        .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
-        .PickDouble { word } => { s.double_click = word.clone(); s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
-        .SavePlaces { done } => {
-            s.places.leaving = done
-            s.pending.push(PendingOrder.SaveSheet { which: .Options, text: s.places.lines() })
-        }
-        .PickPreset { count } => s.places.pick_preset(count)
-        .AddStart => s.places.starts.push(("Main", "02:00"))
-        .DeleteStart { ix } => {
-            let left = Vec.new<(str, str)>()
-            for i in 0..s.places.starts.len() { if i != ix { left.push(s.places.starts[i].clone()) } }
-            s.places.starts = left
-        }
-        .AddHostLimit => s.places.host_limits.push(("", "1"))
-        .AddQueueLimit => s.places.limits.push(("", ""))
-        .DeleteHostLimit { ix } => {
-            let left = Vec.new<(str, str)>()
-            for i in 0..s.places.host_limits.len() { if i != ix { left.push(s.places.host_limits[i].clone()) } }
-            s.places.host_limits = left
-        }
-        .DeleteQueueLimit { ix } => {
-            let left = Vec.new<(str, str)>()
-            for i in 0..s.places.limits.len() { if i != ix { left.push(s.places.limits[i].clone()) } }
-            s.places.limits = left
-        }
-        .AddSiteRule => s.places.rules.push(SiteRule { speed: "0" })
-        .DeleteSiteRule { ix } => {
-            let left = Vec.new<SiteRule>()
-            for i in 0..s.places.rules.len() { if i != ix { left.push(s.places.rules[i].clone()) } }
-            s.places.rules = left
-        }
-        .ClearCookies => s.places.cookies = ""
-        .ClearRoot => s.places.root = ""
-        .AddCategory => s.places.own.push(OwnKind {})
-        .DeleteCategory { ix } => if ix < s.places.own.len() { let _: Option<OwnKind> = try s.places.own.remove(ix) }
-        .AddSignIn => s.places.signins.push(SignIn {})
-        .DeleteSignIn { ix } => {
-            let left = Vec.new<SignIn>()
-            for i in 0..s.places.signins.len() { if i != ix { left.push(s.places.signins[i].clone()) } }
-            s.places.signins = left
-        }
-        .ToggleConnector { ix } => {
-            if ix < s.places.connectors.len() {
-                s.places.connectors[ix].enabled = !s.places.connectors[ix].enabled
-            }
-        }
-        .RestorePrefs => {
-            s.prefs = Prefs {}
-            s.set_theme("system")
-            s.pending.push(PendingOrder.Settings { text: s.settings_text() })
-        }
-        .FlipDay { d } => if d < 7u64 { s.hours.days = s.hours.days ^ (1u64 << d) }
-        .SetOnce { once } => s.hours.once = once
-        .SetAfter { ix } => s.hours.after = ix
-        .SaveHours => {
-            if s.hours_loaded { s.pending.push(PendingOrder.SaveSheet { which: .Scheduler, text: s.hours.lines() }) }
-        }
-        .SaveLimits => {
-            if s.limits_loaded { s.pending.push(PendingOrder.SaveSheet { which: .Limiter, text: s.limits.lines() }) }
-        }
-        .TypeSheet { ix, text } => match ix {
-            0 => s.hours.retries = text
-            1 => s.hours.program = text
-            2 => s.limits.speed = text
-            3 => s.limits.mb = text
-            4 => s.limits.period = text
-            5 => s.limits.slow_speed = text
-            100 => s.browser_types = text
-            101 => s.browser_min_size_kb = std.num.parse_u64(text) ?? 0u64
-            102 => s.browser_skip = text
-            103 => s.browser_once = text
-            _ => s.places.type_in(ix, text)
-        }
-        .QueueNow { start } => s.run(if start { 2u32 } else { 3u32 }, 0u32)
-        .TogglePanel => {
-            s.panel = !s.panel
-            s.run(4u32, if s.panel { 1u32 } else { 0u32 })
-        }
-        .ResizePanel { w, done } => {
-            s.panel_width = edm.core.layout.SIDEBAR_WIDTH.held(w)
-            s.resizing = !done
-            if done { s.run(5u32, s.panel_width.to_u32()) }
-        }
-        .ToggleGroup { ix } => {
-            s.shut = s.shut ^ (1u64 << ix)
-            s.run(6u32, ix.to_u32())
-        }
-        .StepConnections => {
-            // Auto, 2, 8, 16, 32 and round again.
-            let next = 0u64
-            for n in [32u64, 16u64, 8u64, 2u64] { if s.auto || n > s.connections { next = n } }
-            s.auto = next == 0u64
-            if next > 0u64 { s.connections = next }
-            s.run(7u32, next.to_u32())
-        }
-        .OpenRow { id } => s.open_row(id)
-        .OpenPickAt { pick, at } => {
-            s.picking = .Some(pick)
-            s.pick_in = .None
-            s.anchor = .Some(at)
-            s.row_menu = .None
-        }
-        .OpenPickAtIn { pick, at, which } => {
-            s.picking = .Some(pick)
-            s.pick_in = .Some(which)
-            s.anchor = .Some(at)
-        }
-        .TypeAnswer { ix, text } => if ix < s.props.now.len() {
-            s.props.now[ix] = text
-            s.props.error = ""
-        }
-        .TypePassword { change } => if s.props.known {
-            s.props.type_password(change)
-            s.props.error = ""
-        }
-        .ShowPassword => if s.props.known { s.props.toggle_shown() }
-        .DigestTyped => {}
-        .TypeAgainst { text } => s.props.against = text
-        .FlipFile { ix } => if ix < s.props.wanted.len() { s.props.wanted[ix] = !s.props.wanted[ix] }
-        .KeepProperties => s.keep_properties()
-        .OpenKept => s.pending.push(PendingOrder.Act { id: s.props.id, what: 6u32 })
-        .CopyDetails => s.pending.push(PendingOrder.Act { id: s.props.id, what: 9u32 })
-        .Hint { at } => {
-            if at is .None || s.props.hint is .None { s.props.hint_ticks = 0u64 }
-            s.props.hint = at
-        }
-        .OpenRowMenu { id, at } => {
-            if s.is_chosen(id) { s.cursor = .Some(id) } else { s.choose_one(id) }
-            s.menu_rows = s.chosen_rows()
-            s.row_menu = Option.Some((id, at))
-            s.row_told.clear()
-            s.times_open = false
-        }
-        .CloseRowMenu => s.row_menu = Option.None
-        .Stay => {}
-        .RunItem { command } => s.run_item(s.menu_rows.clone(), command)
-        .ToggleTimes => s.times_open = !s.times_open
-        .PickTime { ix } => {
-            s.row_menu = .None
-            s.run_rows(s.menu_rows.clone(), "command\tdelete-after\ntime\t$ix")
-        }
-        .TypeAsk { ix, text } => if s.asking is .Some(open) {
-            let ask = open.clone()
-            if ix < ask.typed.len() { ask.typed[ix] = text }
-            ask.error = ""
-            s.asking = .Some(ask)
-        }
-        .PickAsk { name } => if s.asking is .Some(open) {
-            let ask = open.clone()
-            ask.choice = name
-            s.asking = .Some(ask)
-        }
-        .FlipAsk => if s.asking is .Some(open) {
-            let ask = open.clone()
-            if !ask.busy {
-                ask.tick = !ask.tick
-                s.asking = .Some(ask)
-                s.send_ask(false)
-            }
-        }
-        .GoAsk => s.send_ask(true)
-        .CloseAsk => s.close_ask()
-        .OptionsPage { ix } => if ix < 7u64 { s.options_page = ix }
-    }
-}
-
-fn State.run(mut s: State, what: u32, value: u32) { s.pending.push(PendingOrder.Run { what, value }) }
-
-/// Starts or stops the chosen queue, or the main one while no queue is chosen.
-fn State.run_queue(mut s: State, start: bool) {
-    if s.selected_place >= OWN_QUEUE {
-        s.pending.push(PendingOrder.RunQueue { name: s.name_of(s.selected_place), start })
-        return
-    }
-    s.run(if start { 2u32 } else { 3u32 }, if s.selected_place == RECHECK { 1u32 } else { 0u32 })
 }
 
 /// The theme of the windows' own frames.
@@ -1609,13 +432,13 @@ pub fn main() -> u8 {
     }
     // Plain links and addresses at home are EDM's to fetch; which ones, `may_fetch` says.
     let web = http.ClientReactorConfig.default().with_allow_http(true).with_allow_private_ips(true)
-    provide { ui.WindowHost, std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, tls.awslc.Sys, tls.awslc.Live, http.Client.Reactor(web), Screens, Lib.Live(move home, dark) } {
-        let opened = Lib.open()
+    provide { ui.WindowHost, std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, tls.awslc.Sys, tls.awslc.Live, http.Client.Reactor(web), edm.engine.Screens, edm.engine.Lib.Live(move home, dark) } {
+        let opened = edm.engine.Lib.open()
         if opened != 0 { return opened.to_u8() }
         scope {
-            let downloads = fork { Lib.work() }
+            let downloads = fork { edm.engine.Lib.work() }
             let code = window()
-            Lib.finish()
+            edm.engine.Lib.finish()
             // A server that says nothing would otherwise hold the end until it is given up on.
             std.tasks.Task.cancel(move downloads)
             code
@@ -1624,16 +447,16 @@ pub fn main() -> u8 {
 }
 
 /// The window, until it is closed.
-priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host } {
+priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost, std.sys.Host } {
     let s = State { apart: true }
     let left: [f32; 4] = [0.0; 4]
-    let known = Lib.frame_read(displays(), mut left)
+    let known = edm.engine.Lib.frame_read(edm.engine.displays(), mut left)
     if known > 0 { s.opens_size = ui.Size { w: left[2], h: left[3] } }
     if known > 1 { s.opens_at = .Some(ui.app.Point { x: left[0], y: left[1] }) }
     read_words(mut s)
     let r = ui.app.Runner.open<Win, Msg>()
     defer r.close()
-    defer Lib.close()
+    defer edm.engine.Lib.close()
     while r.next(mut s, declare, { w, st, mut v => draw_window(w, st, mut v) }, on) {
         let copied = false
         let refused = false
@@ -1641,20 +464,20 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
         let saved = Vec.new<(Sheet, str)>()
         for o in s.pending {
             match o {
-                .Add { text } => { let _ = Lib.add(std.bytes.of_str(text)) }
-                .Act { id, what } => { if Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
-                .Run { what, value } => { let _ = Lib.run(what, value) }
-                .RunQueue { name, start } => { let _ = Lib.queue_run(std.bytes.of_str(name), if start { 1u32 } else { 0u32 }) }
-                .Keep { id, text } => { if Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
-                .Settings { text } => { let _ = Lib.settings_write(std.bytes.of_str(text)) }
+                .Add { text } => { let _ = edm.engine.Lib.add(std.bytes.of_str(text)) }
+                .Act { id, what } => { if edm.engine.Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
+                .Run { what, value } => { let _ = edm.engine.Lib.run(what, value) }
+                .RunQueue { name, start } => { let _ = edm.engine.Lib.queue_run(std.bytes.of_str(name), if start { 1u32 } else { 0u32 }) }
+                .Keep { id, text } => { if edm.engine.Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
+                .Settings { text } => { let _ = edm.engine.Lib.settings_write(std.bytes.of_str(text)) }
                 .SaveSheet { which, text } => {
                     let why = Vec.new<u8>()
                     why.resize_u8(4096u64, 0u8)
-                    let long = Lib.hours_write(std.bytes.of_str(text), mut why)
+                    let long = edm.engine.Lib.hours_write(std.bytes.of_str(text), mut why)
                     let words = if long == 0 { "" } else if long > 0 && long.to_u64() <= why.len() { std.text.from_utf8_lossy(why[0..long.to_u64()]) } else { "EDM could not save this." }
                     saved.push((which, words))
                 }
-                .RunRow { id, text } => { if Lib.row_run(id, std.bytes.of_str(text)) != 0 { row_refused = .Some(id) } }
+                .RunRow { id, text } => { if edm.engine.Lib.row_run(id, std.bytes.of_str(text)) != 0 { row_refused = .Some(id) } }
             }
         }
         s.pending.clear()
@@ -1666,36 +489,45 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
             s.props.error = "EDM could not save this."
         }
         let buf = Vec.new<u8>()
-        buf.resize_u8(4194304u64, 0u8)
-        let needed = Lib.rows(mut buf)
-        // Asked to end by a signal or Exit.
-        if needed < 0 { break }
-        if needed.to_u64() <= buf.len() {
-            s.take_rows(parse_rows(buf, needed.to_u64()))
+        buf.resize_u8(65536u64, 0u8)
+        let needed = 0i64
+        for _ in 0..64 {
+            needed = edm.engine.Lib.rows(mut buf)
+            // Asked to end by a signal or Exit.
+            if needed < 0 { break }
+            if needed.to_u64() > buf.len() {
+                buf.resize_u8(needed.to_u64(), 0u8)
+                continue
+            }
+            if needed.to_u64() <= buf.len() {
+                s.take_rows(parse_rows(buf, needed.to_u64()))
+            }
+            break
         }
+        if needed < 0 { break }
         defer keep(buf)
         let words = Vec.new<u8>()
         words.resize_u8(4096u64, 0u8)
-        let said = Lib.status(mut words)
+        let said = edm.engine.Lib.status(mut words)
         if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
         defer keep(words)
         if s.language != s.words.code { read_words(mut s) }
         let owned = Vec.new<u8>()
         owned.resize_u8(65536u64, 0u8)
-        let long = Lib.places(mut owned)
+        let long = edm.engine.Lib.places(mut owned)
         if long >= 0 && long.to_u64() <= owned.len() { s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()])) }
         defer keep(owned)
         let answer = Vec.new<u8>()
         answer.resize_u8(65536u64, 0u8)
         for _ in 0..64 {
-            let long = Lib.row_answer(mut answer)
+            let long = edm.engine.Lib.row_answer(mut answer)
             if long <= 0 { break }
             // It names its rows, which can be many: asked for again with room for them.
             if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
             s.hear_answer(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
         }
         for _ in 0..2 {
-            let long = Lib.to_copy(mut answer)
+            let long = edm.engine.Lib.to_copy(mut answer)
             if long <= 0 { break }
             if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
             let text = std.text.from_utf8_lossy(answer[0..long.to_u64()])
@@ -1704,7 +536,7 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
             if !there { s.say("Couldn’t copy it.") }
         }
         if s.row_menu is .Some(_) {
-            let long = Lib.row_menu(std.bytes.of_str(listed(s.menu_rows)), mut answer)
+            let long = edm.engine.Lib.row_menu(std.bytes.of_str(listed(s.menu_rows)), mut answer)
             if long <= 0 { s.hear_row_menu("") } else if long.to_u64() <= answer.len() {
                 s.hear_row_menu(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
             }
@@ -1713,7 +545,7 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
         if s.has_sheet(.Properties { id: s.props.id }) {
             let told = Vec.new<u8>()
             told.resize_u8(1048576u64, 0u8)
-            let long = Lib.properties(s.props.id, std.bytes.of_str(s.props.against), mut told)
+            let long = edm.engine.Lib.properties(s.props.id, std.bytes.of_str(s.props.against), mut told)
             if long <= 0 { s.hear_properties("") } else if long.to_u64() <= told.len() {
                 s.hear_properties(std.text.from_utf8_lossy(told[0..long.to_u64()]))
             }
@@ -1721,14 +553,14 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
         }
         if r.window(.Main) is .Some(info) {
             let _ = r.with_window(.Main, { mut w =>
-                if w.panel_origin() is .Some((x, y)) { Lib.frame_stands(x, y, info.w, info.h, displays()) }
+                if w.panel_origin() is .Some((x, y)) { edm.engine.Lib.frame_stands(x, y, info.w, info.h, edm.engine.displays()) }
             })
         }
         if s.link_wanted {
             s.link_wanted = false
             let copied = Vec.new<u8>()
             copied.resize_u8(65536u64, 0u8)
-            let long = Lib.clipboard_link(mut copied)
+            let long = edm.engine.Lib.clipboard_link(mut copied)
             if long > 0 && long.to_u64() <= copied.len() { s.hear_link(std.text.from_utf8_lossy(copied[0..long.to_u64()])) }
             defer keep(copied)
         }
@@ -1736,7 +568,7 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
             let buf = Vec.new<u8>()
             // Room for every folder and category: what did not fit would show, and then save, defaults.
             buf.resize_u8(1048576u64, 0u8)
-            let needed = Lib.settings_read(mut buf)
+            let needed = edm.engine.Lib.settings_read(mut buf)
             if needed > 0 && needed.to_u64() <= buf.len() {
                 s.hear_settings(std.text.from_utf8_lossy(buf[0..needed.to_u64()]))
             }
@@ -1748,7 +580,7 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
         if hours || limits {
             let told = Vec.new<u8>()
             told.resize_u8(65536u64, 0u8)
-            let long = Lib.hours_read(mut told)
+            let long = edm.engine.Lib.hours_read(mut told)
             if long > 0 && long.to_u64() <= told.len() {
                 let text = std.text.from_utf8_lossy(told[0..long.to_u64()])
                 if hours { s.hear_hours(text) }
@@ -1767,169 +599,12 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
 }
 
 /// Reads the language in force, whose words the bridge first says the length of.
-priv fn read_words(mut s: State) needs { edm.ui.Lib } {
+priv fn read_words(mut s: State) needs { edm.engine.Lib } {
     let none = Vec.new<u8>()
-    let long = Lib.words(mut none)
+    let long = edm.engine.Lib.words(mut none)
     if long <= 0 { return }
     let told = Vec.new<u8>()
     told.resize_u8(long.to_u64(), 0u8)
-    if Lib.words(mut told) == long { s.hear_words(std.text.from_utf8_lossy(told)) }
+    if edm.engine.Lib.words(mut told) == long { s.hear_words(std.text.from_utf8_lossy(told)) }
     defer keep(told)
-}
-
-/// Builds the settings text the bridge writes, from what is held in memory.
-pub fn State.settings_text(s: State) -> str {
-    let text = ""
-    let text = if s.prefs.menu_bar { "${text}menu_bar\t1\n" } else { "${text}menu_bar\t0\n" }
-    let text = if s.prefs.at_sign_in { "${text}start_on_login\t1\n" } else { "${text}start_on_login\t0\n" }
-    let text = "${text}theme\t${s.theme}\n"
-    let text = if s.language_chosen == "" { text } else { "${text}language\t${s.language_chosen}\n" }
-    let text = "${text}double_click\t${s.double_click}\n"
-    let on_close = match s.prefs.on_close {
-        0u64 => "ask"
-        1u64 => "tray"
-        _ => "exit"
-    }
-    let text = "${text}on_close\t$on_close\n"
-    let duplicate = match s.prefs.duplicate {
-        0u64 => "show"
-        1u64 => "again"
-        _ => "replace"
-    }
-    let text = "${text}duplicate\t$duplicate\n"
-    let text = if s.browser_click_n_load { "${text}click_n_load\t1\n" } else { "${text}click_n_load\t0\n" }
-    let text = if s.browser_from_phone { "${text}from_phone\t1\n" } else { "${text}from_phone\t0\n" }
-    let text = if s.browser_catch_enabled { "${text}catch_enabled\t1\n" } else { "${text}catch_enabled\t0\n" }
-    let text = if s.browser_video_panel { "${text}video_panel\t1\n" } else { "${text}video_panel\t0\n" }
-    let text = if s.browser_sign_in_everywhere { "${text}sign_in_everywhere\t1\n" } else { "${text}sign_in_everywhere\t0\n" }
-    text.push("types\t${s.browser_types}\n")
-    text.push("min_size_kb\t${s.browser_min_size_kb}\n")
-    text.push("skip\t${s.browser_skip}\n")
-    text.push("once\t${s.browser_once}\n")
-    text.push("menu_link\t${if s.browser_menu_link { "1" } else { "0" }}\n")
-    text.push("menu_media\t${if s.browser_menu_media { "1" } else { "0" }}\n")
-    text.push("menu_all_links\t${if s.browser_menu_all_links { "1" } else { "0" }}\n")
-    text.push("menu_selected_links\t${if s.browser_menu_selected_links { "1" } else { "0" }}\n")
-    let text = if s.folders_categorize { "${text}categorize\t1\n" } else { "${text}categorize\t0\n" }
-    let text = if s.connections_auto { "${text}connections_auto\t1\n" } else { "${text}connections_auto\t0\n" }
-    let phone = if s.browser_from_phone { s.browser_phone_key.clone() } else { "" }
-    text.push("phone_key\t${phone}\n")
-    text.push("accent\t${accent_word(s.prefs.accent)}\n")
-    for ix in 0..GENERAL.len() { text.push("${GENERAL[ix].key}\t${if s.prefs.has(ix) { "1" } else { "0" }}\n") }
-    text
-}
-
-/// Takes what `edm_window_settings_read` wrote and applies it to memory.
-pub fn State.hear_settings(mut s: State, text: str) {
-    s.places.hear(text)
-    for line in text.split("\n") {
-        if line.is_empty() { continue }
-        let parts = line.split("\t")
-        if parts.len() < 2u64 { continue }
-        let name = parts[0].clone()
-        let value = parts[1].clone()
-        if name == "menu_bar" { s.prefs.menu_bar = value == "1" }
-        if name == "start_on_login" { s.prefs.at_sign_in = value == "1" }
-        if name == "theme" { s.set_theme(value) }
-        if name == "double_click" { s.double_click = value.clone() }
-        if name == "on_close" {
-            s.prefs.on_close = if value == "ask" { 0u64 } else if value == "exit" { 2u64 } else { 1u64 }
-        }
-        if name == "duplicate" {
-            s.prefs.duplicate = if value == "again" { 1u64 } else if value == "replace" { 2u64 } else { 0u64 }
-        }
-        if name == "click_n_load" { s.browser_click_n_load = value == "1" }
-        if name == "from_phone" { s.browser_from_phone = value == "1" }
-        if name == "phone_key" { s.browser_phone_key = value.clone() }
-        if name == "catch_enabled" { s.browser_catch_enabled = value == "1" }
-        if name == "video_panel" { s.browser_video_panel = value == "1" }
-        if name == "sign_in_everywhere" { s.browser_sign_in_everywhere = value == "1" }
-        if name == "types" { s.browser_types = value.clone() }
-        if name == "min_size_kb" { s.browser_min_size_kb = std.num.parse_u64(value) ?? 0u64 }
-        if name == "skip" { s.browser_skip = value.clone() }
-        if name == "once" { s.browser_once = value.clone() }
-        if name == "menu_link" { s.browser_menu_link = value == "1" }
-        if name == "menu_media" { s.browser_menu_media = value == "1" }
-        if name == "menu_all_links" { s.browser_menu_all_links = value == "1" }
-        if name == "menu_selected_links" { s.browser_menu_selected_links = value == "1" }
-        if name == "categorize" { s.folders_categorize = value == "1" }
-        if name == "connections_auto" { s.connections_auto = value == "1" }
-        if name == "accent" {
-            s.prefs.accent = 0u64
-            for ix in 1..ACCENTS.len() { if accent_word(ix) == value { s.prefs.accent = ix } }
-        }
-        for ix in 0..GENERAL.len() { if name == GENERAL[ix].key { s.prefs.set(ix, value == "1") } }
-    }
-}
-
-/// Any word but light and dark follows the system, as the Rust window's does.
-pub fn State.set_theme(mut s: State, word: str) {
-    s.light = word == "light" || (word != "dark" && !s.system_dark)
-    s.theme = word.clone()
-}
-
-/// Takes the status bar's words, as `edm_window_status` writes them.
-pub fn State.hear(mut s: State, line: str) {
-    let parts = line.split("\t")
-    if parts.len() < 4u64 { return }
-    if parts.len() > 12u64 { s.system_dark = parts[12] == "1" }
-    if parts.len() > 13u64 { s.language = parts[13].clone() }
-    s.set_theme(parts[3])
-    s.going = parts[0].clone()
-    s.free = parts[1].clone()
-    s.connections = std.num.parse_u64(parts[2]) ?? s.connections
-    if parts.len() < 9u64 { return }
-    s.panel = parts[4] == "1"
-    if !s.resizing { s.panel_width = (std.num.parse_u64(parts[5]) ?? 208u64).to_f32() }
-    s.limit = std.num.parse_u64(parts[6]) ?? 0u64
-    s.auto = parts[7] == "1"
-    s.shut = std.num.parse_u64(parts[8]) ?? 0u64
-    if parts.len() > 9u64 { s.double_click = parts[9].clone() }
-    if parts.len() > 11u64 {
-        s.sort_by = try std.num.parse_u64(parts[10])
-        s.sort_up = parts[11] == "1"
-    }
-}
-
-priv fn keep<T>(_v: T) {}
-
-/// The rows `edm_window_rows` wrote, a line each.
-pub fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
-    let out = Vec.new<Entry>()
-    if needed == 0u64 { return out }
-    let text = std.text.from_utf8_lossy(buf[0..needed])
-    let lines = text.split("\n")
-    for line in lines {
-        if line.is_empty() { continue }
-        let parts = line.split("\t")
-        if parts.len() < 9 { continue }
-        let id = std.num.parse_u64(parts[0]) ?? continue
-        let state_num = std.num.parse_u64(parts[1]) ?? 0u64
-        let name = parts[2].clone()
-        let size = parts[3].clone()
-        let going = parts[4].clone()
-        let time_left = parts[5].clone()
-        let done = std.num.parse_u64(parts[6]) ?? 0u64
-        let state = match state_num {
-            0u64 => edm.core.state.State.Queued
-            1u64 => edm.core.state.State.Running
-            2u64 => edm.core.state.State.Paused
-            3u64 => edm.core.state.State.Completed
-            4u64 => edm.core.state.State.Failed("")
-            _ => edm.core.state.State.Cancelled
-        }
-        let kind = match std.num.parse_u64(parts[7]) ?? 6u64 {
-            0u64 => Kind.Video
-            1u64 => Kind.Audio
-            2u64 => Kind.Document
-            3u64 => Kind.Program
-            4u64 => Kind.Archive
-            5u64 => Kind.Picture
-            _ => Kind.Other
-        }
-        let slices = Vec.new<u64>()
-        for share in parts[8].split(",") { slices.push(std.num.parse_u64(share) ?? continue) }
-        out.push(Entry { id, name, kind, state, size, going, time_left, done, slices, queue: if parts.len() > 9 { parts[9].clone() } else { "" }, own: if parts.len() > 10 { parts[10].clone() } else { "" }, own_only: parts[7] == "7", torrent: parts.len() > 11 && parts[11] == "1" })
-    }
-    out
 }

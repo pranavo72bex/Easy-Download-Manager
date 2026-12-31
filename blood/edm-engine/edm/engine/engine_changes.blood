@@ -1,0 +1,122 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! What a person does to the list: a link added, a row paused, resumed or tried again
+//! (`crates/edm-shell/src/shell.rs`, `crates/edm-core/src/queue.rs` and `queue/actions.rs`).
+
+namespace edm.engine
+
+priv fn all_in(text: str, allowed: str) -> bool {
+    for i in 0..text.len() { if !allowed.contains(text[i..i + 1u64]) { return false } }
+    true
+}
+
+/// Whether a magnet carries a torrent's hash.
+priv fn names_a_torrent(magnet: str) -> bool {
+    let from = (magnet.find("?") ?? return false) + 1u64
+    let query = magnet[from..].clone()
+    let at = 0u64
+    while at < query.len() {
+        let one = std.url.next_param(query, mut at) ?? return false
+        if one.key != "xt" && !one.key.starts_with("xt.") { continue }
+        let topic = std.text.ascii_lower_str(one.value)
+        if topic.starts_with("urn:btih:") {
+            let hash = topic[9..].clone()
+            if (hash.len() == 40u64 && all_in(hash, "0123456789abcdef")) || (hash.len() == 32u64 && all_in(hash, "abcdefghijklmnopqrstuvwxyz234567")) { return true }
+        } else if topic.starts_with("urn:btmh:1220") {
+            if topic.len() == 77u64 && all_in(topic[13..].clone(), "0123456789abcdef") { return true }
+        }
+    }
+    false
+}
+
+/// The address a link is downloaded from, or none where it is no link EDM can download.
+// shortcut: a link with a login in it is refused, until its login can be kept in `secrets.json`.
+pub fn link_of(typed: str) -> Option<str> {
+    let lower = std.text.ascii_lower_str(typed)
+    if lower.starts_with("magnet:") { return if names_a_torrent(typed) { .Some(typed.clone()) } else { .None } }
+    let site = edm.core.queue.web_scheme(typed) || edm.core.ftp.is_ftp(typed) || edm.core.webdav.is_webdav(typed)
+    if !site { return if edm.core.format.is_torrent(typed) && !typed.contains("@") { .Some(typed.clone()) } else { .None } }
+    // As typed, not as parsed: the parser makes a site called `x` of `http:///x`.
+    let from = (typed.find("://") ?? return .None) + 3u64
+    if from >= typed.len() || ["/", "?", "#", ":", "\\"].to_vec().contains(typed[from..from + 1u64].clone()) { return .None }
+    let url = edm.core.webdav.as_web(typed)
+    let read = std.url.parse(url) ?? return .None
+    if read.host.is_empty() || read.port == Option.Some(0u16) || !read.userinfo.is_empty() { return .None }
+    // An "@" with nothing before it is a login too, an empty one.
+    if without_login(url).0 != url { return .None }
+    .Some(url)
+}
+
+/// A row for `url`, waiting its turn.
+priv fn new_row(id: u64, url: str) -> std.json.Value fails { std.json.Bad } {
+    let empty = "{\"id\":$id,\"url\":\"\",\"state\":{\"kind\":\"queued\"},\"progress\":{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null},\"filename\":\"\",\"finished_at\":null,\"category\":null,\"verified\":false,\"mirrors\":0,\"path\":\"\",\"referrer\":\"\",\"paused_by_schedule\":false,\"queue\":\"\",\"accept_page\":false,\"validator\":null,\"parts_dir\":\"\",\"began_in\":\"\"}"
+    std.json.Value.parse(with_member(empty, "url", .Str(url.clone()))?)?
+}
+
+/// The rows for the links in `text`, numbered from `next`. A link that cannot be used is passed
+/// over, not the whole paste.
+pub fn rows_for(text: str, next: u64) -> Vec<std.json.Value> fails { std.json.Bad } {
+    let made = Vec.new<std.json.Value>()
+    for typed in std.text.split_whitespace(text) {
+        if link_of(typed) is .Some(url) { made.push(new_row(next + made.len(), url)?) }
+    }
+    made
+}
+
+/// `row` without the members `names`, those the released app leaves out where they say nothing.
+priv fn without(row: std.json.Value, names: Vec<str>) -> std.json.Value {
+    let made = std.json.object()
+    match row {
+        .Object { keys, values } => { for i in 0..keys.len() { if !names.contains(keys[i]) { made.push(keys[i], values[i].clone()) } } }
+        _ => {}
+    }
+    made.finish()
+}
+
+/// `row` not moving, in state `kind`, held by nobody but the person.
+priv fn stands(row: std.json.Value, kind: str) -> str fails { std.json.Bad } {
+    let going = match row.get_view("progress") { .Some(p) => p.encode(), .None => "{}" }
+    going = with_member(with_member(going, "speed", std.json.Value.parse("0.0")?)?, "eta", .Null)?
+    let left = if row_flag(row, "needs_connector") { without(row, ["needs_connector", "said"].to_vec()) } else { row.clone() }
+    let text = with_member(left.encode(), "state", std.json.Value.parse("{\"kind\":\"$kind\"}")?)?
+    with_member(with_member(text, "progress", std.json.Value.parse(going)?)?, "paused_by_schedule", .Bool(false))?
+}
+
+priv fn state_of(row: std.json.Value) -> edm.core.state.State {
+    match row_state(row) {
+        "queued" => .Queued
+        "running" => .Running
+        "paused" => .Paused
+        "completed" => .Completed
+        "failed" => .Failed("")
+        _ => .Cancelled
+    }
+}
+
+/// `row` after pause (1), resume (2) or retry (3); as it was where that does not apply to it.
+pub fn acted(row: std.json.Value, what: u32) -> std.json.Value fails { std.json.Bad } {
+    let state = state_of(row)
+    if what == 1u32 {
+        return if state.settled() { row.clone() } else { std.json.Value.parse(stands(row, "paused")?)? }
+    }
+    let after = if what == 2u32 { edm.core.state.resume(state) } else { edm.core.state.retry(state) }
+    if after == state { return row.clone() }
+    let text = with_member(stands(row, "queued")?, "finished_at", .Null)?
+    let back = without(std.json.Value.parse(text)?, ["stalled", "fresh_link"].to_vec())
+    if what == 2u32 { return back }
+    let going = match back.get_view("progress") { .Some(p) => without(p.to_owned(), ["estimated"].to_vec()).encode(), .None => "{}" }
+    std.json.Value.parse(with_member(back.encode(), "progress", std.json.Value.parse(with_member(going, "downloaded", std.json.Value.parse("0")?)?)?)?)?
+}
+
+/// The folder of `row`'s unfinished parts, to be deleted with it; none where the folder it
+/// recorded is not one EDM names, by the row's number.
+pub fn parts_of(row: std.json.Value, settings: str, home: str) -> Option<str> {
+    let id = "${row_id(row)?}"
+    let own = row_word(row, "parts_dir")
+    let chosen = word_of(settings, "parts_dir", "").trim().clone()
+    let dir = if !own.is_empty() { own } else { std.path.join(if chosen.is_empty() { std.path.join(home, "parts") } else { chosen }, id) }
+    if dir.starts_with("/") && dir.ends_with("/$id") && !dir.contains("/../") { .Some(dir) } else { .None }
+}

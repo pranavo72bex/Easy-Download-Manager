@@ -1,0 +1,266 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! One file over several connections (`crates/edm-core/src/download/ranged.rs` and its folder).
+//! The first asks for all of it. Once the server says how long it is, others take halves of what
+//! is left, each in a file of its own (`edm.net.parts`), and the halves are joined at the end. One
+//! goes ahead of the rest: a server that turns it away keeps the one connection it has.
+
+namespace edm.engine
+
+/// The most connections for one file (`Settings.connections`).
+const LANES: u64 = 32
+
+/// What the connections of one download share.
+priv struct Share {
+    ranges: Vec<edm.net.parts.Range>
+    url: str
+    version: str = ""
+    total: Option<u64> = .None
+    /// Whether the server sends parts of the file, and whether two at once were seen to come.
+    splits: bool = false
+    proven: bool = false
+    /// Whether one is out to see that.
+    asking: bool = false
+    /// The connections that have not left, and those of them that wait to try again.
+    working: u64 = 1
+    napping: u64 = 0
+    /// Nothing more is fetched: stopped, whole, or failed with `why`.
+    over: bool = false
+    halted: bool = false
+    why: str = ""
+    stale: bool = false
+    meter: edm.core.progress.Meter
+    last: Option<u64> = .None
+}
+
+/// Tells how far the file is, five times a second; whether the row still runs.
+priv fn tell(kept: std.sync.Mutex<Kept>, share: std.sync.Mutex<Share>, id: u64) -> bool needs { std.sys.Clock } {
+    let now = std.sys.Clock.now()
+    let at = share.with { mut s =>
+        let due = match s.last { .Some(then) => now > then && now - then >= 200000000u64, .None => true }
+        let out: Option<edm.core.progress.Progress> = .None
+        if due {
+            let have = edm.net.parts.have_of(s.ranges)
+            s.meter.set_total(s.total, false)
+            // What was there before the run is not speed.
+            if s.last is .None { s.meter.last_bytes = have }
+            out = .Some(s.meter.sample(have, match s.last { .Some(then) => (now - then).to_f64() / 1000000000.0, .None => 0.0 }))
+            s.last = .Some(now)
+        }
+        out
+    }
+    let step = at ?? return true
+    kept.with { mut k => match place_of(k.rows, id) {
+        .Some(i) if row_state(k.rows[i]) == "running" => { k.rows[i] = moved(k.rows[i], step) ?? k.rows[i].clone(); k.said_at = .None; true }
+        _ => false
+    } }
+}
+
+/// Fetches range `at` once, from wherever it moved to.
+priv fn once(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, parts: str, at: u64, first: bool) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { Gone, Halted } {
+    for _ in 0..10 {
+        let (range, url, version, total) = share.with { mut s => (s.ranges[at], s.url.clone(), s.version.clone(), s.total) }
+        if !edm.core.queue.web_scheme(url) { fail Gone { why: "This version of EDM cannot download this kind of link yet." } }
+        if !may_fetch(url) { fail Gone { why: "This version of EDM downloads only from this computer and its own network." } }
+        return try {
+            if first {
+                let got = edm.net.whole.save_whole(url, parts, total, version, { h =>
+                    let _ = change(home, kept, turn, id, { r => if row_state(r) == "running" { try known(r, h) } else { .Ok(r.clone()) } })
+                    share.with { mut s =>
+                        s.version = h.version.clone()
+                        s.total = h.total
+                        // Asked again, its end may be another's by now.
+                        if h.total is .Some(n) { if n > 0 && s.ranges.len() == 1 { s.ranges[0].end = n; s.splits = h.ranges } }
+                    }
+                }, { n => claimed_by(kept, ends, share, id, at, n) })?
+                // The end of an empty file, or of one whose length was not said.
+                share.with { mut s => if s.ranges.len() == 1 { s.ranges[0].end = got; s.ranges[0].have = got } }
+            } else {
+                let _ = edm.net.range.save_range(url, parts, at, range.start, range.end, total, version, { n => claimed_by(kept, ends, share, id, at, n) })?
+            }
+        } catch {
+            edm.net.range.Moved { to } => {
+                let next = next_address(url, to) ?? fail Gone { why: "the server sent EDM on to an address it cannot read" }
+                share.with { mut s => s.url = next.clone() }
+                continue
+            }
+            edm.net.range.Stopped {} => fail Halted {}
+            edm.net.whole.WebPage { named } => fail Gone { why: if named { "that link answered with a web page rather than the file — it may have expired, or need a sign-in" } else { "that address answered with a web page rather than the file; its video, if any, comes from the browser's Download video button when the page plays" } }
+            edm.net.range.Refused { status, after_secs } => fail Gone { why: "the server answered $status ${http.reason(status)} for ${without_login(url).0}", again: if passing(status) { Again.Later { after_ms: match after_secs { .Some(s) => .Some(std.num.min(s, 3600) * 1000), .None => .None } } } else { Again.Never }, refused: true }
+            edm.net.range.Short { wanted, got } => fail Gone { why: "the connection ended after $got of $wanted bytes", again: .Soon }
+            edm.net.range.Changed {} => { share.with { mut s => s.stale = true }; fail Gone { why: "the file changed on the server, so the download has to start again" } }
+            edm.net.range.Dishonest {} => fail Gone { why: "this server does not serve ranges honestly" }
+            std.sys.IoError { kind, path } => fail Gone { why: disk(std.sys.IoError { kind, path }) }
+            http.ClientError.Request { kind, .. } => fail Gone { why: unanswered(kind), again: match kind { .Dns { .. } | .Connect { .. } | .Timeout { .. } | .Transport { .. } | .BodyRead { .. } => .Soon, _ => .Never } }
+            // Cut off mid-body, where a head was read; without one the server speaks no HTTP, and will not next time.
+            http.ClientError.Response { status, .. } => fail Gone { why: if status > 0 { "network: connection closed before the file was complete" } else { "network: the answer could not be read" }, again: if status > 0 { .Soon } else { .Never } }
+            _ => fail Gone { why: "the server gave its file a version EDM cannot ask by" }
+        }
+    }
+    fail Gone { why: "the server sent EDM on too many times" }
+}
+
+/// Claims bytes of range `at` for the connection that has them, or stops it.
+priv fn claimed_by(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, at: u64, want: u64) -> Option<u64> needs { std.sys.Clock } {
+    if ends.is_set() || !tell(kept, share, id) { share.with { mut s => s.over = true; s.halted = true } }
+    let (may, new) = share.with { mut s =>
+        let may: Option<u64> = .None
+        let before = s.ranges[at].have
+        if !s.over { may = .Some(edm.net.parts.claim(mut s.ranges, at, want)); if at > 0 { s.proven = true } }
+        (may, s.ranges[at].have - before)
+    }
+    if new == 0 || may is .None { return may }
+    let wall = std.time.wall_ns().to_u64() / 1000000
+    let now = std.sys.Clock.now()
+    let (until, change) = kept.with { mut k => k.used.add(new, wall); (k.throttle.turn(new, now), k.throttle.change) }
+    loop {
+        let now = std.sys.Clock.now()
+        if now >= until || kept.with({ mut k => k.throttle.change != change }) { return may }
+        if ends.wait_timeout(std.num.min(until - now, 100000000u64)) || !tell(kept, share, id) || share.with({ mut s => s.over }) { return .None }
+    }
+}
+
+/// Waits before the next try. The row says why where no other connection brings anything.
+priv fn nap(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, words: |u64| -> str, nap_ms: u64) needs { std.sys.Clock } {
+    let until = std.sys.Clock.now() + nap_ms * 1000000u64
+    share.with { mut s => s.napping += 1 }
+    loop {
+        let now = std.sys.Clock.now()
+        if now >= until || ends.is_set() { break }
+        let said = words((until - now) / 1000000u64)
+        let (alone, over) = share.with { mut s => (s.napping >= s.working, s.over) }
+        let on = kept.with { mut k => match place_of(k.rows, id) {
+            .Some(i) if row_state(k.rows[i]) == "running" => { if alone { if !k.retries.contains(id) { k.look = true }; k.retries.insert(id, said.clone()); k.said_at = .None }; true }
+            _ => false
+        } }
+        if !on { share.with { mut s => s.over = true; s.halted = true } }
+        if !on || over || ends.wait_timeout(std.num.min(until - now, 200000000u64)) { break }
+    }
+    share.with { mut s => s.napping -= 1 }
+    kept.with { mut k => k.retries.remove(id); k.said_at = .None }
+}
+
+/// The range for a connection that has none: one left by another, or half of the largest. The
+/// plan on the disk says so before a byte of it comes.
+priv fn next_range(share: std.sync.Mutex<Share>, planning: std.sync.Semaphore, parts: str) -> Option<u64> needs { std.sys.Fs } fails { std.sys.IoError } {
+    planning.acquire(1u64)
+    defer planning.release(1u64)
+    let (at, made, ranges, version) = share.with { mut s =>
+        let at = edm.net.parts.take(mut s.ranges)
+        let made = false
+        if at is .None && s.splits { at = edm.net.parts.split(mut s.ranges); made = at is .Some(_) }
+        (at, made, s.ranges.clone(), s.version.clone())
+    }
+    if made { if at is .Some(new) { edm.net.parts.clear(parts, new)?; edm.net.parts.write_plan(parts, ranges, version)? } }
+    at
+}
+
+/// Ends the download, saying why.
+priv fn stop(share: std.sync.Mutex<Share>, why: str) { share.with { mut s => if !s.over { s.over = true; s.why = why.clone() } } }
+
+/// One connection's work: ranges, one after another, until the file is whole or it has to leave.
+priv fn lane(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, planning: std.sync.Semaphore, id: u64, parts: str, begins: bool) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
+    let pace = Pace {}
+    let mine: Option<u64> = if begins { .Some(0) } else { .None }
+    loop {
+        if ends.is_set() { share.with { mut s => s.over = true; s.halted = true } }
+        // The first of the helpers goes alone, until something came of it.
+        let (over, wait) = share.with { mut s =>
+            let done = s.over || edm.net.parts.whole(s.ranges)
+            // The server serves one connection only: the rest leave, and ask it for nothing.
+            if !done && mine is .None && !begins && !s.splits { s.working -= 1; done = true }
+            let hold = mine is .None && !begins && !s.proven && s.asking
+            if !done && !hold && mine is .None && !begins { s.asking = true }
+            (done, hold)
+        }
+        if over { return }
+        if wait { let _ = ends.wait_timeout(20000000u64); continue }
+        if mine is .None { mine = next_range(share, planning, parts) catch { e => { stop(share, disk(e)); return } } }
+        let at = mine ?? { share.with { mut s => if !s.proven { s.asking = false } }; let _ = ends.wait_timeout(50000000u64); continue }
+        let before = edm.net.range.noted(parts, at)
+        let first = share.with { mut s => at == 0 && s.ranges.len() == 1 && begins }
+        let went: Result<(), Gone> = try { .Ok(once(home, kept, turn, ends, share, id, parts, at, first)?) } catch {
+            Gone { why, again, refused } => .Err(Gone { why, again, refused })
+            Halted {} => { share.with { mut s => if !s.over { s.over = true; s.halted = true } }; return }
+        }
+        let gone = match went {
+            .Ok(()) => { share.with { mut s => s.ranges[at].taken = false }; mine = .None; pace = Pace {}; continue }
+            .Err(g) => g
+        }
+        let have = edm.net.range.noted(parts, at)
+        // A server that brings a little more each time is a download going well.
+        if have != before { pace = Pace {} }
+        let settings = kept.with { mut k => k.settings.clone() }
+        let of = std.num.min(number_of(settings, "attempts", 15u64), 100u64).to_u32()
+        let rest: Option<u64> = if gone.refused && !(share.with { mut s => s.working == 1 }) { .None } else { pace.failed(std.sys.Clock.now() / 1000000u64, gone.again, if of == 0 { 4294967295u32 } else { of }, std.num.min(number_of(settings, "retry_wait", 0u64), 3600u64) * 1000u64) }
+        if rest is .Some(ms) {
+            share.with { mut s => s.ranges[at].have = std.num.min(have, s.ranges[at].span()) }
+            nap(kept, ends, share, id, { left => retry_said(pace.attempt + 1, of, gone.why, left) }, ms)
+            continue
+        }
+        if gone.again == Again.Never && !gone.refused { stop(share, gone.why); return }
+        // Others are served: this one leaves its range to them, and does not come back.
+        let left = share.with { mut s =>
+            let others = s.working > 1
+            if others {
+                let _ = edm.net.parts.give_back(mut s.ranges, at, have)
+                s.working -= 1
+                if !s.proven { s.splits = false; s.asking = false }
+            }
+            others
+        }
+        if left { return }
+        if !gone.refused || gone.again == Again.Never { stop(share, gone.why); return }
+        // The others left meanwhile: tried as one alone is, unless that is over too.
+        let last = pace.failed(std.sys.Clock.now() / 1000000u64, gone.again, if of == 0 { 4294967295u32 } else { of }, 0) ?? { stop(share, gone.why); return }
+        nap(kept, ends, share, id, { ms => retry_said(pace.attempt + 1, of, gone.why, ms) }, last)
+    }
+}
+
+/// Fetches `row`'s file into range 0 of its parts folder; how long it is.
+priv fn fetched(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, id: u64, row: std.json.Value, parts: str) -> u64 needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.tasks.Tasks } fails { Gone, Halted } {
+    let begun = edm.net.parts.read_plan(parts)
+    let fresh = begun is .None
+    let total = going(row, "total")
+    let (ranges, version) = begun ?? {
+        // Without its end, until the server says.
+        ([edm.net.parts.Range { start: 0, end: 18446744073709551615, have: edm.net.range.noted(parts, 0), taken: true }].to_vec(), row_word(row, "validator"))
+    }
+    if !fresh { let n: u64 = 0; for r in ranges { n = std.num.max(n, r.end) }; total = .Some(n) }
+    let share: std.sync.Mutex<Share> = std.sync.Mutex.new(Share { ranges, url: row_word(row, "url"), version, total, splits: !fresh, proven: !fresh, meter: edm.core.progress.Meter.new(total, 0u64) })
+    let planning = std.sync.Semaphore.new(1u64)
+    let most = std.num.clamp(number_of(kept.with { mut k => k.settings.clone() }, "connections", LANES), 1u64, LANES)
+    scope {
+        let one = fork { lane(home, kept, turn, ends, share, planning, id, parts, fresh) }
+        // No helper before there is something to share.
+        let helpers = 0u64
+        loop {
+            let (over, size) = share.with { mut s =>
+                let size: Option<u64> = if s.splits { s.total } else { .None }
+                (s.over || edm.net.parts.whole(s.ranges), size)
+            }
+            if over { break }
+            if size is .Some(n) { helpers = std.num.min(most, n / 1048576).saturating_sub(1); break }
+            if ends.wait_timeout(20000000u64) { break }
+        }
+        if helpers > 0 {
+            share.with { mut s => s.working += helpers }
+            std.tasks.for_n_unordered(helpers, helpers, { _n => lane(home, kept, turn, ends, share, planning, id, parts, false) })
+        }
+        std.tasks.Task.join_ok(move one)
+    }
+    let end = std.sync.Mutex.into_inner(move share)
+    let (halted, why, stale, got) = (end.halted, end.why.clone(), end.stale, end.ranges.clone())
+    if !stale && why.is_empty() && !halted && got.len() > 1 {
+        let joined: Result<(), str> = try { .Ok(edm.net.parts.join(parts, got)?) } catch { edm.net.range.Changed {} => { stale = true; .Err("the file changed on the server, so the download has to start again") }, std.sys.IoError { kind, path } => .Err(disk(std.sys.IoError { kind, path })) }
+        if joined is .Err(said) { why = said }
+    }
+    // All connections are over: nothing writes there any more.
+    if stale { try { edm.net.whole.begin_again(parts)? } catch { e => { let _ = e } } }
+    if halted { fail Halted {} }
+    if !why.is_empty() { fail Gone { why } }
+    edm.net.parts.have_of(got)
+}

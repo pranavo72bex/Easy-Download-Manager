@@ -10,6 +10,7 @@ namespace edm.net.whole
 // What the server said of the file before its bytes; `ranges` where it sends parts of it too.
 pub struct Head { pub name: str, pub total: Option<u64>, pub version: str, pub ranges: bool }
 // The answer is a web page and not the file; `named` where the address names a file.
+@derive(Copy)
 pub struct WebPage { named: bool }
 
 // Forgets all of a file that is there: a later version, or its bytes were not the file's.

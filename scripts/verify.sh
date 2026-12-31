@@ -33,6 +33,12 @@ run_tier1() {
   cargo clippy --workspace --all-targets --locked --message-format=short -- -D warnings
   cargo test --workspace
 
+  # Blood hygiene check (only if blood is installed)
+  if command -v blood >/dev/null 2>&1; then
+    echo "== Blood hygiene check =="
+    bash scripts/check-blood.sh
+  fi
+
   (
     cd crates/edm-catcher
     cargo fmt --check

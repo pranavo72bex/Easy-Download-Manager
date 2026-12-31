@@ -1,0 +1,163 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+/// Builds the settings text the bridge writes, from what is held in memory.
+pub fn State.settings_text(s: State) -> str {
+    let text = ""
+    let text = if s.prefs.menu_bar { "${text}menu_bar\t1\n" } else { "${text}menu_bar\t0\n" }
+    let text = if s.prefs.at_sign_in { "${text}start_on_login\t1\n" } else { "${text}start_on_login\t0\n" }
+    let text = "${text}theme\t${s.theme}\n"
+    let text = if s.language_chosen == "" { text } else { "${text}language\t${s.language_chosen}\n" }
+    let text = "${text}double_click\t${s.double_click}\n"
+    let on_close = match s.prefs.on_close {
+        0u64 => "ask"
+        1u64 => "tray"
+        _ => "exit"
+    }
+    let text = "${text}on_close\t$on_close\n"
+    let duplicate = match s.prefs.duplicate {
+        0u64 => "show"
+        1u64 => "again"
+        _ => "replace"
+    }
+    let text = "${text}duplicate\t$duplicate\n"
+    let text = if s.browser_click_n_load { "${text}click_n_load\t1\n" } else { "${text}click_n_load\t0\n" }
+    let text = if s.browser_from_phone { "${text}from_phone\t1\n" } else { "${text}from_phone\t0\n" }
+    let text = if s.browser_catch_enabled { "${text}catch_enabled\t1\n" } else { "${text}catch_enabled\t0\n" }
+    let text = if s.browser_video_panel { "${text}video_panel\t1\n" } else { "${text}video_panel\t0\n" }
+    let text = if s.browser_sign_in_everywhere { "${text}sign_in_everywhere\t1\n" } else { "${text}sign_in_everywhere\t0\n" }
+    text.push("types\t${s.browser_types}\n")
+    text.push("min_size_kb\t${s.browser_min_size_kb}\n")
+    text.push("skip\t${s.browser_skip}\n")
+    text.push("once\t${s.browser_once}\n")
+    text.push("menu_link\t${if s.browser_menu_link { "1" } else { "0" }}\n")
+    text.push("menu_media\t${if s.browser_menu_media { "1" } else { "0" }}\n")
+    text.push("menu_all_links\t${if s.browser_menu_all_links { "1" } else { "0" }}\n")
+    text.push("menu_selected_links\t${if s.browser_menu_selected_links { "1" } else { "0" }}\n")
+    let text = if s.folders_categorize { "${text}categorize\t1\n" } else { "${text}categorize\t0\n" }
+    let text = if s.connections_auto { "${text}connections_auto\t1\n" } else { "${text}connections_auto\t0\n" }
+    let phone = if s.browser_from_phone { s.browser_phone_key.clone() } else { "" }
+    text.push("phone_key\t${phone}\n")
+    text.push("accent\t${accent_word(s.prefs.accent)}\n")
+    for ix in 0..edm.engine.GENERAL.len() { text.push("${edm.engine.GENERAL[ix].key}\t${if s.prefs.has(ix) { "1" } else { "0" }}\n") }
+    text
+}
+
+/// Takes what `edm_window_settings_read` wrote and applies it to memory.
+pub fn State.hear_settings(mut s: State, text: str) {
+    s.places.hear(text)
+    for line in text.split("\n") {
+        if line.is_empty() { continue }
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        let name = parts[0].clone()
+        let value = parts[1].clone()
+        if name == "menu_bar" { s.prefs.menu_bar = value == "1" }
+        if name == "start_on_login" { s.prefs.at_sign_in = value == "1" }
+        if name == "theme" { s.set_theme(value) }
+        if name == "double_click" { s.double_click = value.clone() }
+        if name == "on_close" {
+            s.prefs.on_close = if value == "ask" { 0u64 } else if value == "exit" { 2u64 } else { 1u64 }
+        }
+        if name == "duplicate" {
+            s.prefs.duplicate = if value == "again" { 1u64 } else if value == "replace" { 2u64 } else { 0u64 }
+        }
+        if name == "click_n_load" { s.browser_click_n_load = value == "1" }
+        if name == "from_phone" { s.browser_from_phone = value == "1" }
+        if name == "phone_key" { s.browser_phone_key = value.clone() }
+        if name == "catch_enabled" { s.browser_catch_enabled = value == "1" }
+        if name == "video_panel" { s.browser_video_panel = value == "1" }
+        if name == "sign_in_everywhere" { s.browser_sign_in_everywhere = value == "1" }
+        if name == "types" { s.browser_types = value.clone() }
+        if name == "min_size_kb" { s.browser_min_size_kb = std.num.parse_u64(value) ?? 0u64 }
+        if name == "skip" { s.browser_skip = value.clone() }
+        if name == "once" { s.browser_once = value.clone() }
+        if name == "menu_link" { s.browser_menu_link = value == "1" }
+        if name == "menu_media" { s.browser_menu_media = value == "1" }
+        if name == "menu_all_links" { s.browser_menu_all_links = value == "1" }
+        if name == "menu_selected_links" { s.browser_menu_selected_links = value == "1" }
+        if name == "categorize" { s.folders_categorize = value == "1" }
+        if name == "connections_auto" { s.connections_auto = value == "1" }
+        if name == "accent" {
+            s.prefs.accent = 0u64
+            for ix in 1..ACCENTS.len() { if accent_word(ix) == value { s.prefs.accent = ix } }
+        }
+        for ix in 0..edm.engine.GENERAL.len() { if name == edm.engine.GENERAL[ix].key { s.prefs.set(ix, value == "1") } }
+    }
+}
+
+/// Any word but light and dark follows the system, as the Rust window's does.
+pub fn State.set_theme(mut s: State, word: str) {
+    s.light = word == "light" || (word != "dark" && !s.system_dark)
+    s.theme = word.clone()
+}
+
+/// Takes the status bar's words, as `edm_window_status` writes them.
+pub fn State.hear(mut s: State, line: str) {
+    let parts = line.split("\t")
+    if parts.len() < 4u64 { return }
+    if parts.len() > 12u64 { s.system_dark = parts[12] == "1" }
+    if parts.len() > 13u64 { s.language = parts[13].clone() }
+    s.set_theme(parts[3])
+    s.going = parts[0].clone()
+    s.free = parts[1].clone()
+    s.connections = std.num.parse_u64(parts[2]) ?? s.connections
+    if parts.len() < 9u64 { return }
+    s.panel = parts[4] == "1"
+    if !s.resizing { s.panel_width = (std.num.parse_u64(parts[5]) ?? 208u64).to_f32() }
+    s.limit = std.num.parse_u64(parts[6]) ?? 0u64
+    s.auto = parts[7] == "1"
+    s.shut = std.num.parse_u64(parts[8]) ?? 0u64
+    if parts.len() > 9u64 { s.double_click = parts[9].clone() }
+    if parts.len() > 11u64 {
+        s.sort_by = try std.num.parse_u64(parts[10])
+        s.sort_up = parts[11] == "1"
+    }
+}
+
+priv fn keep<T>(_v: T) {}
+
+/// The rows `edm_window_rows` wrote, a line each.
+pub fn parse_rows(buf: Vec<u8>, needed: u64) -> Vec<Entry> {
+    let out = Vec.new<Entry>()
+    if needed == 0u64 { return out }
+    let text = std.text.from_utf8_lossy(buf[0..needed])
+    let lines = text.split("\n")
+    for line in lines {
+        if line.is_empty() { continue }
+        let parts = line.split("\t")
+        if parts.len() < 9 { continue }
+        let id = std.num.parse_u64(parts[0]) ?? continue
+        let state_num = std.num.parse_u64(parts[1]) ?? 0u64
+        let name = parts[2].clone()
+        let size = parts[3].clone()
+        let going = parts[4].clone()
+        let time_left = parts[5].clone()
+        let done = std.num.parse_u64(parts[6]) ?? 0u64
+        let state = match state_num {
+            0u64 => edm.core.state.State.Queued
+            1u64 => edm.core.state.State.Running
+            2u64 => edm.core.state.State.Paused
+            3u64 => edm.core.state.State.Completed
+            4u64 => edm.core.state.State.Failed("")
+            _ => edm.core.state.State.Cancelled
+        }
+        let kind = match std.num.parse_u64(parts[7]) ?? 6u64 {
+            0u64 => Kind.Video
+            1u64 => Kind.Audio
+            2u64 => Kind.Document
+            3u64 => Kind.Program
+            4u64 => Kind.Archive
+            5u64 => Kind.Picture
+            _ => Kind.Other
+        }
+        let slices = Vec.new<u64>()
+        for share in parts[8].split(",") { slices.push(std.num.parse_u64(share) ?? continue) }
+        out.push(Entry { id, name, kind, state, size, going, time_left, done, slices, queue: if parts.len() > 9 { parts[9].clone() } else { "" }, own: if parts.len() > 10 { parts[10].clone() } else { "" }, own_only: parts[7] == "7", torrent: parts.len() > 11 && parts[11] == "1" })
+    }
+    out
+}

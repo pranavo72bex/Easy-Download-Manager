@@ -55,14 +55,14 @@ priv fn went(url: str, status: u16, headers: Vec<(str, str)>, body: str, stop_at
         let have = edm.net.whole.save_whole(url, "parts", .Some(6u64), A, { h => { name = h.name.clone() } }, { n => if n < stop_at { .Some(18446744073709551615u64) } else { .None } })?
         "$have $name"
     } catch {
-        edm.net.range.Refused { status } => "refused $status"
+        edm.net.range.Refused { status: s } => "refused $s"
         edm.net.range.Changed {} => "changed"
         edm.net.range.Dishonest {} => "dishonest"
         edm.net.range.Short { wanted, got } => "short $got of $wanted"
         edm.net.range.Stopped {} => "stopped"
         edm.net.range.Moved { to } => "moved $to"
         edm.net.whole.WebPage { named } => "page $named"
-        _ => "failed"
+        _e => { let _ = _e; "failed" } // any other failure
     }
 }
 

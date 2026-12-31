@@ -1,0 +1,209 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! What holds downloads back: the hours of the Scheduler and of a queue, how many run at once, the
+//! download limit and the speed limit (`crates/edm-core/src/queue/runner.rs` and `queue/settings.rs`,
+//! `crates/edm-shell/src/settings/engine.rs`, `crates/edm-net/src/limit.rs`).
+
+namespace edm.engine
+
+/// The computer's clock, as the hours are read by.
+@derive(Copy, std.Eq)
+pub struct Moment { pub today: (i32, u8, u8), pub weekday: u8, pub minute: u32, pub ms: u64 }
+
+priv fn moment() -> Moment needs { std.sys.Clock } {
+    let wall = std.sys.Clock.wall()
+    let at = std.time.local(wall) ?? std.time.utc(wall)
+    let day: u8 = match std.time.weekday(at.date) { .Sun => 0, .Mon => 1, .Tue => 2, .Wed => 3, .Thu => 4, .Fri => 5, .Sat => 6 }
+    let month: u8 = at.date.month
+    let date: u8 = at.date.day
+    let hour: u8 = at.time.hour
+    let minute: u8 = at.time.minute
+    Moment { today: (at.date.year, month, date), weekday: day, minute: hour.to_u32() * 60 + minute.to_u32(), ms: std.time.wall_ns().to_u64() / 1000000 }
+}
+
+priv fn schedule_in(hours: str) -> edm.core.schedule.Schedule {
+    let days = Vec.new<u8>()
+    let ticked = days_of(hours)
+    for i in 0..ticked.len() { days.push(ticked.byte(i) - 48) }
+    let once = word_of(hours, "once_at", "")
+    edm.core.schedule.Schedule { enabled: flag_of(hours, "enabled", false), from: word_of(hours, "from", "01:00"), to: word_of(hours, "to", "07:00"), days, once_at: if once.is_empty() { .None } else { .Some(once) } }
+}
+
+/// The hours a queue keeps to: its own, or those for every queue.
+priv fn hours_for(settings: str, queue: str) -> str {
+    let own = member(settings, "queue_schedules")
+    if own is .Some(all) { if all.get_view(queue) is .Some(one) { if one.is_object() { return one.encode() } } }
+    object_of(settings, "schedule", HOURS_FIRST)
+}
+
+/// Whether the hours let a row of `queue` run.
+pub fn open_for(settings: str, queue: str, at: Moment) -> bool { schedule_in(hours_for(settings, queue)).open_now(at.today, at.weekday, at.minute) }
+
+/// How many of `queue` may run at once by a limit of its own; none where it has none.
+pub fn queue_limit(settings: str, queue: str) -> Option<u64> {
+    let all = member(settings, "queue_limits")?
+    for i in 0..all.len() {
+        let one = all.at_view(i) ?? continue
+        if row_word(one, "queue") == queue { return .Some(row_number(one, "files") ?? return .None) }
+    }
+    .None
+}
+
+/// The speed limit now, in bytes a second; 0 for none. In the slow hours it is the lower of the two.
+// shortcut: "Only while I'm at the computer" holds always, until EDM can tell (roadmap 6).
+pub fn ceiling_now(settings: str, at: Moment) -> u64 {
+    let usual = number_of(settings, "speed_limit", 0u64).saturating_mul(1024)
+    let slow = object_of(settings, "slow_hours", SLOW_FIRST)
+    let (from, to) = (word_of(slow, "from", "08:00"), word_of(slow, "to", "18:00"))
+    let least = number_of(slow, "limit", 256u64).saturating_mul(1024)
+    if !flag_of(slow, "enabled", false) || least == 0 || !edm.core.schedule.is_time(from) || !edm.core.schedule.is_time(to) { return usual }
+    let hours = edm.core.schedule.Schedule { enabled: true, from, to, days: Vec.new<u8>(), once_at: .None }
+    if !hours.open_at(at.weekday, at.minute) { usual } else if usual == 0 { least } else { std.num.min(usual, least) }
+}
+
+/// The download limit: so many bytes in so many hours; none for 0 bytes.
+pub fn allowance_in(settings: str) -> edm.core.quota.Allowance {
+    edm.core.quota.Allowance { bytes: number_of(settings, "limit_mb", 0u64).saturating_mul(1048576), period_ms: std.num.max(number_of(settings, "limit_hours", 1u64), 1).saturating_mul(3600000) }
+}
+
+/// The rows once the hours and the download limit (`spent`) were looked at: what may not run is
+/// held, what was held and may is waiting again. None where nothing changes. Rows `outside` were
+/// started by a person whatever these say, and one that has all its bytes is only put together.
+pub fn tended(rows: Vec<std.json.Value>, settings: str, spent: bool, outside: Vec<u64>, at: Moment) -> Option<Vec<std.json.Value>> fails { std.json.Bad } {
+    let out = rows.clone()
+    let changed_any = false
+    for i in 0..rows.len() {
+        let state = row_state(rows[i])
+        let under_way = state == "running" || state == "queued"
+        let held = state == "paused" && row_flag(rows[i], "paused_by_schedule")
+        if !under_way && !held { continue }
+        let may = !spent && open_for(settings, row_word(rows[i], "queue"), at)
+        if held && may { out[i] = acted(rows[i], 2u32)?; changed_any = true }
+        let fetched = match going(rows[i], "total") { .Some(n) => (going(rows[i], "downloaded") ?? 0) >= n, .None => false }
+        if under_way && !may && !fetched && !outside.contains(row_id(rows[i]) ?? 0) {
+            out[i] = changed(acted(rows[i], 1u32)?, "paused_by_schedule", .Bool(true))?
+            changed_any = true
+        }
+    }
+    if changed_any { .Some(out) } else { .None }
+}
+
+/// The settings with a run on a date that is over put away, or its queue would stay shut for good.
+pub fn once_put_away(settings: str, at: Moment) -> Option<str> fails { std.json.Bad } {
+    let now = settings.clone()
+    let hours = object_of(settings, "schedule", HOURS_FIRST)
+    if schedule_in(hours).once_over(at.today, at.minute) { now = with_member(now, "schedule", std.json.Value.parse(with_member(hours, "once_at", .Null)?)?)? }
+    if member(settings, "queue_schedules") is .Some(.Object { keys, values }) {
+        let all = std.json.object()
+        let any = false
+        for i in 0..keys.len() {
+            let one = values[i].encode()
+            if values[i].is_object() && schedule_in(one).once_over(at.today, at.minute) { any = true; all.push(keys[i], std.json.Value.parse(with_member(one, "once_at", .Null)?)?) } else { all.push(keys[i], values[i].clone()) }
+        }
+        if any { now = with_member(now, "queue_schedules", all.finish())? }
+    }
+    if now == settings { .None } else { .Some(now) }
+}
+
+/// The speed limit all downloads share. A piece waits for its turn after it came: a connection
+/// that is not read is not sent to, and turns taken one after another are what keeps the sum.
+@derive(Copy)
+pub struct Throttle { rate: u64 = 0, next: u64 = 0, change: u64 = 0 }
+
+/// Another limit: what waits under the old one goes on at once.
+pub fn Throttle.limit(mut t: Throttle, rate: u64) { if rate != t.rate { t.rate = rate; t.next = 0; t.change += 1 } }
+
+/// When `bytes` that came at `now` have had their turn, in nanoseconds.
+pub fn Throttle.turn(mut t: Throttle, bytes: u64, now: u64) -> u64 {
+    if t.rate == 0 { return now }
+    let mine = std.num.max(t.next, now)
+    t.next = mine + (bytes.to_f64() / t.rate.to_f64() * 1000000000.0).to_u64()
+    mine
+}
+
+/// When closed hours next open, as a person reads it: "01:00" today, "Mon 01:00" another day.
+pub fn opens_next(hours: str, at: Moment) -> Option<str> {
+    let kept_to = schedule_in(hours)
+    for step in 1u32..11521u32 {
+        let then = at.minute + step
+        let (days, minute) = (then / 1440, then % 1440)
+        let day = (at.weekday.to_u32() + days) % 7
+        if !kept_to.open_at(day.to_u8(), minute) { continue }
+        let clock = "${two((minute / 60).to_u64())}:${two((minute % 60).to_u64())}"
+        return .Some(if days == 0 { clock } else { "${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day.to_u64()]} $clock" })
+    }
+    .None
+}
+
+/// Why nothing runs, for the question whether to start all the same.
+priv fn held_because(settings: str, spent_ms: Option<u64>, at: Moment) -> str {
+    if spent_ms is .Some(wait) { return "Held by the download limit; it goes on by itself in ${edm.core.format.span(wait / 1000, 0)}." }
+    let hours = object_of(settings, "schedule", HOURS_FIRST)
+    if schedule_in(hours).open_now(at.today, at.weekday, at.minute) { return "" }
+    if opens_next(hours, at) is .Some(when) { "Held by the schedule; it starts by itself at $when." } else { "Held by the schedule." }
+}
+
+/// The question before the rows `held` start outside the hours.
+pub fn outside_asked(held: Vec<std.json.Value>, why: str) -> str {
+    let says = [if held.len() == 1u64 { "${row_name(held[0])} waits for the schedule or the download limit." } else { "${held.len()} downloads wait for the schedule or the download limit." }].to_vec()
+    if !why.is_empty() { says.push(why.clone()) }
+    says.push("Start it now? Only your selection starts.")
+    "${question("Start outside the schedule?", says, "Keep waiting", "Start now")}${asked_of(held)}"
+}
+
+/// The finished rows to forget at `now` (seconds since 1970) for having finished more than `days`
+/// days before; none for 0 days. One in the Recheck queue stays, and one "Delete file after" is to
+/// take with its file (`crates/edm-core/src/queue/forget.rs`).
+pub fn old_ones(rows: Vec<std.json.Value>, days: u64, now: u64) -> Vec<std.json.Value> {
+    let out = Vec.new<std.json.Value>()
+    if days == 0 { return out }
+    let before = now.saturating_sub(days.saturating_mul(86400))
+    for row in rows {
+        let at = row_number(row, "finished_at") ?? continue
+        if row_state(row) == "completed" && at < before && row_word(row, "queue") != edm.core.queue.RECHECK_QUEUE && row_number(row, "delete_after") is .None { out.push(row.clone()) }
+    }
+    out
+}
+
+/// Once a second, by whichever worker comes first: the hours and limits as they are now.
+priv fn tend(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } {
+    let second = std.sys.Clock.now() / 1000000000
+    if !(kept.with { mut k => let due = k.tended_at != Option.Some(second); k.tended_at = .Some(second); due }) { return }
+    let at = moment()
+    turn.acquire(1u64)
+    defer turn.release(1u64)
+    let away = once_put_away(kept.with { mut k => k.settings.clone() }, at) ?? .None
+    if away is .Some(text) { let _ = keep_settings(home, kept, text) }
+    // At the start, when the days change, and once a day.
+    let days = std.num.min(number_of(kept.with { mut k => k.settings.clone() }, "forget_after_days", 0u64), 3650)
+    let due = kept.with { mut k =>
+        let due = match k.forgot { .Some((then, was)) => was != days || second >= then + 86400, .None => true }
+        if due { k.forgot = .Some((second, days)) }
+        due
+    }
+    if due {
+        let old = old_ones(kept.with { mut k => k.rows.clone() }, days, at.ms / 1000)
+        if !old.is_empty() && !removed(home, kept, old) { std.sys.Stdio.eprintln("the old finished downloads could not be taken off the list") }
+    }
+    let (rows, settings, outside, spent, used) = kept.with { mut k =>
+        k.throttle.limit(ceiling_now(k.settings, at))
+        k.used.set(allowance_in(k.settings))
+        let spent = k.used.spent(at.ms) is .Some(_)
+        // One started by hand is that only until it is stopped or over.
+        let still = Vec.new<u64>()
+        for id in k.outside { if place_of(k.rows, id) is .Some(i) { let s = row_state(k.rows[i]); if s == "queued" || s == "running" { still.push(id) } } }
+        k.outside = still
+        (k.rows.clone(), k.settings.clone(), k.outside.clone(), spent, k.used.kept())
+    }
+    let now = tended(rows, settings, spent, outside, at) ?? .None
+    if now is .Some(list) { let _ = keep_rows(home, kept, list) }
+    let new = kept.with { mut k => let new = k.used_kept != used; k.used_kept = used.clone(); new }
+    if new {
+        // What was used of the download limit outlives EDM; one second of it may be lost.
+        let done: Option<()> = try write_whole(home, "quota", used)
+        if done is .None { std.sys.Stdio.eprintln("what was used of the download limit could not be saved") }
+    }
+}

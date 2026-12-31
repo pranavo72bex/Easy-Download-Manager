@@ -1,0 +1,129 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The Scheduler's and the speed limiter's answers in EDM's settings text, as
+//! `crates/edm-window-abi/src/hours.rs` reads and writes them. The hours are the Main queue's.
+
+namespace edm.engine
+
+const HOURS_FIRST: str = "{\"enabled\":false,\"from\":\"01:00\",\"to\":\"07:00\"}"
+const SLOW_FIRST: str = "{\"enabled\":false,\"from\":\"08:00\",\"to\":\"18:00\",\"limit\":256}"
+
+/// The object kept under `name`, as text; `first` where there is none.
+priv fn object_of(text: str, name: str, first: str) -> str {
+    match member(text, name) { .Some(v) => if v.is_object() { v.encode() } else { first.clone() }, .None => first.clone() }
+}
+
+/// The days ticked, "0" for Sunday to "6"; none kept means every day.
+priv fn days_of(schedule: str) -> str {
+    let days = ""
+    match member(schedule, "days") {
+        .Some(v) => {
+            if v.is_array() {
+                for i in 0..v.len() {
+                    match v.at_view(i) { .Some(one) => { let d = one.as_u64() ?? 7u64; if d < 7u64 { days.push("$d") } }, .None => {} }
+                }
+            }
+        }
+        .None => {}
+    }
+    if days.is_empty() { "0123456" } else { days }
+}
+
+/// Both sheets' answers; `today` is the date shown where no run on a date is kept.
+pub fn hours_lines(text: str, today: str) -> str {
+    let hours = object_of(text, "schedule", HOURS_FIRST)
+    let slow = object_of(text, "slow_hours", SLOW_FIRST)
+    let from = word_of(hours, "from", "01:00")
+    let date = today.clone()
+    let at = edm.core.space.trim(word_of(hours, "once_at", "")).split(" ")
+    // A run on a date is shown as its date, its time in Start at.
+    let once = at.len() >= 2u64
+    if once { date = at[0].clone(); from = edm.core.space.trim(at[1]) }
+    let when = "hours_on\t${bit(flag_of(hours, "enabled", false))}\nhours_from\t${plain(from)}\nhours_to\t${plain(word_of(hours, "to", "07:00"))}\nhours_days\t${days_of(hours)}\nhours_once\t${bit(once)}\nhours_date\t${plain(date)}\n"
+    let then = "hours_after\t${plain(word_of(hours, "when_done", ""))}\nhours_can\tsleep shutdown\nhours_retries\t${number_of(hours, "retries", 0u64)}\nhours_program\t${plain(word_of(hours, "run_when_done", ""))}\n"
+    let limits = "speed_limit\t${speed_of(text)}\nlimit_mb\t${number_of(text, "limit_mb", 0u64)}\nlimit_hours\t${number_of(text, "limit_hours", 1u64)}\n"
+    "$when$then${limits}slow_on\t${bit(flag_of(slow, "enabled", false))}\nslow_from\t${plain(word_of(slow, "from", "08:00"))}\nslow_to\t${plain(word_of(slow, "to", "18:00"))}\nslow_limit\t${number_of(slow, "limit", 256u64)}\n"
+}
+
+/// A typed number held to its range; what is not a number leaves `now`.
+priv fn typed_number(typed: str, least: u64, most: u64, now: u64) -> std.json.Value {
+    let n = match std.num.parse_u64(edm.core.space.trim(typed)) ?? std.u64.MAX { std.u64.MAX => now, n => std.num.clamp(n, least, most) }
+    std.json.Value.from_u64(n)
+}
+
+priv fn bad_times(from: str, to: str) -> bool { !edm.core.schedule.is_time(from) || !edm.core.schedule.is_time(to) }
+
+priv fn times_words(from: str, to: str) -> str { "“$from” to “$to”: times are HH:MM in 24 hours, such as 01:00 or 23:30." }
+
+/// Why these hours cannot be kept; empty where they can.
+priv fn hours_problem(hours: str, days: str, once: bool, date: str) -> str {
+    if !flag_of(hours, "enabled", false) { return "" }
+    let from = word_of(hours, "from", "")
+    let to = word_of(hours, "to", "")
+    if bad_times(from, to) { return times_words(from, to) }
+    if once { return if (try std.time.parse_date(date)) is .Err { "“$date” is not a date: write it as YYYY-MM-DD, such as 2026-12-31." } else { "" } }
+    if days.is_empty() { "Tick at least one day." } else { "" }
+}
+
+/// `text` with the sent lines put in, or why they cannot be kept. What was not sent stays, and so
+/// do the other queues' hours, `wake` and `force`.
+pub fn with_hours(text: str, lines: str) -> Result<str, str> fails { std.json.Bad } {
+    let out = text.clone()
+    let hours = object_of(text, "schedule", HOURS_FIRST)
+    let slow = object_of(text, "slow_hours", SLOW_FIRST)
+    let (hours_sent, slow_sent) = (false, false)
+    let at = edm.core.space.trim(word_of(hours, "once_at", "")).split(" ")
+    let once = at.len() >= 2u64
+    let date = if once { at[0].clone() } else { "" }
+    let days = days_of(hours)
+    for line in lines.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        let name = parts[0].clone()
+        let value = parts[1].clone()
+        if name.starts_with("hours_") { hours_sent = true }
+        if name.starts_with("slow_") { slow_sent = true }
+        match name {
+            "hours_on" => { hours = with_member(hours, "enabled", .Bool { value: value == "1" })? }
+            "hours_from" => { hours = with_member(hours, "from", .Str { value })? }
+            "hours_to" => { hours = with_member(hours, "to", .Str { value })? }
+            "hours_days" => {
+                days = ""
+                for d in 0..7u64 { if value.contains("$d") { days.push("$d") } }
+            }
+            "hours_once" => { once = value == "1" }
+            "hours_date" => { date = edm.core.space.trim(value) }
+            "hours_after" => { hours = with_member(hours, "when_done", .Str { value })? }
+            "hours_retries" => { hours = with_member(hours, "retries", typed_number(value, 0u64, 5u64, 0u64))? }
+            "hours_program" => { hours = with_member(hours, "run_when_done", .Str { value })? }
+            "speed_limit" => { out = with_member(out, "speed_limit", typed_number(value, 0u64, MOST_SPEED, speed_of(text)))? }
+            "limit_mb" => { out = with_member(out, "limit_mb", typed_number(value, 0u64, 1073741824u64, number_of(text, "limit_mb", 0u64)))? }
+            "limit_hours" => { out = with_member(out, "limit_hours", typed_number(value, 1u64, 744u64, number_of(text, "limit_hours", 1u64)))? }
+            "slow_on" => { slow = with_member(slow, "enabled", .Bool { value: value == "1" })? }
+            "slow_from" => { slow = with_member(slow, "from", .Str { value })? }
+            "slow_to" => { slow = with_member(slow, "to", .Str { value })? }
+            "slow_limit" => { slow = with_member(slow, "limit", typed_number(value, 1u64, 10000000u64, number_of(slow, "limit", 256u64)))? }
+            _ => {}
+        }
+    }
+    if hours_sent {
+        let why = hours_problem(hours, days, once, date)
+        if !why.is_empty() { return .Err(why) }
+        let listed = ""
+        for i in 0..days.len() { listed = if i == 0u64 { days[0..1].clone() } else { "$listed,${days[i..i + 1u64]}" } }
+        hours = with_member(hours, "days", std.json.Value.parse("[$listed]")?)?
+        let start = "$date ${edm.core.space.trim(word_of(hours, "from", ""))}"
+        hours = with_member(hours, "once_at", if once { std.json.Value.Str { value: start } } else { std.json.Value.Null })?
+        out = with_member(out, "schedule", std.json.Value.parse(hours)?)?
+    }
+    if slow_sent {
+        let from = word_of(slow, "from", "")
+        let to = word_of(slow, "to", "")
+        if flag_of(slow, "enabled", false) && bad_times(from, to) { return .Err(times_words(from, to)) }
+        out = with_member(out, "slow_hours", std.json.Value.parse(slow)?)?
+    }
+    .Ok(out)
+}

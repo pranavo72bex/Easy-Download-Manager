@@ -15,5 +15,6 @@ Package {
         Dep { name: "tls.awslc", source: .Blood, caps: [.Fs, .Random], allow_ffi: true }
         Dep { name: "edm_net", source: .Path { path: "../edm-net" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "edm_core", source: .Path { path: "../edm-core" } }
+        Dep { name: "edm_engine", source: .Path { path: "../edm-engine" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler], allow_ffi: true }
     ]
 }

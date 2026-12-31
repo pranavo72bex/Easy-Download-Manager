@@ -1,0 +1,60 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine
+
+test "a pattern names several files and keeps their endings" {
+    let cases = [("Trip {n}", 1u64, "IMG_0001.jpg", "Trip 1.jpg"), ("Trip {n}", 12u64, "clip.mp4", "Trip 12.mp4"), ("{name} (copy)", 3u64, "report.pdf", "report (copy).pdf"), ("{n}-{name}", 2u64, "notes", "2-notes"), ("Backup {n}", 1u64, "site.TAR.GZ", "Backup 1.TAR.GZ"), ("v{n}", 1u64, "a.b.c.txt", "v1.txt"), ("  ", 1u64, "keep.me", "keep.me"), ("x{n}", 1u64, ".hidden", "x1"), ("x{n}", 1u64, "a.very-long-ending-here", "x1")]
+    for (pattern, n, old, wanted) in cases { assert pattern_name(pattern, n, old) == wanted }
+}
+
+test "a finished file is moved and renamed, and never over another" {
+    provide { std.sys.MemFs, std.sys.Process.Test, std.sys.Clock.Test } {
+        std.sys.Fs.make_dir_all("/a")?
+        std.sys.Fs.make_dir_all("/b")?
+        std.sys.Fs.write("/a/f.bin", std.bytes.of_str("mine"))?
+        std.sys.Fs.write("/b/f.bin", std.bytes.of_str("theirs"))?
+        let to = moved_to("/a/f.bin", "/b")
+        assert to == Result.Ok("/b/f (1).bin")
+        assert std.sys.Fs.read_text("/b/f.bin")? == "theirs" && std.sys.Fs.read_text("/b/f (1).bin")? == "mine"
+        assert !std.sys.Fs.exists("/a/f.bin")?
+        // It has the free name beside the taken one already.
+        assert renamed("/b/f (1).bin", "f.bin") == Result.Ok("/b/f (1).bin")
+        assert renamed("/b/f (1).bin", "g.bin") == Result.Ok("/b/g.bin")
+        assert renamed("/b/g.bin", "  ") is .Err(_) && renamed("/b/gone.bin", "h.bin") is .Err(_)
+        assert std.sys.Fs.read_text("/b/g.bin")? == "mine" && std.sys.Fs.list("/b")?.len() == 2
+    }
+}
+
+test "a folder is a full path" {
+    assert folder_in(" /a/b/ ") == Result.Ok("/a/b") && folder_in("/") == Result.Ok("/")
+    for bad in ["", "Archive", "~/x", "/a/../b", "/a/.."] { assert folder_in(bad) is .Err(_) }
+}
+
+test "one that failed goes on in its new folder, with its parts and its new name" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home/parts/7")?
+        std.sys.Fs.write("/home/parts/7/plan.json", std.bytes.of_str("{}"))?
+        let row = std.json.Value.parse("{\"id\":7,\"url\":\"http://e.com/a\",\"filename\":\"a\",\"state\":{\"kind\":\"failed\",\"reason\":\"x\"},\"progress\":{\"downloaded\":5,\"total\":9},\"parts_dir\":\"/home/parts/7\",\"began_in\":\"/home/Downloads\"}")?
+        match placed_anew(row, "mine.bin", "/new", "{}", "/home") {
+            .Err(_) => assert false
+            .Ok((now, left)) => {
+                assert left.is_empty() && row_state(now) == "queued" && row_word(now, "save_name") == "mine.bin"
+                assert row_word(now, "save_dir") == "/new" && row_word(now, "parts_dir") == "/new/.dm-unfinished/7"
+                let (dir, name) = place_for(now, "{}", "/home")
+                assert std.path.join(dir, name) == "/new/mine.bin"
+                assert std.sys.Fs.exists("/new/.dm-unfinished/7/plan.json")? && !std.sys.Fs.exists("/home/parts/7")?
+                assert parts_of(now, "{}", "/home") == Option.Some("/new/.dm-unfinished/7")
+            }
+        }
+    }
+}
+
+test "one a person stopped stays stopped with its new name" {
+    provide { std.sys.MemFs } {
+        let row = std.json.Value.parse("{\"id\":7,\"url\":\"http://e.com/a\",\"filename\":\"a\",\"state\":{\"kind\":\"paused\"},\"progress\":{\"downloaded\":0,\"total\":null}}")?
+        match placed_anew(row, "b", "", "{}", "/home") { .Ok((now, _)) => assert row_state(now) == "paused" && row_word(now, "save_name") == "b", .Err(_) => assert false }
+    }
+}

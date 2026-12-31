@@ -32,8 +32,8 @@ test "a server that sends the whole file is refused" {
             let _have = edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, .None, "", { _n => .Some(4u64) })?
             false
         } catch {
-            edm.net.range.Refused { status } => status == 200
-            _ => false
+            edm.net.range.Refused { status: s } => s == 200
+            _e => { let _ = _e; false } // any other failure means not refused
         }
         assert refused
     }
@@ -48,10 +48,10 @@ priv fn asked(status: u16, headers: [(str, str)], version: str) -> str needs { h
         let have = edm.net.range.save_range("http://t.test/f", "parts", 0, 2, 6, .Some(8u64), version, { _n => .Some(4u64) })?
         "$have"
     } catch {
-        edm.net.range.Refused { status } => "refused $status"
+        edm.net.range.Refused { status: s } => "refused $s"
         edm.net.range.Changed {} => "changed"
         edm.net.range.Dishonest {} => "dishonest"
-        _ => "failed"
+        _e => { let _ = _e; "failed" } // any other failure
     }
 }
 

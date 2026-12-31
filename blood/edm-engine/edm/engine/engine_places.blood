@@ -1,0 +1,643 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Options › Downloads and Folders: how many at once, where files go and the person's own categories, read and saved by the rules
+//! of `crates/edm-shell/src/settings/limits.rs` and `crates/edm-desktop-base/src/view/options.rs`.
+
+namespace edm.engine
+
+/// What the page shows: `folder`, its number and its text (0 the download folder, 1 the one for
+/// unfinished downloads, then a name for each kind), and `own` with a category's name, types, sites.
+pub fn place_lines(text: str, home: str) -> str {
+    let out = "folder\t0\t${plain(root_of(text, home))}\nfolder\t1\t${plain(word_of(text, "parts_dir", ""))}\n"
+    let names = sorting(text, "").folders
+    for i in 0..names.len() { out.push("folder\t${i + 2}\t${plain(names[i])}\n") }
+    for one in own_categories(text) { out.push("own\t${plain(one.name)}\t${plain(std.text.join(one.extensions, " "))}\t${plain(std.text.join(one.sites, " "))}\n") }
+    out
+}
+
+/// Options › Downloads: `count` with the connections, then the files at once; `limit` with a queue
+/// and its own number at once, empty for none.
+pub fn count_lines(text: str, rows: Vec<std.json.Value>) -> str {
+    let out = "count\t0\t${counted(text, 0u64)}\ncount\t1\t${counted(text, 1u64)}\ncount\t2\t${counted(text, 2u64)}\ncount\t3\t${counted(text, 3u64)}\nauto\t${if flag_of(text, "slices_auto", false) { "1" } else { "0" }}\nwatch\t${plain(word_of(text, "watch_folder", ""))}\ncomplete\t${plain(word_of(text, "on_complete", ""))}\nmetered\t${metered_word(text)}\nbattery\t${battery_of(text)}\n${start_lines(text)}"
+    let queues = [edm.core.queue.MAIN_QUEUE.clone()].to_vec()
+    for own in own_queues(rows) { queues.push(own.clone()) }
+    // One whose rows are all gone keeps its limit, and must be there to be changed.
+    if member(text, "queue_limits") is .Some(all) {
+        for i in 0..all.len() {
+            let queue = row_word(all.at_view(i) ?? continue, "queue")
+            if !edm.core.space.trim(queue).is_empty() && !queues.contains(queue) { queues.push(queue) }
+        }
+    }
+    for queue in queues { out.push("limit\t${plain(queue)}\t${match queue_limit(text, queue) { .Some(n) => "$n", .None => "" }}\n") }
+    out
+}
+
+/// The three metered choices in the Rust order: go on, ask, wait.
+const METERED_KEYS: [str; 3] = ["go", "ask", "wait"]
+const METERED_WORDS: [str; 3] = ["Go on", "Ask", "Wait"]
+
+priv fn metered_word(text: str) -> str {
+    let word = word_of(text, "on_metered", "go")
+    for one in METERED_KEYS { if one == word { return one.clone() } }
+    "go"
+}
+
+priv fn metered_at(word: str) -> u64 {
+    for i in 0..METERED_KEYS.len() { if METERED_KEYS[i] == word { return i } }
+    0u64
+}
+
+priv fn battery_of(text: str) -> u64 { std.num.min(number_of(text, "battery_below", 0u64), 100u64) }
+
+/// Queues that start on their own each day: `queue_starts` as `{"queue", "at"}` objects.
+priv fn starts_of(text: str) -> Vec<(str, str)> {
+    let out = Vec.new<(str, str)>()
+    match member(text, "queue_starts") {
+        .Some(v) => if v.is_array() {
+            for i in 0..v.len() {
+                let one = v.at_view(i) ?? continue
+                out.push((row_word(one, "queue"), row_word(one, "at")))
+            }
+        }
+        .None => {}
+    }
+    out
+}
+
+priv fn start_lines(text: str) -> str {
+    let out = ""
+    for (queue, at) in starts_of(text) { out.push("start\t${plain(queue)}\t${plain(at)}\n") }
+    out
+}
+
+/// Options › Advanced: the speed limit, the attempts and the waits (GPUI: `advanced.rs` `network`).
+const MOST_ATTEMPTS: u64 = 100u64
+const MOST_RETRY_WAIT: u64 = 3600u64
+const LEAST_TIMEOUT: u64 = 5u64
+const MOST_TIMEOUT: u64 = 600u64
+
+priv fn attempts_of(text: str) -> u64 { std.num.min(number_of(text, "attempts", 15u64), MOST_ATTEMPTS) }
+priv fn retry_of(text: str) -> u64 { std.num.min(number_of(text, "retry_wait", 0u64), MOST_RETRY_WAIT) }
+priv fn timeout_of(text: str) -> u64 { std.num.clamp(number_of(text, "read_timeout", 30u64), LEAST_TIMEOUT, MOST_TIMEOUT) }
+
+const COUNT_KEYS: [str; 4] = ["connections", "concurrency", "forget_after_days", "recheck_hours"]
+const COUNT_NAMES: [str; 4] = ["Connections per file", "Files at once", "Forget finished downloads after", "Recheck every"]
+const COUNT_LEAST: [u64; 4] = [1, 1, 0, 0]
+const COUNT_FIRST: [u64; 4] = [32, 3, 0, 0]
+const COUNT_MOST: [u64; 4] = [32, 10, 3650, 744]
+
+priv fn counted(text: str, at: u64) -> u64 { std.num.clamp(number_of(text, COUNT_KEYS[at], COUNT_FIRST[at]), COUNT_LEAST[at], COUNT_MOST[at]) }
+
+/// The words of a list as typed: apart by spaces, commas or semicolons, small, with no leading dot.
+priv fn typed_words(text: str) -> Vec<str> {
+    let out = Vec.new<str>()
+    for part in text.replace(",", " ").replace(";", " ").split(" ") {
+        let word = edm.core.space.trim(part)
+        while word.starts_with(".") { word = word[1..].clone() }
+        if !word.is_empty() { out.push(word.lower()) }
+    }
+    out
+}
+
+/// A site by its host name: an address pasted whole would match nothing.
+priv fn site_named(word: str) -> str {
+    let host = if word.contains("://") { edm.core.category.host_of(word) } else { word.split("/")[0].split(":")[0].clone() }
+    if host.is_empty() { word.clone() } else { host }
+}
+
+/// Why `name` cannot be a folder's, in the words of the Rust Options; none where it can.
+priv fn folder_refused(name: str) -> Option<str> {
+    if edm.core.category.portable_folder(name) is .None { return .None }
+    .Some("“$name” can’t be a category, because its name is also its folder’s. Leave out / \\ : * ? \" < > |, names like CON, and a dot or space at the end.")
+}
+
+priv fn json_list(items: Vec<std.json.Value>) -> std.json.Value fails { std.json.Bad } {
+    let texts = Vec.new<str>()
+    for one in items { texts.push(one.encode()) }
+    std.json.Value.parse("[${std.text.join(texts, ",")}]")?
+}
+
+/// `text` with what the page sent, or why it is refused. Judged on what changed only, so an odd
+/// name saved long ago never blocks another change.
+// shortcut: a folder that starts with "~" is refused, until the window knows the person's own folder (roadmap 7).
+pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails { std.json.Bad } {
+    let out = text.clone()
+    let names = sorting(text, "").folders
+    let before = names.clone()
+    let old = own_categories(text)
+    let own = Vec.new<std.json.Value>()
+    let limits = Vec.new<std.json.Value>()
+    let starts = Vec.new<std.json.Value>()
+    let p_sent = false
+    let p_on = false
+    let p_kind = "system"
+    let p_host = ""
+    let p_port = "8080"
+    let p_user = ""
+    let p_pass = ""
+    let p_bypass = ""
+    let p_script = ""
+    let p_http_on = false
+    let p_http_host = ""
+    let p_http_port = "8080"
+    let p_https_on = false
+    let p_https_host = ""
+    let p_https_port = "8080"
+    let h_sent = false
+    let h_rows = Vec.new<(str, str)>()
+    let r_sent = false
+    let r_rows = Vec.new<SiteRule>()
+    let c_sent = false
+    let c_file = ""
+    let t_sent = false
+    let t_root = ""
+    let i_sent = false
+    let i_dm = false
+    let s_sent = false
+    let s_rows = Vec.new<SignIn>()
+    let n_sent = false
+    let n_only = ""
+    let n_rows = Vec.new<(u64, Net)>()
+    for line in lines.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() == 3 && parts[0] == "count" {
+            let at = std.num.parse_u64(parts[1]) ?? continue
+            if at >= COUNT_KEYS.len() { continue }
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[2]))
+            let n = typed ?? return .Err("${COUNT_NAMES[at]} must be a number from ${COUNT_LEAST[at]} to ${COUNT_MOST[at]}.")
+            let n = std.num.clamp(n, COUNT_LEAST[at], COUNT_MOST[at])
+            if n != counted(text, at) {
+                out = with_member(out, COUNT_KEYS[at], .from_u64(n))?
+                // A number typed for the connections is a choice of its own: Auto steps aside.
+                if at == 0u64 { out = with_member(out, "slices_auto", .Bool { value: false })? }
+            }
+        }
+        if parts.len() == 2 && parts[0] == "auto" { out = with_member(out, "slices_auto", .Bool { value: parts[1] == "1" })? }
+        if parts.len() == 2 && parts[0] == "watch" {
+            let value = edm.core.space.trim(parts[1])
+            if value != edm.core.space.trim(word_of(text, "watch_folder", "")) { out = with_member(out, "watch_folder", .Str { value })? }
+        }
+        if parts.len() == 2 && parts[0] == "complete" {
+            if parts[1] != word_of(text, "on_complete", "") { out = with_member(out, "on_complete", .Str { value: parts[1].clone() })? }
+        }
+        if parts.len() == 2 && parts[0] == "metered" {
+            let word = parts[1].clone()
+            let ok = word == "go" || word == "ask" || word == "wait"
+            if !ok { return .Err("On a metered connection must be Go on, Ask or Wait.") }
+            if word != metered_word(text) { out = with_member(out, "on_metered", .Str { value: word })? }
+        }
+        if parts.len() == 2 && parts[0] == "battery" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("On battery: wait below must be a number from 0 to 100.")
+            let n = std.num.clamp(n, 0u64, 100u64)
+            if n != battery_of(text) { out = with_member(out, "battery_below", .from_u64(n))? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_speed" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("Speed limit must be a number from 0 to 1048576.")
+            let n = std.num.clamp(n, 0u64, 1048576u64)
+            if n != speed_of(text) { out = with_member(out, "speed_limit", .from_u64(n))? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_only_present" {
+            let on = parts[1] == "1"
+            if on != flag_of(text, "limit_only_present", false) { out = with_member(out, "limit_only_present", .Bool { value: on })? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_attempts" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("Attempts per connection must be a number from 0 to 100.")
+            let n = std.num.clamp(n, 0u64, MOST_ATTEMPTS)
+            if n != attempts_of(text) { out = with_member(out, "attempts", .from_u64(n))? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_retry_wait" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("Wait between attempts must be a number from 0 to 3600.")
+            let n = std.num.clamp(n, 0u64, MOST_RETRY_WAIT)
+            if n != retry_of(text) { out = with_member(out, "retry_wait", .from_u64(n))? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_read_timeout" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("Time out a silent connection must be a number from 5 to 600.")
+            let n = std.num.clamp(n, LEAST_TIMEOUT, MOST_TIMEOUT)
+            if n != timeout_of(text) { out = with_member(out, "read_timeout", .from_u64(n))? }
+        }
+        if parts.len() == 3 && parts[0] == "start" {
+            let queue = edm.core.space.trim(parts[1])
+            let at = edm.core.space.trim(parts[2])
+            if queue.is_empty() { return .Err("A start time needs a queue.") }
+            if !edm.core.schedule.is_time(at) { return .Err("A start time must be HH:MM in 24 hours, not $at.") }
+            let one = std.json.object()
+            one.push("queue", .Str(queue))
+            one.push("at", .Str(at))
+            starts.push(one.finish())
+        }
+        if parts.len() == 3 && parts[0] == "limit" {
+            let value = edm.core.space.trim(parts[2])
+            if value.is_empty() { continue }
+            let typed: Option<u64> = try std.num.parse_u64(value)
+            let n = typed ?? return .Err("The limit of ${parts[1]} must be a number from 1 to 10, or empty for none.")
+            let one = std.json.object()
+            one.push("queue", .Str(parts[1].clone()))
+            one.push("files", .from_u64(std.num.clamp(n, 1u64, COUNT_MOST[1])))
+            limits.push(one.finish())
+        }
+        if parts.len() == 3 && parts[0] == "folder" {
+            let at = std.num.parse_u64(parts[1]) ?? continue
+            let value = edm.core.space.trim(parts[2])
+            if at == 0 {
+                if value == edm.core.space.trim(plain(root_of(text, home))) { continue }
+                match folder_in(value) { .Ok(dir) => { out = with_member(out, "download_dir", .Str(dir))? }, .Err(_) => return .Err("The download folder must be a full path, such as /Users/you/Downloads.") }
+            } else if at == 1 {
+                if value == edm.core.space.trim(plain(word_of(text, "parts_dir", ""))) { continue }
+                if value.is_empty() { out = with_member(out, "parts_dir", .Str(""))?; continue }
+                match folder_in(value) { .Ok(dir) => { out = with_member(out, "parts_dir", .Str(dir))? }, .Err(_) => return .Err("The folder for unfinished downloads must be a full path.") }
+            } else if at - 2 < names.len() {
+                if value == edm.core.space.trim(plain(before[at - 2])) { continue }
+                if !value.is_empty() { if folder_refused(value) is .Some(why) { return .Err(why) } }
+                names[at - 2] = value
+            }
+        }
+        if parts[0].starts_with("proxy_") { p_sent = true }
+        if parts.len() == 2 && parts[0] == "proxy_on" { p_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_kind" { p_kind = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_host" { p_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_port" { p_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_user" { p_user = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_pass" { p_pass = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_bypass" { p_bypass = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_script" { p_script = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_http_on" { p_http_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_http_host" { p_http_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_http_port" { p_http_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_https_on" { p_https_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_https_host" { p_https_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_https_port" { p_https_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "host_limit_count" { h_sent = true }
+        if parts.len() == 3 && parts[0] == "host_limit" { h_rows.push((parts[1].clone(), parts[2].clone())) }
+        if parts.len() == 2 && parts[0] == "site_rule_count" { r_sent = true }
+        if parts.len() == 6 && parts[0] == "site_rule" { r_rows.push(SiteRule { host: parts[1].clone(), folder: parts[2].clone(), speed: parts[3].clone(), agent: parts[4].clone(), headers: parts[5].clone() }) }
+        if parts.len() == 2 && parts[0] == "cookies_file" { c_sent = true; c_file = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "trusted_root" { t_sent = true; t_root = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "identify_as_dm" { i_sent = true; i_dm = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "signin_count" { s_sent = true }
+        if parts.len() == 4 && parts[0] == "signin" { s_rows.push(SignIn { host: parts[1].clone(), user: parts[2].clone(), pass: parts[3].clone() }) }
+        if parts.len() == 2 && parts[0] == "net_only" { n_sent = true; n_only = parts[1].clone() }
+        if parts.len() == 7 && parts[0] == "net_row" {
+            let at = std.num.parse_u64(parts[1]) ?? 9u64
+            if at >= 2u64 && at <= 4u64 { n_rows.push((at, Net { path: parts[2].clone(), name: parts[3].clone(), kb: parts[4].clone(), mb: parts[5].clone(), hours: parts[6].clone() })) }
+        }
+        if parts.len() == 4 && parts[0] == "own" {
+            let name = edm.core.space.trim(parts[1])
+            if name.is_empty() { continue }
+            let had = false
+            for one in old { if edm.core.space.trim(plain(one.name)) == name { had = true } }
+            if !had { if folder_refused(name) is .Some(why) { return .Err(why) } }
+            let (types, sites) = (Vec.new<std.json.Value>(), Vec.new<std.json.Value>())
+            for word in typed_words(parts[2]) { types.push(.Str(word.clone())) }
+            for word in typed_words(parts[3]) { sites.push(.Str(site_named(word))) }
+            let one = std.json.object()
+            one.push("name", .Str(name))
+            one.push("extensions", json_list(types)?)
+            one.push("sites", json_list(sites)?)
+            own.push(one.finish())
+        }
+    }
+    if h_sent {
+        let old = host_limits_of(text)
+        let items = Vec.new<std.json.Value>()
+        let made = Vec.new<(str, u64)>()
+        for (host, typed) in h_rows {
+            let name = edm.core.space.trim(host).lower()
+            if name.is_empty() { continue }
+            let parsed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(typed))
+            let n = std.num.clamp(parsed ?? return .Err("Connections for a site must be a number from 1 to 32."), 1u64, 32u64)
+            made.push((name.clone(), n))
+            let one = std.json.object()
+            one.push("host", .Str(name))
+            one.push("connections", .from_u64(n))
+            items.push(one.finish())
+        }
+        if made != old { out = with_member(out, "host_limits", json_list(items)?)? }
+    }
+    if r_sent {
+        let old = site_rules_of(text)
+        let items = Vec.new<std.json.Value>()
+        let made = Vec.new<SiteRule>()
+        for row in r_rows {
+            let name = rule_host(row.host)
+            if name.is_empty() { continue }
+            let folder = edm.core.space.trim(row.folder)
+            if !folder.is_empty() {
+                let dir = match folder_in(folder) { .Ok(dir) => dir, .Err(_) => return .Err("The folder for a site must be a full path.") }
+                folder = dir
+            }
+            let parsed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(row.speed))
+            let speed = std.num.clamp(parsed ?? return .Err("The speed limit for a site must be a number from 0 to 1048576."), 0u64, 1048576u64)
+            made.push(SiteRule { host: name.clone(), folder: folder.clone(), speed: "$speed", agent: row.agent.clone(), headers: row.headers.clone() })
+            let one = std.json.object()
+            one.push("host", .Str(name))
+            one.push("folder", .Str(folder))
+            one.push("speed", .from_u64(speed))
+            one.push("agent", .Str(row.agent.clone()))
+            one.push("headers", .Str(row.headers.clone()))
+            items.push(one.finish())
+        }
+        if !same_rules(made, old) { out = with_member(out, "site_rules", json_list(items)?)? }
+    }
+    if c_sent {
+        let was = word_of(text, "cookies_file", "")
+        if c_file != was { out = with_member(out, "cookies_file", .Str { value: c_file.clone() })? }
+    }
+    if t_sent {
+        let was = word_of(text, "trusted_root", "")
+        if t_root != was { out = with_member(out, "trusted_root", .Str { value: t_root.clone() })? }
+    }
+    if i_sent {
+        if i_dm != flag_of(text, "identify_as_dm", false) { out = with_member(out, "identify_as_dm", .Bool { value: i_dm })? }
+    }
+    if n_sent {
+        let was_only = edm.core.space.trim(word_of(text, "only_through", ""))
+        if edm.core.space.trim(n_only) != was_only { out = with_member(out, "only_through", .Str { value: edm.core.space.trim(n_only) })? }
+        let names_obj = match member(text, "network_names") { .Some(v) => if v.is_object() { v.encode() } else { "{}" }, .None => "{}" }
+        let names_set = false
+        for (at, row) in n_rows {
+            let i = at - 2u64
+            let path = edm.core.space.trim(row.path)
+            let name = edm.core.space.trim(row.name)
+            if path != edm.core.space.trim(word_of(text, NET_PATH_KEYS[i], "")) { out = with_member(out, NET_PATH_KEYS[i], .Str { value: path.clone() })? }
+            let kb_typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(row.kb))
+            let kb = std.num.clamp(kb_typed ?? return .Err("A network’s speed limit must be a number from 0 to 10000000."), 0u64, 10000000u64)
+            if kb != std.num.min(number_of(text, NET_KB_KEYS[i], 0u64), 10000000u64) { out = with_member(out, NET_KB_KEYS[i], .from_u64(kb))? }
+            let mb_typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(row.mb))
+            let mb = std.num.clamp(mb_typed ?? return .Err("A network’s data allowance must be a number from 0 to 1073741824."), 0u64, 1073741824u64)
+            if mb != std.num.min(number_of(text, NET_MB_KEYS[i], 0u64), 1073741824u64) { out = with_member(out, NET_MB_KEYS[i], .from_u64(mb))? }
+            let hours_typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(row.hours))
+            let hours = std.num.clamp(hours_typed ?? return .Err("A network’s allowance period must be a number from 0 to 8784."), 0u64, 8784u64)
+            if hours != std.num.min(number_of(text, NET_HOURS_KEYS[i], 0u64), 8784u64) { out = with_member(out, NET_HOURS_KEYS[i], .from_u64(hours))? }
+            if !path.is_empty() && !name.is_empty() && name != network_name(text, path) {
+                names_obj = with_member(names_obj, path, .Str { value: name.clone() })?
+                names_set = true
+            }
+        }
+        if names_set { out = with_member(out, "network_names", std.json.Value.parse(names_obj)?)? }
+    }
+    if p_sent {
+        let now = proxy_of(text)
+        let has = member(text, "proxy") is .Some
+        let was_on = if has { flag_of(now, "enabled", false) } else { true }
+        let was_kind = if has { word_of(now, "type", "http") } else { "system" }
+        let offered_port = std.num.clamp(number_of(now, "port", 8080u64), 1u64, 65535u64)
+        if !is_proxy_kind(p_kind) { return .Err("A proxy’s type must be system, http, https, socks4 or socks5.") }
+        let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(p_port))
+        let port = std.num.clamp(typed ?? return .Err("A proxy needs a port from 1 to 65535."), 1u64, 65535u64)
+        let next = now.clone()
+        let changed = false
+        if p_on != was_on { next = with_member(next, "enabled", .Bool { value: p_on })?; changed = true }
+        if p_kind != was_kind { next = with_member(next, "type", .Str { value: p_kind.clone() })?; changed = true }
+        let host_now = word_of(now, "host", "")
+        if p_host != host_now { next = with_member(next, "host", .Str { value: p_host.clone() })?; changed = true }
+        if port != offered_port { next = with_member(next, "port", .from_u64(port))?; changed = true }
+        let user_now = word_of(now, "username", "")
+        if p_user != user_now { next = with_member(next, "username", .Str { value: p_user.clone() })?; changed = true }
+        let pass_now = word_of(now, "password", "")
+        if p_pass != pass_now { next = with_member(next, "password", .Str { value: p_pass.clone() })?; changed = true }
+        let bypass_now = joined_words(member(now, "bypass"))
+        let wanted_bypass = typed_words(p_bypass)
+        let tidied = ""
+        for word in wanted_bypass { if !tidied.is_empty() { tidied.push(" ") }; tidied.push(word) }
+        if tidied != bypass_now {
+            let items = Vec.new<std.json.Value>()
+            for word in wanted_bypass { items.push(.Str(word.clone())) }
+            next = with_member(next, "bypass", json_list(items)?)?
+            changed = true
+        }
+        let script_now = word_of(now, "script", "")
+        if p_script != script_now { next = with_member(next, "script", .Str { value: p_script.clone() })?; changed = true }
+        let http_was = scheme_of(now, "http")
+        let https_was = scheme_of(now, "https")
+        let http_port_now = std.num.clamp(number_of(http_was, "port", 8080u64), 1u64, 65535u64)
+        let https_port_now = std.num.clamp(number_of(https_was, "port", 8080u64), 1u64, 65535u64)
+        let http_port = std.num.clamp(std.num.parse_u64(edm.core.space.trim(p_http_port)) ?? 8080u64, 1u64, 65535u64)
+        let https_port = std.num.clamp(std.num.parse_u64(edm.core.space.trim(p_https_port)) ?? 8080u64, 1u64, 65535u64)
+        let same_schemes = p_http_on == !http_was.is_empty() && p_https_on == !https_was.is_empty() && p_http_host == word_of(http_was, "host", "") && p_https_host == word_of(https_was, "host", "") && http_port == http_port_now && https_port == https_port_now
+        if !same_schemes {
+            let one_http = scheme_set(http_was, p_http_on, p_http_host, http_port)?
+            let one_https = scheme_set(https_was, p_https_on, p_https_host, https_port)?
+            if one_http != http_was || one_https != https_was {
+                let schemes = "{}"
+                match member(now, "per_scheme") { .Some(v) => if v.is_object() { schemes = v.encode() }, .None => {} }
+                let all = schemes.clone()
+                if one_http.is_empty() { schemes = without_member(schemes, "http")? } else { schemes = with_member(schemes, "http", std.json.Value.parse(one_http)?)? }
+                if one_https.is_empty() { schemes = without_member(schemes, "https")? } else { schemes = with_member(schemes, "https", std.json.Value.parse(one_https)?)? }
+                if schemes != all { next = with_member(next, "per_scheme", std.json.Value.parse(schemes)?)?; changed = true }
+            }
+        }
+        if changed {
+            let final_kind = word_of(next, "type", "http")
+            let final_host = edm.core.space.trim(word_of(next, "host", ""))
+            let final_port = number_of(next, "port", 0u64)
+            if flag_of(next, "enabled", false) && final_kind != "system" {
+                if final_host.is_empty() { return .Err("Enter the proxy’s host, or untick “Connect through a proxy”.") }
+                if final_host.contains("://") || final_host.contains(" ") || final_host.contains("/") || final_host.contains("@") || final_host.contains("?") || final_host.contains("#") || final_host.contains("\t") {
+                    return .Err("“$final_host” isn’t a valid proxy host. Enter a name like proxy.example.com; the port goes in its own field.")
+                }
+                if final_port == 0u64 { return .Err("A proxy needs a port from 1 to 65535.") }
+            }
+            out = with_member(out, "proxy", std.json.Value.parse(next)?)?
+        }
+    }
+    if s_sent {
+        let old = signins_of(text)
+        if !same_signins(s_rows, old) {
+            let items = Vec.new<std.json.Value>()
+            for one in s_rows {
+                let made = std.json.object()
+                made.push("host", .Str(one.host.clone()))
+                made.push("username", .Str(one.user.clone()))
+                made.push("password", .Str(one.pass.clone()))
+                items.push(made.finish())
+            }
+            out = with_member(out, "site_logins", json_list(items)?)?
+        }
+    }
+    if names != before {
+        let all = Vec.new<std.json.Value>()
+        for name in names { all.push(.Str(name.clone())) }
+        out = with_member(out, "category_folders", json_list(all)?)?
+    }
+    out = with_member(out, "queue_limits", json_list(limits)?)?
+    // What the page sent as start times, written only where it differs from what was there.
+    let was = starts_of(text)
+    let after = Vec.new<(str, str)>()
+    for one in starts.clone() {
+        let queue = row_word(one, "queue")
+        let when = row_word(one, "at")
+        after.push((queue, when))
+    }
+    if after != was { out = with_member(out, "queue_starts", json_list(starts)?)? }
+    out = with_member(out, "custom_categories", json_list(own)?)?
+    .Ok(out)
+}
+
+/// One scheme's own proxy after the page's change: its entry text, or empty where it is off.
+priv fn scheme_set(was: str, on: bool, host: str, port: u64) -> str fails { std.json.Bad } {
+    if !on { return "" }
+    let out = if was.is_empty() { "{\"type\":\"http\",\"host\":\"\",\"port\":8080}" } else { was.clone() }
+    if word_of(out, "host", "") != host { out = with_member(out, "host", .Str { value: host.clone() })? }
+    if number_of(out, "port", 8080u64) != port { out = with_member(out, "port", .from_u64(port))? }
+    out
+}
+
+/// `text` with the member `name` taken out; every other key stays as it was.
+priv fn without_member(text: str, name: str) -> str fails { std.json.Bad } {
+    let old = std.json.Value.parse(text)?
+    let made = std.json.object()
+    match old {
+        .Object { keys, values } => { for i in 0..keys.len() { if keys[i] != name { made.push(keys[i], values[i].clone()) } } }
+        _ => {}
+    }
+    made.finish().encode()
+}
+
+/// The password shown as dots; `*` for each byte, so its length is the password's.
+pub fn masked_pass(pass: str) -> str {
+    let out = ""
+    for _ in 0..pass.len() { out.push("*") }
+    out
+}
+
+/// The password after a change typed over its dots: a letter added or taken off the end keeps
+/// the rest; anything else typed whole replaces it.
+pub fn typed_pass(was: str, shown: str) -> str {
+    let dots = masked_pass(was)
+    if shown.starts_with(dots) { return "$was${shown[dots.len()..]}" }
+    if dots.starts_with(shown) { return was[0..shown.len()].clone() }
+    shown.replace("*", "")
+}
+
+pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
+    if ix == COOKIES_BOX { q.cookies = text.clone(); return }
+    if ix == ROOT_BOX { q.root = text.clone(); return }
+    if ix == ONLY_NET_BOX { q.only_net = text.clone(); return }
+    if ix >= SIGNIN_BOXES {
+        let at = (ix - SIGNIN_BOXES) / 3u64
+        if at < q.signins.len() {
+            match (ix - SIGNIN_BOXES) % 3u64 {
+                0 => q.signins[at].host = text.clone(),
+                1 => q.signins[at].user = text.clone(),
+                _ => q.signins[at].pass = typed_pass(q.signins[at].pass, text)
+            }
+        }
+        return
+    }
+    if ix >= NET_BOXES {
+        let at = (ix - NET_BOXES) / 5u64
+        if at < q.nets.len() {
+            match (ix - NET_BOXES) % 5u64 {
+                0 => q.nets[at].path = text.clone(),
+                1 => q.nets[at].name = text.clone(),
+                2 => q.nets[at].kb = text.clone(),
+                3 => q.nets[at].mb = text.clone(),
+                _ => q.nets[at].hours = text.clone()
+            }
+        }
+        return
+    }
+    if ix >= SITE_RULE_BOXES {
+        let at = (ix - SITE_RULE_BOXES) / 5u64
+        if at < q.rules.len() {
+            match (ix - SITE_RULE_BOXES) % 5u64 {
+                0 => q.rules[at].host = text.clone(),
+                1 => q.rules[at].folder = text.clone(),
+                2 => q.rules[at].speed = text.clone(),
+                3 => q.rules[at].agent = text.clone(),
+                _ => q.rules[at].headers = text.clone()
+            }
+        }
+        return
+    }
+    if ix >= HOST_LIMIT_BOXES {
+        let at = (ix - HOST_LIMIT_BOXES) / 2u64
+        if at < q.host_limits.len() {
+            let (host, most) = (q.host_limits[at].0.clone(), q.host_limits[at].1.clone())
+            if (ix - HOST_LIMIT_BOXES) % 2u64 == 0u64 { q.host_limits[at] = (text.clone(), most) } else { q.host_limits[at] = (host, text.clone()) }
+        }
+        return
+    }
+    if ix >= PROXY_BOXES {
+        match ix {
+            PROXY_HOST_BOX => q.proxy_host = text.clone(),
+            PROXY_PORT_BOX => q.proxy_port = text.clone(),
+            PROXY_USER_BOX => q.proxy_user = text.clone(),
+            PROXY_PASS_BOX => q.proxy_pass = typed_pass(q.proxy_pass, text),
+            PROXY_BYPASS_BOX => q.proxy_bypass = text.clone(),
+            PROXY_SCRIPT_BOX => q.proxy_script = text.clone(),
+            PROXY_HTTP_HOST_BOX => q.proxy_http_host = text.clone(),
+            PROXY_HTTP_PORT_BOX => q.proxy_http_port = text.clone(),
+            PROXY_HTTPS_HOST_BOX => q.proxy_https_host = text.clone(),
+            PROXY_HTTPS_PORT_BOX => q.proxy_https_port = text.clone(),
+            _ => {}
+        }
+        return
+    }
+    if ix >= LIMIT_BOXES && ix < HOST_LIMIT_BOXES {
+        let at = (ix - LIMIT_BOXES) / 2u64
+        if at < q.limits.len() {
+            if (ix - LIMIT_BOXES) % 2u64 == 0u64 { q.limits[at] = (text.clone(), q.limits[at].1.clone()) } else { q.limits[at] = (q.limits[at].0.clone(), text.clone()) }
+        }
+        return
+    }
+    if ix == WATCH_BOX {
+        q.watcher = text.clone()
+        return
+    }
+    if ix == COMPLETE_BOX {
+        q.command = text.clone()
+        return
+    }
+    if ix == BATTERY_BOX {
+        q.battery = text.clone()
+        return
+    }
+    if ix == ADV_SPEED_BOX {
+        q.speed = text.clone()
+        return
+    }
+    if ix == ADV_ATTEMPTS_BOX {
+        q.attempts = text.clone()
+        return
+    }
+    if ix == ADV_RETRY_BOX {
+        q.retry = text.clone()
+        return
+    }
+    if ix == ADV_TIMEOUT_BOX {
+        q.timeout = text.clone()
+        return
+    }
+    if ix >= START_BOXES && ix < OWN_BOXES {
+        let at = (ix - START_BOXES) / 2u64
+        if at < q.starts.len() {
+            let queue = q.starts[at].0.clone()
+            let time = q.starts[at].1.clone()
+            if (ix - START_BOXES) % 2u64 == 0u64 { q.starts[at] = (text.clone(), time) } else { q.starts[at] = (queue, text.clone()) }
+        }
+        return
+    }
+    if ix >= COUNT_BOXES && ix < OWN_BOXES {
+        if ix - COUNT_BOXES < q.counts.len() {
+            if ix == COUNT_BOXES { q.slices_auto = false }
+            q.counts[ix - COUNT_BOXES] = text.clone()
+        }
+        return
+    }
+    if ix < OWN_BOXES {
+        if ix - FOLDER_BOXES < q.folders.len() { q.folders[ix - FOLDER_BOXES] = text.clone() }
+        return
+    }
+    let at = (ix - OWN_BOXES) / 3
+    if at >= q.own.len() { return }
+    match (ix - OWN_BOXES) % 3 { 0 => q.own[at].name = text.clone(), 1 => q.own[at].types = text.clone(), _ => q.own[at].sites = text.clone() }
+}

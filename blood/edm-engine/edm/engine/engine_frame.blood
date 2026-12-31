@@ -1,0 +1,97 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Where the window was left, `window.json` in EDM's home, as the released app keeps it
+//! (`crates/edm-desktop-base/src/platform/frame.rs`): counted from the top left corner of the
+//! display it stood on. Blood counts from the main display's bottom left corner.
+
+namespace edm.engine
+
+@repr(C) @derive(abi.C, Copy)
+pub struct ScreenRect { x: f64, y: f64, w: f64, h: f64 }
+
+pub extern service Screens {
+    fn list(room: u32, @ptr mut ids: [u32], mut count: u32) -> i32 = "CGGetActiveDisplayList"
+    fn bounds(id: u32) -> ScreenRect = "CGDisplayBounds"
+}
+
+/// A display by its number: its left and top edges on the desktop, and its size.
+@derive(Copy) pub struct Display { pub id: u64, pub left: f32, pub top: f32, pub w: f32, pub h: f32 }
+
+/// A window's place on its display, from that display's top left corner.
+@derive(Copy, Eq) pub struct Frame { pub x: f32, pub y: f32, pub w: f32, pub h: f32, pub display: Option<u64> }
+
+const LEAST_W: f32 = 360.0
+const LEAST_H: f32 = 400.0
+
+/// The Mac's displays, the main one first.
+pub fn displays() -> Vec<Display> needs { Screens } {
+    let found = Vec.new<Display>()
+    let ids: [u32; 16] = [0u32; 16]
+    let count = 0u32
+    if Screens.list(16u32, mut ids, mut count) != 0 { return found }
+    for i in 0..std.num.min(count.to_u64(), 16u64) {
+        let b = Screens.bounds(ids[i])
+        found.push(Display { id: ids[i].to_u64(), left: b.x.to_f32(), top: b.y.to_f32(), w: b.w.to_f32(), h: b.h.to_f32() })
+    }
+    found
+}
+
+priv fn side(all: std.json.Value, name: str) -> Option<f32> {
+    let n = all.get_view(name)?.as_f64()?.to_f32()
+    if n.is_finite() { .Some(n) } else { .None }
+}
+
+/// The frame a `window.json` keeps.
+pub fn frame_of(text: str) -> Option<Frame> {
+    let all = std.json.Value.parse(text) ?? return .None
+    let display: Option<u64> = match all.get_view("display") { .Some(d) => d.as_u64(), .None => .None }
+    .Some(Frame { x: side(all, "x")?, y: side(all, "y")?, w: side(all, "width")?, h: side(all, "height")?, display })
+}
+
+pub fn frame_text(f: Frame) -> str {
+    let display = match f.display { .Some(id) => "$id", .None => "null" }
+    "{\"format\":1,\"x\":${f.x},\"y\":${f.y},\"width\":${f.w},\"height\":${f.h},\"state\":\"windowed\",\"display\":$display}"
+}
+
+priv fn Display.holds(d: Display, x: f32, y: f32) -> bool { x >= d.left && x < d.left + d.w && y >= d.top && y < d.top + d.h }
+
+/// Where `kept` opens as Blood counts it; none for a place off its display, or too small.
+pub fn opens_where(kept: Frame, screens: Vec<Display>) -> Option<(f32, f32)> {
+    if kept.w < LEAST_W || kept.h < LEAST_H || screens.is_empty() { return .None }
+    let main = screens[0]
+    let on: Option<Display> = if kept.display is .None { .Some(main) } else { .None }
+    for d in screens { if kept.display == Option.Some(d.id) { on = .Some(d) } }
+    let d = on?
+    // The middle of its title bar, where a person takes hold of it.
+    if !d.holds(d.left + kept.x + kept.w / 2.0, d.top + kept.y + 12.0) { return .None }
+    .Some((d.left + kept.x, main.h - (d.top + kept.y + kept.h)))
+}
+
+/// Where the window stands as `window.json` counts it; none in full screen.
+pub fn stands_where(x: f32, y: f32, w: f32, h: f32, screens: Vec<Display>) -> Option<Frame> {
+    if screens.is_empty() || !(x.is_finite() && y.is_finite() && w.is_finite() && h.is_finite()) { return .None }
+    let on = screens[0]
+    let from_top = screens[0].h - (y + h)
+    for d in screens { if d.holds(x + w / 2.0, from_top + 12.0) { on = d; break } }
+    if w >= on.w && h >= on.h { return .None }
+    .Some(Frame { x: x - on.left, y: from_top - on.top, w, h, display: .Some(on.id) })
+}
+
+/// The place as it was kept, where it can be read.
+pub fn read_frame(home: str) -> Option<Frame> needs { std.sys.Fs } {
+    frame_of(std.sys.Fs.read_text(std.path.join(home, "window.json")) ?? return .None)
+}
+
+priv fn near(a: f32, b: f32) -> bool { (a - b).abs() < 1.0 }
+
+/// Keeps the place where it moved a point or more; else a "zoomed" the released app wrote stays.
+pub fn keep_frame(home: str, now: Frame) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if read_frame(home) is .Some(old) {
+        if old.display == now.display && near(old.x, now.x) && near(old.y, now.y) && near(old.w, now.w) && near(old.h, now.h) { return }
+    }
+    std.sys.Fs.make_dir_all(home)?
+    std.sys.Fs.write_atomic(std.path.join(home, "window.json"), std.bytes.of_str(frame_text(now)))?
+}

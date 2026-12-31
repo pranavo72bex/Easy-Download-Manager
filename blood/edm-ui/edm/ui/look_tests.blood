@@ -1,0 +1,59 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.look_tests
+
+/// The node drawn at `path`: the keys from the window down, with a space between.
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root").child("window")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+priv fn row(id: u64) -> std.json.Value {
+    std.json.Value.parse("{\"id\":$id,\"url\":\"http://e.com/a.zip\",\"filename\":\"a.zip\",\"state\":{\"kind\":\"failed\",\"reason\":\"x\"},\"progress\":{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null}}") ?? .Null
+}
+
+test "the main window stands as in GPUI's picture, 900 by 600" {
+    let said = std.bytes.of_str(edm.engine.rows_said([row(1)].to_vec(), "{}", 1000u64, Vec.new<u64>()))
+    let s = edm.ui.State {}
+    s.take_rows(edm.ui.parse_rows(said, said.len()))
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
+    // titlebar: height 37, and a line of 1 under it
+    let .Some(titlebar) = scene.rect_of(at("titlebar")) else { assert false; return }
+    assert titlebar.h == 37.0
+    // toolbar: top 38, height 51
+    let .Some(toolbar) = scene.rect_of(at("toolbar")) else { assert false; return }
+    assert toolbar.y == 38.0
+    assert toolbar.h == 51.0
+    // body content header h-name: left 64, top 127, height 37
+    let .Some(hname) = scene.rect_of(at("body content header h-name")) else { assert false; return }
+    assert hname.x == 64.0
+    assert hname.y == 127.0
+    assert hname.h == 37.0
+    // body content header h-size: right edge 564
+    let .Some(hsize) = scene.rect_of(at("body content header h-size")) else { assert false; return }
+    assert hsize.x + hsize.w == 564.0
+    // body content header h-status: left 581
+    let .Some(hstatus) = scene.rect_of(at("body content header h-status")) else { assert false; return }
+    assert hstatus.x == 581.0
+    // body content header h-time: right edge 856
+    let .Some(htime) = scene.rect_of(at("body content header h-time")) else { assert false; return }
+    assert htime.x + htime.w == 856.0
+    // body content rows slot-1: top 166, height 54
+    let .Some(slot1) = scene.rect_of(at("body content rows slot-1")) else { assert false; return }
+    assert slot1.y == 166.0
+    assert slot1.h == 54.0
+    // body content rows slot-1 row-1 name-cell name: left 88
+    let .Some(name) = scene.rect_of(at("body content rows slot-1 row-1 name-cell name")) else { assert false; return }
+    assert name.x == 88.0
+    // statusbar: top 565, height 35
+    let .Some(statusbar) = scene.rect_of(at("statusbar")) else { assert false; return }
+    assert statusbar.y == 565.0
+    assert statusbar.h == 35.0
+}

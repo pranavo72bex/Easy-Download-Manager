@@ -1,0 +1,166 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+pub fn place_name(ix: u64) -> str {
+    match ix { 0 => "All downloads", 1 => "Videos", 2 => "Archives", 3 => "Unfinished", 4 => "Finished", 5 => "Main queue"
+        6 => "Audio", 7 => "Documents", 8 => "Apps", 9 => "Pictures", 11 => "Recheck queue", 12 => "Torrents", _ => "Other" }
+}
+
+/// A place's name; a person's own has the one they gave it.
+pub fn State.name_of(s: State, ix: u64) -> str {
+    if ix >= OWN_QUEUE { return s.queues.get(ix - OWN_QUEUE) ?? "" }
+    if ix >= CATEGORY { return s.categories.get(ix - CATEGORY) ?? "" }
+    place_name(ix)
+}
+
+/// The name a place is shown by: EDM's own in the language in force, a person's as they gave it.
+pub fn State.place_shown(s: State, ix: u64) -> str {
+    if ix >= CATEGORY { s.name_of(ix) } else { s.t(place_name(ix)) }
+}
+
+/// Puts the clipboard's link in Add URL, unless something is typed there already.
+pub fn State.hear_link(mut s: State, link: str) {
+    if s.adding && s.address.is_empty() { s.address = link.clone() }
+}
+
+/// Takes the person's own categories and queues, as `edm_window_places` writes them. The
+/// chosen place is found again by its name: its number moves when one before it goes.
+pub fn State.hear_places(mut s: State, text: str) {
+    let categories = Vec.new<str>()
+    let queues = Vec.new<str>()
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        if parts[0] == "category" { categories.push(parts[1].clone()) }
+        if parts[0] == "queue" { queues.push(parts[1].clone()) }
+    }
+    if s.selected_place >= CATEGORY {
+        let queue = s.selected_place >= OWN_QUEUE
+        let name = s.name_of(s.selected_place)
+        let names = if queue { queues.clone() } else { categories.clone() }
+        s.selected_place = ALL
+        for ix in 0..names.len() {
+            if s.selected_place == ALL && names[ix] == name { s.selected_place = ix + if queue { OWN_QUEUE } else { CATEGORY } }
+        }
+    }
+    s.categories = categories
+    s.queues = queues
+}
+
+priv fn place_icon(ix: u64) -> str {
+    if ix >= OWN_QUEUE { return edm.ui.icon.PLACE_QUEUE }
+    if ix >= CATEGORY { return edm.ui.icon.PLACE_FOLDER }
+    match ix {
+        0 => edm.ui.icon.PLACE_ALL
+        1 => edm.ui.icon.KIND_VIDEOS
+        2 => edm.ui.icon.KIND_ARCHIVES
+        3 => edm.ui.icon.PLACE_UNFINISHED
+        4 => edm.ui.icon.PLACE_FINISHED
+        5 => edm.ui.icon.PLACE_QUEUE
+        11 => edm.ui.icon.PLACE_QUEUE
+        12 => edm.ui.icon.PLACE_TORRENTS
+        6 => edm.ui.icon.KIND_AUDIO
+        7 => edm.ui.icon.KIND_DOCUMENTS
+        8 => edm.ui.icon.KIND_APPS
+        9 => edm.ui.icon.KIND_PICTURES
+        _ => edm.ui.icon.KIND_OTHER
+    }
+}
+
+priv fn kind_icon(kind: Kind) -> str {
+    match kind {
+        .Video => edm.ui.icon.KIND_VIDEOS
+        .Archive => edm.ui.icon.KIND_ARCHIVES
+        .Audio => edm.ui.icon.KIND_AUDIO
+        .Document => edm.ui.icon.KIND_DOCUMENTS
+        .Program => edm.ui.icon.KIND_APPS
+        .Picture => edm.ui.icon.KIND_PICTURES
+        .Other => edm.ui.icon.KIND_OTHER
+    }
+}
+
+priv fn kind_of(name: str) -> Kind {
+    let n = std.text.ascii_lower_str(name)
+    if n.ends_with(".mp4") || n.ends_with(".mkv") || n.ends_with(".webm") || n.ends_with(".mov") { return .Video }
+    if n.ends_with(".mp3") || n.ends_with(".flac") || n.ends_with(".m4a") || n.ends_with(".wav") { return .Audio }
+    if n.ends_with(".zip") || n.ends_with(".iso") || n.ends_with(".7z") || n.ends_with(".gz") { return .Archive }
+    .Document
+}
+
+/// The kind a place lists; none for one that is no kind.
+priv fn place_kind(ix: u64) -> Option<Kind> {
+    match ix {
+        1 => .Some(.Video)
+        2 => .Some(.Archive)
+        6 => .Some(.Audio)
+        7 => .Some(.Document)
+        8 => .Some(.Program)
+        9 => .Some(.Picture)
+        10 => .Some(.Other)
+        _ => .None
+    }
+}
+
+/// The side panel's places in the Rust sidebar's order, the queues last: a kind or Torrents is
+/// there while it holds a download or is chosen.
+pub fn State.places(s: State) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    out.push(ALL)
+    for ix in [VIDEOS, AUDIO, DOCUMENTS, APPS, ARCHIVES, PICTURES, OTHER] {
+        let held = s.selected_place == ix
+        for e in s.downloads { if s.holds(ix, e) { held = true } }
+        if held { out.push(ix) }
+    }
+    for i in 0..s.categories.len() { out.push(CATEGORY + i) }
+    out.push(UNFINISHED)
+    out.push(FINISHED)
+    let torrents = s.selected_place == TORRENTS
+    for e in s.downloads { if e.torrent { torrents = true } }
+    if torrents { out.push(TORRENTS) }
+    out.push(QUEUE)
+    out.push(RECHECK)
+    for i in 0..s.queues.len() { out.push(OWN_QUEUE + i) }
+    out
+}
+
+/// The rows of `docs/screenshot-dark.png`.
+pub fn sample_downloads() -> Vec<Entry> {
+    let rows = Vec.new<Entry>()
+    rows.push(Entry { id: 1, name: "gone.iso", kind: .Archive, state: .Failed("Link no longer works") })
+    rows.push(Entry { id: 2, name: "later.mkv", kind: .Video, state: .Queued, queue: "Main queue" })
+    rows.push(Entry { id: 3, name: "large.iso", kind: .Archive, state: .Running, size: "50.3 MB", going: "10% · 1.4 MB/s", time_left: "46s", done: 100 })
+    rows.push(Entry { id: 4, name: "file.zip", kind: .Archive, state: .Completed, size: "262.1 KB", done: 1000 })
+    rows
+}
+
+/// Whether a download is in a place.
+pub fn State.holds(s: State, place: u64, e: Entry) -> bool {
+    if place >= OWN_QUEUE { return e.queue == s.name_of(place) }
+    if place >= CATEGORY { return e.own == s.name_of(place) }
+    let finished = e.state is .Completed
+    match place {
+        0 => true
+        3 => !finished
+        4 => finished
+        5 => e.queue == place_name(QUEUE)
+        10 => e.kind == .Other && !e.own_only
+        11 => e.queue == place_name(RECHECK)
+        12 => e.torrent
+        _ => place_kind(place) == Option.Some(e.kind)
+    }
+}
+
+/// Whether the chosen place and the search box let a row through.
+pub fn State.shows(s: State, e: Entry) -> bool {
+    s.holds(s.selected_place, e) && (s.search.is_empty() || std.text.ascii_lower_str(e.name).contains(std.text.ascii_lower_str(s.search)))
+}
+
+pub fn State.failed(s: State) -> u64 {
+    let n = 0u64
+    for e in s.downloads { if e.state is .Failed(_) { n += 1u64 } }
+    n
+}

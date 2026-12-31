@@ -64,22 +64,22 @@ Do the first card that says `open` and whose "Needs" are all `done`. One card is
 
 | Card | What | Needs | State |
 | --- | --- | --- | --- |
-| C1 | A test that guards the look *(tried)* | nothing | open |
-| B1 | A bug: Options › Browser saves under wrong names | nothing | open |
-| D3 | A bug: a long list is not shown | nothing | open |
-| A1 | Break the circle in `edm-core` *(tried)* | nothing | open |
-| A2 | Split `engine_places.blood` *(tried)* | C1 | open |
-| A3 | The package `edm-engine` *(tried)* | A2 | open |
-| A4 | Split `main.blood` *(tried)* | A3 | open |
-| A5 | Split `sheets.blood` *(tried)* | A3 | open |
-| A6 | Make `check-blood.sh` pass and guard the layers | A1 to A5 | open |
-| A7 | The package `edm-cli`: one download without a window *(tried)* | A3 | open |
-| A8 | `catalog` and `--set` *(partly tried)* | A7 | open |
+| C1 | A test that guards the look *(tried)* | nothing | done |
+| B1 | A bug: Options › Browser saves under wrong names | nothing | done |
+| D3 | A bug: a long list is not shown | nothing | done |
+| A1 | Break the circle in `edm-core` *(tried)* | nothing | done |
+| A2 | Split `engine_places.blood` *(tried)* | C1 | done |
+| A3 | The package `edm-engine` *(tried)* | A2 | done |
+| A4 | Split `main.blood` *(tried)* | A3 | done |
+| A5 | Split `sheets.blood` *(tried)* | A3 | done |
+| A6 | Make `check-blood.sh` pass and guard the layers | A1 to A5 | done |
+| A7 | The package `edm-cli`: one download without a window *(tried)* | A6 | done |
+| A8 | `catalog` and `--set` *(partly tried)* | A7 | done |
 | A9 | `--inspect` | A7 | open |
-| A10 | The verify script | A3 | open |
-| A11 | The measure script | A8 | open |
+| A10 | The verify script | A3 | done |
+| A11 | The measure script | A8 | done |
 | A12 | One clock | A3 | open |
-| A13 | No lint warnings | A5 | open |
+| A13 | No lint warnings | A5 | done |
 | D1 | Measure one turn of the loop *(tried)* | A5 | open |
 | D2 | Do nothing when nothing changed | D1 | open |
 | D4 | Make only the changed rows again | D2 | open |

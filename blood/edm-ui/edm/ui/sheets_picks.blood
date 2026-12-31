@@ -1,0 +1,108 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+/// The choices of a pressed box, at that box, or in the middle of the window when the keyboard opened it. A press beside them puts it away.
+priv fn choices(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: Pick) {
+    let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.25)), overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.off), border_w: 1.0, radius: 8.0 })
+    let words = ink(mut v, p.text)
+    let n = pick.count(s)
+    let now = pick.now(s)
+    let h = std.num.min(n.to_f32() * 28.0 + 10.0, std.num.min(320.0, v.vp().h - 16.0))
+    let w: f32 = 210.0
+    let room = ui.Insets.all(0.0)
+    if s.anchor is .Some(at) {
+        dim = v.style(ui.Style { overlay: true })
+        w = std.num.max(at.w, 100.0)
+        for ix in 0..n { w = std.num.max(w, v.measure_text(pick.name(s, ix), ui.Font.sized(TEXT, ui.FACE_REGULAR)).ceil() + 46.0) }
+        let below = at.y + at.h + 2.0
+        let top = if below + h <= v.vp().h - 8.0 { below } else { std.num.max(8.0, at.y - h - 2.0) }
+        room = ui.Insets { left: s.beside(at, w, v.vp().w), top }
+    }
+    let middle = s.anchor is .None
+    v.stack("choices-dim", ui.Box { h: .Fill, style: dim }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.ClosePick)
+        v.rect("beside", ui.Box { h: .Fill })
+        v.on_click(Msg.ClosePick)
+        v.describe_click_label("Close")
+        v.col("choices-room", ui.Box { h: .Fill, align: if middle { .Center } else { .Start }, justify: if middle { .Center } else { .Start }, pad: room }) { mut v =>
+            v.scroll("choices", ui.Box { w: .Fixed(w), h: .Fixed(h), style: card, pad: ui.Insets.all(4.0) }) { mut v =>
+                for ix in 0..n {
+                    let chosen = now == Option.Some(ix)
+                    let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen) } else { Option.None }, hover_bg: .Some(p.hover), radius: 5.0 })
+                    v.row("choice-$ix", ui.Box { h: .Fixed(28.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                        v.row("room", ui.Box {}) { mut v => v.text("words", pick.name(s, ix), words) }
+                        if chosen { edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 12.0, p.accent, 2.4) }
+                    }
+                    v.on_click(Msg.Choose { ix })
+                    v.describe_click_label(pick.name(s, ix))
+                }
+            }
+        }
+    }
+    v.describe_dialog()
+}
+
+/// Whether a menu's item can act now.
+pub fn State.can_choose(s: State, p: Pick, ix: u64) -> bool {
+    match p {
+        .More => {
+            if ix > 0u64 { return true }
+            for e in s.downloads { if e.state is .Running | .Queued { return true } }
+            false
+        }
+        .Speed => true
+        _ => true
+    }
+}
+
+/// Whether the speed limiter's item is the one in force.
+priv fn State.ticked(s: State, ix: u64) -> bool {
+    match ix { 0 => s.limit > 0u64, 1 => s.limit == 256u64, 2 => s.limit == 1024u64, 3 => s.limit == 4096u64, 4 => s.limit == 0u64, _ => false }
+}
+
+/// A button's menu, at that button: More hangs under the toolbar's last one, the speed
+/// limiter's stands on the status bar. A press beside it puts it away.
+priv fn menu(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, pick: Pick) {
+    let over = v.style(ui.Style { overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 8.0 })
+    let more = pick is .More
+    let w: f32 = if more { 160.0 } else { 220.0 }
+    let left = if more { v.vp().w - 8.0 - w } else { std.num.min(limiter_left(mut v, s), v.vp().w - 8.0 - w) }
+    let room = if more { ui.Insets { left, top: TITLE_BAR + TOOLBAR - 5.0 } } else { ui.Insets { left, bottom: STATUS_BAR } }
+    v.stack("menu-over", ui.Box { h: .Fill, style: over }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.ClosePick)
+        v.rect("beside", ui.Box { h: .Fill })
+        v.on_click(Msg.ClosePick)
+        v.describe_click_label("Close")
+        v.col("menu-room", ui.Box { h: .Fill, justify: if more { .Start } else { .End }, pad: room }) { mut v =>
+            v.col("menu", ui.Box { w: .Fixed(w), style: card, pad: ui.Insets.all(4.0) }) { mut v =>
+                for ix in 0..pick.count(s) {
+                    if !more && (ix == 1u64 || ix == 5u64) {
+                        v.col("part-$ix", ui.Box { h: .Fixed(9.0), justify: .Center }) { mut v => across(mut v, "line", p) }
+                    }
+                    let on = s.can_choose(pick, ix)
+                    let st = v.style(ui.Style { hover_bg: if on { Option.Some(p.hover) } else { Option.None }, radius: 5.0 })
+                    let words = ink(mut v, if on { p.text } else { p.off })
+                    v.row("item-$ix", ui.Box { h: .Fixed(26.0), style: st, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                        if !more {
+                            v.row("tick-room", ui.Box { w: .Fixed(20.0), align: .Center }) { mut v =>
+                                if s.ticked(ix) { edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 12.0, p.accent, 2.4) }
+                            }
+                        }
+                        v.text("words", pick.name(s, ix), words)
+                    }
+                    if on {
+                        v.on_click(Msg.Choose { ix })
+                        v.describe_click_label(pick.name(s, ix))
+                    }
+                }
+            }
+        }
+    }
+    v.describe_dialog()
+}

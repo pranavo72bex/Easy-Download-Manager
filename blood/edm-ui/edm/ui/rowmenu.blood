@@ -39,9 +39,6 @@ priv fn RowAsk.told(a: RowAsk, name: str) -> str {
     ""
 }
 
-/// Typed text as one value of a line.
-priv fn one_line(text: str) -> str { text.replace("\n", " ").replace("\r", " ").replace("\t", " ") }
-
 /// Takes the open menu's lines; empty once the download is gone.
 pub fn State.hear_row_menu(mut s: State, text: str) {
     let lines = Vec.new<str>()
@@ -91,7 +88,7 @@ fn State.send_ask(mut s: State, go: bool) {
         }
         if kind == "field" {
             let name = part(line, 1u64)
-            let value = one_line(ask.typed[ix])
+            let value = edm.engine.one_line(ask.typed[ix])
             text = "${text}\n$name\t$value"
             ix += 1u64
         }

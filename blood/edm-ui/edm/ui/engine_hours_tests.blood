@@ -6,18 +6,18 @@
 namespace edm.ui.engine_hours_tests
 
 priv fn kept(text: str, lines: str) -> str {
-    match edm.ui.with_hours(text, lines) ?? Result.Err("not JSON") { .Ok(t) => t, .Err(why) => "refused: $why" }
+    match edm.engine.with_hours(text, lines) ?? Result.Err("not JSON") { .Ok(t) => t, .Err(why) => "refused: $why" }
 }
 
 test "with nothing kept the hours are the Rust's own" {
-    assert edm.ui.hours_lines("{}", "2026-12-30") == "hours_on\t0\nhours_from\t01:00\nhours_to\t07:00\nhours_days\t0123456\nhours_once\t0\nhours_date\t2026-12-30\nhours_after\t\nhours_can\tsleep shutdown\nhours_retries\t0\nhours_program\t\nspeed_limit\t0\nlimit_mb\t0\nlimit_hours\t1\nslow_on\t0\nslow_from\t08:00\nslow_to\t18:00\nslow_limit\t256\n"
+    assert edm.engine.hours_lines("{}", "2026-12-30") == "hours_on\t0\nhours_from\t01:00\nhours_to\t07:00\nhours_days\t0123456\nhours_once\t0\nhours_date\t2026-12-30\nhours_after\t\nhours_can\tsleep shutdown\nhours_retries\t0\nhours_program\t\nspeed_limit\t0\nlimit_mb\t0\nlimit_hours\t1\nslow_on\t0\nslow_from\t08:00\nslow_to\t18:00\nslow_limit\t256\n"
 }
 
 test "what the sheets write is read back" {
     let h = edm.ui.Hours { enabled: true, from_hour: 23u64, days: 5u64, retries: "9", after: 2u64, program: "/bin/ls -l" }
     let l = edm.ui.Limits { speed: "300", mb: "x", slow: true, slow_speed: "0" }
     let text = kept("{\"schedule\":{\"wake\":true,\"later\":1},\"limit_mb\":7}", "${h.lines()}${l.lines()}")
-    let lines = edm.ui.hours_lines(text, "")
+    let lines = edm.engine.hours_lines(text, "")
     for want in ["hours_on\t1\n", "hours_from\t23:00\n", "hours_days\t02\n", "hours_after\tsleep\n", "hours_retries\t5\n", "hours_program\t/bin/ls -l\n", "speed_limit\t300\n", "limit_mb\t7\n", "slow_on\t1\n", "slow_limit\t1\n"] {
         assert lines.contains(want)
     }
@@ -28,7 +28,7 @@ test "a run on a date keeps its date and time, and is let go of" {
     let h = edm.ui.Hours { enabled: true, once: true, from_hour: 5u64, days: 0u64 }
     let text = kept("{}", h.lines())
     assert text.contains("\"once_at\":\"2026-12-19 05:00\"")
-    let lines = edm.ui.hours_lines(text, "")
+    let lines = edm.engine.hours_lines(text, "")
     assert lines.contains("hours_once\t1\n") && lines.contains("hours_date\t2026-12-19\n") && lines.contains("hours_from\t05:00\n")
     let weekly = edm.ui.Hours { enabled: true }
     assert kept(text, weekly.lines()).contains("\"once_at\":null")

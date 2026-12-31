@@ -19,29 +19,29 @@ priv fn one_download() needs { std.sys.Fs } fails { std.sys.IoError } {
 }
 
 test "a door says how much room it needs, and writes only what fits" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.ui.Lib.Live("/home", true) } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
         one_download()?
-        assert edm.ui.Lib.open() == 0
+        assert edm.engine.Lib.open() == 0
         let none: [u8; 0] = []
-        let needed = edm.ui.Lib.rows(mut none)
+        let needed = edm.engine.Lib.rows(mut none)
         assert needed > 0
         let small: [u8; 2] = [7u8; 2]
-        assert edm.ui.Lib.rows(mut small) == needed
+        assert edm.engine.Lib.rows(mut small) == needed
         assert small == [7u8; 2]
     }
 }
 
 test "the row and the status behind the doors are the ones the window draws" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.ui.Lib.Live("/home", true) } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
         one_download()?
-        assert edm.ui.Lib.open() == 0
+        assert edm.engine.Lib.open() == 0
         let s = edm.ui.State {}
         let buf = Vec.new<u8>()
         buf.resize_u8(4096u64, 0u8)
-        let long = edm.ui.Lib.status(mut buf).to_u64()
+        let long = edm.engine.Lib.status(mut buf).to_u64()
         s.hear(std.text.from_utf8_lossy(buf[0..long]))
         assert s.system_dark && s.language == "en"
-        let needed = edm.ui.Lib.rows(mut buf).to_u64()
+        let needed = edm.engine.Lib.rows(mut buf).to_u64()
         s.take_rows(edm.ui.parse_rows(buf, needed))
         assert s.downloads.len() == 1u64 && s.downloads[0].name == "first.zip"
         let sh = ui.Window.headless(.Dark)
@@ -55,43 +55,43 @@ test "the row and the status behind the doors are the ones the window draws" {
 }
 
 test "a door that is not written yet refuses" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.ui.Lib.Live("/home", true) } {
-        assert edm.ui.Lib.act(1u64, 5u32) != 0
-        assert edm.ui.Lib.add(std.bytes.of_str("https://e.com/a.zip")) != 0
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
+        assert edm.engine.Lib.act(1u64, 5u32) != 0
+        assert edm.engine.Lib.add(std.bytes.of_str("https://e.com/a.zip")) != 0
     }
 }
 
 test "what one door is told, another gives back" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.ui.Lib.Live("/home", true) } {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
         let buf = Vec.new<u8>()
         buf.resize_u8(4096u64, 0u8)
-        assert edm.ui.Lib.open() == 0
-        assert edm.ui.Lib.run(5u32, 260u32) == 0
-        let long = edm.ui.Lib.status(mut buf).to_u64()
+        assert edm.engine.Lib.open() == 0
+        assert edm.engine.Lib.run(5u32, 260u32) == 0
+        let long = edm.engine.Lib.status(mut buf).to_u64()
         assert std.text.from_utf8_lossy(buf[0..long]).split("\t")[5] == "260"
-        assert edm.ui.Lib.run(5u32, 100000u32) == 0
-        long = edm.ui.Lib.status(mut buf).to_u64()
+        assert edm.engine.Lib.run(5u32, 100000u32) == 0
+        long = edm.engine.Lib.status(mut buf).to_u64()
         let widest = edm.core.layout.SIDEBAR_WIDTH.held(100000.0).to_u32()
         assert std.text.from_utf8_lossy(buf[0..long]).split("\t")[5] == "$widest"
     }
 }
 
-priv fn options() -> str needs { edm.ui.Lib } {
+priv fn options() -> str needs { edm.engine.Lib } {
     let buf = Vec.new<u8>()
     buf.resize_u8(4096u64, 0u8)
-    let long = edm.ui.Lib.settings_read(mut buf).to_u64()
+    let long = edm.engine.Lib.settings_read(mut buf).to_u64()
     std.text.from_utf8_lossy(buf[0..long])
 }
 
 test "what Options writes is there after closing and opening" {
     provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
             assert options().contains("theme\tsystem\n") && options().contains("start_on_login\t1\n")
-            assert edm.ui.Lib.settings_write(std.bytes.of_str("theme\tdark\nvideo_panel\t0\nduplicate\tagain\n")) == 0
+            assert edm.engine.Lib.settings_write(std.bytes.of_str("theme\tdark\nvideo_panel\t0\nduplicate\tagain\n")) == 0
         }
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
             assert options().contains("theme\tdark\n") && options().contains("video_panel\t0\n")
             assert options().contains("duplicate\tagain\n") && options().contains("catch_enabled\t1\n")
         }
@@ -101,49 +101,49 @@ test "what Options writes is there after closing and opening" {
 test "a file that cannot be read whole is never written over" {
     provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
         std.sys.Fs.make_dir_all("/home/settings.json")?
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
             assert options().contains("theme\tsystem\n")
-            assert edm.ui.Lib.settings_write(std.bytes.of_str("theme\tdark\n")) == 1
+            assert edm.engine.Lib.settings_write(std.bytes.of_str("theme\tdark\n")) == 1
             assert options().contains("theme\tsystem\n")
         }
     }
 }
 
 test "the Scheduler's Save is kept, or says why not" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.ui.Lib.Live("/home", true) } {
-        assert edm.ui.Lib.open() == 0
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
+        assert edm.engine.Lib.open() == 0
         let buf = Vec.new<u8>()
         buf.resize_u8(4096u64, 0u8)
-        assert edm.ui.Lib.hours_write(std.bytes.of_str("hours_on\t1\nhours_from\t02:30\n"), mut buf) == 0
-        let long = edm.ui.Lib.hours_read(mut buf).to_u64()
+        assert edm.engine.Lib.hours_write(std.bytes.of_str("hours_on\t1\nhours_from\t02:30\n"), mut buf) == 0
+        let long = edm.engine.Lib.hours_read(mut buf).to_u64()
         assert std.text.from_utf8_lossy(buf[0..long]).starts_with("hours_on\t1\nhours_from\t02:30\n")
         assert std.sys.Fs.read_text("/home/settings.json")?.contains("02:30")
-        long = edm.ui.Lib.hours_write(std.bytes.of_str("hours_days\t\n"), mut buf).to_u64()
+        long = edm.engine.Lib.hours_write(std.bytes.of_str("hours_days\t\n"), mut buf).to_u64()
         assert std.text.from_utf8_lossy(buf[0..long]) == "Tick at least one day."
     }
 }
 
 test "a link added is kept, paused, resumed and removed, and its number never comes back" {
     provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
-            assert edm.ui.Lib.add(std.bytes.of_str("nothing")) == 1
-            assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a http://e.com/b")) == 0
-            assert edm.ui.Lib.act(1u64, 1u32) == 0 && edm.ui.Lib.act(9u64, 1u32) == 1 && edm.ui.Lib.act(1u64, 4u32) == 1
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
+            assert edm.engine.Lib.add(std.bytes.of_str("nothing")) == 1
+            assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a http://e.com/b")) == 0
+            assert edm.engine.Lib.act(1u64, 1u32) == 0 && edm.engine.Lib.act(9u64, 1u32) == 1 && edm.engine.Lib.act(1u64, 4u32) == 1
             std.sys.Fs.make_dir_all("/home/parts/2")?
             std.sys.Fs.make_dir_all("/home/parts/3")?
-            assert edm.ui.Lib.act(2u64, 5u32) == 0
+            assert edm.engine.Lib.act(2u64, 5u32) == 0
             assert !std.sys.Fs.exists("/home/parts/2")? && std.sys.Fs.exists("/home/parts/3")?
-            assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/c")) == 0
+            assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/c")) == 0
         }
-        let rows = edm.ui.read_list("/home").rows
-        assert rows.len() == 2u64 && edm.ui.row_state(rows[0]) == "paused" && edm.ui.row_id(rows[1]) == Option.Some(3u64)
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
-            assert edm.ui.Lib.act(1u64, 2u32) == 0
+        let rows = edm.engine.read_list("/home").rows
+        assert rows.len() == 2u64 && edm.engine.row_state(rows[0]) == "paused" && edm.engine.row_id(rows[1]) == Option.Some(3u64)
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
+            assert edm.engine.Lib.act(1u64, 2u32) == 0
         }
-        assert edm.ui.row_state(edm.ui.read_list("/home").rows[0]) == "queued"
+        assert edm.engine.row_state(edm.engine.read_list("/home").rows[0]) == "queued"
     }
 }
 
@@ -151,63 +151,63 @@ test "nothing is written over a list that could not be read, nor removed under s
     provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
         std.sys.Fs.make_dir_all("/home")?
         std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{"))?
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
-            assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a")) == 1
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
+            assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a")) == 1
         }
         assert std.sys.Fs.read_text("/home/queue.json")? == "[{"
         std.sys.Fs.remove("/home/queue.json")?
         std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("sealed"))?
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
-            assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a")) == 0
-            assert edm.ui.Lib.act(1u64, 5u32) == 1
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
+            assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a")) == 0
+            assert edm.engine.Lib.act(1u64, 5u32) == 1
         }
-        assert edm.ui.read_list("/home").rows.len() == 1u64
+        assert edm.engine.read_list("/home").rows.len() == 1u64
     }
 }
 
-priv fn heard(what: str) -> str needs { edm.ui.Lib } {
+priv fn heard(what: str) -> str needs { edm.engine.Lib } {
     let buf = Vec.new<u8>()
     buf.resize_u8(65536u64, 0u8)
-    let long = (if what == "answer" { edm.ui.Lib.row_answer(mut buf) } else { edm.ui.Lib.properties(1u64, [], mut buf) }).to_u64()
+    let long = (if what == "answer" { edm.engine.Lib.row_answer(mut buf) } else { edm.engine.Lib.properties(1u64, [], mut buf) }).to_u64()
     std.text.from_utf8_lossy(buf[0..long])
 }
 
-priv fn asked(text: str) -> str needs { edm.ui.Lib } {
-    if edm.ui.Lib.row_run(1u64, std.bytes.of_str(text)) != 0 { return "refused at once" }
+priv fn asked(text: str) -> str needs { edm.engine.Lib } {
+    if edm.engine.Lib.row_run(1u64, std.bytes.of_str(text)) != 0 { return "refused at once" }
     heard("answer")
 }
 
 test "a menu item is run, answered once, and a removal is asked about first" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.ui.Lib.Live("/home", true) } {
-        assert edm.ui.Lib.open() == 0
-        assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a http://e.com/b")) == 0
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
+        assert edm.engine.Lib.open() == 0
+        assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a http://e.com/b")) == 0
         assert asked("command\tfile.stop_download\nrows\t1 2") == "1\tfile.stop_download\tdone\t" && heard("answer") == ""
         assert asked("command\tfile.stop_download") == "refused at once" && asked("command\tfile.properties") == "refused at once"
-        assert edm.ui.Lib.row_run(1u64, std.bytes.of_str("command\tdelete-after\ntime\t1")) == 0 && heard("answer") == ""
+        assert edm.engine.Lib.row_run(1u64, std.bytes.of_str("command\tdelete-after\ntime\t1")) == 0 && heard("answer") == ""
         assert asked("command\tfile.remove").starts_with("1\tfile.remove\task\ntitle\tRemove an unfinished download\n")
-        assert edm.ui.read_list("/home").rows.len() == 2u64
+        assert edm.engine.read_list("/home").rows.len() == 2u64
         assert asked("command\tfile.remove\ngo\t1\nrows\t1 2") == "1\tfile.remove\tdone\t"
-        assert edm.ui.read_list("/home").rows.is_empty()
+        assert edm.engine.read_list("/home").rows.is_empty()
     }
 }
 
 test "an address on another server does not get the old one's sign-in" {
-    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.ui.Lib.Live("/home", true) } {
-        assert edm.ui.Lib.open() == 0
-        assert edm.ui.Lib.add(std.bytes.of_str("http://e.com/a")) == 0
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
+        assert edm.engine.Lib.open() == 0
+        assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a")) == 0
         std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("[{\"id\":1,\"username\":\"a\"}]"))?
-        assert edm.ui.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://e.com/b")) == 0
+        assert edm.engine.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://e.com/b")) == 0
         assert heard("properties").ends_with("kept\t\n") && !heard("properties").contains("kept\t")
         assert std.sys.Fs.exists("/home/secrets.json")?
-        assert edm.ui.Lib.keep_properties(1u64, std.bytes.of_str("address\tno")) == 0
+        assert edm.engine.Lib.keep_properties(1u64, std.bytes.of_str("address\tno")) == 0
         assert heard("properties").contains("refused\tit must be a link EDM can download\n")
-        assert edm.ui.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://f.com/b")) == 0
+        assert edm.engine.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://f.com/b")) == 0
         assert !std.sys.Fs.exists("/home/secrets.json")?
         std.sys.Fs.write("/home/secrets.json", std.bytes.of_str("sealed"))?
-        assert edm.ui.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://g.com/b")) == 0
-        assert heard("properties").contains("refused\t") && edm.ui.row_word(edm.ui.read_list("/home").rows[0], "url") == "http://f.com/b"
+        assert edm.engine.Lib.keep_properties(1u64, std.bytes.of_str("address\thttp://g.com/b")) == 0
+        assert heard("properties").contains("refused\t") && edm.engine.row_word(edm.engine.read_list("/home").rows[0], "url") == "http://f.com/b"
     }
 }
 
@@ -238,15 +238,15 @@ test "a finished file is opened, shown and put in the Trash, each by its own arg
         finished("/d/a b; rm.zip")?
         std.sys.Fs.write("/d/a b; rm.zip", [1u8])?
         provide { Noted("", 0u8) } {
-            provide { edm.ui.Lib.Live("/home", true) } {
-                assert edm.ui.Lib.open() == 0 && edm.ui.Lib.act(1u64, 6u32) == 0 && edm.ui.Lib.act(1u64, 8u32) == 0
+            provide { edm.engine.Lib.Live("/home", true) } {
+                assert edm.engine.Lib.open() == 0 && edm.engine.Lib.act(1u64, 6u32) == 0 && edm.engine.Lib.act(1u64, 8u32) == 0
                 assert asked("command\tfile.open") == "1\tfile.open\tdone\t"
                 assert asked("command\tfile.delete_file").contains("\ntick\tAlso delete the file\t1\n")
                 assert asked("command\tfile.delete_file\ngo\t1\ntick\t1") == "1\tfile.delete_file\tdone\t"
             }
         }
         assert std.sys.Fs.read_text("/ran")? == "/usr/bin/open|/d/a b; rm.zip\n/usr/bin/open|-R|/d/a b; rm.zip\n/usr/bin/open|/d/a b; rm.zip\n/usr/bin/trash|-s|/d/a b; rm.zip\n"
-        assert edm.ui.read_list("/home").rows.is_empty()
+        assert edm.engine.read_list("/home").rows.is_empty()
     }
 }
 
@@ -255,8 +255,8 @@ test "a program is asked about once, and a file is kept where it is not ticked" 
         finished("/d/a.dmg")?
         std.sys.Fs.write("/d/a.dmg", [1u8])?
         provide { Noted("", 1u8) } {
-            provide { edm.ui.Lib.Live("/home", true) } {
-                assert edm.ui.Lib.open() == 0
+            provide { edm.engine.Lib.Live("/home", true) } {
+                assert edm.engine.Lib.open() == 0
                 assert asked("command\tfile.open").contains("\ntitle\tOpen a program?\ntext\ta.dmg is a program")
                 assert !std.sys.Fs.exists("/ran")?
                 assert asked("command\tfile.open\ngo\t1") == "1\tfile.open\tdone\tthe Mac could not open it"
@@ -274,15 +274,15 @@ test "a copied link has no login in it, and only a link comes from the clipboard
         provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()) } {
             finished("/d/a")?
             provide { Noted(held, 0u8) } {
-                provide { edm.ui.Lib.Live("/home", true) } {
+                provide { edm.engine.Lib.Live("/home", true) } {
                     let buf = Vec.new<u8>()
                     buf.resize_u8(256u64, 0u8)
-                    assert edm.ui.Lib.open() == 0
-                    let long = edm.ui.Lib.clipboard_link(mut buf).to_u64()
+                    assert edm.engine.Lib.open() == 0
+                    let long = edm.engine.Lib.clipboard_link(mut buf).to_u64()
                     assert std.text.from_utf8_lossy(buf[0..long]) == link
                     assert asked("command\tfile.copy_link") == "1\tfile.copy_link\tdone\tCopied 1 link."
-                    let long = edm.ui.Lib.to_copy(mut buf).to_u64()
-                    assert std.text.from_utf8_lossy(buf[0..long]) == "http://e.com/a" && edm.ui.Lib.to_copy(mut buf) == 0
+                    let long = edm.engine.Lib.to_copy(mut buf).to_u64()
+                    assert std.text.from_utf8_lossy(buf[0..long]) == "http://e.com/a" && edm.engine.Lib.to_copy(mut buf) == 0
                 }
             }
         }
@@ -290,22 +290,22 @@ test "a copied link has no login in it, and only a link comes from the clipboard
 }
 
 test "files that would run are told apart" {
-    for name in ["setup.exe", "Setup.EXE", "invoice.pdf.exe", "app.dmg", "invoice\u{202e}fdp.exe", "a.e\u{200f}xe"] { assert edm.ui.runs(name) }
-    for name in ["a.pdf", "exe", "a.exe.zip", ""] { assert !edm.ui.runs(name) }
+    for name in ["setup.exe", "Setup.EXE", "invoice.pdf.exe", "app.dmg", "invoice\u{202e}fdp.exe", "a.e\u{200f}xe"] { assert edm.engine.runs(name) }
+    for name in ["a.pdf", "exe", "a.exe.zip", ""] { assert !edm.engine.runs(name) }
 }
 
 test "a row the hours hold is started outside them once that is said" {
     provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
         std.sys.Fs.make_dir_all("/home")?
         std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{\"id\":1,\"url\":\"http://e.com/a\",\"state\":{\"kind\":\"paused\"},\"paused_by_schedule\":true,\"progress\":{\"downloaded\":0,\"total\":null}},{\"id\":2,\"url\":\"http://e.com/b\",\"state\":{\"kind\":\"paused\"},\"progress\":{\"downloaded\":0,\"total\":null}}]"))?
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
             let said = asked("command\tfile.download_now\nrows\t1 2")
             assert said.contains("Start outside the schedule?") && said.contains("a waits for the schedule")
-            let rows = edm.ui.read_list("/home").rows
-            assert edm.ui.row_state(rows[0]) == "paused" && edm.ui.row_state(rows[1]) == "queued"
+            let rows = edm.engine.read_list("/home").rows
+            assert edm.engine.row_state(rows[0]) == "paused" && edm.engine.row_state(rows[1]) == "queued"
             assert asked("command\tfile.download_now\nrows\t1\ngo\t1").contains("\tdone\t")
-            assert edm.ui.row_state(edm.ui.read_list("/home").rows[0]) == "queued"
+            assert edm.engine.row_state(edm.engine.read_list("/home").rows[0]) == "queued"
         }
     }
 }
@@ -317,13 +317,13 @@ test "Move/Rename asks, moves the file and the row says where it is" {
         std.sys.Fs.write("/got/a.zip", std.bytes.of_str("a"))?
         std.sys.Fs.write("/got/taken.zip", std.bytes.of_str("t"))?
         std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{\"id\":1,\"url\":\"http://e.com/a.zip\",\"state\":{\"kind\":\"completed\"},\"filename\":\"a.zip\",\"path\":\"/got/a.zip\",\"progress\":{\"downloaded\":1,\"total\":1}}]"))?
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
             assert asked("command\tfile.move_rename\nrows\t1") == "1\tfile.move_rename\task\ntitle\tMove/Rename\nkeep\tCancel\ngo\tMove\nfield\tname\tNew name\t\ta.zip\nfield\tfolder\tFolder\t\t/got\nrows\t1"
             assert asked("command\tfile.move_rename\nrows\t1\ngo\t1\nname\ttaken.zip\nfolder\t/got") == "1\tfile.move_rename\tdone\ttaken.zip is taken in that folder, so it is called taken (1).zip."
             assert asked("command\tfile.move_rename\nrows\t1\ngo\t1\nname\tb.zip\nfolder\t/other/") == "1\tfile.move_rename\tdone\t"
-            let row = edm.ui.read_list("/home").rows[0]
-            assert edm.ui.row_word(row, "path") == "/other/b.zip" && edm.ui.row_word(row, "filename") == "b.zip"
+            let row = edm.engine.read_list("/home").rows[0]
+            assert edm.engine.row_word(row, "path") == "/other/b.zip" && edm.engine.row_word(row, "filename") == "b.zip"
             assert std.sys.Fs.read_text("/other/b.zip")? == "a" && std.sys.Fs.read_text("/got/taken.zip")? == "t"
         }
     }
@@ -333,16 +333,16 @@ test "the folders are saved through their door, and a refused one leaves the fil
     provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
         std.sys.Fs.make_dir_all("/home")?
         std.sys.Fs.write("/home/settings.json", std.bytes.of_str("{\"speed_limit\":7}"))?
-        provide { edm.ui.Lib.Live("/home", true) } {
-            assert edm.ui.Lib.open() == 0
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
             let why = Vec.new<u8>()
             why.resize_u8(4096u64, 0u8)
-            assert edm.ui.Lib.hours_write(std.bytes.of_str("folder\t0\tnowhere\n"), mut why) > 0
+            assert edm.engine.Lib.hours_write(std.bytes.of_str("folder\t0\tnowhere\n"), mut why) > 0
             assert !std.sys.Fs.read_text("/home/settings.json")?.contains("nowhere")
-            assert edm.ui.Lib.hours_write(std.bytes.of_str("folder\t0\t/got\nfolder\t2\tFilms\nown\tWork\tpdf\t\n"), mut why) == 0
+            assert edm.engine.Lib.hours_write(std.bytes.of_str("folder\t0\t/got\nfolder\t2\tFilms\nown\tWork\tpdf\t\n"), mut why) == 0
             let text = std.sys.Fs.read_text("/home/settings.json")?
             assert text.contains("\"/got\"") && text.contains("speed_limit") && text.contains("Films") && text.contains("Work")
-            let long = edm.ui.Lib.settings_read(mut why)
+            let long = edm.engine.Lib.settings_read(mut why)
             assert std.text.from_utf8_lossy(why[0..long.to_u64()]).contains("folder\t0\t/got\nfolder\t1\t\nfolder\t2\tFilms\n")
         }
     }
@@ -355,12 +355,12 @@ test "the Main queue starts as EDM opens where that is on, and only that queue" 
             std.sys.Fs.write("/home/settings.json", std.bytes.of_str("{\"start_queue_on_launch\":$on}"))?
             let main = edm.core.queue.MAIN_QUEUE
             std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{\"id\":1,\"url\":\"http://e.com/a\",\"queue\":\"$main\",\"state\":{\"kind\":\"paused\"},\"progress\":{\"downloaded\":0,\"total\":null}},{\"id\":2,\"url\":\"http://e.com/b\",\"queue\":\"Night\",\"state\":{\"kind\":\"paused\"},\"progress\":{\"downloaded\":0,\"total\":null}},{\"id\":3,\"url\":\"http://e.com/c\",\"state\":{\"kind\":\"completed\"},\"progress\":{\"downloaded\":0,\"total\":null}}]"))?
-            provide { edm.ui.Lib.Live("/home", true) } {
-                assert edm.ui.Lib.open() == 0
+            provide { edm.engine.Lib.Live("/home", true) } {
+                assert edm.engine.Lib.open() == 0
                 // Any order saves the list as it is now.
-                assert edm.ui.Lib.act(3u64, 5u32) == 0
-                let rows = edm.ui.read_list("/home").rows
-                assert (edm.ui.row_state(rows[0]) == "queued") == on && edm.ui.row_state(rows[1]) == "paused"
+                assert edm.engine.Lib.act(3u64, 5u32) == 0
+                let rows = edm.engine.read_list("/home").rows
+                assert (edm.engine.row_state(rows[0]) == "queued") == on && edm.engine.row_state(rows[1]) == "paused"
             }
         }
     }

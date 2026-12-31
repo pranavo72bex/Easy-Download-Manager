@@ -403,7 +403,7 @@ Phase 2 core files added:
   (XML reading, URL join and DASH downloading stay in Rust).
 - `blood/edm-core/queue/saved.blood`: `is_object`, `format_of` with tests ported
   from `saved.rs` (JSON read and write stay in Rust).
-- `blood/edm-core/net/metalink.blood`: `is_metalink`, `local_name`, `rank_of`,
+- `blood/edm-core/files/metalink.blood`: `is_metalink`, `local_name`, `rank_of`,
   `usable`, `hash_from`, `strongest` with tests ported from `metalink.rs`
   (XML reading stays in Rust).
 - `blood/edm-core/net/webdav.blood`: `is_webdav`, `as_web` and `scheme_of`

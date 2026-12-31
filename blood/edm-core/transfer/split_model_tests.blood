@@ -9,7 +9,7 @@
 @derive(Copy, Eq, Hash, Show)
 struct Span { lo: u64, hi: u64 } // [lo, hi), lo < hi
 
-@derive(Copy, Eq, Hash, Show)
+@derive(Eq, Hash, Show)
 struct Splits { spans: [Span; 8], len: u64, size: u64 }
 
 @derive(Copy, Eq, Hash, Show)

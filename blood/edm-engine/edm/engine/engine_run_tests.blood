@@ -1,0 +1,82 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine.engine_run_tests
+
+/// The rows after everything that waited has run, each as its state and where its file is.
+priv fn after(links: str) -> str needs { edm.engine.Lib, std.sys.Fs, std.tasks.Tasks } {
+    if edm.engine.Lib.open() != 0 || (!links.is_empty() && edm.engine.Lib.add(std.bytes.of_str(links)) != 0) { return "not begun" }
+    let said = ""
+    scope {
+        let work = fork { edm.engine.Lib.work() }
+        for _ in 0..200 {
+            std.tasks.sleep(std.time.millis(10i64)) ?? break
+            said = ""
+            let going = false
+            for row in edm.engine.read_list("/home").rows {
+                let state = edm.engine.row_state(row)
+                if state == "queued" || state == "running" { going = true }
+                let why = match row.get_view("state") { .Some(s) => edm.engine.row_word(s, "reason"), .None => "" }
+                said.push("$state ${edm.engine.row_word(row, "path")}$why\n")
+            }
+            if !going { break }
+        }
+        edm.engine.Lib.finish()
+        std.tasks.Task.cancel(move work)
+    }
+    said
+}
+
+test "a waiting file is fetched and put under its name, never over another" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Live, std.sys.Stdio.Capture, std.sys.Process.Test, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), edm.engine.Lib.Live("/home", true) } {
+        std.sys.Fs.make_dir_all("/home/Downloads/Archives")?
+        std.sys.Fs.write("/home/Downloads/Archives/a.zip", std.bytes.of_str("old"))?
+        http.ClientStubCtrl.on_get("/a.zip", 200u16, "new")
+        http.ClientStubCtrl.on_get("/b.zip", 404u16, "")
+        let said = after("http://127.0.0.1/a.zip http://127.0.0.1/b.zip http://example.com/c.zip ftp://127.0.0.1/d.zip")
+        assert said.starts_with("completed /home/Downloads/Archives/a (1).zip\nfailed the server answered 404 Not Found for http://127.0.0.1/b.zip\n")
+        assert said.contains("failed This version of EDM downloads only from this computer and its own network.\nfailed This version of EDM cannot download this kind of link yet.\n")
+        assert std.sys.Fs.read_text("/home/Downloads/Archives/a (1).zip")? == "new" && std.sys.Fs.read_text("/home/Downloads/Archives/a.zip")? == "old"
+        assert !std.sys.Fs.exists("/home/parts/1")?
+        // Nothing beyond this computer was asked for.
+        assert http.ClientStubCtrl.requests().len() == 2u64
+    }
+}
+
+test "a file is held to the checksum published for it" {
+    for (sum, says) in [("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "completed /home/Downloads/Other/a"), ("00", "failed SHA-256 was ba7816bf")] {
+        provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Live, std.sys.Stdio.Capture, std.sys.Process.Test, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), edm.engine.Lib.Live("/home", true) } {
+            std.sys.Fs.make_dir_all("/home")?
+            std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{\"id\":1,\"url\":\"http://127.0.0.1/a\",\"state\":{\"kind\":\"queued\"},\"progress\":{\"downloaded\":0,\"total\":null},\"checksum\":{\"algorithm\":\"sha256\",\"expected\":\"$sum\"}}]"))?
+            http.ClientStubCtrl.on_get("/a", 200u16, "abc")
+            assert after("").starts_with(says)
+        }
+    }
+}
+
+test "only this computer and its own network are fetched from" {
+    for near in ["http://127.0.0.1/a", "http://localhost:8000/a", "http://192.168.1.4/a", "http://nas.local/a"] { assert edm.engine.may_fetch(near) }
+    for far in ["https://127.0.0.1/a", "http://example.com/a", "http://8.8.8.8/a", "ftp://127.0.0.1/a", "http:///a", "http://127.0.0.1@example.com/a"] { assert !edm.engine.may_fetch(far) }
+}
+
+test "a dropped connection is asked again soon, a busy server later, and never for ever" {
+    let quick = edm.engine.Pace {}
+    assert quick.failed(1000, .Soon, 15, 0) == Option.Some(0) && quick.failed(1000, .Soon, 15, 0) == Option.Some(274) && quick.attempt == 1
+    // As far on as the slower schedule would be: 1137 + 2274 ms have gone by.
+    assert quick.failed(5000, .Soon, 15, 0) is .Some(_) && quick.attempt == 3
+    assert quick.failed(1000000, .Soon, 15, 0) is .None
+    let busy = edm.engine.Pace {}
+    assert busy.failed(0, .Later { after_ms: .None }, 3, 0) == Option.Some(edm.core.retry.backoff(1, .None))
+    assert busy.failed(0, .Later { after_ms: .Some(9000) }, 3, 0) == Option.Some(9000) && busy.failed(0, .Later { after_ms: .None }, 3, 0) is .None
+    let own = edm.engine.Pace {}
+    assert own.failed(0, .Soon, 3, 7000) == Option.Some(7000) && own.failed(0, .Never, 3, 0) is .None
+}
+
+test "a row says why it is tried again and when" {
+    assert edm.engine.retry_said(2, 15, "the server answered 503 Service Unavailable for http://e.com", 3000) == "Server error (retry 2 of 15) · next try in 3s"
+    assert edm.engine.retry_said(2, 0, "the connection ended after 5 of 9 bytes", 3000).starts_with("Connection dropped (retry 2) · ")
+    assert edm.engine.retry_said(2, 15, "the server refused the connection", 0).starts_with("Connection refused (")
+    assert edm.engine.retry_said(2, 15, "something else", 0).starts_with("Retrying (attempt 2 of 15)")
+}
