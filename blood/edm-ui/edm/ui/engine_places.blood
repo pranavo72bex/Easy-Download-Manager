@@ -73,6 +73,21 @@ priv fn start_lines(text: str) -> str {
     out
 }
 
+/// Options › Advanced: the speed limit, the attempts and the waits (GPUI: `advanced.rs` `network`).
+const MOST_ATTEMPTS: u64 = 100u64
+const MOST_RETRY_WAIT: u64 = 3600u64
+const LEAST_TIMEOUT: u64 = 5u64
+const MOST_TIMEOUT: u64 = 600u64
+
+priv fn attempts_of(text: str) -> u64 { std.num.min(number_of(text, "attempts", 15u64), MOST_ATTEMPTS) }
+priv fn retry_of(text: str) -> u64 { std.num.min(number_of(text, "retry_wait", 0u64), MOST_RETRY_WAIT) }
+priv fn timeout_of(text: str) -> u64 { std.num.clamp(number_of(text, "read_timeout", 30u64), LEAST_TIMEOUT, MOST_TIMEOUT) }
+
+/// What the Advanced page shows: `adv` lines in the settings' names.
+pub fn adv_lines(text: str) -> str {
+    "adv_speed\t${speed_of(text)}\nadv_only_present\t${bit(flag_of(text, "limit_only_present", false))}\nadv_attempts\t${attempts_of(text)}\nadv_retry_wait\t${retry_of(text)}\nadv_read_timeout\t${timeout_of(text)}\n"
+}
+
 pub const START_BOXES: u64 = 70u64
 
 const COUNT_KEYS: [str; 4] = ["connections", "concurrency", "forget_after_days", "recheck_hours"]
@@ -156,6 +171,34 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
             let n = typed ?? return .Err("On battery: wait below must be a number from 0 to 100.")
             let n = std.num.clamp(n, 0u64, 100u64)
             if n != battery_of(text) { out = with_member(out, "battery_below", .from_u64(n))? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_speed" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("Speed limit must be a number from 0 to 1048576.")
+            let n = std.num.clamp(n, 0u64, 1048576u64)
+            if n != speed_of(text) { out = with_member(out, "speed_limit", .from_u64(n))? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_only_present" {
+            let on = parts[1] == "1"
+            if on != flag_of(text, "limit_only_present", false) { out = with_member(out, "limit_only_present", .Bool { value: on })? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_attempts" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("Attempts per connection must be a number from 0 to 100.")
+            let n = std.num.clamp(n, 0u64, MOST_ATTEMPTS)
+            if n != attempts_of(text) { out = with_member(out, "attempts", .from_u64(n))? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_retry_wait" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("Wait between attempts must be a number from 0 to 3600.")
+            let n = std.num.clamp(n, 0u64, MOST_RETRY_WAIT)
+            if n != retry_of(text) { out = with_member(out, "retry_wait", .from_u64(n))? }
+        }
+        if parts.len() == 2 && parts[0] == "adv_read_timeout" {
+            let typed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(parts[1]))
+            let n = typed ?? return .Err("Time out a silent connection must be a number from 5 to 600.")
+            let n = std.num.clamp(n, LEAST_TIMEOUT, MOST_TIMEOUT)
+            if n != timeout_of(text) { out = with_member(out, "read_timeout", .from_u64(n))? }
         }
         if parts.len() == 3 && parts[0] == "start" {
             let queue = edm.core.space.trim(parts[1])
@@ -246,6 +289,13 @@ pub struct Places {
     pub battery: str = "0"
     /// Queues that start at a set time: the queue's name and its HH:MM time.
     pub starts: Vec<(str, str)> = Vec.new<(str, str)>()
+    /// Options › Advanced: the speed limit, the switch to keep it only while someone is here,
+    /// and the attempts and the waits.
+    pub speed: str = "0"
+    pub only_present: bool = false
+    pub attempts: str = "15"
+    pub retry: str = "0"
+    pub timeout: str = "30"
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -263,6 +313,10 @@ pub const COUNT_BOXES: u64 = 50u64
 pub const WATCH_BOX: u64 = 60u64
 pub const COMPLETE_BOX: u64 = 61u64
 pub const BATTERY_BOX: u64 = 62u64
+pub const ADV_SPEED_BOX: u64 = 63u64
+pub const ADV_ATTEMPTS_BOX: u64 = 64u64
+pub const ADV_RETRY_BOX: u64 = 65u64
+pub const ADV_TIMEOUT_BOX: u64 = 66u64
 pub const LIMIT_BOXES: u64 = 1000000u64
 
 pub fn Places.lines(q: Places) -> str {
@@ -275,6 +329,11 @@ pub fn Places.lines(q: Places) -> str {
     out.push("metered\t${METERED_KEYS[std.num.min(q.metered, 2u64)]}\n")
     out.push("battery\t${one_line(q.battery)}\n")
     for (queue, at) in q.starts { out.push("start\t${one_line(queue)}\t${one_line(at)}\n") }
+    out.push("adv_speed\t${one_line(q.speed)}\n")
+    out.push("adv_only_present\t${if q.only_present { "1" } else { "0" }}\n")
+    out.push("adv_attempts\t${one_line(q.attempts)}\n")
+    out.push("adv_retry_wait\t${one_line(q.retry)}\n")
+    out.push("adv_read_timeout\t${one_line(q.timeout)}\n")
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -302,6 +361,11 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.metered = 0u64
     q.battery = "0"
     q.starts = Vec.new<(str, str)>()
+    q.speed = "0"
+    q.only_present = false
+    q.attempts = "15"
+    q.retry = "0"
+    q.timeout = "30"
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -312,6 +376,11 @@ pub fn Places.hear(mut q: Places, text: str) {
         if parts.len() == 2 && parts[0] == "metered" { q.metered = metered_at(parts[1]) }
         if parts.len() == 2 && parts[0] == "battery" { q.battery = parts[1].clone() }
         if parts.len() == 3 && parts[0] == "start" { q.starts.push((parts[1].clone(), parts[2].clone())) }
+        if parts.len() == 2 && parts[0] == "adv_speed" { q.speed = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "adv_only_present" { q.only_present = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "adv_attempts" { q.attempts = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "adv_retry_wait" { q.retry = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "adv_read_timeout" { q.timeout = parts[1].clone() }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -335,6 +404,22 @@ pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
     }
     if ix == BATTERY_BOX {
         q.battery = text.clone()
+        return
+    }
+    if ix == ADV_SPEED_BOX {
+        q.speed = text.clone()
+        return
+    }
+    if ix == ADV_ATTEMPTS_BOX {
+        q.attempts = text.clone()
+        return
+    }
+    if ix == ADV_RETRY_BOX {
+        q.retry = text.clone()
+        return
+    }
+    if ix == ADV_TIMEOUT_BOX {
+        q.timeout = text.clone()
         return
     }
     if ix >= START_BOXES && ix < OWN_BOXES {

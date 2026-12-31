@@ -314,3 +314,19 @@ test "queues that start at a set time are read back, changed and refused when th
     again.type_in(edm.ui.START_BOXES + 2u64, " ")
     assert sent(two, again)?.starts_with("refused ")
 }
+
+test "advanced network settings are read back, changed and refused when not numbers" {
+    let text = "{\"later\":1,\"speed_limit\":64,\"limit_only_present\":true,\"attempts\":0,\"retry_wait\":9,\"read_timeout\":45}"
+    let q = edm.ui.Places {}
+    q.hear("${edm.ui.count_lines(text, Vec.new<std.json.Value>())}${edm.ui.adv_lines(text)}")
+    assert q.speed == "64" && q.only_present && q.attempts == "0" && q.retry == "9" && q.timeout == "45"
+    q.type_in(edm.ui.ADV_SPEED_BOX, "100")
+    q.type_in(edm.ui.ADV_ATTEMPTS_BOX, "7")
+    q.type_in(edm.ui.ADV_RETRY_BOX, "3")
+    q.type_in(edm.ui.ADV_TIMEOUT_BOX, "60")
+    q.only_present = false
+    let saved = sent(text, q)?
+    assert saved.contains("\"speed_limit\":100") && saved.contains("\"attempts\":7") && saved.contains("\"retry_wait\":3") && saved.contains("\"read_timeout\":60") && saved.contains("\"limit_only_present\":false") && saved.starts_with("{\"later\":1,")
+    q.type_in(edm.ui.ADV_TIMEOUT_BOX, "many")
+    assert sent(saved, q)?.starts_with("refused ")
+}
