@@ -789,8 +789,10 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
     `on_complete`, metered and battery (the folder, the command, metered and battery are kept
     only; nothing acts on them yet), queues that start at a set time (kept only; the queue name
     is typed, not chosen from a list, and no queue starts at its time yet).
-  - Left: the network allowance is on Advanced (task 25). Add/Delete queue limit and choosing a
-    queue from a list (GPUI's pop-up) are still missing.
+  - Left: the network allowance is on Advanced (task 25). Choosing a queue from a list (GPUI's
+    pop-up) is still missing; queue names are typed.
+  - Written: Add and Delete for queue limits (each entry shows the queue name and files at once,
+    with a Delete button and an "Add a queue limit" button).
   - Done when: as task 22.
 - [ ] **25. Options › Advanced.** GPUI: `options/pages/advanced.rs`, `trusted_root.rs`. Today a
   heading only. One section a commit: Proxy; Network; "Sites with their own connection limit";
@@ -1718,3 +1720,48 @@ export BLOOD_TOOLCHAIN=local
 blood pkg update
 blood rewrite --to 0.0.28 --from 0.0.25
 blood rewrite --to 0.0.28 --from 0.0.25 --apply
+
+
+# Task: Implement `anomalyco/bloodshot` Patterns & Engineering Architecture in Easy Download Manager (EDM)
+
+## Goal
+Adopt the architectural patterns, build guardrails, and runtime features from `anomalyco/bloodshot` into our `blood/` implementation of Easy Download Manager (`pranavo72bex/Easy-Download-Manager`) so EDM compiles to a ~5 MB native binary with fast iteration, deterministic verification, and scriptable/agent-friendly CLI controls.
+
+---
+
+## 1. Core Architecture & Binary Size (~5 MB Target)
+- **Zero Rust Staticlib Baggage:** Audit `blood/` and remove any static linking against Rust crates (`gpui`, `tokio`, `hyper`, `reqwest`, `rustls`, `librqbit`). Write core download orchestration, state machines, and UI layout directly in Blood (`workspace.blood` + Blood's `pkg/*` packages).
+- **Thin OS-Native `Ffi` Host Shims (`package.blood`):** Declare an `Ffi` block in `blood/package.blood` backed by small C23 / Objective-C files (`<= 750` lines each) that link dynamically to OS frameworks and system shared libraries:
+  - **Networking & TLS:** `NSURLSession` / `Security.framework` (macOS), `WinHTTP` / `SChannel` (Windows), system `libssl` / `libcurl` (Linux) + `-lz` for gzip/deflate decompression.
+  - **UI & Text Rendering:** Blood's `pkg/ui` + `pkg/ui/tokens` backed by native OS text/GPU shims (`AppKit`, `Metal`, `CoreText` on macOS; `Win32`, `DirectWrite` on Windows; `Wayland`/`X11`, `HarfBuzz`, `FreeType` on Linux).
+  - **Media Muxing (Audio + Video Join):** `AVFoundation` / `AVAssetWriter` on macOS and dynamic system `libavformat`/`libavcodec` on Linux/Windows.
+  - **Modular Optional Engines:** Keep heavy optional subsystems (such as BitTorrent/DHT) decoupled from the core download manager leaf binary so only reachable DAG code is linked.
+- **5-Stage Compile-Time Batch DAG:** Organize `blood/package.blood` into strict, non-cyclic dependency batches (`core < engine < verify < host < leaf`) verified via `blood map src --deps`.
+
+---
+
+## 2. Features & Developer/User Capabilities to Implement from `bloodshot`
+Implement these specific capabilities from `bloodshot` into EDM:
+
+1. **Live Runtime Parameter Overrides (`--set key=value` without recompiling):**
+   - Allow tuning download engine and UI parameters from the CLI without rebuilding (e.g., `--set max_connections=16`, `--set chunk_size_kb=512`, `--set retry_backoff_ms=250`, `--set speed_limit_mbps=10`).
+2. **Deterministic Headless QA & Self-Verification (`verify` & `qa` subcommands):**
+   - Mirror Bloodshot's fast CPU verification and QA harness: add a headless `edm qa` / `edm verify` mode that simulates chunk splits, mid-download file mutations, random drops, and blackouts, verifying byte-for-byte SHA-256 integrity and join-boundary checks in milliseconds without launching a GUI window.
+3. **Built-In Performance & Binary Budget Gate (`measure` subcommand):**
+   - Add an `edm measure` CLI check (similar to Bloodshot's `measure` and `perf/` checks) that tracks binary size (enforcing the ~5 MB ceiling), cold-start time to first frame, idle working-set RAM, and multi-connection throughput against our baseline.
+4. **Hard Codebase Hygiene & File-Size Budgets (`blood-lint.json` + CI script):**
+   - Enforce `blood-lint.json` (`{"lexicon": true, "allow": []}`) with zero warnings.
+   - Add a repository check script (mirroring `./scripts/bloodshot`) that enforces:
+     - `<= 750` non-test lines per `.blood`, `.c`, `.m`, and `.h` file.
+     - `<= 25` non-test `.blood` files per directory.
+     - Zero DAG dependency violations across `core < engine < verify < host < leaf`.
+5. **Single-Clock Telemetry & Timeline Grid (`BeatGrid`-style Deterministic Scheduler/Limiter):**
+   - Unify bandwidth throttling, chunk-stealing timers, retry backoffs, and UI speed-graph sampling onto a single deterministic nanosecond clock grid so throttling and progress reporting are jitter-free and reproducible.
+
+---
+
+## Execution Order
+1. Audit `blood/` on `Blood-migration-check` and list what is currently implemented vs. missing.
+2. Set up `workspace.blood`, `package.blood` batch DAG, `blood-lint.json`, and the file-line/DAG hygiene check script.
+3. Implement the OS-native `Ffi` shims for HTTP range requests, TLS, and UI so EDM compiles without Rust staticlibs, and verify binary size drops toward ~5 MB.
+4. Implement `--set`, headless `verify`/`qa`, and `measure` CLI subcommands.

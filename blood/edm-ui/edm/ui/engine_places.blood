@@ -1178,8 +1178,11 @@ pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
         }
         return
     }
-    if ix >= LIMIT_BOXES {
-        if ix - LIMIT_BOXES < q.limits.len() { q.limits[ix - LIMIT_BOXES] = (q.limits[ix - LIMIT_BOXES].0.clone(), text.clone()) }
+    if ix >= LIMIT_BOXES && ix < HOST_LIMIT_BOXES {
+        let at = (ix - LIMIT_BOXES) / 2u64
+        if at < q.limits.len() {
+            if (ix - LIMIT_BOXES) % 2u64 == 0u64 { q.limits[at] = (text.clone(), q.limits[at].1.clone()) } else { q.limits[at] = (q.limits[at].0.clone(), text.clone()) }
+        }
         return
     }
     if ix == WATCH_BOX {

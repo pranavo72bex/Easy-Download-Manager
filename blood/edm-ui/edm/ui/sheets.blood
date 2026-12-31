@@ -904,7 +904,14 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
             v.col("limits", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 8.0 } }) { mut v =>
                 v.text("limits-head", "Queues with their own limit", head)
                 v.text("limits-note", "Files at once in each queue; empty for no limit of its own.", small)
-                for ix in 0..s.places.limits.len() { place_box(mut v, "limit-$ix", s.places.limits[ix].0, s.places.limits[ix].1, true, p, LIMIT_BOXES + ix, slim) }
+                for ix in 0..s.places.limits.len() {
+                    let at = LIMIT_BOXES + ix * 2u64
+                    if ix > 0u64 { across(mut v, "limit-line-$ix", p) }
+                    place_box(mut v, "limit-$ix", "Queue", s.places.limits[ix].0, true, p, at, slim)
+                    place_box(mut v, "limit-files-$ix", "Files at once", s.places.limits[ix].1, true, p, at + 1u64, slim)
+                    pill(mut v, "limit-del-$ix", "Delete", 80.0, 24.0, p, false, Msg.DeleteQueueLimit { ix })
+                }
+                pill(mut v, "limit-add", "Add a queue limit", 140.0, 24.0, p, false, Msg.AddQueueLimit)
             }
             v.col("starts", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
                 v.text("starts-head", "Queues that start at a set time", head)

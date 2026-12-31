@@ -96,6 +96,8 @@ pub enum Msg {
     /// Options › Advanced: adds a site with its own connection limit, or deletes one.
     AddHostLimit
     DeleteHostLimit { ix: u64 }
+    AddQueueLimit
+    DeleteQueueLimit { ix: u64 }
     /// Options › Advanced: adds a site with its own folder, speed and headers, or deletes one.
     AddSiteRule
     DeleteSiteRule { ix: u64 }
@@ -1400,10 +1402,16 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             s.places.starts = left
         }
         .AddHostLimit => s.places.host_limits.push(("", "1"))
+        .AddQueueLimit => s.places.limits.push(("", ""))
         .DeleteHostLimit { ix } => {
             let left = Vec.new<(str, str)>()
             for i in 0..s.places.host_limits.len() { if i != ix { left.push(s.places.host_limits[i].clone()) } }
             s.places.host_limits = left
+        }
+        .DeleteQueueLimit { ix } => {
+            let left = Vec.new<(str, str)>()
+            for i in 0..s.places.limits.len() { if i != ix { left.push(s.places.limits[i].clone()) } }
+            s.places.limits = left
         }
         .AddSiteRule => s.places.rules.push(SiteRule { speed: "0" })
         .DeleteSiteRule { ix } => {
