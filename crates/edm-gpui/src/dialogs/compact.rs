@@ -34,6 +34,8 @@ pub struct Compact {
     of: Option<Id>,
     screen: Screen,
     focus: gpui::FocusHandle,
+    /// The keys on the button to the next download.
+    next: gpui::FocusHandle,
 }
 
 impl Compact {
@@ -145,6 +147,10 @@ impl Render for Compact {
         let running = view.running_rows();
         let at = running.iter().position(|r| r.id == row.id);
         let several = running.len() > usize::from(at.is_some());
+        // The button goes with the second download: the window takes its keys back, for Escape.
+        if !several && self.next.is_focused(window) {
+            window.focus(&self.focus, cx);
+        }
         let place = match at {
             Some(at) => format!("{} / {} ›", at + 1, running.len()),
             None => "›".into(),
@@ -203,6 +209,7 @@ impl Render for Compact {
                             .when(several, |d| {
                                 d.child(
                                     native::button("next", place.into(), false, theme, &screen)
+                                        .track_focus(&self.next)
                                         .on_click(cx.listener(|this, _, _, cx| {
                                             let _ = this
                                                 .view
@@ -321,6 +328,7 @@ pub fn open(
                     of: None,
                     screen,
                     focus,
+                    next: cx.focus_handle().tab_index(0).tab_stop(true),
                 }
             });
             native::close_is_cancel(&compact, window, cx);

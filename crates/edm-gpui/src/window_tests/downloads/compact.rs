@@ -78,6 +78,27 @@ fn the_progress_window_stops_resumes_goes_on_to_the_next_and_stays_closed() {
     }
 }
 
+/// The button to the next, pressed, has the keys; gone with the second download, it gives them
+/// back, so Escape still closes the window.
+#[test]
+fn escape_closes_the_progress_window_after_its_next_button_has_gone() {
+    let world = world();
+    let mut h = world.harness_with(world.settings_with(|s| s.general.compact_progress = true));
+    h.add_url(&world.url("ranges-stall.bin"), "Start now");
+    h.until("the window", |h| h.shows_in_dialog("ranges-stall.bin"));
+    h.add_url(&world.url("stalled.bin"), "Start now");
+    h.until("the first of two", |h| h.shows_in_dialog("1 / 2 ›"));
+    h.click("1 / 2 ›");
+    h.until("the second", |h| h.shows_in_dialog("stalled.bin"));
+    let id = h.row("stalled.bin").id;
+    h.update(|view, cx| view.later_then_read(move |b| b.remove(id), cx));
+    h.until("the first again", |h| {
+        h.shows_in_dialog("ranges-stall.bin") && !h.shows_in_dialog(" / 2 ›")
+    });
+    h.key("escape", &[]);
+    h.until("it closed", |h| !open(h));
+}
+
 /// One that failed is forgotten, so Retry opens the window again.
 #[test]
 fn the_progress_window_forgets_a_failed_download() {
