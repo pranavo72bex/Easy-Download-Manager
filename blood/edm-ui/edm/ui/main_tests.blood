@@ -1185,6 +1185,10 @@ test "the Folders page is drawn within its card, and Done saves before it closes
             assert at.w >= 40.0 && at.x + at.w <= around.x + around.w && at.y + at.h <= around.y + around.h
         }
     }
+    press(mut s, in_props(["options-body", "page", "downloads", "count-0", "plus"]))
+    assert s.places.counts[0] == "33"
+    press(mut s, in_props(["options-body", "page", "downloads", "count-0", "minus"]))
+    assert s.places.counts[0] == "32"
     send(mut s, .TypeSheet { ix: 10u64, text: "Downloads" })
     // Asked for again while open: what was typed stays.
     send(mut s, .OpenSheet { sheet: .Options })

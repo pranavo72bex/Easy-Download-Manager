@@ -253,3 +253,105 @@ test "options folders stands as in GPUI's layout, 880 by 600" {
         assert r.x + r.w <= 880.01 && r.y + r.h <= 600.01
     }
 }
+
+/// Options' Downloads page in its own window, 880 by 600, as `options-downloads.txt` and
+/// `crates/edm-gpui/src/options/pages/downloads.rs` lay it out. A set edge or size is held to
+/// 1 point; the page scrolls, so only the rows the golden text shows are checked in the window.
+test "options downloads stands as in GPUI's layout, 880 by 600" {
+    let s = edm.ui.State {}
+    s.apart = true
+    s.sheet = .Some(edm.ui.Sheet.Options)
+    s.options_page = 3u64
+    s.hear_settings("count\t0\t1\ncount\t1\t3\nauto\t0\n")
+    s.hear_words("en\t0\t01\nen\tEnglish\n")
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 880.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_options) }
+    // The first card: no heading, the two number rows, the presets and the two switches.
+    let .Some(card) = scene.rect_of(at("window options-body page downloads")) else { assert false; return }
+    assert near(card.x, 228.0) && near(card.y, 61.5) && near(card.w, 632.0)
+    assert near(card.y + card.h, 399.5)
+    let .Some(c0) = scene.rect_of(at("window options-body page downloads count-0")) else { assert false; return }
+    assert near(c0.y, 70.5) && near(c0.h, 24.0) && near(c0.x + c0.w, 843.0)
+    let .Some(box0) = scene.rect_of(at("window options-body page downloads count-0 box")) else { assert false; return }
+    assert near(box0.x, 693.0) && near(box0.y, 70.5) && near(box0.w, 90.0) && near(box0.h, 24.0)
+    assert near(box0.x + box0.w, 783.0)
+    let .Some(minus0) = scene.rect_of(at("window options-body page downloads count-0 minus")) else { assert false; return }
+    assert near(minus0.x, 789.0) && near(minus0.y, 70.5) && near(minus0.w, 24.0) && near(minus0.h, 24.0)
+    let .Some(plus0) = scene.rect_of(at("window options-body page downloads count-0 plus")) else { assert false; return }
+    assert near(plus0.x, 819.0) && near(plus0.w, 24.0) && near(plus0.x + plus0.w, 843.0)
+    let .Some(hint0) = scene.rect_of(at("window options-body page downloads count-0-hint")) else { assert false; return }
+    assert near(hint0.x, 245.0) && near(hint0.y, 94.5) && near(hint0.w, 480.0)
+    let .Some(presets) = scene.rect_of(at("window options-body page downloads presets")) else { assert false; return }
+    assert near(presets.x, 245.0) && near(presets.y, 141.5) && near(presets.h, 36.0)
+    for count in ["0", "2", "8", "16", "32"] {
+        let .Some(one) = scene.rect_of(at("window options-body page downloads presets preset-$count")) else { assert false; return }
+        assert near(one.y, 149.5) && near(one.h, 20.0)
+        assert one.x >= 245.0 && one.x + one.w <= 843.0
+    }
+    let .Some(c1) = scene.rect_of(at("window options-body page downloads count-1")) else { assert false; return }
+    assert near(c1.y, 186.5) && near(c1.h, 24.0)
+    let .Some(box1) = scene.rect_of(at("window options-body page downloads count-1 box")) else { assert false; return }
+    assert near(box1.x, 693.0) && near(box1.y, 186.5) && near(box1.w, 90.0)
+    let .Some(minus1) = scene.rect_of(at("window options-body page downloads count-1 minus")) else { assert false; return }
+    assert near(minus1.x, 789.0) && near(minus1.y, 186.5)
+    let .Some(plus1) = scene.rect_of(at("window options-body page downloads count-1 plus")) else { assert false; return }
+    assert near(plus1.x, 819.0) && near(plus1.x + plus1.w, 843.0)
+    let .Some(hint1) = scene.rect_of(at("window options-body page downloads count-1-hint")) else { assert false; return }
+    assert near(hint1.y, 210.5)
+    let .Some(launch) = scene.rect_of(at("window options-body page downloads launch row")) else { assert false; return }
+    assert near(launch.y, 247.5) && near(launch.h, 25.0)
+    let .Some(sw1) = scene.rect_of(at("window options-body page downloads launch row switch")) else { assert false; return }
+    assert near(sw1.x, 811.0) && near(sw1.w, 32.0) && near(sw1.h, 18.0) && near(sw1.x + sw1.w, 843.0)
+    let .Some(hint_start) = scene.rect_of(at("window options-body page downloads start-hint")) else { assert false; return }
+    assert near(hint_start.y, 272.5)
+    let .Some(auto) = scene.rect_of(at("window options-body page downloads connections-auto row")) else { assert false; return }
+    assert near(auto.y, 309.5) && near(auto.h, 25.0)
+    let .Some(sw2) = scene.rect_of(at("window options-body page downloads connections-auto row switch")) else { assert false; return }
+    assert near(sw2.x, 811.0) && near(sw2.w, 32.0) && near(sw2.h, 18.0)
+    let .Some(hint_auto) = scene.rect_of(at("window options-body page downloads connections-auto-hint")) else { assert false; return }
+    assert near(hint_auto.y, 334.5) && near(hint_auto.x, 245.0) && near(hint_auto.w, 480.0)
+    // The second card: "Queues with their own limit" and Add a queue limit.
+    let .Some(limits) = scene.rect_of(at("window options-body page limits")) else { assert false; return }
+    assert near(limits.x, 228.0) && near(limits.y, 423.5) && near(limits.w, 632.0)
+    assert near(limits.y + limits.h, 502.5)
+    let .Some(head) = scene.rect_of(at("window options-body page limits limits-head-row")) else { assert false; return }
+    assert near(head.x, 245.0) && near(head.y, 436.5) && near(head.h, 25.0) && near(head.x + head.w, 843.0)
+    let .Some(add) = scene.rect_of(at("window options-body page limits limit-add-row limit-add")) else { assert false; return }
+    assert near(add.x, 245.0) && near(add.y, 469.5) && near(add.h, 24.0)
+    assert add.w >= 80.0 && add.x + add.w <= 843.0
+    // The footer and that what is shown stays inside the window.
+    let .Some(foot_line) = scene.rect_of(at("window options-foot-line")) else { assert false; return }
+    assert near(foot_line.y, 531.0) && near(foot_line.w, 880.0)
+    let .Some(done) = scene.rect_of(at("window options-foot done")) else { assert false; return }
+    assert near(done.x + done.w, 860.0) && near(done.y, 556.0) && near(done.h, 24.0)
+    for path in [
+        "window options-body page downloads", "window options-body page downloads count-0",
+        "window options-body page downloads count-0 box", "window options-body page downloads count-0 minus",
+        "window options-body page downloads count-0 plus", "window options-body page downloads presets",
+        "window options-body page downloads count-1", "window options-body page downloads count-1 box",
+        "window options-body page downloads launch row", "window options-body page downloads connections-auto row",
+        "window options-body page limits", "window options-body page limits limits-head-row",
+        "window options-body page limits limit-add-row limit-add",
+        "window options-foot", "window options-foot help", "window options-foot restore", "window options-foot done"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 880.01 && r.y + r.h <= 600.01
+    }
+    for path in [
+        "window options-body page downloads count-0", "window options-body page downloads count-1",
+        "window options-body page downloads presets", "window options-body page downloads launch row",
+        "window options-body page downloads connections-auto row"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= card.x - 0.01 && r.y >= card.y - 0.01
+        assert r.x + r.w <= card.x + card.w + 0.01 && r.y + r.h <= card.y + card.h + 0.01
+    }
+    for path in ["window options-body page limits limits-head-row", "window options-body page limits limit-add-row limit-add"] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= limits.x - 0.01 && r.y >= limits.y - 0.01
+        assert r.x + r.w <= limits.x + limits.w + 0.01 && r.y + r.h <= limits.y + limits.h + 0.01
+    }
+}

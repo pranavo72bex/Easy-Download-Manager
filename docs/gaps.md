@@ -589,6 +589,16 @@ first card has the two folder fields with their `Browse…` buttons and the sort
 folders are 220 wide at the right of their rows, and the person's own categories share the second card after
 `Folders by category`. Old places: field rows were 36 high and the kind fields filled the row.
 
+**Options › Downloads** (done 2026-12-31): missing — none; different — none; only ours — none (the "Downloads"
+card heading and the limits note were removed, as GPUI has neither).
+Moved to C3: none new.
+Matched GPUI's Downloads page 880 by 600 (`options-downloads.txt`, `options/pages/downloads.rs` and its
+number field): the first card has no heading, the two number rows have a 90-wide box and minus and plus steppers
+at the right, their hints 480 wide, the preset buttons 20 high, and the two switch rows 25 high; the second card
+is "Queues with their own limit" with Add a queue limit at 245, 469.5. The minus and plus steppers now work: each
+changes the number by one and Done saves it. Below the fold, the rest of the page is in GPUI's order in the
+starts card.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not
@@ -599,6 +609,7 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | What is missing | Read in GPUI | Box | State |
 | --- | --- | --- | --- |
 | The text size in Options › General changes nothing | `options/pages/general.rs` | 21.4 | open |
+| Minus and plus steppers beside number fields on Options' other pages | `widgets/native/numberfield.rs` | none | open |
 | A dialog's `?` help button opens its guide page in the browser; it does nothing today (Add URL first) | `widgets/native/help.rs` | none | open |
 | Add URL's `More options…` opens Download details (folder, name, Add for later); it does nothing today | `dialogs/addurl.rs` | none | open |
 | Add URL's `Needs a sign-in` shows `User name` and `Password` fields and uses them; today only the switch moves | `dialogs/addurl.rs` | none | open |

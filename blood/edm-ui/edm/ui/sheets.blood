@@ -517,6 +517,26 @@ priv fn setting(mut v: ui.View<Msg>, key: str, name: str, p: edm.ui.palette.Pale
     }
 }
 
+/// A number setting: its name, a 90-wide box and minus and plus steppers in one row, as
+/// GPUI draws a number field. The steppers change the number by one through the same door as
+/// typing it.
+priv fn count_setting(mut v: ui.View<Msg>, key: str, name: str, text: str, on: bool, p: edm.ui.palette.Palette, ix: u64) {
+    let words = ink(mut v, if on { p.text } else { p.muted })
+    let st = v.style(ui.Style { bg: .Some(p.body), hover_bg: .Some(p.hover), border: .Some(p.line), border_w: 1.0, radius: 5.0, color: .Some(p.text), font: ui.Font.aligned(TEXT, ui.FACE_REGULAR, .Center) })
+    let now = std.num.parse_u64(edm.core.space.trim(text)) ?? 0u64
+    v.row(key, ui.Box { h: .Fixed(24.0), gap: 6.0, align: .Center }) { mut v =>
+        v.row("name", ui.Box { w: .Fill, h: .Fixed(24.0), align: .Center }) { mut v => v.text("words", name, words) }
+        v.spacer("gap", .Fixed(6.0), .Fixed(1.0))
+        typed(mut v, "box", name, text, .Fixed(90.0), on, p, ix, Msg.SavePlaces { done: false })
+        v.row("minus", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: st, align: .Center, justify: .Center }) { mut v => v.text("glyph", "−", words) }
+        v.on_click(Msg.TypeSheet { ix, text: if now > 0u64 { "${now - 1u64}" } else { "0" } })
+        v.describe_click_label("Decrease")
+        v.row("plus", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: st, align: .Center, justify: .Center }) { mut v => v.text("glyph", "+", words) }
+        v.on_click(Msg.TypeSheet { ix, text: "${now + 1u64}" })
+        v.describe_click_label("Increase")
+    }
+}
+
 /// A named box of text on the Folders page.
 priv fn place_box(mut v: ui.View<Msg>, key: str, name: str, text: str, on: bool, p: edm.ui.palette.Palette, ix: u64, slim: bool) {
     let words = ink(mut v, if on { p.text } else { p.muted })
