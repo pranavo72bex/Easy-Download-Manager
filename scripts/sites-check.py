@@ -669,6 +669,13 @@ def sites(base, origin, engine_dl, engine_home, worker):
         print(f"  {r['site']:12} {said}   lines={r.get('lines')}")
 
 
+def tried(base, name, engine_dl, worker):
+    try:
+        return one(base, name, SITES[name], engine_dl, worker)
+    except Exception as e:  # one site breaking must not stop the others
+        return {"site": name, "result": f"check failed: {e!r}"}
+
+
 def each_site(base, engine_dl, worker, results):
     """Each wanted site checked in turn, with the shipped rules in EDM's home."""
     if PROBE:
@@ -682,10 +689,12 @@ def each_site(base, engine_dl, worker, results):
             globalThis.__dmseen.push([d.tabId, d.type, d.statusCode, d.frameId, (d.initiator || '').slice(0, 40), u.slice(0, 100), keys, tag, mime]); },
           { urls: ['<all_urls>'] }, ['responseHeaders']); return 1; })()""")
     for name in WANT:
-        try:
-            r = one(base, name, SITES[name], engine_dl, worker)
-        except Exception as e:  # one site breaking must not stop the others
-            r = {"site": name, "result": f"check failed: {e!r}"}
+        r = tried(base, name, engine_dl, worker)
+        # The daily watch (--json) tries a site once more before it is called broken: one page load
+        # that went wrong turned a whole day red.
+        if JSON_OUT and table.site_status(r) in ("fail", "error"):
+            print("FIRST TRY", json.dumps(r, default=str), flush=True)
+            r = {**tried(base, name, engine_dl, worker), "first_try": r["result"]}
         results.append(r)
         DONE.append(r)
         print("SITE", json.dumps(r, default=str), flush=True)
@@ -695,18 +704,19 @@ def each_site(base, engine_dl, worker, results):
 
 
 DONE = []
+spec = importlib.util.spec_from_file_location("site_table", HERE / "site-table.py")
+table = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(table)
 
 
 def write_json():
     """Each wanted site's result for site-table.py; a site the run never reached
     (the browser or the extension did not start) is said to be that."""
-    spec = importlib.util.spec_from_file_location("site_table", HERE / "site-table.py")
-    table = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(table)
     checks = list(cc.results)
     first = next(((n, d) for ok, n, d in checks if not ok), None)
     rows = [{"site": r["site"], "status": table.site_status(r), "detail": r.get("detail") or table.site_detail(r),
              "url": r.get("url") or r.get("found")} for r in DONE]
+    rows = [table.tried_twice(row, r["first_try"]) if r.get("first_try") else row for row, r in zip(rows, DONE)]
     reached = {r["site"] for r in DONE}
     rows += [{"site": n, "status": "error",
               "detail": "the check stopped before this site" + (f": {first[0]} ({first[1]})" if first else "")}

@@ -9,8 +9,10 @@ name: Sites, daily
 # docs/site-list.md says need no sign-in. Both write JSON, which scripts/site-table.py turns
 # into the README's site table (an artifact and the run's summary; CI does not commit it) and,
 # when a site is broken, an issue: one, labelled site-watch and found by that label, added to
-# each day the watch still fails and closed by the first run that passes. A login wall or a bot
-# check is written down as not judged, not as EDM failing. A schedule runs only from the default
+# each day the watch still fails and closed by the first run in which every site it names works. A
+# site that did not work is tried once more first. A login wall, a bot check or a YouTube page with no
+# player is written down as not judged, not as EDM failing, and the run warns of it. A run by hand
+# on another branch touches no issue. A schedule runs only from the default
 # branch (main).
 on:
   schedule:
@@ -123,7 +125,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Open the issue, or add to the open one
-        if: always() && steps.judge.outcome == 'success' && steps.judge.outputs.failed != '0'
+        if: always() && github.ref == 'refs/heads/main' && steps.judge.outcome == 'success' && steps.judge.outputs.failed != '0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -139,14 +141,20 @@ jobs:
           fi
 
       - name: Close the issue once the sites work again
-        if: always() && steps.judge.outcome == 'success' && steps.judge.outputs.failed == '0' && steps.judge.outputs.passed != '0'
+        if: always() && github.ref == 'refs/heads/main' && steps.judge.outcome == 'success' && steps.judge.outputs.failed == '0' && steps.judge.outputs.passed != '0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           for n in $(gh issue list --label site-watch --state open --json number --jq '.[].number'); do
-            gh issue close "$n" --comment "Every site the watch could judge worked in $RUN."
+            gh issue view "$n" --json body,comments --jq '.body, .comments[].body' > "$WATCH/open-issue.md"
+            left=$(python3 scripts/site-table.py "$WATCH/youtube.json" "$WATCH/sites.json" --waiting "$WATCH/open-issue.md")
+            if [ -n "$left" ]; then
+              echo "::notice::issue $n stays open: not seen working in this run: $left"
+              continue
+            fi
+            gh issue close "$n" --comment "Every site this issue names worked in $RUN."
           done
 
       - name: The run's verdict
@@ -155,7 +163,11 @@ jobs:
           FAILED: ${{ steps.judge.outputs.failed }}
           PASSED: ${{ steps.judge.outputs.passed }}
           FAILING: ${{ steps.judge.outputs.failing }}
+          UNJUDGED: ${{ steps.judge.outputs.unjudged }}
         run: |
+          if [ -n "$UNJUDGED" ]; then
+            echo "::warning::not judged in this run, so not known to work: $UNJUDGED"
+          fi
           if [ "$FAILED" != "0" ]; then
             echo "::error::the site watch found sites not working in EDM: $FAILING"
             exit 1

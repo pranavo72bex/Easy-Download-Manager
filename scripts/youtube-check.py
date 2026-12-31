@@ -273,6 +273,7 @@ def youtube(base, origin, engine_dl, engine_home, worker):
 
 def steps(tab, engine_dl, engine_home):
     """The panel on the playing video, from the player to the file in EDM's folder."""
+    before = set(engine_dl.rglob("*"))  # a first try's file is not this one's
 
     # The player resizes while the page settles; hover once it has.
     def settled():
@@ -282,8 +283,13 @@ def steps(tab, engine_dl, engine_home):
         same = a and b and b["w"] > 200 and [a[k] for k in "xywh"] == [b[k] for k in "xywh"]
         return same and b
     rect = cc.wait_for(settled, 30)
-    if not cc.check("YouTube: a player is on the page", bool(rect), tab.evaluate("document.title")):
+    if not rect:
+        # Why, as far as the page says it (issue #415 had only the title, "YouTube").
+        page = tab.evaluate("[document.title, location.href, (document.body && document.body.innerText) || ''].join(' | ')")
+        cc.check("YouTube: a player is on the page", False,
+                 f"no player: {wall(tab) or tab.evaluate(PLAYABILITY)}; the page: {' '.join((page or '').split())[:300]}")
         return
+    cc.check("YouTube: a player is on the page", True, tab.evaluate("document.title"))
     # A player that says it will not play (Linux CI, 2026-11-19: paused and pressed in vain, the
     # panel then off it) is said as YouTube's wall, and site-table.py tells it from EDM's fault.
     refused = cc.wait_for(lambda: wall(tab), 3)
@@ -346,7 +352,7 @@ def steps(tab, engine_dl, engine_home):
     said = cc.wait_for(lambda: (cc.panel(tab) or {}).get("title") == "Sent to EDM" and cc.panel(tab), 15)
     cc.check("YouTube: its click is taken by the app", bool(said), str(cc.panel(tab)))
     got = cc.wait_for(lambda: [p for p in engine_dl.rglob("*")
-                               if p.is_file() and p.suffix in (".mp4", ".webm", ".mkv")], 240)
+                               if p not in before and p.is_file() and p.suffix in (".mp4", ".webm", ".mkv")], 240)
     # Where it did not land, EDM's own rows say how far it got (Linux).
     rows = [] if got else [(r.get("url", "")[:90], r.get("state"), r.get("path"))
                            for r in cc.queue_rows(engine_home)
@@ -366,17 +372,43 @@ def steps(tab, engine_dl, engine_home):
     cc.check("YouTube: no errors from EDM on the page", not errors, "; ".join(errors)[:300])
 
 
+spec = importlib.util.spec_from_file_location("site_table", HERE / "site-table.py")
+table = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(table)
+FIRST_TRY = []
+
+
+def row_of(checks):
+    return table.youtube_row([{"ok": ok, "name": n, "detail": d} for ok, n, d in checks])
+
+
+def watched(*args):
+    """The daily watch's (--json): a page that did not work is tried once more before it is called
+    broken. By hand and in human-qa.py one failure stays a failure."""
+    began = len(cc.results)
+    for last in (False, True):
+        try:
+            youtube(*args)
+        except Exception as e:  # the page went away under a question, say
+            cc.check("YouTube: the check ran to its end", False, repr(e)[:300])
+        row = row_of(cc.results[began:])
+        if last or row["status"] in ("pass", "blocked"):
+            return
+        print(f"  tried once more: {row['detail']}", flush=True)
+        FIRST_TRY.append(row["detail"])
+        del cc.results[began:]
+
+
 def write_json():
     """The YouTube checks as one row of scripts/site-table.py's table."""
-    spec = importlib.util.spec_from_file_location("site_table", HERE / "site-table.py")
-    table = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(table)
     checks = list(cc.results)
-    row = table.youtube_row([{"ok": ok, "name": n, "detail": d} for ok, n, d in checks])
+    row = row_of(checks)
+    if FIRST_TRY:
+        row = table.tried_twice(row, FIRST_TRY[0])
     table.write_result(JSON_OUT, "youtube-check", [{**row, "url": URL}], checks)
 
 
-cc.panel_checks = youtube
+cc.panel_checks = watched if JSON_OUT else youtube
 try:
     cc.main()
 finally:
