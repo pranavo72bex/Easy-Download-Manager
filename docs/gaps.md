@@ -1,20 +1,480 @@
-You are migrating the Easy Download Manager (EDM) repository from Rust to the Blood programming language.
+# EDM in Blood: the work list
 
-GOAL
-Keep the exact same UI, user behavior, performance characteristics, and features across Windows, macOS, Linux, and Android, while incrementally migrating the implementation from Rust to Blood.
+EDM is being written in the Blood language. **Read the next part, "START HERE", and nothing else**, unless a card
+sends you further down. What comes after it is older text about Rust and the old window: do not follow it
+on your own.
 
-Ref : https://github.com/anomalyco/bloodshot
+Three things hold for all work:
 
-CONSTRAINTS & GROUND RULES
-1. Read the actual repository files first (Cargo.toml, crates/*, shared/*, docs/*, bench/*, extension/*, packaging/*). Do not guess crate names, file paths, or APIs.
-2. Do not rewrite everything in one shot. Use an incremental strangler-fig migration behind a clean C-compatible ABI so the app stays buildable and testable after every step.
-3. Keep the Rust GPUI UI shell thin and intact until the Blood core reaches parity, so the desktop table/sidebar layout and Android card layout behave identically.
-4. Keep the browser extensions (extension/) untouched and preserve the exact length-prefixed JSON native-messaging protocol.
-5. Leverage Blood's strengths cleanly:
-   - Model network I/O, disk flushes, retries/backoffs, and progress events as algebraic effects.
-   - Manage per-chunk file handles and active socket states with linear/affine types to prevent leaked handles or lost resume checkpoints.
+1. Read a file before you change it. Never guess a name or a path.
+2. Small steps: the program builds and its tests pass after every commit.
+3. Leave `extension/` alone, and the files on a person's disk keep their names and form.
 
-## START HERE: the roadmap, without Rust
+## START HERE: the Blood architecture
+
+**Everything in this part is Blood, in `blood/`.** Do not open, copy, build or change anything in
+`crates/`. You need no Rust and no old window for any card here.
+
+Checked on 2026-12-31 with Blood 0.0.28 on a Mac. Cards marked *(tried)* were done in a copy of
+`blood/`, and all 465 + 16 + 181 tests still passed. The others are a plan: if one is wrong, correct it here.
+
+### Where we are, and where we go
+
+```text
+today                                  goal
+edm-core   rules                       edm-core    rules, no network, no window
+edm-net    ranges over http            edm-net     ranges over http
+edm-ui     window AND engine           edm-engine  settings, list, queue, downloads   <- new
+                                       edm-ui      the window
+                                       edm-cli     the program without a window       <- new
+```
+
+A package may use only packages **above** it in the right-hand column. `edm-cli` and `edm-ui` never use
+each other.
+
+| Measure | Today | Goal |
+| --- | --- | --- |
+| Window program, `--release --opt z` | about 4.9 MB, no Rust in it | at most 5.5 MB |
+| Program without a window | none | at most 4 MB (3.5 MB when tried) |
+| Files over 750 lines | `main` 1935, `sheets` 1436, `engine_places` 1239 | none |
+| Circles between our folders | 1: `edm-core/files` and `edm-core/net` | none |
+
+### The queue
+
+Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
+
+| Card | What | Needs | State |
+| --- | --- | --- | --- |
+| A1 | Break the circle in `edm-core` *(tried)* | nothing | open |
+| A2 | Split `engine_places.blood` *(tried)* | nothing | open |
+| A3 | The package `edm-engine` *(tried)* | A2 | open |
+| A4 | Split `main.blood` *(tried)* | A3 | open |
+| A5 | Split `sheets.blood` *(tried)* | A3 | open |
+| A6 | Make `check-blood.sh` pass and guard the layers | A1 to A5 | open |
+| A7 | The package `edm-cli`: one download without a window *(tried)* | A3 | open |
+| A8 | `catalog` and `--set` *(partly tried)* | A7 | open |
+| A9 | `--inspect` | A7 | open |
+| A10 | The verify script | A3 | open |
+| A11 | The measure script | A8 | open |
+| A12 | One clock | A3 | open |
+| A13 | No lint warnings | A5 | open |
+| B1 | A bug: Options › Browser saves under wrong names | nothing | open |
+
+**Waiting for the maintainer. Do not start these:**
+
+| Question | Why it matters |
+| --- | --- |
+| May `https://` links use Blood's own TLS, or must we call the system's (`NSURLSession`, WinHTTP, libcurl)? | Blood's guide says its TLS is not for production. Size is no reason to change: we are under 5.5 MB already |
+| Joining video and sound: the system's `AVFoundation`, or Blood code? | It needs C or Objective-C files |
+| Torrents and a browser helper in Blood? | Each is a new program; neither may be linked into the window |
+| Windows and Linux | Blood 0.0.28 was only tried on a Mac here |
+
+### How to do a card
+
+1. `git status --short` must print nothing. If it prints something, stop and tell the person.
+2. Run "The checks". Keep the numbers: this is your **before**.
+3. Read each file the card names. Find things by name (`grep -n "fn name"`): line numbers move.
+4. Do the steps in order. Run `blood check` after each one.
+5. Run "The checks" again, then what the card says under "Done when".
+6. Write `done` in the queue and one line at the end of `docs/current.md`. Commit. Never push.
+7. Three failed tries: put the files back with `git restore`, write under the card what went wrong, stop, tell the person.
+
+**Moving is not changing.** In A1 to A5 no line inside a function changes, except a name the compiler asks
+for. No test is deleted, and no test's expected answer changes. If a test fails, the move is wrong, not the test.
+
+### The checks
+
+Run them from the repository's root, one after another, never two `blood` commands at once:
+
+```sh
+export PATH="$HOME/.blood/bin:$PATH"
+(cd blood && blood --version)      # 0.0.28; outside blood/ it may name an older one
+for p in core net engine ui cli; do
+  [ -d blood/edm-$p ] || continue
+  (cd blood/edm-$p && blood check | tail -n 1; blood test -k edm.$p | tail -n 1)
+done
+(cd blood && blood map . --deps | grep 'cycle: edm')   # prints nothing when there is no circle
+bash scripts/check-blood.sh | grep FAIL                # prints nothing after card A6
+python3 -I scripts/gaps-check.py
+```
+
+Good: every package says `ok: check`, and every test line has `failed=0` **and** `refused=0`. The `passed`
+numbers of all packages **added up** never go down: 662 on 2026-12-31 (465 + 16 + 181).
+
+A test run that says nothing for two minutes is stuck: stop it. In A3 the cause was a missing `macos: Link`.
+
+### When the compiler complains after a move
+
+| You see | Do this |
+| --- | --- |
+| `no method .x on edm.ui.State` | The function `State.x` is `priv` in another file: write `pub fn` there |
+| `x is not bound; did you mean edm.engine.x?` | Write `edm.engine.x` at that place |
+| `x is not bound`, with no advice | It is `priv`, or it stayed behind: `grep -rn "fn x" blood --include='*.blood'` |
+| `undeclared_dep` | Add the `Dep` it names to that package's `package.blood` |
+| `Undefined symbols` | The package needs `macos: Link { frameworks: [...] }` |
+| `no matching tests` | `-k` wants the namespace in the test file's first lines, not the file's name |
+
+### A tool for A2, A4 and A5
+
+Save this outside the repository, for example as `/tmp/lift.py`. It moves whole blocks from one file of
+`edm.ui` to a new one, comments and licence lines too. Do not commit it.
+
+```python
+import re, sys
+def lift(src, dst, first, until):
+    """Moves everything from `first` up to, not including, `until` (None: to the end)."""
+    L = open(src).read().split('\n')
+    at = {m[1]: i for i, l in enumerate(L)
+          if (m := re.match(r'(?:pub |priv )?(?:fn|struct|enum|const|layer|service) ([\w.]+)', l))}
+    def top(i):
+        while L[i-1].startswith(('///', '//', '@')): i -= 1
+        return i
+    a, b = top(at[first]), top(at[until]) if until else len(L)
+    open(dst, 'x').write('\n'.join(L[:4] + ['', 'namespace edm.ui', ''] + L[a:b]).rstrip() + '\n')
+    open(src, 'w').write('\n'.join(L[:a] + L[b:]).rstrip() + '\n')
+src, dst, first, until = sys.argv[1:5]
+lift(src, dst, first, None if until == '-' else until)
+```
+
+Use: `python3 /tmp/lift.py main.blood main_on.blood Entry.apply State.chrome`, inside `blood/edm-ui/edm/ui`.
+
+### A1. Break the circle in `edm-core`
+
+`metalink.blood` is in `net/` but reads checksums and file names, which are in `files/`; `files/` in turn uses `net/`.
+
+1. `cd blood/edm-core && git mv net/metalink.blood net/metalink_tests.blood net/metalink_prop_tests.blood files/`
+2. Change nothing inside them: the namespace is not the folder's name.
+3. `git grep -n "net/metalink" -- docs ':!docs/current.md' ':!docs/gaps.md'`, and correct the path there.
+
+**Done when** `blood map . --deps | grep 'cycle: edm'` prints nothing and `edm.core` still passes 465.
+
+### A2. Split `engine_places.blood`
+
+In `blood/edm-ui/edm/ui`:
+
+```sh
+python3 /tmp/lift.py engine_places.blood places.blood Places scheme_set
+python3 /tmp/lift.py engine_places.blood engine_sites.blood host_limits_of COUNT_KEYS
+```
+
+**Done when** `engine_places.blood` has about 640 lines, no file here but `main` and `sheets` is over 750,
+and `edm.ui` still passes 181.
+
+### A3. The package `edm-engine`
+
+The biggest card. The engine must not know the window. Do it in one commit, because half of it does not build.
+
+1. Make `blood/edm-engine/edm/engine/`. `git mv` into it, from `blood/edm-ui/edm/ui/`: `doors.blood`,
+   `places.blood` and every `engine_*.blood`, their `_tests` too, **except** these three, which use the
+   window's `State` or `Hours` and stay: `doors_tests.blood`, `engine_hours_tests.blood`, `engine_settings_tests.blood`.
+2. A new `blood/edm-engine/edm/engine/service.blood`: move there `pub service Lib { ... }` from `main.blood`, and
+   `GeneralSwitch` and `GENERAL` from `sheets.blood`.
+3. In every file of the new folder, `namespace edm.ui` becomes `namespace edm.engine`, and `edm.ui.` becomes `edm.engine.`.
+4. Two small helpers stayed in the window and are used here: `two` (in `sheets.blood`) and `one_line` (in
+   `rowmenu.blood`). Move each into the engine as `pub fn`, and let the window call `edm.engine.two` and `edm.engine.one_line`.
+5. `blood/edm-engine/package.blood`:
+
+    ```blood
+    Package {
+        name: "edm_engine"
+        ffi: Ffi { symbols: ["CGGetActiveDisplayList", "CGDisplayBounds"], macos: Link { frameworks: ["CoreGraphics"] } }
+        deps: [
+            Dep { name: "abi", source: .Blood }
+            Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+            Dep { name: "tls", source: .Blood, caps: [.Fs] }
+            Dep { name: "tls.awslc", source: .Blood, caps: [.Fs, .Random], allow_ffi: true }
+            Dep { name: "edm_net", source: .Path { path: "../edm-net" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+            Dep { name: "edm_core", source: .Path { path: "../edm-core" } }
+        ]
+    }
+    ```
+
+6. In `blood/workspace.blood`, add `"edm-engine"` to `members`. In `blood/edm-ui/package.blood`, add:
+
+    ```blood
+            Dep { name: "edm_engine", source: .Path { path: "../edm-engine" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler], allow_ffi: true }
+    ```
+
+7. Now `blood check` in `blood/edm-ui`, again and again. Nearly every complaint says `did you mean
+   edm.engine.x?`: do that at the place it names. It shows a few at a time; many rounds are normal.
+   `State`, `Msg`, `Hours`, `Limits` and `parse_rows` are the window's: they stay `edm.ui.`.
+
+**Done when**
+- `edm.engine` and `edm.ui` together pass 181 (61 and 120 when tried);
+- `grep -rn "edm\.ui" blood/edm-engine --include='*.blood'` finds nothing;
+- the window still builds: `(cd blood/edm-ui && blood build edm.ui.main -o /tmp/edm-ui)`.
+
+### A4. Split `main.blood`
+
+In `blood/edm-ui/edm/ui`, in this order:
+
+```sh
+python3 /tmp/lift.py main.blood main_hears.blood State.settings_text -
+python3 /tmp/lift.py main.blood main_on.blood Entry.apply State.chrome
+python3 /tmp/lift.py main.blood main_draw.blood ink State.chrome
+python3 /tmp/lift.py main.blood main_places.blood place_name State.any_chosen
+```
+
+The compiler then wants `State.places` and `State.holds` to be `pub`.
+
+| File | What belongs in it from now on |
+| --- | --- |
+| `main.blood` | `Msg`, `State`, the window's loop |
+| `main_on.blood` | what each message does |
+| `main_draw.blood` | the pictures of the main window |
+| `main_places.blood` | the side panel's places and which rows they show |
+| `main_hears.blood` | text from the engine into `State`, and back |
+
+**Done when** each is at most 750 lines and `edm.ui` passes as many tests as before.
+
+### A5. Split `sheets.blood`
+
+```sh
+python3 /tmp/lift.py sheets.blood sheets_options.blood options_sheet hours_row
+python3 /tmp/lift.py sheets.blood sheets_hours.blood hours_row about_sheet
+python3 /tmp/lift.py sheets.blood sheets_picks.blood choices -
+python3 /tmp/lift.py sheets.blood sheets_pick_names.blood Pick.count State.has_sheet
+```
+
+The compiler wants `State.can_choose` to be `pub`. `sheets.blood` is then about 690 lines.
+
+**Done when** no file of `blood/` but a `_tests` one is over 750 lines, and `edm.ui` passes as many tests as before.
+
+### A6. Make `check-blood.sh` pass and guard the layers
+
+`scripts/check-blood.sh` checks sizes and circles already. Today it prints `OK` even after a `FAIL` in the same check.
+
+1. Print each `OK` line only if that check found nothing.
+2. Add one check: no file of a package names a package it may not use. Leave comments (`//`) out.
+
+    | In | These may not appear |
+    | --- | --- |
+    | `blood/edm-core` | `edm.net.`, `edm.engine.`, `edm.ui.`, `edm.cli.` |
+    | `blood/edm-net` | `edm.engine.`, `edm.ui.`, `edm.cli.` |
+    | `blood/edm-engine` | `edm.ui.`, `edm.cli.`, `ui.app` |
+    | `blood/edm-ui` | `edm.cli.` |
+    | `blood/edm-cli` | `edm.ui.`, `ui.app` |
+
+3. Add it to "The checks" of `scripts/verify.sh` only if `blood` is installed (`command -v blood`).
+
+**Done when** the script ends with exit code 0; and with a made-up `edm.ui.x` in a file of `edm-engine` it ends with 1. Take that line out again.
+
+### A7. The package `edm-cli`: one download without a window
+
+`blood/edm-cli/package.blood` is `edm-engine`'s with these changes: `name: "edm_cli"`, `entry: "edm.cli.main"`, no `ffi`
+line, no `abi`, and one more `Dep`, `edm_engine`, as in A3 step 6. Add `"edm-cli"` to the workspace's `members`.
+
+`blood/edm-cli/edm/cli/main.blood`, after the four licence lines:
+
+```blood
+namespace edm.cli.main
+
+/// Fetches one link, without a window: 0 once its file is whole.
+pub fn main() -> u8 {
+    let home = ""
+    let link = ""
+    provide { std.sys.Host } {
+        home = std.sys.Env.var_non_empty("EDM_HOME") ?? ""
+        let words = std.os.args()
+        if home.is_empty() || words.len() != 1u64 { std.sys.Stdio.eprintln("usage: EDM_HOME=<folder> edm-cli <link>"); return 2u8 }
+        link = words[0].clone()
+    }
+    let web = http.ClientReactorConfig.default().with_allow_http(true).with_allow_private_ips(true)
+    provide { std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, tls.awslc.Sys, tls.awslc.Live, http.Client.Reactor(web), edm.engine.Lib.Live(home.clone(), false) } {
+        if edm.engine.Lib.open() != 0 || edm.engine.Lib.add(std.bytes.of_str(link)) != 0 { return 1u8 }
+        let code = 1u8
+        scope {
+            let work = fork { edm.engine.Lib.work() }
+            loop {
+                std.tasks.sleep(std.time.millis(50i64)) ?? break
+                let rows = edm.engine.read_list(home).rows
+                if rows.is_empty() { break }
+                let state = edm.engine.row_state(rows[rows.len() - 1])
+                if state == "completed" { code = 0u8; break }
+                if state == "failed" { break }
+            }
+            edm.engine.Lib.finish()
+            std.tasks.Task.cancel(move work)
+        }
+        edm.engine.Lib.close()
+        code
+    }
+}
+```
+
+`EDM_HOME` must be given: without it a test could write into a person's own downloads.
+
+Try it:
+
+```sh
+(cd blood/edm-cli && blood build edm.cli.main --release --opt z -o /tmp/edm-cli)
+W=$(mktemp -d); mkdir "$W/site" "$W/home"; head -c 5000000 /dev/urandom > "$W/site/a.zip"
+python3 -m http.server 18765 --bind 127.0.0.1 --directory "$W/site" & SERVER=$!
+sleep 1; EDM_HOME="$W/home" /tmp/edm-cli http://127.0.0.1:18765/a.zip; echo "exit $?"; kill $SERVER
+shasum -a 256 "$W/site/a.zip" "$W/home/Downloads/Archives/a.zip"
+otool -L /tmp/edm-cli
+```
+
+**Done when** it says `exit 0`, the two sums are the same, a link that gives 404 ends with 1, and `otool` shows no `AppKit` and no `Metal`.
+
+### A8. `catalog` and `--set`
+
+Two commits. The names are those of `settings.json`, so that there is one list of words, not two:
+
+| Name | From | To | Usual | Meaning |
+| --- | --- | --- | --- | --- |
+| `connections` | 1 | 32 | 32 | connections for one file |
+| `concurrency` | 1 | 10 | 3 | files at once |
+| `attempts` | 1 | 100 | 15 | tries before a download fails |
+| `speed_limit` | 0 | 1048576 | 0 | KB a second; 0 is no limit |
+
+1. **`edm-cli catalog`.** A new `blood/edm-cli/edm/cli/knobs.blood`: a `Knob` for each row, and
+   `setting("connections=16")`, which gives the name and number or the sentence to print. This was tried:
+
+    ```blood
+    pub struct Knob { name: str, least: u64, most: u64, usual: u64, about: str }
+
+    pub fn setting(word: str) -> Result<(str, u64), str> {
+        let parts = word.split("=")
+        if parts.len() != 2u64 { return .Err("--set wants name=value") }
+        for one in KNOBS {
+            if one.name != parts[0] { continue }
+            let n = std.num.parse_u64(parts[1]) ?? return .Err("${one.name} wants a whole number")
+            if n < one.least || n > one.most { return .Err("${one.name} goes from ${one.least} to ${one.most}") }
+            return .Ok((one.name.clone(), n))
+        }
+        .Err("no such setting: ${parts[0]}")
+    }
+    ```
+
+    `KNOBS` is `pub const KNOBS: [Knob; 4] = [ ... ]`. To print, use
+    `std.sys.Stdio.write_out(std.bytes.of_str("...\n")) ?? return 1u8`; there is no `println`.
+    `catalog` prints a line for each, with tabs; `catalog --json` the same as a JSON list, made with `std.json`.
+2. **`edm-cli --set name=value ... <link>`.** A new door of `Lib`, `fn override(name: [u8], value: u64) -> i32`:
+   it changes `k.settings` with `with_member`, **in memory only**. Call it after `open` and before `add`.
+
+**Test:** too small, too large, not a number, no `=`, an unknown name; and that `settings.json` has the same bytes after a run with `--set`.
+**Not here:** the size of a piece, the join check and when a slow connection is helped are fixed numbers in
+the code. A knob for them is a new feature: ask first.
+**Done when** `--set connections=1` makes the server see one connection, and `--set connections=99` ends with 2 and its limits.
+
+### A9. `--inspect`
+
+`edm-cli --inspect <link>` prints, while it downloads, a line for each range: first byte, last byte, bytes there.
+
+1. Read `Share` and `tell` in `engine_lanes.blood`, and `Range` in `blood/edm-net/edm/net/parts.blood`. All the numbers are there.
+2. A pure function in a new `engine_inspect.blood` makes the lines from a list of ranges. Test it alone.
+3. `tell` keeps those lines in `Kept` for its row. A new door, `fn inspect(id: u64, mut out: [u8]) -> i64`, gives them out: copy how `status` does it.
+4. The program prints them once a second, and once at the end.
+
+Never print the link, a password or a cookie. Speed and tries for each range, and the same list in Properties, are later cards: write them here when this one is done.
+
+**Done when** the last list covers the file from 0 to its end, with no gap and no byte twice, in a test with three ranges.
+
+### A10. The verify script
+
+The simulations are Blood tests already, on a made-up disk and a made-up server. So `edm verify` is a script that runs
+them, not a second copy of them inside the program people download.
+
+1. `scripts/blood-verify.sh` runs `blood test -k` for `edm.net`, `edm.engine` and the namespaces of `edm-core`'s `*_model_tests.blood`. It ends with 1 if a line lacks `failed=0` or `refused=0`.
+2. See which of these has a test, and write the missing ones, one a commit. Copy the closest test in `blood/edm-net/edm/net/`:
+
+    | What goes wrong | Look first in |
+    | --- | --- |
+    | the power fails while writing | `whole_tests.blood` ("a power cut at any moment") |
+    | the file changes on the server halfway | `range_tests.blood`, `whole_tests.blood` |
+    | the connection drops in the middle | `whole_tests.blood`, `engine_run_tests.blood` |
+    | two ranges meet with wrong bytes | `parts_tests.blood` |
+    | a connection stands still and another helps | `parts_tests.blood` |
+
+**Done when** each row has a test whose name is written in this table, and the script takes under a minute.
+
+### A11. The measure script
+
+`scripts/blood-measure.py`, with Python's own library only. It builds both programs with `--release --opt z` into a new temporary folder and prints:
+
+| Line | Limit |
+| --- | --- |
+| size of the window program | 5,500,000 bytes |
+| size of `edm-cli` | 4,000,000 bytes |
+| `edm-cli catalog`, the middle of 10 starts | 100 ms, to be corrected after the first run |
+| 50 MB from this computer through `edm-cli`: MB a second, and the checksum | the checksum must be right; the speed is only shown |
+
+Memory of the window and the time to its first picture need a screen: leave them out and say so in the output.
+
+**Done when** it ends with 0 today, with 1 when a limit is set to 1 byte, and leaves no program running.
+
+### A12. One clock
+
+We have one clock already: `std.sys.Clock` is a service, so a test can put its own in its place. What is wrong is that one step
+asks for the time more than once, so its parts can disagree.
+
+1. `grep -n "Clock.now" blood/edm-engine/edm/engine/*.blood`. Write down each function that asks twice, or calls one that asks again.
+2. Ask once at the top of the step, and pass `now: u64` (nanoseconds) down. One function a commit. A wait inside a step ends that step: ask again after it.
+3. For each, a test with fixed numbers for `now`: the same numbers give the same speed, wait and limit.
+
+Do not write a new timer, grid or smoothing: `edm.core.progress.Meter` smooths the speed already.
+
+**Done when** no function that decides something (`Pace`, `Throttle`, `Meter`) asks for the time itself.
+
+### A13. No lint warnings
+
+`(cd blood && blood lint)` gave 26 advices and 4 warnings on 2026-12-31. One kind a commit, warnings first. The line says the repair after `fix:`.
+
+- `silent_catch`, `silent_try_discard`: an error is thrown away. Decide what should happen; if nothing should, say why in a comment. Do not only silence it.
+- `unmarked_copy`: add `@derive(Copy)`. `unused_local`: remove it.
+- Last, see whether `unwired_export` can leave `allow` in `blood/blood-lint.json`. It is there for `edm-core/abi`. If it cannot, write why here.
+
+**Done when** `blood lint` prints no advice and no warning.
+
+### B1. A bug: Options › Browser saves under wrong names
+
+The four fields are saved inside `catch` in a form the released EDM does not read, so a person's choices would be lost.
+
+| Line from the window | Saved today | Must be saved |
+| --- | --- | --- |
+| `types` | `"types": "zip iso"` | `"extensions": ["zip", "iso"]` |
+| `min_size_kb` | `"min_size_kb": "100"` | `"minSizeKb": 100` (a number) |
+| `skip` | `"skip": "a.com b.com"` | `"skipHosts": ["a.com", "b.com"]` |
+| `once` | `"once": "c.com"` | `"onceHosts": ["c.com"]` |
+
+1. In `engine_settings.blood`, change the four arms of `with_lines`. `with_catching` shows how a value goes inside `catch`; `with_menu_hidden` how a list is made.
+2. Split at spaces and drop empty pieces. A size that is no whole number changes nothing.
+3. In `settings_lines`, read the new names and join a list with one space.
+
+**Test** in `engine_settings_tests.blood`: each saved and read back; a size of `abc`; an unknown key inside `catch` stays.
+**Done when** those pass and no arm saves a text for these four.
+
+### What became of the first plan
+
+This part replaces two tasks that asked for the patterns of `anomalyco/bloodshot`, and said much the same twice.
+
+| It asked for | Now |
+| --- | --- |
+| No Rust linked in | True already: checked with `otool -L` |
+| Layers `core < net < media < ui < host < leaf` | A3, A6, A7. No `media` or `host` package until there is code for one |
+| Small files, few in a folder, no circles | A1 to A6 |
+| `--set`, `catalog`, `--inspect` | A8, A9 |
+| `verify`, `qa`, `measure` | A10, A11, as scripts |
+| One clock | A12 |
+| `blood-lint.json` with nothing allowed | A13 |
+| The system's own network, TLS and media code; torrents; a browser helper | Waits for the maintainer, above |
+
+### Paste this to start any model
+
+```text
+Read AGENTS.md, then only the part "START HERE: the Blood architecture" in docs/gaps.md.
+Do the first card marked `open`, and only that one. Write only Blood, in blood/. Do not open crates/.
+Follow "How to do a card". Read each file before you edit it.
+If the card says to ask, or a check fails three times, stop and tell me.
+At the end show me: the card, the files you changed, the last line of each check, and what is left.
+```
+
+## The older roadmap, without Rust
+
+Do this only when the maintainer asks for a box of it by its number. The work now is "START HERE: the Blood
+architecture" above.
+
 
 Decided by the maintainer on 2026-12-30: **no Rust is installed and none is needed.** We read the
 Rust, write the same thing in Blood, and compare with the released app, `/Applications/EDM.app`.
@@ -28,13 +488,13 @@ stage 1: Blood window -> Lib -> made-up answers in Blood      the window opens
 stage 2 on:                     real answers, one door at a time
 ```
 
-`Lib` in `blood/edm-ui/edm/ui/main.blood` lists 22 functions, the **doors**. All the window knows
+`Lib` in `blood/edm-ui/edm/ui/main.blood` lists 25 functions, the **doors**. All the window knows
 comes through them. Tried on 2026-12-30: with made-up doors the window builds, opens on a Mac and
 passes its 62 tests, all without Rust.
 
 ### How to do one step
 
-1. Take the **first box below that is not ticked**. Do only that one.
+1. Take the box the maintainer named. Do only that one.
 2. Open every file the step names. Read it before you write.
 3. Write the Blood code, then its tests. Copy the inputs of the Rust tests.
 4. Run the checks below. All must pass.
@@ -47,13 +507,22 @@ One after the other, from the repository's root:
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
-(cd blood/edm-core && blood check && blood lint && blood test -k edm.core | tail -n 1)
-(cd blood/edm-ui && blood check && blood lint && blood test -k edm.ui | tail -n 1)
+(cd blood && blood --version)      # 0.0.28; outside blood/ it may name an older one
+(cd blood/edm-core && blood check | tail -n 1; blood test -k edm.core | tail -n 1)
+(cd blood/edm-net && blood check | tail -n 1; blood test -k edm.net | tail -n 1)
+(cd blood/edm-ui && blood check | tail -n 1; blood test -k edm.ui | tail -n 1)
+(cd blood && blood lint 2>&1 | grep -oE '(advice|warning) lint\[[a-z_]+\]' | sort | uniq -c)
+python3 -I scripts/gaps-check.py
 ```
 
-Good is `ok: check`, and `failed=0` **and** `refused=0`. `lint` prints one old advice
-(`large_copy_struct`); no other may appear. Until step 1.1 is done, the window's tests are refused
-because the Rust library is missing: only then, run the first line alone.
+Good is `ok: check`, and `failed=0` **and** `refused=0` on every test line. On 2026-12-31 the three
+lines said `passed=465`, `passed=16` and `passed=181`: your numbers may be higher, never lower.
+
+`lint` is not clean today. It printed 26 advices and 4 warnings on 2026-12-31. Compare with your
+**before**: no count may go up. Do not repair old ones inside another card.
+
+`scripts/check-blood.sh` fails today too: `main.blood`, `sheets.blood` and `engine_places.blood` are over
+750 lines. Put new code in a new file where you can; no other file may join that list.
 
 ### Rules
 
@@ -72,7 +541,7 @@ because the Rust library is missing: only then, run the first line alone.
 | Word | Means |
 | --- | --- |
 | door | one function of `Lib`, such as `rows` |
-| DOORS | `blood/edm-ui/edm/ui/doors.blood`, made in step 1.1: all 22 doors, each only a line or two |
+| DOORS | `blood/edm-ui/edm/ui/doors.blood`, made in step 1.1: all the doors, each only a line or two |
 | ENGINE | files `blood/edm-ui/edm/ui/engine_<name>.blood`: the work behind the doors |
 | OLD DOOR | the Rust door, `edm_window_<name>` in `crates/edm-window-abi/src/`. The `///` lines above it say exactly what text goes in and out |
 | home | EDM's own folder: `settings.json`, the list of downloads |
@@ -283,20 +752,9 @@ pub fn with_member(text: str, name: str, value: std.json.Value) -> str fails { s
 | `service_wiring` or `missing_provider` | Add the service to `needs { }`, or to `provide { }` in `main` or the test |
 | a name you do not know | `blood show <full name>`, or `blood map --sig 'std.sys.Fs.*'`. Never guess a name |
 
-### Paste this to start any model
-
-```text
-Read AGENTS.md, then only the part "START HERE: the roadmap, without Rust" in docs/gaps.md.
-Do the first box that is not ticked, and only that one. Do not install or run Rust.
-Follow "How to do one step" and "Rules". Read each file before you edit it.
-Where the box says "ask", stop and ask me. Show me the last line of each check.
-Then tick the box, commit, and stop.
-```
-
 ## Step-by-step guide: how to do the migration
 
-**Read "START HERE" above first.** It says the order of work. What follows is the detail its steps
-point to, written when Rust could be built.
+**Older text, kept for its details.** The work now is "START HERE: the Blood architecture".
 
 Follow this guide from top to bottom. It is written so that any person or any
 LLM can do it. You do not need to know the whole project.
@@ -576,7 +1034,7 @@ Rust to Blood, the parts that go wrong most:
 - `if` / `else` that gives an `Option` needs its type written:
   `let x: Option<str> = if ... { ... } else { Option.None }`.
 - To learn more: `blood guide <topic>`, and the files in
-  `~/.blood/toolchains/v0.0.25/share/skill/references/`.
+  `~/.blood/toolchains/v0.0.28/share/skill/references/`.
 
 **These rules are in Blood but do NOT answer as Rust does. Do not wire them:**
 
@@ -645,7 +1103,7 @@ write "human-QA not run" in the commit message.
 Open work only. A finished task is deleted, so numbers are missing. Checked against the code
 on 2026-12-29, at commit `8dfee241`.
 
-**How to pick.** "START HERE" says which box is next. One box is
+**How to pick.** The maintainer names the box. One box is
 one loop and one commit. Do not skip a box because it looks hard; skip it only after three
 failed tries (section 1).
 
@@ -669,20 +1127,19 @@ Short names used in this part:
 | SHEETS | `blood/edm-ui/edm/ui/sheets.blood`: Options, Scheduler, Limiter, About, the pop-up choices |
 | PROPS | `blood/edm-ui/edm/ui/properties.blood`: Properties, the best example to copy |
 | UI TEST | `blood/edm-ui/edm/ui/main_tests.blood`: add tests at the end, never change an old one |
-| BRIDGE | `crates/edm-window-abi/src/lib.rs`: the Rust functions the window calls |
-| BRIDGE TEST | `crates/edm-window-abi/tests/bridge.rs` |
-| GPUI | `crates/edm-gpui/src/`: the window to copy |
+| BRIDGE | Old: `crates/edm-window-abi/src/lib.rs`. Read it only. Write in DOORS and ENGINE |
+| BRIDGE TEST | Old: `crates/edm-window-abi/tests/bridge.rs`. Write in `doors_tests.blood` |
+| GPUI | `crates/edm-gpui/src/`: the old Rust window. Read only; what it does is written again in Blood |
 
 How a click reaches the engine:
 
 ```text
-draw: v.on_click(Msg.X)  ->  on: s.pending.push(PendingOrder....)  ->  loop in main: Lib....  ->  BRIDGE  ->  Backend
+draw: v.on_click(Msg.X)  ->  on: s.pending.push(PendingOrder....)  ->  loop in main: Lib....  ->  DOORS  ->  ENGINE
 ```
 
-`on` cannot call Rust; it only pushes a `PendingOrder`. Text crosses as lines of
-`name<TAB>value`. In BRIDGE reuse `edm-shell` and `edm-desktop-base`; do not write a rule twice.
-Never call `register::ensure_and_say` or `login_item.follow`: they change the person's browsers
-and login items. Wrap the body of every exported function in `std::panic::catch_unwind`.
+`on` cannot call a door; it only pushes a `PendingOrder`. Text crosses as lines of
+`name<TAB>value`. Do not write a rule twice: look in
+`blood/edm-core` and the ENGINE files first.
 
 **Recipe D: one switch of an Options page.** Copy how `sign_in_everywhere` is done. Search for
 these names and add yours beside each:
@@ -696,14 +1153,15 @@ these names and add yours beside each:
 | 5 | MAIN, `State.settings_text` | your line, `name<TAB>1` or `0` |
 | 6 | MAIN, `State.hear_settings` | the same name, read back |
 | 7 | SHEETS, the page | `switch(mut v, key, words, on, p, .YourName)`, with GPUI's exact words |
-| 8 | BRIDGE, `edm_window_settings_read` | write the line |
-| 9 | BRIDGE, `edm_window_settings_write` | read the line into `wanted` |
-| 10 | UI TEST and BRIDGE TEST | flip it; the text has the new value; the bridge keeps it |
+| 8 | `engine_settings.blood`, `settings_lines` (or the list `GENERAL`, for a plain switch of General) | write the line, with Rust's default |
+| 9 | `engine_settings.blood`, `with_lines` | save it under the name and in the type Rust's settings have: a number is not a text |
+| 10 | UI TEST and `engine_settings_tests.blood` | flip it; the text has the new value; saved and read back it is the same |
 
 The name must be the same, letter for letter, in steps 5, 6, 8 and 9. For a text or number field,
 copy `address` in MAIN (`v.field`) for the box, and the fields in PROPS for editing and saving.
 
-**Checks for Part 5**, from the repository's root. Never run two `blood` commands at once:
+**Checks for Part 5**: use "The checks" in START HERE. The block below is the old way, with Rust; do not
+run it. It ran from the repository's root. Never run two `blood` commands at once:
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH" CARGO_TARGET_DIR="$HOME/.cache/cargo-target" MACOSX_DEPLOYMENT_TARGET=15.0
@@ -721,9 +1179,6 @@ Forget the `cp` and the window runs the old Rust code. The last script writes `g
 `blood.png`: look at both. `file.properties 6` after it opens GPUI's Properties of the failed
 download first. To picture a Blood state, build a copy that starts in it, then put the source
 back. Never test with your own downloads: set `EDM_HOME` to a new empty folder.
-
-`blood lint` prints one advice, `large_copy_struct` in `split_model_tests.blood`. It was there
-before; no other line may appear.
 
 Blood facts that cost time: `match` has no ranges, and needs an arm for every name; there is no
 `panic`, so in a test write `else { assert false; return }`; a parameter that is kept needs
@@ -779,6 +1234,8 @@ Blood facts that cost time: `match` has no ranges, and needs an arm for every na
   4. The phone's key, shown when "from phone" is on. Never print it in a test or a log. Written: the
      key is read from `phone_key` in the settings and shown with the hint about what it does.
   5. Compare the words of the five switches with GPUI's; names such as "Video panel" are ours.
+  - Found on 2026-12-31: items 2 and 3 are drawn, but item 3 is saved in a form the released app does
+    not read. Card B1 at the top of this file repairs it.
   - Done when: every `t("...")` of GPUI's page that a Mac shows is on the page and works.
 - [ ] **24. Options › Downloads.** GPUI: `options/pages/downloads.rs`, `network_allowance.rs`.
   Today a heading only. One group a commit: how many at once and connections; the watch folder;
@@ -963,7 +1420,7 @@ Rule 6 of section 1 still holds: read `edm-protocol`, never change it.
   `validate_settings` (JSON reader); `read_short`, `write_short`, `read_line`, `write_line` and
   `call` in `rpc.rs` (they read and write a stream).
   - Done when: as task 38.
-- [ ] **40. The shell's pure rules.** None is in Blood yet. One row a commit, recipe C. The files
+- [ ] **40. The shell's pure rules.** Two rows are partly there already. One row a commit, recipe C. The files
   were found by a text search for files, clock, network and locks; **read each function first**, and
   leave out what does use them.
 
@@ -974,10 +1431,10 @@ Rule 6 of section 1 still holds: read `edm-protocol`, never change it.
   | `edm-desktop-base/src/view/find.rs` | `next_match`, `step` |
   | `edm-desktop-base/src/view/progress.rs` | `percent_of` |
   | `edm-desktop-base/src/view/format/form.rs` | `span_in`, `when_in` |
-  | `edm-desktop-base/src/view/format/reasons.rs` | `retry_cause`, `short_reason`, `reason`, `next_step` |
+  | `edm-desktop-base/src/view/format/reasons.rs` | all four are in `view/reasons.blood`; compare the texts and tests, then write `done` |
   | `edm-desktop-base/src/view/statistics.rs` | `size_of`, `largest_first`, `kind_name`, `day_words` |
   | `edm-desktop-base/src/view/file_info.rs` | `kind_key`, `delete_after_times`, `clash`, `name_hint`, `clock` |
-  | `edm-desktop-base/src/view/held.rs` | `opens_after`, `opens_next`, `held_because` |
+  | `edm-desktop-base/src/view/held.rs` | `opens_after`, `held_because`; an `opens_next` is in `edm-ui/edm/ui/engine_limits.blood`, compare it |
   | `edm-desktop-base/src/view/details.rs` | `status_code`, `looks_like_path` |
   | `edm-shell/src/app/commands/verbs.rs` | `is_verb`, `verb`, `remembered_limit`, `limited` |
   | `edm-shell/src/app/links.rs` | `sentence_trimmed`, `looks_like_page`, `is_picture`, `of_wanted_type` |
@@ -1466,7 +1923,7 @@ When Blood gets a new version, run section 2 again before anything else.
 
 ### 11. Prompt to paste into an LLM
 
-Use the one at the end of "START HERE".
+Use the one at the end of "START HERE: the Blood architecture".
 
 ## Rust-to-Blood migration status and full roadmap
 
@@ -1722,119 +2179,3 @@ export BLOOD_TOOLCHAIN=local
 blood pkg update
 blood rewrite --to 0.0.28 --from 0.0.25
 blood rewrite --to 0.0.28 --from 0.0.25 --apply
-
-
-# Task: Implement `anomalyco/bloodshot` Patterns & Engineering Architecture in Easy Download Manager (EDM)
-
-## Goal
-Adopt the architectural patterns, build guardrails, and runtime features from `anomalyco/bloodshot` into our `blood/` implementation of Easy Download Manager (`pranavo72bex/Easy-Download-Manager`) so EDM compiles to a ~5 MB native binary with fast iteration, deterministic verification, and scriptable/agent-friendly CLI controls.
-
----
-
-## 1. Core Architecture & Binary Size (~5 MB Target)
-- **Zero Rust Staticlib Baggage:** Audit `blood/` and remove any static linking against Rust crates (`gpui`, `tokio`, `hyper`, `reqwest`, `rustls`, `librqbit`). Write core download orchestration, state machines, and UI layout directly in Blood (`workspace.blood` + Blood's `pkg/*` packages).
-- **Thin OS-Native `Ffi` Host Shims (`package.blood`):** Declare an `Ffi` block in `blood/package.blood` backed by small C23 / Objective-C files (`<= 750` lines each) that link dynamically to OS frameworks and system shared libraries:
-  - **Networking & TLS:** `NSURLSession` / `Security.framework` (macOS), `WinHTTP` / `SChannel` (Windows), system `libssl` / `libcurl` (Linux) + `-lz` for gzip/deflate decompression.
-  - **UI & Text Rendering:** Blood's `pkg/ui` + `pkg/ui/tokens` backed by native OS text/GPU shims (`AppKit`, `Metal`, `CoreText` on macOS; `Win32`, `DirectWrite` on Windows; `Wayland`/`X11`, `HarfBuzz`, `FreeType` on Linux).
-  - **Media Muxing (Audio + Video Join):** `AVFoundation` / `AVAssetWriter` on macOS and dynamic system `libavformat`/`libavcodec` on Linux/Windows.
-  - **Modular Optional Engines:** Keep heavy optional subsystems (such as BitTorrent/DHT) decoupled from the core download manager leaf binary so only reachable DAG code is linked.
-- **5-Stage Compile-Time Batch DAG:** Organize `blood/package.blood` into strict, non-cyclic dependency batches (`core < engine < verify < host < leaf`) verified via `blood map src --deps`.
-
----
-
-## 2. Features & Developer/User Capabilities to Implement from `bloodshot`
-Implement these specific capabilities from `bloodshot` into EDM:
-
-1. **Live Runtime Parameter Overrides (`--set key=value` without recompiling):**
-   - Allow tuning download engine and UI parameters from the CLI without rebuilding (e.g., `--set max_connections=16`, `--set chunk_size_kb=512`, `--set retry_backoff_ms=250`, `--set speed_limit_mbps=10`).
-2. **Deterministic Headless QA & Self-Verification (`verify` & `qa` subcommands):**
-   - Mirror Bloodshot's fast CPU verification and QA harness: add a headless `edm qa` / `edm verify` mode that simulates chunk splits, mid-download file mutations, random drops, and blackouts, verifying byte-for-byte SHA-256 integrity and join-boundary checks in milliseconds without launching a GUI window.
-3. **Built-In Performance & Binary Budget Gate (`measure` subcommand):**
-   - Add an `edm measure` CLI check (similar to Bloodshot's `measure` and `perf/` checks) that tracks binary size (enforcing the ~5 MB ceiling), cold-start time to first frame, idle working-set RAM, and multi-connection throughput against our baseline.
-4. **Hard Codebase Hygiene & File-Size Budgets (`blood-lint.json` + CI script):**
-   - Enforce `blood-lint.json` (`{"lexicon": true, "allow": []}`) with zero warnings.
-   - Add a repository check script (mirroring `./scripts/bloodshot`) that enforces:
-     - `<= 750` non-test lines per `.blood`, `.c`, `.m`, and `.h` file.
-     - `<= 25` non-test `.blood` files per directory.
-     - Zero DAG dependency violations across `core < engine < verify < host < leaf`.
-5. **Single-Clock Telemetry & Timeline Grid (`BeatGrid`-style Deterministic Scheduler/Limiter):**
-   - Unify bandwidth throttling, chunk-stealing timers, retry backoffs, and UI speed-graph sampling onto a single deterministic nanosecond clock grid so throttling and progress reporting are jitter-free and reproducible.
-
----
-
-## Execution Order
-1. Audit `blood/` on `Blood-migration-check` and list what is currently implemented vs. missing.
-2. Set up `workspace.blood`, `package.blood` batch DAG, `blood-lint.json`, and the file-line/DAG hygiene check script.
-3. Implement the OS-native `Ffi` shims for HTTP range requests, TLS, and UI so EDM compiles without Rust staticlibs, and verify binary size drops toward ~5 MB.
-4. Implement `--set`, headless `verify`/`qa`, and `measure` CLI subcommands.
-
-
-# Task: Implement `anomalyco/bloodshot` Architecture & Engine Improvements in Easy Download Manager (EDM)
-
-## Objective
-Upgrade our `blood/` implementation of Easy Download Manager (`pranavo72bex/Easy-Download-Manager`) by adopting the concrete architectural patterns, developer diagnostics, and user-facing capabilities from `anomalyco/bloodshot`—achieving a ~5 MB native binary alongside faster iteration, deterministic scheduling, and script/agent-friendly CLI tools.
-
----
-
-## Step 1: Audit Existing `blood/` Codebase First
-Before modifying files:
-1. Inspect all files in `blood/` (`workspace.blood`, `package.blood`, `blood-lint.json`, build scripts, and any `.blood`, `.c`, `.m`, or Rust FFI bridge files).
-2. Identify and eliminate any static linkage to Rust crates (`gpui`, `tokio`, `hyper`, `reqwest`, `rustls`, `librqbit`), replacing them with Blood's first-party `pkg/*` modules and thin OS-native C23 / Objective-C `Ffi` host shims (`<= 750` lines per file).
-
----
-
-## Step 2: Implement Multi-Leaf Batch DAG & OS-Native Shims (`~5 MB` Target)
-1. **6-Stage Compile-Time Batch DAG (`blood/package.blood`):**
-   - Organize the codebase into a strict, non-cyclic dependency DAG:
-     `core < net < media < ui < host < leaf`
-   - Configure multiple standalone `leaf` entry points so Blood's LLVM backend tree-shakes unused subsystems per binary:
-     - `edm-desktop` (~5 MB): Full GUI + multi-connection HTTP/FTP + video downloader (using Blood's `pkg/ui` + OS frameworks `AppKit`/`Metal`/`CoreText` on macOS, `Win32`/`DirectWrite` on Windows, `Wayland`/`X11`/`HarfBuzz`/`FreeType` on Linux).
-     - `edm-cli` (~1–2 MB): Headless CLI downloader with zero UI packages linked.
-     - `edm-catcher` (<1 MB): Ultra-fast browser native-messaging host with instant cold start.
-2. **OS-Native Networking, TLS & Media Shims:**
-   - Replace `rustls`/`hyper`/`reqwest` with thin C23 / Objective-C shims in `package.blood` linking dynamically to OS TLS/HTTP (`NSURLSession`/`Security.framework` on macOS, `WinHTTP`/`SChannel` on Windows, system `libssl`/`libcurl` on Linux) and `-lz`.
-   - Use OS media frameworks (`AVFoundation`/`AVAssetWriter` on macOS) or dynamic system `libavformat`/`libavcodec` on Linux/Windows for audio/video muxing.
-   - Keep heavy optional protocols (such as BitTorrent) decoupled from the core `edm-desktop` leaf binary.
-3. **Release Size Optimization:**
-   - Build with `--opt z`, linker dead-stripping (`-dead_strip` / `--gc-sections`), and `strip` to keep `edm-desktop` at or below ~5 MB.
-
----
-
-## Step 3: Implement New `bloodshot`-Inspired Features in EDM
-Build these five concrete capabilities directly into our Blood engine and CLI:
-
-1. **Live Runtime Parameter Overrides (`--set key=value`):**
-   - Support `--set <param>=<value>` on both `edm-desktop` and `edm-cli` so users and tests can override engine knobs at runtime without recompiling or editing config files:
-     - `--set max_conns=<1..16>`
-     - `--set steal_threshold_ms=<int>`
-     - `--set join_check_bytes=<int>`
-     - `--set chunk_buffer_kb=<int>`
-     - `--set speed_limit_kbps=<int>`
-2. **Self-Documenting CLI Catalog (`edm catalog`):**
-   - Add an `edm catalog` subcommand (with `--json` support) that lists every supported CLI flag, `--set` parameter (with type, default, and min/max bounds), site-rule header key, and connector schema field—making EDM discoverable for power users and AI agents writing connectors.
-3. **Deterministic Single-Clock Scheduler & Rate Limiter:**
-   - Unify bandwidth throttling, slow-worker chunk stealing, retry backoffs, and UI speed/ETA graph sampling onto a single monotonic nanosecond clock grid with smooth ramp curves (`ramp`), eliminating ETA spikes and uneven connection throttling.
-4. **Chunk & Join-Boundary Inspector (`--inspect` / UI Diagnostics):**
-   - Expose per-worker byte-range offsets, connection speeds, retry counts, and join-boundary verification hashes in both the UI Properties drawer and CLI output (`--inspect`) for instant debugging of stalled or corrupted downloads.
-5. **Millisecond Headless Self-Verification & Budget Gate (`edm verify`, `edm qa`, `edm measure`):**
-   - `edm verify` / `edm qa`: Fast in-process deterministic test runner that simulates multi-connection splits, stalled workers, mid-download file mutations, and connection drops in milliseconds, verifying SHA-256 and join-boundary integrity without needing Docker.
-   - `edm measure`: Automated benchmark & budget gate verifying binary size (`<= 5.5 MB` for `edm-desktop`), cold-start latency, idle RAM, and throughput against our baseline.
-
----
-
-## Step 4: Codebase Hygiene & AI-Agent Guardrails
-1. Enforce `blood-lint.json` (`{"lexicon": true, "allow": []}`) with zero compiler or lint warnings.
-2. Add a check script (`scripts/check-blood.sh`) that fails if:
-   - Any `.blood`, `.c`, `.m`, or `.h` file exceeds **750 non-test lines**.
-   - Any directory exceeds **25 non-test `.blood` files**.
-   - `blood map` detects any cyclic or upward dependency across `core < net < media < ui < host < leaf`.
-3. Update `.claude/skills/` so AI coding agents follow the 6-stage DAG, 750-line budget, and `edm catalog` / `edm verify` workflow automatically.
-
----
-
-## Execution & Verification
-Implement this incrementally:
-1. Audit `blood/` and establish `package.blood` DAG + `scripts/check-blood.sh`.
-2. Wire the OS-native HTTP/TLS + UI `Ffi` shims and confirm `edm-desktop` builds cleanly near ~5 MB without Rust staticlibs.
-3. Add the single-clock scheduler, `--set`, `edm catalog`, `--inspect`, and `edm verify`/`edm measure`.
-4. Report exact before/after binary sizes, `edm measure` metrics, and `edm verify` test results.
