@@ -136,3 +136,33 @@ fn a_pages_card_is_read_from_its_open_graph_tags() {
     );
     assert!(super::card_of("<p>nothing</p>", "https://x.example/").is_none());
 }
+
+#[test]
+fn a_players_listed_sources_give_the_highest_bit_rate() {
+    let html = r#"<meta property="og:title" content="A post"><script type="application/ld+json">{"@type":"VideoObject","contentUrl":"https://cdn.example/640?e=1"}</script><video class="v" data-sources="[{&quot;src&quot;:&quot;https://cdn.example/640?e=1&amp;t=a&quot;,&quot;type&quot;:&quot;video/mp4&quot;,&quot;data-bitrate&quot;:125498},{&quot;src&quot;:&quot;https://cdn.example/720?e=1&amp;t=b&quot;,&quot;type&quot;:&quot;video/mp4&quot;,&quot;data-bitrate&quot;:142650},{&quot;src&quot;:&quot;https://cdn.example/360?e=1&quot;,&quot;type&quot;:&quot;video/mp4&quot;,&quot;data-bitrate&quot;:58062}]"></video>"#;
+    let found = find(html, PAGE).expect("found");
+    assert_eq!(found.media, "https://cdn.example/720?e=1&t=b");
+    assert_eq!(found.title.as_deref(), Some("A post"));
+    // A list that cannot be read leaves the page's other ways.
+    let broken = html.replace("[{&quot;", "[&quot;");
+    assert_eq!(
+        find(&broken, PAGE).map(|f| f.media),
+        Some("https://cdn.example/640?e=1".to_string())
+    );
+}
+
+#[test]
+fn a_players_sources_in_the_pages_scripts_give_the_tallest_file() {
+    let html = r#"<title>A post</title><script>window.d = [ '1:{"sources":"none"}\n2:{"playlist":[{"sources":[{"src":"https://cdn.example/list?e=1","type":"application/x-mpegURL"},{"src":"https://cdn.example/mp4-720p-30fp/0/1?e=1&t=b","type":"video/mp4"},{"src":"https://cdn.example/mp4-640p-30fp/0/1?e=1&t=a","type":"video/mp4"}],"duration":37}]}\n' ];</script>"#;
+    assert_eq!(
+        find(html, PAGE).map(|f| f.media),
+        Some("https://cdn.example/mp4-720p-30fp/0/1?e=1&t=b".to_string())
+    );
+    // What the page publishes for itself stands before a list that may be another clip's.
+    let published =
+        format!(r#"<meta property="og:video" content="https://cdn.example/own.mp4">{html}"#);
+    assert_eq!(
+        find(&published, PAGE).map(|f| f.media),
+        Some("https://cdn.example/own.mp4".to_string())
+    );
+}

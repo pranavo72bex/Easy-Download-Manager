@@ -43,6 +43,7 @@ site, the row says which.
 | Reddit | a post with a video | maintainer | panel (plain-JavaScript panel: Reddit forbids WebAssembly) | run 2026-11-04 (row 142) | whole with sound (rows 63, 142) |
 | Rumble | a public video | no | panel | not yet | 2026-11-07: Rumble answered the automated Edge with Cloudflare's "Just a moment…" check; not judged |
 | Bilibili | a public video | no | panel (picture and sound as two whole MP4 files the player fetches in ranges, joined by EDM) | not yet | 2026-11-07, Edge on macOS, signed out: a whole 480p video with sound, 65.9 s (closed: the panel tells the two files apart by their first bytes, `decide::mp4_track`) |
+| LinkedIn | a post with a video | no | panel (the post's own page) | not yet | 2026-12-31, Chrome on Linux, signed out: two public posts whole with sound, 1280 tall; the signed-in feed not yet |
 | Metacafe | a video | no | panel | not yet; check the site is still running | not yet |
 | Veoh | a video | no | panel | not yet; check the site is still running | not yet |
 | Break | a video | no | panel | not yet; check the site is still running | not yet |

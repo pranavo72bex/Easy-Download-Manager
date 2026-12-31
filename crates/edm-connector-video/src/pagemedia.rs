@@ -11,12 +11,15 @@
 //! such a page answers, EDM has it read here for the media it plays, in the order sites
 //! publish it, most reliable first:
 //!
+//! 0. A `<video>`'s `data-sources`: every file the player may choose from, with its bit rate,
+//!    where the ways below name one of them alone (a LinkedIn post's 640p beside its 720p).
 //! 1. JSON-LD (`<script type="application/ld+json">`): a `VideoObject` or `AudioObject`'s
 //!    `contentUrl`, as search engines read it.
 //! 2. Open Graph and Twitter cards: `og:video:secure_url`, `og:video:url`, `og:video`,
 //!    `twitter:player:stream`, `og:audio`, where they name a file (not a player's page).
 //! 3. The page's own `<video src>`, `<source src>` and `<audio src>`.
-//! 4. A player's data in the page's scripts: the values of keys players name their file by
+//! 4. A player's data in the page's scripts: the best of its `"sources":[…]` (LinkedIn's newer
+//!    pages name their files nowhere else), then the values of keys players name their file by
 //!    (`playAddr`, `downloadAddr`, `contentUrl`, `videoUrl`, `playUrl`, `hlsUrl`, …).
 //! 5. Last, a quoted address in the page that ends as a media file does (`.mp4`, `.m3u8`, …).
 //!
@@ -85,10 +88,12 @@ fn find(html: &str, page: &str) -> Option<Found> {
         };
         matches!(joined.scheme(), "https" | "http").then(|| joined.to_string())
     };
-    let published = json_ld_media(html)
+    let published = sources_media(html)
         .and_then(|m| absolute(&m))
+        .or_else(|| json_ld_media(html).and_then(|m| absolute(&m)))
         .or_else(|| meta_media(html).and_then(|m| absolute(&m)))
-        .or_else(|| tag_media(html).and_then(|m| absolute(&m)));
+        .or_else(|| tag_media(html).and_then(|m| absolute(&m)))
+        .or_else(|| listed_media(html).and_then(|m| absolute(&m)));
     if let Some(media) = published {
         return Some(Found {
             media,
@@ -286,6 +291,50 @@ fn tag_media(html: &str) -> Option<String> {
             (media && !src.starts_with("blob:")).then_some(src)
         })
     })
+}
+
+/// The file of the highest bit rate in the first `<video data-sources="[{src, type,
+/// data-bitrate}, …]">`.
+fn sources_media(html: &str) -> Option<String> {
+    let list = tags(html, "video")
+        .into_iter()
+        .find_map(|tag| attribute(tag, "data-sources"))?;
+    best_source(&list.replace("&quot;", "\"").replace("&#34;", "\""))
+}
+
+/// The best file of the first `"sources":[…]` in the page's scripts that lists a video file.
+fn listed_media(html: &str) -> Option<String> {
+    const KEY: &str = "\"sources\":";
+    html.match_indices(KEY)
+        .find_map(|(at, key)| best_source(html.get(at + key.len()..)?))
+}
+
+/// The best video file of the JSON list `text` starts with: the highest bit rate, or the tallest
+/// by its address (`…-720p-…`) where no rate is given.
+fn best_source(text: &str) -> Option<String> {
+    serde_json::Deserializer::from_str(text)
+        .into_iter::<Vec<serde_json::Value>>()
+        .next()?
+        .ok()?
+        .into_iter()
+        .filter_map(|source| {
+            let kind = source.get("type").and_then(|t| t.as_str())?;
+            let src = source.get("src").and_then(|s| s.as_str())?;
+            let rate = source.get("data-bitrate").and_then(|b| b.as_u64());
+            (kind.starts_with("video/") && !src.starts_with("blob:"))
+                .then(|| (rate.unwrap_or(0), named_height(src), src.to_string()))
+        })
+        .max_by_key(|(rate, height, _)| (*rate, *height))
+        .map(|(_, _, src)| src)
+}
+
+/// The height an address names between dashes (`mp4-720p-30fp`), or 0.
+fn named_height(address: &str) -> u32 {
+    address
+        .split(['-', '/'])
+        .filter_map(|part| part.strip_suffix('p')?.parse().ok())
+        .max()
+        .unwrap_or(0)
 }
 
 /// The quoted string that follows `"key":` at `at` in `text`.
