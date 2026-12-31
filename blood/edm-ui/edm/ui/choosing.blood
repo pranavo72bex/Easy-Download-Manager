@@ -154,7 +154,7 @@ fn State.covered(s: State) -> bool {
 
 /// The height of one row of the list, with the gap or line under it.
 fn row_height(w: f32) -> f32 {
-    if w < edm.core.layout.NARROW_BELOW { edm.core.layout.card_height(true) } else { ROW }
+    if w < edm.core.layout.NARROW_BELOW { edm.core.layout.card_height(false) } else { ROW }
 }
 
 /// The height the list has in a window of `w` by `h`.

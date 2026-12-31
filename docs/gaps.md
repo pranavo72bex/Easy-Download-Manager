@@ -631,6 +631,10 @@ Matched GPUI's card over EDM's 1280 by 720 window (`speed-limiter.txt` and `dial
 Moved to C3: the four project links and `Check for updates` (the links are drawn and do nothing; the update result, release notes and `Download the update` are absent).
 Matched GPUI's About window 420 by 264.5 (`about.txt` and `dialogs/about.rs`): 20-point margins with rows at GPUI's heights and gaps, title at 20..52.5, description at 86.5, the two link rows at 117.5 and 146.5, the separator at 179.5, the 142-by-24 Check button at 139, 192.5, and the status line at 226.5. New `about_look_tests.blood` checks these edges and that nothing is drawn outside 420 by 264.5.
 
+**Main window at 360 (phone width)** (done 2026-12-31): missing — none; different — none; only ours — none.
+Moved to C3: the Places and Filter controls, the add-to-browser bar's `Get extension` and `Not now` buttons, and each card's `Row menu` button (all are drawn and do nothing; the browser bar has no show/hide condition yet).
+Matched GPUI's 360 by 720 window (`main-rows-360.txt`, `main-empty-360.txt`, `window/narrow.rs`, `window/bars.rs` and `window/narrow/cards.rs`): the 48-high header with Places, title and Filter; the add-to-browser row; 48-high filter pills; 84-high cards with the name at 64, status at 192, 48-point action buttons, floating Add URL, and 60-high bottom tabs at 664; and the empty state with its Add URL button at 311 and drop note at 347. New `narrow_look_tests.blood` checks both populated and empty layouts and that nothing is drawn outside 360 by 720.
+
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 
 ### C3. What GPUI does and we do not
@@ -641,6 +645,9 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | What is missing | Read in GPUI | Box | State |
 | --- | --- | --- | --- |
 | The text size in Options › General changes nothing | `options/pages/general.rs` | 21.4 | open |
+| Narrow: the Places and Filter buttons do nothing (no drawer or search) | `window/titlebar.rs` | none | open |
+| Narrow: the add-to-browser bar always shows; `Get extension` and `Not now` do nothing | `window/bars.rs` | none | open |
+| Narrow: a card's `Row menu` button does nothing | `window/narrow/cards.rs` | none | open |
 | About: its four project links and Check for updates do nothing; update results, release notes and Download the update are absent | `dialogs/about.rs` | none | open |
 | Minus and plus steppers beside number fields on Options' other pages | `widgets/native/numberfield.rs` | none | open |
 | Options › Advanced: choose `Only through` and the other networks from the computer's networks in a pop-up; today a name is typed | `options/pages/advanced.rs` | none | open |

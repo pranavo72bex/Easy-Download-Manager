@@ -75,7 +75,7 @@ test "the open dialog keeps clicks from the window behind it" {
 
 test "a phone's cards, tabs and round button take clicks" {
     let s = sample()
-    click(mut s, 420.0, 800.0, 388.0, 384.0)
+    click(mut s, 420.0, 800.0, 336.0, 355.0)
     assert s.downloads[2].state is .Paused
     click(mut s, 420.0, 800.0, 157.0, 772.0)
     assert s.selected_place == edm.ui.VIDEOS

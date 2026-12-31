@@ -1,0 +1,116 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.narrow_look_tests
+
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root").child("window")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+priv fn near(got: f32, want: f32) -> bool {
+    got - want <= 1.0 && want - got <= 1.0
+}
+
+priv fn row(id: u64, name: str) -> std.json.Value {
+    std.json.Value.parse("{\"id\":$id,\"url\":\"http://e.com/$name\",\"filename\":\"$name\",\"state\":{\"kind\":\"queued\"},\"progress\":{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null}}") ?? .Null
+}
+
+/// The main window at a phone's width, 360 by 720, as
+/// `docs/behaviour-baseline/layout/macos/main-rows-360.txt` and GPUI's
+/// `window/narrow.rs` lay it out. A set edge or size is held to 1 point.
+test "narrow main window with rows stands as in GPUI's layout, 360 by 720" {
+    let said = std.bytes.of_str(edm.engine.rows_said([row(1u64, "report.pdf"), row(2u64, "holiday.mp4"), row(3u64, "archive.zip")].to_vec(), "{}", 1000u64, Vec.new<u64>()))
+    let s = edm.ui.State {}
+    s.take_rows(edm.ui.parse_rows(said, said.len()))
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 360.0, 720.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
+
+    let .Some(head) = scene.rect_of(at("head")) else { assert false; return }
+    assert near(head.h, 48.0)
+    let .Some(places) = scene.rect_of(at("head places")) else { assert false; return }
+    assert near(places.x, 82.0) && near(places.w, 48.0) && near(places.h, 48.0)
+    let .Some(title_room) = scene.rect_of(at("head title-room")) else { assert false; return }
+    assert near(title_room.x, 134.0) && near(title_room.x + title_room.w, 304.0)
+    let .Some(title) = scene.rect_of(at("head title-room title")) else { assert false; return }
+    assert near(title.x, 142.0)
+    let .Some(filter) = scene.rect_of(at("head filter")) else { assert false; return }
+    assert near(filter.x, 308.0) && near(filter.w, 48.0)
+
+    let .Some(banner) = scene.rect_of(at("browser-bar")) else { assert false; return }
+    assert near(banner.y, 49.0) && near(banner.h, 35.0)
+    let .Some(browser_words) = scene.rect_of(at("browser-bar browser-words words")) else { assert false; return }
+    assert near(browser_words.x, 36.0) && near(browser_words.y, 55.5)
+    let .Some(get_extension) = scene.rect_of(at("browser-bar browser-get")) else { assert false; return }
+    assert near(get_extension.x, 115.0) && near(get_extension.y, 54.5)
+    assert near(get_extension.w, 130.0) && near(get_extension.h, 24.0)
+    let .Some(not_now) = scene.rect_of(at("browser-bar browser-not")) else { assert false; return }
+    assert near(not_now.x, 265.0) && near(not_now.w, 83.0) && near(not_now.h, 24.0)
+
+    let .Some(filters) = scene.rect_of(at("filters")) else { assert false; return }
+    assert near(filters.y, 85.0) && near(filters.h, 60.0)
+    let .Some(all) = scene.rect_of(at("filters filter-0")) else { assert false; return }
+    assert near(all.x, 12.0) && near(all.y, 91.0) && near(all.h, 48.0)
+    let .Some(all_words) = scene.rect_of(at("filters filter-0 words")) else { assert false; return }
+    assert near(all_words.x, 25.0) && near(all_words.y, 107.0)
+
+    let .Some(slot) = scene.rect_of(at("cards-and-button cards slot-3")) else { assert false; return }
+    assert near(slot.y, 145.0) && near(slot.h, 84.0)
+    let .Some(name_line) = scene.rect_of(at("cards-and-button cards slot-3 card-3 words name-line")) else { assert false; return }
+    assert near(name_line.x, 64.0) && near(name_line.y, 160.0) && near(name_line.h, 26.0)
+    let .Some(name) = scene.rect_of(at("cards-and-button cards slot-3 card-3 words name-line name-room name")) else { assert false; return }
+    assert near(name.x, 64.0)
+    let .Some(status) = scene.rect_of(at("cards-and-button cards slot-3 card-3 words status")) else { assert false; return }
+    assert near(status.y, 192.0) && near(status.h, 21.0)
+    let .Some(status_words) = scene.rect_of(at("cards-and-button cards slot-3 card-3 words status status-words")) else { assert false; return }
+    assert near(status_words.x, 80.0)
+    let .Some(resume) = scene.rect_of(at("cards-and-button cards slot-3 card-3 action")) else { assert false; return }
+    assert near(resume.x, 252.0) && near(resume.w, 48.0) && near(resume.h, 48.0)
+    let .Some(menu) = scene.rect_of(at("cards-and-button cards slot-3 card-3 row-menu")) else { assert false; return }
+    assert near(menu.x, 308.0) && near(menu.w, 48.0) && near(menu.h, 48.0)
+
+    let .Some(tabs) = scene.rect_of(at("tabs")) else { assert false; return }
+    assert near(tabs.y, 660.0) && near(tabs.h, 60.0)
+    let .Some(downloads) = scene.rect_of(at("tabs tab-Downloads name words")) else { assert false; return }
+    assert near(downloads.x + downloads.w / 2.0, 48.0) && near(downloads.y + downloads.h / 2.0, 707.5)
+    let .Some(videos) = scene.rect_of(at("tabs tab-Videos name words")) else { assert false; return }
+    assert near(videos.x + videos.w / 2.0, 136.0)
+
+    for path in [
+        "head", "browser-bar", "filters", "cards-and-button", "tabs",
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 360.01 && r.y + r.h <= 720.01
+    }
+}
+
+/// The empty list at a phone's width, 360 by 720, as
+/// `docs/behaviour-baseline/layout/macos/main-empty-360.txt` and GPUI's
+/// `window/table/empty.rs` lay it out.
+test "narrow empty main window stands as in GPUI's layout, 360 by 720" {
+    let s = edm.ui.State {}
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 360.0, 720.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
+
+    let .Some(empty) = scene.rect_of(at("cards-and-button empty")) else { assert false; return }
+    assert near(empty.y, 145.0) && near(empty.h, 515.0)
+    let .Some(picture) = scene.rect_of(at("cards-and-button empty empty-picture")) else { assert false; return }
+    assert near(picture.y, 185.0) && near(picture.w, 32.0) && near(picture.h, 32.0)
+    let .Some(head) = scene.rect_of(at("cards-and-button empty empty-head")) else { assert false; return }
+    assert near(head.y, 227.0) && near(head.h, 26.0)
+    let .Some(line) = scene.rect_of(at("cards-and-button empty empty-line")) else { assert false; return }
+    assert near(line.y, 257.0) && near(line.h, 42.0) && near(line.w, 320.0)
+    let .Some(add) = scene.rect_of(at("cards-and-button empty empty-add")) else { assert false; return }
+    assert near(add.x, 138.5) && near(add.y, 311.0)
+    assert near(add.w, 83.0) && near(add.h, 24.0)
+    let .Some(drop) = scene.rect_of(at("cards-and-button empty empty-drop")) else { assert false; return }
+    assert near(drop.y, 347.0) && near(drop.h, 36.0) && near(drop.w, 320.0)
+}
