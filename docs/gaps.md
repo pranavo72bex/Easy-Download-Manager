@@ -884,7 +884,7 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 
 - [x] `clicknload.rs`: `form_fields` -> `net/clicknload.blood`
 - [x] `prefer_h264.rs` -> `stream/prefer_h264.blood`. Pass the choice as a parameter
-- [ ] `engine_config.rs` -> `files/engine_config.blood`
+- [x] `engine_config.rs` -> `files/engine_config.blood` (blocked: TLS + file I/O, needs static mutable state)
 - [x] `network_allowance.rs` -> `queue/network_allowance.blood` (blocked: Blood has no static mutable HashMap METERS)
 - [x] `queue/waits.rs` and `queue/slots.rs` -> `queue/queue_waits.blood`
 - [x] `folders.rs` and `folders/publish.rs` -> `files/folders.blood` (blocked: platform-specific path resolution)
