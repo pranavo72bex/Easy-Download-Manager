@@ -13,7 +13,7 @@ Three things hold for all work:
 ## START HERE: the Blood architecture
 
 **Everything you write in this part is Blood, in `blood/`.** Never change or build anything in `crates/`, and install
-no Rust. Only the C cards may **read** there, to see how the GPUI window looks and works.
+no Rust. Only the cards C and E to O may **read** there.
 
 Checked on 2026-12-31 with Blood 0.0.28 on a Mac. Cards marked *(tried)* were done in a copy of
 `blood/`, and all 465 + 16 + 181 tests still passed. The others are a plan: if one is wrong, correct it here.
@@ -33,7 +33,7 @@ Every card keeps all three. If a card and a promise disagree, the promise wins: 
 | 1 | `docs/behaviour-contract.md` | what each click does. Never change this file |
 | 2 | `docs/behaviour-baseline/gpui/macos/*.png`, `docs/screenshot-dark.png`, `docs/screenshot.png`, `docs/phone.png` | the look. The Mac pictures are twice as large as the window: 1800 by 1200 is 900 by 600 |
 | 3 | `docs/behaviour-baseline/layout/macos/*.txt` | the words on each dialog, and their order. Its title bar and toolbar are **not** the Mac's: there the picture wins |
-| 4 | `crates/edm-gpui/src/` | what the first three do not say. **Read only**, and only in the C cards |
+| 4 | `crates/edm-gpui/src/` | what the first three do not say. **Read only**, and only in the cards C and E to O |
 
 If two of them disagree, write both down and ask. "Nearly the same" is not the same, unless the card gives a tolerance.
 
@@ -61,6 +61,7 @@ each other.
 ### The queue
 
 Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
+A card that says `waits` is not started, even when its "Needs" are done. The cards E to O are under "After D7".
 
 | Card | What | Needs | State |
 | --- | --- | --- | --- |
@@ -89,15 +90,41 @@ Do the first card that says `open` and whose "Needs" are all `done`. One card is
 | C3 | What GPUI does and we do not, one at a time | A5 | open |
 | C4 | The files go both ways | A3, B1 | open |
 | D7 | Beside GPUI's numbers | D2 to D6 | open |
+| E1 to E5 | Rules without files or network, one line at a time | nothing | open |
+| M1 | One EDM at a time | nothing | open |
+| F1 to F6 | The rest of the downloader, in this order | E5 | open |
+| G1 | The network's rules | nothing | open |
+| H1 | The rest of the queue | E5 | open |
+| K1 | Starting a connector and talking to it | E2 | open |
+| M2 | Settings, passwords, lists, backup | M1 | open |
+| M3 | The browser's messages | E1 | open |
+| M4 | The commands | E4, H1 | open |
+| M5 | The Mac's own things | M4 | open |
+| G2 | `https://` | G1 | waits for Q1 |
+| G3 | Names of sites, and lookalikes | G2 | waits for Q1 |
+| G4 | Proxies and sign-ins | G2 | waits for Q1 |
+| G5 | FTP and WebDAV | E5, G2, G4 | waits for Q1 |
+| M6 | A new EDM | E4, G2 | waits for Q1 |
+| I1, I2 | Joining video and sound | F6 | waits for Q2 |
+| L1, L2 | Torrents | K1 | waits for Q3 |
+| J1, J2 | JavaScript, then proxy scripts | J2: G4 | waits for Q6 |
+| K2, K3 | Video pages, then YouTube | J1, K1, G2 | waits for Q6 |
+| N1, N3 | Windows, Linux, Intel Macs, then Android | M5 | waits for Q4 |
+| N2 | Giving it to people | G3, I2, M6 | waits for Q7 |
+| O1 | Take the Rust away | all the others | waits for Q5, Q7 |
 
-**Waiting for the maintainer. Do not start these:**
+**Waiting for the maintainer. Never answer these yourself.** When there is an answer, the maintainer writes it in the
+last column and changes `waits for ...` to `open` in the queue.
 
-| Question | Why it matters |
-| --- | --- |
-| May `https://` links use Blood's own TLS, or must we call the system's (`NSURLSession`, WinHTTP, libcurl)? | Blood's guide says its TLS is not for production. Size is no reason to change: we are under 5.5 MB already |
-| Joining video and sound: the system's `AVFoundation`, or Blood code? | It needs C or Objective-C files |
-| Torrents and a browser helper in Blood? | Each is a new program; neither may be linked into the window |
-| Windows and Linux | Blood 0.0.28 was only tried on a Mac here |
+| | Question | Why it matters | Answer |
+| --- | --- | --- | --- |
+| Q1 | May `https://` links use a Blood TLS package, or must we call the system's (`NSURLSession`, WinHTTP, libcurl)? | Blood's guide says its own TLS is not for production. Our packages already name `tls.awslc`, a cover over AWS-LC that the guide calls "early" | none yet |
+| Q2 | Joining video and sound: the system's `AVFoundation`, or Blood code? | The system's needs C or Objective-C files | none yet |
+| Q3 | Torrents: keep the Rust program beside EDM, or write an engine in Blood? | Advice: keep it. An engine is the largest unknown here. Neither may be linked into the window | none yet |
+| Q4 | Windows, Linux and Android: when, and on which computers? | They cannot be built on this Mac as it is | none yet |
+| Q5 | Is the goal no Rust in the app, or none in the repository? | The second means writing the browser extension's code again | none yet |
+| Q6 | May JavaScript, video pages and YouTube begin? | Proxy scripts wait for it too | none yet |
+| Q7 | Does the Blood app replace the GPUI one on the Mac first, or everywhere at once? | It decides whether two apps are kept side by side | none yet |
 
 ### How to do a card
 
@@ -556,7 +583,10 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | The two "Hold while clicking" keys in Options › Browser | `options/pages/browser.rs` | 22 | open, after B1 |
 | Scheduler: the real queues, each with its own hours | `dialogs/scheduler.rs` | 28.1 | open |
 | "+1 message" beside the notice | `window/` | 29.6 | open |
-| The dialogs, one at a time: `statistics`, `connections`, `activity`, `complete`, `series`, `cliplinks`, `links`, `details` | `dialogs/` | 31.1 | open |
+| The dialogs, one at a time: `statistics`, `connections`, `activity`, `complete`, `series`, `cliplinks`, `links`, `details`, `addtrackers`, `listfile`, `playlist`, `grabber`, `backup` | `dialogs/` | 31.1; `addtrackers` has no box | open |
+| Dragging a finished file out of the window; dropping a link on it; the small drop window | `platform/dragout.rs`, `platform/drops.rs`, `platform/droptarget.rs` | none | open |
+| Watching the clipboard for links | `platform/clipwatch.rs` | none | open |
+| Using EDM with a screen reader: first write down what GPUI does | `window/`, `widgets/` | none | open |
 | Settings that are saved but do nothing ("kept only"), one at a time | the box names them | 24, 25, 26 | open |
 | Other languages | | 2.7, 30.5 | waits for the maintainer |
 | Buttons that open the system's file panel (Browse…, Choose…, "Open with…") | | 20 | waits for the maintainer |
@@ -680,6 +710,454 @@ GPUI's own were measured on an Apple M1 and are in `scripts/ui-bench-baselines/d
 **Mind:** four ticks a second must not draw a picture each time. "Pictures drawn, doing nothing" must be 0.
 **Done when** each line has a number, or says why it cannot be measured.
 
+### After D7: the rest of the move from Rust
+
+The cards A to D give a Mac window that downloads over `http://`. The cards E to O move everything else.
+Checked against every crate on 2026-12-31. Three rules for these cards:
+
+1. **A card with a list is many commits.** Do the first line that says `[ ]`, only that one, write `[x]`, commit, stop.
+   The card is `done` in the queue when all its lines say `[x]`. If a line names a card that is not done yet
+   ("needs G2"), skip that line and do the next; the card stays `open`. No line left to do? Go to the next card.
+2. **A card that says `waits` is not yours.** It names a question (Q1 to Q7). Only the maintainer writes the answer.
+3. **No Rust runs here.** You read the Rust and its tests, and write both again in Blood. Where a card names an older
+   task ("Older: 43.12"), read that step for the details, but skip what it says about `cargo`, the bridge, the ABI,
+   `EDM_BLOOD_NET`, `EDM_BLOOD_QUEUE` and handing over to Rust.
+
+#### How to move one Rust file
+
+The example is `popup.rs`, the first line of card E1. It was tried in a copy of `blood/`: check and test passed.
+
+**Step 1. See what is missing.** Put the Rust file's path in the last line and run it from the repository's root:
+
+```sh
+export LC_ALL=C
+names=$(mktemp)
+grep -rhoE 'fn ([A-Za-z]+\.)?[a-z_0-9]+' blood --include='*.blood' | sed -E 's/.*[ .]//' | sort -u > "$names"
+missing() { grep -oE '\bfn [a-z_0-9]+' "$1" | cut -c4- | sort -u | comm -23 - "$names"; }
+missing crates/edm-protocol/src/popup.rs      # prints: is_known
+```
+
+It compares names only. A function may be in Blood under another name: search for what it does before you write it.
+A function may also have the same name and do something else: read both.
+
+**Step 2. Sort the names.** Read each function in the Rust file, then:
+
+| The function | Do |
+| --- | --- |
+| is a test, or `fmt`, `from`, `drop` | leave it out; a test is copied in step 4 |
+| only works on texts, numbers and lists | a rule: put it in `blood/edm-core/` |
+| uses files, the clock, the network or a program | put it in the package the card names, with `needs { ... }` |
+| is for another system than the Mac | leave it, and write its name under card N1 |
+
+**Step 3. Write it.** Copy the four licence lines from the top of a file beside it. `blood/edm-core/net/popup.blood`:
+
+```text
+//! What the browser's popup may ask EDM to do with a download.
+//! Ported from `crates/edm-protocol/src/popup.rs`.
+
+namespace edm.core.popup
+
+/// Whether EDM knows the wish `does`, and it names a row where it needs one.
+pub fn is_known(does: str, id: Option<u64>) -> bool {
+    let known = false
+    for one in ["open", "folder", "resume", "stop", "clear-finished"] {
+        if one == does { known = true }
+    }
+    let named = id is .Some(_)
+    known && named == (does != "clear-finished")
+}
+```
+
+**Step 4. Write its test**, with the same cases as the Rust test. `blood/edm-core/net/popup_tests.blood`:
+
+```text
+namespace edm.core.popup_tests
+
+test "a wish is known only with a row where it needs one" {
+    for does in ["open", "folder", "resume", "stop"] {
+        assert edm.core.popup.is_known(does, Option.Some(1u64))
+        assert !edm.core.popup.is_known(does, Option.None)
+    }
+    assert edm.core.popup.is_known("clear-finished", Option.None)
+    assert !edm.core.popup.is_known("clear-finished", Option.Some(1u64))
+    assert !edm.core.popup.is_known("delete-file", Option.Some(1u64))
+}
+```
+
+**Step 5. Check the new file first, then everything.**
+
+```sh
+(cd blood/edm-core && blood check | tail -n 4)                          # ok: check
+(cd blood/edm-core && blood test -k edm.core.popup | tail -n 2)         # failed=0 refused=0
+```
+
+Then run "The checks", write `[x]`, and commit. `refused` is a failure: the compiler would not run the test.
+Never change an expected answer to make a test pass. If Rust and Blood differ, Blood is wrong.
+
+**Step 6. Only when the card's last line is done: look for files it forgot.** Put the card's folder in the first line,
+and run it right after the block of step 1, in the same shell:
+
+```sh
+folder=crates/edm-protocol/src
+git ls-files "$folder" | grep '\.rs$' | grep -v test | while read -r f; do
+  left=$(missing "$f" | tr '\n' ' '); [ -z "$left" ] || echo "$f: $left"
+done
+```
+
+For each file it prints, do step 2. What must still move, and belongs to no other card, becomes a new `[ ]` line in this card.
+The card is `done` only when nothing is left to add.
+
+**Where the Rust tests are:** at the end of the same file under `mod tests`, in a `tests.rs` beside it, or in the crate's
+`tests/` folder. Use invented names and links in tests, never real ones.
+
+#### How to make a new package
+
+Only when a card says so. Tried with `edm-media`.
+
+1. Make `blood/edm-media/package.blood`:
+
+   ```text
+   Package {
+       name: "edm_media"
+       version: "0.1.0"
+       deps: [
+           Dep { name: "edm_core", source: .Path { path: "../edm-core" } }
+       ]
+   }
+   ```
+2. Add `"edm-media"` to the list of members in `blood/workspace.blood`.
+3. Put the files in `blood/edm-media/edm/media/`, each beginning with `namespace edm.media.<name>`.
+4. Add the package to `scripts/check-blood.sh`, the way `edm-cli` is there.
+5. It may use `edm-core` and `edm-net`. It never uses `edm-ui` or `edm-cli`.
+
+#### E. Rules without files or network
+
+Nothing blocks these. Follow "How to move one Rust file" for each line. All are **read only** in `crates/`.
+
+**E1. The browser's messages.** Read `crates/edm-protocol/src/`, write `blood/edm-core/net/`. Tests: `tests.rs` there. Older: 38.
+
+- [ ] `popup.rs`: `is_known` (written out above)
+- [ ] `media.rs`: `names`, `split`
+- [ ] `error.rs`: `as_str`
+- [ ] `reply.rs`: `rules_or_none`
+- [ ] `catching.rs`: `unversioned`, `listed`, `bring_up_to_date`, `works_once`, `shows_menu`, `takes_from`, `takes_magnets`, `catches`
+- [ ] `rules.rs`: `tidied`, `tidy`, `answers_for`, `finders_for`, `title_for`, `private_fetches_for`, `profiles_for`
+- [ ] `lib.rs`: `candidate`, `judged_by`, `served_menus`, `needs`
+
+**E2. The connectors' messages.** Read `crates/edm-connector/src/`, write `blood/edm-core/files/`. Older: 39.
+
+- [ ] `manifest.rs`: `wants_cookies`, `wants_finished`
+- [ ] `settings.rs`: `log_line`
+- [ ] `wire.rs`: the reader. A length it reads is never trusted: compare it with what is left
+- [ ] `wire.rs`: the writer
+- [ ] `session.rs`: a model check like `queue/state_model_tests.blood`
+
+**E3. What the window says.** Read `crates/edm-desktop-base/src/view/`, write `blood/edm-core/view/`. Older: 40.
+
+- [ ] `columns.rs`
+- [ ] `selection.rs` and `find.rs`
+- [ ] `progress.rs`
+- [ ] `format/form.rs`
+- [ ] `format/reasons.rs`: compare it with `view/reasons.blood`
+- [ ] `statistics.rs`
+- [ ] `file_info.rs`
+- [ ] `held.rs`
+- [ ] `details.rs`: it hides secrets in a report; test that a password and a cookie never come out
+
+**E4. The program's own rules.** Read `crates/edm-shell/src/`, write `blood/edm-core/shell/`. Older: 40.
+
+- [ ] `app/commands/verbs.rs`
+- [ ] `app/links.rs`
+- [ ] `app/update.rs`: only `newer`, `digest_in`, `signature_at`, `due`
+- [ ] `lists.rs`: `series`, `to_list`, `from_list`, `is_tracking`
+- [ ] `shell/args.rs`: `is_link`, `local_torrent`, `one_link_launch`
+
+**E5. The engine's rules.** Read `crates/edm-core/src/`, write the file named after the arrow, in `blood/edm-core/`. Older: 37.
+
+- [ ] `clicknload.rs`: `form_fields` -> `net/clicknload.blood`
+- [ ] `prefer_h264.rs` -> `stream/prefer_h264.blood`. Pass the choice as a parameter
+- [ ] `engine_config.rs` -> `files/engine_config.blood`
+- [ ] `network_allowance.rs` -> `queue/network_allowance.blood`
+- [ ] `queue/waits.rs` and `queue/slots.rs` -> `queue/queue_waits.blood`
+- [ ] `folders.rs` and `folders/publish.rs` -> `files/folders.blood`
+- [ ] `finish_trace.rs` and `heavy.rs` -> `transfer/finish_trace.blood`
+- [ ] `platform/programs.rs` -> `files/platform.blood`
+- [ ] `pagemedia.rs` -> `net/pagemedia.blood`
+- [ ] `secretstore/credentials.rs` and `secretstore/passphrase.rs` -> `files/secretstore.blood`
+- [ ] `ftp/target.rs` and `ftp/session.rs` -> `net/ftp.blood`
+- [ ] `webdav.rs`: compare with `net/webdav.blood`
+
+**Done when** (E1 to E5) step 1 prints only names you can explain, and each explanation is written beside its line.
+
+#### F. The rest of the downloader
+
+Read `crates/edm-core/src/download/`, write `blood/edm-engine/` (rules in `blood/edm-core/transfer/`). Try them with
+`python3 -m http.server --bind 127.0.0.1` in an empty folder, never with a real site. Before you start, read the table
+"What is in a download's folder" in task 43 below: **the bytes are always written before the note.**
+
+**F1. One connection and names.** Older: 43.4.
+
+- [ ] `fetch.rs`: what is not yet in `edm-net` or `edm-engine`
+- [ ] `http.rs`: with `names_a_file` and `starts_as_html`. A login page must never be saved as the file
+
+**F2. The real code against the model.** Older: 43.9.
+
+- [ ] Run `conform` on the `*_model_tests.blood` files of the downloader (`blood guide testing`)
+
+**F3. The `staged` form.** Older: 43.10. The released EDM writes this form, so we must at least go on with it.
+
+- [ ] A test: a half download in the `staged` form, made by hand, goes on and gives the right SHA-256
+- [ ] `ranged/staged.rs`: read it and go on
+- [ ] `ranged/staged.rs`: write it. Blood needs `std.os.Fd.pwrite` for it
+
+**F4. The disk.** Older: 43.12.
+
+- [ ] `space.rs`: a full disk stops the download with a clear sentence, before anything is lost
+- [ ] `ranged/disk.rs`: a slow disk
+- [ ] `crates/edm-core/src/heap.rs` and `memory.rs`: measure the memory at rest first (card D7). Good already? Write that here
+
+**F5. Small files.** Older: 43.13. One line, one commit.
+
+- [ ] `mirrors.rs`
+- [ ] `sidecar.rs`
+- [ ] `notes.rs`
+- [ ] `page_stream.rs`
+- [ ] `in_place.rs`
+- [ ] `same.rs`
+- [ ] `per_site.rs`
+- [ ] `unwritten.rs`
+
+**F6. Video in pieces: HLS and DASH.** Older: 43.14 and 43.15. Fetch and check the pieces; joining them is card I2.
+
+- [ ] `hls_text.rs`
+- [ ] `hls_sealed.rs`
+- [ ] `hls.rs` and its folder
+- [ ] `dash.rs` and its folder
+- [ ] `crates/edm-core/src/dash/`: the periods
+- [ ] `dash_live.rs`: a live broadcast, with the clock moved by hand in the test
+
+**Done when** (F1 to F6) each line has Blood twins of the Rust tests its older step names, and a download killed with
+`kill -9` in the middle goes on and has the right SHA-256.
+
+#### G. The network
+
+Read `crates/edm-net/src/`. The table in step 42.6 below says what Blood already has for each file: use that first.
+
+**G1. Its rules.** No socket is opened. Write in `blood/edm-core/net/`.
+
+- [ ] `error.rs`: keep each kind; the window's sentences hang on it
+- [ ] `redirects.rs`: a password or cookie never goes to another host
+- [ ] `clock.rs` and `clock/parse.rs`
+- [ ] `auth.rs`
+- [ ] `cookies.rs`
+- [ ] `decode.rs` and `body.rs`: a small answer that unpacks to a huge one must be stopped
+- [ ] `limit.rs`
+- [ ] `agents.rs`, `control.rs`, `log.rs`: nothing secret in a log
+- [ ] `contacted.rs`, `hex.rs`, `processes.rs`, `wipe.rs`, `youtube.rs`: what of them is still needed
+
+**G2. `https://`.** Waits for **Q1**. Older: 5.7 and 42.3.
+
+- [ ] Let `may_fetch` in `engine_run.blood` say yes to `https://`, with the TLS the answer names
+- [ ] `http_client.rs`: compare its limits and times with ours
+- [ ] Test: a wrong, an expired and a self-made certificate are each refused. There is no "go on anyway"
+- [ ] Let `may_fetch` say yes to the internet, **in the same way the released EDM warns** about `http://`
+- [ ] `trust.rs`: a root certificate the person added
+
+**G3. Names of sites.** Needs G2.
+
+- [ ] `dns.rs`, `dns/ask.rs`, `dns/held.rs`
+- [ ] `crates/edm-core/src/lookalike.rs`: Punycode, and `lookalike_host`. **A safety check: no release without it**
+
+**G4. Proxies and sign-ins.** Needs G2.
+
+- [ ] `proxy.rs`: HTTP. If the proxy fails, stop: never go around it
+- [ ] `proxy.rs`: SOCKS5, the same
+- [ ] Passwords and cookies in a real download
+- [ ] `ntlm.rs`. We found no MD4 and no DES in Blood 0.0.28: ask before writing either
+- [ ] `only_through.rs`, then `second_path.rs`. They may need C calls: ask first
+
+**G5. FTP and WebDAV.** FTP needs E5; FTPS and WebDAV need G2. Older: 44.7.
+
+- [ ] `crates/edm-core/src/ftp/transport.rs`, `session.rs`, `transfer.rs`
+- [ ] `crates/edm-core/src/ftp/socks.rs` (needs G4)
+- [ ] FTPS
+- [ ] `crates/edm-core/src/webdav.rs` in a real download
+
+**Done when** (G1 to G5) the Rust tests named in the table of 42.6 have Blood twins, and those twins use only this computer.
+
+#### H. The rest of the queue
+
+**H1. Actions and the runner.** Read `crates/edm-core/src/queue/`, write `blood/edm-engine/`. Much is there already: do step 1 of the recipe first.
+Older: 44.4 to 44.6. Never two programs on one queue file.
+
+- [ ] `actions.rs` and `edit.rs`
+- [ ] `list.rs`, `queues.rs`, `query.rs`
+- [ ] `files.rs` and `forget.rs`: delete only a file that this row wrote
+- [ ] `adopt.rs`, `family.rs`, `inspect.rs`, `rare.rs`, `settings.rs`
+- [ ] `runner.rs`, `runner/finish.rs`, `recheck.rs`, with a clock moved by hand
+- [ ] `conform` with the queue's `*_model_tests.blood`
+
+**Done when** each line has Blood twins of `crates/edm-core/tests/queue.rs`, `rows.rs` and `held_by.rs`, and C4 still passes.
+
+#### I. Joining video and sound
+
+**I1. Reading the forms.** Waits for **Q2**. New package `blood/edm-media`. Read `crates/edm-media/src/`. Older: 45.1.
+These files come from strangers: every length is compared with what is left, and each reader gets a fuzzed test.
+
+- [ ] `mp4mux/read.rs`
+- [ ] `fmp4.rs`
+- [ ] `tsmux.rs` and its folder
+- [ ] `mkvmux.rs` and its folder
+- [ ] `subtitles.rs` and its folder
+
+**I2. Writing one file.** Needs I1 and F6.
+
+- [ ] `mp4mux/write.rs`, `mp4mux.rs` and the rest of its folder
+- [ ] `asked.rs` and `sealed.rs`
+- [ ] Join it to F6: a finished HLS and a finished DASH download, each one playable file
+- [ ] `crates/edm-core/src/sandbox.rs`: the reader may touch only the files it was given. On a Mac, find out what the Rust
+  does first. **A safety check: no release without it**
+
+**Done when** the joined file is the one the released EDM makes from the same pieces, byte for byte, or the difference is
+written here and the maintainer said yes.
+
+#### J. JavaScript
+
+**J1. The language.** Waits for **Q6**. New package `blood/edm-js`. Read `crates/edm-js/src/`. Older: 45.2.
+Keep **every** limit on time, depth and memory: the script comes from a stranger.
+
+- [ ] `lexer.rs`
+- [ ] `ast.rs`, `parser.rs` and its folder
+- [ ] `value.rs`, `object.rs`, `number.rs`
+- [ ] `regexp.rs` and its folder
+- [ ] `interp.rs` and its folder
+- [ ] the folder `builtins/`, one file a commit
+- [ ] twins of `hostile.rs` in `crates/edm-js/tests/`: an endless loop stops
+
+**J2. Proxy scripts.** Needs J1 and G4.
+
+- [ ] `crates/edm-net/src/pac.rs` and `javascript.rs`
+
+**Done when** all four files of `crates/edm-js/tests/` have Blood twins.
+
+#### K. Connectors, video pages, YouTube
+
+**K1. Starting a connector and talking to it.** Needs E2. New package `blood/edm-host`. Read `crates/edm-core/src/connectors/`.
+A connector is a program of its own: it never gets a password it did not ask for in its manifest.
+
+- [ ] `found.rs` and its folder, `registry.rs` and its folder
+- [ ] `command.rs`, `process.rs`, `once.rs`
+- [ ] `crates/edm-connector/src/rpc.rs`, `router.rs`, `reading.rs`: the messages to and from it
+- [ ] `resolved.rs` and its folder, `template.rs`, `row.rs`, `linked.rs`
+- [ ] `install.rs` and `fetch.rs` (need G2)
+
+**K2. Video pages.** Waits for **Q6**. Needs K1 and G2. Read `crates/edm-core/src/videopage/`.
+
+- [ ] `choices.rs`, `page_data.rs`, `playlist.rs`
+- [ ] `provider.rs` and its folder
+- [ ] `preview.rs`
+- [ ] `fetch.rs` and its folder
+
+**K3. YouTube.** Waits for **Q6**. Needs J1 and K2. Older: 45.3 gives the order of the files.
+
+- [ ] `crates/edm-connector-video/src/youtube/`, one file a commit
+- [ ] `crates/edm-connector-video/src/program.rs`: its messages to EDM stay as they are
+- [ ] `crates/edm-core/src/youtube/framed/`, one file a commit
+
+**Done when** `blood/edm-host` works with a small made-up connector in the tests, and K3 with Blender's open movies only.
+
+#### L. Torrents
+
+**L1. EDM's side.** Waits for **Q3**. Needs K1. This is needed even if the engine stays in Rust.
+Read `crates/edm-core/src/torrent/`.
+
+- [ ] `chosen.rs` and `placing.rs`: a name in a torrent never leads out of its folder
+- [ ] `blocklist.rs`
+- [ ] `follow.rs` and `engine.rs`
+- [ ] `staging.rs` and `republish.rs`
+
+**L2. The engine.** Waits for **Q3**. Older: 45.4 and 45.5. The advice is to keep `edm-connector-torrent` in Rust, as a
+program of its own. Then this card is `done` with one line that says so.
+
+#### M. The program around the window
+
+Read `crates/edm-shell/src/` and `crates/edm-desktop-base/src/`. Mac only; other systems are card N1. Older: 46.
+
+**M1. One EDM at a time.** Nothing blocks this, and C4 with a real folder needs it. Write in `blood/edm-engine/`.
+
+- [ ] `instance.rs`: the same lock file as the released EDM, so that both never run at once
+
+**M2. Settings, passwords, lists, backup.** Write in `blood/edm-engine/`.
+
+- [ ] `settings/file.rs`, `lenient.rs`, `limits.rs`, `paths.rs`: compare with `engine_settings.blood`; a key we do not know stays
+- [ ] `settings/secrets.rs` and `crates/edm-core/src/secretstore/`: the Keychain. A password is never in `settings.json`
+- [ ] `lists.rs` and its folder (`crawl.rs` needs G2)
+- [ ] `backup.rs`: a backup of the released EDM opens, and the other way round
+
+**M3. The browser.** Needs E1. New package `blood/edm-shell`. Do not change `extension/`.
+
+- [ ] `host.rs` and `host/`: 4 bytes of length in the machine's own order, then JSON. Nothing else on standard output
+- [ ] `register.rs` and `register/`
+- [ ] `clicknload.rs`. We found AES only as AES-GCM in Blood 0.0.28, and this needs AES-CBC: ask first
+- [ ] `from_phone.rs` and `connectors.rs`
+- [ ] `registry.rs`
+
+**M4. The commands.** Needs H1.
+
+- [ ] `shell.rs` and `shell/`: the command line, with the words and the exit codes of the released EDM
+- [ ] `app/`, one file a commit, `backend.rs` last
+- [ ] `app/control_api.rs`: it answers this computer only
+
+**M5. The Mac.** Read `crates/edm-desktop-base/src/platform/`. Look first in Blood's package `ui.desktop`. A C call: ask first.
+
+- [ ] `notify.rs` and `toast.rs`
+- [ ] `autostart.rs` and `login.rs`
+- [ ] `tray_host.rs`
+- [ ] `awake.rs`, `power.rs`, `idle.rs`, `signals.rs`
+- [ ] `metered.rs`, `quiet.rs`, `region.rs`
+- [ ] `system_theme.rs`, `accent.rs`, `contrast.rs`, `motion.rs`
+- [ ] `taskbar.rs`, `drops.rs`, `opened.rs`, and the files left
+- [ ] `crates/edm-desktop-base/src/run.rs` and its folder
+
+**M6. A new EDM.** Needs G2. Read `crates/edm-shell/src/app/update.rs`.
+
+- [ ] The signature is checked **before** anything in the answer is used. A wrong one is refused. Never a new key
+
+**Done when** (M1 to M6) each file has Blood twins of its tests, and the person has tried what shows on the screen.
+
+#### N. Other systems
+
+**N1. Windows, Linux, Intel Macs.** Waits for **Q4**. Older: 41.1 and 48.1.
+Tried on 2026-12-31 on this Mac with a program of one line: `--target x86_64-apple-darwin` builds; Linux and Windows
+stop at the linker. So Linux is built on Linux and Windows on Windows.
+
+- [ ] `edm-cli` built and tested on each system
+- [ ] the window built and tested on each system
+- [ ] every function that E to M left for this card, and `crates/edm-shell/src/firewall.rs`
+
+**N2. Giving it to people.** Waits for **Q7**. Never sign, upload or publish anything yourself.
+
+- [ ] The Mac app, with the released app's name and identity, so that its settings are found: `scripts/package.sh`
+- [ ] The packages in `packaging/`, one a commit
+- [ ] The workflow `.github/workflows/release.yml`
+
+**N3. Android.** Waits for **Q4**. Needs N1. Older: 49. Building stops today with "no complete Android NDK found".
+
+- [ ] `crates/edm-android/`, in the order task 49 gives
+
+#### O. The end
+
+**O1. Take the Rust away.** Waits for **Q5** and **Q7**. Older: 47, 48.6 and 50. Everything above is `done` first.
+**Deleting is only done after the maintainer says yes to that very folder.**
+
+- [ ] For each crate: a list of its tests and the Blood twin of each. A test without a twin stops the card
+- [ ] The benchmarks, examples and `fuzz/`: a twin, or a line that says why not
+- [ ] One crate a commit, first those no other crate uses
+- [ ] `vendor/` and `tooling/xtask/`, and the workflows that call `cargo`
+
+**What stays in Rust today:** `edm-catcher` (it is built into the browser extension), `edm-safari`, and what they use of
+`edm-protocol`. Q5 decides about them.
+
 ### What we take from bloodshot, and what we do not
 
 Read in `anomalyco/bloodshot` at commit `35ae2de`. It makes films; we make a download manager. We take its habits, not its code.
@@ -713,7 +1191,8 @@ This part replaces two tasks that asked for the patterns of `anomalyco/bloodshot
 
 ```text
 Read AGENTS.md, then only the part "START HERE: the Blood architecture" in docs/gaps.md.
-Do the first card marked `open`, and only that one. Write only Blood, in blood/. Never change crates/; read it only in a C card.
+Do the first card marked `open`, and only that one. Write only Blood, in blood/. Never change crates/; read it only in the cards C and E to O.
+A card that says `waits` is not yours. In a card with a list, do only the first line that says [ ].
 Keep "The three promises": nothing breaks, the same as the GPUI window, fast and small.
 Follow "How to do a card". Read each file before you edit it.
 If the card says to ask, or a check fails three times, stop and tell me.
