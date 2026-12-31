@@ -449,6 +449,7 @@ pub fn main() -> u8 {
 /// The window, until it is closed.
 priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost, std.sys.Host } {
     let s = State { apart: true }
+    let last_turn: u64 = 0u64
     let left: [f32; 4] = [0.0; 4]
     let known = edm.engine.Lib.frame_read(edm.engine.displays(), mut left)
     if known > 0 { s.opens_size = ui.Size { w: left[2], h: left[3] } }
@@ -491,19 +492,25 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
         let buf = Vec.new<u8>()
         buf.resize_u8(65536u64, 0u8)
         let needed = 0i64
-        for _ in 0..64 {
-            needed = edm.engine.Lib.rows(mut buf)
-            // Asked to end by a signal or Exit.
-            if needed < 0 { break }
-            if needed.to_u64() > buf.len() {
-                buf.resize_u8(needed.to_u64(), 0u8)
-                continue
+        let turn = edm.engine.Lib.rows_turn()
+        if turn != last_turn {
+            for _ in 0..64 {
+                needed = edm.engine.Lib.rows(mut buf)
+                // Asked to end by a signal or Exit.
+                if needed < 0 { break }
+                if needed.to_u64() > buf.len() {
+                    buf.resize_u8(needed.to_u64(), 0u8)
+                    continue
+                }
+                if needed.to_u64() <= buf.len() {
+                    s.take_rows(parse_rows(buf, needed.to_u64()))
+                }
+                break
             }
-            if needed.to_u64() <= buf.len() {
-                s.take_rows(parse_rows(buf, needed.to_u64()))
-            }
-            break
         }
+        if needed < 0 { break }
+        defer keep(buf)
+        last_turn = turn
         if needed < 0 { break }
         defer keep(buf)
         let words = Vec.new<u8>()
@@ -514,8 +521,10 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
         if s.language != s.words.code { read_words(mut s) }
         let owned = Vec.new<u8>()
         owned.resize_u8(65536u64, 0u8)
-        let long = edm.engine.Lib.places(mut owned)
-        if long >= 0 && long.to_u64() <= owned.len() { s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()])) }
+        if turn != last_turn {
+            let long = edm.engine.Lib.places(mut owned)
+            if long >= 0 && long.to_u64() <= owned.len() { s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()])) }
+        }
         defer keep(owned)
         let answer = Vec.new<u8>()
         answer.resize_u8(65536u64, 0u8)

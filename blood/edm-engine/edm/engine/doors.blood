@@ -32,6 +32,12 @@ pub struct Kept {
     save: Option<(u64, str)> = .None
     /// The rows with a run that has not let go yet, whatever their state says.
     runs: Vec<u64> = Vec.new<u64>()
+    /// The turn number, goes up whenever `said` is made again.
+    turn: u64 = 0u64
+    /// The places text, cached so it is not recomputed when turn has not changed.
+    places_cache: str = ""
+    /// The turn number for places, goes up when places changes.
+    places_turn: u64 = 0u64
     /// What the rows say that wait to be tried again.
     retries: Map<u64, str> = Map.new<u64, str>()
     /// The inspect lines for each row, kept by `tell`.
@@ -230,17 +236,33 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let now = std.time.wall_ns().to_u64() / 1000000000u64
         let said = kept.with { mut k =>
             // Made again each minute too: a row says how long its file has left.
-            if k.said_at != Option.Some(now / 60u64) { k.said = rows_said(waiting(k), k.settings, now, k.missing); k.said_at = .Some(now / 60u64) }
+            if k.said_at != Option.Some(now / 60u64) { k.said = rows_said(waiting(k), k.settings, now, k.missing); k.said_at = .Some(now / 60u64); k.turn += 1u64 }
             k.said.clone()
         }
         put(mut out, said)
+    }
+    fn rows_turn() -> u64 {
+        let now = std.time.wall_ns().to_u64() / 1000000000u64
+        kept.with { mut k =>
+            // Made again each minute too: a row says how long its file has left.
+            if k.said_at != Option.Some(now / 60u64) { k.said = rows_said(waiting(k), k.settings, now, k.missing); k.said_at = .Some(now / 60u64); k.turn += 1u64 }
+            k.turn
+        }
     }
     fn status(mut out: [u8]) -> i64 { put(mut out, kept.with { mut k => status_line(k.settings, going_said(k.rows), dark) }) }
     fn inspect(id: u64, mut out: [u8]) -> i64 {
         let text = kept.with { mut k => k.inspect.get(id) ?? "" }
         put(mut out, text)
     }
-    fn places(mut out: [u8]) -> i64 { put(mut out, kept.with { mut k => places_said(k.rows, k.settings) }) }
+    fn places(mut out: [u8]) -> i64 {
+        let now = std.time.wall_ns().to_u64() / 1000000000u64
+        let said = kept.with { mut k =>
+            if k.turn != k.places_turn { k.places_cache = places_said(k.rows, k.settings); k.places_turn = k.turn }
+            k.places_cache.clone()
+        }
+        put(mut out, said)
+    }
+    fn places_turn() -> u64 { kept.with { mut k => k.places_turn } }
     fn frame_read(screens: Vec<Display>, mut out: [f32]) -> i32 {
         let left = read_frame(home) ?? return 0
         let (x, y) = opens_where(left, screens) ?? return 0
