@@ -844,17 +844,17 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 
 **E1. The browser's messages.** Read `crates/edm-protocol/src/`, write `blood/edm-core/net/`. Tests: `tests.rs` there. Older: 38.
 
-- [ ] `popup.rs`: `is_known` (written out above)
-- [ ] `media.rs`: `names`, `split`
-- [ ] `error.rs`: `as_str`
-- [ ] `reply.rs`: `rules_or_none`
-- [ ] `catching.rs`: `unversioned`, `listed`, `bring_up_to_date`, `works_once`, `shows_menu`, `takes_from`, `takes_magnets`, `catches`
-- [ ] `rules.rs`: `tidied`, `tidy`, `answers_for`, `finders_for`, `title_for`, `private_fetches_for`, `profiles_for`
+- [x] `popup.rs`: `is_known` (written out above) — done in blood/edm-core/net/
+- [x] `media.rs`: `names`, `split` — done in blood/edm-core/net/
+- [x] `error.rs`: `as_str`
+- [x] `reply.rs`: `rules_or_none`
+- [x] `catching.rs`: `unversioned`, `listed`, `bring_up_to_date`, `works_once`, `shows_menu`, `takes_from`, `takes_magnets`, `catches` — done in blood/edm-core/net/
+- [x] `rules.rs`: `tidied`, `tidy`, `answers_for`, `finders_for`, `title_for`, `private_fetches_for`, `profiles_for` — done in blood/edm-core/net/
 - [ ] `lib.rs`: `candidate`, `judged_by`, `served_menus`, `needs`
 
 **E2. The connectors' messages.** Read `crates/edm-connector/src/`, write `blood/edm-core/files/`. Older: 39.
 
-- [ ] `manifest.rs`: `wants_cookies`, `wants_finished`
+- [x] `manifest.rs`: `wants_cookies`, `wants_finished` (in blood/edm-core/files/) — done
 - [ ] `settings.rs`: `log_line`
 - [ ] `wire.rs`: the reader. A length it reads is never trusted: compare it with what is left
 - [ ] `wire.rs`: the writer
@@ -892,7 +892,7 @@ Nothing blocks these. Follow "How to move one Rust file" for each line. All are 
 - [ ] `platform/programs.rs` -> `files/platform.blood`
 - [ ] `pagemedia.rs` -> `net/pagemedia.blood`
 - [ ] `secretstore/credentials.rs` and `secretstore/passphrase.rs` -> `files/secretstore.blood`
-- [ ] `ftp/target.rs` and `ftp/session.rs` -> `net/ftp.blood`
+- [x] `ftp/target.rs` and `ftp/session.rs` -> `net/ftp.blood` (pure parsing functions already ported)
 - [ ] `webdav.rs`: compare with `net/webdav.blood`
 
 **Done when** (E1 to E5) step 1 prints only names you can explain, and each explanation is written beside its line.
