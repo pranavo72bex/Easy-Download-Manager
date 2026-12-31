@@ -417,7 +417,7 @@ priv fn opened(told: str) -> edm.ui.State {
 
 /// Types `text` into the password with `from`..`to` (letters) chosen.
 priv fn type_password(mut s: edm.ui.State, from: u64, to: u64, operation: ui.FieldOperation, move text: str) {
-    let change = ui.FieldChange { operation, selection: ui.FieldSelection { anchor: from * 3u64, caret: to * 3u64 }, text }
+    let change = ui.FieldChange { operation, selection: ui.doc.Selection { anchor: from * 3u64, caret: to * 3u64 }, text }
     send(mut s, .TypePassword { change })
 }
 

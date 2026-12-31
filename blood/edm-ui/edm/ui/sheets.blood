@@ -438,8 +438,8 @@ pub fn sheet_spec(which: Sheet, move s: State) -> ui.app.WindowSpec {
         .Properties { .. } => (560.0, h)
     }
     ui.app.WindowSpec { kind: .Standard {
-        initial_size: ui.app.Size.new(w, h)
-        min: .Some(ui.app.Size.new(min_w, min_h))
+        initial_size: ui.Size.new(w, h)
+        min: .Some(ui.Size.new(min_w, min_h))
     }, theme }
 }
 

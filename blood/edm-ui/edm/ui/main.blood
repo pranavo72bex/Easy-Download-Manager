@@ -294,7 +294,7 @@ pub struct State {
     language_chosen: str = ""
     /// Where and as large as the main window opens.
     opens_at: Option<ui.app.Point> = .None
-    opens_size: ui.app.Size = ui.app.Size { w: 900.0, h: 600.0 }
+    opens_size: ui.Size = ui.Size { w: 900.0, h: 600.0 }
     /// Whether the settings have been read from the bridge for the open Options sheet.
     settings_loaded: bool = false
     /// What is typed in the Options 'Find a setting' box.
@@ -1556,7 +1556,7 @@ pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
         kind: .Standard {
             initial_size: s.opens_size
             initial_origin: s.opens_at
-            min: .Some(ui.app.Size { w: 360.0, h: 400.0 })
+            min: .Some(ui.Size { w: 360.0, h: 400.0 })
         }
         theme: s.chrome()
     })
@@ -1584,7 +1584,7 @@ pub fn main() -> u8 {
     }
     // Plain links and addresses at home are EDM's to fetch; which ones, `may_fetch` says.
     let web = http.ClientReactorConfig.default().with_allow_http(true).with_allow_private_ips(true)
-    provide { ui.WindowHost, std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, http.Client.Reactor(web), Screens, Lib.Live(move home, dark) } {
+    provide { ui.WindowHost, std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, tls.awslc.Sys, tls.awslc.Live, http.Client.Reactor(web), Screens, Lib.Live(move home, dark) } {
         let opened = Lib.open()
         if opened != 0 { return opened.to_u8() }
         scope {
@@ -1603,7 +1603,7 @@ priv fn window() -> u8 needs { edm.ui.Lib, Screens, ui.WindowHost, std.sys.Host 
     let s = State { apart: true }
     let left: [f32; 4] = [0.0; 4]
     let known = Lib.frame_read(displays(), mut left)
-    if known > 0 { s.opens_size = ui.app.Size { w: left[2], h: left[3] } }
+    if known > 0 { s.opens_size = ui.Size { w: left[2], h: left[3] } }
     if known > 1 { s.opens_at = .Some(ui.app.Point { x: left[0], y: left[1] }) }
     read_words(mut s)
     let r = ui.app.Runner.open<Win, Msg>()
