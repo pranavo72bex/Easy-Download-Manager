@@ -950,6 +950,21 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 }
                 pill(mut v, "limit-add", "Add a site limit", 129.0, 24.0, p, false, Msg.AddHostLimit)
             }
+            v.col("site-rules", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
+                v.text("site-rules-head", "Sites with their own folder, speed and headers", head)
+                for ix in 0..s.places.rules.len() {
+                    let one = s.places.rules[ix]
+                    let at = SITE_RULE_BOXES + ix * 5u64
+                    if ix > 0u64 { across(mut v, "rule-line-$ix", p) }
+                    place_box(mut v, "rule-host-$ix", "Site", one.host, true, p, at, slim)
+                    place_box(mut v, "rule-folder-$ix", "Folder", one.folder, true, p, at + 1u64, slim)
+                    place_box(mut v, "rule-speed-$ix", "Speed limit (KB/s, 0 for none)", one.speed, true, p, at + 2u64, slim)
+                    place_box(mut v, "rule-agent-$ix", "User-Agent", one.agent, true, p, at + 3u64, slim)
+                    place_box(mut v, "rule-headers-$ix", "Request headers", one.headers, true, p, at + 4u64, slim)
+                    pill(mut v, "rule-del-$ix", "Delete site rule", 129.0, 24.0, p, false, Msg.DeleteSiteRule { ix })
+                }
+                pill(mut v, "rule-add", "Add a site rule", 129.0, 24.0, p, false, Msg.AddSiteRule)
+            }
             v.col("proxy", ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0, bottom: 10.0 } }) { mut v =>
                 v.text("proxy-head", "Proxy", head)
                 setting(mut v, "proxy-on", "Connect through a proxy", p, 42.0) { mut v => switch(mut v, "switch", "Connect through a proxy", s.places.proxy_on, p, .ProxyOn) }

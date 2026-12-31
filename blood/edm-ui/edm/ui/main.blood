@@ -96,6 +96,9 @@ pub enum Msg {
     /// Options › Advanced: adds a site with its own connection limit, or deletes one.
     AddHostLimit
     DeleteHostLimit { ix: u64 }
+    /// Options › Advanced: adds a site with its own folder, speed and headers, or deletes one.
+    AddSiteRule
+    DeleteSiteRule { ix: u64 }
     AddCategory
     DeleteCategory { ix: u64 }
     /// What double-clicking a download does, in the settings' own word.
@@ -1394,6 +1397,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             let left = Vec.new<(str, str)>()
             for i in 0..s.places.host_limits.len() { if i != ix { left.push(s.places.host_limits[i].clone()) } }
             s.places.host_limits = left
+        }
+        .AddSiteRule => s.places.rules.push(SiteRule { speed: "0" })
+        .DeleteSiteRule { ix } => {
+            let left = Vec.new<SiteRule>()
+            for i in 0..s.places.rules.len() { if i != ix { left.push(s.places.rules[i].clone()) } }
+            s.places.rules = left
         }
         .AddCategory => s.places.own.push(OwnKind {})
         .DeleteCategory { ix } => if ix < s.places.own.len() { let _: Option<OwnKind> = try s.places.own.remove(ix) }

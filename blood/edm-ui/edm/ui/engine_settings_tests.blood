@@ -395,3 +395,26 @@ test "sites with their own connection limit are read back, changed and kept in o
     q.host_limits[0] = ("example.com", "many")
     assert sent(saved, q)?.starts_with("refused ")
 }
+
+test "sites with their own folder, speed and headers are read back, changed and refused" {
+    let text = "{\"later\":1,\"site_rules\":[{\"host\":\".Films.example\",\"folder\":\"/films\",\"speed\":250,\"agent\":\"MyAgent/1\",\"headers\":\"X-One: 1\"}]}"
+    let q = edm.ui.Places {}
+    q.hear(edm.ui.adv_lines(text))
+    assert q.rules.len() == 1 && q.rules[0].host == "films.example" && q.rules[0].folder == "/films" && q.rules[0].speed == "250" && q.rules[0].agent == "MyAgent/1" && q.rules[0].headers == "X-One: 1"
+    // Unchanged stays as it was.
+    assert sent(text, q)?.contains("\"host\":\".Films.example\"")
+    q.type_in(edm.ui.SITE_RULE_BOXES + 2u64, "300")
+    q.type_in(edm.ui.SITE_RULE_BOXES + 4u64, "X-One: 2")
+    q.rules.push(edm.ui.SiteRule { host: "Other.example", speed: "0" })
+    let saved = sent(text, q)?
+    assert saved.starts_with("{\"later\":1,") && saved.contains("\"host\":\"films.example\",\"folder\":\"/films\",\"speed\":300,\"agent\":\"MyAgent/1\",\"headers\":\"X-One: 2\"")
+    assert saved.contains("\"host\":\"other.example\",\"folder\":\"\",\"speed\":0,\"agent\":\"\",\"headers\":\"\"")
+    // A folder that is not a full path, a speed that is no number, and a row with no site.
+    q.rules[1] = edm.ui.SiteRule { host: "x.example", folder: "films", speed: "0" }
+    assert sent(saved, q)?.starts_with("refused ")
+    q.rules[1] = edm.ui.SiteRule { host: "x.example", folder: "/x", speed: "fast" }
+    assert sent(saved, q)?.starts_with("refused ")
+    q.rules[1] = edm.ui.SiteRule { host: " ", folder: "/x", speed: "0" }
+    let dropped = sent(saved, q)?
+    assert !dropped.contains("x.example") && dropped.contains("films.example")
+}

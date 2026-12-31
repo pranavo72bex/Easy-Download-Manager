@@ -100,11 +100,63 @@ priv fn host_limits_of(text: str) -> Vec<(str, u64)> {
     out
 }
 
+/// One of a site's own rules as the page shows it (GPUI: `SiteRule` in `settings/sites.rs`).
+pub struct SiteRule {
+    pub host: str = ""
+    pub folder: str = ""
+    pub speed: str = ""
+    pub agent: str = ""
+    pub headers: str = ""
+}
+
+/// A site's host as the settings keep it: trimmed, small, with no leading dot.
+priv fn rule_host(typed: str) -> str {
+    let out = edm.core.space.trim(typed).lower()
+    while out.starts_with(".") { out = out[1..].clone() }
+    out
+}
+
+/// Sites with their own folder, speed and headers, as the settings keep them.
+priv fn site_rules_of(text: str) -> Vec<SiteRule> {
+    let out = Vec.new<SiteRule>()
+    match member(text, "site_rules") {
+        .Some(v) => if v.is_array() {
+            for i in 0..v.len() {
+                let one = v.at_view(i) ?? continue
+                let host = rule_host(row_word(one, "host"))
+                if host.is_empty() { continue }
+                let raw = one.encode()
+                out.push(SiteRule {
+                    host
+                    folder: edm.core.space.trim(row_word(one, "folder"))
+                    speed: "${std.num.min(number_of(raw, "speed", 0u64), 1048576u64)}"
+                    agent: row_word(one, "agent")
+                    headers: row_word(one, "headers")
+                })
+            }
+        },
+        .None => {}
+    }
+    out
+}
+
+/// Whether two lists of a site's rules are the same, field by field.
+priv fn same_rules(a: Vec<SiteRule>, b: Vec<SiteRule>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if a[i].host != b[i].host || a[i].folder != b[i].folder || a[i].speed != b[i].speed || a[i].agent != b[i].agent || a[i].headers != b[i].headers { return false }
+    }
+    true
+}
+
 /// What the Advanced page shows: `adv` lines in the settings' names.
 pub fn adv_lines(text: str) -> str {
     let limits = host_limits_of(text)
     let hs = "host_limit_count\t${limits.len()}\n"
     for (host, n) in limits { hs.push("host_limit\t${plain(host)}\t$n\n") }
+    let rules = site_rules_of(text)
+    hs.push("site_rule_count\t${rules.len()}\n")
+    for one in rules { hs.push("site_rule\t${plain(one.host)}\t${plain(one.folder)}\t${plain(one.speed)}\t${plain(one.agent)}\t${plain(one.headers)}\n") }
     "adv_speed\t${speed_of(text)}\nadv_only_present\t${bit(flag_of(text, "limit_only_present", false))}\nadv_attempts\t${attempts_of(text)}\nadv_retry_wait\t${retry_of(text)}\nadv_read_timeout\t${timeout_of(text)}\n$hs"
 }
 
@@ -238,6 +290,8 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
     let p_https_port = "8080"
     let h_sent = false
     let h_rows = Vec.new<(str, str)>()
+    let r_sent = false
+    let r_rows = Vec.new<SiteRule>()
     for line in lines.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "count" {
@@ -353,6 +407,8 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
         if parts.len() == 2 && parts[0] == "proxy_https_port" { p_https_port = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "host_limit_count" { h_sent = true }
         if parts.len() == 3 && parts[0] == "host_limit" { h_rows.push((parts[1].clone(), parts[2].clone())) }
+        if parts.len() == 2 && parts[0] == "site_rule_count" { r_sent = true }
+        if parts.len() == 6 && parts[0] == "site_rule" { r_rows.push(SiteRule { host: parts[1].clone(), folder: parts[2].clone(), speed: parts[3].clone(), agent: parts[4].clone(), headers: parts[5].clone() }) }
         if parts.len() == 4 && parts[0] == "own" {
             let name = edm.core.space.trim(parts[1])
             if name.is_empty() { continue }
@@ -385,6 +441,31 @@ pub fn with_places(text: str, home: str, lines: str) -> Result<str, str> fails {
             items.push(one.finish())
         }
         if made != old { out = with_member(out, "host_limits", json_list(items)?)? }
+    }
+    if r_sent {
+        let old = site_rules_of(text)
+        let items = Vec.new<std.json.Value>()
+        let made = Vec.new<SiteRule>()
+        for row in r_rows {
+            let name = rule_host(row.host)
+            if name.is_empty() { continue }
+            let folder = edm.core.space.trim(row.folder)
+            if !folder.is_empty() {
+                let dir = match folder_in(folder) { .Ok(dir) => dir, .Err(_) => return .Err("The folder for a site must be a full path.") }
+                folder = dir
+            }
+            let parsed: Option<u64> = try std.num.parse_u64(edm.core.space.trim(row.speed))
+            let speed = std.num.clamp(parsed ?? return .Err("The speed limit for a site must be a number from 0 to 1048576."), 0u64, 1048576u64)
+            made.push(SiteRule { host: name.clone(), folder: folder.clone(), speed: "$speed", agent: row.agent.clone(), headers: row.headers.clone() })
+            let one = std.json.object()
+            one.push("host", .Str(name))
+            one.push("folder", .Str(folder))
+            one.push("speed", .from_u64(speed))
+            one.push("agent", .Str(row.agent.clone()))
+            one.push("headers", .Str(row.headers.clone()))
+            items.push(one.finish())
+        }
+        if !same_rules(made, old) { out = with_member(out, "site_rules", json_list(items)?)? }
     }
     if p_sent {
         let now = proxy_of(text)
@@ -512,6 +593,8 @@ pub struct Places {
     pub proxy_https_port: str = "8080"
     /// Sites with their own connection limit: the site and its connections as typed.
     pub host_limits: Vec<(str, str)> = Vec.new<(str, str)>()
+    /// Sites with their own folder, speed and headers, as typed.
+    pub rules: Vec<SiteRule> = Vec.new<SiteRule>()
     /// `lines()` as they were read.
     pub kept: str = ""
     /// Why the last save was refused.
@@ -546,6 +629,7 @@ pub const PROXY_HTTP_PORT_BOX: u64 = 2000007u64
 pub const PROXY_HTTPS_HOST_BOX: u64 = 2000008u64
 pub const PROXY_HTTPS_PORT_BOX: u64 = 2000009u64
 pub const HOST_LIMIT_BOXES: u64 = 3000000u64
+pub const SITE_RULE_BOXES: u64 = 4000000u64
 
 pub fn Places.lines(q: Places) -> str {
     let out = ""
@@ -578,6 +662,8 @@ pub fn Places.lines(q: Places) -> str {
     out.push("proxy_https_port\t${one_line(q.proxy_https_port)}\n")
     out.push("host_limit_count\t${q.host_limits.len()}\n")
     for (host, most) in q.host_limits { out.push("host_limit\t${one_line(host)}\t${one_line(most)}\n") }
+    out.push("site_rule_count\t${q.rules.len()}\n")
+    for one in q.rules { out.push("site_rule\t${one_line(one.host)}\t${one_line(one.folder)}\t${one_line(one.speed)}\t${one_line(one.agent)}\t${one_line(one.headers)}\n") }
     for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
     for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
     out
@@ -625,6 +711,7 @@ pub fn Places.hear(mut q: Places, text: str) {
     q.proxy_https_host = ""
     q.proxy_https_port = "8080"
     q.host_limits = Vec.new<(str, str)>()
+    q.rules = Vec.new<SiteRule>()
     for line in text.split("\n") {
         let parts = line.split("\t")
         if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
@@ -655,6 +742,7 @@ pub fn Places.hear(mut q: Places, text: str) {
         if parts.len() == 2 && parts[0] == "proxy_https_host" { q.proxy_https_host = parts[1].clone() }
         if parts.len() == 2 && parts[0] == "proxy_https_port" { q.proxy_https_port = parts[1].clone() }
         if parts.len() == 3 && parts[0] == "host_limit" { q.host_limits.push((parts[1].clone(), parts[2].clone())) }
+        if parts.len() == 6 && parts[0] == "site_rule" { q.rules.push(SiteRule { host: parts[1].clone(), folder: parts[2].clone(), speed: parts[3].clone(), agent: parts[4].clone(), headers: parts[5].clone() }) }
         if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
         if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
     }
@@ -700,6 +788,19 @@ pub fn typed_pass(was: str, shown: str) -> str {
 }
 
 pub fn Places.type_in(mut q: Places, ix: u64, text: str) {
+    if ix >= SITE_RULE_BOXES {
+        let at = (ix - SITE_RULE_BOXES) / 5u64
+        if at < q.rules.len() {
+            match (ix - SITE_RULE_BOXES) % 5u64 {
+                0 => q.rules[at].host = text.clone(),
+                1 => q.rules[at].folder = text.clone(),
+                2 => q.rules[at].speed = text.clone(),
+                3 => q.rules[at].agent = text.clone(),
+                _ => q.rules[at].headers = text.clone()
+            }
+        }
+        return
+    }
     if ix >= HOST_LIMIT_BOXES {
         let at = (ix - HOST_LIMIT_BOXES) / 2u64
         if at < q.host_limits.len() {
