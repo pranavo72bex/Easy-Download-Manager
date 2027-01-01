@@ -1,1 +1,6 @@
-{"allow": ["swappable_str_params"]}
+{
+  "allow": [
+    "needless_clone",
+    "swappable_str_params"
+  ]
+}
