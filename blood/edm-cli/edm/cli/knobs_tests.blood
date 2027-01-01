@@ -1,0 +1,38 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.cli.knobs_tests
+
+test "connections lowest and highest are accepted, one below and one above refused" {
+    assert edm.cli.knobs.setting("connections=1") is .Ok
+    assert edm.cli.knobs.setting("connections=32") is .Ok
+    assert edm.cli.knobs.setting("connections=0") is .Err
+    assert edm.cli.knobs.setting("connections=33") is .Err
+}
+
+test "concurrency lowest and highest are accepted, one below and one above refused" {
+    assert edm.cli.knobs.setting("concurrency=1") is .Ok
+    assert edm.cli.knobs.setting("concurrency=10") is .Ok
+    assert edm.cli.knobs.setting("concurrency=0") is .Err
+    assert edm.cli.knobs.setting("concurrency=11") is .Err
+}
+
+test "attempts lowest and highest are accepted, one below and one above refused" {
+    assert edm.cli.knobs.setting("attempts=1") is .Ok
+    assert edm.cli.knobs.setting("attempts=100") is .Ok
+    assert edm.cli.knobs.setting("attempts=0") is .Err
+    assert edm.cli.knobs.setting("attempts=101") is .Err
+}
+
+test "speed_limit lowest and highest are accepted, one below and one above refused" {
+    assert edm.cli.knobs.setting("speed_limit=0") is .Ok
+    assert edm.cli.knobs.setting("speed_limit=1048576") is .Ok
+    assert edm.cli.knobs.setting("speed_limit=1048577") is .Err
+}
+
+test "connections=99 and connections=0 are refused" {
+    assert edm.cli.knobs.setting("connections=99") is .Err
+    assert edm.cli.knobs.setting("connections=0") is .Err
+}
