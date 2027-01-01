@@ -36,3 +36,23 @@ test "connections=99 and connections=0 are refused" {
     assert edm.cli.knobs.setting("connections=99") is .Err
     assert edm.cli.knobs.setting("connections=0") is .Err
 }
+
+test "connections without value is refused" {
+    assert edm.cli.knobs.setting("connections") is .Err
+}
+
+test "connections with empty value is refused" {
+    assert edm.cli.knobs.setting("connections=") is .Err
+}
+
+test "connections with non-numeric value is refused" {
+    assert edm.cli.knobs.setting("connections=x") is .Err
+}
+
+test "connections with negative value is refused" {
+    assert edm.cli.knobs.setting("connections=-1") is .Err
+}
+
+test "unknown name is refused" {
+    assert edm.cli.knobs.setting("unknown=1") is .Err
+}

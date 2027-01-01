@@ -1449,7 +1449,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 #### Steps of A8. `catalog` and `--set` *(partly tried)*
 
 - [x] **A8.01** `knobs.blood`: tests for the lowest, the highest, one below and one above for each of the four names. `connections=99` and `connections=0` are refused.
-- [ ] **A8.02** `knobs.blood`: tests for `connections`, `connections=`, `connections=x`, `connections=-1`, an unknown name, and a name given twice.
+- [x] **A8.02** `knobs.blood`: tests for `connections`, `connections=`, `connections=x`, `connections=-1`, an unknown name, and a name given twice.
 - [ ] **A8.03** Run `edm-cli` by hand as card A7 shows with `--set connections=1`, and again with `connections=99` (must end with 2). Write both results under A8.
 
 #### Steps of A12. One clock
