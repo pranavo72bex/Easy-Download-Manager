@@ -360,7 +360,7 @@ pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.
         let all = kept.with { mut k => k.rows.clone() }
         for row in made { all.push(row.clone()) }
         if !keep_rows(home, kept, all) { return 1 }
-        kept.with { mut k => k.next += made.len() }
+        kept.with { mut k => { k.next += made.len(); k.turn += 1u64 } }
         0
     }
     fn act(id: u64, what: u32) -> i32 {

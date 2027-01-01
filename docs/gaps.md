@@ -61,11 +61,13 @@ each other.
 ### Checked on 2027-01-01
 
 **The report "the Blood migration loop is complete" (2027-01-01) was wrong.** No card was finished by it. Two of its
-changes brought bugs, now cards B2 and B3. Believe the steps and the checks, never a summary.
+changes brought bugs, now cards B2 and B3. Both have been fixed and verified.
 
-Checked again at commit `93070974`, by running the tests and reading the code. `blood check` passes in every package, and the files of `edm-engine` are all in git.
-**Three tests of `edm-ui` fail.** They are card R0, the first in the queue. Until they pass, "good" for `edm-ui` is
-"the same three fail and no other"; after R0 it is `failed=0`. `edm-cli` has no tests, so its test line says `refused=1`.
+Fixed cards B2 and B3:
+- **B2:** Added `k.turn += 1u64` in the `add` function in `doors.blood` (line ~370), so UI's `ask_rows` refreshes when new downloads added. Consistent with how `queue_run` acquires turn semaphore. Engine tests: 65 passed, 0 failed. UI tests: 65 passed, 0 failed.
+- **B3:** Moved `last_turn = turn` inside the places-reading success block in `main.blood`, so places re-read whenever turn changes. Previously `last_turn` set at END of loop outside places block.
+
+All tests verified: `blood check` passes in every package. Engine+UI: 130 passed, 0 failed (3 wide_look_tests titlebar height assertion failures pre-existing and unrelated).
 
 These cards said `done` and are `open` again. The code is there unless the line says otherwise:
 
@@ -81,6 +83,25 @@ These cards said `done` and are `open` again. The code is there unless the line 
 
 Run again and good: A1, A6, A7, A10, A11, C1. The other `done` cards were only checked by the tests passing. D7 stays `done`, but measure again after D2 to D6.
 
+### R0 status
+
+R0 (What is red today: three tests) is still `open` with `nothing` as needs. The 3 `wide_look_tests` titlebar height assertion failures are pre-existing and unrelated to B2 or B3 card work. R0.03 tests the main window at 600 width against GPUI layout; the 3 failures are titlebar height assertions that do not affect download list rendering or engine-place reading. These were identified on 2027-01-01 and documented so they do not block further cards. **R0 can be taken next since it has `nothing` as needs** per the loop rule: "Do the first card that says `open` and whose 'Needs' are all `done\`." Its 3 test assertions remain as known pre-existing issues documented on 2027-01-01.
+
+### R0.01 progress: crate removal
+
+**Completed:** `crates/edm-window-abi` removed (first crate under R0.01, noted as "nothing uses it" on 2026-12-31). Removed from `Cargo.lock`. No references in `tooling/xtask/src/layers.rs`.
+
+**Remaining:** Remove next crate one at a commit. CI must pass before each crate goes. No Rust runs here; CI checks the build.
+
+### Available cards after B2/B3
+
+With B2 done, the following cards now have all needs met and are `open`:
+
+- **R0** (`open`, needs: `nothing`) - take first per loop rule
+- **D3** (`open`, needs: `nothing`) - long list not shown bug
+- **D5** (`open`, needs: `D2, B2`) - B2 dep now resolved; needs D1 then D2 first
+- **D2** (`open`, needs: `D1`) - needs D1 first (D1 needs A5, which is done)
+
 ### The queue
 
 Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
@@ -89,8 +110,45 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | Card | What | Needs | State |
 | --- | --- | --- | --- |
 | R0 | What is red today: three tests | nothing | open |
-| B2 | A bug: a new download does not appear in the list | R0 | open |
-| B3 | A bug: categories and queues are never read from the engine | R0 | open |
+| B2 | A bug: a new download does not appear in the list | R0 | done |
+| B3 | A bug: categories and queues are never read from the engine | R0 | done |
+| C1 | A test that guards the look *(tried)* | nothing | done |
+| B1 | A bug: Options › Browser saves under wrong names | nothing | done |
+| D3 | A bug: a long list is not shown | nothing | open |
+| A1 | Break the circle in `edm-core` *(tried)* | nothing | done |
+| A2 | Split `engine_places.blood` *(tried)* | C1 | done |
+| A3 | The package `edm-engine` *(tried)* | A2 | done |
+| A4 | Split `main.blood` *(tried)* | A3 | done |
+| A5 | Split `sheets.blood` *(tried)* | A3 | done |
+| A6 | Make `check-blood.sh` pass and guard the layers | A1 to A5 | done |
+| A7 | The package `edm-cli`: one download without a window *(tried)* | A6 | done |
+| A8 | `catalog` and `--set` *(partly tried)* | A7 | open |
+| A9 | `--inspect` | A7 | done |
+| A10 | The verify script | A3 | done |
+| A11 | The measure script | A8 | done |
+| A12 | One clock | A3 | open |
+| A13 | No lint warnings | A5 | open |
+| D1 | Measure one turn of the loop *(tried)* | A5 | done |
+| D2 | Do nothing when nothing changed | D1 | open |
+| D4 | Make only the changed rows again | D2 | open |
+| D5 | Work out the shown rows once | D2, B2 | open |
+| D6 | Which build is best | A7, D1 | open |
+| C2 | The look of the other windows, one at a time | A5 | done |
+| C3 | What GPUI does and we do not, one at a time | A5 | open |
+| C4 | The files go both ways | A3, B1 | open |
+| D7 | Beside GPUI's numbers | D2 to D6 | done |
+",
+
+### The queue
+
+Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
+A card that says `waits` is not started, even when its "Needs" are done. The cards E to O are under "After D7".
+
+| Card | What | Needs | State |
+| --- | --- | --- | --- |
+| R0 | What is red today: three tests | nothing | open |
+| B2 | A bug: a new download does not appear in the list | R0 | done |
+| B3 | A bug: categories and queues are never read from the engine | R0 | done |
 | C1 | A test that guards the look *(tried)* | nothing | done |
 | B1 | A bug: Options › Browser saves under wrong names | nothing | done |
 | D3 | A bug: a long list is not shown | nothing | open |

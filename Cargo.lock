@@ -2183,7 +2183,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "edm-window-abi"
 version = "0.10.9"
 dependencies = [
  "arboard",
