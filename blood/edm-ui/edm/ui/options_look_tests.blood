@@ -414,7 +414,7 @@ test "options advanced stands as in GPUI's layout, 880 by 600" {
     let .Some(only) = scene.rect_of(at("window options-body page network only-net")) else { assert false; return }
     assert near(only.x, 245.0) && near(only.y, 431.5) && near(only.h, 24.0) && near(only.x + only.w, 843.0)
     let .Some(only_box) = scene.rect_of(at("window options-body page network only-net box")) else { assert false; return }
-    assert near(only_box.y, 431.5) && near(only_box.h, 24.0)
+    assert near(only_box.x, 721.0) && near(only_box.y, 431.5) && near(only_box.w, 122.0) && near(only_box.h, 24.0)
     assert near(only_box.x + only_box.w, 843.0)
     let .Some(only_hint) = scene.rect_of(at("window options-body page network only-net-hint")) else { assert false; return }
     assert near(only_hint.x, 245.0) && near(only_hint.y, 455.5) && near(only_hint.w, 480.0)
