@@ -235,6 +235,8 @@ pub struct State {
     /// The side panel is open in the rail's place.
     panel: bool = false
     panel_width: f32 = 208.0
+    /// Show the add-to-browser bar above the list (from the host's browser check).
+    browser_hint: bool = false
     /// Add URL was just opened: the loop hands it the clipboard's link.
     link_wanted: bool = false
     /// How far down the list is scrolled, in points; `scroll_at` keeps it inside the list.

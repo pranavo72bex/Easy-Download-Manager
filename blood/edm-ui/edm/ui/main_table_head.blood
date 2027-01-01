@@ -1,0 +1,27 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+/// The table's column headings; at 600 points Size and Time left give way to Status.
+priv fn table_head(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f32) {
+    let size_w = edm.core.layout.column_width(.Size) ?? 72.0
+    let time_w = edm.core.layout.column_width(.TimeLeft) ?? 68.0
+    let status_w = status_width(room)
+    let head = ink(mut v, p.muted, SMALL)
+    v.row("header", ui.Box { h: .Fixed(edm.core.layout.HEADER_HEIGHT - 1.0), align: .Center, pad: ui.Insets { left: 12.0, right: 4.0 } }) { mut v =>
+        heading(mut v, s, p, "h-name", "File name", 0u64, .Fill, head, .Start)
+        if room < 500.0 {
+            heading(mut v, s, p, "h-status", "Status", 3u64, .Fixed(153.5), head, .Start)
+        } else {
+            heading(mut v, s, p, "h-size", "Size", 2u64, .Fixed(size_w), head, .End)
+            v.spacer("h-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
+            heading(mut v, s, p, "h-status", "Status", 3u64, .Fixed(status_w), head, .Start)
+            heading(mut v, s, p, "h-time", "Time left", 4u64, .Fixed(time_w), head, .End)
+            v.spacer("h-action", .Fixed(edm.core.layout.ROW_ACTION + 8.0), .Fixed(1.0))
+        }
+    }
+    across(mut v, "header-line", p)
+}

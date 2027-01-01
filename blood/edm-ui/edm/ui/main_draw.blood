@@ -327,19 +327,10 @@ priv fn status_width(room: f32) -> f32 {
 }
 
 priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f32) {
+    table_head(mut v, s, p, room)
     let size_w = edm.core.layout.column_width(.Size) ?? 72.0
     let time_w = edm.core.layout.column_width(.TimeLeft) ?? 68.0
     let status_w = status_width(room)
-    let head = ink(mut v, p.muted, SMALL)
-    v.row("header", ui.Box { h: .Fixed(edm.core.layout.HEADER_HEIGHT - 1.0), align: .Center, pad: ui.Insets { left: 12.0, right: 4.0 } }) { mut v =>
-        heading(mut v, s, p, "h-name", "File name", 0u64, .Fill, head, .Start)
-        heading(mut v, s, p, "h-size", "Size", 2u64, .Fixed(size_w), head, .End)
-        v.spacer("h-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
-        heading(mut v, s, p, "h-status", "Status", 3u64, .Fixed(status_w), head, .Start)
-        heading(mut v, s, p, "h-time", "Time left", 4u64, .Fixed(time_w), head, .End)
-        v.spacer("h-action", .Fixed(edm.core.layout.ROW_ACTION + 8.0), .Fixed(1.0))
-    }
-    across(mut v, "header-line", p)
     let name = ink(mut v, p.text)
     let muted = ink(mut v, p.muted)
     let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
@@ -389,14 +380,24 @@ priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f3
     wheel_scrolls(mut v, s, view, row)
 }
 
-priv fn empty(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, searched: bool) {
+priv fn empty(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, searched: bool, room: f32) {
     let head = ink(mut v, p.text, 15.0, ui.FACE_SEMIBOLD)
-    v.col("empty", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
-        edm.ui.icon.draw(mut v, "empty-picture", edm.ui.icon.PLACE_ALL, 32.0, p.muted)
+    let words = ink(mut v, p.muted)
+    let line_h = if room < 500.0 { 42.0 } else { 21.0 }
+    let drop_h = if room < 500.0 { 36.0 } else { 18.0 }
+    v.col("empty", ui.Box { h: .Fill, align: .Center, gap: 0.0, pad: ui.Insets { top: 40.0, left: 20.0, right: 20.0 } }) { mut v =>
+        v.row("empty-picture", ui.Box { w: .Fixed(32.0), h: .Fixed(32.0) }) { mut v =>
+            edm.ui.icon.draw(mut v, "picture", edm.ui.icon.PLACE_ALL, 32.0, p.muted)
+        }
+        v.spacer("after-picture", .Fixed(1.0), .Fixed(10.0))
         if searched {
-            v.text("empty-head", "Nothing here matches", head)
+            v.row("empty-head", ui.Box { h: .Fixed(26.0), align: .Center }) { mut v => v.text("words", "Nothing here matches", head) }
         } else {
-            v.text("empty-head", "Drop a link, .torrent, .url, .webloc or text file of links here.", head)
+            v.row("empty-head", ui.Box { h: .Fixed(26.0), align: .Center }) { mut v => v.text("words", "No downloads yet", head) }
+            v.spacer("before-line", .Fixed(1.0), .Fixed(4.0))
+            v.row("empty-line", ui.Box { w: .Fill, h: .Fixed(line_h), justify: .Center, align: .Center }) { mut v => v.text("words", "Add URL, paste a link, or send one from your browser.", words) }
+            v.spacer("before-drop", .Fixed(1.0), .Fixed(12.0))
+            v.row("empty-drop", ui.Box { w: .Fill, h: .Fixed(drop_h), justify: .Center, align: .Center }) { mut v => v.text("words", "Drop a link, .torrent, .url, .webloc or text file of links here.", words) }
         }
     }
 }
@@ -408,9 +409,14 @@ priv fn State.any_shown(s: State) -> bool {
 
 priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
     let bar = v.style(ui.Style { bg: .Some(p.bar) })
-    let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
-    v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
-        v.text("title", s.place_shown(s.selected_place), title)
+    let menu = ink(mut v, p.text)
+    v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, gap: 16.0 }) { mut v =>
+        v.spacer("menu-room", .Fixed(74.0), .Fixed(1.0))
+        v.row("menu-Tasks", ui.Box { w: .Fixed(39.0) }) { mut v => v.text("words", "Tasks", menu) }
+        v.row("menu-File", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "File", menu) }
+        v.row("menu-Downloads", ui.Box { w: .Fixed(71.0) }) { mut v => v.text("words", "Downloads", menu) }
+        v.row("menu-View", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "View", menu) }
+        v.row("menu-Help", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "Help", menu) }
     }
     across(mut v, "title-line", p)
     toolbar(mut v, s, p)
@@ -419,12 +425,20 @@ priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
         if s.panel { panel(mut v, s, p) } else { rail(mut v, s, p) }
         down(mut v, "rail-edge", p)
         v.col("content", ui.Box { h: .Fill }) { mut v =>
+            let room = w - if s.panel { s.panel_width } else { RAIL }
+            if s.browser_hint {
+                browser_hint_wide(mut v, p, room)
+                across(mut v, "browser-line", p)
+            }
             let failed = s.failed()
             if failed > 0u64 && !s.notice_hidden {
                 notice(mut v, s, failed, p)
                 across(mut v, "notice-line", p)
             }
-            if s.any_shown() { table(mut v, s, p, w - if s.panel { s.panel_width } else { RAIL }) } else { empty(mut v, p, !s.downloads.is_empty()) }
+            if s.any_shown() { table(mut v, s, p, room) } else {
+                table_head(mut v, s, p, room)
+                empty(mut v, p, !s.downloads.is_empty(), room)
+            }
         }
     }
     across(mut v, "status-line", p)
