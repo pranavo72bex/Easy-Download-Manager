@@ -1,0 +1,40 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine.doors_tests
+
+test "rows_turn gives the same number when asked twice in a row" {
+    // The rows_turn function returns the current turn number.
+    // Calling it twice without state changes should give the same result.
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
+        assert edm.engine.Lib.open() == 0
+        let turn1 = edm.engine.Lib.rows_turn()
+        let turn2 = edm.engine.Lib.rows_turn()
+        assert turn1 == turn2
+    }
+}
+
+test "pause, add, remove and one step of a download each make the number higher" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
+        assert edm.engine.Lib.open() == 0
+        assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a http://e.com/b")) == 0
+        // pause makes the number higher
+        let t0 = edm.engine.Lib.rows_turn()
+        assert edm.engine.Lib.act(1u64, 1u32) == 0
+        assert edm.engine.Lib.rows_turn() > t0
+        // add makes the number higher
+        let t1 = edm.engine.Lib.rows_turn()
+        assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/c")) == 0
+        assert edm.engine.Lib.rows_turn() > t1
+        // remove makes the number higher
+        let t2 = edm.engine.Lib.rows_turn()
+        assert edm.engine.Lib.act(2u64, 5u32) == 0
+        assert edm.engine.Lib.rows_turn() > t2
+        // one step of a download (resume) makes the number higher
+        let t3 = edm.engine.Lib.rows_turn()
+        assert edm.engine.Lib.act(1u64, 2u32) == 0
+        assert edm.engine.Lib.rows_turn() > t3
+    }
+}

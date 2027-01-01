@@ -1485,8 +1485,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 #### Steps of D2. Do nothing when nothing changed
 
-- [ ] **D2.01** Test for `rows_turn` in `doors_tests.blood`: asked twice with nothing in between, the number is the same.
-- [ ] **D2.02** Test: pause, add, remove and one step of a download each make the number higher. One `assert` each.
+- [x] **D2.01** Test for `rows_turn` in `doors_tests.blood`: asked twice with nothing in between, the number is the same.
+- [x] **D2.02** Test: pause, add, remove and one step of a download each make the number higher. One `assert` each.
 - [ ] **D2.03** The loop in `main.blood` asks `Lib.rows` only if `rows_turn` changed. Read it: is that so? If not, do it.
 - [ ] **D2.04** The same for `places`: B3 does it. Read that it is so.
 - [ ] **D2.05** `speed_tests.blood`: a turn without a change makes no allocation for rows.
