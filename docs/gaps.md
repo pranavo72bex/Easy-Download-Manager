@@ -1438,7 +1438,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 - [x] **B2.01** Test in `main_tests.blood`: a new `State`, `take_rows` with one row, then with two. `shown_rows` gives both. The code is there already, so it passes at once. To see that it tests something, put `s.shown.clear()` and the line after it in `take_rows` (`choosing.blood`) inside `if s.shown.is_empty() { ... }`, see the test fail, and take the `if` out again.
 - [x] **B2.02** `take_rows` in `choosing.blood`: take out `let recompute = true`, which nothing needs now. `git grep -n "shown_turn\|recompute" blood` prints nothing.
-- [ ] **B2.03** Test: a removed row leaves `shown`, and a row that no longer belongs to the chosen place does too.
+- [x] **B2.03** Test: a removed row leaves `shown`, and a row that no longer belongs to the chosen place does too.
 
 #### Steps of B3. Categories and queues are never read from the engine
 

@@ -1240,3 +1240,20 @@ test "take_rows shows the given rows" {
     s.take_rows([row1.clone(), row2.clone()])
     assert s.shown_rows() == [1u64, 2u64]
 }
+
+test "a removed row leaves shown, and a row that no longer belongs to the chosen place does too" {
+    let s = five()
+    s.selected_place = edm.ui.ALL
+    assert s.shown_rows().len() == 5u64
+    let left = five().downloads
+    left.remove(2u64)?
+    s.take_rows(left.clone())
+    assert s.shown_rows().len() == 4u64
+    assert !s.shown_rows().contains(3u64)
+    let s2 = five()
+    s2.selected_place = edm.ui.FINISHED
+    assert s2.shown_rows().len() == 5u64
+    s2.selected_place = edm.ui.UNFINISHED
+    s2.take_rows(five().downloads.clone())
+    assert s2.shown_rows().len() == 0u64
+}
