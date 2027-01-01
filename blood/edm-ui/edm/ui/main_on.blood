@@ -195,7 +195,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .ClearCookies => s.places.cookies = ""
         .ClearRoot => s.places.root = ""
         .AddCategory => s.places.own.push(edm.engine.OwnKind {})
-        .DeleteCategory { ix } => if ix < s.places.own.len() { try { let _ = s.places.own.remove(ix)? } catch { e => { let _ = e } } }
+        .DeleteCategory { ix } => if ix < s.places.own.len() { s.places.own.remove(ix) }
         .AddSignIn => s.places.signins.push(edm.engine.SignIn {})
         .DeleteSignIn { ix } => {
             let left = Vec.new<edm.engine.SignIn>()

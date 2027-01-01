@@ -20,11 +20,11 @@ Checked on 2026-12-31 with Blood 0.0.28 on a Mac. Cards marked *(tried)* were do
 
 ### The three promises
 
-Every card keeps all three. If a card and a promise disagree, the promise wins: stop and tell the person.
+Every card keeps all three. If a card and a promise disagree, the promise wins: mark the card `blocked` ("The loop", step 7) and go on with the next.
 
 1. **Nothing breaks.** What worked before a commit works after it. No test is deleted, skipped or made weaker to get a pass.
 2. **Same as the GPUI window.** The Blood window looks and works like the one people have today.
-3. **Fast and small.** No commit makes it slower, larger or hungrier without the person's yes.
+3. **Fast and small.** No commit makes it slower, larger or hungrier without the person's yes. No yes? Undo it and mark the card `blocked`.
 
 **What "the same as GPUI" is measured against.** Use the first that answers the question:
 
@@ -154,16 +154,62 @@ last column and changes `waits for ...` to `open` in the queue.
 | Q7 | Does the Blood app replace the GPUI one on the Mac first, or everywhere at once? | It decides whether two apps are kept side by side | none yet |
 | Q8 | May the Blood version use passwords, cookies and proxies? | They are secrets, and step 5.7 asks for a yes of its own | none yet |
 
+### The loop: keep going until nothing is open
+
+**Finishing a card is not the end of your work.** After each push, begin again at step 1 in the same turn.
+Do not write a summary, do not ask "shall I go on?", do not wait for an answer: nobody is reading.
+
+1. `git branch --show-current` must print `Blood-migration-check`, the branch of draft PR #418. If not, `git switch` to it.
+2. `git status --short` prints something? It is an earlier round's work. Run "The checks": all good, commit it; not good,
+   `git stash push -u -m "unfinished round"`. Never drop a stash.
+   Then `git pull --rebase`.
+3. Is something under "Checked on 2027-01-01" still broken? That is this round's work. Otherwise take the first card of
+   the queue that is `open` and whose "Needs" are all `done`. In a card with a list, take its first `[ ]` or `open` line.
+4. Do it as "How to do a card" says. One line or one card is one commit.
+5. Commit only when "The checks" are good. Never commit a red build to get on.
+6. `git push origin Blood-migration-check`. Refused? `git pull --rebase`, run "The checks", push again.
+   A push that fails three times: go on with the next card, and push both later.
+7. **Stuck?** Three failed tries, a card that says to ask, or a promise that would break: `git restore` your files, then write
+   `blocked: <why, in one line>` as the card's state (in a list: `[!]` in place of `[ ]`, and the reason behind it).
+   Commit, push, and take the next card. Being stuck on one card never ends the loop.
+8. Go to step 1.
+
+**The only end:** no card is left that is `open` with all its "Needs" `done`. Then, and only then, write `LOOP: EMPTY` as your last line.
+These are no reason to end: a long turn, a finished card, a `blocked` or `waits` card, a failed test, a full context.
+After a full context, read this part again: the queue and `git log` say where you were.
+
+**What the loop may not do, however stuck it is:** push to `main` or any other branch, `--force`, merge the PR or mark it ready,
+answer Q1 to Q8, change `docs/behaviour-contract.md`, weaken a test, open `/Applications/EDM.app`, or use the person's own EDM folder.
+
+**A model that stops anyway** is started again from outside. Save this as `/tmp/edm-loop.sh`, run it from the repository's root with
+`bash /tmp/edm-loop.sh`, and end it with Ctrl-C. Put your own program in `AGENT`: it must take the prompt as its last argument.
+This one lets the model run any shell command without asking, so use it only on a computer where that is all right.
+
+```sh
+AGENT=(claude -p --permission-mode acceptEdits --allowedTools "Bash,Read,Edit,Write" --)
+prompt=$(sed -n '/^### Paste this to start any model/,/^## /p' docs/gaps.md | sed -n '/^```text/,/^```$/p' | sed '1d;$d')
+[ -n "$prompt" ] || { echo "no prompt found"; exit 1; }
+while :; do
+  before=$(git rev-parse HEAD)
+  out=$("${AGENT[@]}" "$prompt" | tee /dev/stderr)
+  [ "$(printf '%s\n' "$out" | tail -n 1)" = "LOOP: EMPTY" ] && break
+  # No new commit: a limit or an error, so wait longer.
+  [ "$before" = "$(git rev-parse HEAD)" ] && sleep 600 || sleep 5
+done
+```
+
+Inside Claude Code, `/loop` followed by the prompt does the same.
+
 ### How to do a card
 
-1. `git status --short` must print nothing. If it prints something, stop and tell the person.
+1. `git status --short` must print nothing. If it prints something, do step 2 of "The loop".
 2. Run "The checks". Keep the numbers: this is your **before**.
 3. Read each file the card names. Find things by name (`grep -n "fn name"`): line numbers move.
 4. Do the steps in order. Run `blood check` after each one.
 5. Run "The checks" again, then what the card says under "Done when".
-6. Write `done` in the queue and one line at the end of `docs/current.md`. Commit. Never push.
+6. Write `done` in the queue and one line at the end of `docs/current.md`. Commit, then push as in "The loop", step 6.
 7. Something that worked is broken after the commit? `git revert` it at once, then look for the cause.
-8. Three failed tries: put the files back with `git restore`, write under the card what went wrong, stop, tell the person.
+8. Three failed tries: put the files back with `git restore`, mark the card `blocked` ("The loop", step 7), take the next card.
 
 **Moving is not changing.** In A1 to A5 no line inside a function changes, except a name the compiler asks
 for. No test is deleted, and no test's expected answer changes. If a test fails, the move is wrong, not the test.
@@ -785,7 +831,7 @@ While one file downloads, all rows are made into text four times a second: at 10
 3. `rows_said` joins the lines and makes only the due ones.
 
 **Test:** after every kind of change in `doors_tests.blood`, the text is **the same, byte for byte**, as making all of it again. This test is the card; without it do not start.
-**Done when** it passes, and one changed row of 10,000 costs under 2 ms. If joining alone costs more, write the number here and stop.
+**Done when** it passes, and one changed row of 10,000 costs under 2 ms. If joining alone costs more, write the number here and mark the card `blocked`.
 
 ### D5. Work out the shown rows once
 
@@ -839,7 +885,7 @@ GPUI's own were measured on an Apple M1 and are in `scripts/ui-bench-baselines/d
 The cards A to D give a Mac window that downloads over `http://`. The cards E to O move everything else.
 Checked against every crate on 2026-12-31. Three rules for these cards:
 
-1. **A card with a list is many commits.** Do the first line that says `[ ]`, only that one, write `[x]`, commit, stop.
+1. **A card with a list is many commits.** Do the first line that says `[ ]`, only that one, write `[x]`, commit, push. Then begin the next round of "The loop".
    The card is `done` in the queue when all its lines say `[x]`. If a line names a card that is not done yet
    ("needs G2"), skip that line and do the next; the card stays `open`. No line left to do? Go to the next card.
 2. **A card that says `waits` is not yours.** It names a question (Q1 to Q8). Only the maintainer writes the answer.
@@ -1331,12 +1377,14 @@ This part replaces two tasks that asked for the patterns of `anomalyco/bloodshot
 
 ```text
 Read AGENTS.md, then only the part "START HERE: the Blood architecture" in docs/gaps.md.
-Do the first card marked `open`, and only that one. Write only Blood, in blood/. Never change crates/; read it only in the cards C and E to O.
-A card that says `waits` is not yours. In a card with a list, do only the first line that says [ ].
+Follow "The loop" there: take the first card that is `open` and whose "Needs" are `done`, do it, run the checks, commit, push to
+Blood-migration-check (PR #418), and begin the next card in the same turn. Do not stop after a card, summarise, or ask me anything.
+Write only Blood, in blood/. Never change crates/; read it only in the cards C and E to O.
+A card that says `waits` or `blocked` is not yours. In a card with a list, one line is one commit.
 Keep "The three promises": nothing breaks, the same as the GPUI window, fast and small.
 Follow "How to do a card". Read each file before you edit it.
-If the card says to ask, or a check fails three times, stop and tell me.
-At the end show me: the card, the files you changed, the last line of each check, and what is left.
+If the card says to ask, or a check fails three times, mark it `blocked: why`, commit, push, and take the next card.
+Only when no card is left to do, write as your last line, alone: LOOP: EMPTY
 ```
 
 ## The older roadmap, without Rust
