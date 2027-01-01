@@ -347,9 +347,19 @@ files. It does not:
   `general.install_updates`, off at first (`edm-shell/src/app/update/silent.rs`): the weekly
   check's find is fetched and checked against the signed manifest's digest, never installed while
   EDM runs. An AppImage is replaced where it is; Windows' setup waits in the home's `update`
-  folder and runs at the next start by the person (`/S /R`), once. Not on macOS, a package or a
+  folder and runs at the next start by the person (`/S /R`), once. Not on macOS (until issue 423), a package or a
   portable copy: there the switch is not shown and About offers the update. Not run on a real
   Windows.
+- 2027-01-01, issue 423 (found on macOS with 0.10.12). GPUI opens a macOS window at its content's
+  size and gives its bounds with the system's title bar, so a kept size grew 32 points at each
+  opening: `window/sizes.rs` keeps the content's there. The main window draws under its title bar
+  and was right. And `general.install_updates` works on macOS: the new disk image's EDM.app is
+  copied beside the installed one, its signature checked, and the two change places in one step
+  (`renamex_np`, `platform/bundle.rs`). About offers the update for portable copies, copies
+  run from a disk image, and copies that keep their data inside EDM.app or that the account
+  cannot replace because it cannot write to EDM.app or its parent. Signed ad hoc, a new
+  version may be asked again for a folder's permission, as one
+  installed by hand is.
 - 2026-12-27, row CN1 planned in steps in `docs/gaps.md` (CN1a to CN1e). `edm.crawl` will be the
   third connector of EDM's own program, off until used: it reads a site's pages and saves an
   offline copy, and answers page by page with `connector.pages`. The Grabber's window, `Search`,

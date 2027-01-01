@@ -26,6 +26,7 @@ pub use pages::{
 };
 // What downloading does on a metered connection.
 pub use pages::{ACCENTS, METERED_ASK, METERED_GO, METERED_WAIT};
+pub(crate) use paths::portable_marker_dir;
 pub use paths::{enter_portable, full_folder, full_path, home, home_short, portable_home_in};
 pub use paths::{PORTABLE_DATA, PORTABLE_MARKER};
 pub use scale::{PanelWidths, TextSizes, SIDEBAR_WIDTH, TEXT_SIZE};
