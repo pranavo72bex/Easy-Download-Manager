@@ -246,9 +246,7 @@ impl Render for Compact {
             words.extend(p.eta.map(|eta| tf("{} left", &[&format::span(eta)])));
             words.join(" · ")
         } else {
-            // "Stopped · 64%": its percentage is already beside this.
-            more.trim_end_matches(|c: char| c.is_ascii_digit() || c == '%')
-                .to_string()
+            beside_percent(more).to_string()
         };
         let fetched = match p.total {
             Some(total) => format!("{} / {}", format::bytes(p.downloaded), format::bytes(total)),
@@ -430,6 +428,18 @@ pub fn open(
     );
 }
 
+/// What of a status stands beside the percentage: nothing of "Stopped · 64%".
+fn beside_percent(more: &str) -> &str {
+    let percent = more
+        .strip_suffix('%')
+        .is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()));
+    if percent {
+        ""
+    } else {
+        more
+    }
+}
+
 impl native::CloseButton for Compact {
     fn close_button(&mut self, window: &mut Window, _: &mut Context<Self>) {
         window.remove_window();
@@ -439,6 +449,14 @@ impl native::CloseButton for Compact {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_bare_percentage_is_left_out_of_the_status() {
+        assert_eq!(beside_percent("64%"), "");
+        for kept in ["starts 23:00", "attempt 2 of 10", "disk 64%", ""] {
+            assert_eq!(beside_percent(kept), kept);
+        }
+    }
 
     #[test]
     fn the_graph_keeps_a_minute_of_speeds_across_a_long_stop() {

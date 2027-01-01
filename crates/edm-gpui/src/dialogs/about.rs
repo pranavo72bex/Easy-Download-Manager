@@ -398,7 +398,10 @@ impl Downloads {
             self.threads.weekly_pending = false;
             let general = self.backend.settings().general;
             match installer {
-                Some(installer) if general.install_updates && silent::possible() => {
+                // Either may have been turned off while the check was out.
+                Some(installer)
+                    if general.check_updates && general.install_updates && silent::possible() =>
+                {
                     self.prepare_update(version, installer, cx);
                 }
                 _ => self.open_about(false, cx),
@@ -426,10 +429,8 @@ impl Downloads {
             let _ = this.update(cx, |this, cx| {
                 match made {
                     Ok(()) => {
-                        this.say(project::update_words(
-                            &Update::Ready(version),
-                            env!("CARGO_PKG_VERSION"),
-                        ));
+                        let running = env!("CARGO_PKG_VERSION");
+                        this.say(project::update_words(&Update::Ready(version), running));
                         this.refresh_about(cx);
                     }
                     Err(e) => {

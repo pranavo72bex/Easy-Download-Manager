@@ -215,15 +215,21 @@ impl Downloads {
             Asking::Free
         };
         let settings = self.backend.settings();
-        let arrived = edm_core::lock(&self.backend.handed).len() > self.questions.handed_left;
+        let waiting = edm_core::lock(&self.backend.handed).len();
         let route =
             self.session
                 .hands
                 .next(&self.backend, &settings, &self.rows, asking, Instant::now());
-        self.questions.handed_left = edm_core::lock(&self.backend.handed).len();
+        // Counted from before the look: one that comes during it is new at the next.
+        let taken = !matches!(route, Route::Nothing);
+        let arrived = taken || waiting > self.questions.handed_left;
+        self.questions.handed_left = waiting.saturating_sub(usize::from(taken));
         // The small progress window or a question's own says what became of it: the main window
-        // only where Options has no such window, or it alone can say (issue 416).
-        let alone = matches!(route, Route::Listed { .. } | Route::Added(Err(_)));
+        // only where Options has no such window, or it alone can say or ask (issue 416).
+        let alone = matches!(
+            route,
+            Route::Listed { .. } | Route::Added(Err(_)) | Route::Ask(_) | Route::AddLinks(_)
+        );
         if alone || arrived && !settings.general.compact_progress {
             self.port
                 .show_asked

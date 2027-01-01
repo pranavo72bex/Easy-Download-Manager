@@ -198,7 +198,7 @@ pub(crate) struct Questions {
     /// A browser's hand-off is being asked about (Download details or
     /// Download links): the next waits for it.
     pub(crate) handed_open: bool,
-    /// How many the browser handed over were still waiting at the last look.
+    /// How many the browser handed over the last look knew of and left waiting.
     pub(crate) handed_left: usize,
     /// Hand-offs cancelled, by site (`handoff::Cancels`): the second asks
     /// whether to leave that site's downloads to the browser.

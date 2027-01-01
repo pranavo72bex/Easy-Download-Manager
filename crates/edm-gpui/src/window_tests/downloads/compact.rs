@@ -180,6 +180,35 @@ fn a_browsers_download_brings_the_main_window_forward_only_without_the_progress_
     }
 }
 
+/// Download details is a card in the main window, and links added for later open no window:
+/// with EDM in the tray, neither was seen.
+#[test]
+fn a_hand_off_only_the_main_window_shows_brings_it_forward_beside_the_progress_window() {
+    for links in [false, true] {
+        let world = world();
+        let mut h = world.harness_with(world.settings_with(|s| {
+            s.general.compact_progress = true;
+            s.general.ask_caught_downloads = true;
+            s.general.ask_panel_downloads = false;
+        }));
+        let url = world.url("ranges-stall.bin");
+        let request = edm_shell::host::Request {
+            links: if links { vec![url.clone()] } else { Vec::new() },
+            caught: !links,
+            url,
+            ..Default::default()
+        };
+        let asked = h.update(|view, cx| {
+            view.backend.handed.lock().unwrap().push_back(request);
+            view.take_handed(cx);
+            view.port
+                .show_asked
+                .load(std::sync::atomic::Ordering::Relaxed)
+        });
+        assert!(asked, "links {links}");
+    }
+}
+
 #[test]
 fn the_progress_window_says_its_status_and_keeps_its_size_and_pin() {
     let world = world();

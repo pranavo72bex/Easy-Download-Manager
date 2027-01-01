@@ -77,7 +77,9 @@ fn appimage(image: &Path, mounted: &Path, exe: &Path) -> Option<PathBuf> {
 
 /// Whether this copy of EDM can be updated with nobody asked.
 pub fn possible() -> bool {
-    way().is_some()
+    // Looked up once: Options asks as it draws, and it does not change while EDM runs.
+    static POSSIBLE: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| way().is_some());
+    *POSSIBLE
 }
 
 /// Whether `version` is ready for the next start.
@@ -221,13 +223,13 @@ pub enum Start {
 pub fn at_start(args: &[String], running: &str) -> Start {
     let home = crate::settings::home();
     let folder = home.join(edm_core::paths::UPDATE);
-    if !folder.is_dir()
-        || args.iter().any(|a| a != "--hidden")
-        || way() != Some(Way::Setup)
-        || crate::instance::running(&home).unwrap_or(true)
-    {
+    if !folder.is_dir() || args.iter().any(|a| a != "--hidden") || way() != Some(Way::Setup) {
         return Start::Asked;
     }
+    // Held until the setup runs: of two starts at once, one must not delete what the other took.
+    let Ok(Some(_alone)) = crate::instance::try_claim(&home) else {
+        return Start::Asked;
+    };
     let wanted = crate::host::saved(&home).general;
     start_in(
         &folder,
