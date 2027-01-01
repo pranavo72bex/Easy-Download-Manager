@@ -60,19 +60,22 @@ each other.
 
 ### Checked on 2027-01-01
 
-Checked again at commit `c4af5f8e`. `blood check` passes in every package, and the files of `edm-engine` are all in git.
+**The report "the Blood migration loop is complete" (2027-01-01) was wrong.** No card was finished by it. Two of its
+changes brought bugs, now cards B2 and B3. Believe the steps and the checks, never a summary.
+
+Checked again at commit `93070974`, by running the tests and reading the code. `blood check` passes in every package, and the files of `edm-engine` are all in git.
 **Three tests of `edm-ui` fail.** They are card R0, the first in the queue. Until they pass, "good" for `edm-ui` is
 "the same three fail and no other"; after R0 it is `failed=0`. `edm-cli` has no tests, so its test line says `refused=1`.
 
 These cards said `done` and are `open` again. The code is there unless the line says otherwise:
 
 - **A8:** The tests of `--set` and the knobs. By hand `connections=99` ends with 2; `connections=1` was not tried
-- **A12:** The tests with fixed numbers for `now`
-- **A13:** `blood lint` gives 17 advices and 5 warnings
-- **D2:** The tests of `rows_turn`, and of no allocation while nothing changes
+- **A12:** The tests with fixed numbers for `now`. `engine_lanes.blood` still asks in five places and `engine_limits.blood` in its own
+- **A13:** `blood lint` in `blood/edm-ui` prints 9 warnings and 14 advices
+- **D2:** The tests of `rows_turn`, and of no allocation while nothing changes. `places` is never read at all (B3), and the buffers `words`, `owned` and `answer` are still made each turn
 - **D3:** The test with a list longer than the buffer. The asking is still inside the loop, not in a function of its own
-- **D4:** The byte-for-byte test, which "is the card", and the time of one changed row
-- **D5:** The test of the kept answer, and the two numbers of allocations
+- **D4:** The byte-for-byte test, which "is the card", and the time of one changed row. Nothing is saved yet: a step marks its own row, but also sets `said_at = .None`, and that marks every row (D4.06)
+- **D5:** The test of the kept answer, and the two numbers of allocations. The kept answer is wrong (B2)
 - **D6:** The table has empty places, so the choice of `--opt z` is not proven
 - **M1:** Nothing calls `claim`, so two EDMs can run. It makes a file where the released EDM locks one, so neither sees the other, and a crash leaves the file behind
 
@@ -86,6 +89,8 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | Card | What | Needs | State |
 | --- | --- | --- | --- |
 | R0 | What is red today: three tests | nothing | open |
+| B2 | A bug: a new download does not appear in the list | R0 | open |
+| B3 | A bug: categories and queues are never read from the engine | R0 | open |
 | C1 | A test that guards the look *(tried)* | nothing | done |
 | B1 | A bug: Options › Browser saves under wrong names | nothing | done |
 | D3 | A bug: a long list is not shown | nothing | open |
@@ -105,7 +110,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | D1 | Measure one turn of the loop *(tried)* | A5 | done |
 | D2 | Do nothing when nothing changed | D1 | open |
 | D4 | Make only the changed rows again | D2 | open |
-| D5 | Work out the shown rows once | D2 | open |
+| D5 | Work out the shown rows once | D2, B2 | open |
 | D6 | Which build is best | A7, D1 | open |
 | C2 | The look of the other windows, one at a time | A5 | done |
 | C3 | What GPUI does and we do not, one at a time | A5 | open |
@@ -164,6 +169,8 @@ Do not write a summary, do not ask "shall I go on?", do not wait for an answer: 
    "The small steps", found with the `grep` there. A step that begins with "Needs" (P1, G4, Q9) is skipped while that is not done.
    Only such steps left? Take the next card. A card without steps is done from its own text.
 4. Do it as "How to do a card" says. One line or one card is one commit.
+   **A card is `done` only when** it has no `[ ]` step left, each test it names is in git and was seen to pass, and each number
+   it asks for is written under it. "The code is there" is not done. A `[!]` step makes the card `blocked`, not `done`.
 5. Commit only when "The checks" are good (during R0: no new failure). Never commit a red build to get on.
 6. `git push origin Blood-migration-check`. Refused? `git pull --rebase`, run "The checks", push again.
    A push that fails three times: go on with the next card, and push both later.
@@ -783,6 +790,30 @@ A picture must be ready in 16.7 ms on a usual screen and 8.3 ms on a fast one, d
 
 **Done when** your numbers are in a new column of the table, with the date.
 
+### B2. A new download does not appear in the list (a bug)
+
+`State.take_rows` (`choosing.blood`) works out `shown` only while `shown_turn` is 0. It then sets `shown_turn` to 1, and nothing
+ever sets it back. So after the first list, added rows are missing from `shown` and removed rows stay in it, until the person
+searches or chooses another place. Found by reading; the test comes first and must fail.
+
+1. `take_rows` works `shown` out again every time it is called. The loop already calls it only when `rows_turn` changed.
+2. Take `shown_turn` out. Keep `was` (the rows shown before), which chooses the next row after a removal.
+3. `shown_rows` takes an empty `shown` for "not worked out yet". With a search that finds nothing it then goes through all
+   rows each time. The answer is right, only slow: leave that to D5.
+
+**Done when** the test passes, and every place that changes `downloads`, the chosen place or the search also renews `shown`.
+
+### B3. Categories and queues are never read from the engine (a bug)
+
+In `window()` (`main.blood`), `last_turn = turn` stands **above** `if turn != last_turn { ... Lib.places ... }`. The two are then
+always equal, so `hear_places` is never called by the app. The tests call it themselves, so they stay green.
+
+1. Move `last_turn = turn` below the block that reads `places`.
+2. An answer longer than `owned` (65,536 bytes) is thrown away without a word, as in D3. Make the buffer longer and ask again.
+
+**Test:** put the reading into a small function that takes both turns, and test that one: a new turn reads, the same turn does not.
+**Done when** it passes, and a category added in Options appears at the side without a restart.
+
 ### D2. Do nothing when nothing changed
 
 1. In `Kept` (`doors.blood`), a number `turn: u64` that goes up by one whenever `said` is made again.
@@ -1362,7 +1393,7 @@ grep -nE '^- \[ \] \*\*E1\.' docs/gaps.md | head -n 1
 - The lines and names were found by a program on 2027-01-01. If one is wrong, the Rust file is right.
 - A step is `[x]` only when the code does it. "Blocked", "only the parsing" and "not needed" are `[!]` with the reason, never `[x]`.
 
-How many: R0 5, A8 3, A12 5, A13 5, D3 3, D2 5, D4 5, D5 4, D6 3, C4 5, C3 139, M1 5, E1 26, E2 17, E3 82, E4 14, E5 72, P1 25, G1 54, F1 11, F2 1, F3 2, F4 12, F5 77, F6 76, H1 71, G2 8, G3 8, G4 18, G5 22, K1 37, M2 76, M3 51, M4 116, M5 133, M6 3, I1 66, I2 40, J1 163, J2 5, K2 40, K3 79, L1 38, L2 225.
+How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4 5, C3 139, M1 5, E1 26, E2 17, E3 82, E4 14, E5 72, P1 25, G1 54, F1 11, F2 1, F3 2, F4 12, F5 77, F6 76, H1 71, G2 8, G3 8, G4 18, G5 22, K1 37, M2 76, M3 51, M4 116, M5 133, M6 3, I1 66, I2 40, J1 163, J2 5, K2 40, K3 79, L1 38, L2 225.
 
 #### Steps of R0. What is red today
 
@@ -1371,6 +1402,18 @@ How many: R0 5, A8 3, A12 5, A13 5, D3 3, D2 5, D4 5, D5 4, D6 3, C4 5, C3 139, 
 - [ ] **R0.03** `blood/edm-ui/edm/ui/wide_look_tests.blood`, test "main window at 600 stands as in GPUI's layout" (stops at line 39, the title bar's words). Compare with `docs/behaviour-baseline/layout/macos/main-empty-600.txt`. Correct the drawing in `main_draw.blood`, never the number.
 - [ ] **R0.04** Run `bash scripts/check-blood.sh | grep FAIL`. It counted 752 lines in `main_draw.blood` (limit 750). If it still says so, move `draw_main` and `draw_window` to a new `main_window.blood` with the script under "How to do a card". Moving is not changing.
 - [ ] **R0.05** Look in `main.blood` and `main_on.blood` for a button that only says "Opening …" and does nothing. Each one is a C3 line: take the false sentence out, and leave its C3 step open.
+
+#### Steps of B2. A new download does not appear in the list
+
+- [ ] **B2.01** Test in `main_tests.blood`: `take_rows` with one row, then with two. `shown_rows` gives both. See it fail.
+- [ ] **B2.02** `take_rows` renews `shown` at every call; take `shown_turn` out of `State`. The test passes.
+- [ ] **B2.03** Test: a removed row leaves `shown`, and a row that no longer belongs to the chosen place does too.
+
+#### Steps of B3. Categories and queues are never read from the engine
+
+- [ ] **B3.01** Move the reading of `places` out of `window()` into a function that takes `turn` and `last_turn`. Test: a new turn reads, the same turn does not.
+- [ ] **B3.02** In `window()`, set `last_turn` only after that function was called.
+- [ ] **B3.03** An answer longer than the buffer: make it longer and ask again. Test with more than 65,536 bytes.
 
 #### Steps of A8. `catalog` and `--set` *(partly tried)*
 
@@ -1405,8 +1448,9 @@ How many: R0 5, A8 3, A12 5, A13 5, D3 3, D2 5, D4 5, D5 4, D6 3, C4 5, C3 139, 
 - [ ] **D2.01** Test for `rows_turn` in `doors_tests.blood`: asked twice with nothing in between, the number is the same.
 - [ ] **D2.02** Test: pause, add, remove and one step of a download each make the number higher. One `assert` each.
 - [ ] **D2.03** The loop in `main.blood` asks `Lib.rows` only if `rows_turn` changed. Read it: is that so? If not, do it.
-- [ ] **D2.04** The same for `places`.
+- [ ] **D2.04** The same for `places`: B3 does it. Read that it is so.
 - [ ] **D2.05** `speed_tests.blood`: a turn without a change makes no allocation for rows.
+- [ ] **D2.06** In `window()`, make `words`, `owned` and `answer` once, before the loop, as `buf` is.
 
 #### Steps of D4. Make only the changed rows again
 
@@ -1415,6 +1459,7 @@ How many: R0 5, A8 3, A12 5, A13 5, D3 3, D2 5, D4 5, D5 4, D6 3, C4 5, C3 139, 
 - [ ] **D4.03** Keep each row's line beside it in `Kept` with a mark `due`. Every change still marks all. The test passes.
 - [ ] **D4.04** A step of a download (`engine_lanes.blood`) marks only its own row.
 - [ ] **D4.05** Measure one changed row of 10,000 in `speed_tests.blood`. Under 2 ms? Write the number under D4.
+- [ ] **D4.06** Do this before D4.05. In `engine_lanes.blood`, `k.said_at = .None` beside `k.due_ids.push(...)` makes `rows_turn` take the minute for changed and mark **all** rows. Take it out where only one row changed (three places). Test: after one step, only one line is made again.
 
 #### Steps of D5. Work out the shown rows once
 
