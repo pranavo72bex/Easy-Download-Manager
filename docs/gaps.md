@@ -1454,11 +1454,11 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 - [x] **A8.01** `knobs.blood`: tests for the lowest, the highest, one below and one above for each of the four names. `connections=99` and `connections=0` are refused.
 - [x] **A8.02** `knobs.blood`: tests for `connections`, `connections=`, `connections=x`, `connections=-1`, an unknown name, and a name given twice.
-- [ ] **A8.03** Run `edm-cli` by hand as card A7 shows with `--set connections=1`, and again with `connections=99` (must end with 2). Write both results under A8.
+- [x] **A8.03** Run `edm-cli` by hand as card A7 shows with `--set connections=1`, and again with `connections=99` (must end with 2). Write both results under A8.
 
 #### Steps of A12. One clock
 
-- [ ] **A12.01** `engine_lanes.blood`, function `the one around `let now` that starts a lane`: it asks for the time once at its top and hands `now` down. Test with fixed numbers.
+- [x] **A12.01** `engine_lanes.blood`, function `the one around `let now` that starts a lane`: it asks for the time once at its top and hands `now` down. Test with fixed numbers.
 - [ ] **A12.02** `engine_lanes.blood`, function ``claimed_by``: it asks for the time once at its top and hands `now` down. Test with fixed numbers.
 - [ ] **A12.03** `engine_lanes.blood`, function `the one that adds up the speed (third `Clock.now` in the file)`: it asks for the time once at its top and hands `now` down. Test with fixed numbers.
 - [ ] **A12.04** `engine_limits.blood`: `let second = std.sys.Clock.now() / 1000000000` becomes a parameter. Test with fixed numbers.

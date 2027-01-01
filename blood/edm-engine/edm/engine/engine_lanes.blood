@@ -83,7 +83,7 @@ priv fn once(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
                 // The end of an empty file, or of one whose length was not said.
                 share.with { mut s => if s.ranges.len() == 1 { s.ranges[0].end = got; s.ranges[0].have = got } }
             } else {
-                let _ = edm.net.range.save_range(url, parts, at, range.start, range.end, total, version, { n => { let now = std.sys.Clock.now(); claimed_by(kept, ends, share, id, at, n, mut now) } })?
+                let _ = edm.net.range.save_range(url, parts, at, range.start, range.end, total, version, { n => { claimed_by(kept, ends, share, id, at, n, mut now) } })?
             }
         } catch {
             edm.net.range.Moved { to } => {
