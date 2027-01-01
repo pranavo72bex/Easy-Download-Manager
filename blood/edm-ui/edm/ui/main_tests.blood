@@ -1257,3 +1257,8 @@ test "a removed row leaves shown, and a row that no longer belongs to the chosen
     s2.take_rows(five().downloads.clone())
     assert s2.shown_rows().len() == 0u64
 }
+
+test "a new turn reads places, the same turn does not" {
+    assert edm.ui.places_changed(1u64, 0u64)
+    assert !edm.ui.places_changed(1u64, 1u64)
+}

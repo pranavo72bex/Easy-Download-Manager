@@ -497,6 +497,11 @@ pub fn main() -> u8 {
     }
 }
 
+/// Whether the places need reading: a new turn differs from the last one read.
+pub fn places_changed(turn: u64, last_turn: u64) -> bool {
+    turn != last_turn
+}
+
 /// The window, until it is closed.
 priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost, std.sys.Host } {
     let s = State { apart: true }
@@ -556,12 +561,20 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
         if s.language != s.words.code { read_words(mut s) }
         let owned = Vec.new<u8>()
         owned.resize_u8(65536u64, 0u8)
-        if turn != last_turn {
-            let long = edm.engine.Lib.places(mut owned)
-            if long >= 0 && long.to_u64() <= owned.len() {
-                s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()]))
-                last_turn = turn
+        if places_changed(turn, last_turn) {
+            for _ in 0..4 {
+                let long = edm.engine.Lib.places(mut owned)
+                if long < 0 { break }
+                if long.to_u64() > owned.len() {
+                    owned.resize_u8(long.to_u64(), 0u8)
+                    continue
+                }
+                if long.to_u64() <= owned.len() {
+                    s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()]))
+                }
+                break
             }
+            last_turn = turn
         }
         defer keep(owned)
         let answer = Vec.new<u8>()
