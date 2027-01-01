@@ -231,6 +231,7 @@ priv fn notice(mut v: ui.View<Msg>, s: State, failed: u64, p: edm.ui.palette.Pal
         v.describe_live_polite()
         pill(mut v, "hide", "Hide", 80.0, 24.0, p, false, Msg.HideNotice)
         pill(mut v, "retry-all", "Retry all", 80.0, 24.0, p, false, Msg.RetryAll)
+        pill(mut v, "plus-one", "+1 message", 80.0, 24.0, p, false, Msg.PlusOne)
     }
 }
 
@@ -413,10 +414,15 @@ priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
     v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, gap: 16.0 }) { mut v =>
         v.spacer("menu-room", .Fixed(74.0), .Fixed(1.0))
         v.row("menu-Tasks", ui.Box { w: .Fixed(39.0) }) { mut v => v.text("words", "Tasks", menu) }
+        v.row("menu-Key-Tasks", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "F1", menu) }
         v.row("menu-File", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "File", menu) }
+        v.row("menu-Key-File", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "F2", menu) }
         v.row("menu-Downloads", ui.Box { w: .Fixed(71.0) }) { mut v => v.text("words", "Downloads", menu) }
         v.row("menu-View", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "View", menu) }
+        v.row("menu-Key-View", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "F4", menu) }
         v.row("menu-Help", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "Help", menu) }
+        v.row("menu-Row", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "Row menu", menu) }
+        v.row("menu-Key", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "F3", menu) }
     }
     across(mut v, "title-line", p)
     toolbar(mut v, s, p)
@@ -475,11 +481,11 @@ priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
     v.row("head", ui.Box { h: .Fixed(48.0), style: bar, align: .Center, gap: 4.0, pad: ui.Insets { right: 4.0 } }) { mut v =>
         v.spacer("light-room", .Fixed(78.0), .Fixed(1.0))
         let plain = v.style(ui.Style { radius: 12.0, hover_bg: .Some(p.hover) })
-        picture_button(mut v, "places", "Places", edm.ui.icon.MENU, 48.0, 24.0, plain, p.text, .None)
+        picture_button(mut v, "places", "Places", edm.ui.icon.MENU, 48.0, 24.0, plain, p.text, .Some(Msg.TogglePanel))
         v.row("title-room", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: 8.0 } }) { mut v =>
             v.text("title", s.place_shown(s.selected_place), title)
         }
-        picture_button(mut v, "filter", "Filter", edm.ui.icon.SEARCH, 48.0, 24.0, plain, p.text, .None)
+        picture_button(mut v, "filter", "Filter", edm.ui.icon.SEARCH, 48.0, 24.0, plain, p.text, .Some(Msg.FilterPressed))
     }
     across(mut v, "head-line", p)
     browser_hint(mut v, p)
@@ -602,7 +608,7 @@ priv fn cards(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
                     }
                     row_button(mut v, e, p, 48.0, round)
                     let menu = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 24.0 })
-                    picture_button(mut v, "row-menu", "Row menu", edm.ui.icon.MORE_VERTICAL, 48.0, 20.0, menu, p.muted, .None)
+                    picture_button(mut v, "row-menu", "Row menu", edm.ui.icon.MORE_VERTICAL, 48.0, 20.0, menu, p.muted, .Some(Msg.OpenRowMenuPressed))
                 }
                 v.on_click(Msg.PickDownload { id: e.id })
                 v.describe_click_label(e.name)

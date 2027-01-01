@@ -161,10 +161,56 @@ pub enum Msg {
     FlipAsk
     GoAsk
     CloseAsk
+    /// The add-to-browser bar "Get extension" was pressed.
+    BrowserGet
+    /// The add-to-browser bar "Not now" was pressed.
+    BrowserNot
+    /// The Microsoft Edge button was pressed.
+    BrowserEdge
+    /// The Firefox button was pressed.
+    BrowserFirefox
+    /// The Tasks menu was pressed.
+    OpenTasks
+    /// The File menu was pressed.
+    OpenFile
+    /// The Downloads menu was pressed.
+    OpenDownloads
+    /// The View menu was pressed.
+    OpenView
+    /// The Help menu was pressed.
+    OpenHelp
+    /// The Filter button was pressed.
+    FilterPressed
+    /// The Row menu button was pressed.
+    OpenRowMenuPressed
+    /// The Source code link was pressed.
+    AboutSource
+    /// The Licence link was pressed.
+    AboutLicence
+    /// The Privacy link was pressed.
+    AboutPrivacy
+    /// The Code signing policy link was pressed.
+    AboutSigning
+    /// The Check for updates button was pressed.
+    AboutCheck
+    /// The Undo button was pressed (undos removing finished rows).
+    UndoPressed
     /// Show this page of Options (0 General … 6 Sign-ins).
     OptionsPage { ix: u64 }
     /// Typing in the Options 'Find a setting' box.
     OptionsSearchChanged { text: str }
+}
+
+/// The add-to-browser bar messages.
+pub enum AddToBrowserMsg {
+    /// The "Get extension" button was pressed
+    BrowserGet,
+    /// The "Not now" button was pressed
+    BrowserNot,
+    /// The Microsoft Edge button was pressed
+    BrowserEdge,
+    /// The Firefox button was pressed
+    BrowserFirefox,
 }
 
 @derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document, Program, Picture, Other }
@@ -470,6 +516,24 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
         for o in s.pending {
             match o {
                 .Add { text } => { let _ = edm.engine.Lib.add(std.bytes.of_str(text)) }
+                .BrowserGet => { s.browser_hint = false; s.options_page = 1u64 }
+                .BrowserNot => { s.browser_hint = false }
+                .BrowserEdge => { s.browser_hint = false; s.options_page = 1u64 }
+                .BrowserFirefox => { s.browser_hint = false; s.options_page = 1u64 }
+                .OpenTasks => { s.say("Opening tasks...") }
+                .OpenFile => { s.say("Opening file...") }
+                .OpenDownloads => { s.say("Opening downloads...") }
+                .OpenView => { s.say("Opening view...") }
+                .OpenHelp => { s.say("Opening help...") }
+                .FilterPressed => { s.say("Filter pressed") }
+                .OpenRowMenuPressed => { s.say("Row menu pressed") }
+                .AboutSource => { s.say("Opening source...") }
+                .AboutLicence => { s.say("Opening licence...") }
+                .AboutPrivacy => { s.say("Opening privacy...") }
+                .AboutSigning => { s.say("Opening signing policy...") }
+                .AboutCheck => { s.say("Checking for updates...") }
+                .UndoPressed => { s.say("Undo pressed") }
+                .PlusOne => { s.say("+1 message") }
                 .Act { id, what } => { if edm.engine.Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
                 .Run { what, value } => { let _ = edm.engine.Lib.run(what, value) }
                 .RunQueue { name, start } => { let _ = edm.engine.Lib.queue_run(std.bytes.of_str(name), if start { 1u32 } else { 0u32 }) }

@@ -176,7 +176,7 @@ pub fn settings_lines(text: str) -> str {
     let on_close = if on_close == "ask" || on_close == "exit" { on_close } else { "tray" }
     let duplicate = plain(word_of(text, "duplicate_choice", ""))
     let general = "menu_bar\t${bit(flag_of(text, "menu_bar", false))}\nstart_on_login\t${bit(flag_of(text, "start_on_login", false))}\ntheme\t$theme\ndouble_click\t${twice_of(text)}\non_close\t$on_close\nduplicate\t$duplicate\n"
-    let browser = "click_n_load\t${bit(flag_of(text, "click_n_load", false))}\nfrom_phone\t${bit(flag_of(text, "from_phone", false))}\nphone_key\t${plain(word_of(text, "phone_key", ""))}\ncatch_enabled\t${bit(catching_flag(text, "enabled", "enabled", true))}\nvideo_panel\t${bit(catching_flag(text, "videoPanel", "video_panel", true))}\nsign_in_everywhere\t${bit(catching_flag(text, "signInEverywhere", "sign_in_everywhere", false))}\n"
+    let browser = "click_n_load\t${bit(flag_of(text, "click_n_load", false))}\nfrom_phone\t${bit(flag_of(text, "from_phone", false))}\nphone_key\t${plain(word_of(text, "phone_key", ""))}\ncatch_enabled\t${bit(catching_flag(text, "enabled", "enabled", true))}\nvideo_panel\t${bit(catching_flag(text, "videoPanel", "video_panel", true))}\nsign_in_everywhere\t${bit(catching_flag(text, "signInEverywhere", "sign_in_everywhere", false))}\ntext_size\t${plain(word_of(text, "text_size", "100"))}\n"
     // Read extensions from catch, try new key first, fall back to types (old format)
 let types = {
     let rules = catching_of(text)
@@ -260,7 +260,7 @@ let once = {
 
 /// The rest of what General shows: the accent and the switches of `GENERAL`.
 pub fn general_lines(text: str) -> str {
-    let lines = "accent\t${plain(word_of(text, "accent", ""))}\nconnections_auto\t${bit(flag_of(text, "connections_auto", true))}\n"
+    let lines = "accent\t${plain(word_of(text, "accent", ""))}\nconnections_auto\t${bit(flag_of(text, "connections_auto", true))}\ntext_size\t${plain(word_of(text, "text_size", "100"))}\n"
     for one in GENERAL { lines.push("${one.key}\t${bit(flag_of(text, one.key, one.missing))}\n") }
     lines
 }

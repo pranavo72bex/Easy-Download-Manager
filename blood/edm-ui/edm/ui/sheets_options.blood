@@ -305,7 +305,13 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.spacer("adv-only-gap", .Fixed(1.0), .Fixed(8.0))
                 v.row("only-net", ui.Box { h: .Fixed(24.0), gap: 12.0, align: .Center }) { mut v =>
                     v.row("name", ui.Box { w: .Fill, h: .Fixed(24.0), align: .Center }) { mut v => v.text("words", "Only through", words) }
-                    typed(mut v, "box", "Only through", only_shown, .Fixed(122.0), true, p, edm.engine.ONLY_NET_BOX, Msg.SavePlaces { done: false })
+                    // Show available networks in a popup
+                    let net_names = if s.places.nets.is_empty() {
+                        ["Any network"].to_vec()
+                    } else {
+                        s.places.nets.iter().map(|n| n.name.clone()).collect()
+                    }
+                    popup(mut v, "box", "Only through", net_names, true, p, .OnlyNet, true, from)
                 }
                 v.col("only-net-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(82.0) }) { mut v => v.text("words", "Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used.", small) }
                 across(mut v, "adv-second-line", p)
